@@ -17,6 +17,7 @@ def body(t,n):
         if d==0: return t[i:j+1]
 out=[];cache={}
 for a,r in best.items():
+    if 0x56B000<=int(a,16)<=0x56E200: continue  # compiler SEH unwind funclets
     if q[a]=='clean' or r['quality'] not in ('native','legacy_calls') or int(r['lines'])<=4: continue
     p=os.path.join(ROOT,r['file'])
     if p not in cache: cache[p]=open(p,encoding='utf-8',errors='replace').read()

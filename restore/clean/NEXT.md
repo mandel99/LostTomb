@@ -12,19 +12,30 @@
 
 Never print whole CSVs; filter them.
 
-## Snapshot 2026-11-28 (4402 EXE functions)
+## Snapshot 2026-11-28 (after batch 1)
+
+`units.json` lists 4402 entries; 1379 of them (0x56B000-0x56E200) are compiler
+SEH unwind funclets, leaving 3023 game functions.
 
 | state | count |
 | --- | ---: |
-| owned by clean | 2173 |
-| typed C exists, all addressed callees already in clean (`missing_callees=0`) | 1552 (~16k lines) |
-| typed C exists, 1+ callees not yet in clean | 83 |
-| only wrappers / register frames / raw decompilation -> REA/Ghidra | ~594 |
+| owned by clean | 2178 (72 %) |
+| typed C exists, all addressed callees in clean | ~220 (154 own, 71 derived from MIT reference projects) |
+| typed C exists, 1+ callees not yet in clean | ~80 |
+| wrappers / register frames / raw decompilation only -> REA/Ghidra | ~550 |
 
-Sources of the 1552: PH Local `reused/restore/generated/mixed` (1364),
-`reused/restore/game/{runtime,functions}` (80), rest scattered.
+Reference-derived bodies (file header names MIT/ReferenceLicense, reference,
+etc.) are not imported until the user decides on that policy.
 Excluded as non-translations: evidence pseudocode, tests/fixtures,
-`ollama-batch/units/*/original.c`, `restore/src`, `restore-v7`, SEH `Unwind_*`.
+`ollama-batch/units/*/original.c`, `restore/src`, `restore-v7`, SEH funclets.
+
+Done: batch 1 = `game/population/migration.c` (0x00458440, 0x00458950,
+0x00458B60, 0x00458D00, 0x004E8F80; commit 49b9c11f). Pattern: module-local
+typed record views with `_Static_assert` offsets, context struct, existing
+clean callee owners, callbacks only for owners not yet in clean.
+
+Next candidate group: storage/warehouse 0x00456FC0-0x0045E420 and
+0x00461B20/0x00461F90 (own translations, see `ready.csv`).
 
 Possible missing map entries (C already in clean/game, verify first):
 0x004035F0 0x00436310 0x00438E50 0x00441130 0x00493610 0x004EF550 0x004F0D30.
@@ -32,7 +43,7 @@ Possible missing map entries (C already in clean/game, verify first):
 ## Batch order
 
 1. Map entries above (cheap).
-2. `ready.csv` rows with `missing_callees=0`, grouped by source file/module,
+2. `ready.csv` rows (own translations first) with `missing_callees=0`, grouped by source file/module,
    20-30 per batch: port body to typed clean C (context structs, no
    `Restore*`/`Original*` calls: replace each with the clean owner of that address).
 3. The 83 rows with missing callees, after their callees land.
