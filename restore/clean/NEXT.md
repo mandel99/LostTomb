@@ -26,11 +26,19 @@ SEH unwind funclets, leaving 3023 game functions.
 
 Reference-derived bodies (file header names MIT/ReferenceLicense, tutankhamun,
 etc.) may be imported only when they match the pinned EXE behavior (user
-decision 2026-11-28): compare each body against the live Ghidra decompilation
-and instruction listing, then pass a `tools/native_cohort` p-code comparison
-(original x86 vs linked Release C) on authored cases before mapping it. Any
-mismatch: translate from the EXE instead. Keep the MIT attribution in the
-source header and record the comparison receipt in the evidence file.
+decision 2026-11-28): compare each body against the pinned EXE, then pass a
+`tools/native_cohort` p-code comparison (original x86 vs linked Release C) on
+authored cases before mapping it. Any mismatch: translate from the EXE instead.
+A body that matches the EXE is treated as EXE-derived: no MIT/reference mention
+in the clean source; record the comparison receipt in the evidence file.
+
+## EXE evidence sources (in this order)
+
+1. REA MCP (`rea`), 2. Ghidra MCP (`ghidra`) — both registered for Claude Code
+   in the untracked, git-excluded `.mcp.json` at the working-directory root
+   (same commands as `~/.codex/config.toml`); restart the session to load them.
+3. Offline fallback: `evidence/ghidra-typed-pseudocode-20261116-after-java-types.c`
+   (whole-program typed Ghidra export; locate `/* <addr> <name> */`, read only the body).
 Excluded as non-translations: evidence pseudocode, tests/fixtures,
 `ollama-batch/units/*/original.c`, `restore/src`, `restore-v7`, SEH funclets.
 
