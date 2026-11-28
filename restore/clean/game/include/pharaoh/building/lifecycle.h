@@ -4,7 +4,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/building/allocation.h"
+#include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/runtime/random_generator.h"
+#include "pharaoh/runtime/sound_effect_request.h"
+#include "pharaoh/scenario/tutorial_complete.h"
+#include "pharaoh/ui/city_message_publish.h"
+#include "pharaoh/walker/create.h"
 #include "pharaoh/core/ring_queue.h"
 #include "pharaoh/map/building_tiles.h"
 #include "pharaoh/map/ferry_routing.h"
@@ -36,7 +43,9 @@ typedef struct PharaohLifecycleBuilding {
     int16_t subtype;
     uint8_t reserved_014[0x8];
     int16_t house_population;
-    uint8_t reserved_01e[0xc];
+    uint8_t reserved_01e[0x2];
+    int16_t distance_from_entry;
+    uint8_t reserved_022[0x8];
     int16_t walker_id;
     int16_t walker_id2;
     int16_t immigrant_walker_id;
@@ -45,13 +54,20 @@ typedef struct PharaohLifecycleBuilding {
     uint8_t has_water_access;
     uint8_t reserved_036[0x2];
     int16_t monument_link;
-    uint8_t reserved_03a[0x2];
+    int16_t next_part;
     int16_t stock;
     uint8_t reserved_03e[0x1];
     uint8_t has_well_access;
-    uint8_t reserved_040[0x4];
+    uint8_t reserved_040[0x3];
+    uint8_t native_43;
     uint8_t has_road_access;
-    uint8_t reserved_045[0xb];
+    uint8_t reserved_045[0x1];
+    int16_t damage_risk;
+    int16_t fire_risk;
+    uint16_t ruin_timer;
+    uint8_t fire_proof;
+    uint8_t ruin_seed;
+    uint8_t reserved_04e[0x2];
     int16_t formation_id;
     uint8_t reserved_052[0x25];
     uint8_t has_fountain;
@@ -67,7 +83,9 @@ typedef struct PharaohLifecycleBuilding {
     int16_t worker_slots[3];
     uint8_t reserved_0b4[0x2];
     int16_t walker_id_b6;
-    uint8_t reserved_0b8[0x9];
+    uint8_t reserved_0b8[0x5];
+    uint8_t fire_origin;
+    uint8_t reserved_0be[0x3];
     uint8_t storage_slot;
     uint8_t reserved_0c2[0x2];
     int32_t linked_ferry;
@@ -90,15 +108,23 @@ _Static_assert(sizeof(PharaohLifecycleBuilding) == 0x108 &&
     offsetof(PharaohLifecycleBuilding, type) == 0x10 &&
     offsetof(PharaohLifecycleBuilding, subtype) == 0x12 &&
     offsetof(PharaohLifecycleBuilding, house_population) == 0x1c &&
+    offsetof(PharaohLifecycleBuilding, distance_from_entry) == 0x20 &&
     offsetof(PharaohLifecycleBuilding, walker_id) == 0x2a &&
     offsetof(PharaohLifecycleBuilding, walker_id2) == 0x2c &&
     offsetof(PharaohLifecycleBuilding, immigrant_walker_id) == 0x2e &&
     offsetof(PharaohLifecycleBuilding, walker_id4) == 0x30 &&
     offsetof(PharaohLifecycleBuilding, has_water_access) == 0x35 &&
     offsetof(PharaohLifecycleBuilding, monument_link) == 0x38 &&
+    offsetof(PharaohLifecycleBuilding, next_part) == 0x3a &&
     offsetof(PharaohLifecycleBuilding, stock) == 0x3c &&
     offsetof(PharaohLifecycleBuilding, has_well_access) == 0x3f &&
+    offsetof(PharaohLifecycleBuilding, native_43) == 0x43 &&
     offsetof(PharaohLifecycleBuilding, has_road_access) == 0x44 &&
+    offsetof(PharaohLifecycleBuilding, damage_risk) == 0x46 &&
+    offsetof(PharaohLifecycleBuilding, fire_risk) == 0x48 &&
+    offsetof(PharaohLifecycleBuilding, ruin_timer) == 0x4a &&
+    offsetof(PharaohLifecycleBuilding, fire_proof) == 0x4c &&
+    offsetof(PharaohLifecycleBuilding, ruin_seed) == 0x4d &&
     offsetof(PharaohLifecycleBuilding, formation_id) == 0x50 &&
     offsetof(PharaohLifecycleBuilding, has_fountain) == 0x77 &&
     offsetof(PharaohLifecycleBuilding, fishing_boat_id) == 0x84 &&
@@ -107,6 +133,7 @@ _Static_assert(sizeof(PharaohLifecycleBuilding) == 0x108 &&
     offsetof(PharaohLifecycleBuilding, orientation) == 0xaa &&
     offsetof(PharaohLifecycleBuilding, worker_slots) == 0xae &&
     offsetof(PharaohLifecycleBuilding, walker_id_b6) == 0xb6 &&
+    offsetof(PharaohLifecycleBuilding, fire_origin) == 0xbd &&
     offsetof(PharaohLifecycleBuilding, storage_slot) == 0xc1 &&
     offsetof(PharaohLifecycleBuilding, linked_ferry) == 0xc4 &&
     offsetof(PharaohLifecycleBuilding, ferry_slot) == 0xca &&
@@ -121,7 +148,14 @@ typedef struct PharaohLifecycleWalker {
     uint8_t reserved_000[0xa];
     uint8_t type;
     uint8_t resource;
-    uint8_t reserved_00c[0x4e];
+    uint8_t reserved_00c[0x18];
+    int16_t destination_x;
+    int16_t destination_y;
+    uint8_t reserved_028[0x22];
+    int16_t cross_x;
+    int16_t cross_y;
+    uint8_t reserved_04e[0xb];
+    uint8_t cross_axis;
     int16_t home_building;
     int16_t immigrant_home;
     int16_t destination_building;
@@ -133,18 +167,26 @@ typedef struct PharaohLifecycleWalker {
     uint8_t formation_slot;
     uint8_t reserved_093[0x89];
     int32_t boat_slot;
-    uint8_t reserved_120[0x64];
+    uint8_t reserved_120[0x3c];
+    uint32_t cross_short;
+    uint8_t reserved_160[0x24];
 } PharaohLifecycleWalker;
 _Static_assert(sizeof(PharaohLifecycleWalker) == 0x184 &&
     offsetof(PharaohLifecycleWalker, type) == 0xa &&
     offsetof(PharaohLifecycleWalker, resource) == 0xb &&
+    offsetof(PharaohLifecycleWalker, destination_x) == 0x24 &&
+    offsetof(PharaohLifecycleWalker, destination_y) == 0x26 &&
+    offsetof(PharaohLifecycleWalker, cross_x) == 0x4a &&
+    offsetof(PharaohLifecycleWalker, cross_y) == 0x4c &&
+    offsetof(PharaohLifecycleWalker, cross_axis) == 0x59 &&
     offsetof(PharaohLifecycleWalker, home_building) == 0x5a &&
     offsetof(PharaohLifecycleWalker, immigrant_home) == 0x5c &&
     offsetof(PharaohLifecycleWalker, destination_building) == 0x5e &&
     offsetof(PharaohLifecycleWalker, route_slot) == 0x6e &&
     offsetof(PharaohLifecycleWalker, cargo) == 0x74 &&
     offsetof(PharaohLifecycleWalker, formation_slot) == 0x92 &&
-    offsetof(PharaohLifecycleWalker, boat_slot) == 0x11c,
+    offsetof(PharaohLifecycleWalker, boat_slot) == 0x11c &&
+    offsetof(PharaohLifecycleWalker, cross_short) == 0x15c,
     "native PharaohLifecycleWalker layout");
 
 typedef struct PharaohLifecycleCity {
@@ -164,7 +206,10 @@ typedef struct PharaohLifecycleCity {
     int32_t workshop_space[27];
     uint8_t reserved_3d70[0x5ca];
     int16_t temple_complex_433a;
-    uint8_t reserved_433c[0x13c];
+    uint8_t reserved_433c[0xd8];
+    int32_t fire_risk_total_4414;
+    int32_t damage_risk_total_4418;
+    uint8_t reserved_441c[0x5c];
     int16_t palace_x;
     uint8_t reserved_447a[0xc];
     int16_t festival_square_4486;
@@ -214,6 +259,8 @@ _Static_assert(sizeof(PharaohLifecycleCity) == 0x49d8 &&
     offsetof(PharaohLifecycleCity, workshop_stock) == 0x3c64 &&
     offsetof(PharaohLifecycleCity, workshop_space) == 0x3d04 &&
     offsetof(PharaohLifecycleCity, temple_complex_433a) == 0x433a &&
+    offsetof(PharaohLifecycleCity, fire_risk_total_4414) == 0x4414 &&
+    offsetof(PharaohLifecycleCity, damage_risk_total_4418) == 0x4418 &&
     offsetof(PharaohLifecycleCity, palace_x) == 0x4478 &&
     offsetof(PharaohLifecycleCity, festival_square_4486) == 0x4486 &&
     offsetof(PharaohLifecycleCity, palace_y) == 0x448a &&
@@ -288,6 +335,11 @@ typedef struct PharaohLifecycleGrids {
 
 typedef void (*PharaohHouseEvolveFunction)(void *user_data);
 
+typedef struct PharaohLifecyclePartRect { int32_t size, offset_a, offset_b, reserved; } PharaohLifecyclePartRect;
+typedef struct PharaohLifecycleTileRow { int32_t offsets[6][2]; } PharaohLifecycleTileRow;
+typedef struct PharaohLifecycleDustOffset { int16_t dx, reserved_2, dy, reserved_6; } PharaohLifecycleDustOffset;
+typedef struct PharaohLifecycleDustFlag { uint8_t direction, reserved[3]; } PharaohLifecycleDustFlag;
+
 typedef struct PharaohLifecycleContext {
     PharaohLifecycleBuilding *buildings;
     const int32_t *highest_building_id;
@@ -341,6 +393,38 @@ typedef struct PharaohLifecycleContext {
     PharaohHouseExpansionRecord *expansion;
     int32_t grid_width, grid_height, grid_border;
     uint32_t *repair_attempts, *repair_failures;
+    /* Fire, collapse and rubble (0x00468B70 branch). */
+    PharaohBuildingAllocationContext *allocation;
+    const PharaohRandomGeneratorContext *random;
+    const PharaohBuildingModelRecord *models;
+    PharaohSoundEffectRequestState *sound;
+    const PharaohSoundEffectRequestOperations *sound_operations;
+    const PharaohTutorialCompletionContext *tutorial;
+    const PharaohCityMessagePublishContext *messages;
+    PharaohWalkerCreateContext *walker_create;
+    const int32_t *view_orientation;          /* mapViewOrientation */
+    const int32_t (*complex_parts)[4];        /* 0x005DF78C, per orientation */
+    const PharaohLifecyclePartRect *part_rects; /* 0x005DF814 */
+    const int32_t (*square_offsets)[2];       /* 0x005CCD10, (dx, dy) */
+    const PharaohLifecycleTileRow *tile_rows; /* 0x005CC8C0 */
+    const int32_t *map_width, *map_height;    /* 0x00BCA2D0/0x00BCA2D4 */
+    int32_t *tiles_out_of_range;              /* 0x00BC9734 */
+    const uint32_t *rubble_image_base;        /* 0x00F56C5C */
+    const uint32_t *house_rubble_image_base;  /* 0x00F56C54 */
+    const uint32_t *cleared_image_base;       /* 0x00F56C4C */
+    const int32_t *neighbour_offsets;         /* 0x005F80FC, 8 directions */
+    const int32_t *spread_direction;          /* 0x0078D808 */
+    int16_t *burning_list; int32_t *burning_count, *burning_total, *burning_scratch; /* 0x0078DD90/7FC/804/800 */
+    const int32_t *dust_center;               /* 0x005DC5FC, by size */
+    const int32_t *dust_pixel;                /* 0x005DC614, by size */
+    const PharaohLifecycleDustOffset *dust_offsets; /* 0x005DC62C */
+    const PharaohLifecycleDustFlag *dust_flags;     /* 0x005DC6AC */
+    const int32_t *risk_mode;                 /* 0x00978D70 */
+    const uint8_t *difficulty;                /* 0x00784CB0 */
+    const int32_t *game_tick;                 /* 0x00E92E0C */
+    int32_t *last_fire_message_tick, *last_collapse_message_tick, *message_flag; /* 0x00E950F0/EC/E0 */
+    int32_t *fire_message_cooldown, *collapse_message_cooldown; /* 0x00E95128/2C */
+    int32_t *fire_count, *collapse_count;     /* 0x00E95178/7C */
 } PharaohLifecycleContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
@@ -359,5 +443,15 @@ void pharaoh_house_tick_evolve(PharaohLifecycleContext *c);                     
 void pharaoh_city_update_water_access(PharaohLifecycleContext *c);                             /* 0x00455430 */
 void pharaoh_city_workshop_stock_update(PharaohLifecycleContext *c);                           /* 0x0045E6C0 */
 void pharaoh_city_workshop_stock_rebuild(PharaohLifecycleContext *c, int32_t player);          /* 0x0045E6E0 */
+void pharaoh_map_clear_building_rect(PharaohLifecycleContext *c, int32_t building_id,
+    int32_t x, int32_t y, int32_t width, int32_t height);                                     /* 0x0047C2B0 */
+void pharaoh_building_complex_to_rubble(PharaohLifecycleContext *c, int32_t building_id);      /* 0x004C04A0 */
+void pharaoh_building_complex_clear_parts(PharaohLifecycleContext *c, int32_t building_id);    /* 0x004C03D0 */
+void pharaoh_building_destroy_by_fire(PharaohLifecycleContext *c, int32_t building_id, uint8_t origin); /* 0x0046D100 */
+void pharaoh_building_destroy_linked_parts(PharaohLifecycleContext *c, int32_t building_id, int32_t burn); /* 0x004695D0 */
+void pharaoh_building_burn_complex(PharaohLifecycleContext *c, int32_t building_id);           /* 0x00468B20 */
+void pharaoh_building_spawn_dust(PharaohLifecycleContext *c, int32_t x, int32_t y, int32_t size, uint8_t collapse); /* 0x0048C0E0 */
+void pharaoh_city_update_fire_and_damage(PharaohLifecycleContext *c);                          /* 0x00468B70 */
+void pharaoh_city_update_burning_ruins(PharaohLifecycleContext *c);                            /* 0x00469730 */
 
 #endif
