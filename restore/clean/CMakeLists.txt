@@ -183,6 +183,7 @@ add_library(pharaoh_game STATIC
     game/building/fire.c
     game/core/crt_qsort.c
     game/religion/god_effects.c
+    game/religion/god_curses.c
     game/religion/building_types.c
     game/rendering/overlay_columns.c
     game/rendering/overlay_metrics.c
