@@ -159,6 +159,7 @@ add_library(pharaoh_game STATIC
     game/events/event_queries.c
     game/events/gift_buttons.c
     game/military/enemy_queries.c
+    game/military/army_update.c
     game/military/enemy_ship_queries.c
     game/military/legion_orders.c
     game/military/native_orders.c
@@ -309,6 +310,7 @@ add_library(pharaoh_game STATIC
     game/map/native_leaf_flags.c
     game/map/water_targets.c
     game/map/access_routing.c
+    game/map/animal_routing.c
     game/building/kingdom_access.c
     game/map/moisture_queries.c
     game/map/moisture_numeric.c
