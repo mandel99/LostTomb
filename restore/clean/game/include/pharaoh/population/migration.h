@@ -9,6 +9,7 @@
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/map/building_tiles.h"
 #include "pharaoh/population/displaced.h"
+#include "pharaoh/ui/city_message_publish.h"
 #include "pharaoh/walker/create.h"
 
 enum {
@@ -65,19 +66,32 @@ typedef struct PharaohMigrationCity {
     uint8_t in_use;
     uint8_t reserved_0003[0x0d];
     int32_t sentiment;
-    uint8_t reserved_0014[0x10];
+    uint8_t reserved_0014[4];
+    int32_t health;
+    uint8_t reserved_001c[8];
     int32_t population;
-    uint8_t reserved_0028[0x0c];
+    int32_t previous_population;
+    uint8_t reserved_002c[8];
     int32_t total_capacity;
     int32_t room_in_houses;
     uint8_t reserved_003c[0x25c4 - 0x3c];
     int16_t people_at_age[100];
-    uint8_t reserved_268c[0x26e8 - 0x268c];
+    uint8_t reserved_268c[0x26dc - 0x268c];
+    int32_t births_this_year;
+    int32_t deaths_this_year;
+    int32_t yearly_reset_26e4;
     int32_t immigration_amount_per_batch;
     int32_t emigration_amount_per_batch;
-    uint8_t reserved_26f0[0x26fc - 0x26f0];
+    int32_t emigration_queue;
+    int32_t immigration_queue;
+    uint8_t reserved_26f8[4];
     int32_t population_last_change;
-    uint8_t reserved_2700[0x2720 - 0x2700];
+    int32_t average_population;
+    int32_t cumulative_population;
+    uint8_t reserved_2708[8];
+    int32_t years_counted;
+    int32_t yearly_update_requested;
+    uint8_t reserved_2718[8];
     int32_t immigrated_today;
     int32_t emigrated_today;
     int32_t refused_immigrants_today;
@@ -89,7 +103,11 @@ typedef struct PharaohMigrationCity {
     uint8_t reserved_2740[0x2778 - 0x2740];
     int16_t entry_point_x;
     int16_t entry_point_y;
-    uint8_t reserved_277c[0x4634 - 0x277c];
+    uint8_t reserved_277c[0x2b20 - 0x277c];
+    int32_t lower_class_percentage;
+    int32_t working_age_population;
+    int32_t workforce;
+    uint8_t reserved_2b2c[0x4634 - 0x2b2c];
     int32_t enemies;
     uint8_t reserved_4638[0x4644 - 0x4638];
     int32_t kingdom_soldiers;
@@ -112,7 +130,14 @@ _Static_assert(sizeof(PharaohMigrationCity) == 0x49d8 &&
     offsetof(PharaohMigrationCity, kingdom_soldiers) == 0x4644 &&
     offsetof(PharaohMigrationCity, people_at_age) == 0x25c4 &&
     offsetof(PharaohMigrationCity, population_last_change) == 0x26fc &&
-    offsetof(PharaohMigrationCity, highest_population) == 0x469c,
+    offsetof(PharaohMigrationCity, highest_population) == 0x469c &&
+    offsetof(PharaohMigrationCity, health) == 0x18 &&
+    offsetof(PharaohMigrationCity, births_this_year) == 0x26dc &&
+    offsetof(PharaohMigrationCity, emigration_queue) == 0x26f0 &&
+    offsetof(PharaohMigrationCity, average_population) == 0x2700 &&
+    offsetof(PharaohMigrationCity, years_counted) == 0x2710 &&
+    offsetof(PharaohMigrationCity, yearly_update_requested) == 0x2714 &&
+    offsetof(PharaohMigrationCity, lower_class_percentage) == 0x2b20,
     "native migration city fields");
 
 typedef struct PharaohMigrationContext {
@@ -133,6 +158,10 @@ typedef struct PharaohMigrationContext {
     PharaohBuildingAllocationContext *allocation;
     PharaohMapBuildingTilesContext *tiles;
     const PharaohDisplacedPopulationContext *displaced;
+    const int32_t *birth_rates;             /* 0x005E49AC, per age decade */
+    const int32_t (*death_rates)[10];       /* 0x005E49D4, [health / 10][decade] */
+    uint8_t *population_milestones;         /* 0x00E951C5, 9 shown flags */
+    const PharaohCityMessagePublishContext *messages;
 } PharaohMigrationContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
@@ -150,5 +179,9 @@ void pharaoh_migration_create_emigrants(
 void pharaoh_city_population_change(
     PharaohMigrationContext *context, int32_t player_id, int32_t change);       /* 0x004E90F0 */
 void pharaoh_housing_displace_overcrowding(PharaohMigrationContext *context);  /* 0x00459070 */
+void pharaoh_population_age_deaths(PharaohMigrationContext *context);          /* 0x004E8650 */
+void pharaoh_population_age_births(PharaohMigrationContext *context);          /* 0x004E8720 */
+void pharaoh_population_update_workforce(PharaohMigrationContext *context);    /* 0x00458880 */
+void pharaoh_migration_update(PharaohMigrationContext *context);               /* 0x00458540 */
 
 #endif
