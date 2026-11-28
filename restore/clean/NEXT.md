@@ -64,6 +64,14 @@ Done: batch 6 (army tick 0x004B7790 subtree, 6 functions): routing searches
 (normalized enemy-query/move owners bound via `PharaohArmyOperations`).
 Owned now: 2220.
 
+Batch 7 candidate: god effects subtree `--subtree 0x004C47A0` (23 functions,
+~2000 export lines; root 0x00520EA0 is the advisor UI). Leaves read: 0x0042FB30
+house plague clear (population change 0x004E90F0, building 0xF0/0xFC/0xE8/0x87,
+tutorial flag 6), 0x0042FE90 plague walker type 0x62 (wait 500, action 8, player
++0x4980 counter, then 0x004B1DF0), 0x0042FCF0 random plague house (owner
+0x0042FCA0, globals 0x0070E12C/0x0070E138), 0x004B1DF0 patrol target around the
+home building (+-8 by byte 0x34 cycling 0..6, road search 0x0047FE60).
+
 Next: `python -I tools/branch_queue.py` (largest root 0x004D6B60 with
 ~140 functions; split it with `--subtree`).
 
