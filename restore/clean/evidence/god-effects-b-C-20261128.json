@@ -1,0 +1,130 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    "local_disassembly": "tools/disasm.py and capstone on 0x004C45A0 (qsort comparator), 0x004E70B0, 0x004E6ED0, 0x0042FCF0, 0x004C3950"
+  },
+  "functions": [
+    {
+      "address": "0x0042FCF0",
+      "name": "pharaoh_city_start_plague",
+      "callees": [
+        "0x0042FCA0",
+        "0x0042FE90"
+      ],
+      "body_sha256": "70ed772ab0b4c1ef81cac6eb12802940beb216bb6779f46fc07333295cefaa26"
+    },
+    {
+      "address": "0x004C3950",
+      "name": "pharaoh_seth_storage_curse",
+      "callees": [
+        "0x0045D510",
+        "0x0045B2A0"
+      ],
+      "body_sha256": "1e0ac4406ce3174fa26448502f019946c67d7535a88780b0199cc42918a01dab"
+    },
+    {
+      "address": "0x004C41B0",
+      "name": "pharaoh_seth_destroy_strongest_fort",
+      "callees": [
+        "0x0046D100",
+        "0x004695D0",
+        "0x0053B090",
+        "0x00516F90",
+        "0x005173A0"
+      ],
+      "body_sha256": "617a78b11bedcbbc154f3033d77685945502a6de0f2b590764c49e7ce0852b22"
+    },
+    {
+      "address": "0x004C45E0",
+      "name": "pharaoh_destroy_best_houses",
+      "callees": [
+        "0x00562069",
+        "0x0046D100",
+        "0x004695D0",
+        "0x0053B090",
+        "0x00516F90",
+        "0x005173A0"
+      ],
+      "body_sha256": "3847b562e9cef09d783d0f307281aaf70dd9ac225c5f428f4818b7a1ee6e3a97"
+    },
+    {
+      "address": "0x004E6ED0",
+      "name": "pharaoh_hailstorm",
+      "callees": [
+        "0x004EA9C0",
+        "0x004EADA0",
+        "0x0055F5A1",
+        "0x0055F561",
+        "0x0055F449",
+        "0x004E8E80"
+      ],
+      "body_sha256": "0f5fbfa482b7a627280c382b7e5adc83e3ed98bff686f670bc0ff894904b97a1"
+    },
+    {
+      "address": "0x004E70B0",
+      "name": "pharaoh_frog_plague",
+      "callees": [
+        "0x004583F0",
+        "0x004E7300",
+        "0x0055F5A1",
+        "0x0055F561",
+        "0x0055F449",
+        "0x004E8E80"
+      ],
+      "body_sha256": "fd6c73bae182b180a084867941966300eb97b3bcf76f41adb142fa5a61ea77ad"
+    },
+    {
+      "address": "0x004C3ED0",
+      "name": "pharaoh_ptah_major_curse",
+      "callees": [
+        "0x00562348",
+        "0x0046D100",
+        "0x004695D0",
+        "0x0053B090",
+        "0x00517370",
+        "0x00517660"
+      ],
+      "body_sha256": "7d53494f63ac787631befd46277ba3352af77c4105569660c89d630769fe235a"
+    },
+    {
+      "address": "0x004C4020",
+      "name": "pharaoh_ptah_minor_curse",
+      "callees": [
+        "0x0045D510",
+        "0x0046D100",
+        "0x004695D0",
+        "0x0053B090",
+        "0x00516F90",
+        "0x005173A0",
+        "0x0045B700"
+      ],
+      "body_sha256": "8df13983f11d46cfc08789f51ca140e9181d1c162d69812adba3d84144be333a"
+    },
+    {
+      "address": "0x0045B700",
+      "name": "pharaoh_storage_remove_loads",
+      "callees": [
+        "0x0047D350",
+        "0x0045B490"
+      ],
+      "body_sha256": "965bfb8a38578f7509e9fa3403ebfb14904f18711c0c457cfe02681a9e62dc3b"
+    }
+  ],
+  "facts": {
+    "house_comparator": "0x004C45A0 compares building WORD +0x12 ascending (-1/0/1)",
+    "sound_files": "0x005C92F8 audio\\ambient\\hailstorm.mp3, 0x005E4940 audio\\ambient\\frogs.mp3",
+    "globals": "0x00F55B94, 0x0078D7A0 (hail 0x198), 0x0078D7A8, 0x0070E12C/0x0070E138, 0x0078D64C, storage slots 0x007900C0 stride 0xC4 capacity WORD +0x2C",
+    "quirks": "0x004C45E0 resumes scanning at record 21 and inserts by first lower level; 0x004C41B0 uses formation WORD +6 as both formation index and building id"
+  },
+  "comparison": {
+    "result": "Loop bounds, selection rules, random draws and callee order follow the EXE.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
