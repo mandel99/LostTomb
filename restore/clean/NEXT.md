@@ -25,7 +25,12 @@ SEH unwind funclets, leaving 3023 game functions.
 | wrappers / register frames / raw decompilation only -> REA/Ghidra | ~550 |
 
 Reference-derived bodies (file header names MIT/ReferenceLicense, tutankhamun,
-etc.) are not imported until the user decides on that policy.
+etc.) may be imported only when they match the pinned EXE behavior (user
+decision 2026-11-28): compare each body against the live Ghidra decompilation
+and instruction listing, then pass a `tools/native_cohort` p-code comparison
+(original x86 vs linked Release C) on authored cases before mapping it. Any
+mismatch: translate from the EXE instead. Keep the MIT attribution in the
+source header and record the comparison receipt in the evidence file.
 Excluded as non-translations: evidence pseudocode, tests/fixtures,
 `ollama-batch/units/*/original.c`, `restore/src`, `restore-v7`, SEH funclets.
 
