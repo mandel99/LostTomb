@@ -1,0 +1,127 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    "local_disassembly": "tools/disasm.py for 0x00468B70, 0x00469730, 0x0047C2B0 global widths"
+  },
+  "functions": [
+    {
+      "address": "0x0047C2B0",
+      "name": "pharaoh_map_clear_building_rect",
+      "callees": [
+        "0x0047A220"
+      ],
+      "body_sha256": "191219342244e0ef638514decc282f77eb2c5867ba709d712178b7271db0ff2a"
+    },
+    {
+      "address": "0x004C04A0",
+      "name": "pharaoh_building_complex_to_rubble",
+      "callees": [
+        "0x0046AC50",
+        "0x004BFEE0",
+        "0x0046A400",
+        "0x0047BF50"
+      ],
+      "body_sha256": "3c7aebe75463bb8c80c924c7fe3f8fb3f7def860b5edce675df3549346c3fcd2"
+    },
+    {
+      "address": "0x004C03D0",
+      "name": "pharaoh_building_complex_clear_parts",
+      "callees": [
+        "0x0047C2B0"
+      ],
+      "body_sha256": "29325c9c6baeda675670d029c423779952261c5b645d3991b6dabf57eac79d3a"
+    },
+    {
+      "address": "0x0046D100",
+      "name": "pharaoh_building_destroy_by_fire",
+      "callees": [
+        "0x004E9170",
+        "0x0046AC50",
+        "0x0046D0F0",
+        "0x0043FD00",
+        "0x0047C480",
+        "0x0047BF50",
+        "0x0046A400",
+        "0x005178B0",
+        "0x004C04A0"
+      ],
+      "body_sha256": "08f429bbce44e14c32bc9268a6ef84e787db7aad441394551b7f10db52916609"
+    },
+    {
+      "address": "0x004695D0",
+      "name": "pharaoh_building_destroy_linked_parts",
+      "callees": [
+        "0x0047C2B0",
+        "0x0046D100"
+      ],
+      "body_sha256": "96c111b34829215ce13ad22ccd031d66968b90292fe53a02de007fbd6b6a5ce0"
+    },
+    {
+      "address": "0x00468B20",
+      "name": "pharaoh_building_burn_complex",
+      "callees": [
+        "0x00475B50",
+        "0x0046D100"
+      ],
+      "body_sha256": "099bf7521d4a092f1ef0ef868c929ab624ce1d647417d06e48e494406aa1c73f"
+    },
+    {
+      "address": "0x0048C0E0",
+      "name": "pharaoh_building_spawn_dust",
+      "callees": [
+        "0x004B4800",
+        "0x004B4220",
+        "0x0053B090"
+      ],
+      "body_sha256": "9f3d115d64615b6e875cac20393b4caf0ef7bf5edf7eee696bfe5d0fb7d177ec"
+    },
+    {
+      "address": "0x00468B70",
+      "name": "pharaoh_city_update_fire_and_damage",
+      "callees": [
+        "0x00475B50",
+        "0x00417AE0",
+        "0x004E0CF0",
+        "0x00468B20",
+        "0x0046D100",
+        "0x004695D0",
+        "0x004C03D0",
+        "0x0047C2B0",
+        "0x0048C0E0",
+        "0x00517370",
+        "0x00517660"
+      ],
+      "body_sha256": "7f9229695f850bd0436571be4e5061e54571596185b375060d8f25ba5c1fb416"
+    },
+    {
+      "address": "0x00469730",
+      "name": "pharaoh_city_update_burning_ruins",
+      "callees": [
+        "0x004696B0",
+        "0x0046D100",
+        "0x004695D0",
+        "0x0053B090",
+        "0x0047C2B0",
+        "0x00517370",
+        "0x00517660"
+      ],
+      "body_sha256": "2212556ad883e15167600b5f96f9fc7082562da2ab42c5926e7194b503a2dda2"
+    }
+  ],
+  "layout": {
+    "building": "0x46 damage risk, 0x48 fire risk, 0x4A ruin timer, 0x4C fire proof, 0x4D ruin seed, 0xBD fire origin, 0x38/0x3A part chain",
+    "tables": "complex parts 0x005DF78C [8][4]; part rects 0x005DF814 stride 16; square offsets 0x005CCD10; tile rows 0x005CC8C0 stride 48; neighbour offsets 0x005F80FC; dust 0x005DC5FC/0x005DC614/0x005DC62C/0x005DC6AC",
+    "globals": "0x00978D70 risk mode, 0x00784CB0 difficulty, 0x00E92E0C tick, 0x00E950F0/EC/E0 message gating, 0x00E95128/2C cooldowns, 0x00E95178/7C counters, popup 0x00E950DC, 0x00BC9734 range error, 0x0078DD90 burning list"
+  },
+  "comparison": {
+    "result": "Risk accumulation, phase selection from the advanced generator, difficulty bonus, fire/collapse message gating and tutorial branches, rubble tiling, part-chain walks (0x20D cap) and 33-tick ruin aging with three-direction spread follow the EXE.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
