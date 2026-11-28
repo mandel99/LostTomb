@@ -1,0 +1,106 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    "local_disassembly": "tools/disasm.py for 0x0042FB30, 0x004B1DF0, 0x004E7410, 0x004E75A0, 0x004F53D0"
+  },
+  "functions": [
+    {
+      "address": "0x0042FB30",
+      "name": "pharaoh_house_plague_clear",
+      "callees": [
+        "0x004E90F0",
+        "0x00417AE0"
+      ],
+      "body_sha256": "af8fc6f809f46c9ae18fcc96af116e69662b72dd6f5658ea166a5437f1247797"
+    },
+    {
+      "address": "0x0042FE90",
+      "name": "pharaoh_house_plague_spawn",
+      "callees": [
+        "0x0042FB30",
+        "0x004B4800",
+        "0x004B1DF0"
+      ],
+      "body_sha256": "b8383ecb714666afed76d2a7d7c9bbd1ec3309bdd0a8b8277cbccef544636df8"
+    },
+    {
+      "address": "0x004B1DF0",
+      "name": "pharaoh_walker_patrol_set_target",
+      "callees": [
+        "0x0047FE60"
+      ],
+      "body_sha256": "7120ef50753eb9faed9b825f2c06f29843ba4aa7c949dc48872a8f8058b2a522"
+    },
+    {
+      "address": "0x004E7300",
+      "name": "pharaoh_frog_try_spawn",
+      "callees": [
+        "0x004E75A0",
+        "0x004E7410"
+      ],
+      "body_sha256": "0a54b05f73bd928a3936ede63e946693c61fea3d195ad882e8507b297ea5c929"
+    },
+    {
+      "address": "0x004E7410",
+      "name": "pharaoh_frog_spawn",
+      "callees": [
+        "0x004B4800",
+        "0x00561A36"
+      ],
+      "body_sha256": "11f5ebd5fdff308ae1861a3871524295ad803c399e05cc4de7318d2dac403591"
+    },
+    {
+      "address": "0x004E75A0",
+      "name": "pharaoh_frog_find_water",
+      "callees": [
+        "0x004EB800",
+        "0x0056133C"
+      ],
+      "body_sha256": "76353494a73bf8d608cc72420eb1b5972abc1730c7c3ee2502f730487dcb0e5d"
+    },
+    {
+      "address": "0x004F5340",
+      "name": "pharaoh_pyramid_progress_band",
+      "callees": [
+        "0x004F1310"
+      ],
+      "body_sha256": "014a425d4de15bf07fd5982fcab769161da68fa4cbd89b5e9b5f0ec1a3cd074c"
+    },
+    {
+      "address": "0x004F53D0",
+      "name": "pharaoh_pyramid_ready_for_completion",
+      "callees": [
+        "0x004EF450",
+        "0x004ECEA0",
+        "0x004ED360"
+      ],
+      "body_sha256": "57ff35ce6fdcd5a9c3cb6efb25ff79f86d8fb82f17566de63c1a40a7577cebe9"
+    },
+    {
+      "address": "0x00562069",
+      "name": "pharaoh_crt_qsort",
+      "callees": [
+        "0x0056220B",
+        "0x005621BD"
+      ],
+      "body_sha256": "9a855f5c85805786413dcfbd3125fc47ffc4235052d477b00902781130d89364"
+    }
+  ],
+  "facts": {
+    "frog_debug_format": "0x005E4958 'Created frog %d at: %d, %d, headed for building: %d\n'",
+    "frog_result": "0x004E7300 result is discarded by its only caller (statement call)",
+    "water_search": "two ring searches (mask 0x40000, mask 4) bounded by max(map width, height); distance is (int)sqrt(dx*dx+dy*dy)",
+    "qsort": "MSVC CRT quicksort: cutoff 8, 30-entry explicit stack, signed partition comparison"
+  },
+  "comparison": {
+    "result": "Control flow, record offsets and callee order follow the EXE.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
