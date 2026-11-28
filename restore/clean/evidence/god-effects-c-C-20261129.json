@@ -1,0 +1,90 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x004C47A0, 0x004EA000, 0x004F3AA0, 0x00461950, 0x00461B20, 0x004BD5E0, 0x004E96C0, 0x004E6EB0, 0x004C3AC0"
+ },
+ "functions": [
+  {
+   "address": "0x00461B20",
+   "name": "pharaoh_festival_spawn_celebrant",
+   "callees": [
+    "0x00480180",
+    "0x004B4800",
+    "0x004C5120"
+   ],
+   "body_sha256": "d9bdf75c8a744ab30e320e2e47108fd3231c95f7798714d1f464890de7c485d6"
+  },
+  {
+   "address": "0x00461950",
+   "name": "pharaoh_festival_spawn_celebrants",
+   "callees": [
+    "0x00475B50",
+    "0x00461B20"
+   ],
+   "body_sha256": "b1bf59623cd53be299584515c978067a5b611a0ceaa4be8ac7849ed4a2507209"
+  },
+  {
+   "address": "0x004F3AA0",
+   "name": "pharaoh_pyramid_hurry_work",
+   "callees": [
+    "0x004B5420",
+    "0x004F53D0",
+    "0x004F1310"
+   ],
+   "body_sha256": "0c60f09f10839886bdca8461b82552640141076d7b56b6f45f64d3a696b8dd0a"
+  },
+  {
+   "address": "0x004EA000",
+   "name": "pharaoh_festival_month_tick",
+   "callees": [
+    "0x004E8E80",
+    "0x004E0CF0",
+    "0x00461950"
+   ],
+   "body_sha256": "73bfed4dc3d7d09e2cdeaf228929b63d075430566163d247e54b2683c38dfab1"
+  },
+  {
+   "address": "0x004C47A0",
+   "name": "pharaoh_god_effect_apply",
+   "callees": [
+    "0x004F5340",
+    "0x00562348",
+    "0x004E0CF0",
+    "0x004F3AA0",
+    "0x004BD5E0",
+    "0x004E96C0",
+    "0x004C3950",
+    "0x004C42B0",
+    "0x004E6EB0",
+    "0x004E70B0",
+    "0x004C3ED0",
+    "0x004E6ED0",
+    "0x004B4710",
+    "0x004C45E0",
+    "0x004C4020",
+    "0x004C41B0",
+    "0x0042FCF0",
+    "0x004C3AC0",
+    "0x004EA000"
+   ],
+   "body_sha256": "0393d66c01927b2d292905b475b268afa7267ad56c999cfd13791c5b10c20028"
+  }
+ ],
+ "facts": {
+  "player_record": "0x00EA1870 + player*0x49D8: kingdom DWORD +0x42D8, status flag +0x438C, mood BYTE[5] +0x439A, wrath BYTE[5] +0x43A4 (signed compares), months since festival DWORD[5] +0x43E0, festival size/months/god +0x44F8/+0x44FC/+0x4500, waits +0x4528/+0x452C, blessing BYTE[5] +0x4816, effect WORDs +0x4984/+0x4986/+0x4988, DWORDs +0x45CC/+0x45D0/+0x47B4/+0x498C/+0x4994/+0x4998",
+  "globals": "gods enabled WORD[5] 0x007848E2, Event54Popup DWORD 0x00E950DC, 0x004BD5E0 is thiscall on ECX=0x00D38360 (+0x1C), locust countdown 0x0078D79C, yard counts 0x00705AF0[0x48]+[0xC1], celebrant tables 0x005DA544 DWORD[4] and 0x005DA554 DWORD[4][12], active counts 0x0070573C, celebrant counters 0x00D0569C..0x00D056E0, hurry outputs 0x00EAAF5C/0x0078D7A4",
+  "message_parameters": "0x83 posts a 15-WORD block; only words 0 (0x252/0x253), 1 (0x251) and 8 (god 0x254..0x258) are written, the rest are unobserved stack words (zero in C)",
+  "quirks": "0x00461B20 switch cases 5 and 0x1E unreachable; 0x004F3AA0 walker type 0x55 checks both part bounds, types 0x4F/0x50/0x51/0x60 only the upper bound; native third dispatcher argument unused"
+ },
+ "comparison": {
+  "result": "Branch conditions, random draw order, message ids, callee order and field widths follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}
