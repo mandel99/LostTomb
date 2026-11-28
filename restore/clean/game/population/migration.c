@@ -1,0 +1,293 @@
+#include "pharaoh/population/migration.h"
+
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/population/age_counts.h"
+
+_Static_assert(sizeof(PharaohMigrationHouse) == sizeof(PharaohBuildingTypeRecord),
+    "migration view covers the shared building record");
+_Static_assert(offsetof(PharaohWalkerQueryRecord, state) == 0x0e &&
+    offsetof(PharaohWalkerQueryRecord, wait_ticks) == 0x36 &&
+    offsetof(PharaohWalkerQueryRecord, action_state) == 0x38 &&
+    offsetof(PharaohWalkerQueryRecord, related_building_id_5c) == 0x5c &&
+    offsetof(PharaohWalkerQueryRecord, displaced_people) == 0x64,
+    "native migrant walker fields");
+
+static PharaohMigrationCity *current_city(const PharaohMigrationContext *context)
+{
+    return &context->cities[*context->current_player];
+}
+
+/* 0x00458440: refresh the house list and per-house room/capacity totals. */
+void pharaoh_housing_rebuild_capacity(PharaohMigrationContext *context)
+{
+    enum { MERGED_HOUSE_TILE_COUNT = 4 };
+    PharaohMigrationCity *second = &context->cities[PHARAOH_MIGRATION_SECOND_PLAYER];
+    uint32_t count;
+
+    pharaoh_population_clear_player2_capacity(second->in_use,
+        &second->total_capacity, &second->room_in_houses);
+    pharaoh_house_population_rebuild_list(
+        (const PharaohBuildingTypeRecord *)context->buildings,
+        *context->highest_building_id, context->house_ids, context->house_count);
+    count = (uint32_t)*context->house_count;
+    *context->house_index = 0;
+    if ((int32_t)count <= 0) {
+        return;
+    }
+    *context->house_index = (int32_t)count;
+    for (uint32_t index = 0; index < count; ++index) {
+        PharaohMigrationHouse *house = &context->buildings[context->house_ids[index]];
+        PharaohMigrationCity *city;
+        uint32_t capacity, room;
+
+        house->house_population_room = 0;
+        if (house->distance_from_entry <= 0) {
+            continue;
+        }
+        capacity = (uint32_t)context->house_models[house->subtype].max_people;
+        if (house->house_is_merged) {
+            capacity *= MERGED_HOUSE_TILE_COUNT;
+        }
+        city = current_city(context);
+        room = capacity - (uint32_t)(int32_t)house->house_population;
+        /* Native counters add modulo 32 bits. */
+        city->total_capacity = (int32_t)((uint32_t)city->total_capacity + capacity);
+        city->room_in_houses = (int32_t)((uint32_t)city->room_in_houses + room);
+        if (!house->house_is_sick) {
+            house->house_population_room = (int16_t)room;
+        }
+        if (house->house_population > house->house_highest_population) {
+            house->house_highest_population = house->house_population;
+        }
+    }
+}
+
+/* 0x00458D00 */
+void pharaoh_migration_create_immigrants(
+    PharaohMigrationContext *context, int32_t building_id, uint8_t people)
+{
+    uint32_t player_id = *context->current_player;
+    const PharaohMigrationCity *city = &context->cities[player_id];
+    int32_t walker_id = pharaoh_walker_create(context->walker_create,
+        (uint8_t)player_id, PHARAOH_MIGRATION_WALKER_IMMIGRANT,
+        city->entry_point_x, city->entry_point_y, 0);
+    PharaohMigrationHouse *house = &context->buildings[building_id];
+    PharaohWalkerQueryRecord *walker = &context->walker_create->walkers[walker_id];
+    uint8_t delay;
+
+    house->immigrant_walker_id = (int16_t)walker_id;
+    delay = house->house_walker_generation_delay & PHARAOH_MIGRATION_DELAY_MASK;
+    walker->action_state = PHARAOH_MIGRATION_ACTION_CREATED;
+    walker->related_building_id_5c = (int16_t)building_id;
+    walker->wait_ticks = (int16_t)(delay + PHARAOH_MIGRATION_ARRIVAL_DELAY);
+    walker->displaced_people = people;
+}
+
+/* 0x00458950 */
+void pharaoh_migration_allocate_immigrants(
+    PharaohMigrationContext *context, int32_t requested)
+{
+    uint32_t count = (uint32_t)*context->house_count;
+    uint32_t index = 0;
+    uint32_t remaining = (uint32_t)requested;
+    PharaohMigrationCity *city;
+    uint32_t daily_total;
+
+    if ((int32_t)count > 0 && (int32_t)remaining > 0) {
+        do {
+            PharaohMigrationHouse *house = &context->buildings[context->house_ids[index++]];
+            int32_t walker_id = house->immigrant_walker_id;
+            if (walker_id && context->walker_create->walkers[walker_id].state !=
+                    PHARAOH_MIGRATION_WALKER_ALIVE) {
+                house->immigrant_walker_id = 0;
+            }
+            count = (uint32_t)*context->house_count;
+        } while ((int32_t)index < (int32_t)count);
+    }
+
+    /* Native empty-house pass is unreachable: positive requests exhaust the
+       cleanup scan and nonpositive requests fail its remaining gate. */
+    index = 0;
+    if ((int32_t)count > 0) {
+        while ((int32_t)remaining > 0) {
+            int32_t building_id = context->house_ids[index++];
+            PharaohMigrationHouse *house = &context->buildings[building_id];
+            *context->house_index = (int32_t)index;
+            if (house->distance_from_entry > 0 &&
+                house->house_population_room >= PHARAOH_MIGRATION_LARGE_ROOM &&
+                !house->immigrant_walker_id) {
+                if ((int32_t)remaining > PHARAOH_MIGRATION_GROUP_SIZE) {
+                    pharaoh_migration_create_immigrants(context, building_id,
+                        PHARAOH_MIGRATION_GROUP_SIZE);
+                    remaining -= PHARAOH_MIGRATION_GROUP_SIZE;
+                } else {
+                    pharaoh_migration_create_immigrants(context, building_id,
+                        (uint8_t)remaining);
+                    remaining = 0;
+                }
+                index = (uint32_t)*context->house_index;
+            }
+            count = (uint32_t)*context->house_count;
+            if ((int32_t)index >= (int32_t)count) {
+                break;
+            }
+        }
+    }
+    index = 0;
+    *context->house_index = 0;
+    if ((int32_t)count > 0) {
+        while ((int32_t)remaining > 0) {
+            int32_t building_id = context->house_ids[index++];
+            PharaohMigrationHouse *house = &context->buildings[building_id];
+            *context->house_index = (int32_t)index;
+            if (house->distance_from_entry > 0) {
+                int32_t space = house->house_population_room;
+                if (space > 0 && !house->immigrant_walker_id) {
+                    if ((int32_t)remaining > space) {
+                        pharaoh_migration_create_immigrants(context, building_id,
+                            (uint8_t)space);
+                        remaining -= (uint32_t)space;
+                    } else {
+                        pharaoh_migration_create_immigrants(context, building_id,
+                            (uint8_t)remaining);
+                        remaining = 0;
+                    }
+                }
+            }
+            index = (uint32_t)*context->house_index;
+            count = (uint32_t)*context->house_count;
+            if ((int32_t)index >= (int32_t)count) {
+                break;
+            }
+        }
+    }
+    city = current_city(context);
+    daily_total = (uint32_t)city->immigrated_today + (uint32_t)requested - remaining;
+    city->immigrated_today = (int32_t)daily_total;
+    /* The original adds the updated daily total, not only this call's delta. */
+    city->migration_newcomers = (int32_t)((uint32_t)city->migration_newcomers + daily_total);
+    if (remaining && (uint32_t)requested == remaining) {
+        city->refused_immigrants_today =
+            (int32_t)((uint32_t)city->refused_immigrants_today + remaining);
+    }
+}
+
+/* 0x00458B60 */
+void pharaoh_migration_allocate_emigrants(
+    PharaohMigrationContext *context, int32_t requested)
+{
+    uint32_t remaining = (uint32_t)requested;
+    PharaohMigrationCity *city;
+
+    for (uint32_t level = 0; (int32_t)remaining > 0 &&
+            level < PHARAOH_MIGRATION_EMIGRATION_LEVELS; ++level) {
+        uint32_t count = (uint32_t)*context->house_count;
+        uint32_t index = 0;
+        *context->house_index = 0;
+        if ((int32_t)count <= 0) {
+            continue;
+        }
+        while ((int32_t)remaining > 0) {
+            int32_t building_id = context->house_ids[index++];
+            const PharaohMigrationHouse *house = &context->buildings[building_id];
+            int32_t people;
+            *context->house_index = (int32_t)index;
+            people = house->house_population;
+            if (people > 0 && house->subtype == (int32_t)level) {
+                if (people >= PHARAOH_MIGRATION_GROUP_SIZE) {
+                    people = PHARAOH_MIGRATION_GROUP_SIZE;
+                }
+                if ((int32_t)remaining > people) {
+                    context->create_emigrants(context->user_data, building_id, people);
+                    remaining -= (uint32_t)people;
+                } else {
+                    context->create_emigrants(context->user_data, building_id,
+                        (int32_t)remaining);
+                    remaining = 0;
+                }
+            }
+            index = (uint32_t)*context->house_index;
+            count = (uint32_t)*context->house_count;
+            if ((int32_t)index >= (int32_t)count) {
+                break;
+            }
+        }
+    }
+    city = current_city(context);
+    city->emigrated_today =
+        (int32_t)((uint32_t)city->emigrated_today + (uint32_t)requested - remaining);
+}
+
+/* 0x004E8F80: monthly migration percentage and batch sizes from sentiment. */
+void pharaoh_migration_calculate_demand(
+    PharaohMigrationContext *context, int32_t player_id)
+{
+    enum {
+        POPULATION_LIMIT = 200000,
+        SOLDIER_LIMIT = 3,
+        MINIMUM_EMIGRATION_POPULATION = 101,
+        BASE_BATCH_SIZE = 12,
+        OPPOSITE_DIRECTION_DELAY = 2
+    };
+    PharaohMigrationCity *city = &context->cities[player_id];
+    const int32_t previous = city->migration_percentage;
+    const int32_t sentiment = city->sentiment;
+    const PharaohMigrationCity *current;
+    int32_t percentage;
+    uint32_t soldiers;
+
+    if (sentiment >= 71) {
+        percentage = 100;
+    } else if (sentiment >= 61) {
+        percentage = 75;
+    } else if (sentiment >= 50) {
+        percentage = 50;
+    } else if (sentiment >= 41) {
+        percentage = 0;
+    } else if (sentiment >= 31) {
+        percentage = -10;
+    } else {
+        percentage = sentiment >= 21 ? -25 : -50;
+    }
+    city->migration_percentage = percentage;
+    current = current_city(context);
+    city->emigration_amount_per_batch = 0;
+    city->immigration_amount_per_batch = 0;
+
+    if (current->population >= POPULATION_LIMIT) {
+        city->migration_percentage = 0;
+        return;
+    }
+    soldiers = (uint32_t)current->kingdom_soldiers + (uint32_t)current->enemies;
+    if ((int32_t)soldiers > SOLDIER_LIMIT && city->migration_percentage > 0) {
+        city->migration_percentage = 0;
+        return;
+    }
+    percentage = city->migration_percentage;
+    if (percentage > 0) {
+        if (city->immigration_duration) {
+            city->immigration_duration =
+                (int32_t)((uint32_t)city->immigration_duration - 1u);
+            return;
+        }
+        city->immigration_amount_per_batch =
+            pharaoh_adjust_by_percentage(BASE_BATCH_SIZE, percentage);
+        city->emigration_duration = OPPOSITE_DIRECTION_DELAY;
+    } else if (percentage < 0) {
+        if (city->emigration_duration) {
+            city->emigration_duration =
+                (int32_t)((uint32_t)city->emigration_duration - 1u);
+            return;
+        }
+        if (city->population < MINIMUM_EMIGRATION_POPULATION) {
+            return;
+        }
+        city->emigration_amount_per_batch = pharaoh_adjust_by_percentage(
+            BASE_BATCH_SIZE, (int32_t)(0u - (uint32_t)percentage));
+        city->immigration_duration = OPPOSITE_DIRECTION_DELAY;
+    }
+    if (previous != city->migration_percentage) {
+        pharaoh_housing_migration_post_message(context->warnings, 0);
+    }
+}

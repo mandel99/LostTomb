@@ -1,0 +1,132 @@
+#ifndef PHARAOH_POPULATION_MIGRATION_H
+#define PHARAOH_POPULATION_MIGRATION_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "pharaoh/building/housing_warnings.h"
+#include "pharaoh/building/model_types.h"
+#include "pharaoh/walker/create.h"
+
+enum {
+    PHARAOH_MIGRATION_GROUP_SIZE = 4,
+    PHARAOH_MIGRATION_LARGE_ROOM = 8,
+    PHARAOH_MIGRATION_EMIGRATION_LEVELS = 10,
+    PHARAOH_MIGRATION_ARRIVAL_DELAY = 10,
+    PHARAOH_MIGRATION_DELAY_MASK = 0x7f,
+    PHARAOH_MIGRATION_WALKER_IMMIGRANT = 1,
+    PHARAOH_MIGRATION_ACTION_CREATED = 8,
+    PHARAOH_MIGRATION_WALKER_ALIVE = 1,
+    PHARAOH_MIGRATION_SECOND_PLAYER = 1
+};
+
+/* Typed view of the native 0x108-byte building record fields used here. */
+typedef struct PharaohMigrationHouse {
+    uint8_t state;
+    uint8_t reserved_01[3];
+    uint8_t house_is_merged;
+    uint8_t house_size;
+    int16_t x;
+    int16_t y;
+    uint8_t reserved_0a[8];
+    int16_t subtype;
+    uint8_t reserved_14[8];
+    int16_t house_population;
+    int16_t house_population_room;
+    int16_t distance_from_entry;
+    int16_t house_highest_population;
+    uint8_t reserved_24[0x0a];
+    int16_t immigrant_walker_id;
+    uint8_t reserved_30[0x1d];
+    uint8_t house_walker_generation_delay;
+    uint8_t reserved_4e[0x39];
+    uint8_t house_is_sick;
+    uint8_t reserved_88[0x108 - 0x88];
+} PharaohMigrationHouse;
+
+_Static_assert(sizeof(PharaohMigrationHouse) == 0x108 &&
+    offsetof(PharaohMigrationHouse, x) == 0x06 &&
+    offsetof(PharaohMigrationHouse, subtype) == 0x12 &&
+    offsetof(PharaohMigrationHouse, house_population) == 0x1c &&
+    offsetof(PharaohMigrationHouse, house_highest_population) == 0x22 &&
+    offsetof(PharaohMigrationHouse, immigrant_walker_id) == 0x2e &&
+    offsetof(PharaohMigrationHouse, house_walker_generation_delay) == 0x4d &&
+    offsetof(PharaohMigrationHouse, house_is_sick) == 0x87,
+    "native migration building fields");
+
+/* Typed view of the native 0x49D8-byte city/player bank fields used here. */
+typedef struct PharaohMigrationCity {
+    uint8_t reserved_0000[2];
+    uint8_t in_use;
+    uint8_t reserved_0003[0x0d];
+    int32_t sentiment;
+    uint8_t reserved_0014[0x10];
+    int32_t population;
+    uint8_t reserved_0028[0x0c];
+    int32_t total_capacity;
+    int32_t room_in_houses;
+    uint8_t reserved_003c[0x26e8 - 0x3c];
+    int32_t immigration_amount_per_batch;
+    int32_t emigration_amount_per_batch;
+    uint8_t reserved_26f0[0x2720 - 0x26f0];
+    int32_t immigrated_today;
+    int32_t emigrated_today;
+    int32_t refused_immigrants_today;
+    int32_t migration_percentage;
+    uint8_t reserved_2730[4];
+    int32_t emigration_duration;
+    int32_t immigration_duration;
+    int32_t migration_newcomers;
+    uint8_t reserved_2740[0x2778 - 0x2740];
+    int16_t entry_point_x;
+    int16_t entry_point_y;
+    uint8_t reserved_277c[0x4634 - 0x277c];
+    int32_t enemies;
+    uint8_t reserved_4638[0x4644 - 0x4638];
+    int32_t kingdom_soldiers;
+    uint8_t reserved_4648[0x49d8 - 0x4648];
+} PharaohMigrationCity;
+
+_Static_assert(sizeof(PharaohMigrationCity) == 0x49d8 &&
+    offsetof(PharaohMigrationCity, sentiment) == 0x10 &&
+    offsetof(PharaohMigrationCity, population) == 0x24 &&
+    offsetof(PharaohMigrationCity, total_capacity) == 0x34 &&
+    offsetof(PharaohMigrationCity, immigration_amount_per_batch) == 0x26e8 &&
+    offsetof(PharaohMigrationCity, immigrated_today) == 0x2720 &&
+    offsetof(PharaohMigrationCity, migration_percentage) == 0x272c &&
+    offsetof(PharaohMigrationCity, emigration_duration) == 0x2734 &&
+    offsetof(PharaohMigrationCity, migration_newcomers) == 0x273c &&
+    offsetof(PharaohMigrationCity, entry_point_x) == 0x2778 &&
+    offsetof(PharaohMigrationCity, enemies) == 0x4634 &&
+    offsetof(PharaohMigrationCity, kingdom_soldiers) == 0x4644,
+    "native migration city fields");
+
+typedef struct PharaohMigrationContext {
+    PharaohMigrationHouse *buildings;
+    const int32_t *highest_building_id;
+    PharaohMigrationCity *cities;
+    const uint32_t *current_player;
+    const PharaohHouseModel *house_models;
+    /* Native shared large building list, its size and its scan cursor. */
+    int16_t *house_ids;
+    int32_t *house_count;
+    int32_t *house_index;
+    PharaohWalkerCreateContext *walker_create;
+    const PharaohHousingWarningContext *warnings;
+    /* Native 0x00458D80 emigrant creation; its owner is not yet in clean. */
+    void (*create_emigrants)(void *user_data, int32_t building_id, int32_t people);
+    void *user_data;
+} PharaohMigrationContext;
+
+/* Complete typed C translations of Pharaoh.exe entries. */
+void pharaoh_housing_rebuild_capacity(PharaohMigrationContext *context);       /* 0x00458440 */
+void pharaoh_migration_allocate_immigrants(
+    PharaohMigrationContext *context, int32_t requested);                       /* 0x00458950 */
+void pharaoh_migration_allocate_emigrants(
+    PharaohMigrationContext *context, int32_t requested);                       /* 0x00458B60 */
+void pharaoh_migration_create_immigrants(
+    PharaohMigrationContext *context, int32_t building_id, uint8_t people);     /* 0x00458D00 */
+void pharaoh_migration_calculate_demand(
+    PharaohMigrationContext *context, int32_t player_id);                       /* 0x004E8F80 */
+
+#endif
