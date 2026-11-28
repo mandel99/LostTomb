@@ -19,7 +19,7 @@ SEH unwind funclets, leaving 3023 game functions.
 
 | state | count |
 | --- | ---: |
-| owned by clean | 2186 (72 %) |
+| owned by clean | 2190 (72 %) |
 | typed C exists, all addressed callees in clean | ~220 (154 own, 71 derived from MIT reference projects) |
 | typed C exists, 1+ callees not yet in clean | ~80 |
 | wrappers / register frames / raw decompilation only -> REA/Ghidra | ~550 |
@@ -50,9 +50,13 @@ Pattern: module-local typed record views with `_Static_assert` offsets, context
 struct, existing clean callee owners; fields marshalled into normalized clean
 APIs (e.g. `PharaohFinanceLedger`) as in `construction_commit.c`.
 
-Next branch (population ages, under city tick 0x00451C50): 0x00458540 migration
-update + 0x00458880 0x004E8650 0x004E8720 (callees in clean: 0x00458E20,
-0x00458F00, 0x004E92C0, 0x004E92F0, 0x004E87A0, 0x004CDE60, 0x004E0CF0).
+Done: batch 3 (bce0d99f): 0x00458540 0x00458880 0x004E8650 0x004E8720
+(migration.c). Owned now: 2190 of 3023.
+
+Next branch (city tick 0x00451C50 children): building lifecycle subtree
+`--subtree 0x004525F0` (11 functions, ~850 export lines) plus small leaves
+0x004528B0 (house evolve), 0x00455430, 0x0045E6C0. Later: 0x00469730 burning
+fields (14), 0x00468B70 (17), 0x004B7790 army helper (6).
 Find further batches: `python -I tools/branch_queue.py` (branches.csv) and
 `python -I tools/branch_queue.py --subtree <addr>...` for a bottom-up subtree.
 Session helpers (ignored build dir, recreate if missing):
