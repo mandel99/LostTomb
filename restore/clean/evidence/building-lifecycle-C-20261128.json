@@ -1,0 +1,196 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    "rea_instructions": {
+      "evidence_id": "ev_217642fba1608a6898dcaf485cd97cffb456c2fb8f7ddd47ea8a349bdf25e1b1",
+      "address": "0x004A43A0"
+    },
+    "local_disassembly": "tools/disasm.py (capstone 5.0.7) for 0x004B4980, 0x0046AC50, 0x004525F0 widths/globals"
+  },
+  "functions": [
+    {
+      "address": "0x004F6950",
+      "name": "pharaoh_dynamic_queue_remove_value",
+      "callees": [
+        "0x004F6A10"
+      ],
+      "body_sha256": "6e9897358b0d524904b2819779f4e358b527970b69c690395f0aa70beada3df9"
+    },
+    {
+      "address": "0x004A43A0",
+      "name": "pharaoh_walker_leave_dock_queue",
+      "callees": [
+        "0x004F6950"
+      ],
+      "body_sha256": "e70cd5985aa1b77a1f6b11bdac44c0b0dfbe1fa47560a5a1626041f8530c641b"
+    },
+    {
+      "address": "0x004B4980",
+      "name": "pharaoh_walker_delete",
+      "callees": [
+        "0x00488050",
+        "0x004A43A0",
+        "0x004B3250",
+        "0x004B5420"
+      ],
+      "body_sha256": "17ff4b08ef19a970be323affa32acf1b793fc6ab99d25526bf0beda6d962e8d5"
+    },
+    {
+      "address": "0x004F4AE0",
+      "name": "pharaoh_monument_unlink",
+      "callees": [
+        "0x004E5950",
+        "0x004F4A80"
+      ],
+      "body_sha256": "3eb5a246aba255d98d62656151849d884df276c1201d451729fe2c805cc587f7"
+    },
+    {
+      "address": "0x004E5830",
+      "name": "pharaoh_monument_unlink_thunk",
+      "callees": [
+        "0x004F4AE0"
+      ],
+      "body_sha256": "f0b12d8a4a76a6d80355a1037cda214abf1957fb09263f5b940bfdd35f15851e"
+    },
+    {
+      "address": "0x004B82E0",
+      "name": "pharaoh_formation_clear",
+      "callees": [
+        "0x004B4980",
+        "0x0040F8F0",
+        "0x004B77D0"
+      ],
+      "body_sha256": "c243172b13c1b9289ff13016044c69e6e620c904847e02c71637e6d9dcdbf6bd"
+    },
+    {
+      "address": "0x004C0920",
+      "name": "pharaoh_monument_area_clear",
+      "callees": [
+        "0x00475B50",
+        "0x0047A220",
+        "0x0047B590",
+        "0x004767D0",
+        "0x00477500",
+        "0x004777C0",
+        "0x00475CC0",
+        "0x004776F0",
+        "0x00477890"
+      ],
+      "body_sha256": "7807236c4bab85ba8b39550198987c7ca82fcdaa3c75413a43af07ef7d9d146f"
+    },
+    {
+      "address": "0x0046AC50",
+      "name": "pharaoh_building_release_links",
+      "callees": [
+        "0x0046A2E0",
+        "0x004E5830",
+        "0x00475B50",
+        "0x004C0920",
+        "0x004B82E0",
+        "0x004A36B0",
+        "0x0047B590",
+        "0x0047BD50",
+        "0x004F4AE0",
+        "0x004DEA50"
+      ],
+      "body_sha256": "29f09df9ba2f28621b4825c1cc302e854445ece3873f4381b5ad3d1294e18403"
+    },
+    {
+      "address": "0x0046AC10",
+      "name": "pharaoh_building_delete",
+      "callees": [
+        "0x0046AC50",
+        "0x0040F8F0",
+        "0x00485200"
+      ],
+      "body_sha256": "283e9c02e7dcd3df5af3e0994da9857256f9829fb3026e29e2bf15c6b4cbc595"
+    },
+    {
+      "address": "0x004E9170",
+      "name": "pharaoh_city_population_remove_people",
+      "callees": [
+        "0x004E9350"
+      ],
+      "body_sha256": "74fb6b5dd99c03bc46164b83bee70dd185678594a39f281e617754159bf0e74a"
+    },
+    {
+      "address": "0x004525F0",
+      "name": "pharaoh_building_update_lifecycle",
+      "callees": [
+        "0x004BFEE0",
+        "0x0046AC10",
+        "0x00475B50",
+        "0x0043FD00",
+        "0x0040D890",
+        "0x00401480",
+        "0x00416FB0",
+        "0x004E6660",
+        "0x00545720",
+        "0x00558BC0",
+        "0x00555E60",
+        "0x0054F450",
+        "0x0047C480",
+        "0x004E9170",
+        "0x00486E70",
+        "0x0047B1A0",
+        "0x00517370",
+        "0x00517660"
+      ],
+      "body_sha256": "30e916972e4a40ba88af7642d4b1a824dff82da315e14d1cb4507fd2ffa2fa24"
+    },
+    {
+      "address": "0x004528B0",
+      "name": "pharaoh_house_tick_evolve",
+      "callees": [
+        "0x00454D70",
+        "0x0046B740",
+        "0x00454B40",
+        "0x00517370",
+        "0x00517660"
+      ],
+      "body_sha256": "aa893e7c00d6a8a22ab93b5ea437853e7e474ae27783d32f359e648c1697da30"
+    },
+    {
+      "address": "0x00455430",
+      "name": "pharaoh_city_update_water_access",
+      "callees": [
+        "0x00488030",
+        "0x004816B0",
+        "0x0047FC40"
+      ],
+      "body_sha256": "0804d8d3dce5bee4e9184a079172ccdcc3be0de5042645cebe1423e53ecaf7bd"
+    },
+    {
+      "address": "0x0045E6C0",
+      "name": "pharaoh_city_workshop_stock_update",
+      "callees": [
+        "0x0045E6E0"
+      ],
+      "body_sha256": "cda91d220d316bdc4d03ae86ba3720181d61a8d0c9af6d393d37bdc7947b17c5"
+    },
+    {
+      "address": "0x0045E6E0",
+      "name": "pharaoh_city_workshop_stock_rebuild",
+      "callees": [
+        "0x00480180"
+      ],
+      "body_sha256": "290e4bf871cc901bf240376184c9f48610766881b133a7b1bf2683f5e2e2b3b6"
+    }
+  ],
+  "layout": {
+    "views": "PharaohLifecycleBuilding/Walker/City in lifecycle.h with _Static_assert offsets",
+    "tables": "dock queues 0x009783A4 stride 0x1C; routes 0x0077DE00 stride 0x6A; boat slots 0x009784D8 stride 0x2C (byte); storage slots 0x007900C0 stride 0xC4 (byte); ferry slots 0x00EAAF68 stride 0xE0 (dword); formations 0x00BCB9C8 stride 0x90; footprint mask 0x005DF9B0 7x13 cells stride 20; corner offsets 0x005E00CC; evolve table 0x005DA3D4",
+    "globals": "current walker 0x00D056F8, building tool 0x00BC9690/0x00BC9694, flood revalidation byte 0x00BCA30C, undo 0x00BC9684/88/8C <- 0x00BC9728, dock count 0x00BCB9B0, wells 0x0078D9A8/0x0078D7F0/0x0078D7F4, house cursor 0x0078D838"
+  },
+  "comparison": {
+    "result": "Branch order, walker-type cleanup table, global current-walker reads in the cart branch, queue shift/wrap, 7x13 footprint walk, state machine 3->1 and 2/4/5/6 handling, venue delete and per-type monument removal follow the EXE.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}

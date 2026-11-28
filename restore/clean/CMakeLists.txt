@@ -178,6 +178,7 @@ add_library(pharaoh_game STATIC
     game/population/migration.c
     game/city/labor_unemployment.c
     game/commerce/warehouse_trade.c
+    game/building/lifecycle.c
     game/religion/building_types.c
     game/rendering/overlay_columns.c
     game/rendering/overlay_metrics.c
