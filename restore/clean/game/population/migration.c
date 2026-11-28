@@ -199,10 +199,10 @@ void pharaoh_migration_allocate_emigrants(
                     people = PHARAOH_MIGRATION_GROUP_SIZE;
                 }
                 if ((int32_t)remaining > people) {
-                    context->create_emigrants(context->user_data, building_id, people);
+                    pharaoh_migration_create_emigrants(context, building_id, people);
                     remaining -= (uint32_t)people;
                 } else {
-                    context->create_emigrants(context->user_data, building_id,
+                    pharaoh_migration_create_emigrants(context, building_id,
                         (int32_t)remaining);
                     remaining = 0;
                 }
@@ -217,6 +217,82 @@ void pharaoh_migration_allocate_emigrants(
     city = current_city(context);
     city->emigrated_today =
         (int32_t)((uint32_t)city->emigrated_today + (uint32_t)requested - remaining);
+}
+
+/* 0x004E90F0: apply a census change and recount the city population. */
+void pharaoh_city_population_change(
+    PharaohMigrationContext *context, int32_t player_id, int32_t change)
+{
+    PharaohMigrationCity *city = &context->cities[player_id];
+    int32_t total = 0;
+
+    city->population_last_change = change;
+    if (change < 0) {
+        pharaoh_population_remove_from_census(city->people_at_age, -change,
+            context->random_pool, *context->random_pool_index);
+    } else if (change > 0) {
+        pharaoh_population_add_to_census(city->people_at_age, change,
+            context->random_pool, *context->random_pool_index);
+    }
+    city->population = 0;
+    for (int32_t age = 0; age < PHARAOH_CENSUS_AGE_COUNT; ++age) {
+        total = (int32_t)((uint32_t)city->population + (uint32_t)(int32_t)city->people_at_age[age]);
+        city->population = total;
+    }
+    if (city->highest_population < total) {
+        city->highest_population = total;
+    }
+}
+
+/* 0x00458D80 */
+void pharaoh_migration_create_emigrants(
+    PharaohMigrationContext *context, int32_t building_id, int32_t people)
+{
+    PharaohMigrationHouse *house = &context->buildings[building_id];
+    PharaohWalkerQueryRecord *walker;
+    int32_t walker_id;
+
+    pharaoh_city_population_change(context, (int32_t)*context->current_player, -people);
+    if (people < house->house_population) {
+        house->house_population = (int16_t)(house->house_population - (int16_t)people);
+    } else {
+        house->house_population = 0;
+        pharaoh_house_change_to_vacant_lots(context->allocation, context->tiles, building_id);
+    }
+    /* Cleanup can change the house coordinates and the current player. */
+    walker_id = pharaoh_walker_create(context->walker_create,
+        (uint8_t)*context->current_player, PHARAOH_MIGRATION_WALKER_EMIGRANT,
+        house->x, house->y, 0);
+    walker = &context->walker_create->walkers[walker_id];
+    walker->action_state = PHARAOH_MIGRATION_ACTION_CREATED;
+    walker->wait_ticks = 0;
+    walker->displaced_people = (uint8_t)people;
+}
+
+/* 0x00459070: houses with negative room push the excess out as displaced people. */
+void pharaoh_housing_displace_overcrowding(PharaohMigrationContext *context)
+{
+    int32_t index = 0;
+
+    *context->house_index = 0;
+    if (*context->house_count <= 0) {
+        return;
+    }
+    do {
+        PharaohMigrationHouse *house = &context->buildings[context->house_ids[index]];
+        int16_t room = house->house_population_room;
+        *context->house_index = index + 1;
+        if (room < 0) {
+            pharaoh_city_spawn_displaced_population(context->displaced,
+                (int32_t)*context->current_player, house->x, house->y, -(int32_t)room);
+            if (-(int32_t)room < (int32_t)house->house_population) {
+                house->house_population = (int16_t)(house->house_population + room);
+            } else {
+                house->state = PHARAOH_MIGRATION_BUILDING_DELETED;
+            }
+        }
+        index = *context->house_index;
+    } while (*context->house_index < *context->house_count);
 }
 
 /* 0x004E8F80: monthly migration percentage and batch sizes from sentiment. */

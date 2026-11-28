@@ -4,8 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/building/allocation.h"
 #include "pharaoh/building/housing_warnings.h"
 #include "pharaoh/building/model_types.h"
+#include "pharaoh/map/building_tiles.h"
+#include "pharaoh/population/displaced.h"
 #include "pharaoh/walker/create.h"
 
 enum {
@@ -15,6 +18,8 @@ enum {
     PHARAOH_MIGRATION_ARRIVAL_DELAY = 10,
     PHARAOH_MIGRATION_DELAY_MASK = 0x7f,
     PHARAOH_MIGRATION_WALKER_IMMIGRANT = 1,
+    PHARAOH_MIGRATION_WALKER_EMIGRANT = 2,
+    PHARAOH_MIGRATION_BUILDING_DELETED = 2,
     PHARAOH_MIGRATION_ACTION_CREATED = 8,
     PHARAOH_MIGRATION_WALKER_ALIVE = 1,
     PHARAOH_MIGRATION_SECOND_PLAYER = 1
@@ -65,10 +70,14 @@ typedef struct PharaohMigrationCity {
     uint8_t reserved_0028[0x0c];
     int32_t total_capacity;
     int32_t room_in_houses;
-    uint8_t reserved_003c[0x26e8 - 0x3c];
+    uint8_t reserved_003c[0x25c4 - 0x3c];
+    int16_t people_at_age[100];
+    uint8_t reserved_268c[0x26e8 - 0x268c];
     int32_t immigration_amount_per_batch;
     int32_t emigration_amount_per_batch;
-    uint8_t reserved_26f0[0x2720 - 0x26f0];
+    uint8_t reserved_26f0[0x26fc - 0x26f0];
+    int32_t population_last_change;
+    uint8_t reserved_2700[0x2720 - 0x2700];
     int32_t immigrated_today;
     int32_t emigrated_today;
     int32_t refused_immigrants_today;
@@ -84,7 +93,9 @@ typedef struct PharaohMigrationCity {
     int32_t enemies;
     uint8_t reserved_4638[0x4644 - 0x4638];
     int32_t kingdom_soldiers;
-    uint8_t reserved_4648[0x49d8 - 0x4648];
+    uint8_t reserved_4648[0x469c - 0x4648];
+    int32_t highest_population;
+    uint8_t reserved_46a0[0x49d8 - 0x46a0];
 } PharaohMigrationCity;
 
 _Static_assert(sizeof(PharaohMigrationCity) == 0x49d8 &&
@@ -98,7 +109,10 @@ _Static_assert(sizeof(PharaohMigrationCity) == 0x49d8 &&
     offsetof(PharaohMigrationCity, migration_newcomers) == 0x273c &&
     offsetof(PharaohMigrationCity, entry_point_x) == 0x2778 &&
     offsetof(PharaohMigrationCity, enemies) == 0x4634 &&
-    offsetof(PharaohMigrationCity, kingdom_soldiers) == 0x4644,
+    offsetof(PharaohMigrationCity, kingdom_soldiers) == 0x4644 &&
+    offsetof(PharaohMigrationCity, people_at_age) == 0x25c4 &&
+    offsetof(PharaohMigrationCity, population_last_change) == 0x26fc &&
+    offsetof(PharaohMigrationCity, highest_population) == 0x469c,
     "native migration city fields");
 
 typedef struct PharaohMigrationContext {
@@ -113,9 +127,12 @@ typedef struct PharaohMigrationContext {
     int32_t *house_index;
     PharaohWalkerCreateContext *walker_create;
     const PharaohHousingWarningContext *warnings;
-    /* Native 0x00458D80 emigrant creation; its owner is not yet in clean. */
-    void (*create_emigrants)(void *user_data, int32_t building_id, int32_t people);
-    void *user_data;
+    /* Census age pool shared with the displaced-population owner. */
+    const uint32_t *random_pool;
+    const int32_t *random_pool_index;
+    PharaohBuildingAllocationContext *allocation;
+    PharaohMapBuildingTilesContext *tiles;
+    const PharaohDisplacedPopulationContext *displaced;
 } PharaohMigrationContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
@@ -128,5 +145,10 @@ void pharaoh_migration_create_immigrants(
     PharaohMigrationContext *context, int32_t building_id, uint8_t people);     /* 0x00458D00 */
 void pharaoh_migration_calculate_demand(
     PharaohMigrationContext *context, int32_t player_id);                       /* 0x004E8F80 */
+void pharaoh_migration_create_emigrants(
+    PharaohMigrationContext *context, int32_t building_id, int32_t people);     /* 0x00458D80 */
+void pharaoh_city_population_change(
+    PharaohMigrationContext *context, int32_t player_id, int32_t change);       /* 0x004E90F0 */
+void pharaoh_housing_displace_overcrowding(PharaohMigrationContext *context);  /* 0x00459070 */
 
 #endif
