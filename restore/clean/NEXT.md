@@ -19,7 +19,7 @@ SEH unwind funclets, leaving 3023 game functions.
 
 | state | count |
 | --- | ---: |
-| owned by clean | 2178 (72 %) |
+| owned by clean | 2186 (72 %) |
 | typed C exists, all addressed callees in clean | ~220 (154 own, 71 derived from MIT reference projects) |
 | typed C exists, 1+ callees not yet in clean | ~80 |
 | wrappers / register frames / raw decompilation only -> REA/Ghidra | ~550 |
@@ -42,13 +42,24 @@ in the clean source; record the comparison receipt in the evidence file.
 Excluded as non-translations: evidence pseudocode, tests/fixtures,
 `ollama-batch/units/*/original.c`, `restore/src`, `restore-v7`, SEH funclets.
 
-Done: batch 1 = `game/population/migration.c` (0x00458440, 0x00458950,
-0x00458B60, 0x00458D00, 0x004E8F80; commit 49b9c11f). Pattern: module-local
-typed record views with `_Static_assert` offsets, context struct, existing
-clean callee owners, callbacks only for owners not yet in clean.
+Done: batch 1 `game/population/migration.c` (49b9c11f); batch 2 (38ff3402):
+0x004E90F0 0x00458D80 0x00459070 (migration.c), 0x00459350
+(`game/city/labor_unemployment.c`), 0x0045AAA0 0x0045AAE0 0x0045D010 0x0045D370
+(`game/commerce/warehouse_trade.c`). Owned now: 2186 of 3023.
+Pattern: module-local typed record views with `_Static_assert` offsets, context
+struct, existing clean callee owners; fields marshalled into normalized clean
+APIs (e.g. `PharaohFinanceLedger`) as in `construction_commit.c`.
 
-Next candidate group: storage/warehouse 0x00456FC0-0x0045E420 and
-0x00461B20/0x00461F90 (own translations, see `ready.csv`).
+Next branch (population ages, under city tick 0x00451C50): 0x00458540 migration
+update + 0x00458880 0x004E8650 0x004E8720 (callees in clean: 0x00458E20,
+0x00458F00, 0x004E92C0, 0x004E92F0, 0x004E87A0, 0x004CDE60, 0x004E0CF0).
+Find further batches: `python -I tools/branch_queue.py` (branches.csv) and
+`python -I tools/branch_queue.py --subtree <addr>...` for a bottom-up subtree.
+Session helpers (ignored build dir, recreate if missing):
+`build/coverage/tools/show.py <addr>...` prints an export body + clean owners of
+its callees; `sigs.py <name>...` prints clean signatures; `map_entries.py
+<spec.json>` rebuilds this session's appended map block in the working map and
+a HEAD-based copy (`$TEMP/fm_head.json`) for owner-only staging.
 
 Possible missing map entries (C already in clean/game, verify first):
 0x004035F0 0x00436310 0x00438E50 0x00441130 0x00493610 0x004EF550 0x004F0D30.
