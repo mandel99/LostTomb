@@ -1,0 +1,122 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "functions": [
+    {
+      "address": "0x00458440",
+      "name": "pharaoh_housing_rebuild_capacity",
+      "reused_source": "PH Local Decompile/reused/restore/game/runtime/HousingCapacity.c",
+      "reused_function": "RestoreHousingRebuildCapacity",
+      "reused_source_sha256": "fe50d416e19b8901b881001018225e8503df1ac4d3e9d6c52cb6290cf917f23f",
+      "reference_body_sha256": "6086e680b03ad13c51b2cb8d1dc0016a47ec7d59e47f623f1acabc33f8f26832",
+      "body_sha256": "609f268dfb186ab43a4df1417fd03b6f21873d561e0a1f573c939a0c65c30c25",
+      "native_callees": [
+        "0x004E8610",
+        "0x004583F0"
+      ]
+    },
+    {
+      "address": "0x00458950",
+      "name": "pharaoh_migration_allocate_immigrants",
+      "reused_source": "PH Local Decompile/reused/restore/game/Population/PopulationManager/MigrationFlow.c",
+      "reused_function": "RestoreMigrationAllocateImmigrants",
+      "reused_source_sha256": "e5e261273c00b3b9f9c15f12b98d06753007bd5a9014254859595d2c84f1270e",
+      "reference_body_sha256": "7cd3df113932b91426ec9bf49af92b811eb07ad2e86ad8ceee5583e71b6ef0c6",
+      "body_sha256": "0f0c26deedf427e7e441d2a36857bb061fcbb50988a9d49d7b040859c9376b19",
+      "native_callees": [
+        "0x00458D00"
+      ]
+    },
+    {
+      "address": "0x00458B60",
+      "name": "pharaoh_migration_allocate_emigrants",
+      "reused_source": "PH Local Decompile/reused/restore/game/Population/PopulationManager/MigrationFlow.c",
+      "reused_function": "RestoreMigrationAllocateEmigrants",
+      "reused_source_sha256": "e5e261273c00b3b9f9c15f12b98d06753007bd5a9014254859595d2c84f1270e",
+      "reference_body_sha256": "810f09809035fd774b766cbd6db34037df885012d74bb6180f3ba968b2c98e4e",
+      "body_sha256": "9447bb919502bf326bda87d8ebc575f9875bb9e33ef3dbcb463fe604e7172fdf",
+      "native_callees": [
+        "0x00458D80"
+      ]
+    },
+    {
+      "address": "0x00458D00",
+      "name": "pharaoh_migration_create_immigrants",
+      "reused_source": "PH Local Decompile/reused/restore/game/Population/PopulationManager/MigrationFlow.c",
+      "reused_function": "RestoreMigrationCreateImmigrants",
+      "reused_source_sha256": "e5e261273c00b3b9f9c15f12b98d06753007bd5a9014254859595d2c84f1270e",
+      "reference_body_sha256": "3b30805b900b5818b6ee78c3405168c84b46c7f29125f358398d17d5252a1eea",
+      "body_sha256": "3c5818c40df190011a6cbb768e386a2de407f3a8963f95c00bbba67df636656a",
+      "native_callees": [
+        "0x004B4800"
+      ]
+    },
+    {
+      "address": "0x004E8F80",
+      "name": "pharaoh_migration_calculate_demand",
+      "reused_source": "PH Local Decompile/reused/restore/game/runtime/HousingCapacity.c",
+      "reused_function": "RestoreMigrationCalculateDemand",
+      "reused_source_sha256": "fe50d416e19b8901b881001018225e8503df1ac4d3e9d6c52cb6290cf917f23f",
+      "reference_body_sha256": "c12509c6a4cea16807e31ae131982ca0f8f4be5f185dee1ac4a091522565f28d",
+      "body_sha256": "20bad6d0fe012f0080ae8b37d66405b90c2a53dad24683e939da872fb2c5d01f",
+      "native_callees": [
+        "0x004CDE40",
+        "0x004E2FB0"
+      ]
+    }
+  ],
+  "layout": {
+    "source": "PH Local static_assert facts (MigrationFlowFields.h, BuildingTypes.h, CityPlayer/Walker/HouseModel asserts) re-asserted in migration.h/.c",
+    "building": {
+      "x": "0x06",
+      "subtype": "0x12",
+      "house_population": "0x1C",
+      "house_population_room": "0x1E",
+      "distance_from_entry": "0x20",
+      "house_highest_population": "0x22",
+      "immigrant_walker_id": "0x2E",
+      "house_walker_generation_delay": "0x4D",
+      "house_is_sick": "0x87",
+      "size": "0x108"
+    },
+    "walker": {
+      "state": "0x0E",
+      "wait_ticks": "0x36",
+      "action_state": "0x38",
+      "immigrant_building_id": "0x5C",
+      "migrant_num_people": "0x64",
+      "size": "0x184"
+    },
+    "city": {
+      "in_use": "0x02",
+      "sentiment": "0x10",
+      "population": "0x24",
+      "total_capacity": "0x34",
+      "room_in_houses": "0x38",
+      "immigration_amount_per_batch": "0x26E8",
+      "emigration_amount_per_batch": "0x26EC",
+      "immigrated_today": "0x2720",
+      "emigrated_today": "0x2724",
+      "refused_immigrants_today": "0x2728",
+      "migration_percentage": "0x272C",
+      "emigration_duration": "0x2734",
+      "immigration_duration": "0x2738",
+      "migration_newcomers": "0x273C",
+      "entry_point": "0x2778",
+      "enemies": "0x4634",
+      "kingdom_soldiers": "0x4644",
+      "size": "0x49D8"
+    },
+    "house_model": {
+      "max_people": "0x48",
+      "size": "0x58"
+    }
+  },
+  "comparison": {
+    "source": "Existing PH Local Decompile typed C (previously compared against the pinned executable in that project).",
+    "result": "Control flow, 32-bit modulo counters, list cursor writes and callee order preserved; only bindings changed.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
