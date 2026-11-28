@@ -17,11 +17,17 @@
 #include "pharaoh/runtime/random_generator.h"
 #include "pharaoh/scenario/tutorial_complete.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/map/road_access.h"
+#include "pharaoh/religion/bast_blessing.h"
+#include "pharaoh/religion/building_types.h"
+#include "pharaoh/ui/city_message_publish.h"
+#include "pharaoh/walker/tile_chain.h"
 
 /* Typed views of native records (generated; offsets checked with tools/disasm.py). */
 typedef struct PharaohGodEffectBuilding {
     uint8_t state;
-    uint8_t reserved_001[0x2];
+    uint8_t owner;
+    uint8_t reserved_002[0x1];
     uint8_t size;
     uint8_t reserved_004[0x1];
     uint8_t house_size;
@@ -34,13 +40,17 @@ typedef struct PharaohGodEffectBuilding {
     int16_t loads_stored;
     uint8_t reserved_016[0x6];
     int16_t house_population;
-    uint8_t reserved_01e[0x10];
+    uint8_t reserved_01e[0xc];
+    int16_t celebrant_walker_id;
+    uint8_t reserved_02c[0x2];
     int16_t frog_walker_id;
     uint8_t reserved_030[0x4];
     uint8_t patrol_cycle;
     uint8_t reserved_035[0x5];
     int16_t next_part;
-    uint8_t reserved_03c[0x18];
+    uint8_t reserved_03c[0x4];
+    int16_t num_workers;
+    uint8_t reserved_042[0x12];
     uint8_t pyramid_variant;
     uint8_t pyramid_work_phase;
     uint8_t reserved_056[0x31];
@@ -57,6 +67,9 @@ typedef struct PharaohGodEffectBuilding {
 } PharaohGodEffectBuilding;
 _Static_assert(sizeof(PharaohGodEffectBuilding) == 0x108 &&
     offsetof(PharaohGodEffectBuilding, state) == 0x0 &&
+    offsetof(PharaohGodEffectBuilding, owner) == 0x1 &&
+    offsetof(PharaohGodEffectBuilding, celebrant_walker_id) == 0x2a &&
+    offsetof(PharaohGodEffectBuilding, num_workers) == 0x40 &&
     offsetof(PharaohGodEffectBuilding, size) == 0x3 &&
     offsetof(PharaohGodEffectBuilding, house_size) == 0x5 &&
     offsetof(PharaohGodEffectBuilding, x) == 0x6 &&
@@ -81,7 +94,8 @@ _Static_assert(sizeof(PharaohGodEffectBuilding) == 0x108 &&
 typedef struct PharaohGodEffectWalker {
     uint8_t reserved_000[0xa];
     uint8_t type;
-    uint8_t reserved_00b[0x3];
+    uint8_t variant;
+    uint8_t reserved_00c[0x2];
     uint8_t state;
     uint8_t reserved_00f[0x15];
     int16_t destination_x;
@@ -98,14 +112,22 @@ typedef struct PharaohGodEffectWalker {
     uint8_t reserved_04a[0x10];
     int16_t home_building;
     int16_t target_building;
-    uint8_t reserved_05e[0x6];
+    int16_t pyramid_part;
+    uint8_t reserved_060[0x4];
     uint8_t native_64;
-    uint8_t reserved_065[0xd];
+    uint8_t reserved_065[0xb];
+    int16_t sequence;
     uint8_t native_72;
-    uint8_t reserved_073[0x111];
+    uint8_t reserved_073[0x25];
+    int32_t graphic_group;
+    uint8_t reserved_09c[0xe8];
 } PharaohGodEffectWalker;
 _Static_assert(sizeof(PharaohGodEffectWalker) == 0x184 &&
     offsetof(PharaohGodEffectWalker, type) == 0xa &&
+    offsetof(PharaohGodEffectWalker, variant) == 0xb &&
+    offsetof(PharaohGodEffectWalker, pyramid_part) == 0x5e &&
+    offsetof(PharaohGodEffectWalker, sequence) == 0x70 &&
+    offsetof(PharaohGodEffectWalker, graphic_group) == 0x98 &&
     offsetof(PharaohGodEffectWalker, state) == 0xe &&
     offsetof(PharaohGodEffectWalker, destination_x) == 0x24 &&
     offsetof(PharaohGodEffectWalker, destination_y) == 0x26 &&
@@ -121,14 +143,62 @@ _Static_assert(sizeof(PharaohGodEffectWalker) == 0x184 &&
     offsetof(PharaohGodEffectWalker, native_72) == 0x72,
     "native PharaohGodEffectWalker layout");
 
+/* Player record 0x00EA1870 + player * 0x49D8. */
 typedef struct PharaohGodEffectCity {
-    uint8_t reserved_000[0x4860];
+    uint8_t reserved_000[0x42d8];
+    int32_t kingdom;                          /* 0x004E96C0 target */
+    uint8_t reserved_42dc[0xb0];
+    int32_t god_status_changed;
+    uint8_t reserved_4390[0xa];
+    int8_t god_mood[5];
+    uint8_t reserved_439f[0x5];
+    int8_t god_wrath[5];
+    uint8_t reserved_43a9[0x37];
+    int32_t months_since_festival[5];
+    uint8_t reserved_43f4[0x104];
+    int32_t festival_size;
+    int32_t festival_months_left;
+    int32_t festival_god;
+    uint8_t reserved_4504[0x24];
+    int32_t festival_wait_a, festival_wait_b; /* 0x4528/0x452C */
+    uint8_t reserved_4530[0x9c];
+    int32_t effect_45cc, effect_45d0;
+    uint8_t reserved_45d4[0x1e0];
+    int32_t effect_47b4;
+    uint8_t reserved_47b8[0x5e];
+    int8_t god_blessing[5];
+    uint8_t reserved_481b[0x45];
     int32_t storage_space[36];
     int32_t storage_stored[36];
     int32_t plague_walkers;
-    uint8_t reserved_4984[0x54];
+    int16_t effect_4984, effect_4986, effect_4988;
+    uint8_t reserved_498a[0x2];
+    int32_t effect_498c;
+    uint8_t reserved_4990[0x4];
+    int32_t effect_4994, effect_4998;
+    uint8_t reserved_499c[0x3c];
 } PharaohGodEffectCity;
 _Static_assert(sizeof(PharaohGodEffectCity) == 0x49d8 &&
+    offsetof(PharaohGodEffectCity, kingdom) == 0x42d8 &&
+    offsetof(PharaohGodEffectCity, god_status_changed) == 0x438c &&
+    offsetof(PharaohGodEffectCity, god_mood) == 0x439a &&
+    offsetof(PharaohGodEffectCity, god_wrath) == 0x43a4 &&
+    offsetof(PharaohGodEffectCity, months_since_festival) == 0x43e0 &&
+    offsetof(PharaohGodEffectCity, festival_size) == 0x44f8 &&
+    offsetof(PharaohGodEffectCity, festival_months_left) == 0x44fc &&
+    offsetof(PharaohGodEffectCity, festival_god) == 0x4500 &&
+    offsetof(PharaohGodEffectCity, festival_wait_a) == 0x4528 &&
+    offsetof(PharaohGodEffectCity, festival_wait_b) == 0x452c &&
+    offsetof(PharaohGodEffectCity, effect_45cc) == 0x45cc &&
+    offsetof(PharaohGodEffectCity, effect_45d0) == 0x45d0 &&
+    offsetof(PharaohGodEffectCity, effect_47b4) == 0x47b4 &&
+    offsetof(PharaohGodEffectCity, god_blessing) == 0x4816 &&
+    offsetof(PharaohGodEffectCity, effect_4984) == 0x4984 &&
+    offsetof(PharaohGodEffectCity, effect_4986) == 0x4986 &&
+    offsetof(PharaohGodEffectCity, effect_4988) == 0x4988 &&
+    offsetof(PharaohGodEffectCity, effect_498c) == 0x498c &&
+    offsetof(PharaohGodEffectCity, effect_4994) == 0x4994 &&
+    offsetof(PharaohGodEffectCity, effect_4998) == 0x4998 &&
     offsetof(PharaohGodEffectCity, storage_space) == 0x4860 &&
     offsetof(PharaohGodEffectCity, storage_stored) == 0x48f0 &&
     offsetof(PharaohGodEffectCity, plague_walkers) == 0x4980,
@@ -197,6 +267,21 @@ typedef struct PharaohGodEffectContext {
     int32_t *plague_house, *plague_active;    /* 0x0070E12C/0x0070E138 */
     uint32_t *tile_images;                    /* mapImageGrid */
     const uint32_t *pile_image_first, *extended_pile_image_first, *empty_pile_image; /* 0x00F566BC/0x00F57204/0x00F566B4 */
+    /* Dispatcher 0x004C47A0, festivals 0x004EA000/0x00461950/0x00461B20. */
+    const PharaohCityMessagePublishContext *messages; /* 0x004E0CF0 */
+    uint32_t *event54_popup;                  /* 0x00E950DC */
+    const int16_t *gods_enabled;              /* 0x007848E2, 5 WORDs */
+    int32_t *flood_quality;                   /* 0x00D3837C (0x00D38360 + 0x1C, 0x004BD5E0 target) */
+    int32_t *locust_countdown;                /* 0x0078D79C */
+    PharaohWorkshopInputState *workshop_state; /* 0x004C3AC0 */
+    PharaohBastBlessingState *bast;           /* 0x004C42B0 */
+    PharaohWalkerTileChainContext *tile_chain; /* 0x004B5420 */
+    PharaohRoadAccessContext *road_access;    /* 0x00480180, result_x/result_y */
+    const int32_t *active_building_counts;    /* 0x0070573C, by type */
+    const int32_t *celebrant_percent;         /* 0x005DA544, 4 DWORDs */
+    const int32_t (*celebrant_types)[12];     /* 0x005DA554, 4 zero-terminated lists */
+    int32_t *celebrant_counters;              /* 0x00D0569C..0x00D056E0 DWORDs */
+    int32_t *pyramid_hurry_flag, *pyramid_hurry_parts; /* 0x00EAAF5C/0x0078D7A4 */
 } PharaohGodEffectContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
@@ -218,5 +303,10 @@ void pharaoh_frog_plague(PharaohGodEffectContext *c, int32_t strength);         
 uint32_t pharaoh_ptah_major_curse(PharaohGodEffectContext *c);                              /* 0x004C3ED0 */
 void pharaoh_ptah_minor_curse(PharaohGodEffectContext *c, int32_t destroy);                 /* 0x004C4020 */
 void pharaoh_storage_remove_loads(PharaohGodEffectContext *c, int32_t building_id, int32_t loads); /* 0x0045B700 */
+void pharaoh_festival_spawn_celebrants(PharaohGodEffectContext *c, int32_t total);         /* 0x00461950 */
+void pharaoh_festival_spawn_celebrant(PharaohGodEffectContext *c, int32_t building_id);    /* 0x00461B20 */
+void pharaoh_pyramid_hurry_work(PharaohGodEffectContext *c, int32_t months);               /* 0x004F3AA0 */
+void pharaoh_festival_month_tick(PharaohGodEffectContext *c);                               /* 0x004EA000 */
+void pharaoh_god_effect_apply(PharaohGodEffectContext *c, int32_t god, int32_t forced);     /* 0x004C47A0 */
 
 #endif

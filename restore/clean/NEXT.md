@@ -64,20 +64,19 @@ Done: batch 6 (army tick 0x004B7790 subtree, 6 functions): routing searches
 (normalized enemy-query/move owners bound via `PharaohArmyOperations`).
 Owned now: 2220.
 
-Batch 7 (god effects subtree `--subtree 0x004C47A0`): 18 of 23 done --
-7a 056c56e5 (`game/religion/god_effects.c`: 0x0042FB30 0x0042FE90 0x004B1DF0
-0x004E7300 0x004E7410 0x004E75A0 0x004F5340 0x004F53D0; `game/core/crt_qsort.c`
-0x00562069), 7b a38985f2 (`game/religion/god_curses.c`: 0x0042FCF0 0x004C3950
-0x004C41B0 0x004C45E0 0x004E6ED0 0x004E70B0 0x004C3ED0 0x004C4020 0x0045B700).
-Remaining 7c: 0x00461950, 0x00461B20 (festival celebrant), 0x004F3AA0,
-0x004EA000, then the dispatcher 0x004C47A0 (351 export lines). Shared context:
-`PharaohGodEffectContext` in `game/include/pharaoh/religion/god_effects.h`
-(holds the lifecycle context for destroy-by-fire, sound and routing).
+Done: batch 7 (god effects subtree `--subtree 0x004C47A0`, 23 functions) --
+7a 056c56e5 (`game/religion/god_effects.c` + `game/core/crt_qsort.c`), 7b a38985f2
+(`game/religion/god_curses.c`), 7c (`game/religion/god_dispatch.c`: celebrants
+0x00461B20 0x00461950, pyramid hurry 0x004F3AA0, festival tick 0x004EA000,
+dispatcher 0x004C47A0). Shared context: `PharaohGodEffectContext` in
+`game/include/pharaoh/religion/god_effects.h` (player record view now covers the
+god/festival fields at 0x00EA1870 + player*0x49D8). Owned now: 2243; unowned 791.
 Map entries: use `build/coverage/tools/map_add.py` (add/replace by address; never
-strips other sessions' entries). Do not use map_entries.py any more.
+strips other sessions' entries). When a shared header changes, re-run map_add for
+every entry bound to that header so header_sha256 stays current.
 
-Next: `python -I tools/branch_queue.py` (largest root 0x004D6B60 with
-~140 functions; split it with `--subtree`).
+Next: `python -I tools/branch_queue.py` (largest roots 0x004D6B60 ~141 and
+0x00451C50 ~100 functions; split them with `--subtree`).
 
 Find further batches: `python -I tools/branch_queue.py` (branches.csv) and
 `python -I tools/branch_queue.py --subtree <addr>...` for a bottom-up subtree.
