@@ -2,6 +2,9 @@
 
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/population/culture_metrics.h"
+#include "pharaoh/runtime/native_leaf_queries.h"
 #include "pharaoh/population/age_counts.h"
 
 _Static_assert(sizeof(PharaohMigrationHouse) == sizeof(PharaohBuildingTypeRecord),
@@ -365,5 +368,179 @@ void pharaoh_migration_calculate_demand(
     }
     if (previous != city->migration_percentage) {
         pharaoh_housing_migration_post_message(context->warnings, 0);
+    }
+}
+
+/* Prefix views of the same native city bank used by existing clean owners. */
+static PharaohHousePopulationPlayerMetrics *metrics_of(PharaohMigrationCity *city)
+{
+    return (PharaohHousePopulationPlayerMetrics *)(void *)city;
+}
+
+static volatile PharaohPopulationLeafPlayer *leaf_players(PharaohMigrationContext *context)
+{
+    /* The leaf view starts 4 bytes before people_at_age in each city record. */
+    return (volatile PharaohPopulationLeafPlayer *)(void *)((uint8_t *)context->cities +
+        offsetof(PharaohMigrationCity, people_at_age) - 4);
+}
+
+_Static_assert(offsetof(PharaohPopulationLeafPlayer, people_at_age) == 4 &&
+    sizeof(PharaohPopulationLeafPlayer) == sizeof(PharaohMigrationCity),
+    "leaf player view shares the city stride");
+
+/* 0x004E8650: age everybody one year, then remove deaths per decade. */
+void pharaoh_population_age_deaths(PharaohMigrationContext *context)
+{
+    PharaohMigrationCity *city = current_city(context);
+    int32_t carry = city->people_at_age[99];
+
+    for (int32_t age = 99; age > 0; --age) {
+        city->people_at_age[age] = city->people_at_age[age - 1];
+    }
+    city->people_at_age[0] = 0;
+    city->deaths_this_year = 0;
+    for (int32_t decade = 9; decade >= 0; --decade) {
+        int32_t amount;
+        city = current_city(context);
+        amount = pharaoh_adjust_by_percentage(
+            pharaoh_population_age_group(city->people_at_age, decade),
+            context->death_rates[city->health / 10][decade]);
+        amount = pharaoh_house_population_remove(
+            (PharaohBuildingTypeRecord *)context->buildings, metrics_of(city), amount + carry);
+        pharaoh_population_remove_from_decade(leaf_players(context),
+            (int32_t)*context->current_player, decade, amount);
+        carry = 0;
+        city = current_city(context);
+        city->deaths_this_year = (int32_t)((uint32_t)city->deaths_this_year + (uint32_t)amount);
+    }
+}
+
+/* 0x004E8720: add births per decade to the newborn age slot. */
+void pharaoh_population_age_births(PharaohMigrationContext *context)
+{
+    current_city(context)->births_this_year = 0;
+    for (int32_t group = 9; group >= 0; --group) {
+        PharaohMigrationCity *city = current_city(context);
+        int32_t added = pharaoh_adjust_by_percentage(
+            pharaoh_population_age_group(city->people_at_age, group),
+            context->birth_rates[group]);
+        added = pharaoh_house_population_add((PharaohBuildingTypeRecord *)context->buildings,
+            context->house_models, metrics_of(city), added);
+        city = current_city(context);
+        city->people_at_age[0] = (int16_t)(city->people_at_age[0] + (int16_t)added);
+        city->births_this_year = (int32_t)((uint32_t)city->births_this_year + (uint32_t)added);
+    }
+}
+
+/* 0x00458880: lower-class share, working-age people and workforce. */
+void pharaoh_population_update_workforce(PharaohMigrationContext *context)
+{
+    enum { LOWER_CLASS_LEVELS = 14, WORKING_AGE_PERCENT = 60 };
+    const int32_t count = *context->house_count;
+    int32_t lower = 0, upper = 0, value;
+    PharaohMigrationCity *city;
+
+    *context->house_index = 0;
+    if (count > 0) {
+        *context->house_index = count;
+        for (int32_t index = 0; index < count; ++index) {
+            const PharaohMigrationHouse *house = &context->buildings[context->house_ids[index]];
+            if (house->house_population > 0) {
+                if (house->subtype < LOWER_CLASS_LEVELS) {
+                    lower += house->house_population;
+                } else {
+                    upper += house->house_population;
+                }
+            }
+        }
+    }
+    value = pharaoh_scale_value_to_percent(lower, upper + lower).value;
+    city = current_city(context);
+    city->lower_class_percentage = value;
+    value = pharaoh_population_working_age(city->people_at_age);
+    city->working_age_population = value;
+    value = pharaoh_adjust_by_percentage(value, WORKING_AGE_PERCENT);
+    city->working_age_population = value;
+    city->workforce = pharaoh_adjust_by_percentage(value, city->lower_class_percentage);
+}
+
+/* Batches under four people accumulate until they reach a full group. */
+static void run_batch(PharaohMigrationContext *context, int32_t *queue, int32_t amount,
+    void (*allocate)(PharaohMigrationContext *, int32_t))
+{
+    enum { MINIMUM_BATCH = 4 };
+    if (amount <= 0) {
+        return;
+    }
+    if (amount >= MINIMUM_BATCH) {
+        allocate(context, amount);
+        return;
+    }
+    amount += *queue;
+    if (amount < MINIMUM_BATCH) {
+        *queue = amount;
+        return;
+    }
+    allocate(context, amount);
+    *queue = 0;
+}
+
+/* 0x00458540: monthly migration tick, yearly aging and population milestones. */
+void pharaoh_migration_update(PharaohMigrationContext *context)
+{
+    static const int32_t milestones[9] = {
+        500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000 };
+    enum { FIRST_MILESTONE_MESSAGE = 0x65 };
+    PharaohMigrationCity *city;
+
+    pharaoh_migration_calculate_demand(context, (int32_t)*context->current_player);
+    city = current_city(context);
+    city->immigrated_today = 0;
+    city->emigrated_today = 0;
+    city->refused_immigrants_today = 0;
+    run_batch(context, &city->immigration_queue, city->immigration_amount_per_batch,
+        pharaoh_migration_allocate_immigrants);
+    city = current_city(context);
+    run_batch(context, &city->emigration_queue, city->emigration_amount_per_batch,
+        pharaoh_migration_allocate_emigrants);
+    city = current_city(context);
+    city->immigration_amount_per_batch = 0;
+    city->emigration_amount_per_batch = 0;
+    if (city->yearly_update_requested != 0) {
+        PharaohPopulationYearlyState yearly;
+        pharaoh_population_age_deaths(context);
+        pharaoh_population_age_births(context);
+        /* The normalized yearly owner works on a marshalled copy of its fields. */
+        city = current_city(context);
+        yearly.population = city->population;
+        yearly.previous_population = city->previous_population;
+        for (int32_t age = 0; age < 100; ++age) {
+            yearly.age_counts[age] = city->people_at_age[age];
+        }
+        yearly.yearly_reset_26e4 = city->yearly_reset_26e4;
+        yearly.average_population = city->average_population;
+        yearly.cumulative_population = city->cumulative_population;
+        yearly.years_counted = city->years_counted;
+        yearly.yearly_reset_2714 = city->yearly_update_requested;
+        yearly.highest_population = city->highest_population;
+        pharaoh_population_rebuild_yearly_totals(&yearly);
+        city->population = yearly.population;
+        city->previous_population = yearly.previous_population;
+        city->yearly_reset_26e4 = yearly.yearly_reset_26e4;
+        city->average_population = yearly.average_population;
+        city->cumulative_population = yearly.cumulative_population;
+        city->years_counted = yearly.years_counted;
+        city->yearly_update_requested = yearly.yearly_reset_2714;
+        city->highest_population = yearly.highest_population;
+    }
+    pharaoh_population_update_workforce(context);
+    for (int32_t index = 0; index < 9; ++index) {
+        if (current_city(context)->population >= milestones[index] &&
+            context->population_milestones[index] == 0) {
+            *context->messages->ui->popup = 1;
+            pharaoh_city_message_post(context->messages, FIRST_MILESTONE_MESSAGE + index,
+                0, 0, NULL, 0);
+            context->population_milestones[index] = 1;
+        }
     }
 }

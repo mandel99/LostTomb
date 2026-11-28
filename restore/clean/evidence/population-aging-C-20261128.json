@@ -1,0 +1,76 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    }
+  },
+  "historical_sources": [
+    "PH Local Decompile/reused/restore/game/Population/PopulationManager/MigrationFlow.c",
+    "PH Local Decompile/reused/restore/game/runtime/HousingCapacity.c"
+  ],
+  "functions": [
+    {
+      "address": "0x004E8650",
+      "name": "pharaoh_population_age_deaths",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x004E92C0",
+        "0x004CDE40",
+        "0x00458F00",
+        "0x004E92F0"
+      ],
+      "body_sha256": "92e68b1316559a2504ceefccb090e8cfd0b4ea227b9035bb5f7b70c3a9f41cad"
+    },
+    {
+      "address": "0x004E8720",
+      "name": "pharaoh_population_age_births",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x004E92C0",
+        "0x004CDE40",
+        "0x00458E20"
+      ],
+      "body_sha256": "d98f384705685900ddd539c1219de735ed3ef3cca49b8cdebca8763e3fa06293"
+    },
+    {
+      "address": "0x00458880",
+      "name": "pharaoh_population_update_workforce",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x004CDE60",
+        "0x004E9460",
+        "0x004CDE40"
+      ],
+      "body_sha256": "017ee69f57a5ae4818e491778c23b202d1046d0eb6df3c4f81ec4252578ffdd5"
+    },
+    {
+      "address": "0x00458540",
+      "name": "pharaoh_migration_update",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x004E8F80",
+        "0x00458950",
+        "0x00458B60",
+        "0x004E8650",
+        "0x004E8720",
+        "0x004E87A0",
+        "0x00458880",
+        "0x004E0CF0"
+      ],
+      "body_sha256": "a8828238f143130042431276a9c518e3e91b233d31ba72087900b5fc20d4c94b"
+    }
+  ],
+  "layout": {
+    "city_base": "0x00EA1870 stride 0x49D8: health 0x18, population 0x24, previous 0x28, people_at_age 0x25C4, births 0x26DC, deaths 0x26E0, 0x26E4, batches 0x26E8/0x26EC, queues 0x26F0/0x26F4, average 0x2700, cumulative 0x2704, years 0x2710, yearly flag 0x2714, workforce 0x2B20/0x2B24/0x2B28, highest 0x469C",
+    "tables": "birth rates 0x005E49AC int32[10]; death rates 0x005E49D4 int32[11][10] indexed [health/10][decade]; milestone flags 0x00E951C5 uint8[9]; house list 0x0078E178/count 0x0078D83C/cursor 0x0078D840"
+  },
+  "comparison": {
+    "result": "Age shift (99 slots, age-99 carry into decade 9 deaths), decade loops 9..0, rate indexing, batch accumulation below four, queue reset after accumulated allocation, yearly gate at 0x2714, milestone thresholds 500..25000 with messages 0x65..0x6D and popup flag follow the EXE.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
