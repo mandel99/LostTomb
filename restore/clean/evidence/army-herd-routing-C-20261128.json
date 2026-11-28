@@ -1,0 +1,102 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    "local_disassembly": "tools/disasm.py for 0x005181C0, 0x0051A420, 0x004EB4C0, 0x004B8CF0, 0x004B92E0 global widths, signedness and call arguments"
+  },
+  "functions": [
+    {
+      "address": "0x005181C0",
+      "name": "pharaoh_map_routing_animal_can_travel",
+      "callees": [
+        "0x0040F8F0",
+        "0x0051AFF0"
+      ],
+      "body_sha256": "ef2ca390cd8953a2b5de6613458db7197682aa64f8f6e7b02ff52d9457410a72"
+    },
+    {
+      "address": "0x0051A420",
+      "name": "pharaoh_map_routing_weighted_distances",
+      "callees": [
+        "0x0040F8F0",
+        "0x0051AFA0"
+      ],
+      "body_sha256": "e54bcbd93d7e2d59b7afa9b7c6167cc22f8cf6a58313779e46fcf19702cf344a"
+    },
+    {
+      "address": "0x004EB4C0",
+      "name": "pharaoh_map_find_reachable_animal_tile",
+      "callees": [
+        "0x004EC410",
+        "0x005181C0"
+      ],
+      "body_sha256": "e12b597eae3784c89a1aedca2b20c1949d12de5a82c94a810c93e471ed10bbef"
+    },
+    {
+      "address": "0x004B8CF0",
+      "name": "pharaoh_formation_enemy_update",
+      "callees": [
+        "0x0044BB90",
+        "0x0044BB40",
+        "0x004BA690",
+        "0x004BA090",
+        "0x0051A420",
+        "0x004BA290",
+        "0x004BA3B0",
+        "0x004BA040",
+        "0x004B9F90",
+        "0x004BA7E0",
+        "0x004B3250"
+      ],
+      "body_sha256": "f7b9692ec1fb0b5b976521aa4b19636fb021a06fa9d0c4a341f615242d015e15"
+    },
+    {
+      "address": "0x004B92E0",
+      "name": "pharaoh_formation_herd_update",
+      "callees": [
+        "0x004C5120",
+        "0x004C52D0",
+        "0x004EC410",
+        "0x004B4800",
+        "0x00562348",
+        "0x004BA7E0",
+        "0x004EAA60",
+        "0x004EAA10",
+        "0x004EB4C0"
+      ],
+      "body_sha256": "ddf0e802d0753348c0f6648accc5cc5934c45d4a500c8a43969076e9f6968fef"
+    },
+    {
+      "address": "0x004B7790",
+      "name": "pharaoh_army_update_all",
+      "callees": [
+        "0x004B77D0",
+        "0x004B7C80",
+        "0x004B8130",
+        "0x004B7920",
+        "0x004B79F0",
+        "0x004B8080",
+        "0x004B8B20",
+        "0x004B8CF0",
+        "0x004B92E0"
+      ],
+      "body_sha256": "711a40364dc17476bc2155a6ceb70dde3594b45ee3870e59f17ecd10ed56905a"
+    }
+  ],
+  "layout": {
+    "formation": "0x00BCB9C8 stride 0x90: 0x04 walker type, 0x08 members[16], 0x28 count, 0x29 max, 0x2A layout, 0x2E/0x30 x/y, 0x36/0x38 home, 0x3A-0x3E destination, 0x42 legion, 0x4E wait ticks, 0x50 recent fight, 0x52/0x54/0x56 advance/regroup(herd move ticks)/halt, 0x58 legion index, 0x5C/0x5E/0x60 missile, 0x66 low morale, 0x68 ticks without target, 0x69 herd kind, 0x71 orientation, 0x73 very low morale, 0x74 herd action, 0x75 spawn ticks, 0x76 move flag, 0x78 invasion id",
+    "invasion_army": "scenario event +0x3A..0x4A (first formation, home, layout, destination, formation count, ignore soldiers)",
+    "tables": "regroup offsets 0x005DCB1C [layout][4][20]{x,y}; herd rules 0x005E4C20 by difficulty and 0x005E4CB0 by variant+difficulty*2, stride 0x30; spawn offsets 0x005CDB78 and 0x005CD978, 16 {x,y}",
+    "globals": "routing scratch 0x00EED760/0x00F203A0 (0xCB10), head/tail/source 0x00EAE00C/08/04, counters 0x00EADFD4/D8, route grids 0x00EE0C50 (land) and 0x00EC7630 (citizen), cursor 0x00BC9768, blocked 0x00AC2D4C, totals 0x00D05630..3C, strength ticks 0x00D0562C, results 0x00D3B4E4/E0 and 0x00BCB9A8/A4, difficulty 0x00784CB0, variant 0x00784B94, player 0x00EA1870 stride 0x49D8 (0x4478, 0x4678, 0x472C)"
+  },
+  "comparison": {
+    "result": "BFS ring queue wrap at 0xCB10, neighbour order up/right/down/left with fighting checks, weighted cheapest-first pick with early stop and wrap scan, square-ring search shrinking inward, enemy advance/regroup/halt durations by layout and legion index with the cross-formation roman-distance carry, herd spawn/roam with inlined generator advances (clean owner 0x004D7090 advance) and CRT random radius follow the EXE.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
