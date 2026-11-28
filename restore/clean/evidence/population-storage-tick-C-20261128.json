@@ -1,0 +1,131 @@
+{
+  "schema": "pharaoh-complete-c-translation-v1",
+  "original_executable": {
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "exe_sources": {
+    "rea_batch_decompile": {
+      "evidence_id": "ev_778670ae7aa8a35123a8a801b8c861dc86008f13cfdebace6400c9ee7d0cd946",
+      "addresses": [
+        "0x0045D010",
+        "0x0045D370",
+        "0x0045AAE0"
+      ],
+      "provider": "ghidra 12.1.4 via REA"
+    },
+    "ghidra_export": {
+      "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    }
+  },
+  "historical_sources": [
+    "PH Local Decompile/reused/restore/game/runtime/WarehouseStock.c",
+    "PH Local Decompile/reused/restore/generated/mixed/runtime/StorageTransactions.c",
+    "PH Local Decompile/reused/restore/game/runtime/LaborAllocation.c",
+    "PH Local Decompile/reused/restore/game/Population/PopulationManager/MigrationFlow.c"
+  ],
+  "functions": [
+    {
+      "address": "0x00458B60",
+      "name": "pharaoh_migration_allocate_emigrants",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x00458D80"
+      ],
+      "body_sha256": "41d4266ca98e1422c77503dcb161083bbbeb3e68f9b13911e744066603a16f83"
+    },
+    {
+      "address": "0x004E90F0",
+      "name": "pharaoh_city_population_change",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x004E9350",
+        "0x004E9400"
+      ],
+      "body_sha256": "254b780fac62bfd8dadfc444e5d0ddae6be96bd85c5cafed12131c3a16277c38"
+    },
+    {
+      "address": "0x00458D80",
+      "name": "pharaoh_migration_create_emigrants",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x004E90F0",
+        "0x0046CF40",
+        "0x004B4800"
+      ],
+      "body_sha256": "f4f8971a167dc4800d5e08da83477db048a878880cb622745bc9dad8694f20b7"
+    },
+    {
+      "address": "0x00459070",
+      "name": "pharaoh_housing_displace_overcrowding",
+      "source": "game/population/migration.c",
+      "callees": [
+        "0x00459020"
+      ],
+      "body_sha256": "8901ad37ebfcc577ad709a3ca15a301014c55ed003fa6707423eb5af219f2874"
+    },
+    {
+      "address": "0x00459350",
+      "name": "pharaoh_city_labor_update_unemployment",
+      "source": "game/city/labor_unemployment.c",
+      "callees": [
+        "0x00459400",
+        "0x004E0CF0"
+      ],
+      "body_sha256": "458a5bbc10cc4027d52522da342dcf6e49dc6d95df8020eaca583f4d2e576a2f"
+    },
+    {
+      "address": "0x0045AAA0",
+      "name": "pharaoh_warehouse_update_stock",
+      "source": "game/commerce/warehouse_trade.c",
+      "callees": [
+        "0x0045AAE0"
+      ],
+      "body_sha256": "d00eb850b01bdbeaf4651d0155cd11b317eb2d36aa7dfbc4658c47ded41e4f14"
+    },
+    {
+      "address": "0x0045AAE0",
+      "name": "pharaoh_warehouse_rebuild_stock",
+      "source": "game/commerce/warehouse_trade.c",
+      "callees": [
+        "0x00480180",
+        "0x00475B50",
+        "0x00417AE0"
+      ],
+      "body_sha256": "ddb16ecf33ecf79c0c4b5223dc6430bd9eaab8f54879e167c821392744fff0d1"
+    },
+    {
+      "address": "0x0045D010",
+      "name": "pharaoh_storage_trade_export",
+      "source": "game/commerce/warehouse_trade.c",
+      "callees": [
+        "0x004434E0",
+        "0x0045D510",
+        "0x0045B570",
+        "0x004CDE40"
+      ],
+      "body_sha256": "660fb4d2bd4a3e0fb31c1c55c5dca980fe7be885d1da72ae597edbcc93c174d1"
+    },
+    {
+      "address": "0x0045D370",
+      "name": "pharaoh_storage_trade_import",
+      "source": "game/commerce/warehouse_trade.c",
+      "callees": [
+        "0x004435F0",
+        "0x0045B2A0",
+        "0x0045D4D0"
+      ],
+      "body_sha256": "6cce632bb6af260619cb988bcf7448b7eddae89196a3fa2e601da780b01e1ad1"
+    }
+  ],
+  "layout": {
+    "building_base": "0x007999D8 stride 0x108: state 0x00, size 0x03, x 0x06, y 0x08, type 0x10, subtype 0x12, room_room 0x1E, next_part 0x3A, room_stock 0x3C, has_road_access 0x44",
+    "city_base": "0x00EA1870 stride 0x49D8: in_use 0x02, treasury 0x0C, population 0x24, people_at_age 0x25C4, last_change 0x26FC, storage_cursor 0x2752, unemployment 0x2BFC/0x2C00/0x2C04, exports 0x2C64, imports 0x2C6C, caravan_import 0x42C4/0x42C8, ra_export_bonus 0x45CC, storage_space 0x4860, storage_stored 0x48F0, highest_population 0x469C",
+    "tutorial": "rules 0x005794B0 stride 28 (flags 9,10,13 mission thresholds), flags 0x007027B8, mission id 0x00E38EA8, override 0x00E38EBC",
+    "prices": "0x005D2C48 stride 8 (buy, sell)"
+  },
+  "comparison": {
+    "result": "Each body follows the EXE decompilation: guards, loop bounds (8 rooms, caravan cursor 1..0x23 with wrap), 32-bit accumulators, callee order and current-player vs parameter-player reads. Historical C was used only where it matched.",
+    "replay": "deferred to joint cohort milestone"
+  }
+}
