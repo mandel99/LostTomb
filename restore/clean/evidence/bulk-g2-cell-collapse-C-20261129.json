@@ -1,0 +1,23 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "cell-collapse",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x004690F0",
+   "name": "pharaoh_city_cell_add_heat",
+   "notes": ""
+  },
+  {
+   "address": "0x00469140",
+   "name": "pharaoh_city_cell_collapse",
+   "notes": "legacy body address-exact; rates indexed by raw difficulty"
+  },
+  {
+   "address": "0x00469F80",
+   "name": "pharaoh_city_destroy_first_of_type",
+   "notes": ""
+  }
+ ]
+}

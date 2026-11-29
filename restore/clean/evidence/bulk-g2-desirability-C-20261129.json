@@ -1,0 +1,33 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "desirability",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x00481830",
+   "name": "pharaoh_map_desirability_add_building",
+   "notes": ""
+  },
+  {
+   "address": "0x0046A0C0",
+   "name": "pharaoh_map_desirability_rebuild_buildings",
+   "notes": ""
+  },
+  {
+   "address": "0x0046A140",
+   "name": "pharaoh_map_desirability_add_terrain",
+   "notes": ""
+  },
+  {
+   "address": "0x00481540",
+   "name": "pharaoh_map_ring_terrain_score",
+   "notes": "double spills as native"
+  },
+  {
+   "address": "0x00481690",
+   "name": "pharaoh_map_ring_terrain_score_800",
+   "notes": ""
+  }
+ ]
+}

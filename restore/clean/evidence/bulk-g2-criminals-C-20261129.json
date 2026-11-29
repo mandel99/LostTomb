@@ -1,0 +1,28 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "criminals",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x00469B90",
+   "name": "pharaoh_criminals_update",
+   "notes": ""
+  },
+  {
+   "address": "0x00469C60",
+   "name": "pharaoh_criminals_spawn_worst",
+   "notes": "crime reset uses post-scan index (native quirk)"
+  },
+  {
+   "address": "0x00469D50",
+   "name": "pharaoh_criminals_robbers_have_target",
+   "notes": "AL only"
+  },
+  {
+   "address": "0x00469E40",
+   "name": "pharaoh_criminals_spawn",
+   "notes": "second slot check accepts type 0x18 or 0"
+  }
+ ]
+}

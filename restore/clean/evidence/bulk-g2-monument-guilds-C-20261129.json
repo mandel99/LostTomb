@@ -1,0 +1,28 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "monument-guilds",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x004612C0",
+   "name": "pharaoh_guild_spawn_monument_worker",
+   "notes": "1..24% allows one walker"
+  },
+  {
+   "address": "0x00461490",
+   "name": "pharaoh_guild_spawn_walker_51",
+   "notes": ""
+  },
+  {
+   "address": "0x004615D0",
+   "name": "pharaoh_guild_spawn_walker_50",
+   "notes": ""
+  },
+  {
+   "address": "0x00461720",
+   "name": "pharaoh_guild_spawn_artisan",
+   "notes": ""
+  }
+ ]
+}

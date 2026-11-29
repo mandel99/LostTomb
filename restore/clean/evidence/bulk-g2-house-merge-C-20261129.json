@@ -1,0 +1,63 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "house-merge",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x0046B840",
+   "name": "pharaoh_house_try_merge",
+   "notes": ""
+  },
+  {
+   "address": "0x0046B940",
+   "name": "pharaoh_house_split_neighbours",
+   "notes": ""
+  },
+  {
+   "address": "0x0046BAB0",
+   "name": "pharaoh_house_expand_to_2x2",
+   "notes": ""
+  },
+  {
+   "address": "0x0046BBC0",
+   "name": "pharaoh_house_expand_to_3x3",
+   "notes": ""
+  },
+  {
+   "address": "0x0046BCB0",
+   "name": "pharaoh_house_expand_to_4x4",
+   "notes": ""
+  },
+  {
+   "address": "0x0046BDA0",
+   "name": "pharaoh_house_merge_to_2x2",
+   "notes": ""
+  },
+  {
+   "address": "0x0046BE90",
+   "name": "pharaoh_house_split_merged",
+   "notes": ""
+  },
+  {
+   "address": "0x0046C1C0",
+   "name": "pharaoh_house_split_2x2",
+   "notes": ""
+  },
+  {
+   "address": "0x0046C500",
+   "name": "pharaoh_house_split_3x3",
+   "notes": ""
+  },
+  {
+   "address": "0x0046CB30",
+   "name": "pharaoh_house_shrink_3x3",
+   "notes": ""
+  },
+  {
+   "address": "0x0046CCF0",
+   "name": "pharaoh_house_shrink_4x4",
+   "notes": ""
+  }
+ ]
+}
