@@ -75,6 +75,14 @@ Map entries: use `build/coverage/tools/map_add.py` (add/replace by address; neve
 strips other sessions' entries). When a shared header changes, re-run map_add for
 every entry bound to that header so header_sha256 stays current.
 
+Done: batch 8 (`game/runtime/crt_heap_alloc.c`, 10 CRT heap functions: 0x00561B68
+0x00561B7A 0x00561BA6 0x00561A1D 0x00561A2B 0x00563129 0x005645A0 0x005657BB
+0x00565AC4 0x00565B75). Owned now: 2253. Depends on the not-yet-committed
+`game/runtime/crt_heap_resize.c` (0x00565465 0x00565490 0x00561BDC 0x00565C70);
+its 0x00561BDC passes pHeaderDefer instead of the header list to find_region (fix
+when integrating). Before committing a batch, check that every callee and header
+it uses exists in HEAD.
+
 Next: `python -I tools/branch_queue.py` (largest roots 0x004D6B60 ~141 and
 0x00451C50 ~100 functions; split them with `--subtree`).
 

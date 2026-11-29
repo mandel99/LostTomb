@@ -1,0 +1,112 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x00565465 and 0x00561BDC (header list scan)"
+ },
+ "functions": [
+  {
+   "address": "0x00561B68",
+   "name": "pharaoh_crt_malloc",
+   "callees": [
+    "0x00561B7A"
+   ],
+   "body_sha256": "0e560781989d96613ed8ca16e184b5bf78936a6e4fae4ec31304c7e87784ffd4"
+  },
+  {
+   "address": "0x00561B7A",
+   "name": "pharaoh_crt_new_handler_malloc",
+   "callees": [
+    "0x00561BA6",
+    "0x005653D0"
+   ],
+   "body_sha256": "5a60bfc87f76646974ad508ab333447383f9843a778e8ec61462fd8bb5c2235d"
+  },
+  {
+   "address": "0x00561BA6",
+   "name": "pharaoh_crt_heap_allocate",
+   "callees": [
+    "0x005657BB"
+   ],
+   "body_sha256": "7af91977b37de42d09f75914389e32a5404ee85af0cec94d3956eb237736e06c"
+  },
+  {
+   "address": "0x00561A1D",
+   "name": "pharaoh_crt_operator_new",
+   "callees": [
+    "0x00561B7A"
+   ],
+   "body_sha256": "1e2918912d1e0a9e22ec0a36c063afa84c48bcb2896cd0b7c050387ae61747b6"
+  },
+  {
+   "address": "0x00561A2B",
+   "name": "pharaoh_crt_free",
+   "callees": [
+    "0x00561BDC"
+   ],
+   "body_sha256": "b99737763370b884f8a13ebab5f721ae3c3bfbe828ca07d1e1d33877cf7b4c40"
+  },
+  {
+   "address": "0x00563129",
+   "name": "pharaoh_crt_calloc",
+   "callees": [
+    "0x005657BB",
+    "0x00563240",
+    "0x005653D0"
+   ],
+   "body_sha256": "bce6bfeb88a22a28ab4d5f560d8e193a5436173e4f9b705fa6f9714b3e9de4f5"
+  },
+  {
+   "address": "0x005645A0",
+   "name": "pharaoh_crt_realloc",
+   "callees": [
+    "0x00561B68",
+    "0x00561BDC",
+    "0x00565465",
+    "0x00565C70",
+    "0x005657BB",
+    "0x00563400",
+    "0x00565490",
+    "0x005653D0"
+   ],
+   "body_sha256": "0a02d14feb169681c8dd64601a4b4ad8b3f95a68caad636dd2e9b688b9fec74c"
+  },
+  {
+   "address": "0x005657BB",
+   "name": "pharaoh_crt_small_heap_alloc",
+   "callees": [
+    "0x00565AC4",
+    "0x00565B75"
+   ],
+   "body_sha256": "d3de91c4281d9969c12215ae6f45fda3512fa4c99f149f433d00310d52011f83"
+  },
+  {
+   "address": "0x00565AC4",
+   "name": "pharaoh_crt_small_heap_new_region",
+   "callees": [],
+   "body_sha256": "80d74c1881f13dd40c1061baa7f52aa0636d4528e5fb260b79e7818a6b311833"
+  },
+  {
+   "address": "0x00565B75",
+   "name": "pharaoh_crt_small_heap_new_group",
+   "callees": [],
+   "body_sha256": "5f4b76961db1908612d459a025f86744e1585764af404f85247ed6eeaca1a20d"
+  }
+ ],
+ "facts": {
+  "globals": "header capacity 0x01266A64, indGroupDefer 0x01266A68, pHeaderScan 0x01266A6C, pHeaderDefer 0x01266A70, header count 0x01266A74, header list 0x01266A78 (0x14-byte headers), process heap 0x01266A7C, small threshold 0x00604C54, new mode 0x0126647C",
+  "layout": "region 0x41C4: group in use +0, BYTE counts[64] +4, group words +0x44/+0xC4, 32 groups x 0x204 at +0x144; group = 8 pages of 0xFF0 free bytes; 63 list heads initialized, head 63 linked to the pages",
+  "quirks": "calloc product not overflow checked; realloc keeps the rounded size for the new-handler retry; new_region does not rebase pHeaderScan/pHeaderDefer after HeapReAlloc",
+  "issue": "existing pharaoh_crt_heap_free (0x00561BDC, game/runtime/crt_heap_resize.c) passes pHeaderDefer (0x01266A70) to find_region; native 0x00565465 scans the header list 0x01266A78"
+ },
+ "comparison": {
+  "result": "Bin masks, scan order, list relinking and page initialization follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}
