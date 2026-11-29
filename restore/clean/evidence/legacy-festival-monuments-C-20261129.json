@@ -1,0 +1,32 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree (Source/UI/FestivalLauncher, runtime/Managers/MonumentManager/*Logical.c): structural reference only",
+ "entries": {
+  "0x00516080": {
+   "name": "pharaoh_festival_window_draw_background",
+   "native": "gods 0x007848E2; selected god player +0x44F0 advances past disabled gods; images 0x00F55C5C+0x10/0x15; origin 0x00EADD90/8C"
+  },
+  "0x00516210": {
+   "name": "pharaoh_festival_window_draw_foreground",
+   "native": "costs player +0x4504/08/0C, extra +0x4510, flag +0x4514; treasury +0x0C (<= -5000 greys all); text width 0x00E20778 accumulation as native"
+  },
+  "0x004F5F10": {
+   "name": "pharaoh_pyramid_create_entry_tile",
+   "native": "entry offsets 0x005700D4 (style 5: 0x005700E8) by variant +0x54; tile minus diamond 0x00BCA2E8/EC; type 0xD7 size 0x005D17A8; subtype = root"
+  },
+  "0x004DF9D0": {
+   "name": "pharaoh_mausoleum_place",
+   "native": "root + 115 parts of type 0xDE linked by +0x38/+0x3A; DWORDs +0x54 registration, +0x58, +0x5C, +0x60 root flag, +0x68/+0x6C anchor, +0x70 orientation (preview: WORD 0x00702798 >> 13)"
+  },
+  "0x004F3C90": {
+   "name": "pharaoh_pyramid_mark_corners",
+   "native": "corner lists 0x005F6CD0 (style 5: 0x005F6D58) {entries,count}; phase 3, prep mask 0; segment mode 2 at entry 0x005F5D08"
+  },
+  "0x004EE780": {
+   "name": "pharaoh_pyramid_create_parts",
+   "native": "variant 0x005E6970; part offsets 0x0056F898 (style 5: 0x0056FD18); layout byte from 0x005E4EFC/0x005E657C; block total WORD +0xC8 from 0x005F5C68 (style 1), 0x005F5C40 (2,4), 0x005F5C54 (3), 0x005F5C7C (5); WORD +0x64 cleared"
+  }
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions, the native jump table 0x004EE9FC and the offline Ghidra export; native/C replay is pending"
+}
