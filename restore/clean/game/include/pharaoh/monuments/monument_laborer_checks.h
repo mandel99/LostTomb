@@ -69,4 +69,22 @@ void pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int32_t
 int32_t pharaoh_tomb_artisan_find_paint_task(PharaohMonumentLaborerContext *c, int32_t walker_id); /* 0x004BC2E0 */
 int32_t pharaoh_tomb_artisan_find_lamp_task(PharaohMonumentLaborerContext *c, int32_t walker_id);  /* 0x004BC3B0 */
 
+/* Bound `object` of the library/caesareum/lighthouse checks below, as passed
+   through PharaohMonumentCheckBuildingWork by 0x004BC140. `job->blocked` is the
+   native virtual slot +0x24; a non-zero result lets laborers fetch material. */
+typedef struct PharaohMonumentCheckObject {
+    PharaohMonumentLaborerContext *c;
+    PharaohMonumentJobObject *job;
+    const PharaohMonumentWorkAssignment *assignments; /* table of the find-work child */
+} PharaohMonumentCheckObject;
+
+/* Complete typed C translations of the thiscall entries (ret 0xC). AL is the
+   logical result. */
+uint8_t pharaoh_library_check_work_for_walker(void *object, int32_t building_id,
+    int32_t walker_id, uint8_t assign);                                     /* 0x0040ED70 */
+uint8_t pharaoh_caesareum_check_work_for_walker(void *object, int32_t building_id,
+    int32_t walker_id, uint8_t assign);                                     /* 0x004176A0 */
+uint8_t pharaoh_lighthouse_check_work_for_walker(void *object, int32_t building_id,
+    int32_t walker_id, uint8_t assign);                                     /* 0x004E6C10 */
+
 #endif

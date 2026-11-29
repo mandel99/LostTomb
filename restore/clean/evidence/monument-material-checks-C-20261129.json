@@ -1,0 +1,22 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "source": "game/monuments/monument_material_checks.c",
+ "legacy_reference": "restore/runtime/Managers/MonumentManager/Monument*Logical.c (uncommitted PascalCase tree); rewritten from the native instructions",
+ "entries": {
+  "0x0040ED70": {
+   "abi": "thiscall ECX=monument object, (building, walker, assign BYTE), ret 0xC, AL result",
+   "native": "stage DWORD +0x58, worker +0x5C; part kind at self+0x58+subtype*0x34 must be 0..0x18; laborer: stage<2 claims the site (action 0x20, destination from the building); stage>=3 requires vtable+0x24 != 0 and a waiting carrier (0x51, action 0x0A); resource 0x1D for stages 0x10..0x13, otherwise 0x23; others: vtable+0x24 == 0, stage>=3 and 0x00420910; destination building is target+15"
+  },
+  "0x004176A0": {
+   "abi": "thiscall, ret 0xC",
+   "native": "part kind 0 only; root stage 0x12 fetches 0x1A, otherwise 0x23; busy lead action 0x22; others use 0x00420F50"
+  },
+  "0x004E6C10": {
+   "abi": "thiscall, ret 0xC",
+   "native": "part kind 0 only; resource 0x23; busy lead action 0x23; others use 0x00421230"
+  }
+ },
+ "differences_from_legacy": "The legacy body used a generic material helper. The native code inlines it, with per-monument busy actions, resources and the +15 destination store; the C follows the native code.",
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions and the offline Ghidra export; native/C replay is pending"
+}
