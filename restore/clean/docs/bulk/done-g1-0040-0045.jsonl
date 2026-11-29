@@ -665,6 +665,26 @@
    "callees": ["0x004E0CF0"],
    "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
    "body_sha256": "c87ef8bbdc09054b3eec136149431b8e1e00066c25998755a2e53ec568b4fbf5"
+  },
+  {
+   "address": "0x004483F0",
+   "name": "pharaoh_event_list_drag_scrollbar",
+   "source": "game/ui/event_list_scroll.c",
+   "header": "game/include/pharaoh/ui/event_list_scroll.h",
+   "evidence": "evidence/bulk-g1-event-list-scroll-C-20261129.json",
+   "callees": ["0x004CDE60", "0x004CDE40"],
+   "origin": "Existing verified PascalCase C migrated onto clean percentage helpers and an explicit typed UI context.",
+   "body_sha256": "3b7728be3724ac402dee9bac884074d6b8a5f1cfaf22a65b3ae4a813549c2519"
+  },
+  {
+   "address": "0x004484B0",
+   "name": "pharaoh_event_list_draw_scroll_dot",
+   "source": "game/ui/event_list_scroll.c",
+   "header": "game/include/pharaoh/ui/event_list_scroll.h",
+   "evidence": "evidence/bulk-g1-event-list-scroll-C-20261129.json",
+   "callees": ["0x004CDE60", "0x004CDE40", "0x0053E590"],
+   "origin": "Existing verified PascalCase C migrated onto clean percentage helpers and an explicit typed UI context.",
+   "body_sha256": "a989b3d8d904689ff2f9a698fbd00c1e8b2eea8e958ac2cb21a94195c682a719"
   }
  ]
 }

@@ -1,0 +1,10 @@
+{
+  "artifact":{"name":"Pharaoh.exe","sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"},
+  "functions":[
+    {"address":"0x004483F0","name":"EventListScrollbar","legacy":"restore/runtime/MenuListScroll.c"},
+    {"address":"0x004484B0","name":"EventListScrollDot","legacy":"restore/src/Unit00679.c"}
+  ],
+  "qualification":"Existing complete PascalCase algorithms migrated onto clean percentage owners and an explicit typed UI context.",
+  "native_facts":"Inclusive mouse bounds, 196-pixel track, 12 visible rows, +39 image and redraw value 2 are retained.",
+  "verification":"MSVC x86 C11 /W4 /WX; joint native/C replay deferred to the cohort milestone."
+}
