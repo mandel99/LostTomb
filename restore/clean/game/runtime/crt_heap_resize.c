@@ -261,8 +261,8 @@ void pharaoh_crt_heap_free(PharaohCrtSmallHeapFreeContext *context,
 
     if (allocation == NULL) return;
     heap_region = pharaoh_crt_small_heap_find_region(
-        (const PharaohCrtSmallHeapRegion *)
-            *context->heap_state_list_01266a70,
+        (const PharaohCrtSmallHeapRegion *)(uintptr_t)
+            *context->dword_01266a78, /* header list, as native 0x00565465 */
         *context->dword_01266a74, native_address(allocation));
     if (heap_region != NULL) {
         pharaoh_crt_small_heap_free(context,
