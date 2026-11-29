@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-29",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "legacy_reference": "restore/runtime/Managers/MonumentManager/MonumentManagerMausoleumLogical.c:MausoleumWalkerWorkTick",
+  "entries": {
+    "0x004E0050": {
+      "name": "pharaoh_mausoleum_walker_work_tick",
+      "behavior": "Complete laborer ground stages, carpenter block-completion flags and stonemason subtile masks over the native 264-byte building and 388-byte walker records.",
+      "native_callees": ["0x004DFBB0"]
+    }
+  },
+  "verification": "Previously verified PascalCase C transferred to the existing typed mausoleum image context and canonical map-update owner. Strict C11 /W4 /WX compilation and Release bootstrap build are required for the checkpoint.",
+  "known_gap": "Requires the actual 116-entry mausoleum descriptor table and live building, walker and image-map state; cohort native/C replay remains pending."
+}
