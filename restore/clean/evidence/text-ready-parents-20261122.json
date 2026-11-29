@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x00448F20","name":"pharaoh_editor_event_type_name","verification":"live Ghidra pseudocode and all 17 instructions; old LostTomb Unit00689.c"},
+    {"address":"0x004C8480","name":"pharaoh_rich_text_word_width","verification":"live Ghidra pseudocode; existing typed clean owner"},
+    {"address":"0x004CC6C0","name":"pharaoh_bitmap_text_entry_width","verification":"live Ghidra pseudocode and all 32 instructions; old LostTomb Unit01690.c"}
+  ]
+}

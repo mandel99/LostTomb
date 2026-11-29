@@ -1,0 +1,42 @@
+{
+  "batch": 132,
+  "function_count": 2,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed after supplemental WM_ACTIVATE branch",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "dc0f442df399d19f69bac4c6d0aa131ede79afc33e5dfe219a0ed1373caac792",
+    "library_sha256": "118b6db988e862ba76e653092ae02f4d22df52b0f72b6ea10c08399028d91a4b",
+    "bootstrap_sha256": "6f9d4f8a5bf74855487bc4dd75b00294b28b54ec23f11726990b206696c3ebfe",
+    "cmake_sha256": "2b9e289f92350150f9b56e3d895941f44929efd0b0ef39543135d21add2a905b"
+  },
+  "groups": [
+    {
+      "addresses": [
+        "0x004CFFC0",
+        "0x004CFF90"
+      ],
+      "new_source": "game/runtime/application_window_messages.c",
+      "new_source_sha256": "60f8be59213fc39dabc4be0f837f52805e17427e4f38195885057edab7c29571",
+      "new_header": "game/include/pharaoh/runtime/application_window_messages.h",
+      "new_header_sha256": "0dd7a91781da2bcc4dbfb906d6b449e0b711712739f3d18e05c295a98930c357",
+      "native_evidence_file": "native-window-pause-132.txt",
+      "native_evidence_sha256": "a30f157e8a347c831524d5547aea2ccf40212c30c277d95fefce1b6f66239fc4",
+      "mapping_evidence_file": "window-pause-132.json",
+      "mapping_evidence_sha256": "7eef7a9c285f89c4b6b870181d5e51fa71a5006cd21236a6c596ceebbd4959f9",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated both native pause helpers and used them directly in the WM_MOVE/WM_SIZE branch, which also performs the native rectangle update and forced refresh."
+    }
+  ],
+  "supplemental_branch": {
+    "messages": [
+      "WM_MOVE",
+      "WM_SIZE",
+      "WM_ACTIVATE"
+    ],
+    "status": "WM_MOVE/WM_SIZE remain typed in application_window_messages.c. WM_ACTIVATE audio branch calls the typed sound-stream close owner directly; it is not counted as an independent mapped native function.",
+    "evidence_file": "window-activate-audio-133.json"
+  }
+}

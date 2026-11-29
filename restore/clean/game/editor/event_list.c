@@ -1,5 +1,7 @@
 #include "pharaoh/editor/event_list.h"
 
+#include "pharaoh/runtime/text_loading.h"
+
 #include <stddef.h>
 #include <string.h>
 
@@ -8,8 +10,24 @@ enum {
     EVENT_FLAG_FIRED = 4,
     EVENT_FLAG_REUSABLE = 8,
     EVENT_DETAIL_WINDOW = 0x18,
-    EVENT_LIMITED_CAPACITY = 120
+    EVENT_LIMITED_CAPACITY = 120,
+    EVENT_TYPE_TEXT_GROUP = 156,
+    EVENT_TYPE_COUNT = 30
 };
+
+static const char empty_event_type_name[] = "";
+
+/* Complete typed translation of Pharaoh.exe 0x00448F20. */
+const char *pharaoh_editor_event_type_name(PharaohTextSelection *selection,
+    int32_t type)
+{
+    if (type < 0 || type >= EVENT_TYPE_COUNT) return empty_event_type_name;
+    const char *const previous = selection->current;
+    pharaoh_text_select(selection, EVENT_TYPE_TEXT_GROUP, type);
+    const char *const result = selection->current;
+    selection->current = previous;
+    return result;
+}
 
 _Static_assert(offsetof(PharaohScenarioEvent, year) == 0x14 &&
     offsetof(PharaohScenarioEvent, is_active) == 0x32 &&
@@ -27,6 +45,33 @@ static void write_u32(PharaohScenarioEvent *event, size_t offset, uint32_t value
     memcpy((uint8_t *)event + offset, &value, sizeof(value));
 }
 
+/* Complete C translation of Pharaoh.exe 0x00448960. */
+PharaohScenarioEvent *pharaoh_editor_event_initialize(
+    PharaohScenarioEvent *event)
+{
+    size_t offset;
+    for (offset = 0x04; offset <= 0x22; offset += 2)
+        write_i16(event, offset, -1);
+    for (offset = 0x58; offset <= 0x5e; offset += 2)
+        write_i16(event, offset, -1);
+    pharaoh_editor_event_reset(event);
+    return event;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00448A60. */
+void pharaoh_editor_event_reset_invasion_data(PharaohScenarioEvent *event)
+{
+    write_i16(event, 0x3a, 0);
+    write_i16(event, 0x3c, 0);
+    write_i16(event, 0x3e, 0);
+    write_i16(event, 0x40, 0);
+    write_i16(event, 0x42, 0);
+    write_i16(event, 0x44, 0);
+    write_i16(event, 0x46, 0);
+    write_i16(event, 0x4a, 0);
+}
+
+/* Complete C translation of Pharaoh.exe 0x004489C0. */
 void pharaoh_editor_event_reset(PharaohScenarioEvent *event)
 {
     uint8_t *const raw = (uint8_t *)event;
@@ -61,16 +106,10 @@ void pharaoh_editor_event_reset(PharaohScenarioEvent *event)
     write_i16(event, 0x34, -1);
     raw[0x36] = 0;
     write_i16(event, 0x38, 0);
-    write_i16(event, 0x3a, 0);
-    write_i16(event, 0x3c, 0);
-    write_i16(event, 0x3e, 0);
-    write_i16(event, 0x40, 0);
-    write_i16(event, 0x42, 0);
-    write_i16(event, 0x44, 0);
-    write_i16(event, 0x46, 0);
-    write_i16(event, 0x4a, 0);
+    pharaoh_editor_event_reset_invasion_data(event);
 }
 
+/* Complete C translation of Pharaoh.exe 0x0044D680. */
 bool pharaoh_editor_event_due(const PharaohEditorEventList *list,
     const PharaohScenarioEvent *event, bool ignore_flags)
 {
@@ -84,6 +123,7 @@ bool pharaoh_editor_event_due(const PharaohEditorEventList *list,
         list->current_month == event->month;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00448D10. */
 PharaohScenarioEvent *pharaoh_editor_event_append(
     PharaohEditorEventList *list, bool limited)
 {
@@ -114,6 +154,7 @@ static void decrement_reference(int16_t *reference, int32_t removed)
     if (*reference > removed) --*reference;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00448E30. */
 bool pharaoh_editor_event_erase(PharaohEditorEventList *list, int32_t index)
 {
     if (index < 0 || index >= list->count) return false;
@@ -192,16 +233,4 @@ void pharaoh_editor_event_create(PharaohEditorEventList *list)
 void pharaoh_editor_event_delete_selected(PharaohEditorEventList *list)
 {
     (void)pharaoh_editor_event_erase(list, list->selected);
-}
-
-void pharaoh_editor_event_reset_invasion_data(PharaohScenarioEvent *event)
-{
-    write_i16(event, 0x3a, 0);
-    write_i16(event, 0x3c, 0);
-    write_i16(event, 0x3e, 0);
-    write_i16(event, 0x40, 0);
-    write_i16(event, 0x42, 0);
-    write_i16(event, 0x44, 0);
-    write_i16(event, 0x46, 0);
-    write_i16(event, 0x4a, 0);
 }

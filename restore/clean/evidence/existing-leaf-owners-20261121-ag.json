@@ -1,0 +1,17 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb service-effect C bodies matched to live Ghidra decompilation and build ownership; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x00482DD0","name":"Original00482DD0","source":"../runtime/BuildingServiceEffects.c"},
+    {"address":"0x00482EF0","name":"Original00482EF0","source":"../runtime/BuildingServiceEffects.c"},
+    {"address":"0x00483160","name":"Original00483160","source":"../runtime/HouseServices.c"},
+    {"address":"0x00483260","name":"Original00483260","source":"../runtime/HouseServices.c"},
+    {"address":"0x00483E90","name":"Original00483E90","source":"../runtime/HouseServices.c"},
+    {"address":"0x00483FB0","name":"Original00483FB0","source":"../runtime/HouseServices.c"},
+    {"address":"0x00484670","name":"Original00484670","source":"../runtime/HouseServices.c"},
+    {"address":"0x00484890","name":"Original00484890","source":"../runtime/HouseServices.c"},
+    {"address":"0x00484990","name":"Original00484990","source":"../runtime/HouseServices.c"},
+    {"address":"0x00484A90","name":"Original00484A90","source":"../runtime/TaxCollector.c"}
+  ]
+}

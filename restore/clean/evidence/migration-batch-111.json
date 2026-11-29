@@ -1,0 +1,32 @@
+{
+  "batch": 111,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x0040F8F0"],
+      "new_source": "game/core/memory_fill.c",
+      "new_source_sha256": "bc1d790fa3750050dcf88037d02b5d83ae958114a5e691521275640a3dc6a9d8",
+      "new_header": "game/include/pharaoh/core/memory_fill.h",
+      "new_header_sha256": "1425ed905c0b4a5a3083117e1fd14260a70103d92bbf5e21898ddbc5ad972cf7",
+      "native_evidence_file": "memory-fill-111.json",
+      "native_evidence_sha256": "4f10ab3d13cad33d0ae26a8eaf9e78b04eb1da84d5d98807ec6a12f5a9ee9168",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the missing clean C owner for the native cdecl byte-fill routine. It writes the replicated DWORD pattern forward, then the remaining bytes, matching the instruction order."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 411 mapped functions, 122 production C files, 94 migration batches, 374 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "a720379bc74e9e565e32c2d6e8206dd21cfe4f8dee169dcbafa19160c9538221",
+    "library_sha256": "42766a6f135f12064d354c8b997ff81d7863d2a2c4815f1c5e5f51ab02291872",
+    "bootstrap_sha256": "2fb89e24fd7b98583746266dcf5ae70100bf176ccb6d219b56ab6f862e24e90f",
+    "cmake_sha256": "3536475419d4a165f2d3942514728faf79fa167c50cf077084cb5a18f30f6322"
+  },
+  "known_limitations": [
+    "The owner assumes a valid writable destination and does not claim equivalence for invalid pointer faults.",
+    "Unmigrated model-loader callers still invoke their existing operation/backend path; bootstrap wiring remains incomplete."
+  ]
+}

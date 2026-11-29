@@ -1,0 +1,74 @@
+{
+  "schema": "pharaoh-status-log-append-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x004CE860",
+    "body_start": "0x004CE860",
+    "body_end_inclusive": "0x004CE8DA",
+    "body_bytes": 123,
+    "provider": "REA/Ghidra 12.1.4",
+    "procedure_info_evidence_id": "ev_fd068bf4ec64f68aa354a9f54a7913221ffefaad0718feb9a8e24bc6cd48e966",
+    "pseudocode_evidence_id": "ev_de8aa45cf14df8003d1b313ae8fbfcf1cd481ddbde4d50af53051b43e5b771bd",
+    "assembly_evidence_id": "ev_92d8b77a06a6136d2a121832017c448d7b2d6d2df3293e7db8deed8fc958d26c",
+    "calling_convention": "cdecl; one 32-bit byte-count argument; void return"
+  },
+  "native_callees": {
+    "open_wrapper_0x00568EAB": "ev_3f9834d1e44f9b5404021caee4d7c5166578da67d07c1d3748901038b3839395",
+    "seek_wrapper_0x005662E3": "ev_16f2cc9cbacb556643cbdb73aacd2193d6e90861cf5c6e1c5e801f55223eb4f0",
+    "write_wrapper_0x005664D5": "ev_f40e32c18435c0fb1519cfdb5bd3c8c1bfea085231f1e59013e967390ed516a3",
+    "flush_wrapper_0x00562517": "ev_965e0daeacf41801ca0f094b27d9bcce0f0f32ef2cdde5f54fe7c0a4e1b8c0ff",
+    "close_wrapper_0x005647EB": "ev_33709637a1a83412be0171c3c50fbd9dcb36c4e99167f1539610dbfcb17025e9"
+  },
+  "native_behavior": {
+    "filename": "status.txt",
+    "buffer_address": "0x00E36C90",
+    "count_unit": "bytes",
+    "initialized_state_address": "0x00E92E48",
+    "open_flags_when_uninitialized": "0x8301",
+    "open_flags_when_initialized": "0x8101",
+    "open_permission_mode": "0x0180",
+    "open_failure_value": -1,
+    "append_seek": {
+      "offset": 0,
+      "origin": 2
+    },
+    "ordered_effects_after_successful_open": [
+      "If initialized, seek to file end; ignore result.",
+      "If byte count is nonzero, write the supplied byte range; ignore result.",
+      "Flush the file handle; ignore result.",
+      "Close and release the descriptor; ignore result.",
+      "Set initialized state to 1."
+    ],
+    "zero_byte_count": "Native write wrapper returns without issuing a write; flush and close still occur."
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/status_log_append.c",
+    "header": "game/include/pharaoh/runtime/status_log_append.h",
+    "function": "pharaoh_status_log_append",
+    "cmake_target": "pharaoh_game",
+    "cmake_listed": true,
+    "implementation_contract": "Uses typed file-operation callbacks and named state, flags, file mode, and seek origin. It accepts the byte buffer already formatted by native 0x004CE6E0 and preserves the observed open/seek/write/flush/close/state-update order.",
+    "source_sha256": "4685D6C8BB4576BAE64B0C4A877C96A07A9C3FC39B019833257E55AF1579224D",
+    "header_sha256": "55FD252234F307A2CD7EC8A8FE25B02A36EBE08BBEBA3020B9317E6D3911E320",
+    "cmake_sha256": "CFF9567AED7E98A031AA4F7CEA7E9A39FDA0DC06566BF6D6998A958F503B73B2"
+  },
+  "runtime_observation": {
+    "source": "C:/Users/Daniel/Documents/Codex/2026-11-17/ud/outputs/pharaoh-startup-reconstruction/evidence/live-debug-notes.md",
+    "observation": "The externally captured run wrote status.txt and reached the DirectDraw SetDisplayMode failure branch after settings/text and single-instance initialization.",
+    "limitation": "The accompanying rea-evidence.json is empty; dynamic note is retained as provided observation, not a structured REA evidence record."
+  },
+  "verification": {
+    "release_build": "passed",
+    "function_map_count": 387,
+    "duplicate_function_addresses": 0,
+    "native_replay_run": false,
+    "game_launched": false,
+    "library_sha256": "52CA17FE3966EEF46F469827CDBB135F1FD80CA91AB2BE1F5687F399D6A1B593",
+    "bootstrap_sha256": "04637EBB3F9D56D8E744876F8DFD6E68C710377783FF713831425E9D0B15BEFC"
+  },
+  "limitations": [
+    "The string construction in 0x004CE6E0 remains a separate owner and is not translated by this entry.",
+    "The callbacks must preserve the native lowio text-mode write behavior, including observed newline handling, plus the respective native open, seek, flush, and close effects. This owner does not silently provide substitute file behavior.",
+    "The external live debugger notes do not include structured capture files in their rea-evidence.json."
+  ]
+}

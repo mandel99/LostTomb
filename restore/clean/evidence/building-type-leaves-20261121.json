@@ -1,0 +1,5 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": ["0x00459EC0", "0x00459EF0", "0x00459FF0", "0x004C52D0"],
+  "verification": "Live Ghidra decompilation and disassembly confirmed a 0x108-byte building stride, signed type word at offset 0x18, upgrade byte at 0xA9, ranges and switch members."
+}

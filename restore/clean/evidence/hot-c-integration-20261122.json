@@ -1,0 +1,38 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "previous_sources": {
+    "Source/Monuments/RoyalTombBehaviour/CallbackAdapters.c": "fb90d49a85516d8edc3abb569130794a896887d1aeffa6e533146d5867a7cef2",
+    "runtime/MonumentManagerBindings.c": "9ff72703f8eb3c3e704853e099cfcdd096c11adc6d8f9e97f960271ec229b47b",
+    "Source/Monuments/Monument/PartHelpers.c": "a752aaea749c3506faf551b7c9914232f8b7fc9de7bbae94b26cfcba32656440",
+    "Source/UI/CommerceOverseer/Actions.c": "e9afea1ff160fe58e9ca5ffaef1a52cb7bf66a8ee67a88bd9c6cbc35b069781b",
+    "Source/Monuments/Monument/PyramidCompletion.c": "ac543583e411d57b9b7520ef8b08226e72bed5e72457d18a43fbe541fa83f006",
+    "Source/UI/CustomButton/LayoutHighlight.c": "57c811d94256621ca309906f58469680a94caacb8929f3e6d854e941834ed0bb",
+    "Source/Walkers/BoatBehavior/DockStates.c": "91e88fd9bb6c8e47e4bc7f5ffe09dcac906070e95c67a299733c508cc1870f91"
+  },
+  "restored_clean_source": "game/ui/victory_dialog.c and its header from LostTomb commit 7933f57; preserve existing 004191F0/00419DB0/004192B0/004194C0 and recover mapped 004EA8D0 selection",
+  "native_verification": {
+    "0041AAA0": "Reused existing compiled game/ui/mission_intermezzo.c renderer; same native geometry, group144 texts, selected BYTE choice and call order; removed duplicate from mission_views.c",
+    "004021B0": "Ghidra bytes: frameCount +4, frame +8; INC DWORD then signed CMP/JL; AL boolean only; ten vtable references",
+    "004E52D0": "Ghidra bytes 33 c0 c2 08 00; zero EAX, unused this/two arguments, output untouched; ten vtable references",
+    "0040C670": "Ghidra bytes at 0040C670..0040C6AA: current-player resourceSettingsStep DWORD 1/16 toggle, redraw BYTE=1 on all exits",
+    "004192B0": "Live Ghidra: three monument slots, type-specific progress queries, signed 16-bit sixteenths, only exactly 100 draws group198 and increments line by20",
+    "004194C0": "Live Ghidra: panel/view geometry, victory/defeat, rating call order, native absolute-year months, high-score cases1..6 and temporary player-name substitution compared with existing clean C; 004EA880 returns same option values1/2/3",
+    "004F6020": "Live Ghidra: type B7, signed WORD subtype and remaining blocks, BYTE size, complex-temple short circuit and free-tile result",
+    "004D6090": "Live Ghidra: strict signed interior bounds, clear then six mark stores, border styles1 then0 with FFFF",
+    "004A4950": "Live Ghidra: captured building ID, destination/movement, route removal for directions9/10, state20/11 exclusions, dock predicate, state10/mode16 and dock update order",
+    "004A4A80": "Live Ghidra: modes9/16, signed WORD wait75, nearest range18, low-byte direction, all eight six-coordinate escape cases, destination WORD stores before route removal then mode9/frame0"
+  },
+  "verification_scope": "Source/instruction comparison and integration compilation. No full gameplay equivalence claim; no host launched. Dependencies remain explicit typed endpoints.",
+  "integration": {
+    "release_build": "passed without warnings after duplicate-owner removal",
+    "library_sha256": "9d9e0b1db19e6f1949e777111628b6fcbc527c7a3e8433d6eff4cbebc73b4649",
+    "exe_sha256": "56d76f716bfbe500a7d15e63d81aa0fcba53a9d00872825a730bef887444e9f9",
+    "mapped_functions": 1721,
+    "unique_addresses": 1721,
+    "unique_names": 1721,
+    "workflow_errors": {"outside_game":108,"record_source_hashes":30,"cmake_omission":1,"platform_bridge_pattern":1,"latest_library_hash":1},
+    "historical_records_modified": false,
+    "provenance_hash_mismatches": 0,
+    "new_tests": 0
+  }
+}

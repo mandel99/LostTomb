@@ -1,0 +1,32 @@
+{
+  "schema": "pharaoh-music-enabled-setter-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_functions": [
+    {
+      "address": "0x00539A40",
+      "observed": "Stores its second 32-bit argument at manager offset 0x59A50 and returns."
+    },
+    {
+      "address": "0x00539730",
+      "observed": "Accesses manager fields at 0x59A50 through 0x59A60 and uses category stride 0x1B10 and track stride 0x70."
+    },
+    {
+      "address": "0x00539250",
+      "observed": "Accesses the music-manager category/track records and confirms the nested record layout used by the typed structure."
+    }
+  ],
+  "pseudo_file": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "pseudo_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "typed_layout_calculation": {
+    "music_track_bytes": "100-byte path + three int32 fields = 0x70",
+    "music_category_bytes": "60 * 0x70 tracks + 50 * 4 ambient indices + 2 int32 counters = 0x1B10",
+    "music_manager_enabled_offset": "53 * 0x1B10 = 0x59A50",
+    "music_manager_size": "0x59A50 + 9 * 4 = 0x59A74"
+  },
+  "clean_owner": "pharaoh_music_manager_set_enabled in game/runtime/music_manager.c",
+  "verification_scope": "Strict Release compilation; no behavioral replay for this single field assignment.",
+  "limitations": [
+    "This owner does not initialize or connect the external sound backend.",
+    "Neither original nor restored game was launched."
+  ]
+}

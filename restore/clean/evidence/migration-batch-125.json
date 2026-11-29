@@ -1,0 +1,34 @@
+{
+  "batch": 125,
+  "function_count": 2,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 431 mapped functions, 140 production C files, 108 migration batches, 394 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "3fb5a6cd2bae7b4e23781b4de7425a4906055dedb31bd47ab56547c0f5469513",
+    "library_sha256": "77f1ec31833c1adadce079ff0f424b2e5fd94ece43063ed2701bae9fd9bae533",
+    "bootstrap_sha256": "30d8a8d91c13d596329bb12b9f14210cc5ef0000db0d6df135015fb0347662c8",
+    "cmake_sha256": "51b867ca85aee137def635ee77e91f4ba36698a1cd672ed8253eb27b1e489493"
+  },
+  "known_limitations": [
+    "The display configuration is integrated with DirectDraw fallback, while the complete startup host context and native window procedure remain incomplete.",
+    "No application or game process was launched."
+  ],
+  "groups": [
+    {
+      "addresses": ["0x004CFD60", "0x004CFDC0"],
+      "new_source": "game/runtime/graphics_display_configuration.c",
+      "new_source_sha256": "29aa66b9ef89f8ef1c2390392c839c604339f1b67d2087c64ff979b9228dc667",
+      "new_header": "game/include/pharaoh/runtime/graphics_startup.h",
+      "new_header_sha256": "83b16053788b4a081f85db273c4d03b4110548dc3c1018d9dc95bcf268e02de8",
+      "native_evidence_file": "native-graphics-display-configuration-125.txt",
+      "native_evidence_sha256": "d4dfa4b8684998fb238b339017bf63a2846b51a271782ccc9e6bd16975171044",
+      "mapping_evidence_file": "graphics-display-configuration-125.json",
+      "mapping_evidence_sha256": "9d92f2d4d19b3ae56bdc5eff91c1598da5806802ff98157d849bda16bcd4d2ff",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the display-size selector and the complete dependent geometry/window-commit routine after comparison with the prior project and independent confirmation against the pinned executable."
+    }
+  ]
+}

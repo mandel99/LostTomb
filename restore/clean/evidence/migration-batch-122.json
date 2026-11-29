@@ -1,0 +1,35 @@
+{
+  "batch": 122,
+  "function_count": 2,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE920",
+        "0x004CE980"
+      ],
+      "new_source": "game/runtime/file_positioned_writing.c",
+      "new_source_sha256": "348a635fab368a88d51073be8fb7351bdbe8f5203c02da616f566fadf607d88e",
+      "new_header": "game/include/pharaoh/runtime/file_positioned_writing.h",
+      "new_header_sha256": "7328c402f060b6762f81431557de54a51e1efc5760ceb38ee465628b0cfe7290",
+      "native_evidence_file": "file-positioned-writing-122.json",
+      "native_evidence_sha256": "4b5f2026abdce2a60c6c04112edd870b33ac813a2c5d0787efc244592b797a79",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the file-part writer and append writer with their exact native flags, permission value, seek origin, write result, and seek-error descriptor behavior."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed: pharaoh_game.lib and pharaoh_clean_bootstrap Release",
+    "structural_workflow_verify": "passed: 427 mapped functions, 133 production C files, 105 migration batches, 390 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "24e13f1fbd87c6dc25346a141811bb6e373c94a492124a626f52d721ce78caf2",
+    "library_sha256": "5173f946eaa2823068d1c22f50807645ecb21f15a31413f9784210537cd8bacd",
+    "bootstrap_sha256": "693fe80a875929e88615c29117b3ae5f705aa3ea70f08ce5732a896499e5a18e",
+    "cmake_sha256": "0f8f864fb0eff8cda37fe5afb8c46e504b26924cc7431ad7e379a3e83f91d144"
+  },
+  "known_limitations": [
+    "The native seek-failure path deliberately leaves the descriptor open.",
+    "These file writers are not part of the observed startup path."
+  ]
+}

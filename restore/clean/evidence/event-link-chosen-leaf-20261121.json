@@ -1,0 +1,1 @@
+{"schema":"losttomb.function-evidence.v1","original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d","functions":[["0x0044A350","pharaoh_editor_event_link_completed","Live Ghidra confirms zero callees, selected-index bounds, 0x7c-byte event selection, four WORD targets at +0x24/+0x26/+0x52/+0x54, and no write for other fields."]]}

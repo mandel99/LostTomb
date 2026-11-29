@@ -1,0 +1,29 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x0055CA20",
+      "clean_owner": "game/core/compression_tables.c::pharaoh_compression_fill_bytes",
+      "old_owner": "generated/decompiled/src/Unit02649.c::Original0055CA20",
+      "verification": "Live Ghidra: 48 instructions, three stack arguments, no callees; REP STOSD then REP STOSB semantics preserved."
+    },
+    {
+      "address": "0x0055CB10",
+      "clean_owner": "game/core/compression_tables.c::pharaoh_compression_build_pair_index",
+      "old_owner": "generated/decompiled/src/Unit02651.c::Original0055CB10",
+      "verification": "Live Ghidra: 62 instructions, three stack arguments, no callees; 0x1200-byte clear, pair histogram/prefix sums and low-16-bit position table preserved."
+    },
+    {
+      "address": "0x0055D150",
+      "clean_owner": "game/core/compression_tables.c::pharaoh_decompression_build_symbol_tables",
+      "old_owner": "generated/decompiled/src/Unit02658.c::Original0055D150",
+      "verification": "Live Ghidra: 244-byte body, one stack argument, no callees; native 256-word global 0x006041E8 is an explicit clean input and all four lookup-table branches preserve byte widths and bounds."
+    },
+    {
+      "address": "0x0055C650",
+      "clean_owner": "game/core/compression_tables.c::pharaoh_compression_find_longest_match",
+      "old_owner": "generated/decompiled/src/Unit02647.c::Original0055C650",
+      "verification": "Live Ghidra: 819-byte body, two stack arguments and no callees; pair-bucket pruning, 0x204 match cap, distance writes and KMP prefix-table acceleration were checked against all 229 instructions."
+    }
+  ]
+}

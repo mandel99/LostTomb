@@ -1,0 +1,10 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees. Building layout was corrected from native instructions and prior typed LostTomb layout: type +0x10, population +0x1c, workers +0x40, plague risk +0xfc. Pixel-to-grid bodies match the native parity, diamond-edge, lookup and edge-flag writes.",
+  "functions":[
+    ["0x0042FCA0","pharaoh_city_health_find_plague_house","game/simulation/disease.c"],
+    ["0x00430790","pharaoh_city_view_mouse_to_grid_offset","game/runtime/city_view.c"],
+    ["0x00430960","pharaoh_city_view_pixels_to_grid_offset","game/runtime/city_view.c"]
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004B5830",
+  "name": "pharaoh_walker_enemy_near_building_site",
+  "source": "reused/restore/generated/decompiled/src/Unit01463.c",
+  "result": "full EAX boolean",
+  "verification": "Live Ghidra and disassembly confirm the 1999-record scan, active-state filter, walker types 0x2B..0x39 or 99, signed coordinates, two endpoint checks with both absolute deltas at most 12, and no direct calls."
+}

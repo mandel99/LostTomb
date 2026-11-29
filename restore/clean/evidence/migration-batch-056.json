@@ -1,0 +1,32 @@
+{
+  "batch": 56,
+  "function_count": 1,
+  "method": "Reconstructed the startup event-reason phrase table loader from the cached Ghidra export and pinned executable strings; reused already mapped typed delimiter-search and number-scan owners.",
+  "groups": [
+    {
+      "addresses": [
+        "0x0044EFA0"
+      ],
+      "new_source": "game/runtime/event_reason_phrases.c",
+      "new_source_sha256": "d5d66aed54a390df03821da23849f498b97cdec461d2d6434373671ed85f4598",
+      "new_header": "game/include/pharaoh/runtime/event_reason_phrases.h",
+      "new_header_sha256": "dc5da5074680a65868e35bf10130e5fe76090f1f4f536aa0c853d96c65fbabe8",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed pharaoh_game, pharaoh_event_reason_phrases_test and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": true,
+    "test_cases": 4,
+    "test_evidence": "evidence/event-reason-phrases-056.json",
+    "test_evidence_sha256": "d837616295750493e3f8e5698d593010e81f5e15b48d89de299264c2d236d094",
+    "library_sha256": "ac63fcbc16083dbfa0f453de9866bd8517fcbd6631b1a800685302bcc562bbd6",
+    "bootstrap_sha256": "dba108d85f4c801c47c70e7aa5c801ab0f04d304690348f69a9ab45e1b893ae6",
+    "cmake_sha256": "ac9af40061e534b1af709a5225a7056ae1289baac36e55e68195f54a6ce97a80",
+    "function_map_sha256": "de0f5b9c50b6e44bbb4bd55ec74446778aa001dadda92eb993446e667b6f538a",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "The text and file-system endpoints are not yet connected to the bootstrap. The function has finite controlled-input coverage and does not prove complete game startup equivalence."
+}

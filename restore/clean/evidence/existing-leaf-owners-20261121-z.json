@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb leaf bodies matched to live Ghidra decompilation; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x004179F0","name":"Original004179F0","source":"../src/Unit00208.c"},
+    {"address":"0x0041F910","name":"Original0041F910","source":"../src/Unit00314.c","implementation":"../runtime/WidgetPositionModel.c"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, 124-byte event stride, invasion type 2, search-flag write, ID/current-index writes, reserved event 140 return on creation and failure decrement. Prior LostTomb C supplied the typed algorithm.",
+  "functions":[
+    ["0x0044BB90","pharaoh_scenario_invasion_next","game/events/event_queries.c"]
+  ]
+}

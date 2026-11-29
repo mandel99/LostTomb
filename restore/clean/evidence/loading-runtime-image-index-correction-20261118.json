@@ -1,0 +1,54 @@
+{
+  "schema": "pharaoh-loading-runtime-image-index-correction-v2",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "supersedes": "loading-runtime-image-index-148.json",
+  "native_evidence": {
+    "loading_stage_draw": {
+      "address": "0x00520B20",
+      "behavior": "DrawSpriteNative(stage_image_base + stage_index, current_ui_x, current_ui_y)",
+      "startup_sequence": "0x00414420 draws stages 0 through 3 after successive Pharaoh_Unloaded library loads"
+    },
+    "sprite_registry": {
+      "initial_next_image": 1,
+      "image_record_size": 64,
+      "draw_indexing": "runtime image IDs index the global image table"
+    }
+  },
+  "installed_sg3": {
+    "Pharaoh_Unloaded.sg3_sha256": "F5205AA7811207B4082FEA753825CBEC5CCB58AC7A2A665149804477488598D6",
+    "Pharaoh_Unloaded_record": {
+      "zero_based_index": 508,
+      "one_based_number_and_runtime_id": 509,
+      "dimensions": [640, 480],
+      "external_bitmap_id": 25,
+      "bitmap_name": "Load1.bmp"
+    },
+    "Expansion.sg3_sha256": "D45301D1BD30C8BF3A82956F20A46EE35151F0F76699D00F91659EFE535F972E",
+    "Expansion_logo_record": {
+      "zero_based_index": 899,
+      "one_based_number": 900,
+      "dimensions": [640, 480],
+      "external_bitmap_id": 18,
+      "bitmap_name": "bag_logo.bmp"
+    },
+    "non_first_library_system_record_skip": 200
+  },
+  "correct_mappings": {
+    "loading_stage_image_base": 509,
+    "loading_stage_ids": [509, 510, 511, 512],
+    "expansion_logo_offset_from_first_image": 699,
+    "expansion_logo_formula": "first_image + (one_based_record_number - 1 - system_record_skip)"
+  },
+  "change": {
+    "source": "game/platform/windows_startup_host.c",
+    "source_sha256": "4ECFF163785397B8C36319E253BEBECCF4B74699D5859331080D7F24CF2DFBC7",
+    "notes": "Removed the extra reserved-slot increment from the native loading base and corrected the Expansion record offset by one."
+  },
+  "verification": {
+    "release_build": "passed: pharaoh_clean_bootstrap",
+    "executable_sha256": "13750794CE1428C1ABB9B8E9706C8DCD244F13FE65A76119D09D8DE26DE0B8F6",
+    "offline_asset_metadata_inspection": "passed for the installed SG3 files",
+    "game_launched": false,
+    "behavioral_tests_run": false
+  }
+}

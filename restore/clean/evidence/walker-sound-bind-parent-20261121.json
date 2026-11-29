@@ -1,0 +1,7 @@
+{
+  "address": "0x0053B100",
+  "name": "pharaoh_walker_sound_bind_file",
+  "status": "complete",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "evidence": "Live Ghidra: calls 0x00539C60(filename), computes walker_type*5+sound_slot with 32-bit LEA/ADD arithmetic, and stores the full EAX file ID at walkerChannels[index]."
+}

@@ -1,0 +1,8 @@
+{
+  "address": "0x004E9250",
+  "name": "pharaoh_city_population_remove_homeless",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/population/age_counts.c",
+  "verified": "live Ghidra decompile plus all 31 instructions",
+  "contract": "add displaced count; remove census entries through mapped 0x004E9350; rebuild signed 100-age population; raise historical maximum"
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "pharaoh-game-tick-gate-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_address": "0x004DDCB0",
+  "native_caller": "0x004D6B60",
+  "rea_procedure_info_evidence_id": "ev_44b8f08a54c875fd6288a7f36f1ca73bb5f69fe8ea7da35f1797d0063b762680",
+  "rea_pseudocode_evidence_id": "ev_e1c9ee8be31e4bfd1b6394b0e39adc353e55e5d52cdf5ec65fa1626219ffe735",
+  "rea_assembly_evidence_id": "ev_e01f6efeac96721b9bc30d3c21952bbdc75101f5501d305e2a38c0ef14fdd672",
+  "rea_caller_evidence_id": "ev_c5cd902b618f1efc5cde2a56d18f2ba9e31b1759775e0ab0199899288786aa28",
+  "procedure_extent": {
+    "start": "0x004DDCB0",
+    "end_inclusive": "0x004DDD53",
+    "bytes": 164,
+    "basic_blocks": 15
+  },
+  "native_behavior": [
+    "Sample timeGetTime and compute the wrapping 32-bit elapsed tick count from DAT_00E94DB8.",
+    "If signed elapsed time is negative, substitute 10000 before later threshold checks.",
+    "Compute signed (100 - game_speed) / 10; return zero when the result is at least 10 or simulation is paused.",
+    "For window IDs 0x12 and 0x23 require the separate permission field to equal one; other IDs consult a 256-entry DWORD suppression table.",
+    "Return zero when either native tick-blocking field is nonzero.",
+    "Clamp a negative speed index to zero, add two to its signed threshold using 32-bit wrapping arithmetic, and compare against elapsed time as signed 32-bit values.",
+    "When the interval is due, store current_tick as the new last-ready tick and return 10000; otherwise leave the previous tick unchanged and return zero."
+  ],
+  "implementation": {
+    "source": "game/runtime/game_tick_gate.c",
+    "header": "game/include/pharaoh/runtime/game_tick_gate.h",
+    "legacy_source_reviewed": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore/generated/mixed/src/Unit01876.c",
+    "legacy_owner_status": "uses GfxU/GfxB/GfxI absolute-address macros and is not clean typed C",
+    "source_sha256": "d0e6ba91766a4268b963941aba0ec516d48dd0571276f0bd2e0e56f15329c68f",
+    "header_sha256": "101d026982432c665aa2d049656a0cb2c759cc332f61c0e5792beb0a7f7c295f",
+    "legacy_source_sha256": "852cb27b0af6f6d3d43e360707180438cdca0d1098e43fc689ee80fb3ab2ecec"
+  },
+  "limitations": [
+    "The game-speed and suppression tables are typed inputs whose contents are owned by the caller.",
+    "This gate is a direct callee of frame dispatcher 0x004D6B60; the dispatcher is not yet a clean owner in the new project.",
+    "No tests or game process were run for this translation."
+  ]
+}

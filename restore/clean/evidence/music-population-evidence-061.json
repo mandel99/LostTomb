@@ -1,0 +1,64 @@
+{
+  "schema": "pharaoh-music-population-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_pseudocode_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "native_functions": [
+    {
+      "address": "0x00539730",
+      "owner": "pharaoh_music_manager_select_population_range",
+      "pseudocode_sha256": "970ea67ae186eff79fe7df1e66685044e14fc415c48559850daee3270d1c9e42",
+      "observed": "selects the first track interval containing the current population; extends the last index while subsequent minimum populations are not greater; clamps current track and updates previous/phase state"
+    },
+    {
+      "address": "0x00539A50",
+      "owner": "pharaoh_music_manager_set_range",
+      "pseudocode_sha256": "cd3a8fa47db1848383ed54ef7be11c95468468dab349aa7398ac20be28cafb69",
+      "observed": "stores first and last track indices at manager offsets 0x59A54 and 0x59A58"
+    }
+  ],
+  "startup_callsite": {
+    "address": "0x005394F0",
+    "pseudocode_sha256": "ab882b3f6c08c990cd67e510c8474c97b78970305b463a27791bd4b30e15a457",
+    "call": "FUN_00539730(1)"
+  },
+  "typed_state_basis": {
+    "track_stride_bytes": 112,
+    "category_stride_bytes": 6928,
+    "manager_fields": {
+      "first_track": 367188,
+      "last_track": 367192,
+      "previous_track": 367196,
+      "current_track": 367200,
+      "phase": 367204,
+      "waiting": 367212
+    },
+    "track_fields": {
+      "minimum_population": 104,
+      "maximum_population": 108
+    },
+    "existing_header": "game/include/pharaoh/runtime/music_manager.h"
+  },
+  "previous_project_sources": [
+    {
+      "file": "game/functions/SoundMusicSelectByPopulation.c",
+      "sha256": "70a0283cf03e7195f60923ebb0972ee9e73135b1f9b37fb3e7d671e4d2d045c5",
+      "status": "Restore bridge"
+    },
+    {
+      "file": "game/functions/SoundMusicSetRange.c",
+      "sha256": "b0e1ec7fb6b1cee141016f5ccf198de70aaeaaf5532fca0cc66ae05481d370f1",
+      "status": "Restore bridge"
+    },
+    {
+      "file": "generated/mixed/runtime/MusicPopulationRange.c",
+      "sha256": "6894dba7df4c653c4c4ed0124934422fe7fab9b998c217b70a3bc32414115237",
+      "status": "uses raw address macros; not reused"
+    }
+  ],
+  "limitations": [
+    "The clean entrypoints receive current population and category as typed inputs; the main application startup caller remains unmapped.",
+    "This source test covers the tested interval/state scenarios and is not a native Unicorn replay.",
+    "Sound configuration parsing and AIL/audio backend initialization remain unresolved."
+  ]
+}

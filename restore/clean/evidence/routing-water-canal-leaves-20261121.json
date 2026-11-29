@@ -1,0 +1,17 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x0051C390",
+      "clean_owner": "game/map/terrain_queries.c::pharaoh_map_can_place_road_under_canal",
+      "old_owner": "generated/mixed/runtime/MenuRouteQueries.c::Original0051C390",
+      "verification": "Live Ghidra: no callees; canal image classes, orientations 2/6 inversion and axial terrain 0x40 checks preserved."
+    },
+    {
+      "address": "0x00517690",
+      "clean_owner": "game/map/terrain_queries.c::pharaoh_map_routing_update_water_rect",
+      "old_owner": "generated/mixed/runtime/MapCommitFields.c::Original00517690",
+      "verification": "Live Ghidra: no callees; clamped rectangle, fixed 228 stride, ordered eight-neighbor water checks, boundary and direction classes preserved."
+    }
+  ]
+}

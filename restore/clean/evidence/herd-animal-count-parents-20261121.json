@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched the walker IDs 1..1999 scan, 0x184-byte record stride, nonzero state, mapped herd-type predicate, signed 16-bit record field at offset 0x60, action-state filters, and full EAX count returns.",
+  "functions": [["0x004EAA10","pharaoh_herd_animals_count_active_for_building"],["0x004EAA60","pharaoh_herd_animals_count_action_for_building"]]
+}

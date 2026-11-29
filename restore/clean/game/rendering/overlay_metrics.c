@@ -48,26 +48,7 @@ int32_t pharaoh_overlay_crime_height(const PharaohOverlayMetricContext *c,
     return b->crime_risk / 100;
 }
 
-int32_t pharaoh_overlay_labor_height(const PharaohOverlayBuilding *b)
-{
-    if (b->house_size != 0u) return 0;
-    /* Native 0x00434A2B sign-extends the 16-bit building field at +0x18. */
-    return pharaoh_scale_value_to_percent((int16_t)b->houses_covered,
-        300).value / 10;
-}
-
-int32_t pharaoh_overlay_religion_height(const PharaohOverlayMetricContext *c,
-    const PharaohOverlayBuilding *b)
-{
-    int32_t god, kind, count = 0;
-    if (b->house_size == 0u || c->religion_height_excluded(c->user_data, b)) return 0;
-    for (god = 0; god < c->god_count; ++god) for (kind = 0; kind < 3; ++kind)
-        count += c->active_building_count(c->user_data,
-            c->building_type_for_god(c->user_data, god, kind));
-    if (c->oracle_total + count == 0) return 0;
-    return (b->num_gods * 17) / 10;
-}
-
+/* Complete typed translation of Pharaoh.exe 0x004342C0. */
 int32_t pharaoh_overlay_food_stock_height(
     const PharaohOverlayFoodBuilding *b,
     const int32_t *model_food_type_counts, int32_t food_supply_available)
@@ -101,12 +82,63 @@ int32_t pharaoh_overlay_food_stock_height(
     return percentage <= 0 ? 10 : 5;
 }
 
+int32_t pharaoh_overlay_labor_height(const PharaohOverlayBuilding *b)
+{
+    if (b->house_size != 0u) return 0;
+    /* Native 0x00434A2B sign-extends the 16-bit building field at +0x18. */
+    return pharaoh_scale_value_to_percent((int16_t)b->houses_covered,
+        300).value / 10;
+}
+
+/* Complete typed translation of Pharaoh.exe 0x004883D0. */
+int32_t pharaoh_overlay_farm_progress_percent(
+    int16_t progress, int32_t maximum_progress)
+{
+    return pharaoh_scale_value_to_percent(
+        progress, maximum_progress).value;
+}
+
+int32_t pharaoh_overlay_religion_height(const PharaohOverlayMetricContext *c,
+    const PharaohOverlayBuilding *b)
+{
+    int32_t god, kind, count = 0;
+    if (b->house_size == 0u || c->religion_height_excluded(c->user_data, b)) return 0;
+    for (god = 0; god < c->god_count; ++god) for (kind = 0; kind < 3; ++kind)
+        count += c->active_building_count(c->user_data,
+            c->building_type_for_god(c->user_data, god, kind));
+    if (c->oracle_total + count == 0) return 0;
+    return (b->num_gods * 17) / 10;
+}
+
+/* Complete zero-callee C translation of Pharaoh.exe 0x00433ED0.
+   The explicit arguments replace its map-image global, active-image global,
+   and nine city venue counters without changing their native widths. */
+int32_t pharaoh_overlay_entertainment_height(
+    const PharaohOverlayBuilding *b, int32_t map_image,
+    int32_t *active_sprite_image, const int32_t active_venue_counts[9])
+{
+    uint32_t total;
+
+    *active_sprite_image = map_image;
+    if ((b->type >= 30 && b->type <= 37) || b->type == 226) return 0;
+    if (b->house_size == 0u) return 0;
+
+    total = (uint32_t)active_venue_counts[0];
+    for (int32_t index = 1; index < 9; ++index) {
+        total += (uint32_t)active_venue_counts[index];
+    }
+    if (total == 0u) return 0;
+    return 10 - b->entertainment / 10;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00433D30. */
 int32_t pharaoh_overlay_damage_terrain_height(
     const int16_t *damage_terrain, int32_t grid_offset)
 {
     return damage_terrain[grid_offset] / 100;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0043E770. */
 int32_t pharaoh_building_type_overlay_tile_index(
     const int32_t *overlay_image_ids, int32_t building_type)
 {
@@ -115,11 +147,4 @@ int32_t pharaoh_building_type_overlay_tile_index(
         return overlay_image_ids[building_type] - 1;
     }
     return -1;
-}
-
-int32_t pharaoh_overlay_farm_progress_percent(
-    int16_t progress, int32_t maximum_progress)
-{
-    return pharaoh_scale_value_to_percent(
-        progress, maximum_progress).value;
 }

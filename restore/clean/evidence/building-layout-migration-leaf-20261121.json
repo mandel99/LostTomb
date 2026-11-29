@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly confirmed a callee-free pass over all 4000 0x108-byte building records, 0x108-byte zeroed temporary, initial 0xF4-byte copy, signed type at 0x10, exact type branches and copy/zero ranges, preserved 0xCA..0xCB, and final full-record replacement.",
+  "functions": [["0x004D2FA0","pharaoh_buildings_migrate_record_layout"]]
+}

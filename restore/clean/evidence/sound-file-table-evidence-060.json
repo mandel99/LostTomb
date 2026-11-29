@@ -1,0 +1,89 @@
+{
+  "schema": "pharaoh-sound-file-table-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_pseudocode_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "native_functions": [
+    {
+      "address": "0x0055DBC0",
+      "owner": "pharaoh_sound_file_table_construct",
+      "pseudocode_sha256": "9a891e192efe7c0f9ea82908a702ff7793a7318e386dfa3bcc7eedd1d80b2d10",
+      "observed": "increments native table-byte counter by 12 and clears capacity/count/storage"
+    },
+    {
+      "address": "0x0055DBF8",
+      "owner": "pharaoh_sound_file_table_destroy",
+      "pseudocode_sha256": "bced3837edcab80783b87eb7ad557754ecf4cf5bbb0e7877b46a064345b276ad",
+      "observed": "decrements that counter by 12, then clears the table"
+    },
+    {
+      "address": "0x0055DC18",
+      "owner": "pharaoh_sound_file_table_clear",
+      "pseudocode_sha256": "4ddcae7d2354c8b0ff8dda875fe5c5cc6fdbc27a2046989c76b508850eb1785a",
+      "observed": "if storage exists, destroys its array and clears only the storage pointer"
+    },
+    {
+      "address": "0x0055DC63",
+      "owner": "pharaoh_sound_file_table_resize",
+      "pseudocode_sha256": "68b1247db12c53b2ba72f101ce711a7ab59a7b691393f35e915d9f31c6db6623",
+      "observed": "returns 0 without mutation for requested count below 1; otherwise clears, allocates, constructs entries, then sets capacity and count"
+    },
+    {
+      "address": "0x00560280",
+      "owner": "pharaoh_sound_name_entry_construct",
+      "pseudocode_sha256": "c7764496dcd711567e6ea941fe2e268149be12fff29cc81c799a90497dbd67f1",
+      "observed": "zeros the buffer pointer and ownership word"
+    },
+    {
+      "address": "0x005602B0",
+      "owner": "pharaoh_sound_name_entry_destroy",
+      "pseudocode_sha256": "81b9635a6fa769ad685c577745b0214298b3648ca602ae47724741aace19ad81",
+      "observed": "releases the buffer only if ownership and pointer are nonzero; clears only the pointer"
+    }
+  ],
+  "startup_callsite": {
+    "address": "0x005394F0",
+    "pseudocode_sha256": "ab882b3f6c08c990cd67e510c8474c97b78970305b463a27791bd4b30e15a457",
+    "call": "FUN_0055dc63(500)"
+  },
+  "clean_contract": {
+    "table_fields": [
+      "capacity",
+      "count",
+      "storage"
+    ],
+    "entry_fields": [
+      "buffer",
+      "owns_buffer"
+    ],
+    "allocator_boundary": "typed allocation/release callbacks replace C++ operator-new and the native heap provider",
+    "array_lifecycle": "uses the stored array allocation count for reverse-order entry destruction and preserves the table counters on clear/failure"
+  },
+  "previous_project_sources": [
+    {
+      "file": "game/functions/SoundLibNameListInit.c",
+      "sha256": "ac4634430a54251c208405026b3952386b654d990d5a069044f798a102ea002f",
+      "status": "Restore bridge"
+    },
+    {
+      "file": "game/functions/SoundLibNameListClear.c",
+      "sha256": "e31f0be4b044e2af6394afadb5299a95212846a1b593f789412a25700241de50",
+      "status": "Restore bridge"
+    },
+    {
+      "file": "game/functions/SoundNameEntryConstruct.c",
+      "sha256": "9673f8739bbfccdaece1e280e1aad0d41890ab931a18abac2166c715223ee595",
+      "status": "Restore bridge"
+    },
+    {
+      "file": "game/functions/SoundNameEntryDestroy.c",
+      "sha256": "d7433f7a2ca6e2ec73dceb00c09480867348e749589c95bf00cf55307981d65b",
+      "status": "Restore bridge"
+    }
+  ],
+  "limitations": [
+    "The typed callbacks expose memory allocation and payload release; this does not initialize the AIL/digital-sound backend.",
+    "The source test is not a native Unicorn replay and does not establish full startup or audio equivalence.",
+    "The original C++ exception-cleanup path is not modeled by the clean C callback interface."
+  ]
+}

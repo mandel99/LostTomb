@@ -5,6 +5,7 @@
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_smacker.h"
 #include "pharaoh/runtime/startup_window_transition.h"
+#include "pharaoh/runtime/text_input_state.h"
 #include "pharaoh/ui/high_scores.h"
 #include "pharaoh/ui/main_menu_open.h"
 #include "pharaoh/ui/message_box.h"
@@ -34,6 +35,7 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohMessageBoxState exit_message_box;
     PharaohFileList player_profile_files;
     PharaohPlayerSelectionState player_selection;
+    PharaohTextInputState player_name_text_input;
     int32_t player_selection_return_window;
     char ui_feedback_countdown;
     PharaohFileList saved_game_files;

@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x004806A0", "0x004B1DA0", "0x004E8630", "0x004F28E0"],
+  "verification": "Live Ghidra confirms exact one-callee control flow and write order. Disassembly plus consumers prove 0x004806A0 forwards full EAX; 0x004F28E0 returns -1, zero or the matching walker id."
+}

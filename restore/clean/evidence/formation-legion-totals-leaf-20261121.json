@@ -1,0 +1,7 @@
+{
+  "address": "0x004B77D0",
+  "name": "pharaoh_formation_calculate_legion_totals",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra and old complete MenuDragBuildingCleanup.c agree on the 0x90 formation stride, rows 1..49, active/assigned filters, kind-13 count, last legion, 16 member scan, action exclusions, and signed 16-bit anchor copy.",
+  "callees": []
+}

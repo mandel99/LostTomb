@@ -1,0 +1,169 @@
+#ifndef PHARAOH_RUNTIME_CRT_CALENDAR_H
+#define PHARAOH_RUNTIME_CRT_CALENDAR_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct PharaohCrtBrokenDownTime {
+    int32_t second;
+    int32_t minute;
+    int32_t hour;
+    int32_t day;
+    int32_t month;
+    int32_t year;
+    int32_t weekday;
+    int32_t yearday;
+    int32_t daylight;
+} PharaohCrtBrokenDownTime;
+
+typedef struct PharaohCrtDstTransition {
+    int32_t year;
+    int32_t yearday;
+    int32_t milliseconds;
+} PharaohCrtDstTransition;
+
+typedef struct PharaohCrtSystemTimeRule {
+    uint16_t year;
+    uint16_t month;
+    uint16_t weekday;
+    uint16_t day;
+    uint16_t hour;
+    uint16_t minute;
+    uint16_t second;
+    uint16_t millisecond;
+} PharaohCrtSystemTimeRule;
+
+typedef PharaohCrtSystemTimeRule PharaohCrtSystemTime;
+
+typedef struct PharaohCrtTimeZoneInformation {
+    int32_t bias;
+    uint16_t standard_name[32];
+    PharaohCrtSystemTimeRule standard_date;
+    int32_t standard_bias;
+    uint16_t daylight_name[32];
+    PharaohCrtSystemTimeRule daylight_date;
+    int32_t daylight_bias;
+} PharaohCrtTimeZoneInformation;
+
+typedef struct PharaohCrtCalendarState {
+    const int32_t *common_month_prefix;
+    const int32_t *leap_month_prefix;
+    const int32_t *common_month_end;
+    const int32_t *leap_month_end;
+    int32_t daylight_seconds;
+    int32_t daylight_enabled;
+    int32_t timezone_from_os;
+    const PharaohCrtSystemTimeRule *daylight_rule;
+    const PharaohCrtSystemTimeRule *standard_rule;
+    PharaohCrtDstTransition *dst_start;
+    PharaohCrtDstTransition *dst_end;
+} PharaohCrtCalendarState;
+
+typedef void (*PharaohCrtTimezoneInitializer)(void *user_data);
+
+typedef struct PharaohCrtTimezoneState {
+    PharaohCrtCalendarState *calendar;
+    uint32_t timezone_seconds;
+    uint32_t cache_a;
+    uint32_t cache_b;
+    uint32_t locale_codepage;
+    char *standard_name;
+    char *daylight_name;
+    PharaohCrtTimeZoneInformation *information;
+    char *cached_tz;
+} PharaohCrtTimezoneState;
+
+typedef struct PharaohCrtTimezoneOperations {
+    const char *(*get_environment)(void *user_data, const char *name);
+    uint32_t (*get_time_zone_information)(
+        void *user_data, PharaohCrtTimeZoneInformation *information);
+    int32_t (*wide_char_to_multibyte)(void *user_data,
+        uint32_t code_page, uint32_t flags, const uint16_t *source,
+        int32_t source_count, char *destination, int32_t capacity,
+        int32_t *used_default);
+    void *(*allocate)(void *user_data, size_t byte_count);
+    void (*release)(void *user_data, void *allocation);
+} PharaohCrtTimezoneOperations;
+
+typedef struct PharaohCrtCurrentTimeState {
+    int32_t daylight;
+    PharaohCrtSystemTime cached_utc;
+} PharaohCrtCurrentTimeState;
+
+typedef struct PharaohCrtCurrentTimeOperations {
+    void (*get_local_time)(void *user_data, PharaohCrtSystemTime *time);
+    void (*get_system_time)(void *user_data, PharaohCrtSystemTime *time);
+    uint32_t (*get_time_zone_information)(
+        void *user_data, PharaohCrtTimeZoneInformation *information);
+} PharaohCrtCurrentTimeOperations;
+
+_Static_assert(sizeof(PharaohCrtDstTransition) == 12,
+    "native CRT DST transition size");
+_Static_assert(sizeof(PharaohCrtBrokenDownTime) == 36,
+    "native CRT broken-down time size");
+_Static_assert(sizeof(PharaohCrtSystemTimeRule) == 16,
+    "native SYSTEMTIME rule size");
+_Static_assert(sizeof(PharaohCrtTimeZoneInformation) == 172,
+    "native TIME_ZONE_INFORMATION size");
+
+/* Native entry 0x00566FCD. */
+void pharaoh_crt_build_dst_transition(
+    PharaohCrtCalendarState *state,
+    int32_t start,
+    int32_t relative,
+    uint32_t year,
+    int32_t month,
+    int32_t occurrence,
+    int32_t weekday,
+    int32_t day,
+    int32_t hour,
+    int32_t minute,
+    int32_t second,
+    int32_t millisecond);
+bool pharaoh_crt_utc_breakdown(
+    const PharaohCrtCalendarState *state,
+    int32_t seconds,
+    PharaohCrtBrokenDownTime *output);
+uint32_t pharaoh_crt_is_daylight(
+    PharaohCrtCalendarState *state,
+    const PharaohCrtBrokenDownTime *time);
+void pharaoh_crt_initialize_timezone_once(
+    uint32_t *initialized,
+    PharaohCrtTimezoneInitializer initialize,
+    void *user_data);
+void pharaoh_crt_initialize_timezone(
+    PharaohCrtTimezoneState *state,
+    const PharaohCrtTimezoneOperations *operations,
+    void *user_data);
+bool pharaoh_crt_local_time(
+    PharaohCrtTimezoneState *state,
+    const PharaohCrtTimezoneOperations *operations,
+    void *user_data,
+    uint32_t *timezone_initialized,
+    int32_t seconds,
+    PharaohCrtBrokenDownTime *output);
+int32_t pharaoh_crt_make_time(
+    PharaohCrtTimezoneState *state,
+    const PharaohCrtTimezoneOperations *operations,
+    void *user_data,
+    uint32_t *timezone_initialized,
+    PharaohCrtBrokenDownTime *native_frame,
+    int32_t year,
+    int32_t month,
+    int32_t day,
+    int32_t hour,
+    int32_t minute,
+    int32_t second,
+    int32_t daylight);
+int32_t pharaoh_crt_current_time(
+    PharaohCrtTimezoneState *timezone,
+    const PharaohCrtTimezoneOperations *timezone_operations,
+    const PharaohCrtCurrentTimeOperations *clock_operations,
+    void *user_data,
+    uint32_t *timezone_initialized,
+    PharaohCrtCurrentTimeState *state,
+    PharaohCrtBrokenDownTime *native_frame,
+    int32_t *output);
+
+#endif

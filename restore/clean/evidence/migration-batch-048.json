@@ -1,0 +1,41 @@
+{
+  "batch": 48,
+  "function_count": 2,
+  "method": "Reconstructed the startup state initializer and native text-field registration helper as typed C, preserving observed mutation order, mode branch, field IDs, buffer pointers, maximum lengths, widths, space flags, and font IDs.",
+  "groups": [
+    {
+      "addresses": [
+        "0x004CC560"
+      ],
+      "new_source": "game/runtime/text_input_state.c",
+      "new_source_sha256": "0ce616e07d5b15cbb7e981041467140d2f7366a44cc105007666ae9ba656d5bf",
+      "new_header": "game/include/pharaoh/runtime/text_input_state.h",
+      "new_header_sha256": "93f5fad5a65b7987a33755da5865fe1c883e26bbc7dc9550f5af5b99aac5f92e",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    {
+      "addresses": [
+        "0x00540B50"
+      ],
+      "new_source": "game/runtime/game_state_initialization.c",
+      "new_source_sha256": "d8739dde956300ad2169163b719062ebf684fdda29d2b42a6b4eba289cb1d0dd",
+      "new_header": "game/include/pharaoh/runtime/game_state_initialization.h",
+      "new_header_sha256": "17266d96069f3f8c785e5670104e54b332f2e1a38e1a768cc8bd38cc3191d93a",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "rea_evidence_id": "ev_dc61dfa206d66c0c261dbd040842198269682e33e6f062274d10c42a9f08e1d1",
+      "rea_evidence_file": "rea-game-state-048.json",
+      "rea_evidence_file_sha256": "a7d00322598bed85feba58a8a5091d0725d98888e4a7018c2b9bfff38e6a42ac"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC /W4 /WX for pharaoh_game",
+    "behavioral_tests_run": false,
+    "reason": "No game executable was launched and no behavioral tests were run; source was compiled against the pinned Ghidra/REA function evidence.",
+    "library_sha256": "e8d833dcfd1e1750c2c87e2bdde86ec5c7e1b61a706d654cf1a5f3dfbe8280e1",
+    "bootstrap_sha256": "c2a70705a4d011cee06c0d629c39bca5d045a14d915ec8bb36f89d2455fbf389",
+    "cmake_sha256": "6cd8fd4bf2bef180394a663737f5ad8304808981ea91408cbd5585ee4b006c93"
+  },
+  "known_limitations": "Map-view startup operations now call their clean owners directly. Random-pool generation remains an explicit typed operation, and the initializer is not yet composed by the host application."
+}

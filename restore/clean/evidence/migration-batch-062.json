@@ -1,0 +1,30 @@
+{
+  "batch": 62,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x005394F0"
+      ],
+      "new_source": "game/runtime/sound_initialization.c",
+      "new_source_sha256": "e414da23c0b976b297f7366b1751c4d09eb59efb01a1e3dd279468d9b9aecf9a",
+      "new_header": "game/include/pharaoh/runtime/sound_initialization.h",
+      "new_header_sha256": "3db48a476c7de219407cab9a8f370ba128c18aa5937d12a575c9c8859c5f7904",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true,
+      "source_sha256_at_original_checkpoint": "71375d9408eca770033826e3b403fec32bc704e1b721d003739d342595712c9b",
+      "header_sha256_at_original_checkpoint": "916d980e114e4e57ccccfffdea46ddb2d57c355821bca00324cdb96584def01a",
+      "continued_in": "evidence/digital-sound-device-096.json"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "library_sha256": "703c17e5fc524e0e3cca144dfff5241b50a02196afafc364acb032539106a30f",
+    "bootstrap_sha256": "e2c62a59aa88c124294e4f72e50316f34368cdbb22054991c0c7fadf368887ce",
+    "cmake_sha256": "435b1ceefd469eff618d3a8de7e1d7be1a8c5b7babee0c20eab5b1bc210ab861",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "Five child procedures remain typed operations; interface/effect registrations are now a direct C call. Host startup remains disconnected."
+}

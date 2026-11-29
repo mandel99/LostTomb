@@ -1,5 +1,11 @@
 #include "pharaoh/ui/player_selection.h"
 
+/* Complete C translation of Pharaoh.exe 0x005165B0. */
+int32_t pharaoh_player_selection_image_button_count(void)
+{
+    return 2;
+}
+
 #include <string.h>
 #include <stdio.h>
 
@@ -76,18 +82,26 @@ int32_t pharaoh_player_selection_load_profiles(
     memset(state->player_name, 0, sizeof(state->player_name));
     state->selected_profile = -1;
     state->first_visible_profile = 0;
-    (void)pharaoh_file_list_load(profiles, profile_pattern, 0);
-    for (int32_t index = 0; index < profiles->count; ++index) {
-        char *name = (char *)pharaoh_file_list_name(profiles, index);
-        pharaoh_file_remove_extension(name);
-    }
-    pharaoh_file_list_sort(profiles);
+    (void)pharaoh_player_selection_load_profile_list(state);
 
     if (previous_profile >= 0 && previous_profile < profiles->count) {
         state->selected_profile = previous_profile;
         set_player_name(state, previous_profile);
     }
     return profiles->count;
+}
+
+void pharaoh_player_selection_load_profile_list(
+    PharaohPlayerSelectionState *state)
+{
+    PharaohFileList *const profiles = state->profiles;
+
+    (void)pharaoh_file_list_load(profiles, profile_pattern, 0);
+    for (int32_t index = 0; index < profiles->count; ++index) {
+        char *name = (char *)pharaoh_file_list_name(profiles, index);
+        pharaoh_file_remove_extension(name);
+    }
+    pharaoh_file_list_sort(profiles);
 }
 
 int32_t pharaoh_player_selection_select_visible(
@@ -168,17 +182,82 @@ int32_t pharaoh_player_selection_find_profile(
     return -1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x005169C0. */
+char *pharaoh_player_directory_path(char *destination, const char *name)
+{
+    const char *source = "save\\";
+    char *output = destination;
+    while ((*output++ = *source++) != '\0') {}
+    --output;
+    source = name;
+    while ((*output++ = *source++) != '\0') {}
+    return destination;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00516A20. */
+char *pharaoh_player_record_path(char *destination, const char *name)
+{
+    const char *source = "save\\";
+    char *output = destination;
+    while ((*output++ = *source++) != '\0') {}
+    --output;
+    source = name;
+    while ((*output++ = *source++) != '\0') {}
+    --output;
+    source = ".dat";
+    while ((*output++ = *source++) != '\0') {}
+    return destination;
+}
+
 int32_t pharaoh_player_profile_paths(const char *name,
     char *directory, size_t directory_capacity,
     char *profile, size_t profile_capacity)
 {
-    const int directory_bytes = snprintf(directory, directory_capacity,
-        "Save\\%s", name);
-    const int profile_bytes = snprintf(profile, profile_capacity,
-        "Save\\%s.dat", name);
-    return directory_bytes >= 0 && profile_bytes >= 0 &&
-        (size_t)directory_bytes < directory_capacity &&
-        (size_t)profile_bytes < profile_capacity;
+    const size_t name_bytes = strlen(name);
+    if (name_bytes + sizeof("save\\") > directory_capacity ||
+        name_bytes + sizeof("save\\.dat") > profile_capacity) return 0;
+    pharaoh_player_directory_path(directory, name);
+    pharaoh_player_record_path(profile, name);
+    return 1;
+}
+
+void pharaoh_player_selection_confirm_delete(
+    PharaohPlayerSelectionState *state, uint8_t accepted,
+    const PharaohPlayerDeleteOperations *operations)
+{
+    const int32_t previous = state->selected_profile;
+
+    if (accepted == 1u) {
+        PharaohFileList saves;
+        char directory[260];
+        char profile[260];
+        char pattern[260];
+        char path[260];
+
+        if (state->player_name[0] != '\0' &&
+            pharaoh_player_profile_paths(state->player_name,
+                directory, sizeof(directory), profile, sizeof(profile))) {
+            int32_t written;
+
+            (void)operations->delete_file(operations->user_data, profile);
+            pharaoh_file_list_initialize(&saves);
+            written = snprintf(pattern, sizeof(pattern), "%s\\*.sav", directory);
+            if (written >= 0 && written < (int32_t)sizeof(pattern))
+                (void)pharaoh_file_list_load(&saves, pattern, 0);
+            for (int32_t index = 0; index < saves.count; ++index) {
+                const char *const name = pharaoh_file_list_name(&saves, index);
+                if (name == NULL) continue;
+                written = snprintf(path, sizeof(path), "%s\\%s",
+                    directory, name);
+                if (written >= 0 && written < (int32_t)sizeof(path))
+                    (void)operations->delete_file(operations->user_data, path);
+            }
+            pharaoh_file_list_destroy(&saves);
+            (void)operations->remove_directory(operations->user_data,
+                directory);
+        }
+    }
+    operations->reload_profiles(operations->user_data, previous);
 }
 
 void pharaoh_player_selection_draw(
@@ -360,30 +439,4 @@ void pharaoh_player_name_choices_draw(
         75, 18, focused_button == 43);
     operations->draw_language(operations->user_data, 18, 3,
         panel_x + 329, panel_y + 418, 71, 635, 0);
-}
-
-/* Complete native C dependency; see evidence/shared-text-input-native-20261126.json. */
-char *pharaoh_player_record_path(char *destination, const char *name)
-{
-    const char *source = "save\\";
-    char *output = destination;
-    while ((*output++ = *source++) != '\0') {}
-    --output;
-    source = name;
-    while ((*output++ = *source++) != '\0') {}
-    --output;
-    source = ".dat";
-    while ((*output++ = *source++) != '\0') {}
-    return destination;
-}
-
-char *pharaoh_player_directory_path(char *destination, const char *name)
-{
-    const char *source = "save\\";
-    char *output = destination;
-    while ((*output++ = *source++) != '\0') {}
-    --output;
-    source = name;
-    while ((*output++ = *source++) != '\0') {}
-    return destination;
 }

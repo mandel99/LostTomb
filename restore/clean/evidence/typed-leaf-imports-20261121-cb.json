@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_f5a0a219ec0a17d64e842f08723d9e4be16e78327c38c6fe0b41c4057455a4d4 and ev_0ab87ed617cf2e6716623ef4e77d756f6a14f2caea733026453192a67b1a6afa confirmed both zero-callee algorithms. Ghidra assembly at 0x0046B4CD confirmed the scaled terrain byte test omitted by REA pseudocode typing.",
+  "functions":[
+    ["0x0046B480","pharaoh_building_house_can_expand","game/building/type_queries.c"],
+    ["0x0046B9E0","pharaoh_building_house_collect_expansion_stock","game/building/type_queries.c"]
+  ]
+}

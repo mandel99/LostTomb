@@ -1,0 +1,8 @@
+{
+  "address": "0x0044E6F0",
+  "name": "pharaoh_event_build_message_payload",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/events/event_queries.c",
+  "verified": "old complete typed C plus live Ghidra typed decompile and all 57 instructions",
+  "contract": "populate native 30-byte message payload in store order while preserving caller-owned and conditionally-owned words"
+}

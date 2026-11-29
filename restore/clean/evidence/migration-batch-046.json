@@ -1,0 +1,38 @@
+{
+  "batch": 46,
+  "function_count": 1,
+  "method": "Typed native port of the difficulty-selected building and house model loader. Reuses existing clean INI/text parsing owners and represents file, scratch, status, and mismatch-dialog effects as typed operations.",
+  "groups": [
+    {
+      "addresses": [
+        "0x00540C90"
+      ],
+      "new_source": "game/runtime/building_model_loading.c",
+      "new_source_sha256": "a0b57ba75c3875527ee3ce3e11ae981f2fcb0725a5a98b53837fcc0cf042ab18",
+      "new_header": "game/include/pharaoh/runtime/building_model_loading.h",
+      "new_header_sha256": "d0d05f203c7b71b479fcb46eb51cd226b6c8450891adb17195fd65ea8a6b6ae0",
+      "data_types_header": "game/include/pharaoh/building/model_types.h",
+      "data_types_header_sha256": "efff19f16698737d6b7725dbd3d360fa21c77418a78f75267bf85c031260ca81",
+      "difficulty_header": "game/include/pharaoh/runtime/model_difficulty.h",
+      "difficulty_header_sha256": "45dbbd29d28865ffded8d76dd45e2ceaa44de7e2182a1723c87dc767b622c6fb",
+      "previous_source": "runtime/ModelLoading.c",
+      "previous_source_sha256": "06eaf2a2910653f8ce498c045daec82d3962f089d96cd6920591932000babb64",
+      "ghidra_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "ghidra_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "rea_evidence_id": "ev_bbdf7b8fd8b0eaabbaf9c93d5a5636a1cd60034c68dfa1ba53a783ce181878ea",
+      "rea_evidence_file": "rea-building-model-046.json",
+      "rea_evidence_file_sha256": "fe364b81d81db3aef16a97b216082e41d4c0601114ce7563e08561167df2cb26"
+    }
+  ],
+  "rea_evidence_file": "rea-building-model-046.json",
+  "rea_evidence_file_sha256": "fe364b81d81db3aef16a97b216082e41d4c0601114ce7563e08561167df2cb26",
+  "verification": {
+    "release_compile": "passed MSVC /W4 /WX for pharaoh_game",
+    "behavioral_tests_run": false,
+    "reason": "No game process launched; this startup owner was compiled and structurally reviewed, with REA and Ghidra evidence retained.",
+    "library_sha256": "d38a576832c75901a351bd838787cdc221bda178246640230df88b851c1135dc",
+    "bootstrap_sha256": "c2a70705a4d011cee06c0d629c39bca5d045a14d915ec8bb36f89d2455fbf389",
+    "cmake_sha256": "011a454f81ac9cf2d8bf087872e9bdff9f1cb24091f79ded9e946a7b7e64831"
+  },
+  "known_limitations": "Not yet wired into application startup or host bootstrap. File loading, scratch memory, status reporting, and Windows mismatch dialog are typed operations. Caller must supply a valid difficulty index 0..4."
+}

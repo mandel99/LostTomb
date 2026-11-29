@@ -21,6 +21,10 @@ typedef struct PharaohGraphicsWindowRect {
     int32_t bottom;
 } PharaohGraphicsWindowRect;
 
+PharaohGraphicsWindowRect *pharaoh_graphics_window_rect_initialize(
+    PharaohGraphicsWindowRect *rectangle, int32_t left, int32_t top,
+    int32_t right, int32_t bottom);
+
 typedef struct PharaohDirectDrawSurfaceDescription {
     uint32_t structure_size;
     uint32_t flags;

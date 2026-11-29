@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction checks; existing old C was accepted only for matching typed bodies, not bridges.",
+  "functions": [
+    {"address":"0x00403770","owner":"pharaoh_editor_numeric_cancel","fact":"redraw byte becomes 1 and current window becomes saved return-window byte"},
+    {"address":"0x00417E70","owner":"pharaoh_mission_briefing_set_started","fact":"32-bit native started flag becomes 1"},
+    {"address":"0x00444B80","owner":"pharaoh_trader_record_sold_resource","fact":"walker byte 0x7f selects 88-byte record; increment sold count/resource byte/value"},
+    {"address":"0x00444BD0","owner":"pharaoh_trader_record_bought_resource","fact":"walker byte 0x7f selects 88-byte record; increment bought count/resource byte/value"}
+  ]
+}

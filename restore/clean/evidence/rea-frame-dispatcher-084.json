@@ -1,0 +1,72 @@
+{
+  "schema": "pharaoh-rea-procedure-evidence-v1",
+  "subject": {
+    "name": "Pharaoh.exe",
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "path": "C:\\Program Files (x86)\\GOG.com\\Pharaoh\\Pharaoh.exe",
+    "architecture": "x86"
+  },
+  "provider": {
+    "name": "Ghidra",
+    "version": "12.1.4",
+    "via": "REA"
+  },
+  "operation": "procedure_pseudo_code",
+  "evidence_id": "ev_567396227fdeec1af46b0a87b72f5f0dc9799d2f1c7896ceb01bd4835228337b",
+  "procedure": {
+    "address": "0x004D6B60",
+    "name": "FUN_004d6b60",
+    "bytes": 1229,
+    "basic_blocks": 104,
+    "confidence": "observed",
+    "authority": "pinned executable"
+  },
+  "direct_callee_evidence": {
+    "evidence_id": "ev_4b7618cc387cff41ae7175e4734d2ebb9b61949579a18af98d3348f97bc67cd9",
+    "addresses": [
+      "EXTERNAL:0x56",
+      "EXTERNAL:0x90",
+      "0x00405F80",
+      "0x0040F270",
+      "0x00416BC0",
+      "0x0041D560",
+      "0x004B5640",
+      "0x004C8750",
+      "0x004C9750",
+      "0x004CA930",
+      "0x004CABD0",
+      "0x004CF1F0",
+      "0x004CF210",
+      "0x004CF460",
+      "0x004D0280",
+      "0x004D5C30",
+      "0x004D6070",
+      "0x004D6AA0",
+      "0x004D6B00",
+      "0x004D7090",
+      "0x004D71C0",
+      "0x004D75D0",
+      "0x004D8310",
+      "0x004DDCB0",
+      "0x004E2720",
+      "0x0051F0A0",
+      "0x0051F680",
+      "0x00536620",
+      "0x00539820",
+      "0x0053ACF0",
+      "0x0053B6F0",
+      "0x0053B960",
+      "0x0055F449",
+      "0x0055F561",
+      "0x0055F5A1",
+      "0x005605A0",
+      "0x00562348"
+    ]
+  },
+  "pseudocode": "\r\n/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */\r\n\r\nvoid FUN_004d6b60(void)\r\n\r\n{\r\n  char cVar1;\r\n  int iVar2;\r\n  BOOL BVar3;\r\n  int iVar4;\r\n  undefined4 uVar5;\r\n  tagMSG tStack_1c;\r\n  \r\n  DAT_00e390ec = DAT_00e390ec + 1;\r\n  DAT_00e92e0c = timeGetTime();\r\n  FUN_0040f270();\r\n  iVar2 = FUN_004ddcb0();\r\n  iVar4 = 0;\r\n  if (0 < iVar2) {\r\n    do {\r\n      _DAT_00e94dbc = _DAT_00e94dbc + 1;\r\n      FUN_004d7090();\r\n      if (DAT_00e3908c == '\\0') {\r\nLAB_004d6c41:\r\n        iVar2 = 0;\r\n      }\r\n      else {\r\n        BVar3 = PeekMessageA(&tStack_1c,(HWND)0x0,0x205,0x205,0);\r\n        if (BVar3 != 0) {\r\n          iVar2 = PeekMessageA(&tStack_1c,(HWND)0x0,0x200,0x209,1);\r\n          while (iVar2 != 0) {\r\n            iVar2 = PeekMessageA(&tStack_1c,(HWND)0x0,0x200,0x209,1);\r\n          }\r\n          iVar2 = PeekMessageA(&tStack_1c,(HWND)0x0,0x100,0x108,1);\r\n          while (iVar2 != 0) {\r\n            iVar2 = PeekMessageA(&tStack_1c,(HWND)0x0,0x100,0x108,1);\r\n          }\r\n          DAT_00e3908c = '\\0';\r\n          goto LAB_004d6c41;\r\n        }\r\n        if (DAT_00e3908c == '\\0') goto LAB_004d6c41;\r\n      }\r\n      FUN_004d5c30();\r\n      iVar4 = iVar4 + 1;\r\n    } while (iVar4 < iVar2);\r\n  }\r\n  FUN_004cf210();\r\n  FUN_004d71c0(0);\r\n  FUN_004d6070();\r\n  FUN_004d75d0();\r\n  FUN_004d8310();\r\n  FUN_004cf1f0();\r\n  FUN_004c8750();\r\n  FUN_004c9750();\r\n  FUN_0051f0a0(0);\r\n  FUN_0051f680(1);\r\n  FUN_004e2720();\r\n  if (DAT_00d3a6e4 != 0) {\r\n    FUN_004cabd0();\r\n    if (DAT_00d3a6c0 == 0x23) {\r\n      FUN_00405f80();\r\n    }\r\n    FUN_004ca930();\r\n  }\r\n  FUN_00536620();\r\n  if (DAT_006fdc40 == 0) {\r\nLAB_004d6ce1:\r\n    FUN_004d0280(0);\r\n  }\r\n  else {\r\n    cVar1 = FUN_005605a0(DAT_006fdc38);\r\n    if (cVar1 != '\\0') {\r\n      FUN_00416bc0();\r\n    }\r\n    if (DAT_006fdc40 == 0) goto LAB_004d6ce1;\r\n  }\r\n  FUN_0041d560();\r\n  iVar2 = DAT_00d05700;\r\n  if (DAT_00e38dda == '\\x1e') {\r\n    iVar2 = FUN_004b5640(DAT_00bca2c4);\r\n    if (iVar2 == 0) {\r\n      switch(*(undefined2 *)(&DAT_00bcb9f2 + DAT_00bcb9c0 * 0x90)) {\r\n      case 1:\r\n        uVar5 = 0xb;\r\n        break;\r\n      case 2:\r\n        uVar5 = 0xc;\r\n        break;\r\n      case 3:\r\n        uVar5 = 0xd;\r\n        break;\r\n      case 4:\r\n        uVar5 = 0xe;\r\n        break;\r\n      default:\r\n        uVar5 = 1;\r\n        break;\r\n      case 0xf:\r\n        uVar5 = 0xf;\r\n      }\r\n    }\r\n    else if (*(short *)(&DAT_00bcb9cc + DAT_00bcb9c0 * 0x90) == 0xc) {\r\n      uVar5 = 8;\r\n    }\r\n    else {\r\nLAB_004d6e7d:\r\n      uVar5 = 9;\r\n    }\r\n    goto LAB_004d6ec7;\r\n  }\r\n  if (DAT_00e38dda == 'I') {\r\n    uVar5 = 10;\r\n    goto LAB_004d6ec7;\r\n  }\r\n  if (DAT_00e38dda == '\\x01') {\r\n    if (DAT_006059e8 == 9) {\r\n      uVar5 = 2;\r\n    }\r\n    else {\r\nLAB_004d6ec5:\r\n      uVar5 = 0;\r\n    }\r\n    goto LAB_004d6ec7;\r\n  }\r\n  if (DAT_00e38dda != '\\x1f') {\r\n    if (DAT_00e38dda != ' ') goto LAB_004d6ec5;\r\n    iVar4 = FUN_004b5640(DAT_00bca2c4);\r\n    iVar2 = DAT_00d05704;\r\n    if (iVar4 != 0) goto LAB_004d6e7d;\r\n    if (DAT_00d05704 < 1) {\r\n      FUN_004cf460(0);\r\n    }\r\n    cVar1 = (&DAT_00bcd630)[iVar2 * 0x184];\r\n    if (cVar1 == '\\n') {\r\n      uVar5 = 0x11;\r\n    }\r\n    else {\r\n      if (cVar1 != '\\x14') {\r\n        if (cVar1 == '\\x17') goto switchD_004d6dd3_caseD_e;\r\n        goto LAB_004d6ec5;\r\n      }\r\n      if (DAT_00d0570c == 0) goto LAB_004d6ecf;\r\n      uVar5 = 7;\r\n    }\r\n    goto LAB_004d6ec7;\r\n  }\r\n  if (DAT_00d05700 < 1) {\r\n    FUN_004cf460(0);\r\n  }\r\n  switch((&DAT_00bcd630)[iVar2 * 0x184]) {\r\n  case 9:\r\n    iVar4 = FUN_004d6aa0(iVar2);\r\n    if (iVar4 == 0) goto switchD_004d6dd3_caseD_d;\r\n    uVar5 = 5;\r\n    break;\r\n  case 10:\r\n    uVar5 = 0x10;\r\n    break;\r\n  case 0xb:\r\n    if (DAT_00d05708 != 0) goto LAB_004d6e0b;\r\n    iVar4 = FUN_004d6aa0(iVar2);\r\n    if (iVar4 == 0) {\r\n      iVar2 = FUN_004d6b00(iVar2);\r\n      if (iVar2 == 0) goto LAB_004d6ecf;\r\n      uVar5 = 4;\r\n    }\r\n    else {\r\n      uVar5 = 5;\r\n    }\r\n    break;\r\n  case 0xc:\r\n    iVar2 = FUN_004d6aa0(iVar2);\r\n    if (iVar2 == 0) goto LAB_004d6e0b;\r\n    uVar5 = 5;\r\n    break;\r\n  case 0xd:\r\nswitchD_004d6dd3_caseD_d:\r\n    iVar2 = FUN_004d6b00(iVar2);\r\n    if (iVar2 == 0) {\r\nLAB_004d6e0b:\r\n      uVar5 = 0x12;\r\n    }\r\n    else {\r\n      uVar5 = 4;\r\n    }\r\n    break;\r\n  default:\r\nswitchD_004d6dd3_caseD_e:\r\n    uVar5 = 3;\r\n    break;\r\n  case 0x14:\r\n    if (DAT_00d05708 != 0) {\r\n      uVar5 = 6;\r\n      break;\r\n    }\r\n    goto LAB_004d6ecf;\r\n  }\r\nLAB_004d6ec7:\r\n  FUN_004cf460(uVar5);\r\nLAB_004d6ecf:\r\n  if (((int)(&DAT_00ea5ea4)[DAT_00eaac28 * 0x1276] < 0x10) &&\r\n     (*(int *)(&DAT_00ea6210 + DAT_00eaac28 * 0x49d8) < 5)) {\r\n    if (DAT_00e92bf0 == 1) {\r\n      DAT_00f55b8c = 1;\r\n      DAT_00e92bf0 = 0;\r\n    }\r\n    iVar2 = FUN_0055f5a1(0);\r\n    if ((iVar2 == 0) && (DAT_00f55b94 == 0)) {\r\n      if (DAT_00e38dda != '\\x01') goto LAB_004d6f9f;\r\n      FUN_00539820();\r\n    }\r\n  }\r\n  else if ((DAT_00f55b88 != 0) && ((DAT_00e92bf0 == 0 && (DAT_00e38e64 != '\\0')))) {\r\n    FUN_0055f449(s_audio_music_battle_mp3_005e1de0,0,0);\r\n    DAT_00e92bf0 = 1;\r\n  }\r\n  if ((DAT_00e38dda == '\\x01') &&\r\n     (iVar2 = FUN_00562348(), (int)(iVar2 * 0x32 + (iVar2 * 0x32 >> 0x1f & 0x7fffU)) >> 0xf == 1)) {\r\n    FUN_0053acf0();\r\n  }\r\nLAB_004d6f9f:\r\n  if (((DAT_0078d79c == 0) && (DAT_0078d7a0 == 0)) && (DAT_0078d7a8 == 0)) {\r\n    if (DAT_00e38dcc == 0) {\r\n      if (((DAT_00e38dda == '\\x01') || (DAT_00e38dda == '\\t')) || (DAT_00e38dda == '\\x05')) {\r\n        FUN_0053b960();\r\n      }\r\n      else {\r\n        iVar2 = FUN_0055f5a1(2);\r\n        if (iVar2 != 0) {\r\n          FUN_0055f561(2);\r\n        }\r\n      }\r\n    }\r\n    else {\r\n      FUN_0053b6f0(2);\r\n    }\r\n  }\r\n  if (DAT_00f55b8c != 0) {\r\n    FUN_0053b6f0(0);\r\n  }\r\n  if (DAT_00f55b90 != 0) {\r\n    FUN_0053b6f0(1);\r\n  }\r\n  return;\r\n}\r\n\r\n",
+  "limitations": [
+    "Pseudocode is provider output, not source code.",
+    "Direct callee coverage does not resolve indirect calls.",
+    "Only clean C owners already present in the new project may be substituted without further reconstruction."
+  ]
+}

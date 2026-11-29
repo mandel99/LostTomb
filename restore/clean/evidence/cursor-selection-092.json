@@ -1,0 +1,58 @@
+{
+  "schema": "pharaoh-cursor-selection-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x004CF460",
+    "body_start": "0x004CF460",
+    "body_end_inclusive": "0x004CF5C9",
+    "body_bytes": 362,
+    "provider": "Ghidra 12.1.4 via REA",
+    "evidence_id": "ev_c8a57ee0a5f8475ca350c9cae7bf417309e7658c817115578cd979cc3c8b5190",
+    "handle_initialization_evidence_id": "ev_74f41ba86422ec932a8bf1c961a870b7e9746541a413f396c1bf169a90089960",
+    "calling_convention": "cdecl; one 32-bit selector argument; void return"
+  },
+  "native_behavior": {
+    "selector_rule": "Selectors 0x00 through 0x12 choose the corresponding ordered handle; every other value chooses slot 0x00.",
+    "ordered_handle_addresses": [
+      "0x00E390D8", "0x00E390B8", "0x00E390D0", "0x00E390CC", "0x00E390C4",
+      "0x00E390C8", "0x00E39094", "0x00E390BC", "0x00E390D4", "0x00E390B4",
+      "0x00E390B0", "0x00E390A8", "0x00E390AC", "0x00E390A0", "0x00E390A4",
+      "0x00E3909C", "0x00E39098", "0x00E390C0", "0x00E39090"
+    ],
+    "selector_to_named_resource_ids": [
+      "0x66", "0x96", "0x82", "0x8E", "0x90", "0x91", "0x92", "0x93", "0x88",
+      "0x94", "0x95", "0x98", "0x99", "0x9A", "0x9B", "0x9C", "0x9D", "0x9F", "0xA0"
+    ],
+    "side_effects": [
+      "Stores the selected handle into the active-cursor field at 0x00E390DC.",
+      "Calls USER32 SetCursor with the selected handle; the previous handle result is ignored."
+    ]
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/cursor_selection.c",
+    "source_sha256": "DD0638DAB17BB491361805F8F9C0750BE7418F38D12CC067C0398C2399AF4DAF",
+    "header": "game/include/pharaoh/runtime/cursor_selection.h",
+    "header_sha256": "6B532D7B89F3FC16BAAD3BA75C547D665E8AEE1E88F639980974840B6AE165F2",
+    "shared_state_header": "game/include/pharaoh/runtime/application_window.h",
+    "shared_state_header_sha256": "4E95521354F03C1C8A2092E6107DEF98ACD1C350551206E848AD6F796B371E97",
+    "function": "pharaoh_cursor_select",
+    "cmake_target": "pharaoh_game",
+    "cmake_sha256": "247A5FCCF0DB952946CB93967DD7FB419D8591F8977F4909C6CBB43788A6719E",
+    "cmake_listed": true,
+    "implementation_contract": "Maps native selector ordinals to PharaohApplicationCursor resource kinds loaded by 0x004CF960, stores the selected handle in current_cursor, and calls the typed SetCursor adapter. No absolute addresses or legacy bindings are used.",
+    "limitations": [
+      "Cursor resource creation and the Windows host startup adapter are not implemented by this leaf owner.",
+      "Compilation checks integration only; no native replay was run for this owner."
+    ]
+  },
+  "verification": {
+    "release_build": "passed",
+    "configuration": "Release",
+    "library_sha256": "8E9633187F32672B918D252F3865940A2ECFBB04F61CA87948F94FB1FF130AB2",
+    "bootstrap_sha256": "17EDC1BE465CC1BCA89FBD3CF11867D77951A6AAAA4C1856931ADA9D340ECBB4",
+    "function_map_count": 385,
+    "duplicate_function_addresses": 0,
+    "native_replay_run": false,
+    "game_launched": false
+  }
+}

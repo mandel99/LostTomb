@@ -1,0 +1,14 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    "0x00443000",
+    "0x00443710",
+    "0x00443900",
+    "0x00443AD0",
+    "0x004448E0",
+    "0x00444950",
+    "0x00444980",
+    "0x00447430"
+  ],
+  "verification": "Live Ghidra decompilation confirmed 98-byte object records, 106-byte city records, 324-byte routes, fixed 200/61/50 scans, resource slots and 144-byte trade rows; prior typed C supplied names and field layouts."
+}

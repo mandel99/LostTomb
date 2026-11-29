@@ -149,4 +149,14 @@ typedef struct PharaohVictoryScreenOperations {
 void pharaoh_victory_screen_draw(PharaohVictoryScreenState *state,
     const PharaohVictoryScreenOperations *operations);
 
+
+typedef struct PharaohDefeatOptionState {
+    uint8_t lost_by_population;
+    uint8_t can_replay;
+    int32_t housing_goal_enabled;
+    int32_t housing_goal;
+} PharaohDefeatOptionState;
+
+int32_t pharaoh_defeat_options(const PharaohDefeatOptionState *state);
+
 #endif

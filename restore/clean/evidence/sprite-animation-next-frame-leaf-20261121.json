@@ -1,0 +1,7 @@
+{
+  "address": "0x0052F790",
+  "name": "pharaoh_sprite_animation_next_frame",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra and saved pseudocode agree on image-zero fallback, speed gate at record +0x32, reverse flag +0x28, signed frame count +0x16, bit-7 reverse state, and full-EAX results.",
+  "callees": []
+}

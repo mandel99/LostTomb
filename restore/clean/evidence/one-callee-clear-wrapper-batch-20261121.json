@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x0046B0E0", "0x0046EFB0", "0x0046F120", "0x004A3540", "0x004AD340"],
+  "verification": "Live Ghidra confirms exactly one already-mapped callee for each function. Native clear sizes are 0x9920, 0x2BC0 and 0x898. Disassembly and both consumers prove 0x004A3540 forwards the full EAX result of 0x004A34F0."
+}

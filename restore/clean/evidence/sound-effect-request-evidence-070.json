@@ -1,0 +1,73 @@
+{
+  "schema": "pharaoh-sound-effect-request-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_address": "0x0053B090",
+  "rea_procedure_info_evidence_id": "ev_4785506cf5d9b09b709eeeebd7d75802069f95a029b4ca4500bc4c94952dbee0",
+  "rea_complete_dossier_evidence_id": "ev_ea4aa41c0c270271f7f702fa65fe01d1e550044bab2e15de5c2f9d15bc9d432f",
+  "rea_pseudocode_evidence_id": "ev_c3d9d12264ee1de43314c2d6f35f43a08115512b253df9b05055ed2eb0aa6991",
+  "rea_assembly_evidence_id": "ev_85c191081361277448f71b00a591f4ab2eef858a7c3a531728a08d9a9a440176",
+  "rea_caller_evidence_id": "ev_176fd976060e8689ac588c66a7bd3978b8153c3ecd7c9f901da33b14bd45a9ee",
+  "native_callers_observed": [
+    "0x0044BD50",
+    "0x00469730",
+    "0x00469F80",
+    "0x00474700",
+    "0x0048C0E0",
+    "0x004A5880",
+    "0x004C3ED0",
+    "0x004C4020",
+    "0x004C41B0",
+    "0x004C45E0",
+    "0x004CF210",
+    "0x004E0CF0"
+  ],
+  "native_guard_order": [
+    "digital sound available is nonzero",
+    "signed effect slot is less than 0x13",
+    "native sound gate byte is nonzero",
+    "sound file id at effect slot is nonnegative"
+  ],
+  "native_request_stores": [
+    {
+      "address": "0x00E92DA8",
+      "type": "int32_t",
+      "value": -1,
+      "field": "sample_match_tag"
+    },
+    {
+      "address": "0x00E92DAC",
+      "type": "int32_t",
+      "value_source": "sound_file_ids[effect_slot]",
+      "field": "sound_file_id"
+    },
+    {
+      "address": "0x00E92DB0",
+      "type": "int32_t",
+      "value_source": "0x00E38EC4",
+      "field": "volume"
+    },
+    {
+      "address": "0x00E92DB4",
+      "type": "int32_t",
+      "value": 64,
+      "field": "pan"
+    },
+    {
+      "address": "0x00E92DB8",
+      "type": "int32_t",
+      "value": 1,
+      "field": "loop_count"
+    }
+  ],
+  "implementation": {
+    "source": "game/runtime/sound_effect_request.c",
+    "header": "game/include/pharaoh/runtime/sound_effect_request.h",
+    "legacy_project_search": "No standalone C definition of Original0053B090 was found; the old project contained only call sites in generated units.",
+    "audio_backend_boundary": "The native 0x0055F0E8 sample dispatcher is an explicit typed operation; its audio-engine implementation remains outside this function."
+  },
+  "limitations": [
+    "The native function has no lower-bound test for effect_slot; the clean API states the observed caller domain of slots 0 through 18.",
+    "This builds the request record but does not itself play audio; the typed backend operation must implement the observed 0x0055F0E8 contract.",
+    "No behavior tests or game process were run."
+  ]
+}

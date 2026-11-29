@@ -1,0 +1,68 @@
+{
+  "schema": "pharaoh-native-function-reconstruction-evidence-v1",
+  "address": "0x005394F0",
+  "name": "pharaoh_sound_initialize",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_export": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_export_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "ghidra_body_sha256": "ab882b3f6c08c990cd67e510c8474c97b78970305b463a27791bd4b30e15a457",
+  "ghidra_body_characters": 278,
+  "caller_evidence": {
+    "address": "0x00413ED0",
+    "cache_bundle": "evidence/rea-startup-batch-023.json",
+    "observation": "Application startup invokes this function after event-reason phrase loading and proceeds to state initialization."
+  },
+  "translated_call_order": [
+    {
+      "callee": "0x0055E6C4",
+      "effect": "store digital-output initialization result"
+    },
+    {
+      "callee": "0x0055DC63",
+      "effect": "resize sound-file table to 500; ignore return"
+    },
+    {
+      "callee": "0x00539A40",
+      "effect": "disable music in manager"
+    },
+    {
+      "callee": "0x00539250",
+      "effect": "load music configuration"
+    },
+    {
+      "callee": "0x00539730",
+      "effect": "select active music range with force=1; category and population are explicit live inputs"
+    },
+    {
+      "effect": "write -1 to sound initialization sentinel"
+    },
+    {
+      "callee": "0x00539D60",
+      "effect": "register object sound files"
+    },
+    {
+      "callee": "0x0053BCF0",
+      "effect": "register environmental sound files"
+    },
+    {
+      "callee": "0x0053AF90",
+      "effect": "register interface sound files"
+    },
+    {
+      "callee": "0x0053B130",
+      "effect": "register figure sound files"
+    }
+  ],
+  "implementation": {
+    "source": "game/runtime/sound_initialization.c",
+    "source_sha256": "e414da23c0b976b297f7366b1751c4d09eb59efb01a1e3dd279468d9b9aecf9a",
+    "header": "game/include/pharaoh/runtime/sound_initialization.h",
+    "header_sha256": "3db48a476c7de219407cab9a8f370ba128c18aa5937d12a575c9c8859c5f7904",
+    "cmake_owner": "pharaoh_game",
+    "current_source_binding_note": "The digital output child at 0x0055E6C4 is now a direct C owner in game/runtime/digital_sound_device.c; its five remaining sound and configuration groups remain typed operations."
+  },
+  "limitations": [
+    "The interface/effect sound-file registration procedure is now a direct C call. Host application startup remains disconnected.",
+    "Four child procedures remain typed operations: music configuration loading and the object, environmental, and figure sound-file registration groups. Digital-output initialization and interface/effect sound-file registration are direct C owners. Host application startup remains disconnected."
+  ]
+}

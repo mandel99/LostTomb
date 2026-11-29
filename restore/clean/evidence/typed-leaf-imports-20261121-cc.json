@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_59ca2fa07da5c04f578fb5f201a4cdd8761418ef364487e32f64fc8cf26dc8ff confirmed zero callees, no-space reset, fast-path validation, bounded row scan, 228-wide coordinate recovery and rubble/failure writes.",
+  "functions":[
+    ["0x0046B740","pharaoh_building_house_repair_map_position","game/building/type_queries.c"]
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "batch": 124,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 429 mapped functions, 137 production C files, 107 migration batches, 392 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "6009a0a15a3cc193872a686f681657712cbad10913e2761b7378596ca1923629",
+    "library_sha256": "e20d5a2f7d20cf7095f0df0f52aa015523b067e4273972d687224e6e6bc72a87",
+    "bootstrap_sha256": "633ab30347ecbad0af83f8d8bde72ad296fd52547ff2b5fb2e0c878e4e4a87e5",
+    "cmake_sha256": "3b6f0b668a0a930cdc08bec57b56539644e37139ecf2dd215efcf6c9ed6750ad"
+  },
+  "known_limitations": [
+    "The DirectDraw Win32 adapter is linked but the complete startup host context is not wired to pharaoh_application_winmain_run.",
+    "No application or game process was launched."
+  ],
+  "groups": [
+    {
+      "addresses": ["0x00426F60"],
+      "new_source": "game/runtime/graphics_surfaces_clear.c",
+      "new_source_sha256": "a80455ed7b533313287990711b03e8434cfa4eb7719100028f657a19ae909913",
+      "new_header": "game/include/pharaoh/runtime/graphics_startup.h",
+      "new_header_sha256": "83b16053788b4a081f85db273c4d03b4110548dc3c1018d9dc95bcf268e02de8",
+      "native_evidence_file": "native-graphics-surfaces-clear-124.txt",
+      "native_evidence_sha256": "45fdf37556dfc74ef7367fbe3a99189602636a5d3065866ce63ab921be2b8b37",
+      "mapping_evidence_file": "graphics-surfaces-clear-124.json",
+      "mapping_evidence_sha256": "fcfb1ae72856a53f8d538275d78c222e74a4e0ffd86cdb82124fbccc1e63e0b4",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the already reconstructed surface-clear algorithm after confirming its body, callers, fill flags, order and failure values against the pinned executable with Ghidra and REA."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x005173A0",
+  "clean_owner": "game/map/terrain_queries.c::pharaoh_map_routing_update_land_noncitizen_rect",
+  "old_owner": "generated/decompiled/src/Unit02290.c::Original005173A0",
+  "verification": "Live Ghidra: no callees; rectangle clipping, fixed 228 stride, ordered terrain masks and complete building-type routing classes preserved."
+}

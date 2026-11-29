@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_fa3e1eaa58fd1cb97b467a972f21242b42791abe2dbfc49878a22ebe852eba53 and ev_6475dc5377a6a1133a693d8c6f197e7a05507402a05a52f4753c5b7ef498150a confirmed both zero-callee editor tile operations, exact masks, grid widths, neighbour order and writes.",
+  "functions":[
+    ["0x00477960","pharaoh_editor_tile_clear","game/map/terrain_queries.c"],
+    ["0x00477D40","pharaoh_editor_tile_deep_water_edge","game/map/terrain_queries.c"]
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees and both inclusive building scans. Prior LostTomb types establish signed x/y, room, entry-distance and immigrant-walker WORD fields. The implementations preserve native filters, strict nearest-distance replacement and the 1000-tile cutoff. REA analysis was attempted for the initially unnamed fields but did not complete; no REA inference was used.",
+  "functions":[
+    ["0x004583F0","pharaoh_house_population_rebuild_list","game/building/type_queries.c"],
+    ["0x00458C30","pharaoh_house_population_closest_with_room","game/building/type_queries.c"]
+  ]
+}

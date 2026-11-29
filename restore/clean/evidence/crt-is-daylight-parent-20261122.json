@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.crt-is-daylight-parent.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00566E21",
+  "source": "game/functions/CrtIsDaylight.c",
+  "source_sha256": "4c70ccc3a6e23f3ac57836b94911e9bbfad96e29eb8d1a17e4bc0321dfdb217a",
+  "clean": "pharaoh_crt_is_daylight",
+  "verification": "Complete old LostTomb C owner matched to live Ghidra decompilation. Its only child is the already mapped 0x00566FCD DST-transition builder."
+}

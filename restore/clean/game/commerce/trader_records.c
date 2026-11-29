@@ -13,7 +13,6 @@ _Static_assert(sizeof(PharaohTraderRecord) == 88 &&
     "native trader record layout");
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00444B30. */
-
 void pharaoh_trader_create(
     PharaohTraderRecord records[PHARAOH_TRADER_RECORD_COUNT],
     PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
@@ -25,4 +24,26 @@ void pharaoh_trader_create(
         sizeof(records[index]), 0);
     ++*next_index;
     if (*next_index > 99) *next_index = 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00444B80. */
+void pharaoh_trader_record_sold_resource(PharaohTraderRecord *records,
+    const PharaohTradePrice *prices, const PharaohWalkerQueryRecord *walkers,
+    int32_t walker_id, int32_t resource)
+{
+    PharaohTraderRecord *record = &records[walkers[walker_id].trader_record_id];
+    ++record->sold_count;
+    ++record->sold_resources[resource];
+    record->sold_value += prices[resource].sell_price;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00444BD0. */
+void pharaoh_trader_record_bought_resource(PharaohTraderRecord *records,
+    const PharaohTradePrice *prices, const PharaohWalkerQueryRecord *walkers,
+    int32_t walker_id, int32_t resource)
+{
+    PharaohTraderRecord *record = &records[walkers[walker_id].trader_record_id];
+    ++record->bought_count;
+    ++record->bought_resources[resource];
+    record->bought_value += prices[resource].buy_price;
 }

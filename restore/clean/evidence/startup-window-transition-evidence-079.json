@@ -1,0 +1,66 @@
+{
+  "schema": "pharaoh-startup-window-transition-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004D8310",
+    "entry_name": "FUN_004d8310",
+    "body_bytes": 21947,
+    "basic_blocks": 912,
+    "info_evidence_id": "ev_7f3e4f0a1b8a481cbda372bcc7c3cf3a184af31c1463c6c2d4627f27969803c5",
+    "pseudocode_evidence_id": "ev_9ca951556cec3eb38e11bd31c261e386375a12797df93ae357c97a6a181e268b",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "verified_startup_branches": [
+    {
+      "window_id": "0x44",
+      "movie": "smk_logo.smk",
+      "movie_size": [500, 292],
+      "return_window_id": "0x40"
+    },
+    {
+      "window_id": "0x40",
+      "movie": "smk_intro.smk",
+      "movie_size": [500, 292],
+      "return_window_id": "0x41"
+    },
+    {
+      "window_id": "0x41",
+      "movie": "smk_credits.smk",
+      "movie_size": [640, 480],
+      "return_window_id": "0x3c"
+    },
+    {
+      "window_id": "0x3c",
+      "transition": "any right-button-up or left-button-up advances to title/front menu window 0 and requests redraw"
+    }
+  ],
+  "typed_c_owner": {
+    "source": "game/runtime/startup_window_transition.c",
+    "source_sha256": "BBBEF66877943DA281931BBA8915A3812A15285E2793330CAC8CC4676BE9F4FA",
+    "header": "game/include/pharaoh/runtime/startup_window_transition.h",
+    "header_sha256": "708002C92268315954AF636EB5F380F4C5015802FEF02E98DD52A1A1C13B029D",
+    "cmake_sha256": "85359D75EE8EC76822A2D91F096B2724FDB0BBD93347A6FCAFE878B3C656C5AB",
+    "cmake_listed": true,
+    "full_native_dispatcher": false,
+    "launch_connected": false
+  },
+  "reference_cross_check": {
+    "old_project_source": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore/game/UI/UIManager/WindowInputDispatch.c",
+    "old_project_source_sha256": "CF6CE94F39B2F680048FACBACE3CF428AE2D07CD758EFF27313F6154610CD117",
+    "reference_startup_load_role": "settings and game-data/model initialization reference only; it does not establish Pharaoh.exe window-dispatch behavior",
+    "reference_code_copied": false
+  },
+  "build": {
+    "configuration": "Release",
+    "target": "pharaoh_game;pharaoh_clean_bootstrap",
+    "library_sha256": "96661509E5FC5EDF09174CE74483FB7B02C9D31992505EE32F67AC307033B503",
+    "bootstrap_sha256": "79B28E3A4AA1C9333CDB1CBA4D7E50031E6C14A76C6B395D1DF7A6B5A63F04B7"
+  },
+  "limitations": [
+    "This translates only the startup-video and logo-input branches of 0x004D8310, not its 912-block body.",
+    "DirectDraw, SmackW32, media resolution, frame dispatch and host startup-context wiring remain external or unconnected.",
+    "Compilation is not proof of full gameplay or bit-for-bit equivalence.",
+    "No game process was launched."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x004AD880",
+      "clean_owner": "game/map/terrain_queries.c::pharaoh_map_find_nearest_free_land_tile",
+      "old_owner": "generated/decompiled/src/Unit01398.c::Original004AD880",
+      "verification": "Live Ghidra: no callees; initial tile and top/bottom/left/right ring order through radius 227, coordinate writes and full-EAX returns preserved."
+    },
+    {
+      "address": "0x004B3470",
+      "clean_owner": "game/walker/record_queries.c::pharaoh_walker_route_find_ferry_on_path",
+      "old_owner": "generated/decompiled/src/Unit01432.c::Original004B3470",
+      "verification": "Live Ghidra: no callees; route slot/progress scan, ferry type 0x88, linked landing and both worker checks preserved."
+    },
+    {
+      "address": "0x004BD380",
+      "clean_owner": "game/simulation/flood_simulation.c::pharaoh_floodplain_settings_roll_quality",
+      "old_owner": "generated/mixed/Source/Environment/FloodManager/Quality.c::RestoreFloodSettingsRollQuality",
+      "verification": "Live Ghidra: no native callees; exact 31-step RNG advance, 11 weighted changes and signed clamp to 0..100 preserved through the shared clean RNG owner."
+    }
+  ]
+}

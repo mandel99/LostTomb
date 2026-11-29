@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Prior LostTomb C supplied both complete bodies. Live Ghidra confirmed the sixteen-DWORD forward-copy blocks, exact monument phase/subtype predicate, logical AL consumption and zero callees.",
+  "functions":[
+    ["0x0040CB40","pharaoh_monument_menu_option_allowed","game/monuments/stages.c"],
+    ["0x0040F860","pharaoh_memory_copy_forward_words64","game/core/memory_strings.c"]
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "address": "0x00540540",
+  "name": "pharaoh_intrusive_list_prepend",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompile/disassembly verifies the five-link intrusive-list prepend sequence and empty-list tail initialization.",
+  "callees": []
+}

@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004B8AA0",
+  "name": "pharaoh_walker_recount_player_naval_types",
+  "source": "reused/restore/generated/decompiled/src/Unit01501.c",
+  "result": "side effects only; three byte counters are cleared then incremented with byte-width wrapping",
+  "verification": "Live Ghidra confirms the 1999-record scan, state/owner filters, type 77 and 78 counters, the type-78 record-byte +0x02 flag, and no direct calls."
+}

@@ -1,0 +1,1 @@
+{"schema":"losttomb.thunk.v1","original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d","address":"0x004F68A0","name":"pharaoh_dynamic_queue_pop_thunk","verification":"Live Ghidra disassembly is the single instruction JMP 0x004F68B0; target already has the complete typed C owner pharaoh_dynamic_queue_pop."}

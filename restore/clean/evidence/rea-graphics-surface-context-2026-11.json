@@ -1,0 +1,83 @@
+{
+  "schema": "pharaoh-rea-graphics-surface-context-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "procedure": "0x004D0480",
+  "authority": "shipped-artifact",
+  "confidence": "observed",
+  "info_evidence_id": "ev_138d727b075475783cb5bd786920a0a6a576811f41f8c60f8eeca9bbf9a0e3ae",
+  "pseudocode_evidence_id": "ev_dbac2b00af4d66e70af86fc14806eb657cb2285e78f86b3d71b2d83345fdf36f",
+  "assembly_evidence_id": "ev_ee2ac9b77b68f0f9d70652c239c5dc603eb3b7a1990bfb2fbec0d14ffa923bc1",
+  "caller_evidence_id": "ev_df60ae4a8ee2c5df617f9103b542825708916adc6bf6f51af0d4eafd2c130dd6",
+  "direct_callers": [
+    "0x4d0060"
+  ],
+  "procedure_info": {
+    "name": "FUN_004d0480",
+    "entrypoint": "0x4d0480",
+    "basicblock_count": 15,
+    "length": 368,
+    "signature": "undefined FUN_004d0480()",
+    "locals": [
+      {
+        "description": "undefined4 local_d0 @ Stack[-0xd0]:4",
+        "provenance": "ghidra-function-database"
+      }
+    ],
+    "classification": {
+      "external": false,
+      "thunk": false,
+      "thunk_target": null,
+      "provenance": "ghidra-function-manager"
+    },
+    "body": {
+      "available": true,
+      "provenance": "ghidra-function-body-address-set",
+      "ranges": [
+        {
+          "start": "0x4d0480",
+          "end": "0x4d05ef"
+        }
+      ],
+      "total_bytes": 368,
+      "span_bytes": 368,
+      "non_contiguous": false,
+      "contains_entry": true
+    }
+  },
+  "pseudocode": "\r\nundefined4 FUN_004d0480(int *param_1,int *param_2)\r\n\r\n{\r\n  int in_ECX;\r\n  int iVar1;\r\n  undefined4 unaff_EBX;\r\n  undefined4 *puVar2;\r\n  undefined4 *puVar3;\r\n  char *pcVar4;\r\n  undefined4 uVar5;\r\n  undefined4 uStack_e4;\r\n  undefined4 local_d0 [4];\r\n  undefined4 uStack_c0;\r\n  int iStack_a0;\r\n  int iStack_9c;\r\n  int iStack_98;\r\n  CHAR aCStack_8c [20];\r\n  CHAR aCStack_78 [120];\r\n  \r\n  puVar2 = local_d0;\r\n  for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {\r\n    *puVar2 = 0;\r\n    puVar2 = puVar2 + 1;\r\n  }\r\n  uStack_e4 = 0;\r\n  puVar2 = local_d0;\r\n  *(int **)(in_ECX + 0x1c) = param_1;\r\n  *(int **)(in_ECX + 0x20) = param_2;\r\n  uVar5 = 0;\r\n  local_d0[0] = 0x6c;\r\n  iVar1 = (**(code **)(*param_1 + 100))(param_1,0,puVar2,1);\r\n  if (iVar1 == 0) {\r\n    *(undefined4 *)(in_ECX + 0x24) = uStack_c0;\r\n    (**(code **)(*param_1 + 0x80))(param_1,0);\r\n    FUN_00561a36(aCStack_78,s_Front_Surface_Ptr___x_005e08d8,*(undefined4 *)(in_ECX + 0x24));\r\n    pcVar4 = aCStack_78;\r\n  }\r\n  else {\r\n    pcVar4 = s_Unable_to_lock_fg_surface_005e08f0;\r\n  }\r\n  OutputDebugStringA(pcVar4);\r\n  puVar3 = &uStack_e4;\r\n  for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {\r\n    *puVar3 = 0;\r\n    puVar3 = puVar3 + 1;\r\n  }\r\n  uStack_e4 = 0x6c;\r\n  iVar1 = (**(code **)(*param_2 + 100))(param_2,0,&uStack_e4,1,0);\r\n  if (iVar1 == 0) {\r\n    *(undefined4 *)(in_ECX + 0x28) = unaff_EBX;\r\n    (**(code **)(*param_2 + 0x80))(param_2,0);\r\n    FUN_00561a36(aCStack_8c,s_Back_Surface_Ptr___x_005e08a4,*(undefined4 *)(in_ECX + 0x28));\r\n    pcVar4 = aCStack_8c;\r\n  }\r\n  else {\r\n    pcVar4 = s_Unable_to_lock_bg_surface_005e08bc;\r\n  }\r\n  OutputDebugStringA(pcVar4);\r\n  *(undefined4 *)(in_ECX + 0xc) = uVar5;\r\n  *(undefined4 **)(in_ECX + 8) = puVar2;\r\n  if (iStack_a0 == 0xf800) {\r\n    if ((iStack_9c == 0x7e0) && (iStack_98 == 0x1f)) {\r\n      *(undefined4 *)(in_ECX + 0x10) = 1;\r\n      return 1;\r\n    }\r\n  }\r\n  else if (((iStack_a0 == 0x7c00) && (iStack_9c == 0x3e0)) && (iStack_98 == 0x1f)) {\r\n    *(undefined4 *)(in_ECX + 0x10) = 0;\r\n    return 1;\r\n  }\r\n  *(undefined4 *)(in_ECX + 0x10) = 0xffffffff;\r\n  return 0;\r\n}\r\n\r\n",
+  "assembly": "0x4d0480: SUB ESP, 0xd0\n0x4d0486: PUSH EBX\n0x4d0487: PUSH EBP\n0x4d0488: MOV EBX, dword ptr [ESP + 0xdc]\n0x4d048f: MOV EBP, dword ptr [ESP + 0xe0]\n0x4d0496: PUSH ESI\n0x4d0497: MOV ESI, ECX\n0x4d0499: PUSH EDI\n0x4d049a: MOV ECX, 0x1b\n0x4d049f: XOR EAX, EAX\n0x4d04a1: LEA EDI, [ESP + 0x10]\n0x4d04a5: STOSD.REP ES:EDI\n0x4d04a7: PUSH 0x0\n0x4d04a9: LEA ECX, [ESP + 0x14]\n0x4d04ad: PUSH 0x1\n0x4d04af: MOV dword ptr [ESI + 0x1c], EBX\n0x4d04b2: MOV dword ptr [ESI + 0x20], EBP\n0x4d04b5: MOV EAX, dword ptr [EBX]\n0x4d04b7: PUSH ECX\n0x4d04b8: PUSH 0x0\n0x4d04ba: PUSH EBX\n0x4d04bb: MOV dword ptr [ESP + 0x24], 0x6c\n0x4d04c3: CALL dword ptr [EAX + 0x64]\n0x4d04c6: TEST EAX, EAX\n0x4d04c8: JZ 0x004d04d1\n0x4d04ca: PUSH 0x5e08f0\n0x4d04cf: JMP 0x004d04fe\n0x4d04d1: MOV EDX, dword ptr [ESP + 0x34]\n0x4d04d5: PUSH 0x0\n0x4d04d7: MOV dword ptr [ESI + 0x24], EDX\n0x4d04da: MOV EAX, dword ptr [EBX]\n0x4d04dc: PUSH EBX\n0x4d04dd: CALL dword ptr [EAX + 0x80]\n0x4d04e3: MOV ECX, dword ptr [ESI + 0x24]\n0x4d04e6: LEA EDX, [ESP + 0x7c]\n0x4d04ea: PUSH ECX\n0x4d04eb: PUSH 0x5e08d8\n0x4d04f0: PUSH EDX\n0x4d04f1: CALL 0x00561a36\n0x4d04f6: ADD ESP, 0xc\n0x4d04f9: LEA EAX, [ESP + 0x7c]\n0x4d04fd: PUSH EAX\n0x4d04fe: MOV EBX, dword ptr [0x0056f0f8]\n0x4d0504: CALL EBX\n0x4d0506: XOR EAX, EAX\n0x4d0508: MOV ECX, 0x1b\n0x4d050d: LEA EDI, [ESP + 0x10]\n0x4d0511: PUSH EAX\n0x4d0512: LEA EDX, [ESP + 0x14]\n0x4d0516: PUSH 0x1\n0x4d0518: STOSD.REP ES:EDI\n0x4d051a: MOV ECX, dword ptr [EBP]\n0x4d051d: PUSH EDX\n0x4d051e: PUSH EAX\n0x4d051f: PUSH EBP\n0x4d0520: MOV dword ptr [ESP + 0x24], 0x6c\n0x4d0528: CALL dword ptr [ECX + 0x64]\n0x4d052b: TEST EAX, EAX\n0x4d052d: JZ 0x004d0536\n0x4d052f: PUSH 0x5e08bc\n0x4d0534: JMP 0x004d0564\n0x4d0536: MOV EAX, dword ptr [ESP + 0x34]\n0x4d053a: PUSH 0x0\n0x4d053c: MOV dword ptr [ESI + 0x28], EAX\n0x4d053f: MOV ECX, dword ptr [EBP]\n0x4d0542: PUSH EBP\n0x4d0543: CALL dword ptr [ECX + 0x80]\n0x4d0549: MOV EDX, dword ptr [ESI + 0x28]\n0x4d054c: LEA EAX, [ESP + 0x7c]\n0x4d0550: PUSH EDX\n0x4d0551: PUSH 0x5e08a4\n0x4d0556: PUSH EAX\n0x4d0557: CALL 0x00561a36\n0x4d055c: ADD ESP, 0xc\n0x4d055f: LEA ECX, [ESP + 0x7c]\n0x4d0563: PUSH ECX\n0x4d0564: CALL EBX\n0x4d0566: MOV EAX, dword ptr [ESP + 0x18]\n0x4d056a: MOV EDX, dword ptr [ESP + 0x1c]\n0x4d056e: MOV dword ptr [ESI + 0xc], EAX\n0x4d0571: MOV EAX, dword ptr [ESP + 0x68]\n0x4d0575: CMP EAX, 0xf800\n0x4d057a: MOV dword ptr [ESI + 0x8], EDX\n0x4d057d: JNZ 0x004d05a9\n0x4d057f: CMP dword ptr [ESP + 0x6c], 0x7e0\n0x4d0587: JNZ 0x004d05da\n0x4d0589: CMP dword ptr [ESP + 0x70], 0x1f\n0x4d058e: JNZ 0x004d05da\n0x4d0590: MOV dword ptr [ESI + 0x10], 0x1\n0x4d0597: POP EDI\n0x4d0598: POP ESI\n0x4d0599: POP EBP\n0x4d059a: MOV EAX, 0x1\n0x4d059f: POP EBX\n0x4d05a0: ADD ESP, 0xd0\n0x4d05a6: RET 0x8\n0x4d05a9: CMP EAX, 0x7c00\n0x4d05ae: JNZ 0x004d05da\n0x4d05b0: CMP dword ptr [ESP + 0x6c], 0x3e0\n0x4d05b8: JNZ 0x004d05da\n0x4d05ba: CMP dword ptr [ESP + 0x70], 0x1f\n0x4d05bf: JNZ 0x004d05da\n0x4d05c1: MOV dword ptr [ESI + 0x10], 0x0\n0x4d05c8: POP EDI\n0x4d05c9: POP ESI\n0x4d05ca: POP EBP\n0x4d05cb: MOV EAX, 0x1\n0x4d05d0: POP EBX\n0x4d05d1: ADD ESP, 0xd0\n0x4d05d7: RET 0x8\n0x4d05da: MOV dword ptr [ESI + 0x10], 0xffffffff\n0x4d05e1: POP EDI\n0x4d05e2: POP ESI\n0x4d05e3: POP EBP\n0x4d05e4: XOR EAX, EAX\n0x4d05e6: POP EBX\n0x4d05e7: ADD ESP, 0xd0\n0x4d05ed: RET 0x8",
+  "referenced_strings": [
+    {
+      "address": "0x5e08d8",
+      "value": "Front Surface Ptr: %x\n",
+      "byte_length": 23
+    },
+    {
+      "address": "0x5e08a4",
+      "value": "Back Surface Ptr: %x\n",
+      "byte_length": 22
+    },
+    {
+      "address": "0x5e08f0",
+      "value": "Unable to lock fg surface\n",
+      "byte_length": 27
+    },
+    {
+      "address": "0x5e08bc",
+      "value": "Unable to lock bg surface\n",
+      "byte_length": 27
+    }
+  ],
+  "implementation": {
+    "source": "game/runtime/graphics_surface_context.c",
+    "native_entry_markers": [
+      "/* 004d0480 REA procedure entry */"
+    ],
+    "function": "pharaoh_graphics_surface_context_initialize",
+    "source_sha256": "4bb7cf7c23db74e62bbf7243c79663d927d3163f6a6779a325a1025cec05d4e4",
+    "limitations": [
+      "DirectDraw Lock/Unlock and OutputDebugStringA remain typed Windows operation callbacks.",
+      "Static REA and Release compilation only; no runtime DirectDraw scenario was run."
+    ]
+  }
+}

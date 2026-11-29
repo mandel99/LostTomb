@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra reported zero callees. Saved complete LostTomb C was checked against native record units: 228-wide grid, int16 tile actor IDs, 0x184-byte walker records with type byte at 0x0A and next ID at 0x08, kind-major chain search, excluded actor, blocked flag 0x80000, flag sentinel kindCount+1, four ring edges, mutable search tile/x/y, remaining-ring stop and 228-ring cap.",
+  "functions": [["0x004EB800","pharaoh_map_ring_actor_search"]]
+}

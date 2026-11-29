@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched the callee-free region-position lookup, 1000-byte source stride, grid start/width/height/border traversal, terrain replacements 16->2, 11->1, 4->4, 8->0x40, and footprint OR 0x20 for source value 3.",
+  "functions": [["0x004DE200","pharaoh_editor_apply_region_mask"]]
+}

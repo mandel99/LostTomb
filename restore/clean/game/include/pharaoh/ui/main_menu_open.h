@@ -66,6 +66,14 @@ typedef struct PharaohMainMenuActionContext {
 void pharaoh_main_menu_window_show(const PharaohMainMenuOpenContext *context);
 
 /* Native state-0x30 callbacks from table 0x005E0408, action IDs 0 through 4. */
+void pharaoh_main_menu_action_continue(
+    const PharaohMainMenuActionContext *context);
+void pharaoh_main_menu_action_campaign(
+    const PharaohMainMenuActionContext *context);
+void pharaoh_main_menu_action_load_save(
+    const PharaohMainMenuActionContext *context);
+void pharaoh_main_menu_action_custom_maps(
+    const PharaohMainMenuActionContext *context);
 void pharaoh_main_menu_dispatch_action(
     const PharaohMainMenuActionContext *context, int32_t action);
 

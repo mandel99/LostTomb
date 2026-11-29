@@ -1,0 +1,53 @@
+{
+  "schema": "pharaoh-file-media-root-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CE100",
+    "entry_marker": "/* 004ce100 native function entry */",
+    "body_range": [
+      "0x004CE100",
+      "0x004CE2C2"
+    ],
+    "body_bytes": 451,
+    "parameter": "const char *path",
+    "return": "boolean: nonzero when the native current-directory helper returns zero",
+    "calling_convention": "cdecl (caller cleans one pointer argument; native body ends in RET)",
+    "native_calls": [
+      "0x004CE330",
+      "0x004CBEC0",
+      "0x004CBEA0",
+      "0x0056B2DD"
+    ]
+  },
+  "native_behavior": {
+    "extension_capture": "The first dot in the input path determines the three bytes copied into persistent four-byte extension storage; absent a dot, prior bytes remain. Then ASCII lowercase letters are uppercased in place.",
+    "accepted_extensions": [
+      "WAV",
+      "SMK",
+      "555"
+    ],
+    "unsupported_extension": "Returns zero before clearing or writing the 40-byte path buffer and before changing the current directory.",
+    "supported_extension": {
+      "scratch_clear": "Clears ten DWORDs (40 bytes) of persistent path state.",
+      "template_copy": "Copies ten bytes from the native c:\\ string table: c, colon, backslash, NUL, 5, 5, 5, NUL, S, M.",
+      "drive_override": "Replaces byte zero with the media-drive character produced by the startup media probe.",
+      "directory_change": "Calls the native current-directory helper with the 40-byte scratch path; returns true exactly when that helper returns zero."
+    }
+  },
+  "clean_c": {
+    "source": "game/runtime/file_media_root.c",
+    "header": "game/include/pharaoh/runtime/file_media_root.h",
+    "function": "pharaoh_file_change_to_media_root",
+    "persistent_state_context": [
+      "PharaohFilePathState.extension[4]",
+      "PharaohFilePathState.media_fallback_directory[40]",
+      "media_drive_letter"
+    ],
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "known_limits": [
+    "The native global scratch bytes are represented by caller-owned persistent context; all callers must bind the same extension and fallback-path storage.",
+    "The live-debug run stops during DirectDraw initialization and does not exercise this fallback path."
+  ]
+}

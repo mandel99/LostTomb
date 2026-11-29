@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.crt-buffer-memory-leaves.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and instruction bodies; each entry has zero callees.",
+  "functions": [
+    {"address":"0x005608CC","name":"pharaoh_crt_stream_buffer_peek","body_size":61,"old_source":"generated/decompiled/src/Unit02746.c"},
+    {"address":"0x00562240","name":"pharaoh_string_copy_bounded","body_size":254,"old_source":"generated/decompiled/src/Unit02823.c"},
+    {"address":"0x00563240","name":"pharaoh_memory_set","body_size":88,"old_source":"generated/decompiled/src/Unit02849.c"},
+    {"address":"0x00563400","name":"pharaoh_memory_move","body_size":664,"old_source":"generated/decompiled/src/Unit02855.c"}
+  ]
+}

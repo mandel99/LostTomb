@@ -1,0 +1,45 @@
+{
+  "batch": 70,
+  "function_count": 2,
+  "groups": [
+    {
+      "addresses": ["0x004CDE60"],
+      "new_source": "game/core/percentage_scale.c",
+      "new_source_sha256": "9a1136d16c089d3c19624b1e80459372b897db7303e89904ae8b8a93c1f16a5e",
+      "new_header": "game/include/pharaoh/core/percentage_scale.h",
+      "new_header_sha256": "3dce1612683d398a67680bfa8267f43411066349a355b70ec3e37ca6f7b4ee10",
+      "native_evidence_file": "native-input-helpers-070.c",
+      "native_evidence_sha256": "f07ff5b6d10421702bc6cb8a17742b3c21de0994da6653478bbdd4a343845df0",
+      "mapping_evidence_file": "percentage-scale-evidence-070.json",
+      "mapping_evidence_sha256": "56ffe8258e4155db52dcbee58d736aaca9261b81b24afcbbc55c3efce1794832",
+      "direct_procedure_inventory": true
+    },
+    {
+      "addresses": ["0x0053B090"],
+      "new_source": "game/runtime/sound_effect_request.c",
+      "new_source_sha256": "d437f78bb3eb8770da6777594be5060fb5b30f5de6be63310daddb03416073ec",
+      "new_header": "game/include/pharaoh/runtime/sound_effect_request.h",
+      "new_header_sha256": "a7caa4fade0825b3921b1e52a9d76ab565a8e3c7e8eaed26bb8607f298405eff",
+      "native_evidence_file": "native-input-helpers-070.c",
+      "native_evidence_sha256": "f07ff5b6d10421702bc6cb8a17742b3c21de0994da6653478bbdd4a343845df0",
+      "mapping_evidence_file": "sound-effect-request-evidence-070.json",
+      "mapping_evidence_sha256": "6b472152061fb0112b517b3ad293b5da1ea49b5a055b863da0f134fc80bcb4b3",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "75aec786968df38f8136994219d455f07dcea9ffd33d12b96212f71343573281",
+    "bootstrap_sha256": "199358efa2b5c64488f0983f372cb1db18439435986332b768803edce7271dd0",
+    "cmake_sha256": "477fa29f98e02f304c09215229cc9745907c2c84364a352680b2988d136c5995",
+    "function_map_sha256": "18501d28f5cfac9ab47b7f9aa6af3bba17988d9c28d20188d9c8d54cda1f2498",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "0x004CDE60 models x86 IDIV overflow explicitly; native callers that can reach it must propagate the divide exception. The full caller set is not migrated.",
+    "0x0053B090 assumes a valid caller slot from 0 through 18, matching observed call sites; its request dispatch is a typed backend operation and does not implement sound playback.",
+    "The new Windows entry point still does not call the startup preparation or native frame/input loop."
+  ]
+}

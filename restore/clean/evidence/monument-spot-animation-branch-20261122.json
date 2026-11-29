@@ -1,0 +1,9 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": [
+    "0x0041FDB0", "0x0041FF20", "0x0041FF40", "0x0041FF60", "0x004206D0",
+    "0x00420A10", "0x00420D40", "0x00421040", "0x004216D0", "0x004E5A80"
+  ],
+  "source": "Previous LostTomb generated/mixed/src/Unit00318.c and generated/mixed/runtime/AnimationState.c; live Ghidra decompilation.",
+  "result": "Verified animation state transitions, walker detachment, random branch selection, parent loop counts, obelisk 10/18 split, and dispatcher order."
+}

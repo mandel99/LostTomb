@@ -1,0 +1,7 @@
+{
+  "schema": "losttomb.crt-signal-record-leaf.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00569DC7",
+  "name": "pharaoh_crt_signal_record_find",
+  "verification": "Existing Unit03003.c matched against all 22 live Ghidra instructions; zero callees; record stride 12 with key at +4 and handler at +8."
+}

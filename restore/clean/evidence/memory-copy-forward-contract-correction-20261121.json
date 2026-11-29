@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-correction.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live instructions at 0x004CBEA0 load arg1 as source, arg2 as destination and copy forward bytewise. The clean prototype and implementation were corrected from destination-first to source-first; no clean callers existed before this correction.",
+  "functions": [["0x004CBEA0", "pharaoh_memory_copy_forward"]]
+}

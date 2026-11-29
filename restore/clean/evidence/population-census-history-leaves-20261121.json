@@ -1,0 +1,9 @@
+{
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x004E9350","name":"pharaoh_population_remove_from_census","verification":"Live Ghidra matches random 0..63 removal, 100-miss termination, cursor wrapping, and fallback scan from age 10."},
+    {"address":"0x004E9400","name":"pharaoh_population_add_to_census","verification":"Live Ghidra matches local random cursor, alternating under-10 remap, over-50 remap, signed 16-bit increments, and cursor wrapping."},
+    {"address":"0x004E9700","name":"pharaoh_population_history_record_month","verification":"Live Ghidra matches the 2400-entry ring write, index wrap, and monotonically incremented recorded count."},
+    {"address":"0x004E9760","name":"pharaoh_population_history_at_month","verification":"Live Ghidra matches recorded-count gating, backward ring selection, one-wrap offset adjustment, and full-EAX sample result."}
+  ]
+}

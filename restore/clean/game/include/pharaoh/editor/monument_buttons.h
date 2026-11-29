@@ -34,7 +34,7 @@ typedef struct PharaohEditorMonumentOperations {
     void (*open_list)(void *user_data, int32_t x, int32_t y,
         int32_t count, int32_t language_group, void *target,
         enum PharaohEditorListTargetWidth target_width,
-        int32_t items_prepared, int32_t include_none, int32_t rows);
+        int32_t items_prepared, int32_t in_editor, int32_t rows);
     int32_t (*resource_available)(void *user_data, int32_t resource);
     int32_t (*provision_kind_count)(void *user_data, int32_t monument);
     void (*show_popup)(void *user_data, int32_t message);

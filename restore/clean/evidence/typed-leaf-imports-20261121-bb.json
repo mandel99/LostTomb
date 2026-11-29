@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, signed BYTE water test, WORD walker occupancy, clipped square-ring order and 228-radius limit. Existing LostTomb typed C supplied the previously reconstructed explicit map bounds and meaningful-AL contract.",
+  "functions":[
+    ["0x004467A0","pharaoh_map_water_find_free_tile","game/map/terrain_queries.c"]
+  ]
+}

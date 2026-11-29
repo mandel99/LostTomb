@@ -37,4 +37,6 @@ void pharaoh_political_request_button(PharaohPoliticalContext *);
 void pharaoh_political_set_salary_rank(PharaohPoliticalContext *);
 void pharaoh_political_select_gift(PharaohPoliticalContext *);
 void pharaoh_political_send_gift(PharaohPoliticalContext *);
+void pharaoh_political_update_gift_costs(
+    int32_t personal_savings, int32_t gift_costs[3]);
 #endif

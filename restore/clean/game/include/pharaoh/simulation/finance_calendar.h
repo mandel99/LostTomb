@@ -2,6 +2,8 @@
 #define PHARAOH_SIMULATION_FINANCE_CALENDAR_H
 
 #include <stdint.h>
+
+#include "pharaoh/commerce/trader_records.h"
 #include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohFinanceLedger {
@@ -34,19 +36,6 @@ typedef struct PharaohFinanceLedger {
     uint32_t requests_festivals_previous_year;
 } PharaohFinanceLedger;
 
-/* Original addresses 0x0045A2E0 and 0x0045A3F0. */
-void pharaoh_finance_pay_monthly_wages(PharaohFinanceLedger *ledger);
-void pharaoh_finance_pay_monthly_salary(PharaohFinanceLedger *ledger);
-
-/* Original annual rollover addresses 0x0045A450 through 0x0045A5A0. */
-void pharaoh_finance_rollover_wages(PharaohFinanceLedger *ledger);
-void pharaoh_finance_rollover_trade(PharaohFinanceLedger *ledger);
-void pharaoh_finance_rollover_construction(PharaohFinanceLedger *ledger);
-void pharaoh_finance_rollover_interest(PharaohFinanceLedger *ledger);
-void pharaoh_finance_rollover_salary(PharaohFinanceLedger *ledger);
-void pharaoh_finance_rollover_sundries(PharaohFinanceLedger *ledger);
-void pharaoh_finance_rollover_requests_festivals(PharaohFinanceLedger *ledger);
-
 typedef struct PharaohFinanceTotals {
     uint32_t income_components[4];
     uint32_t expense_components[7];
@@ -60,20 +49,77 @@ typedef struct PharaohFinanceTotals {
     uint32_t projected_balance;
 } PharaohFinanceTotals;
 
+typedef struct PharaohYearlyTradeStats {
+    uint32_t imports_current;
+    uint32_t imports_previous;
+    uint32_t imports_accumulator;
+    uint32_t exports_current;
+    uint32_t exports_previous;
+    uint32_t exports_accumulator;
+} PharaohYearlyTradeStats;
+
+typedef struct PharaohFinanceTaxYear {
+    int32_t yearly_collected_plebs;
+    int32_t yearly_collected_nobles;
+    int32_t yearly_uncollected_plebs;
+    int32_t yearly_uncollected_nobles;
+    int32_t taxes_this_year;
+    int32_t taxes_last_year;
+} PharaohFinanceTaxYear;
+
+typedef struct PharaohFinanceTributeState {
+    int32_t treasury;
+    int32_t population;
+    uint32_t carried_income_previous;
+    uint32_t carried_income_current;
+    uint32_t secondary_income_previous;
+    uint32_t secondary_income_current;
+    uint32_t income_components[2];
+    uint32_t expense_components[5];
+    uint32_t scenario_rank;
+    uint32_t tribute_due;
+    uint32_t tribute_unpaid;
+    uint32_t tribute_unpaid_years;
+    int32_t net_current_year;
+    int32_t closing_treasury;
+    uint32_t closing_income;
+    uint32_t closing_expense;
+} PharaohFinanceTributeState;
+
+/* Original addresses 0x0045A2E0 and 0x0045A3F0. */
+void pharaoh_finance_pay_monthly_wages(PharaohFinanceLedger *ledger);
+void pharaoh_finance_pay_monthly_salary(PharaohFinanceLedger *ledger);
+void pharaoh_finance_pay_monthly_interest(PharaohFinanceLedger *ledger,
+    const PharaohBuildingTypeRecord *buildings,
+    uint16_t special_building_count, int32_t special_building_id,
+    uint32_t interest_rate);
+
+/* Original annual rollover addresses 0x0045A450 through 0x0045A5A0. */
+void pharaoh_finance_rollover_wages(PharaohFinanceLedger *ledger);
+void pharaoh_finance_rollover_trade(PharaohFinanceLedger *ledger);
+void pharaoh_empire_update_yearly_trade_stats(PharaohYearlyTradeStats *stats,
+    uint32_t imports_total, uint32_t exports_total);
+void pharaoh_finance_rollover_construction(PharaohFinanceLedger *ledger);
+void pharaoh_finance_rollover_interest(PharaohFinanceLedger *ledger);
+void pharaoh_finance_rollover_salary(PharaohFinanceLedger *ledger);
+void pharaoh_finance_rollover_sundries(PharaohFinanceLedger *ledger);
+void pharaoh_finance_rollover_requests_festivals(PharaohFinanceLedger *ledger);
+void pharaoh_finance_estimate_salary(PharaohFinanceLedger *ledger);
 void pharaoh_finance_estimate_wages(
     PharaohFinanceLedger *ledger, uint32_t month, uint32_t *projected_wages);
-
 void pharaoh_finance_estimate_interest(PharaohFinanceLedger *ledger,
     const PharaohBuildingTypeRecord *buildings,
     uint16_t special_building_count, int32_t special_building_id);
-
-void pharaoh_finance_estimate_salary(PharaohFinanceLedger *ledger);
-
-void pharaoh_finance_calculate_totals(PharaohFinanceTotals *totals);
-
 void pharaoh_finance_calculate_tribute(int32_t treasury, int32_t population,
     int32_t net_current_year, volatile uint32_t *provisional_tribute);
-
+void pharaoh_finance_pay_tribute(PharaohFinanceTributeState *state);
+void pharaoh_finance_calculate_totals(PharaohFinanceTotals *totals);
+void pharaoh_finance_handle_year_change(PharaohFinanceTaxYear *taxes,
+    PharaohBuildingTypeRecord *buildings, int32_t highest_building_id);
+void pharaoh_finance_pay_for_import(PharaohFinanceLedger *ledger,
+    const PharaohTradePrice *prices, int32_t ignored_building_id,
+    int32_t resource);
 void pharaoh_finance_process_construction(PharaohFinanceLedger *ledger,
     uint8_t player_active, int32_t editor_active, int32_t amount);
+
 #endif

@@ -1,0 +1,32 @@
+{
+  "batch": 54,
+  "function_count": 3,
+  "method": "Translated the optional CDFS media probe and its two helpers from the pinned EXE's typed Ghidra export. The scanner preserves drive order, filesystem/media constants, exact file sizes, result masking, and the caller's nonfatal use.",
+  "groups": [
+    {
+      "addresses": [
+        "0x004265D0",
+        "0x00426810",
+        "0x004268C0"
+      ],
+      "new_source": "game/runtime/application_media_probe.c",
+      "new_source_sha256": "81a5d42d81ee62a13f40e19406829fa40be2272ba8ae0053c7b8a316cfc2bd03",
+      "new_header": "game/include/pharaoh/runtime/application_media_probe.h",
+      "new_header_sha256": "02f95e31a77ea86c850774234fac1e86885c5c145ce2f6182c4543bf1cbfa3a6",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116.c",
+      "native_evidence_sha256": "5f1028dde4010fe12db788e45489e7a04b2c65cab21ba6b6b0be632a7b636868",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_application_media_probe_test",
+    "behavioral_tests_run": true,
+    "test_cases": 4,
+    "test_evidence": "application-media-probe-054.json",
+    "test_evidence_sha256": "6312553a1547cf42dfa36b3b5c9941ff63495a224c07cece8626f3541cad74f1",
+    "library_sha256": "7d36abf078aac69a4865f45c02e59cd7d2aa1d42d856d30ece5cf12e998547a2",
+    "cmake_sha256": "7a388b2315797b24c8d738442a6f8a71820c2e95c3015931ea79700a8c8364f5",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "The media endpoints are not connected to the bootstrap; no physical CD or game window was used. The native startup caller ignores the probe result, so absent media remains nonfatal."
+}

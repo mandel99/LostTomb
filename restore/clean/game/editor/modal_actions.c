@@ -36,10 +36,11 @@ void pharaoh_editor_open_word_selection(PharaohEditorModalState *state)
 }
 
 uint32_t pharaoh_editor_apply_palette(PharaohEditorModalState *state,
-    uint32_t palette)
+    uint8_t palette)
 {
-    state->palette = (uint8_t)palette;
-    state->apply_palette(state->user_data, state->palette);
+    state->palette = palette;
+    state->refresh_486e70(state->user_data);
+    state->refresh_4dea50(state->user_data);
     return 0;
 }
 
@@ -48,7 +49,9 @@ void pharaoh_editor_cycle_palette(PharaohEditorModalState *state)
     uint8_t next = (uint8_t)(state->palette + 1u);
     state->palette = next;
     if (next >= 3u) state->palette = 0;
-    pharaoh_editor_apply_palette(state, state->palette);
+    const uint8_t palette = state->palette;
+    state->flag_bca30c = 1;
+    (void)pharaoh_editor_apply_palette(state, palette);
     state->redraw_requested = 1;
 }
 

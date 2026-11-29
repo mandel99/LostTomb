@@ -1,0 +1,6 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions":[
+    {"address":"0x0053F250","source":"generated/mixed/src/Unit02525.c","source_sha256":"427f986b3e700aff0371c2f2121caba52bb9f193fffda355be856b211810d229","clean":"pharaoh_image_draw_isometric_top","contract":"valid image 1..25499; fallback record 0 above loaded count; top-data offset; native six-width geometry table; clip; base RLE pass; optional mask RLE pass"}
+  ]
+}

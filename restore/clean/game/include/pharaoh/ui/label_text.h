@@ -19,6 +19,7 @@ typedef struct PharaohLabelRenderer {
     void *user_data;
 } PharaohLabelRenderer;
 
+int32_t pharaoh_label_animation_click(int32_t *animations, int32_t style);
 void pharaoh_text_draw_number_rect(const PharaohLabelRenderer *renderer,
     int32_t value, int32_t prefix, const char *postfix, const int16_t rect[4],
     int32_t font, int32_t color, int32_t dx, int32_t dy);

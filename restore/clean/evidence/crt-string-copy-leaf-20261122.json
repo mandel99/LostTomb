@@ -1,0 +1,6 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entry": "0x00566750",
+  "facts": "zero callee; cdecl strcpy; source byte-aligned to 4; shared copy tail 0x005667C1..0x0056683F; 0x7EFEFEFF/0x81010100 zero-byte probe retained",
+  "reuse": "generated/decompiled/src/Unit02917.c"
+}

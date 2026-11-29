@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.crt-x87-state-leaves.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x00567575","clean":"pharaoh_crt_default_x87_control_word","contract":"(argument & 0x300) | 0x7f; native loads the resulting 16-bit word with FLDCW"},
+    {"address":"0x005675E8","clean":"pharaoh_crt_double_exponent_class","contract":"returns masked exponent unless it is 0x7ff00000, then returns the complete high word"},
+    {"address":"0x00568532","clean":"pharaoh_crt_x87_status_word","contract":"FSTSW word is sign-extended by MOVSX into EAX"},
+    {"address":"0x0056854F","clean":"pharaoh_crt_update_x87_control_word","contract":"new=(old & ~mask)|(requested & mask); return is sign-extended old control word"}
+  ],
+  "verification": "Live Ghidra disassembly of the pinned executable; hardware-produced status/control inputs are explicit C arguments."
+}

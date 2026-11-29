@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.crt-nlg-fast-entry.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x00561875",
+      "clean": "pharaoh_crt_notify_frame_fast",
+      "verification": "Live Ghidra instructions push EBX/ECX, select the NLG record at 0x00604928, then share 0x00561888 with 0x0056187E: store ECX at +8, EAX at +4 and EBP at +12. The clean entry exposes those three live register values as typed arguments."
+    }
+  ]
+}

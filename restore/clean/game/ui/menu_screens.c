@@ -1,6 +1,6 @@
 #include "pharaoh/ui/menu_screens.h"
 
-#include <string.h>
+#include "pharaoh/core/memory_fill.h"
 
 enum {
     FULL_REDRAW = 1, PIXEL_BYTES = 2,
@@ -13,12 +13,19 @@ enum {
 
 /* Native clear-surface helper and its byte-fill child reduce to memset.
  * Native DWORD multiplication wraps before the byte count is passed. */
+void pharaoh_video_clear_display_buffer(uint16_t *pixels,
+    uint32_t screen_width, uint32_t screen_height)
+{
+    if (pixels != NULL) {
+        const uint32_t bytes = screen_height * screen_width * PIXEL_BYTES;
+        pharaoh_memory_fill_bytes((uint32_t *)(void *)pixels, bytes, 0);
+    }
+}
+
 static void clear_screen(const PharaohMenuScreenState *s)
 {
-    if (s->screen_pixels != NULL) {
-        uint32_t bytes = s->screen_height * s->screen_width * PIXEL_BYTES;
-        memset(s->screen_pixels, 0, bytes);
-    }
+    pharaoh_video_clear_display_buffer(s->screen_pixels,
+        s->screen_width, s->screen_height);
 }
 
 void pharaoh_main_menu_draw_background(const PharaohMenuScreenContext *c)

@@ -1,0 +1,18 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb C bodies matched to live Ghidra decompilation and build ownership; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x0047C7B0","name":"Original0047C7B0","source":"../runtime/MenuDragClearHelpers.c","native_name":"MapBuildingTilesFindTopLeft"},
+    {"address":"0x0047CA50","name":"Original0047CA50","source":"../runtime/MenuDragRouteFootprint.c","native_name":"MapBuildingTilesClearMarks"},
+    {"address":"0x0047CAE0","name":"Original0047CAE0","source":"../runtime/MenuDragNeighbors.c","native_name":"MapBuildingTilesAreaMatches"},
+    {"address":"0x0047CBD0","name":"Original0047CBD0","source":"../runtime/MapCommitLinks.c","native_name":"MapWaterOrientationMatch"},
+    {"address":"0x0047D720","name":"Original0047D720","source":"../src/Unit01135.c","native_name":"MapOrientationUpdateCornerTiles"},
+    {"address":"0x0047E0D0","name":"Original0047E0D0","source":"../runtime/MenuRouteQueries.c","native_name":"MapImageContextSetRoadNeighbours"},
+    {"address":"0x0047F810","name":"Original0047F810","source":"../runtime/ConstructionLines.c","native_name":"MapBridgeRemove"},
+    {"address":"0x0047F9B0","name":"Original0047F9B0","source":"../runtime/ConstructionLines.c","native_name":"MapBridgeCountWalkers"},
+    {"address":"0x0047FB70","name":"Original0047FB70","source":"../src/Unit01166.c","native_name":"MapOrientationRotateBridges"},
+    {"address":"0x0047FC40","name":"Original0047FC40","source":"../src/Unit01167.c","native_name":"MapWaterSupplyMarkWellAccess"},
+    {"address":"0x0047FEB0","name":"Original0047FEB0","source":"../runtime/CommandMigration.c"}
+  ]
+}

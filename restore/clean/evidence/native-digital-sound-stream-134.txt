@@ -1,0 +1,6 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+/* 0055f5a1 */ Disabled/zero handle yields 0; otherwise AIL_stream_status(handle)==4. REA ev_f7154a477773388d34f8940ff8b1028178925141d8b98ec4ad991781b00a4004
+/* 0055f5f4 */ Disabled/zero handle yields 0; otherwise AIL_stream_volume(handle). REA ev_7ba204a964b04b3dbbf66f584cd7976e5d88f2a14ad72a72f7fa6655e78c22af
+/* 0055f639 */ If enabled and handle nonzero, AIL_set_stream_volume(handle,volume). REA ev_fcb7c72c33d60c296b384ca0ddbf485654a890b3f28335ba7de1395649adab22
+/* 0055f449 */ Index <3; disabled returns 1; close existing nonzero handle; open with flag 0; if opened set loops, channel volume (0x14c/0x154/0x158), start; return 1. Index >=3 returns -1. REA ev_ca6634e0f8dce643d1dde1b62a584b594cfab3498bdb63180bd36b81cffcaf33
+Old reused/restore game/functions comments identify these addresses; their wrappers use RestoreSound and are not clean owners. Native negative indexes are outside the typed channel contract.

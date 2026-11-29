@@ -1,0 +1,14 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+
+REA/Ghidra evidence: ev_ed592ceb5de0ad161d0b3cff2e0d02751da6ddc4c33322d74c0d7ceeab595d6b
+/* 004ca930 Native function 0x004CA930..0x004CA97D (78 bytes), no callees.
+
+Observed instruction behavior and widths:
+- Read signed 32-bit value at 0x00D3A6E4; return 0 when it is less than 1.
+- Read three 32-bit values at 0x00D3A6BC, 0x00D3A6B8, 0x00D3A6B4 before performing stores.
+- Store them in order to 0x00D3B130, 0x00D3B13C, 0x00D3B138, clearing 0x00D3A6E4 to 0 between the first and second output stores.
+- Read byte 0x00E38DCA; when zero, store byte value 2. Return 1.
+
+The new C function preserves the comparison, read-before-write behavior, store order, and result values. The semantic names of these global fields remain unresolved, so its API uses role-neutral names. It is not wired into the application frame loop; this is a standalone typed owner.
+
+Verification scope: Release compilation and structural migration workflow only. No behavioral tests and no game launch.

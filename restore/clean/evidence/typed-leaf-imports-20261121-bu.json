@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_86a65a7cecf1da558af5360d2fefca554e3313750789e61da7b9c5511a10e65b confirmed zero callees and the exact ordered eight-neighbour required/forbidden-mask count.",
+  "functions":[
+    ["0x004775F0","pharaoh_map_terrain_count_neighbours_matching","game/map/terrain_queries.c"]
+  ]
+}

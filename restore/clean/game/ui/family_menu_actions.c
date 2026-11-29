@@ -15,6 +15,7 @@ void pharaoh_family_close_name_choices(PharaohFamilyMenuState *state)
     state->redraw_requested = 1;
 }
 
+/* Complete typed C translation of native callback 0x0040C830. */
 void pharaoh_family_choose_name(PharaohFamilyMenuState *state)
 {
     const char *name = state->select_text(state->user_data, 197,
@@ -26,6 +27,7 @@ void pharaoh_family_choose_name(PharaohFamilyMenuState *state)
     state->highlighted_row = state->selected_row;
 }
 
+/* Complete typed C translation of native callback 0x00516C10. */
 void pharaoh_family_begin_new(PharaohFamilyMenuState *state)
 {
     memset(state->family_name, 0, sizeof(state->family_name));
@@ -38,6 +40,7 @@ void pharaoh_family_begin_new(PharaohFamilyMenuState *state)
     state->redraw_requested = 1;
 }
 
+/* Complete typed C translation of native callback 0x00516C60. */
 void pharaoh_family_request_delete(PharaohFamilyMenuState *state)
 {
     state->show_dialog(state->user_data, 0x5a,

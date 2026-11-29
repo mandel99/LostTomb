@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004E7E60",
+  "verification": "Live Ghidra confirms the 0x108 building stride, service-byte offsets, signed population sums, four percentage calls and output order."
+}

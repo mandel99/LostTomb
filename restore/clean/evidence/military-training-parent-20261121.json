@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation matched logical-byte return width, academy 25-point bonus, enabled special-building group-3 check through mapped 0x004C5120, and additional 10 points.",
+  "functions": [["0x004C4160","pharaoh_city_military_training_bonus"]]
+}

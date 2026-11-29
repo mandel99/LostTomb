@@ -1,0 +1,8 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004B5AF0",
+  "native_name": "WalkerNameSet",
+  "clean_owner": "game/walker/record_queries.c:pharaoh_walker_name_set",
+  "old_typed_owner": "generated/compatibility/runtime/MenuDragActorProfile.c:Original004B5AF0",
+  "verification": "Live Ghidra confirms zero callees, exact walker-type switch, name_id +0x70 WORD, name_group +0x98 DWORD, 41 DWORD counters at 0x00D05640, and formation enemy_type +0x6A. The old typed owner was corrected where it assigned type 42 from formation data: native type 42 uses group 280/count 32, while types 43-45 use formation enemy_type."
+}

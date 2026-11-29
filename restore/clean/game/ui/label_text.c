@@ -1,5 +1,23 @@
 #include "pharaoh/ui/label_text.h"
 
+#include "pharaoh/core/static_objects.h"
+
+enum {
+    PHARAOH_LABEL_CLICK_COMPLETED_SLOT = 6,
+    PHARAOH_LABEL_CLICK_COMPLETED_VALUE = 100,
+    PHARAOH_LABEL_CLICK_TRANSITION_VALUE = 7
+};
+
+int32_t pharaoh_label_animation_click(int32_t *animations, int32_t style)
+{
+    animations[PHARAOH_LABEL_CLICK_COMPLETED_SLOT] =
+        PHARAOH_LABEL_CLICK_COMPLETED_VALUE;
+    if (animations[style] == PHARAOH_LABEL_CLICK_TRANSITION_VALUE) {
+        (void)pharaoh_native_return_zero_0047d350();
+    }
+    return 1;
+}
+
 void pharaoh_text_draw_number_rect(const PharaohLabelRenderer *r,
     int32_t value, int32_t prefix, const char *postfix, const int16_t rect[4],
     int32_t font, int32_t color, int32_t dx, int32_t dy)

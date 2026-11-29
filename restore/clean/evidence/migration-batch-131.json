@@ -1,0 +1,30 @@
+{
+  "batch": 131,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "pending final workflow verification",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "948aa8784ba23dd42b3ae0ff689173b6ebebc1439a1b29097a9f85bf5b0a3ed2",
+    "library_sha256": "8c7e086e5ff4f8ae9cb90095958206b71e6d852faa65b48797b475d35ae4abf2",
+    "bootstrap_sha256": "990a55469999081660519565d1746f981fcdc82307bbdb97b94503747733e19f",
+    "cmake_sha256": "df803fe727d7d8eb5ed0db537734a11f79770d44d2b78417b3fe6d7f13bffa97"
+  },
+  "groups": [
+    {
+      "addresses": ["0x005391E0"],
+      "new_source": "game/runtime/smack_video_shutdown.c",
+      "new_source_sha256": "4d2a2d2c55e4cd6b192b5a51f725aa4b4a7346bc21f1bb551d3186e0ad649f1f",
+      "new_header": "game/include/pharaoh/runtime/smack_video_shutdown.h",
+      "new_header_sha256": "da8cb030b6e74dbbcaaf8f56c49258a2e63836c081d046cb6d85cea29d2e812e",
+      "native_evidence_file": "native-smack-video-shutdown-131.txt",
+      "native_evidence_sha256": "53b3ae62dcb08eb38ef52614d1a9eba77090dde39ee4bd1eb2236becf3cb6ad6",
+      "mapping_evidence_file": "smack-video-shutdown-131.json",
+      "mapping_evidence_sha256": "4e7bd7405c6dc09f42867a5798337be1879a4ca08f8538d30df9ce7a5e5eef4f",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the native WM_DESTROY video-shutdown dependency and connected it directly to the clean message-branch owner."
+    }
+  ]
+}

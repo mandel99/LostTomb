@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.crt-numeric-bits-leaves.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Existing numbered C compared with complete live Ghidra decompilation and instruction bodies; both functions have zero callees.",
+  "functions": [
+    {"address":"0x00568A92","name":"pharaoh_crt_shift_right_96","body_size":141,"old_source":"../src/Unit02972.c"},
+    {"address":"0x00568DEC","name":"pharaoh_crt_double_to_extended80","body_size":182,"old_source":"../src/Unit02980.c"}
+  ]
+}

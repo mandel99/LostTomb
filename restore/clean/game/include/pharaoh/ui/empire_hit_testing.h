@@ -1,0 +1,82 @@
+#ifndef PHARAOH_UI_EMPIRE_HIT_TESTING_H
+#define PHARAOH_UI_EMPIRE_HIT_TESTING_H
+
+#include <stdint.h>
+#include "pharaoh/commerce/empire_queries.h"
+
+typedef struct PharaohEmpireHitObject {
+    uint8_t type;
+    uint8_t in_use;
+    uint8_t animation_frame;
+    uint8_t reserved_03;
+    int16_t x;
+    int16_t y;
+    int16_t width;
+    int16_t height;
+    uint8_t reserved_0c[8];
+    int16_t expanded_x;
+    int16_t expanded_y;
+    uint8_t reserved_18[0x62 - 0x18];
+} PharaohEmpireHitObject;
+
+typedef struct PharaohEmpireEventMarker {
+    int32_t event_id;
+    int32_t x;
+    int32_t y;
+    int32_t width;
+    int32_t height;
+} PharaohEmpireEventMarker;
+
+typedef struct PharaohEmpireHitTestView {
+    const volatile uint8_t *right_went_down;
+    const volatile int32_t *mouse_x;
+    const volatile int32_t *mouse_y;
+    const volatile int32_t *window_width;
+    const volatile int32_t *window_height;
+    const volatile int32_t *horizontal_inset;
+    const volatile int32_t *top_inset;
+    const volatile int32_t *bottom_inset;
+    const volatile int32_t *scroll_x;
+    const volatile int32_t *scroll_y;
+    const volatile int32_t *expanded_layout;
+    const volatile PharaohEmpireHitObject *objects;
+    const volatile PharaohEmpireEventMarker *markers;
+    const volatile int32_t *marker_count;
+    volatile int32_t *distance_x;
+    volatile int32_t *distance_y;
+    volatile uint8_t *redraw_requested;
+} PharaohEmpireHitTestView;
+
+typedef struct PharaohTradePriceButton {
+    int16_t x;
+    int16_t y;
+} PharaohTradePriceButton;
+
+typedef struct PharaohEmpireTradeTooltipView {
+    const PharaohEmpireObjectRecord *objects;
+    const PharaohEmpireCityRecord *cities;
+    const PharaohEmpireTradeAmounts *route_limits;
+    int32_t selected_object;
+    int32_t selected_city;
+    int32_t screen_width;
+    int32_t screen_height;
+    int32_t mouse_x;
+    int32_t mouse_y;
+    int16_t ra_bonus;
+    int16_t ra_penalty;
+    int16_t ra_minor_penalty;
+    int32_t *text_width;
+} PharaohEmpireTradeTooltipView;
+
+int32_t pharaoh_empire_pick_object_on_right_press(
+    const PharaohEmpireHitTestView *view);
+void pharaoh_empire_find_nearest_target(const PharaohEmpireHitTestView *view,
+    volatile int32_t *object_id, volatile int32_t *event_marker_index);
+int32_t pharaoh_empire_trade_tooltip_resource(
+    const PharaohEmpireTradeTooltipView *view, uint8_t *bought);
+int32_t pharaoh_editor_trade_prices_tooltip_resource(
+    const PharaohEmpireTradeTooltipView *view,
+    const PharaohTradePriceButton our_city_sold_rows[8],
+    const PharaohTradePriceButton trade_rows[16], uint8_t *bought);
+
+#endif

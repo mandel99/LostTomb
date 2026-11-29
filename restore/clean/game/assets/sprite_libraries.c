@@ -191,6 +191,17 @@ static const uint32_t tag_limits[PHARAOH_SPRITE_LIBRARY_COUNT] = {
     0x2ff, 0x300, 0x301, 0x312, 0x317, 0x32c, 0x33c, 0x353, 0x370, 0x393
 };
 
+/* Complete one-callee C translation of Pharaoh.exe 0x0053D850. */
+void pharaoh_sphinx_load_stage_libraries(
+    const PharaohSpriteLibraryLoadContext *context, int16_t stage,
+    const char *const stage_names[][3], const char *fixed_name)
+{
+    pharaoh_sprite_library_load_file(context, stage_names[stage][0], 5);
+    pharaoh_sprite_library_load_file(context, stage_names[stage][1], 6);
+    pharaoh_sprite_library_load_file(context, stage_names[stage][2], 7);
+    pharaoh_sprite_library_load_file(context, fixed_name, 8);
+}
+
 void pharaoh_sprite_libraries_reset(
     PharaohSpriteLibraryResetState *libraries,
     const PharaohSpritePixelLoadContext *pixel_context)
@@ -338,12 +349,14 @@ void pharaoh_sprite_libraries_load_all(
     } while (result != 0);
 }
 
+/* Complete C translation of Pharaoh.exe 0x004381A0. */
 uint32_t pharaoh_sprite_group_first_image(
     const PharaohSpriteGroupRecord *groups, int32_t group)
 {
     return groups[group].first_image;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00438180. */
 const PharaohSpriteImageRecord *pharaoh_sprite_image_record(
     const PharaohSpriteImageRecord *images, int32_t image_count,
     int32_t image)
@@ -352,12 +365,43 @@ const PharaohSpriteImageRecord *pharaoh_sprite_image_record(
     return &images[image];
 }
 
-void pharaoh_sphinx_load_stage_libraries(
-    const PharaohSpriteLibraryLoadContext *context, int16_t stage,
-    const char *const stage_names[][3], const char *fixed_name)
+/* Complete logical-byte C translation of Pharaoh.exe 0x0053E530. */
+uint8_t pharaoh_sprite_image_dimensions(
+    const PharaohSpriteImageRecord *images, int32_t image_count,
+    int32_t image, int32_t *width, int32_t *height)
 {
-    pharaoh_sprite_library_load_file(context, stage_names[stage][0], 5);
-    pharaoh_sprite_library_load_file(context, stage_names[stage][1], 6);
-    pharaoh_sprite_library_load_file(context, stage_names[stage][2], 7);
-    pharaoh_sprite_library_load_file(context, fixed_name, 8);
+    *height = 0;
+    *width = 0;
+    if (image <= 0 || image >= 25500) return 0;
+    if (image >= image_count) image = 0;
+    *width = images[image].width;
+    *height = images[image].height;
+    return 1;
+}
+
+/* Complete full-EAX C translation of Pharaoh.exe 0x0052F790. */
+uint32_t pharaoh_sprite_animation_next_frame(
+    const PharaohSpriteImageRecord *images, int32_t image_count,
+    const uint8_t *animation_should_advance, int32_t image,
+    uint32_t frame)
+{
+    const PharaohSpriteImageRecord *record;
+    int16_t frame_count;
+    uint32_t next;
+    if ((int32_t)frame < 1) frame = 1;
+    record = &images[image >= image_count ? 0 : image];
+    if (animation_should_advance[record->draw_type] == 0u) return frame;
+    frame_count = record->height;
+    if (*((const uint8_t *)record + 0x28) == 0u) {
+        if ((int32_t)(frame + 1u) <= (int32_t)frame_count)
+            return frame + 1u;
+    } else if ((frame & 0x80u) == 0u) {
+        next = (frame & 0x7fu) + 1u;
+        if ((int32_t)next <= (int32_t)frame_count) return next;
+        return (uint32_t)(int32_t)frame_count | 0x80u;
+    } else {
+        next = (frame & 0x7fu) - 1u;
+        if ((int32_t)next > 0) return next | 0x80u;
+    }
+    return 1;
 }

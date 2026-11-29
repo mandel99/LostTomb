@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x00449DE0", "0x00449F90", "0x0044A140", "0x0044A2F0", "0x0044A3D0", "0x0044A560", "0x0044A5E0"],
+  "verification": "Existing typed LostTomb C owners reverified against live Ghidra pseudocode; all direct callees already have clean mapped owners."
+}

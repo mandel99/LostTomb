@@ -1,0 +1,24 @@
+order,address,rva,proposed_name,contract
+0,0x00562FEA,0x00162FEA,pharaoh_crt_entry,calls WinMain
+1,0x00413ED0,0x00013ED0,pharaoh_WinMain,startup and message loop
+2,0x004147F0,0x000147F0,pharaoh_settings_load,1 success
+3,0x004CEC40,0x000CEC40,pharaoh_load_text_catalogs,1 success
+4,0x004CF960,0x000CF960,pharaoh_window_and_graphics_init,1 success
+5,0x004D0220,0x000D0220,pharaoh_graphics_begin,1 success
+6,0x004D0060,0x000D0060,pharaoh_directdraw_init,1 success
+7,0x00414420,0x00014420,pharaoh_setup_dat_packages,0 success
+8,0x00540C90,0x00140C90,pharaoh_load_building_model,1 success
+9,0x00540ED0,0x00140ED0,pharaoh_load_figure_model,1 success
+10,0x00541160,0x00141160,pharaoh_load_tax_sentiment_model,1 success
+11,0x0041AE40,0x0001AE40,pharaoh_load_campaign,nonzero success
+12,0x00541310,0x00141310,pharaoh_load_trade_recommendations,1 success
+13,0x0044EFA0,0x0004EFA0,pharaoh_load_auto_reason_table,1 success
+14,0x005394F0,0x001394F0,pharaoh_audio_init,void
+15,0x0055E6C4,0x0015E6C4,miles_audio_init,boolean
+16,0x00413580,0x00013580,pharaoh_video_player_play,void
+17,0x004143C0,0x000143C0,pharaoh_frame_gate_run,void
+18,0x004CE6E0,0x000CE6E0,pharaoh_status_log_write,void
+19,0x004CE860,0x000CE860,pharaoh_status_file_append,void
+20,0x004E63B0,0x000E63B0,pharaoh_shutdown_game,cleanup
+21,0x00414750,0x00014750,pharaoh_shutdown_settings,cleanup
+22,0x004CFF50,0x000CFF50,pharaoh_shutdown_graphics,cleanup

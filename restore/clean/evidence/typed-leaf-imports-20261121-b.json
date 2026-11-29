@@ -1,0 +1,5 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": ["0x0040FB10", "0x004477D0", "0x00477A40", "0x00487D30", "0x004D0630", "0x004D3C40"],
+  "verification": "Live Ghidra pseudocode and disassembly fixed field widths, masks, overflow and caller-consumed results. Existing typed C was reused where it agreed; the stale old ScreenFadeSetFrame identity at 0x004D0630 was rejected and replaced by the native clamp operation."
+}

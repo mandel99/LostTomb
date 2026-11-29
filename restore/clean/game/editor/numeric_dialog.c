@@ -1,4 +1,5 @@
 #include "pharaoh/editor/numeric_dialog.h"
+#include "pharaoh/core/static_objects.h"
 
 enum {
     SCREEN_EDITOR_NUMERIC_INPUT = 14,
@@ -20,6 +21,22 @@ static void enter_numeric_window(PharaohEditorNumericDialog *dialog,
     dialog->current_window = SCREEN_EDITOR_NUMERIC_INPUT;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004035A0. */
+void pharaoh_editor_numeric_digit(PharaohEditorNumericDialog *dialog,
+    int32_t digit)
+{
+    const int32_t digit_limit =
+        dialog->width == PHARAOH_EDITOR_NUMERIC_INT8 ? 3 : 5;
+    if (dialog->digits < digit_limit) {
+        dialog->redraw_requested = REDRAW_ALL;
+        dialog->value = digit + dialog->value * 10;
+        dialog->digits++;
+        (void)pharaoh_native_return_zero_0047d350();
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x00403790; native globals are
+ * represented by dialog fields. */
 void pharaoh_editor_numeric_show(PharaohEditorNumericDialog *dialog,
     int32_t x, int32_t y, int32_t width, uint8_t *target8,
     int16_t *target16, int32_t *target32, int32_t mode)
@@ -102,4 +119,11 @@ void pharaoh_editor_numeric_confirm(PharaohEditorNumericDialog *dialog)
     }
     dialog->current_window = dialog->return_window;
     dialog->redraw_requested = REDRAW_ALL;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00403770. */
+void pharaoh_editor_numeric_cancel(PharaohEditorNumericDialog *dialog)
+{
+    dialog->redraw_requested = REDRAW_ALL;
+    dialog->current_window = dialog->return_window;
 }

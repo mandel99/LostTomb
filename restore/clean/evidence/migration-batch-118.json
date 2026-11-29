@@ -1,0 +1,34 @@
+{
+  "batch": 118,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE100"
+      ],
+      "new_source": "game/runtime/file_media_root.c",
+      "new_source_sha256": "427c29fff233193b413f3dc235f9b87dac22c0101a714633e4d23159a55fb3e7",
+      "new_header": "game/include/pharaoh/runtime/file_media_root.h",
+      "new_header_sha256": "83f2d103e88bb49da8d385c1585b54c1b1d88481115ceeba807acf8aac6c9aae",
+      "native_evidence_file": "file-media-root-118.json",
+      "native_evidence_sha256": "323d03f8c2971ae06a435f41925dc2c784d28755189ed1a8a930f2c7ad9466fa",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the typed media-root fallback used by file probing. Ghidra shows the accepted extension set, persistent extension/path writes, exact 40-byte clearing, ten-byte static template copy, drive-letter overwrite, and return from native chdir."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed: pharaoh_game.lib and pharaoh_clean_bootstrap Release",
+    "structural_workflow_verify": "passed: 419 mapped functions, 129 production C files, 101 migration batches, 382 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "b687a13ddfadbdd6def52048bfdd3eecbd5b12d95a4dac30aab5ad70b5740708",
+    "library_sha256": "b0a56e9b8e9c7c56abd02dfbe1e3352ab77c5d8e50485b1e7b568c62966f2502",
+    "bootstrap_sha256": "0a4600172c2ffe8652c55362724f51c9cc6a017f4d80a655d263349709fe9749",
+    "cmake_sha256": "37ea53e87266de27471ec270e1e604f1faf463a1d676b0839701299f91e0b7e5"
+  },
+  "known_limitations": [
+    "The extension and 40-byte path scratch regions must be wired to the same persistent process state as the native globals.",
+    "The live debugger observation ended before this fallback was exercised."
+  ]
+}

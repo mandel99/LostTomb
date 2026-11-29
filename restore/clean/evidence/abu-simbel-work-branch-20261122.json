@@ -1,0 +1,6 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x00401F50", "0x00420A90", "0x00420B10"],
+  "source": "Previous LostTomb MonumentManagerMonumentWorkSpotsLogical.c and ActorLaborer.c; live Ghidra decompilation.",
+  "result": "Verified main-part stage lookup, 56 descriptors, attached/free selection, ghost/action writes, animation start, work decrement, idle reset, and wrapper call."
+}

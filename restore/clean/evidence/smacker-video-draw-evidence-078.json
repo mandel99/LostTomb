@@ -1,0 +1,34 @@
+{
+  "schema": "pharaoh-native-function-translation-v1",
+  "address": "0x00538FA0",
+  "name": "pharaoh_smacker_video_draw",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "rea_procedure_info_evidence_id": "ev_00c98851ff41d0e7586237fd3211d14f816273c66559e152464f1987194614ab",
+  "rea_direct_callees_evidence_id": "ev_dc42fcd4b4e5e93967ff97728a484d1bb6d55c051cc55875b03d65c821d6b174",
+  "native_body_range": ["0x00538FA0", "0x00539162"],
+  "native_body_bytes": 451,
+  "native_basic_blocks": 19,
+  "native_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "native_logic": [
+    "Return zero if playback is inactive or SmackWait reports that a frame is not ready.",
+    "Clear the 108-byte DirectDraw surface-description buffer and write 108 to its size field before locking the selected main/front surface.",
+    "On front-surface-lost, poll the native recovery method until it reports completion and skip drawing this frame. On another front lock error, convert and report the error plus one, reset front-surface selection, and skip drawing. A main-surface lock error skips drawing without that report/reset.",
+    "After successful lock, call SmackToBuffer with movie coordinates, lock pitch, movie height, pixel pointer and saved surface flags; call SmackDoFrame, then unlock the same surface.",
+    "Compare the current frame with unsigned frame_count minus one. If an earlier frame remains, call SmackNextFrame and return one.",
+    "At natural end, close and clear the movie handle, close media resources, report end and available memory plus one, restore the return window through 0x00539220, and return one."
+  ],
+  "typed_layout": {
+    "surface_description": "108-byte value-initialized scratch structure with a 32-bit size field followed by 26 dwords whose individual native meanings are not required by this C owner",
+    "locked_surface.destination_pitch": "signed 32-bit pitch supplied by the DirectDraw adapter",
+    "locked_surface.surface_pixels": "typed pixel-buffer pointer supplied by the DirectDraw adapter",
+    "locked_surface.movie_height": "32-bit height value read from the opaque Smack movie by its typed adapter",
+    "frame_position.frame_count": "32-bit total-frame field read from Smack",
+    "frame_position.frame_index": "32-bit current-frame field read from Smack"
+  },
+  "whole_project_search": {
+    "result": "No clean typed owner was found in reused/restore. generated/mixed/runtime/VideoFrame.c contains this logic but uses U absolute-address macros, raw absolute-pointer casts, and uintptr_t Smack wrappers; it was not copied.",
+    "reference_code_copied": false
+  },
+  "runtime_boundary": "DirectDraw surface calls, SmackWait/ToBuffer/DoFrame/NextFrame/Close, media cleanup, status output and memory query are explicit typed operations. No API result is fabricated.",
+  "game_launched": false
+}

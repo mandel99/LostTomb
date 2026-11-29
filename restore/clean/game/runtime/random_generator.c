@@ -59,3 +59,16 @@ void pharaoh_random_generator_fill_pool(
     }
 }
 
+/* Complete full-EAX translation of Pharaoh.exe 0x0042FBB0. */
+uint32_t pharaoh_random_generator_roll_disease(
+    const PharaohRandomGeneratorContext *context, int32_t health_rating)
+{
+    uint32_t quotient;
+    uint32_t remainder;
+    pharaoh_random_generator_advance(context);
+    quotient = context->values->random_1_15_bit / 100u;
+    remainder = context->values->random_1_15_bit % 100u;
+    return (quotient & 0xffffff00u) |
+        (uint32_t)((int32_t)remainder < 40 - health_rating);
+}
+

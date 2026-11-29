@@ -1,0 +1,14 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Ghidra disassembly and 30-byte table reads from the pinned executable",
+  "functions": [
+    { "address": "0x00449370", "name": "pharaoh_event_type_uses_city", "table": "0x005D9C18" },
+    { "address": "0x00449380", "name": "pharaoh_event_type_is_invasion", "table": "0x005D9C38" },
+    { "address": "0x004493C0", "name": "pharaoh_event_type_uses_resource", "table": "0x005D9C78" },
+    { "address": "0x00449620", "name": "pharaoh_event_type_has_amount", "table": "0x005D9E00" }
+  ],
+  "source_sha256": "96b1dac81d945d9113421f9d1a6907535d65aa07105a9809c4292106044ad1c6",
+  "header_sha256": "eb89223ef5b1f22eccfb1b7777b8b35774c0e1c5a21c65002ea40847b833ee9f",
+  "release_build": "passed",
+  "release_exe_sha256": "407aabaf41ae8a4934df7be9c16b6add032269db0d6b4687f380eb477fed3ae7"
+}

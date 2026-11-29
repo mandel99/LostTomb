@@ -1,0 +1,68 @@
+{
+  "schema": "pharaoh-live-startup-capture-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source_directory": "C:/Users/Daniel/Documents/Codex/2026-11-17/ud/outputs/pharaoh-startup-reconstruction/evidence",
+  "preserved_files": [
+    {
+      "path": "startup-live-capture-20261117/live-debug-notes.md",
+      "bytes": 3861,
+      "sha256": "cbaa5ec10c71b5b8427a4b01ca5773473e49ef43ed686e8dd91cafe9bb6fb6b8"
+    },
+    {
+      "path": "startup-live-capture-20261117/status-live-debug.txt",
+      "bytes": 608,
+      "sha256": "dd0f62f3adba24524afdedf373f5b950dab3c522e5c0539b477f63ddc630fb13"
+    },
+    {
+      "path": "startup-live-capture-20261117/startup_map.csv",
+      "bytes": 1404,
+      "sha256": "26d012f0ee95380fc0e3c5c868e4357b92b057e1b6ffb4cf1015ad1883f3b9bf"
+    },
+    {
+      "path": "startup-live-capture-20261117/imports_summary.md",
+      "bytes": 683,
+      "sha256": "6bcbc86451ba744f94e89f8f118908d7109a1b43b97664c7b2feb24b9a947679"
+    },
+    {
+      "path": "startup-live-capture-20261117/rea-analysis-snapshot.json",
+      "bytes": 2047,
+      "sha256": "b4670972aebaaef54f182e754414fcfe8779b0f27d211188138877bda8b3d168"
+    },
+    {
+      "path": "startup-live-capture-20261117/rea-evidence.json",
+      "bytes": 105,
+      "sha256": "000bef2a45fbd4b17adc4e2ab0acd65b076ef5c25f0d8479244c8088730de9cd"
+    }
+  ],
+  "dynamic_observations": [
+    "breakpoints hit at CRT entry 0x00562FEA, WinMain 0x00413ED0, settings 0x004147F0 and text catalogs 0x004CEC40",
+    "corrected-CWD run enters window/DirectDraw initialization at 0x004CF960",
+    "status log confirms text and single-instance success, then fails at DirectDraw SetDisplayMode"
+  ],
+  "not_observed": [
+    "startup asset/DAT completion",
+    "model and audio initialization",
+    "intro playback",
+    "message/frame loop",
+    "Click to start screen and transition to title menu"
+  ],
+  "reconstruction_alignment": {
+    "known_next_boundary": "DirectDraw SetDisplayMode inside 0x004CF960; live run stopped here",
+    "host_calls_owner": false,
+    "existing_clean_owner": "game/runtime/application_startup_prepare.c",
+    "owner_matches_observed_sequence": true
+  },
+  "bootstrap_alignment": {
+    "source": "game/platform/windows_bootstrap.c",
+    "source_sha256": "82249281a87f16b1a49b6a5f7caa67f17d3c4fce22cec5fc5d8fa16b5861922f",
+    "entry_signature": "WinMain(HINSTANCE, HINSTANCE, LPSTR, int)",
+    "release_build": "passed",
+    "bootstrap_sha256": "423207cbd0efaf6d413c07e8a942166df66cac57d20268c3306b65b3c4c3ea87",
+    "launched": false
+  },
+  "limitations": [
+    "Runtime capture covered only early startup; static call map supplies later candidate order but is not dynamic confirmation.",
+    "The attempt ran the original executable under Ghidra debugger; no original/restored game was launched as part of this reconstruction turn."
+  ],
+  "verification": "Source evidence copied byte-for-byte and SHA-256 recorded."
+}

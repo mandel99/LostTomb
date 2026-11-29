@@ -1,0 +1,32 @@
+{
+  "batch": 57,
+  "function_count": 1,
+  "method": "Translated native 0x004CB6A0 main-menu initialization with typed campaign, binary-file and wildcard-enumeration endpoints; reused the existing clean campaign availability owner.",
+  "groups": [
+    {
+      "addresses": [
+        "0x004CB6A0"
+      ],
+      "new_source": "game/runtime/main_menu_open.c",
+      "new_source_sha256": "274efcc8740b952a986235104d279692ff0b25219f85091d0d2663dee7c6164f",
+      "new_header": "game/include/pharaoh/ui/main_menu_open.h",
+      "new_header_sha256": "a1f7d3cd8eaa16d0033a8d63514723cd7324b02b8a59e97d93076f4ef1fd564b",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed pharaoh_game, pharaoh_main_menu_open_test and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": true,
+    "test_cases": 3,
+    "test_evidence": "evidence/main-menu-open-057.json",
+    "test_evidence_sha256": "d2e7d3d3a9ae12594abc7b70c85525835d0d83c70bc18d8fdfc35f27eb51e2e6",
+    "library_sha256": "362a74ae5918d0fb2fc7ae6d15d5832ed77a8f4a3a983b4809f678724cef2ca0",
+    "bootstrap_sha256": "259328537b28544af7d41ec79626053b2e3ca70d8ae1de0aa21279772b132419",
+    "cmake_sha256": "c8048f36bcec309635f0c04f81b94e27850ab2e7500b2fbc2e30876662d88bb9",
+    "function_map_sha256": "7b896e4dd61eae6f686601cb1c7b4f700de004a75925f900967ffe5b80b08229",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "The owner has no host wiring; filesystem search behavior remains supplied through typed platform operations."
+}

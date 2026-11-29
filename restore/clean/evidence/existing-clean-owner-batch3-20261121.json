@@ -1,0 +1,14 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    "0x00407F90",
+    "0x00408540",
+    "0x00409520",
+    "0x0040A090",
+    "0x00444A80",
+    "0x00448D10",
+    "0x00448E30",
+    "0x004DE430"
+  ],
+  "verification": "Saved typed Ghidra pseudocode and current clean owners were compared for control flow, constants, record widths and state writes. The two map-view entries have identical native bodies."
+}

@@ -22,6 +22,7 @@ typedef struct PharaohEditorCityRouteState {
     int32_t cursor_y;
     int32_t route_edit_active;
     int32_t editor_mode;
+    uint32_t button_parameter;
     int32_t current_building_kind;
     int32_t selected_image;
     int32_t mode_images[5];

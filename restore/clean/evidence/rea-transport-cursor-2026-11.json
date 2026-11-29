@@ -1,0 +1,85 @@
+{
+  "schema": "pharaoh-transport-cursor-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_markers": [
+    "/* 004b5520 REA procedure entry */",
+    "/* 004d6aa0 REA procedure entry */",
+    "/* 004d6b00 REA procedure entry */"
+  ],
+  "provider": "Ghidra via REA",
+  "procedures": [
+    {
+      "address": "0x004B5520",
+      "name": "FUN_004b5520",
+      "body_bytes": 74,
+      "basic_blocks": 6,
+      "info_evidence_id": "ev_28a8f3e41e7a679fcc0e87061836f64985ad5bf2abafead5e2edc6f71409e7d0",
+      "pseudocode_evidence_id": "ev_a36de1b2e173bc6d1e24eba785c276f15235d2650952ca9b2080b4080f63b53a",
+      "assembly_evidence_id": "ev_91dc2df25f65f4763bdf2a79b4e98ab77490def28a398c90dc7cd46b14400af1",
+      "callers_evidence_id": "ev_5fec15b48e78f5005d6bad284c4ac2b4548d5eea99c1fa007181e0fa66d045bf",
+      "callers": ["0x0040B630", "0x0040BA40", "0x004D6AA0"],
+      "native_pseudocode": "Read a signed 16-bit first-walker ID from the tile list. Follow each walker's signed 16-bit next ID until zero or kind 11..14. Return the first matching signed 16-bit tag, otherwise zero.",
+      "assembly_facts": [
+        "Tile first-walker IDs are read as signed 16-bit values with a two-byte tile stride.",
+        "Walker records use a 0x184-byte stride; next ID is at offset 0x08 and kind is a byte at offset 0x0A.",
+        "Eligible kinds are inclusive 11 through 14.",
+        "The result is a signed 16-bit tag at record offset 0x60, sign-extended to EAX."
+      ]
+    },
+    {
+      "address": "0x004D6AA0",
+      "name": "FUN_004d6aa0",
+      "body_bytes": 85,
+      "basic_blocks": 5,
+      "info_evidence_id": "ev_0dc78611a602c3b0e118527383281cc41196e88c39d8b293a14f36643214ffc3",
+      "pseudocode_evidence_id": "ev_9744d1b9346a6a4e43437d83b88081a62ac23f80059f5fed78f8c126a197a11f",
+      "assembly_evidence_id": "ev_fb7afc70c3da184cc30a106642af435fb65d20c992fd6b6b3434e3ca69c8e137",
+      "callers_evidence_id": "ev_f2612d45aa59865a76c349c7087ac83ead904a6e37ca4c89ae9bda2d564b0342",
+      "callers": ["0x004D6B60"],
+      "direct_callee": "0x004B5520",
+      "native_pseudocode": "Return zero unless the cursor flag is nonzero and the walker can_special byte is zero. Compute tile_origin + current_column + current_row * 228, call 0x004B5520 with that tile index, and return one only for a nonzero tag.",
+      "assembly_facts": [
+        "Walker can_special is read as a byte at walker record offset 0x130.",
+        "The row stride is 228 cells (0xE4), computed from the row coordinate.",
+        "The result is normalized to zero or one."
+      ]
+    },
+    {
+      "address": "0x004D6B00",
+      "name": "FUN_004d6b00",
+      "body_bytes": 85,
+      "basic_blocks": 5,
+      "info_evidence_id": "ev_3d851c77148221092b7a783c9becd03b1ad7b46c8ff9bcf9f56a6059d8346371",
+      "pseudocode_evidence_id": "ev_f13b53fcaef99e1ed096a10a9ca05fd297bda9a0c3411da9dc1add556add013e",
+      "assembly_evidence_id": "ev_34cc539023fb2236e72ae7a3a8d3d75ea74cbaa07afc90402658d1f8aa6bbdd3",
+      "callers_evidence_id": "ev_15e68622b2b5bb8cd60c36df2fa6f9e736ea441efac8502aac06fcf25c0d97d9",
+      "callers": ["0x004D6B60"],
+      "native_pseudocode": "Return zero unless the cursor flag and walker can_special byte are both nonzero. Compute tile_origin + current_column + current_row * 228, load the DWORD tile flags, and return one iff bit 0x04 is clear.",
+      "assembly_facts": [
+        "The tile flag load is a DWORD with a four-byte tile stride; the pseudocode's byte cast does not reflect the instruction width.",
+        "The decision tests only mask 0x04 and returns zero or one."
+      ]
+    }
+  ],
+  "typed_c_owner": {
+    "source": "game/ui/transport_cursor.c",
+    "header": "game/include/pharaoh/ui/transport_cursor.h",
+    "walker_record_size": 388,
+    "member_offsets": {
+      "next_walker_on_tile": 8,
+      "kind": 10,
+      "tag": 96,
+      "can_special": 304
+    },
+    "tile_flag_element_width": 4,
+    "tile_row_stride": 228
+  },
+  "source_search": {
+    "old_project": "TransportCursor.h only declares the APIs. Generated Unit01862.c and Unit01863.c use absolute-address reads; Unit01455.c reaches the walker table through LegacyRestoreOrderActor. No reusable clean native C owner was found.",
+    "clean_project": "No existing transport cursor or FormationLegionAtGridOffset owner was found before this conversion."
+  },
+  "limitations": [
+    "The native caller supplies valid walker and tile indices; the translated functions preserve the absence of bounds checks.",
+    "The parent frame dispatcher 0x004D6B60 remains unmigrated, so these helpers are not yet connected to the startup frame loop."
+  ]
+}

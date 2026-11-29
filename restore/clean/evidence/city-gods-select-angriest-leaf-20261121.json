@@ -1,0 +1,7 @@
+{
+  "address": "0x004E9F50",
+  "name": "pharaoh_city_gods_select_angriest",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra and disassembly verify five active WORDs, signed wrath/mood bytes, strict first-tie selection, wrath priority, mood threshold 40, one-based stored god, and XOR/SETG full-EAX 0/1 result.",
+  "callees": []
+}

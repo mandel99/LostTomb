@@ -1,0 +1,19 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb macro-generated service leaves and free-tile image restoration matched to live Ghidra decompilation and build ownership; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x004833C0","name":"Original004833C0","source":"../runtime/ActorServices.c"},
+    {"address":"0x004834D0","name":"Original004834D0","source":"../runtime/ActorServices.c"},
+    {"address":"0x004835E0","name":"Original004835E0","source":"../runtime/ActorServices.c"},
+    {"address":"0x004836F0","name":"Original004836F0","source":"../runtime/ActorServices.c"},
+    {"address":"0x00483800","name":"Original00483800","source":"../runtime/ActorServices.c"},
+    {"address":"0x00484120","name":"Original00484120","source":"../runtime/ActorServices.c"},
+    {"address":"0x00484230","name":"Original00484230","source":"../runtime/ActorServices.c"},
+    {"address":"0x00484340","name":"Original00484340","source":"../runtime/ActorServices.c"},
+    {"address":"0x00484450","name":"Original00484450","source":"../runtime/ActorServices.c"},
+    {"address":"0x00484560","name":"Original00484560","source":"../runtime/ActorServices.c"},
+    {"address":"0x00484780","name":"Original00484780","source":"../runtime/ActorServices.c"},
+    {"address":"0x00485830","name":"Original00485830","source":"../runtime/MapCommitState.c","native_name":"MapImagesRestoreFreeTiles"}
+  ]
+}

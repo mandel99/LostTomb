@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable live Ghidra instruction checks; direct stateful C only.",
+  "functions": [
+    {"address":"0x00406190","owner":"pharaoh_build_sidebar_hover_update","fact":"hover dword is one exactly inside half-open mouse rectangle, otherwise zero"},
+    {"address":"0x0046A2E0","owner":"pharaoh_building_repair_queue_remove","fact":"building byte 0xcb selects one-based queue slot; valid 0..9 slot clears byte 0 and dword 0x18 in 0x70-byte record"},
+    {"address":"0x00477BD0","owner":"pharaoh_editor_tile_set_floodplain","fact":"tile=origin+y*228+x; always stores tile; unblocked tile sets changed=1 and terrain=(terrain&0x99cbf680)|0x10000"},
+    {"address":"0x00521060","owner":"pharaoh_window_advisors_draw_foreground","fact":"foreground state below 6 becomes 6 and redraw byte becomes 1"}
+  ]
+}

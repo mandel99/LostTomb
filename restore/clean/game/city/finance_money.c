@@ -27,7 +27,6 @@ int32_t pharaoh_city_finance_money_share(int32_t money,uint32_t index,
     return pharaoh_x87_i32_ratio_multiply(table[index].weight,
         (int32_t)total,money);
 }
-
 int32_t pharaoh_city_finance_building_money_value(
     const PharaohBuildingTypeRecord *buildings,int32_t building_id,
     int32_t personal_savings,int32_t treasury,
@@ -60,3 +59,4 @@ int32_t pharaoh_city_finance_building_money_value(
         return 0;
     }
 }
+

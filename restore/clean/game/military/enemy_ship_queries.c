@@ -25,8 +25,62 @@ int32_t pharaoh_enemy_ship_find_ram_target(PharaohEnemyShipContext *c,const Phar
     if(id)return id;
     return pharaoh_enemy_ship_find_ship_at(c,grid+c->rules->grid_offsets_by_direction[d],w->id);
 }
+
+/* Complete two-callee C translation of Pharaoh.exe 0x004A5560. */
+int32_t pharaoh_ship_find_closest(
+    PharaohEnemyShipContext *c, int32_t walker_id, int32_t size, int32_t any)
+{
+    const PharaohEnemyShipWalker *walker = c->walker(c->user_data, walker_id);
+    int32_t best_id = 0;
+    int32_t best_distance = 500000;
+    int32_t row = c->rules->grid_start + walker->x +
+        walker->y * c->rules->grid_size -
+        (size / 2) * (c->rules->grid_size + 1);
+    int32_t dy;
+    for (dy = size; dy > 0; --dy) {
+        int32_t grid_offset = row;
+        int32_t dx;
+        for (dx = size; dx > 0; --dx, ++grid_offset) {
+            int32_t id = any != 0 ?
+                pharaoh_enemy_ship_find_ship_at(c, grid_offset, walker_id) :
+                c->warship_find_target_at(
+                    c->user_data, grid_offset, walker_id);
+            if (id != 0) {
+                const PharaohEnemyShipWalker *other =
+                    c->walker(c->user_data, id);
+                const int32_t delta_x = other->x - walker->x;
+                const int32_t delta_y = other->y - walker->y;
+                const int32_t distance = (int32_t)(
+                    (uint32_t)delta_x * (uint32_t)delta_x +
+                    (uint32_t)delta_y * (uint32_t)delta_y);
+                if (distance < best_distance) {
+                    best_distance = distance;
+                    best_id = id;
+                }
+            }
+        }
+        row += c->rules->grid_size;
+    }
+    return best_id;
+}
 void pharaoh_enemy_ship_reroute_tick(int32_t *reroute_ticks,int32_t last_tick,
     void (*remove_route)(void *,int32_t),void *user_data,int32_t walker_id)
 {
     if(++*reroute_ticks>last_tick){*reroute_ticks=0;remove_route(user_data,walker_id);}
+}
+
+/* Complete logical-byte translation of Pharaoh.exe 0x004AEAB0. */
+uint8_t pharaoh_enemy_ship_landing_water_tile(
+    PharaohEnemyShipContext *c, const int32_t landing_x[3],
+    const int32_t landing_y[3], int32_t *x, int32_t *y)
+{
+    for (int32_t index = 0; index < 3; ++index) {
+        if (landing_x[index] != -1 && landing_y[index] != -1) {
+            *x = landing_x[index];
+            *y = landing_y[index];
+            c->water_find_free_tile(c->user_data, x, y);
+            return 1;
+        }
+    }
+    return 0;
 }

@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "count": 25,
+  "range": "0x004233F0..0x004251F0",
+  "source": "game/monuments/stages.c",
+  "basis": "verified LostTomb Laborer54.c/StageMethods.c plus live Ghidra typed bodies and call graphs",
+  "table_order": [0,1,2,12,13,3,4,5,6,14,15,7,8,19,16,20,21,9,10,11,17,18,22,23,24]
+}

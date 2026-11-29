@@ -1,0 +1,33 @@
+{
+  "schema": "pharaoh-sprite-auxiliary-return-record-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x0055D990",
+    "body_start": "0x0055D990",
+    "body_end_inclusive": "0x0055D9B9",
+    "body_bytes": 42,
+    "basic_blocks": 3,
+    "calling_convention": "thiscall (ECX self; one stack argument; RET 4)",
+    "rea_info_evidence_id": "ev_b29f841ae625c18c2025c47601098dec9ee32e978a93bd848add651cef15909c",
+    "rea_pseudocode_evidence_id": "ev_cb12e9a01ca29ee679cbcbcccd6f1e2694acdc120b4dc1dd75829fe5c256f5b1",
+    "rea_assembly_evidence_id": "ev_b4ce6b41cee343809672da1864e7a897e6ed5b8946f3bc132b6f511ea9e97623",
+    "rea_callees_evidence_id": "ev_ca80e0cded2beb0c1e9a6186f40f576db02cce1da74d11aaeb15aa3262e0e87e",
+    "native_entry_comment": "/* 0055d990 FUN_0055d990 */",
+    "observed_effect": "If index is nonnegative, compute records + index*24, decrement the stored free-stack pointer by one DWORD, store it back, then write the record pointer at the new top. Return EAX is always zero. The native path performs no bounds or null checks."
+  },
+  "typed_c_owner": {
+    "source": "game/assets/sprite_auxiliary.c",
+    "header": "game/include/pharaoh/assets/sprite_auxiliary.h",
+    "source_sha256": "ad3dddb8479b4af7952ee3f13fc6c8fd64f9a86bd2dc19fb07927c43806b4d0a",
+    "header_sha256": "ef500280025737eb1cb5d2d0ef9db94c4f7645bf11c5612891a8af54f8174634",
+    "uses_named_fields": true,
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false
+  },
+  "verification": {
+    "release_compile": "pending",
+    "migration_workflow": "pending",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

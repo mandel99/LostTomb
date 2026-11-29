@@ -1,0 +1,16 @@
+{
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "layout_correction": "Repair queue records are 0x1C bytes, not 0x70; active is +0 and building_id is +0x18.",
+  "functions": [
+    {
+      "address": "0x0046A280",
+      "name": "pharaoh_building_repair_queue_add",
+      "verification": "Live Ghidra verifies ten 0x1C-byte slots, first-free selection, building byte +0xCB, active/building stores, and exact OutputDebugStringA fallback text."
+    },
+    {
+      "address": "0x0046A2E0",
+      "name": "pharaoh_building_repair_queue_remove",
+      "verification": "Live Ghidra verifies unsigned queue-id byte minus one, bounds 0..9, and clears at record offsets +0/+0x18 with a 0x1C stride."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"The unchanged live Ghidra session verified the five remaining zero-callee bodies. Prior LostTomb mixed/numbered C supplied the table semantics. The only caller of 0x004F30B0 consumes signed AL, so its clean contract is logical byte; 0x00481060, 0x00481210 and 0x004BCB10 return full EAX, while 0x004E9500 returns void.",
+  "functions":[
+    ["0x00481060","pharaoh_building_find_access","game/map/terrain_queries.c"],
+    ["0x00481210","pharaoh_building_find_wide_access","game/map/terrain_queries.c"],
+    ["0x004BCB10","pharaoh_warship_find_enemy_at","game/walker/record_queries.c"],
+    ["0x004E9500","pharaoh_city_ratings_advisor_reasons","game/city/advisor_reasons.c"],
+    ["0x004F30B0","pharaoh_building_special_entry","game/map/terrain_queries.c"]
+  ]
+}

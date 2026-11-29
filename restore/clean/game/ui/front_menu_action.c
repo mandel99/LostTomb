@@ -9,6 +9,7 @@ enum {
     FRONT_MENU_HIGH_SCORES_WINDOW = 0x53
 };
 
+/* Complete typed logical owner of native callback 0x00417FF0. */
 void pharaoh_front_menu_dispatch_action(void *user_data)
 {
     PharaohFrontMenuActionContext *const context = user_data;

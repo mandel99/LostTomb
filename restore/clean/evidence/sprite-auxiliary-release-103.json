@@ -1,0 +1,44 @@
+{
+  "schema": "pharaoh-sprite-auxiliary-release-owner-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x0055D960",
+    "body_start": "0x0055D960",
+    "body_end_inclusive": "0x0055D984",
+    "body_bytes": 37,
+    "basic_blocks": 3,
+    "calling_convention": "cdecl",
+    "rea_info_evidence_id": "ev_95327de7f0108e4f1381806fd9cc3c667d45b4c7bd4c8a3959fb52770930d5ac",
+    "rea_pseudocode_evidence_id": "ev_c8688eb62315d017e667b8a8337f798456e6608bcbe7703454ef8eb05d134440",
+    "rea_callees_evidence_id": "ev_db2ac7923b5bba21362f460f815e931ced3c8007d1b0ee9dfb2d2b580ec61621",
+    "call_order": [
+      "save *slot to a local",
+      "if saved object is non-null: call its native content destructor (0x0055D8B0)",
+      "release the saved object through the native private-heap operation (0x00561A2B)",
+      "clear *slot"
+    ],
+    "native_entry_comment": "/* 0055d960 FUN_0055d960 */"
+  },
+  "typed_c_owner": {
+    "source": "game/assets/sprite_auxiliary.c",
+    "header": "game/include/pharaoh/assets/sprite_auxiliary.h",
+    "source_sha256": "ad3dddb8479b4af7952ee3f13fc6c8fd64f9a86bd2dc19fb07927c43806b4d0a",
+    "header_sha256": "ef500280025737eb1cb5d2d0ef9db94c4f7645bf11c5612891a8af54f8174634",
+    "slot_ownership": "The saved pointer is retained across destroy_contents and release_private_heap_block; the slot is set to null only afterward, matching the native sequence.",
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false,
+    "dependencies": [
+      "Native content destruction remains the typed destroy_contents operation.",
+      "Private-heap release remains the typed release_private_heap_block operation."
+    ]
+  },
+  "dependency_limitations": [
+    "Native content destructor 0x0055D8B0 and private-heap release 0x00561A2B still need C owners and caller bindings."
+  ],
+  "verification": {
+    "release_compile": "pending",
+    "migration_workflow": "pending",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

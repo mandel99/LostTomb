@@ -1,0 +1,54 @@
+{
+  "schema": "pharaoh-file-extension-operations-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedures": [
+    {
+      "address": "0x004CE310",
+      "entry_marker": "/* 004ce310 native function entry */",
+      "body_range": ["0x004CE310", "0x004CE32E"],
+      "body_bytes": 31,
+      "pseudocode_parameters": ["path", "extension bytes"],
+      "native_behavior": "Copies exactly three bytes from the extension argument to persistent extension state, then calls 0x004CE370 to change the path.",
+      "body_owner": "Typed composition of 0x004CE370 after the three native byte writes."
+    },
+    {
+      "address": "0x004CE370",
+      "entry_marker": "/* 004ce370 native function entry */",
+      "body_range": ["0x004CE370", "0x004CE39F"],
+      "body_bytes": 48,
+      "pseudocode_parameters": ["char *path"],
+      "native_behavior": "Scans to the first dot. If found, writes the three persistent extension bytes at offsets one through three after the dot and a NUL at offset four. With no dot, leaves the path unchanged."
+    },
+    {
+      "address": "0x004CE3A0",
+      "entry_marker": "/* 004ce3a0 native function entry */",
+      "body_range": ["0x004CE3A0", "0x004CE3B4"],
+      "body_bytes": 21,
+      "pseudocode_parameters": ["char *path"],
+      "native_behavior": "Scans to the first dot and replaces it with NUL. With no dot, leaves the path unchanged."
+    },
+    {
+      "address": "0x004CE3C0",
+      "entry_marker": "/* 004ce3c0 native function entry */",
+      "body_range": ["0x004CE3C0", "0x004CE3ED"],
+      "body_bytes": 46,
+      "pseudocode_parameters": ["char *path"],
+      "native_behavior": "Finds the existing NUL terminator, then writes dot, the three persistent extension bytes, and a new NUL."
+    }
+  ],
+  "clean_c": {
+    "source": "game/runtime/file_extension_operations.c",
+    "header": "game/include/pharaoh/runtime/file_extension_operations.h",
+    "state_type": "PharaohFilePathState",
+    "extension_state_shared_with": "0x004CE100 file media-root fallback",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "prior_project_search": {
+    "finding": "The old project's FileManagerAdapters.c contains address bridges for extension helpers; searches found declarations and bridge calls, but no raw-address-free C bodies for these four native entries."
+  },
+  "known_limits": [
+    "Extension replacement and append preserve the native three-byte write width; callers must supply buffers with the same writable capacity expected by the original routine.",
+    "Ghidra's auto signatures report unknown calling conventions; these clean functions are typed C logic owners, not ABI shim implementations."
+  ]
+}

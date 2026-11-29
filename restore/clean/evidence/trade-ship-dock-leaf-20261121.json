@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00495A40",
+  "native_name": "TradeShipCanLeaveDockNative",
+  "clean_name": "pharaoh_trade_ship_can_leave_dock",
+  "old_owner": "generated/decompiled/src/Unit01323.c",
+  "verification": {
+    "callees": 0,
+    "return_width": "full EAX",
+    "walker_fields": ["0x0E:byte", "0x38:byte", "0x5E:word", "0x7B:byte"],
+    "building_fields": ["0x00:byte", "0x10:word", "0x40:word", "0xAE:word[3]"]
+  }
+}

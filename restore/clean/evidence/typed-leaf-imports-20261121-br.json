@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_ef4c73ffb9ef3316df10c6ced691efd527b6a52218278dd0ddd1fe19dfeae554 and live Ghidra confirmed zero callees, highest-ID iteration, state/type exclusions 59/172/173 and signed 16-bit houses-covered decay at offset 0x18.",
+  "functions":[
+    ["0x004558B0","pharaoh_buildings_decay_houses_covered","game/building/type_queries.c"]
+  ]
+}

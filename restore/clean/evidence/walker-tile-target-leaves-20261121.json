@@ -1,0 +1,9 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x004B56D0","name":"pharaoh_walker_find_combat_target_on_tile","source":"reused/restore/generated/decompiled/src/Unit01460.c"},
+    {"address":"0x004B5770","name":"pharaoh_walker_find_projectile_victim_on_tile","source":"reused/restore/generated/decompiled/src/Unit01461.c"}
+  ],
+  "result": "full EAX walker index or zero",
+  "verification": "Live Ghidra confirms current-grid DWORD +0x20, WORD tile-chain links +0x08, exact BYTE action/type filters and no direct calls for either function."
+}

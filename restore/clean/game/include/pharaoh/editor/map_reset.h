@@ -16,6 +16,24 @@ typedef struct PharaohEditorMapSize {
     int32_t grid_height;
 } PharaohEditorMapSize;
 
+typedef struct PharaohEditorRegionMaskPosition {
+    int32_t x;
+    int32_t y;
+} PharaohEditorRegionMaskPosition;
+
+typedef struct PharaohEditorRegionMaskState {
+    const uint8_t *source_pixels;
+    int32_t source_x;
+    int32_t source_y;
+    const PharaohEditorRegionMaskPosition *positions;
+    int32_t grid_width;
+    int32_t grid_height;
+    int32_t grid_start;
+    int32_t grid_border_size;
+    uint32_t *terrain;
+    uint8_t *building_footprints;
+} PharaohEditorRegionMaskState;
+
 typedef struct PharaohEditorMapGrid {
     int32_t height;
     const int32_t *row_left;
@@ -52,6 +70,8 @@ typedef struct PharaohEditorMapResetState {
 
 void pharaoh_editor_record_pool_clear(void *records, int32_t *count);
 void pharaoh_editor_map_fill_default(PharaohEditorMapGrid *grid);
+void pharaoh_editor_apply_region_mask(
+    PharaohEditorRegionMaskState *state, int32_t mask_index);
 void pharaoh_editor_map_reset(PharaohEditorMapResetState *state,
     int32_t size_index);
 

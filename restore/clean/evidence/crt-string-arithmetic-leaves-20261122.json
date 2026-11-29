@@ -1,0 +1,10 @@
+{
+  "schema": "losttomb.crt-string-arithmetic-leaves.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Existing numbered C and recognized Visual C++ helpers compared with complete live Ghidra bodies; all have zero callees.",
+  "functions": [
+    {"address":"0x005685E0","name":"pharaoh_string_find_character","body_size":188,"old_source":"../src/Unit02956.c"},
+    {"address":"0x00569250","name":"pharaoh_crt_unsigned_divide_64","body_size":104,"old_source":"../src/Unit02987.c"},
+    {"address":"0x005692C0","name":"pharaoh_crt_unsigned_remainder_64","body_size":117,"old_source":"../src/Unit02988.c"}
+  ]
+}

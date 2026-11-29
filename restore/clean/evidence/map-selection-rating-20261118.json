@@ -1,0 +1,14 @@
+{
+  "native_executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": "0x0041E470",
+  "typed_pseudocode": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "typed_pseudocode_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "implemented_owner": "game/ui/map_selection_rating.c",
+  "behavior": [
+    "Combines the four rating terms as term[3] + 2 * (term[1] + 10 * term[2] + term[0]).",
+    "Applies the strict population thresholds 500, 2000, 4000, and 8000 only when the population gate is nonzero.",
+    "Uses invasion-count thresholds 2, 4, and 10; counts scenario-event kind 1 from reverse indices count-1 through 1, preserving the native exclusion of record 0; then applies thresholds 5, 10, 20, and 30.",
+    "Weights five god-setting words as 0, 1, or 2 and applies thresholds 2, 5, and 8."
+  ],
+  "limitation": "The typed function is not yet wired to the 0x3D map-information renderer; its inputs must be supplied by the pending map parser."
+}

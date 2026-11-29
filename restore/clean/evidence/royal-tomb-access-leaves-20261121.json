@@ -1,0 +1,11 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "shared_old_owner": "game/runtime/MonumentComplexPositions.c::MonumentTombPosition",
+  "verification": "Live Ghidra confirmed zero callees, three stack arguments, subtype switch tables and ordered coordinate writes. The old verified owner supplies native high-EAX preservation and no-write fallback behavior.",
+  "functions": [
+    {"address":"0x00545A30","clean_owner":"pharaoh_small_royal_tomb_get_access_tile","subtype_count":9},
+    {"address":"0x0054F8A0","clean_owner":"pharaoh_grand_royal_tomb_get_access_tile","subtype_count":31},
+    {"address":"0x00556230","clean_owner":"pharaoh_large_royal_tomb_get_access_tile","subtype_count":21},
+    {"address":"0x00558F00","clean_owner":"pharaoh_medium_royal_tomb_get_access_tile","subtype_count":10}
+  ]
+}

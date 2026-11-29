@@ -1,0 +1,12 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA batch decompilation ev_b4bc22fea809d40162b14130fba989ee91a76652e18458d32595aec8a3e6db2c confirmed five zero-call map leaves, exact 228-cell row stride, clipping, result coordinates, empty-area returns and OR/AND mask operations.",
+  "functions":[
+    ["0x00477690","pharaoh_map_terrain_count_neighbours_with","game/map/terrain_queries.c"],
+    ["0x004824B0","pharaoh_map_terrain_or_area","game/map/terrain_queries.c"],
+    ["0x00482580","pharaoh_map_terrain_and_area","game/map/terrain_queries.c"],
+    ["0x00482650","pharaoh_map_terrain_exists_in_area_with","game/map/terrain_queries.c"],
+    ["0x004828E0","pharaoh_map_terrain_all_in_area_are","game/map/terrain_queries.c"]
+  ]
+}

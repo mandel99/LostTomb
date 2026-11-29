@@ -43,8 +43,9 @@ void pharaoh_editor_option_choose_value(PharaohEditorOptionState *state)
 
 void pharaoh_editor_option_toggle_indexed(PharaohEditorOptionState *state)
 {
+    const int32_t parameter = state->button_parameter;
     redraw(state);
-    uint8_t *value = &state->toggle_flags[state->button_parameter];
+    uint8_t *value = &state->toggle_flags[parameter];
     *value = (uint8_t)(*value == 0u);
 }
 

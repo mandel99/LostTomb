@@ -1,0 +1,14 @@
+/* 004ce8e0 004ce910; pinned Pharaoh.exe, Ghidra pseudocode excerpt */
+void FUN_004ce8e0(void)
+{
+  undefined1 *timestamp;
+  undefined4 time_value;
+  undefined1 local_time_storage[4];
+  int32_t index;
+
+  FUN_005627a4(local_time_storage);
+  time_value = FUN_00562644(local_time_storage);
+  timestamp = (undefined1 *)FUN_0056256e(time_value);
+  for (index = 0; index < 0x1a; ++index)
+    DAT_00e36f10[index] = timestamp[index];
+}

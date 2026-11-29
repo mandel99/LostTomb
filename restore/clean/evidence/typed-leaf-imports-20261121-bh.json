@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, tax rollover ordering, four cleared yearly counters and the inclusive active-house scan. Prior LostTomb CityPlayer and Building static layouts establish offsets 0x2C3C..0x2C50 and the house tax-income DWORD at 0x8C. REA references were attempted but did not complete; no REA inference was used.",
+  "functions":[
+    ["0x00459E50","pharaoh_finance_handle_year_change","game/simulation/finance_calendar.c"]
+  ]
+}

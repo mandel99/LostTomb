@@ -1,0 +1,70 @@
+{
+  "schema": "pharaoh-native-function-reconstruction-evidence-v1",
+  "address": "0x00539C60",
+  "name": "pharaoh_sound_file_id_load",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_export": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_export_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "ghidra_body_sha256": "3ee867dc15d4daaca2595343f8b1925a81ee4a4a6c91d3b201908cf578168968",
+  "ghidra_body_characters": 533,
+  "rea_evidence_id": "ev_6730bbdb286d949b11d4a0937b7f46acb2e9c2325a7c8e58e87bcd9344734395",
+  "native_behavior": [
+    "Calls the file-open path with the incoming name, mode rb, and flag 0x40.",
+    "If the first open fails, formats %c:\\%s into a 260-byte local buffer using the current drive-letter value, then retries with the same mode and flag.",
+    "Returns UINT32_MAX if both opens fail.",
+    "On success, calls the sound-name table with copy flag 0 for the incoming path or 1 for the stack fallback path, closes the opened file, and returns the table result as a 32-bit value."
+  ],
+  "native_helper_evidence": [
+    {
+      "address": "0x00561A0A",
+      "pseudocode_sha256": "f7d02af362fd15c7eacbf7d548af69903bf2bb7d1ddb0ec2e39f59e983af1dbd",
+      "observed": "forwards path, mode, and open flag 0x40 to 0x005619EA"
+    },
+    {
+      "address": "0x005619EA",
+      "pseudocode_sha256": "547f0187f9cae8b8bc90fbd1027e14d6dec57bd08b7b0b6fc5a951460648c73b",
+      "observed": "obtains a file record and forwards path/mode/open flags to 0x005648C9"
+    },
+    {
+      "address": "0x005648C9",
+      "pseudocode_sha256": "d423ba337d13c327040a99071211517d6ea9779b708e2304839b43078e50bdc2",
+      "observed": "parses read/binary mode, returns null when native open fails, and returns the opened file record on success"
+    },
+    {
+      "address": "0x00561994",
+      "pseudocode_sha256": "717f273f22f601b3f221b29065802c9263cfa07dd6b84bbe5776190d30c90ce4",
+      "observed": "closes and resets the native file record; caller ignores its result"
+    }
+  ],
+  "pinned_exe_data": {
+    "fallback_format_va": "0x005763B4",
+    "fallback_format_file_offset": "0x001763B4",
+    "fallback_format_bytes": "%c:\\%s",
+    "read_mode_va": "0x005763BC",
+    "read_mode_file_offset": "0x001763BC",
+    "read_mode_bytes": "rb"
+  },
+  "implementation": {
+    "source": "game/runtime/sound_file_id_load.c",
+    "source_sha256": "9caa9979c73535c73ba74e5aa447345819a3d8ef8d6a2c32fce0c121a62ecad3",
+    "header": "game/include/pharaoh/runtime/sound_file_id_load.h",
+    "header_sha256": "f5676bd96e3e40b832ca1600ea3afd167434334904fd6438d44fb1bc0b5ac8d9",
+    "cmake_owner": "pharaoh_game",
+    "typed_external_operations": [
+      "open_file represents the native file-open subsystem and returns its opaque file record",
+      "close_file represents native file-record closure",
+      "duplicate_string in the sound-file memory operations represents the native path duplication helper"
+    ]
+  },
+  "previous_project_sources": [
+    {
+      "file": "game/functions/SoundChannelLoadFile.c",
+      "status": "Restore bridge; not imported"
+    }
+  ],
+  "limitations": [
+    "The native drive-letter global is supplied as an explicit uint8_t input; only the byte consumed by the %c conversion is established here.",
+    "The file-open/close subsystem is an explicit typed adapter boundary; the application host is not wired to it yet.",
+    "This static reconstruction evidence does not establish full gameplay or bit-for-bit equivalence for untested scenarios."
+  ]
+}

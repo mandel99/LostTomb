@@ -1,6 +1,20 @@
 #include "pharaoh/ui/custom_map_selection.h"
 
+#include <stddef.h>
 #include <string.h>
+
+_Static_assert(sizeof(PharaohNativeImageButton) == 0x24 &&
+    sizeof(PharaohNativeGenericButton) == 0x1c &&
+    offsetof(PharaohMapSelectionNativeButtonLayout,
+        campaign_image_buttons) == 0x90 &&
+    offsetof(PharaohMapSelectionNativeButtonLayout, kind_toggle) == 0x120 &&
+    offsetof(PharaohMapSelectionNativeButtonLayout,
+        difficulty_buttons) == 0x140 &&
+    offsetof(PharaohMapSelectionNativeButtonLayout,
+        custom_list_buttons) == 0x188 &&
+    offsetof(PharaohMapSelectionNativeButtonLayout,
+        campaign_list_buttons) == 0x330,
+    "native map-selection button table layout");
 
 static const char custom_map_pattern[] = "maps\\*.map";
 
@@ -123,6 +137,38 @@ int32_t pharaoh_map_selection_image_button_count(
 int32_t pharaoh_map_selection_generic_button_count(int32_t campaign_mode)
 {
     return campaign_mode == 1 ? 17 : 15;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041E100. */
+const PharaohNativeImageButton *pharaoh_map_selection_row_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout,
+    int32_t campaign_mode)
+{
+    return campaign_mode == 1 ? layout->campaign_image_buttons :
+        layout->custom_image_buttons;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041E120. */
+const PharaohNativeGenericButton *pharaoh_map_selection_toggle_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout)
+{
+    return &layout->kind_toggle;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041E130. */
+const PharaohNativeImageButton *pharaoh_map_selection_image_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout)
+{
+    return layout->difficulty_buttons;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041E190. */
+const PharaohNativeGenericButton *pharaoh_map_selection_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout,
+    int32_t campaign_mode)
+{
+    return campaign_mode == 1 ? layout->campaign_list_buttons :
+        layout->custom_list_buttons;
 }
 
 int32_t pharaoh_map_selection_activate(

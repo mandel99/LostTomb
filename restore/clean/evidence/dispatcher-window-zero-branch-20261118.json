@@ -1,0 +1,31 @@
+{
+  "schema": "pharaoh-dispatcher-window-zero-branch-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_dispatcher": "0x004D8310",
+  "provided_case_csv_sha256": "5A822FF414E9D98B710F0966B049F58D6612E7596F0CF932325836BD1305AF38",
+  "provided_pseudocode_sha256": "4EB55CE56F37943EE0194DCD6CB5A9D1B9E5BCC2FE1C3F16D793D12A942C63A5",
+  "window_zero_branch": {
+    "native_ui_table": "0x0057BD88",
+    "button_count": 5,
+    "native_call_order": [
+      "0x00426450: hit-test/focus over the five front-menu buttons",
+      "0x004D6740: apply button layout and store the focus result",
+      "0x004261D0: process button mouse input"
+    ],
+    "clean_owner": "game/ui/front_menu_input.c"
+  },
+  "integration": {
+    "dispatcher_slice": "game/runtime/startup_window_transition.c",
+    "slice_sha256": "C308DB8A5E9393B2BD059C7D50013F672E4E409EC0112C67C45F1AA85248A1F0",
+    "context_header": "game/include/pharaoh/runtime/startup_window_transition.h",
+    "context_header_sha256": "EE4D125A072271F935457CBF2D88482591C4ADA98F850623E738CE70BB2C6E17",
+    "clean_button_handler_sha256": "26BE9F708DB093CC7F60956253F202CDAA14FADA771DA1DD1BE380C2D81D3B3D",
+    "remaining_scope": "Only window 0 input is added to the existing startup-video/logo slice; the 79-case dispatcher and Win32 frame-loop integration remain incomplete."
+  },
+  "verification": {
+    "release_build": "passed: pharaoh_clean_bootstrap",
+    "executable_sha256": "CA1075F5599FB613F9A5B70BC1877A1913125F18C18607DCE41FB6F12BDA4E4E",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

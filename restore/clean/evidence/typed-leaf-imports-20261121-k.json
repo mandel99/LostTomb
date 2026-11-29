@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction checks; CityPlayer offsets confirmed from the old typed layout.",
+  "functions": [
+    {"address":"0x0046A060","owner":"pharaoh_building_reset_tick47_counters","fact":"clear dwords at native state offsets c8, cc, dc and e0"},
+    {"address":"0x004E8610","owner":"pharaoh_population_clear_player2_capacity","fact":"if player 1 inUse byte is nonzero, clear totalCapacity and roomInHouses"}
+  ]
+}

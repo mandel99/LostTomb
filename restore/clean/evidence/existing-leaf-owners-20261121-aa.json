@@ -1,0 +1,13 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb leaf owners matched to live Ghidra decompilation; every native call graph has zero callees. Terrain leaves also retain the existing complete native/C replay evidence.",
+  "supporting_evidence":["../../metadata/terrain-diamond-native.json","../../metadata/terrain-diamond-emulation.json"],
+  "functions":[
+    {"address":"0x00420350","name":"Original00420350","source":"../runtime/CarpenterJobs.c","native_name":"SphinxFindWorkForWalker"},
+    {"address":"0x00422A90","name":"Original00422A90","source":"../runtime/ActorLaborer.c"},
+    {"address":"0x00428C00","name":"Original00428C00","source":"../src/Unit00436.c","native_name":"ImageDrawFootprintTileMasked"},
+    {"address":"0x0042AA00","name":"Original0042AA00","source":"../src/Unit00438.c","native_name":"ImageDrawFootprintTileLeftMasked"},
+    {"address":"0x0042BCF0","name":"Original0042BCF0","source":"../src/Unit00440.c","native_name":"ImageDrawFootprintTileRightMasked"}
+  ]
+}

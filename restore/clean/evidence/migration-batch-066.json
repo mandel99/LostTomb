@@ -18,10 +18,10 @@
     }
   ],
   "verification": {
-    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap after startup runtime-tail integration",
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap after startup intro integration",
     "behavioral_tests_run": false,
-    "library_sha256": "e2c53f1a358f185c96d466b8e4621589f45ecfb3402444b76004703d50e2d971",
-    "bootstrap_sha256": "ce7001a61e5da34268719027dd9d1d8faef857a0270e042992217bcdbab69720",
+    "library_sha256": "2bf5fee9157305b2d8d9aa86dec13d9b4c4265b7cadba3c5560b2b3c24523ae5",
+    "bootstrap_sha256": "b1747117205513b39e82f6cbe4d61b16b0b010afdeee6deff1581f54a5d51376",
     "cmake_sha256": "c74588e7d5e887add5c675658752c8bde2572cf456ed9560e80be12a2a663511",
     "function_map_sha256": "2c3bfea8e02defd246b05e2e86b70724382c288e8fd7d322205daaafabffe78b",
     "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"

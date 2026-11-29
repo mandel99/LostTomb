@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.existing-leaf-owners.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation confirmed the callee-free optimized native strlen contract: scan from the supplied char pointer through the first NUL and return the byte distance as size_t. Existing clean byte-loop implements the same defined string behavior without importing the native speculative word reads.",
+  "functions": [["0x00563380","pharaoh_string_length"]]
+}

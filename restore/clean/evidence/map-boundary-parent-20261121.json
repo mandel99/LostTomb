@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation confirmed the initial 0x0046F930 inside test and all four signed diamond-boundary comparisons. The historical IsInsideSize label is not used because a true result means the expanded anchor crosses the nearest boundary.",
+  "functions": [
+    {"address":"0x0046F9A0","name":"pharaoh_map_grid_size_reaches_outside","source":"game/map/terrain_queries.c"}
+  ]
+}

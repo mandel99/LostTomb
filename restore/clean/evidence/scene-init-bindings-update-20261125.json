@@ -1,0 +1,21 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "updates_prior_gap_only": {"evidence":"evidence/campaign-scene-entry-20261122.json","item":"four saved-scene map initializer providers"},
+  "scope": "Current source wiring for the four saved-scene map initializer callbacks previously listed as missing; this does not establish full scene or UI equivalence.",
+  "path": "campaign mission load -> initialize_state -> pharaoh_saved_game_bind_scene -> pharaoh_saved_game_initialize",
+  "bindings": [
+    {"address":"0x004DEA50","owner":"game/map/surface_refresh_all.c:pharaoh_map_refresh_all_tiles","step":"PHARAOH_INIT_MAP_TILES","binder":"game/scenario/scene_surface.c:pharaoh_saved_game_bind_surface_step","native_evidence":"evidence/map-water-initialization-20261122.json"},
+    {"address":"0x00486E70","owner":"game/map/moisture_rebuild.c:pharaoh_map_revalidate_water_images","step":"PHARAOH_INIT_FLOOD_REVALIDATION","binder":"game/scenario/scene_surface.c:pharaoh_saved_game_bind_moisture_step","native_evidence":"evidence/flood-revalidation-20261122.json"},
+    {"address":"0x00457AF0","owner":"game/building/kingdom_access.c:pharaoh_building_update_kingdom_access","step":"PHARAOH_INIT_KINGDOM_ACCESS","binder":"game/building/kingdom_access.c:pharaoh_saved_game_bind_kingdom_access_step","native_evidence":"evidence/kingdom-access-20261122.json"},
+    {"address":"0x0046D840","owner":"game/map/rotated_buildings.c:pharaoh_map_refresh_rotated_building_images","step":"PHARAOH_INIT_ROTATED_BUILDINGS","binder":"game/map/rotated_buildings.c:pharaoh_saved_game_bind_rotated_buildings_step","native_evidence":"evidence/rotation-scene-20261123.json"}
+  ],
+  "dispatch_evidence": "mission_scene.c:initialize_state binds the loaded scene, invokes pharaoh_saved_game_bind_scene, then pharaoh_saved_game_initialize; scene_initialize_bindings.c installs all four step binders.",
+  "source_sha256": {
+    "game/scenario/mission_scene.c":"685bbd33e8c9e6f76b7b7ee718d1b878d6593db9140733f037a383f92c73ed37",
+    "game/scenario/scene_initialize_bindings.c":"8d83862d6276a380e136b829356fdb4fdaae4549b72ebbf1652097342bd86df4",
+    "game/scenario/scene_surface.c":"a1d1d2184c6e76852ac73c2c56a00475f788423c38162295e74b0b552f8e48c0",
+    "game/building/kingdom_access.c":"37fee1b9a04bdcf57daf22aa72ba3efa56b6eda26a9650e73e63d89bafa6a2af",
+    "game/map/rotated_buildings.c":"93da2cd90f5dd427dc62bf7e364837e761dcc87ec238392e34bccb78c78609b4"
+  },
+  "verification_limit": "Source wiring inspected against existing native function records; Ghidra project is currently locked and REA transport unavailable, so no new live binary comparison was performed."
+}

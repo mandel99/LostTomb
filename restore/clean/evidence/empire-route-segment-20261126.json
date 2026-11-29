@@ -1,0 +1,15 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "function": "0x00445D10",
+  "native_signature": "int __thiscall(byte *route, int from, int to, int first_sample)",
+  "native_callers": {
+    "0x004D4E20": ["0x004D5087"],
+    "0x004D5520": ["0x004D579C"],
+    "0x00443EA0": ["0x004441E1"],
+    "0x00444270": ["0x0044445F"],
+    "0x004444E0": ["0x004446B7"]
+  },
+  "native_callees": {"0x0056133C": ["0x00445DF4", "0x00445E08"]},
+  "behavior": "Read adjacent signed-word points from route offset 8 with six-byte stride; compute binary32 Euclidean length from x87 extended arithmetic; skip zero length or zero spacing; form x/y ratios; emit x/y words and the source point byte to six-byte samples, advancing by route spacing until x87 compare says distance exceeds length; return emitted sample count.",
+  "verification": "Live Ghidra decompilation and call graph checked against the pinned SHA-256. Reused the existing clean x87 route-length/ratio/coordinate/compare helpers and 0x0056133C truncation owner. Prior clean saved_routes.c uses the same numeric sequence; prior mixed CityNumericConfirm.c supplied the same function logic."
+}

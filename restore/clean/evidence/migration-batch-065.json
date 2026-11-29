@@ -1,0 +1,30 @@
+{
+  "batch": 65,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x0055DD3F"
+      ],
+      "new_source": "game/runtime/sound_file_table.c",
+      "new_source_sha256": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+      "new_header": "game/include/pharaoh/runtime/sound_file_table.h",
+      "new_header_sha256": "60b1c1f528fb18fc594a708b24d6c53dc922beaa3d3e8cd96776ff54a01f8cad",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "sound-name-list-add-evidence-065.json",
+      "mapping_evidence_sha256": "1a09add4f2fe526d4b841c58a36ca06d401f606542df75fc5c1b01708416c77e",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "library_sha256": "9fe162398d46ddb32624a70ba0cfc9c55b02a1f4cd537ebcb67bbfcfabbb3fae",
+    "bootstrap_sha256": "b68fbe579c91f0a041f5edc3206085ec67b4b6904dd1c5214e74e545e94f24a7",
+    "cmake_sha256": "435b1ceefd469eff618d3a8de7e1d7be1a8c5b7babee0c20eab5b1bc210ab861",
+    "function_map_sha256": "43ef192d63b78d83e04cbb1b793864c5634fc1b5e2952f95dfb109896138eaf4",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "The 0x00539C60 loader remains unported; file opening, fallback path formatting, ID insertion and handle closing still need native evidence and typed operations."
+}

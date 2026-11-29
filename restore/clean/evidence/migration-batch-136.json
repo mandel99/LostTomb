@@ -1,0 +1,28 @@
+{
+  "batch": 136,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 455 mapped functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "bb28c21796325accdb934edd31deb1e6546b51a05830a4b2da8e701df42a4297",
+    "library_sha256": "851af5c2995f8b5990f78b83e29d3d9e131b07ab482fd12e3f1842126ff3e171",
+    "bootstrap_sha256": "5ea1fa11b37e119db81b033ef537301717978c9d9d1dd157b4f49f82d7b3e2a0",
+    "cmake_sha256": "383f42d3e6144ca9ce88cb57ca762375b4bfb80d53d1facf6a9a9580a19d4086"
+  },
+  "groups": [
+    {
+      "addresses": ["0x004CFFE0"],
+      "new_source": "game/runtime/graphics_frame_restore.c",
+      "new_source_sha256": "50a41b59429927bcd08c28ed64e8170038962fe8bc72f54938087e8a52ad7f80",
+      "new_header": "game/include/pharaoh/runtime/graphics_frame_restore.h",
+      "new_header_sha256": "64ab5fd5760ceacbcac8afe7f5bfd92908e5ea49ca68145e41be77ff45e8cb43",
+      "native_evidence_file": "native-frame-surface-restore-136.txt",
+      "native_evidence_sha256": "04d24fe8afb722a1e56b662845285c0327424022751e155c91b38ff70904b5bb",
+      "direct_procedure_inventory": true,
+      "rationale": "Restores the frame gate's lost DirectDraw surfaces through typed Win32 operations."
+    }
+  ]
+}

@@ -39,6 +39,8 @@ typedef struct PharaohMenuScreenContext {
     const PharaohMenuRect *game_menu_rects;
 } PharaohMenuScreenContext;
 
+void pharaoh_video_clear_display_buffer(uint16_t *pixels,
+    uint32_t screen_width, uint32_t screen_height);
 void pharaoh_main_menu_draw_background(const PharaohMenuScreenContext *context);
 void pharaoh_logo_window_draw(const PharaohMenuScreenContext *context);
 

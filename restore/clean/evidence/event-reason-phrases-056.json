@@ -1,0 +1,89 @@
+{
+  "schema": "pharaoh-event-reason-phrases-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "procedure": {
+    "address": "0x0044EFA0",
+    "pseudo_file": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+    "pseudo_file_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+    "observed_behavior": [
+      "Requires the reason-phrase scratch buffer; clears 100000 bytes before loading.",
+      "Loads auto reason phrases.txt and returns failure if the file loader fails.",
+      "Counts opening-brace row markers; exactly 54 proceeds directly, any other count prompts Yes/No. MessageBox result 7 (No) returns failure; other results continue.",
+      "Parses 54 rows with 36 numeric values per row, storing each result as one byte.",
+      "Reports the original status strings and returns 1 after parsing."
+    ]
+  },
+  "typed_c_owners": [
+    {
+      "address": "0x0044EFA0",
+      "owner": "pharaoh_event_reason_phrases_load",
+      "source": "game/runtime/event_reason_phrases.c"
+    },
+    {
+      "address": "0x004CBE30",
+      "owner": "pharaoh_ini_find_byte",
+      "source": "game/runtime/settings_ini.c",
+      "reuse": "pre-existing clean owner"
+    },
+    {
+      "address": "0x004CC0E0",
+      "owner": "pharaoh_model_text_skip_to_number",
+      "source": "game/runtime/model_text.c",
+      "reuse": "pre-existing clean owner"
+    }
+  ],
+  "exe_strings": {
+    "authority": "bytes read from the pinned original executable; addresses mapped through its PE section table",
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "items": [
+      {
+        "address": "0x005DA298",
+        "file_offset": "0x001DA298",
+        "text": "ERR:no spare screen for reason table"
+      },
+      {
+        "address": "0x005DA280",
+        "file_offset": "0x001DA280",
+        "text": "auto reason phrases.txt"
+      },
+      {
+        "address": "0x005DA260",
+        "file_offset": "0x001DA260",
+        "text": "ERR:No auto reason phrases file"
+      },
+      {
+        "address": "0x005DA22C",
+        "file_offset": "0x001DA22C",
+        "text": "ERR: reason file has too many lines, expected %d"
+      },
+      {
+        "address": "0x005DA204",
+        "file_offset": "0x001DA204",
+        "text": "%s\r\n\r\nWould you still like to continue?"
+      },
+      {
+        "address": "0x005DA1E8",
+        "file_offset": "0x001DA1E8",
+        "text": "reason phrase data invalid"
+      },
+      {
+        "address": "0x005DA1CC",
+        "file_offset": "0x001DA1CC",
+        "text": " OK: reason table loaded"
+      }
+    ]
+  },
+  "focused_test_cases": [
+    "Valid 54-by-36 table including a negative value stored modulo one byte.",
+    "Invalid row count with No returns failure and preserves the native title/message contract.",
+    "Missing text file returns failure and reports the native error string.",
+    "Missing scratch buffer returns failure and reports the native error string."
+  ],
+  "limitations": [
+    "The file loader, file-size query, status display, and MessageBox are typed endpoints; no Windows host wiring is claimed.",
+    "Malformed-input memory overreads from the original are bounded by the typed scratch-buffer capacity; valid-file parsing follows the observed algorithm.",
+    "The focused test exercises controlled text, not every shipped data-file variant or complete application startup.",
+    "Neither original nor restored game was launched.",
+    "Native helper 0x004CC070 is not counted as converted: its nine-or-more-digit path reads beyond its eight-entry power-of-ten table into adjacent static data. The loader reuses the existing typed integer parser for its valid small table values."
+  ]
+}

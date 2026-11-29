@@ -1,0 +1,37 @@
+{
+  "schema": "pharaoh-graphics-surfaces-clear-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x00426F60",
+    "body_range_inclusive": ["0x00426F60", "0x00426FE0"],
+    "body_bytes": 129,
+    "basic_blocks": 6,
+    "procedure_info": "ev_6fb9acbf38b745061ec57faa226a37babfc7d61e765a0a7e01fa9cedf49480ee",
+    "pseudocode": "ev_329eeb7fb52201ef9529e681e1f648a168b17cff6a110e96098d15ff3953d625",
+    "callers": "ev_e73b21a93915aab64e99e0ec4e439075792eeabe9e473e9d3edd5006e0351894",
+    "resolved_callers": ["0x00413690", "0x004D0220"]
+  },
+  "translation": {
+    "source": "game/runtime/graphics_surfaces_clear.c",
+    "header": "game/include/pharaoh/runtime/graphics_startup.h",
+    "function": "pharaoh_graphics_surfaces_clear",
+    "call_order": [
+      "UpdateWindow",
+      "clear back surface",
+      "clear front surface",
+      "report failure when either clear fails"
+    ],
+    "surface_flags": "0x01000400",
+    "fill_color": 0,
+    "failure_values": {
+      "back_surface": 1,
+      "front_surface": 2
+    },
+    "platform_binding": "game/platform/windows_graphics.c translates the typed operations to IDirectDrawSurface::Blt and UpdateWindow without exposing COM in the game owner."
+  },
+  "verification": {
+    "release_compile": "passed",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

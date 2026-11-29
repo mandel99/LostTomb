@@ -1,0 +1,13 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction checks; direct stateful C without native-address bridges.",
+  "functions": [
+    {"address":"0x004CC320","owner":"pharaoh_keyboard_return","fact":"set 32-bit return flag to one"},
+    {"address":"0x004CC360","owner":"pharaoh_keyboard_insert","fact":"toggle insert-mode byte with xor one"},
+    {"address":"0x004CC370","owner":"pharaoh_keyboard_left","fact":"decrement active cursor position only when positive"},
+    {"address":"0x004CC3C0","owner":"pharaoh_keyboard_home","fact":"active cursor position becomes zero"},
+    {"address":"0x004CC3E0","owner":"pharaoh_keyboard_end","fact":"active cursor position becomes active text length"},
+    {"address":"0x004CC540","owner":"pharaoh_text_cursor_reset","fact":"clear five 32-bit cursor drawing globals"}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA pseudocode evidence ev_f56c130308110e52644e1bb0ceef5e4ac82b9a38c58e6b7bfdbb7eec8bc5296a and ev_7fd33713419eb43b8ae09c6eb4d0d7725f7044ccadfd9deb4080d2447771a460 matched the complete prior LostTomb owners. Callee evidence ev_9e4cf04d53fe2cea90da96440eb402e6f97fc21e210f6ce8c3472ce02c3c97df and ev_49c9baa9c5d4ceb63ec0c9a8078711a4084774fd2f313625fefbaf563b10b56b established zero callees.",
+  "functions":[
+    ["0x0047A1C0","pharaoh_map_sweep_has_passed","game/map/terrain_queries.c"],
+    ["0x0047D4D0","pharaoh_construction_mark_current_square","game/map/terrain_queries.c"]
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "address": "0x00489970",
+  "name": "pharaoh_walker_route_get_first_available",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra and old complete ActorRouteSlots.c agree on backlink reuse/repair, signed owner validation, active-state check, scan range 1..999, output writes, and logical AL result. Native 0x004899AE writes only AL on the reuse path.",
+  "callees": []
+}

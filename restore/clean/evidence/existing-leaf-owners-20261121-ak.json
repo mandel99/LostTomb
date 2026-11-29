@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb market-to-house supply C body matched to live Ghidra decompilation: rectangle traversal/publication, food slot table including unsupported-slot behavior, demand arithmetic, ordered stock transfers and WORD timers all agree; native call graph has zero callees.",
+  "functions":[
+    {"address":"0x00483910","name":"Original00483910","source":"../runtime/BuildingServiceEffects.c"}
+  ]
+}

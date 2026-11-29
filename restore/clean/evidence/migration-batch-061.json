@@ -1,0 +1,37 @@
+{
+  "batch": 61,
+  "function_count": 2,
+  "method": "Translated population-based music range selection and its boundary setter using the existing native-layout PharaohMusicManager type and explicit population/category inputs.",
+  "groups": [
+    {
+      "addresses": [
+        "0x00539730",
+        "0x00539A50"
+      ],
+      "new_source": "game/runtime/music_population.c",
+      "new_source_sha256": "9394f96f36df121611034de0b8160dbb3457aa9103d6afc4a290bbcefb644bc4",
+      "new_header": "game/include/pharaoh/runtime/music_population.h",
+      "new_header_sha256": "904523aae89143f9bf9f675cec95643ba97e672c25ec70ae9b4dd6caf5a76d59",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "music-population-evidence-061.json",
+      "mapping_evidence_sha256": "5599d9f64e4bb6e2612c9cf6aaaf420f95795af02d67b86b12629811262c7791",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed pharaoh_game, pharaoh_clean_bootstrap, and pharaoh_music_population_test",
+    "behavioral_tests_run": true,
+    "test_cases": 2,
+    "test_evidence": "evidence/music-population-test-061.txt",
+    "test_evidence_sha256": "c92878701c54da9dcad12188c407caaecbc76075e19ee3ed50b17d42a21ead80",
+    "test_source_sha256": "bd23e49c18b592633c56f0e0ed6a858f2d1f349c8087a8c94a47b84286462546",
+    "test_binary_sha256": "ddac8d5b263984d9f2c2c3b36027271c740f7f5b72f563236399a552716f48cb",
+    "library_sha256": "30150b7592e6beb9fa6eab47870c09ee6c78b761becc7556f50f8f4b6c8c1d37",
+    "bootstrap_sha256": "4cc5d465817d880ee13894ed3b2c4ff14ba6fba3ba953222f62c17670b568b7a",
+    "cmake_sha256": "04f449c330363cb0fbc55ec2a4f4a96de3aaff9a36e68db9263353198f85a928",
+    "function_map_sha256": "cb13875cb65d443e530d97108f08982760bb010eb5c9076447d95b7b30d78dc7",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "This batch implements the population-based music range only. Music configuration parsing, AIL initialization, and the application startup caller remain unresolved."
+}

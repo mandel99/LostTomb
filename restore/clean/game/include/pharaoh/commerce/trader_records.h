@@ -24,9 +24,15 @@ typedef struct PharaohTraderRecord {
     int32_t sold_value;
 } PharaohTraderRecord;
 
-
+void pharaoh_trader_record_sold_resource(PharaohTraderRecord *records,
+    const PharaohTradePrice *prices, const PharaohWalkerQueryRecord *walkers,
+    int32_t walker_id, int32_t resource);
+void pharaoh_trader_record_bought_resource(PharaohTraderRecord *records,
+    const PharaohTradePrice *prices, const PharaohWalkerQueryRecord *walkers,
+    int32_t walker_id, int32_t resource);
 void pharaoh_trader_create(
     PharaohTraderRecord records[PHARAOH_TRADER_RECORD_COUNT],
     PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
     int32_t walker_id, int32_t *next_index);
+
 #endif

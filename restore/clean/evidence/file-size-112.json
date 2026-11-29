@@ -1,0 +1,59 @@
+{
+  "schema": "pharaoh-native-file-size-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CED50",
+    "entry_marker": "/* 004ced50 native function entry */",
+    "body_range": ["0x004CED50", "0x004CED84"],
+    "body_bytes": 53,
+    "authority": "shipped-artifact",
+    "confidence": "observed",
+    "ghidra_function": "FUN_004ced50"
+  },
+  "native_behavior": {
+    "parameters": [{"stack_offset": "0x04", "type": "const char *", "role": "filename"}],
+    "return_type": "32-bit result",
+    "calls_in_order": [
+      {"address": "0x00568EAB", "operation": "open file", "flags": "0x8000"},
+      {"condition": "open result == -1", "return": 0},
+      {"address": "0x0056B1B6", "operation": "get signed 32-bit file size", "argument": "open handle"},
+      {"address": "0x005647EB", "operation": "close file", "argument": "open handle", "return_value_used": false},
+      {"operation": "return file-size result"}
+    ],
+    "native_disassembly": [
+      "PUSH 0x8000; PUSH filename; CALL 0x00568EAB",
+      "CMP handle,-1; return zero on equality",
+      "CALL 0x0056B1B6(handle)",
+      "CALL 0x005647EB(handle); return saved size result"
+    ]
+  },
+  "prior_project_search": {
+    "old_header": "reused/restore/game/include/Pharaoh/NativeNames.h",
+    "old_runtime_source": "reused/restore/game/runtime/FileManagerAdapters.c",
+    "old_implementation": "FileManagerAdapters.c only bridges this entry to Original004CED50; no raw-address-free body was found in reused/restore/game."
+  },
+  "clean_c": {
+    "source": "game/runtime/file_size.c",
+    "header": "game/include/pharaoh/runtime/file_size.h",
+    "function": "pharaoh_file_size",
+    "open_flags_constant": "PHARAOH_FILE_OPEN_FLAGS_NATIVE_8000",
+    "typed_file_handle": "int32_t",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true,
+    "source_sha256": "bb6ce02485b1826ea0a6f2e784c76265c3220b26d8f60e0c6f4123abbae4ed91",
+    "header_sha256": "419a1c3d35a2ad1ee5a86aec6445b4612b80ac15e4ca303a4b12ded4d2b0493a",
+    "cmake_sha256": "d7d10aab53b3aa3c4bae025431102885f387eabc4661268d2fbb4f957acc6fb1"
+  },
+  "known_limitations": [
+    "The backend must implement the executable's native file operations for the supplied path and 0x8000 mode; those platform operations are not implemented by this logical helper.",
+    "Native invalid-pointer faults are not modeled beyond the same valid-input precondition."
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 412 mapped functions, 123 production C files, 95 migration batches, 375 batch functions, no errors",
+    "library_sha256": "bc11e63ca0f9d5521a11919ee3e1ba5a0dcce044374c9bb8fd613dc79c3f0cdd",
+    "bootstrap_sha256": "045679fae36937e324461492bd108482ae2e55842c2a300838000dfcc9d8a5e8",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

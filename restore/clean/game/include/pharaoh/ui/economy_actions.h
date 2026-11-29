@@ -18,6 +18,7 @@ typedef struct PharaohEconomyPlayer {
     uint32_t selected_resource;
     uint32_t selected_amount;
     int32_t stock[PHARAOH_ECONOMY_RESOURCE_CAPACITY];
+    int32_t resource_settings_step;
 } PharaohEconomyPlayer;
 
 typedef struct PharaohEconomyState {
@@ -49,6 +50,7 @@ typedef struct PharaohEconomyState {
 uint32_t pharaoh_economy_validate_trade_mode(PharaohEconomyState *state,
     uint32_t resource);
 void pharaoh_economy_trade_filter(PharaohEconomyState *state);
+void pharaoh_economy_toggle_resource_step(PharaohEconomyState *state);
 void pharaoh_economy_trade_back(PharaohEconomyState *state);
 void pharaoh_economy_trade_select(PharaohEconomyState *state);
 void pharaoh_economy_trade_direction(PharaohEconomyState *state);
@@ -59,7 +61,6 @@ void pharaoh_economy_donate(PharaohEconomyState *state);
 void pharaoh_economy_donation_amount(PharaohEconomyState *state);
 void pharaoh_economy_resource_amount_up(PharaohEconomyState *state);
 void pharaoh_economy_resource_amount_down(PharaohEconomyState *state);
-
 int32_t pharaoh_city_resource_cap_amount(uint32_t resource, int32_t value);
 
 #endif

@@ -1,0 +1,11 @@
+{
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x0055EFDC","name":"pharaoh_digital_sound_find_channel_by_file_id","callees":0,"contract":"signed index over sample_count; compare samples[index].word_04 with file_id; return index or -1"},
+    {"address":"0x0055FA1C","name":"pharaoh_digital_sound_spatial_sample_reset","callees":0,"contract":"nine exact DWORD writes through spatial_samples at 0x1F4; word_18 retained"},
+    {"address":"0x0055FB6F","name":"pharaoh_digital_sound_find_cached_spatial_sample","callees":0,"contract":"signed index over spatial_sample_count; cache file_id and nonzero locked_data; return index or -1"}
+  ],
+  "verification": "Live Ghidra decompile, disassembly and call inventory; old typed C used only after instruction agreement.",
+  "source_sha256": "831e5a53e247b3072890554377178cb24df6e620f7b22a654047870f3b67e7b9",
+  "header_sha256": "689c6fb9f1b3904a46b8199655fe7fee00c30aca0c4691bc9cc7649ab9322149"
+}

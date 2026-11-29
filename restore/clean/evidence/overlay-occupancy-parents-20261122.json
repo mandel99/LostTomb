@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x00434A10","name":"pharaoh_overlay_labor_height","verification":"live Ghidra pseudocode and all 24 instructions; old LostTomb clean OverlayHeights.c"},
+    {"address":"0x004883D0","name":"pharaoh_overlay_farm_progress_percent","verification":"live Ghidra pseudocode and all 11 instructions; old LostTomb Unit01281.c"},
+    {"address":"0x004894A0","name":"pharaoh_building_has_active_occupant","verification":"live Ghidra pseudocode and all 13 instructions; existing typed clean owner"}
+  ]
+}

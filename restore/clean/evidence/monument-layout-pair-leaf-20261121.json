@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004F2720",
+  "name": "pharaoh_monument_find_layout_pair",
+  "source": "reused/restore/generated/mixed/src/Unit02126.c",
+  "result": "full signed 32-bit building ID or -1",
+  "verification": "Live Ghidra confirms style-dependent 20/78-pair variant stride, signed sentinel, bidirectional pair match and root-relative result; no direct calls."
+}

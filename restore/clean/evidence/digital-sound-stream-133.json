@@ -1,0 +1,13 @@
+{
+  "address": "0x0055F561",
+  "name": "pharaoh_digital_sound_stream_close",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/runtime/digital_sound_stream.c",
+  "source_sha256": "078e66409a592c40688b20af2c511769263649b947ef0c21f90d3ad623cb6567",
+  "header": "game/include/pharaoh/runtime/digital_sound_stream.h",
+  "header_sha256": "16cdc25ce29b353acb1a517acf8015a543e9ce2b4ac007b8c7e231a79f8a0f8f",
+  "native_evidence": "native-digital-sound-stream-133.txt",
+  "native_evidence_sha256": "a40464479f5872cb2fa122299a659964edbbfaa6c3cb886c0fe83be4293202df",
+  "rea_evidence_id": "ev_2afb2ecf6cbba0823c2134d2ffe4e1fae6aaf039161065e6c07469d92a5e5de3",
+  "status": "typed C; release compiled"
+}

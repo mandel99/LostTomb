@@ -1,0 +1,16 @@
+{
+  "schema": "pharaoh-window-close-message-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "message": "WM_CLOSE",
+  "message_value": 16,
+  "branch_address": "0x00414F1F",
+  "native_instruction": "MOV byte ptr [0x00d3b43d],0x3",
+  "rea_evidence_id": "ev_82c1b4d3b9c1a5d641c64616232580bf2c6eb93071079691a45caad6e16c7de3",
+  "source": "game/runtime/application_window_messages.c",
+  "header": "game/include/pharaoh/runtime/application_window_messages.h",
+  "translation": "For WM_CLOSE, write 3 to the typed native close-state byte and report that this message branch matched. Other messages leave state unchanged.",
+  "limitations": [
+    "The native branch continues to the shared DefWindowProcA path.",
+    "This helper does not implement the complete 0x00414CD0 window procedure."
+  ]
+}

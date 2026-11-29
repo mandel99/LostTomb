@@ -1,0 +1,17 @@
+{
+  "schema": "losttomb.crt-small-heap-resize.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live REA/Ghidra analysis of the pinned Pharaoh.exe: 758-byte native body, zero callees, and one direct caller.",
+  "function": {
+    "address": "0x00565C70",
+    "name": "pharaoh_crt_small_heap_resize_in_place",
+    "old_source": "restore/src/Unit02909.c",
+    "caller": "0x005645A0",
+    "function_evidence_id": "ev_b2ecc56ac9f8c0f2136d1edc0cfe03deeec7eb047f37ccc871a74a300ad0ae15",
+    "caller_evidence_id": "ev_54a514b33b2c90a57fa7a7885244d292b76e8f678e5e9aaa62bf19aa77804162",
+    "body_size": 758,
+    "return_width": "full EAX; caller tests zero/nonzero",
+    "contract": "Resize a tagged small-heap allocation in place, splitting or coalescing the adjacent free block and maintaining per-bin and per-region metadata; return 1 on success or 0 when growth cannot consume the following block.",
+    "residual_risk": "The native 32-bit allocator stores absolute pointers in DWORD fields; the clean owner intentionally models those fields as uint32_t."
+  }
+}

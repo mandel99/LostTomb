@@ -1,5 +1,14 @@
 #include "pharaoh/ui/economy_actions.h"
 
+/* Complete hot-C translation of native callback 0x0040C670. */
+void pharaoh_economy_toggle_resource_step(PharaohEconomyState *state)
+{
+    int32_t *step = &state->players[state->current_player].resource_settings_step;
+    if (*step == 1) *step = 16;
+    else if (*step == 16) *step = 1;
+    state->redraw_requested = 1;
+}
+
 #include <limits.h>
 
 uint32_t pharaoh_economy_validate_trade_mode(PharaohEconomyState *state,
@@ -163,3 +172,4 @@ void pharaoh_economy_resource_amount_down(PharaohEconomyState *state)
     }
     state->redraw_requested = 1;
 }
+

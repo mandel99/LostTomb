@@ -15,7 +15,7 @@ $restoreRoot = Split-Path -Parent $cleanRoot
 $bindingPath = Join-Path $restoreRoot 'metadata/GameCurrentReferenceBindings.json'
 $mapPath = Join-Path $cleanRoot 'evidence/function-map.json'
 $cmakePath = Join-Path $cleanRoot 'CMakeLists.txt'
-$libraryPath = Join-Path $cleanRoot 'build/Release/pharaoh_game.lib'
+$libraryPath = Join-Path $cleanRoot 'build/bootstrap-vs2022-win32/Release/pharaoh_game.lib'
 $bridgePattern = 'Restore|LegacyBindings|Original[0-9A-Fa-f]|FUN_[0-9A-Fa-f]|#define\s+(?:MiU|EU|U|W|B)\s*\(|\b(?:MiU|EU|U|W|B)\s*\(|\(uintptr_t\)|__asm'
 $productionPattern = 'RestoreFrame|LegacyBindings|Original[0-9A-Fa-f]|FUN_[0-9A-Fa-f]|\b(?:MiU|EU|U|W|B)\s*\(|\(\s*[^)]*\*\s*\)\s*0x[0-9A-Fa-f]{6,}'
 
@@ -210,6 +210,7 @@ foreach ($batchFile in $batchFiles) {
         $newSource = Join-Path $cleanRoot $group.new_source
         $hasPreviousSource = -not [string]::IsNullOrWhiteSpace([string] $group.previous_source)
         $hasNativeEvidence = -not [string]::IsNullOrWhiteSpace([string] $group.native_evidence_file)
+        $hasDirectProcedureEvidence = [bool] $group.direct_procedure_inventory
         if ($hasPreviousSource) {
             $oldSource = Join-Path $restoreRoot $group.previous_source
             if (-not (Test-Path -LiteralPath $oldSource)) {
@@ -252,7 +253,9 @@ foreach ($batchFile in $batchFiles) {
             $address = Normalize-Address $addressValue
             $count++
             if (-not $bindingByAddress.ContainsKey($address)) {
-                $errors.Add("Address absent from binding inventory: $address")
+                if (-not ($hasNativeEvidence -and $hasDirectProcedureEvidence)) {
+                    $errors.Add("Address absent from binding inventory: $address")
+                }
             } elseif ($hasPreviousSource -and
                 $bindingByAddress[$address].Providers[0].Source -ne $group.previous_source) {
                 $errors.Add("Owner mismatch for $address in $($batchFile.Name)")

@@ -1,0 +1,59 @@
+{
+  "schema": "pharaoh-front-menu-input-branch-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_dispatcher": {
+    "address": "0x004D8310",
+    "pseudocode_evidence_id": "ev_9ca951556cec3eb38e11bd31c261e386375a12797df93ae357c97a6a181e268b",
+    "slice": "window id 0 only",
+    "observed_order": [
+      "call 0x00426450 for the five front-menu buttons using current UI origin and mouse coordinates",
+      "pass the one-based focus result to 0x004D6740 and store its return as focusButtonId",
+      "call 0x004261D0 for the same five buttons"
+    ],
+    "scope": "This evidence does not establish a complete translation of the multi-window dispatcher."
+  },
+  "previous_project_source": {
+    "path": "game/UI/UIManager/WindowInputDispatch.c",
+    "sha256": "CF6CE94F39B2F680048FACBACE3CF428AE2D07CD758EFF27313F6154610CD117",
+    "function": "UIManagerHandleInputDispatch",
+    "lines": "248-271",
+    "reference_mapping": "src/game/window/window_input.c",
+    "review": "The old candidate was found by project-wide search but not copied. Its binding metadata points to a reference-project symbol; the clean slice was authored against pinned Ghidra evidence and the existing clean C owners. The clean port accepts typed state and button arrays and uses no address macros or frame bridge."
+  },
+  "reused_clean_owners": [
+    {
+      "address": "0x00426450",
+      "name": "pharaoh_generic_buttons_get_focus",
+      "source": "game/ui/generic_button_focus.c"
+    },
+    {
+      "address": "0x004D6740",
+      "name": "pharaoh_ui_layout_buttons",
+      "source": "game/ui/button_layout.c"
+    },
+    {
+      "address": "0x004261D0",
+      "name": "pharaoh_generic_buttons_handle_mouse",
+      "source": "game/ui/generic_button_input.c"
+    }
+  ],
+  "clean_slice": {
+    "source": "game/ui/front_menu_input.c",
+    "source_sha256": "26BE9F708DB093CC7F60956253F202CDAA14FADA771DA1DD1BE380C2D81D3B3D",
+    "header": "game/include/pharaoh/ui/front_menu_input.h",
+    "header_sha256": "661C620FE243AD51D08C6935A885FAA8F4E7FF7F76E6A914B050815C5356AA1C",
+    "cmake_sha256": "2885CD45026D644FE82C679F5487F23B9303A745A9AC6BC9615D33EF6696C76C",
+    "cmake_listed": true,
+    "address_mapping_added": false,
+    "reason_not_counted_as_function": "Only one branch of 0x004D8310 was migrated; the owner must not be counted as a full-function conversion."
+  },
+  "verification": {
+    "tests_run": false,
+    "game_launched": false,
+    "release_build": "passed; the C4200 warning for the C flexible-array member was locally suppressed, and all clean C targets linked",
+    "library_sha256": "FC03408360A5679200D0478261FE805104AE1AE1CF702247E109A65EE5AB6572",
+    "bootstrap_sha256": "53B0BABD57F52B72A3EA42E032B7299BB51F2C83DD093F6DF4E1309DFFCA7098",
+    "migration_gate": "passed: 381 mapped functions, 101 production C files, 79 migration batches, 354 batch functions, zero errors",
+    "native_replay": "not performed"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "address": "0x00527AD0",
+  "name": "pharaoh_population_graph_scale",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra and old complete C agree on all nine signed thresholds, ten scales, and shift values -1 through 8.",
+  "callees": []
+}

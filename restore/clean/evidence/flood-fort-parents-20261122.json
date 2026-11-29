@@ -1,0 +1,18 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": [
+    {
+      "address": "0x004BD650",
+      "source_owner": "game/simulation/flood_simulation.c",
+      "old_owner": "game/Environment/FloodManager/Lists.c",
+      "native_bytes": "8bc133c98948108948148908894818c3",
+      "result": "four zero stores at FloodList offsets 0x10, 0x14, 0 and 0x18"
+    },
+    {
+      "address": "0x004B76B0",
+      "source_owner": "game/military/legion_orders.c",
+      "old_owner": "game/Buildings/Fort/Recruitment.c",
+      "result": "live decompilation matches formation reset, fort/cursed guards, subtype mapping 13/11/12 to 3/1/2, reverse excess-walker return loop and final formation recalculation"
+    }
+  ]
+}

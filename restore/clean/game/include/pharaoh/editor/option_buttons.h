@@ -22,7 +22,7 @@ typedef struct PharaohEditorOptionState {
     uint8_t redraw_requested;
     PharaohEditorNumericDialog *numeric_dialog;
     void (*open_selection)(void *user_data, int32_t x, int32_t y,
-        int32_t rows, int32_t text_id, int32_t *target);
+        int32_t count, int32_t language_group, int32_t *target);
     void *user_data;
 } PharaohEditorOptionState;
 

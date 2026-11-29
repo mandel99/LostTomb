@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.mission-views-render-branch.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "previous_source": "Source/UI/MapInfosPanel/MissionViews.c",
+  "previous_source_sha256": "b065bbb5e5140dbf346c37454e4f0658e0ed13aad9324cd9cc4d0ff3d1c63e91",
+  "functions": [
+    {"address":"0x00418F70","clean":"pharaoh_mission_briefing_draw_scroll"},
+    {"address":"0x0041AAA0","clean":"pharaoh_mission_choice_draw"}
+  ],
+  "verification": "Unique compiled hot-C owner without bridge hits; live Ghidra confirms redraw, scrollbar coordinates, link bounds, full-screen offsets, image/text identifiers and draw order."
+}

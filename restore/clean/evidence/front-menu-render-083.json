@@ -1,0 +1,49 @@
+{
+  "schema": "pharaoh-front-menu-render-branch-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_dispatcher": {
+    "address": "0x004D75D0",
+    "pseudocode_evidence_id": "ev_e59f9aa7ded0141974a5ded2fcb565b9ce198d972608d23be394199424d8741d",
+    "slice": "window id 0 only",
+    "observed_order": [
+      "if DAT_00F55B88 is nonzero, query audio channel 0, then if it is idle and DAT_00E38E64 is nonzero start audio\\music\\setup.mp3 on channel 0 with flags 0",
+      "call 0x0051F780, whose separately mapped native body is a no-op",
+      "call 0x004180C0 to draw the front-menu buttons"
+    ],
+    "scope": "This does not translate the other window branches of 0x004D75D0."
+  },
+  "clean_owners_reused": [
+    {
+      "address": "0x004180C0",
+      "name": "pharaoh_front_menu_draw",
+      "source": "game/ui/main_menu.c"
+    },
+    {
+      "operation": "audio channel query and play",
+      "source": "PharaohMainMenuSound typed callbacks"
+    }
+  ],
+  "clean_slice": {
+    "source": "game/ui/front_menu_render.c",
+    "source_sha256": "4FFC3534909AA99B4E188F4BE4324E5454737090650D22DB794174A2DDB3C633",
+    "header": "game/include/pharaoh/ui/front_menu_render.h",
+    "header_sha256": "5CA17B0F86C1AEC92058BC16907791CFA51041E9259135B3F6DDE68C0333B05E",
+    "cmake_sha256": "2885CD45026D644FE82C679F5487F23B9303A745A9AC6BC9615D33EF6696C76C",
+    "cmake_listed": true,
+    "native_address_mapping_added": false,
+    "reason_not_counted_as_function": "Only the window-zero branch of 0x004D75D0 is implemented."
+  },
+  "reference_policy": {
+    "reference_used_for": "Architecture and ordering comparison only",
+    "source_code_copied": false
+  },
+  "verification": {
+    "tests_run": false,
+    "game_launched": false,
+    "release_build": "passed; the C4200 warning for the C flexible-array member was locally suppressed, and all clean C targets linked",
+    "library_sha256": "FC03408360A5679200D0478261FE805104AE1AE1CF702247E109A65EE5AB6572",
+    "bootstrap_sha256": "53B0BABD57F52B72A3EA42E032B7299BB51F2C83DD093F6DF4E1309DFFCA7098",
+    "migration_gate": "passed: 381 mapped functions, 101 production C files, 79 migration batches, 354 batch functions, zero errors",
+    "native_replay": "not performed"
+  }
+}

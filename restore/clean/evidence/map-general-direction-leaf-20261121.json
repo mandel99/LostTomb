@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched all nine signed coordinate relations and full EAX direction values 0..8. Prior Unit02332.c supplied the same EXE-matching logic; no external code was reused.",
+  "functions": [["0x0051CBA0", "pharaoh_map_general_direction"]]
+}

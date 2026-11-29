@@ -1,0 +1,26 @@
+{
+  "schema": "pharaoh-native-function-translation-v1",
+  "address": "0x00538DC0",
+  "name": "pharaoh_smacker_window_video_start",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "rea_procedure_info_evidence_id": "ev_49a5235477202ef765b602d9a177907c76f15fa5ee7e2af7a4207b6e7849f717",
+  "native_body_range": ["0x00538DC0", "0x00538E20"],
+  "native_body_bytes": 97,
+  "native_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "native_pseudocode_function": "FUN_00538dc0",
+  "native_logic": [
+    "Return 0 without changing state when the Smacker system-active flag is zero.",
+    "Store the requested return window before attempting to start playback.",
+    "On movie-start failure, restore the current window from the low byte of the return-window value; request redraw only when video system mode is 2; return 0.",
+    "On success, set current window to 0x13 and return 1."
+  ],
+  "typed_fields": {
+    "video_system_state": "one signed 32-bit native value tested against zero and compared with 2",
+    "return_window_id": "signed 32-bit saved value",
+    "current_window_id": "one-byte destination, matching the native char store",
+    "redraw_requested": "one-byte destination"
+  },
+  "dependency_boundary": "The clean function directly calls the typed 0x00538E30 owner. SmackW32/media operations remain explicit dependencies of that owner; this translation does not stub them or claim the frame/input dispatcher is complete.",
+  "reference_code_copied": false,
+  "game_launched": false
+}

@@ -92,6 +92,8 @@ void pharaoh_editor_open_secondary_permission(
     open_permission(state, operations, 1);
 }
 
+/* Complete C translation of Pharaoh.exe 0x00444A40; native record storage is
+ * supplied through state instead of its absolute address. */
 void pharaoh_editor_permission_set(PharaohEditorPermissionState *state,
     int32_t record, int32_t kind, int32_t value)
 {

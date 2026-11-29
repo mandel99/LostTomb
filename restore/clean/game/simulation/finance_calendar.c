@@ -45,6 +45,31 @@ void pharaoh_finance_pay_monthly_salary(PharaohFinanceLedger *ledger)
         (int32_t)wrap_sub((uint32_t)ledger->treasury, salary);
 }
 
+/* Complete C translation of Pharaoh.exe 0x0045A350. */
+void pharaoh_finance_pay_monthly_interest(PharaohFinanceLedger *ledger,
+    const PharaohBuildingTypeRecord *buildings,
+    uint16_t special_building_count, int32_t special_building_id,
+    uint32_t interest_rate)
+{
+    uint32_t rate = interest_rate;
+    int32_t adjusted;
+    uint32_t monthly;
+
+    if (special_building_count != 0u &&
+        pharaoh_building_group_index(buildings, special_building_id) == 1) {
+        rate -= 5u;
+        if ((int32_t)rate < 0) rate = 0;
+    }
+    if (ledger->treasury >= 0) return;
+
+    adjusted = pharaoh_adjust_by_percentage(
+        (int32_t)(0u - (uint32_t)ledger->treasury), (int32_t)rate);
+    monthly = (uint32_t)(adjusted / 12);
+    ledger->treasury =
+        (int32_t)((uint32_t)ledger->treasury - monthly);
+    ledger->interest_current_year += monthly;
+}
+
 void pharaoh_finance_rollover_wages(PharaohFinanceLedger *ledger)
 {
     rollover_u32(&ledger->wages_current_year, &ledger->wages_previous_year);
@@ -58,6 +83,18 @@ void pharaoh_finance_rollover_trade(PharaohFinanceLedger *ledger)
         &ledger->trade_income_current_year, &ledger->trade_income_previous_year);
     rollover_u32(
         &ledger->trade_expense_current_year, &ledger->trade_expense_previous_year);
+}
+
+/* Complete C translation of Pharaoh.exe 0x004474E0. */
+void pharaoh_empire_update_yearly_trade_stats(PharaohYearlyTradeStats *stats,
+    uint32_t imports_total, uint32_t exports_total)
+{
+    stats->imports_current = imports_total;
+    stats->imports_previous = stats->imports_accumulator;
+    stats->imports_accumulator = 0;
+    stats->exports_current = exports_total;
+    stats->exports_previous = stats->exports_accumulator;
+    stats->exports_accumulator = 0;
 }
 
 void pharaoh_finance_rollover_construction(PharaohFinanceLedger *ledger)
@@ -92,6 +129,13 @@ void pharaoh_finance_rollover_requests_festivals(PharaohFinanceLedger *ledger)
         &ledger->requests_festivals_previous_year);
 }
 
+/* Complete C translation of Pharaoh.exe 0x0045A970. */
+void pharaoh_finance_estimate_salary(PharaohFinanceLedger *ledger)
+{
+    ledger->salary_current_year = ledger->salary_total;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0045A8C0. */
 void pharaoh_finance_estimate_wages(
     PharaohFinanceLedger *ledger, uint32_t month, uint32_t *projected_wages)
 {
@@ -102,6 +146,7 @@ void pharaoh_finance_estimate_wages(
     *projected_wages = (12u - month) * monthly + ledger->wages_current_year;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0045A930. */
 void pharaoh_finance_estimate_interest(PharaohFinanceLedger *ledger,
     const PharaohBuildingTypeRecord *buildings,
     uint16_t special_building_count, int32_t special_building_id)
@@ -112,26 +157,8 @@ void pharaoh_finance_estimate_interest(PharaohFinanceLedger *ledger,
     ledger->interest_previous_year = ledger->interest_current_year;
 }
 
-void pharaoh_finance_estimate_salary(PharaohFinanceLedger *ledger)
-{
-    ledger->salary_current_year = ledger->salary_total;
-}
-
-void pharaoh_finance_calculate_totals(PharaohFinanceTotals *totals)
-{
-    uint32_t income = totals->income_components[0];
-    uint32_t expense = totals->expense_components[0];
-    int32_t index;
-    for (index = 1; index < 4; ++index) income += totals->income_components[index];
-    for (index = 1; index < 7; ++index) expense += totals->expense_components[index];
-    totals->income_current_year = income;
-    totals->expense_current_year = expense;
-    totals->net_previous_year =
-        totals->income_previous_year - totals->expense_previous_year;
-    totals->net_current_year = income - expense;
-    totals->projected_balance = totals->projection_base + totals->net_current_year;
-}
-
+/* Complete C translation of Pharaoh.exe 0x0045A7B0. Native code clears the
+   provisional value on every path after publishing the intermediate amount. */
 void pharaoh_finance_calculate_tribute(int32_t treasury, int32_t population,
     int32_t net_current_year, volatile uint32_t *provisional_tribute)
 {
@@ -160,6 +187,111 @@ void pharaoh_finance_calculate_tribute(int32_t treasury, int32_t population,
     *provisional_tribute = 0;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0045A5D0. */
+void pharaoh_finance_pay_tribute(PharaohFinanceTributeState *state)
+{
+    uint32_t income;
+    uint32_t expense;
+    uint32_t amount = 0;
+
+    state->carried_income_previous = state->carried_income_current;
+    state->carried_income_current = 0;
+    state->secondary_income_previous = state->secondary_income_current;
+    state->secondary_income_current = 0;
+    state->tribute_unpaid = 0;
+
+    income = state->income_components[0] + state->income_components[1];
+    income += state->secondary_income_previous;
+    income += state->carried_income_previous;
+    expense = state->expense_components[0] + state->expense_components[1];
+    expense += state->expense_components[2];
+    expense += state->expense_components[3];
+    expense += state->expense_components[4];
+
+    if (state->scenario_rank == 10u) {
+        state->tribute_unpaid = 0;
+        state->tribute_unpaid_years = 0;
+        state->tribute_due = 0;
+    } else if (state->treasury <= 0) {
+        state->tribute_unpaid = 1;
+        state->tribute_unpaid_years += 1u;
+        state->tribute_due = 0;
+    } else {
+        state->tribute_unpaid_years = 0;
+        if ((int32_t)income <= (int32_t)expense) {
+            state->tribute_due = state->population >= 2001 ? 200u :
+                state->population >= 1001 ? 100u : 0u;
+        } else {
+            state->tribute_due = state->population >= 5001 ? 500u :
+                state->population >= 3001 ? 400u :
+                state->population >= 2001 ? 300u :
+                state->population >= 1001 ? 225u :
+                state->population >= 501 ? 150u : 50u;
+            amount = (uint32_t)pharaoh_adjust_by_percentage(
+                (int32_t)(income - expense), 25);
+            if ((int32_t)amount > (int32_t)state->tribute_due) {
+                state->tribute_due = amount;
+            }
+        }
+    }
+
+    amount = state->tribute_due;
+    state->treasury =
+        (int32_t)((uint32_t)state->treasury - state->tribute_due);
+    expense += amount;
+    pharaoh_finance_calculate_tribute(state->treasury, state->population,
+        state->net_current_year, &state->tribute_due);
+    state->closing_treasury = state->treasury;
+    state->closing_income = income;
+    state->closing_expense = expense;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0045A990. */
+void pharaoh_finance_calculate_totals(PharaohFinanceTotals *totals)
+{
+    uint32_t income = totals->income_components[0];
+    uint32_t expense = totals->expense_components[0];
+    int32_t index;
+    for (index = 1; index < 4; ++index) income += totals->income_components[index];
+    for (index = 1; index < 7; ++index) expense += totals->expense_components[index];
+    totals->income_current_year = income;
+    totals->expense_current_year = expense;
+    totals->net_previous_year =
+        totals->income_previous_year - totals->expense_previous_year;
+    totals->net_current_year = income - expense;
+    totals->projected_balance = totals->projection_base + totals->net_current_year;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00459E50. */
+void pharaoh_finance_handle_year_change(PharaohFinanceTaxYear *taxes,
+    PharaohBuildingTypeRecord *buildings, int32_t highest_building_id)
+{
+    taxes->taxes_last_year =
+        taxes->yearly_collected_nobles + taxes->yearly_collected_plebs;
+    taxes->yearly_collected_plebs = 0;
+    taxes->yearly_collected_nobles = 0;
+    taxes->yearly_uncollected_plebs = 0;
+    taxes->yearly_uncollected_nobles = 0;
+    for (int32_t id = 1; id <= highest_building_id; ++id) {
+        if (buildings[id].state == 1 && buildings[id].house_size != 0) {
+            buildings[id].house_tax_income = 0;
+        }
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x0045D4D0. */
+void pharaoh_finance_pay_for_import(PharaohFinanceLedger *ledger,
+    const PharaohTradePrice *prices, int32_t ignored_building_id,
+    int32_t resource)
+{
+    const uint32_t price = (uint32_t)prices[resource].buy_price;
+    (void)ignored_building_id;
+    ledger->treasury =
+        (int32_t)((uint32_t)ledger->treasury - price);
+    ledger->trade_expense_current_year += price;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004E9680. */
 void pharaoh_finance_process_construction(PharaohFinanceLedger *ledger,
     uint8_t player_active, int32_t editor_active, int32_t amount)
 {

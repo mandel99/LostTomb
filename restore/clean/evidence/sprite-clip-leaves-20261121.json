@@ -1,0 +1,7 @@
+{
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x004CDAD0","name":"pharaoh_graphics_clip_sprite_horizontal","verification":"Live Ghidra verifies clip states 0/1/2/5, left/right rejection boundaries, draw-x adjustment, visible width, and both 16-bit-pixel row skips."},
+    {"address":"0x004CDB80","name":"pharaoh_graphics_clip_sprite_vertical","verification":"Live Ghidra verifies clip states 0/3/4/5, top/bottom rejection boundaries, draw-y adjustment, visible height, and horizontal-invisible propagation."}
+  ]
+}

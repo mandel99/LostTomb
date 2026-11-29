@@ -1,0 +1,16 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Saved typed Ghidra pseudocode and live Ghidra decompilation agree with the imported C field widths, bounds and return values; every native body has zero calls.",
+  "functions": [
+    {"address":"0x00403870","name":"pharaoh_editor_numeric_show_int16","source":"game/editor/numeric_dialog.c","old_owner":"runtime/EditorManagerLogicalApi.c"},
+    {"address":"0x00407C10","name":"pharaoh_editor_empire_nudge_object","source":"game/editor/empire_object_nudge.c","old_owner":"src/Unit00067.c"},
+    {"address":"0x0040CC40","name":"pharaoh_monument_count_provision_kinds","source":"game/monuments/provision_kinds.c","old_owner":"Source/Monuments/Monument/ProvisionKinds.c"},
+    {"address":"0x004181A0","name":"pharaoh_mission_transition_text_id","source":"game/ui/mission_intermezzo.c","old_owner":"Source/UI/MapInfosPanel/MissionViews.c"},
+    {"address":"0x00420500","name":"pharaoh_sphinx_walker_is_working_on","source":"game/walker/record_queries.c","old_owner":"src/Unit00334.c"},
+    {"address":"0x0047C260","name":"pharaoh_native_crops_advance","source":"game/simulation/industry_production.c","old_owner":"Source/Buildings/Building/NativeCrops.c"},
+    {"address":"0x004A5A20","name":"pharaoh_warship_find_target_at","source":"game/walker/record_queries.c","old_owner":"Source/Walkers/WarShipBehavior/Targets.c"},
+    {"address":"0x004B8080","name":"pharaoh_legions_set_max_walkers","source":"game/military/legion_orders.c","old_owner":"Source/Military/ArmyHelper/Updates.c"},
+    {"address":"0x004E60F0","name":"pharaoh_obelisk_walker_is_working_on","source":"game/walker/record_queries.c","old_owner":"runtime/MonumentManagerObelisk.c"}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "pharaoh-application-shutdown-owner-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x004CFF50",
+    "body_start": "0x004CFF50",
+    "body_end_inclusive": "0x004CFF8D",
+    "body_bytes": 62,
+    "calling_convention": "cdecl",
+    "rea_evidence_id": "ev_db3a91e2ac99ba8d1df47611a1b2fac6ad02f29116b8b722248b5adf6f027dbe",
+    "call_order": [
+      "if DAT_006FDC54 != 0: 0x004133F0(DAT_006FDC54)",
+      "if DAT_006FDC54 != 0: 0x00561A2B(DAT_006FDC54)",
+      "if DAT_006FDC54 != 0: DAT_006FDC54 = 0",
+      "CoUninitialize()",
+      "0x004CE6E0(\"OK: Exited Normally\", 0, 0)"
+    ]
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/application_shutdown.c",
+    "header": "game/include/pharaoh/runtime/application_shutdown.h",
+    "delegates_video_close_to": "0x004133F0 pharaoh_video_player_close",
+    "source_sha256": "a00cce48e273d5e2f418152aeb384e185d37c2a727bd033c0f8d1fb49cdf6af5",
+    "header_sha256": "1b5a280fd30257cbdd7bce1198147b56ea030634b75f1feba64a6aed3b01706c"
+  },
+  "typed_contract": {
+    "player": "The stored Bink player is the typed PharaohVideoPlayer allocation created by application_window_startup.c.",
+    "operations": [
+      "release_video_player_storage uses the same allocator domain as allocate_video_player",
+      "co_uninitialize maps to the observed OLE32 CoUninitialize call",
+      "report_normal_exit maps to the native normal-exit status report"
+    ],
+    "order_preserved": true,
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false
+  },
+  "verification": {
+    "release_build": "passed: restore/clean/build.ps1 -Configuration Release",
+    "game_launched": false,
+    "behavioral_tests_run": false,
+    "bootstrap_sha256": "357a229d71997caf2b2d1834395dd3e9ce941e9e822dd417f79afda712f87924",
+    "migration_workflow": "passed: 383 mapped functions, 103 production C files, no errors"
+  }
+}

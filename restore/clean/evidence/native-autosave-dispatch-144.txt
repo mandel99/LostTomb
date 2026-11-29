@@ -1,0 +1,35 @@
+Pinned Pharaoh.exe SHA-256:
+fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+
+REA/Ghidra dossier ev_46115ed19bbae7829798aeea8ce8afcda34220dc8667f7a0a56e148a7dbc044c:
+FUN_004D5C30 is an observed 317-byte function at 0x004D5C30..0x004D5D6C.
+Direct caller: 0x004D6B60 at call site 0x004D6C43. Direct callees are
+0x005169C0, 0x004D4E20, 0x00516A20, and 0x0041B8A0.
+
+Observed behavior:
+- Return when the 32-bit Event54SuppressFlood global at 0x00605A3C equals 1.
+- Read the current player's 32-bit save-state field at
+  0x00EA5F8C + cityCurrentPlayer * 0x49D8. Return if it is 1; also return if
+  it is 2 and the 32-bit 0x00E38EEC blocker is nonzero.
+- When replay-save mode is 1, select autosave_replay.sav for state 0 and
+  autosave_history.sav otherwise. In other modes select autosave.sav.
+- Set the player's save-state field to 1 before obtaining the native save-path
+  prefix, appending the native backslash string at 0x005761D0 and selected
+  filename, and calling 0x004D4E20 with the assembled 100-byte local buffer.
+- Re-read replay-save mode after the save call. If still 1, copy the path to the
+  replay-save path global at 0x00700998, call 0x00516A20, then pass that
+  32-bit result to 0x0041B8A0.
+
+Ghidra memory observation at 0x005761D0 begins with bytes 5C 00, confirming the
+native separator string "\\". The three filenames are the strings referenced
+from the function body. Previous-project search found only the
+Original004D5C30 declaration and a legacy name GameFileWriteMissionSavedGame;
+no clean implementation exists there. The new C source preserves eligibility,
+filename choice, write ordering, and replay bookkeeping while leaving the four
+untranslated callees as explicit typed operations.
+
+Project verification (2026-11-17): Release build passed; LostTomb.exe
+SHA-256 5b6530faf32da2fbb6127142e844f6e60a6a25c581149cda331411130238f7c9.
+Migration workflow verify passed: 462 mapped functions, 161 production C
+files, 122 migration batches, 423 batch functions, no errors. The game was not
+launched and no behavioral tests were run.

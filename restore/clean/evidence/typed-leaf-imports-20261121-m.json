@@ -1,0 +1,14 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction checks; direct stateful C only.",
+  "functions": [
+    {"address":"0x00402BB0","owner":"pharaoh_editor_menu_exit","fact":"window byte=0; redraw byte=1"},
+    {"address":"0x004062F0","owner":"pharaoh_building_info_show_orders","fact":"orders dword=1; redraw byte=1"},
+    {"address":"0x0041D3D0","owner":"pharaoh_window_cheat_input_show","fact":"clear Return flag; zero-extend saved window; current window=0x55"},
+    {"address":"0x00426B00","owner":"pharaoh_city_ratings_store_culture_lowest","fact":"current player's cultureExplanation receives culture-lowest global"},
+    {"address":"0x00448CF0","owner":"pharaoh_event_editor_back","fact":"redraw byte=1; current window receives event return-window byte"},
+    {"address":"0x00486060","owner":"pharaoh_construction_ferry_cancel","fact":"construction state dword=0; building state byte=6"},
+    {"address":"0x00487D00","owner":"pharaoh_map_sphinx_access_tile","fact":"result x=x+9, y=y+6; return map start+y*228+x"}
+  ]
+}

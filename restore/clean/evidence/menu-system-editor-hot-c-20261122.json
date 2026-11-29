@@ -1,0 +1,148 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "previous_sources": {
+    "runtime/DropdownSystemActions.c": "0e1295a13c63b21e7e7f64aeb208f706edd30c3688d9155a32d6bcac104bea4f",
+    "runtime/DropdownStartActions.c": "8cc6c96953de2b775e6d2ea298ff6821c25d0cc747e13fc9d8d2c52765b9809e",
+    "runtime/DropdownMenuOptions.c": "8406cd5770f220d16562fd08f9b2ad2e8b5c6021502899bb8df2caaea31aaa56",
+    "runtime/EditorCityRouteActions.c": "b5137d6116dc65562c113a3aba37cb19f4f61eabc01bda610ab54ae56caf07c6",
+    "Source/UI/MenuLevelEditorPanel/Monuments.c": "7b58cc9a15d10ca132d8cfadb2f9db1ab62367040271b935d7aa54745630169c"
+  },
+  "retained_native": [
+    "../metadata/dropdown-action-native-cfg.json",
+    "../metadata/dropdown-start-selector-ghidra-window.json",
+    "legacy-front-end-c-reuse-20261121.json"
+  ],
+  "functions": [
+    [
+      "0x00402B90",
+      "pharaoh_menu_request_escape",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x004033F0",
+      "pharaoh_menu_help",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x00403400",
+      "pharaoh_menu_about",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x004034D0",
+      "pharaoh_menu_open_editor_guide",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x004023A0",
+      "pharaoh_menu_restart",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x00409580",
+      "pharaoh_menu_custom_maps_open",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x00403410",
+      "pharaoh_menu_cycle_tooltips",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x00403490",
+      "pharaoh_menu_toggle_warnings",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x00403500",
+      "pharaoh_menu_toggle_autosave",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x00403540",
+      "pharaoh_menu_toggle_pyramid_speedup",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x0040C7D0",
+      "pharaoh_menu_toggle_classical_names",
+      "game/ui/menu_system_actions.c"
+    ],
+    [
+      "0x004080A0",
+      "pharaoh_editor_route_open_spacing",
+      "game/editor/city_route_buttons.c"
+    ],
+    [
+      "0x004080E0",
+      "pharaoh_editor_route_remove",
+      "game/editor/city_route_buttons.c"
+    ],
+    [
+      "0x00408190",
+      "pharaoh_editor_route_open_selection",
+      "game/editor/city_route_buttons.c"
+    ],
+    [
+      "0x004081C0",
+      "pharaoh_editor_route_toggle_kind",
+      "game/editor/city_route_buttons.c"
+    ],
+    [
+      "0x004081F0",
+      "pharaoh_editor_route_select_mode_image",
+      "game/editor/city_route_buttons.c"
+    ],
+    [
+      "0x00408290",
+      "pharaoh_editor_route_cycle_permission",
+      "game/editor/city_route_buttons.c"
+    ],
+    [
+      "0x0040C8A0",
+      "pharaoh_editor_open_monuments",
+      "game/editor/monument_buttons.c"
+    ],
+    [
+      "0x0040C920",
+      "pharaoh_editor_select_monument",
+      "game/editor/monument_buttons.c"
+    ],
+    [
+      "0x0040CBE0",
+      "pharaoh_editor_set_monument_era",
+      "game/editor/monument_buttons.c"
+    ]
+  ],
+  "native_verification": {
+    "dropdown": "66 cached Ghidra instructions at 004023A0/00402B90/004033F0/00403400/004034D0 compared byte-for-byte with live Ghidra; all match.",
+    "options": "Live Ghidra windows at 00403410/00403490/00403500/00403540/0040C7D0 match full C branches, mode values, DWORD versus BYTE settings, WORD descriptor labels and DWORD menu refresh writes.",
+    "routes": "Existing clean owners and prior LostTomb C compared with live Ghidra 004080A0..004082CF. Numeric y uses wrapping DWORD subtraction; 004081F0 and 00408290 read button parameter D3B198 rather than editor mode; all four image targets/default preserved; permission increment wraps, setter reloads selected city.",
+    "monuments": "Existing clean owners and prior LostTomb C compared with live Ghidra 0040C8A0, 0040C920 and 0040CBE0. Save all three initial signed WORD IDs, reload button parameter after eligibility calls and for final target, consume both eligibility results as AL; preserve kind/subkind restrictions, display-mode coordinates, group198/311, target widths and list flags.",
+    "selector": "Live Ghidra decompilation of 004CDFF0 proves first DWORD argument unused and second argument BYTE; maps path is maps\\\\*.map. Native prototype updated to FileSelectorInitialize(uint unused_pattern, uchar maps).",
+    "strings": "Live Ghidra 005761AC confirms audio\\\\music\\\\setup.mp3, open and mission editor guide.txt.",
+    "contracts": "004034D0 reloads HWND after ShowWindow; restart captures editor mode after reset and preserves eight positional DWORD clears, entry-mode switch and final live music gate. Restart uses existing clean C stream play. OS/help/start/selector dependencies remain explicit endpoints."
+  },
+  "source_sha256": {
+    "game/ui/menu_system_actions.c": "f941950467a597988481e6f5423ad2dc4b8d4bc5e20661efbdc443b44d15e945",
+    "game/include/pharaoh/ui/menu_system_actions.h": "7a79199938691c2a75e39f71a236e63b0777a9c940a64ff6fda14b30d6a93ce4",
+    "game/editor/city_route_buttons.c": "e26d488ef1df5d47a996b9602d6e0543b37ba44d1774826e8cb01e34261f2116",
+    "game/include/pharaoh/editor/city_route_buttons.h": "3dbf47a6b88821ed93b2c6f5c45aaceab739bab86fd4ce8cb32d1cc1e51d2435",
+    "game/editor/monument_buttons.c": "7f9c835598de8887e8905f949682bf2524407d2a09c51cfc2c8e0309e19cc091"
+  },
+  "integration": {
+    "release_build": "passed without warnings",
+    "library_sha256": "276fbb0f9ea4e0fd26e841a60f781ba5b61cac128d11b6176069942f5a6c95fa",
+    "exe_sha256": "f0d7fb5f182e35fed3e9fdf80fe579744d4413158b9327249df1546994587fed",
+    "new_tests": 0,
+    "host_launched": false,
+    "mapped_functions": 1761,
+    "unique_addresses": 1761,
+    "unique_names": 1761,
+    "workflow_errors": {"outside_game":108,"record_source_hashes":30,"cmake_omission":1,"platform_bridge_pattern":1,"latest_library_hash":1},
+    "ghidra_annotated_entries": 20,
+    "installed_exe_hash_matches": true,
+    "historical_records_modified": false
+  },
+  "limitations": "Source/instruction comparison and strict integration compilation cover these owners only. Host binding and unresolved dependency owners are not claimed complete; no full-game equivalence claim."
+}

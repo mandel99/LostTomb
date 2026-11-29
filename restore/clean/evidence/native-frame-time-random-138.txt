@@ -1,0 +1,18 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra decompilation and disassembly, 2026-11-17. No game execution.
+
+/* 004cdc70 FUN_004cdc70 */
+In order, increment ten signed DWORD animation counters with periods
+4, 8, 16, 24, 32, 64, 128, 256, 384, 768. Each native INC stores the
+wrapped result, then CMP/JL resets to zero unless signed value < period.
+
+/* 004cdd60 FUN_004cdd60 */
+Reset randomPoolIndex to zero. For 100 rounds, write random17bit to the
+current pool slot and advance/wrap the index at 100. For each round shift
+iv1 and iv2 31 times. Feedback is ((seed >> 4) XOR seed) & 1, inserted at
+bit 30 after shifting right. Refresh each seed's 15-, 7-, and 3-bit values.
+The 0x24-byte generator value layout has seed_2 at +0x1c and seed_1 at
++0x20. Native 0x004D7090 inlines one identical generator advance each tick.
+
+The previous project's RandomGenerateNext expresses the same step in C but
+reads generated globals; its global bindings were not reused here.

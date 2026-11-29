@@ -1,0 +1,31 @@
+{
+  "batch": 115,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x004CE2D0"],
+      "new_source": "game/runtime/file_directory_reset.c",
+      "new_source_sha256": "8859a0293fe02dd83f95d370c8bc5482bb1fd588e1877d25ab2222fdd6458cc3",
+      "new_header": "game/include/pharaoh/runtime/file_directory_reset.h",
+      "new_header_sha256": "01a62664398834e686ced798c07d34ba80a49c5c473889d2185da05185a0a6a0",
+      "native_evidence_file": "file-directory-reset-115.json",
+      "native_evidence_sha256": "7ada6fd3ec49c12c11d91878bd076125db2bb4825af34f5e14e515ffd92151c6",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the saved-CWD restore and failure-report path. The mode-zero current-directory query is reproduced inline to preserve the native persistent-buffer behavior and update the same explicit CRT errno state on the 100-byte capacity failure."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 415 mapped functions, 126 production C files, 98 migration batches, 378 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "8160b0131e30fae85a725c429714f160b8e1cbcbc18f424081e531796da2b407",
+    "library_sha256": "d0bedf903b796401981de1e3b23099bfe3c80f222b15e5f590d7291176b243f5",
+    "bootstrap_sha256": "a4763698cf8d7ea50ad109ee9312ff4ee2e636e0240d62a0103c5b6e0d14f2bd",
+    "cmake_sha256": "5ecf3b45d368f4c455094c244a2f3c71bfd1e2c51de8d8f93fd22e6a55d6ccd5"
+  },
+  "known_limitations": [
+    "The startup-directory string, persistent detail buffer, CRT error state, and status-log context must be bound to the host's corresponding state before this owner is called."
+  ]
+}

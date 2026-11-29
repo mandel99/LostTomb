@@ -1,0 +1,53 @@
+{
+  "schema": "pharaoh-winmain-seh-filter-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_evidence": {
+    "provider": "Ghidra 12.1.4 via REA and Ghidra",
+    "winmain": {
+      "address": "0x00413ED0",
+      "body_bytes": 1155,
+      "body_end": "0x004143BD",
+      "exception_scope_state": "The decompilation initializes the EH3 scope state to -1 and changes it to 0 immediately after successful 0x004CF960 window/graphics initialization."
+    },
+    "eh3_scope_record": {
+      "address": "0x0056F4D0",
+      "bytes": "ff ff ff ff 95 43 41 00 9b 43 41 00 70 6f 41 00",
+      "first_record": {
+        "enclosing_level": -1,
+        "filter": "0x00414395",
+        "handler": "0x0041439B"
+      }
+    },
+    "filter_stub": {
+      "address": "0x00413EB0",
+      "bytes": "a1 40 91 e3 00 85 c0 74 09 6a 06 50 ff 15 78 f1 56 00 33 c0 c3",
+      "behavior": "Load HWND from the native window global; if non-null call the import at 0x0056F178 with command 6 (SW_MINIMIZE); return 0 (EXCEPTION_CONTINUE_SEARCH).",
+      "import_identity_basis": "The prior project's offline PE import-table verifier asserts IAT 0x0056F178 is USER32 ShowWindow after checking the pinned EXE hash: reused/restore/tools/verify_dropdown_system_actions_emulation.py."
+    },
+    "rea_evidence_id": "ev_4aedb530b12effb098ea3e668d41a2f955dede1e5314d1a0b25fe8693151ccae",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "clean_c_change": {
+    "source": "game/runtime/application_winmain_run.c",
+    "source_sha256": "f6c5b4c58f221b3a82efec0053582744d1930099dca1b7ffcebcc68beac96d6e",
+    "scope_state_source": "game/runtime/application_startup_prepare.c",
+    "scope_state_source_sha256": "93739943c2884bac8f4c982172ea2b4cf3c404d40e33debc1efb2b8d03f08763",
+    "scope_state_header": "game/include/pharaoh/runtime/application_startup_prepare.h",
+    "scope_state_header_sha256": "efcb0c632d42eef83058037b27f4ae4ab0ccbfbc26405f194da8708056c0bbdc",
+    "behavior": "A volatile typed state begins disabled and becomes active directly after window initialization succeeds. The compiler SEH filter minimizes the typed message-loop HWND only when active and non-null, ignores ShowWindow's return, then continues exception search."
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release",
+    "structural_workflow_verify": "passed",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "b31512be2452a669c89649b97fc8239ea066ed41a3135434bc9941d6c4effdf9",
+    "bootstrap_sha256": "d082634f693a78273f576b617cc69cfffd938de998a7d292feb025543d887c58"
+  },
+  "limitations": [
+    "The filter is an EH label inside WinMain, not a standalone native function and is not added to function-map.json.",
+    "This reproduces the observed filter action and activation boundary; it does not claim byte-for-byte reconstruction of the native EH3 registration, abnormal unwind, or handler cleanup behavior.",
+    "The Windows bootstrap still does not construct all native contexts or call the WinMain composition helper."
+  ]
+}

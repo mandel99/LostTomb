@@ -1,0 +1,17 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation matched editor and prior-warning gates, tool IDs, population/labor thresholds, building counters, terrain bit 0x80, message IDs, and signed comparisons for all ten warning parents.",
+  "functions": [
+    ["0x004E2D30","pharaoh_warning_workers"],
+    ["0x004E2D80","pharaoh_warning_unemployment"],
+    ["0x004E2DD0","pharaoh_warning_labor_need"],
+    ["0x004E3100","pharaoh_warning_granary"],
+    ["0x004E3140","pharaoh_warning_booth"],
+    ["0x004E3180","pharaoh_warning_bandstand"],
+    ["0x004E31C0","pharaoh_warning_pavilion"],
+    ["0x004E3200","pharaoh_warning_fort"],
+    ["0x004E3240","pharaoh_warning_recruiter"],
+    ["0x004E32E0","pharaoh_warning_well"]
+  ]
+}

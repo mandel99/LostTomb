@@ -1,7 +1,10 @@
 #ifndef PHARAOH_MONUMENTS_SPHINX_WORK_H
 #define PHARAOH_MONUMENTS_SPHINX_WORK_H
 
+#include "pharaoh/assets/sprite_libraries.h"
 #include "pharaoh/rendering/monument_spot_animation.h"
+#include "pharaoh/walker/record_queries.h"
+
 #include <stdint.h>
 
 enum { PHARAOH_SPHINX_WORK_SPOT_COUNT = 22 };
@@ -12,5 +15,22 @@ typedef struct PharaohSphinxWorkEntry {
     PharaohMonumentSpotAnimation *spot;
     int32_t reserved;
 } PharaohSphinxWorkEntry;
+
+typedef struct PharaohSphinxWorkContext {
+    PharaohSphinxWorkEntry *entries;
+    PharaohWalkerQueryRecord *walkers;
+    int16_t *stage;
+    const PharaohMonumentAnimScript *scripts;
+    int32_t script_count;
+    PharaohCrtRandom *random;
+    const PharaohSpriteLibraryLoadContext *sprite_libraries;
+    const char *const (*stage_library_names)[3];
+    const char *fixed_library_name;
+} PharaohSphinxWorkContext;
+
+void pharaoh_sphinx_advance_stage(PharaohSphinxWorkContext *context);
+void pharaoh_sphinx_check_stage_done(PharaohSphinxWorkContext *context);
+void pharaoh_sphinx_walker_work_tick(PharaohSphinxWorkContext *context,
+    int32_t walker_id, uint8_t next_action);
 
 #endif

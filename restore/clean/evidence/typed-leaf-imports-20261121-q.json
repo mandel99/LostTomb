@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable live Ghidra instruction check plus recovered 0x204-byte sound-object layout.",
+  "functions": [
+    {"address":"0x0055F67E","owner":"pharaoh_digital_sound_set_sample_volume","fact":"thiscall writes the volume argument unchanged to sound object dword 0x150"}
+  ]
+}

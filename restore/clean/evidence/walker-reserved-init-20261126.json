@@ -1,0 +1,27 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "authority": "live Ghidra analysis of Pharaoh.exe",
+  "reuse_review": {
+    "old_project_match": "generated/mixed/runtime/ActorMissionInit.c:RestoreActorInitializeReserved",
+    "result": "The old C preserves the creation/tag sequence but calls Original* wrappers and absolute addresses. The sequence was reused with typed C owners."
+  },
+  "functions": {
+    "0x004BB090": {
+      "owner": "game/walker/create.c:pharaoh_walker_reserved_initialize",
+      "ghidra_name": "pharaoh_walker_reserved_initialize_native",
+      "prototype": "void (void)",
+      "caller": {"address": "0x00540A10", "site": "0x00540ABC"},
+      "callees": [
+        {"address": "0x004B4760", "site": "0x004BB092"},
+        {"address": "0x004B8C90", "site": "0x004BB097"},
+        {"address": "0x004B4800", "static_call_sites": 26, "dynamic_call_count": 41}
+      ],
+      "creation": {"owner": 1, "type": 36, "x": -1, "y": -1, "direction": 0},
+      "tags": {"1..3": "assigned", "fourth allocation": "untagged", "12..32": "assigned", "50..65": "assigned"},
+      "failure_behavior": "Tag stores use the returned ID even when creation returns zero."
+    }
+  },
+  "limitations": [
+    "The clean host still lacks the aggregate walker context constructor and gameplay-path runtime binding."
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "batch": 120,
+  "function_count": 4,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE310",
+        "0x004CE370",
+        "0x004CE3A0",
+        "0x004CE3C0"
+      ],
+      "new_source": "game/runtime/file_extension_operations.c",
+      "new_source_sha256": "7b8b840cf2cbde3c68c0aa7d774e9dd4e96464d6de2c9b3b62fe40a40d2e8e3a",
+      "new_header": "game/include/pharaoh/runtime/file_extension_operations.h",
+      "new_header_sha256": "b8629de71857736d1844cf225feba782bc3273e241385151895677d0038db9bd",
+      "native_evidence_file": "file-extension-operations-120.json",
+      "native_evidence_sha256": "08eca7de37c26eb101de7b391d3281793dae5a3d904f378c4fca10af867cee44",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the native extension copy/change, remove, and append operations. The media-root reader now uses the same typed persistent path state, matching the executable global extension bytes."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed: pharaoh_game.lib and pharaoh_clean_bootstrap Release",
+    "structural_workflow_verify": "passed: 424 mapped functions, 131 production C files, 103 migration batches, 387 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "8692d3bdf8a71f45b0b73446b0c84458f3729af6cf604e7eaf0a8921b6a39b3e",
+    "library_sha256": "b91a91a7e3ef37ce190666f058e238b355fdc02cb8716ab8acc4b63d811d4fb2",
+    "bootstrap_sha256": "92431244b6ab3c3b681153a22438e0239cd28483c1f0f0321a93d39f3fbd6aaf",
+    "cmake_sha256": "37ea53e87266de27471ec270e1e604f1faf463a1d676b0839701299f91e0b7e5"
+  },
+  "known_limitations": [
+    "String buffers and shared path state must provide the writable capacity used by the native routines.",
+    "The live startup capture ends before file-loading fallbacks and does not dynamically exercise these helpers."
+  ]
+}

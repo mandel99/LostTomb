@@ -1,0 +1,31 @@
+{
+  "batch": 112,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x004CED50"],
+      "new_source": "game/runtime/file_size.c",
+      "new_source_sha256": "bb6ce02485b1826ea0a6f2e784c76265c3220b26d8f60e0c6f4123abbae4ed91",
+      "new_header": "game/include/pharaoh/runtime/file_size.h",
+      "new_header_sha256": "419a1c3d35a2ad1ee5a86aec6445b4612b80ac15e4ca303a4b12ded4d2b0493a",
+      "native_evidence_file": "file-size-112.json",
+      "native_evidence_sha256": "50508c030e2ac8318908b45944547e52769273b6701fe568fedf6316dfcf5b04",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the missing typed C owner for the native filename-to-size helper. It forwards the exact 0x8000 open flag, preserves the -1-only open failure branch and signed 32-bit length result, closes after the length query, and ignores close's result."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 412 mapped functions, 123 production C files, 95 migration batches, 375 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "22a2ea231731cdd290dc4a79d389ebd2036ff1321d03e371afb8efa753182812",
+    "library_sha256": "bc11e63ca0f9d5521a11919ee3e1ba5a0dcce044374c9bb8fd613dc79c3f0cdd",
+    "bootstrap_sha256": "045679fae36937e324461492bd108482ae2e55842c2a300838000dfcc9d8a5e8",
+    "cmake_sha256": "d7d10aab53b3aa3c4bae025431102885f387eabc4661268d2fbb4f957acc6fb1"
+  },
+  "known_limitations": [
+    "The open, length, and close functions are backend operations; the logical helper preserves their exact native call order and contracts but does not implement the Windows file subsystem."
+  ]
+}

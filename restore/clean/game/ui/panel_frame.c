@@ -144,6 +144,7 @@ void pharaoh_inner_panel_frame_draw_native(const PharaohPanelFrameNativeContext 
     pharaoh_inner_panel_frame_draw(&offsets, x, y, width_blocks, height_blocks);
 }
 
+/* Reused complete mixed Unit02446; no unaff_ESI is an API input. */
 void pharaoh_panel_pattern_fill_native(const PharaohPanelFrameNativeContext *c,
     int32_t x,int32_t y,int32_t width,int32_t height)
 {

@@ -1,0 +1,6 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00496640",
+  "old_owner": "generated/mixed/src/Unit01339.c",
+  "verification": "Live instructions: walker WORD +0x68; zero returns input walker ID still held in EAX; nonzero executes fixed JMP-to-self at 0x00496657."
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable live Ghidra instruction checks; direct stateful C only.",
+  "functions": [
+    {"address":"0x0041FD80","owner":"pharaoh_monument_spot_attach_figure","fact":"this+0x12 receives low word of walker id; nonzero walker copies record+0x38 byte using 0x184 stride to this+0x14"},
+    {"address":"0x004260D0","owner":"pharaoh_menu_bar_clear","fact":"three menu fields cleared; refresh dword=1; redraw byte=1"},
+    {"address":"0x00485200","owner":"pharaoh_game_undo_finish_build","fact":"ready dword=1; ticks=500; undo cursor receives placement cursor; redraw byte=1"},
+    {"address":"0x004CA980","owner":"pharaoh_tooltip_invalidate","fact":"tooltip id cleared; tooltip tick receives current tick"},
+    {"address":"0x005370D0","owner":"pharaoh_graphics_reset_clip_rectangle","fact":"clip x/y minima=0; maxima receive screen width/height"}
+  ]
+}

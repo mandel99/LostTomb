@@ -1,0 +1,37 @@
+{
+  "schema": "pharaoh-file-path-helpers-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedures": [
+    {
+      "address": "0x004CE330",
+      "entry_marker": "/* 004ce330 native function entry */",
+      "body_range": ["0x004CE330", "0x004CE361"],
+      "body_bytes": 50,
+      "pseudocode_parameter": "char *path",
+      "native_behavior": "Scans through NUL termination for the first dot. If found, copies the next three bytes to the four-byte extension state and writes a NUL in byte four. If no dot exists, preserves prior extension state.",
+      "evidence": "Ghidra decompilation against the pinned original executable."
+    },
+    {
+      "address": "0x004CBEC0",
+      "entry_marker": "/* 004cbec0 native function entry */",
+      "body_range": ["0x004CBEC0", "0x004CBEDE"],
+      "body_bytes": 31,
+      "pseudocode_parameter": "byte *text",
+      "native_behavior": "Walks non-NUL bytes; for each byte strictly greater than 0x60 and less than 0x7B, subtracts 0x20, then stores the visited byte. Leaves the NUL terminator untouched.",
+      "evidence": "Ghidra decompilation against the pinned original executable."
+    }
+  ],
+  "clean_c": {
+    "source": "game/runtime/file_path_helpers.c",
+    "header": "game/include/pharaoh/runtime/file_path_helpers.h",
+    "functions": [
+      "pharaoh_file_path_capture_extension",
+      "pharaoh_ascii_uppercase_in_place"
+    ],
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "known_limits": [
+    "The three bytes read after a dot are copied exactly as the native routine does, even when the dot is near the input terminator; callers must provide the native-readable path storage."
+  ]
+}

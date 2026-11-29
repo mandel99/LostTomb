@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, the resource switch, accepted workshop types, inclusive highest-id scan and WORD accesses at building offsets 0x12 and 0xce. Existing LostTomb C had already passed the retained native comparison.",
+  "functions":[
+    ["0x00443080","pharaoh_building_count_workshops_using_resource","game/building/type_queries.c"]
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x004200F0", "0x00420240", "0x00420770", "0x004207E0", "0x00420DC0", "0x00420E20", "0x004210C0", "0x00421120", "0x00542DD0"],
+  "source": "Previous LostTomb MonumentManagerMonumentWorkSpotsLogical.c and SunTempleAdvanceStage.c; live Ghidra decompilation.",
+  "result": "Verified per-monument stage source, descriptor counts, attached/free worker selection, action writes, work decrement, completion scans, stage advances, Caesareum work-flag reset, and Sun Temple completion flag."
+}

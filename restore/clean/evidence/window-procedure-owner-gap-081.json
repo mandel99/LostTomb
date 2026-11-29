@@ -1,0 +1,77 @@
+{
+  "schema": "pharaoh-window-procedure-owner-gap-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "callback_registration": {
+    "owner_address": "0x004CF960",
+    "assignment": "WNDCLASSA.lpfnWndProc = 0x00414CD0",
+    "owner_pseudocode_evidence_id": "ev_74f41ba86422ec932a8bf1c961a870b7e9746541a413f396c1bf169a90089960"
+  },
+  "callback_candidate": {
+    "address": "0x00414CD0",
+    "address_to_file_offset_evidence_id": "ev_b3d8aa83e022a3dc81417c6aa31828a6c2fcc5bee95a1c82927dca381d6e10c3",
+    "file_offset": 85200,
+    "initial_bytes_evidence_id": "ev_1e17f904e5e434067224dc3305d00a7f165e4bd3464b7dfcf29e462cbf06d26f",
+    "procedure_info_evidence_id": null,
+    "containing_procedure_evidence_id": "ev_75184139d143b81e16e24a20a62355fd86231b8edf26966ac7bacc8803740d77",
+    "procedure_lookup_result": "not_in_procedure",
+    "confidence": "observed"
+  },
+  "pinned_binary_observations": {
+    "rea_pseudocode_at_0x004CF960_shows_callback_assignment": true,
+    "callback_entry_bytes_read": 128,
+    "callback_starts_with_x86_code": true,
+    "callback_body_extent_established": false,
+    "message_case_semantics_established": false,
+    "message_jump_table_bytes_evidence_id": "ev_e39f3a6378faf3212229492388c58bad99887c5dc8f6515b99994aa28853e24a",
+    "message_jump_index_bytes_evidence_id": "ev_ac9ed7fab8db6ffb8391063949973180bfb55de8df93d13ecdac7b1785492114",
+    "case_code_bytes_evidence_id": "ev_25f1a458462d7358e659d6175db2d45ff7a08abb5e7af4fb52fbc13d290acc1f",
+    "verified_message_targets": [
+      {"message": "0x01", "target": "0x414F14"},
+      {"message": "0x02", "target": "0x414F60"},
+      {"message": "0x03", "target": "0x414E8A"},
+      {"message": "0x05", "target": "0x414E8A"},
+      {"message": "0x06", "target": "0x414DFB"},
+      {"message": "0x0F", "target": "0x414F2B"},
+      {"message": "0x10", "target": "0x414F1F"},
+      {"message": "0x1C", "target": "0x414F86"}
+    ],
+    "verified_case_effects_from_pinned_x86": [
+      "WM_CREATE stores the HWND argument in a global handle slot.",
+      "WM_DESTROY calls 0x005391E0, clears the application HWND slot, calls 0x004D01E0 with 1, then calls PostQuitMessage(0).",
+      "WM_CLOSE stores 3 in a byte-sized close-state slot.",
+      "WM_PAINT calls BeginPaint and EndPaint, calls 0x004D0280 with 1, and sets two redraw bytes."
+    ],
+    "imports_resolved_by_rea": {
+      "0x0056F200": {"name": "GetClientRect", "evidence_id": "ev_ceada7778e3f19c832a406d92ab93ef6efc4021415c3b98312e05aff96cd9277"},
+      "0x0056F204": {"name": "IsIconic", "evidence_id": "ev_13aea98c08bd880a6d87db3df79c0d8bdb0a49ce93cfa2f2b57b6a255d66c586"},
+      "0x0056F208": {"name": "SetRect", "evidence_id": "ev_a232a697d7f80ebb68013059594ba30a4d9cf80718ff58134d50b3b9dbe31da3"},
+      "0x0056F20C": {"name": "EndPaint", "evidence_id": "ev_af3e5edb154fcff99df1a92dcd29fa3f3737416c64715593708abcf3394f4b3e"},
+      "0x0056F210": {"name": "ClientToScreen", "evidence_id": "ev_b0574a465041aa9c7fcce122a4e6a570b4b33fa3deed0a6cc13ea08cb7db318c"},
+      "0x0056F214": {"name": "BeginPaint", "evidence_id": "ev_ae583d1aca0fb9596267bf72cbafbf87c0dcb0edcb85a15cfb55c1a86260e01a"},
+      "0x0056F21C": {"name": "PostQuitMessage", "evidence_id": "ev_81952a89600b089b9f3f05f8ecc0c8953c5f1b3e8e31dbfee572e7a3cd60a3a9"}
+    }
+  },
+  "rejected_old_export": {
+    "evidence_file": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore/raw/rea/window-procedure.json",
+    "evidence_id": "ev_d8377dfd1bcf12c94623c708427f4f6990b4e093a59cd5c946d3b00700cd7d70",
+    "subject_sha256": "742911f13c442ab7e19969a0e79c65cb2311dff56a58c25a71529f5187bbd903",
+    "reason": "This export is not bound to the pinned executable SHA-256 and is not authority for the callback behavior."
+  },
+  "old_project_search": {
+    "wrapper": "reused/restore/game/runtime/WindowEntry.c",
+    "wrapper_role": "delegates to RestoreWindowMessage; not a clean owner",
+    "candidate_implementation": "reused/restore/generated/mixed/runtime/WindowMessages.c",
+    "rejection_reason": "Uses absolute-address B/W/S/I/U/H macros and address-based callback dispatch; not suitable for the clean typed project.",
+    "clean_native_owner_found": false
+  },
+  "current_clean_project": {
+    "window_creation_owner": "game/runtime/application_window.c",
+    "window_startup_owner": "game/runtime/application_window_startup.c",
+    "window_procedure_parameter_is_typed": true,
+    "application_bootstrap_uses_placeholder_wndproc": true,
+    "window_procedure_owner_added": false
+  },
+  "next_action": "Continue mapping the callback's pinned jump-table targets and shared epilogue, then implement the verified startup message cases as typed C without copying the address-macro implementation.",
+  "game_launched": false,
+  "tests_run": false
+}

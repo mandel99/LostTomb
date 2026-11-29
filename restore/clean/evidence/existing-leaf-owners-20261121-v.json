@@ -1,0 +1,31 @@
+{
+  "schema": "losttomb.existing-c-owners.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Active LostTomb leaf bodies matched to live Ghidra decompilation; every accepted native call graph has zero callees.",
+  "functions": [
+    {"address":"0x0047DB00","name":"Original0047DB00","source":"../src/Unit01137.c","native_name":"MapImageContextSetTiles"},
+    {"address":"0x0047DBC0","name":"Original0047DBC0","source":"../src/Unit01138.c","native_name":"MapImageContextSetTilesAll"},
+    {"address":"0x0047DC80","name":"Original0047DC80","source":"../src/Unit01139.c","native_name":"MapImageContextSetTilesWithout"},
+    {"address":"0x0047DEE0","name":"Original0047DEE0","source":"../src/Unit01141.c","native_name":"MapImageContextSetTilesFault"},
+    {"address":"0x0047E000","name":"Original0047E000","source":"../src/Unit01142.c","native_name":"MapImageContextSetTilesGatehouse"},
+    {"address":"0x0047E5C0","name":"Original0047E5C0","source":"../src/Unit01149.c","native_name":"MapImageContextAddGatehouseTiles"},
+    {"address":"0x00484EE0","name":"Original00484EE0","source":"../src/Unit01235.c","native_name":"MapImageContextReset"},
+    {"address":"0x004B43A0","name":"Original004B43A0","source":"../src/Unit01439.c"},
+    {"address":"0x004B43E0","name":"Original004B43E0","source":"../src/Unit01440.c"},
+    {"address":"0x004B54F0","name":"Original004B54F0","source":"../src/Unit01454.c","native_name":"MapWalkerCountAt"},
+    {"address":"0x004C7F70","name":"Original004C7F70","source":"../src/Unit01629.c","native_name":"RichTextGetClickedLink"},
+    {"address":"0x004CBF30","name":"Original004CBF30","source":"../src/Unit01667.c","native_name":"TextGetWidth"},
+    {"address":"0x004D32D0","name":"Original004D32D0","source":"../src/Unit01806.c","native_name":"GameFileUpgradeClearWalkerFields"},
+    {"address":"0x004E0C50","name":"Original004E0C50","source":"../src/Unit01908.c","native_name":"MausoleumGetWorkTile"},
+    {"address":"0x004EC410","name":"Original004EC410","source":"../src/Unit02079.c","native_name":"AnimalTerrainAllowedClimate"},
+    {"address":"0x00540570","name":"Original00540570","source":"../src/Unit02535.c"},
+    {"address":"0x00564071","name":"Original00564071","source":"../src/Unit02868.c"},
+    {"address":"0x00568422","name":"Original00568422","source":"../src/Unit02949.c"},
+    {"address":"0x00568A50","name":"Original00568A50","source":"../src/Unit02969.c"},
+    {"address":"0x00568A77","name":"Original00568A77","source":"../src/Unit02971.c"},
+    {"address":"0x00569E0C","name":"Original00569E0C","source":"../src/Unit03004.c"},
+    {"address":"0x00569E8B","name":"Original00569E8B","source":"../src/Unit03006.c"},
+    {"address":"0x0055C0F0","name":"Original0055C0F0","source":"../src/Unit02644.c"},
+    {"address":"0x0056AE93","name":"Original0056AE93","source":"../src/Unit03018.c"}
+  ]
+}

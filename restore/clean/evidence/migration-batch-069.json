@@ -1,0 +1,33 @@
+{
+  "batch": 69,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CDE40"
+      ],
+      "new_source": "game/core/percentage_adjust.c",
+      "new_source_sha256": "af7061315f770681537544a88265ded0771f64ea63dff04c0dd7f572b7812ceb",
+      "new_header": "game/include/pharaoh/core/percentage_adjust.h",
+      "new_header_sha256": "c2223da1bed36af4ba070c4d841c007d01a7bce8b8966b358f84f9b7ba662211",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "percentage-adjust-evidence-069.json",
+      "mapping_evidence_sha256": "77aed0e6c33c26913f2c6fc84e81827062d91440b5ebec7ac3ef58d947544334",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "library_sha256": "ca3fb2a2f85b58b309f1283e0aa13d192f5bb573277456a19d23d9965f2bc200",
+    "bootstrap_sha256": "c3dddb3a4f27b37382f6cffec4e05448218b31cc19f1a8fce3c9e33bc414b8c9",
+    "cmake_sha256": "beb332c2b891fff0b461dc2beb94ab41548a21a15c24cef08020fe022dc9118f",
+    "function_map_sha256": "aa856c9787288b9258d0f1fe60df0af57aa3373a5388ad51e68135af9ed19243",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "Coordinate scaling helper 0x004CDE60 and mouse update 0x004CF210 remain unmigrated.",
+    "No behavior test or game process was run for this pure arithmetic conversion."
+  ]
+}

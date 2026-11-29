@@ -482,14 +482,8 @@ void pharaoh_walker_name_set(
     const PharaohFormationTotalsRecord formations[50],
     PharaohWalkerNameCounters *counters, int32_t walker_id);
 
-void pharaoh_walker_name_set(
-    PharaohWalkerQueryRecord *walkers,
-    const PharaohFormationTotalsRecord formations[50],
-    PharaohWalkerNameCounters *counters, int32_t walker_id);
-void pharaoh_walker_init_scenario(
-    PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    int32_t *highest_id, int32_t *created_sequence);
-/* Scoped borrowed type-WORD/stride query interfaces. */
+/* The same420500/4E60F0 algorithms accept concrete borrowed type WORDs.
+ * Native actual first=&buildings[0].building_type, stride264; old API stride2. */
 uint8_t pharaoh_sphinx_walker_is_working_on_borrowed(
     const PharaohWalkerQueryRecord *,const int16_t *building_id_grid,
     const int16_t *building_type_first,size_t building_type_stride,uint32_t walker_type);

@@ -1,0 +1,33 @@
+{
+  "batch": 140,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap with autosave dispatch and Windows Smacker adapter",
+    "structural_workflow_verify": "passed: 462 mapped functions, 161 production C files, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "14a2d90ac18b082ab000c2362f8ab3a04032a82ff93ef3f7cecc2c485c0b6d12",
+    "library_sha256": "34c8899a924b44e48d0536d661360c4bf67425ff6f45de5edfcfe842cf8c074c",
+    "bootstrap_sha256": "5b6530faf32da2fbb6127142e844f6e60a6a25c581149cda331411130238f7c9",
+    "cmake_sha256": "4da4aafcda941df324148b518b6825a1743921883b34ecea568592270a29ced2"
+  },
+  "integration_followup": {
+    "evidence_file": "startup-smacker-window-slice-142.json",
+    "evidence_sha256": "ba576027e68e6cd3ac2f0515890c2c0c6fa2fc979efb8868e2437935753be2ef",
+    "full_frame_dispatcher_completed": false,
+    "frame_slice_wired_to_bootstrap": false
+  },
+  "groups": [
+    {
+      "addresses": ["0x004E7E40"],
+      "new_source": "game/runtime/city_player_countdown.c",
+      "new_source_sha256": "ac224ce988cdbae7e6e6c002f0570f5a95fd1612982beb0bc691b14621873222",
+      "new_header": "game/include/pharaoh/runtime/city_player_countdown.h",
+      "new_header_sha256": "cb945e50fdfce87a17669bfca7ce010179be043bc7ed40168b56a6c219e62569",
+      "native_evidence_file": "native-city-player-countdown-140.txt",
+      "native_evidence_sha256": "334e47b1ce0d8c2fe6fd49367f23b5389cfc0701504cce71c86bb69db964a2d9",
+      "direct_procedure_inventory": true
+    }
+  ]
+}

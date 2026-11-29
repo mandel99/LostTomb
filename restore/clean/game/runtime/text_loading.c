@@ -57,6 +57,14 @@ int pharaoh_load_text_catalogs(const PharaohTextLoadContext *context,
     return 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004CBDB0. */
+const char *pharaoh_text_pointer_table_get(
+    const PharaohTextPointerTable *table, int32_t index)
+{
+    if (index >= 0 && index < table->count) return table->entries[index];
+    return 0;
+}
+
 /* Native MM index startsE209A0; title/subtitle/body areE209FC/E20A00/E20A04.
  * The index stores relative file offsets, never serialized process pointers. */
 PharaohTextMediaMessage pharaoh_text_media_message(
@@ -67,11 +75,4 @@ PharaohTextMediaMessage pharaoh_text_media_message(
         sizeof(offsets));
     const char *const text=catalog->media_text;
     return (PharaohTextMediaMessage){text+offsets[0],text+offsets[1],text+offsets[2]};
-}
-
-const char *pharaoh_text_pointer_table_get(
-    const PharaohTextPointerTable *table, int32_t index)
-{
-    if (index >= 0 && index < table->count) return table->entries[index];
-    return 0;
 }

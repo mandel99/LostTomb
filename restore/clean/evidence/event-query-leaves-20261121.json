@@ -1,0 +1,31 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    "0x004493B0",
+    "0x004493D0",
+    "0x004493E0",
+    "0x004493F0",
+    "0x00449440",
+    "0x00449530",
+    "0x00449550",
+    "0x004495C0",
+    "0x004495F0",
+    "0x004495D0",
+    "0x00449600",
+    "0x00449630",
+    "0x00449640",
+    "0x00449690",
+    "0x004496B0",
+    "0x00449710",
+    "0x00449B00",
+    "0x00449B30",
+    "0x0044D750"
+  ],
+  "native_tables": {
+    "0x005D9C58": "30 resource-enabled bytes",
+    "0x005D9C98": "30 little-endian resource-minimum dwords",
+    "0x005D9D10": "30 little-endian resource-maximum dwords",
+    "0x005D9D88": "30 little-endian resource-group dwords"
+  },
+  "verification": "Live Ghidra decompilation and disassembly plus Ghidra memory reads; existing typed C from the prior project was reused where its constants and operations matched."
+}

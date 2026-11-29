@@ -1,0 +1,24 @@
+{
+  "batch": 108,
+  "function_count": 0,
+  "groups": [],
+  "integration_update": {
+    "evidence_file": "winmain-seh-filter-108.json",
+    "scope": "Added the observed WinMain exception-filter action and activation state to the existing uncounted normal-path composition helper. No native function address was claimed or added to the function map."
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 408 mapped functions, 119 production C files, 91 migration batches, 371 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "9478c3923a57a799c5d9d1fdbc3091a8ebf2e8ffd557726fa2bceee240ca6372",
+    "library_sha256": "b31512be2452a669c89649b97fc8239ea066ed41a3135434bc9941d6c4effdf9",
+    "bootstrap_sha256": "d082634f693a78273f576b617cc69cfffd938de998a7d292feb025543d887c58",
+    "cmake_sha256": "d5d7cea8c9f9fe16e8f079a6b0a319ae9a14d08483e2b4bd443c3f5e876fb3ed"
+  },
+  "known_limitations": [
+    "This integration-only record does not add a mapped native function.",
+    "The WinMain host context construction and exact abnormal SEH unwind remain unresolved."
+  ]
+}

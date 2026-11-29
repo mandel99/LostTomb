@@ -46,6 +46,8 @@ typedef struct PharaohEditorNumericDialog {
     void *user_data;
 } PharaohEditorNumericDialog;
 
+void pharaoh_editor_numeric_digit(PharaohEditorNumericDialog *dialog,
+    int32_t digit);
 void pharaoh_editor_numeric_show(PharaohEditorNumericDialog *dialog,
     int32_t x, int32_t y, int32_t width, uint8_t *target8,
     int16_t *target16, int32_t *target32, int32_t mode);
@@ -53,5 +55,6 @@ void pharaoh_editor_numeric_show_int16(PharaohEditorNumericDialog *dialog,
     int32_t x, int32_t y, int16_t *target,
     PharaohEditorNumericCompletion completion, void *completion_data);
 void pharaoh_editor_numeric_confirm(PharaohEditorNumericDialog *dialog);
+void pharaoh_editor_numeric_cancel(PharaohEditorNumericDialog *dialog);
 
 #endif

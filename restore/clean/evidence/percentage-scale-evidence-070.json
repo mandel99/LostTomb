@@ -1,0 +1,42 @@
+{
+  "schema": "pharaoh-percentage-scale-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_address": "0x004CDE60",
+  "rea_procedure_dossier_evidence_id": "ev_b6c7bbe98bcb1a2e1eba37aa6a9d5ac302cc499aacac4d31776b85f6da5bde1c",
+  "native_pseudocode": "if (denominator != 0) return (value * 100) / denominator; return 0;",
+  "native_instruction_facts": [
+    "The LEA sequence and SHL multiply the input by 100 with the result kept in EAX, so only the low 32 product bits remain.",
+    "CDQ sign-extends the 32-bit product; IDIV performs signed division and truncates toward zero.",
+    "The zero-denominator branch returns zero without executing IDIV.",
+    "IDIV raises a processor divide exception when the quotient is outside signed 32-bit range."
+  ],
+  "project_search": {
+    "old_project_c_definition": false,
+    "clean_project_c_definition_before_this_change": false,
+    "search_scope": "old project's game, generated, and Source C/header trees; clean project's game C/header tree"
+  },
+  "implementation": {
+    "source": "game/core/percentage_scale.c",
+    "header": "game/include/pharaoh/core/percentage_scale.h",
+    "overflow_model": "Returns PHARAOH_PERCENTAGE_SCALE_SIGNED_DIVIDE_OVERFLOW rather than inventing a value for the native IDIV exception. The native cursor caller uses screen dimensions as divisors; other native callers remain a separate integration review."
+  },
+  "callers_observed": [
+    "0x004029D0", "0x00406B40", "0x00406C90", "0x00406DE0", "0x00406E80",
+    "0x0040D1B0", "0x0041E1B0", "0x0041F4D0", "0x004342C0", "0x00434A10",
+    "0x00435880", "0x00436140", "0x00446260", "0x004483F0", "0x004484B0",
+    "0x00458880", "0x00459400", "0x004595A0", "0x004599D0", "0x0045ACF0",
+    "0x0045BF00", "0x0045CE90", "0x0045D180", "0x0045D630", "0x0045D9E0",
+    "0x004612C0", "0x00461490", "0x004615D0", "0x00461720", "0x00462180",
+    "0x00468170", "0x0046E1E0", "0x0046E410", "0x004883D0", "0x004B7AB0",
+    "0x004BED70", "0x004C5450", "0x004C57D0", "0x004C72B0", "0x004C7DB0",
+    "0x004C9750", "0x004CF210", "0x004E1A50", "0x004E2090", "0x004E3330",
+    "0x004E7E60", "0x004E81D0", "0x004E8EC0", "0x004F7E50", "0x00502840",
+    "0x00508E00", "0x0050F320", "0x0050F890", "0x0050FC10", "0x0050FE50",
+    "0x005101B0", "0x00516630", "0x005168E0", "0x0051CC00", "0x0051CD80",
+    "0x00532830", "0x0055A060", "0x0055BB90"
+  ],
+  "limitations": [
+    "This conversion represents the native divide exception as a typed status; callers that can reach that input must propagate the exception behavior.",
+    "No standalone behavioral test was run for this helper."
+  ]
+}

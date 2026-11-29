@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004F27B0",
+  "name": "pharaoh_pyramid_find_paired_work_piece",
+  "source": "reused/restore/generated/mixed/src/Unit02127.c",
+  "result": "full signed 32-bit building ID or -1; side output is one byte",
+  "verification": "Live Ghidra confirms style-dependent pair table, signed sentinel, frontier subtype lookup and side-byte write only after a candidate is found; no direct calls."
+}

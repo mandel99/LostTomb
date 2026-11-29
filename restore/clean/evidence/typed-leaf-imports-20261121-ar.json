@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, 98-byte object and 20-byte marker strides, sentinel termination, viewport bounds, Chebyshev distance, strict tie handling and output writes. Existing prior LostTomb readable C was ported without its ABI globals.",
+  "functions":[
+    ["0x00407870","pharaoh_empire_pick_object_on_right_press","game/ui/empire_hit_testing.c"],
+    ["0x00407A10","pharaoh_empire_find_nearest_target","game/ui/empire_hit_testing.c"]
+  ]
+}

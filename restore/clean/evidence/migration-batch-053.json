@@ -1,0 +1,30 @@
+{
+  "batch": 53,
+  "function_count": 1,
+  "method": "Ported the first native operation in 0x004CF960 as its separate 0x005623FC helper: query the current directory into a 0x104-byte temporary, copy only when the 100-byte native destination fits, otherwise preserve it and set runtime errno 0x22.",
+  "groups": [
+    {
+      "addresses": [
+        "0x005623FC"
+      ],
+      "new_source": "game/runtime/application_startup.c",
+      "new_source_sha256": "ec3bf2ba1d6ef15edc765f105688da2b357bb506bdad8fbb9e80b19587181a7e",
+      "new_header": "game/include/pharaoh/runtime/application_startup.h",
+      "new_header_sha256": "b9ec6d78000aaaa70fcb338578e9654020f9e8c50522cab29665179418915356",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_application_directory_verify",
+    "behavioral_tests_run": true,
+    "test_cases": 5,
+    "test_evidence": "application-directory-053.json",
+    "test_evidence_sha256": "297eb8a60357156b6e116b8dba4ab81a1e408a8e21af759766848a1f0c15a942",
+    "library_sha256": "7e459d10f367e9a25bf745d5970cfb2c188064a49f20aea8225caf0ad0c782b9",
+    "cmake_sha256": "9b825b0094c71501f479fda99d53806b849694e5fbdf7d2cfa0becd3146f62e4",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "The GetCurrentDirectoryA endpoint and runtime errno storage remain typed operation/state bindings; the helper is not yet wired into a complete host startup sequence."
+}

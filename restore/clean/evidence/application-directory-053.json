@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_address": "0x005623FC",
+  "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "source": "game/runtime/application_startup.c",
+  "source_sha256": "ec3bf2ba1d6ef15edc765f105688da2b357bb506bdad8fbb9e80b19587181a7e",
+  "header": "game/include/pharaoh/runtime/application_startup.h",
+  "header_sha256": "b9ec6d78000aaaa70fcb338578e9654020f9e8c50522cab29665179418915356",
+  "cmake_sha256": "9b825b0094c71501f479fda99d53806b849694e5fbdf7d2cfa0becd3146f62e4",
+  "test_source": "tests/application_directory.c",
+  "test_source_sha256": "fe1424ca96204a341bee64b9359ce642b2cc70eddd240bb5ca2ae37de2b4d300",
+  "release_library_sha256": "7e459d10f367e9a25bf745d5970cfb2c188064a49f20aea8225caf0ad0c782b9",
+  "test_executable_sha256": "17cb54216d30aa8bcbb89bfdd3541605e305073d7464e2aed448abcc1f48040c",
+  "verification": {
+    "release_compile": "passed",
+    "focused_callback_cases": 5,
+    "result": "passed",
+    "original_game_executed": false,
+    "native_comparison": "not run; finite source test validates size-boundary behavior against the cached Ghidra contract, not full process equivalence"
+  },
+  "tested_cases": [
+    "short path copied including terminator",
+    "99-byte path fits exactly",
+    "100-byte path preserves destination and sets errno 0x22",
+    "GetCurrentDirectoryA failure preserves destination and errno",
+    "oversized Win32 return preserves destination and errno"
+  ]
+}

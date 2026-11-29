@@ -1,0 +1,23 @@
+{
+  "schema": "pharaoh-graphics-screen-resize-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x00414BD0",
+    "body_range_inclusive": ["0x00414BD0", "0x00414C3D"],
+    "body_bytes": 110,
+    "basic_blocks": 8,
+    "procedure_info": "ev_f89f62b8e125cd11cab4f53b39dcdf6630fee1e7c01487bad3b9244b9028ecb3",
+    "pseudocode": "ev_90233243367ea11bb288819f09b5f667c3079ed2cffb41ff8208b473f9dbc3cd",
+    "function": "pharaoh_graphics_screen_resize"
+  },
+  "integration": {
+    "source": "game/runtime/graphics_screen_resize.c",
+    "header": "game/include/pharaoh/runtime/graphics_screen_resize.h",
+    "directdraw_retry": "0x00426B40 now calls the clean resize and warning-clear owners directly."
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release /W4 /WX",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

@@ -3,6 +3,8 @@
 
 #include "pharaoh/events/event_queries.h"
 
+typedef struct PharaohTextSelection PharaohTextSelection;
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -25,6 +27,9 @@ typedef struct PharaohEditorEventList {
     void *user_data;
 } PharaohEditorEventList;
 
+PharaohScenarioEvent *pharaoh_editor_event_initialize(
+    PharaohScenarioEvent *event);
+void pharaoh_editor_event_reset_invasion_data(PharaohScenarioEvent *event);
 void pharaoh_editor_event_reset(PharaohScenarioEvent *event);
 bool pharaoh_editor_event_due(const PharaohEditorEventList *list,
     const PharaohScenarioEvent *event, bool ignore_flags);
@@ -35,6 +40,7 @@ void pharaoh_editor_event_open_detail(PharaohEditorEventList *list);
 void pharaoh_editor_event_select_visible(PharaohEditorEventList *list);
 void pharaoh_editor_event_create(PharaohEditorEventList *list);
 void pharaoh_editor_event_delete_selected(PharaohEditorEventList *list);
+const char *pharaoh_editor_event_type_name(PharaohTextSelection *selection,
+    int32_t type);
 
-void pharaoh_editor_event_reset_invasion_data(PharaohScenarioEvent *event);
 #endif

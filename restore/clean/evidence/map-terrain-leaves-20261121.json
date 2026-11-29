@@ -1,0 +1,5 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": ["0x004816B0", "0x00481770", "0x00487730", "0x00487790", "0x0051C5F0", "0x0051C620"],
+  "verification": "Live Ghidra decompilation and prior typed C agree on the fixed 228-cell row stride, inclusive square scans, native row/column bounds asymmetry, and road/canal image mappings."
+}

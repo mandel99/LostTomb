@@ -1,0 +1,48 @@
+{
+  "batch": 97,
+  "function_count": 2,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CC5C0",
+        "0x004CE6E0"
+      ],
+      "new_source": "game/runtime/status_log_format.c",
+      "new_source_sha256": "26b6ce4751e2ad578831da6d438b33f7cb036cab9da95266fef611b323151b5b",
+      "new_header": "game/include/pharaoh/runtime/status_log_format.h",
+      "new_header_sha256": "523cf925e3b666229b0f4ecff26603aa78c0eb15ef0cfb6937317c63b9a2be39",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "status-log-format-097.json",
+      "mapping_evidence_sha256": "630ec6fda09e3fd505396341362537510c59049c232795f8a5fe9df5d51f3850",
+      "direct_procedure_inventory": true,
+      "rea_evidence_bundle": "status-log-format-097.rea.json",
+      "rea_evidence_bundle_sha256": "7950b91ba37da36040f81523a8ece78966c84bba9c78f6e8e166ee3a273fa62c",
+      "rea_evidence_records": 293
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "0a2b86c767eb01d31e8d0576ea1b85984735b67f41a86680eb144003ffebc32e",
+    "bootstrap_sha256": "fbcc74da8222b990b59a7aacd620813ac22385a536163627f14c75e95baa44b2",
+    "cmake_sha256": "bb0a231728017f8ff2347bf8a8d5b5babc4ab5cfbf32ad370f7185a4edac7979",
+    "function_map_sha256": "724cd3d805f9958c840127a1f0e69ab1b1530289986996883aa5562e8ab74dba",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "project_migration_verify": {
+      "status": "passed",
+      "mapped_functions": 393,
+      "unique_addresses": 393,
+      "unique_names": 393,
+      "production_c_files": 110,
+      "migration_batches": 80,
+      "batch_functions": 356
+    },
+    "migration_workflow_sha256": "04188d6f6ed3d2557dc745a0ef30124532445ee21d9e5dc4bb70f770208c913c"
+  },
+  "known_limitations": [
+    "The typed timestamp operation for the CRT helper chain at 0x004CE8E0 remains to be bound to a platform implementation.",
+    "The batch removes two IL-backed function bodies; it does not verify full startup behavior or gameplay equivalence."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "losttomb.monument-resources-thunk.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00545FB0",
+  "target": "0x004EA930",
+  "verification": "Live Ghidra classifies the complete five-byte body as a thunk containing JMP 0x004EA930; the target already has a verified typed C owner."
+}

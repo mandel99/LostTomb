@@ -1,0 +1,31 @@
+{
+  "batch": 129,
+  "function_count": 0,
+  "method": "Added the evidence-backed WM_PAINT branch effects to the supplemental typed application window message owner. This branch is inside the native window procedure and is not counted as a native function migration.",
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "pending final workflow verification",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "library_sha256": "ccc1abcf3486acdee7746a1c9a53acd6bd8b1654d095845bf12cbf89089c43b9",
+    "bootstrap_sha256": "a792893b7ed3c3fa5970248fa3db47b99b5c85879b5a0653caf70629ef28488b",
+    "cmake_sha256": "e743a67484dfa90847f2c81356444940c1327e79bc816cc4a14bb53333c967b3"
+  },
+  "supplemental_branch": {
+    "message": "WM_PAINT (0x000F)",
+    "native_entry": "0x00414F2B",
+    "source": "game/runtime/application_window_messages.c",
+    "source_sha256": "5f56e7df76d37c15fd1164d4180a224d3da83c274ab0949f5eb032a2af451f2b",
+    "header": "game/include/pharaoh/runtime/application_window_messages.h",
+    "header_sha256": "d652b311d884616afa305360cf1b17ab18d8f325b0638e9c0f19b1dc5dcffdb1",
+    "native_evidence_file": "native-window-paint-129.txt",
+    "native_evidence_sha256": "8881908f209731c3861ea999af3cfac0416393ac8d3d1839f5bf48034086718f",
+    "mapping_evidence_file": "window-paint-129.json",
+    "mapping_evidence_sha256": "65a3d3647313428a6ecb570314c5c255eed8e3083f1402d4c2ef669c2baaa62e"
+  },
+  "limitations": [
+    "The helper returns to its caller so the shared DefWindowProcA path can be preserved by a future dispatcher.",
+    "The complete native window procedure remains unimplemented."
+  ]
+}

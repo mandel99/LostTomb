@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation showed each native entry as a single call to its already mapped typed constructor, 0x0041C6D0 or 0x0041E0A0, followed by return.",
+  "functions": [
+    {"address":"0x00402370","name":"pharaoh_file_list_construct","source":"game/runtime/file_list.c"},
+    {"address":"0x0041E060","name":"pharaoh_mission_file_list_construct","source":"game/runtime/file_list.c"}
+  ]
+}

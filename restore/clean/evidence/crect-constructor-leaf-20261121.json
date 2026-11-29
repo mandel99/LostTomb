@@ -1,0 +1,7 @@
+{
+  "address": "0x004E5120",
+  "name": "pharaoh_graphics_window_rect_initialize",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra identifies the MSVC CRect constructor and verifies four ordered 32-bit field stores at offsets 0, 4, 8, and 12.",
+  "callees": []
+}

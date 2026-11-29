@@ -1,0 +1,39 @@
+{
+  "schema": "pharaoh-window-pause-and-geometry-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_functions": [
+    {
+      "address": "0x004CFFC0",
+      "procedure_info": "ev_30061bb179580f3dc2d9a791ca2050dab8db558c4a6da9944265ff4843717ce9",
+      "pseudocode": "ev_1e8df900c3db3a6facc679e28e7b11879f44f7dac33c61d229400ed082b55c38",
+      "clean_function": "pharaoh_application_window_clear_pause_if_foreground"
+    },
+    {
+      "address": "0x004CFF90",
+      "procedure_info": "ev_ac157ebcf06993496840857659373581bec0c22376812ddd1ee7303db27ccbb4",
+      "pseudocode": "ev_38d51c143ce94d5eac9d03be9bd68256bdaf4e22a889cf1e0ac5cde8ef1e3d1a",
+      "clean_function": "pharaoh_application_window_pause_if_minimized"
+    }
+  ],
+  "supplemental_message_branch": {
+    "messages": [3, 5],
+    "names": ["WM_MOVE", "WM_SIZE"],
+    "source": "game/runtime/application_window_messages.c",
+    "effects": [
+      "clear paused state only when window is foreground and not iconic",
+      "set activation-refresh-pending for non-iconic windows",
+      "report paused, set pause state, and invalidate when iconic",
+      "update client rectangle and screen coordinates, or fullscreen screen bounds",
+      "force graphics refresh",
+      "set both redraw bytes"
+    ]
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release /W4 /WX",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "limitations": [
+    "The complete 0x00414CD0 dispatcher is not yet implemented or connected to the bootstrap."
+  ]
+}

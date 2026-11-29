@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and instructions matched event type 2, fixed/min/max signed route selection, threshold >=9, and AL-only boolean result. Existing clean pharaoh_editor_event_has_phrase_number is the complete owner; native AX high bits are not consumed by its callers.",
+  "functions": [["0x00449660", "pharaoh_editor_event_has_phrase_number"]]
+}

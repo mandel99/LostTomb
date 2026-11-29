@@ -1,0 +1,7 @@
+{
+  "address": "0x004BD610",
+  "name": "pharaoh_flood_tile_initialize",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompile/disassembly and existing typed C FloodTileInit.c agree on the 0x1c-byte field layout, stores, byte flag, and returned this pointer.",
+  "callees": []
+}

@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, both 200-record scans, pre-count countdown decrement and city-type conversions. Existing LostTomb C supplied the already verified native ordering and the signed selected-scenario flag branch.",
+  "functions":[
+    ["0x00442EF0","pharaoh_empire_editor_objects_start","game/commerce/empire_queries.c"],
+    ["0x00442F80","pharaoh_empire_editor_update_city_kinds","game/commerce/empire_queries.c"]
+  ]
+}

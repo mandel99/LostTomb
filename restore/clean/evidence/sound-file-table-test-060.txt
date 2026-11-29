@@ -1,0 +1,4 @@
+Target: pharaoh_sound_file_table_test
+Result: passed (1/1 CTest target)
+Covered: table construction/destruction byte accounting; entry construction/destruction; clear and resize; owned versus borrowed buffers; zero-count no-op; allocation failure state preservation.
+Scope: source-only test; neither original nor restored game was launched; no native Unicorn replay was performed.

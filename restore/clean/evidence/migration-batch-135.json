@@ -1,0 +1,28 @@
+{
+  "batch": 135,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 454 mapped functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "89962c1801410879f82e55b7eaf8581427d1eddc89c3742f9856e954cadcfc5d",
+    "library_sha256": "37ca4d701d766126ea7248b71b362bd2bc85ef104bc3ada9110a3bfdb0254436",
+    "bootstrap_sha256": "5190e0aeca6d84f027404b864474cb68526a43bd17102fc35912bb9e92688493",
+    "cmake_sha256": "da8495b6a677c7c23d922a3ef8b89c150e4efcf20128a692dc07c5d3e7313848"
+  },
+  "groups": [
+    {
+      "addresses": ["0x00413470"],
+      "new_source": "game/runtime/video_blit.c",
+      "new_source_sha256": "104f3a36de08203eb6f7e6df4dfad7c0d76db05ec30273533bd3d1d5e4492111",
+      "new_header": "game/include/pharaoh/runtime/video_blit.h",
+      "new_header_sha256": "413b89561f2d3a2790fc27ff926506e03195ec1a4577cca54b6ef3da9783d29d",
+      "native_evidence_file": "native-video-blit-135.txt",
+      "native_evidence_sha256": "372db694d497caf14b0383afa9ccb1f8e9339c0f2f254432a2b204fa7c61a15a",
+      "direct_procedure_inventory": true,
+      "rationale": "Correction 147: Bink frames are copied directly into the locked primary surface at the refreshed client origin plus the native centered player coordinates, then unlocked without a second Blt."
+    }
+  ]
+}

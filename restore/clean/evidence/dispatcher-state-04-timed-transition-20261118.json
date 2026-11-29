@@ -1,0 +1,31 @@
+{
+  "schema": "pharaoh-dispatcher-state-04-transition-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "dispatcher_case": {
+    "state": "0x04",
+    "case_csv_sha256": "5A822FF414E9D98B710F0966B049F58D6612E7596F0CF932325836BD1305AF38",
+    "callee": "0x0041AA60",
+    "ghidra_behavior": "Read timeGetTime; if signed deadline < signed current tick or the observed advance byte is nonzero, set redraw request and copy the next window byte into current window ID."
+  },
+  "prior_project_search": {
+    "clean_typed_owner": "none found",
+    "generated_candidate": "reused/restore/generated/mixed/src/Unit00239.c",
+    "candidate_rejected_as_clean_owner": "Uses TimerB/TimerU absolute-address macros."
+  },
+  "clean_c": {
+    "source": "game/runtime/timed_window_transition.c",
+    "source_sha256": "B6A3787DDEF4687EAF1951BF667EF4F9CDBDA993FC1B7EECB815F9FF53EC6C0D",
+    "header": "game/include/pharaoh/runtime/timed_window_transition.h",
+    "header_sha256": "963F5AFE3D1AD33602E6D2792CED58DA9F17D120956280E58E44676F93F0CD23",
+    "dispatcher_integration": "game/runtime/startup_window_transition.c",
+    "dispatcher_sha256": "73C19E76680F81D164E07E4ED224CCEDE67218340560D158CF4E6FCFA6469BCB",
+    "cmake_source_list_sha256": "9CABFFF0B8F6E5C53143F6211D339013C6E84F493278A1AFEA9A056DCB54ADFF"
+  },
+  "verification": {
+    "release_build": "passed: pharaoh_clean_bootstrap; timed_window_transition.c compiled into pharaoh_game",
+    "executable_sha256": "F08A446ADC6DE8E3B15ACE625CC782534ECFF262B2102CBDC11CAFB1486940B1",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "scope": "Adds the native state-0x04 timed transition alongside the window-zero branch. The full 79-case dispatcher and runtime frame-loop integration remain incomplete."
+}

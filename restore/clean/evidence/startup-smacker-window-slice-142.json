@@ -1,0 +1,44 @@
+{
+  "schema": "pharaoh-startup-smacker-window-slice-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_observations": [
+    {
+      "address": "0x004D75D0",
+      "window_id": "0x13",
+      "order": [
+        "call 0x00538FA0 with frame argument 0",
+        "if DAT_00D3B180 is nonzero, call message-dialog foreground 0x004C7340",
+        "continue through the common foreground footer"
+      ],
+      "basis": "Ghidra decompilation of the pinned Pharaoh.exe"
+    },
+    {
+      "address": "0x004D8310",
+      "window_id": "0x13",
+      "order": [
+        "if DAT_00D3B180 is nonzero, call message-dialog input 0x004C7770 and return",
+        "otherwise, if DAT_00E38DF8 is nonzero, stop Smacker playback through 0x00539170 and return",
+        "otherwise, return when DAT_00E38E04 is zero; if nonzero, stop playback through 0x00539170"
+      ],
+      "input_flag_meanings": "not resolved beyond their observed byte branch conditions",
+      "basis": "Ghidra decompilation of the pinned Pharaoh.exe"
+    }
+  ],
+  "typed_c_slice": {
+    "foreground_source": "game/runtime/startup_foreground_slice.c",
+    "foreground_sha256": "716383bfff3340b329439dd7986b7bbdba63d68177e2c464aee6d6025aa66926",
+    "transition_source": "game/runtime/startup_window_transition.c",
+    "transition_sha256": "4e7657397449c62e675ed1cb6c47c51a53f92e51d123752ee60481108f07290d",
+    "frame_slice_source": "game/runtime/startup_frame_slice.c",
+    "frame_slice_sha256": "9bd433bb385a9e31b45c9d1ec6db055a6d9d99be346bd9fb980d6a363cccae69",
+    "message_dialog_draw": "explicit callback; no clean C owner found",
+    "message_dialog_input": "explicit callback; no clean C owner found",
+    "frame_dispatcher_0x004D6B60": "still incomplete and not wired into the bootstrap"
+  },
+  "verification": {
+    "release_build": "passed",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "full_exe_equivalence_claimed": false
+  }
+}

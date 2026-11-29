@@ -1,0 +1,44 @@
+{
+  "schema": "pharaoh-sprite-auxiliary-destroy-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x0055D8B0",
+    "body_start": "0x0055D8B0",
+    "body_end_inclusive": "0x0055D95F",
+    "body_bytes": 176,
+    "basic_blocks": 11,
+    "calling_convention": "thiscall (ECX auxiliary; no stack args)",
+    "rea_info_evidence_id": "ev_53e9de5da8165ec46a2cb9033342e0f8cfe95590915ef827fb490fa9e145ef26",
+    "rea_pseudocode_evidence_id": "ev_483805a3b7996b778b158d2c4e7f5c01af3057bb40f916df142694222a843f0f",
+    "rea_assembly_evidence_id": "ev_77a15a8490b360ab0b20e0a96f405988fb36a887f6de007bf645226f43258e15",
+    "rea_callees_evidence_id": "ev_41a9686ff8c5b1373590725fa8e37e514a1636c686ea341e1dac66849c183975",
+    "native_entry_comment": "/* 0055d8b0 FUN_0055d8b0 */",
+    "observed_fields": {
+      "child_object": "offset 0x114; indirect first-vtable call with flag 3",
+      "first_list": "offset 0x118; allocation pointer at +8",
+      "records": "offset 0x11c; count DWORD immediately before first record; 24-byte records destroyed in descending order",
+      "free_record_list": "offset 0x120; allocation pointer at +8",
+      "shared_global": "conditional release of one global pointer; then zero pointer and adjacent 32-bit count"
+    },
+    "exception_cleanup": "The vector helper re-runs the full reverse destructor pass only on abnormal SEH exit; the C owner mirrors this with MSVC __try/__finally and AbnormalTermination."
+  },
+  "typed_c_owner": {
+    "source": "game/assets/sprite_auxiliary.c",
+    "header": "game/include/pharaoh/assets/sprite_auxiliary.h",
+    "source_sha256": "ad3dddb8479b4af7952ee3f13fc6c8fd64f9a86bd2dc19fb07927c43806b4d0a",
+    "header_sha256": "ef500280025737eb1cb5d2d0ef9db94c4f7645bf11c5612891a8af54f8174634",
+    "ordering_preserved": true,
+    "uses_named_fields": true,
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false
+  },
+  "known_limitations": [
+    "The system private-heap release 0x00561A2B and child virtual destructor remain explicit typed operations."
+  ],
+  "verification": {
+    "release_compile": "pending",
+    "migration_workflow": "pending",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

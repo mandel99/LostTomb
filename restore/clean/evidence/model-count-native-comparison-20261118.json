@@ -1,0 +1,31 @@
+{
+  "schema": "pharaoh-model-count-native-comparison-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedures": [
+    {
+      "address": "0x00540C90",
+      "rea_evidence_id": "ev_bbdf7b8fd8b0eaabbaf9c93d5a5636a1cd60034c68dfa1ba53a783ce181878ea",
+      "behavior": "Counts opening braces after ALL BUILDINGS; when count differs from 0x101, formats the mismatch and calls MessageBoxA with MB_YESNO."
+    },
+    {
+      "address": "0x00540ED0",
+      "rea_evidence_id": "ev_76126a644c0492feaeeb8214c2330d4ea41c64e9dcba1aec20d459bb1605b90b",
+      "behavior": "The translated figure-model loader reports a mismatch against 170 using the same native prompt path."
+    }
+  ],
+  "installed_model_files": {
+    "root": "C:/Program Files (x86)/GOG.com/Pharaoh",
+    "difficulty_variants": 5,
+    "building_expected_and_observed_braces": 257,
+    "figure_expected_and_observed_braces": 170,
+    "inspection": "Offline byte-file inspection; no game or test executable was run."
+  },
+  "current_c_comparison": {
+    "building_source": "game/runtime/building_model_loading.c",
+    "figure_source": "game/runtime/figure_model_loading.c",
+    "shared_find_byte_owner": "game/runtime/settings_ini.c",
+    "ghidra_find_byte_contract": "Returns the one-based offset of the first matching byte in the supplied search span, or 0.",
+    "result": "The counted-brace rule and expected values agree with the native routines. Do not remove the warning branch as a presumed C-only behavior."
+  },
+  "reported_runtime_difference": "The supplied screenshots report 259 versus 257 and 172 versus 170; the inspected difficulty files count exactly 257 and 170. The user clarified that the apparent discrepancy came from searching with an underscore where the filename contains a space; no model-loader change was needed."
+}

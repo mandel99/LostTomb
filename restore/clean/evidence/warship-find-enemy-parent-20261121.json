@@ -1,0 +1,7 @@
+{
+  "address": "0x004BCAE0",
+  "name": "pharaoh_warship_find_enemy",
+  "status": "complete",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "evidence": "Live Ghidra: computes walker_id*0x184, sign-extends int16 x/y at +0x14/+0x16, calls 0x004BCB10(x,y,range), and returns with the child's full EAX unchanged; all three native callers consume EAX."
+}

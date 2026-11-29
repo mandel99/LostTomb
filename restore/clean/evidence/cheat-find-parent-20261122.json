@@ -1,0 +1,7 @@
+{
+  "schema": "losttomb.cheat-find-parent.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x0041D050",
+  "name": "pharaoh_cheat_find",
+  "verification": "Existing Unit00273.c compared with all 76 live Ghidra instructions. Sole callee 0x00562240 is mapped. Native table range 0x0057C3C8..0x0057C560 contains 34 records of stride 12; encoded input is limited to 99 bytes and XORed with 3."
+}

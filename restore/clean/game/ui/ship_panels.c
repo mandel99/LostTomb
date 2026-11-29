@@ -52,3 +52,70 @@ int32_t pharaoh_dock_staff_step(const PharaohShipPanelState *s,const PharaohShip
     if(s->worker_percentage<r->dock_staff_few)return 1;
     return s->worker_percentage<r->dock_staff_most?2:3;
 }
+
+static void panel_emit(PharaohShipPanelDrawContext *c,
+    enum PharaohShipPanelCommandKind kind,int32_t group,int32_t text,
+    int32_t value,int32_t x,int32_t y)
+{
+    PharaohShipPanelCommand command={kind,group,text,value,x,y};
+    c->emit(c->user_data,&command);
+}
+static void panel_start(PharaohShipPanelDrawContext *c)
+{ panel_emit(c,PHARAOH_SHIP_PANEL_START,c->group,c->title_text,c->help,0,0); }
+static void panel_workers(PharaohShipPanelDrawContext *c)
+{ panel_emit(c,PHARAOH_SHIP_PANEL_WORKERS,0,0,0,0,0); }
+static void panel_wharf(PharaohShipPanelDrawContext *c)
+{
+    panel_start(c);
+    if(!c->state.linked_building_has_road)panel_emit(c,PHARAOH_SHIP_PANEL_NO_ROAD,0,0,0,0,0);
+    panel_emit(c,PHARAOH_SHIP_PANEL_TEXT,c->group,c->description_text,0,0,0);panel_workers(c);
+}
+
+/* Complete semantic UI translation of Pharaoh.exe 0x00502F70. */
+void pharaoh_ship_panel_draw_shipwright(PharaohShipPanelDrawContext *c)
+{
+    int32_t text; panel_start(c);panel_emit(c,PHARAOH_SHIP_PANEL_ICON,0,0,c->resource_icon,0,0);
+    panel_emit(c,PHARAOH_SHIP_PANEL_AMOUNT,c->group,0,c->state.timber_stored<1?0:c->state.timber_stored,0,0);
+    if(!c->state.linked_building_has_road)panel_emit(c,PHARAOH_SHIP_PANEL_NO_ROAD,0,0,0,0,0);
+    else if((text=pharaoh_shipwright_status(&c->state,c->rules))>=0){
+        if((c->state.boat_order&c->rules->order_kind_mask)==c->rules->order_kind_for_city)
+            panel_emit(c,PHARAOH_SHIP_PANEL_AMOUNT,c->group,0,c->state.shipyard_progress*100/c->rules->progress_max,0,0);
+        panel_emit(c,PHARAOH_SHIP_PANEL_TEXT,c->group,text,0,0,0);
+    }
+    panel_workers(c);
+}
+/* Complete semantic UI translation of Pharaoh.exe 0x00503360. */
+void pharaoh_ship_panel_draw_dock(PharaohShipPanelDrawContext *c)
+{ panel_start(c);if(!c->state.linked_building_has_road)panel_emit(c,PHARAOH_SHIP_PANEL_NO_ROAD,0,0,0,0,0);else panel_emit(c,PHARAOH_SHIP_PANEL_TEXT,c->group,pharaoh_ship_dock_status(&c->state,c->rules),0,0,0);panel_workers(c); }
+/* Complete semantic UI translation of Pharaoh.exe 0x005035F0. */
+void pharaoh_ship_panel_draw_fishing_wharf(PharaohShipPanelDrawContext *c)
+{ panel_start(c);panel_emit(c,PHARAOH_SHIP_PANEL_ICON,0,0,c->resource_icon,0,0);if(!c->state.linked_building_has_road)panel_emit(c,PHARAOH_SHIP_PANEL_NO_ROAD,0,0,0,0,0);else panel_emit(c,PHARAOH_SHIP_PANEL_TEXT,c->group,pharaoh_ship_fishing_status(&c->state,c->rules),0,0,0);panel_workers(c); }
+/* Complete semantic UI translation of Pharaoh.exe 0x00503940. */
+void pharaoh_ship_panel_draw_transport_wharf(PharaohShipPanelDrawContext *c){panel_wharf(c);}
+/* Complete semantic UI translation of Pharaoh.exe 0x00503AA0. */
+void pharaoh_ship_panel_draw_warship_wharf(PharaohShipPanelDrawContext *c){panel_wharf(c);}
+/* Complete semantic UI translation of Pharaoh.exe 0x00503C00. */
+void pharaoh_ship_panel_draw_ferry(PharaohShipPanelDrawContext *c)
+{ int32_t text;panel_start(c);if(!c->state.linked_building_has_road)panel_emit(c,PHARAOH_SHIP_PANEL_NO_ROAD,0,0,0,0,0);else if((text=pharaoh_ship_ferry_status(&c->state,c->rules))>=0)panel_emit(c,PHARAOH_SHIP_PANEL_TEXT,c->group,text,0,0,0);panel_workers(c); }
+
+/* Complete semantic UI translation of Pharaoh.exe 0x0050F320. */
+void pharaoh_ship_panel_draw_boat(PharaohShipPanelDrawContext *c)
+{
+    panel_emit(c,PHARAOH_SHIP_PANEL_TITLE,c->group,c->title_text,c->help,0,0);
+    panel_emit(c,PHARAOH_SHIP_PANEL_LINE,c->group,c->hull_label,0,0,c->hull_y);
+    panel_emit(c,PHARAOH_SHIP_PANEL_LINE,c->group,c->hull_text(c->user_data,c->ship,0),0,1,c->hull_y);
+    if(c->ship->troops_on_board)panel_emit(c,PHARAOH_SHIP_PANEL_COMPANY,0,0,c->ship->formation_id,0,0);
+    for(int32_t order=0;order<c->order_count;++order){int32_t image=c->order_image_base+order;if(order==c->third_order&&c->ship->troops_on_board)image=c->order_image_base+c->embarked_image;else if(order==c->return_order&&c->ship->docked)image=c->order_image_base+c->docked_return_image;panel_emit(c,PHARAOH_SHIP_PANEL_ORDER_IMAGE,0,order,image,order,0);}
+    panel_emit(c,PHARAOH_SHIP_PANEL_ORDERS,0,0,c->ship->id,0,0);
+}
+/* Complete semantic UI translation of Pharaoh.exe 0x0050FCA0. */
+void pharaoh_ship_panel_draw_ship(PharaohShipPanelDrawContext *c)
+{
+    panel_emit(c,PHARAOH_SHIP_PANEL_TITLE,c->group,c->title_text,c->help,0,0);
+    panel_emit(c,PHARAOH_SHIP_PANEL_LINE,c->group,c->hull_label,0,0,c->hull_y);
+    panel_emit(c,PHARAOH_SHIP_PANEL_LINE,c->group,c->hull_text(c->user_data,c->ship,1),0,1,c->hull_y);
+    panel_emit(c,PHARAOH_SHIP_PANEL_LINE,c->group,c->crew_label,0,0,c->crew_y);
+    panel_emit(c,PHARAOH_SHIP_PANEL_LINE,c->group,c->crew_text(c->user_data,c->ship),0,1,c->crew_y);
+    for(int32_t order=0;order<c->order_count;++order){int32_t image=c->order_image_base+order;if(order==c->return_order&&c->ship->docked)image=c->order_image_base+c->docked_return_image;panel_emit(c,PHARAOH_SHIP_PANEL_ORDER_IMAGE,0,order,image,order,0);}
+    panel_emit(c,PHARAOH_SHIP_PANEL_ORDERS,0,0,c->ship->id,0,0);
+}

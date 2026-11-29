@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, building fields at 0x58/0x5c, saved walker action at 0x10, main-part adjustment and exact worker type/action sets.",
+  "functions":[
+    ["0x0040EC20","pharaoh_library_monument_worker_active","game/building/type_queries.c"],
+    ["0x00417590","pharaoh_caesareum_monument_worker_active","game/building/type_queries.c"]
+  ]
+}

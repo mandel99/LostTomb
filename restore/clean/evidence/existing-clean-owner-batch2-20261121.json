@@ -1,0 +1,15 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Function-by-function comparison with the open pinned Ghidra program",
+  "functions": [
+    { "address": "0x00403790", "name": "pharaoh_editor_numeric_show" },
+    { "address": "0x00418140", "name": "pharaoh_campaign_briefing_message_id" },
+    { "address": "0x004181E0", "name": "pharaoh_campaign_begin_briefing" },
+    { "address": "0x0044D680", "name": "pharaoh_editor_event_due" },
+    { "address": "0x0046FDA0", "name": "pharaoh_editor_map_fill_default" },
+    { "address": "0x004C8040", "name": "pharaoh_rich_text_reset_links" },
+    { "address": "0x004CC020", "name": "pharaoh_rich_text_character_width" },
+    { "address": "0x00511C50", "name": "pharaoh_small_button_show_selected_message" }
+  ],
+  "corrected_difference": "0x004CC020 now uses all 256 bytes from native table 0x005E047C"
+}

@@ -7,32 +7,14 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 add_library(pharaoh_game STATIC
-    game/runtime/game_file_upgrade.c
-    game/scenario/mission_records.c
     game/monuments/obelisk_queries.c
     game/scenario/saved_game_upgrades.c
-    game/walker/record_queries.c
-    game/walker/tile_chain.c
-    game/walker/create.c
-    game/population/displaced.c
-    game/commerce/trader_records.c
-    game/building/type_queries.c
-    game/core/pk_explode.c
-    game/core/pk_implode.c
-    game/runtime/compression_buffer.c
-    game/runtime/crt_x87_math.c
-    game/runtime/crt_ieee_raise.c
-    game/runtime/crt_math_dispatch.c
-    game/runtime/crt_asin.c
-    game/runtime/crt_numeric_bits.c
-    game/runtime/crt_heap_alloc.c
-    game/core/pk_explode_data.c
-    game/core/compression_io.c
-    game/core/compression_tables.c
     game/scenario/saved_history.c
     game/scenario/saved_walker_names.c
     game/scenario/saved_event_upgrade.c
     game/scenario/saved_game_schema.c
+    game/monuments/build_requirements.c
+    game/monuments/laborer_jobs.c
     game/core/x87_numeric.c
     game/core/projectile_angle.c
     game/core/projectile_direction.c
@@ -45,14 +27,12 @@ add_library(pharaoh_game STATIC
     game/walker/combat_steps.c
     game/walker/chain_callbacks.c
     game/monuments/base_progress.c
-    game/monuments/build_requirements.c
-    game/monuments/laborer_jobs.c
+    game/commerce/export_keep.c
+    game/commerce/luxury_goods.c
     game/monuments/pyramid_work_queries.c
     game/monuments/pyramid_claim.c
     game/monuments/pyramid_progress.c
     game/monuments/complex_progress.c
-    game/commerce/export_keep.c
-    game/commerce/luxury_goods.c
     game/map/road_network.c
     game/map/water_routing.c
     game/building/dock_access.c
@@ -63,6 +43,7 @@ add_library(pharaoh_game STATIC
     game/population/health_coverage.c
     game/population/food_supply_query.c
     game/ui/build_menu.c
+    game/core/integer_round_up.c
     game/ui/city_ingame_dispatch.c
     game/ui/city_input_program_data.c
     game/ui/city_input_action_bindings.c
@@ -72,80 +53,128 @@ add_library(pharaoh_game STATIC
     game/ui/building_info_program_data.c
     game/ui/building_info_actions_live.c
     game/ui/building_info_action_bindings.c
+    game/ui/city_pending_actions.c
+    game/ui/walker_phrase_live.c
+    game/ui/city_undo_live.c
     game/ui/building_info_draw_live.c
+    game/ui/building_info_panels.c
+    game/ui/industry_panels.c
+    game/ui/ship_panels.c
     game/ui/building_info_draw_bindings.c
     game/ui/building_info_init_support.c
     game/ui/building_info_init_bindings.c
     game/ui/building_info_content_live.c
-    game/ui/walker_portrait.c
     game/ui/unit_panel_live.c
-    game/ui/city_pending_actions.c
-    game/ui/walker_phrase_live.c
-    game/ui/city_undo_live.c
     game/ui/unit_command_ui.c
-    game/core/integer_round_up.c
-    game/commerce/granary_supply.c
-    game/commerce/granary_repair.c
-    game/monuments/scenario_slots.c
-    game/scenario/scene_industry.c
-    game/scenario/scene_storage.c
-    game/scenario/definition_counts.c
-    game/map/scene_grid.c
-    game/scenario/scene_record_rebuild.c
-    game/scenario/scene_records.c
-    game/ui/city_message_text.c
-    game/commerce/empire_images.c
-    game/commerce/resource_supply.c
-    game/scenario/scene_economy.c
-    game/scenario/scene_routing.c
-    game/scenario/scene_assets.c
-    game/simulation/flood_lists.c
-    game/simulation/flood_build.c
-    game/scenario/scene_initialize_bindings.c
-    game/scenario/scene_asset_bindings.c
-    game/runtime/city_sound.c
-    game/monuments/definitions.c
     game/assets/sprite_pixel_conversion.c
     game/assets/sprite_fetch_rows.c
     game/assets/sprite_pixel_loading.c
     game/assets/sprite_auxiliary.c
     game/assets/sprite_libraries.c
     game/commerce/market_selection.c
+    game/commerce/storage_queries.c
+    game/commerce/storage_withdraw.c
+    game/commerce/granary_repair.c
+    game/commerce/granary_supply.c
+    game/city/advisor_reasons.c
+    game/city/advisor_finance.c
+    game/city/finance_money.c
+    game/ui/advisor_initialize.c
+    game/ui/advisor_open.c
+    game/scenario/tutorial_advisors.c
+    game/scenario/tutorial_messages.c
+    game/ui/event_text_format.c
+    game/ui/city_input_actions.c
+    game/ui/city_map_input.c
+    game/ui/construction_input.c
+    game/ui/construction_finish.c
+    game/editor/terrain_refresh.c
+    game/editor/elevation.c
+    game/map/construction_routes.c
+    game/map/construction_footprint.c
+    game/map/wall_construction.c
+    game/map/route_tile_placement.c
+    game/map/land_route_fill.c
+    game/map/route_walk.c
+    game/map/construction_route_actions.c
+    game/map/construction_connections.c
+    game/map/surface_paint.c
+    game/map/bridge_placement.c
+    game/map/bridge_removal.c
+    game/monuments/pyramid_demolition.c
+    game/monuments/placement.c
+    game/building/construction_resource_warnings.c
+    game/building/construction_commit_support.c
+    game/building/construction_site_checks.c
+    game/building/construction_basic_warnings.c
+    game/building/housing_warnings.c
+    game/building/housing_construction.c
+    game/building/demolition.c
+    game/building/construction_commit.c
+    game/building/construction_preview.c
+    game/runtime/sound_effect_player.c
+    game/building/entertainment_construction.c
+    game/building/construction_undo.c
+    game/monuments/pyramid_preview.c
+    game/ui/message_dialog_live.c
+    game/city/labor.c
+    game/map/ferry_routing.c
+    game/building/ferry_queues.c
+    game/city/taxes.c
+    game/city/prosperity.c
+    game/city/food_rate.c
+    game/military/formation_counts.c
+    game/military/construction_alert.c
+    game/military/request_dispatch.c
+    game/scenario/request_dispatch.c
+    game/ui/city_message_policy.c
+    game/ui/city_message_publish.c
+    game/scenario/tutorial_complete.c
+    game/city/food_supply.c
+    game/commerce/trader_records.c
     game/building/construction_warnings.c
     game/building/occupancy_query.c
+    game/building/type_queries.c
+    game/building/farm_harvest.c
+    game/building/venue_geometry.c
+    game/building/tick_counters.c
+    game/building/sphinx_queries.c
     game/core/record_geometry.c
     game/core/ring_queue.c
+    game/core/intrusive_list.c
     game/core/byte_tokenizer.c
-    game/rendering/monument_spot_animation.c
-    game/rendering/monument_spot_draw.c
-    game/rendering/monument_scene_data.c
-    game/rendering/sun_temple_draw.c
-    game/rendering/abu_simbel_draw.c
-    game/rendering/obelisk_draw.c
-    game/rendering/pyramid_draw.c
-    game/rendering/pyramid_walker_draw.c
-    game/rendering/granary_draw.c
-    game/rendering/temple_annex_draw.c
-    game/rendering/building_animation_offset.c
-    game/rendering/building_stock_draw.c
-    game/scenario/saved_routes.c
     game/scenario/saved_scene_storage.c
     game/scenario/saved_scene_reader.c
     game/scenario/saved_game_io.c
+    game/scenario/saved_routes.c
     game/scenario/player_relayout.c
     game/core/crt_random.c
+    game/core/compression_tables.c
     game/core/memory_fill.c
+    game/core/compression_io.c
+    game/core/pk_explode.c
+    game/core/pk_implode.c
+    game/runtime/compression_buffer.c
+    game/runtime/crt_x87_math.c
+    game/runtime/crt_ieee_raise.c
+    game/runtime/crt_math_dispatch.c
+    game/runtime/crt_asin.c
+    game/core/pk_explode_data.c
     game/core/memory_strings.c
     game/core/text_length.c
+    game/core/integer_clamp.c
     game/core/percentage_adjust.c
     game/core/percentage_scale.c
     game/core/static_objects.c
     game/editor/city_detail_buttons.c
     game/editor/event_buttons.c
     game/editor/event_list.c
+    game/editor/select_list.c
     game/editor/city_route_buttons.c
+    game/editor/empire_object_nudge.c
     game/editor/god_buttons.c
     game/editor/map_reset.c
+    game/editor/map_dialog_action.c
     game/editor/modal_actions.c
     game/editor/monument_buttons.c
     game/editor/numeric_dialog.c
@@ -162,17 +191,37 @@ add_library(pharaoh_game STATIC
     game/military/enemy_queries.c
     game/military/army_update.c
     game/military/enemy_ship_queries.c
+    game/military/naval_behavior.c
     game/military/legion_orders.c
     game/military/native_orders.c
+    game/military/legion_requests.c
+    game/military/academy_queries.c
+    game/military/shipwright_demand.c
     game/military/transport_boats.c
+    game/military/boat_dock_states.c
     game/military/ship_status.c
     game/monuments/stages.c
+    game/monuments/sphinx_work.c
+    game/monuments/abu_simbel_work.c
+    game/monuments/monument_work_spots.c
+    game/monuments/pyramid_frontier_sort.c
     game/monuments/provision_kinds.c
+    game/monuments/definitions.c
+    game/monuments/scenario_slots.c
     game/monuments/tile_removal.c
     game/monuments/startup_geometry.c
     game/monuments/mausoleum_projection.c
+    game/monuments/royal_tomb_queries.c
     game/monuments/mausoleum_projection.c
+    game/map/service_visit.c
+    game/map/routing_search.c
+    game/map/terrain_queries.c
+    game/map/scene_grid.c
+    game/map/venue_tiles.c
+    game/map/image_context.c
+    game/map/tile_adjacency.c
     game/population/age_counts.c
+    game/population/culture_metrics.c
     game/population/house_services.c
     game/population/service_provision.c
     game/population/house_economy.c
@@ -187,20 +236,26 @@ add_library(pharaoh_game STATIC
     game/religion/god_curses.c
     game/religion/god_dispatch.c
     game/religion/building_types.c
+    game/religion/bast_blessing.c
     game/rendering/overlay_columns.c
     game/rendering/overlay_metrics.c
     game/rendering/minimap_native_metrics.c
     game/rendering/minimap_metric_bindings.c
+    game/rendering/open_tomb_overlay.c
+    game/rendering/monument_spot_animation.c
+    game/rendering/monument_spot_draw.c
+    game/rendering/monument_scene_data.c
+    game/rendering/sun_temple_draw.c
+    game/rendering/abu_simbel_draw.c
+    game/rendering/obelisk_draw.c
+    game/rendering/pyramid_draw.c
+    game/rendering/pyramid_walker_draw.c
+    game/rendering/granary_draw.c
+    game/rendering/temple_annex_draw.c
+    game/rendering/building_animation_offset.c
+    game/rendering/building_stock_draw.c
     game/rendering/primitives.c
     game/rendering/building_animations.c
-    game/ui/placement_cost.c
-    game/ui/panel_blocks.c
-    game/ui/debug_info.c
-    game/ui/city_debug_grid.c
-    game/ui/city_message_queue.c
-    game/ui/window_state_actions.c
-    game/rendering/sprite_cycle.c
-    game/rendering/debug_sprite.c
     game/rendering/image_draw.c
     game/rendering/terrain_diamond.c
     game/rendering/city_object_layers.c
@@ -209,12 +264,16 @@ add_library(pharaoh_game STATIC
     game/rendering/overlay_top.c
     game/rendering/city_top.c
     game/rendering/city_render.c
+    game/rendering/water_lift_image.c
+    game/rendering/debug_sprite.c
+    game/rendering/sprite_cycle.c
+    game/rendering/sprite_raw_blit.c
     game/rendering/sprite_rle_blit.c
     game/rendering/upper_sprite_draw.c
-    game/rendering/sprite_raw_blit.c
     game/runtime/frame_gate.c
     game/runtime/graphics_frame_restore.c
     game/runtime/figure_action_none.c
+    game/runtime/placement_destructors.c
     game/runtime/graphics_directdraw_enable.c
     game/runtime/graphics_device_startup.c
     game/runtime/graphics_display_configuration.c
@@ -228,9 +287,25 @@ add_library(pharaoh_game STATIC
     game/runtime/file_loading.c
     game/runtime/file_list.c
     game/runtime/file_size.c
+    game/runtime/game_file_upgrade.c
     game/runtime/crt_error_translation.c
+    game/runtime/crt_calendar.c
+    game/runtime/crt_heap_resize.c
+    game/runtime/crt_heap_alloc.c
+    game/runtime/crt_numeric_bits.c
+    game/runtime/crt_varargs.c
+    game/runtime/crt_signal_table.c
+    game/runtime/crt_stream_buffer.c
+    game/runtime/chunk_io.c
+    game/runtime/crt_unwind_state.c
     game/runtime/crt_lowio.c
+    game/runtime/crt_file_length.c
     game/runtime/crt_new_handler_dispatch.c
+    game/runtime/crt_multibyte.c
+    game/runtime/crt_runtime_leaves.c
+    game/runtime/crt_stack_probe.c
+    game/runtime/walker_action_profile.c
+    game/runtime/legacy_stream_pool.c
     game/runtime/current_directory.c
     game/runtime/file_directory_reset.c
     game/runtime/file_exists.c
@@ -288,6 +363,7 @@ add_library(pharaoh_game STATIC
     game/runtime/sound_effect_request.c
     game/runtime/sound_initialization.c
     game/runtime/digital_sound_device.c
+    game/runtime/city_sound.c
     game/runtime/game_data_loading.c
     game/runtime/text_catalog.c
     game/runtime/text_loading.c
@@ -310,27 +386,36 @@ add_library(pharaoh_game STATIC
     game/runtime/city_rotation.c
     game/runtime/city_warning_clear.c
     game/map/map_ring.c
+    game/monuments/pyramid_tile_query.c
+    game/map/surface_queries.c
+    game/map/grid_geometry.c
+    game/map/pyramid_surface.c
+    game/map/vegetation_tiles.c
     game/map/surface_tiles.c
+    game/building/kingdom_access.c
+    game/map/access_routing.c
+    game/map/animal_routing.c
     game/map/building_access_queries.c
     game/map/native_leaf_flags.c
     game/map/water_targets.c
-    game/map/access_routing.c
-    game/map/animal_routing.c
-    game/building/kingdom_access.c
-    game/map/moisture_queries.c
-    game/map/moisture_numeric.c
-    game/map/moisture_rebuild.c
-    game/map/floodplain_normalize.c
-    game/map/dune_region.c
     game/map/terrain_ring_distance.c
-    game/map/entry_exit_flags.c
-    game/map/surface_refresh_all.c
-    game/map/water_images.c
-    game/map/floodplain_images.c
-    game/map/deepwater.c
+    game/map/dune_region.c
+    game/map/floodplain_normalize.c
+    game/map/moisture_rebuild.c
+    game/map/moisture_numeric.c
+    game/map/moisture_queries.c
+    game/scenario/scene_surface.c
     game/map/construction_region_images.c
     game/map/road_images.c
-    game/scenario/scene_surface.c
+    game/map/deepwater.c
+    game/map/floodplain_images.c
+    game/map/water_images.c
+    game/map/surface_refresh_all.c
+    game/map/entry_exit_flags.c
+    game/map/surface_image_tables.c
+    game/map/channel_images.c
+    game/map/surface_regions.c
+    game/map/surface_packing.c
     game/monuments/mausoleum_images.c
     game/monuments/pyramid_images.c
     game/monuments/pyramid_image_data.c
@@ -342,36 +427,18 @@ add_library(pharaoh_game STATIC
     game/building/temple_image_tables.c
     game/map/rotated_buildings.c
     game/map/water_building_images.c
-    game/map/venue_tiles.c
-    game/rendering/water_lift_image.c
     game/map/surface_placement.c
     game/map/farm_tiles.c
     game/building/allocation.c
     game/building/construction_load.c
     game/building/construction_support.c
-    game/commerce/storage_queries.c
-    game/ui/storage_order_foreground.c
-    game/commerce/storage_withdraw.c
-    game/runtime/walker_action_profile.c
     game/building/allocation_definitions.c
     game/building/house_health.c
     game/building/vacant_lots.c
     game/runtime/city_warning.c
-    game/map/service_visit.c
-    game/map/terrain_queries.c
     game/map/building_tiles.c
+    game/map/house_water.c
     game/map/house_image_data.c
-    game/map/surface_packing.c
-    game/map/surface_regions.c
-    game/map/channel_images.c
-    game/map/surface_image_tables.c
-    game/map/vegetation_tiles.c
-    game/map/pyramid_surface.c
-    game/map/grid_geometry.c
-    game/map/surface_queries.c
-    game/monuments/pyramid_tile_query.c
-    game/map/image_context.c
-    game/map/tile_adjacency.c
     game/runtime/text_input_state.c
     game/runtime/startup_asset_loading.c
     game/runtime/window_geometry.c
@@ -380,98 +447,58 @@ add_library(pharaoh_game STATIC
     game/scenario/campaign_continue.c
     game/scenario/campaign_records.c
     game/scenario/campaign_mission_load.c
-    game/map/house_water.c
-    game/scenario/mission_scene.c
-    game/scenario/mission_scene_program.c
-    game/scenario/scenario_start_mission.c
-    game/scenario/request_travel.c
-    game/scenario/map_file_exists.c
-    game/scenario/scenario_start_bindings.c
+    game/scenario/scenario_state_read.c
     game/scenario/saved_game_state_read.c
     game/scenario/saved_game_initialize.c
-    game/scenario/scenario_new_game_setup.c
     game/scenario/mission_schema.c
-    game/scenario/scenario_state_read.c
-    game/simulation/flood_settings.c
-    game/runtime/chunk_io.c
+    game/scenario/scene_assets.c
+    game/scenario/scene_routing.c
+    game/scenario/scene_record_rebuild.c
+    game/scenario/scene_records.c
+    game/scenario/scene_economy.c
+    game/simulation/flood_lists.c
+    game/simulation/flood_build.c
+    game/scenario/scene_initialize_bindings.c
+    game/scenario/scene_asset_bindings.c
+    game/scenario/scene_industry.c
+    game/scenario/scene_storage.c
+    game/scenario/scenario_load_map.c
+    game/scenario/scenario_init_custom.c
+    game/scenario/scenario_new_game_setup.c
+    game/scenario/scenario_start_mission.c
+    game/scenario/request_travel.c
+    game/scenario/scenario_start_bindings.c
     game/scenario/map_file_load.c
+    game/scenario/map_file_exists.c
     game/scenario/scenario_preview.c
     game/scenario/campaign_profile_load.c
     game/scenario/campaign_availability.c
     game/scenario/campaign_file.c
+    game/scenario/mission_records.c
+    game/scenario/definition_counts.c
     game/simulation/finance_calendar.c
     game/simulation/culture_ratings.c
-    game/city/advisor_reasons.c
-    game/city/advisor_finance.c
-    game/city/finance_money.c
-    game/ui/advisor_initialize.c
-    game/ui/advisor_open.c
-    game/scenario/tutorial_advisors.c
-    game/scenario/tutorial_messages.c
-    game/ui/event_text_format.c
-    game/ui/city_input_actions.c
-    game/ui/city_map_input.c
-    game/ui/construction_input.c
-    game/ui/construction_finish.c
-    game/editor/terrain_refresh.c
-    game/editor/elevation.c
-    game/map/construction_routes.c
-    game/map/construction_footprint.c
-    game/map/wall_construction.c
-    game/map/route_tile_placement.c
-    game/map/land_route_fill.c
-    game/map/route_walk.c
-    game/map/construction_route_actions.c
-    game/map/construction_connections.c
-    game/map/surface_paint.c
-    game/map/bridge_placement.c
-    game/map/bridge_removal.c
-    game/monuments/pyramid_demolition.c
-    game/monuments/placement.c
-    game/building/construction_resource_warnings.c
-    game/building/construction_commit_support.c
-    game/building/construction_site_checks.c
-    game/building/construction_basic_warnings.c
-    game/building/housing_warnings.c
-    game/building/housing_construction.c
-    game/building/demolition.c
-    game/building/construction_commit.c
-    game/building/construction_preview.c
-    game/runtime/sound_effect_player.c
-    game/building/venue_geometry.c
-    game/building/entertainment_construction.c
-    game/building/construction_undo.c
-    game/monuments/pyramid_preview.c
-    game/ui/message_dialog_live.c
-    game/city/labor.c
-    game/map/ferry_routing.c
-    game/building/ferry_queues.c
-    game/city/taxes.c
-    game/city/prosperity.c
-    game/city/food_rate.c
-    game/military/formation_counts.c
-    game/military/construction_alert.c
-    game/military/legion_requests.c
-    game/military/request_dispatch.c
-    game/scenario/request_dispatch.c
-    game/ui/city_message_policy.c
-    game/ui/city_message_publish.c
-    game/scenario/tutorial_complete.c
-    game/city/food_supply.c
+    game/simulation/disease.c
     game/simulation/industry_production.c
     game/simulation/industry_queries.c
     game/simulation/farm_initialization.c
     game/simulation/flood_simulation.c
+    game/simulation/flood_settings.c
     game/commerce/empire_queries.c
+    game/commerce/empire_city_init.c
+    game/commerce/empire_route_geometry.c
+    game/commerce/empire_images.c
+    game/commerce/resource_supply.c
     game/ui/message_tokens.c
+    game/ui/city_message_text.c
     game/ui/token_expansion.c
     game/ui/cheat_actions.c
     game/ui/economy_actions.c
+    game/ui/settings_actions.c
+    game/ui/menu_system_actions.c
     game/ui/building_info_industry_live.c
     game/ui/building_info_services_live.c
     game/ui/building_info_monuments_live.c
-    game/military/shipwright_demand.c
-    game/building/sphinx_queries.c
     game/ui/label_text.c
     game/ui/main_menu.c
     game/ui/menu_button_frame.c
@@ -479,6 +506,7 @@ add_library(pharaoh_game STATIC
     game/ui/campaign_menu.c
     game/ui/mission_intermezzo.c
     game/ui/victory_dialog.c
+    game/ui/mission_views.c
     game/ui/briefing.c
     game/ui/briefing_hint.c
     game/ui/tooltip_goods.c
@@ -508,10 +536,14 @@ add_library(pharaoh_game STATIC
     game/ui/message_box.c
     game/ui/menu_dialog.c
     game/ui/bitmap_font.c
+    game/ui/cheat_lookup.c
     game/ui/generic_button_focus.c
     game/ui/menu_dropdown_draw.c
     game/ui/menu_dropdown_input.c
+    game/scenario/mission_scene.c
+    game/scenario/mission_scene_program.c
     game/ui/image_button_input.c
+    game/ui/empire_hit_testing.c
     game/ui/generic_button_input.c
     game/ui/button_layout.c
     game/ui/menu_button_layout_init.c
@@ -519,7 +551,16 @@ add_library(pharaoh_game STATIC
     game/ui/window_layout.c
     game/ui/ui_text_layout.c
     game/ui/city_mission_status.c
+    game/ui/placement_cost.c
+    game/ui/panel_blocks.c
+    game/ui/debug_info.c
+    game/ui/city_debug_grid.c
+    game/ui/city_message_queue.c
     game/ui/button_border.c
+    game/ui/window_state_actions.c
+    game/ui/walker_portrait.c
+    game/ui/storage_order_foreground.c
+    game/ui/display_confirmation.c
     game/runtime/main_menu_open.c
     game/ui/menu_screens.c
     game/ui/title_menu_background.c
@@ -539,6 +580,11 @@ add_library(pharaoh_game STATIC
     game/ui/transport_cursor.c
     game/ui/terrain_panels.c
     game/ui/view_invalidation.c
+    game/walker/record_queries.c
+    game/walker/tile_chain.c
+    game/walker/create.c
+    game/population/displaced.c
+    game/walker/create.c
 )
 
 add_executable(pharaoh_sprite_real_data_verify

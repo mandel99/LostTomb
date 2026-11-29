@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x0040C830","0x00417FF0","0x0041BB10","0x0041BB70","0x0041C310","0x0041C350","0x00516B50","0x00516C10","0x00516C60","0x00516DD0"],
+  "verification": "Old LostTomb typed C matched live Ghidra bytes/disassembly; filesystem calls remain explicit host endpoints."
+}

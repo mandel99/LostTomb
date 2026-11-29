@@ -1,0 +1,21 @@
+/* 00414f2b onward; pinned Pharaoh.exe WM_PAINT jump-table destination */
+/* Condensed native pseudocode from Ghidra's saved window-procedure export: */
+BeginPaint(hwnd, &paint);
+EndPaint(hwnd, &paint);
+FUN_004d0280(1);
+DAT_00e38dc8 = 1;
+DAT_00e38dca = 1;
+goto common_DefWindowProcA;
+
+REA instruction evidence:
+0x00414F2B ev_0fc6db2371fc16753e2c2b7715990b9e3184a94e49aef0e78bb497c57453e784
+0x00414F3D ev_c543ce89a68c0b6ba5eacca6cf7eaf9788612b54067ea0d1e34592cb00d1959f
+0x00414F43 ev_db2a3d105f019797732177265b219b596cb1ca7350499d0ace83631783270270
+0x00414F4D ev_e7add89247e6d241030c89b13cb24869223df3746badd12b33673a6b34ad05ab
+0x00414F54 ev_f20bce5dbb8877abd5778bcefbb47593618c440378f36c8328e3782bc56eac81
+0x00414F5B ev_87de0e3acf7eb43ea0338cc629fa501759df7e41ca5d85e6cc05b05858623eca
+
+The 0x004D0280 call resolves to the existing clean C owner
+pharaoh_graphics_refresh_screen. This evidence supports the WM_PAINT branch
+effects only and not the full window procedure.
+Pinned EXE SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d

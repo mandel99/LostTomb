@@ -1,0 +1,32 @@
+{
+  "batch": 106,
+  "function_count": 1,
+  "groups": [
+    {
+      "new_source": "game/assets/sprite_auxiliary.c",
+      "new_source_sha256": "ad3dddb8479b4af7952ee3f13fc6c8fd64f9a86bd2dc19fb07927c43806b4d0a",
+      "new_header": "game/include/pharaoh/assets/sprite_auxiliary.h",
+      "new_header_sha256": "ef500280025737eb1cb5d2d0ef9db94c4f7645bf11c5612891a8af54f8174634",
+      "addresses": [
+        "0x0055D8B0"
+      ],
+      "native_evidence_file": "sprite-auxiliary-destroy-106.json",
+      "native_evidence_sha256": "f47c4ce23b3125183bacaa5b4b247c8effb69288b709d641def8847ab6a36c39",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the nested sprite auxiliary destructor after mapping its exact 0x114/0x118/0x11c/0x120 fields. Reuses the newly typed record destructor and return-record C owners; no raw address or legacy frame bridge."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "5578428d2314b74aec358f09508fe8f0bd3791fe0857bbfe427bfad29173acd4",
+    "library_sha256": "0933eb90c67b7cce86a7831766ce402a3c6afc4ea0dde7f21d042ab417997b18",
+    "bootstrap_sha256": "8a53af13f1b167a441a2cdf4780e6b62a378ecdbfa4019a70cca958ef3b8f50d",
+    "cmake_sha256": "9f2b7ded4702266bc71915222f8e92ff136f2639ac9651a71929f1db0bfc00e9"
+  },
+  "known_limitations": [
+    "The private-heap operation 0x00561A2B and child virtual-disposal operation remain explicit dependencies."
+  ]
+}

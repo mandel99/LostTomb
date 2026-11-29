@@ -69,22 +69,20 @@ typedef struct PharaohTextSelection {
     const char *current;
 } PharaohTextSelection;
 
-int pharaoh_load_text_catalogs(const PharaohTextLoadContext *context,
-                               const char *primary_filename,
-                               const char *media_filename);
-void pharaoh_text_select(PharaohTextSelection *selection, int32_t group,
-                         int32_t entry);
-int32_t pharaoh_file_load_retry_prompt(PharaohTextSelection *selection);
-
 typedef struct PharaohTextPointerTable {
     const char *const *entries;
     int32_t count;
 } PharaohTextPointerTable;
 
-const char *pharaoh_text_pointer_table_get(
-    const PharaohTextPointerTable *table, int32_t index);
-
+int pharaoh_load_text_catalogs(const PharaohTextLoadContext *context,
+                               const char *primary_filename,
+                               const char *media_filename);
+void pharaoh_text_select(PharaohTextSelection *selection, int32_t group,
+                         int32_t entry);
 void pharaoh_text_select_secondary(
     PharaohTextSelection *selection, int32_t group, int32_t entry);
+int32_t pharaoh_file_load_retry_prompt(PharaohTextSelection *selection);
+const char *pharaoh_text_pointer_table_get(
+    const PharaohTextPointerTable *table, int32_t index);
 
 #endif

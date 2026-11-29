@@ -25,6 +25,7 @@ static int32_t configure_buttons(PharaohMessageBoxState *state, uint32_t type)
     return state->button_count;
 }
 
+/* Complete zero-callee C translation of Pharaoh.exe 0x00538920. */
 void pharaoh_message_box_select(PharaohMessageBoxState *state,
     int32_t selected_index)
 {

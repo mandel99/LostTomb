@@ -1,0 +1,61 @@
+{
+  "schema": "pharaoh-native-file-write-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_markers": ["/* 004ced90 REA procedure entry */"],
+  "native_procedure": {
+    "address": "0x004CED90",
+    "entry_name": "FUN_004ced90",
+    "body_bytes": 67,
+    "basic_blocks": 3,
+    "signature": "cdecl(path, buffer, byte_count) -> int32_t",
+    "info_evidence_id": "ev_5dd2f6359adcd0bc1d2e87c140e38a1d8f0f23be83d97b1f53eebd7ef0617d76",
+    "pseudocode_evidence_id": "ev_3fdd05f6b188294cc8f81620d6c421d5dde3e423052e6e34922604393c7eeffc",
+    "assembly_evidence_id": "ev_c8c7864a32a9dc6b5cd3999e487d6013a98a9a89ea8fc33e4f125cd55788c0f0",
+    "caller_evidence_id": "ev_a274d7319c8051145321d56518d9e6c74193eb7584051118f3c416a67d58f34c",
+    "caller_addresses": ["0x00414750"],
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_pseudocode": "undefined4 FUN_004ced90(undefined4 path, undefined4 buffer, undefined4 byte_count) {\n  int descriptor;\n  descriptor = FUN_00568eab(path, 0x8301, 0x180);\n  if (descriptor == -1) return 0;\n  FUN_005664d5(descriptor, buffer, byte_count);\n  FUN_005647eb(descriptor);\n  return 1;\n}",
+  "native_assembly": [
+    "0x4ced90: MOV EAX, dword ptr [ESP + 0x4]",
+    "0x4ced94: PUSH ESI",
+    "0x4ced95: PUSH 0x180",
+    "0x4ced9a: PUSH 0x8301",
+    "0x4ced9f: PUSH EAX",
+    "0x4ceda0: CALL 0x00568eab",
+    "0x4ceda5: MOV ESI, EAX",
+    "0x4ceda7: ADD ESP, 0xc",
+    "0x4cedaa: CMP ESI, -0x1",
+    "0x4cedad: JNZ 0x004cedb3",
+    "0x4cedaf: XOR EAX, EAX",
+    "0x4cedb1: POP ESI",
+    "0x4cedb2: RET",
+    "0x4cedb3: MOV ECX, dword ptr [ESP + 0x10]",
+    "0x4cedb7: MOV EDX, dword ptr [ESP + 0xc]",
+    "0x4cedbb: PUSH ECX",
+    "0x4cedbc: PUSH EDX",
+    "0x4cedbd: PUSH ESI",
+    "0x4cedbe: CALL 0x005664d5",
+    "0x4cedc3: PUSH ESI",
+    "0x4cedc4: CALL 0x005647eb",
+    "0x4cedc9: ADD ESP, 0x10",
+    "0x4cedcc: MOV EAX, 0x1",
+    "0x4cedd1: POP ESI",
+    "0x4cedd2: RET"
+  ],
+  "typed_c_owner": {
+    "source": "game/runtime/file_writing.c",
+    "header": "game/include/pharaoh/runtime/file_writing.h",
+    "native_return_contract": "Returns zero only when open returns -1. After any other descriptor, invokes write once and close once, ignores both results, and returns one.",
+    "backend_boundary": "CRT descriptor open/write/close are explicit typed operations."
+  },
+  "source_search": {
+    "old_project_match": "game/runtime/FileManagerAdapters.c only forwards to Original004CED90; generated mixed Unit00180.c also calls that bridge.",
+    "clean_project_match": "No existing clean C owner for 0x004CED90 or an equivalent whole-file descriptor write was found."
+  },
+  "limitations": [
+    "The native 0x00568EAB, 0x005664D5, and 0x005647EB CRT backend functions are represented as typed I/O operations and remain to be bound to the Windows CRT.",
+    "This procedure is called during settings cleanup; it does not advance the live startup trace past DirectDraw."
+  ]
+}

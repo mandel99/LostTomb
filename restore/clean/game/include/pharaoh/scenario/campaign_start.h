@@ -93,10 +93,9 @@ uint8_t pharaoh_campaign_has_choices(const PharaohCampaignIndex *index,
                                      int32_t selected_link);
 /* Complete typed C translation of native 0x0041BAE0. */
 void pharaoh_campaign_unlock_all(PharaohCampaignIndex *index);
-void pharaoh_settings_start_campaign(
-    const PharaohCampaignStartContext *context, int8_t campaign_category);
-
 uint8_t pharaoh_mission_is_unlocked(int8_t mission_id,
     int32_t final_mission_id, uint8_t final_mission_unlocked);
+void pharaoh_settings_start_campaign(
+    const PharaohCampaignStartContext *context, int8_t campaign_category);
 
 #endif

@@ -1,0 +1,17 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra decompilation of 0x0040FB60, 0x0040FFD0 and 0x00410090.
+
+/* 0040fb60 native clipped opaque copy */
+/* 0040ffd0 native full-width keyed copy */
+/* 00410090 native clipped keyed copy */
+0x0040FFD0 writes the full image width and height at the destination origin,
+skips RGB565 key 0xF81F, and advances by the native destination row skip.
+0x00410090 uses the clipped width, source row skip and destination row skip,
+with the same transparent key. 0x0040FB60 uses that clipped geometry without
+testing a color key. Native row loops execute at least once; the typed C keeps
+that behavior for zero or negative row counts. Pixel and row order is forward.
+
+The old restore project only routes these functions through RestoreSpriteCopy,
+whose implementation reads absolute process addresses. These C owners instead
+take the framebuffer and clipping geometry as explicit typed inputs. The full
+0x0053E590 dispatch and its other raster branches remain separate work.

@@ -1,0 +1,6 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entry": "0x00566FCD",
+  "facts": "zero callee; 320-byte body; relative/absolute rules, leap tables, signed modulo, 32-bit wraparound and end-time day normalization retained",
+  "reuse": "generated/compatibility/src/Unit02927.c"
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "pharaoh-window-paint-message-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "message": "WM_PAINT",
+  "message_value": 15,
+  "native_entry": "0x00414F2B",
+  "effects": [
+    "BeginPaint",
+    "EndPaint",
+    "pharaoh_graphics_refresh_screen(force_refresh=1)",
+    "redraw_requested = 1",
+    "city_redraw_requested = 1",
+    "continue to common DefWindowProcA"
+  ],
+  "source": "game/runtime/application_window_messages.c",
+  "header": "game/include/pharaoh/runtime/application_window_messages.h",
+  "limitations": [
+    "The helper implements only the WM_PAINT effects.",
+    "The complete native 0x00414CD0 dispatcher remains unimplemented."
+  ]
+}

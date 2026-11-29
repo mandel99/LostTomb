@@ -1,10 +1,12 @@
 #include "pharaoh/editor/route_geometry.h"
 
+/* Complete C translation of Pharaoh.exe 0x004DD8D0. */
 int32_t pharaoh_editor_route_last_point(const PharaohEditorRoute *route)
 {
     return (int32_t)route->point_count - 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004DD8E0. */
 bool pharaoh_editor_route_clear(PharaohEditorRoute *route)
 {
     route->point_count = 0;
@@ -12,21 +14,25 @@ bool pharaoh_editor_route_clear(PharaohEditorRoute *route)
     return true;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004DD900. */
 void pharaoh_editor_route_set_in_use(PharaohEditorRoute *route, uint8_t value)
 {
     route->enabled = value;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004DD910. */
 int32_t pharaoh_editor_route_start_object(const PharaohEditorRoute *route)
 {
     return route->first_city;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004DD920. */
 int32_t pharaoh_editor_route_end_object(const PharaohEditorRoute *route)
 {
     return route->last_city;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00407F90. */
 bool pharaoh_editor_route_bind_cities(PharaohEditorRoute *route,
     const PharaohEditorRouteCity *cities, size_t city_count,
     const PharaohEditorRouteImage *images, size_t image_count)
@@ -60,6 +66,7 @@ bool pharaoh_editor_route_bind_cities(PharaohEditorRoute *route,
     return true;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004DDBD0. */
 int32_t pharaoh_editor_route_point_at(const PharaohEditorRoute *route,
     int32_t x, int32_t y, uint8_t *on_point)
 {

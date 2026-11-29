@@ -1,0 +1,10 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA pseudocode evidence ev_3049c7ec353e23c07ee8dc1abf0d066e0d67d566c7ff9d37026fec21090f4916, ev_f0d67feebd8dfbe74741a746f0de013489e2615167a981a6e76da5379ec5d977 and ev_7413694836d1a09c3b8d703b6eca7884c64fe024d5425e892284117ae3804495 matched the complete prior LostTomb owners. REA callee evidence ev_b0f1b05943acb4fd854a8094f9a0f13a9181b19ed855e18d940e6c6d32125b4a, ev_9813bc7be163f9ad4475db5afe0a5e02bf0468e6f2aa643e22ff94a0ed1f4f3a and ev_27e88482f96fd987aa213b4302c39aee74fa5eea91dbdd8a33131b2d873a0200 established zero callees. Native callers 0x004728A0, 0x00475220, 0x004759E0 and 0x004C3730 consume only the low byte from 0x00470900.",
+  "functions":[
+    ["0x00469A50","pharaoh_building_maintenance_get_closest_burning_ruin","game/building/type_queries.c"],
+    ["0x0046FC80","pharaoh_map_random_init","game/map/terrain_queries.c"],
+    ["0x00470900","pharaoh_construction_area_has_entry_point","game/map/terrain_queries.c"]
+  ]
+}

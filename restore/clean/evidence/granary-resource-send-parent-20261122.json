@@ -1,0 +1,8 @@
+{
+  "address": "0x0045CE90",
+  "name": "pharaoh_granary_resource_to_send",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/commerce/storage_queries.c",
+  "verified": "live Ghidra decompile plus all 72 instructions",
+  "contract": "reject staffing below 50 percent; optional get-policy veto; otherwise return first stocked empty-policy food resource 1..8"
+}

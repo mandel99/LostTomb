@@ -29,7 +29,7 @@ void pharaoh_small_button_commit_map_view_borrowed(
 
 typedef struct PharaohSmallButtonState {
     uint32_t secondary_parameter;
-    uint32_t timer_active;
+    int32_t custom_scenario; /* Native settings E38EBC, not timer activity. */
     uint32_t timer_first;
     uint32_t timer_mode;
     uint32_t timer_value;
@@ -59,5 +59,7 @@ void pharaoh_small_button_start_timer(PharaohSmallButtonState *state);
 void pharaoh_small_button_show_selected_message(
     PharaohSmallButtonState *state);
 void pharaoh_small_button_commit_map_view(PharaohSmallButtonState *state);
+void pharaoh_small_button_commit_map_view_duplicate(
+    PharaohSmallButtonState *state);
 
 #endif

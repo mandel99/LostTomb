@@ -249,6 +249,58 @@ void pharaoh_sprite_raw_blit_square32(
     blit_opaque_square(target, source_pixels, 32);
 }
 
+/* Complete C translation of Pharaoh.exe 0x0040F920. */
+void pharaoh_graphics_and_bytes(
+    uint32_t *data, int32_t byte_count, uint8_t mask)
+{
+    const uint32_t repeated = (uint32_t)mask * UINT32_C(0x01010101);
+    uint8_t *bytes;
+    while (byte_count > 63) {
+        int32_t index;
+        for (index = 0; index < 16; ++index) data[index] &= repeated;
+        data += 16;
+        byte_count -= 64;
+    }
+    bytes = (uint8_t *)data;
+    while (byte_count > 0) {
+        *bytes++ &= mask;
+        --byte_count;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040F9A0. The native width is
+ * counted in eight-byte groups and the row loop executes once for height <= 1. */
+void pharaoh_graphics_draw_from_buffer(
+    const PharaohSpriteRawBlitTarget *target, const uint32_t *source)
+{
+    uint8_t *destination = destination_start(target);
+    int32_t rows = target->height;
+    const size_t row_bytes = (size_t)target->width * 2u * sizeof(uint32_t);
+    do {
+        memcpy(destination, source, row_bytes);
+        destination += row_bytes + target->destination_row_skip_bytes;
+        source = (const uint32_t *)((const uint8_t *)source +
+            row_bytes + target->source_row_skip_bytes);
+        --rows;
+    } while (rows > 0);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040F9F0. */
+void pharaoh_graphics_save_to_buffer(
+    const PharaohSpriteRawBlitTarget *target, uint32_t *destination)
+{
+    const uint8_t *source = destination_start(target);
+    int32_t rows = target->height;
+    const size_t row_bytes = (size_t)target->width * 2u * sizeof(uint32_t);
+    do {
+        memcpy(destination, source, row_bytes);
+        source += row_bytes + target->destination_row_skip_bytes;
+        destination = (uint32_t *)((uint8_t *)destination +
+            row_bytes + target->source_row_skip_bytes);
+        --rows;
+    } while (rows > 0);
+}
+
 /* Complete C translation of Pharaoh.exe 0x00410F20. */
 const uint8_t *pharaoh_graphics_rle_skip_rows(
     const uint8_t *source, int32_t row_count, int32_t row_width)
@@ -268,52 +320,4 @@ const uint8_t *pharaoh_graphics_rle_skip_rows(
         }
     }
     return source;
-}
-
-void pharaoh_graphics_and_bytes(
-    uint32_t *data, int32_t byte_count, uint8_t mask)
-{
-    const uint32_t repeated = (uint32_t)mask * UINT32_C(0x01010101);
-    uint8_t *bytes;
-    while (byte_count > 63) {
-        int32_t index;
-        for (index = 0; index < 16; ++index) data[index] &= repeated;
-        data += 16;
-        byte_count -= 64;
-    }
-    bytes = (uint8_t *)data;
-    while (byte_count > 0) {
-        *bytes++ &= mask;
-        --byte_count;
-    }
-}
-
-void pharaoh_graphics_draw_from_buffer(
-    const PharaohSpriteRawBlitTarget *target, const uint32_t *source)
-{
-    uint8_t *destination = destination_start(target);
-    int32_t rows = target->height;
-    const size_t row_bytes = (size_t)target->width * 2u * sizeof(uint32_t);
-    do {
-        memcpy(destination, source, row_bytes);
-        destination += row_bytes + target->destination_row_skip_bytes;
-        source = (const uint32_t *)((const uint8_t *)source +
-            row_bytes + target->source_row_skip_bytes);
-        --rows;
-    } while (rows > 0);
-}
-
-void pharaoh_graphics_save_to_buffer(
-    const PharaohSpriteRawBlitTarget *target, uint32_t *destination)
-{
-    const uint8_t *source = destination_start(target);
-    int32_t rows = target->height;
-    const size_t row_bytes = (size_t)target->width * 2u * sizeof(uint32_t);
-    do {
-        memcpy(destination, source, row_bytes);
-        source += row_bytes + target->destination_row_skip_bytes;
-        destination = (uint32_t *)((uint8_t *)destination +
-            row_bytes + target->source_row_skip_bytes);
-        --rows;
-    } while (rows > 0);
 }

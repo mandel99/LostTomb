@@ -1,0 +1,26 @@
+{
+  "schema": "pharaoh-loading-runtime-image-index-correction-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/platform/windows_startup_host.c",
+  "source_sha256": "edff6066d34b1c3aa4e07bf5fc461f4a62e56ea213c77eccf98f8a4d18e5e0dc",
+  "native_facts": {
+    "0x0053DB60": "The sprite registry initializes next_image to 1; runtime image slot 0 is reserved.",
+    "0x0053DD90": "The library loader passes the image-table destination at first_image * 0x40 and advances the next-image cursor by the loaded count.",
+    "0x0053E590": "DrawSpriteNative indexes the runtime image table by imageId * 0x40.",
+    "0x00520B20": "The loading stage draws the native loading base plus stage; its archive image base must therefore be translated to the runtime slot."
+  },
+  "installed_sg3_facts": {
+    "Pharaoh_Unloaded.sg3_sha256": "f5205aa7811207b4082fea753825cbec5ccb58ac7a2a665149804477488598d6",
+    "Pharaoh_Unloaded_record_509": "640x480; bitmap id 25; table entry 25 is Load1.bmp. Records 510-512 are Load2.bmp through Load4.bmp.",
+    "Expansion.sg3_sha256": "d45301d1bd30c8bf3a82956f20a46ee35151f0f76699d00f91659efe535f972e",
+    "Expansion_record_900": "640x480; bitmap id 18; table entry 18 is bag_logo.bmp.",
+    "non_first_library_system_records": "The typed SG3 reader skips 200 system images for non-first libraries before copying image records."
+  },
+  "correction": "Loading art now maps archive record 509 to first_image + 509 (runtime slot 510 for Pharaoh_Unloaded); the Expansion logo record 900 maps to expansion.first_image + (900 - 200). The prior literal indices selected neighboring runtime records.",
+  "verification": {
+    "release_build": "passed: MSVC Win32 Release pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "exe_sha256": "5bc6326ade2822a4ae4115f43c6054a4ba201533670770c1363e0b5728eba0fa"
+  }
+}

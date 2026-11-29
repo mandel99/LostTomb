@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004F3D70",
+  "name": "pharaoh_pyramid_effective_tile_stage",
+  "source": "reused/restore/generated/mixed/runtime/MenuDragBuildingState.c",
+  "result": "full signed 32-bit stage or -1",
+  "verification": "Live Ghidra confirms type-183 gate, four footprint masks, stage-3 descriptor lookup, cell-phase mask and unsigned decrement semantics; no direct calls."
+}

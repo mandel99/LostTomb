@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004B7510",
+  "name": "pharaoh_walker_kill_tower_sentries_at",
+  "source": "reused/restore/generated/mixed/src/Unit01475.c",
+  "result": "side effects only; walker state and two DWORD scratch distances",
+  "verification": "Live Ghidra and disassembly confirm the 2000-record scan, active type-42/action-not-4 filter, signed coordinate comparisons with wrapping DWORD subtraction, signed maximum-distance test at 1, state transition 1 to 2, and no direct calls."
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "pharaoh-winmain-normal-path-composition-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x00413ED0",
+    "body_bytes": 1155,
+    "body_ranges": [
+      ["0x00413ED0", "0x00413F9D"],
+      ["0x00414000", "0x00414394"],
+      ["0x0041439E", "0x004143BD"]
+    ],
+    "pseudocode_evidence_id": "ev_4aedb530b12effb098ea3e668d41a2f955dede1e5314d1a0b25fe8693151ccae",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "normal_path_contract": [
+    "clear 0x44 contiguous DWORD state entries, then set the native message-loop state byte to 0",
+    "run the typed preparation sequence through models, geometry, speed measurement, and optional intro playback",
+    "return 0 without common teardown for settings, text-catalog, or window-initialization failures; window initialization owns the native CoUninitialize call on its failure branch",
+    "for later preparation failures, run game shutdown, settings shutdown, and final graphics/video/COM shutdown in that order, then return 0",
+    "after successful preparation, run the typed PeekMessageA/GetMessageA frame loop, then the same three cleanup owners, returning final MSG.wParam"
+  ],
+  "typed_runtime_composition": {
+    "source": "game/runtime/application_winmain_run.c",
+    "header": "game/include/pharaoh/runtime/application_winmain_run.h",
+    "cmake_owner": "pharaoh_game",
+    "function_map_owner": false
+  },
+  "seh_handler_review": {
+    "handler_label": "0x00561A90",
+    "standalone_procedure": false,
+    "rea_result": "Ghidra has no procedure entry at this address; WinMain stores the address as its EH3 registration handler label.",
+    "prior_project_sources": [
+      "game/runtime/CrtEh3Frames.c",
+      "generated/compatibility/runtime/CrtEh3Handler.c"
+    ],
+    "reuse_limit": "The prior-project handler depends on FS exception-chain registration, naked assembly funclet calls, parent-EBP frame access, and stack-relative pointers. It is not a clean typed C owner for the new runtime."
+  },
+  "limitations": [
+    "This is an uncounted normal-path composition helper, not a complete replacement owner for 0x00413ED0.",
+    "The compiler SEH abnormal-cleanup path and creation of all host/global contexts remain unresolved; the Windows bootstrap does not call this helper yet.",
+    "The 0x44 reset words are represented as a typed contiguous DWORD block because their individual meanings remain unknown."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "losttomb.existing-c-owners.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation matched all eight active typed C rules: tool and editor gates, industry and stock indices, production/import resources, trade-status 1/3 handling, warning IDs and return order.",
+  "functions": [
+    ["0x004E33A0","pharaoh_warning_brewery"],
+    ["0x004E3460","pharaoh_warning_weaver"],
+    ["0x004E3520","pharaoh_warning_jeweler"],
+    ["0x004E35E0","pharaoh_warning_potter"],
+    ["0x004E36A0","pharaoh_warning_papyrus"],
+    ["0x004E39D0","pharaoh_warning_paint"],
+    ["0x004E3CF0","pharaoh_warning_cattle"],
+    ["0x004E4490","pharaoh_warning_carpenters"]
+  ]
+}

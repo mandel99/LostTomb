@@ -1,0 +1,7 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x00516580","name":"pharaoh_family_file_list_construct","verification":"live Ghidra pseudocode and both thunk instructions; old LostTomb Unit02274.c"},
+    {"address":"0x00562BB5","name":"pharaoh_crt_delete_file","verification":"live Ghidra pseudocode and all 16 instructions; old LostTomb Unit02836.c"}
+  ]
+}

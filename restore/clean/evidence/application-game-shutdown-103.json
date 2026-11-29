@@ -1,0 +1,40 @@
+{
+  "schema": "pharaoh-application-game-shutdown-owner-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x004E63B0",
+    "body_start": "0x004E63B0",
+    "body_end_inclusive": "0x004E63FA",
+    "body_bytes": 75,
+    "basic_blocks": 5,
+    "rea_info_evidence_id": "ev_bc322492665f4b902e7aa5b74537913fac4589cbfa53dbfa1162c65031e0fb95",
+    "rea_pseudocode_evidence_id": "ev_2781c7dad87c6d1035885ef39ef5d9cba93539f2921eb44d19e4cd3cb65ba71d",
+    "call_order": [
+      "dispose first optional interface through its first vtable entry with flag 1, then clear its slot",
+      "dispose second optional interface through its first vtable entry with flag 1, then clear its slot",
+      "call pharaoh_sprite_auxiliary_release_slot on the auxiliary slot",
+      "call pharaoh_sprite_libraries_reset with the native global library state and pixel context"
+    ],
+    "native_entry_comment": "/* 004e63b0 FUN_004e63b0 */"
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/application_game_shutdown.c",
+    "header": "game/include/pharaoh/runtime/application_game_shutdown.h",
+    "source_sha256": "739c56d4d44c2f48b049424fb9604f7f70d4cbf32664d48821f9ce2d0f8021dc",
+    "header_sha256": "0fa5e1ae1101377ba2c6e0cb7e92fc993139277b2898943effca867b142ab32b",
+    "library_reset_owner": "0x0053DB60 pharaoh_sprite_libraries_reset",
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false,
+    "interface_disposal": "The two unidentified first-vtable calls are exposed as a typed dispose_interface operation taking the object and native flag 1."
+  },
+  "known_limitations": [
+    "The two interface classes and their concrete disposal targets are unidentified; caller must bind the observed first-vtable operation with flag 1.",
+    "Private-heap release 0x00561A2B remains a typed dependency."
+  ],
+  "verification": {
+    "release_compile": "pending",
+    "migration_workflow": "pending",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

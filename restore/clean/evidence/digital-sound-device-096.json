@@ -1,0 +1,140 @@
+{
+  "schema": "pharaoh-digital-sound-device-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_functions": [
+    {
+      "address": "0x0055E6C4",
+      "span": "0x0055E6C4..0x0055E92A",
+      "bytes": 615,
+      "calling_convention": "thiscall; ECX points to the sound-device object; boolean result",
+      "rea_procedure_info": "ev_e87bd8bdec71cae8f56a95a299aaf7b7b1101dde90e9ad67e60d021dc16e752b",
+      "rea_pseudocode": "ev_70731b4e9389c18ee4040158a101ddf79af06770ed0ffcf1e2164c67268b4e2b",
+      "rea_assembly": "ev_1bd59d1dd7de77060b91548c9a86dd631c34e9feaa55238247cbc942dfb9b2aa",
+      "function": "pharaoh_digital_sound_device_initialize"
+    },
+    {
+      "address": "0x0055DEA2",
+      "bytes": 685,
+      "calling_convention": "thiscall; ECX is the sound-device object; requested sample count is one 32-bit stack argument; boolean result",
+      "rea_procedure_info": "ev_2019ad54f36c680e17a9080da1f0111c17ad7b99fa434b313f5988fde659e747",
+      "rea_pseudocode": "ev_654b688cf3367f993ef322de789307211ee3c4944b3b307af1175fe7a0603fe0",
+      "rea_assembly": "ev_855f1f83585d9fb4c7f7f25503942f4c605197e4ebdfc904b26c3c99165b534d",
+      "function": "pharaoh_digital_sound_pool_resize"
+    },
+    {
+      "address": "0x0055E5D2",
+      "bytes": 242,
+      "calling_convention": "thiscall; ECX is the sound-device object; sample index is one 32-bit stack argument; void result",
+      "rea_procedure_info": "ev_04fea8c9a8fe8b12732ada417ae275816bc61534746998cdaeb89f215aa348",
+      "rea_pseudocode": "ev_187c517cca288ccf3009ab6386e7c968485e2949993c89f428d772fc76487573",
+      "rea_assembly": "ev_f1ac18c31ed07c784023e41fbadefcbdf83e2d034be07cb513e85ff38938eaa4",
+      "function": "pharaoh_digital_sound_sample_reset"
+    },
+    {
+      "address": "0x0055EC7C",
+      "bytes": 119,
+      "calling_convention": "thiscall; ECX is the sound-device object; no stack arguments; void result",
+      "rea_procedure_info": "ev_0b415bb32b9656c62e1f1ebae1d18c668a90f4bb88315ead6cba25994c229f98",
+      "rea_pseudocode": "ev_c9f36680a01503e6e84f31b62e08c5985eae5bbb61a8fbec5c6a1f65306a44d8",
+      "function": "pharaoh_digital_sound_stop_all",
+      "spatial_stop_callee": "ev_738fee57379ea2aa1a759a7090150d0170efbef5a464022401c3e1de9fc84cb4"
+    }
+  ],
+  "state_layout": {
+    "wave_device": "0x178",
+    "wave_format": "0x17c, size 0x10",
+    "sample_rate": "0x18c",
+    "source_bits_per_sample": "0x190",
+    "channels": "0x194",
+    "sample_count": "0x198",
+    "sample_handles": "0x19c",
+    "auxiliary_handles": "0x1a0",
+    "sample_records": "0x1a8, stride 0x28",
+    "cache_entries": "0x1ac, stride 0x0c",
+    "spatial_sample_count": "0x1e4",
+    "sound_disabled": "0x200",
+    "object_span": "0x204"
+  },
+  "native_behavior": {
+    "windows_gate": "GetVersionExA failure returns false; NT platform id 2 with major version < 5 sets sound_disabled and returns false",
+    "miles_setup": "AIL_startup; preferences 0x28=0x40000 and 0x0f=0",
+    "wave_format": "PCM tag 1; channel count, sample rate and bits from object fields; average bytes/sec uses 32-bit multiplication of rate*(bits/8)*channels",
+    "wave_output": "AIL wave open uses device id 0, flags 0xffffffff, in-object device handle and 16-byte format; nonzero result emits exact native debug string and returns false",
+    "pool": "initial capacity 5; four arrays allocated in native order; partial failures return false without cleanup; sample-handle allocation failure ends the loop but resize still returns true",
+    "sample_reset_words": [
+      "0xffffffff",
+      "0xffffffff",
+      "100",
+      "0x40",
+      "1",
+      "0",
+      "0xffffffff",
+      "0",
+      "0",
+      "0"
+    ],
+    "stop_all": "if sound_disabled is zero, stop each sample then each spatial sample"
+  },
+  "implementation": {
+    "source": "game/runtime/digital_sound_device.c",
+    "source_sha256": "0d3cd00c583ea54516d5a4770010d12034b8c3afe7ee37e828372e3c0ca4382d",
+    "header": "game/include/pharaoh/runtime/digital_sound_device.h",
+    "header_sha256": "53646dfbc55ca9448d4e2d1c8a9c44bd363c112085b8e2740a0a4043b3a026bb",
+    "cmake_owner": "pharaoh_game",
+    "cmake_listed": true,
+    "cmake_sha256": "8d3c1e868b89c7dfab5d830a2ae65db6b43167c1dac370909da0487924ca982b"
+  },
+  "limitations": [
+    "Sound sample-record dword meanings are unresolved and kept positional.",
+    "Windows, Miles, WinMM, memory and native stop subprocedure behavior is represented by typed operations and remains implemented by their host/native owners.",
+    "No runtime game process or behavioral test was run; Release compilation checks integration and layout assertions only."
+  ],
+  "supplied_package": {
+    "startup_map": "C:/Users/Daniel/Documents/Codex/2026-11-17/ud/outputs/pharaoh-startup-reconstruction/evidence/startup_map.csv",
+    "startup_map_sha256": "26d012f0ee95380fc0e3c5c868e4357b92b057e1b6ffb4cf1015ad1883f3b9bf",
+    "startup_map_function_rows": 23,
+    "live_debug_notes_sha256": "cbaa5ec10c71b5b8427a4b01ca5773473e49ef43ed686e8dd91cafe9bb6fb6b8",
+    "structured_rea_capture_records": 0,
+    "interpretation": "The map's 0x0055E6C4 entry is integrated; live notes corroborate only observed startup through the DirectDraw failure, not full asset/video/menu behavior.",
+    "clean_mapping_coverage": {
+      "covered_rows": 18,
+      "total_rows": 23,
+      "covered_addresses": [
+        "0x004147F0",
+        "0x004CEC40",
+        "0x004CF960",
+        "0x004D0220",
+        "0x004D0060",
+        "0x00414420",
+        "0x00540C90",
+        "0x00540ED0",
+        "0x00541160",
+        "0x0041AE40",
+        "0x00541310",
+        "0x0044EFA0",
+        "0x005394F0",
+        "0x0055E6C4",
+        "0x00413580",
+        "0x004143C0",
+        "0x004CE860",
+        "0x004CFF50"
+      ],
+      "still_unmapped_addresses": [
+        "0x00562FEA",
+        "0x00413ED0",
+        "0x004CE6E0",
+        "0x004E63B0",
+        "0x00414750"
+      ],
+      "notes": "0x00413ED0 is represented by partial typed startup slices, not a complete owner. CRT entry and common shutdown helpers are outside the path needed to display the title screen; 0x004CE6E0 remains the startup status-text formatter."
+    }
+  },
+  "verification": {
+    "release_build": "passed Win32 MSVC Release for pharaoh_game and pharaoh_clean_bootstrap",
+    "library_sha256": "42ff73821ee0ad218fae8f7b63b6719ba1c2db37177e234cb6236650576b44e2",
+    "bootstrap_sha256": "9a3a3e2dea00e0a99c039a2e44ef597c6476fafb11f5bb9b753127c526e1b9c3",
+    "game_launched": false,
+    "behavioral_tests_run": false,
+    "layout_assertions": "passed, including spatial_sample_count at 0x1e4 and sound_disabled at 0x200"
+  }
+}

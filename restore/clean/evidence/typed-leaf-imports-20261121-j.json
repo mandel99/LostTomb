@@ -1,0 +1,10 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction checks; native CityPlayer field names confirmed from the old typed layout.",
+  "functions": [
+    {"address":"0x0045A970","owner":"pharaoh_finance_estimate_salary","fact":"salaryThisYear = salarySoFar for current player"},
+    {"address":"0x0045D4D0","owner":"pharaoh_finance_pay_for_import","fact":"third argument selects buy price; subtract treasury and add trade expense; second argument ignored"},
+    {"address":"0x004E9680","owner":"pharaoh_finance_process_construction","fact":"when player active and event-54 flag not one, subtract treasury and add construction-this-year"}
+  ]
+}

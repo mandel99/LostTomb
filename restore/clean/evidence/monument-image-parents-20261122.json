@@ -1,0 +1,16 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x00417310",
+      "name": "MonumentCaesareumQueryImage",
+      "facts": "36-entry orientation/subtype table; clears flags; loads root monument stage script into sprite slot 18; returns group 764 base plus table offset"
+    },
+    {
+      "address": "0x004E6A70",
+      "name": "MonumentLighthouseQueryImage",
+      "facts": "part kind 0 clears flags, loads stage script into sprite slot 19 and returns group 765; kind 1 returns CivicSpriteGroups; other kinds return zero without writing flags"
+    }
+  ],
+  "source": "Live Ghidra decompilation of the pinned executable plus the completed typed C in the previous LostTomb project."
+}

@@ -1,0 +1,28 @@
+/* 004cfd60 004cfdb1; pinned Pharaoh.exe, condensed Ghidra pseudocode */
+void FUN_004cfd60(int mode)
+{
+    if (mode == 1) { width = 640; height = 480; }
+    else if (mode == 2) { width = 800; height = 600; }
+    else if (mode == 3) { width = 1024; height = 768; }
+}
+
+/* 004cfdc0 004cff1f; pinned Pharaoh.exe, condensed Ghidra pseudocode */
+void FUN_004cfdc0(int mode)
+{
+    FUN_004cfd60(mode);
+    settings_display_mode = mode;
+    hit_width = width;
+    ui_x = (width - 640) / 2;
+    ui_y = (height - 480) / 2;
+    pitch = width * 2;
+    framebuffer_bytes = pitch * height;
+    hit_height = viewport_height = height;
+    display_rect = { 0, 0, width, height };
+    AdjustWindowRectEx(&display_rect, window_style, has_menu, extended_style);
+    window_x = (desktop_width - width) / 2;
+    window_y = (desktop_height - height) / 2;
+    SetWindowPos(window, 0, 0, 0, adjusted_width, adjusted_height, 0x16);
+    SetWindowPos(window, -2, 0, 0, 0, 0, 0x13);
+    UpdateWindow(window);
+    SetFocus(window);
+}

@@ -61,6 +61,9 @@ void pharaoh_construction_ferry_landing_placed(uint32_t *ferry_state,
     else{*ferry_state=0;if(mode==3)(void)pharaoh_map_building_undo_capture(undo,*building);}
 }
 
+/* Complete native00485080, reused from BuildingReservation.c. The count is
+ * captured once. A nonzero signedWORD ID is not replaced by a positive-ID
+ * condition, and byteBF is cleared for every referenced record. */
 void pharaoh_map_undo_release_reservations(PharaohMapBuildingUndo *undo,
     PharaohBuildingTypeRecord *live)
 {

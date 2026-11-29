@@ -1,0 +1,71 @@
+{
+  "schema": "pharaoh-loading-text-draw-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CF7B0",
+    "entry_marker": "/* 004cf7b0 native function entry */",
+    "body_bytes": 301,
+    "body_range": ["0x004CF7B0", "0x004CF8DC"],
+    "rea_evidence_id": "ev_ed6849438d11d749db9a4227efc0d1bbe9a97c63f6383c766f4df3bf564e10d8",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_behavior": {
+    "call_order": [
+      "bounded text length 0x004CC000",
+      "return if length is not positive",
+      "GetDC(NULL), return if it yields NULL",
+      "GetTextExtentPointA; ignore its BOOL result",
+      "derive screen-centered and desktop-centered text coordinates",
+      "draw black outer rectangle with 26/11 margins",
+      "draw white inner rectangle with 25/10 margins",
+      "SetBkColor(0x00ffffff), ignore the result",
+      "TextOutA, ignore the result",
+      "ReleaseDC(NULL, hdc)"
+    ],
+    "graphics_dimensions": {
+      "screen_width_height": ["DAT_00E38DB0", "DAT_00E38DAC"],
+      "desktop_width_height": ["DAT_00E38DB8", "DAT_00E38DB4"],
+      "supporting_evidence_id": "ev_21920af5d702ba5e620a6bc9547ce722dd42f0cfd252aac09081ef1262d2ff7c",
+      "observation": "0x004CF960 sets screen width/height from the selected display mode and desktop width/height from GetSystemMetrics(0/1)."
+    },
+    "coordinate_rules": [
+      "screen text x = (screen_width - measured_width) / 2",
+      "half screen y = (screen_height - measured_height) / 2",
+      "vertical offset = (half screen y * 50) / 100 using signed integer division",
+      "text top = half screen y + vertical offset; subtract 24 when desktop height differs from screen height",
+      "desktop text x = (desktop_width - measured_width) / 2",
+      "desktop text y = (desktop_height - measured_height) / 2 + vertical offset"
+    ],
+    "direct_callees": [
+      {"address": "0x004CC000", "clean_owner": "pharaoh_text_length"},
+      {"address": "0x004CD9D0", "clean_owner": "pharaoh_graphics_fill_rect"}
+    ]
+  },
+  "prior_project_search": {
+    "old_header": "reused/restore/game/include/Pharaoh/game/platform/LoadingText.h",
+    "old_header_declaration": "PlatformDrawLoadingText(const char *text)",
+    "old_translation": "reused/restore/generated/mixed/src/Unit01772.c uses U() absolute global accesses and Original004CC000/Original004CD9D0 calls",
+    "old_clean_c_owner": "none found",
+    "existing_clean_helper_reuse": "0x004CD9D0 is already mapped to game/rendering/primitives.c; no behavior retest was run"
+  },
+  "clean_c": {
+    "source": "game/runtime/loading_text.c",
+    "header": "game/include/pharaoh/runtime/loading_text.h",
+    "typed_global_replacement": "PharaohGraphicsStartupState.screen_width, screen_height, desktop_width, desktop_height",
+    "typed_callees": ["pharaoh_text_length", "pharaoh_graphics_fill_rect"],
+    "gdi_calls": ["GetDC", "GetTextExtentPointA", "SetBkColor", "TextOutA", "ReleaseDC"]
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 410 mapped functions, 121 production C files, 93 migration batches, 373 batch functions, no errors",
+    "library_sha256": "2489f02ffb19f71ebb60560d65432e1f502be1ff622a8083a7cd49d9272103a6",
+    "bootstrap_sha256": "9b4e672185dc596496929247ab025c15364e03f0030f39109fa85005563ab730",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "limitations": [
+    "The native code does not initialize SIZE before GetTextExtentPointA and ignores the API's BOOL result. If measurement fails, following coordinates depend on uninitialized native stack contents; the C owner does not invent a zero-size fallback, and stable equivalence for that failure case is not claimed.",
+    "The host callback wiring that supplies the graphics state and primitive context remains outside this function conversion."
+  ]
+}

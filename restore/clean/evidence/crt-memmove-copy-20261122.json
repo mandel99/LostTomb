@@ -1,0 +1,7 @@
+{
+  "schema": "losttomb.crt-memmove-copy.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00562880",
+  "name": "pharaoh_memory_move_crt_00562880",
+  "verification": "Live REA/Ghidra comparison with 0x00563400: equal 664-byte bodies, equal 63-block address-normalized CFG digest 3c73ef13d8196bdcb703bd28d174c03c97772e39c9549dab6025168432dbe88f, and matching decompiled algorithm after address-label normalization."
+}

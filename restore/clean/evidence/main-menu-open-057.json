@@ -1,0 +1,55 @@
+{
+  "schema": "pharaoh-main-menu-open-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "procedure": {
+    "address": "0x004CB6A0",
+    "pseudo_file": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+    "pseudo_file_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+    "prior_restore_wrapper": "../src/Unit01654.c",
+    "prior_restore_wrapper_sha256": "f9f7d8fd55e1f5afac530f95604853937c0273de15309a3dd23c4bbc7457b12b",
+    "observed_behavior": [
+      "Sets campaign availability from native 0x0041BAB0.",
+      "Sets menu active; clears selected-save and save-list flags.",
+      "For nonempty selected-save name, opens with mode rb and calls native close; open success sets selected-save flag, close return is ignored.",
+      "Builds save\\ + runtime save-directory + \\*.sav and enumerates with file-list mode 0; a positive item count sets save-list flag.",
+      "Sets active window identifier 0x30 and redraw request 1."
+    ]
+  },
+  "typed_c_owner": "pharaoh_main_menu_window_show in game/runtime/main_menu_open.c",
+  "reused_clean_owner": {
+    "address": "0x0041BAB0",
+    "name": "pharaoh_campaign_any_period_open",
+    "source": "game/scenario/campaign_availability.c"
+  },
+  "exe_strings": {
+    "authority": "bytes read from pinned executable and mapped using the PE section table",
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "items": [
+      {
+        "address": "0x005E0494",
+        "file_offset": "0x001E0494",
+        "text": "save\\"
+      },
+      {
+        "address": "0x005763BC",
+        "file_offset": "0x001763BC",
+        "text": "rb"
+      },
+      {
+        "address": "0x005761C4",
+        "file_offset": "0x001761C4",
+        "text": "\\*.sav"
+      }
+    ]
+  },
+  "focused_test_cases": [
+    "Selected save opens in rb mode, closes before enumeration, and positive file count enables the save-list flag.",
+    "Missing selected save and empty search leave both availability flags clear.",
+    "Empty selected-save string skips file open."
+  ],
+  "limitations": [
+    "Directory enumeration is a typed platform endpoint representing the native temporary file-list initialization, search and destruction; those lower-level procedures are not counted as separate migrations.",
+    "The native local path capacity is 260 bytes; C bounds formatting to that buffer. Overlong path behavior is not claimed.",
+    "No bootstrap wiring or end-to-end application startup is claimed. Neither game executable was launched."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "address": "0x004DE600",
+      "name": "pharaoh_scenario_load_map",
+      "source": "game/scenario/scenario_load_map.c",
+      "old_owner": "generated/mixed/runtime/MissionLoadClosure.c",
+      "verification": "Live Ghidra and prior complete LostTomb C agree on path construction, 0x004D5820 call, coordinate copy, repeated 16-point validity checks, two text calls, editor bounds gate and twelve final initialization calls in order."
+    }
+  ],
+  "limitations": "Native globals and service callees are explicit context fields; callers supply the twelve final steps in native order."
+}

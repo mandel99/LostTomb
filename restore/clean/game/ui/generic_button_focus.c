@@ -321,6 +321,7 @@ void pharaoh_building_info_draw_advisor_buttons(
     *draw_state->force_refresh = 0;
 }
 
+/* Complete native00426150, reusing mixed Unit00415 with typed live cells. */
 int32_t pharaoh_menu_dropdown_focus(const PharaohMenuDropdownFocusContext *c,
     const PharaohMenuDropdownRow *items,int32_t count,int32_t x,int32_t y)
 {

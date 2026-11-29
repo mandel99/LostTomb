@@ -1,0 +1,10 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": [{
+    "address": "0x004ABD50",
+    "old_owner": "game/Walkers/ServiceBehavior/Update.c",
+    "source_owner": "game/walker/record_queries.c",
+    "callee": "0x00493610",
+    "result": "owner validation, 12-frame animation, primary-owner service update, oriented walking image and corpse image paths match live disassembly"
+  }]
+}

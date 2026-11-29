@@ -1,16 +1,51 @@
-#include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include <stddef.h>
 
-/* Native004CA980: adopted complete existing C leaf. */
-void pharaoh_tooltip_invalidate(int32_t current_tick,
-    int32_t *tooltip_id, int32_t *tooltip_tick)
+#include "pharaoh/core/static_objects.h"
+#include "pharaoh/core/percentage_scale.h"
+
+/* Complete C translation of Pharaoh.exe 0x00402BB0. */
+void pharaoh_editor_menu_exit(
+    uint8_t *current_window, uint8_t *redraw_requested)
 {
-    *tooltip_id = 0;
-    *tooltip_tick = current_tick;
+    *current_window = 0;
+    *redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004062F0. */
+void pharaoh_building_info_show_orders(
+    int32_t *orders_active, uint8_t *redraw_requested)
+{
+    *orders_active = 1;
+    *redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041D3D0. */
+void pharaoh_window_cheat_input_show(int32_t *return_pressed,
+    uint32_t *return_window, uint8_t *current_window)
+{
+    *return_pressed = 0;
+    *return_window = *current_window;
+    *current_window = 0x55;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00426B00. */
+void pharaoh_city_ratings_store_culture_lowest(
+    int32_t *culture_explanation, int32_t culture_lowest)
+{
+    *culture_explanation = culture_lowest;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00448CF0. */
+void pharaoh_event_editor_back(uint8_t return_window,
+    uint8_t *current_window, uint8_t *redraw_requested)
+{
+    *redraw_requested = 1;
+    *current_window = return_window;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004260D0. */
 void pharaoh_menu_bar_clear(const PharaohMenuBarState *c)
 {
     *c->hovered_item=0;
@@ -20,60 +55,7 @@ void pharaoh_menu_bar_clear(const PharaohMenuBarState *c)
     *c->redraw_requested=1;
 }
 
-void pharaoh_menu_bar_close(const PharaohMenuBarState *c)
-{
-    *c->current_window=(uint8_t)*c->return_window;
-    *c->flag_de1=2;
-    *c->flag_de0=1;
-    *c->hovered_item=0;
-    *c->selected_header=0;
-    *c->active_header=NULL;
-    *c->refresh_mode=1;
-    *c->redraw_requested=1;
-}
-
-int32_t pharaoh_menu_bar_select(const PharaohMenuBarState *c,
-    const PharaohMenuBarFocusRecord *headers)
-{
-    if(*c->left_pressed==0 || *c->hovered_header<1) return 0;
-    *c->hovered_item=0;
-    *c->return_window=*c->current_window;
-    *c->current_window=3;
-    const uint32_t offset_bits=(*c->selected_header-1u)*16u;
-    const int64_t offset=offset_bits<=INT32_MAX?(int64_t)offset_bits:
-        (int64_t)offset_bits-INT64_C(0x100000000);
-    *c->active_header=headers+(ptrdiff_t)(offset/16);
-    *c->refresh_mode=1;
-    *c->redraw_requested=1;
-    return 1;
-}
-
-void pharaoh_city_ratings_store_culture_lowest(
-    int32_t *culture_explanation, int32_t culture_lowest)
-{
-    *culture_explanation = culture_lowest;
-}
-
-void pharaoh_build_sidebar_hover_update(int32_t mouse_x, int32_t mouse_y,
-    int32_t left, int32_t top, int32_t right, int32_t bottom,
-    int32_t *hovered)
-{
-    *hovered = mouse_x >= left && mouse_x < right &&
-        mouse_y >= top && mouse_y < bottom;
-}
-
-void pharaoh_top_menu_hover_index(int32_t mouse_x, int32_t mouse_y,
-    const int32_t left_edges[3], int32_t *hovered)
-{
-    int32_t index;
-    *hovered = 0;
-    if (mouse_y <= 3 || mouse_y >= 18) return;
-    for (index = 0; index < 3; ++index) {
-        if (mouse_x > left_edges[index] && mouse_x < left_edges[index] + 128)
-            *hovered = index + 1;
-    }
-}
-
+/* Complete C translation of Pharaoh.exe 0x00485200. */
 void pharaoh_game_undo_finish_build(uint32_t placement_cursor,
     uint32_t *undo_cursor, int32_t *undo_ticks,
     int32_t *undo_ready, uint8_t *redraw_requested)
@@ -84,44 +66,157 @@ void pharaoh_game_undo_finish_build(uint32_t placement_cursor,
     *redraw_requested = 1;
 }
 
-void pharaoh_popup_window_open(PharaohPopupWindowState *state,
-    uint32_t key, void (*callback)(void), uint32_t mode)
+/* Complete C translation of Pharaoh.exe 0x004CA980. */
+void pharaoh_tooltip_invalidate(int32_t current_tick,
+    int32_t *tooltip_id, int32_t *tooltip_tick)
 {
-    state->previous_window = state->current_window;
-    state->popup_y = state->mouse_y + 0x50;
-    state->popup_x = state->mouse_x + 0x50;
-    state->current_window = 0x3f;
-    state->popup_flag = 0;
-    state->callback = callback;
-    state->callback_uses_context = 0;
-    state->callback_context = 0;
-    state->key = key;
-    state->mode = mode;
-    state->redraw_requested = 1;
+    *tooltip_id = 0;
+    *tooltip_tick = current_tick;
 }
 
-void pharaoh_popup_window_open_context(PharaohPopupWindowState *state,
-    uint32_t key,void (*callback)(const void *),const void *context,uint32_t mode)
+/* Complete C translation of Pharaoh.exe 0x00406190. */
+void pharaoh_build_sidebar_hover_update(int32_t mouse_x, int32_t mouse_y,
+    int32_t left, int32_t top, int32_t right, int32_t bottom,
+    int32_t *hovered)
 {
-    pharaoh_popup_window_open(state,key,0,mode);
-    state->context_callback=callback;
-    state->callback_context=context;
-    state->callback_uses_context=1;
-}
-void pharaoh_popup_window_invoke_callback(const PharaohPopupWindowState *state)
-{
-    if (state->callback_uses_context)
-        state->context_callback(state->callback_context);
-    else state->callback();
+    *hovered = mouse_x >= left && mouse_x < right &&
+        mouse_y >= top && mouse_y < bottom;
 }
 
-void pharaoh_building_info_show_orders(
-    int32_t *orders_active, uint8_t *redraw_requested)
+/* Complete C translation of Pharaoh.exe 0x00521060. */
+void pharaoh_window_advisors_draw_foreground(
+    int32_t *foreground_state, uint8_t *redraw_requested)
 {
-    *orders_active = 1;
+    if (*foreground_state < 6) {
+        *foreground_state = 6;
+        *redraw_requested = 1;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x00403320. */
+void pharaoh_settings_change_game_speed(uint32_t button_parameter,
+    uint32_t editor_mode, int32_t *game_speed,
+    uint8_t *redraw_requested)
+{
+    if (editor_mode == 1u) return;
+    if (button_parameter == 1u) *game_speed -= 10;
+    else if (button_parameter == 0u) *game_speed += 10;
+    if (*game_speed < 10) *game_speed = 10;
+    if (*game_speed > 100) *game_speed = 100;
     *redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00416BA0. */
+void pharaoh_hotkey_change_game_speed(uint32_t down,
+    uint8_t current_window, uint32_t editor_mode, int32_t *game_speed,
+    uint8_t *redraw_requested)
+{
+    if (current_window == 1u) {
+        pharaoh_settings_change_game_speed(down, editor_mode, game_speed,
+            redraw_requested);
+    }
+}
+
+static uint32_t select_warship(PharaohCityShipSelectionState *state,
+    int32_t walker_id)
+{
+    state->selected_warship_id = walker_id;
+    state->selected_warship_active = 1;
+    state->redraw_requested = 1;
+    state->current_window = 0x20;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040B6D0. */
+uint32_t pharaoh_city_select_warship(
+    PharaohCityShipSelectionState *state)
+{
+    int32_t head_index;
+    int32_t walker_id;
+
+    if ((state->current_window == 1u &&
+         state->editor_construction_tool != 0) ||
+        state->selected_grid == 0) {
+        return 0;
+    }
+    head_index = state->cursor_x + state->cursor_y * 228 +
+        state->grid_start;
+    walker_id = pharaoh_walker_find_linked_type_78(state->walkers,
+        state->walker_heads, head_index);
+    if (walker_id > 0 && state->walkers[walker_id].request_event_id >= 0) {
+        return select_warship(state, walker_id);
+    }
+    for (int32_t i = 0; i < 8; ++i) {
+        walker_id = pharaoh_walker_find_linked_type_78(state->walkers,
+            state->walker_heads, head_index + state->direction_deltas[i]);
+        if (walker_id > 0 &&
+            state->walkers[walker_id].request_event_id < 0) {
+            return select_warship(state, walker_id);
+        }
+    }
+    return 0;
+}
+
+static uint32_t select_transport(PharaohCityShipSelectionState *state,
+    int32_t walker_id)
+{
+    state->selected_transport_id = walker_id;
+    state->selected_transport_active = 1;
+    state->redraw_requested = 1;
+    state->current_window = 0x1f;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040B790. */
+uint32_t pharaoh_city_select_transport(
+    PharaohCityShipSelectionState *state)
+{
+    int32_t head_index;
+    int32_t walker_id;
+
+    if ((state->current_window == 1u &&
+         state->editor_construction_tool != 0) ||
+        state->selected_grid == 0) {
+        return 0;
+    }
+    head_index = state->cursor_x + state->cursor_y * 228 +
+        state->grid_start;
+    walker_id = pharaoh_walker_find_linked_type_77(state->walkers,
+        state->walker_heads, head_index);
+    if (walker_id > 0) return select_transport(state, walker_id);
+    for (int32_t i = 0; i < 8; ++i) {
+        walker_id = pharaoh_walker_find_linked_type_77(state->walkers,
+            state->walker_heads, head_index + state->direction_deltas[i]);
+        if (walker_id > 0) return select_transport(state, walker_id);
+    }
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00409E40. */
+uint32_t pharaoh_overlay_menu_handle_submenu(
+    PharaohOverlaySubmenuState *state)
+{
+    if (state->focused_formation == 0 && state->focused_walker == 0) {
+        if ((int32_t)((uint32_t)state->current_tick -
+            (uint32_t)state->last_focus_tick) > 500) {
+            state->submenu_open = NULL;
+            state->submenu_count = 0;
+        }
+        return 0;
+    }
+    state->last_focus_tick = state->current_tick;
+    if (state->focused_formation != 0) {
+        state->submenu_index = state->focused_formation - 1;
+        state->submenu_open =
+            state->submenu_tables[state->focused_formation];
+        state->submenu_count =
+            pharaoh_native_positive_prefix_count_00405170(
+                state->submenu_open);
+    }
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00406B40. */
 void pharaoh_transport_ship_button(PharaohTransportShipButtonState *state)
 {
     PharaohWalkerQueryRecord *walker;
@@ -171,6 +266,7 @@ void pharaoh_transport_ship_button(PharaohTransportShipButtonState *state)
     }
 }
 
+/* Complete C translation of Pharaoh.exe 0x00406E80. */
 void pharaoh_transport_ship_return_button(
     PharaohTransportShipButtonState *state,
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
@@ -211,4 +307,110 @@ void pharaoh_transport_ship_return_button(
     }
     state->current_window = 1;
     state->redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00406250. */
+void pharaoh_top_menu_hover_index(int32_t mouse_x, int32_t mouse_y,
+    const int32_t left_edges[3], int32_t *hovered)
+{
+    int32_t index;
+    *hovered = 0;
+    if (mouse_y <= 3 || mouse_y >= 18) return;
+    for (index = 0; index < 3; ++index) {
+        if (mouse_x > left_edges[index] && mouse_x < left_edges[index] + 128)
+            *hovered = index + 1;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040C760. */
+void pharaoh_trade_advisor_scroll(uint32_t button_parameter,
+    int32_t item_count, int32_t *first_visible, uint8_t *redraw_requested)
+{
+    if (button_parameter == 0u) {
+        if (--*first_visible < 1) *first_visible = 1;
+    } else {
+        ++*first_visible;
+        if (*first_visible + 13 > item_count)
+            *first_visible = item_count - 13;
+    }
+    *redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00416B10. */
+void pharaoh_window_sample_map_value(
+    PharaohMapSampleState *state, int32_t sample_index)
+{
+    if (state->current_window == 0x1e || state->current_window == 0x49 ||
+        state->current_window == 0x1f || state->current_window == 0x20)
+        state->current_window = 1;
+    else if (state->current_window != 1) return;
+    if (sample_index >= 0 && sample_index < 5) {
+        const int32_t offset = state->view_y / 2 +
+            (state->view_x / 2 + state->map_base_y) * 231 +
+            state->map_base_x;
+        state->sampled_values[sample_index * 2] = state->map_values[offset];
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x00426090. */
+void pharaoh_menu_bar_close(const PharaohMenuBarState *c)
+{
+    *c->current_window=(uint8_t)*c->return_window;
+    *c->flag_de1=2;
+    *c->flag_de0=1;
+    *c->hovered_item=0;
+    *c->selected_header=0;
+    *c->active_header=NULL;
+    *c->refresh_mode=1;
+    *c->redraw_requested=1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00426030. */
+int32_t pharaoh_menu_bar_select(const PharaohMenuBarState *c,
+    const PharaohMenuBarFocusRecord *headers)
+{
+    if(*c->left_pressed==0 || *c->hovered_header<1) return 0;
+    *c->hovered_item=0;
+    *c->return_window=*c->current_window;
+    *c->current_window=3;
+    const uint32_t offset_bits=(*c->selected_header-1u)*16u;
+    const int64_t offset=offset_bits<=INT32_MAX?(int64_t)offset_bits:
+        (int64_t)offset_bits-INT64_C(0x100000000);
+    *c->active_header=headers+(ptrdiff_t)(offset/16);
+    *c->refresh_mode=1;
+    *c->redraw_requested=1;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004264D0. */
+void pharaoh_popup_window_open(PharaohPopupWindowState *state,
+    uint32_t key, void (*callback)(void), uint32_t mode)
+{
+    state->previous_window = state->current_window;
+    state->popup_y = state->mouse_y + 0x50;
+    state->popup_x = state->mouse_x + 0x50;
+    state->current_window = 0x3f;
+    state->popup_flag = 0;
+    state->callback = callback;
+    state->callback_uses_context = 0;
+    state->callback_context = 0;
+    state->key = key;
+    state->mode = mode;
+    state->redraw_requested = 1;
+}
+
+void pharaoh_popup_window_open_context(PharaohPopupWindowState *state,
+    uint32_t key,void (*callback)(const void *),const void *context,uint32_t mode)
+{
+    pharaoh_popup_window_open(state,key,0,mode);
+    state->context_callback=callback;
+    state->callback_context=context;
+    state->callback_uses_context=1;
+}
+
+void pharaoh_popup_window_invoke_callback(const PharaohPopupWindowState *state)
+{
+    if (state->callback_uses_context)
+        state->context_callback(state->callback_context);
+    else state->callback();
 }

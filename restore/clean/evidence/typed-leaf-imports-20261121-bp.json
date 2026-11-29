@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_79905104605317ac74f39bb77b1a21bbcb498de254bfcf3fdf36d381ad9ff21b and live Ghidra confirmed zero callees, thresholds 50/100, exact write order and intentionally untouched outputs for boundary cases.",
+  "functions":[
+    ["0x004611D0","pharaoh_storage_choose_wanted","game/commerce/storage_queries.c"]
+  ]
+}

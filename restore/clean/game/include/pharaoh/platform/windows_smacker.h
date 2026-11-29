@@ -37,5 +37,6 @@ void pharaoh_windows_smacker_bind_operations(
     PharaohSmackerMovieOpenOperations *movie_open,
     PharaohSmackerVideoDrawOperations *video_draw,
     PharaohSmackerWindowVideoStopOperations *video_stop);
+uint32_t pharaoh_windows_available_physical_memory(void);
 
 #endif

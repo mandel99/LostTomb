@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched action state at walker offset 0x38, action 7 as the only queue-tested state, 50 ferry records from 0x00EAAF68 through 0x00EADB28 with 224-byte stride, active DWORD at offset 0, and mapped queue-contains 0x004F6570. Native consumers use the logical AL result.",
+  "functions": [["0x004A35E0","pharaoh_walker_is_queued_for_ferry"]]
+}

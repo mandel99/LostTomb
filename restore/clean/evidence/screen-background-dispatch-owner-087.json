@@ -1,0 +1,263 @@
+{
+  "schema": "pharaoh-screen-background-dispatch-owner-v1",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_owner": "0x004D71C0",
+  "rea_info_evidence": "ev_854cedb10bbca14e11c5ebff8656f8d4c9c910e389c3a6208c8b00d93ff75824",
+  "rea_pseudocode_evidence": "ev_b8125f26d7cb4d10f480ab431e9e93a3ba19798f6e8e80724829125385c0f266",
+  "rea_callees_evidence": "ev_4b7618cc387cff41ae7175e4734d2ebb9b61949579a18af98d3348f97bc67cd9",
+  "native_body_bytes": 760,
+  "native_basic_blocks": 57,
+  "native_direct_callee_count": 50,
+  "typed_c_owner": {
+    "source": "game/runtime/screen_background_dispatch.c",
+    "source_sha256": "f4104c86b8bbbdea5b507987eecfcbb6e71ec33bbee9fd77298bbb441f3abdf6",
+    "header": "game/include/pharaoh/runtime/screen_background_dispatch.h",
+    "header_sha256": "19aaa4620bc99f8be7310f80287e36dc64d2bedb97e38cb21d7c8fb7869c221e",
+    "cmake_listed": true,
+    "legacy_bridge": false
+  },
+  "state_contract": {
+    "redraw_requested": {
+      "native_address": "0x00E38DCA",
+      "width_bytes": 1
+    },
+    "tooltip_window_override_active": {
+      "native_address": "0x00D3A6E4",
+      "width_bytes": 4
+    },
+    "tooltip_window_override_id": {
+      "native_address": "0x00D3A6C4",
+      "width_bytes": 4
+    },
+    "current_window_id": {
+      "native_address": "0x00E38DDA",
+      "width_bytes": 1
+    },
+    "select_list_x": {
+      "native_address": "0x00605954",
+      "width_bytes": 4
+    },
+    "select_list_y": {
+      "native_address": "0x0060594C",
+      "width_bytes": 4
+    },
+    "select_list_rows": {
+      "native_address": "0x00605950",
+      "width_bytes": 4
+    }
+  },
+  "typed_operation_targets": [
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_SIDEBAR",
+      "native_callee": "0x0051E990"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_INTERMEZZO",
+      "native_callee": "0x0041A850"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MESSAGE_DIALOG",
+      "native_callee": "0x004C5CC0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_BUILD_MENU",
+      "native_callee": "0x0051FFD0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_ADVISORS",
+      "native_callee": "0x00520EA0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_OVERLAY_MENU",
+      "native_callee": "0x005208C0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_BUILDING_INFO",
+      "native_callee": "0x004F8E60"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_FILE_DIALOG",
+      "native_callee": "0x00532340"
+    },
+    {
+      "action": "draw_select_list(x,y,rows)",
+      "native_callee": "0x00530D70"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MAP_FILE_DIALOG",
+      "native_callee": "0x005325F0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MESSAGE_LIST",
+      "native_callee": "0x004E1870"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_EMPIRE",
+      "native_callee": "0x0052D4D0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_EDITOR_EMPIRE",
+      "native_callee": "0x0052D4E0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MISSION_SELECTION",
+      "native_callee": "0x0041C2D0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_TOOLTIP",
+      "native_callee": "0x004CAF10"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_CITY_INTRO",
+      "native_callee": "0x00525B90"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_ADVISOR",
+      "native_callee": "0x00520F40"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_ADVISOR_TRADE",
+      "native_callee": "0x00559E10"
+    },
+    {
+      "action": "PHARAOH_SCREEN_FOREGROUND_ADVISOR_TRADE",
+      "native_callee": "0x0055A0E0"
+    },
+    {
+      "action": "set_initial_dispatch_training(1)",
+      "native_callee": "0x0055AD30"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_ADVISOR_LABOR",
+      "native_callee": "0x00521080"
+    },
+    {
+      "action": "PHARAOH_SCREEN_FOREGROUND_ADVISOR_LABOR",
+      "native_callee": "0x005215D0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_LABOR_PRIORITY",
+      "native_callee": "0x00521800"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_FESTIVAL_DIALOG",
+      "native_callee": "0x00529320"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_SET_SALARY",
+      "native_callee": "0x00524E20"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_DONATE_TO_CITY",
+      "native_callee": "0x005250F0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_SEND_GIFT",
+      "native_callee": "0x005255A0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_PLAYER_SELECTION",
+      "native_callee": "0x00516630"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MAIN_MENU",
+      "native_callee": "0x004CB4D0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_VICTORY",
+      "native_callee": "0x004194C0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MISSION_CHOICE",
+      "native_callee": "0x0041AAA0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_BRIEFING",
+      "native_callee": "0x0041A180"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_NAME_INPUT",
+      "native_callee": "0x00520B60"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_END_PICTURE_1",
+      "native_callee": "0x00417E80"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_END_PICTURE_2",
+      "native_callee": "0x00417EB0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_END_PICTURE_3",
+      "native_callee": "0x00417EE0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_END_PICTURE_FINAL",
+      "native_callee": "0x00417F10"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_MAP_SELECTION",
+      "native_callee": "0x0041E5C0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_DISPLAY_MODE_CONFIRMATION",
+      "native_callee": "0x00534540"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_POPUP_DIALOG",
+      "native_callee": "0x00425570"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_VICTORY_DIALOG",
+      "native_callee": "0x004191F0"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_BURIAL_PROVISIONS",
+      "native_callee": "0x00537940"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_ADVISOR_COMMENT",
+      "native_callee": "0x00538050"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_ADVISOR_TEXT",
+      "native_callee": "0x00538850"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_NAME_LIST",
+      "native_callee": "0x00520D00"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_HOLD_FESTIVAL",
+      "native_callee": "0x00516080"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_HIGH_SCORES",
+      "native_callee": "0x004C5660"
+    },
+    {
+      "action": "PHARAOH_SCREEN_BACKGROUND_LOADING",
+      "native_callee": "0x00520AF0"
+    },
+    {
+      "action": "pharaoh_title_menu_background_draw(context, 0)",
+      "native_callee": "0x00520AB0"
+    }
+  ],
+  "verification_scope": "The call sequence and state gating are derived from the pinned EXE. Window 0 and logo window 0x3C directly call their clean typed C owners; other draw owners remain typed host callbacks.",
+  "cross_check_correction": "The previous project's WindowDraw.c maps its WindowSalaryDialog label to window 0x4D. The pinned EXE instead sends 0x4D and 0x4F to 0x00538050; 0x2C alone draws the salary dialog after the advisor background. This C owner follows the EXE.",
+  "tests_run": false,
+  "game_launched": false,
+  "direct_typed_draw_owners": [
+    {
+      "window_id": "0x00",
+      "native_callee": "0x00520AB0",
+      "clean_owner": "pharaoh_title_menu_background_draw"
+    },
+    {
+      "window_id": "0x3C",
+      "native_callee": "0x00520E00",
+      "clean_owner": "pharaoh_logo_window_draw"
+    }
+  ]
+}

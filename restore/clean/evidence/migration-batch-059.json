@@ -1,0 +1,59 @@
+{
+  "batch": 59,
+  "function_count": 11,
+  "method": "Mapped the startup monument-geometry entrypoints to typed record-array operations: eight fixed-count wrappers, the 100-part Sun Temple projection initializer, and the two-function Mausoleum projection path.",
+  "groups": [
+    {
+      "addresses": [
+        "0x004013F0",
+        "0x0040D7E0",
+        "0x00416F60",
+        "0x004E6590",
+        "0x005456A0",
+        "0x00558B40",
+        "0x00555DE0",
+        "0x0054F3D0",
+        "0x00541D50"
+      ],
+      "new_source": "game/monuments/startup_geometry.c",
+      "new_source_sha256": "4d7cfb6bdc3d7feca95718fffea27c8ceca2191563752e9711edfa83cad7b9a6",
+      "new_header": "game/include/pharaoh/monuments/startup_geometry.h",
+      "new_header_sha256": "0d29c17b18f92ce6e5ecad2a35b31d3885c24ed3bd7eb789d9ad29c1eb8a3839",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "startup-geometry-evidence-059.json",
+      "mapping_evidence_sha256": "e8818ccdbfda0577cdb2a8c1326e0d6017c07010fe68453a591caa35ad1b13cd",
+      "direct_procedure_inventory": true
+    },
+    {
+      "addresses": [
+        "0x004DED50",
+        "0x004DEE10"
+      ],
+      "new_source": "game/monuments/mausoleum_projection.c",
+      "new_source_sha256": "c54023828335f5e85112835c8e506b7fa72188bc7725a22f1f8691f6b2c5dbf0",
+      "new_header": "game/include/pharaoh/monuments/mausoleum_projection.h",
+      "new_header_sha256": "2542cf501e6c5e18aeae92c8935852e4268a9365b60f87ed552739e5bcbd56cb",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "startup-geometry-evidence-059.json",
+      "mapping_evidence_sha256": "e8818ccdbfda0577cdb2a8c1326e0d6017c07010fe68453a591caa35ad1b13cd",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed pharaoh_game, pharaoh_clean_bootstrap, and pharaoh_startup_geometry_test",
+    "behavioral_tests_run": true,
+    "test_cases": 11,
+    "test_evidence": "evidence/startup-geometry-test-059.txt",
+    "test_evidence_sha256": "5928d52b7ab8cfd399aaf1ffd027c588b809e16458d345c515d30a00faa15e55",
+    "test_source_sha256": "ba7c6f6abd2fed2a274d2518dcf43b5e19ae17d7becc46c51c42852e7b9e092e",
+    "test_binary_sha256": "07999e1a801016f6f653191ed409579e4fe95d53aa1e01128042b323f9a76353",
+    "library_sha256": "b7065346a282d84270ba30578cc83a193477c62c91bd520888decb42bfea86e8",
+    "bootstrap_sha256": "8284e9d84e17fad5bd4062eb2df4b3761054064e2f76f7f5193dbe475fbf333b",
+    "cmake_sha256": "9d131ff740dba5fc76a66413a18392b50be59b130968b649bbf3149225334211",
+    "function_map_sha256": "f8f9ba5bf48985f1868c19ff0f1814b10c52dbd189a6917d3104ed805d3d4afd",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "This batch covers eleven startup geometry owners, not end-to-end application startup; 0x00413ED0 remains unmapped and disconnected from the bootstrap."
+}

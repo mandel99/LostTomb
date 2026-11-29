@@ -1,0 +1,22 @@
+{
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_path_evidence":"evidence/campaign-scene-entry-20261122.json",
+  "host_path":[
+    "campaign_menu_start_selected -> dispatch callbacks: optional period movie, pharaoh_settings_start_campaign, pharaoh_campaign_begin_briefing",
+    "window 0x35 -> create mission runtime -> bind selected campaign mission loader and briefing renderer",
+    "first briefing draw -> pharaoh_scenario_start_mission -> pharaoh_campaign_mission_load using current settings/mission package -> saved-scene initialization",
+    "accept callback 0x00418220 -> pharaoh_campaign_continue -> window 0x01 -> mission runtime game frame and city rendering"
+  ],
+  "clarification":"pharaoh_mission_scene_load_nubt is not referenced by this path; the campaign entry uses the selected package loader. The Nubt name is passed to scenario start, whose campaign branch loads the selected package; the name is used for the custom-scenario branch.",
+  "source_sha256":{
+    "game/platform/windows_startup_dispatch.c":"8e1ba657045bdd9b7da3090a1c6b9d0749ac98fe8773856874a579d37c3ec103",
+    "game/platform/windows_mission_runtime.c":"92c3f891b097192c17b347278ac36c03277f8456b7f4aba2fc961f00e5c1a903",
+    "game/scenario/mission_scene.c":"685bbd33e8c9e6f76b7b7ee718d1b878d6593db9140733f037a383f92c73ed37",
+    "game/scenario/campaign_mission_load.c":"d289f730928f5b7cf3e418b9e4a303fac38624e3b498242df672e299fe140620",
+    "game/scenario/scenario_start_mission.c":"1573025974113ca92e410f867522a939e64291aa7381ae346b947a72b6234b78",
+    "game/ui/briefing.c":"3b0faddbb9d410b5f06e473f91de4f6be2722018aabed9c6f6a484bfc9dbb945",
+    "game/ui/campaign_menu.c":"62aa1c31706910d1f5a987ba9206575fbf1b0a3806d6e49d067739fe2f0ae3c7",
+    "game/scenario/campaign_continue.c":"8ba0c00101700d495f82db0496627037085171e0418a7408f35176bcb897ce9c"
+  },
+  "verification_limit":"Native path comes from the saved pinned-EXE Ghidra evidence above; current host edges were inspected in source. Live REA/Ghidra was unavailable, and this is not proof of complete gameplay equivalence."
+}

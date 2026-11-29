@@ -1,0 +1,39 @@
+{
+  "schema": "pharaoh-native-function-translation-v1",
+  "address": "0x00538E30",
+  "name": "pharaoh_smacker_movie_open",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "rea_procedure_info_evidence_id": "ev_e3bb09439a6505e752e907d30d106d68e75be817e603926b0aeb231bd2198c6f",
+  "rea_direct_callees_evidence_id": "ev_139c5a8a065998b6dabf95d03201a69bc16381094f225cd2d06ad4644b1bfb5c",
+  "native_body_range": ["0x00538E30", "0x00538F96"],
+  "native_body_bytes": 359,
+  "native_basic_blocks": 12,
+  "native_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "native_logic": [
+    "Clear the 32-bit playback-active flag; initialize Smacker's Miles sound binding once, including when its sound-driver pointer is null.",
+    "Report the start, store movie coordinates and flags, select the surface buffer mode from the display pixel format, and clear the movie handle.",
+    "Build the bounded 64-byte game-media path, probe it, and run the native path resolver only when the probe fails.",
+    "Choose Smacker audio flags from the audio-driver pointer, saved return-window ID, and observed one-byte movie-audio setting; pass 0xffffffff as the open frame limit.",
+    "On open failure, close media resources, report the failed path and available-memory value plus one, then return zero.",
+    "On success, call the native no-op twice, force one graphics refresh, set playback active, draw the first frame, close media resources and return one."
+  ],
+  "typed_fields": {
+    "sound_binding_initialized": "32-bit one-time initialization flag",
+    "audio_driver": "opaque pointer value passed to SmackSoundUseMSS and tested for null",
+    "display_surface_format": "32-bit format value; 0x565 selects the observed 0xc0000000 mode, other values select 0x80000000",
+    "movie_audio_setting": "one-byte value used in Smacker audio flag selection",
+    "resource_path_prepared": "32-bit success value from native 0x004CE450",
+    "movie_path": "bounded 64-byte media path buffer",
+    "movie_handle": "opaque pointer returned by SmackOpen"
+  },
+  "clean_dependencies": [
+    "pharaoh_actor_walking_no_operation for native 0x0051F780",
+    "pharaoh_graphics_refresh_screen for native 0x004D0280"
+  ],
+  "runtime_operation_boundary": "The SmackW32 API, media-path/file helpers, memory/status services, and DirectDraw adapters remain explicit typed operations. The initial VideoDraw call now enters the separate clean 0x00538FA0 C owner.",
+  "whole_project_search": {
+    "result": "No clean typed owner for 0x00538E30 was found in reused/restore. generated/mixed/runtime/VideoOpen.c contains a body but uses U/B absolute-address macros and uintptr_t address casts, so it was not accepted or copied.",
+    "reference_code_copied": false
+  },
+  "game_launched": false
+}

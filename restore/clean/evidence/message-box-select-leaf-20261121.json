@@ -1,0 +1,1 @@
+{"schema":"losttomb.function-evidence.v1","original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d","rea_evidence":"ev_42ae8a4dd541419a32f1e821e1b48156c3da906b1cb265f6ee9f4a09c6fcfb68","functions":[["0x00538920","pharaoh_message_box_select","Exact bytes load the DWORD button parameter, set activated BYTE=1, store the selected DWORD, and return."]]}

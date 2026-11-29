@@ -1,0 +1,87 @@
+{
+  "schema": "pharaoh-file-exists-media-fallback-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CE3F0",
+    "entry_marker": "/* 004ce3f0 native function entry */",
+    "body_range": [
+      "0x004CE3F0",
+      "0x004CE44A"
+    ],
+    "body_bytes": 91,
+    "parameter": "const char *filename",
+    "return": "boolean result of first or retry open handle >= 0",
+    "calling_convention": "cdecl (caller cleans its pointer argument; native body returns with RET)"
+  },
+  "native_call_order": [
+    {
+      "call": "0x00568EAB",
+      "arguments": [
+        "filename",
+        "0x8000"
+      ],
+      "result": "file handle"
+    },
+    {
+      "if": "first file handle >= 0",
+      "then": [
+        {
+          "call": "0x005647EB",
+          "arguments": [
+            "first handle"
+          ],
+          "result_used": false
+        },
+        {
+          "return": true
+        }
+      ]
+    },
+    {
+      "call": "0x004CE100",
+      "arguments": [
+        "filename"
+      ],
+      "result_used": false
+    },
+    {
+      "call": "0x00568EAB",
+      "arguments": [
+        "filename",
+        "0x8000"
+      ],
+      "result": "retry file handle"
+    },
+    {
+      "if": "retry file handle >= 0",
+      "then": [
+        {
+          "call": "0x005647EB",
+          "arguments": [
+            "retry handle"
+          ],
+          "result_used": false
+        }
+      ]
+    },
+    {
+      "call": "0x004CE2D0",
+      "result_used": false
+    },
+    {
+      "return": "retry file handle >= 0"
+    }
+  ],
+  "clean_c": {
+    "source": "game/runtime/file_exists_media_fallback.c",
+    "header": "game/include/pharaoh/runtime/file_exists_media_fallback.h",
+    "function": "pharaoh_file_exists_with_media_fallback",
+    "native_open_flag_named": "PHARAOH_FILE_OPEN_FLAGS_NATIVE_8000",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "known_limits": [
+    "The file backend and persistent directory/media-root contexts must be bound by the host to the same state used by the other file owners.",
+    "The live debugger observation ended before this file fallback was exercised."
+  ]
+}

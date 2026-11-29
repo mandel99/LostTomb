@@ -73,6 +73,14 @@ typedef struct PharaohCityViewContext {
     int32_t event_54_suppress_flood; /* historic name: native editor DWORD605A3C */
 } PharaohCityViewContext;
 
+typedef struct PharaohCityPixelHit {
+    int32_t grid_offset;
+    int32_t vertical_edge;
+    int32_t horizontal_edge;
+    int32_t projected_row;
+    int32_t projected_column;
+} PharaohCityPixelHit;
+
 void pharaoh_city_view_set_viewport(PharaohCityViewState *state,
                                     int32_t map_width, int32_t map_height,
                                     int32_t screen_x, int32_t screen_y,
@@ -98,11 +106,26 @@ void pharaoh_city_view_set_viewport_with_sidebar(
 void pharaoh_city_view_set_editor_viewport(PharaohCityViewContext *context);
 void pharaoh_city_view_calculate_map_bounds(PharaohCityViewContext *context);
 void pharaoh_city_view_check_camera_boundaries(PharaohCityViewContext *context);
-
+int32_t pharaoh_city_view_relative_direction(
+    int32_t direction, int32_t orientation);
+int32_t pharaoh_city_view_get_viewport_width_pixels(
+    const PharaohCityViewState *state);
 void pharaoh_city_view_grid_offset_to_xy_view(
     const PharaohCityProjectionLookup *projection, int32_t grid_offset,
     int32_t *view_x, int32_t *view_y);
-
+int32_t pharaoh_city_view_pixels_to_grid_offset(
+    const PharaohCityViewState *state,
+    const PharaohCityProjectionLookup *projection,
+    PharaohCityPixelHit *hit, int32_t x, int32_t y);
+int32_t pharaoh_city_view_mouse_to_grid_offset(
+    const PharaohCityViewState *state,
+    const PharaohCityProjectionLookup *projection,
+    PharaohCityPixelHit *hit, int32_t mouse_x, int32_t mouse_y);
+void pharaoh_minimap_calculate_projection_origin(
+    const PharaohCityViewState *state,
+    const PharaohCityProjectionLookup *projection,
+    int32_t width, int32_t height,
+    int32_t *origin_x, int32_t *origin_y);
 void pharaoh_city_view_tile_from_screen(
     const PharaohCityProjectionLookup *projection,int32_t x,int32_t y,
     int32_t *row,int32_t *column); /* 004F0AB0 */
@@ -112,21 +135,4 @@ void pharaoh_city_view_tile_to_pixel(
     const PharaohCityMapBounds *bounds,int32_t x,int32_t y,
     int32_t *pixel_x,int32_t *pixel_y); /* 004F0BA0 */
 
-typedef struct PharaohCityPixelHit {
-    int32_t grid_offset;
-    int32_t vertical_edge;
-    int32_t horizontal_edge;
-    int32_t projected_row;
-    int32_t projected_column;
-} PharaohCityPixelHit;
-int32_t pharaoh_city_view_pixels_to_grid_offset(const PharaohCityViewState *, const PharaohCityProjectionLookup *, PharaohCityPixelHit *, int32_t, int32_t);
-int32_t pharaoh_city_view_mouse_to_grid_offset(const PharaohCityViewState *, const PharaohCityProjectionLookup *, PharaohCityPixelHit *, int32_t, int32_t);
-void pharaoh_minimap_calculate_projection_origin(
-    const PharaohCityViewState *state,
-    const PharaohCityProjectionLookup *projection,
-    int32_t width, int32_t height,
-    int32_t *origin_x, int32_t *origin_y);
-
-int32_t pharaoh_city_view_get_viewport_width_pixels(
-    const PharaohCityViewState *state);
 #endif

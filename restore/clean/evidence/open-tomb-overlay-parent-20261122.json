@@ -1,0 +1,6 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions":[
+    {"address":"0x00432820","source":"game/Rendering/MapRenderer/OverlayCustomTop.c","source_sha256":"46a9972f2fc99eb0dd9dba9055c23268295c5a5ea9b7ed94ea9a1fa8e775a888","clean":"pharaoh_map_draw_open_tomb_overlay_top","contract":"open-tomb terrain mask 0x20000002 selects water tile; otherwise image grid plus native footprint sizes 1..5 offsets; stores active image; draws upper isometric sprite"}
+  ]
+}

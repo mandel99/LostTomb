@@ -1,0 +1,17 @@
+{
+  "schema": "pharaoh-loading-bitmap-index-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/platform/windows_startup_host.c",
+  "source_sha256": "02a0ce875c351eda030614795b0a35ad483bae186a7f60aad0e227be4e2c4246",
+  "finding": "SG3 external-image byte 0x38 is a zero-based bitmap-table index. The C# decoder uses archive.Bitmaps[record.BitmapId]. The Windows C adapter incorrectly rejected zero and subtracted one.",
+  "installed_loading_assets": {
+    "Pharaoh_Unloaded.sg3_sha256": "f5205aa7811207b4082fea753825cbec5ccb58ac7a2a665149804477488598d6",
+    "Load1.555_sha256": "84769da63059c91380da4198f20a0672363e6e49b825526891e94cc684a8cea2",
+    "images_509_to_512": ["Load1.555", "Load2.555", "Load3.555", "Load4.555"]
+  },
+  "verification": {
+    "release_build": "passed",
+    "runtime_or_behavioral_test": "not run",
+    "original_or_restored_game_launched": false
+  }
+}

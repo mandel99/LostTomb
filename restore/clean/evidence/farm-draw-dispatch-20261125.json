@@ -14,5 +14,10 @@
   ],
   "children": ["0x0047BF50", "0x00488030", "0x00488690", "0x00488840", "0x004894A0", "0x004894D0"],
   "parent": "0x00436B60 city-top",
-  "remaining": "Runtime city-top context binding remains open."
+  "runtime_binding": [
+    "windows_mission_runtime binds the existing scene surface, farm groups 293/306/374/494, worker groups 157/158/159 and native crop group table",
+    "flood state comes from PharaohMissionScene.flood_world.state at native offset 0x32FB4; locust countdown aliases saved destination 40",
+    "farm progress maximum is initialized to 2000 by native 0x00489950"
+  ],
+  "remaining": "gameTimeDay/gameTimeTick and Floods.state transitions are not advanced by the current runtime; farm animation state is therefore incomplete."
 }

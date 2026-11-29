@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb naked entry adapters and shared typed C bodies matched to live Ghidra decompilation; both native call graphs have zero callees.",
+  "functions":[
+    {"address":"0x004487F0","name":"Original004487F0","source":"../src/Unit00681.c","implementation":"../runtime/EventParameters.c"},
+    {"address":"0x0044C430","name":"Original0044C430","source":"../src/Unit00731.c","implementation":"../runtime/EventSchedule.c"}
+  ]
+}

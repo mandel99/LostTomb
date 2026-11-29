@@ -20,3 +20,22 @@ void pharaoh_memory_fill_bytes(uint32_t *destination, uint32_t byte_count,
         tail[index] = value;
     }
 }
+
+/* Complete C translation of Pharaoh.exe 0x00455540. */
+void pharaoh_memory_and_u32(
+    uint32_t *destination, uint32_t dword_count, uint32_t mask)
+{
+    uint32_t index = 0;
+    while (dword_count - index >= 8u) {
+        destination[index + 0] &= mask;
+        destination[index + 1] &= mask;
+        destination[index + 2] &= mask;
+        destination[index + 3] &= mask;
+        destination[index + 4] &= mask;
+        destination[index + 5] &= mask;
+        destination[index + 6] &= mask;
+        destination[index + 7] &= mask;
+        index += 8;
+    }
+    while (index < dword_count) destination[index++] &= mask;
+}

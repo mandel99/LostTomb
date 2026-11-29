@@ -1,0 +1,51 @@
+{
+  "batch": 45,
+  "function_count": 2,
+  "method": "Translated the native tax sentiment model loader and its 999-byte numeric scanner; delimiter search and signed integer parsing reuse existing clean C owners.",
+  "groups": [
+    {
+      "addresses": [
+        "0x004CC0E0"
+      ],
+      "new_source": "game/runtime/model_text.c",
+      "new_source_sha256": "5d00b0ae606bc3ab9f56b4630f0442990a68071a939cb7e0449637006fa16ac2",
+      "new_header": "game/include/pharaoh/runtime/model_text.h",
+      "new_header_sha256": "523b66394255bf4db0982924e044079f84a63eb09fad1bbea4b6c8aa81a1b512",
+      "previous_source": "src/Unit01671.c",
+      "previous_source_sha256": "562b5ba3e3cda8789f95b720f332cdb70e94c847fe8eb4903767d36a15e55be2",
+      "ghidra_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "ghidra_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "rea_evidence_id": "ev_47db2f4f42b1752fc972bc0c517b8972edf5371e65efe7da65c1a548f87b7cdd"
+    },
+    {
+      "addresses": [
+        "0x00541160"
+      ],
+      "new_source": "game/runtime/tax_sentiment_model.c",
+      "new_source_sha256": "24d3b201134e31f73e5162c60776809db2ddace73d1cd016495abfeefe3de0d9",
+      "new_header": "game/include/pharaoh/runtime/tax_sentiment_model.h",
+      "new_header_sha256": "e316db42fc5f6ca7134378744b9702ea0afd24d23ae838d29de012bb25cc7f27",
+      "previous_source": "runtime/ModelLoading.c",
+      "previous_source_sha256": "06eaf2a2910653f8ce498c045daec82d3962f089d96cd6920591932000babb64",
+      "ghidra_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "ghidra_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "rea_evidence_id": "ev_856017d83f40e67629bc0f71e5406c8016a8e11a71682012b925be09ebfbbfe8",
+      "rea_static_data_evidence_ids": [
+        "ev_99a64e173d2612d90131dd747369540825857928e91c754d813d875033235c14",
+        "ev_eb862b0212061bf00e0450005ab8adfdcf2e47c15b1055267e24773e00e44ee3",
+        "ev_84b226b83d5df5c110cd90165e7db029e075a82716be1a2e45a6e8bc53f9bee7"
+      ]
+    }
+  ],
+  "rea_evidence_file": "rea-model-loading-045.json",
+  "rea_evidence_file_sha256": "dda08402d8d87dde4199db6e2f0f40ef175e3359b7d5b62a9cabbfd25d2fe300",
+  "verification": {
+    "release_compile": "passed MSVC /W4 /WX for pharaoh_game",
+    "behavioral_tests_run": false,
+    "reason": "Per user direction, did not rerun behavior tests on confirmed owners; this new batch was compiled and structurally verified without launching either game executable.",
+    "library_sha256": "d38a576832c75901a351bd838787cdc221bda178246640230df88b851c1135dc",
+    "bootstrap_sha256": "c2a70705a4d011cee06c0d629c39bca5d045a14d915ec8bb36f89d2455fbf389",
+    "cmake_sha256": "011a454f81ac9cf2d8bf087872e9bdff9f1cb24091f79ded9e946a7b7e64831"
+  },
+  "known_limitations": "Not wired into application startup or host bootstrap. File I/O, scratch memory, status logging, and the native Windows mismatch dialog remain explicit typed operations. Signed integer parsing reuses the existing settings parser after the native scan has positioned the input at a digit or minus sign."
+}

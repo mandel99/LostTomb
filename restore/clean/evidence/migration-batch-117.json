@@ -1,0 +1,35 @@
+{
+  "batch": 117,
+  "function_count": 2,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE330",
+        "0x004CBEC0"
+      ],
+      "new_source": "game/runtime/file_path_helpers.c",
+      "new_source_sha256": "31effc8ec003efd83ce6ba63be32810ac92975f007c84bf81bd7c4d26b5db4a6",
+      "new_header": "game/include/pharaoh/runtime/file_path_helpers.h",
+      "new_header_sha256": "4619e53bf4876a7e8b31ef7d8d0a2c249e2d5a39bc096d356fd855d3788764e9",
+      "native_evidence_file": "file-path-helpers-117.json",
+      "native_evidence_sha256": "37d9c4cfd78c354f65ea3e1f6a8b911feed976a37b6034d1a7ee94a4e01c8db6",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the path extension capture and ASCII uppercase helpers used by startup path fallback selection. Their exact first-dot, stale-state, strict ASCII range, and write behavior are documented from Ghidra on the pinned executable."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed: pharaoh_game.lib and pharaoh_clean_bootstrap Release",
+    "structural_workflow_verify": "passed: 418 mapped functions, 128 production C files, 100 migration batches, 381 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "1aee856b2b898bee4c46de5f5ff4b5e5e06679b92546670f32637880010a9607",
+    "library_sha256": "572f49129a101114ec5739d4d3289dd85292d024eb7511d9c7a0f5552e4486c5",
+    "bootstrap_sha256": "d905cf6c175c2c47e9ce225d2190f8d9c19252c7ec02155210e78fd830d54f3b",
+    "cmake_sha256": "e639892cba3de7522884063391ef3951848d58272830a52f826fb2350916d4b4"
+  },
+  "known_limitations": [
+    "The three bytes read after a dot are copied exactly as native; caller storage must remain readable for those bytes.",
+    "These helpers are groundwork only; the 0x004CE100 fallback selector remains untranslated."
+  ]
+}

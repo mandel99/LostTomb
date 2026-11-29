@@ -1,0 +1,33 @@
+{
+  "batch": 67,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x0040F270"
+      ],
+      "new_source": "game/runtime/animation_frame_state.c",
+      "new_source_sha256": "5b29c820752414aaafcd60123420d9deba8686ba9e07ad57e501b9acaeeea868",
+      "new_header": "game/include/pharaoh/runtime/animation_frame_state.h",
+      "new_header_sha256": "b39e6294d7c0af3af46f9c775366043b6d1923f76e48a76fa8187416c81ac505",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "animation-frame-state-evidence-067.json",
+      "mapping_evidence_sha256": "19b0259af2dba21e7442809542f2f54a7ac9aa10a4f877aac187e24e5dd64055",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "library_sha256": "3c8b3282c314054f5043b4e8daccf6a58719d80013e51e52fc8b0f71d76ef0a1",
+    "bootstrap_sha256": "5ea0d7f24f9c39ca5c21434792b295d65457b824b17a45653525fbbfad1136e1",
+    "cmake_sha256": "da1905b8629fed0db40ab2ca3d313e9649f7106f8a2487039fa2d41d66a94156",
+    "function_map_sha256": "c46d098b576b87a7704d7dc5080f109d43d6ec27f8ab2fa19333142e228620e2",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "This update function is now typed C and stores timing state through a struct; the frame-rendering loop remains separate.",
+    "The clean executable still lacks the game runtime/context wiring needed to call application startup and reach the menu."
+  ]
+}

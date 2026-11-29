@@ -254,6 +254,9 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
     return s->visible_width;
 }
 
+/* The two Native entries share the complete decoded-asset/clip/blit pipeline.
+ * 53FA40 forces reflection without following metadata links and does not tint
+ * raw type0 images. No raster kernel is replaced or duplicated. */
 int32_t pharaoh_image_draw(PharaohImageDrawContext *c,int32_t image,int32_t x,int32_t y)
 { return image_draw_dispatch(c,image,x,y,0); }
 int32_t pharaoh_image_draw_mirrored(PharaohImageDrawContext *c,int32_t image,int32_t x,int32_t y)

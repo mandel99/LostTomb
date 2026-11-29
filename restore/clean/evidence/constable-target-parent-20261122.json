@@ -1,0 +1,6 @@
+{
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address":"0x0048E820",
+  "callee":"MapRoutingCitizenFindFirstOfAny",
+  "result":"2000-record scan, target ownership guard, 100-candidate cap, native/enemy/animal distance multipliers and one-based routing result match live Ghidra decompilation"
+}

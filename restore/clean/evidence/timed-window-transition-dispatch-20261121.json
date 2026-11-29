@@ -1,0 +1,7 @@
+{
+  "address": "0x0041AA60",
+  "name": "pharaoh_timed_window_transition_dispatch",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra matches timeGetTime sampling, signed deadline<current comparison, right-release override, redraw store, and next-window byte assignment.",
+  "callees": ["timeGetTime"]
+}

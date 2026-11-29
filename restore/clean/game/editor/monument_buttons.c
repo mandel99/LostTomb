@@ -52,21 +52,24 @@ void pharaoh_editor_open_monuments(PharaohEditorMonumentState *state)
 void pharaoh_editor_select_monument(PharaohEditorMonumentState *state,
     const PharaohEditorMonumentOperations *operations)
 {
-    const int32_t parameter = state->button_parameter;
-    const int32_t other_a = state->monument_definition_ids[
-        parameter == 0 ? 1 : 0];
-    const int32_t other_b = state->monument_definition_ids[
-        parameter == 2 ? 1 : 2];
+    const int16_t saved_ids[3] = {
+        state->monument_definition_ids[0],
+        state->monument_definition_ids[1],
+        state->monument_definition_ids[2]
+    };
     int32_t count = 1;
     state->select_items[0] = 0;
     for (int32_t id = 1; id < state->definition_count; ++id) {
         const PharaohEditorMonumentDefinition *const definition =
             &state->definitions[id];
-        if (operations->goods_available(operations->user_data, id) == 0 ||
-            operations->definition_allowed(operations->user_data,
+        if ((uint8_t)operations->goods_available(operations->user_data, id) == 0 ||
+            (uint8_t)operations->definition_allowed(operations->user_data,
                 state->animation_set, definition) == 0) {
             continue;
         }
+        const int32_t parameter = state->button_parameter;
+        const int32_t other_a = saved_ids[parameter == 0 ? 1 : 0];
+        const int32_t other_b = saved_ids[parameter == 2 ? 1 : 2];
         const int32_t check_other_slots = !(
             definition->kind == MONUMENT_KIND_OTHER &&
             definition->subkind >= MONUMENT_SUBKIND_LIGHTHOUSE);
@@ -83,7 +86,7 @@ void pharaoh_editor_select_monument(PharaohEditorMonumentState *state,
     list_position(state->display_mode, &x, &y);
     operations->open_list(operations->user_data, x, y, count,
         MONUMENT_NAMES_GROUP,
-        &state->monument_definition_ids[parameter],
+        &state->monument_definition_ids[state->button_parameter],
         PHARAOH_EDITOR_TARGET_INT16, 1, 1, (count + 1) / 2);
 }
 

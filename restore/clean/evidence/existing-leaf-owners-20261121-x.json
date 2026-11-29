@@ -1,0 +1,16 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb leaf bodies matched to live Ghidra decompilation; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x0047C140","name":"Original0047C140","source":"../src/Unit01117.c"},
+    {"address":"0x00481420","name":"Original00481420","source":"../src/Unit01190.c","native_name":"BuildingHasAccessNeighborNative"},
+    {"address":"0x00486D30","name":"Original00486D30","source":"../src/Unit01256.c"},
+    {"address":"0x004BCE90","name":"Original004BCE90","source":"../src/Unit01535.c"},
+    {"address":"0x0055D110","name":"Original0055D110","source":"../src/Unit02657.c"},
+    {"address":"0x0055D250","name":"Original0055D250","source":"../src/Unit02659.c"},
+    {"address":"0x0056220B","name":"Original0056220B","source":"../src/Unit02822.c"},
+    {"address":"0x00565465","name":"Original00565465","source":"../src/Unit02904.c"},
+    {"address":"0x005678F9","name":"Original005678F9","source":"../src/Unit02939.c"}
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "schema": "pharaoh-rea-graphics-surfaces-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "provider": "Ghidra via REA",
+  "records": {
+    "0x00426FF0": {
+      "procedure": {
+        "name": "FUN_00426ff0",
+        "entrypoint": "0x426ff0",
+        "basicblock_count": 45,
+        "length": 1166,
+        "signature": "undefined FUN_00426ff0()",
+        "locals": [
+          {
+            "description": "undefined4 local_68 @ Stack[-0x68]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_cc @ Stack[-0xcc]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_d0 @ Stack[-0xd0]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_d4 @ Stack[-0xd4]:4",
+            "provenance": "ghidra-function-database"
+          }
+        ],
+        "classification": {
+          "external": false,
+          "thunk": false,
+          "thunk_target": null,
+          "provenance": "ghidra-function-manager"
+        },
+        "body": {
+          "available": true,
+          "provenance": "ghidra-function-body-address-set",
+          "ranges": [
+            {
+              "start": "0x426ff0",
+              "end": "0x42747d"
+            }
+          ],
+          "total_bytes": 1166,
+          "span_bytes": 1166,
+          "non_contiguous": false,
+          "contains_entry": true
+        }
+      },
+      "pseudocode": "\r\nundefined4 FUN_00426ff0(void)\r\n\r\n{\r\n  int iVar1;\r\n  undefined4 *puVar2;\r\n  char *pcVar3;\r\n  int iVar4;\r\n  int iStack_108;\r\n  int *piStack_104;\r\n  undefined4 uStack_100;\r\n  char *pcStack_fc;\r\n  undefined4 uStack_f8;\r\n  int iStack_f4;\r\n  int *piStack_f0;\r\n  char *pcStack_ec;\r\n  undefined4 *puStack_e8;\r\n  undefined4 uStack_e4;\r\n  undefined4 local_d0 [4];\r\n  undefined4 uStack_c0;\r\n  int iStack_b8;\r\n  int iStack_b4;\r\n  int iStack_b0;\r\n  undefined1 auStack_a4 [60];\r\n  undefined4 local_68;\r\n  \r\n  puVar2 = local_d0;\r\n  for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {\r\n    *puVar2 = 0;\r\n    puVar2 = puVar2 + 1;\r\n  }\r\n  uStack_e4 = 0;\r\n  local_d0[0] = 0x6c;\r\n  puStack_e8 = (undefined4 *)0x0;\r\n  if (DAT_00e38e5c == 0) {\r\n    pcStack_ec = s_OK__DD_Creating_one_Vram_and_one_005d1f10;\r\n    piStack_f0 = (int *)0x42714c;\r\n    FUN_004ce6e0();\r\n    pcStack_ec = (char *)local_d0;\r\n    local_d0[1] = 1;\r\n    uStack_e4 = 0;\r\n    local_68 = 0x200;\r\n    puStack_e8 = &DAT_00e39178;\r\n    piStack_f0 = DAT_00e39148;\r\n    iStack_f4 = 0x427175;\r\n    iStack_f4 = (**(code **)(*DAT_00e39148 + 0x18))();\r\n    if (iStack_f4 != 0) {\r\n      uStack_f8 = 0;\r\n      pcStack_fc = s_ERR_DD_CreateSurface_failed3__005d1ef0;\r\n      uStack_100 = 0x427185;\r\n      FUN_004ce6e0();\r\n      return 0;\r\n    }\r\n    iStack_f4 = 0;\r\n    puVar2 = (undefined4 *)&stack0xffffff20;\r\n    for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {\r\n      *puVar2 = 0;\r\n      puVar2 = puVar2 + 1;\r\n    }\r\n    pcStack_fc = &stack0xffffff20;\r\n    uStack_f8 = 1;\r\n    DAT_00e92e04 = 0;\r\n    uStack_100 = 0;\r\n    piStack_104 = DAT_00e39178;\r\n    iStack_108 = 0x4271bf;\r\n    iStack_108 = (**(code **)(*DAT_00e39178 + 100))();\r\n    if (iStack_108 == 0) {\r\n      iStack_108 = 0;\r\n      FUN_004ce6e0(s_OK__DD_can_lock_primary_surface_005d1f78,0);\r\n      DAT_00e92e04 = 0;\r\n      iStack_108 = 0;\r\n      (**(code **)(*DAT_00e39178 + 0x80))(DAT_00e39178);\r\n    }\r\n    else {\r\n      iVar1 = FUN_00427510();\r\n      FUN_004ce6e0(s_ERR_DD_surface_lock_error__005d1f5c,0,iVar1 + 1);\r\n    }\r\n    iStack_108 = 0;\r\n    DAT_00e39174 = (int *)FUN_00427480(DAT_00e38d9c,DAT_00e38d98,1);\r\n    if (DAT_00e39174 == (int *)0x0) goto LAB_00427220;\r\n    iStack_108 = 0;\r\n    iVar4 = 0;\r\n    iVar1 = (**(code **)(*DAT_00e39174 + 100))(DAT_00e39174,0,&iStack_f4,1);\r\n    if (iVar1 == 0) {\r\n      DAT_00e92e18 = uStack_e4;\r\n      (**(code **)(*DAT_00e39174 + 0x80))(DAT_00e39174,0);\r\n    }\r\n    iVar1 = (**(code **)(*DAT_00e39148 + 0x10))(DAT_00e39148,0,&DAT_00e39170,0);\r\n    if (iVar1 != 0) {\r\n      FUN_004ce6e0(s_ERR_DD_Cant_create_clipper__005d1eb0,0,0);\r\n      return 0;\r\n    }\r\n    iVar1 = (**(code **)(*DAT_00e39170 + 0x20))(DAT_00e39170,0,DAT_00e39140);\r\n    if (iVar1 != 0) {\r\n      FUN_004ce6e0(s_ERR_DD_Cant_set_clipper_window_h_005d1e88,0,0);\r\n      return 0;\r\n    }\r\n    iVar1 = (**(code **)(*DAT_00e39178 + 0x70))(DAT_00e39178,DAT_00e39170);\r\n    if (iVar1 != 0) {\r\n      FUN_004ce6e0(s_ERR_DD_Cant_attach_clipper_to_fr_005d1e5c,0,0);\r\n      return 0;\r\n    }\r\n    pcVar3 = s_OK__DD_Surfaces_created_and_clip_005d1e2c;\r\n  }\r\n  else {\r\n    pcStack_ec = s_OK__DD_Creating_one_Vram_only__005d1fbc;\r\n    piStack_f0 = (int *)0x427033;\r\n    FUN_004ce6e0();\r\n    pcStack_ec = (char *)local_d0;\r\n    local_d0[1] = 1;\r\n    uStack_e4 = 0;\r\n    local_68 = 0x200;\r\n    puStack_e8 = &DAT_00e39178;\r\n    piStack_f0 = DAT_00e39148;\r\n    iStack_f4 = 0x42705c;\r\n    iStack_f4 = (**(code **)(*DAT_00e39148 + 0x18))();\r\n    if (iStack_f4 != 0) {\r\n      uStack_f8 = 0;\r\n      pcStack_fc = s_ERR_DD_CreateSurface_failed2__005d1f9c;\r\n      uStack_100 = 0x42706c;\r\n      FUN_004ce6e0();\r\n      return 0;\r\n    }\r\n    iStack_f4 = 0;\r\n    puVar2 = (undefined4 *)&stack0xffffff20;\r\n    for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {\r\n      *puVar2 = 0;\r\n      puVar2 = puVar2 + 1;\r\n    }\r\n    pcStack_fc = &stack0xffffff20;\r\n    uStack_f8 = 1;\r\n    DAT_00e92e04 = 0;\r\n    uStack_100 = 0;\r\n    piStack_104 = DAT_00e39178;\r\n    iStack_108 = 0x4270a6;\r\n    iStack_108 = (**(code **)(*DAT_00e39178 + 100))();\r\n    if (iStack_108 == 0) {\r\n      iStack_108 = 0;\r\n      FUN_004ce6e0(s_OK__DD_can_lock_primary_surface_005d1f78,0);\r\n      DAT_00e92e04 = 0;\r\n      iStack_108 = 0;\r\n      (**(code **)(*DAT_00e39178 + 0x80))(DAT_00e39178);\r\n    }\r\n    else {\r\n      iVar1 = FUN_00427510();\r\n      FUN_004ce6e0(s_ERR_DD_surface_lock_error__005d1f5c,0,iVar1 + 1);\r\n    }\r\n    iStack_108 = 0;\r\n    DAT_00e39174 = (int *)FUN_00427480(DAT_00e38d9c,DAT_00e38d98,1);\r\n    if (DAT_00e39174 == (int *)0x0) {\r\nLAB_00427220:\r\n      iStack_108 = 0;\r\n      FUN_004ce6e0(s_ERR_DD_Cant_create_W__backbuffer_005d1ecc,0);\r\n      return 0;\r\n    }\r\n    iStack_108 = 0;\r\n    iVar4 = 0;\r\n    iVar1 = (**(code **)(*DAT_00e39174 + 100))(DAT_00e39174,0,&iStack_f4,1);\r\n    if (iVar1 == 0) {\r\n      DAT_00e92e18 = uStack_e4;\r\n      (**(code **)(*DAT_00e39174 + 0x80))(DAT_00e39174,0);\r\n    }\r\n    pcVar3 = s_OK__DD_Surface_created__005d1f44;\r\n  }\r\n  FUN_004ce6e0(pcVar3,0,0);\r\n  iStack_108 = 0x6c;\r\n  uStack_c0 = 0x20;\r\n  piStack_104 = (int *)0x1000;\r\n  (**(code **)(*DAT_00e39178 + 0x58))(DAT_00e39178,&iStack_108);\r\n  if (iStack_b8 == 0xfc00) {\r\n    DAT_00e3914c = 0x655;\r\n    DAT_00e92dfc = 3;\r\n    FUN_004ce6e0(s_OK__DD_surface_format_is_RGB_655_005d1e08,0,0);\r\n    if (DAT_00e3914c == 0x565) {\r\nLAB_0042736c:\r\n      FUN_004ce6e0(s_OK__DD_surface_format_is_RGB_565_005d1de4,0,0);\r\n    }\r\n    if (DAT_00e3914c == 0x556) {\r\nLAB_00427387:\r\n      FUN_004ce6e0(s_OK__DD_surface_format_is_RGB_556_005d1dc0,0,0);\r\n    }\r\n    if (DAT_00e3914c != 0x555) goto LAB_004273b1;\r\n  }\r\n  else {\r\n    if (iStack_b4 == 0x7e0) {\r\n      DAT_00e3914c = 0x565;\r\n      DAT_00e92dfc = 2;\r\n      goto LAB_0042736c;\r\n    }\r\n    if (iStack_b0 == 0x3f) {\r\n      DAT_00e3914c = 0x556;\r\n      DAT_00e92dfc = 1;\r\n      goto LAB_00427387;\r\n    }\r\n    DAT_00e3914c = 0x555;\r\n    DAT_00e92dfc = 0;\r\n  }\r\n  FUN_004ce6e0(s_OK__DD_surface_format_is_RGB_555_005d1d9c,0,0);\r\nLAB_004273b1:\r\n  if ((DAT_00e92dfc == 1) || (DAT_00e92dfc == 3)) {\r\n    FUN_004ce6e0(s_ERR_DD_unsupported_RGB_format__t_005d1d68,0,0);\r\n    DAT_00e3914c = 0x565;\r\n    DAT_00e92dfc = 2;\r\n  }\r\n  if ((DAT_00e38dda != '\\0') && (DAT_00e92dfc != iVar4)) {\r\n    FUN_00561a36(auStack_a4,s_ERR__16_bit_surface_format_chang_005d1d34,iVar4,DAT_00e92dfc);\r\n    FUN_004ce6e0(auStack_a4,0,0);\r\n    DAT_00e92dfc = iVar4;\r\n  }\r\n  return 1;\r\n}\r\n\r\n",
+      "info_evidence_id": "ev_8770e334bc6415e64d572c6cab77c1e43c6bdc173b886e9d4ae87474f2ec842d",
+      "pseudocode_evidence_id": "ev_a50fda542ec30adefc1ec0b2f6fbc72896b94d1ab66b01937ac83a36cbc7cc51",
+      "caller_evidence_id": "ev_f6f68b7ddc3e1b5f8ce94e778425e64d40c0f3b4e4f2c9c668630f5218a10346",
+      "direct_callers": [
+        "0x4d0060"
+      ],
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "limitations": [
+        "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+        "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+        "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+        "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+        "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+        "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+        "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+        "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+        "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically."
+      ],
+      "callee_evidence_id": "ev_96ea9072a1a5e6c68f0c075936ee7ab4f4ee6aa11bd5fab6cfc1d15325965ea1",
+      "direct_callees": [
+        "0x427480",
+        "0x427510",
+        "0x4ce6e0",
+        "0x561a36"
+      ]
+    },
+    "0x00427480": {
+      "procedure": {
+        "name": "FUN_00427480",
+        "entrypoint": "0x427480",
+        "basicblock_count": 5,
+        "length": 132,
+        "signature": "undefined FUN_00427480()",
+        "locals": [
+          {
+            "description": "undefined4 local_4 @ Stack[-0x4]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_60 @ Stack[-0x60]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_64 @ Stack[-0x64]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_68 @ Stack[-0x68]:4",
+            "provenance": "ghidra-function-database"
+          },
+          {
+            "description": "undefined4 local_6c @ Stack[-0x6c]:4",
+            "provenance": "ghidra-function-database"
+          }
+        ],
+        "classification": {
+          "external": false,
+          "thunk": false,
+          "thunk_target": null,
+          "provenance": "ghidra-function-manager"
+        },
+        "body": {
+          "available": true,
+          "provenance": "ghidra-function-body-address-set",
+          "ranges": [
+            {
+              "start": "0x427480",
+              "end": "0x427503"
+            }
+          ],
+          "total_bytes": 132,
+          "span_bytes": 132,
+          "non_contiguous": false,
+          "contains_entry": true
+        }
+      },
+      "pseudocode": "\r\nundefined4 FUN_00427480(undefined4 param_1,undefined4 param_2,int param_3)\r\n\r\n{\r\n  undefined4 *puVar1;\r\n  int iVar2;\r\n  undefined4 local_6c [26];\r\n  undefined4 local_4;\r\n  \r\n  puVar1 = local_6c;\r\n  for (iVar2 = 0x1b; iVar2 != 0; iVar2 = iVar2 + -1) {\r\n    *puVar1 = 0;\r\n    puVar1 = puVar1 + 1;\r\n  }\r\n  local_6c[0] = 0x6c;\r\n  local_6c[1] = 7;\r\n  local_4 = 0x40;\r\n  if (param_3 != 0) {\r\n    local_4 = 0x840;\r\n  }\r\n  local_6c[3] = param_1;\r\n  local_6c[2] = param_2;\r\n  iVar2 = (**(code **)(*DAT_00e39148 + 0x18))(DAT_00e39148,local_6c,&param_3,0);\r\n  if (iVar2 != 0) {\r\n    FUN_004ce6e0(s_ERR_DD_ExtraSurface_failed__005d1fdc,0,0);\r\n    return 0;\r\n  }\r\n  return local_4;\r\n}\r\n\r\n",
+      "info_evidence_id": "ev_5a5970ff854c9aa9989160d59719213e764b20e54b05aaa6cde4abbb8d7a9da1",
+      "pseudocode_evidence_id": "ev_2b375c6347718de11fa5ce758e33b0b6d68120639ecffc1be68bbf64eb845fd8",
+      "caller_evidence_id": "ev_d7d8a111501092d5f809e059df8bfc700fbe1302fb0b56cfcb1e4215ea0b4e3d",
+      "direct_callers": [
+        "0x426ff0"
+      ],
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "limitations": [
+        "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+        "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+        "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+        "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+        "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+        "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+        "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+        "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+        "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically."
+      ],
+      "assembly_terminator_proof": {
+        "evidence_id": "ev_10f4417522a0014b53ffde0582d4bb4b602d91820e714cdee7e019d8675dc623",
+        "normalized_result": "0x427480: SUB ESP, 0x6c\n0x427483: PUSH EDI\n0x427484: MOV ECX, 0x1b\n0x427489: XOR EAX, EAX\n0x42748b: LEA EDI, [ESP + 0x4]\n0x42748f: STOSD.REP ES:EDI\n0x427491: MOV EAX, dword ptr [ESP + 0x7c]\n0x427495: MOV dword ptr [ESP + 0x4], 0x6c\n0x42749d: TEST EAX, EAX\n0x42749f: MOV dword ptr [ESP + 0x8], 0x7\n0x4274a7: MOV dword ptr [ESP + 0x6c], 0x40\n0x4274af: POP EDI\n0x4274b0: JZ 0x004274ba\n0x4274b2: MOV dword ptr [ESP + 0x68], 0x840\n0x4274ba: MOV ECX, dword ptr [ESP + 0x70]\n0x4274be: MOV EAX, dword ptr [ESP + 0x74]\n0x4274c2: MOV dword ptr [ESP + 0xc], ECX\n0x4274c6: LEA ECX, [ESP + 0x78]\n0x4274ca: MOV dword ptr [ESP + 0x8], EAX\n0x4274ce: MOV EAX, [0x00e39148]\n0x4274d3: PUSH 0x0\n0x4274d5: PUSH ECX\n0x4274d6: MOV EDX, dword ptr [EAX]\n0x4274d8: LEA ECX, [ESP + 0x8]\n0x4274dc: PUSH ECX\n0x4274dd: PUSH EAX\n0x4274de: CALL dword ptr [EDX + 0x18]\n0x4274e1: TEST EAX, EAX\n0x4274e3: JZ 0x004274fc\n0x4274e5: PUSH 0x0\n0x4274e7: PUSH 0x0\n0x4274e9: PUSH 0x5d1fdc\n0x4274ee: CALL 0x004ce6e0\n0x4274f3: ADD ESP, 0xc\n0x4274f6: XOR EAX, EAX\n0x4274f8: ADD ESP, 0x6c\n0x4274fb: RET\n0x4274fc: MOV EAX, dword ptr [ESP + 0x78]\n0x427500: ADD ESP, 0x6c\n0x427503: RET"
+      }
+    },
+    "0x00427510": {
+      "procedure": {
+        "name": "FUN_00427510",
+        "entrypoint": "0x427510",
+        "basicblock_count": 197,
+        "length": 1294,
+        "signature": "undefined FUN_00427510()",
+        "locals": [],
+        "classification": {
+          "external": false,
+          "thunk": false,
+          "thunk_target": null,
+          "provenance": "ghidra-function-manager"
+        },
+        "body": {
+          "available": true,
+          "provenance": "ghidra-function-body-address-set",
+          "ranges": [
+            {
+              "start": "0x427510",
+              "end": "0x427a1d"
+            }
+          ],
+          "total_bytes": 1294,
+          "span_bytes": 1294,
+          "non_contiguous": false,
+          "contains_entry": true
+        }
+      },
+      "pseudocode": "\r\nchar FUN_00427510(int param_1)\r\n\r\n{\r\n  if (param_1 == -0x7789fffb) {\r\n    return '\\x01';\r\n  }\r\n  if (param_1 == -0x7789fff6) {\r\n    return '\\x02';\r\n  }\r\n  if (param_1 == -0x7789ffec) {\r\n    return '\\x03';\r\n  }\r\n  if (param_1 == -0x7789ffd8) {\r\n    return '\\x04';\r\n  }\r\n  if (param_1 == -0x7789ffc9) {\r\n    return '\\x05';\r\n  }\r\n  if (param_1 == -0x7fffbffb) {\r\n    return '\\x06';\r\n  }\r\n  if (param_1 == -0x7789ffa6) {\r\n    return '\\a';\r\n  }\r\n  if (param_1 == -0x7789ffa1) {\r\n    return '\\b';\r\n  }\r\n  if (param_1 == -0x7789ff9c) {\r\n    return '\\t';\r\n  }\r\n  if (param_1 == -0x7789ff92) {\r\n    return '\\n';\r\n  }\r\n  if (param_1 == -0x7789ff88) {\r\n    return '\\v';\r\n  }\r\n  if (param_1 == -0x7789ff7e) {\r\n    return '\\f';\r\n  }\r\n  if (param_1 == -0x7ff8ffa9) {\r\n    return '\\r';\r\n  }\r\n  if (param_1 == -0x7789ff6f) {\r\n    return '\\x0e';\r\n  }\r\n  if (param_1 == -0x7789ff6a) {\r\n    return '\\x0f';\r\n  }\r\n  if (param_1 == -0x7789ff60) {\r\n    return '\\x10';\r\n  }\r\n  if (param_1 == -0x7789ff56) {\r\n    return '\\x11';\r\n  }\r\n  if (param_1 == -0x7789ff4c) {\r\n    return '\\x12';\r\n  }\r\n  if (param_1 == -0x7789ff33) {\r\n    return '\\x13';\r\n  }\r\n  if (param_1 == -0x7789ff2e) {\r\n    return '\\x14';\r\n  }\r\n  if (param_1 == -0x7789ff2c) {\r\n    return '\\x15';\r\n  }\r\n  if (param_1 == -0x7789ff29) {\r\n    return '\\x16';\r\n  }\r\n  if (param_1 == -0x7789ff24) {\r\n    return '\\x17';\r\n  }\r\n  if (param_1 == -0x7789ff22) {\r\n    return '\\x18';\r\n  }\r\n  if (param_1 == -0x7789ff1f) {\r\n    return '\\x19';\r\n  }\r\n  if (param_1 == -0x7789ff1a) {\r\n    return '\\x1a';\r\n  }\r\n  if (param_1 == -0x7789ff10) {\r\n    return '\\x1b';\r\n  }\r\n  if (param_1 == -0x7789ff06) {\r\n    return '\\x1c';\r\n  }\r\n  if (param_1 == -0x7789ff01) {\r\n    return '\\x1d';\r\n  }\r\n  if (param_1 == -0x7789fefc) {\r\n    return '\\x1e';\r\n  }\r\n  if (param_1 == -0x7789fee8) {\r\n    return '\\x1f';\r\n  }\r\n  if (param_1 == -0x7789fede) {\r\n    return ' ';\r\n  }\r\n  if (param_1 == -0x7789feca) {\r\n    return '!';\r\n  }\r\n  if (param_1 == -0x7789fec4) {\r\n    return '\\\"';\r\n  }\r\n  if (param_1 == -0x7789fec3) {\r\n    return '#';\r\n  }\r\n  if (param_1 == -0x7789fec0) {\r\n    return '$';\r\n  }\r\n  if (param_1 == -0x7789feb6) {\r\n    return '%';\r\n  }\r\n  if (param_1 == -0x7789feb1) {\r\n    return '&';\r\n  }\r\n  if (param_1 == -0x7789feac) {\r\n    return '\\'';\r\n  }\r\n  if (param_1 == -0x7789fea2) {\r\n    return '(';\r\n  }\r\n  if (param_1 == -0x7789fe98) {\r\n    return ')';\r\n  }\r\n  if (param_1 == -0x7ff8fff2) {\r\n    return '*';\r\n  }\r\n  if (param_1 == -0x7789fe84) {\r\n    return '+';\r\n  }\r\n  if (param_1 == -0x7789fe82) {\r\n    return ',';\r\n  }\r\n  if (param_1 == -0x7789fe80) {\r\n    return '-';\r\n  }\r\n  if (param_1 == -0x7789fe7d) {\r\n    return '.';\r\n  }\r\n  if (param_1 == -0x7789fe70) {\r\n    return '/';\r\n  }\r\n  if (param_1 == -0x7789fe66) {\r\n    return '0';\r\n  }\r\n  if (param_1 == -0x7789fe5c) {\r\n    return '1';\r\n  }\r\n  if (param_1 == -0x7789fe52) {\r\n    return '2';\r\n  }\r\n  if (param_1 == -0x7789fe4d) {\r\n    return '3';\r\n  }\r\n  if (param_1 == -0x7789fe48) {\r\n    return '4';\r\n  }\r\n  if (param_1 == -0x7789fe3e) {\r\n    return '5';\r\n  }\r\n  if (param_1 == -0x7789fe34) {\r\n    return '6';\r\n  }\r\n  if (param_1 == -0x7789fe2a) {\r\n    return '7';\r\n  }\r\n  if (param_1 == -0x7789fe20) {\r\n    return '8';\r\n  }\r\n  if (param_1 == -0x7789fe16) {\r\n    return '9';\r\n  }\r\n  if (param_1 == -0x7fffbfff) {\r\n    return ':';\r\n  }\r\n  if (param_1 == -0x7789fe02) {\r\n    return ';';\r\n  }\r\n  if (param_1 == -0x7789fdf8) {\r\n    return '<';\r\n  }\r\n  if (param_1 == -0x7789fde7) {\r\n    return '=';\r\n  }\r\n  if (param_1 == -0x7789fde4) {\r\n    return '>';\r\n  }\r\n  if (param_1 == -0x7789fdd0) {\r\n    return '?';\r\n  }\r\n  if (param_1 == -0x7789fdcf) {\r\n    return '@';\r\n  }\r\n  if (param_1 == -0x7789fdce) {\r\n    return 'A';\r\n  }\r\n  if (param_1 == -0x7789fdcd) {\r\n    return 'B';\r\n  }\r\n  if (param_1 == -0x7789fdcc) {\r\n    return 'C';\r\n  }\r\n  if (param_1 == -0x7789fdcb) {\r\n    return 'D';\r\n  }\r\n  if (param_1 == -0x7789fdca) {\r\n    return 'E';\r\n  }\r\n  if (param_1 == -0x7789fdc9) {\r\n    return 'F';\r\n  }\r\n  if (param_1 == -0x7789fdc8) {\r\n    return 'G';\r\n  }\r\n  if (param_1 == -0x7789fdc7) {\r\n    return 'H';\r\n  }\r\n  if (param_1 == -0x7789fdc6) {\r\n    return 'I';\r\n  }\r\n  if (param_1 == -0x7789fdc5) {\r\n    return 'J';\r\n  }\r\n  if (param_1 == -0x7789fdc4) {\r\n    return 'K';\r\n  }\r\n  if (param_1 == -0x7789fdc3) {\r\n    return 'L';\r\n  }\r\n  if (param_1 == -0x7789fdc2) {\r\n    return 'M';\r\n  }\r\n  if (param_1 == -0x7789fdc1) {\r\n    return 'N';\r\n  }\r\n  if (param_1 == -0x7789fdc0) {\r\n    return 'O';\r\n  }\r\n  if (param_1 == -0x7789fdbf) {\r\n    return 'P';\r\n  }\r\n  if (param_1 == -0x7789fdbe) {\r\n    return 'Q';\r\n  }\r\n  if (param_1 == -0x7789fdbd) {\r\n    return 'R';\r\n  }\r\n  if (param_1 == -0x7789fdbc) {\r\n    return 'S';\r\n  }\r\n  if (param_1 == -0x7789fdbb) {\r\n    return 'T';\r\n  }\r\n  if (param_1 == -0x7789fdba) {\r\n    return 'U';\r\n  }\r\n  if (param_1 == -0x7789fdb9) {\r\n    return 'V';\r\n  }\r\n  if (param_1 == -0x7789fdb8) {\r\n    return 'W';\r\n  }\r\n  if (param_1 == -0x7789fdb7) {\r\n    return 'X';\r\n  }\r\n  if (param_1 == -0x7789fdb6) {\r\n    return 'Y';\r\n  }\r\n  if (param_1 == -0x7789fdb5) {\r\n    return 'Z';\r\n  }\r\n  if (param_1 == -0x7789fdb4) {\r\n    return '[';\r\n  }\r\n  if (param_1 == -0x7789fdb3) {\r\n    return '\\\\';\r\n  }\r\n  if (param_1 == -0x7789fdb2) {\r\n    return ']';\r\n  }\r\n  if (param_1 == -0x7789fdb1) {\r\n    return '^';\r\n  }\r\n  if (param_1 == -0x7789fdb0) {\r\n    return '_';\r\n  }\r\n  if (param_1 == -0x7789fd94) {\r\n    return '`';\r\n  }\r\n  if (param_1 == -0x7789fd80) {\r\n    return 'a';\r\n  }\r\n  if (param_1 == -0x7789fd6c) {\r\n    return 'b';\r\n  }\r\n  return (param_1 != -0x7789fd58) + 'c';\r\n}\r\n\r\n",
+      "info_evidence_id": "ev_6e1b0ca2177ecc126fbabbe820682cc75e1db10dc54c6503526d3435f2a8d369",
+      "pseudocode_evidence_id": "ev_fb04f82ae0ff9de2f86649bf33e354cbe20211735081674268492988386f507e",
+      "caller_evidence_id": "ev_8ec7357dabd52b1f176b2c90fe87833b8a1739704cdc2e284387edfb498cc9b2",
+      "direct_callers": [
+        "0x413470",
+        "0x426ff0",
+        "0x538fa0"
+      ],
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "limitations": [
+        "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+        "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+        "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+        "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+        "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+        "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+        "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+        "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+        "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically."
+      ]
+    }
+  },
+  "referenced_strings": [
+    {
+      "address": "0x5d1f10",
+      "value": "OK :DD Creating one Vram and one system surface.",
+      "byte_length": 49
+    },
+    {
+      "address": "0x5d1ef0",
+      "value": "ERR:DD CreateSurface failed3:",
+      "byte_length": 30
+    },
+    {
+      "address": "0x5d1fbc",
+      "value": "OK :DD Creating one Vram only.",
+      "byte_length": 31
+    },
+    {
+      "address": "0x5d1f9c",
+      "value": "ERR:DD CreateSurface failed2:",
+      "byte_length": 30
+    },
+    {
+      "address": "0x5d1f78",
+      "value": "OK :DD can lock primary surface ",
+      "byte_length": 33
+    },
+    {
+      "address": "0x5d1f5c",
+      "value": "ERR:DD surface lock error:",
+      "byte_length": 27
+    },
+    {
+      "address": "0x5d1ecc",
+      "value": "ERR:DD Cant create(W) backbuffer1.",
+      "byte_length": 35
+    },
+    {
+      "address": "0x5d1eb0",
+      "value": "ERR:DD Cant create clipper.",
+      "byte_length": 28
+    },
+    {
+      "address": "0x5d1e88",
+      "value": "ERR:DD Cant set clipper window handle.",
+      "byte_length": 39
+    },
+    {
+      "address": "0x5d1e5c",
+      "value": "ERR:DD Cant attach clipper to front buffer.",
+      "byte_length": 44
+    },
+    {
+      "address": "0x5d1e2c",
+      "value": "OK :DD Surfaces created and clipper attached.",
+      "byte_length": 46
+    },
+    {
+      "address": "0x5d1f44",
+      "value": "OK :DD Surface created.",
+      "byte_length": 24
+    },
+    {
+      "address": "0x5d1e08",
+      "value": "OK :DD surface_format is RGB 655.",
+      "byte_length": 34
+    },
+    {
+      "address": "0x5d1de4",
+      "value": "OK :DD surface_format is RGB 565.",
+      "byte_length": 34
+    },
+    {
+      "address": "0x5d1dc0",
+      "value": "OK :DD surface_format is RGB 556.",
+      "byte_length": 34
+    },
+    {
+      "address": "0x5d1d9c",
+      "value": "OK :DD surface_format is RGB 555.",
+      "byte_length": 34
+    },
+    {
+      "address": "0x5d1d68",
+      "value": "ERR:DD unsupported RGB format, trying RGB565 format",
+      "byte_length": 52
+    },
+    {
+      "address": "0x5d1d34",
+      "value": "ERR: 16-bit surface format changed from %d to %d",
+      "byte_length": 49
+    },
+    {
+      "address": "0x5d1fdc",
+      "value": "ERR:DD ExtraSurface failed.",
+      "byte_length": 28
+    }
+  ],
+  "implementation": {
+    "source": "game/runtime/graphics_surfaces.c",
+    "source_functions": [
+      "0x00426FF0",
+      "0x00427480",
+      "0x00427510"
+    ],
+    "native_entry_markers": [
+      "/* 00426ff0 REA procedure entry */",
+      "/* 00427480 REA procedure entry */",
+      "/* 00427510 REA procedure entry */"
+    ],
+    "design": "Native decisions and order are implemented in typed C; DirectDraw COM calls are explicit typed operations, not address or Restore bridges.",
+    "caveat": "The live capture stopped before these post-SetDisplayMode branches; this conversion is static REA-derived and build-verified only."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "pharaoh-set-current-directory-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x0056B2DD",
+    "entry_marker": "/* 0056b2dd native function entry */",
+    "body_range": ["0x0056B2DD", "0x0056B362"],
+    "body_bytes": 134,
+    "calling_convention": "cdecl",
+    "parameter": {"stack_offset": "0x08", "type": "const char *", "role": "directory"},
+    "return_type": "int32_t",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_behavior": {
+    "call_order": [
+      {"operation": "SetCurrentDirectoryA", "argument": "directory", "failure": "go to error mapping"},
+      {"operation": "GetCurrentDirectoryA", "buffer_bytes": "0x105", "failure": "go to error mapping"},
+      {"condition": "((path[0] != '\\\\') && (path[0] != '/')) || (path[0] != path[1])", "true_action": "uppercase path[0] through native locale helper and form '<drive>:'", "false_action": "skip drive environment update"},
+      {"operation": "SetEnvironmentVariableA", "name": "<drive>:", "value": "captured current directory", "failure": "go to error mapping"},
+      {"operation": "return", "value": 0},
+      {"error_path": "GetLastError -> 0x005672C8 -> return -1"}
+    ],
+    "native_helper": {
+      "address": "0x0056B363",
+      "purpose": "CRT locale-based uppercase conversion of the first path byte"
+    },
+    "typed_error_owner": "pharaoh_crt_error_from_win32 (0x005672C8)"
+  },
+  "prior_project_search": {
+    "old_source": "reused/restore/game/runtime/GameLauncher.c",
+    "finding": "GameLauncher.c uses SetCurrentDirectoryW for its own launcher probes; it is not the native 0x0056B2DD implementation. No raw-address-free body for this native helper was found in the old game sources."
+  },
+  "clean_c": {
+    "source": "game/runtime/current_directory.c",
+    "header": "game/include/pharaoh/runtime/current_directory.h",
+    "function": "pharaoh_set_current_directory",
+    "source_sha256": "aebc3accaf7cb1477971d7ee0384811f8d45866282c25b5822075e7cf82f12ca",
+    "header_sha256": "31bcd48be522c81cd5389f2c88dc25bc5ca6519423216470c50345e36ebaf16e",
+    "cmake_sha256": "d3389e532df2d7881232d565eac2322b13d6620e1bfd0f374e29f10d8c2a9645",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 414 mapped functions, 125 production C files, 97 migration batches, 377 batch functions, no errors",
+    "library_sha256": "98ed6b9aae93ddb02bf76153c3a1fbd89145bfbaa3d0f380744261ee032f5e84",
+    "bootstrap_sha256": "c901c5bfc586319a1b41609e2e5aef6938475733adb80af2f566fff4520877c7",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "known_limitations": [
+    "The CRT error state is passed as an explicit context and must be bound to the host runtime's equivalent state.",
+    "Native behavior after GetCurrentDirectoryA reports a path longer than the 0x105-byte buffer is not claimed; that branch may inspect bytes not initialized by the API."
+  ]
+}

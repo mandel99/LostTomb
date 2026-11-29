@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004F68B0",
+  "verification": "Live Ghidra confirms full-EAX return and dynamic queue fields head +0x04, count +0x0C, capacity +0x10 and items pointer +0x14. The only callee is the existing clean wrap-index owner."
+}

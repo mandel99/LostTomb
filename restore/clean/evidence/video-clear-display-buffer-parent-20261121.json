@@ -1,0 +1,7 @@
+{
+  "address": "0x004CF1C0",
+  "name": "pharaoh_video_clear_display_buffer",
+  "status": "complete",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "evidence": "Live Ghidra: null-check screenRgb565Ptr; signed 32-bit IMUL height*width, SHL 1, then MemoryFillBytes(pointer, byte_count, 0). Explicit uint32_t inputs preserve the same modulo-2^32 byte-count arithmetic."
+}

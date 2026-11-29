@@ -1,0 +1,67 @@
+{
+  "schema": "pharaoh-input-transient-reset-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x004CF1F0",
+    "body_start": "0x004CF1F0",
+    "body_end_inclusive": "0x004CF201",
+    "body_bytes": 18,
+    "provider": "REA using the open Ghidra analysis of the pinned executable",
+    "evidence_id": "ev_f9182cafbb0dded8c050711bb7bad6cf0fdcee3899597c76b57e482992f87fde",
+    "calling_convention": "cdecl; no arguments; void return"
+  },
+  "native_behavior": {
+    "ordered_stores": [
+      {
+        "address": "0x00E38DFC",
+        "width_bytes": 4,
+        "value": 0,
+        "semantic_name": null
+      },
+      {
+        "address": "0x00E38E02",
+        "width_bytes": 1,
+        "value": 0,
+        "semantic_name": "mouseLeftClicked"
+      },
+      {
+        "address": "0x00E38DF6",
+        "width_bytes": 1,
+        "value": 0,
+        "semantic_name": "mouseRightClicked"
+      }
+    ],
+    "native_instructions": [
+      "XOR EAX,EAX",
+      "store EAX to 0x00E38DFC",
+      "store AL to 0x00E38E02",
+      "store AL to 0x00E38DF6",
+      "RET"
+    ],
+    "control_flow": "single straight-line basic block"
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/input_transient_reset.c",
+    "header": "game/include/pharaoh/runtime/input_transient_reset.h",
+    "function": "pharaoh_input_transient_reset",
+    "cmake_target": "pharaoh_game",
+    "cmake_listed": true,
+    "implementation_contract": "Writes a named DWORD state field followed by the left- and right-click byte latches in native order. The DWORD remains unclassified because no semantic evidence supports a stronger name.",
+    "source_sha256": "67108E21D5CC2B5D45C85E5FE6A0CB8E54AFF877E4559C0E1DBFE3A1F838AC71",
+    "header_sha256": "374758F2951DE80E889279D0661AD24569C5543080D4D0FFB3AD175148BB3410",
+    "cmake_sha256": "06CBAD08BE126DE33A1E1EFA845CEC1C06BB352D522265E2FDABBA8A8B268405"
+  },
+  "verification": {
+    "release_build": "passed",
+    "function_map_count": 386,
+    "duplicate_function_addresses": 0,
+    "native_replay_run": false,
+    "game_launched": false,
+    "library_sha256": "C64678D30E0FAABE6AAAC6CF105C164F845BB612D9ABAFE3CB95A56E616B5193",
+    "bootstrap_sha256": "144A2F3A339A770B9E61C9D7C710DE56A5A72B64380642796CC37568A6110A6E"
+  },
+  "limitations": [
+    "Only the observed three stores are translated; the first DWORD semantic is unresolved.",
+    "Compilation does not establish full behavioral equivalence."
+  ]
+}

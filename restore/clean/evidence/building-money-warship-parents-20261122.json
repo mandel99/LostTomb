@@ -1,0 +1,9 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x004684E0","source":"Source/Buildings/Building/State.c","source_sha256":"d1887d53504a250eb78147ff30e66d1ffbdd7b3642e3f8820e435f85aac18d72","clean":"pharaoh_building_refresh_money_values","contract":"active buildings: clear +0xb8; non-house records receive provider result"},
+    {"address":"0x004AE270","source":"Source/Walkers/WarShipBehavior/EnemyShips.c","source_sha256":"7f656f13dcc8a3723b35b6deaa4896ebe79ec4aaed8bbf2c0c71b66e6af7e122","clean":"pharaoh_enemy_warship_move","contract":"straight move; moving=1; clear ghost; directions 9/10 detach route"},
+    {"address":"0x004AEC80","source":"Source/Walkers/WarShipBehavior/EnemyShips.c","source_sha256":"7f656f13dcc8a3723b35b6deaa4896ebe79ec4aaed8bbf2c0c71b66e6af7e122","clean":"pharaoh_enemy_warship_leave","contract":"move parameter id; state/route use walkerCurrentId; direction 9 detaches, 10/8 kills"},
+    {"address":"0x0048E6F0","source":"Source/Walkers/PolicemanBehavior/PoliceActions.c","source_sha256":"98d493a944e7c6a8b9a0915f74c0ce96b39d1d63abe668505b6d14ae6ad675e0","clean":"pharaoh_constable_try_engage_enemy","contract":"security gate; excluded actions; byte tick gate 10; radius 30 target acquisition; chase links and route detach"}
+  ]
+}

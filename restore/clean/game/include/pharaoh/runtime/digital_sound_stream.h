@@ -33,12 +33,18 @@ int32_t pharaoh_digital_sound_stream_get_volume(
 void pharaoh_digital_sound_stream_set_volume(
     const PharaohDigitalSoundDeviceState *state, uint32_t stream_index,
     int32_t volume, const PharaohDigitalSoundStreamCloseOperations *operations);
+void pharaoh_digital_sound_set_speech_volume(
+    PharaohDigitalSoundDeviceState *state, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations); /* 0x0055F32F */
+void pharaoh_digital_sound_set_music_volume(
+    PharaohDigitalSoundDeviceState *state, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations); /* 0x0055F38D */
+void pharaoh_digital_sound_set_city_volume(
+    PharaohDigitalSoundDeviceState *state, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations); /* 0x0055F3EB */
 int32_t pharaoh_digital_sound_stream_play(
     PharaohDigitalSoundDeviceState *state, const char *filename,
     uint32_t stream_index, uint32_t loops,
     const PharaohDigitalSoundStreamCloseOperations *operations);
 
-void pharaoh_digital_sound_set_speech_volume(
-    PharaohDigitalSoundDeviceState *state, int32_t volume,
-    const PharaohDigitalSoundStreamCloseOperations *operations);
 #endif

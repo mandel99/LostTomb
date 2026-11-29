@@ -7,6 +7,26 @@
 
 enum { PHARAOH_CUSTOM_MAP_VISIBLE_ROWS = 15 };
 
+typedef struct PharaohNativeImageButton {
+    uint8_t bytes[0x24];
+} PharaohNativeImageButton;
+
+typedef struct PharaohNativeGenericButton {
+    uint8_t bytes[0x1c];
+} PharaohNativeGenericButton;
+
+typedef struct PharaohMapSelectionNativeButtonLayout {
+    PharaohNativeImageButton custom_image_buttons[4];
+    PharaohNativeImageButton campaign_image_buttons[4];
+    PharaohNativeGenericButton kind_toggle;
+    int32_t unread_after_toggle;
+    PharaohNativeImageButton difficulty_buttons[2];
+    PharaohNativeGenericButton custom_list_buttons[15];
+    int32_t unread_after_custom_list;
+    PharaohNativeGenericButton campaign_list_buttons[15];
+    int32_t unread_after_campaign_list;
+} PharaohMapSelectionNativeButtonLayout;
+
 typedef struct PharaohCustomMapSelectionState {
     PharaohFileList *files;
     int32_t selected_file;
@@ -88,6 +108,16 @@ int32_t pharaoh_map_selection_difficulty_buttons_visible(
 int32_t pharaoh_map_selection_image_button_count(
     const PharaohCustomMapSelectionState *state);
 int32_t pharaoh_map_selection_generic_button_count(int32_t campaign_mode);
+const PharaohNativeImageButton *pharaoh_map_selection_row_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout,
+    int32_t campaign_mode);
+const PharaohNativeGenericButton *pharaoh_map_selection_toggle_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout);
+const PharaohNativeImageButton *pharaoh_map_selection_image_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout);
+const PharaohNativeGenericButton *pharaoh_map_selection_buttons(
+    const PharaohMapSelectionNativeButtonLayout *layout,
+    int32_t campaign_mode);
 
 /* Complete typed C translation of native 0x0041F670. */
 int32_t pharaoh_map_selection_activate(

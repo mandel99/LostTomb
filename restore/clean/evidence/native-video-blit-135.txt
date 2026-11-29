@@ -1,0 +1,19 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra decompilation, 2026-11-17. No game execution.
+
+/* 00413470 FUN_00413470 */
+If movie is null or stopped, return 0. Zero a 0x6c-byte DDSURFACEDESC and
+set dwSize=0x6c. Lock the primary DirectDraw surface with flags=1.
+For DDERR_SURFACELOST (-0x7789fe3e), Restore the surface; return 1 if Restore
+fails, otherwise retry Lock. For DD_OK, calculate destination as
+lpSurface + lPitch * (player.y + screenBounds.top) +
+2 * (player.x + screenBounds.left). Pass the movie, destination, pitch,
+movie height (DWORD at movie+4), zero x/y, and BinkDDSurfaceType(surface)
+to BinkCopyToBuffer; Unlock the surface and return 1.
+On other Lock failures, log the native lock-error text with
+graphics_hresult_error_character(result)+1, clear write_to_primary_active,
+and return 1.
+
+The clean owner is game/runtime/video_blit.c. Win32 DirectDraw/Bink calls are
+bound by game/platform/windows_bink.c. Other playback, asset and frame owners
+remain separate. Compilation verifies linkage, not behavioral equivalence.

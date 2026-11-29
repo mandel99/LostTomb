@@ -1,0 +1,49 @@
+{
+  "batch": 50,
+  "function_count": 2,
+  "method": "Translated both map-ring owners from cached Ghidra output and pinned-EXE data. Ring coordinates are typed constants generated from retained REA byte Evidence; no reference implementation is used.",
+  "groups": [
+    {
+      "addresses": ["0x0046F8D0"],
+      "new_source": "game/map/map_ring.c",
+      "new_source_sha256": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "new_header": "game/include/pharaoh/runtime/map_ring.h",
+      "new_header_sha256": "09ee5b3ec2c263cb4e0e3553bc6bb2f99b7c97b17bdf9df5981260ae5afd74a4",
+      "types_header": "game/include/pharaoh/map/ring_types.h",
+      "types_header_sha256": "bdc1a7f04ad55d61c8b865236e9a6dc67075afdfeeee7a465282068abe7ee128",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    },
+    {
+      "addresses": ["0x00481F20"],
+      "new_source": "game/map/map_ring.c",
+      "new_source_sha256": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "new_header": "game/include/pharaoh/runtime/map_ring.h",
+      "new_header_sha256": "09ee5b3ec2c263cb4e0e3553bc6bb2f99b7c97b17bdf9df5981260ae5afd74a4",
+      "types_header": "game/include/pharaoh/map/ring_types.h",
+      "types_header_sha256": "bdc1a7f04ad55d61c8b865236e9a6dc67075afdfeeee7a465282068abe7ee128",
+      "generated_data": "game/map/map_ring_coordinates.inc",
+      "generated_data_sha256": "5b9793e12ccb7def916d9b088b9fea6e8377da3d9c1a34f1465b48c8d19f4a42",
+      "generator": "tools/generate_map_ring_coordinates.py",
+      "generator_sha256": "a3715f21696849181a1a25d1597cc20fe9938f85e5e02fe5b03aeb8334d6eaa1",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "rea_evidence_file": "rea-map-ring-050.json",
+      "rea_evidence_file_sha256": "9f6e390f972dd88ea4f1ac013c5d6d960f32f551650c3cf9e7b42d0ae9440ade",
+      "rea_static_data_evidence_ids": [
+        "ev_519c4dc1b3e98da1e9357df8bedef1afa2de55188520fe5f994c122a43442d0f",
+        "ev_6d2c3d9067f489553946cf90072c539feca0c1d485239ba75f67f4df0bdf2d7e",
+        "ev_de8182d42d2d8fda611754e0db19f06e4b4ea9f061b11e000127761a52435aa3"
+      ]
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC /W4 /WX for pharaoh_game",
+    "behavioral_tests_run": false,
+    "reason": "No game executable was launched and no gameplay replay was run. Static byte Evidence and cached Ghidra function bodies were used; the new typed units compiled successfully.",
+    "library_sha256": "e8d833dcfd1e1750c2c87e2bdde86ec5c7e1b61a706d654cf1a5f3dfbe8280e1",
+    "bootstrap_sha256": "c2a70705a4d011cee06c0d629c39bca5d045a14d915ec8bb36f89d2455fbf389",
+    "cmake_sha256": "6cd8fd4bf2bef180394a663737f5ad8304808981ea91408cbd5585ee4b006c93"
+  },
+  "known_limitations": "The typed context still needs application-wide ring-table binding. The original host startup path remains unwired."
+}

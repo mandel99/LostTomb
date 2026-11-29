@@ -1,0 +1,39 @@
+{
+  "schema": "pharaoh-percentage-adjust-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_address": "0x004CDE40",
+  "rea_pseudocode_evidence_id": "ev_3c7649e546386d417d31ce9e98fc599f696ff289113f3d4a2cbb502f0aa09303",
+  "rea_assembly_evidence_id": "ev_f47cce57295cf905f3f112a82c1f5d26f06df8c8b4b5d12c200640cce2766ccd",
+  "rea_callers_evidence_id": "ev_8639309873d3c96865fa5d7c7f76110cb596ff101575dc2d0810bca526f3fed3",
+  "native_pseudocode": "int FUN_004cde40(int param_1,int param_2) { return (param_1 * param_2) / 100; }",
+  "native_instructions": [
+    "0x004CDE40 MOV ECX, [ESP+4]",
+    "0x004CDE44 MOV EAX, 0x51EB851F",
+    "0x004CDE49 IMUL ECX, [ESP+8]",
+    "0x004CDE4E IMUL ECX",
+    "0x004CDE50 MOV EAX, EDX",
+    "0x004CDE52 SAR EAX, 5",
+    "0x004CDE55 MOV ECX, EAX",
+    "0x004CDE57 SHR ECX, 31",
+    "0x004CDE5A ADD EAX, ECX",
+    "0x004CDE5C RET"
+  ],
+  "derived_contract": [
+    "The first IMUL stores only the low 32 bits of value*percentage.",
+    "The signed multiply by 0x51EB851F and correction sequence divides that signed 32-bit product by 100, truncating toward zero.",
+    "The function has no other observed state or side effects and is called by native mouse coordinate conversion at 0x004CF210."
+  ],
+  "implementation": {
+    "source": "game/core/percentage_adjust.c",
+    "header": "game/include/pharaoh/core/percentage_adjust.h",
+    "legacy_source": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore/game/functions/CalcAdjustWithPercentage.c",
+    "legacy_source_status": "clean C expression was cross-checked against pinned EXE assembly; this new owner makes 32-bit overflow explicit",
+    "source_sha256": "af7061315f770681537544a88265ded0771f64ea63dff04c0dd7f572b7812ceb",
+    "header_sha256": "c2223da1bed36af4ba070c4d841c007d01a7bce8b8966b358f84f9b7ba662211",
+    "legacy_source_sha256": "d0c9ec6c228860ef0d39cafd013ceb9eabe6401ed404e3f99059c051cae23afc"
+  },
+  "limitations": [
+    "No behavior test was run for this unchanged mathematical translation.",
+    "The caller 0x004CF210 and its separate coordinate conversion dependency 0x004CDE60 remain unmigrated."
+  ]
+}

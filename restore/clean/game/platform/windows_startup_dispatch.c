@@ -1,11 +1,11 @@
-#include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_startup_dispatch.h"
-#include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/ui/campaign_menu.h"
 #include "pharaoh/ui/front_menu_action.h"
 #include "pharaoh/ui/main_menu.h"
 #include "pharaoh/ui/map_selection_invasions.h"
 #include "pharaoh/ui/load_save_dialog.h"
+#include "pharaoh/platform/windows_mission_runtime.h"
+#include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 
 #include <windowsx.h>
@@ -492,38 +492,35 @@ static void accept_new_family(PharaohWindowsStartupDispatch *dispatch)
     dispatch->host->graphics.redraw_requested = 1;
 }
 
+static int32_t family_delete_file(void *user_data, const char *path)
+{
+    (void)user_data;
+    return DeleteFileA(path) != 0;
+}
+
+static int32_t family_remove_directory(void *user_data, const char *path)
+{
+    (void)user_data;
+    return RemoveDirectoryA(path) != 0;
+}
+
+static void family_reload_after_delete(void *user_data,
+    int32_t previous)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    reload_family_registry(dispatch, previous);
+    if (dispatch->player_selection.profiles->count == 0)
+        begin_new_family(dispatch);
+}
+
 static void delete_selected_family(PharaohWindowsStartupDispatch *dispatch)
 {
-    PharaohPlayerSelectionState *const selection =
-        &dispatch->player_selection;
-    PharaohFileList saves;
-    char directory[MAX_PATH];
-    char profile[MAX_PATH];
-    char pattern[MAX_PATH];
-    char path[MAX_PATH];
-    int32_t previous = selection->selected_profile;
-
-    if (selection->player_name[0] == '\0' ||
-        pharaoh_player_profile_paths(selection->player_name,
-            directory, sizeof(directory), profile, sizeof(profile)) == 0) {
-        return;
-    }
-    (void)DeleteFileA(profile);
-    pharaoh_file_list_initialize(&saves);
-    if (snprintf(pattern, sizeof(pattern), "%s\\*.sav", directory) > 0) {
-        (void)pharaoh_file_list_load(&saves, pattern, 0);
-    }
-    for (int32_t index = 0; index < saves.count; ++index) {
-        const char *const name = pharaoh_file_list_name(&saves, index);
-        if (name != NULL && snprintf(path, sizeof(path), "%s\\%s",
-                directory, name) > 0) {
-            (void)DeleteFileA(path);
-        }
-    }
-    pharaoh_file_list_destroy(&saves);
-    (void)RemoveDirectoryA(directory);
-    reload_family_registry(dispatch, previous);
-    if (selection->profiles->count == 0) begin_new_family(dispatch);
+    const PharaohPlayerDeleteOperations operations = {
+        dispatch, family_delete_file, family_remove_directory,
+        family_reload_after_delete
+    };
+    pharaoh_player_selection_confirm_delete(&dispatch->player_selection,
+        1, &operations);
 }
 
 static void main_menu_stop_sound(void *user_data)

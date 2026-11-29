@@ -1,0 +1,51 @@
+{
+  "schema": "pharaoh-file-exists-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CE450",
+    "entry_marker": "/* 004ce450 native function entry */",
+    "body_range": ["0x004CE450", "0x004CE47C"],
+    "body_bytes": 45,
+    "calling_convention": "cdecl",
+    "parameter": {"stack_offset": "0x04", "type": "const char *", "role": "filename"},
+    "return_type": "uint32_t boolean result",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_behavior": {
+    "call_order": [
+      {"address": "0x004CE2D0", "operation": "restore saved directory; on failure capture path and status-log"},
+      {"address": "0x00568EAB", "operation": "open filename", "flags": "0x8000"},
+      {"condition": "open handle >= 0", "then": [
+        {"address": "0x005647EB", "operation": "close handle", "return_value_used": false},
+        {"operation": "return", "value": 1}
+      ], "else": {"operation": "return", "value": 0}}
+    ],
+    "file_size_query": false
+  },
+  "prior_project_search": {
+    "old_header": "reused/restore/game/include/Pharaoh/game/io/File.h",
+    "old_finding": "The old C header declares FileExists but no raw-address-free body for native 0x004CE450 was found. The mapped 0x004CE3F0 FileExists entry is a different function with an extra fallback-path branch."
+  },
+  "clean_c": {
+    "source": "game/runtime/file_exists.c",
+    "header": "game/include/pharaoh/runtime/file_exists.h",
+    "function": "pharaoh_file_exists",
+    "source_sha256": "b50fbce4e678d9beb3d1b08c0b77a205ae55f94ce4277aa7c5f3d1d0b7073669",
+    "header_sha256": "b6a5c9d5972d45a9531a00964f864f1cf8707da6e29f440f018c5000c81d8343",
+    "cmake_sha256": "1a26d3579e25116413d00041f9146f19b7be643354e2d01f41f75520a732f551",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 416 mapped functions, 127 production C files, 99 migration batches, 379 batch functions, no errors",
+    "library_sha256": "16afa87a0b1cea2659ef6669d5ab3cf8de5101d1e0467ac1e762154d849b7455",
+    "bootstrap_sha256": "963b706786c5e577f52bc0cfe78fe63553d8c30da33b2b7eb6e797a0e934cb85",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "known_limitations": [
+    "The native file open/close helpers are supplied as typed backend operations; the owner preserves their native ordering, flag, handle test, and ignored close result."
+  ]
+}

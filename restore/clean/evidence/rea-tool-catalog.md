@@ -1,8 +1,14 @@
 # REA tool catalog
 
-Captured from the available REA tool registry for this workspace. Use the cache indexer before requesting another decompilation.
+Snapshot generated from the REA MCP catalog exposed in this session (REA 6.7.0). It lists tools, not Pharaoh.exe procedures.
 
-Available tools: **207**.
+REA reported 207 MCP tools, catalog SHA-256 `af39310c9591bb981893ec0d2188b1bcf6e9cc8ba3ac513d5bbefc8ddcb85639c`.
+
+## Native analysis tools relevant to Pharaoh
+
+Use `binary_session` to check REA/Ghidra availability, `open_binary` to select the pinned EXE, then `list_procedures` once and cache the inventory. Use `analyze_function` for a full evidence dossier when needed; `batch_decompile` is for explicit address batches. Export evidence bundles to the project so `restore/clean/tools/decompilation_cache.py` can reuse saved pseudocode instead of repeating decompilation. Verify cache results against the same executable SHA-256.
+
+## All exposed REA tools
 
 - `address_name` — Resolve the primary analyzed name at a code or data address. Headless providers require an explicit address; GUI providers may default to their current cursor. Null means the provider has no primary name at that address.
 - `address_to_file_offset` — Map one provider-normalized virtual address to its original nonnegative file offset. Hopper verifies the original bytes against the selected executable digest and translates FAT image-relative offsets using the loaded header. Results preserve the provider coordinate, image base, and source path. Unmapped addresses fail explicitly; changed or unavailable sources return typed errors retaining native mapping facts as partial evidence.
@@ -211,3 +217,4 @@ Available tools: **207**.
 - `verify_reconstruction` — Verify a finite typed behavioral and structural specification against a canonical Evidence bundle. Pass means every declared claim has complete comparable authority—not global source equivalence; changed claims fail and missing, limited, or unresolved evidence stays unknown.
 - `verify_unknown_resolution` — Revalidate the current residual-unknown head against live bundled evidence, exact authority/confidence/environment requirements, and revision integrity. Withdrawn and out-of-scope dispositions are not truth claims.
 - `xrefs` — Return analyzed references to a code or data address. Hopper may default to its current cursor; headless providers such as Ghidra require an explicit address. Use to connect strings, globals, selectors, and functions; bare addresses are untyped and indirect references may be incomplete. Use inspect_native_instruction at the target address for typed incoming references where supported.
+

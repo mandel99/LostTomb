@@ -5,6 +5,18 @@
 static const char graphics_begin_error[] = "ERR:gfxBegin failed.";
 static const char graphics_device_released[] = "OK :DD Released.";
 
+/* Complete C translation of the CRect constructor at Pharaoh.exe 0x004E5120. */
+PharaohGraphicsWindowRect *pharaoh_graphics_window_rect_initialize(
+    PharaohGraphicsWindowRect *rectangle, int32_t left, int32_t top,
+    int32_t right, int32_t bottom)
+{
+    rectangle->left = left;
+    rectangle->top = top;
+    rectangle->right = right;
+    rectangle->bottom = bottom;
+    return rectangle;
+}
+
 static void release_graphics_interface(
     const PharaohGraphicsStartupOperations *operations,
     void **interface_pointer)

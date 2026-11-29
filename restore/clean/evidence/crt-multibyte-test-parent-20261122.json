@@ -1,0 +1,1 @@
+{"schema":"losttomb.typed-parent.v1","original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d","addresses":["0x00569800","0x005697EF"],"verification":"Existing typed Unit02994/02993 C and live Ghidra: 0x00569800 tests flags[character+1] then optional WORD attributes; 0x005697EF passes scalar mask 0 and multibyte mask 4 in six native instructions."}

@@ -42,13 +42,13 @@ void pharaoh_sprite_raw_blit_square24(
 void pharaoh_sprite_raw_blit_square32(
     const PharaohSpriteRawBlitTarget *target, const uint8_t *source_pixels);
 
-const uint8_t *pharaoh_graphics_rle_skip_rows(
-    const uint8_t *source, int32_t row_count, int32_t row_width);
-
 void pharaoh_graphics_and_bytes(
     uint32_t *data, int32_t byte_count, uint8_t mask);
 void pharaoh_graphics_draw_from_buffer(
     const PharaohSpriteRawBlitTarget *target, const uint32_t *source);
 void pharaoh_graphics_save_to_buffer(
     const PharaohSpriteRawBlitTarget *target, uint32_t *destination);
+const uint8_t *pharaoh_graphics_rle_skip_rows(
+    const uint8_t *source, int32_t row_count, int32_t row_width);
+
 #endif

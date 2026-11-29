@@ -25,7 +25,8 @@ void pharaoh_text_select(PharaohTextSelection *selection, int32_t group,
     }
 }
 
-/* Complete existing C owner004CC160. */
+/* Complete C translation of Pharaoh.exe 0x004CC160. It traverses the same
+ * catalog but stores the secondary native selection pointer. */
 void pharaoh_text_select_secondary(
     PharaohTextSelection *selection, int32_t group, int32_t entry)
 {

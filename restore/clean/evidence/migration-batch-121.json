@@ -1,0 +1,34 @@
+{
+  "batch": 121,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE480"
+      ],
+      "new_source": "game/runtime/file_read_part.c",
+      "new_source_sha256": "02856de365b9ba8bd4965d89850e1aa3fcbf8d2776d5af9684b7ff1003db9870",
+      "new_header": "game/include/pharaoh/runtime/file_read_part.h",
+      "new_header_sha256": "ec1a1ffa279406c343acbc941c514ef12b5c62df505b30e8f00eb0f270120930",
+      "native_evidence_file": "file-read-part-121.json",
+      "native_evidence_sha256": "62dd3d652fd759b7bdb12c3818c068a800b08fc01f20daa29e6b85e3651de8b1",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the native descriptor-based file-part reader used by loading callers. It preserves initial and media-drive open paths, retry prompt response handling, seek/read/close ordering, 555-folder fallback, media-root retry, and working-directory reset."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed: pharaoh_game.lib and pharaoh_clean_bootstrap Release",
+    "structural_workflow_verify": "passed: 425 mapped functions, 132 production C files, 104 migration batches, 388 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "2a18843efe6cda9b69f2f80d176d28f0baa02f77d6941b90112d2fe212ba6499",
+    "library_sha256": "5e93e7b08cf379efe1f8d47ba6f4d7829bb4592b51cfac8604b37cb1aecf94f8",
+    "bootstrap_sha256": "69a157a92d2d2c9d042422bb24899961fde281305bdabf22bbfcac07d9e6adf8",
+    "cmake_sha256": "73b1984f431fc410d4ddda31113846726367cc675fa2c1acabd1341d777d1ebe"
+  },
+  "known_limitations": [
+    "The native persistent C:\\\\ path storage and 65-byte local secondary path require equivalent writable capacity.",
+    "The live debugger capture stops before asset file reads and does not dynamically exercise these branches."
+  ]
+}

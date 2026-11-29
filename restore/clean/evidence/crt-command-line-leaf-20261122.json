@@ -1,0 +1,6 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entry": "0x00567AE6",
+  "facts": "zero callee; all 187 instructions covered; quoted program name, DBCS lead-byte table, backslash/quote parity, count-only and materializing passes retained",
+  "reuse": "generated/decompiled/src/Unit02943.c"
+}

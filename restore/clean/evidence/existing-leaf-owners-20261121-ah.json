@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb map-edge rectangle C bodies matched to live Ghidra decompilation and build ownership; both native call graphs have zero callees.",
+  "functions":[
+    {"address":"0x00482A90","name":"Original00482A90","source":"../src/Unit01207.c"},
+    {"address":"0x00482B50","name":"Original00482B50","source":"../src/Unit01208.c"}
+  ]
+}

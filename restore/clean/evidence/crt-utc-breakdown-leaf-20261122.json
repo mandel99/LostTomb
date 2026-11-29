@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.crt-utc-breakdown-leaf.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x0056710D",
+  "source": "generated/decompiled/src/Unit02928.c",
+  "clean": "pharaoh_crt_utc_breakdown",
+  "verification": "Complete old LostTomb C body matched to live Ghidra decompilation; zero callees. Native static tm output is an explicit 36-byte output structure in clean C."
+}

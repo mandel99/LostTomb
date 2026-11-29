@@ -1,0 +1,27 @@
+{
+  "batch": 49,
+  "function_count": 1,
+  "method": "Ported city warning reset using the observed five-record table and typed CityWarning layout. Only the three native-written record fields and five warning-state words are mutated.",
+  "groups": [
+    {
+      "addresses": ["0x004E2AB0"],
+      "new_source": "game/runtime/city_warning_clear.c",
+      "new_source_sha256": "0c9f7d353ab1a55dae0e87f0d1925988e9f26af12fe34d85bf52cdeb4084c7b3",
+      "new_header": "game/include/pharaoh/runtime/city_warning_clear.h",
+      "new_header_sha256": "08cb36bb9d09552ed4736313e15dcc635fcbf7d0e09f5149a7c3052d4aedb2ab",
+      "types_header": "game/include/pharaoh/city/warning_types.h",
+      "types_header_sha256": "59c8d7ec7ae63997f9c37908302cf22da9a7ac6aad89912445b8b78d74eb981f",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC /W4 /WX for pharaoh_game",
+    "behavioral_tests_run": false,
+    "reason": "No game executable was launched and no behavioral replay was run; the C translation was compiled against the saved Ghidra pseudocode and project type definition.",
+    "library_sha256": "448241e9d4c112d0030f73c40fa9a0959d306447ca3cd1372312b4ac14f3ca61",
+    "bootstrap_sha256": "c2a70705a4d011cee06c0d629c39bca5d045a14d915ec8bb36f89d2455fbf389",
+    "cmake_sha256": "834b11509e73a2a6f9f7fbec97b251d4de1462c3a0bd73029cf22c882d5521a9"
+  },
+  "known_limitations": "The application must bind screen width, warning-state words, positions and warning records to the typed context."
+}
