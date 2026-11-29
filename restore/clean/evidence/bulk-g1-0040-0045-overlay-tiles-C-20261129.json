@@ -1,0 +1,13 @@
+{
+  "group": "g1-0040-0045", "topic": "overlay-tiles", "date": "2026-11-29",
+  "method": "offline Ghidra typed export, capstone disassembly of the pinned EXE",
+  "facts": [
+    "metrics 0x0070E440..0x0070E45C are PharaohCityGroundScan tile_y/tile_x multiples, current tile 0x0070E488; draw receiver 0x00F55BB0",
+    "image group bases at 0x00F55BB4 + 8*group: 0x1FB meadow, 0x205 problem edges, 0x22A/0x22B desirability, 0x22C/0x22D water",
+    "0x00431CE0 compares the full terrain word with 0x80 on the building-water path; 0x004321A0/0x00432320 compare terrain & 0x2080",
+    "0x00432D30 loop for types 0x41..0x45: outer rows/inner columns/step from building+0xAA (0:13,7,1 2:7,13,5 4:13,7,5 6:7,13,1); the Ghidra 'param_4 = param_1' store is a decompiler artefact (disasm 0x004330FD reloads rows)",
+    "edge kind table 0x005D267C: sizes 2..6 start at 0, 4, 13, 29, 54",
+    "0x00432920 building fields: +0x100 problem flags, +0xC3 marker, walker +2 type, +0x30 action, +0x5E flag; workers DWORD at 0x00705EB8 + type*0x28"
+  ],
+  "limitations": "Native/C replay deferred to the joint cohort milestone. Predicate callbacks carry the logical AL/EAX results only."
+}

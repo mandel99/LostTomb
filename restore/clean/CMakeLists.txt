@@ -179,6 +179,7 @@ add_library(pharaoh_game STATIC
     game/core/percentage_adjust.c
     game/core/percentage_scale.c
     game/core/static_objects.c
+    game/core/static_lifetimes.c
     game/editor/city_detail_buttons.c
     game/editor/event_buttons.c
     game/editor/event_list.c
@@ -215,6 +216,7 @@ add_library(pharaoh_game STATIC
     game/military/boat_dock_states.c
     game/military/ship_status.c
     game/monuments/stages.c
+    game/monuments/monument_objects.c
     game/monuments/sphinx_work.c
     game/monuments/abu_simbel_work.c
     game/monuments/monument_work_spots.c
@@ -252,6 +254,7 @@ add_library(pharaoh_game STATIC
     game/religion/building_types.c
     game/religion/bast_blessing.c
     game/rendering/overlay_columns.c
+    game/rendering/overlay_tiles.c
     game/rendering/overlay_metrics.c
     game/rendering/minimap_native_metrics.c
     game/rendering/minimap_metric_bindings.c

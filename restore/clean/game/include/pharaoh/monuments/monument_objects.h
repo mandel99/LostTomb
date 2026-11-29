@@ -1,0 +1,138 @@
+#ifndef PHARAOH_MONUMENTS_MONUMENT_OBJECTS_H
+#define PHARAOH_MONUMENTS_MONUMENT_OBJECTS_H
+
+#include <stdint.h>
+
+#include "pharaoh/building/allocation.h"
+#include "pharaoh/building/construction_support.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/core/record_geometry.h"
+#include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/runtime/crt_runtime_leaves.h"
+
+/* Native monument object header built by 0x004E5210: vtable, mode word,
+   pending flag, one base part record and three asset-name pointers. */
+typedef struct PharaohMonumentObjectHeader {
+    uint32_t vtable;                       /* +00 */
+    int32_t mode;                          /* +04 */
+    int32_t pending;                       /* +08 */
+    PharaohProjectionRecord base_part;     /* +0C */
+    uint32_t asset_names[3];               /* +40 */
+} PharaohMonumentObjectHeader;
+
+typedef struct PharaohAbuSimbelObject {
+    PharaohMonumentObjectHeader header;
+    PharaohProjectionRecord parts[16];     /* +4C */
+} PharaohAbuSimbelObject;
+
+typedef struct PharaohLibraryObject {
+    PharaohMonumentObjectHeader header;
+    PharaohProjectionRecord parts[25];     /* +4C */
+} PharaohLibraryObject;
+
+typedef struct PharaohCaesareumObject {
+    PharaohMonumentObjectHeader header;
+    PharaohProjectionRecord parts[9];      /* +4C */
+    uint32_t part_asset_names[20];         /* +220, "caesareum1".."caesareum20" */
+} PharaohCaesareumObject;
+
+_Static_assert(sizeof(PharaohMonumentObjectHeader) == 0x4c, "monument header");
+_Static_assert(sizeof(PharaohAbuSimbelObject) == 0x38c, "abu simbel object");
+_Static_assert(sizeof(PharaohLibraryObject) == 0x560, "library object");
+_Static_assert(sizeof(PharaohCaesareumObject) == 0x270, "caesareum object");
+
+/* Host-bound members that belong to other groups: the base constructor
+   0x004E5210 and the base view-geometry method 0x004E5490. */
+typedef struct PharaohMonumentObjectOperations {
+    void *user_data;
+    void (*construct_base)(void *user_data, PharaohMonumentObjectHeader *object);
+    void (*update_part_views)(void *user_data, PharaohMonumentObjectHeader *object,
+        PharaohProjectionRecord *parts, int32_t count);
+} PharaohMonumentObjectOperations;
+
+/* Virtual members used by the place methods: vtable+0x20 road access and
+   vtable+0x18 image update of the receiving monument class. */
+typedef struct PharaohMonumentVirtuals {
+    void *user_data;
+    void (*road_access)(void *user_data, void *object, int32_t building,
+        int32_t *x, int32_t *y);
+    void (*update_images)(void *user_data, void *object, int32_t building);
+} PharaohMonumentVirtuals;
+
+typedef struct PharaohMonumentObjectPlaceContext {
+    PharaohBuildingTypeRecord *buildings;            /* 0x007999D8, stride 0x108 */
+    PharaohBuildingAllocationContext *allocation;    /* 0x0046A400 */
+    PharaohConstructionSupportContext *support;      /* 0x004F4F80 */
+    PharaohMapBuildingUndo *undo;                    /* 0x00485100 */
+    PharaohMapSurfaceContext *surface;               /* 0x004DEA50 */
+    const uint32_t *current_player;                  /* 0x00EAAC28 */
+    const int32_t *grid_start;                       /* 0x00BCA2D8 */
+    const PharaohMonumentVirtuals *virtuals;
+} PharaohMonumentObjectPlaceContext;
+
+/* Constructors (thiscall, return this). */
+PharaohAbuSimbelObject *pharaoh_abu_simbel_object_construct(
+    const PharaohMonumentObjectOperations *ops, PharaohAbuSimbelObject *self);  /* 0x00401030 */
+PharaohLibraryObject *pharaoh_library_object_construct(
+    const PharaohMonumentObjectOperations *ops, PharaohLibraryObject *self);    /* 0x0040D280 */
+PharaohCaesareumObject *pharaoh_caesareum_object_construct(
+    const PharaohMonumentObjectOperations *ops, PharaohCaesareumObject *self);  /* 0x00416C20 */
+
+/* View-geometry members: forward self+0x4C and the part count. */
+void pharaoh_abu_simbel_update_part_views(const PharaohMonumentObjectOperations *ops,
+    PharaohAbuSimbelObject *self);                                              /* 0x00401420 */
+void pharaoh_library_update_part_views(const PharaohMonumentObjectOperations *ops,
+    PharaohLibraryObject *self);                                                /* 0x0040D870 */
+void pharaoh_caesareum_update_part_views(const PharaohMonumentObjectOperations *ops,
+    PharaohCaesareumObject *self);                                              /* 0x00416F90 */
+
+/* Place members: create the root and linked parts. A nonzero `preview`
+   skips the monument registration (native byte argument). */
+void pharaoh_abu_simbel_place(const PharaohMonumentObjectPlaceContext *c,
+    PharaohAbuSimbelObject *self, int32_t x, int32_t y, int32_t building, uint8_t preview); /* 0x004015A0 */
+void pharaoh_library_place(const PharaohMonumentObjectPlaceContext *c,
+    PharaohLibraryObject *self, int32_t x, int32_t y, int32_t building, uint8_t preview);   /* 0x0040DA90 */
+void pharaoh_caesareum_place(const PharaohMonumentObjectPlaceContext *c,
+    PharaohCaesareumObject *self, int32_t x, int32_t y, int32_t building, uint8_t preview); /* 0x00417180 */
+
+/* Static construction of a global monument object (`mov ecx, object; jmp ctor`). */
+typedef struct PharaohStaticObjectInit {
+    void *user_data;
+    void *object;
+    void (*construct)(void *user_data, void *object);
+} PharaohStaticObjectInit;
+
+void pharaoh_static_init_library(const PharaohStaticObjectInit *init);          /* 0x00413C80, 0x006FD5D8 */
+void pharaoh_static_init_caesareum(const PharaohStaticObjectInit *init);        /* 0x00413CC0, 0x006FD368 */
+void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInit *init); /* 0x00413D00, 0x006F9320 */
+void pharaoh_static_init_monument_5567d0(const PharaohStaticObjectInit *init);  /* 0x00413D40, 0x006F5648 */
+void pharaoh_static_init_monument_5480e0(const PharaohStaticObjectInit *init);  /* 0x00413D80, 0x006E9188 */
+void pharaoh_static_init_monument_54fef0(const PharaohStaticObjectInit *init);  /* 0x00413DC0, 0x006DE9E0 */
+void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInit *init);       /* 0x00413E00, 0x006DE650 */
+void pharaoh_static_init_lighthouse(const PharaohStaticObjectInit *init);       /* 0x00413E40, 0x006DE548 */
+
+/* atexit registration of the native destructor stub (label address). Each
+   returns the registration result discarded by the native caller. */
+enum {
+    PHARAOH_EXIT_STUB_00402390 = 0x00402390, /* 0x006057C8 -> 0x0041C710 */
+    PHARAOH_EXIT_STUB_00413CA0 = 0x00413CA0, /* library   -> 0x0040D780 */
+    PHARAOH_EXIT_STUB_00413CE0 = 0x00413CE0, /* caesareum -> 0x00416F00 */
+    PHARAOH_EXIT_STUB_00413D20 = 0x00413D20, /* 0x006F9320 -> 0x00545630 */
+    PHARAOH_EXIT_STUB_00413D60 = 0x00413D60, /* 0x006F5648 -> 0x00558AD0 */
+    PHARAOH_EXIT_STUB_00413DA0 = 0x00413DA0, /* 0x006E9188 -> 0x0054F360 */
+    PHARAOH_EXIT_STUB_00413DE0 = 0x00413DE0, /* 0x006DE9E0 -> 0x00555D70 */
+    PHARAOH_EXIT_STUB_00413E20 = 0x00413E20, /* abu simbel -> 0x00401390 */
+    PHARAOH_EXIT_STUB_00413E60 = 0x00413E60  /* lighthouse -> 0x004E6530 */
+};
+
+void pharaoh_static_exit_00402380(PharaohCrtExitRegistry *registry);  /* 0x00402380 */
+void pharaoh_static_exit_00413c90(PharaohCrtExitRegistry *registry);  /* 0x00413C90 */
+void pharaoh_static_exit_00413cd0(PharaohCrtExitRegistry *registry);  /* 0x00413CD0 */
+void pharaoh_static_exit_00413d10(PharaohCrtExitRegistry *registry);  /* 0x00413D10 */
+void pharaoh_static_exit_00413d50(PharaohCrtExitRegistry *registry);  /* 0x00413D50 */
+void pharaoh_static_exit_00413d90(PharaohCrtExitRegistry *registry);  /* 0x00413D90 */
+void pharaoh_static_exit_00413dd0(PharaohCrtExitRegistry *registry);  /* 0x00413DD0 */
+void pharaoh_static_exit_00413e10(PharaohCrtExitRegistry *registry);  /* 0x00413E10 */
+void pharaoh_static_exit_00413e50(PharaohCrtExitRegistry *registry);  /* 0x00413E50 */
+
+#endif
