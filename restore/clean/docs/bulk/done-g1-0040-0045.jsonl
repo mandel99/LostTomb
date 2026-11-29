@@ -685,6 +685,16 @@
    "callees": ["0x004CDE60", "0x004CDE40", "0x0053E590"],
    "origin": "Existing verified PascalCase C migrated onto clean percentage helpers and an explicit typed UI context.",
    "body_sha256": "a989b3d8d904689ff2f9a698fbd00c1e8b2eea8e958ac2cb21a94195c682a719"
+  },
+  {
+   "address": "0x00443820",
+   "name": "pharaoh_empire_our_city_can_get_resource",
+   "source": "game/commerce/our_city_resource.c",
+   "header": "game/include/pharaoh/commerce/our_city_resource.h",
+   "evidence": "evidence/bulk-g1-our-city-resource-C-20261129.json",
+   "callees": ["0x004437B0", "0x00443000"],
+   "origin": "Existing verified PascalCase C migrated onto clean typed empire records and existing clean callees.",
+   "body_sha256": "7b4d898e53539750449fcd9e0cde8f8c0b879a1ba3f785ca0f6815d7057141f2"
   }
  ]
 }

@@ -505,6 +505,7 @@ add_library(pharaoh_game STATIC
     game/simulation/flood_simulation.c
     game/simulation/flood_settings.c
     game/commerce/empire_queries.c
+    game/commerce/our_city_resource.c
     game/commerce/empire_city_init.c
     game/commerce/empire_route_geometry.c
     game/commerce/empire_images.c
