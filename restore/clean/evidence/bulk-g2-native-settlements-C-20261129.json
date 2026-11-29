@@ -1,0 +1,13 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "native-settlements",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x0046D480",
+   "name": "pharaoh_native_settlements_build",
+   "notes": ""
+  }
+ ]
+}

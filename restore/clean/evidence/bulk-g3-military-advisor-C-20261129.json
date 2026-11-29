@@ -1,0 +1,35 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "method": "Ghidra export and capstone disassembly of the pinned EXE (tools/disasm.py); legacy PascalCase bodies used only as structural reference where listed",
+ "entries": {
+  "0x00521A60": {
+   "name": "pharaoh_military_requests_present",
+   "native": "*p1 = count_other>0, *p2 = count_kind2>0 (BYTE stores)"
+  },
+  "0x00521AA0": {
+   "name": "pharaoh_military_requests_scan",
+   "native": "list 0x785D70; enabled and WORD+4==0x25, city WORD+0x1C in 0..49, BYTE 0x7770F0+city*0x144 == 2 splits outputs; first id WORD+0"
+  },
+  "0x00521B50": {
+   "name": "pharaoh_military_advisor_draw",
+   "native": "group 0x33; F53DD4 = 4B78F0(); formations 0xBCB9C8 stride 0x90 BYTE+2/+3/+0x28/+0x67, WORD+4/+0x2C/+0x7A/+0x82; player BYTE EA5EDF/EA5EDC, DWORD EA5EB4/EA5EA4; request state scan (unfiltered) now evaluated after the status line draws (pure reads)"
+  },
+  "0x00522A60": {
+   "name": "pharaoh_military_advisor_draw_foreground",
+   "native": "5-F53F48 <= 0; focus ids 3i-1..3i+1; rects 0x5C4EC8 (focus 0x13) / 0x5C4EE4 (0x14); BYTE 0x5F8518"
+  },
+  "0x00522D80": {
+      "name": "pharaoh_navy_advisor_ship_is_docked",
+   "native": "walker 0xBCD5F8 stride 0x184 WORD+0x5A building, building 0x7999D8 stride 0x108 WORD+6/+8 BYTE+3; compare walker WORD+0x24/+0x26 with D3B4E4/D3B4E0, restoring both"
+  },
+  "0x00522E10": {
+   "name": "pharaoh_navy_advisor_draw",
+   "native": "F53DD0 = player BYTE EA5ED8; extra BYTE EA5ED4; ships WORD+0x132, BYTE+2; image F56694, footer F5643C"
+  },
+  "0x00523BB0": {
+   "name": "pharaoh_navy_advisor_draw_foreground",
+   "native": "rects 0x5C50F8/0x5C5114; third border uses any_kind2 only"
+  }
+ }
+}
