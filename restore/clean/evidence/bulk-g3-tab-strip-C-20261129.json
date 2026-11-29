@@ -1,0 +1,19 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "method": "Ghidra export and capstone disassembly of the pinned EXE (tools/disasm.py); legacy PascalCase bodies used only as structural reference where listed",
+ "entries": {
+  "0x004F7720": {
+   "name": "pharaoh_tab_strip_draw_tab",
+   "native": "border(0, 0xF53F0C + 120*i - 40, 0xF53F08 + 0x11E, 0x78, 0x42, 0x7056C8==i, 0xE38DA8, 0xE38DA4)"
+  },
+  "0x004F7770": {
+   "name": "pharaoh_tab_strip_draw_all",
+   "native": "g=5-[0xF53F48]; return if g>=5 or g>0; tabs 1..4"
+  },
+  "0x004F77E0": {
+   "name": "pharaoh_sprite_column_draw",
+   "native": "image 0xF56A04, heights WORD 0x10D6A0E stride 0x40 (index>=0x126517C -> 0); count n + n/2 (signed); 4th arg cap"
+  }
+ }
+}

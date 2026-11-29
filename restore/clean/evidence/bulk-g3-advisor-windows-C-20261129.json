@@ -1,0 +1,31 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "method": "Ghidra export and capstone disassembly of the pinned EXE (tools/disasm.py); legacy PascalCase bodies used only as structural reference where listed",
+ "entries": {
+  "0x00520EA0": {
+   "name": "pharaoh_advisor_window_draw",
+   "native": "switch 0x00605A44 cases 1..14"
+  },
+  "0x00520F40": {
+   "name": "pharaoh_advisor_frame_draw",
+   "native": "D3B56C=(0x400-E38DB0)/2, D3B574=E38DB0, D3B568=(0x300-E38DAC)/2, D3B570=E38DAC; BYTE E38DCA==1 -> sprite F55C0C at 0,0; bar F5691C at (ox, oy+0x1B0); 14 buttons 0x5F8320 stride 0x24, BYTE +0x18 = 6FDC88[DWORD +0x1C] != 0; highlight F56914+4t-6 at record t-2 (t>=3) else F56914+4t-2 at record t-1"
+  },
+  "0x00521080": {
+   "name": "pharaoh_labor_advisor_draw",
+   "native": "step=5-F53F48: >=5 nothing, >0 rect animation; player DWORDs EA4464/68/6C/78/7C(+wage bonus)/EA5F10; suffixes 0x57C048/0x5F89D4/0x5F89D0/0x5E03EC; E20778 cursor resets as listed"
+  },
+  "0x005215D0": {
+   "name": "pharaoh_labor_advisor_draw_categories",
+   "native": "F53F48>5; 9 rows step 0x19, records 0x14 at EA439C; selected = BYTE E38DDA==1 ? 7056C8-1 : 605988; assigned font FA4 when != needed"
+  },
+  "0x00521800": {
+   "name": "pharaoh_labor_priority_popup_draw",
+   "native": "9 boxes step 0x20; grey when 605984 <= i"
+  },
+  "0x005219C0": {
+   "name": "pharaoh_labor_priority_popup_draw_focus",
+   "native": "color (i != 7056C8-2) - 1 & 0xF800; second loop 10-9 times, color 0xF800 when 7056C8==1"
+  }
+ }
+}
