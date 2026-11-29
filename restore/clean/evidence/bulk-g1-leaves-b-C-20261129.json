@@ -1,0 +1,23 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00417F10": {
+   "name": "pharaoh_notice_screen_draw",
+   "native": "panel at origin+(0x60,0xA0) stored to 0x00F53DB8/B4; background offsets (0x400-w)/2,(0x300-h)/2 to 0x00D3B56C/68 and size to 0x00D3B574/70; image 0x00F55BFC at 0,0; group 0x3E entries 8 and 9"
+  },
+  "0x004360A0": {
+   "name": "pharaoh_house_status_overlay_draw",
+   "native": "0x00D3B5C0 = 0x00B7482C[0x0070E488]; house BYTE +5; status BYTE +0x87 1 -> 0x00F56724, 2 -> 0x00F572E4 at x+(size-1)*0x0070E45C+0x12"
+  },
+  "0x0044C9A0": {
+   "name": "pharaoh_request_months_until_due",
+   "native": "thiscall event; remaining - BYTE +0x61 - travel (12 when < 1) + 6, min 1"
+  },
+  "0x0041DF70": {
+   "name": "pharaoh_file_list_load_or_index",
+   "native": "thiscall ret 8; 0x00704DB0 == 0 calls 0x0041C740; else count +8 and inline DWORDs +0x1C = 0..0x00700994-1, AL 1 over the final index"
+  }
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending"
+}
