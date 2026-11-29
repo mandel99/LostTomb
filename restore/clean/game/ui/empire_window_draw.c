@@ -61,3 +61,25 @@ void pharaoh_empire_window_draw_city_name(const PharaohEmpireWindowState *s,
         s->cities[*s->selected_city].name_id, (*s->screen_width - 0x14c) / 2,
         *s->screen_height - 0x76, 0x14c, *s->font_title, 0, *s->origin_x, *s->origin_y);
 }
+
+/* 0x0052DA40: the bottom panel shows the selected city's trade, the selected
+   route, or the "click a city" hint. Type 3 objects tail-call the native no-op
+   0x0051F780, which draws nothing. */
+void pharaoh_empire_window_draw_info_panel(const PharaohEmpireWindowState *s,
+    const PharaohEmpireWindowOperations *o)
+{
+    const int32_t selected = *s->selected_object;
+
+    if (selected < 1) {
+        if (*s->selected_route >= 0) {
+            o->route_info(o->user_data);
+            return;
+        }
+        o->centered(o->user_data, 0x2f, 9, *s->origin_x, *s->screen_height - 0x4c, 0x280,
+            *s->font_normal, 0, *s->origin_x, *s->origin_y);
+        return;
+    }
+    if (s->objects[selected - 1].type == 1) {
+        o->city_trade(o->user_data);
+    }
+}

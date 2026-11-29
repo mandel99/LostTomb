@@ -12,6 +12,8 @@ typedef struct PharaohEmpireWindowOperations {
     void (*centered)(void *, int32_t group, int32_t entry, int32_t x, int32_t y,
         int32_t width, int32_t font_id, uint16_t color, int32_t origin_x,
         int32_t origin_y);                                             /* 0x004D6250 */
+    void (*city_trade)(void *);                                        /* 0x0052DB10 */
+    void (*route_info)(void *);                                        /* 0x0052E610 */
 } PharaohEmpireWindowOperations;
 
 /* Native city route view (0x0077DE00, stride 0x6A): BYTE +3 is the name id. */
@@ -32,6 +34,8 @@ typedef struct PharaohEmpireWindowState {
     const uint8_t *editor_names;                 /* 0x00E39088 */
     const PharaohEmpireHitObject *objects;       /* 0x0077F748 */
     const PharaohEmpireCityNameView *cities;     /* 0x0077DE00 */
+    const int32_t *font_normal;                  /* 0x00F56F8C */
+    const int32_t *selected_route;               /* 0x005D2E88 */
 } PharaohEmpireWindowState;
 
 /* Complete typed C translations of the empire window draw entries. */
@@ -39,5 +43,7 @@ void pharaoh_empire_window_draw_border(const PharaohEmpireWindowState *s,
     const PharaohEmpireWindowOperations *o);                           /* 0x0052D630 */
 void pharaoh_empire_window_draw_city_name(const PharaohEmpireWindowState *s,
     const PharaohEmpireWindowOperations *o);                           /* 0x0052D940 */
+void pharaoh_empire_window_draw_info_panel(const PharaohEmpireWindowState *s,
+    const PharaohEmpireWindowOperations *o);                           /* 0x0052DA40 */
 
 #endif

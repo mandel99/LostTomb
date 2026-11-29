@@ -563,6 +563,7 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/ui/editor_gods_window.c
     game/ui/generic_button_input.c
     game/ui/button_layout.c
     game/ui/menu_button_layout_init.c
