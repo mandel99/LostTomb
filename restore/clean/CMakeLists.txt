@@ -208,6 +208,7 @@ add_library(pharaoh_game STATIC
     game/military/native_orders.c
     game/military/legion_requests.c
     game/military/academy_queries.c
+    game/military/recruiter_spawn.c
     game/military/shipwright_demand.c
     game/military/transport_boats.c
     game/military/boat_dock_states.c

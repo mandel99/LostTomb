@@ -1,0 +1,12 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree (Source/Buildings/RecruiterBuilding/Recruitment.c): structural reference only",
+ "entries": {
+  "0x004B7400": {
+   "name": "pharaoh_recruiter_create_tower_sentry",
+   "native": "soldiers 0x00BCB9AC > 0; buildings 1..highest-1 with state 1, road network BYTE +0x14 equal to the recruiter's, type 0xAD, workers +0x40 > 0, walker +0x2A == 0; walker type 0x2A created at 0x00D3B4E4/E0, action 0x0C, state 2 without road access; destination from the result globals, walker +0x5A = tower"
+  }
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending"
+}
