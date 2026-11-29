@@ -59,6 +59,11 @@ void pharaoh_pyramid_stonemason_arrive_part(
     PharaohPyramidWorkerSelectionContext *context, int32_t walker_id); /* 0x004F2230 */
 void pharaoh_pyramid_laborer_deliver_block(
     PharaohPyramidWorkerSelectionContext *context, int32_t walker_id); /* 0x004F2960 */
+void pharaoh_pyramid_laborer_pair_with_mason(
+    PharaohPyramidWorkerSelectionContext *context, int32_t walker_id); /* 0x004F2CF0 */
+void pharaoh_pyramid_walker_walk_on_ramp(
+    PharaohPyramidWorkerSelectionContext *context, int32_t walker_id, int32_t mode,
+    uint8_t failed_state, uint8_t ready_state);                    /* 0x004F04D0 */
 
 /* Complete verified PascalCase transfer of native 0x004F1D10. */
 uint8_t pharaoh_monument_worker_advance_travel(

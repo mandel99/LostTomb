@@ -6,37 +6,92 @@
     "0x004F02F0": {
       "name": "pharaoh_monument_worker_begin_travel",
       "behavior": "Shifts the monument source/target links, publishes destination coordinates, computes the x87-truncated travel duration and selects the rotated movement action from the native layout table.",
-      "native_callees": ["0x0051CD80"]
+      "native_callees": [
+        "0x0051CD80"
+      ]
     },
     "0x004F0EF0": {
       "name": "pharaoh_pyramid_worker_select_piece",
       "behavior": "Collects the current pyramid frontier, filters compatible paired work, prefers unclaimed parts, applies wrapped distance and pair tie-breaks, claims the chosen part and starts travel.",
-      "native_callees": ["0x004EEA10", "0x004EFD90", "0x004F02F0", "0x004F27B0", "0x004F28E0"]
+      "native_callees": [
+        "0x004EEA10",
+        "0x004EFD90",
+        "0x004F02F0",
+        "0x004F27B0",
+        "0x004F28E0"
+      ]
     },
     "0x004F1D10": {
       "name": "pharaoh_monument_worker_advance_travel",
       "behavior": "Advances the wrapping signed-WORD travel clock, selects or interpolates the visible monument part through the native shape/count/neighbor tables, updates direction and relinks the walker only when its tile changes.",
-      "native_callees": ["0x004B52F0", "0x004B5420", "0x0051CD80"]
+      "native_callees": [
+        "0x004B52F0",
+        "0x004B5420",
+        "0x0051CD80"
+      ]
     },
     "0x004F2230": {
       "name": "pharaoh_pyramid_stonemason_arrive_part",
       "behavior": "Completes the current monument leg, snaps to the part and reserves either that frontier part or the next available part around the native work ring.",
-      "native_callees": ["0x004EF450", "0x004F02F0", "0x004F1D10", "0x004F2190", "0x004F2410"]
+      "native_callees": [
+        "0x004EF450",
+        "0x004F02F0",
+        "0x004F1D10",
+        "0x004F2190",
+        "0x004F2410"
+      ]
     },
     "0x004F2410": {
       "name": "pharaoh_monument_worker_snap_to_target",
       "behavior": "Unlinks the explicit walker, reloads the current-walker global for target coordinates, relinks the explicit walker, derives the target position from building bytes +0x56/+0x57 and clears the action clock.",
-      "native_callees": ["0x004B52F0", "0x004B5420"]
+      "native_callees": [
+        "0x004B52F0",
+        "0x004B5420"
+      ]
     },
     "0x004F2960": {
       "name": "pharaoh_pyramid_laborer_deliver_block",
       "behavior": "Refreshes the frontier, finds the paired waiting mason or bricklayer, switches it to work and clears its wait clock.",
-      "native_callees": ["0x004EF450", "0x004F28E0"]
+      "native_callees": [
+        "0x004EF450",
+        "0x004F28E0"
+      ]
     },
     "0x004F29E0": {
       "name": "pharaoh_pyramid_find_waiting_mason",
       "behavior": "Sorts the current frontier and returns a waiting primary mason whose pair can accept material, preserving native partner validation and optional stale-link detachment.",
-      "native_callees": ["0x004EEA10", "0x004EF450", "0x004F25C0", "0x004F26A0", "0x004F28B0", "0x004F28E0"]
+      "native_callees": [
+        "0x004EEA10",
+        "0x004EF450",
+        "0x004F25C0",
+        "0x004F26A0",
+        "0x004F28B0",
+        "0x004F28E0"
+      ]
+    },
+    "0x004F2CF0": {
+      "name": "pharaoh_pyramid_laborer_pair_with_mason",
+      "behavior": "Takes or keeps a waiting mason, then swaps partners with the mason whose part is earliest in the sorted frontier and whose laborer carries the same resource (+0x7A); lead actions 0x0F/0x10/0x1E/0x11 keep a pairing.",
+      "native_callees": [
+        "0x004EEA10",
+        "0x004F29E0",
+        "0x004EF450",
+        "0x004F25C0",
+        "0x004F28B0"
+      ]
+    },
+    "0x004F04D0": {
+      "name": "pharaoh_pyramid_walker_walk_on_ramp",
+      "behavior": "After a ramp leg (0x004F1D10 == 1), snaps to the target tile and selects the next position from the variant's work table 0x005F4B38 (60 rows) or 0x005F5498 (16 rows, style 5); mode 1 owned slot, mode 2 stops at a free slot (animation frame +1 = 0); ready sets +0x120 = 4.",
+      "native_callees": [
+        "0x004F1D10",
+        "0x004B5420",
+        "0x004B52F0",
+        "0x004EF100",
+        "0x004EF450",
+        "0x004F2190",
+        "0x004F02F0"
+      ]
     }
   },
   "verification": "Previously verified PascalCase C transferred to typed clean walker/building records and canonical tile-chain owners. Strict C11 /W4 /WX compilation and Release bootstrap build are required for the checkpoint.",
