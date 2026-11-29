@@ -80,8 +80,9 @@ int32_t pharaoh_storage_find_source(PharaohStorageSourceContext *c, int32_t buil
                 const PharaohBuildingTypeRecord *p;
                 part = c->buildings[part].next_part_building_id;
                 p = &c->buildings[part];
-                if (part > 0 && p->loads_stored > 0 && p->subtype == resource) {
-                    total += p->loads_stored;
+                /* Yard parts keep their stored loads at +0x3C (0x0045BCBE). */
+                if (part > 0 && p->storage_link_amount > 0 && p->subtype == resource) {
+                    total += p->storage_link_amount;
                 }
             }
             if ((total >= FULL_LOAD || require_stock == 0) && total > 0 &&

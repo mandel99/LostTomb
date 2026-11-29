@@ -1,0 +1,26 @@
+{
+ "cohort": "storage",
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0045BB50": "pharaoh_storage_find_source (with actual 0x0045DC50 child)"
+ },
+ "summary": {
+  "cases": 400,
+  "passed": 400,
+  "nonzero_results": 70,
+  "entries": [
+   "0045bb50"
+  ],
+  "seconds": 16.1
+ },
+ "difference_found": "The C summed yard-part loads from +0x14 (loads_stored, overlapping road_network_id). Native 0x0045BCBE reads the WORD at +0x3C. Before the fix, 33 of 400 cases differed in result and result/difference globals; after the fix, 400 of 400 match.",
+ "compared": "EAX (full), result tile 0x00D3B4E0/E4, distance scratch 0x00D3B4F8/FC, nonvolatile registers, stack cleanup",
+ "domain_limits": "Building ids 1..47 and slots 1..15 with random fields; the require_stock byte width is checked through 0x100 and -1.",
+ "sources": {
+  "game/commerce/storage_source.c": "4d306ca13438ffbe064ef4d75757ee12de982fa3308eb6853e850434235cb666",
+  "tools/native_cohort/fixture-storage.c": "c0268c90fc434006b4a0c7678cc914379d36c50108ac5add43a9ae5a72dfb264",
+  "tools/native_cohort/run-storage-cohort.py": "4d9d205f2f66859b8e1fa86a7bd238ca8aa4fb1780a8318ccc4462164afd9a93"
+ },
+ "library_sha256": "241ea7e8b5c76f4bd1bc31e943936ac0d8441a154c4abff51042e90e1ae65f9f"
+}
