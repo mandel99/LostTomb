@@ -84,6 +84,7 @@ add_library(pharaoh_game STATIC
     game/assets/sprite_auxiliary.c
     game/assets/sprite_libraries.c
     game/commerce/market_selection.c
+    game/commerce/market_storage_search.c
     game/commerce/storage_queries.c
     game/commerce/storage_withdraw.c
     game/commerce/granary_repair.c
