@@ -1,0 +1,50 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x0045BB50 (slot loop at 0x0045BC10, yard/granary case table), 0x004F01E0 (0x004F3000 argument order)"
+ },
+ "functions": [
+  {
+   "address": "0x0045BB50",
+   "name": "pharaoh_storage_find_source",
+   "callees": [
+    "0x0045DC50"
+   ],
+   "body_sha256": "54b935fe28157b6991252908772b551f219415ee3fc1ef02635e12e2711fa449"
+  },
+  {
+   "address": "0x004F01E0",
+   "name": "pharaoh_laborer_find_pyramid_ramp_job",
+   "callees": [
+    "0x004EF100",
+    "0x004EEA10",
+    "0x004F3000"
+   ],
+   "body_sha256": "77fb86f40bd7d3ec0513aef99c9455089ff3439c7f26e2366e2827d3f8c3573a"
+  },
+  {
+   "address": "0x004E5C00",
+   "name": "pharaoh_laborer_find_obelisk_job",
+   "callees": [
+    "0x004E59C0",
+    "0x004E5A30"
+   ],
+   "body_sha256": "9217447043bb0981d80686f197302badf4b12af6d3250298be92cea25bcb58d7"
+  }
+ ],
+ "facts": {
+  "storage": "slot i at 0x007900BC + i*0xC4: building WORD +0, in-use BYTE +4, resource states +6; count 0x0078D788; player stockpile flags DWORD +0x2A88; yard parts chained via +0x3A (8 links); granary stock WORD +0x56+2*resource; 400 = full load; result tile -> 0x00D3B4E4/0x00D3B4E0",
+  "obelisk": "tables 0x00586B08 (10 rows, type 0xCF) and 0x0058FE48 (18 rows) of {stage, walker type, spot*, reserved}; spot walker WORD +0x12, remaining work DWORD +0xC"
+ },
+ "comparison": {
+  "result": "Selection rules, loop bounds and outputs follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}
