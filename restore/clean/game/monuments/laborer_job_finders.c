@@ -80,3 +80,58 @@ int32_t pharaoh_laborer_find_obelisk_job(PharaohLaborerJobContext *c, int32_t wa
     }
     return 0;
 }
+
+/* 0x004A9730 */
+int32_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t walker_id)
+{
+    PharaohWalkerQueryRecord *const laborer = &c->walkers[walker_id];
+    const int32_t mason_id = laborer->leading_walker_id;
+    PharaohBuildingTypeRecord *const buildings = c->summary->buildings;
+    uint8_t active;
+    if (mason_id == 0) {
+        laborer->action_state = 8;
+        return 0;
+    }
+    const int32_t part_id = c->summary->tile_building_ids[
+        c->walkers[mason_id].destination_grid_offset];
+    PharaohBuildingTypeRecord *const part = &buildings[part_id];
+    switch (part->building_type) {
+    case 0xb7:
+        active = pharaoh_pyramid_worker_claim_active(c->summary, part_id);
+        break;
+    case 0xd5:
+        active = pharaoh_sun_temple_monument_worker_active(
+            buildings, c->walkers, part_id);
+        break;
+    case 0xe1:
+        active = pharaoh_library_monument_worker_active(
+            buildings, c->walkers, part_id);
+        break;
+    case 0xe3:
+        active = pharaoh_caesareum_monument_worker_active(
+            buildings, c->walkers, part_id);
+        break;
+    case 0xe4:
+        active = pharaoh_lighthouse_monument_worker_active(
+            buildings, c->walkers, part_id);
+        break;
+    case 0xde:
+        if (pharaoh_mausoleum_monument_worker_active(
+                buildings, c->walkers, part_id) != 0) return 1;
+        laborer->action_state = 8;
+        return 0;
+    default:
+        laborer->action_state = 8;
+        return 0;
+    }
+    if (active != 0) return 1;
+    const int32_t new_mason = pharaoh_pyramid_find_waiting_mason(
+        c->pyramid_selection, part_id, 1);
+    if (new_mason != 0) {
+        laborer->leading_walker_id = (int16_t)new_mason;
+        c->walkers[new_mason].leading_walker_id = (int16_t)walker_id;
+        return 1;
+    }
+    if (part->monument_remaining_blocks == 0) laborer->action_state = 8;
+    return 0;
+}

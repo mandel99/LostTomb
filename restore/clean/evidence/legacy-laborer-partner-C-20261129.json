@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-29",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "legacy_reference": "restore/Source/Walkers/LaborerBehavior/States.c:LaborerBehaviorIsPartnerWorking; restore/src/Unit01393.c:Original004A9730",
+  "entries": {
+    "0x004A9730": {
+      "name": "pharaoh_laborer_partner_is_working",
+      "behavior": "Validates the linked monument worker through the canonical owner for its building type, re-pairs an idle laborer with a waiting pyramid mason when available and otherwise returns it to idle only after material work is exhausted.",
+      "native_callees": ["0x0040EC20", "0x00417590", "0x004E0530", "0x004E6B20", "0x004EEA10", "0x004F29E0", "0x00542110"]
+    }
+  },
+  "verification": "Verified PascalCase C transferred to existing typed clean building, walker and monument-owner APIs; strict C11 /W4 /WX and Release bootstrap build required.",
+  "known_gap": "Requires the shared live monument contexts, grids and initialized pyramid tables. Native/C replay remains pending."
+}
