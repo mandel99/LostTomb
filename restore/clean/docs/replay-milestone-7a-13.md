@@ -23,3 +23,16 @@ Candidates: restore/clean/evidence/legacy-tree-candidates-20261129.csv and NEXT.
 Tier 1 first: 71 addresses with typed C in runtime/Managers/*Logical.c, runtime/*C.c, Source/**, src/Unit*.c,
 ordered by branch; compare each body with REA/Ghidra, rewrite onto clean context structs and existing owners.
 Tier 2 (324 generated Unit*.c): structural reference only. No 1:1 copies; commit nothing outside restore/clean.
+
+## Progress 2026-11-29 (root session)
+- floods cohort: 0x00468590 0x004BECC0 0x004BEB90, 39/39 match (`46cb0f54`,
+  evidence/native-replay-floods-20261129.json; water-lift neighbours are not exercised).
+- storage cohort: 0x0045BB50, 400/400 after a fix. The C read yard-part loads at +0x14
+  instead of +0x3C; the old C differed in 33 of 400 cases (`e78005a7`).
+- Pattern for new cohorts: fixture-<name>.c binds the clean context to native globals
+  (PTR), run-<name>-cohort.py seeds both sides identically, and prepare.ps1 needs
+  ValidateSet plus a copy-list entry. The agent caps runs at 1M steps.
+- Next: pyramid construction needs nested contexts (summary/images/demolition/
+  frontier sort/surface/allocation/construction load/routing) bound to native
+  addresses; no live host binding exists yet, so start with the leaves 0x004EE5D0,
+  0x004F31F0, 0x004F3690. Then monument laborer checks, then the batch 1-6 cohorts.
