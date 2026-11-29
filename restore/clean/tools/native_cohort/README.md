@@ -60,3 +60,7 @@ The floods cohort covers 3 entries (0x00468590, 0x004BECC0, 0x004BEB90) in 39
 cases: use -Cohort floods, then run run-floods-cohort.py. It compares BFS
 canal fill, queue wrap, the blocked-tile step limit and flood-list traversal.
 Water-lift neighbours remain outside this replay.
+
+The storage cohort replays 0x0045BB50 with its real distance child in 400
+random cases (-Cohort storage, run-storage-cohort.py). It found the yard-part
+load offset (+0x3C); the C now matches.
