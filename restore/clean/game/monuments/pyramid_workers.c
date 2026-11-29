@@ -3,9 +3,37 @@
 
 #include "pharaoh/monuments/pyramid_work_queries.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "pharaoh/monuments/stages.h"
+
+_Static_assert(offsetof(PharaohWalkerQueryRecord, x) == 0x14 &&
+    offsetof(PharaohWalkerQueryRecord, grid_offset) == 0x20 &&
+    offsetof(PharaohWalkerQueryRecord, destination_x) == 0x24 &&
+    offsetof(PharaohWalkerQueryRecord, wait_ticks) == 0x36 &&
+    offsetof(PharaohWalkerQueryRecord, monument_to_building) == 0x4e &&
+    offsetof(PharaohWalkerQueryRecord, monument_to_position) == 0x50,
+    "native monument worker motion fields");
+
+/* 0x004F2410 */
+void pharaoh_monument_worker_snap_to_target(
+    PharaohMonumentWorkerMotionContext *c, int32_t walker_id)
+{
+    PharaohWalkerQueryRecord *const walker = &c->walkers[walker_id];
+    pharaoh_walker_detach_from_tile(c->tile_chains, walker_id);
+    const PharaohWalkerQueryRecord *const current =
+        &c->walkers[*c->current_walker_id];
+    walker->x = current->destination_x;
+    walker->y = current->destination_y;
+    walker->grid_offset = current->destination_grid_offset;
+    pharaoh_walker_attach_to_tile(c->tile_chains, walker_id);
+    const PharaohBuildingTypeRecord *const target =
+        &c->buildings[walker->monument_to_building];
+    walker->monument_to_position = (int16_t)(
+        target->pyramid_work_column + target->pyramid_work_row * 6u);
+    walker->wait_ticks = 0;
+}
 
 enum { ACTION_LEAVE = 0x0b, RAMP_TICKS = 0x1e };
 
