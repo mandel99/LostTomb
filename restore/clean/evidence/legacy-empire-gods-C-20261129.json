@@ -1,0 +1,17 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree (runtime/EmpireWindowC.c, Source/Map/MapEditor/GodsWindow.c): structural reference only",
+ "entries": {
+  "0x0052DA40": {
+   "name": "pharaoh_empire_window_draw_info_panel",
+   "native": "object 0x00784F14 < 1: route 0x005D2E88 >= 0 tail-calls 0x0052E610, else hint group 0x2F entry 9 at (origin x, height-0x4C) width 0x280; type 1 draws city trade 0x0052DB10; type 3 tail-calls the no-op 0x0051F780"
+  },
+  "0x00537260": {
+   "name": "pharaoh_editor_gods_window_draw",
+   "native": "5 rows of 0x18; enabled WORDs 0x007848E2 (group 0xBB, buttons 0x005C6CD8, focus row+1), known WORDs 0x00784DB0 (group 0x12, buttons 0x005C6DF0, focus row+0x0B)"
+  }
+ },
+ "binding": "0x0052DB10, 0x0052E610 and 0x004D6380 are host-bound operations until their clean owners land.",
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending"
+}
