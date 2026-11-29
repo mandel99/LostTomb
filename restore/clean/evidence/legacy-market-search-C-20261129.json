@@ -1,0 +1,13 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "restore/Source/Buildings/BazaarBuilding/MarketSelection.c BazaarBuildingFindStorageDestination with runtime/ActorBazaarTargets.c helpers (uncommitted PascalCase tree); body adapted onto clean contexts",
+ "entries": {
+  "0x00456FC0": {
+   "name": "pharaoh_market_find_storage_destination",
+   "native": "tables 0x0096E644 counts, 0x0089B744 tiles, 0x00904EC4 storages, 0x0089B6D8 nearest; granaries 0x47/0xBF need 0x00784BBC == 0, road BYTE +0x44, distance +0x20 > 0, same road network, Chebyshev < 40 (scratch 0x00D3B4FC/F8); yards 0x48/0xC1 skip the network check; food slot = resource-1 (jump tables 0x004577BC/0x00457848); goods (slot,resource) (9,0x0D),(11,0x13),(10,0x11),(8,0x0F) (0x00457808/0x00457818); demand WORDs +0x9E decremented or clear the slot (0x00457894); distances 0x00519A30 once; nearest by 0x00EED760, linked via 0x00475B50; items/destination 0x00455E00/0x004561E0 or 0x00456070/0x004565F0",
+   "differences_from_legacy": "Native granaries always require zero stockpile (legacy made it optional) and goods candidates have no trade-status check; the C follows the native code."
+  }
+ },
+ "verification": "strict Release compilation; checked against the complete tools/disasm.py listing (546 instructions) and its jump tables; native/C replay is pending"
+}
