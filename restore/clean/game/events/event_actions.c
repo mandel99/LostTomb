@@ -514,6 +514,9 @@ void pharaoh_event_process_blood_river(PharaohEventActionContext *c,
 void pharaoh_event_process_crime_wave(PharaohEventActionContext *c,
     PharaohScenarioEvent *e)
 { plague_effect(c, e, PHARAOH_EFFECT_CRIME_WAVE, MSG_CRIME_WAVE, e->amount_value); }
+void pharaoh_event_process_mummies(PharaohEventActionContext *c,
+    PharaohScenarioEvent *e)
+{ plague_effect(c, e, PHARAOH_EFFECT_MUMMIES, MSG_MUMMY, e->amount_value); }
 
 static int32_t new_city_type(int32_t subtype, int32_t type)
 {
@@ -653,9 +656,7 @@ void pharaoh_event_process(PharaohEventActionContext *c, PharaohScenarioEvent *e
         case PHARAOH_EVENT_HAILSTORM: pharaoh_event_process_hailstorm(c, e); break;
         case PHARAOH_EVENT_BLOOD_RIVER: pharaoh_event_process_blood_river(c, e); break;
         case PHARAOH_EVENT_CRIME_WAVE: pharaoh_event_process_crime_wave(c, e); break;
-        case PHARAOH_EVENT_MUMMY:
-            plague_effect(c, e, PHARAOH_EFFECT_MUMMIES, MSG_MUMMY, e->amount_value);
-            break;
+        case PHARAOH_EVENT_MUMMY: pharaoh_event_process_mummies(c, e); break;
         default: break;
     }
 }

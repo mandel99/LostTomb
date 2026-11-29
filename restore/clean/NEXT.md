@@ -139,6 +139,6 @@ EXE is treated as EXE-derived. Tier 1 comes before plain REA translation.
 Implement -> one build -> `tools/migration_workflow.ps1 verify` -> map +
 evidence entry -> commit only own files -> push `main`. One batch per fresh session.
 
-Progress 2026-11-29: 51 of 73 tier-1 addresses ported (commits 25c61a7b..05eb54e3 plus the recorded 2026-11-29 checkpoints, evidence/legacy-*-C-20261129.json); 0x00563354 __EH_prolog skipped (not expressible in C). Laborer partner validation 0x004A9730 is now clean; next: empire trade 0x0052DB10/EC50, resource settings 0x0055AD30, Source/** walkers and buildings.
+Progress 2026-11-29: 52 of 73 tier-1 addresses ported (commits 25c61a7b..05eb54e3 plus the recorded 2026-11-29 checkpoints, evidence/legacy-*-C-20261129.json); 0x00563354 __EH_prolog skipped (not expressible in C). Mummy event action 0x0044E230 is now clean; next: empire trade 0x0052DB10/EC50, resource settings 0x0055AD30, Source/** walkers and buildings.
 
 Legacy porting approach (user request 2026-11-29): take the finished PascalCase bodies (Source/**, runtime/*Logical.c, runtime/Actor*.c native-address helpers) as the verified base, adapt them onto clean contexts, and check only the native details (tables, field offsets, check order) in tools/disasm.py instead of re-deriving from scratch.
