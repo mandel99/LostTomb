@@ -15,7 +15,20 @@ typedef struct PharaohMonumentWorkerMotionContext {
     PharaohBuildingTypeRecord *buildings;
     const int32_t *current_walker_id;
     PharaohWalkerTileChainContext *tile_chains;
+    const uint32_t *map_origin;
+    const uint32_t *view_orientation;
+    const uint32_t *pyramid_style;
+    const int16_t *building_id_grid;
+    const int32_t *neighbor_offsets;     /* 0x005700F4, four rows of three DWORDs */
+    const uint32_t *pyramid_part_counts; /* 0x0056F7D8 */
+    const uint32_t *mastaba_part_counts; /* 0x0056F7EC */
+    const int32_t *pyramid_shapes;       /* 0x005E4EF8, two DWORDs per entry */
+    const int32_t *mastaba_shapes;       /* 0x005E6578, two DWORDs per entry */
 } PharaohMonumentWorkerMotionContext;
+
+/* Complete verified PascalCase transfer of native 0x004F1D10. */
+uint8_t pharaoh_monument_worker_advance_travel(
+    PharaohMonumentWorkerMotionContext *context, int32_t walker_id, int16_t amount);
 
 /* Complete verified PascalCase transfer of native 0x004F2410. */
 void pharaoh_monument_worker_snap_to_target(
