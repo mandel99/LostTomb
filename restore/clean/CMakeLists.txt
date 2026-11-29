@@ -23,6 +23,7 @@ add_library(pharaoh_game STATIC
     game/walker/projectile_create.c
     game/walker/projectile_path.c
     game/walker/walker_target_search.c
+    game/walker/ferry_boarding.c
     game/walker/contact.c
     game/walker/motion.c
     game/walker/combat_steps.c
@@ -554,6 +555,9 @@ add_library(pharaoh_game STATIC
     game/scenario/mission_scene_program.c
     game/ui/image_button_input.c
     game/ui/empire_hit_testing.c
+    game/ui/options_windows.c
+    game/ui/empire_window_draw.c
+    game/ui/message_list_draw.c
     game/ui/generic_button_input.c
     game/ui/button_layout.c
     game/ui/menu_button_layout_init.c

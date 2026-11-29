@@ -1,0 +1,45 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree (runtime/OptionsWindowsC.c, EmpireWindowC.c, MessageListC.c, src/Unit01361.c): structural reference only",
+ "entries": {
+  "0x004A36E0": {
+   "name": "pharaoh_ferry_board_passengers",
+   "native": "args (ferry walker, building, count); queue 0x00EAAF68+0xE0*building+0xCA; passengers at 0x009784DC+(path*11+i)*4, path = walker +0x11C; action 7->6, image +4 and cart image +0x180 cleared; followers of types 0x15/0x42/0x56/0x60 detached"
+  },
+  "0x00531190": {
+   "name": "pharaoh_display_options_draw",
+   "native": "focus 0x007056C8 colors 0xFAC1/0x02BF; label type focus!=k ? 2 : 1; redraw 0x00F53F18=0x32"
+  },
+  "0x00531480": {
+   "name": "pharaoh_game_options_draw",
+   "native": "flags 0x006DE510 bits 1..12 select font 0x00F56FA4; no clip reset; redraw 0x00F53F4C"
+  },
+  "0x00531BE0": {
+   "name": "pharaoh_difficulty_options_draw",
+   "native": "difficulty 0x00E39080+1; arrows 0x005C8EE8 count 2"
+  },
+  "0x00531CC0": {
+   "name": "pharaoh_speed_options_draw",
+   "native": "speeds 0x00E38E6C/70 with prefix 0x40 and suffix 0x005E03FC; redraw 0x00F53F20"
+  },
+  "0x00531EF0": {
+   "name": "pharaoh_sound_options_draw",
+   "native": "flags 0x00E38E64/65/63/EC0, volumes 0x00E38EC8/ECC/EC4/ED0; redraw 0x00F53F1C"
+  },
+  "0x0052D630": {
+   "name": "pharaoh_empire_window_draw_border",
+   "native": "images 0x00F5697C+0..3 over screen 0x00E38DB0 x 0x00E38DAC"
+  },
+  "0x0052D940": {
+   "name": "pharaoh_empire_window_draw_city_name",
+   "native": "editor 0x00605A3C; object 0x00784F14 (1-based, type BYTE at 0x0077F6E6+obj*0x62); name BYTE 0x0077DE03+city*0x6A; group 0x15 when 0x00E39088 is set, else 0xC3"
+  },
+  "0x004E1870": {
+   "name": "pharaoh_message_list_draw_background",
+   "native": "layout globals 0x00E950F4..0x00E95110; count 0x00E951EC; group 0x3F"
+  }
+ },
+ "binding": "The UI entries take an operations struct, which the host binds to the canonical drawing owners in the comments (fonts resolved by the host from font ids).",
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions and the offline Ghidra export; native/C replay is pending"
+}
