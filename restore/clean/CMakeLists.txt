@@ -570,6 +570,11 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/commerce/undo_store_probe.c
+    game/population/house_image_refresh.c
+    game/ui/cheat_submit.c
+    game/ui/fullscreen_images.c
+    game/ui/popup_message.c
     game/ui/editor_gods_window.c
     game/ui/generic_button_input.c
     game/ui/button_layout.c
@@ -626,6 +631,7 @@ add_library(pharaoh_game STATIC
     game/runtime/crt_eh_vector.c
     game/runtime/crt_iostream.c
     game/runtime/crt_quicktime_glue.c
+    game/runtime/input_capture_close.c
 )
 
 add_executable(pharaoh_sprite_real_data_verify

@@ -1,0 +1,44 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree where listed in docs/bulk/g1-0040-0045.csv",
+ "entries": {
+  "0x00425570": {
+   "name": "pharaoh_popup_message_draw_background",
+   "native": "panel 30x10 at 0x00705718/14; title group 5 entry 0x00705710; body entry+1 centred when width < 0x1A4, else wrapped at x+0x1E"
+  },
+  "0x00425640": {
+   "name": "pharaoh_popup_message_draw_foreground",
+   "native": "no buttons (0x00705708 == 0): group 0x0D entry 1 at y+0x80; else buttons 0x005C8168"
+  },
+  "0x00426530": {
+   "name": "pharaoh_popup_message_handle_input",
+   "native": "0x00E38DC9 = 1; unhandled right click without buttons calls 0x00705704, sets redraw 0x00E38DCA and window 0x00E38DDA = BYTE 0x0070570C"
+  },
+  "0x00417E80": {
+   "name": "pharaoh_fullscreen_image_e4_draw",
+   "native": "image 0x00F55BE4 at 0x00E38DA8/A4"
+  },
+  "0x00417EB0": {
+   "name": "pharaoh_fullscreen_image_dc_draw",
+   "native": "image 0x00F55BDC"
+  },
+  "0x00417EE0": {
+   "name": "pharaoh_fullscreen_image_d4_draw",
+   "native": "image 0x00F55BD4"
+  },
+  "0x0041D3F0": {
+   "name": "pharaoh_cheat_submit",
+   "native": "window 0x00E38DDA = BYTE 0x007027E8; execute(find(0x007027EC))"
+  },
+  "0x004539A0": {
+   "name": "pharaoh_house_refresh_selected_image",
+   "native": "0x00978D70 == 0 -> 0; house 0x0078D838 redrawn unless BYTE +4; EAX 1"
+  },
+  "0x0045AAC0": {
+   "name": "pharaoh_city_undo_probe_store_capacity",
+   "native": "0x0045AFE0(arg2, 1000000, 1); EAX = callee result"
+  }
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending"
+}
