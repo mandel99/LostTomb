@@ -106,8 +106,8 @@ its callees; `sigs.py <name>...` prints clean signatures; `map_entries.py
 <spec.json>` rebuilds this session's appended map block in the working map and
 a HEAD-based copy (`$TEMP/fm_head.json`) for owner-only staging.
 
-Possible missing map entries (C already in clean/game, verify first):
-0x00441130. Entries 0x004035F0 0x00436310 0x00438E50 0x00493610
+Previously missing map entries are now registered: 0x004035F0 0x00436310
+0x00438E50 0x00441130 0x00493610
 0x004EF550 0x004F0D30 were rechecked through live REA and mapped on 2026-11-29.
 
 ## Legacy PascalCase tree (2026-11-29)
