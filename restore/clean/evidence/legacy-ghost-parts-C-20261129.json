@@ -10,7 +10,12 @@
   "0x00541C00": {
    "name": "pharaoh_ghost_draw_sun_temple",
    "native": "mask 0x1FE3 when 0x00541AE0(cell 0x00BCA300) else 0xF863; 100 parts of 13 DWORDs at 0x00601DE0 (size, kind, ..., dx[4] at +0x0C, dy[4] at +0x1C by orientation/2); size>1 shifted by orientation 2/4/6; offset counts 0x005CFCD4, offsets 0x005CFCF0"
+  },
+  "0x004BFCD0": {
+   "name": "pharaoh_ghost_draw_gatehouse",
+   "native": "god status 0x004C53D0(2), else (1), else 0 selects terrain group 0x005DF778; GetAsyncKeyState('R') == 0x8001 toggles 0x00BC9714; 0x004BFF60 failure clears 0x00605994 and calls 0x004C0040; else 4 parts in order 0x005DF78C[rotation], frame 1 for rotations 0/3/4/7 (jump table 0x004BFEC0), size shift by view orientation, group 0x005DF768 (0x1AE = terrain), tint 0x0070E120 = 0x1FE3 around 0x0053E590 and 0x0053F250"
   }
  },
- "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending"
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending",
+ "squares_layout": "0x005DF810 rows are PharaohGatehouseImagePart {on_road, size, +0x08, +0x0C}"
 }
