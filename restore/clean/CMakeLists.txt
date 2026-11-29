@@ -527,6 +527,7 @@ add_library(pharaoh_game STATIC
     game/ui/mission_intermezzo.c
     game/ui/victory_dialog.c
     game/ui/mission_views.c
+    game/ui/event_list_scroll.c
     game/ui/briefing.c
     game/ui/briefing_hint.c
     game/ui/tooltip_goods.c
