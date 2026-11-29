@@ -31,6 +31,8 @@ void pharaoh_mausoleum_bind_tile_chains(PharaohMausoleumImageContext *context,
 
 void pharaoh_mausoleum_update_map(PharaohMausoleumImageContext *context,
     int32_t building); /* 004DFBB0 */
+void pharaoh_mausoleum_walker_work_tick(PharaohMausoleumImageContext *context,
+    int32_t building_id, int32_t walker_id, uint8_t done_action); /* 004E0050 */
 void pharaoh_mausoleum_reposition_part(PharaohMausoleumImageContext *context,
     int32_t building); /* 004DFD90 */
 void pharaoh_rotated_bind_mausoleum_image(PharaohRotatedBuildingOperations *ops,

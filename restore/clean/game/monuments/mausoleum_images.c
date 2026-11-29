@@ -6,10 +6,46 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,origin_x)==0x68 &&
     offsetof(PharaohBuildingTypeRecord,monument_worker_id)==0x5c &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_016)==0x16 &&
     offsetof(PharaohBuildingTypeRecord,complex_progress_flags)==0x64 &&
+    offsetof(PharaohBuildingTypeRecord,monument_stage)==0x58 &&
     offsetof(PharaohWalkerQueryRecord,action_state)==0x38 &&
     offsetof(PharaohWalkerQueryRecord,leading_walker_id)==0x68 &&
     offsetof(PharaohWalkerQueryRecord,roam_length)==0x44,
     "native mausoleum part and worker fields");
+
+static void release_worker(PharaohBuildingTypeRecord *building,
+    PharaohWalkerQueryRecord *walker, uint8_t done_action)
+{
+    building->monument_worker_id = 0;
+    walker->action_state = done_action;
+}
+
+static int32_t mausoleum_block_offset(uint32_t descriptor)
+{
+    switch (descriptor & UINT32_C(0xf00)) {
+    case 0x100: return 0;
+    case 0x200: return 1;
+    case 0x400: return 2;
+    case 0x800: return 3;
+    default: return -1;
+    }
+}
+
+static uint32_t mausoleum_next_subtile(uint32_t descriptor, uint32_t mask)
+{
+    uint32_t first;
+    switch (descriptor & UINT32_C(0xf000)) {
+    case 0x1000: first = 1; break;
+    case 0x2000: first = 4; break;
+    case 0x4000: first = 0x10; break;
+    case 0x8000: first = 0x40; break;
+    default: return 0;
+    }
+    const uint32_t order[4] = { first, first << 1, first << 8, first << 9 };
+    for (int32_t index = 0; index < 4; ++index) {
+        if ((mask & order[index]) == 0) return order[index];
+    }
+    return 0;
+}
 
 static PharaohMausoleumPartDescriptor describe(PharaohMausoleumImageContext *c,
     const PharaohBuildingTypeRecord *b)
@@ -127,6 +163,98 @@ void pharaoh_mausoleum_update_map(PharaohMausoleumImageContext *c,int32_t id)
         pharaoh_map_refresh_empty_region(s,x,y,right,bottom,0,1);
         pharaoh_map_refresh_meadow(s,x,y,right,bottom);
     }
+}
+
+/* Verified PascalCase transfer of native 0x004E0050. */
+void pharaoh_mausoleum_walker_work_tick(PharaohMausoleumImageContext *c,
+    int32_t building_id, int32_t walker_id, uint8_t done_action)
+{
+    PharaohBuildingTypeRecord *building = &c->surface->buildings[building_id];
+    PharaohWalkerQueryRecord *const walker = &c->walkers[walker_id];
+    const uint32_t descriptor =
+        (uint32_t)c->projection->initial_parts[building->subtype].kind;
+
+    if (walker->type == 0x55) {
+        int32_t stage = building->monument_stage;
+        if (stage != 0 && stage != 1) {
+            building->monument_stage = stage < 0 ? 0 : 2;
+            release_worker(building, walker, done_action);
+            return;
+        }
+        walker->wait_ticks = (int16_t)((uint16_t)walker->wait_ticks + 1u);
+        if (walker->wait_ticks < 50) return;
+        building->monument_stage = ++stage;
+        if ((descriptor & 0xffu) == 10 || (descriptor & 0xffu) == 12) {
+            c->surface->buildings[building_id + 1].monument_stage = stage;
+            pharaoh_mausoleum_update_map(c, building_id + 1);
+        }
+        pharaoh_mausoleum_update_map(c, building_id);
+        const int32_t root_id = building_id - building->subtype;
+        uint32_t started = 1, finished = 1;
+        for (int32_t part = 0; part < PHARAOH_MAUSOLEUM_PART_COUNT; ++part) {
+            if (((uint32_t)c->projection->initial_parts[part].kind & 0xffu) > 3u) {
+                const int32_t part_stage =
+                    c->surface->buildings[root_id + part].monument_stage;
+                if (part_stage == 0) started = 0;
+                if (part_stage < 2) finished = 0;
+            }
+        }
+        if (started != 0)
+            c->surface->buildings[root_id].complex_progress_flags |= 4u;
+        if (finished != 0)
+            c->surface->buildings[root_id].complex_progress_flags |= 8u;
+        release_worker(building, walker, done_action);
+        return;
+    }
+
+    const uint32_t carpenter = walker->type == 0x4f;
+    if (carpenter == 0 && walker->type != 0x51) {
+        walker->action_state = done_action;
+        return;
+    }
+    const int32_t block = mausoleum_block_offset(descriptor);
+    if (block < 0) {
+        release_worker(building, walker, done_action);
+        return;
+    }
+    const int32_t root_id = building_id - building->subtype;
+    const int32_t block_id = root_id + block;
+    if (block_id == 0) {
+        release_worker(building, walker, done_action);
+        return;
+    }
+    PharaohBuildingTypeRecord *const block_part =
+        &c->surface->buildings[block_id];
+    const uint32_t mask = (uint32_t)block_part->monument_stage;
+    uint32_t bit = mausoleum_next_subtile(descriptor, mask);
+    if (carpenter != 0) bit = UINT32_C(0x10) << block;
+    if (bit == 0) {
+        release_worker(building, walker, done_action);
+        return;
+    }
+    if (walker->wait_ticks < 0) walker->wait_ticks = 0;
+    walker->wait_ticks = (int16_t)((uint16_t)walker->wait_ticks + 1u);
+    if (walker->wait_ticks < 50) return;
+
+    PharaohBuildingTypeRecord *const root = &c->surface->buildings[root_id];
+    if (carpenter != 0) {
+        release_worker(building, walker, done_action);
+        root->complex_progress_flags |= bit;
+        pharaoh_mausoleum_update_map(c, block_id);
+        return;
+    }
+    block_part->monument_stage = (int32_t)(mask | bit);
+    pharaoh_mausoleum_update_map(c, block_id);
+    uint32_t full = 1, low_done = 1;
+    for (int32_t part = 0; part < 4; ++part) {
+        const int32_t stage =
+            c->surface->buildings[root_id + part].monument_stage;
+        if (stage < 0xffff) full = 0;
+        if (((uint32_t)stage & UINT32_C(0xff)) != UINT32_C(0xff)) low_done = 0;
+    }
+    if (full != 0) root->complex_progress_flags |= 2u;
+    if (low_done != 0) root->complex_progress_flags |= 1u;
+    release_worker(building, walker, done_action);
 }
 
 void pharaoh_mausoleum_reposition_part(PharaohMausoleumImageContext *c,int32_t id)
