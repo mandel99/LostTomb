@@ -1,0 +1,23 @@
+{
+  "artifact": {
+    "name": "Pharaoh.exe",
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "functions": [
+    {"address":"0x0042FF20","name":"CityHealthPlagueSpread","source":"restore/runtime/DiseaseUpdates.c"},
+    {"address":"0x00430040","name":"CityHealthMalaria","source":"restore/runtime/DiseaseUpdates.c"},
+    {"address":"0x00430060","name":"CityHealthSpreadPlague","source":"restore/runtime/DiseaseUpdates.c"},
+    {"address":"0x00430250","name":"CityHealthDecreasePlagueDistance","source":"restore/runtime/DiseaseUpdates.c"},
+    {"address":"0x004302B0","name":"CityHealthPostDiseaseMessages","source":"restore/runtime/DiseaseUpdates.c"}
+  ],
+  "qualification": {
+    "body_source": "Existing verified PascalCase C migrated into the clean typed context API.",
+    "native_width_check": "Live REA/Ghidra instruction dossiers confirm DWORD disease state at 0x0070E124..0x0070E138 and the 0x108-byte building stride.",
+    "native_layout": "Building state/type/population/sickness/distance/timer accesses are bound to statically checked PharaohBuildingTypeRecord fields.",
+    "compile": "MSVC x86 C11 /W4 /WX"
+  },
+  "limitations": [
+    "Host assembly must provide the native live scan variables and mapped callbacks.",
+    "Joint native/C replay is deferred to the approximately-100-entry cohort milestone."
+  ]
+}

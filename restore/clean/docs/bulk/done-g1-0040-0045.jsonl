@@ -615,6 +615,56 @@
    ],
    "origin": "translated from the pinned EXE (offline Ghidra export and capstone disassembly)",
    "body_sha256": "d36f58e9507aa680da78ea85957471e8de5f342de5bd0d656180e78da728bcf9"
+  },
+  {
+   "address": "0x0042FF20",
+   "name": "pharaoh_city_health_plague_spread",
+   "source": "game/simulation/disease.c",
+   "header": "game/include/pharaoh/simulation/disease.h",
+   "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
+   "callees": ["0x0042FB30"],
+   "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
+   "body_sha256": "291ced42dd2464eec54a3a1968f9cfca8f0ad93b1f58953ce8c8e9fa09dfbb4e"
+  },
+  {
+   "address": "0x00430040",
+   "name": "pharaoh_city_health_malaria",
+   "source": "game/simulation/disease.c",
+   "header": "game/include/pharaoh/simulation/disease.h",
+   "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
+   "callees": ["0x0042FB30"],
+   "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
+   "body_sha256": "823dd74eca51be6c49049ce27703eb17f40235b1ee2546f3d637f9c7f4533811"
+  },
+  {
+   "address": "0x00430060",
+   "name": "pharaoh_city_health_spread_plague",
+   "source": "game/simulation/disease.c",
+   "header": "game/include/pharaoh/simulation/disease.h",
+   "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
+   "callees": ["0x0042FB30"],
+   "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
+   "body_sha256": "0fff1def6b9b3b9d6e1ae4c10a6dadd649c6dd3bbedc331c97a799c1b1dcc1f8"
+  },
+  {
+   "address": "0x00430250",
+   "name": "pharaoh_city_health_decrease_plague_distance",
+   "source": "game/simulation/disease.c",
+   "header": "game/include/pharaoh/simulation/disease.h",
+   "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
+   "callees": ["0x0042FB30"],
+   "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
+   "body_sha256": "2db8153b78cc08800621c6b393556cc18b65150e33e8e2b38f48d65c9754f48e"
+  },
+  {
+   "address": "0x004302B0",
+   "name": "pharaoh_city_health_post_disease_messages",
+   "source": "game/simulation/disease.c",
+   "header": "game/include/pharaoh/simulation/disease.h",
+   "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
+   "callees": ["0x004E0CF0"],
+   "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
+   "body_sha256": "c87ef8bbdc09054b3eec136149431b8e1e00066c25998755a2e53ec568b4fbf5"
   }
  ]
 }
