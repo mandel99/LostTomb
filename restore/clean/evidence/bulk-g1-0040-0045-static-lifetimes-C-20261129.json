@@ -1,0 +1,13 @@
+{
+  "group": "g1-0040-0045", "topic": "static-lifetimes", "date": "2026-11-29",
+  "method": "capstone disassembly of the pinned EXE",
+  "facts": [
+    "0x0041C6F0/0x0041E0C0: thiscall ret 4 deleting destructors over 0x0041C710 (0x0041E090 is jmp 0x0041C710); bit 0 frees via 0x00561A2B",
+    "0x004424B0: eh vector ctor 0x00561441(0x00776FB0, 0x144, 50, 0x00445460, 0x004454A0)",
+    "0x004454A0: if route+4: free, route+4 = 0, route+0x138 = 0",
+    "0x004482F0: ecx 0x00784F20, call 0x004CBA60(0x005D9A2C, 0x005D3010)",
+    "0x00451A70: 0x004F6690(0x14) on 0x009783C0 + 0x1C*k (k<5); rep stosd 0x23 dwords at 0x0097844C; vector ctor (0x1C, 5, 0x004F6670, 0x004F66F0)",
+    "exit registrations push the stub label and call 0x00561953"
+  ],
+  "limitations": "Native/C replay deferred to the joint cohort milestone."
+}

@@ -1,0 +1,14 @@
+{
+  "group": "g1-0040-0045",
+  "topic": "monument-objects",
+  "date": "2026-11-29",
+  "executable_sha256_prefix": "fde7cd65",
+  "method": "offline Ghidra typed export plus capstone disassembly of the pinned EXE (tools/disasm.py)",
+  "facts": [
+    "0x00401030/0x0040D280/0x00416C20: base ctor 0x004E5210, eh vector ctor 0x00561441 (0x34-byte elements at +0x4C, element ctor 0x004E50F0 zeroes 13 words), vtable 0x0056F438/0x0056F48C/0x0056F4DC, part seeds via CRect 0x004E5120 + copy 0x004E5140; +4 = 0/2/2; caesareum writes 20 string pointers at +0x220..+0x26C",
+    "0x00401420/0x0040D870/0x00416F90: thiscall forward to 0x004E5490(self+0x4C, 16/25/9)",
+    "0x004015A0/0x0040DA90/0x00417180: thiscall ret 0x10 (x, y, building, preview byte); building stride 0x108 base 0x007999D8; part types 0xE6/0xE1/0xE3; vtable+0x20 road access (absent for caesareum), vtable+0x18 image update, undo 0x00485100; abu simbel clears +0x61..+0x6C and calls 0x004DEA50, library and caesareum store the registration at +0x54 and 1 at +0x60 (library also 1 at +0x58)",
+    "0x00413C80..0x00413E40: mov ecx, global; jmp ctor; 0x00402380 and 0x00413C90..0x00413E50: push stub; call 0x00561953"
+  ],
+  "limitations": "Words 4..12 of the native CRect temporary are uninitialized stack; the C seeds them as zero. Native/C replay deferred to the joint cohort milestone."
+}
