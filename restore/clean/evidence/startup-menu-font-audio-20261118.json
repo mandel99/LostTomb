@@ -1,0 +1,46 @@
+{
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_contracts": [
+    "004CBF30 width and 004CC770/004CCA60 glyph spacing/position; glyph table bytes from 005E049C",
+    "00520E00 intro font group 634; 004180C0 menu font group 635",
+    "00536710 panel image base 00F56494 = group 284; loader system-image skip only when bitmap zero is system.bmp",
+    "00410230 RLE skips; 00410B10 solid mask; 0040FFD0 raw F81F key",
+    "0055E6C4 Miles initialization and 0055F0E8 sample request ordering; 00413580 sound binding before BinkOpen"
+  ],
+  "verification": {
+    "release_build": "passed",
+    "native_width_cases": 40,
+    "native_glyph_cases": 24,
+    "glyph_target_formats": [
+      16,
+      32
+    ],
+    "font_variants": 8,
+    "sound_contract": "passed with controlled Miles/Bink endpoints",
+    "dll_exports": "16 Miles and 12 Bink exports found",
+    "cursor": "custom project resource 102: bitmap and hotspot match source CUR",
+    "game_launched": false,
+    "visual_and_listening_test_performed": false,
+    "workflow_gate": "existing latest migration library hash is stale",
+    "complete_native_functions_claimed": 0,
+    "structural_obstacles_removed": 0
+  },
+  "limitations": [
+    "Menu follow-on game actions remain incomplete; current work covers intro/menu rendering, hover, existing exit path, video sound binding and click playback.",
+    "Text drawing covers startup labels, not interactive hash expansion or outline state.",
+    "Finite native cases do not establish full game equivalence."
+  ],
+  "source_sha256": {
+    "game/ui/bitmap_font.c": "bf0841eda5d9f5242d7bb6bb966a9412f4db30164e28af210bdf3ca8327c5246",
+    "game/include/pharaoh/ui/bitmap_font.h": "4addf1306dd226723877a303ccbb0ecc47d433c42d6943908c490d03bffad3b9",
+    "game/platform/windows_startup_host.c": "f2f2c398f5ba5af4cafdd67a050bb024492b7b27140c0c02369c17ec13a40371",
+    "game/platform/windows_startup_dispatch.c": "dbe987e8e145c12173ec40dcf9518e04fd72486e9d9039b5eff17200fb8aef3e",
+    "game/platform/windows_sound.c": "8cbf36512ed7f2a3c2a484d64fdd8ddf63b64ebe4f5a61b8706c1b9e8ae9fc65",
+    "game/platform/windows_bootstrap.c": "92148a116289d16b51ec2efbd9c24d1a785411a8cdc82382df4e46c6cc884608",
+    "resources/cursors/default.cur": "0d51f954046176513c74432dca2524844148e84a2877b770aea2e906fff17d2e",
+    "tests/startup_font_native_test.c": "48d67f1a1a13939274d16ec858f55652a220db142b9569802467c2e3458ba020",
+    "tests/startup_sound_contract_test.c": "d4b27e10bd24a52a2193e7cf80c85b1b500717d30d9352c748163bb6e643b53f",
+    "tools/prepare_startup_font_native_test.py": "6a4b2e19195c5d159897ab9b5badeaf5c256347d63780e4b6a3d158e4f7b9195"
+  },
+  "exe_sha256": "c8dcb49c6b077429af8d5e368ca200e0c7f130b5a7c1dc98bfb9fc8f40d781f9"
+}

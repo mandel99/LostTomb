@@ -1,0 +1,27 @@
+{
+  "batch": 145,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "pending",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "db01bf010d0b4e011c2dc9c4c0854430cefd7fb146f1d0fe75d36693e2e57e02",
+    "library_sha256": "bfb3bb014755c3a63c83b19d804a7fe3645bc72480bfb071599abb6ab9a86d32",
+    "bootstrap_sha256": "bdf263340db7367d7a3fbf05ddc7afb471358a1fa65bbb5d96bcb1b968303ddf",
+    "cmake_sha256": "3bfa2a8a78dd910883963a30aa0752f536ba890f4913a977ef91a600f536451f"
+  },
+  "groups": [
+    {
+      "addresses": ["0x004CA930"],
+      "new_source": "game/runtime/pending_ui_state.c",
+      "new_source_sha256": "6f8ee190848f20613f0bb5a316a9620c82ed930565d9ba78aca015521aa3758b",
+      "new_header": "game/include/pharaoh/runtime/pending_ui_state.h",
+      "new_header_sha256": "129457c50c46d40dd84cd2288b112762887bfb27ff508a8d0e24c986b9230569",
+      "native_evidence_file": "native-pending-ui-state-145.txt",
+      "native_evidence_sha256": "3081531a84127cef19d2c77d1bff520993f3421b6b07ced4544210b172898bb4",
+      "direct_procedure_inventory": true
+    }
+  ]
+}

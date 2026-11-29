@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees and the exact 61-record, 0x6a-byte city scan. The existing verified LostTomb C owner was mapped to the clean typed empire-city record; no-match behavior returns city slot zero.",
+  "functions":[
+    ["0x004449D0","pharaoh_empire_city_for_trade_route","game/commerce/empire_queries.c"]
+  ]
+}

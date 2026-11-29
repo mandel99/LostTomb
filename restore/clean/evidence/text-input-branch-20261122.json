@@ -1,0 +1,6 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "root_entries": ["0x004CC250", "0x004CC330", "0x004CC350"],
+  "members": ["0x004CBF30", "0x004CC1B0", "0x004CC250", "0x004CC330", "0x004CC350", "0x004CC400", "0x004CC4C0"],
+  "verification": "Live Ghidra decompilation for all six text-input entries; live disassembly corrected the 0x004CBEE0 shift source from begin to begin+1; prior typed LostTomb C supplied names and state layout."
+}

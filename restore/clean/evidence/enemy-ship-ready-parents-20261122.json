@@ -1,0 +1,7 @@
+{
+  "addresses": ["0x004A5560", "0x004AD350", "0x004AE1F0"],
+  "names": ["pharaoh_ship_find_closest", "pharaoh_enemy_transport_wait", "pharaoh_enemy_warship_wait"],
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verified": "old complete LostTomb C plus live Ghidra decompilation, call graphs and wait-function instructions",
+  "contract": "nearest ship square search and exact enemy transport/warship wait-state transitions"
+}

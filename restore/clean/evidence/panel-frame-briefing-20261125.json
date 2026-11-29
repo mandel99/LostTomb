@@ -1,0 +1,42 @@
+{
+  "original_exe_sha256": "fde7cd6542ab00e3952d036c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "analysis_source": {
+    "provider": "Ghidra cached pseudocode",
+    "file": "evidence/ghidra-typed-pseudocode-20261116.c",
+    "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_lines": {
+      "0x00536820": "179165-179248",
+      "0x00536A30": "179298-179381",
+      "0x0041A180_call_sites": "14220-14234"
+    },
+    "note": "Saved from the existing Ghidra analysis; no Ghidra relaunch or new analysis was performed."
+  },
+  "translations": [
+    {
+      "address": "0x00536820",
+      "owner": "game/ui/panel_frame.c:pharaoh_panel_frame_draw",
+      "child": "0x0053E590 pharaoh_image_draw",
+      "contract": "Draws the 16-pixel tiled outer frame. The C preserves corner/edge/interior image selection, nine-column wrap, 12-row-band advance, 0x77 vertical wrap, and image,x,y draw order."
+    },
+    {
+      "address": "0x00536A30",
+      "owner": "game/ui/panel_frame.c:pharaoh_inner_panel_frame_draw",
+      "child": "0x0053E590 pharaoh_image_draw",
+      "contract": "Draws the 16-pixel tiled inner frame. The C preserves corner/edge/interior image selection, four-column wrap, 7-row-band advance, 0x22 vertical wrap, and image,x,y draw order."
+    }
+  ],
+  "runtime_connections": [
+    "0x0041A180 calls both native frame renderers for the briefing.",
+    "The briefing renderer binds briefing_panel and briefing_inner_panel to the Windows host panel callbacks, which invoke the mapped C owners with the corresponding sprite-group first image."
+  ],
+  "implementation_hashes": {
+    "game/ui/panel_frame.c": "280011D00534445256BC4CAE1F382927C4FFCAA05875F214F50E4C22FCABC59E",
+    "game/include/pharaoh/ui/panel_frame.h": "9D369747E0BEA605C0131BFE256A92130E91C3C749F0476E118E8CE71ACF3ECA",
+    "restore/clean/CMakeLists.txt": "2CA3FC3A3B38D08EFFC8BAD5393FE43E5F639C39CF8E98D6BB8356AA6E18D35D"
+  },
+  "verification": {
+    "release_build": "passed for unchanged panel_frame.c",
+    "release_library_sha256": "1CE9EB925AD4CF4CBAFF27162923F33BBA20DDDDA3324558265D7ED49E428AB8",
+    "function_level_behavior": "matched to the pinned-executable Ghidra pseudocode above"
+  }
+}

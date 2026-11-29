@@ -1,0 +1,37 @@
+{
+  "batch": 138,
+  "function_count": 2,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 459 mapped functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "3f5bb6a9e8d720d677c6928c09136e047ab6661b7a42a4f2d44ccd22ad276d5f",
+    "library_sha256": "218c489ce6e0795c052d07879a24047654cf7eb867b0d24efa500cee37de992a",
+    "bootstrap_sha256": "0b5b1d4213cf65a896c5ddd185591359c88c3f5177e4083522ac4b2fe77b49ff",
+    "cmake_sha256": "dc266736fa7b62fb450b9de9f485b4867062a3feecb0d27d3a06579f43547f28"
+  },
+  "groups": [
+    {
+      "addresses": ["0x004CDC70"],
+      "new_source": "game/runtime/animation_tick_counters.c",
+      "new_source_sha256": "e704c7f4ffd9e0b4aead2c3dcc41f8ca87dd97c57c2b430085b0e557f5c8319b",
+      "new_header": "game/include/pharaoh/runtime/animation_tick_counters.h",
+      "new_header_sha256": "243845319be9eddb7c4ffa493475a9fca2ea3e7b495929647d65015eb524be28",
+      "native_evidence_file": "native-frame-time-random-138.txt",
+      "native_evidence_sha256": "1a2a49a0f003d92500196ce0fb53b3d9cff6a0006ccd066600d3e4132f143fb5",
+      "direct_procedure_inventory": true
+    },
+    {
+      "addresses": ["0x004CDD60"],
+      "new_source": "game/runtime/random_generator.c",
+      "new_source_sha256": "e53e267f1335038b38cb90a3cf01895e1c16b36f1359ecfb3a291f6bc46e544c",
+      "new_header": "game/include/pharaoh/runtime/random_generator.h",
+      "new_header_sha256": "dd666f8524b75f870785aee31f49e47544f435cbd08094f915ec8ff7245d3495",
+      "native_evidence_file": "native-frame-time-random-138.txt",
+      "native_evidence_sha256": "1a2a49a0f003d92500196ce0fb53b3d9cff6a0006ccd066600d3e4132f143fb5",
+      "direct_procedure_inventory": true
+    }
+  ]
+}

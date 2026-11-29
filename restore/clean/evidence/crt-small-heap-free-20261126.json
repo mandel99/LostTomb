@@ -1,0 +1,15 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "function": "0x00565490",
+  "native_callers": {
+    "0x00561BDC": ["0x00561BF2"],
+    "0x005645A0": ["0x00564629", "0x0056466F"]
+  },
+  "native_callees": {
+    "0x00562880": ["0x0056577E"],
+    "KERNEL32.VirtualFree": ["0x005656E7", "0x00565742"],
+    "KERNEL32.HeapFree": ["0x00565754"]
+  },
+  "behavior": "Coalesce adjacent free blocks, update size-class free lists and per-region maps/counters, maintain boundary tags, decrement the region allocation count, decommit an empty 32 KiB region, release an empty heap descriptor, compact the descriptor array, and restore the allocator globals.",
+  "verification": "Live Ghidra call graph and decompilation checked against the pinned executable. Reused the prior Unit02905.c allocator algorithm; converted its 20-byte state records and 0x204-byte metadata strides to PharaohCrtSmallHeapState and existing free-list helpers."
+}

@@ -4,17 +4,49 @@
 
 enum {
     EDITOR_RECORD_BYTES = 0x2260,
+    EDITOR_REGION_SOURCE_STRIDE = 1000,
     DEFAULT_MAP_IMAGE = 6,
     DEFAULT_CAMERA_X = 109,
     DEFAULT_CAMERA_Y = 218
 };
 
+/* Complete C translation of Pharaoh.exe 0x004DE200. */
+void pharaoh_editor_apply_region_mask(
+    PharaohEditorRegionMaskState *state, int32_t mask_index)
+{
+    int32_t row;
+    int32_t tile = state->grid_start;
+    const PharaohEditorRegionMaskPosition position =
+        state->positions[mask_index];
+    const uint8_t *source = state->source_pixels +
+        (state->source_y + position.y) * EDITOR_REGION_SOURCE_STRIDE +
+        state->source_x + position.x;
+
+    for (row = 0; row < state->grid_height; ++row) {
+        int32_t column;
+        for (column = 0; column < state->grid_width; ++column, ++tile) {
+            switch (source[column]) {
+            case 16: state->terrain[tile] = 2u; break;
+            case 11: state->terrain[tile] = 1u; break;
+            case 4: state->terrain[tile] = 4u; break;
+            case 8: state->terrain[tile] = 0x40u; break;
+            case 3: state->building_footprints[tile] |= 0x20u; break;
+            default: break;
+            }
+        }
+        source += EDITOR_REGION_SOURCE_STRIDE;
+        tile += state->grid_border_size;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x00444B10. */
 void pharaoh_editor_record_pool_clear(void *records, int32_t *count)
 {
     memset(records, 0, EDITOR_RECORD_BYTES);
     *count = 0;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0046FDA0. */
 void pharaoh_editor_map_fill_default(PharaohEditorMapGrid *grid)
 {
     if (grid->height <= 0) return;
@@ -31,6 +63,7 @@ void pharaoh_editor_map_fill_default(PharaohEditorMapGrid *grid)
     }
 }
 
+/* Complete C translation of Pharaoh.exe 0x004DE430. */
 void pharaoh_editor_map_reset(PharaohEditorMapResetState *state,
     int32_t size_index)
 {

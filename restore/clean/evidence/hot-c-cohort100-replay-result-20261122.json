@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "cases": 1652,
+  "by_adapter": {
+    "0": 64,
+    "1": 64,
+    "2": 84,
+    "3": 16,
+    "4": 96,
+    "5": 648,
+    "6": 324,
+    "7": 16,
+    "8": 7,
+    "9": 24,
+    "10": 9,
+    "11": 300
+  },
+  "entries": [
+    "00414730",
+    "00408BC0",
+    "00408120",
+    "004081F0",
+    "00408290",
+    "0040C920",
+    "004EA8D0",
+    "00561875",
+    "00567575",
+    "005675E8",
+    "00568532",
+    "0056854F"
+  ],
+  "controlled_endpoints": [
+    "0x486e70",
+    "0x4dea50",
+    "0x444a00",
+    "0x444a40",
+    "0x426b30",
+    "0x40c8b0",
+    "0x40cb40",
+    "0x403c00"
+  ],
+  "host_launched": false,
+  "limits": "Logical C contracts only. x87 hardware acquisition/application remains external. Controlled dependencies; no full-game or complete cohort equivalence claim."
+}

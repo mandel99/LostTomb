@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_3cb0ae1be52e56d9f730c1d070767659313b6f2ec10db71a15c0bb49889d6aec confirmed zero callees and the exact ordered clearing of seven current-player yearly kingdom fields.",
+  "functions":[
+    ["0x0046E930","pharaoh_city_ratings_kingdom_clear_yearly","game/simulation/culture_ratings.c"]
+  ]
+}

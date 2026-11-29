@@ -1,0 +1,7 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x004CDFC0","name":"pharaoh_music_global_construct","verification":"live Ghidra pseudocode and both thunk instructions; old LostTomb Unit01737.c"},
+    {"address":"0x004CEDE0","name":"pharaoh_copy14_tail_u32","verification":"live Ghidra pseudocode and all 10 instructions; old LostTomb Unit01762.c"}
+  ]
+}

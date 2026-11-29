@@ -31,4 +31,42 @@ int32_t pharaoh_ship_fishing_status(const PharaohShipPanelState *,const PharaohS
 int32_t pharaoh_shipwright_status(const PharaohShipPanelState *,const PharaohShipPanelRules *);
 int32_t pharaoh_dock_staff_step(const PharaohShipPanelState *,const PharaohShipPanelRules *);
 int32_t pharaoh_ship_dock_status(const PharaohShipPanelState *,const PharaohShipPanelRules *);
+
+enum PharaohShipPanelCommandKind {
+    PHARAOH_SHIP_PANEL_START, PHARAOH_SHIP_PANEL_TITLE, PHARAOH_SHIP_PANEL_ICON,
+    PHARAOH_SHIP_PANEL_LINE, PHARAOH_SHIP_PANEL_AMOUNT, PHARAOH_SHIP_PANEL_TEXT,
+    PHARAOH_SHIP_PANEL_NO_ROAD, PHARAOH_SHIP_PANEL_WORKERS,
+    PHARAOH_SHIP_PANEL_ORDER_IMAGE, PHARAOH_SHIP_PANEL_ORDERS,
+    PHARAOH_SHIP_PANEL_COMPANY
+};
+typedef struct PharaohShipPanelCommand {
+    enum PharaohShipPanelCommandKind kind;
+    int32_t group, text, value, x, y;
+} PharaohShipPanelCommand;
+typedef struct PharaohShipPanelShip {
+    int32_t id, type, hit_points, max_hit_points, movement_phase;
+    int32_t formation_id;
+    uint8_t troops_on_board, docked;
+} PharaohShipPanelShip;
+typedef struct PharaohShipPanelDrawContext {
+    PharaohShipPanelState state;
+    const PharaohShipPanelRules *rules;
+    const PharaohShipPanelShip *ship;
+    int32_t help, group, description_text, title_text, resource_icon;
+    int32_t hull_label, crew_label, hull_y, crew_y;
+    int32_t order_count, return_order, third_order;
+    int32_t order_image_base, docked_return_image, embarked_image;
+    int32_t (*hull_text)(void *, const PharaohShipPanelShip *, int32_t);
+    int32_t (*crew_text)(void *, const PharaohShipPanelShip *);
+    void (*emit)(void *, const PharaohShipPanelCommand *);
+    void *user_data;
+} PharaohShipPanelDrawContext;
+void pharaoh_ship_panel_draw_shipwright(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_dock(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_fishing_wharf(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_transport_wharf(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_warship_wharf(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_ferry(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_boat(PharaohShipPanelDrawContext *);
+void pharaoh_ship_panel_draw_ship(PharaohShipPanelDrawContext *);
 #endif

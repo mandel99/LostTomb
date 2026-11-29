@@ -1,0 +1,15 @@
+{
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x00539550",
+      "name": "pharaoh_music_manager_construct",
+      "verification": "Live Ghidra matches the typed 0x59a74 layout, nine tail clears, 53 category passes, track and ambient-after clears, and untouched ambient_count."
+    },
+    {
+      "address": "0x005395E0",
+      "name": "pharaoh_music_manager_add_track",
+      "verification": "Live Ghidra matches category bounds, 50/10 track limits, exact string copy, metadata stores, counter increments, and full-EAX returns."
+    }
+  ]
+}

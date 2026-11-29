@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and all return-immediate instructions matched resource kinds 1..26, the absent/default kind 27 mapping, kinds 28..30, kinds 31..35, and full EAX results. Prior Unit01310.c supplied the same switch.",
+  "functions": [["0x0048B320", "pharaoh_cart_resource_sprite_group"]]
+}

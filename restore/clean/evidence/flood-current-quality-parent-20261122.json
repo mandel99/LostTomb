@@ -1,0 +1,9 @@
+{
+  "exe_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address":"0x004BD590",
+  "name":"pharaoh_floodplain_current_quality",
+  "verification":"Live Ghidra decompile, disassembly and one-callee graph; old typed facade used after agreement.",
+  "contract":"settings->quality; optional +10 when the current player's Osiris complex exists and its building-group index is zero; signed cap at 100; no lower clamp",
+  "source_sha256":"27130286068613691da511f1e0454fab4d61e988b5a3b0916137a8260f135c03",
+  "header_sha256":"979f82936fc957990a8dbd48f83c50ebe68c05a64eba28ff1b59dd39005a390a"
+}

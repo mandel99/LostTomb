@@ -1,0 +1,16 @@
+/* 00426f60 00426fe0; pinned Pharaoh.exe, condensed Ghidra pseudocode */
+int FUN_00426f60(void)
+{
+    UpdateWindow(main_window);
+    effects.size = 100;
+    effects.fill_color = 0;
+    if (back_surface->Blt(0, 0, 0, 0x01000400, &effects) == 0) {
+        if (front_surface->Blt(0, 0, 0, 0x01000400, &effects) == 0)
+            return 1;
+        failure = 2;
+    } else {
+        failure = 1;
+    }
+    status_log("ERR:DD Clearing Fill failed no:", 0, failure);
+    return 0;
+}

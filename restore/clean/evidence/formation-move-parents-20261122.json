@@ -1,0 +1,7 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": [
+    {"address":"0x004BA690","callee":"0x0051B040","result":"routing-distance nearest eligible building selection and formation destination stores match live decompilation"},
+    {"address":"0x004BA7E0","callee":"0x0051A420","result":"layout offsets, radius 0..10 search, terrain 0x1204 rejection, route-distance and foreign-walker rejection match live decompilation"}
+  ]
+}

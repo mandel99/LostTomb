@@ -1,0 +1,8 @@
+{
+  "exe_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra decompile, instruction listing and zero-callee inventory.",
+  "functions":[
+    {"address":"0x005631B0","name":"pharaoh_string_compare","contract":"left-aligned WORD/DWORD reads; unsigned byte compare; exact -1/0/+1","source_sha256":"82a534ea8871ff2edaa50246b5b1cf8400c8e2d0366e1dd9acab4e5075a214e6"},
+    {"address":"0x00569800","name":"pharaoh_crt_test_multibyte_character","contract":"byte flag table at 0x01266840 and WORD attributes at 0x00604C62; logical 0/1","source_sha256":"8b6fb791d9dffed1808e26836b09f6b81bc30369604f9bdfeb4f2cce524a3f20"}
+  ]
+}

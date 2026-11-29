@@ -18,10 +18,38 @@ static const char status_log_month_names[12][3] = {
     { 'O', 'c', 't' }, { 'N', 'o', 'v' }, { 'D', 'e', 'c' }
 };
 
-static void write_two_digits(char *destination, uint32_t value)
+/* Complete zero-callee C translation of Pharaoh.exe 0x0056261C. */
+char *pharaoh_crt_write_two_digits(char *destination, int32_t value)
 {
-    destination[0] = (char)('0' + (value / 10) % 10);
+    destination[0] = (char)('0' + value / 10);
     destination[1] = (char)('0' + value % 10);
+    return destination + 2;
+}
+
+/* Complete one-callee C translation of Pharaoh.exe 0x0056256E. */
+char *pharaoh_crt_format_broken_down_time(
+    const PharaohCrtBrokenDownTime *time,
+    char output[PHARAOH_STATUS_LOG_TIMESTAMP_TEXT_LENGTH])
+{
+    char *cursor;
+
+    memcpy(output, status_log_weekday_names[time->weekday], 3);
+    output[3] = ' ';
+    memcpy(output + 4, status_log_month_names[time->month], 3);
+    output[7] = ' ';
+    cursor = pharaoh_crt_write_two_digits(output + 8, time->day);
+    *cursor++ = ' ';
+    cursor = pharaoh_crt_write_two_digits(cursor, time->hour);
+    *cursor++ = ':';
+    cursor = pharaoh_crt_write_two_digits(cursor, time->minute);
+    *cursor++ = ':';
+    cursor = pharaoh_crt_write_two_digits(cursor, time->second);
+    *cursor++ = ' ';
+    cursor = pharaoh_crt_write_two_digits(cursor, time->year / 100 + 19);
+    cursor = pharaoh_crt_write_two_digits(cursor, time->year % 100);
+    *cursor++ = '\n';
+    *cursor = '\0';
+    return output;
 }
 
 void pharaoh_status_log_refresh_timestamp_text(void *user_data,
@@ -36,16 +64,16 @@ void pharaoh_status_log_refresh_timestamp_text(void *user_data,
     memcpy(timestamp_text + 4,
         status_log_month_names[local_time.wMonth - 1], 3);
     timestamp_text[7] = ' ';
-    write_two_digits(timestamp_text + 8, local_time.wDay);
+    pharaoh_crt_write_two_digits(timestamp_text + 8, local_time.wDay);
     timestamp_text[10] = ' ';
-    write_two_digits(timestamp_text + 11, local_time.wHour);
+    pharaoh_crt_write_two_digits(timestamp_text + 11, local_time.wHour);
     timestamp_text[13] = ':';
-    write_two_digits(timestamp_text + 14, local_time.wMinute);
+    pharaoh_crt_write_two_digits(timestamp_text + 14, local_time.wMinute);
     timestamp_text[16] = ':';
-    write_two_digits(timestamp_text + 17, local_time.wSecond);
+    pharaoh_crt_write_two_digits(timestamp_text + 17, local_time.wSecond);
     timestamp_text[19] = ' ';
-    write_two_digits(timestamp_text + 20, (uint32_t)local_time.wYear / 100);
-    write_two_digits(timestamp_text + 22, (uint32_t)local_time.wYear % 100);
+    pharaoh_crt_write_two_digits(timestamp_text + 20, local_time.wYear / 100);
+    pharaoh_crt_write_two_digits(timestamp_text + 22, local_time.wYear % 100);
     timestamp_text[24] = '\n';
     timestamp_text[25] = '\0';
 }

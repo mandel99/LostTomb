@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_affe0caed56067ad17972b348c16d5f62a3c1c0e5d3364b59504e4173b6c46b9 confirmed zero callees, native 32-bit subtraction by three, signed clamp to zero and explanation value eight.",
+  "functions":[
+    ["0x0046E840","pharaoh_city_ratings_reduce_prosperity_after_bailout","game/simulation/culture_ratings.c"]
+  ]
+}

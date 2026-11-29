@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.crt-current-time-parent.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x005627A4",
+  "source": "generated/decompiled/src/Unit02834.c",
+  "source_sha256": "98ba835e1430182c133466dc5c5fbef24faec3edd3d6a188dfb3e4767e6c9cc8",
+  "verification": "Complete old LostTomb C matched to all 75 live Ghidra instructions. The UTC minute cache, daylight decision, full 16-byte SYSTEMTIME cache copy, optional output store and returned EAX value are preserved."
+}

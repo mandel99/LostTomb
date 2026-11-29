@@ -1,0 +1,6 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x0055CA90","name":"pharaoh_compression_flush_full_output","verification":"live Ghidra pseudocode and all 38 instructions; typed PkImplodeState from old LostTomb ZipLibrary.h and Unit02650.c"}
+  ]
+}

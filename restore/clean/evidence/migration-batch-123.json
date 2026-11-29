@@ -1,0 +1,36 @@
+{
+  "batch": 123,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 428 mapped functions, 135 production C files, 106 migration batches, 391 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "82b0a37ad4a682afa1bef6009b1a6fa537ef75a6411d0e3b07a599c6d01764e4",
+    "library_sha256": "ab4589a4c93757aa41dc46bd1ac72ed8d61bf8adedb5d68748c86c2a5e29843a",
+    "bootstrap_sha256": "29354d7ed85be37ffbd10e1f3a30cd95ebbc6be34dec6f61b17e9a02a0a90285",
+    "cmake_sha256": "0f5e9a0b43c105410a80dfd8f659608d272751e611f153cc651c04b5a201bc09"
+  },
+  "known_limitations": [
+    "This timestamp owner is available for the status-log callback but the complete WinMain host context remains unwired.",
+    "No application or game process was launched."
+  ],
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE8E0"
+      ],
+      "new_source": "game/runtime/status_log_timestamp.c",
+      "new_source_sha256": "f7fcd657b1129203aafd30618e346d178ed7fd7aefb66255f1d16a0ece214caa",
+      "new_header": "game/include/pharaoh/runtime/status_log_timestamp.h",
+      "new_header_sha256": "d45b30d5b80c33f9ac6d8baf8119ac60679a33c9369339ad0c8f8e1233a4424e",
+      "native_evidence_file": "native-status-log-timestamp-123.txt",
+      "native_evidence_sha256": "1326d761715f01e3d9bf83f9d4974a6f53d02b7bfea4d535caae436a9ff64624",
+      "mapping_evidence_file": "status-log-timestamp-123.json",
+      "mapping_evidence_sha256": "e181dd4173b938550c38912e7079d46e63084c38634192dada82a8a1834c1067",
+      "direct_procedure_inventory": true,
+      "rationale": "Replaced the native 26-byte local timestamp output with typed C using the pinned executable\u2019s observed weekday/month tables and two-digit formatting. REA/Ghidra call relationships show the CRT helpers are private to this timestamp chain."
+    }
+  ]
+}

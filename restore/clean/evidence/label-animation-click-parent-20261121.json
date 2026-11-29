@@ -1,0 +1,7 @@
+{
+  "address": "0x00536FD0",
+  "name": "pharaoh_label_animation_click",
+  "status": "complete",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "evidence": "Live Ghidra: writes DWORD 100 to labelAnimation[6], compares labelAnimation[style] with 7, conditionally calls 0x0047D350 with an ignored argument, then returns full EAX 1."
+}

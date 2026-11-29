@@ -1,0 +1,53 @@
+{
+  "schema": "pharaoh-startup-foreground-slice-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_dispatcher": {
+    "address": "0x004D75D0",
+    "body_start": "0x004D75D0",
+    "body_end_inclusive": "0x004D830C",
+    "body_bytes": 3389,
+    "basic_blocks": 217,
+    "rea_evidence_id": "ev_a51d3313bc3e8533eb6311a796bbe724b02299c11b4afb2606625c0b6c27fd50"
+  },
+  "translated_slice": {
+    "source": "game/runtime/startup_foreground_slice.c",
+    "header": "game/include/pharaoh/runtime/startup_foreground_slice.h",
+    "source_sha256": "6962d11f066341a6390760bf2c5711088d31dbd6e0da7b3de53c34ce3030cbdb",
+    "header_sha256": "4ea406c16376b5f41b29a7707365431b5266b58ea3482086965260c8a37a175a",
+    "coverage": [
+      "window 0",
+      "window 0x3C common footer"
+    ],
+    "other_window_ids": "not handled; remain in the full 0x004D75D0 dispatcher"
+  },
+  "native_effects": {
+    "window_0": [
+      "conditional setup.mp3 start, represented by pharaoh_front_menu_render_window_zero",
+      "0x0051F780 is an empty no-op",
+      "0x004180C0 front-menu draw, represented by pharaoh_front_menu_render_window_zero",
+      "store zero to byte DAT_00E38DC9",
+      "if byte DAT_00E3908C is nonzero, call 0x00414C40"
+    ],
+    "window_0x3C": [
+      "no window-specific foreground draw branch",
+      "store zero to byte DAT_00E38DC9",
+      "if byte DAT_00E3908C is nonzero, call 0x00414C40"
+    ]
+  },
+  "typed_boundary": {
+    "DAT_00E38DC9": "caller-provided byte window_ui_redraw",
+    "DAT_00E3908C": "caller-provided byte native_foreground_note_gate; semantic field name unresolved",
+    "0x00414C40": "direct call to clean pharaoh_fast_forward_note_draw; its panel and wrapped-text operations remain typed rendering endpoints",
+    "no_op_0x0051F780": "omitted after confirming pharaoh_actor_walking_no_operation has an empty body",
+    "full_dispatcher_claimed": false,
+    "startup_slice_wired_to_host": false,
+    "game_launched": false
+  },
+  "verification": {
+    "release_build": "passed: restore/clean/build.ps1 -Configuration Release",
+    "bootstrap_sha256": "357a229d71997caf2b2d1834395dd3e9ce941e9e822dd417f79afda712f87924",
+    "migration_workflow": "passed: 384 mapped functions, 105 production C files, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

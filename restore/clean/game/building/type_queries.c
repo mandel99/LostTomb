@@ -1,49 +1,128 @@
-#include <string.h>
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/core/memory_fill.h"
 
-int32_t pharaoh_building_group_index(
-    const PharaohBuildingTypeRecord *buildings, int32_t id)
+/* Complete one-callee C translation of Pharaoh.exe 0x0046A230. */
+void pharaoh_building_clear_all(
+    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t *highest_id_ever, int32_t *extra_sequence)
 {
-    switch (buildings[id].building_type) {
-    case 0x3c: case 0x41: return 0;
-    case 0x3d: case 0x42: return 1;
-    case 0x3e: case 0x43: return 2;
-    case 0x3f: case 0x44: return 3;
-    case 0x40: case 0x45: return 4;
-    default: return -1;
-    }
+    pharaoh_memory_fill_bytes((uint32_t *)(void *)buildings,
+        (uint32_t)(sizeof(*buildings) * PHARAOH_BUILDING_RECORD_COUNT), 0);
+    *highest_id_ever = 0;
+    *extra_sequence = 0;
 }
 
-void pharaoh_buildings_migrate_record_layout(
-    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT])
+/* Complete one-callee C translation of Pharaoh.exe 0x004E6EB0. */
+void pharaoh_city_locusts_start(
+    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t *countdown)
 {
-    int32_t id;
-    for (id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        uint8_t *record = (uint8_t *)&buildings[id];
-        uint8_t converted[PHARAOH_BUILDING_RECORD_SIZE];
-        int16_t building_type;
+    *countdown = -1;
+    pharaoh_building_adjust_active_rating_004e8e80(buildings, -15);
+}
 
-        memset(converted, 0, sizeof(converted));
-        memcpy(converted, record, 0xf4u);
-        memcpy(&building_type, converted + 0x10, sizeof(building_type));
-        if (building_type < 10 || building_type > 0x1d) {
-            if (building_type == 0xb7 || building_type == 0xd2) {
-                memcpy(converted + 0x54, record + 0x54, 0x30u);
-            } else {
-                memcpy(converted + 0x56, record + 0x56, 0x3cu);
-                memset(converted + 0x92, 0, 0x0cu);
-                memcpy(converted + 0x9e, record + 0x92, 0x0du);
-                memcpy(converted + 0xac, record + 0xa0, 0x0cu);
+/* Complete one-callee C translation of Pharaoh.exe 0x004F6AD0. */
+void pharaoh_city_victory_update_win_houses(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t threshold, int32_t *win_house_count)
+{
+    *win_house_count =
+        pharaoh_building_count_qualifying_004ea280(buildings, threshold);
+}
+
+
+
+
+#include <stddef.h>
+#include <string.h>
+
+_Static_assert(sizeof(PharaohBuildingTypeRecord) == PHARAOH_BUILDING_RECORD_SIZE &&
+    offsetof(PharaohBuildingTypeRecord, state) == 0 &&
+    offsetof(PharaohBuildingTypeRecord, x) == 0x06 &&
+    offsetof(PharaohBuildingTypeRecord, y) == 0x08 &&
+    offsetof(PharaohBuildingTypeRecord, grid_offset) == 0x0c &&
+    offsetof(PharaohBuildingTypeRecord, building_type) == 0x10 &&
+    offsetof(PharaohBuildingTypeRecord, subtype) == 0x12 &&
+    offsetof(PharaohBuildingTypeRecord, house_population) == 0x1c &&
+    offsetof(PharaohBuildingTypeRecord, house_population_room) == 0x1e &&
+    offsetof(PharaohBuildingTypeRecord, distance_from_entry) == 0x20 &&
+    offsetof(PharaohBuildingTypeRecord, road_access_x) == 0x26 &&
+    offsetof(PharaohBuildingTypeRecord, road_access_y) == 0x28 &&
+    offsetof(PharaohBuildingTypeRecord, walker_id) == 0x2a &&
+    offsetof(PharaohBuildingTypeRecord, walker_id2) == 0x2c &&
+    offsetof(PharaohBuildingTypeRecord, immigrant_walker_id) == 0x2e &&
+    offsetof(PharaohBuildingTypeRecord, walker_id4) == 0x30 &&
+    offsetof(PharaohBuildingTypeRecord, farm_water_access) == 0x35 &&
+    offsetof(PharaohBuildingTypeRecord, next_storage_building_id) == 0x3a &&
+    offsetof(PharaohBuildingTypeRecord, storage_link_amount) == 0x3c &&
+    offsetof(PharaohBuildingTypeRecord, tax_collector_service) == 0x4e &&
+    offsetof(PharaohBuildingTypeRecord, formation_id) == 0x50 &&
+    offsetof(PharaohBuildingTypeRecord, pyramid_size_variant) == 0x54 &&
+    offsetof(PharaohBuildingTypeRecord, pyramid_work_phase) == 0x55 &&
+    offsetof(PharaohBuildingTypeRecord, pyramid_work_column) == 0x56 &&
+    offsetof(PharaohBuildingTypeRecord, pyramid_work_row) == 0x57 &&
+    offsetof(PharaohBuildingTypeRecord, monument_stage) == 0x58 &&
+    offsetof(PharaohBuildingTypeRecord, monument_worker_id) == 0x5c &&
+    offsetof(PharaohBuildingTypeRecord, pyramid_worker_id_64) == 0x64 &&
+    offsetof(PharaohBuildingTypeRecord, destination_walker_count) == 0x104 &&
+    offsetof(PharaohBuildingTypeRecord, destination_payload_total) == 0x106 &&
+    offsetof(PharaohBuildingTypeRecord, origin_x) == 0x68 &&
+    offsetof(PharaohBuildingTypeRecord, origin_y) == 0x6c &&
+    offsetof(PharaohBuildingTypeRecord, fishing_boat_id) == 0x84 &&
+    offsetof(PharaohBuildingTypeRecord, house_tax_income) == 0x8c &&
+    offsetof(PharaohBuildingTypeRecord, bazaar_pottery_supply) == 0x9e &&
+    offsetof(PharaohBuildingTypeRecord, bazaar_jewelry_supply) == 0xa0 &&
+    offsetof(PharaohBuildingTypeRecord, bazaar_linen_supply) == 0xa2 &&
+    offsetof(PharaohBuildingTypeRecord, bazaar_beer_supply) == 0xa4 &&
+    offsetof(PharaohBuildingTypeRecord, runtime_value_a6) == 0xa6 &&
+    offsetof(PharaohBuildingTypeRecord, runtime_value_a7) == 0xa7 &&
+    offsetof(PharaohBuildingTypeRecord, runtime_value_a8) == 0xa8 &&
+    offsetof(PharaohBuildingTypeRecord, temple_upgrade) == 0xa9 &&
+    offsetof(PharaohBuildingTypeRecord, shipwright_boat_id) == 0xb6 &&
+    offsetof(PharaohBuildingTypeRecord, money_value) == 0xb8 &&
+    offsetof(PharaohBuildingTypeRecord, ruin_has_plague) == 0xbd &&
+    offsetof(PharaohBuildingTypeRecord, runtime_value_c1) == 0xc1 &&
+    offsetof(PharaohBuildingTypeRecord, linked_ferry_building_id) == 0xc4 &&
+    offsetof(PharaohBuildingTypeRecord, runtime_value_ca) == 0xca &&
+    offsetof(PharaohBuildingTypeRecord, repair_queue_id) == 0xcb &&
+    offsetof(PharaohBuildingTypeRecord, secondary_input_stock) == 0xcc &&
+    offsetof(PharaohBuildingTypeRecord, secondary_resource_model) == 0xce &&
+    offsetof(PharaohBuildingTypeRecord, house_plague_risk) == 0xfc,
+    "native building record type layout");
+
+/* Complete one-callee C translation of Pharaoh.exe 0x004684E0. */
+void pharaoh_building_refresh_money_values(
+    PharaohBuildingTypeRecord *buildings,
+    const volatile int32_t *highest_id,
+    uint32_t (*money_value_for_building)(void *user_data, int32_t building_id),
+    void *user_data)
+{
+    int32_t building_id = 1;
+    if (*highest_id < 1) return;
+    do {
+        PharaohBuildingTypeRecord *const building = &buildings[building_id];
+        if (building->state == 1) {
+            building->money_value = 0;
+            if (building->house_size == 0) {
+                building->money_value =
+                    money_value_for_building(user_data, building_id);
             }
-        } else {
-            memcpy(converted + 0x54, record + 0x54, 0x3cu);
         }
-        memcpy(converted + 0xb8, record + 0xac, 0x12u);
-        memcpy(converted + 0xcc, record + 0xc0, 0x34u);
-        memcpy(record, converted, sizeof(converted));
-    }
+        ++building_id;
+    } while (building_id <= *highest_id);
 }
 
+_Static_assert(sizeof(PharaohHouseExpansionRecord) == PHARAOH_BUILDING_RECORD_SIZE &&
+    offsetof(PharaohHouseExpansionRecord, grid_offset) == 0x0c &&
+    offsetof(PharaohHouseExpansionRecord, subtype) == 0x12 &&
+    offsetof(PharaohHouseExpansionRecord, house_population) == 0x1c &&
+    offsetof(PharaohHouseExpansionRecord, inventory) == 0x54 &&
+    offsetof(PharaohHouseExpansionRecord, no_space_to_expand) == 0x7e,
+    "native house expansion record layout");
+
+
+
+/* Complete C translation of Pharaoh.exe 0x004D3F60. */
 void pharaoh_buildings_reset_runtime_fields(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT])
 {
@@ -79,6 +158,38 @@ void pharaoh_buildings_reset_runtime_fields(
     }
 }
 
+/* Complete C translation of Pharaoh.exe 0x004D2FA0. */
+void pharaoh_buildings_migrate_record_layout(
+    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT])
+{
+    int32_t id;
+    for (id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        uint8_t *record = (uint8_t *)&buildings[id];
+        uint8_t converted[PHARAOH_BUILDING_RECORD_SIZE];
+        int16_t building_type;
+
+        memset(converted, 0, sizeof(converted));
+        memcpy(converted, record, 0xf4u);
+        memcpy(&building_type, converted + 0x10, sizeof(building_type));
+        if (building_type < 10 || building_type > 0x1d) {
+            if (building_type == 0xb7 || building_type == 0xd2) {
+                memcpy(converted + 0x54, record + 0x54, 0x30u);
+            } else {
+                memcpy(converted + 0x56, record + 0x56, 0x3cu);
+                memset(converted + 0x92, 0, 0x0cu);
+                memcpy(converted + 0x9e, record + 0x92, 0x0du);
+                memcpy(converted + 0xac, record + 0xa0, 0x0cu);
+            }
+        } else {
+            memcpy(converted + 0x54, record + 0x54, 0x3cu);
+        }
+        memcpy(converted + 0xb8, record + 0xac, 0x12u);
+        memcpy(converted + 0xcc, record + 0xc0, 0x34u);
+        memcpy(record, converted, sizeof(converted));
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x004D3DA0. */
 void pharaoh_monuments_reset_runtime_fields(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t pyramid_style, const int32_t *pyramid_part_counts,
@@ -150,17 +261,254 @@ void pharaoh_monuments_reset_runtime_fields(
     } while (id < PHARAOH_BUILDING_RECORD_COUNT);
 }
 
-/* Native0x0046F190; complete C required by scene initialization. */
-int32_t pharaoh_building_count_active_type_b6(
-    const PharaohBuildingTypeRecord *buildings, int32_t highest_id)
+/* Complete C translation of Pharaoh.exe 0x00460EA0. */
+int32_t pharaoh_shipwright_boat_destination(
+    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
+    uint32_t boat_type)
 {
-    int32_t id, count = 0;
-    for (id = 1; id <= highest_id; ++id)
-        if (buildings[id].state == 1 && buildings[id].building_type == 0xb6) ++count;
-    return count;
+    int32_t building_type;
+    int32_t id;
+
+    if (boat_type == 25u) building_type = 76;
+    else building_type = boat_type == 77u ? 181 : 182;
+
+    for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        PharaohBuildingTypeRecord *building = &buildings[id];
+        int32_t walker_id;
+
+        if (building->state == 0u || building->building_type != building_type)
+            continue;
+        walker_id = building->shipwright_boat_id;
+        if (walker_id < 1) return id;
+        if (walkers[walker_id].state == 0u ||
+            (walkers[walker_id].type != boat_type &&
+             walkers[walker_id].type != 0u) ||
+            walkers[walker_id].building_id != id) {
+            building->shipwright_boat_id = 0;
+            return id;
+        }
+    }
+    return 0;
+}
+_Static_assert(offsetof(PharaohBuildingTypeRecord, orders_view) == 0xdc &&
+    sizeof(PharaohShipwrightOrderRecord) == 0x1c,
+    "native building orders layout");
+_Static_assert(sizeof(PharaohHousePopulationPlayerMetrics) == 0x4644 &&
+    offsetof(PharaohHousePopulationPlayerMetrics, people_in_huts_and_shanties) == 0x2708 &&
+    offsetof(PharaohHousePopulationPlayerMetrics, people_in_manors_and_up) == 0x270c &&
+    offsetof(PharaohHousePopulationPlayerMetrics, last_used_house_add) == 0x2718 &&
+    offsetof(PharaohHousePopulationPlayerMetrics, last_used_house_remove) == 0x271c &&
+    offsetof(PharaohHousePopulationPlayerMetrics, people_in_huts) == 0x463c &&
+    offsetof(PharaohHousePopulationPlayerMetrics, people_in_residences_and_up) == 0x4640,
+    "native house-population player fields");
+_Static_assert(sizeof(PharaohSunTemplePartDefinition) == 0x34,
+    "native sun-temple part definition layout");
+_Static_assert(sizeof(PharaohBuildingRepairQueueEntry) == 0x1c &&
+    offsetof(PharaohBuildingRepairQueueEntry, building_id) == 0x18,
+    "native building repair queue layout");
+
+/* Complete C translation of Pharaoh.exe 0x00480860. */
+int32_t pharaoh_dock_registry_index(int32_t dock_count,
+    const int16_t dock_ids[PHARAOH_DOCK_REGISTRY_CAPACITY],
+    int32_t building_id)
+{
+    int32_t index;
+    if (dock_count <= 0) return -1;
+    for (index = 0; index < PHARAOH_DOCK_REGISTRY_CAPACITY; ++index)
+        if (dock_ids[index] == building_id) return index;
+    return -1;
 }
 
-/* Native0x004C52D0; complete C required by scene initialization. */
+/* Complete C translation of Pharaoh.exe 0x0047F190. */
+int32_t pharaoh_building_is_water_lift_footprint(
+    const int16_t *building_ids,
+    const PharaohBuildingTypeRecord *buildings,
+    const int32_t footprint_offsets[4], int32_t grid_offset)
+{
+    const int32_t building_id = building_ids[grid_offset];
+    int32_t index;
+    if (building_id == 0 || buildings[building_id].building_type != 0x5a) return 0;
+    for (index = 0; index < 4; ++index)
+        if (building_ids[grid_offset + footprint_offsets[index]] != building_id)
+            return 0;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00459EC0. */
+int32_t pharaoh_building_is_mansion(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
+{
+    const int32_t type = buildings[building_id].building_type;
+    return type >= 0x4d && type <= 0x4f;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00459EF0. */
+int32_t pharaoh_building_stores_treasury_funds(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
+{
+    switch (buildings[building_id].building_type) {
+        case 0x54:
+        case 0x55:
+        case 0x56:
+        case 0x57:
+        case 0xb8:
+        case 0xbb:
+        case 0xbc:
+        case 0xbd:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+static int32_t workshop_type_accepts_input(int32_t type)
+{
+    if (type >= 0x6e && type <= 0x72) return 1;
+    switch (type) {
+    case 0x20: case 0x2f: case 0x33: case 0x35: case 0x4a: case 0x71:
+    case 0xb1: case 0xb2: case 0xbb: case 0xbc: case 0xbd: case 0xc2:
+    case 0xcb: case 0xcc: case 0xcd: case 0xe2: case 0xe7: case 0xe8:
+    case 0xe9:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static int16_t workshop_resource_model(int32_t resource)
+{
+    switch (resource) {
+    case 2: return 0x15;
+    case 8: return 0x16;
+    case 9: return 0x0d;
+    case 10: return 8;
+    case 11: return 5;
+    case 12: return 7;
+    case 13: return 0x18;
+    case 14: return 9;
+    case 15: return 0x13;
+    case 16: return 1;
+    case 17: return 0x10;
+    case 18: return 10;
+    case 20: return 4;
+    case 21: return 0x0f;
+    case 22: return 0x0b;
+    case 23: return 0x0c;
+    case 24: return 3;
+    case 25: return 6;
+    case 28: return 0x0e;
+    case 29: return 0x11;
+    case 30: return 0x12;
+    case 31: return 0x17;
+    case 32: return 0x14;
+    case 33: return 0x19;
+    case 34: return 0x1a;
+    default: return -1;
+    }
+}
+
+static int32_t workshop_capacity(int32_t type)
+{
+    switch (type) {
+    case 0x20: case 0x33: return 300;
+    case 0x2f: case 0x35: return 500;
+    case 0x54: case 0x55: case 0x56: case 0x57:
+    case 0xb8: case 0xbb: case 0xbc: case 0xbd:
+        return 100000;
+    default:
+        return 200;
+    }
+}
+
+static int32_t add_workshop_stock(
+    int16_t *stock, int32_t amount, int32_t capacity)
+{
+    const int32_t current = *stock;
+    int32_t overflow = 0;
+    if (current >= capacity) return 0;
+    if (capacity <= current + amount)
+        overflow = current - capacity + amount;
+    *stock = (int16_t)(current - (int16_t)overflow + (int16_t)amount);
+    return amount - overflow;
+}
+
+/* Complete two-callee C translation of Pharaoh.exe 0x0045FE20. */
+int32_t pharaoh_building_workshop_add_input(
+    PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    int32_t amount, int32_t resource,
+    PharaohWorkshopInputState *state)
+{
+    PharaohBuildingTypeRecord *building;
+    int16_t resource_model;
+    int32_t capacity;
+
+    if (building_id <= 0) return 0;
+    building = &buildings[building_id];
+    if (!workshop_type_accepts_input(building->building_type)) return 0;
+    if (resource == 0x15) {
+        if (!pharaoh_building_stores_treasury_funds(buildings, building_id))
+            return 0;
+        *state->treasury += amount;
+        *state->gold_delivered += amount;
+        *state->gold_delivery_total += amount;
+        if (state->scenario_mode == 0 &&
+            state->tutorial_scenario == state->mission_id &&
+            *state->tutorial_gold_complete == 0 &&
+            *state->gold_delivered > 499) {
+            state->set_tutorial_flag(state->user_data, 4);
+        }
+        return amount;
+    }
+    resource_model = workshop_resource_model(resource);
+    capacity = workshop_capacity(building->building_type);
+    if (building->subtype == resource_model) {
+        return add_workshop_stock(&building->loads_stored, amount, capacity);
+    }
+    if (building->secondary_resource_model == resource_model) {
+        return add_workshop_stock(
+            &building->secondary_input_stock, amount, capacity);
+    }
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00459FA0. */
+int32_t pharaoh_city_buildings_has_treasury(
+    const PharaohBuildingTypeRecord *buildings, int32_t highest_id)
+{
+    int32_t id;
+    for (id = 1; id <= highest_id; ++id) {
+        if (buildings[id].state == 1u &&
+            pharaoh_building_stores_treasury_funds(buildings, id) != 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00459FF0. */
+int32_t pharaoh_building_has_special_service_kind(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
+{
+    switch (buildings[building_id].building_type) {
+        case 0x4d:
+        case 0x4e:
+        case 0x4f:
+        case 0x54:
+        case 0x55:
+        case 0x56:
+        case 0x57:
+        case 0xb8:
+        case 0xbb:
+        case 0xbc:
+        case 0xbd:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x004C52D0. */
 bool pharaoh_temple_upgrade_present(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     uint32_t upgrade)
@@ -169,7 +517,49 @@ bool pharaoh_temple_upgrade_present(
     return current == 3u || current == upgrade;
 }
 
-/* Completed prior native00541AB0 leaf. */
+/* Complete C translation of Pharaoh.exe 0x004890F0. */
+bool pharaoh_farm_has_water_access(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
+{
+    return buildings[building_id].farm_water_access != 0u;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00451BC0. */
+int32_t pharaoh_quarry_image_group(int32_t resource)
+{
+    return resource == 25 ? 0x1b7 : 0x133;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00474380. */
+int32_t pharaoh_building_type_is_monument(int32_t type)
+{
+    switch (type) {
+        case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5:
+        case 0xde: case 0xe1: case 0xe3: case 0xe4: case 0xe5:
+        case 0xe6: case 0xea: case 0xeb: case 0xec:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x004F6000. */
+int32_t pharaoh_building_subtype(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
+{
+    return buildings[building_id].subtype;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004E0CC0. */
+void pharaoh_mausoleum_entry_tile(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    int32_t *x, int32_t *y)
+{
+    *x = buildings[building_id].origin_x + 22;
+    *y = buildings[building_id].origin_y + 4;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00541AB0. */
 int32_t pharaoh_sun_temple_part_size(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     const PharaohSunTemplePartDefinition *part_definitions)
@@ -177,42 +567,41 @@ int32_t pharaoh_sun_temple_part_size(
     return part_definitions[buildings[building_id].subtype].size;
 }
 
-void pharaoh_building_repair_queue_add(
-    PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    PharaohBuildingRepairQueueEntry repair_queue[10],
-    PharaohBuildingRepairDebugOutput output_debug, void *user_data)
-{
-    int32_t index;
-    for (index = 0; index < 10; ++index) {
-        if (repair_queue[index].active == 0u) {
-            buildings[building_id].repair_queue_id = (uint8_t)(index + 1);
-            repair_queue[index].active = 1;
-            repair_queue[index].building_id = building_id;
-            return;
-        }
-    }
-    if (output_debug != 0) {
-        output_debug(user_data,
-            "unable to find a repair queue for this shipyard!\n");
-    }
-}
-
-void pharaoh_building_repair_queue_remove(
+/* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x00542F40. */
+uint8_t pharaoh_sun_temple_access_tile(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    PharaohBuildingRepairQueueEntry repair_queue[10])
+    const PharaohSunTemplePartDefinition *part_definitions,
+    int32_t *x, int32_t *y)
 {
-    const int32_t index = (int32_t)buildings[building_id].repair_queue_id - 1;
-    if (index >= 0 && index < 10) {
-        repair_queue[index].active = 0;
-        repair_queue[index].building_id = 0;
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
+    const int32_t subtype = building->subtype;
+    switch (part_definitions[subtype].size) {
+        case 0: *x = building->x + 2; *y = building->y + 5; break;
+        case 1: *x = building->x + 1; *y = building->y + 2; break;
+        case 2: *x = building->x + 1; *y = building->y + 1; break;
+        case 3: *x = building->x - 1; *y = building->y + 1; break;
+        case 4: *x = building->x - 1; *y = building->y - 1; break;
+        case 5: *x = building->x + 1; *y = building->y - 1; break;
+        case 6:
+            *x = building->x + (((uint16_t)subtype & 1u) == 0u ? 1 : -1);
+            *y = building->y;
+            break;
+        case 12: *x = building->x + 1; *y = building->y + 1; break;
+        default: *x = building->x; *y = building->y; break;
     }
+    return 1;
 }
 
-int32_t pharaoh_quarry_image_group(int32_t resource)
+/* Complete C translation of Pharaoh.exe 0x004A4300. */
+bool pharaoh_ship_is_docked(const PharaohWalkerQueryRecord *walkers,
+    const PharaohBuildingTypeRecord *buildings, int32_t walker_id)
 {
-    return resource == 25 ? 0x1b7 : 0x133;
+    const int32_t building_id = walkers[walker_id].building_id;
+    return building_id != 0 &&
+        buildings[building_id].fishing_boat_id == walker_id;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00486060. */
 void pharaoh_construction_ferry_cancel(int32_t *construction_state,
     PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
@@ -220,6 +609,7 @@ void pharaoh_construction_ferry_cancel(int32_t *construction_state,
     buildings[building_id].state = 6;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00405BA0. */
 bool pharaoh_construction_cancel(PharaohConstructionCancelState *state,
     PharaohBuildingTypeRecord *buildings)
 {
@@ -244,6 +634,255 @@ bool pharaoh_construction_cancel(PharaohConstructionCancelState *state,
     return changed;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0046A2E0. */
+void pharaoh_building_repair_queue_remove(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    PharaohBuildingRepairQueueEntry repair_queue[10])
+{
+    const int32_t index = (int32_t)buildings[building_id].repair_queue_id - 1;
+    if (index >= 0 && index < 10) {
+        repair_queue[index].active = 0;
+        repair_queue[index].building_id = 0;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x0046A280. */
+void pharaoh_building_repair_queue_add(
+    PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    PharaohBuildingRepairQueueEntry repair_queue[10],
+    PharaohBuildingRepairDebugOutput output_debug, void *user_data)
+{
+    int32_t index;
+    for (index = 0; index < 10; ++index) {
+        if (repair_queue[index].active == 0u) {
+            buildings[building_id].repair_queue_id = (uint8_t)(index + 1);
+            repair_queue[index].active = 1;
+            repair_queue[index].building_id = building_id;
+            return;
+        }
+    }
+    if (output_debug != 0) {
+        output_debug(user_data,
+            "unable to find a repair queue for this shipyard!\n");
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x004069E0. */
+int32_t pharaoh_shipwright_order_rank(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    const PharaohShipwrightOrderRecord *orders)
+{
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
+    if (building->building_type != 0x4a || building->state != 1u ||
+        building->repair_queue_id == 0u) return -1;
+    return orders[building->repair_queue_id].rank;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00406A30. */
+int32_t pharaoh_ship_find_best_dock(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
+    const PharaohShipwrightOrderRecord *orders, int32_t walker_id)
+{
+    int32_t best_id = 0;
+    int32_t best_rank = 200;
+    uint32_t best_distance = 100000u;
+
+    /* The native end-address comparison visits building ids 1..3998. */
+    for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT - 1; ++id) {
+        const PharaohBuildingTypeRecord *building = &buildings[id];
+        const int32_t rank = pharaoh_shipwright_order_rank(buildings, id,
+            orders);
+        uint32_t dx;
+        uint32_t dy;
+        uint32_t distance;
+
+        if (building->state != 1u || building->building_type != 0x4a ||
+            building->num_workers == 0 || rank < 0 || rank > best_rank)
+            continue;
+        dx = (uint32_t)(int32_t)building->x -
+            (uint32_t)(int32_t)walkers[walker_id].x;
+        dy = (uint32_t)(int32_t)building->y -
+            (uint32_t)(int32_t)walkers[walker_id].y;
+        distance = dx * dx + dy * dy;
+        if (rank < best_rank || (int32_t)distance < (int32_t)best_distance) {
+            best_id = id;
+            best_rank = rank;
+            best_distance = distance;
+        }
+    }
+    return best_id;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004A45D0. */
+void pharaoh_transport_assign_dock(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
+    const PharaohShipwrightOrderRecord *orders, int16_t *slot_walkers,
+    int32_t selected_walker_id, int32_t walker_id,
+    PharaohBuildingTileResolver resolve_tile, void *resolve_context)
+{
+    PharaohWalkerQueryRecord *walker = &walkers[walker_id];
+    const int32_t building_id = pharaoh_ship_find_best_dock(buildings,
+        walkers, orders, selected_walker_id);
+    int16_t destination_x;
+    int16_t destination_y;
+
+    if (building_id <= 0) {
+        if (walker->type == 77u || walker->type == 78u)
+            walker->action_state = 8;
+        return;
+    }
+    if (walker->type == 77u) walker->action_state = 11;
+    else if (walker->type == 78u) walker->action_state = 13;
+    resolve_tile(resolve_context, buildings[building_id].x,
+        buildings[building_id].y, buildings[building_id].size,
+        &destination_x, &destination_y);
+    walker->source_x = walker->x;
+    walker->source_y = walker->y;
+    walker->direction = walker->previous_direction;
+    walker->entertainment_building_id = (int16_t)building_id;
+    walker->destination_x = destination_x;
+    walker->destination_y = destination_y;
+    pharaoh_walker_detach_slot_link(walkers, slot_walkers, walker_id);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040C630. */
+void pharaoh_building_toggle_orders_view(PharaohBuildingTypeRecord *buildings,
+    int32_t building_id, uint8_t *redraw_requested)
+{
+    if (buildings[building_id].orders_view == 1)
+        buildings[building_id].orders_view = 16;
+    else if (buildings[building_id].orders_view == 16)
+        buildings[building_id].orders_view = 1;
+    *redraw_requested = 1;
+}
+
+#define BUILDING_BYTE(building, offset) \
+    (*((const uint8_t *)(building) + (offset)))
+#define BUILDING_DWORD(building, offset) \
+    (*((const int32_t *)((const uint8_t *)(building) + (offset))))
+#define DEFINE_SERVICE_NEED(name, excluded, field) \
+int32_t name(const PharaohBuildingTypeRecord *buildings, int32_t id, \
+    int32_t enabled) \
+{ \
+    const PharaohBuildingTypeRecord *building = &buildings[id]; \
+    if (building->building_type == (excluded) || BUILDING_BYTE(building, 5) == 0 || \
+        enabled == 0) return 0; \
+    return 10 - BUILDING_BYTE(building, (field)) / 10; \
+}
+
+/* Complete C translations of Pharaoh.exe 0x004343A0 and
+ * 0x00434510..0x00434750. */
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_004343a0, 0xb4, 0x77)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434510, 0x33, 0x72)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434570, 0x35, 0x73)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_004345d0, 0x31, 0x75)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434630, 0x31, 0x6e)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434690, 0x2e, 0x76)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_004346f0, 0x2f, 0x78)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434750, 0xb8, 0x70)
+
+/* Complete C translations of Pharaoh.exe 0x004340E0 and 0x00434250. */
+int32_t pharaoh_building_service_need_004340e0(
+    const PharaohBuildingTypeRecord *buildings, int32_t id,
+    int32_t first_enabled, int32_t second_enabled)
+{
+    const PharaohBuildingTypeRecord *b = &buildings[id];
+    if (b->building_type == 0x1f || b->building_type == 0x24 || BUILDING_BYTE(b, 5) == 0 ||
+        first_enabled + second_enabled == 0) return 0;
+    return 10 - BUILDING_BYTE(b, 0x6c) / 10;
+}
+
+int32_t pharaoh_building_service_need_00434250(
+    const PharaohBuildingTypeRecord *buildings, int32_t id,
+    int32_t first_enabled, int32_t second_enabled)
+{
+    const PharaohBuildingTypeRecord *b = &buildings[id];
+    if (b->building_type == 0x20 || b->building_type == 0x25 || BUILDING_BYTE(b, 5) == 0 ||
+        first_enabled + second_enabled == 0) return 0;
+    return 10 - BUILDING_BYTE(b, 0x71) / 10;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004E5A30. */
+int32_t pharaoh_building_obelisk_part_number(
+    const PharaohBuildingTypeRecord *buildings, int32_t id)
+{
+    const PharaohBuildingTypeRecord *b = &buildings[id];
+    const int32_t parts = b->building_type == 0xcf ? 10 : 18;
+    int32_t result = (BUILDING_BYTE(b, 0x55) - 0x21) * parts / 0x42 + 1;
+    return result < parts ? result : parts;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0046F1C0. */
+int32_t pharaoh_building_house_tax_income(
+    const PharaohBuildingTypeRecord *buildings, int32_t id)
+{
+    const PharaohBuildingTypeRecord *b = &buildings[id];
+    if (BUILDING_BYTE(b, 5) == 0) return 0;
+    return (BUILDING_DWORD(b, 0x8c) + 5000) / 10000;
+}
+
+/* Complete C translations of Pharaoh.exe 0x004C0ED0 and 0x004C5120. */
+int32_t pharaoh_building_type_group_index(int32_t type)
+{
+    switch (type) {
+    case 0x3c: case 0x41: return 0;
+    case 0x3d: case 0x42: return 1;
+    case 0x3e: case 0x43: return 2;
+    case 0x3f: case 0x44: return 3;
+    case 0x40: case 0x45: return 4;
+    default: return -1;
+    }
+}
+
+int32_t pharaoh_building_group_index(
+    const PharaohBuildingTypeRecord *buildings, int32_t id)
+{
+    switch (buildings[id].building_type) {
+    case 0x3c: case 0x41: return 0;
+    case 0x3d: case 0x42: return 1;
+    case 0x3e: case 0x43: return 2;
+    case 0x3f: case 0x44: return 3;
+    case 0x40: case 0x45: return 4;
+    default: return -1;
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x00434A60. */
+int32_t pharaoh_building_type_in_list(
+    const PharaohBuildingTypeRecord *buildings, int32_t id,
+    const int32_t *types)
+{
+    while (*types != 0) {
+        if (buildings[id].building_type == *types) return 1;
+        ++types;
+    }
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0046D0F0. */
+int32_t pharaoh_building_main_part_id(
+    const PharaohBuildingTypeRecord *buildings, int32_t id)
+{
+    return pharaoh_building_follow_link(buildings, id);
+}
+
+#define TYPE_IN_CASES(name, cases) \
+int32_t name(int32_t type) { switch (type) { cases return 1; default: return 0; } }
+
+TYPE_IN_CASES(pharaoh_building_type_is_004ea9c0_group,
+    case 0x52: case 0x53: case 0x54: case 0x66: case 0x67: case 0x68:)
+TYPE_IN_CASES(pharaoh_building_type_is_004eada0_group,
+    case 0x19: case 0x4d: case 0x4e: case 0x5c: case 0x5d: case 100: case 0x65:)
+TYPE_IN_CASES(pharaoh_building_type_is_0046fde0_group,
+    case 5: case 8: case 9: case 0x5a: case 100: case 101: case 102:
+    case 103: case 104: case 105: case 196: case 224:)
+
+
+
+
+/* Complete one-callee C translation of Pharaoh.exe 0x00459240. */
 uint32_t pharaoh_building_resource_is_permitted(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     const int16_t *resource_permissions)
@@ -255,82 +894,14 @@ uint32_t pharaoh_building_resource_is_permitted(
     return resource_permissions[buildings[building_id].resource_id] != 0;
 }
 
-/* Complete004EA9C0. Logical AL predicate; expanded existing TYPE_IN_CASES. */
-int32_t pharaoh_building_type_is_004ea9c0_group(int32_t type)
-{
-    switch(type){
-    case 0x52: case 0x53: case 0x54: case 0x66: case 0x67: case 0x68: return 1;
-    default: return 0;
-    }
-}
-
-int32_t pharaoh_building_count_qualifying_004ea280(
-    const PharaohBuildingTypeRecord *buildings, int32_t threshold)
-{
-    int32_t count=0;
-    for(int32_t id=1;id<PHARAOH_BUILDING_RECORD_COUNT;++id){
-        const PharaohBuildingTypeRecord *b=&buildings[id];
-        if(b->state!=0 && b->house_size!=0 && b->house_population!=0 &&
-            threshold<=(int32_t)b->building_type-10) ++count;
-    }
-    return count;
-}
-
-void pharaoh_city_victory_update_win_houses(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t threshold, int32_t *win_house_count)
-{
-    *win_house_count =
-        pharaoh_building_count_qualifying_004ea280(buildings, threshold);
-}
-
-int32_t pharaoh_building_stores_treasury_funds(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
-{
-    switch (buildings[building_id].building_type) {
-        case 0x54:
-        case 0x55:
-        case 0x56:
-        case 0x57:
-        case 0xb8:
-        case 0xbb:
-        case 0xbc:
-        case 0xbd:
-            return 1;
-        default:
-            return 0;
-    }
-}
-
-int32_t pharaoh_city_buildings_has_treasury(
-    const PharaohBuildingTypeRecord *buildings, int32_t highest_id)
-{
-    int32_t id;
-    for (id = 1; id <= highest_id; ++id) {
-        if (buildings[id].state == 1u &&
-            pharaoh_building_stores_treasury_funds(buildings, id) != 0) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-#define TYPE_IN_CASES(name, cases) \
-int32_t name(int32_t type) { switch (type) { cases return 1; default: return 0; } }
-TYPE_IN_CASES(pharaoh_building_type_is_0046fde0_group,
-    case 5: case 8: case 9: case 0x5a: case 100: case 101: case 102:
-    case 103: case 104: case 105: case 196: case 224:)
-
-int32_t pharaoh_building_main_part_id(
+/* Complete C translations of Pharaoh.exe 0x00489880 and 0x00488080. */
+int32_t pharaoh_building_type_is_00489880_group(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
-    return pharaoh_building_follow_link(buildings, id);
-}
-
-bool pharaoh_farm_has_water_access(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
-{
-    return buildings[building_id].farm_water_access != 0u;
+    switch (buildings[id].building_type) {
+    case 0x66: case 0x67: case 0x68: case 0x69: case 0xc4: return 1;
+    default: return 0;
+    }
 }
 
 int32_t pharaoh_building_type_is_00488080_group(
@@ -343,67 +914,7 @@ int32_t pharaoh_building_type_is_00488080_group(
     }
 }
 
-int32_t pharaoh_building_type_is_00489880_group(
-    const PharaohBuildingTypeRecord *buildings, int32_t id)
-{
-    switch (buildings[id].building_type) {
-    case 0x66: case 0x67: case 0x68: case 0x69: case 0xc4: return 1;
-    default: return 0;
-    }
-}
-
-int32_t pharaoh_building_type_is_monument(int32_t type)
-{
-    switch (type) {
-        case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5:
-        case 0xde: case 0xe1: case 0xe3: case 0xe4: case 0xe5:
-        case 0xe6: case 0xea: case 0xeb: case 0xec:
-            return 1;
-        default:
-            return 0;
-    }
-}
-
-int32_t pharaoh_building_is_water_lift_footprint(
-    const int16_t *building_ids,
-    const PharaohBuildingTypeRecord *buildings,
-    const int32_t footprint_offsets[4], int32_t grid_offset)
-{
-    const int32_t building_id = building_ids[grid_offset];
-    int32_t index;
-    if (building_id == 0 || buildings[building_id].building_type != 0x5a) return 0;
-    for (index = 0; index < 4; ++index)
-        if (building_ids[grid_offset + footprint_offsets[index]] != building_id)
-            return 0;
-    return 1;
-}
-
-#define BUILDING_BYTE(building, offset) \
-    (*((const uint8_t *)(building) + (offset)))
-
-#define BUILDING_DWORD(building, offset) \
-    (*((const int32_t *)((const uint8_t *)(building) + (offset))))
-
-#define DEFINE_SERVICE_NEED(name, excluded, field) \
-int32_t name(const PharaohBuildingTypeRecord *buildings, int32_t id, \
-    int32_t enabled) \
-{ \
-    const PharaohBuildingTypeRecord *building = &buildings[id]; \
-    if (building->building_type == (excluded) || BUILDING_BYTE(building, 5) == 0 || \
-        enabled == 0) return 0; \
-    return 10 - BUILDING_BYTE(building, (field)) / 10; \
-}
-
-static int32_t market_food_slot(int32_t resource)
-{
-    switch (resource) {
-    case 1: return 0; case 2: return 1; case 3: return 2; case 4: return 3;
-    case 5: return 4; case 6: return 5; case 7: return 6; case 8: return 7;
-    case 15: return 8; case 13: return 9; case 17: return 10; case 19: return 11;
-    default: return -1;
-    }
-}
-
+/* Complete C translation of Pharaoh.exe 0x00434060. */
 int32_t pharaoh_building_service_status_00434060(
     const PharaohBuildingTypeRecord *buildings, int32_t id,
     int32_t first_enabled, int32_t second_enabled)
@@ -419,16 +930,7 @@ int32_t pharaoh_building_service_status_00434060(
     return 0;
 }
 
-int32_t pharaoh_building_service_need_004340e0(
-    const PharaohBuildingTypeRecord *buildings, int32_t id,
-    int32_t first_enabled, int32_t second_enabled)
-{
-    const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x1f || b->building_type == 0x24 || BUILDING_BYTE(b, 5) == 0 ||
-        first_enabled + second_enabled == 0) return 0;
-    return 10 - BUILDING_BYTE(b, 0x6c) / 10;
-}
-
+/* Complete C translations of Pharaoh.exe 0x00434150 and 0x004341D0. */
 int32_t pharaoh_building_service_need_00434150(
     const PharaohBuildingTypeRecord *buildings, int32_t id,
     int32_t first_enabled, int32_t second_enabled, int32_t third_enabled)
@@ -451,43 +953,111 @@ int32_t pharaoh_building_service_need_004341d0(
     return 10 - BUILDING_BYTE(b, 0x6f) / 10;
 }
 
-int32_t pharaoh_building_service_need_00434250(
-    const PharaohBuildingTypeRecord *buildings, int32_t id,
-    int32_t first_enabled, int32_t second_enabled)
+/* Complete logical-byte translation of Pharaoh.exe 0x004696B0. */
+uint8_t pharaoh_building_type_is_not_monument_group_004696b0(
+    const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
-    const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x20 || b->building_type == 0x25 || BUILDING_BYTE(b, 5) == 0 ||
-        first_enabled + second_enabled == 0) return 0;
-    return 10 - BUILDING_BYTE(b, 0x71) / 10;
-}
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_004343a0, 0xb4, 0x77)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434510, 0x33, 0x72)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434570, 0x35, 0x73)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_004345d0, 0x31, 0x75)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434630, 0x31, 0x6e)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434690, 0x2e, 0x76)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_004346f0, 0x2f, 0x78)
-
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434750, 0xb8, 0x70)
-
-int32_t pharaoh_building_type_in_list(
-    const PharaohBuildingTypeRecord *buildings, int32_t id,
-    const int32_t *types)
-{
-    while (*types != 0) {
-        if (buildings[id].building_type == *types) return 1;
-        ++types;
+    switch (buildings[id].building_type) {
+    case 0xb7: case 0xcf: case 0xd2: case 0xd5: case 0xd7: case 0xda:
+    case 0xdb: case 0xdc: case 0xde: case 0xe1: case 0xe3: case 0xe4:
+    case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec: return 0;
+    default: return 1;
     }
-    return 0;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0046F190. */
+int32_t pharaoh_building_count_active_type_b6(
+    const PharaohBuildingTypeRecord *buildings, int32_t highest_id)
+{
+    int32_t id, count = 0;
+    for (id = 1; id <= highest_id; ++id)
+        if (buildings[id].state == 1 && buildings[id].building_type == 0xb6) ++count;
+    return count;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004E8E80. */
+void pharaoh_building_adjust_active_rating_004e8e80(
+    PharaohBuildingTypeRecord *buildings, int8_t delta)
+{
+    int32_t id;
+    for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        PharaohBuildingTypeRecord *b = &buildings[id];
+        if (b->state == 1 && BUILDING_BYTE(b, 5) != 0) {
+            int32_t value = (int8_t)(uint8_t)(
+                BUILDING_BYTE(b, 0xc2) + (uint8_t)delta);
+            if (value < 0) value = 0;
+            if (value > 100) value = 100;
+            *((uint8_t *)b + 0xc2) = (uint8_t)value;
+        }
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x004EA280. */
+int32_t pharaoh_building_count_qualifying_004ea280(
+    const PharaohBuildingTypeRecord *buildings, int32_t threshold)
+{
+    int32_t count=0;
+    for(int32_t id=1;id<PHARAOH_BUILDING_RECORD_COUNT;++id){
+        const PharaohBuildingTypeRecord *b=&buildings[id];
+        if(b->state!=0 && b->house_size!=0 && b->house_population!=0 &&
+            threshold<=(int32_t)b->building_type-10) ++count;
+    }
+    return count;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00487E60. */
+int32_t pharaoh_building_lift_has_water(
+    const PharaohBuildingTypeRecord *buildings, int32_t id,
+    const uint32_t *terrain, const int32_t first_offsets[4],
+    const int32_t second_offsets[4])
+{
+    const uint8_t *b = (const uint8_t *)&buildings[id];
+    const uint8_t orientation = b[0xaa];
+    const int32_t grid_offset = *(const int32_t *)(b + 0x0c);
+    return (terrain[grid_offset + first_offsets[orientation]] & 4u) != 0 ||
+        (terrain[grid_offset + second_offsets[orientation]] & 4u) != 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00453AF0. */
+int32_t pharaoh_house_check_desirability(
+    const PharaohBuildingTypeRecord *buildings,
+    const PharaohHouseModel *house_models, int32_t id)
+{
+    const uint8_t *b = (const uint8_t *)&buildings[id];
+    const int32_t level = *(const int16_t *)(b + 0x12);
+    const int32_t desirability = (int8_t)b[0xbe];
+    const int32_t evolve = level > 0x12 ? 1000 :
+        house_models[level].evolve_desirability;
+    if (desirability <= house_models[level].devolve_desirability) return -1;
+    return evolve <= desirability;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00468530. */
+void pharaoh_entertainer_update_show_days(
+    const PharaohWalkerQueryRecord *walkers,
+    PharaohBuildingTypeRecord *buildings, int32_t walker_id)
+{
+    const PharaohWalkerQueryRecord *w = &walkers[walker_id];
+    uint8_t *b = (uint8_t *)&buildings[w->entertainment_building_id];
+    if (w->type == 0x0f) b[0xa7] = 0x20;
+    else if (w->type == 0x10) b[0xa8] = 0x20;
+    else if (w->type == 0x11) b[0xa9] = 0x20;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004B55F0. */
+int32_t pharaoh_formation_legion_at_building(
+    const int16_t *building_id_grid,
+    const PharaohBuildingTypeRecord *buildings, int32_t grid_offset)
+{
+    const int32_t id = building_id_grid[grid_offset];
+    const uint8_t *b;
+    if (id <= 0 || buildings[id].state != 1) return 0;
+    if (buildings[id].building_type != 0x36 && buildings[id].building_type != 0x39) return 0;
+    b = (const uint8_t *)&buildings[id];
+    return *(const int16_t *)(b + 0x50);
+}
+
+/* Complete C translation of Pharaoh.exe 0x00452200. */
 void pharaoh_game_tick_update_tomb_material_requests(
     const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
@@ -520,19 +1090,193 @@ void pharaoh_game_tick_update_tomb_material_requests(
         if (previous[i] != 0 && found[i] == 0) request_flags[i] = 0;
 }
 
-int32_t pharaoh_house_check_desirability(
-    const PharaohBuildingTypeRecord *buildings,
-    const PharaohHouseModel *house_models, int32_t id)
+static int32_t market_food_slot(int32_t resource)
 {
-    const uint8_t *b = (const uint8_t *)&buildings[id];
-    const int32_t level = *(const int16_t *)(b + 0x12);
-    const int32_t desirability = (int8_t)b[0xbe];
-    const int32_t evolve = level > 0x12 ? 1000 :
-        house_models[level].evolve_desirability;
-    if (desirability <= house_models[level].devolve_desirability) return -1;
-    return evolve <= desirability;
+    switch (resource) {
+    case 1: return 0; case 2: return 1; case 3: return 2; case 4: return 3;
+    case 5: return 4; case 6: return 5; case 7: return 6; case 8: return 7;
+    case 15: return 8; case 13: return 9; case 17: return 10; case 19: return 11;
+    default: return -1;
+    }
 }
 
+/* Complete C translation of Pharaoh.exe 0x004578B0. */
+int32_t pharaoh_building_market_max_food_stock(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    const int32_t *resource_ids, int32_t resource_count)
+{
+    int32_t result = 0;
+    const uint8_t *record;
+    if (building_id < 1 ||
+        (buildings[building_id].building_type != 70 &&
+         buildings[building_id].building_type != 190)) return 0;
+    record = (const uint8_t *)&buildings[building_id];
+    for (int32_t i = 0; i < resource_count; ++i) {
+        if (resource_ids[i] != 0) {
+            const int32_t slot = market_food_slot(resource_ids[i]);
+            const int32_t value = *(const int16_t *)(record + 0x56 + slot * 2);
+            if (value > result) result = value;
+        }
+    }
+    return result;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004579D0. */
+int32_t pharaoh_building_market_max_goods_stock(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
+{
+    int32_t result = 0;
+    const uint8_t *record;
+    if (building_id < 1 ||
+        (buildings[building_id].building_type != 70 &&
+         buildings[building_id].building_type != 190)) return 0;
+    record = (const uint8_t *)&buildings[building_id];
+    for (int32_t offset = 0x66; offset <= 0x6c; offset += 2) {
+        const int32_t value = *(const int16_t *)(record + offset);
+        if (value > result) result = value;
+    }
+    return result;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004599A0. */
+void pharaoh_house_service_decay_tax_collector(
+    PharaohBuildingTypeRecord *buildings, int32_t highest_id)
+{
+    for (int32_t id = 1; id <= highest_id; ++id) {
+        if (buildings[id].state == 1 &&
+            buildings[id].tax_collector_service != 0) {
+            --buildings[id].tax_collector_service;
+        }
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x004583F0. */
+void pharaoh_house_population_rebuild_list(
+    const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
+    int16_t *house_ids, int32_t *house_count)
+{
+    int32_t count = 0;
+    *house_count = 0;
+    for (int32_t id = 1; id <= highest_id; ++id) {
+        if (buildings[id].state == 1 && buildings[id].house_size != 0) {
+            house_ids[count++] = (int16_t)id;
+        }
+    }
+    *house_count = count;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00458C30. */
+int32_t pharaoh_house_population_closest_with_room(
+    const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
+    int32_t x, int32_t y)
+{
+    int32_t closest_id = 0;
+    int32_t closest_distance = 1000;
+    for (int32_t id = 1; id <= highest_id; ++id) {
+        const PharaohBuildingTypeRecord *building = &buildings[id];
+        int32_t dx;
+        int32_t dy;
+        int32_t distance;
+        if (building->state != 1 || building->house_size == 0 ||
+            building->distance_from_entry <= 0 ||
+            building->house_population_room <= 0 ||
+            building->immigrant_walker_id != 0) continue;
+        dx = building->x < x ? x - building->x : building->x - x;
+        dy = building->y < y ? y - building->y : building->y - y;
+        distance = dx < dy ? dy : dx;
+        if (distance < closest_distance) {
+            closest_distance = distance;
+            closest_id = id;
+        }
+    }
+    return closest_id;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00458E20. */
+int32_t pharaoh_house_population_add(
+    PharaohBuildingTypeRecord *buildings,
+    const PharaohHouseModel *house_models,
+    PharaohHousePopulationPlayerMetrics *player, int32_t requested)
+{
+    int32_t added = 0;
+    int32_t id = player->last_used_house_add;
+    for (int32_t attempt = 1; attempt < 4000; ++attempt) {
+        PharaohBuildingTypeRecord *building;
+        int32_t capacity;
+        int16_t population;
+        if (requested <= added) return added;
+        if (++id > 3999) id = 1;
+        building = &buildings[id];
+        population = building->house_population;
+        if (building->state != 1 || building->house_size == 0 ||
+            building->distance_from_entry <= 0 || population <= 0) continue;
+        player->last_used_house_add = id;
+        capacity = house_models[building->subtype].max_people;
+        if (building->house_is_merged != 0) capacity *= 4;
+        if (capacity > population) {
+            ++added;
+            building->house_population = population + 1;
+            building->house_population_room =
+                (int16_t)(capacity - (population + 1));
+        }
+    }
+    return added;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00458F00. */
+int32_t pharaoh_house_population_remove(
+    PharaohBuildingTypeRecord *buildings,
+    PharaohHousePopulationPlayerMetrics *player, int32_t requested)
+{
+    int32_t removed = 0;
+    int32_t id = player->last_used_house_remove;
+    for (int32_t attempt = 1; attempt < 16000; ++attempt) {
+        PharaohBuildingTypeRecord *building;
+        if (requested <= removed) return removed;
+        if (++id > 3999) id = 1;
+        building = &buildings[id];
+        if (building->state != 1 || building->house_size == 0) continue;
+        player->last_used_house_remove = (int16_t)id;
+        if (building->house_population > 0) {
+            ++removed;
+            --building->house_population;
+        }
+    }
+    return removed;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00458F80. */
+int32_t pharaoh_house_population_calculate_types(
+    const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
+    PharaohHousePopulationPlayerMetrics *player)
+{
+    int32_t total = 0;
+    player->people_in_huts_and_shanties = 0;
+    player->people_in_manors_and_up = 0;
+    player->people_in_huts = 0;
+    player->people_in_residences_and_up = 0;
+    for (int32_t id = 1; id <= highest_id; ++id) {
+        const PharaohBuildingTypeRecord *building = &buildings[id];
+        const uint8_t state = building->state;
+        const int32_t population = building->house_population;
+        const int16_t level = building->subtype;
+        if (state == 0 || state == 5 || state == 2 || state == 6 ||
+            building->house_size == 0) continue;
+        total += population;
+        if (level < 2) player->people_in_huts += population;
+        if (level < 4) player->people_in_huts_and_shanties += population;
+        if (level > 9) player->people_in_residences_and_up += population;
+        if (level > 13) player->people_in_manors_and_up += population;
+    }
+    return total;
+}
+_Static_assert(sizeof(PharaohLegacyBuildingRecord) == 0xc4,
+    "native legacy building record layout");
+
+
+
+
+/* Complete C translation of Pharaoh.exe 0x004558B0. */
 void pharaoh_buildings_decay_houses_covered(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t highest_id)
@@ -548,6 +1292,7 @@ void pharaoh_buildings_decay_houses_covered(
     }
 }
 
+/* Complete C translation of Pharaoh.exe 0x00455CC0. */
 void pharaoh_bazaar_update_supply(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t highest_id, const PharaohHouseModel *house_models,
@@ -589,195 +1334,27 @@ void pharaoh_bazaar_update_supply(
     }
 }
 
-int32_t pharaoh_building_market_max_food_stock(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    const int32_t *resource_ids, int32_t resource_count)
+/* Complete C translation of Pharaoh.exe 0x0046E7C0. */
+void pharaoh_city_ratings_prosperity_cap(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t highest_id, const PharaohHouseModel *house_models,
+    int32_t *prosperity_cap)
 {
-    int32_t result = 0;
-    const uint8_t *record;
-    if (building_id < 1 ||
-        (buildings[building_id].building_type != 70 &&
-         buildings[building_id].building_type != 190)) return 0;
-    record = (const uint8_t *)&buildings[building_id];
-    for (int32_t i = 0; i < resource_count; ++i) {
-        if (resource_ids[i] != 0) {
-            const int32_t slot = market_food_slot(resource_ids[i]);
-            const int32_t value = *(const int16_t *)(record + 0x56 + slot * 2);
-            if (value > result) result = value;
-        }
-    }
-    return result;
-}
+    uint32_t weighted_total = 0;
+    int32_t population = 0;
+    int32_t id;
 
-int32_t pharaoh_building_market_max_goods_stock(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
-{
-    int32_t result = 0;
-    const uint8_t *record;
-    if (building_id < 1 ||
-        (buildings[building_id].building_type != 70 &&
-         buildings[building_id].building_type != 190)) return 0;
-    record = (const uint8_t *)&buildings[building_id];
-    for (int32_t offset = 0x66; offset <= 0x6c; offset += 2) {
-        const int32_t value = *(const int16_t *)(record + offset);
-        if (value > result) result = value;
-    }
-    return result;
-}
-
-void pharaoh_house_population_rebuild_list(
-    const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
-    int16_t *house_ids, int32_t *house_count)
-{
-    int32_t count = 0;
-    *house_count = 0;
-    for (int32_t id = 1; id <= highest_id; ++id) {
-        if (buildings[id].state == 1 && buildings[id].house_size != 0) {
-            house_ids[count++] = (int16_t)id;
-        }
-    }
-    *house_count = count;
-}
-
-int32_t pharaoh_house_population_closest_with_room(
-    const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
-    int32_t x, int32_t y)
-{
-    int32_t closest_id = 0;
-    int32_t closest_distance = 1000;
-    for (int32_t id = 1; id <= highest_id; ++id) {
+    for (id = 1; id <= highest_id; ++id) {
         const PharaohBuildingTypeRecord *building = &buildings[id];
-        int32_t dx;
-        int32_t dy;
-        int32_t distance;
-        if (building->state != 1 || building->house_size == 0 ||
-            building->distance_from_entry <= 0 ||
-            building->house_population_room <= 0 ||
-            building->immigrant_walker_id != 0) continue;
-        dx = building->x < x ? x - building->x : building->x - x;
-        dy = building->y < y ? y - building->y : building->y - y;
-        distance = dx < dy ? dy : dx;
-        if (distance < closest_distance) {
-            closest_distance = distance;
-            closest_id = id;
+        if (building->state != 0 && building->house_size != 0) {
+            const int32_t house_population = building->house_population;
+            weighted_total += (uint32_t)house_models[building->subtype].prosperity *
+                (uint32_t)house_population;
+            population += house_population;
         }
     }
-    return closest_id;
-}
-
-int32_t pharaoh_house_population_add(
-    PharaohBuildingTypeRecord *buildings,
-    const PharaohHouseModel *house_models,
-    PharaohHousePopulationPlayerMetrics *player, int32_t requested)
-{
-    int32_t added = 0;
-    int32_t id = player->last_used_house_add;
-    for (int32_t attempt = 1; attempt < 4000; ++attempt) {
-        PharaohBuildingTypeRecord *building;
-        int32_t capacity;
-        int16_t population;
-        if (requested <= added) return added;
-        if (++id > 3999) id = 1;
-        building = &buildings[id];
-        population = building->house_population;
-        if (building->state != 1 || building->house_size == 0 ||
-            building->distance_from_entry <= 0 || population <= 0) continue;
-        player->last_used_house_add = id;
-        capacity = house_models[building->subtype].max_people;
-        if (building->house_is_merged != 0) capacity *= 4;
-        if (capacity > population) {
-            ++added;
-            building->house_population = population + 1;
-            building->house_population_room =
-                (int16_t)(capacity - (population + 1));
-        }
-    }
-    return added;
-}
-
-int32_t pharaoh_house_population_remove(
-    PharaohBuildingTypeRecord *buildings,
-    PharaohHousePopulationPlayerMetrics *player, int32_t requested)
-{
-    int32_t removed = 0;
-    int32_t id = player->last_used_house_remove;
-    for (int32_t attempt = 1; attempt < 16000; ++attempt) {
-        PharaohBuildingTypeRecord *building;
-        if (requested <= removed) return removed;
-        if (++id > 3999) id = 1;
-        building = &buildings[id];
-        if (building->state != 1 || building->house_size == 0) continue;
-        player->last_used_house_remove = (int16_t)id;
-        if (building->house_population > 0) {
-            ++removed;
-            --building->house_population;
-        }
-    }
-    return removed;
-}
-
-int32_t pharaoh_house_population_calculate_types(
-    const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
-    PharaohHousePopulationPlayerMetrics *player)
-{
-    int32_t total = 0;
-    player->people_in_huts_and_shanties = 0;
-    player->people_in_manors_and_up = 0;
-    player->people_in_huts = 0;
-    player->people_in_residences_and_up = 0;
-    for (int32_t id = 1; id <= highest_id; ++id) {
-        const PharaohBuildingTypeRecord *building = &buildings[id];
-        const uint8_t state = building->state;
-        const int32_t population = building->house_population;
-        const int16_t level = building->subtype;
-        if (state == 0 || state == 5 || state == 2 || state == 6 ||
-            building->house_size == 0) continue;
-        total += population;
-        if (level < 2) player->people_in_huts += population;
-        if (level < 4) player->people_in_huts_and_shanties += population;
-        if (level > 9) player->people_in_residences_and_up += population;
-        if (level > 13) player->people_in_manors_and_up += population;
-    }
-    return total;
-}
-
-void pharaoh_house_service_decay_tax_collector(
-    PharaohBuildingTypeRecord *buildings, int32_t highest_id)
-{
-    for (int32_t id = 1; id <= highest_id; ++id) {
-        if (buildings[id].state == 1 &&
-            buildings[id].tax_collector_service != 0) {
-            --buildings[id].tax_collector_service;
-        }
-    }
-}
-
-int32_t pharaoh_building_is_mansion(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
-{
-    const int32_t type = buildings[building_id].building_type;
-    return type >= 0x4d && type <= 0x4f;
-}
-
-int32_t pharaoh_building_has_special_service_kind(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
-{
-    switch (buildings[building_id].building_type) {
-        case 0x4d:
-        case 0x4e:
-        case 0x4f:
-        case 0x54:
-        case 0x55:
-        case 0x56:
-        case 0x57:
-        case 0xb8:
-        case 0xbb:
-        case 0xbc:
-        case 0xbd:
-            return 1;
-        default:
-            return 0;
-    }
+    *prosperity_cap = population > 0 ?
+        (int32_t)weighted_total / population : 0;
 }
 
 static int32_t house_expansion_neighbour_matches(
@@ -792,125 +1369,7 @@ static int32_t house_expansion_neighbour_matches(
         other->subtype <= house->subtype;
 }
 
-static int32_t building_coordinate_difference(int32_t a, int32_t b)
-{
-    if (a > b) return (int32_t)((uint32_t)a - (uint32_t)b);
-    if (a < b) return (int32_t)((uint32_t)b - (uint32_t)a);
-    return 0;
-}
-
-int32_t pharaoh_shipwright_order_rank(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    const PharaohShipwrightOrderRecord *orders)
-{
-    const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    if (building->building_type != 0x4a || building->state != 1u ||
-        building->repair_queue_id == 0u) return -1;
-    return orders[building->repair_queue_id].rank;
-}
-
-void pharaoh_building_toggle_orders_view(PharaohBuildingTypeRecord *buildings,
-    int32_t building_id, uint8_t *redraw_requested)
-{
-    if (buildings[building_id].orders_view == 1)
-        buildings[building_id].orders_view = 16;
-    else if (buildings[building_id].orders_view == 16)
-        buildings[building_id].orders_view = 1;
-    *redraw_requested = 1;
-}
-
-int32_t pharaoh_shipwright_boat_destination(
-    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    uint32_t boat_type)
-{
-    int32_t building_type;
-    int32_t id;
-
-    if (boat_type == 25u) building_type = 76;
-    else building_type = boat_type == 77u ? 181 : 182;
-
-    for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        PharaohBuildingTypeRecord *building = &buildings[id];
-        int32_t walker_id;
-
-        if (building->state == 0u || building->building_type != building_type)
-            continue;
-        walker_id = building->shipwright_boat_id;
-        if (walker_id < 1) return id;
-        if (walkers[walker_id].state == 0u ||
-            (walkers[walker_id].type != boat_type &&
-             walkers[walker_id].type != 0u) ||
-            walkers[walker_id].building_id != id) {
-            building->shipwright_boat_id = 0;
-            return id;
-        }
-    }
-    return 0;
-}
-
-void pharaoh_entertainer_update_show_days(
-    const PharaohWalkerQueryRecord *walkers,
-    PharaohBuildingTypeRecord *buildings, int32_t walker_id)
-{
-    const PharaohWalkerQueryRecord *w = &walkers[walker_id];
-    uint8_t *b = (uint8_t *)&buildings[w->entertainment_building_id];
-    if (w->type == 0x0f) b[0xa7] = 0x20;
-    else if (w->type == 0x10) b[0xa8] = 0x20;
-    else if (w->type == 0x11) b[0xa9] = 0x20;
-}
-
-uint8_t pharaoh_building_type_is_not_monument_group_004696b0(
-    const PharaohBuildingTypeRecord *buildings, int32_t id)
-{
-    switch (buildings[id].building_type) {
-    case 0xb7: case 0xcf: case 0xd2: case 0xd5: case 0xd7: case 0xda:
-    case 0xdb: case 0xdc: case 0xde: case 0xe1: case 0xe3: case 0xe4:
-    case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec: return 0;
-    default: return 1;
-    }
-}
-
-int32_t pharaoh_building_maintenance_get_closest_burning_ruin(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    const int16_t *burning_building_ids, int32_t burning_building_count,
-    int32_t x, int32_t y, PharaohFireSearchState *search)
-{
-    int32_t unassigned = 0;
-    int32_t assigned = 0;
-    int32_t assigned_distance = 10000;
-    int32_t index;
-
-    search->best_unassigned_distance = 10000;
-    search->search_remaining = 0;
-    if (burning_building_count <= 0) return 0;
-    search->search_remaining = burning_building_count;
-    for (index = 0; index < burning_building_count; ++index) {
-        const int32_t building_id = burning_building_ids[index];
-        const PharaohBuildingTypeRecord *building = &buildings[building_id];
-        int32_t dx, dy, distance;
-        if (building->state != 1 || building->building_type != 99 ||
-            building->ruin_has_plague != 0 ||
-            building->distance_from_entry == 0) continue;
-        dx = building_coordinate_difference(x, building->x);
-        dy = building_coordinate_difference(y, building->y);
-        search->distance_x = dx;
-        search->distance_y = dy;
-        distance = dx >= dy ? dx : dy;
-        if (building->walker_id4 != 0) {
-            if (distance < assigned_distance) {
-                assigned_distance = distance;
-                assigned = building_id;
-            }
-        } else if (distance < search->best_unassigned_distance) {
-            search->best_unassigned_distance = distance;
-            unassigned = building_id;
-        }
-    }
-    if (unassigned == 0 && assigned_distance < 3) return assigned;
-    return unassigned;
-}
-
+/* Complete C translation of Pharaoh.exe 0x0046B480. */
 uint32_t pharaoh_building_house_can_expand(
     PharaohHouseExpansionRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     const uint32_t *terrain, const int16_t *building_ids,
@@ -955,6 +1414,40 @@ uint32_t pharaoh_building_house_can_expand(
     return 0;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0046B9E0. */
+int32_t pharaoh_building_house_collect_expansion_stock(
+    PharaohHouseExpansionRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const uint32_t *terrain, const int16_t *building_ids,
+    const int32_t *tile_offsets, int32_t map_origin,
+    int32_t expansion_x, int32_t expansion_y,
+    int32_t building_id, int32_t tile_count,
+    uint32_t stock_totals[12])
+{
+    int32_t population = 0;
+    const int32_t base = map_origin + expansion_y * 228 + expansion_x;
+    int32_t slot;
+    int32_t index;
+
+    for (slot = 0; slot < 12; ++slot) stock_totals[slot] = 0;
+    for (index = 0; index < tile_count; ++index) {
+        const int32_t tile = base + tile_offsets[index];
+        int32_t donor_id;
+        PharaohHouseExpansionRecord *donor;
+        if ((terrain[tile] & 8u) == 0) continue;
+        donor_id = building_ids[tile];
+        if (donor_id == building_id) continue;
+        donor = &buildings[donor_id];
+        if (donor->house_size == 0) continue;
+        population += donor->house_population;
+        for (slot = 0; slot < 12; ++slot)
+            stock_totals[slot] += (uint32_t)(int32_t)donor->inventory[slot];
+        donor->house_population = 0;
+        donor->state = 5;
+    }
+    return population;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0046B740. */
 void pharaoh_building_house_repair_map_position(
     PharaohHouseExpansionRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     const int16_t *building_ids, int32_t building_id,
@@ -989,174 +1482,57 @@ void pharaoh_building_house_repair_map_position(
     ++*repair_failures;
 }
 
-int32_t pharaoh_building_house_collect_expansion_stock(
-    PharaohHouseExpansionRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    const uint32_t *terrain, const int16_t *building_ids,
-    const int32_t *tile_offsets, int32_t map_origin,
-    int32_t expansion_x, int32_t expansion_y,
-    int32_t building_id, int32_t tile_count,
-    uint32_t stock_totals[12])
+static int32_t building_coordinate_difference(int32_t a, int32_t b)
 {
-    int32_t population = 0;
-    const int32_t base = map_origin + expansion_y * 228 + expansion_x;
-    int32_t slot;
+    if (a > b) return (int32_t)((uint32_t)a - (uint32_t)b);
+    if (a < b) return (int32_t)((uint32_t)b - (uint32_t)a);
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00469A50, adapted from the
+ * complete prior LostTomb owner ActorCivic51.c. */
+int32_t pharaoh_building_maintenance_get_closest_burning_ruin(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const int16_t *burning_building_ids, int32_t burning_building_count,
+    int32_t x, int32_t y, PharaohFireSearchState *search)
+{
+    int32_t unassigned = 0;
+    int32_t assigned = 0;
+    int32_t assigned_distance = 10000;
     int32_t index;
 
-    for (slot = 0; slot < 12; ++slot) stock_totals[slot] = 0;
-    for (index = 0; index < tile_count; ++index) {
-        const int32_t tile = base + tile_offsets[index];
-        int32_t donor_id;
-        PharaohHouseExpansionRecord *donor;
-        if ((terrain[tile] & 8u) == 0) continue;
-        donor_id = building_ids[tile];
-        if (donor_id == building_id) continue;
-        donor = &buildings[donor_id];
-        if (donor->house_size == 0) continue;
-        population += donor->house_population;
-        for (slot = 0; slot < 12; ++slot)
-            stock_totals[slot] += (uint32_t)(int32_t)donor->inventory[slot];
-        donor->house_population = 0;
-        donor->state = 5;
-    }
-    return population;
-}
-
-void pharaoh_city_ratings_prosperity_cap(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t highest_id, const PharaohHouseModel *house_models,
-    int32_t *prosperity_cap)
-{
-    uint32_t weighted_total = 0;
-    int32_t population = 0;
-    int32_t id;
-
-    for (id = 1; id <= highest_id; ++id) {
-        const PharaohBuildingTypeRecord *building = &buildings[id];
-        if (building->state != 0 && building->house_size != 0) {
-            const int32_t house_population = building->house_population;
-            weighted_total += (uint32_t)house_models[building->subtype].prosperity *
-                (uint32_t)house_population;
-            population += house_population;
+    search->best_unassigned_distance = 10000;
+    search->search_remaining = 0;
+    if (burning_building_count <= 0) return 0;
+    search->search_remaining = burning_building_count;
+    for (index = 0; index < burning_building_count; ++index) {
+        const int32_t building_id = burning_building_ids[index];
+        const PharaohBuildingTypeRecord *building = &buildings[building_id];
+        int32_t dx, dy, distance;
+        if (building->state != 1 || building->building_type != 99 ||
+            building->ruin_has_plague != 0 ||
+            building->distance_from_entry == 0) continue;
+        dx = building_coordinate_difference(x, building->x);
+        dy = building_coordinate_difference(y, building->y);
+        search->distance_x = dx;
+        search->distance_y = dy;
+        distance = dx >= dy ? dx : dy;
+        if (building->walker_id4 != 0) {
+            if (distance < assigned_distance) {
+                assigned_distance = distance;
+                assigned = building_id;
+            }
+        } else if (distance < search->best_unassigned_distance) {
+            search->best_unassigned_distance = distance;
+            unassigned = building_id;
         }
     }
-    *prosperity_cap = population > 0 ?
-        (int32_t)weighted_total / population : 0;
+    if (unassigned == 0 && assigned_distance < 3) return assigned;
+    return unassigned;
 }
 
-int32_t pharaoh_building_house_tax_income(
-    const PharaohBuildingTypeRecord *buildings, int32_t id)
-{
-    const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (BUILDING_BYTE(b, 5) == 0) return 0;
-    return (BUILDING_DWORD(b, 0x8c) + 5000) / 10000;
-}
-
-int32_t pharaoh_dock_registry_index(int32_t dock_count,
-    const int16_t dock_ids[PHARAOH_DOCK_REGISTRY_CAPACITY],
-    int32_t building_id)
-{
-    int32_t index;
-    if (dock_count <= 0) return -1;
-    for (index = 0; index < PHARAOH_DOCK_REGISTRY_CAPACITY; ++index)
-        if (dock_ids[index] == building_id) return index;
-    return -1;
-}
-
-bool pharaoh_ship_is_docked(const PharaohWalkerQueryRecord *walkers,
-    const PharaohBuildingTypeRecord *buildings, int32_t walker_id)
-{
-    const int32_t building_id = walkers[walker_id].building_id;
-    return building_id != 0 &&
-        buildings[building_id].fishing_boat_id == walker_id;
-}
-
-int32_t pharaoh_formation_legion_at_building(
-    const int16_t *building_id_grid,
-    const PharaohBuildingTypeRecord *buildings, int32_t grid_offset)
-{
-    const int32_t id = building_id_grid[grid_offset];
-    const uint8_t *b;
-    if (id <= 0 || buildings[id].state != 1) return 0;
-    if (buildings[id].building_type != 0x36 && buildings[id].building_type != 0x39) return 0;
-    b = (const uint8_t *)&buildings[id];
-    return *(const int16_t *)(b + 0x50);
-}
-
-int32_t pharaoh_building_type_group_index(int32_t type)
-{
-    switch (type) {
-    case 0x3c: case 0x41: return 0;
-    case 0x3d: case 0x42: return 1;
-    case 0x3e: case 0x43: return 2;
-    case 0x3f: case 0x44: return 3;
-    case 0x40: case 0x45: return 4;
-    default: return -1;
-    }
-}
-
-void pharaoh_mausoleum_entry_tile(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    int32_t *x, int32_t *y)
-{
-    *x = buildings[building_id].origin_x + 22;
-    *y = buildings[building_id].origin_y + 4;
-}
-
-int32_t pharaoh_building_obelisk_part_number(
-    const PharaohBuildingTypeRecord *buildings, int32_t id)
-{
-    const PharaohBuildingTypeRecord *b = &buildings[id];
-    const int32_t parts = b->building_type == 0xcf ? 10 : 18;
-    int32_t result = (BUILDING_BYTE(b, 0x55) - 0x21) * parts / 0x42 + 1;
-    return result < parts ? result : parts;
-}
-
-void pharaoh_building_adjust_active_rating_004e8e80(
-    PharaohBuildingTypeRecord *buildings, int8_t delta)
-{
-    int32_t id;
-    for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state == 1 && BUILDING_BYTE(b, 5) != 0) {
-            int32_t value = (int8_t)(uint8_t)(
-                BUILDING_BYTE(b, 0xc2) + (uint8_t)delta);
-            if (value < 0) value = 0;
-            if (value > 100) value = 100;
-            *((uint8_t *)b + 0xc2) = (uint8_t)value;
-        }
-    }
-}
-
-TYPE_IN_CASES(pharaoh_building_type_is_004eada0_group,
-    case 0x19: case 0x4d: case 0x4e: case 0x5c: case 0x5d: case 100: case 0x65:)
-
-int32_t pharaoh_laborer_pyramid_set_layout_target(
-    PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t walker_id, int32_t building_id, int32_t pyramid_style,
-    const int32_t *mastaba_first_part_by_size,
-    const int32_t *pyramid_first_part_by_size)
-{
-    const int32_t root_id = building_id - buildings[building_id].subtype;
-    const uint8_t size = buildings[root_id].pyramid_size_variant;
-    const int32_t part = pyramid_style == 5 ?
-        mastaba_first_part_by_size[size] : pyramid_first_part_by_size[size];
-    const int32_t target_id = root_id + part;
-    PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-    const PharaohBuildingTypeRecord *target = &buildings[target_id];
-    walker->destination_x = target->road_access_x;
-    walker->destination_y = target->road_access_y;
-    walker->destination_grid_offset = target->grid_offset;
-    walker->roam_length = 0;
-    return target_id;
-}
-
-int32_t pharaoh_building_subtype(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
-{
-    return buildings[building_id].subtype;
-}
-
+/* Complete C translation of Pharaoh.exe 0x005150A0, reused from the complete
+ * prior LostTomb owner CleanGeneratedLeaves65.c. */
 uint32_t pharaoh_building_advisor_option_category(uint32_t building_type)
 {
     switch (building_type) {
@@ -1191,115 +1567,26 @@ uint32_t pharaoh_building_advisor_option_category(uint32_t building_type)
     }
 }
 
-uint8_t pharaoh_sun_temple_access_tile(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    const PharaohSunTemplePartDefinition *part_definitions,
-    int32_t *x, int32_t *y)
-{
-    const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    const int32_t subtype = building->subtype;
-    switch (part_definitions[subtype].size) {
-        case 0: *x = building->x + 2; *y = building->y + 5; break;
-        case 1: *x = building->x + 1; *y = building->y + 2; break;
-        case 2: *x = building->x + 1; *y = building->y + 1; break;
-        case 3: *x = building->x - 1; *y = building->y + 1; break;
-        case 4: *x = building->x - 1; *y = building->y - 1; break;
-        case 5: *x = building->x + 1; *y = building->y - 1; break;
-        case 6:
-            *x = building->x + (((uint16_t)subtype & 1u) == 0u ? 1 : -1);
-            *y = building->y;
-            break;
-        case 12: *x = building->x + 1; *y = building->y + 1; break;
-        default: *x = building->x; *y = building->y; break;
-    }
-    return 1;
-}
-
-int32_t pharaoh_ship_find_best_dock(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    const PharaohShipwrightOrderRecord *orders, int32_t walker_id)
-{
-    int32_t best_id = 0;
-    int32_t best_rank = 200;
-    uint32_t best_distance = 100000u;
-
-    /* The native end-address comparison visits building ids 1..3998. */
-    for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT - 1; ++id) {
-        const PharaohBuildingTypeRecord *building = &buildings[id];
-        const int32_t rank = pharaoh_shipwright_order_rank(buildings, id,
-            orders);
-        uint32_t dx;
-        uint32_t dy;
-        uint32_t distance;
-
-        if (building->state != 1u || building->building_type != 0x4a ||
-            building->num_workers == 0 || rank < 0 || rank > best_rank)
-            continue;
-        dx = (uint32_t)(int32_t)building->x -
-            (uint32_t)(int32_t)walkers[walker_id].x;
-        dy = (uint32_t)(int32_t)building->y -
-            (uint32_t)(int32_t)walkers[walker_id].y;
-        distance = dx * dx + dy * dy;
-        if (rank < best_rank || (int32_t)distance < (int32_t)best_distance) {
-            best_id = id;
-            best_rank = rank;
-            best_distance = distance;
-        }
-    }
-    return best_id;
-}
-
-void pharaoh_transport_assign_dock(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+/* Complete C translation of Pharaoh.exe 0x004F3000, reused from the complete
+ * prior LostTomb Laborer54.c owner. */
+int32_t pharaoh_laborer_pyramid_set_layout_target(
     PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    const PharaohShipwrightOrderRecord *orders, int16_t *slot_walkers,
-    int32_t selected_walker_id, int32_t walker_id,
-    PharaohBuildingTileResolver resolve_tile, void *resolve_context)
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t walker_id, int32_t building_id, int32_t pyramid_style,
+    const int32_t *mastaba_first_part_by_size,
+    const int32_t *pyramid_first_part_by_size)
 {
+    const int32_t root_id = building_id - buildings[building_id].subtype;
+    const uint8_t size = buildings[root_id].pyramid_size_variant;
+    const int32_t part = pyramid_style == 5 ?
+        mastaba_first_part_by_size[size] : pyramid_first_part_by_size[size];
+    const int32_t target_id = root_id + part;
     PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-    const int32_t building_id = pharaoh_ship_find_best_dock(buildings,
-        walkers, orders, selected_walker_id);
-    int16_t destination_x;
-    int16_t destination_y;
-
-    if (building_id <= 0) {
-        if (walker->type == 77u || walker->type == 78u)
-            walker->action_state = 8;
-        return;
-    }
-    if (walker->type == 77u) walker->action_state = 11;
-    else if (walker->type == 78u) walker->action_state = 13;
-    resolve_tile(resolve_context, buildings[building_id].x,
-        buildings[building_id].y, buildings[building_id].size,
-        &destination_x, &destination_y);
-    walker->source_x = walker->x;
-    walker->source_y = walker->y;
-    walker->direction = walker->previous_direction;
-    walker->entertainment_building_id = (int16_t)building_id;
-    walker->destination_x = destination_x;
-    walker->destination_y = destination_y;
-    pharaoh_walker_detach_slot_link(walkers, slot_walkers, walker_id);
+    const PharaohBuildingTypeRecord *target = &buildings[target_id];
+    walker->destination_x = target->road_access_x;
+    walker->destination_y = target->road_access_y;
+    walker->destination_grid_offset = target->grid_offset;
+    walker->roam_length = 0;
+    return target_id;
 }
 
-/* Complete one-callee C translation of Pharaoh.exe 0x004684E0. */
-void pharaoh_building_refresh_money_values(
-    PharaohBuildingTypeRecord *buildings,
-    const volatile int32_t *highest_id,
-    uint32_t (*money_value_for_building)(void *user_data, int32_t building_id),
-    void *user_data)
-{
-    int32_t building_id = 1;
-    if (*highest_id < 1) return;
-    do {
-        PharaohBuildingTypeRecord *const building = &buildings[building_id];
-        if (building->state == 1) {
-            building->money_value = 0;
-            if (building->house_size == 0) {
-                building->money_value =
-                    money_value_for_building(user_data, building_id);
-            }
-        }
-        ++building_id;
-    } while (building_id <= *highest_id);
-}

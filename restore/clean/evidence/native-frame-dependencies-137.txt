@@ -1,0 +1,21 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra decompilation, 2026-11-17. No game execution.
+
+/* 004b5640 FUN_004b5640 */
+Read signed 16-bit first walker ID from the tile walker list, the same list
+used by native 0x004B5520. A nonpositive ID returns zero. For each walker,
+exclude action state 4. Return its ID for types 43..57, type 41 with action
+11, or types 82, 83, 84, 92, 93, 99, 100, 101, 102, 103, 104, 109.
+Otherwise follow the signed 16-bit next ID at walker offset 8. Type and
+action fields are at offsets 0x0A and 0x38 in the 0x184-byte walker record.
+
+/* 0053b6f0 FUN_0053b6f0 */
+Only when sound backend active, stream handle nonzero and stream playing:
+read stream volume, subtract 5 with 32-bit wrap, and if the signed result
+is nonnegative set that volume and return. Otherwise close the stream.
+For channel 0 clear music fade flag; for channel 1 clear speech fade flag.
+Other channels leave those flags unchanged. The five stream operations have
+clean owners at 0x0055F5A1, 0x0055F5F4, 0x0055F639 and 0x0055F561.
+
+The prior project's RestoreSoundFadeOutStep uses absolute-address U macros;
+it was checked for behavior but was not copied as an implementation.

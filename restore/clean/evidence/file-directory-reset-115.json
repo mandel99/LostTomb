@@ -1,0 +1,63 @@
+{
+  "schema": "pharaoh-file-directory-reset-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CE2D0",
+    "entry_marker": "/* 004ce2d0 native function entry */",
+    "body_range": ["0x004CE2D0", "0x004CE301"],
+    "body_bytes": 50,
+    "calling_convention": "cdecl",
+    "parameters": [],
+    "return_type": "void",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_behavior": {
+    "ordered_calls": [
+      {"address": "0x0056B2DD", "operation": "restore saved current directory", "argument_global": "0x00E36B94"},
+      {"condition": "previous result != 0", "then": [
+        {"address": "0x005623FC", "operation": "capture current directory", "destination_global": "0x00E36E84", "destination_capacity": 100},
+        {"address": "0x004CE6E0", "operation": "write status", "message": "ERR:CHD  not reserted is now", "detail": "buffer at 0x00E36E84", "detail_value": 0}
+      ]}
+    ],
+    "global_lifetimes": {
+      "0x00E36B94": "saved at 0x004CF960 by 0x005623FC before the fallback path is used",
+      "0x00E36E84": "persistent 100-byte status detail buffer; capture may preserve old bytes on failure or range error"
+    },
+    "message_bytes_hex": "45 52 52 3a 43 48 44 20 20 6e 6f 74 20 72 65 73 65 72 74 65 64 20 69 73 20 6e 6f 77 00"
+  },
+  "existing_clean_dependencies": {
+    "0x0056B2DD": "pharaoh_set_current_directory; calls pharaoh_crt_error_from_win32 on native failure paths",
+    "0x004CE6E0": "pharaoh_status_log_format; preserves the native detail-string and zero detail-value call"
+  },
+  "inlined_native_subcall": {
+    "address": "0x005623FC",
+    "reason": "This caller passes a persistent 100-byte global buffer and ignores the void wrapper result. The clean owner performs the wrapper's mode-zero GetCurrentDirectoryA path query directly so the native EINVAL update is written to the same explicit CRT error state as the preceding directory-change failure.",
+    "preserved_contract": "0x104-byte native query scratch buffer; no destination write on query failure or paths whose required length is at least 0x105; EINVAL for a path that fits the query scratch but not the 100-byte persistent detail buffer; otherwise copy including NUL."
+  },
+  "prior_project_search": {
+    "old_header": "reused/restore/game/include/MapFileLoad.h",
+    "finding": "The old project declares Original004CE2D0 but contains no raw-address-free implementation of this reset-and-log body."
+  },
+  "clean_c": {
+    "source": "game/runtime/file_directory_reset.c",
+    "header": "game/include/pharaoh/runtime/file_directory_reset.h",
+    "function": "pharaoh_file_directory_reset",
+    "source_sha256": "8859a0293fe02dd83f95d370c8bc5482bb1fd588e1877d25ab2222fdd6458cc3",
+    "header_sha256": "01a62664398834e686ced798c07d34ba80a49c5c473889d2185da05185a0a6a0",
+    "cmake_sha256": "5ecf3b45d368f4c455094c244a2f3c71bfd1e2c51de8d8f93fd22e6a55d6ccd5",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 415 mapped functions, 126 production C files, 98 migration batches, 378 batch functions, no errors",
+    "library_sha256": "d0bedf903b796401981de1e3b23099bfe3c80f222b15e5f590d7291176b243f5",
+    "bootstrap_sha256": "a4763698cf8d7ea50ad109ee9312ff4ee2e636e0240d62a0103c5b6e0d14f2bd",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "known_limitations": [
+    "The owner is not yet wired into the host runtime; its contexts must bind the saved startup path, persistent 100-byte report buffer, CRT error cells, and status logger to the corresponding application state."
+  ]
+}

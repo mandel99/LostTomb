@@ -98,6 +98,7 @@ void pharaoh_editor_city_open_value(PharaohEditorCityDetailState *state)
     state->redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00444A80. */
 void pharaoh_editor_city_normalize_permissions(
     PharaohEditorCityDetailState *state)
 {
@@ -131,6 +132,7 @@ void pharaoh_editor_city_normalize_permissions(
     }
 }
 
+/* Complete C translation of Pharaoh.exe 0x00408540. */
 void pharaoh_editor_city_show_resources(PharaohEditorCityDetailState *state)
 {
     int32_t count = 0;

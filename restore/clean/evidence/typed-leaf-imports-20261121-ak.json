@@ -1,0 +1,14 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Prior LostTomb mixed C supplied complete raster bodies. Live Ghidra decompilation confirmed keyed mirrored addressing, clipped loop edges, low-word masks, interleaved DWORD square copies and zero callees.",
+  "functions":[
+    ["0x0040FED0","pharaoh_sprite_raw_blit_mirrored","game/rendering/sprite_raw_blit.c"],
+    ["0x0040FF50","pharaoh_sprite_raw_blit_mirrored_clipped","game/rendering/sprite_raw_blit.c"],
+    ["0x004100F0","pharaoh_sprite_raw_mask","game/rendering/sprite_raw_blit.c"],
+    ["0x004101C0","pharaoh_sprite_raw_mask_clipped","game/rendering/sprite_raw_blit.c"],
+    ["0x00410FB0","pharaoh_sprite_raw_blit_square16","game/rendering/sprite_raw_blit.c"],
+    ["0x004114A0","pharaoh_sprite_raw_blit_square24","game/rendering/sprite_raw_blit.c"],
+    ["0x00411FD0","pharaoh_sprite_raw_blit_square32","game/rendering/sprite_raw_blit.c"]
+  ]
+}

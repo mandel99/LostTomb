@@ -1,0 +1,14 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb entry owners and shared typed C bodies matched to live Ghidra decompilation; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x004807D0","name":"Original004807D0","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"MapNativeTargetTile"},
+    {"address":"0x004808A0","name":"Original004808A0","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"BuildingDockGetFreeDestination"},
+    {"address":"0x004809B0","name":"Original004809B0","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"BuildingDockGetQueueDestination"},
+    {"address":"0x00480B80","name":"Original00480B80","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"MapWaterGetWharfForNewFishingBoat"},
+    {"address":"0x00480C60","name":"Original00480C60","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"ScenarioMapClosestFishingPoint"},
+    {"address":"0x00480D60","name":"Original00480D60","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"MapWaterFindAlternativeFishingBoatTile"},
+    {"address":"0x00480E90","name":"Original00480E90","source":"../runtime/ActorCivic.c","implementation":"../runtime/ActorCommand.c","native_name":"MapWaterFindShipwreckTile"}
+  ]
+}

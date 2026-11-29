@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.victory-dialog-render-branch.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "previous_source": "Source/UI/VictoryPanel/VictoryDialog.c",
+  "previous_source_sha256": "63a34cafaed8ca0728b7342cb4eadd471775248ab14bc5f1e8cb75cfb230d88c",
+  "functions": [
+    {"address":"0x004191F0","clean":"pharaoh_victory_dialog_draw_background"},
+    {"address":"0x00419DB0","clean":"pharaoh_victory_dialog_draw_foreground"}
+  ],
+  "verification": "Unique compiled hot-C owner without bridge hits; layout constants, state writes, repeated defeat-option query and render call order match live Ghidra."
+}

@@ -3,12 +3,20 @@
   "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
   "native_entry_address": "0x00413ED0",
   "native_entry_complete": false,
-  "coverage": "settings/text/media/default-name configuration through window, assets, models/campaign data, event phrases, sound, state reset, game-state setup, monument geometry, sidebar, and startup speed measurement; stops before intro video and the native message/frame loop",
+  "coverage": "settings/text/media/default-name configuration through window, assets, models/campaign data, event phrases, sound, state reset, game-state setup, monument geometry, sidebar, speed measurement, native message-loop state byte and launch status, and optional intro-video playback; stops before the native message/frame loop",
   "ghidra_pseudocode_file": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
   "ghidra_pseudocode_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
   "ghidra_body_sha256": "b27f18628bdebb7b824699c22809e14579e25d2be7c796489fcd06530159043e",
   "rea_evidence_id": "ev_4aedb530b12effb098ea3e668d41a2f955dede1e5314d1a0b25fe8693151ccae",
   "rea_evidence_file": "evidence/rea-startup-batch-023.json",
+  "rea_intro_string_inventory_evidence_id": "ev_43bcde95c26a2242883ccbf4c24487c33906f9cec8c9919f52b8536ce640e1b2",
+  "rea_intro_low_string_xref_evidence_id": "ev_3ac2993f257ec75041931d82f9500fa76aee59f92b0e4f73b634e97730eaeeea",
+  "rea_intro_high_string_xref_evidence_id": "ev_e37edfc2b1e4fa110ce87f5de31cd139bc3255cf14338f200dd169b8386020a",
+  "intro_string_call_sites": {
+    "low": "0x004142E3",
+    "high": "0x004142FF",
+    "callee": "0x00413580"
+  },
   "native_call_order": [
     "0x004147F0 settings load",
     "0x004CEC40 primary and media text catalogs",
@@ -24,7 +32,8 @@
     "0x0044EFA0 event reason phrases",
     "0x005394F0 sound initialization",
     "ActorWalkingNoOperation()",
-    "native post-sound state reset block (typed caller operation; individual fields remain unresolved)",
+    "0x004CE6E0 direct sound initialized status",
+    "native post-sound stores in exact order through typed field pointers; event_54_suppress_flood, editor_map_preview, construction_placing_royal_tomb and cheat_allow_all are named; remaining slots retain unresolved positional names",
     "0x00540B50 game state initialization",
     "0x004013F0 Abu Simbel geometry (16 records)",
     "0x0040D7E0 library geometry (25 records)",
@@ -38,33 +47,209 @@
     "0x004DEE10 mausoleum projection (116 records)",
     "0x0051E930 sidebar positions",
     "current window id = 0x44; redraw requested = 1",
-    "0x004CF8E0 startup speed measurement"
+    "0x004CF8E0 startup speed measurement",
+    "native application state byte = 1",
+    "0x004CE6E0 launching game loop status",
+    "0x00561A36 format x/y/w/h into a local 100-byte buffer; result is unused",
+    "if the native intro flag is set, play Binks\\low\\intro.bik below 0xE9 screen height or Binks\\high\\intro_big.bik otherwise; center using native 0x1E0 by 0x11E dimensions; ignore the video-open result"
   ],
+  "native_application_state": {
+    "address": "0x00E38DD6",
+    "width_bytes": 1,
+    "writes": [
+      { "address": "0x00413F1F", "value": 0, "meaning": "WinMain entry initialization" },
+      { "address": "0x0041424B", "value": 1, "meaning": "after speed measurement, before launching-game-loop status" },
+      { "address": "0x0041830A", "value": 2, "meaning": "later application transition" }
+    ],
+    "xref_evidence_id": "ev_6f78933ac048b4ee4f721b5388c40f8297115e4ccc5e0288a7d29e1cdaa02505",
+    "byte_read_evidence_ids": [
+      "ev_2669aa08e58f5d10657d1570a7a102d18a77ada75d9d210782a3300fccea6f0b",
+      "ev_d4872bb24c21b5a03c00af0693251a98cbace22a36ca1cad6360bcac8c7b350c",
+      "ev_4045d9ef077871fd2652397d034a9d08bd468dfb04a51090121c83feb7b4f1c9"
+    ]
+  },
   "implementation": {
     "source": "game/runtime/application_startup_prepare.c",
-    "source_sha256": "94e4fc94b96fdd44823ca26b6dcaa042f83cf282cf96de1496c7f12298930292",
+    "source_sha256": "c991475de2c859bdf0e6dfcda4a728e03a00d2a6999391866353f5ed1b383c07",
     "header": "game/include/pharaoh/runtime/application_startup_prepare.h",
-    "header_sha256": "0965dd3778179a74aa4b8e60f42fdd45356a56aa20ebe260922ce900e04a573e",
+    "header_sha256": "f989c053df72601fdaee77c5e92a27ee635f32ae7952fa2546235b2112d7d711",
     "cmake_owner": "pharaoh_game"
   },
+  "startup_local_format_evidence": "evidence/format-unbounded-107.json",
   "remaining_native_work": [
-    "resolve the individual post-sound state fields and remove the typed reset operation endpoint",
-    "intro-video selection and playback",
+    "perform the entry-time 0x00E38DD6 = 0 store from the outer WinMain owner",
+    "reconstruct WinMain entry clearing of 0x44 DWORD state slots; this preparation helper does not own entry-time initialization",
+    "resolve the semantic names/overlays of the seven post-sound reset slots that remain positional",
     "native message/frame loop and teardown",
-    "construct caller-owned startup contexts and connect the sequence from wWinMain"
+    "connect the full startup sequence from wWinMain; frame dispatcher and input handler owners remain missing from clean C"
   ],
   "limitations": [
     "This helper composes observed 0x00413ED0 owners but is not a complete owner for that native entry.",
-    "The post-sound reset block is still supplied as an explicit typed operation because not every global field has a proven clean C type.",
     "The host bootstrap still does not call this helper.",
-    "No game process or behavioral tests were run; a successful build is structural compilation evidence only."
+    "No game process or behavioral tests were run; a successful build is structural compilation evidence only.",
+    "All eleven post-sound stores are now represented as width-typed caller pointers and written in native order. Seven slots retain positional names because their semantic names or overlays remain unproven."
   ],
   "rea_noop_evidence_id": "ev_9626735b94b4a29f8644e3eceaab043f434749a82d9926c2223d77e06beee078",
   "verification": {
-    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
-    "library_sha256": "e2c53f1a358f185c96d466b8e4621589f45ecfb3402444b76004703d50e2d971",
-    "bootstrap_sha256": "ce7001a61e5da34268719027dd9d1d8faef857a0270e042992217bcdbab69720",
+    "release_compile": "passed MSVC Release after replacing nonnative Bink path strings with the exact EXE literals",
+    "library_sha256": "52CA17FE3966EEF46F469827CDBB135F1FD80CA91AB2BE1F5687F399D6A1B593",
+    "bootstrap_sha256": "04637EBB3F9D56D8E744876F8DFD6E68C710377783FF713831425E9D0B15BEFC",
     "game_launched": false,
     "behavioral_tests_run": false
+  },
+  "menu_handoff": {
+    "frame_dispatcher_address": "0x004D6B60",
+    "input_dispatcher_address": "0x004D8310",
+    "main_menu_open_address": "0x004CB6A0",
+    "rea_frame_dispatcher_callees_evidence_id": "ev_4b7618cc387cff41ae7175e4734d2ebb9b61949579a18af98d3348f97bc67cd9",
+    "rea_main_menu_callers_evidence_id": "ev_55fa1474d182dbc5007d06dd79131bb3f29c863065d13eca488076c55a581742",
+    "finding": "0x004D6B60 directly invokes 0x004D8310. The main-menu-open owner has a resolved direct caller at 0x004D8310 (caller coverage is partial). Neither dispatcher has a clean owner in restore/clean/game.",
+    "old_project_input_dispatch_source": "reused/restore/game/UI/UIManager/WindowInputDispatch.c",
+    "old_project_source_sha256": "cf6ce94f39b2f680048facbace3cf428ae2d07cd758eff27313f6154610cd117",
+    "old_project_input_dispatch_body_chars": 57869,
+    "old_project_input_dispatch_body_lines": 1387,
+    "old_project_input_dispatch_bridge_hits": 0,
+    "migration_note": "The prior project already contains typed C for the 0x004D8310 input-dispatch body; reuse/port it and its actual dependencies instead of decompiling it again. The surrounding 0x004D6B60 frame dispatcher remains absent from that game/ source tree."
+  },
+  "post_sound_state_store_audit": {
+    "rea_assembly_evidence_id": "ev_1530b442844e95d46ea3c5b8bcd301222702a53ec641b31536c1e3767c94d088",
+    "instruction_range": "0x00414180-0x004141C4",
+    "stores_in_order": [
+      {
+        "instruction": "0x00414180",
+        "destination": "0x00605A3C",
+        "width_bytes": 4,
+        "value": 0,
+        "source_pseudocode_name": "Event54SuppressFlood",
+        "name_confidence": "derived from matching native order",
+        "native_c_owner": "pharaoh_application_startup_prepare_load via PharaohApplicationStartupPostSoundResetFields"
+      },
+      {
+        "instruction": "0x00414186",
+        "destination": "0x00605A38",
+        "width_bytes": 4,
+        "value": 0,
+        "name": "editor_map_preview",
+        "name_confidence": "derived from native-width metadata mapping and a separate native load/zero test",
+        "native_c_owner": "pharaoh_application_startup_prepare_load via PharaohApplicationStartupPostSoundResetFields"
+      },
+      {
+        "instruction": "0x0041418C",
+        "destination": "0x00605A34",
+        "width_bytes": 4,
+        "value": 2,
+        "source_pseudocode_name": "editorHerdPointNumber.brushSize",
+        "name_confidence": "pseudocode field alias; backing layout needs reconciliation"
+      },
+      {
+        "instruction": "0x00414196",
+        "destination": "0x00605A30",
+        "width_bytes": 4,
+        "value": 0,
+        "source_pseudocode_name": "editorHerdPointNumber.toolKind",
+        "name_confidence": "pseudocode field alias; backing layout needs reconciliation"
+      },
+      {
+        "instruction": "0x0041419C",
+        "destination": "0x006DE515",
+        "width_bytes": 1,
+        "value": 0,
+        "name": "unresolved"
+      },
+      {
+        "instruction": "0x004141A2",
+        "destination": "0x006DE514",
+        "width_bytes": 1,
+        "value": 0,
+        "old_project_header_name": "constructionPlacingRoyalTomb",
+        "native_c_owner": "pharaoh_application_startup_prepare_load via PharaohApplicationStartupPostSoundResetFields"
+      },
+      {
+        "instruction": "0x004141A8",
+        "destination": "0x00605A0C",
+        "width_bytes": 4,
+        "value": 0,
+        "old_project_header_name": "cheatAllowAll",
+        "native_c_owner": "pharaoh_application_startup_prepare_load via PharaohApplicationStartupPostSoundResetFields"
+      },
+      {
+        "instruction": "0x004141AE",
+        "destination": "0x00605A08",
+        "width_bytes": 4,
+        "value": 0,
+        "name": "unresolved"
+      },
+      {
+        "instruction": "0x004141B4",
+        "destination": "0x00605A04",
+        "width_bytes": 4,
+        "value": 1,
+        "name": "unresolved"
+      },
+      {
+        "instruction": "0x004141BE",
+        "destination": "0x00605A00",
+        "width_bytes": 4,
+        "value": 0,
+        "name": "unresolved"
+      },
+      {
+        "instruction": "0x004141C4",
+        "destination": "0x006059FC",
+        "width_bytes": 4,
+        "value": "0xffffffff",
+        "name": "unresolved"
+      }
+    ],
+    "rea_data_type_observation": "Unnamed destinations are represented by Ghidra as undefined4/undefined1. Those widths match native MOV store widths; the observations do not provide semantic field names. The 0x00605A38 dword is separately mapped as editor_map_preview by native load/zero-test evidence.",
+    "old_project_header_observations": [
+      {
+        "file": "reused/restore/generated/include/Pharaoh/game/window/WindowData.h",
+        "field": "cheatAllowAll",
+        "declared_type": "volatile int32_t",
+        "address": "0x00605A0C"
+      },
+      {
+        "file": "reused/restore/generated/include/Pharaoh/game/window/WindowData.h",
+        "field": "editorMapPreview",
+        "declared_type": "int32_t",
+        "address": "0x00605A38",
+        "name_basis": "GameDataBindingOverrides.json; native 32-bit load and zero-test, distinct from editor_active at 0x00605A3C"
+      },
+      {
+        "file": "reused/restore/generated/include/Pharaoh/game/widget/WidgetData.h",
+        "field": "constructionPlacingRoyalTomb",
+        "declared_type": "uint8_t",
+        "address": "0x006DE514"
+      }
+    ],
+    "unresolved_layout_note": "The old generated WindowData.h declares editorHerdPointNumber as int32_t while Ghidra pseudocode describes brushSize/toolKind member aliases at neighboring words. Do not collapse or rename these adjacent words until field and overlay correspondence is proven.",
+    "resolved_native_c_fields": [
+      {
+        "field": "event_54_suppress_flood",
+        "native_address": "0x00605A3C",
+        "type": "int32_t",
+        "basis": "REA native MOV dword store and pseudocode symbol at same assignment"
+      },
+      {
+        "field": "editor_map_preview",
+        "native_address": "0x00605A38",
+        "type": "int32_t",
+        "basis": "GameDataBindingOverrides.json maps the field; native code reads a full dword and tests it against zero"
+      },
+      {
+        "field": "construction_placing_royal_tomb",
+        "native_address": "0x006DE514",
+        "type": "uint8_t",
+        "basis": "REA native MOV byte store and old generated WidgetData.h"
+      },
+      {
+        "field": "cheat_allow_all",
+        "native_address": "0x00605A0C",
+        "type": "int32_t",
+        "basis": "REA native MOV dword store and old generated WindowData.h"
+      }
+    ],
+    "typed_reset_contract": "The C owner writes all eleven width-typed pointer fields in native order with no callback between stores. Four fields are semantically named; seven positional fields preserve observed width and value without inventing meanings."
   }
 }

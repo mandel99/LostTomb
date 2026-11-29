@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA pseudocode evidence ev_cd678fc8d7dd588e80d79d5d91f9032281867b1b866244670adc5bb0ef6e4bdd matched the complete prior LostTomb Laborer54.c owner; callee evidence ev_0f0d11ddcb51791905b05255c290747dd263475556e45e8050da36a22b8cd32a established zero callees.",
+  "functions":[
+    ["0x004F3000","pharaoh_laborer_pyramid_set_layout_target","game/building/type_queries.c"]
+  ]
+}

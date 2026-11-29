@@ -1,0 +1,48 @@
+{
+  "schema": "pharaoh-status-log-timestamp-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x004CE8E0",
+    "body_range_inclusive": [
+      "0x004CE8E0",
+      "0x004CE910"
+    ],
+    "body_bytes": 49,
+    "native_abi": "cdecl; no stack arguments; writes 26 bytes to process-global timestamp storage",
+    "procedure_info": "ev_e4c365d91cab51248924451644eb4148b63b0ee6026c34c5c07b1a0ba5d217cb",
+    "pseudocode": "ev_31ee5b6f210672b8566102a9868687bd84dcf4f6017ccc063742978947264059",
+    "resolved_callers": "ev_af5934e1405f371f1f2a8151e7b46ca6013cd91a341c29150dd047252ad0b1da",
+    "crt_chain": [
+      {
+        "address": "0x005627A4",
+        "purpose": "samples local/system time and refreshes the private CRT timezone cache",
+        "callers": "ev_b28cf2e850436fbd5ec588f69e48616020da61f536ced8966a71bd605f1fc073"
+      },
+      {
+        "address": "0x00562644",
+        "purpose": "converts the 32-bit time value to local calendar fields",
+        "callers": "ev_aabc59b1052fe67da8b06f54327bce728c0f0270edf8c4f39ce577b852021435"
+      },
+      {
+        "address": "0x0056256E",
+        "purpose": "formats weekday, month, day, time, year, newline and terminator",
+        "callers": "ev_dcff8671fc135df81a5f2187d7c7dac8aa9f1c659664ae8f32a8f94f3897ae01"
+      }
+    ],
+    "native_excerpt_file": "evidence/native-status-log-timestamp-123.txt",
+    "native_excerpt_sha256": "1326d761715f01e3d9bf83f9d4974a6f53d02b7bfea4d535caae436a9ff64624"
+  },
+  "translation": {
+    "source": "game/runtime/status_log_timestamp.c",
+    "header": "game/include/pharaoh/runtime/status_log_timestamp.h",
+    "function": "pharaoh_status_log_refresh_timestamp_text",
+    "output_extent": 26,
+    "layout": "Www Mmm dd hh:mm:ss yyyy LF NUL; numeric pairs are zero-padded decimal",
+    "typed_call_contract": "The first context parameter is ignored and preserves the typed signature of PharaohStatusLogFormatOperations.refresh_timestamp_text.",
+    "basis": "The native formatter writes the 26 bytes returned by FUN_0056256E. Its fixed weekday/month tables and two-digit decimal helper define the output layout. Each helper in that CRT chain has only the expected direct caller in the chain, so replacing it does not bypass another game call path.",
+    "known_limitations": [
+      "The helper writes into caller-owned text instead of the native process-global buffer.",
+      "The native statically linked CRT time range and timezone-cache side effects are not exposed through this output-only C contract; supported application startup uses the current local date/time."
+    ]
+  }
+}

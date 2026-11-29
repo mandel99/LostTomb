@@ -1,0 +1,62 @@
+{
+  "schema": "pharaoh-startup-menu-investigation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "reference": {
+    "repository": "dalerank/tutankhamun",
+    "commit": "a012b1a137b1d5307a2382bfea8efacbbc8dbe43",
+    "file": "src/app/startup.c",
+    "url": "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/src/app/startup.c",
+    "observed_pattern": [
+      "load configuration beside the program and run static initializers",
+      "load settings and text, then initialize language/default names",
+      "initialize platform display state, then game data and models",
+      "initialize sound and runtime state, geometry, sidebar, initial window and redraw",
+      "measure performance after initialization"
+    ],
+    "use": "Sequence and subsystem comparison only; no reference implementation copied."
+  },
+  "exe_startup": {
+    "entry": "0x00562FEA",
+    "application_startup": "0x00413ED0",
+    "application_startup_rea_evidence": "ev_581816a555c45f24663157d0a98af494c5e7f7ca3c2a8f3f217b81a5aa03e75d",
+    "native_frame_dispatcher": "0x004D6B60",
+    "frame_dispatcher_rea_evidence": "ev_f2692d747263a833d2883467b4256e4509d65c65c90176277a9120512e8f7c7b",
+    "native_initial_screen_draw": "0x00520E00",
+    "native_front_menu_draw": "0x004180C0",
+    "front_menu_actions_candidate": {
+      "address": "0x00417FF0",
+      "native_body_available": false
+    },
+    "native_open_main_menu": "0x004CB6A0",
+    "native_menu_background": "0x004CB4D0",
+    "native_menu_foreground": "0x004CB5A0",
+    "observed_startup_order": [
+      "settings and text catalogs",
+      "window/DirectDraw startup",
+      "assets and building/figure/tax/campaign/trade/event data",
+      "sound initialization",
+      "game-state and monument/sidebar initialization",
+      "intro video when enabled",
+      "message/frame loop",
+      "window/input dispatch and screen transitions"
+    ]
+  },
+  "clean_project_state": {
+    "startup_preparation_owner": "game/runtime/application_startup_prepare.c",
+    "startup_configuration_owner": "game/runtime/application_startup.c",
+    "initial_menu_state_owner": "game/runtime/main_menu_open.c",
+    "initial_screen_render_owner": "game/ui/menu_screens.c",
+    "front_menu_render_owner": "game/ui/main_menu.c",
+    "windows_entry_owner": "game/platform/windows_bootstrap.c",
+    "host_calls_startup_preparation": false,
+    "host_has_native_frame_dispatcher": false,
+    "host_message_loop": "GetMessageW/TranslateMessage/DispatchMessageW only",
+    "known_missing_native_owners": [
+      "0x004D6B60 frame dispatcher",
+      "0x004D8310 input/window transition dispatch",
+      "0x00417FF0 front menu actions candidate (no analyzed body)"
+    ]
+  },
+  "scope_note": "The reference corroborates subsystem order but is not authoritative for Pharaoh behavior. The EXE remains the behavior source. Existing clean startup components are not yet connected to the Windows entry point, so this evidence does not claim startup-to-menu execution or equivalence.",
+  "verification": "Static analysis only. Neither original nor restored game was launched; no runtime test or build was performed in this investigation."
+}

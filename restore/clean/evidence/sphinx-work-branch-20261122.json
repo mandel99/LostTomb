@@ -1,0 +1,6 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x004200B0", "0x00420130", "0x0053D820"],
+  "source": "Previous LostTomb generated/mixed/runtime/CarpenterJobs.c and direct_c Unit02507.c; live Ghidra decompilation.",
+  "result": "Verified 22 work spots, current-stage matching, worker attachment, ghost/action writes, decrement/advance boundary, and stage range 1..15."
+}

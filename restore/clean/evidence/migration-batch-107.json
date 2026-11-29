@@ -1,0 +1,50 @@
+{
+  "batch": 107,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x00561A36"],
+      "new_source": "game/runtime/format_unbounded.c",
+      "new_source_sha256": "ef888bb66673bb1f14edcdbb9e66c0dc02ceae580d6d6a0a12b9f2b0c890c10e",
+      "new_header": "game/include/pharaoh/runtime/format_unbounded.h",
+      "new_header_sha256": "efd4ec47d3a4591a1a1a52c4eddf669c8ea9f9a01b1b430f3201f9cfff499171",
+      "native_evidence_file": "format-unbounded-107.json",
+      "native_evidence_sha256": "82e459eb7a293e9e225df753a556d70ef67582726175d993305ea1c57ee748f4",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the small native variadic formatting wrapper from the prior project's C implementation after confirming its 82-byte native body, return/termination contract, and exact startup call format. The generic owner preserves vsprintf semantics; the startup call's four-int output fits its 100-byte local buffer."
+    }
+  ],
+  "startup_owner_update": {
+    "native_procedure": "0x00413ED0",
+    "source": "game/runtime/application_startup_prepare.c",
+    "source_sha256": "c991475de2c859bdf0e6dfcda4a728e03a00d2a6999391866353f5ed1b383c07",
+    "header": "game/include/pharaoh/runtime/application_startup_prepare.h",
+    "header_sha256": "f989c053df72601fdaee77c5e92a27ee635f32ae7952fa2546235b2112d7d711",
+    "evidence_file": "application-startup-prepare-evidence-067.json",
+    "evidence_sha256": "51776993cfa7b7eae192baec96d2cce8c4c9fb01885aff1dd9c53a844b91f494",
+    "change": "Calls the typed formatting owner at the native pre-intro position for the rectangle string whose local result is otherwise unused."
+  },
+  "runtime_composition": {
+    "source": "game/runtime/application_winmain_run.c",
+    "source_sha256": "2b7c615d4c59b6974a451613eda4c16f246e87b528f1f567ae1c7690a0a78749",
+    "header": "game/include/pharaoh/runtime/application_winmain_run.h",
+    "header_sha256": "a61417a2b5bbe30089431ebe3557dbd9f4571dc98d2562db973a084f19f7e9b2",
+    "evidence_file": "application-winmain-run-107.json",
+    "evidence_sha256": "4f3d3c6b346ff44c726cddfcefb207d4e18b563a2fd56ec18133eee2ccbc7626",
+    "function_map_owner": false
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "library_sha256": "a16d7c64ba9225e1b839f9678671a5668f07968c1bbefea2f8b659d5f5dbc803",
+    "bootstrap_sha256": "ebc25d0c3aec584d29057c2cbf492136594bdeb1b782c3c4ae1b4ac0cbb533af",
+    "cmake_sha256": "d5d7cea8c9f9fe16e8f079a6b0a319ae9a14d08483e2b4bd443c3f5e876fb3ed",
+    "function_map_sha256": "b4bacd9ddaa37cdc78cb4bbb25ee0b03a76d8955a412c135cada3c16803b82c4"
+  },
+  "known_limitations": [
+    "The wrapper is deliberately unbounded like the native owner; arbitrary callers must supply sufficient capacity.",
+    "The WinMain outer entry, its 0x44-DWORD state clear, message/frame loop host wiring, and shutdown composition remain incomplete."
+  ]
+}

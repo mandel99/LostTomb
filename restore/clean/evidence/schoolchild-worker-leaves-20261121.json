@@ -1,0 +1,17 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x004941B0",
+      "clean_owner": "game/walker/record_queries.c::pharaoh_schoolchild_update",
+      "old_owner": "game/Walkers/ServiceBehavior/Update.c::RestoreActorUpdateSchoolchild",
+      "verification": "Live Ghidra instructions: no callees; signed prior-tick lifetime check, wrapped WORD increment, image update and residual full EAX record offset preserved."
+    },
+    {
+      "address": "0x004947A0",
+      "clean_owner": "game/walker/record_queries.c::pharaoh_worker_update",
+      "old_owner": "game/Walkers/ServiceBehavior/Update.c::RestoreActorUpdateWorker",
+      "verification": "Live Ghidra instructions: no callees; routing fields, primary owner validation, death state and residual full EAX record offset preserved."
+    }
+  ]
+}

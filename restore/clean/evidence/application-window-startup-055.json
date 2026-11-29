@@ -1,0 +1,40 @@
+{
+  "batch": 55,
+  "supersedes_historical_subblock_record": "application-window-subblock-055.json",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": "0x004CF960",
+  "native_evidence": {
+    "ghidra_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+    "ghidra_pseudocode_file_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+    "rea_dossier_file": "rea-startup-batch-023.json",
+    "rea_dossier_file_sha256": "98319253e08312fe6a41016372ea049fd28e58853f11244dfeb4b361a11e452a",
+    "original_disassembly_file": "../../metadata/window-startup-native.asm",
+    "original_disassembly_sha256": "864b11559d7abcd7df597cb99cb11b40405581d98a4d015197bfcb8b41eb2a82"
+  },
+  "clean_owner": "game/runtime/application_window_startup.c:pharaoh_application_window_initialize",
+  "translated_order": [
+    "0x005623FC current-directory capture",
+    "random-generator IV seeds and observed byte/word resets",
+    "0x004CF960 geometry and desktop metrics",
+    "status report, CoInitialize, and localized title selection (0x004CC110)",
+    "single-instance check, class/cursor registration, and window creation",
+    "null four DirectDraw slots in native order",
+    "allocate 0x1c bytes, initialize the Bink player (0x004133D0), and store its pointer",
+    "begin graphics session (0x004D0220) and return its result"
+  ],
+  "native_reset_state": "The four consecutive bytes, one byte, and four 32-bit words are represented by typed reset-state fields in the observed write order. Their application semantics remain unresolved; no semantic names were invented.",
+  "focused_test": {
+    "source": "tests/application_window_startup_test.c",
+    "result": "passed",
+    "case": "directory capture, random seeds, reset state, display geometry/metrics, COM and localized title order, followed by the native duplicate-window early return",
+    "scope_limit": "The fake-endpoint case does not exercise the successful full graphics-session path or prove whole-game equivalence.",
+    "source_sha256": "5afe0090b846e926d94ca6ed07c850f185bea2546414fd155e391102582f9f0c"
+  },
+  "remaining_dependencies": [
+    "The typed WndProc callback parameter still needs a clean implementation for 0x00414CD0.",
+    "The owner is not called by the current bootstrap.",
+    "The allocation operation must provide storage compatible with the native 28-byte object request on the selected host ABI."
+  ],
+  "clean_source_sha256": "94002e2f7d2da6bbda0b1d601ef5bb47510caeaf7ef49ce84639260035b881c4",
+  "clean_header_sha256": "326fabdddf1a3c7b4e8fbd2b0b28d0db855db07ae9607ff6ceee82b4e7b3e59b"
+}

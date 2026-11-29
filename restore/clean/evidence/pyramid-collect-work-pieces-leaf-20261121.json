@@ -1,0 +1,7 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004EF450",
+  "name": "pharaoh_pyramid_collect_work_pieces",
+  "source": "reused/restore/generated/mixed/src/Unit02104.c",
+  "verification": "Live Ghidra confirms style-dependent part count, phase filtering, opposite phase-0/nonzero row-column priorities and retention of every tied best part; no direct calls."
+}

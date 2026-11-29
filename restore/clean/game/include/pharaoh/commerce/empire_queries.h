@@ -77,62 +77,6 @@ typedef struct PharaohEmpireRouteRecord {
     uint8_t reserved_143;
 } PharaohEmpireRouteRecord;
 
-typedef struct PharaohEmpireCityImageCatalog {
-    int32_t default_city_group;
-    int32_t rank_ten_city_group;
-    int32_t type_two_city_group;
-    int32_t type_four_city_group;
-    const int32_t (*name_offsets)[2];
-} PharaohEmpireCityImageCatalog;
-
-uint32_t pharaoh_empire_object_city_buys_resource(
-    const PharaohEmpireObjectRecord *objects, int32_t object_index,
-    uint32_t resource_kind);
-
-uint32_t pharaoh_empire_route_is_sea(
-    const PharaohEmpireRouteRecord *routes, int32_t route_kind);
-
-uint8_t pharaoh_empire_object_trade_amount(
-    const PharaohEmpireObjectRecord *objects, int32_t object_index,
-    int32_t resource_kind);
-
-bool pharaoh_empire_city_has_trade_limit(
-    const PharaohEmpireCityRecord *cities,
-    const PharaohEmpireTradeAmounts *route_limits,
-    int32_t city_id, int32_t resource_kind,
-    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
-
-uint32_t pharaoh_empire_can_import_resource(
-    const PharaohEmpireCityRecord cities[PHARAOH_EMPIRE_CITY_COUNT],
-    const PharaohEmpireTradeAmounts *route_limits, int32_t resource_kind,
-    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
-
-uint32_t pharaoh_empire_can_import_resource_potentially(
-    const PharaohEmpireCityRecord cities[PHARAOH_EMPIRE_CITY_COUNT],
-    const PharaohEmpireTradeAmounts *route_limits, int32_t resource_kind,
-    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
-
-int32_t pharaoh_empire_object_city_image(
-    const PharaohEmpireObjectRecord *objects, int32_t object_index,
-    int32_t scenario_rank,
-    const PharaohEmpireCityImageCatalog *catalog);
-
-int32_t pharaoh_empire_city_for_trade_route(
-    const PharaohEmpireCityRecord *cities, uint32_t route_id);
-int32_t pharaoh_empire_route_find_for_city(
-    const PharaohEmpireObjectRecord *objects,
-    const PharaohEmpireCityRecord *cities,
-    PharaohEmpireRouteRecord *routes, int32_t city_id,
-    uint8_t *ours_first);
-int32_t pharaoh_empire_route_travel_months(
-    const PharaohEmpireRouteRecord *route);
-
-uint32_t pharaoh_empire_object_city_sells_resource(
-    const PharaohEmpireObjectRecord *objects, int32_t object_index,
-    uint32_t resource_kind);
-uint32_t pharaoh_empire_our_city_sells_resource(
-    const PharaohEmpireObjectRecord *objects, uint32_t resource_kind);
-
 typedef struct PharaohEmpireScrollBounds {
     int32_t x;
     int32_t y;
@@ -145,7 +89,88 @@ typedef struct PharaohEmpireScrollBounds {
     int32_t window_height;
 } PharaohEmpireScrollBounds;
 
-void pharaoh_empire_check_scroll_boundaries(PharaohEmpireScrollBounds *);
+typedef struct PharaohEmpireCityImageCatalog {
+    int32_t default_city_group;
+    int32_t rank_ten_city_group;
+    int32_t type_two_city_group;
+    int32_t type_four_city_group;
+    const int32_t (*name_offsets)[2];
+} PharaohEmpireCityImageCatalog;
+
+bool pharaoh_empire_city_has_trade_limit(
+    const PharaohEmpireCityRecord *cities,
+    const PharaohEmpireTradeAmounts *route_limits,
+    int32_t city_id, int32_t resource_kind,
+    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
+uint32_t pharaoh_empire_can_import_resource(
+    const PharaohEmpireCityRecord cities[PHARAOH_EMPIRE_CITY_COUNT],
+    const PharaohEmpireTradeAmounts *route_limits, int32_t resource_kind,
+    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
+uint32_t pharaoh_empire_can_import_resource_potentially(
+    const PharaohEmpireCityRecord cities[PHARAOH_EMPIRE_CITY_COUNT],
+    const PharaohEmpireTradeAmounts *route_limits, int32_t resource_kind,
+    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
+uint32_t pharaoh_empire_can_export_resource_potentially(
+    const PharaohEmpireCityRecord cities[PHARAOH_EMPIRE_CITY_COUNT],
+    const PharaohEmpireTradeAmounts *route_limits, int32_t resource_kind,
+    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
+uint32_t pharaoh_empire_can_export_resource(
+    const PharaohEmpireCityRecord cities[PHARAOH_EMPIRE_CITY_COUNT],
+    const PharaohEmpireTradeAmounts *route_limits, int32_t resource_kind,
+    int16_t ra_bonus, int16_t ra_penalty, int16_t ra_minor_penalty);
+
+/* Complete typed translations of native 0x00443040, 0x00444950 and
+   0x00444A00. Native callers guarantee valid record and resource indices. */
+uint32_t pharaoh_empire_object_city_buys_resource(
+    const PharaohEmpireObjectRecord *objects, int32_t object_index,
+    uint32_t resource_kind);
+uint32_t pharaoh_empire_object_city_sells_resource(
+    const PharaohEmpireObjectRecord *objects, int32_t object_index,
+    uint32_t resource_kind);
+uint32_t pharaoh_empire_trade_city_sells_resource(
+    const PharaohEmpireObjectRecord *objects, uint32_t resource_kind);
+uint32_t pharaoh_empire_any_city_sells_resource(
+    const PharaohEmpireObjectRecord *objects, uint32_t resource_kind);
+int32_t pharaoh_empire_object_city_image(
+    const PharaohEmpireObjectRecord *objects, int32_t object_index,
+    int32_t scenario_rank,
+    const PharaohEmpireCityImageCatalog *catalog);
+uint32_t pharaoh_empire_our_city_sells_resource(
+    const PharaohEmpireObjectRecord *objects, uint32_t resource_kind);
+uint32_t pharaoh_empire_any_city_buys_resource(
+    const PharaohEmpireObjectRecord *objects, uint32_t resource_kind);
+void pharaoh_empire_city_reset_yearly_trade_amounts(
+    const PharaohEmpireCityRecord *cities,
+    PharaohEmpireTradeAmounts *trade_amounts);
+bool pharaoh_empire_city_is_trade_route_open(
+    const PharaohEmpireCityRecord *cities, uint32_t route_id);
+int32_t pharaoh_empire_city_for_trade_route(
+    const PharaohEmpireCityRecord *cities, uint32_t route_id);
+void pharaoh_empire_editor_objects_start(
+    PharaohEmpireObjectRecord objects[PHARAOH_EMPIRE_OBJECT_COUNT],
+    int16_t *selected_scenario_flag);
+void pharaoh_empire_editor_update_city_kinds(
+    PharaohEmpireObjectRecord objects[PHARAOH_EMPIRE_OBJECT_COUNT]);
+int32_t pharaoh_empire_count_food_kinds(
+    const PharaohEmpireObjectRecord *objects);
+bool pharaoh_empire_editor_food_kinds_valid(
+    const PharaohEmpireObjectRecord *objects);
+int32_t pharaoh_empire_route_find_for_city(
+    const PharaohEmpireObjectRecord *objects,
+    const PharaohEmpireCityRecord *cities,
+    PharaohEmpireRouteRecord *routes, int32_t city_id,
+    uint8_t *ours_first);
+uint32_t pharaoh_empire_route_is_sea(
+    const PharaohEmpireRouteRecord *routes, int32_t route_kind);
+int32_t pharaoh_empire_route_travel_months(
+    const PharaohEmpireRouteRecord *route);
+uint8_t pharaoh_empire_object_trade_amount(
+    const PharaohEmpireObjectRecord *objects, int32_t object_index,
+    int32_t resource_kind);
+void pharaoh_empire_scroll_map(
+    PharaohEmpireScrollBounds *bounds, int32_t direction);
+void pharaoh_empire_check_scroll_boundaries(
+    PharaohEmpireScrollBounds *bounds);
 
 /* Actual442800 scalar view. Each pointer borrows its Native DWORD cell;
  * x/y stores publish immediately, rather than through a copied bounds owner.

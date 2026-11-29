@@ -27,6 +27,12 @@ PharaohMusicManager *pharaoh_music_manager_construct(
     return manager;
 }
 
+/* Complete typed translation of the global-object thunk at 0x004CDFC0. */
+void pharaoh_music_global_construct(PharaohMusicManager *manager)
+{
+    (void)pharaoh_music_manager_construct(manager);
+}
+
 static void copy_track_path(char *destination, const char *source)
 {
     do {

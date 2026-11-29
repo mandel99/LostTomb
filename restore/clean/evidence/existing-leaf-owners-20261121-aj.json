@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb entry wrapper and complete instruction-C leaf body matched to live Ghidra decompilation and build ownership; the native call graph has zero callees and the owner has no IL/original fallback.",
+  "functions":[
+    {"address":"0x00482810","name":"Original00482810","source":"../runtime/MenuDragMapGates.c","implementation":"../runtime/MenuDragGateQueryModel.c"}
+  ]
+}

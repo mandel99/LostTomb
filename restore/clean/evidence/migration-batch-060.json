@@ -1,0 +1,41 @@
+{
+  "batch": 60,
+  "function_count": 6,
+  "method": "Translated the sound-name table lifecycle called with capacity 500 during application sound startup, using typed table/entry records and explicit memory operations.",
+  "groups": [
+    {
+      "addresses": [
+        "0x0055DBC0",
+        "0x0055DBF8",
+        "0x0055DC18",
+        "0x0055DC63",
+        "0x00560280",
+        "0x005602B0"
+      ],
+      "new_source": "game/runtime/sound_file_table.c",
+      "new_source_sha256": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+      "new_header": "game/include/pharaoh/runtime/sound_file_table.h",
+      "new_header_sha256": "60b1c1f528fb18fc594a708b24d6c53dc922beaa3d3e8cd96776ff54a01f8cad",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "sound-file-table-evidence-060.json",
+      "mapping_evidence_sha256": "9ba0d270b35da4b1862a9444bdff2903486957facc43c1f264a08aa0fa592a67",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed pharaoh_game, pharaoh_clean_bootstrap, and pharaoh_sound_file_table_test",
+    "behavioral_tests_run": true,
+    "test_cases": 6,
+    "test_evidence": "evidence/sound-file-table-test-060.txt",
+    "test_evidence_sha256": "51d5e91ed871ec47e9ec27409407910b2eb76b40deca23de5f314a6d3c632c0d",
+    "test_source_sha256": "f678f2d5c6439422214e5573e0471e65b732c99a81d477209083a6ead2839dc5",
+    "test_binary_sha256": "3dbb8331a31fcac5e61fb5fc3733f21fe3fc08e64542892f8f833c749c64a641",
+    "library_sha256": "5abdbde8a7f73c8e361efa76671801eeb596c22f7f3526b9305b4d3b7455e582",
+    "bootstrap_sha256": "f16bb7fae1082a5a3ac5229b8a4ab672d1e46d2c5b5834045ca7909b7a76ce38",
+    "cmake_sha256": "806dc6a639cc85929850a9db4834fb743d8a2d4ea07ce4857c02a990011c7925",
+    "function_map_sha256": "10ff1c288c797930fbf58e63ba6b7b059cbd19d8ee13ed59e0e754071d2dc68a",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "This maps the table branch and its entry lifecycle only. The AIL backend, music configuration, city/ambient/effect channel tables, and full 0x005394F0 sound initialization remain incomplete."
+}

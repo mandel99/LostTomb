@@ -1,0 +1,10 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction checks; walker and property offsets confirmed from the old typed layouts.",
+  "functions": [
+    {"address":"0x004620C0","owner":"pharaoh_boat_init_transport","fact":"reset walker +0x124; copy model maximumDamage to +0x128/+0x12c, speed to +0x13c; clear bytes +0x130/+0x154"},
+    {"address":"0x0049B390","owner":"pharaoh_figure_seagulls_action","fact":"current walker terrainUsage=0, isGhost=1, useCrossCountry=1"},
+    {"address":"0x004A4300","owner":"pharaoh_ship_is_docked","fact":"nonzero walker building ID and building word +0x84 equals walker ID"}
+  ]
+}

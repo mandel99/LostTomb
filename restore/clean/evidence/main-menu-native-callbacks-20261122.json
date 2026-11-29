@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x004CB800","0x004CB860","0x004CB910","0x004CB940"],
+  "verification": "Live Ghidra memory confirms the old LostTomb C branch conditions, state stores, calls/tail-call and returns. The callback labels were added where Ghidra exposed symbols."
+}

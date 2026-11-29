@@ -1,0 +1,31 @@
+{
+  "schema": "pharaoh-native-function-reconstruction-evidence-v1",
+  "address": "0x0055DD3F",
+  "name": "pharaoh_sound_file_table_add",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_export": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_export_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "ghidra_body_sha256": "92658c08c2869f2ffc4530ea92a33bbcfe89aaa1f2e21a50fde01f2d63326535",
+  "ghidra_body_characters": 1375,
+  "rea_evidence_id": "ev_6730bbdb286d949b11d4a0937b7f46acb2e9c2325a7c8e58e87bcd9344734395",
+  "native_calling_convention": "thiscall(table, path, copy_string)",
+  "native_body_observation": "Returns -1 when count is at capacity or the entry array is null. Otherwise scans existing non-null names with strcmp and returns the first matching index. If absent, stores the original pointer when copy_string is zero or the typed duplication operation result otherwise, stores copy_string verbatim as the ownership word, increments count, and returns the previous count.",
+  "implementation": {
+    "source": "game/runtime/sound_file_table.c",
+    "source_sha256": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+    "header": "game/include/pharaoh/runtime/sound_file_table.h",
+    "header_sha256": "60b1c1f528fb18fc594a708b24d6c53dc922beaa3d3e8cd96776ff54a01f8cad",
+    "cmake_owner": "pharaoh_game",
+    "external_operation": "duplicate_string callback models the native string duplication helper"
+  },
+  "previous_project_sources": [
+    {
+      "file": "game/functions/SoundLibNameListAdd.c",
+      "status": "Restore bridge; not imported"
+    }
+  ],
+  "limitations": [
+    "The 0x00539C60 file-ID loader still has unresolved file-open, fallback-path formatting, and table-call integration operations.",
+    "The conversion covers native function behavior represented by the decompiler body; it does not establish end-to-end sound playback behavior."
+  ]
+}

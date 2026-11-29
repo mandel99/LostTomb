@@ -1,0 +1,8 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra decompilation, complete instruction bodies and zero-callee call graphs.",
+  "functions":[
+    {"address":"0x00561852","source":"game/functions/CrtAbnormalTermination.c","source_sha256":"495facd693c6c02770290544bd0a4f29a0f5b25072454ebdf0ab15db9c6ef9e8","clean":"pharaoh_crt_abnormal_termination","contract":"FS:0 unwind guard made explicit; handler token and registration level equality return logical 0/1"},
+    {"address":"0x0056187E","source":"game/functions/CrtNotifyFrame.c","source_sha256":"22e2495c843a977a6ec5d3c3652f8dc1dfb8f49b8ed99c7401a07cd3f1998590","clean":"pharaoh_crt_notify_frame","contract":"native EAX destination and EBP frame made explicit; writes code,destination,frame in native record order; preserves destination in EAX"}
+  ]
+}

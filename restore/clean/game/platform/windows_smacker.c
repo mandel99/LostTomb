@@ -95,6 +95,15 @@ static int32_t available_memory(void *user_data)
     return (int32_t)memory.dwAvailPageFile;
 }
 
+/* Complete typed translation of Pharaoh.exe 0x004CFF20. */
+uint32_t pharaoh_windows_available_physical_memory(void)
+{
+    MEMORYSTATUS memory = { 0 };
+    memory.dwLength = sizeof(memory);
+    GlobalMemoryStatus(&memory);
+    return memory.dwAvailPhys;
+}
+
 static void report_memory_after_open_failure(void *user_data, int32_t value)
 {
     report_status(user_data, "MEM: Max alloc after:", NULL, value);

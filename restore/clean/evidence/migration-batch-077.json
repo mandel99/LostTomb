@@ -1,0 +1,37 @@
+{
+  "batch": 77,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x00538E30"],
+      "new_source": "game/runtime/smacker_window_video_start.c",
+      "new_source_sha256": "9dc4f8d7e0a6e16c163de851b12e7087a3042c9d9489a6e9815a710da11b7c6b",
+      "new_header": "game/include/pharaoh/runtime/smacker_window_video_start.h",
+      "new_header_sha256": "9e28fe0053282f4824ed357cfb3df0fa7deea541f84129ae0a42c11078f8d057",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "smacker-movie-open-evidence-077.json",
+      "mapping_evidence_sha256": "51a9b918df1392a05ba62cfc0bbc72e427a0223f71993a1208aacbd18895e9ec",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "startup_comparison_evidence": {
+    "file": "startup-to-menu-reference-comparison.json",
+    "sha256": "3e2ff5701218551580c6a381ef4b3eaf529bd3bf83b0ce2ba5fc349a801f61a2"
+  },
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "14db63b399d7e262de3f2b11f16994f8d04a8175f1b362473a277df457da2d94",
+    "bootstrap_sha256": "209dfaa2530b14b68d36515fd0032d4f7e11bbd1c637c8bba1261b8842f91852",
+    "cmake_sha256": "3a5ac78b5b00a207678578ef6767c136d7273490b868820f9856c9285e2fa8b6",
+    "function_map_sha256": "6b379275d83b74187d06154b581b96bfcf97d2fa27fe03e6ca012a1c9712e6d8",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "The SmackW32, media path/file, status/memory and initial VideoDraw calls remain typed runtime operations with no fake return values.",
+    "VideoDraw 0x00538FA0, frame dispatcher 0x004D6B60, input/window dispatcher 0x004D8310, and startup host-context wiring remain incomplete.",
+    "Release compilation verifies structure only; no game process or behavioral test was run."
+  ]
+}

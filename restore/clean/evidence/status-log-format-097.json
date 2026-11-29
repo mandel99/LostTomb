@@ -1,0 +1,107 @@
+{
+  "schema": "pharaoh-status-log-format-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_functions": [
+    {
+      "address": "0x004CC5C0",
+      "body_range_inclusive": [
+        "0x004CC5C0",
+        "0x004CC6BC"
+      ],
+      "body_bytes": 253,
+      "basic_blocks": 27,
+      "native_abi": "cdecl; three 32-bit stack arguments (integer value, output offset, positive-sign flag); 32-bit integer result",
+      "procedure_info": "ev_d8907bedace31f2be58bd271b4d2754e77b915c3a0430f81d69a8a95032e4c0b",
+      "pseudocode": "ev_a9d5cf4c901253510dc9ac307e15bc517412003b992ffc7a246b7dbf4af86d41",
+      "assembly": "ev_b3999de4052838eae38770d4b6a9120e99a77af421cacbd9ba823c983cd15566",
+      "direct_callees_evidence": "ev_5022250791a138ee7fd820c52e7eee0dfdd5d78581ac0b6c03c521e81f2bd8be",
+      "resolved_callers_evidence": "ev_3c65908954037c3488e27dac7251a9f4bdf47a1d0ae40c1cc3dd2cc5b809b886",
+      "resolved_callers": [
+        "0x004C9750",
+        "0x004CA3D0",
+        "0x004CCE00",
+        "0x004CCE90",
+        "0x004CCF20",
+        "0x004CE6E0"
+      ],
+      "function": "pharaoh_status_log_integer_to_text"
+    },
+    {
+      "address": "0x004CE6E0",
+      "body_range_inclusive": [
+        "0x004CE6E0",
+        "0x004CE855"
+      ],
+      "body_bytes": 374,
+      "basic_blocks": 21,
+      "native_abi": "cdecl; message pointer, optional detail pointer, signed 32-bit detail value; void result",
+      "parameter_basis": "The old prototype stored the second parameter as an int; native byte reads through it and null-checks it, so the clean API types it as an optional string pointer.",
+      "procedure_info": "ev_6f4a6073f1a6e30ebf8033eb174d8e64d55ae9ddfb94add7891492a644599488",
+      "pseudocode": "ev_496e6232746bda05cf6a1c6ba44710b67b8a1470e7257328dd91d9cbf99d0b5f",
+      "assembly": "ev_9650532f988dc48e11ef390d4254e98cf8d741c83a3ce182f33cb8df484d23f7",
+      "calls_evidence": "ev_f7318a9fad5686d63f1a63915c7f44171d9ff5b6a1ae490db87485bfadbdf964",
+      "references_evidence": "ev_1aef249ff6c557f36b01ed34af29ed11f8fbe1c992113600032634bd2894c9f2",
+      "resolved_callers_evidence": "ev_b4509bbbd3f94735388f06ef2f6cd372ff07ee96086d4c491b74b1dc30a45ae3",
+      "resolved_callees": [
+        "0x004CC5C0",
+        "0x004CE860",
+        "0x004CE8E0"
+      ],
+      "function": "pharaoh_status_log_format"
+    }
+  ],
+  "helper_not_migrated": "0x004CE8E0 refreshes the 26-byte timestamp text through the executable's CRT time and local-time conversion chain. Its effect is an explicit typed callback in the translated formatter; the platform binding remains outstanding.",
+  "native_behavior": {
+    "integer_formatter": {
+      "cleared_bytes": 256,
+      "sign": "minus for negative values; plus only when positive-sign argument is nonzero",
+      "digit_thresholds": [
+        10,
+        100,
+        1000,
+        10000,
+        100000,
+        1000000,
+        10000000,
+        100000000
+      ],
+      "nine_digit_limit": 999999999,
+      "native_result": "output offset after optional sign plus native digit count",
+      "values_above_limit": "emit no digits; preserve native behavior",
+      "int32_min": "native negation wraps and emits its observed one-digit signed-remainder result"
+    },
+    "status_formatter": {
+      "timestamp_refresh_precedes_integer_formatting": true,
+      "integer_formatting_condition": "only when detail_value > 0; the formatted number is detail_value - 1",
+      "file_mode_selector": "shared status_file_initialized state also updated by native 0x004CE860",
+      "initial_file_path": "copy message up to 100 bytes, append first ten timestamp bytes and CRLF, then append a second 60-dash plus CRLF line",
+      "detailed_file_path": "append 10 timestamp bytes plus two spaces; message up to 100; optional detail up to 100 plus two spaces; for any nonzero detail_value append numeric scratch up to 100 plus two spaces; then CRLF",
+      "negative_detail_value": "does not refresh integer scratch but still copies its previous contents, matching native stateful behavior",
+      "append_order": "append first record; initial mode then appends separator as a second operation",
+      "record_buffer_capacity_bytes": 318,
+      "timestamp_text_bytes": 26
+    },
+    "evidence_scope": "REA/Ghidra observations over the pinned shipped EXE; body and resolved-reference coverage only. No dynamic game execution or complete gameplay equivalence is claimed."
+  },
+  "implementation": {
+    "source": "game/runtime/status_log_format.c",
+    "source_sha256": "605036037ce69724593f0aaae48b8a7d08594d74e5d02daf937d8aab469ceff0",
+    "header": "game/include/pharaoh/runtime/status_log_format.h",
+    "header_sha256": "523cf925e3b666229b0f4ecff26603aa78c0eb15ef0cfb6937317c63b9a2be39",
+    "cmake_sha256": "bb0a231728017f8ff2347bf8a8d5b5babc4ab5cfbf32ad370f7185a4edac7979",
+    "cmake_owner": "pharaoh_game"
+  },
+  "limitations": [
+    "The `0x004CE8E0` timestamp routine's internal CRT helpers are represented by a named typed platform operation and are not counted as converted owners.",
+    "The 256-byte integer scratch persists in the typed state; adapters and other translated users of the native shared scratch must provide the same shared storage when composing these functions.",
+    "Ghidra reports no declared extent for the native output buffer at 0x00E36C90. The clean context reserves 318 bytes, enough for the documented per-string copy limits and longest observable formatted record; the inferred length is not presented as a Ghidra type observation.",
+    "Only Win32 Release integration compilation was performed; no behavior tests or game process were run."
+  ],
+  "rea_evidence_bundle": {
+    "file": "evidence/status-log-format-097.rea.json",
+    "sha256": "7950b91ba37da36040f81523a8ece78966c84bba9c78f6e8e166ee3a273fa62c",
+    "bytes": 46455679,
+    "records": 293,
+    "unknowns": 0
+  }
+}

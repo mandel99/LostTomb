@@ -1,0 +1,20 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb leaf bodies matched to live Ghidra decompilation; every native call graph has zero callees.",
+  "functions":[
+    {"address":"0x00431690","name":"Original00431690","source":"../src/Unit00471.c","native_name":"MapRendererOverlayShowsBuildingNative"},
+    {"address":"0x0045E360","name":"Original0045E360","source":"../src/Unit00907.c","native_name":"GranaryWithdrawNative"},
+    {"address":"0x00479460","name":"Original00479460","source":"../src/Unit01087.c"},
+    {"address":"0x0047E750","name":"Original0047E750","source":"../src/Unit01150.c"},
+    {"address":"0x004B4180","name":"Original004B4180","source":"../src/Unit01437.c"},
+    {"address":"0x004B53B0","name":"Original004B53B0","source":"../src/Unit01452.c","native_name":"WalkerRefreshGridOrdinalNative"},
+    {"address":"0x004B8460","name":"Original004B8460","source":"../src/Unit01497.c"},
+    {"address":"0x004C51D0","name":"Original004C51D0","source":"../src/Unit01604.c"},
+    {"address":"0x004D17E0","name":"Original004D17E0","source":"../src/Unit01794.c"},
+    {"address":"0x004D3D00","name":"Original004D3D00","source":"../src/Unit01811.c"},
+    {"address":"0x004E92F0","name":"Original004E92F0","source":"../src/Unit02042.c","native_name":"PopulationRemoveAgeGroupNative"},
+    {"address":"0x004F60D0","name":"Original004F60D0","source":"../src/Unit02179.c"},
+    {"address":"0x0056ABA0","name":"Original0056ABA0","source":"../src/Unit03016.c"}
+  ]
+}

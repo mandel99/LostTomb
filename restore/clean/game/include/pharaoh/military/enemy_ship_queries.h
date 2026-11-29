@@ -15,6 +15,7 @@ typedef struct PharaohEnemyShipContext {
     const PharaohEnemyShipRules *rules;
     const PharaohEnemyShipWalker *(*walker)(void *, int32_t);
     int32_t (*walker_at_grid)(void *, int32_t);
+    int32_t (*warship_find_target_at)(void *, int32_t, int32_t);
     int32_t (*water_farthest_on_line)(void *, int32_t, int32_t, int32_t, int32_t, int32_t *, int32_t *);
     void (*water_find_free_tile)(void *, int32_t *, int32_t *);
     void (*play_sound)(void *, int32_t);
@@ -25,6 +26,11 @@ void pharaoh_enemy_ship_pick_escape_point(PharaohEnemyShipContext *, int32_t *, 
 void pharaoh_enemy_ship_play_ram_sound(PharaohEnemyShipContext *, int32_t);
 int32_t pharaoh_enemy_ship_find_ship_at(PharaohEnemyShipContext *, int32_t, int32_t);
 int32_t pharaoh_enemy_ship_find_ram_target(PharaohEnemyShipContext *, const PharaohEnemyShipWalker *);
+int32_t pharaoh_ship_find_closest(
+    PharaohEnemyShipContext *, int32_t walker_id, int32_t size, int32_t any);
 void pharaoh_enemy_ship_reroute_tick(int32_t *reroute_ticks, int32_t last_tick,
     void (*remove_route)(void *, int32_t), void *user_data, int32_t walker_id);
+uint8_t pharaoh_enemy_ship_landing_water_tile(
+    PharaohEnemyShipContext *context, const int32_t landing_x[3],
+    const int32_t landing_y[3], int32_t *x, int32_t *y);
 #endif

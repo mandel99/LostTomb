@@ -1,0 +1,34 @@
+{
+  "batch": 98,
+  "function_count": 3,
+  "groups": [
+    {
+      "new_source": "game/runtime/graphics_surfaces.c",
+      "new_source_sha256": "c25ffbab1d2ee254ab98e2e57b218741cd12986428b154e2aa170ac51ca99510",
+      "addresses": [
+        "0x00426FF0",
+        "0x00427480",
+        "0x00427510"
+      ],
+      "native_evidence_file": "rea-graphics-surfaces-2026-11.json",
+      "native_evidence_sha256": "c3a5213a254a503b2af86c0bdc01e106b7313c54116a231286373f4136e1e453",
+      "direct_procedure_inventory": true,
+      "rationale": "Replaced the old create_flipping_surfaces callback with typed C for surface selection/creation and the native HRESULT status-character conversion."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "190a58ddbf125abb162def3331d4b33218542f7d440da0b521ecf468e10c164a",
+    "bootstrap_sha256": "b2e02d62bf7b4211142c23b677149a9c8ff8b485f91456a7ebd24bf5b78a095d",
+    "cmake_sha256": "c04d0f05f4a694a6763abedf28c06a3dda81b19388950fac7ba028901f91da07",
+    "function_map_sha256": "bb482514486f6f6fdd4670ab8fafce8515f92e7a81236a26d0c80516019bd0eb",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "DirectDraw COM operations still require a concrete Windows backend and the host does not yet construct startup contexts.",
+    "The supplied live debugger run failed during SetDisplayMode, before these surface and pixel-format branches; this batch has static REA and compile evidence, not dynamic equivalence evidence."
+  ]
+}
+

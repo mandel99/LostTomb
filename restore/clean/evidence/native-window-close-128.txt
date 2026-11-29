@@ -1,0 +1,10 @@
+/* 00414f1f; pinned Pharaoh.exe WM_CLOSE jump-table destination */
+/* c6 05 3d b4 d3 00 03 */
+MOV byte ptr [0x00d3b43d],0x3
+
+Ghidra jump-table evidence maps WM_CLOSE (0x0010) to 0x00414F1F.
+REA instruction Evidence: ev_82c1b4d3b9c1a5d641c64616232580bf2c6eb93071079691a45caad6e16c7de3
+Pinned EXE SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+
+The branch falls through to the common DefWindowProcA call. This evidence
+supports only the close-state write, not a complete native window procedure.

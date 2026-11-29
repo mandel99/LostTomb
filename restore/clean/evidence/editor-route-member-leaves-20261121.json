@@ -1,0 +1,13 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Ghidra disassembly of the complete native bodies",
+  "functions": [
+    { "address": "0x004DD8D0", "name": "pharaoh_editor_route_last_point" },
+    { "address": "0x004DD8E0", "name": "pharaoh_editor_route_clear" },
+    { "address": "0x004DD900", "name": "pharaoh_editor_route_set_in_use" },
+    { "address": "0x004DD910", "name": "pharaoh_editor_route_start_object" },
+    { "address": "0x004DD920", "name": "pharaoh_editor_route_end_object" }
+  ],
+  "source_sha256": "c7334dad7b3a97b6f06b208312d8ee5be3513984378e0a988fda305cee565892",
+  "header_sha256": "17bcab3955726e4687f468b8e6e0106f43167b0e0e7daa60a73c6ff8e222c77e"
+}

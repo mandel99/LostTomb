@@ -1,0 +1,32 @@
+{
+  "batch": 105,
+  "function_count": 1,
+  "groups": [
+    {
+      "new_source": "game/assets/sprite_auxiliary.c",
+      "new_source_sha256": "ad3dddb8479b4af7952ee3f13fc6c8fd64f9a86bd2dc19fb07927c43806b4d0a",
+      "new_header": "game/include/pharaoh/assets/sprite_auxiliary.h",
+      "new_header_sha256": "ef500280025737eb1cb5d2d0ef9db94c4f7645bf11c5612891a8af54f8174634",
+      "addresses": [
+        "0x0055DB90"
+      ],
+      "native_evidence_file": "sprite-auxiliary-record-destroy-105.json",
+      "native_evidence_sha256": "41d182ca8ab761d142b984668db84cb0c677d8f1314292fc207a3d1c4b2bfcbf",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the record destructor that feeds the newly typed free-record stack helper. Old project has only a raw-address compatibility wrapper; direct REA evidence fixes native order and conditions."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "library_sha256": "832bdb18d7725a8e2469435a5e773d6dfe67e69d78d5b0885d3b94e96c758fab",
+    "bootstrap_sha256": "ebfc9d2a55e308daa06963313af011e9a2f1dacb312dbcc54b0b428acc68adab",
+    "cmake_sha256": "9f2b7ded4702266bc71915222f8e92ff136f2639ac9651a71929f1db0bfc00e9",
+    "function_map_sha256": "5578428d2314b74aec358f09508fe8f0bd3791fe0857bbfe427bfad29173acd4"
+  },
+  "known_limitations": [
+    "The private heap manager and parent sprite auxiliary destructor remain unresolved."
+  ]
+}

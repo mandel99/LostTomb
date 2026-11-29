@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched the callee-free selection of native button tables 0x005C6628, 0x005C6648 and 0x005C6680 from cityLostByPopulation, missionLostCanReplay, scenarioHousingGoalEnabled and the current-player signed housing-goal value. Clean result 1/2/3 selects the corresponding one/two/three-option layout.",
+  "functions": [["0x004EA8D0","pharaoh_defeat_options"]]
+}

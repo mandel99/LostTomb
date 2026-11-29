@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly confirmed the callee-free active-building scan from ID 1, signed type switch, pyramid/mastaba part-count skips, exact byte stores at record offsets 0x80/0x68/0x74/0x9D/0x60, sphinx DWORD reset, fixed compound-monument skips, and termination at ID 4000. Old symbolic offset names were rejected in favor of instruction-derived record offsets.",
+  "functions": [["0x004D3DA0","pharaoh_monuments_reset_runtime_fields"]]
+}

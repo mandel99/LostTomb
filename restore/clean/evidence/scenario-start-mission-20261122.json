@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "address": "0x005405B0",
+      "name": "pharaoh_scenario_start_mission",
+      "source": "game/scenario/scenario_start_mission.c",
+      "old_owner": "generated/mixed/src/Unit02537.c",
+      "verification": "Live Ghidra confirms custom/campaign branch condition, early-return behavior, settings restore widths, replay campaign-link lookup, player stride/field offsets, tutorial rule table stride 28, all tutorial gates and the four final calls."
+    }
+  ],
+  "limitations": "Native globals and already translated child functions are explicit context dependencies."
+}

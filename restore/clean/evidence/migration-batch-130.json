@@ -1,0 +1,32 @@
+{
+  "batch": 130,
+  "function_count": 0,
+  "method": "Added the evidence-backed WM_DESTROY branch effects to the typed application window message owner. This is an interior branch of the native procedure and is not counted as a native function migration.",
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "pending final workflow verification",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "library_sha256": "854110f444e15514b62ea3f551390364345fb6a9af94e0d0d1c519c90e6278b9",
+    "bootstrap_sha256": "0e7f70ce4aaed72562827f5cbb0f5ef271a249e23145e4019c18e134a09fc0be",
+    "cmake_sha256": "e743a67484dfa90847f2c81356444940c1327e79bc816cc4a14bb53333c967b3"
+  },
+  "supplemental_branch": {
+    "message": "WM_DESTROY (0x0002)",
+    "native_entry": "0x00414F60",
+    "source": "game/runtime/application_window_messages.c",
+    "source_sha256": "62dfb434c8b6f769bb4ae8f27d85ebf62c2903859b96996c0baf1d76ebca237b",
+    "header": "game/include/pharaoh/runtime/application_window_messages.h",
+    "header_sha256": "5c9bb5bfc09bfb941412c06995c491c67c443e8f0700f92dbbb236d2c0667f20",
+    "native_evidence_file": "native-window-destroy-130.txt",
+    "native_evidence_sha256": "c4433b9017d4c46ac64244a4fc11980c7c246a7425b6b3570923a8b406de1b21",
+    "mapping_evidence_file": "window-destroy-130.json",
+    "mapping_evidence_sha256": "8cbbbceee776758ab64151b6652c8b3663c0fa82fffd0f358785171fc06a6bf0"
+  },
+  "limitations": [
+    "Native video shutdown is an explicit typed callback dependency.",
+    "The helper returns so its caller can preserve the shared DefWindowProcA path.",
+    "The complete native window procedure remains unimplemented."
+  ]
+}

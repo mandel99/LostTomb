@@ -1,0 +1,37 @@
+{
+  "schema": "pharaoh-file-positioned-writing-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedures": [
+    {
+      "address": "0x004CE920",
+      "entry_marker": "/* 004ce920 native function entry */",
+      "body_range": ["0x004CE920", "0x004CE97C"],
+      "body_bytes": 93,
+      "parameters": ["const char *path", "const void *buffer", "int32_t byte_count", "int32_t offset"],
+      "native_behavior": "Opens with flags 0x8101 and permissions 0x0180. Returns zero on open failure. Seeks to offset from origin zero; on seek result -1 returns zero without closing. Otherwise writes byte_count bytes, closes, and returns the native write result."
+    },
+    {
+      "address": "0x004CE980",
+      "entry_marker": "/* 004ce980 native function entry */",
+      "body_range": ["0x004CE980", "0x004CE9D9"],
+      "body_bytes": 90,
+      "parameters": ["const char *path", "const void *buffer", "int32_t byte_count"],
+      "native_behavior": "Opens with flags 0x8101 and permissions 0x0180. Returns zero on open failure. Seeks to offset zero from origin two (end); on seek result -1 returns zero without closing. Otherwise writes byte_count bytes, closes, and returns the native write result."
+    }
+  ],
+  "clean_c": {
+    "source": "game/runtime/file_positioned_writing.c",
+    "header": "game/include/pharaoh/runtime/file_positioned_writing.h",
+    "functions": ["pharaoh_file_write_part", "pharaoh_file_append"],
+    "typed_backend": "Reuses PharaohFileWriteContext open/write/close and adds a typed seek operation.",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "prior_project_search": {
+    "finding": "Old FileManagerAdapters.c only forwards these calls to Original004CE920 and Original004CE980. The existing clean pharaoh_file_write_all uses flags 0x8301, performs no seek, and is not an equivalent owner."
+  },
+  "known_limits": [
+    "The native seek-failure path leaks its already-open descriptor; this return-without-close behavior is intentionally retained.",
+    "The startup live-debug capture does not exercise these write paths."
+  ]
+}

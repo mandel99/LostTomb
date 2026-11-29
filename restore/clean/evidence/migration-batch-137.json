@@ -1,0 +1,37 @@
+{
+  "batch": 137,
+  "function_count": 2,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 457 mapped functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "b0de11e724fbcf28c54cae10456c2ef66bd3a0af2f6f404422919d4f4b1134ee",
+    "library_sha256": "62f10427d69c5cebfafea60e20c522a417ac3764534b121e3bd5eef4ef52302a",
+    "bootstrap_sha256": "cc71a3880e538142fbf61f42b20e754ede4a65a41827c2ccc14ce6b537f0460a",
+    "cmake_sha256": "13a3866e5f5cd96d5886bf69bd5600b594458cbc0ffa089dd8672f431cb371dc"
+  },
+  "groups": [
+    {
+      "addresses": ["0x004B5640"],
+      "new_source": "game/ui/transport_cursor.c",
+      "new_source_sha256": "72a79ccfc53aaee8b13123917ad9b3ea8957ffe24543d4c5671d46668bb8d69b",
+      "new_header": "game/include/pharaoh/ui/transport_cursor.h",
+      "new_header_sha256": "60b7f048a80e2cb4ee075d832f5eee086d04569c4a51997939ab42fc6aa24193",
+      "native_evidence_file": "native-frame-dependencies-137.txt",
+      "native_evidence_sha256": "c42ef5d9bb50d6ca24ecdfc27ab3ad2a56a64d121047cb756497ff0f674f5c23",
+      "direct_procedure_inventory": true
+    },
+    {
+      "addresses": ["0x0053B6F0"],
+      "new_source": "game/runtime/sound_stream_fade.c",
+      "new_source_sha256": "7e1d294dad43b663d0f718d3f31e05f18368fc2f1f18fa8ae2ccac329aea00b9",
+      "new_header": "game/include/pharaoh/runtime/sound_stream_fade.h",
+      "new_header_sha256": "c57a57c3b7645781c3d25db1f5278198033ec3f2f24cc16ac299893b5d91a5e1",
+      "native_evidence_file": "native-frame-dependencies-137.txt",
+      "native_evidence_sha256": "c42ef5d9bb50d6ca24ecdfc27ab3ad2a56a64d121047cb756497ff0f674f5c23",
+      "direct_procedure_inventory": true
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004D1A70",
+  "name": "pharaoh_native_player_expand_word_tables_004d1a70",
+  "source": "reused/restore/generated/decompiled/src/Unit01801.c",
+  "result": "side effects only; fixed two-player traversal with 0x49D8-byte records",
+  "verification": "Live Ghidra and disassembly confirm two 20-entry signed-WORD to signed-DWORD expansions at player offsets 0x291C/0x2944 to 0x3C64/0x3D04, two 20-DWORD clears at 0x3CB4/0x3D54, and no direct calls."
+}

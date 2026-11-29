@@ -12,8 +12,10 @@ typedef struct PharaohEditorNavigationState {
 
 typedef struct PharaohEditorNavigationOperations {
     void *user_data;
+    /* Native 00403790 argument three is storage width (4 = DWORD),
+       independent of the numeric dialog's maximum digit count. */
     void (*open_numeric_input)(void *user_data, int32_t x, int32_t y,
-        int32_t digits, int32_t *target);
+        int32_t width, int32_t *target);
 } PharaohEditorNavigationOperations;
 
 /* Complete typed translations of native 0x00408C20, 0x00408CD0,

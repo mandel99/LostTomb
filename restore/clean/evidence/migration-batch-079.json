@@ -1,0 +1,30 @@
+{
+  "batch": 79,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "partial native startup-window slice; no full EXE function counted",
+  "startup_window_evidence": {
+    "file": "startup-window-transition-evidence-079.json",
+    "sha256": "6B99F85B47ED161F5DB39AF4CE8DD4339FD84CFD414E5D2CF1D7C48529A0DD83"
+  },
+  "startup_comparison_evidence": {
+    "file": "startup-to-menu-reference-comparison.json",
+    "sha256": "2CC152FBDF7DF7D89CF1C86D1573B6D5E8978CF4695DF71514CC65791313ECA2"
+  },
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "96661509E5FC5EDF09174CE74483FB7B02C9D31992505EE32F67AC307033B503",
+    "bootstrap_sha256": "79B28E3A4AA1C9333CDB1CBA4D7E50031E6C14A76C6B395D1DF7A6B5A63F04B7",
+    "cmake_sha256": "85359D75EE8EC76822A2D91F096B2724FDB0BBD93347A6FCAFE878B3C656C5AB",
+    "function_map_sha256": "6b379275d83b74187d06154b581b96bfcf97d2fa27fe03e6ca012a1c9712e6d8",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "This records a partial branch, not a complete function migration; no mapped function count is incremented.",
+    "The 0x004D8310 remaining input/window dispatcher and 0x004D6B60 frame dispatcher are not translated in full.",
+    "DirectDraw, SmackW32, media-resolution runtime services and host startup-context wiring remain unconnected.",
+    "Release compilation is structural verification only; no game process or behavioral test was run."
+  ]
+}

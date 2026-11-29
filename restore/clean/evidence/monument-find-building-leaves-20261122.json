@@ -1,0 +1,9 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x0040F070","type":225,"name":"LibraryFindWorkForWalker"},
+    {"address":"0x004178E0","type":227,"name":"CaesareumFindWorkForWalker"},
+    {"address":"0x004E6E10","type":228,"name":"LighthouseFindWorkForWalker"}
+  ],
+  "verification": "Live Ghidra shows the same 1..3999 building scan, state==1/type filter, vtable +0x2c callback with assign=1, first-match return, and zero fallback as the imported typed C."
+}

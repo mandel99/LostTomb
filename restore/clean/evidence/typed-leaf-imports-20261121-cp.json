@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live, unchanged Ghidra session verified the bounded row-major scan, persistent result tile and full-EAX Boolean result at 0x004800B0.",
+  "functions":[
+    ["0x004800B0","pharaoh_map_find_unmarked_tile","game/map/terrain_queries.c"]
+  ]
+}

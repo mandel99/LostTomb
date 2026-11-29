@@ -41,7 +41,8 @@ void pharaoh_sound_effect_request(
     PharaohSoundEffectRequestState *state,
     const PharaohSoundEffectRequestOperations *operations,
     int32_t effect_slot);
-
+/* Concrete synchronous dispatcher to the complete55F0E8 C player. */
 void pharaoh_sound_effect_request_play(PharaohSoundEffectRequestState *,
     const PharaohDigitalSoundDeviceContext *,int32_t effect_slot);
+
 #endif

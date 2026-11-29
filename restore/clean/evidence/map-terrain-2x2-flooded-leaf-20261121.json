@@ -1,0 +1,7 @@
+{
+  "address": "0x00487DC0",
+  "name": "pharaoh_map_terrain_2x2_is_flooded",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra pseudocode verifies the native 228-stride short-circuit scan of four flood-tile pointers and byte 0x18; the old complete Orientation.c implementation agrees.",
+  "callees": []
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "pharaoh-startup-video-path-correction-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "dispatcher_address": "0x004D8310",
+  "provided_inputs": {
+    "case_csv": {
+      "path": "E:/Downloads/dispatcher_cases_004D8310.csv",
+      "sha256": "5A822FF414E9D98B710F0966B049F58D6612E7596F0CF932325836BD1305AF38",
+      "top_level_cases": 79
+    },
+    "pseudocode": {
+      "path": "E:/Downloads/dispatcher_004D8310_pseudocode.c",
+      "sha256": "4EB55CE56F37943EE0194DCD6CB5A9D1B9E5BCC2FE1C3F16D793D12A942C63A5",
+      "limitation": "Explanatory only; branch bodies call a placeholder and are not a complete C implementation."
+    }
+  },
+  "ghidra_observation": {
+    "program_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "string_data": {
+      "0x005E1E18": "smk\\logo.smk",
+      "0x005E1E08": "smk\\intro.smk",
+      "0x005E1DF8": "smk\\credits.smk"
+    },
+    "branch_return_windows": {
+      "0x44": "0x40",
+      "0x40": "0x41",
+      "0x41": "0x3C"
+    }
+  },
+  "change": {
+    "source": "game/runtime/startup_window_transition.c",
+    "source_sha256": "C87F168C913EB671C7833A53A94AA026BB2AE4D785DA63E68435B9ADB4A60AAD",
+    "correction": "Pass the executable's subdirectory-qualified Smacker paths instead of filenames with underscores."
+  },
+  "verification": {
+    "release_build": "passed",
+    "target": "pharaoh_clean_bootstrap",
+    "executable_sha256": "37C11AEF2D1EA9D7CF43E936F8141D4AA0AB58BE8802FDE12EF63EBBBCF832B6",
+    "game_launched": false,
+    "behavior_tests_run": false
+  },
+  "scope": "Corrects the three startup video paths only; it does not translate the remaining 0x004D8310 dispatcher branches."
+}

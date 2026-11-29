@@ -1,0 +1,12 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Actual typed C owners were reused from the prior LostTomb tree. REA batch decompilation and the live Ghidra call graph confirmed exact dock capacity, signed building IDs, water-lift footprint tests, finance arithmetic, disease RNG state updates, full-EAX result and zero callees.",
+  "functions":[
+    ["0x0042FBB0","pharaoh_random_generator_roll_disease","game/runtime/random_generator.c"],
+    ["0x0045A8C0","pharaoh_finance_estimate_wages","game/simulation/finance_calendar.c"],
+    ["0x0045A990","pharaoh_finance_calculate_totals","game/simulation/finance_calendar.c"],
+    ["0x0047F190","pharaoh_building_is_water_lift_footprint","game/building/type_queries.c"],
+    ["0x00480860","pharaoh_dock_registry_index","game/building/type_queries.c"]
+  ]
+}

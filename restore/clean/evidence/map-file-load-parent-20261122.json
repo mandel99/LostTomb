@@ -1,0 +1,11 @@
+{
+  "functions": [
+    {
+      "address": "0x004D5820",
+      "name": "pharaoh_map_file_load",
+      "source": "game/scenario/map_file_load.c",
+      "old_owner": "generated/mixed/runtime/MissionMapLoader.c and generated/decompiled/src/Unit01830.c",
+      "verification": "Existing clean C matches live Ghidra call order, open failure result, state parser/close, climate copy, mode-zero asset initialization and editor-mode monument-rating gate."
+    }
+  ]
+}

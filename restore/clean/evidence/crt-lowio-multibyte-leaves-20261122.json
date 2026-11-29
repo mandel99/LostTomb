@@ -1,0 +1,8 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": {
+    "0x005669C6": "zero callee; unsigned capacity check; signed >>5 block; 8-byte record; flags bit0; errno=9/doserrno=0 failure",
+    "0x00569A47": "zero callee; clear exactly 257 flag bytes, three control DWORDs and three symbol DWORDs"
+  },
+  "reuse": ["CrtGetOsHandle.c", "CrtResetMultibyte.c"]
+}

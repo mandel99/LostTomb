@@ -27,6 +27,7 @@ PharaohPercentageScaleStatus pharaoh_advisors_show_checked(
     return PHARAOH_PERCENTAGE_SCALE_VALUE;
 }
 
+/* Complete0040B520; same live bank/initializer as the checked entry. */
 PharaohPercentageScaleStatus pharaoh_advisors_show_last(
     const PharaohAdvisorOpenContext *c)
 {

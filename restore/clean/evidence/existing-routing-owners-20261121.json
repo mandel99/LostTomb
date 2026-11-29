@@ -1,0 +1,17 @@
+{
+  "schema": "losttomb.existing-c-owners.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Existing active LostTomb C owners compared with live Ghidra decompilation of the pinned executable.",
+  "functions": [
+    {"address":"0x0040C180","name":"Original0040C180","source":"../src/Unit00087.c","native_name":"MapWaterFarthestOnLine"},
+    {"address":"0x00517A40","name":"Original00517A40","source":"../src/Unit02296.c","native_name":"MapRoutingCitizenCanTravelOverLand"},
+    {"address":"0x00518400","name":"Original00518400","source":"../src/Unit02300.c","native_name":"MapRoutingCitizenCanTravelNoFerry"},
+    {"address":"0x0051AFF0","name":"Original0051AFF0","source":"../runtime/ActorPathOccupancy.c","native_name":"MapRoutingNoFightingFriendly"},
+    {"address":"0x004B6C20","name":"Original004B6C20","source":"../src/Unit01470.c","native_name":"FormationReturnHome"},
+    {"address":"0x00406FB0","name":"RestoreUnitButton00406FB0","source":"../runtime/UnitButtonActions.c","native_name":"LegionReturnButton"},
+    {"address":"0x004B6400","name":"Original004B6400","source":"../src/Unit01467.c","native_name":"FormationLegionMoveTo"},
+    {"address":"0x004B66E0","name":"Original004B66E0","source":"../src/Unit01468.c","native_name":"FormationLegionAttackNear"},
+    {"address":"0x004B6A40","name":"Original004B6A40","source":"../src/Unit01469.c","native_name":"FormationLegionReturnToFort"},
+    {"address":"0x004E2970","name":"Original004E2970","source":"../runtime/MessageController.c","native_name":"CityWarningShow"}
+  ]
+}

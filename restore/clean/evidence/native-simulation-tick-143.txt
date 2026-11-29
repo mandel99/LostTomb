@@ -1,0 +1,43 @@
+Pinned Pharaoh.exe SHA-256:
+fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+
+REA/Ghidra dossier ev_3646396c5ab8d4b016beaf516714085f79fe672ddbf0aea5fb18edf6811acac8:
+FUN_004D7090 is an observed 303-byte function at 0x004D7090..0x004D71BE.
+Direct caller: 0x004D6B60 at call site 0x004D6BA0.
+
+Native order:
+1. Advance the two-seed random generator once, appending random17bit to the
+   100-entry pool and refreshing its 15-, 7-, and 3-bit values.
+2. Advance animation tick counters, then reduce undo time.
+3. If Event54SuppressFlood is zero: dispatch city simulation; decrement the
+   signed 16-bit cityPlayers[1] countdown at 0x00EA89DC when positive; update
+   floods; if floods_state is 3 and cityPlayers[currentPlayer]+0x4998 equals
+   2, clear that 32-bit field.
+4. Update walkers, animate monuments, process earthquakes, then check city
+   victory.
+
+Observed direct callees: 0x004CDC70, 0x00485DC0, 0x00451C50, 0x004E7E40,
+0x004BE770, 0x00489B70, 0x0041FF60, 0x0044BCA0, and 0x004EA2C0.
+The clean C owner uses direct calls for 0x004CDC70 and 0x004E7E40. Remaining
+game-state algorithms are explicit typed operations in
+game/include/pharaoh/runtime/simulation_tick.h; this record does not claim
+their host bindings or full frame-dispatcher integration.
+
+Comparison: game/runtime/simulation_tick.c preserves the observed call order,
+flood-suppression branch, signed countdown behavior, and 32-bit farm-destruction
+field reset. The previous project's game/include/SimulationTick.h declares
+0x004D7090 but has no clean implementation; its RandomGenerateNext helper was
+not reused because it accesses legacy globals.
+
+Project integration:
+The existing clean owner is compiled from game/runtime/simulation_tick.c by
+CMakeLists.txt. The missing function-map registration was added in this change.
+The Windows SmackW32 adapter source was registered in the Release target and
+its movie handle is stored by the adapter's typed open callback for DirectDraw
+locking; no native game code or external binary was modified.
+
+Verification (2026-11-17): Release build passed; LostTomb.exe SHA-256
+c5d241741bc1c37b8357f4b4fe80334f2a1b4f594a131cce94dc386435d33609.
+Migration workflow verify passed: 461 mapped functions, 160 production C
+files, 122 migration batches, 423 batch functions, no errors. The executable
+was not launched and no behavioral tests were run.

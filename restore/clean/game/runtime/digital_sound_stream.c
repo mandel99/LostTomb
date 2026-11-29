@@ -54,6 +54,46 @@ void pharaoh_digital_sound_stream_set_volume(
     }
 }
 
+static void set_stored_stream_volume(PharaohDigitalSoundDeviceState *state,
+    int32_t *stored_volume, uint32_t stream_index, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations)
+{
+    *stored_volume = volume;
+    if (state->sound_disabled == 0 && state->stream_handles[stream_index] != 0 &&
+        operations->ail_stream_status(operations->user_data,
+            state->stream_handles[stream_index]) == 4) {
+        operations->ail_set_stream_volume(operations->user_data,
+            state->stream_handles[stream_index], volume);
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x0055F32F. */
+void pharaoh_digital_sound_set_speech_volume(
+    PharaohDigitalSoundDeviceState *state, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations)
+{
+    set_stored_stream_volume(state, &state->stream_speech_volume, 1, volume,
+        operations);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0055F38D. */
+void pharaoh_digital_sound_set_music_volume(
+    PharaohDigitalSoundDeviceState *state, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations)
+{
+    set_stored_stream_volume(state, &state->stream_music_volume, 0, volume,
+        operations);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0055F3EB. */
+void pharaoh_digital_sound_set_city_volume(
+    PharaohDigitalSoundDeviceState *state, int32_t volume,
+    const PharaohDigitalSoundStreamCloseOperations *operations)
+{
+    set_stored_stream_volume(state, &state->stream_city_volume, 2, volume,
+        operations);
+}
+
 int32_t pharaoh_digital_sound_stream_play(
     PharaohDigitalSoundDeviceState *state, const char *filename,
     uint32_t stream_index, uint32_t loops,
@@ -86,25 +126,4 @@ int32_t pharaoh_digital_sound_stream_play(
         operations->ail_start_stream(operations->user_data, handle);
     }
     return 1;
-}
-
-static void set_stored_stream_volume(PharaohDigitalSoundDeviceState *state,
-    int32_t *stored_volume, uint32_t stream_index, int32_t volume,
-    const PharaohDigitalSoundStreamCloseOperations *operations)
-{
-    *stored_volume = volume;
-    if (state->sound_disabled == 0 && state->stream_handles[stream_index] != 0 &&
-        operations->ail_stream_status(operations->user_data,
-            state->stream_handles[stream_index]) == 4) {
-        operations->ail_set_stream_volume(operations->user_data,
-            state->stream_handles[stream_index], volume);
-    }
-}
-
-void pharaoh_digital_sound_set_speech_volume(
-    PharaohDigitalSoundDeviceState *state, int32_t volume,
-    const PharaohDigitalSoundStreamCloseOperations *operations)
-{
-    set_stored_stream_volume(state, &state->stream_speech_volume, 1, volume,
-        operations);
 }

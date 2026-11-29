@@ -29,5 +29,7 @@ void pharaoh_random_generator_advance(
 /* Native entry 0x004CDD60. */
 void pharaoh_random_generator_fill_pool(
     const PharaohRandomGeneratorContext *context);
+uint32_t pharaoh_random_generator_roll_disease(
+    const PharaohRandomGeneratorContext *context, int32_t health_rating);
 
 #endif

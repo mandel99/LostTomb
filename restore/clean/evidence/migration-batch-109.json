@@ -1,0 +1,32 @@
+{
+  "batch": 109,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x004CC000"],
+      "new_source": "game/core/text_length.c",
+      "new_source_sha256": "194c7e086eebb4b6d5813c8a7a1ebcc8dd5ca96a7ad11b02eb5b52e9f502b8bd",
+      "new_header": "game/include/pharaoh/core/text_length.h",
+      "new_header_sha256": "2e214598251170e4788e39b23085a04e63b4547bfb17e3e1666214709cb1f6fc",
+      "native_evidence_file": "text-length-109.json",
+      "native_evidence_sha256": "23a7ec727d1a0c22825e8d71f7f9220199c3cf83671a9f8d370168fa38d93667",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the missing typed C bounded-string length helper used by loading text. The exact native loop reads up to 10,000 bytes and returns either the first NUL index or 10,000."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 409 mapped functions, 120 production C files, 92 migration batches, 372 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "416d85cfa4fecc5841ce5d7bbed0f875f0bbbf558fdf0bfa7b00db7eca0228b6",
+    "library_sha256": "60e12d39ed32d2a827b16a50822b267a57df3ef33a0a4fb38938270e758ee570",
+    "bootstrap_sha256": "68182cb6aa6c182618aa135c98f713efa48269d9aa25151dbc5a1f18371ba908",
+    "cmake_sha256": "943439e2a56d8637195d9bf02c6f2011abe740687c9e73f53152f7952f1abb8b"
+  },
+  "known_limitations": [
+    "This batch migrates one small string helper; it does not claim conversion of the caller 0x004CF7B0.",
+    "Loading-text centering still consumes native screen and desktop dimensions; the caller's GDI-failure path reads a SIZE value the EXE leaves uninitialized, so that behavior is not replaced with invented zero defaults."
+  ]
+}

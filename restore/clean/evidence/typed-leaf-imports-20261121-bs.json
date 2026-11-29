@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_5305cb40cdedd85bb3f0f3371239707389cbbc2ba44487f18d3a95cdc35ca7f6 and live Ghidra confirmed zero callees, active inhabited-house scan, Chebyshev radius, next house-model level capped by level 19, merged-size scaling and bazaar supply writes at 0x9E/0xA0/0xA2/0xA4.",
+  "functions":[
+    ["0x00455CC0","pharaoh_bazaar_update_supply","game/building/type_queries.c"]
+  ]
+}

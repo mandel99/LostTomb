@@ -82,8 +82,8 @@ PharaohCampaignMissionEntry *pharaoh_mission_scene_entry(PharaohMissionScene *sc
 const PharaohSavedSceneStorage *pharaoh_mission_scene_storage(const PharaohMissionScene *scene);
 const PharaohSavedGameGeometry *pharaoh_mission_scene_geometry(const PharaohMissionScene *scene);
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
-int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene);
+int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *scene);
 /* Borrowed Native5E6970 cell; bind city-input obelisk_size and preview tool to this same pointer. */
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *scene);

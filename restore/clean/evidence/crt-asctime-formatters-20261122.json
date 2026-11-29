@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.crt-asctime-formatters.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x0056261C","source":"generated/unresolved/src/Unit02832.c","source_sha256":"e0f25a0e6306fba1ef05e75d63bc00bf17a8b87d4ddd217cac7183472aa132cb"},
+    {"address":"0x0056256E","source":"generated/decompiled/src/Unit02831.c","source_sha256":"e7de25a87a7103b3666d817c6365d0f591f18a2c72cf45f2523f4d0de7595818"}
+  ],
+  "verification": "Both complete old LostTomb bodies match live Ghidra pseudocode. The 26-byte weekday/month/date/time/year/newline layout and signed two-digit arithmetic are preserved."
+}

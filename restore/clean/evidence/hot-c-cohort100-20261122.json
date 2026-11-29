@@ -1,0 +1,784 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "milestone_entries": 100,
+  "first_entry": "0x00561875",
+  "last_entry": "0x004EA840",
+  "source_expansion_suspended": false,
+  "status": "Initial audit snapshot retained. Joint scoped closure and current hashes: hot-c-cohort100-closure-20261122.json. Targeted replay passed1652 cases for12 entries; no complete cohort or gameplay equivalence claim.",
+  "function_map_sha256": "409ced5f73b08c374b69872ce803ffdd23321a2e7722ce5ff015a1af783e75da",
+  "source_sha256": {
+    "game/editor/popup_actions.c": "2364b314649bcbc3aa2c8a6e8a69c4a40e16983e194d84d97d58538efbe1027e",
+    "game/editor/monument_buttons.c": "7f9c835598de8887e8905f949682bf2524407d2a09c51cfc2c8e0309e19cc091",
+    "game/ui/economy_actions.c": "3e60e827d302132b42f3e5300dfbeab21babd505072ba52d3c152a0fa4903557",
+    "game/ui/mission_views.c": "7e1d50c57462e18cb0b8760a55c01aed1730c5b9b033aec55c8eda1aee211b2a",
+    "game/ui/button_layout.c": "6d3d27c799eee48b683d6734da6dc5842f032fadac27a936a1ae6944ec0b4327",
+    "game/monuments/royal_tomb_queries.c": "3d6033b2d04f424c71bb4785dd77333cea41a1fa2e764cd99270991a784933a2",
+    "game/editor/option_buttons.c": "b8e831d4569f1c46bfd197048a1b3bf958646ab682a262f84ec2606ab549fb7f",
+    "game/ui/mission_intermezzo.c": "31bca8a6e3a43204cf6840219be20215f2308a3d8b4eee63c3758ae3e2d7ed62",
+    "game/ui/menu_system_actions.c": "f941950467a597988481e6f5423ad2dc4b8d4bc5e20661efbdc443b44d15e945",
+    "game/editor/city_route_buttons.c": "7850d25e51f04f78a2d8d32aa007979fe849ed0ae490b44788e726660111a0e8",
+    "game/ui/selection_button_actions.c": "c7b2923993caf6eeac66e142cde25ac75ccf0cccfc485ff88ce40074a2e88b1e",
+    "game/runtime/crt_unwind_state.c": "5bb1db9463bf7b1bc85f6dcf1a85e50b9f5cf1823398869ef04f045566f6782a",
+    "game/editor/god_buttons.c": "18445693a6dca4ddc05295b8b07462ccd91c53fd84e5f2328a9fd815096257c7",
+    "game/runtime/crt_numeric_bits.c": "f160cc3475299bbed11e326fc1fd445a1bc6a46699a267a3bd4b5ebd2ec90b99",
+    "game/editor/modal_actions.c": "da380db145ec2a45096928ea5aaf0fee345fe18410abf52437a574eac677f085",
+    "game/monuments/stages.c": "13d472755e7d0601a4fa406e415943fc54d22688d499f74ebdb76d111f3fafe1",
+    "game/editor/navigation_buttons.c": "3f34beb447614bdc7c3dd357a9c25f0b2679639532a6363dd5e8f446eb0a66f7",
+    "game/ui/settings_actions.c": "1872be7b7a02622c6f7cf28d354fb5caf67bb3cc6cc6f52d062c6f1e13526349",
+    "game/building/farm_harvest.c": "6c95fc4c8ebb7ff3dd4131e6466e3a7adcce6d3e25ce045b8a00b57b1377bda7",
+    "game/military/boat_dock_states.c": "b630120c93837efb1b1fb8f6b247fc1a7cceaf9f19a722d4069b5cdb01c6f110",
+    "game/ui/table_actions.c": "c9cffd4512e92bda5f4d5c95f3b88a861d73c136edbb26149542b8efa8f99fad",
+    "game/ui/victory_dialog.c": "eba22b6600af8a8179feb6c2d03554e2675f57995c4a3584c667fc620f660a09",
+    "game/ui/small_button_callbacks.c": "6c8286c92d83b79c9799cf936a1c8eda0d1b6d3d4b96fd6d89c9e1ad0c899d70"
+  },
+  "compiled_symbols": {
+    "checked": 100,
+    "missing": []
+  },
+  "verification_plan": {
+    "all_entries": "Each entry's source and pinned-native comparison/provenance record is retained in ownership below. Include every compiled-only definition; symbol presence and compilation do not prove behavior.",
+    "previously_confirmed_unchanged_C": "Reuse retained native proof plus strict integration compilation; avoid redundant per-function tests.",
+    "changed_or_new_logical_contracts": "Finish targeted current-C/native replay before expanding the cohort. Additional recovered owner004EA8D0 is included although outside the100-entry interval.",
+    "pending_current_C_replay": [
+      "0x00561875",
+      "0x00567575",
+      "0x005675E8",
+      "0x00568532",
+      "0x0056854F",
+      "0x004081F0",
+      "0x00408290",
+      "0x0040C920",
+      "0x004EA8D0"
+    ]
+  },
+  "ownership": [
+    {
+      "address": "0x00561875",
+      "name": "pharaoh_crt_notify_frame_fast",
+      "source": "game/runtime/crt_unwind_state.c",
+      "mapping_evidence": "evidence/crt-nlg-fast-entry-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00567575",
+      "name": "pharaoh_crt_default_x87_control_word",
+      "source": "game/runtime/crt_numeric_bits.c",
+      "mapping_evidence": "evidence/crt-x87-state-leaves-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x005675E8",
+      "name": "pharaoh_crt_double_exponent_class",
+      "source": "game/runtime/crt_numeric_bits.c",
+      "mapping_evidence": "evidence/crt-x87-state-leaves-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00568532",
+      "name": "pharaoh_crt_x87_status_word",
+      "source": "game/runtime/crt_numeric_bits.c",
+      "mapping_evidence": "evidence/crt-x87-state-leaves-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0056854F",
+      "name": "pharaoh_crt_update_x87_control_word",
+      "source": "game/runtime/crt_numeric_bits.c",
+      "mapping_evidence": "evidence/crt-x87-state-leaves-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00488400",
+      "name": "pharaoh_farm_harvest_loads",
+      "source": "game/building/farm_harvest.c",
+      "mapping_evidence": "evidence/farm-harvest-branch-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00489510",
+      "name": "pharaoh_farm_warn_food_storage",
+      "source": "game/building/farm_harvest.c",
+      "mapping_evidence": "evidence/farm-harvest-branch-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004191F0",
+      "name": "pharaoh_victory_dialog_draw_background",
+      "source": "game/ui/victory_dialog.c",
+      "mapping_evidence": "evidence/victory-dialog-render-branch-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00419DB0",
+      "name": "pharaoh_victory_dialog_draw_foreground",
+      "source": "game/ui/victory_dialog.c",
+      "mapping_evidence": "evidence/victory-dialog-render-branch-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00418F70",
+      "name": "pharaoh_mission_briefing_draw_scroll",
+      "source": "game/ui/mission_views.c",
+      "mapping_evidence": "evidence/mission-views-render-branch-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0041AAA0",
+      "name": "pharaoh_mission_choice_draw",
+      "source": "game/ui/mission_intermezzo.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004021B0",
+      "name": "pharaoh_monument_animation_tick",
+      "source": "game/monuments/royal_tomb_queries.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004E52D0",
+      "name": "pharaoh_monument_no_progress",
+      "source": "game/monuments/royal_tomb_queries.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004192B0",
+      "name": "pharaoh_victory_count_finished_monuments",
+      "source": "game/ui/victory_dialog.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004194C0",
+      "name": "pharaoh_victory_screen_draw",
+      "source": "game/ui/victory_dialog.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040C670",
+      "name": "pharaoh_economy_toggle_resource_step",
+      "source": "game/ui/economy_actions.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004F6020",
+      "name": "pharaoh_pyramid_is_complete",
+      "source": "game/monuments/stages.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004D6090",
+      "name": "pharaoh_ui_layout_highlight",
+      "source": "game/ui/button_layout.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004A4950",
+      "name": "pharaoh_boat_move_to_dock",
+      "source": "game/military/boat_dock_states.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004A4A80",
+      "name": "pharaoh_boat_evade",
+      "source": "game/military/boat_dock_states.c",
+      "mapping_evidence": "evidence/hot-c-integration-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402C10",
+      "name": "pharaoh_settings_post_fullscreen",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402C40",
+      "name": "pharaoh_settings_post_display_mode",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402CC0",
+      "name": "pharaoh_settings_option_toggle",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402F70",
+      "name": "pharaoh_settings_sound_cancel",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403060",
+      "name": "pharaoh_settings_sound_toggle",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403130",
+      "name": "pharaoh_settings_music_volume_adjust",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004031A0",
+      "name": "pharaoh_settings_speech_volume_adjust",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403210",
+      "name": "pharaoh_settings_effects_volume_adjust",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403270",
+      "name": "pharaoh_settings_city_volume_adjust",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004032F0",
+      "name": "pharaoh_settings_speed_cancel",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403390",
+      "name": "pharaoh_settings_scroll_speed_adjust",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004EA760",
+      "name": "pharaoh_settings_return_to_city",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402BC0",
+      "name": "pharaoh_settings_sound_open",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402BE0",
+      "name": "pharaoh_settings_options_open",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402E30",
+      "name": "pharaoh_settings_speed_open",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402EE0",
+      "name": "pharaoh_settings_sound_apply",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004032C0",
+      "name": "pharaoh_settings_speed_apply",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00406100",
+      "name": "pharaoh_dropdown_reset_four_pairs",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00406140",
+      "name": "pharaoh_dropdown_reset_three_pairs",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00406170",
+      "name": "pharaoh_dropdown_reset_sixteen_word_pairs",
+      "source": "game/ui/settings_actions.c",
+      "mapping_evidence": "evidence/settings-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00402B90",
+      "name": "pharaoh_menu_request_escape",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004033F0",
+      "name": "pharaoh_menu_help",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403400",
+      "name": "pharaoh_menu_about",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004034D0",
+      "name": "pharaoh_menu_open_editor_guide",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004023A0",
+      "name": "pharaoh_menu_restart",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409580",
+      "name": "pharaoh_menu_custom_maps_open",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403410",
+      "name": "pharaoh_menu_cycle_tooltips",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403490",
+      "name": "pharaoh_menu_toggle_warnings",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403500",
+      "name": "pharaoh_menu_toggle_autosave",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00403540",
+      "name": "pharaoh_menu_toggle_pyramid_speedup",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040C7D0",
+      "name": "pharaoh_menu_toggle_classical_names",
+      "source": "game/ui/menu_system_actions.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004080A0",
+      "name": "pharaoh_editor_route_open_spacing",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004080E0",
+      "name": "pharaoh_editor_route_remove",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408190",
+      "name": "pharaoh_editor_route_open_selection",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004081C0",
+      "name": "pharaoh_editor_route_toggle_kind",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004081F0",
+      "name": "pharaoh_editor_route_select_mode_image",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408290",
+      "name": "pharaoh_editor_route_cycle_permission",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040C8A0",
+      "name": "pharaoh_editor_open_monuments",
+      "source": "game/editor/monument_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040C920",
+      "name": "pharaoh_editor_select_monument",
+      "source": "game/editor/monument_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040CBE0",
+      "name": "pharaoh_editor_set_monument_era",
+      "source": "game/editor/monument_buttons.c",
+      "mapping_evidence": "evidence/menu-system-editor-hot-c-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408120",
+      "name": "pharaoh_editor_route_selection_completed",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": true
+    },
+    {
+      "address": "0x004084B0",
+      "name": "pharaoh_editor_city_route_clamp",
+      "source": "game/editor/city_route_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408F10",
+      "name": "pharaoh_editor_option_toggle_checkbox",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408F30",
+      "name": "pharaoh_editor_option_edit_byte",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408F60",
+      "name": "pharaoh_editor_option_edit_dword",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408F90",
+      "name": "pharaoh_editor_option_choose_value",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408FD0",
+      "name": "pharaoh_editor_option_toggle_indexed",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408FF0",
+      "name": "pharaoh_editor_option_edit_indexed",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409020",
+      "name": "pharaoh_editor_option_toggle_first",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409050",
+      "name": "pharaoh_editor_option_edit_first",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409080",
+      "name": "pharaoh_editor_option_toggle_second",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004090B0",
+      "name": "pharaoh_editor_option_edit_second",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004090E0",
+      "name": "pharaoh_editor_option_toggle_enabled",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409100",
+      "name": "pharaoh_editor_option_edit_enabled",
+      "source": "game/editor/option_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408C20",
+      "name": "pharaoh_editor_open_flood",
+      "source": "game/editor/navigation_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408CD0",
+      "name": "pharaoh_editor_open_allowed_buildings",
+      "source": "game/editor/navigation_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408F00",
+      "name": "pharaoh_editor_open_win_criteria",
+      "source": "game/editor/navigation_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409390",
+      "name": "pharaoh_editor_open_settings",
+      "source": "game/editor/navigation_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004093A0",
+      "name": "pharaoh_editor_settings_milestone",
+      "source": "game/editor/navigation_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004093D0",
+      "name": "pharaoh_editor_settings_start_year",
+      "source": "game/editor/navigation_buttons.c",
+      "mapping_evidence": "evidence/editor-existing-owners-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409510",
+      "name": "pharaoh_small_button_show_message_32",
+      "source": "game/ui/small_button_callbacks.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040AAC0",
+      "name": "pharaoh_small_button_show_message_29",
+      "source": "game/ui/small_button_callbacks.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x0040AAE0",
+      "name": "pharaoh_small_button_select_secondary_window",
+      "source": "game/ui/small_button_callbacks.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00418390",
+      "name": "pharaoh_small_button_start_timer",
+      "source": "game/ui/small_button_callbacks.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408AC0",
+      "name": "pharaoh_editor_open_first_number",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408B00",
+      "name": "pharaoh_editor_open_second_number",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408B40",
+      "name": "pharaoh_editor_open_third_number",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408B80",
+      "name": "pharaoh_editor_open_word_selection",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00408BC0",
+      "name": "pharaoh_editor_cycle_palette",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": true
+    },
+    {
+      "address": "0x00408C00",
+      "name": "pharaoh_editor_toggle_option",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00414730",
+      "name": "pharaoh_editor_apply_palette",
+      "source": "game/editor/modal_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": true
+    },
+    {
+      "address": "0x00409150",
+      "name": "pharaoh_editor_toggle_temple_complex",
+      "source": "game/editor/god_buttons.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004091B0",
+      "name": "pharaoh_editor_next_god_status",
+      "source": "game/editor/god_buttons.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004022D0",
+      "name": "pharaoh_editor_confirm_city_payment",
+      "source": "game/editor/popup_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409200",
+      "name": "pharaoh_editor_open_word_choice",
+      "source": "game/editor/popup_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409240",
+      "name": "pharaoh_editor_open_alternate_choice",
+      "source": "game/editor/popup_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409350",
+      "name": "pharaoh_editor_open_category_choice",
+      "source": "game/editor/popup_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x00409490",
+      "name": "pharaoh_editor_request_city_payment",
+      "source": "game/editor/popup_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004062D0",
+      "name": "pharaoh_selection_toggle",
+      "source": "game/ui/selection_button_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    },
+    {
+      "address": "0x004EA840",
+      "name": "pharaoh_menu_table_decrement",
+      "source": "game/ui/table_actions.c",
+      "mapping_evidence": "evidence/callback-cohort100-closure-20261122.json",
+      "current_clean_C_replayed": false
+    }
+  ],
+  "replay": {
+    "passed": true,
+    "cases": 212,
+    "entries": [
+      "0x00414730",
+      "0x00408BC0",
+      "0x00408120"
+    ],
+    "method": "Pinned Ghidra bytes executed as x86 instruction fragments with explicitly controlled00486E70/004DEA50. Compare against current clean C via existing pharaoh_clean_tests --cohort100 adapter.",
+    "limits": "Finite caller/state/ordered-call scenarios only; original refresh algorithms and the host game are not executed. No full-game equivalence or100-entry dynamic-coverage claim.",
+    "default_clean_tests": "passed",
+    "test_source": "tests/clean_game_test.c",
+    "test_source_sha256": "ace415f3728f8ab384dcc41c7758897e39e876d0679685c7d56f601a71670e69",
+    "test_exe_sha256": "fa80bac98f754e015bf76052be88eb554baed873b9b795611be3eadf66ab1b9a",
+    "library_sha256": "ad11e5d77f02fdee2c168380ea1f637b5000fe606e56425884376dee6a6c12c5",
+    "exe_sha256": "a58d8c04a72157385e0fe157066639517061c528176e136ac19883c81735af77",
+    "new_test_scripts": 0,
+    "host_launched": false,
+    "replay_program": "\nimport json,sys,subprocess,itertools\nfrom pathlib import Path\nsys.path.insert(0,str(Path(r'C:\\Users\\Daniel\\Documents\\ChatGPT\\PH Local Decompile\\reused\\restore\\build\\offline-verification-deps')))\nfrom unicorn import Uc,UC_ARCH_X86,UC_MODE_32,UC_HOOK_CODE\nfrom unicorn.x86_const import *\nfragments=json.loads(r'''[{\"address\":\"00408bc0\",\"hex\":\"a0 b0 4c 78 00 fe c0 3c 03 a2 b0 4c 78 00 72 07 c6 05 b0 4c 78 00 00 a1 b0 4c 78 00 c6 05 0c a3 bc 00 01 25 ff 00 00 00 50 e8 42 bb 00 00 83 c4 04 c6 05 ca 8d e3 00 01 c3 90 90 90 90 90 90 90\"},{\"address\":\"00414730\",\"hex\":\"8a 44 24 04 a2 b0 4c 78 00 e8 32 27 07 00 e8 0d a3 0c 00 33 c0 c3\"},{\"address\":\"00408120\",\"hex\":\"a1 30 2a 5d 00 83 f8 01 7c 5b 83 f8 14 7d 56 8d 0c c0 53 33 d2 8d 0c c9 8a 1c 8d f1 70 77 00 8d 0c 8d b0 6f 77 00 80 fb 01 77 0b 88 91 42 01 00 00 a1 30 2a 5d 00 8a 99 42 01 00 00 3a da 5b 75 2e 8d 04 c0 8d 04 c0 8d 04 85 b0 6f 77 00 88 90 41 01 00 00 89 90 34 01 00 00 c7 05 28 59 77 00 0e 00 00 00 c3 c7 05 30 2a 5d 00 01 00 00 00 c3\"}]''')\nvm=Uc(UC_ARCH_X86,UC_MODE_32)\nfor a,n in [(0x408000,0x1000),(0x414000,0x1000),(0x486000,0x1000),(0x4de000,0x1000),(0x5d2000,0x1000),(0x775000,0x5000),(0x784000,0x1000),(0xbca000,0x1000),(0xe38000,0x1000),(0x33000000,0x1000),(0x34000000,0x10000)]:\n vm.mem_map(a,n)\nranges=[]\nfor f in fragments:\n a=int(f['address'],16);b=bytes.fromhex(f['hex']);vm.mem_write(a,b);ranges.append((a,a+len(b)))\nfor a in [0x486e70,0x4dea50]: vm.mem_write(a,b'\\xc3')\ndef read(a,n=4):return int.from_bytes(vm.mem_read(a,n),'little')\ndef write(a,v,n=4):vm.mem_write(a,(v&((1<<(n*8))-1)).to_bytes(n,'little'))\nevents=[];mutate=0\ndef hook(cpu,a,n,user):\n if a in (0x486e70,0x4dea50):\n  tag=1 if a==0x486e70 else 2\n  events.append(tag*65536+read(0x784cb0,1)*256+read(0xbca30c,1))\n  if tag==1 and mutate:write(0x784cb0,127,1)\n  cpu.reg_write(UC_X86_REG_EAX,0xaabbccdd)\n  return\n if not any(lo<=a<a+n<=hi for lo,hi in ranges):\n  raise RuntimeError('native escaped '+hex(a))\nvm.hook_add(UC_HOOK_CODE,hook)\ncases=[]\nfor k,a,b,c,d in itertools.product([0,1],[0,1,2,3,127,254,255,0xdeadbeef],[0,37],[0,99],[0,1]):\n cases.append([k,a,b,c,d,0,0,0])\nfor a,b,c in itertools.product([0,1,19,20,0xffffffff,0x80000000,7],[0,1,2,255],[0,1,255]):\n cases.append([2,a,b,c,0x87654321,73,99,0xfeedbeef])\nexe=Path('restore/clean/build/bootstrap-vs2022-win32/Release/pharaoh_clean_tests.exe').resolve()\np=subprocess.run([str(exe),'--cohort100'],input=''.join(' '.join(map(str,c))+'\\n' for c in cases),capture_output=True,text=True,timeout=30)\nassert p.returncode==0,(p.returncode,p.stderr)\nactual=[json.loads(s) for s in p.stdout.splitlines()]\nassert len(actual)==len(cases)\nfor i,(c,got) in enumerate(zip(cases,actual)):\n events.clear();k,a,b,cc,d,e,f,g=c;mutate=d if k<2 else 0\n for reg in [UC_X86_REG_EAX,UC_X86_REG_EBX,UC_X86_REG_ECX,UC_X86_REG_EDX,UC_X86_REG_ESI,UC_X86_REG_EDI,UC_X86_REG_EBP]:\n  vm.reg_write(reg,0x12345678)\n vm.reg_write(UC_X86_REG_EFLAGS,0x202)\n sp=0x34008000;write(sp,0x33000000);vm.reg_write(UC_X86_REG_ESP,sp)\n if k<2:\n  write(0x784cb0,a,1);vm.mem_write(0x784cb1,b'\\x12\\x34\\x56')\n  write(0xbca30c,b,1);write(0xe38dca,cc,1);write(sp+4,a)\n  entry=0x414730 if k==0 else 0x408bc0\n else:\n  vm.mem_write(0x776fb0,b'\\0'*(20*324));write(0x5d2a30,a);write(0x775928,d)\n  write(0xe38dda,e,1);write(0xe38dca,f,1)\n  if 1<=a<20:\n   r=0x776fb0+a*324;write(r+0x141,b,1);write(r+0x142,cc,1);write(r+0x134,g)\n  entry=0x408120\n vm.emu_start(entry,0x33000000,count=10000)\n assert vm.reg_read(UC_X86_REG_EIP)==0x33000000\n if k<2:\n  expected=[k,read(0x784cb0,1),read(0xbca30c,1),read(0xe38dca,1),vm.reg_read(UC_X86_REG_EAX) if k==0 else 0,len(events),events[0],events[1]]\n else:\n  selected=read(0x5d2a30);r=0x776fb0+selected*324\n  expected=[k,selected,read(0x775928),read(0xe38dda,1),read(0xe38dca,1),read(r+0x141,1),read(r+0x142,1),read(r+0x134)]\n if got!=expected:raise AssertionError({'case':i,'input':c,'native':expected,'clean_C':got})\nprint(json.dumps({'passed':True,'cases':len(cases),'entries':['00414730','00408BC0','00408120'],'controlled_endpoints':['00486E70','004DEA50'],'host_launched':False,'oracle':'pinned Ghidra instruction bytes executed in x86 emulation; current clean C via existing test executable'}))\n"
+  },
+  "workflow_errors": {
+    "outside_game": 108,
+    "record_source_hashes": 30,
+    "cmake_omission": 1,
+    "platform_bridge_pattern": 1,
+    "latest_library_hash": 1
+  },
+  "historical_records_modified": false
+}

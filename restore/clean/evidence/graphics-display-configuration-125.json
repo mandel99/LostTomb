@@ -1,0 +1,48 @@
+{
+  "schema": "pharaoh-graphics-display-configuration-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_functions": [
+    {
+      "address": "0x004CFD60",
+      "body_range_inclusive": ["0x004CFD60", "0x004CFDB1"],
+      "body_bytes": 82,
+      "basic_blocks": 7,
+      "procedure_info": "ev_185c43ff0a2871d0b0bc07adc543b53b0f4fb437ac4d673847ad886026a9ea41",
+      "pseudocode": "ev_376329c78415c2c3318c6befc5cf061595209967b37f0bb2f5ad98b516bc6b2e",
+      "callers": "ev_f8bd2989621f9009147ca8f13e269049a312519dac0d6de43666272e6ad8ed71",
+      "function": "pharaoh_graphics_display_size_select"
+    },
+    {
+      "address": "0x004CFDC0",
+      "body_range_inclusive": ["0x004CFDC0", "0x004CFF1F"],
+      "body_bytes": 352,
+      "basic_blocks": 1,
+      "procedure_info": "ev_d71b6f548e0d372a1ac35f576fdcbfe08eaaa1e5022cde36e395f7dcf86b6f3e",
+      "pseudocode": "ev_9ec4cb3acd81ce63bfa2cc8059d720609ce682c174c15e57eee70ec807d072ed",
+      "callers": "ev_17f691b0ab31f698d34b06b32b0ef6b14ee7e2f1b343ff4847f1b466f9c15400",
+      "function": "pharaoh_graphics_display_configure"
+    }
+  ],
+  "translation": {
+    "source": "game/runtime/graphics_display_configuration.c",
+    "header": "game/include/pharaoh/runtime/graphics_startup.h",
+    "display_modes": {
+      "1": [640, 480],
+      "2": [800, 600],
+      "3": [1024, 768]
+    },
+    "preserved_behavior": [
+      "unrecognized modes leave width and height unchanged",
+      "UI origin, 16-bit pitch, framebuffer bytes, hit size and viewport rectangle are recomputed",
+      "window size uses AdjustWindowRectEx",
+      "SetWindowPos calls retain native insert-after values and flags 0x16 then 0x13",
+      "UpdateWindow precedes SetFocus"
+    ],
+    "startup_integration": "The DirectDraw fallback now calls the clean display configuration owner directly instead of an unresolved callback."
+  },
+  "verification": {
+    "release_compile": "passed",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

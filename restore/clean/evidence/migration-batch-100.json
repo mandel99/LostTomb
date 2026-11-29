@@ -1,0 +1,31 @@
+{
+  "batch": 100,
+  "function_count": 1,
+  "groups": [
+    {
+      "new_source": "game/runtime/file_writing.c",
+      "new_source_sha256": "c6c3ff0cf1a2ce24800f0e66b35ddbeda53dcfa5585cd5497c2bb5b419f2acb2",
+      "new_header": "game/include/pharaoh/runtime/file_writing.h",
+      "new_header_sha256": "26b87c2b431a250d204bb8baf7f786b393ccc099755097f0a3a74b1655c3bcc0",
+      "addresses": ["0x004CED90"],
+      "native_evidence_file": "rea-file-writing-2026-11.json",
+      "native_evidence_sha256": "2c623d57c121c7eaee271d82ca40550b0552075dbe466fca519f3c3ff582cb64",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the native whole-file write helper with its exact open flags, permissions, failure test, write/close order, ignored backend results, and return contract."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "ce8c73f90c3a44eddfe44d6c773ee11b75371eda83257a5906b0402eb0c6b6e3",
+    "bootstrap_sha256": "64633165be356c3756d74fb750b058c352da8a69da9be79a2901d299b718009b",
+    "cmake_sha256": "379120d03651484e7cd260db46ba509acd902d6b39219dd1ddd719105bd71231",
+    "function_map_sha256": "6c75d568f0a38775ddbc1e559ded5adcd83bf2d45dd08587aacedd3d63f25d6c",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "The Windows CRT descriptor operations still need concrete backend binding.",
+    "This cleanup-time write helper does not complete the unconnected outer WinMain owner or advance the live debugger capture past DirectDraw."
+  ]
+}

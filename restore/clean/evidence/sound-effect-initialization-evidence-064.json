@@ -1,0 +1,180 @@
+{
+  "schema": "pharaoh-native-data-and-function-evidence-v1",
+  "address": "0x0053AF90",
+  "name": "pharaoh_sound_effect_files_initialize",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_export": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_export_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "ghidra_body_sha256": "ac5e7a3f196f5222454968552df9f5bc88189da86a82e52977a478153749104d",
+  "ghidra_body_characters": 1301,
+  "pe_mapping": {
+    "format": "PE32",
+    "image_base": "0x00400000",
+    "section": ".data",
+    "address_to_file_offset": "RVA mapped through the original PE section table"
+  },
+  "native_call_order_and_strings": [
+    {
+      "slot": 0,
+      "symbol": "s_audio_wavs_button_wav_005fa674",
+      "string_address": "0x005FA674",
+      "file_offset": "0x1FA674",
+      "section": ".data",
+      "filename": "audio\\wavs\\button.wav"
+    },
+    {
+      "slot": 1,
+      "symbol": "s_audio_wavs_no_wav_005fa660",
+      "string_address": "0x005FA660",
+      "file_offset": "0x1FA660",
+      "section": ".data",
+      "filename": "audio\\wavs\\no.wav"
+    },
+    {
+      "slot": 2,
+      "symbol": "s_audio_wavs_dig_wav_005fa64c",
+      "string_address": "0x005FA64C",
+      "file_offset": "0x1FA64C",
+      "section": ".data",
+      "filename": "audio\\wavs\\dig.wav"
+    },
+    {
+      "slot": 3,
+      "symbol": "s_audio_wavs_fire_wav_005fa638",
+      "string_address": "0x005FA638",
+      "file_offset": "0x1FA638",
+      "section": ".data",
+      "filename": "audio\\wavs\\fire.wav"
+    },
+    {
+      "slot": 4,
+      "symbol": "s_audio_wavs_crash_wav_005fa620",
+      "string_address": "0x005FA620",
+      "file_offset": "0x1FA620",
+      "section": ".data",
+      "filename": "audio\\wavs\\crash.wav"
+    },
+    {
+      "slot": 5,
+      "symbol": "s_audio_wavs_splash_wav_005fa608",
+      "string_address": "0x005FA608",
+      "file_offset": "0x1FA608",
+      "section": ".data",
+      "filename": "audio\\wavs\\splash.wav"
+    },
+    {
+      "slot": 6,
+      "symbol": "s_audio_wavs_menu_wav_005fa5f4",
+      "string_address": "0x005FA5F4",
+      "file_offset": "0x1FA5F4",
+      "section": ".data",
+      "filename": "audio\\wavs\\menu.wav"
+    },
+    {
+      "slot": 7,
+      "symbol": "s_audio_wavs_build_wav_005fa5dc",
+      "string_address": "0x005FA5DC",
+      "file_offset": "0x1FA5DC",
+      "section": ".data",
+      "filename": "audio\\wavs\\build.wav"
+    },
+    {
+      "slot": 8,
+      "symbol": "s_audio_wavs_build_wav_005fa5dc",
+      "string_address": "0x005FA5DC",
+      "file_offset": "0x1FA5DC",
+      "section": ".data",
+      "filename": "audio\\wavs\\build.wav"
+    },
+    {
+      "slot": 9,
+      "symbol": "s_audio_wavs_fanfare1_wav_005fa5c4",
+      "string_address": "0x005FA5C4",
+      "file_offset": "0x1FA5C4",
+      "section": ".data",
+      "filename": "audio\\wavs\\fanfare1.wav"
+    },
+    {
+      "slot": 10,
+      "symbol": "s_audio_wavs_fanfare2_wav_005fa5ac",
+      "string_address": "0x005FA5AC",
+      "file_offset": "0x1FA5AC",
+      "section": ".data",
+      "filename": "audio\\wavs\\fanfare2.wav"
+    },
+    {
+      "slot": 17,
+      "symbol": "s_audio_wavs_crash_wav_005fa620",
+      "string_address": "0x005FA620",
+      "file_offset": "0x1FA620",
+      "section": ".data",
+      "filename": "audio\\wavs\\crash.wav"
+    },
+    {
+      "slot": 18,
+      "symbol": "s_audio_wavs_fire_wav_005fa638",
+      "string_address": "0x005FA638",
+      "file_offset": "0x1FA638",
+      "section": ".data",
+      "filename": "audio\\wavs\\fire.wav"
+    },
+    {
+      "slot": 11,
+      "symbol": "s_audio_wavs_ship_collision_beam_w_005fa588",
+      "string_address": "0x005FA588",
+      "file_offset": "0x1FA588",
+      "section": ".data",
+      "filename": "audio\\wavs\\ship_collision_beam.wav"
+    },
+    {
+      "slot": 12,
+      "symbol": "s_audio_wavs_ship_collision_fore_q_005fa55c",
+      "string_address": "0x005FA55C",
+      "file_offset": "0x1FA55C",
+      "section": ".data",
+      "filename": "audio\\wavs\\ship_collision_fore_quarter.wav"
+    },
+    {
+      "slot": 13,
+      "symbol": "s_audio_wavs_ship_collision_aft_qu_005fa530",
+      "string_address": "0x005FA530",
+      "file_offset": "0x1FA530",
+      "section": ".data",
+      "filename": "audio\\wavs\\ship_collision_aft_quarter.wav"
+    },
+    {
+      "slot": 14,
+      "symbol": "s_audio_wavs_ship_collision_bow_wa_005fa50c",
+      "string_address": "0x005FA50C",
+      "file_offset": "0x1FA50C",
+      "section": ".data",
+      "filename": "audio\\wavs\\ship_collision_bow.wav"
+    },
+    {
+      "slot": 15,
+      "symbol": "s_audio_wavs_ship_collision_stern__005fa4e8",
+      "string_address": "0x005FA4E8",
+      "file_offset": "0x1FA4E8",
+      "section": ".data",
+      "filename": "audio\\wavs\\ship_collision_stern.wav"
+    },
+    {
+      "slot": 16,
+      "symbol": "s_audio_wavs_ship_order_top_speed__005fa4c4",
+      "string_address": "0x005FA4C4",
+      "file_offset": "0x1FA4C4",
+      "section": ".data",
+      "filename": "audio\\wavs\\ship_order_top_speed.wav"
+    }
+  ],
+  "implementation": {
+    "source": "game/runtime/sound_effect_initialization.c",
+    "source_sha256": "7c83be93ce84b4db3cf117d605e4d94a7ddd0da0b7c90ad9258722de4f4612f7",
+    "header": "game/include/pharaoh/runtime/sound_effect_initialization.h",
+    "header_sha256": "c869b9b49fac6e846e6e7e397523018da56315251d5657b2eba052d30d6f1ba0"
+  },
+  "limitations": [
+    "File-ID registration now calls the typed C loader; sound playback and host startup remain disconnected.",
+    "This initializer preserves only the observed 19 registrations and 100-slot reset; it does not claim full sound or application startup equivalence."
+  ]
+}

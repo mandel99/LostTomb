@@ -1,0 +1,34 @@
+{
+  "batch": 119,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x004CE3F0"
+      ],
+      "new_source": "game/runtime/file_exists_media_fallback.c",
+      "new_source_sha256": "cd7f2326160543aa9bf366f03b46e6ea4f477962c007471d40da049171d196ff",
+      "new_header": "game/include/pharaoh/runtime/file_exists_media_fallback.h",
+      "new_header_sha256": "c9c59b7154d423eb21e5683f4cc8d7f15837f3ae81be5d0d6fc05136b2d5d175",
+      "native_evidence_file": "file-exists-media-fallback-119.json",
+      "native_evidence_sha256": "9a73a02bb934cad2fa43a46ee931c87a4d51d20f2a5685fe755c6083d2edef7f",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the native two-stage file existence probe around the previously translated media-root fallback, preserving the first-open early return, retry close, final working-directory reset, and retry-only return value."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed: pharaoh_game.lib and pharaoh_clean_bootstrap Release",
+    "structural_workflow_verify": "passed: 420 mapped functions, 130 production C files, 102 migration batches, 383 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "c3fbd5d5335319c3d430966b86114bfff65c5be8a31d9ad990a511688614f44b",
+    "library_sha256": "bb565c2b19df358ca4e44e58c89acc2e2cfacc531fb0e1dc00a37602276ddba2",
+    "bootstrap_sha256": "6105c8404250596736c2dc7df331c46e7572ae62fd0405fb867e221abc356644",
+    "cmake_sha256": "ea5ce34335a10c6aa5f1abc57b5b39f768c7bd80cbfade791bf399e68794ff13"
+  },
+  "known_limitations": [
+    "File open/close operations and persistent media-root/directory contexts must be wired to the same process state as other file owners.",
+    "Live debugging stopped at DirectDraw initialization and did not exercise the fallback probe."
+  ]
+}

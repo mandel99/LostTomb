@@ -1,0 +1,18 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra reports zero callees for every entry. Decompiled field widths, constants, branches and native result widths were matched against reused C where available.",
+  "functions": [
+    {"address":"0x00401AF0","name":"pharaoh_monument_entrance_offset_6_minus_8","source":"game/monuments/stages.c"},
+    {"address":"0x00401D30","name":"pharaoh_native_noop_00401d30","source":"game/core/static_objects.c"},
+    {"address":"0x00403320","name":"pharaoh_editor_flood_percentage_button","source":"game/ui/window_state_actions.c"},
+    {"address":"0x00403EF0","name":"pharaoh_mission_is_unlocked","source":"game/scenario/campaign_availability.c"},
+    {"address":"0x00406250","name":"pharaoh_top_menu_hover_index","source":"game/ui/window_state_actions.c"},
+    {"address":"0x004069E0","name":"pharaoh_shipwright_order_rank","source":"game/building/type_queries.c"},
+    {"address":"0x0040C630","name":"pharaoh_building_toggle_orders_view","source":"game/building/type_queries.c"},
+    {"address":"0x0040C760","name":"pharaoh_trade_advisor_scroll","source":"game/ui/window_state_actions.c"},
+    {"address":"0x0040EB90","name":"pharaoh_library_work_tile","source":"game/monuments/stages.c"},
+    {"address":"0x0040FAA0","name":"pharaoh_graphics_read_pixel_masked","source":"game/rendering/primitives.c"},
+    {"address":"0x00416B10","name":"pharaoh_window_sample_map_value","source":"game/ui/window_state_actions.c"}
+  ]
+}

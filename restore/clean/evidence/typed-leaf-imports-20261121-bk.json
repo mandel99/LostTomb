@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, 11 records of 56 bytes, exact record fields, threshold comparisons, output initialization and bonus arithmetic. Prior LostTomb C supplied the typed record model; the first function was corrected to preserve the native mixed inclusive/exclusive limit tests.",
+  "functions":[
+    ["0x00426A00","pharaoh_city_ratings_culture_lowest","game/simulation/culture_ratings.c"],
+    ["0x00426A80","pharaoh_city_ratings_culture_bonus","game/simulation/culture_ratings.c"]
+  ]
+}

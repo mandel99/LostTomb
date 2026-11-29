@@ -1,0 +1,7 @@
+{
+  "address": "0x004C7F30",
+  "name": "pharaoh_message_dialog_close",
+  "status": "complete",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "evidence": "Live Ghidra: conditionally calls 0x00539170 when DWORD show_video is nonzero, clears it, copies BYTE previous_window to BYTE current_window, clears DWORD message_category, and sets BYTE redraw_requested to 1."
+}

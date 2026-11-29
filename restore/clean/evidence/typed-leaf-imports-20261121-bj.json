@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, 22 records of 16 bytes, stage/type offsets, carpenter type 79, strict stage comparison, exact output initialization order and percentage divisions. Prior LostTomb C supplied the named algorithm.",
+  "functions":[
+    ["0x00420600","pharaoh_sphinx_get_work_percentages","game/building/sphinx_queries.c"]
+  ]
+}

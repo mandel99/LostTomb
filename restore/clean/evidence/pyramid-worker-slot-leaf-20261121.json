@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004EF100",
+  "name": "pharaoh_pyramid_available_worker_slot",
+  "source": "reused/restore/generated/mixed/src/Unit02101.c",
+  "result": "full 32-bit value 0, 1 or 2; saved callers consume int",
+  "verification": "Live Ghidra confirms style/phase gates, 48-descriptor variant stride, part match, position arithmetic, two thresholds and two occupied flags; no direct calls."
+}

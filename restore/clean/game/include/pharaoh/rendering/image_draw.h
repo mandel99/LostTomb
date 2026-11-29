@@ -47,6 +47,9 @@ void pharaoh_image_bind_bitmap_font(struct PharaohBitmapFont *,PharaohImageGlyph
  * Metadata links, image buffers and bitmap indices must be valid native data. */
 int32_t pharaoh_image_draw(PharaohImageDrawContext *context,
     int32_t image,int32_t x,int32_t y);
+/* Whole Native0053FA40, explicit reflected entry; same actual asset/state views. */
+int32_t pharaoh_image_draw_mirrored(PharaohImageDrawContext *context,
+    int32_t image,int32_t x,int32_t y);
 /* Native0053F4F0; image_pixels must contain the actual resident pointers. */
 int32_t pharaoh_image_draw_masked(PharaohImageDrawContext *context,
     int32_t image, int32_t x, int32_t y, uint32_t mask);
@@ -55,6 +58,4 @@ void pharaoh_city_ground_bind_image_draw(struct PharaohCityGroundOperations *ope
     PharaohImageDrawContext *context);
 void pharaoh_city_ground_bind_sprite_draw(struct PharaohCityGroundOperations *operations,
     PharaohImageDrawContext *context);
-int32_t pharaoh_image_draw_mirrored(PharaohImageDrawContext *context,
-    int32_t image,int32_t x,int32_t y);
 #endif

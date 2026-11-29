@@ -1,0 +1,8 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Existing numbered C compared with complete live Ghidra decompilation; both native call graphs have zero callees.",
+  "functions":[
+    {"address":"0x0056880A","source":"generated/unresolved/src/Unit02964.c","source_sha256":"145bf2e22b428b3e225fc7026d0f91de601b9914382a9b6121ac2c81a4018b9c","clean":"pharaoh_crt_x87_control_to_flags","contract":"x87 exception masks, rounding control, precision control and infinity control mapped to CRT flag bits"},
+    {"address":"0x0056889C","source":"generated/unresolved/src/Unit02965.c","source_sha256":"c7e9668ef515732f9296e6594842b75a858415b7bbcb07eb9b61902e20174445","clean":"pharaoh_crt_flags_to_x87_control","contract":"inverse CRT flag mapping to x87 control-word exception, rounding, precision and infinity bits"}
+  ]
+}

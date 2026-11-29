@@ -1,0 +1,54 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "scope": "Twenty existing clean C owners, previously absent from the map; rechecked and marked, not counted as twenty newly authored translations. No host/gameplay completeness claim.",
+  "previous_sources": {
+    "runtime/EditorOptionButtons.c": "1d3e697e0c931e2fcab8d9981b9fd1785cfe0ac6685adb5d35d3c02c18a5fc95",
+    "runtime/EditorOptionButtons2.c": "384cabf84960836837892444e46792d58b9c89a3e60872d98652232fc3add94d",
+    "runtime/NumericCompletion.c": "9ddc428439d2a28ec15c026a1b38d013e7ad3047babb701a71061e40f5ce94ba",
+    "runtime/EditorShortActions.c": "a0f31dbc7b6a3af5f26cbc227d9a1710d403c206e1e326b399dd4737e03721a7"
+  },
+  "prior_clean_evidence": "legacy-front-end-c-reuse-20261121.json",
+  "native_verification": [
+    "Live pinned Ghidra 00408F10..0040912F covers all twelve option callbacks. Matched numeric arguments (300,200,width1/4, mode0), selection arguments (300,100,20,29,0,0,0,target,0,4,0,0,0,-1,0), WORD checkbox, BYTE indexed flags and DWORD exclusive/enabled flags. Exclusive enable clears sibling; disable leaves it unchanged.",
+    "Five navigation leaves each write native window BYTE then redraw BYTE: 00408C20=0x19,00408CD0=0x1B,00408F00=0x1C,00409390=0x25,004093D0=0x16. 004093A0 uses full DWORD selected index, x300/y100 and numeric storage width4, not four display digits; existing native 00403790 prototype checked and preserved.",
+    "Live Ghidra 00408120..0040818F: signed selected range1..19; invalid index resets to1 and returns. For an empty/disabled route, clear BYTE point count and DWORD sample count, then write DWORD 14 at 00775928. Corrected clean owner to editor_mode, preserving current_screen and redraw.",
+    "Live Ghidra 004084B0..004084DF: 98-byte native city stride, route BYTE at +26, unsigned clamp above19. No redraw or window change.",
+    "Existing shared C algorithms (including RestoreEditorShortAction's complete C router) read before mapping; no IL/frame-backed forwarding accepted. Indexed option callback now captures parameter before its redraw store."
+  ],
+  "source_sha256": {
+    "game/editor/option_buttons.c": "b8e831d4569f1c46bfd197048a1b3bf958646ab682a262f84ec2606ab549fb7f",
+    "game/include/pharaoh/editor/option_buttons.h": "ef4929c202b8f31265cdf487e8235cef6951de7412e4c14d34426436f7da0857",
+    "game/editor/navigation_buttons.c": "3f34beb447614bdc7c3dd357a9c25f0b2679639532a6363dd5e8f446eb0a66f7",
+    "game/include/pharaoh/editor/navigation_buttons.h": "82d3b3b3d7e5a243063cf3fe0fd979bb9c3aca2b1b0b491c122441bbaecc8700",
+    "game/editor/city_route_buttons.c": "7850d25e51f04f78a2d8d32aa007979fe849ed0ae490b44788e726660111a0e8",
+    "game/include/pharaoh/editor/city_route_buttons.h": "3dbf47a6b88821ed93b2c6f5c45aaceab739bab86fd4ce8cb32d1cc1e51d2435"
+  },
+  "groups": [
+    {
+      "source": "game/editor/city_route_buttons.c",
+      "count": 2
+    },
+    {
+      "source": "game/editor/option_buttons.c",
+      "count": 12
+    },
+    {
+      "source": "game/editor/navigation_buttons.c",
+      "count": 6
+    }
+  ],
+  "integration": {
+    "release_build": "passed without warnings",
+    "library_sha256": "1e24ea43869bdb97637f3b06594b7702880a01132f7f055cf8fa0b3926611069",
+    "exe_sha256": "b51d4d02c53301417758cb962665790593e8308885a84c4be50e9378c2f7589a",
+    "new_tests": 0,
+    "host_launched": false,
+    "mapped_functions": 1781,
+    "unique_addresses": 1781,
+    "unique_names": 1781,
+    "workflow_errors": {"outside_game":108,"record_source_hashes":30,"cmake_omission":1,"platform_bridge_pattern":1,"latest_library_hash":1},
+    "ghidra_annotated_entries": 20,
+    "installed_exe_hash_matches": true,
+    "historical_records_modified": false
+  }
+}

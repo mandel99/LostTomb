@@ -1,0 +1,31 @@
+{
+  "batch": 128,
+  "function_count": 0,
+  "method": "Translated the independently evidenced WM_CLOSE branch inside the non-function-boundary native window procedure into a typed clean C message handler. It is recorded as a supplemental branch owner and is not counted as a native function migration.",
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "pending final workflow verification",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "library_sha256": "d20033031ed39a413c93ba77c100b16d08738432f3bfd9134b2badb101979d0c",
+    "bootstrap_sha256": "25a01030203c7ef36daebd50dfe3b8a3aff034f76339d1882a9abada9935f45a",
+    "cmake_sha256": "e743a67484dfa90847f2c81356444940c1327e79bc816cc4a14bb53333c967b3"
+  },
+  "supplemental_branch": {
+    "message": "WM_CLOSE (0x0010)",
+    "native_address": "0x00414F1F",
+    "source": "game/runtime/application_window_messages.c",
+    "source_sha256": "c3186f5311f246364dce8f2c9d4cc41407f9fddd0c7f980ff08f201331df20cc",
+    "header": "game/include/pharaoh/runtime/application_window_messages.h",
+    "header_sha256": "c733b0d028fe785458a674f936be0640b5d8a246a88eed94e4414f7575c9e200",
+    "native_evidence_file": "native-window-close-128.txt",
+    "native_evidence_sha256": "d55c49f278e581fd100c7faab3c67487defc90eb29f4e4d8274aa1b752c83e4f",
+    "mapping_evidence_file": "window-close-128.json",
+    "mapping_evidence_sha256": "9e926a99f2053aea2e7b0a904a43378b1d2cc28c3f318ce8d73219310fa68e93"
+  },
+  "limitations": [
+    "The native branch continues into shared DefWindowProcA handling.",
+    "No claim is made that the complete native window procedure has been reconstructed."
+  ]
+}

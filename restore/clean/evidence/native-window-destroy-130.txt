@@ -1,0 +1,18 @@
+/* 00414f60 onward; pinned Pharaoh.exe WM_DESTROY jump-table destination */
+/* Condensed native pseudocode from Ghidra's saved window-procedure export: */
+FUN_005391e0();
+DAT_00e39140 = NULL;
+FUN_004d01e0(1);
+PostQuitMessage(0);
+goto common_DefWindowProcA;
+
+REA instruction evidence:
+0x00414F60 ev_6e3a6d7f47c449cf81d6967422a8687e6b5d2fa7c6471e9d38f27bf2b297059d
+0x00414F65 ev_d3652f4f94330f9e2e72ccc2b9735d5b295563b0cb96cbad6325e7894e10cf85
+The direct call to 0x004D01E0 is already a clean C owner
+pharaoh_graphics_session_release.
+
+The helper callback represents native 0x005391E0 video shutdown, whose state
+contract remains a separately typed dependency. This branch then continues to
+the common DefWindowProcA path; no complete window-procedure claim is made.
+Pinned EXE SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d

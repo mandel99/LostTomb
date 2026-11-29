@@ -1,0 +1,40 @@
+{
+  "batch": 54,
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_pseudocode_file": "ghidra-typed-pseudocode-20261116.c",
+  "native_pseudocode_sha256": "5f1028dde4010fe12db788e45489e7a04b2c65cab21ba6b6b0be632a7b636868",
+  "procedures": [
+    {
+      "address": "0x004265D0",
+      "clean_owner": "pharaoh_startup_media_check_file",
+      "evidence": "Requires DRIVE_CDROM, reads the filesystem name into a 50-byte output, compares it case-insensitively with CDFS, checks nonzero free clusters, opens the concatenated path with GENERIC_READ/share-read/OPEN_EXISTING/0x60000001, checks the low DWORD file size, closes the handle on all post-open paths, and returns the observed status codes. Disk-capacity multiplication and the original 0x29dfffff/0x2ad00001 tests retain uint32 wraparound and thresholds."
+    },
+    {
+      "address": "0x00426810",
+      "clean_owner": "pharaoh_startup_media_find_drive",
+      "evidence": "Starts from the original shared probe seed, tries drive roots A:\\ through Z:\\ in order, requires drive type 5, and selects the first drive whose binks\\high\\Intro_big.bik check returns 7."
+    },
+    {
+      "address": "0x004268C0",
+      "clean_owner": "pharaoh_application_probe_media_drive",
+      "evidence": "First rejects an unchanged probe seed, then evaluates all five media checks in order: zoo_r.wav 0x31962, hailstorm.mp3 0x75680, bird_r.wav 0x20c76, intro_big.bik 0x2d163ec, antelop_r.wav 0x7ff6. It bitwise-ANDs their results, writes only the detected drive letter on result 7, and returns success. The caller at 0x00413ED0 ignores the return value, so the CD probe is optional."
+    }
+  ],
+  "source_search": {
+    "old_project": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore",
+    "result": "No address-owned clean C implementation found; only test emulation and generated address-based code were present."
+  },
+  "verification": {
+    "release_target": "pharaoh_application_media_probe_test",
+    "result": "passed",
+    "scenarios": [
+      "matching optional CDFS drive returns its letter after all six expected-size checks",
+      "same-seed drive and no CD both return nonfatal failure without changing output",
+      "one mismatched resource size rejects the candidate",
+      "failed CreateFile path preserves the native CloseHandle(INVALID_HANDLE_VALUE) call"
+    ],
+    "scope_limit": "Controlled callback scenarios do not establish physical CDFS, complete original-executable equivalence, or end-to-end application startup."
+  },
+  "implementation_source_sha256": "81a5d42d81ee62a13f40e19406829fa40be2272ba8ae0053c7b8a316cfc2bd03",
+  "implementation_header_sha256": "02f95e31a77ea86c850774234fac1e86885c5c145ce2f6182c4543bf1cbfa3a6"
+}

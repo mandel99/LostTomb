@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x0044D6D0",
+  "clean_owner": "game/events/event_queries.c::pharaoh_event_is_future_result",
+  "old_owner": "game/runtime/TownRecordQueries.c::RestoreEventIsFutureResult",
+  "verification": "Live Ghidra: 17 instructions, ECX event input, no callees; signed years and partial-AL/full-EAX result behavior preserved."
+}

@@ -1,0 +1,32 @@
+{
+  "batch": 110,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x004CF7B0"],
+      "new_source": "game/runtime/loading_text.c",
+      "new_source_sha256": "3ebe12db6aec25f21c84f569245d11ff6bd56d49fca13df330f3eef1f2f0e718",
+      "new_header": "game/include/pharaoh/runtime/loading_text.h",
+      "new_header_sha256": "9ca66ae6225f77011fa474e53f5d94cb158a4c9f874bf7942bd0a682e9fc611f",
+      "native_evidence_file": "loading-text-draw-110.json",
+      "native_evidence_sha256": "68b46cacb3020d1e5e1316b34623056705ac6e8045cb6eff178ec94dc3269378",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the native loading-text drawing function with typed screen/desktop dimensions, its two ordered fill-rectangle calls, direct Win32 GDI calls, and reused clean C owners for text length and rectangle fill. Preserved the ignored GDI return values and documented that a failed measurement leaves native SIZE contents undefined."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 410 mapped functions, 121 production C files, 93 migration batches, 373 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "352438851a5c6bd69c6e2adf646bbc7998a29dfcc08567999cc2f696979776e3",
+    "library_sha256": "2489f02ffb19f71ebb60560d65432e1f502be1ff622a8083a7cd49d9272103a6",
+    "bootstrap_sha256": "9b4e672185dc596496929247ab025c15364e03f0030f39109fa85005563ab730",
+    "cmake_sha256": "ad1088201f76fd5452b49b3d96322b8e259ff0de5e465149cb18fab11f2415b8"
+  },
+  "known_limitations": [
+    "GDI measurement failure consumes uninitialized native SIZE contents; no stable result is claimed for that native undefined path.",
+    "The platform callback that wires this renderer into the loader and construction of the full WinMain host context remain unresolved."
+  ]
+}

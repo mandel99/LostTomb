@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra disassembly matched the fastcall queue pointer in ECX, passing queue+4 as the cursor to mapped 0x004F65F0. Both native callers consume the full EAX result immediately after the call.",
+  "functions": [["0x004F6620","pharaoh_ring_queue_pop"]]
+}

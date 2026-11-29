@@ -1,0 +1,6 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x0055BDB0", "0x0055BE50", "0x0055C000", "0x0055CBD0", "0x0055CD50", "0x0055CE50", "0x0055D000", "0x0055D080"],
+  "source": "Previous LostTomb Compression.c, FileManagerAdapters and Unit02642/Unit02652-Unit02656 C; live and saved REA/Ghidra evidence.",
+  "result": "Verified codec buffer selection and bounds, CRC updates, exact error strings, allocation/failure behavior, checksum complement, initialization return codes, fixed-table copies, table builders, sliding-window copies and flushes, masked shifts, refill order, token 0x306 paths, copy-offset errors, and the special 0x10e case."
+}

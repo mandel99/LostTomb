@@ -1,0 +1,75 @@
+{
+  "schema": "pharaoh-startup-to-menu-comparison-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_startup_address": "0x00413ED0",
+  "native_startup_evidence": "application-startup-prepare-evidence-067.json",
+  "native_frame_dispatcher": "0x004D6B60",
+  "native_input_dispatcher": "0x004D8310",
+  "native_title_menu_window_id": 0,
+  "native_main_menu_window_id": 48,
+  "native_main_menu_open_address": "0x004CB6A0",
+  "native_smacker_video_start_address": "0x00538DC0",
+  "tutankhamun_reference": {
+    "commit": "a012b1a137b1d5307a2382bfea8efacbbc8dbe43",
+    "file": "src/game/game/startup_load.c",
+    "url": "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/src/game/game/startup_load.c",
+    "related_files": [
+      "src/app/startup.c",
+      "src/app/play.c",
+      "src/game/game/run.c",
+      "src/game/window/main_menu.c"
+    ],
+    "use": "architectural comparison only; no source code or helper implementation copied"
+  },
+  "reference_flow_observation": {
+    "authority": "historical-reference; not evidence for Pharaoh.exe behavior",
+    "app_startup": "Loads config/text and game models, initializes runtime state, sets window 0x44, measures speed.",
+    "play_run": "Creates host display, initializes its video path, and repeatedly invokes host tick/frame callbacks.",
+    "game_run_frame": "Mouse update, background dispatch, layout refresh, foreground dispatch, input dispatch, then presentation and ancillary drawing/audio.",
+    "menu_source": "window/main_menu.c groups title/front-menu and in-game menu handlers.",
+    "pharaoh_exe_difference": "Pharaoh.exe initializes its Win32 window and graphics before game assets, sets window 0x44 and measures speed, then optionally plays centered Binks_low_intro.bik or Binks_high_intro_big.bik; key-down, system-key-down, or left-button-down stops that Bink loop. The main loop then starts Smacker windows 0x44 -> 0x40 -> 0x41 -> 0x3C. Window 0x3C draws the localized Click to start prompt; left- or right-button release advances to title/front menu window 0. Its in-game menu is window 0x30.",
+    "implementation_rule": "Use the reference only to organize phases; preserve the pinned EXE call order, conditions, failure results, and window IDs."
+  },
+  "comparison": [
+    {
+      "stage": "settings, text, media probe, default names",
+      "tutankhamun_reference": "settings_load applies defaults and INI, initializes campaign defaults, reads Pharaoh.inf, and loads default names",
+      "pharaoh_exe": "0x00413ED0 calls settings, both text catalogs, optional media-drive probe, and default-name setup in that order",
+      "clean_c": "pharaoh_application_startup_prepare_load through pharaoh_application_load_configuration",
+      "result": "native sequence is represented by the existing typed C owner"
+    },
+    {
+      "stage": "window, graphics, game assets and data models",
+      "tutankhamun_reference": "game_setup reads Pharaohmap.inf, creates save/map directories, allocates a spare screen, loads staged SG files, then loads remaining image collections",
+      "pharaoh_exe": "0x00413ED0 initializes window/graphics, calls asset setup, then building, figure, tax, campaign, trade, and reason-phrase loaders with native failure exits",
+      "clean_c": "application_window_startup.c, startup_asset_loading.c, and the typed model/campaign loaders composed by pharaoh_application_startup_prepare_load",
+      "result": "EXE ordering and failure conditions remain authoritative; Tutankhamun's helper boundaries are not imposed"
+    },
+    {
+      "stage": "runtime reset and pre-loop video",
+      "tutankhamun_reference": "initializes game state, sidebar positions and speed measurement before entering its main loop",
+      "pharaoh_exe": "initializes sound, performs ordered global resets, initializes game state and monument geometry, sets current window 0x44 and redraw, measures speed, then optionally plays the intro video",
+      "clean_c": "pharaoh_application_startup_prepare_load and its typed runtime/intro contexts",
+      "result": "EXE-specific reset order, initial window ID and intro rules are retained"
+    },
+    {
+      "stage": "message/frame loop and menu transition",
+      "tutankhamun_reference": "startup_load.c ends after setup; its outer host and window dispatch are separate",
+      "pharaoh_exe": "0x00413ED0 pumps Win32 messages and calls frame gate 0x004143C0; that gate calls frame dispatcher 0x004D6B60, which calls input/window dispatcher 0x004D8310. Initial window 0x44 starts smk_logo.smk through 0x00538DC0 and returns to 0x40; 0x40 starts smk_intro.smk and returns to 0x41; 0x41 starts smk_credits.smk and returns to 0x3c. The logo screen (0x3c) advances to title/front menu window 0 after input. Window 0x30 and 0x004CB6A0 are the separate in-game main-menu path, not the initial title-menu transition.",
+      "clean_c": "The typed application message-loop slice follows the native PeekMessageA/GetMessageA/TranslateMessage/DispatchMessageA/WaitMessage path and calls the frame gate under the observed idle condition. The startup preparation and optional Bink intro, frame gate, logo/front-menu rendering, separate 0x004CB6A0 main-menu open routine, typed Smacker video owners, startup-window slice of 0x004D8310, and 0x004D71C0 screen-background dispatcher have C owners. The screen-background dispatcher covers all 61 observed cases and call sequences; only window 0's title-background call is directly bound, while other draw operations remain typed callbacks. The logo window 0x3c now calls its already translated 0x00520E00 owner directly; the startup-window slice handles 0x44 -> 0x40 -> 0x41 -> 0x3c -> 0. DirectDraw/SmackW32/media runtime adapters, frame dispatcher 0x004D6B60, the rest of input/window dispatch, native teardown, and host wiring are not yet connected; windows_bootstrap.c does not invoke startup preparation. Exit cleanup owner 0x004CFF50 now closes and frees the Bink player, uninitializes COM, and reports normal exit; earlier cleanup owners 0x004E63B0 and 0x00414750 remain untranslated. A startup-only slice of foreground dispatcher 0x004D75D0 now reuses the clean window-0 foreground owner and preserves the common footer for window 0x3C; it does not claim the full 217-block dispatcher. The status-gated 0x00414C40 note now has a mapped typed C owner with explicit panel and localized-text operations.",
+      "result": "The main-message-loop body and startup-video transitions are represented as typed C slices. Startup-to-title-menu is still not connected end to end. Calling the in-game main-menu routine directly would take the wrong EXE path."
+    }
+  ],
+  "implementation_boundary": {
+    "safe_next_work": "Complete the remaining 0x004D75D0 foreground dispatcher and 0x004D6B60 frame dispatcher, then finish the native WndProc and host adapters.",
+    "do_not_infer": [
+      "Do not call pharaoh_main_menu_window_show directly from startup; the native caller is the input/window dispatcher.",
+      "Do not treat Tutankhamun's startup_load.c as evidence for an EXE call or state not present in Pharaoh.exe.",
+      "Do not describe the partial 0x004D8310 startup-window slice as the full dispatcher.",
+      "Do not describe the current bootstrap window as a running game or a completed menu path."
+    ],
+    "game_launched": false,
+    "original_game_launched": false,
+    "tutankhamun_code_copied": false
+  }
+}

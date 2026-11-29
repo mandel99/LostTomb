@@ -1,0 +1,16 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra decompilation, 2026-11-17. No game execution.
+
+/* 004CFFE0 FUN_004cffe0 */
+If the front DirectDraw surface is nonnull, call its Restore method.
+On success, if the back surface is nonnull, call its Restore method.
+If both calls return zero, return 1. If the back pointer is null or its
+Restore fails, log "ERR:Can't restore back buffer.  " and return 0.
+If the front pointer is null or its Restore fails, log
+"ERR:Can't restore front buffer.  " and return 0.
+
+Native frame gate 0x004143C0 calls this owner only after a surface IsLost
+returns DDERR_SURFACELOST. Its surface order is front then back. The typed
+frame gate already reproduces this order; windows_frame_gate.c supplies
+DirectDraw IsLost and Restore adapters. Full frame dispatch 0x004D6B60
+remains unmigrated.

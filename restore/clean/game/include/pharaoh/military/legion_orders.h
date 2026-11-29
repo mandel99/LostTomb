@@ -2,10 +2,14 @@
 #define PHARAOH_MILITARY_LEGION_ORDERS_H
 
 #include <stdint.h>
+#include <stddef.h>
+
+typedef struct PharaohWalkerQueryRecord PharaohWalkerQueryRecord;
+typedef struct PharaohBuildingTypeRecord PharaohBuildingTypeRecord;
 
 enum { PHARAOH_LEGION_WALKER_COUNT = 16 };
 
-enum { PHARAOH_NATIVE_LEGION_COUNT=49 };
+enum { PHARAOH_NATIVE_LEGION_COUNT = 49 };
 
 typedef struct PharaohNativeLegionRecord {
     uint8_t state;
@@ -59,6 +63,11 @@ typedef struct PharaohNativeLegionRecord {
     uint8_t reserved_084[0x0c];
 } PharaohNativeLegionRecord;
 
+typedef struct PharaohFormationLayoutSpot {
+    int32_t x;
+    int32_t y;
+} PharaohFormationLayoutSpot;
+
 typedef struct PharaohLegionOrderFormation {
     int16_t kind;
     int16_t walkers[PHARAOH_LEGION_WALKER_COUNT];
@@ -100,6 +109,9 @@ typedef struct PharaohLegionOrderState {
     uint8_t redraw_requested;
 } PharaohLegionOrderState;
 
+/* Borrowed fields for the one shared00406720 algorithm. Both the normalized
+ * public model and the actual144/388-byte pools bind these concrete fields;
+ * no formation/walker state is copied and no endpoint callbacks are used. */
 typedef struct PharaohLegionOrderFormationFields {
     const volatile int16_t *kind,*walkers,*leader_id;
     volatile int16_t *order,*morale,*previous_order,*resume_order;
@@ -141,9 +153,6 @@ typedef struct PharaohLegionToggleBorrowedState {
 
 void pharaoh_legion_order_toggle_borrowed(const PharaohLegionToggleBorrowedState *state);
 
-void pharaoh_legion_order_toggle(PharaohLegionOrderState *state);
-
-
 /* Shared real Native layout provider004B7B50; logical model API retained. */
 void pharaoh_formation_change_morale_native(PharaohNativeLegionRecord *formations,
     int32_t formation_id,int16_t delta);
@@ -152,5 +161,49 @@ void pharaoh_formation_change_morale_native(PharaohNativeLegionRecord *formation
 void pharaoh_formation_change_morale(PharaohLegionOrderState *state,
     int32_t formation_id, int16_t delta);
 void pharaoh_legion_order_button(PharaohLegionOrderState *state);
+void pharaoh_legion_order_toggle(PharaohLegionOrderState *state);
+void pharaoh_legions_set_max_walkers(PharaohNativeLegionRecord *legions);
+void pharaoh_active_nonherd_formations_with_kind_change_morale(
+    PharaohLegionOrderState *state,
+    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
+    int16_t delta);
+void pharaoh_active_nonherd_formations_without_kind_change_morale(
+    PharaohLegionOrderState *state,
+    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
+    int16_t delta);
+void pharaoh_formation_update_monthly_morale_deployed(
+    PharaohLegionOrderState *state,
+    PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT]);
+void pharaoh_formation_legion_update(
+    PharaohNativeLegionRecord legions[6],
+    PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,
+    int32_t enemies, int32_t rioters, int32_t attacking_natives,
+    int32_t enemy_formations);
+void pharaoh_formation_update_recruit_type(
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    PharaohNativeLegionRecord *formations,
+    PharaohWalkerQueryRecord *walkers,
+    void (*recalculate_walkers)(void));
+void pharaoh_formation_set_enemy_destination(
+    PharaohNativeLegionRecord *formations, int32_t formation_id,
+    const PharaohBuildingTypeRecord *buildings,
+    const int32_t *routing_distance,
+    int32_t native_meeting_x, int32_t native_meeting_y,
+    void (*route_everything)(void *user_data, int32_t x, int32_t y,
+        int32_t destination_x, int32_t destination_y),
+    void *user_data);
+int32_t pharaoh_formation_enemy_move_to(
+    PharaohNativeLegionRecord *formations, int32_t formation_id,
+    int32_t x, int32_t y,
+    const PharaohFormationLayoutSpot *const *layout_offsets,
+    int32_t move_offsets[PHARAOH_LEGION_WALKER_COUNT],
+    int32_t map_width, int32_t map_height, int32_t grid_start,
+    const uint32_t *terrain, const int32_t *routing_distance,
+    const int16_t *walker_ids, const PharaohWalkerQueryRecord *walkers,
+    int32_t *result_x, int32_t *result_y,
+    void (*route_land)(void *user_data, int32_t x, int32_t y,
+        int32_t destination_x, int32_t destination_y,
+        int32_t flags, int32_t max_tiles),
+    void *user_data);
 
 #endif

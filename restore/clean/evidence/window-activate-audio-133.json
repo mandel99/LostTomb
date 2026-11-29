@@ -1,0 +1,43 @@
+{
+  "native_executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "scope": "Supplemental WM_ACTIVATE high-word minimized branch; not a standalone native function migration.",
+  "observations": [
+    {
+      "address": "0x00414E07",
+      "fact": "Window-procedure callsite invokes 0x0055F561 for stream indexes 0, 2, 1 when WM_ACTIVATE high word is nonzero."
+    },
+    {
+      "address": "0x0055F561",
+      "fact": "Ghidra pseudocode checks the sound manager field at +0x200; when zero it calls MSS32.DLL AIL_close_stream on stream slot +0x1d8 + index*4 and clears the slot."
+    },
+    {
+      "fact": "Existing typed video-player code closes stream IDs music=0, city=2, speech=1 when sound_manager_active is nonzero."
+    }
+  ],
+  "ghidra_evidence_ids": [
+    "ev_e0103337cb5fbf05ce2eff024d304e2c03592e67ba863949754603e699865c12"
+  ],
+  "rea_evidence_ids": [
+    "ev_2afb2ecf6cbba0823c2134d2ffe4e1fae6aaf039161065e6c07469d92a5e5de3",
+    "ev_8fbb5b97b9f0a397c95868922303b18198568e1ce14fc9c98ec4db5618310028"
+  ],
+  "implementation": {
+    "source": "game/runtime/application_window_activation.c",
+    "source_sha256": "5843b4d4bca31e43e45c919c550f16e4daa906e97afa16c74691bf8492ea8ef3",
+    "header": "game/include/pharaoh/runtime/application_window_activation.h",
+    "header_sha256": "b21aaa8ae127f898d9b773fd2990c9eec07bf34ba40c7724ff7d49db88ebe15d",
+    "video_player_source_sha256": "d9abd7fab83d68a60275d3e50cdb05696dc2affdcae781675fa49947f704fcfa",
+    "video_player_header_sha256": "41c16553cc79c9f037fdec36906774ae9ca647651b26c66fffdcd6316ddb6e51",
+    "native_mapping_count": 1
+  },
+  "limitations": [
+    "The application host has not yet wired this helper into a complete native window procedure.",
+    "No game or behavior test was run; Release compilation only verifies the source build."
+  ],
+  "verification": {
+    "release_build": "passed",
+    "game_launched": false,
+    "library_sha256": "0da6bc7bc6110c92d63b2d6cf912942abf75afd6f2a346424d06bb447bb6f770",
+    "bootstrap_sha256": "8c20e50f56cb8d8e26234bc679b1cf828e3334d6d9fb1b3f48b65bcd06e95bf5"
+  }
+}

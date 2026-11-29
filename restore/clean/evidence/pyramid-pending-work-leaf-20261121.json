@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004EFD90",
+  "name": "pharaoh_pyramid_piece_has_pending_work",
+  "source": "reused/restore/generated/mixed/src/Unit02106.c",
+  "result": "logical byte; saved callers consume char/AL",
+  "verification": "Live Ghidra confirms row/height gate, style-1 3/6-column table, style-5 root single column and final-position test; no direct calls."
+}

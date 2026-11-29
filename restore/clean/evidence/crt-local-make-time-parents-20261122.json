@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.crt-local-make-time-parents.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x00562644","source":"generated/compatibility/src/Unit02833.c","source_sha256":"8c6bc19ed14a1d56a3a30c66db6deaa5fa30eab2c6c087a94b2b728496285d0f"},
+    {"address":"0x00567206","source":"generated/compatibility/src/Unit02929.c","source_sha256":"66caaafb814fb617cd637b337abc01945b011ba8439fa0d741cfdda3a9f6c6cf"}
+  ],
+  "verification": "Complete old LostTomb C matched to live Ghidra pseudocode. Native wrap arithmetic, boundary branches and the make-time frame fields left untouched before the DST query are preserved."
+}

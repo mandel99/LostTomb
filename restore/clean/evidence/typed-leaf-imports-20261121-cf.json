@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_692531c00bb2ab1d1509c76fc3c7af42c077ff02232efa33907cad5f16b1b89d confirmed zero callees and the diagonal/corner predicates. Native caller 0x00477F70 tests AL at 0x0047802C, proving the logical-byte result width despite untouched upper EAX bits.",
+  "functions":[
+    ["0x00477EB0","pharaoh_map_terrain_mask_has_open_corner","game/map/terrain_queries.c"]
+  ]
+}

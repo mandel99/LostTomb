@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004A5A80",
+  "verification": "Live Ghidra confirms direction range 0..7, grid calculation, current-tile query, direction-delta fallback and full-EAX return."
+}

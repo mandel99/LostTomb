@@ -1,0 +1,1 @@
+{"schema":"losttomb.typed-parent.v1","original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d","address":"0x004F4420","name":"pharaoh_pyramid_tile_storage_capacity","verification":"Existing LostTomb Unit02148.c matched all 12 live Ghidra instructions: call mapped 0x004F3D70 and return 50 exactly for inclusive stages 2..12, otherwise 0."}

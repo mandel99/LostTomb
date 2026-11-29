@@ -1,0 +1,8 @@
+{
+  "addresses": ["0x004487F0", "0x00448A90"],
+  "names": ["pharaoh_scenario_value_choose", "pharaoh_scenario_event_reset"],
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/events/event_queries.c",
+  "verified": "prior complete typed LostTomb C plus live Ghidra decompilation",
+  "contract": "native event-value choice RNG and complete event reset including earthquake coordinates, two RNG steps, months margin and coin"
+}

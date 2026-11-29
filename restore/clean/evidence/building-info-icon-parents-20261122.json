@@ -1,0 +1,22 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "Source/UI/BuildingInfos/Window.c",
+  "source_sha256": "fe469f6b7a4b59c656a95521d2ba113310e10460f43a6277a8f5e6743c75f8d0",
+  "functions": [
+    {
+      "address": "0x004FBF00",
+      "native": "save Briefing55TextWidth; draw resourceSpriteBase + resource; restore width",
+      "clean": "pharaoh_building_info_draw_resource_icon"
+    },
+    {
+      "address": "0x004FBF30",
+      "native": "scan four int32 values at walker+0x9c; map 0..11 to 1,2,3,4,5,6,7,8,15,13,17,19; restore width before each draw and after loop; advance x by 32",
+      "clean": "pharaoh_building_info_draw_carried_goods"
+    },
+    {
+      "address": "0x004FC040",
+      "native": "scan carried_goods at +0x9c and buyer_amounts at +0xbc; draw only positive amounts; same resource mapping and x step",
+      "clean": "pharaoh_building_info_draw_walker_goods"
+    }
+  ]
+}

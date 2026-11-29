@@ -24,7 +24,7 @@ typedef struct PharaohAdvisorOpenContext {
    Diagnostic divide status stops before redraw/animation on the allowed path. */
 PharaohPercentageScaleStatus pharaoh_advisors_show_checked(
     const PharaohAdvisorOpenContext *);
-/* Complete0040B520. Availability mutates shown_advisor in place. */
+/* Complete0040B520. Availability search mutates shown_advisor in place. */
 PharaohPercentageScaleStatus pharaoh_advisors_show_last(
     const PharaohAdvisorOpenContext *);
 #endif

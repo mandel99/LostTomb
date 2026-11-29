@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.crt-clean-leaf-migration.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x00568422","0x00568925","0x00568A50","0x00568A6B","0x00568A77","0x005691BF","0x00569A14","0x00569E0C","0x00569E8B","0x00569EB9","0x0056ABA0","0x0056AE93"],
+  "verification": "Existing complete LostTomb zero-callee owners were already verified against live Ghidra in existing-leaf-owners-20261121-u/v/w/y.json. This record moves those unchanged algorithms into typed game/ owners."
+}

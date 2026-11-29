@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_6c87133efd16ca4b4bf7e2af640613c072b49ffd2540cea2e574ebbb421fa829 confirmed zero callees, building IDs 1 through highest inclusive, state and house-size filters, subtype-indexed 0x58-byte house models, signed population weighting and zero fallback.",
+  "functions":[
+    ["0x0046E7C0","pharaoh_city_ratings_prosperity_cap","game/building/type_queries.c"]
+  ]
+}

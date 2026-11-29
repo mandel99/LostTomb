@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "address": "0x0055BCF0",
+      "name": "pharaoh_compressed_chunk_read",
+      "source": "game/core/compression_io.c",
+      "old_owner": "generated/mixed/src/Unit02640.c",
+      "verification": "Live Ghidra body and caller edge to 0x0055C000; exact signed size guard, header sentinels, nonzero-read policy and decompressor result propagation preserved."
+    }
+  ],
+  "limitations": "Low-level file read and native global storage are explicit dependencies; callers remain to be migrated."
+}

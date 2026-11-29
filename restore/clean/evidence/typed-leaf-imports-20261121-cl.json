@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA pseudocode evidence ev_ad9dc52c5b5addc68dc1f569ea39769901e6fa246334680ec854aa1ea2a793c7 matched the prior LostTomb MenuDragFootprint.c owner; callee evidence ev_c48daddf5c93bb62eacb2d44a34a01f30942618fa51ab02f5852f0fb75129220 established zero callees.",
+  "functions":[
+    ["0x0047D060","pharaoh_map_water_determine_orientation_size3","game/map/terrain_queries.c"]
+  ]
+}

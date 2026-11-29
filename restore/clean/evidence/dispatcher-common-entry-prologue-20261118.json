@@ -1,0 +1,42 @@
+{
+  "schema": "pharaoh-dispatcher-common-entry-prologue-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source_archive": {
+    "path": "E:\\Downloads\\pharaoh_boot_to_state00_full_reconstruction.zip",
+    "sha256": "1b69622b3367c22d77ece1e341fa1eba2d5b414af8040f5f500476f83a390448",
+    "members_used": {
+      "pharaoh_state00_decompiled.c": "c1dd6314fc4ba1ef17e50936d7bf0dc714bb11ca9c6d8b016da044fe23e15a9e",
+      "pharaoh_boot_call_sites.csv": "99fdbbc34087391be1d87a321869b83c0bb53e5c12f8acbae6851fc42a6e0c1b",
+      "pharaoh_boot_globals.csv": "10a9f2983c2cfc64e1ae528b3f4db93761d4d091702640a81821cf90862b75c4"
+    }
+  },
+  "native_behavior": {
+    "dispatcher": "0x004D8310",
+    "observations": [
+      "At entry, clear four 32-bit dispatcher result slots.",
+      "Copy the current mouse X and Y into the dispatcher's copied-coordinate fields.",
+      "If the input mode equals 2, clear it and set the redraw request byte to 1.",
+      "Only after this prologue does the native dispatcher select the current window state."
+    ],
+    "evidence": "Archive's state-00 reconstruction labels this as the shared prologue; the pinned Ghidra decompilation and instructions at 0x004D8310 show the same ordered writes and conditional."
+  },
+  "clean_c": {
+    "source": "game/runtime/startup_window_transition.c",
+    "source_sha256": "88B72F61DAF3F4C2C4C3D1B857FE7F690DB72F0AE58B02D78EBECDAEC221B5C1",
+    "header": "game/include/pharaoh/runtime/startup_window_transition.h",
+    "header_sha256": "6545F71DED917DAB21B5032F4A25FB018B027180F6A50B8888174569E865548D"
+  },
+  "verification": {
+    "release_build": "passed: pharaoh_clean_bootstrap",
+    "library_sha256": "95515198D8CE0D782CC2ABA89A29EB7C63C54DD85D515EA0E1AE1B6435B0D7FA",
+    "bootstrap_sha256": "BBD2FF462C45D87A9AF6CFB75AF67F2868F45E0A6CB34A1C32060F687287CFB3",
+    "migration_workflow_verify": "all structural checks passed except the latest historical batch library hash, which predates this dispatcher source change",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "limitations": [
+    "The meanings of the four cleared dispatcher result slots are not established; the C context names them by their observed roles without claiming gameplay semantics.",
+    "The ZIP's reconstructed C contains absolute-address macros and Original_* boundaries; none of that code was copied into production C.",
+    "This adds the shared dispatcher prologue only; the dispatcher remains a partial owner and other window states are still unresolved."
+  ]
+}

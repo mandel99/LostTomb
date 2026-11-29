@@ -1,0 +1,9 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": [
+    "0x00401390", "0x0040D780", "0x00416F00", "0x004E5290", "0x004E6530",
+    "0x00545630", "0x00545FA0", "0x0054F360", "0x00555D70", "0x00558AD0"
+  ],
+  "source": "Previous LostTomb generated/mixed/runtime/PlacementDestructor.c; live Ghidra decompilation and disassembly.",
+  "result": "Verified vtable writes, 52-byte element stride, array offsets/counts, empty element destructor, and derived-to-base call order."
+}

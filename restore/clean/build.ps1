@@ -24,7 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXI
 & $cmake --build $buildPath --config $Configuration --target pharaoh_clean_bootstrap -- /m
 if ($LASTEXITCODE -ne 0) { throw "Bootstrap build failed with exit code $LASTEXITCODE." }
 
-$executable = Join-Path $buildPath "$Configuration/pharaoh_clean_bootstrap.exe"
+$executable = Join-Path $buildPath "$Configuration/LostTomb.exe"
 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
     throw "Build succeeded but expected executable is missing: $executable"
 }

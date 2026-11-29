@@ -1,0 +1,20 @@
+{
+  "schema": "pharaoh-window-destroy-message-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "message": "WM_DESTROY",
+  "message_value": 2,
+  "native_entry": "0x00414F60",
+  "effects_in_order": [
+    "call native video shutdown 0x005391E0",
+    "clear native HWND slot 0x00E39140",
+    "pharaoh_graphics_session_release(release_device=1)",
+    "PostQuitMessage(0)",
+    "continue to common DefWindowProcA"
+  ],
+  "source": "game/runtime/application_window_messages.c",
+  "header": "game/include/pharaoh/runtime/application_window_messages.h",
+  "limitations": [
+    "Native video shutdown remains an explicit typed callback dependency.",
+    "The complete native 0x00414CD0 dispatcher remains unimplemented."
+  ]
+}

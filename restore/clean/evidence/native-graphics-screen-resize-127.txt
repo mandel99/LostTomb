@@ -1,0 +1,18 @@
+/* 00414bd0 00414c3d; pinned Pharaoh.exe, condensed Ghidra/REA behavior */
+void FUN_00414bd0(void)
+{
+    pharaoh_sidebar_init_positions();
+    pharaoh_sprite_release_pixels(primary_sprite_pixels, 1);
+    if (software_framebuffer != 0) free(software_framebuffer);
+    bytes = render_height * render_width * 2;
+    if ((signed)bytes <= 1200000) bytes = 1200000;
+    software_framebuffer = malloc(bytes);
+    if (viewport_mode == 1) set_viewport_without_sidebar();
+    else set_viewport_with_sidebar();
+    calculate_map_bounds();
+    check_camera_boundaries();
+}
+
+REA procedure info: ev_f89f62b8e125cd11cab4f53b39dcdf6630fee1e7c01487bad3b9244b9028ecb3
+REA pseudocode: ev_90233243367ea11bb288819f09b5f667c3079ed2cffb41ff8208b473f9dbc3cd
+No original or restored application was launched.

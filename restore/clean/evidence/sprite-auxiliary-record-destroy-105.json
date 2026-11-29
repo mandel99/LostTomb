@@ -1,0 +1,41 @@
+{
+  "schema": "pharaoh-sprite-auxiliary-record-destroy-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x0055DB90",
+    "body_start": "0x0055DB90",
+    "body_end_inclusive": "0x0055DBBF",
+    "body_bytes": 48,
+    "basic_blocks": 6,
+    "calling_convention": "thiscall (ECX record; no stack args)",
+    "rea_info_evidence_id": "ev_846e561123929cd74ae872ee44787281e09a7423b217a4abd8702d724329c08b",
+    "rea_pseudocode_evidence_id": "ev_2432018c662b6e212faac4f5db97f411c855324d7b2c2e3fa8e9b3acf580af53",
+    "rea_assembly_evidence_id": "ev_776bea6626bd5c03ff36a1cfe771ac3877b99750382e51c73ed9b4a820aa3cfb",
+    "native_entry_comment": "/* 0055db90 FUN_0055db90 */",
+    "call_order": [
+      "if allocation field is nonzero, release that saved allocation then clear the field",
+      "afterward, if owner is non-null and index is nonnegative, call 0x0055D990(owner,index)"
+    ]
+  },
+  "typed_c_owner": {
+    "source": "game/assets/sprite_auxiliary.c",
+    "header": "game/include/pharaoh/assets/sprite_auxiliary.h",
+    "source_sha256": "ad3dddb8479b4af7952ee3f13fc6c8fd64f9a86bd2dc19fb07927c43806b4d0a",
+    "header_sha256": "ef500280025737eb1cb5d2d0ef9db94c4f7645bf11c5612891a8af54f8174634",
+    "native_record_size": 24,
+    "allocation_offset": 8,
+    "owner_offset": 4,
+    "index_offset": 16,
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false
+  },
+  "known_limitations": [
+    "The private-heap release operation is explicit and typed; its allocator owner remains unmigrated."
+  ],
+  "verification": {
+    "release_compile": "pending",
+    "migration_workflow": "pending",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

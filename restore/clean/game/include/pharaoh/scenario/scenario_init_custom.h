@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/commerce/empire_city_init.h"
 #include "pharaoh/map/road_network_types.h"
 
 typedef struct PharaohScenarioPlayerRuntime {
@@ -135,6 +136,7 @@ typedef struct PharaohScenarioInitCustomContext {
     const uint32_t *map_height;
     const uint32_t *map_grid_start;
     PharaohScenarioPlayerRuntime *players;
+    PharaohEmpireCityInitContext *empire_city_init;
     const uint32_t *difficulty_index;
     const int32_t *difficulty_percentages;
     const int32_t *initial_funds;

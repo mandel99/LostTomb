@@ -1,0 +1,12 @@
+{
+  "schema":"losttomb.existing-c-owners.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Active LostTomb typed or complete instruction-C leaf owners matched to live Ghidra decompilation and build ownership; every native call graph has zero callees and none returns to IL or the original executable.",
+  "functions":[
+    {"address":"0x0047CC70","name":"Original0047CC70","source":"../runtime/MenuDragFootprint.c","native_name":"MapWaterDetermineOrientationSize2"},
+    {"address":"0x0047FD30","name":"Original0047FD30","source":"../runtime/CityUpdates.c","implementation":"../runtime/CityUpdatesModel.c","native_name":"MapHousesWaterInRadius"},
+    {"address":"0x00480180","name":"Original00480180","source":"../runtime/MenuResourceNeighbors.c","native_name":"MapHasRoadAccess"},
+    {"address":"0x004802C0","name":"Original004802C0","source":"../runtime/MenuResourceNeighbors.c","native_name":"MapHasRoadAccessNearby"},
+    {"address":"0x00480460","name":"Original00480460","source":"../runtime/MenuResourceNeighbors.c","native_name":"MapHasRoadAccessTempleComplex"}
+  ]
+}

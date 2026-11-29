@@ -1,0 +1,12 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra decompilation, complete instruction bodies and zero-callee call graphs.",
+  "functions":[
+    {"address":"0x005605FA","source":"generated/mixed/src/Unit02736.c","source_sha256":"db89de01d506a1764db01879772e5599091d5f725df4001810ba21829c9bce85","clean":"pharaoh_crt_ios_construct","contract":"eleven native writes including byte fill 0x20; preserves +0x14/+0x18; returns ECX object"},
+    {"address":"0x00560F02","source":"generated/mixed/src/Unit02761.c","source_sha256":"cd03d4a9da34ae392b68aeab67f394689e73864bddf520f27c88389fcca42011","clean":"pharaoh_crt_stream_buffer_construct","contract":"state -1, vtable 0x570598, remaining eleven DWORDs zero; returns ECX object"},
+    {"address":"0x00561090","source":"game/functions/StreamBufferPending.c","source_sha256":"124e4fb511a3dd01fdb0289347b3efe2192932ba64d5516e6cd10fb2ad0b2acd","clean":"pharaoh_crt_stream_buffer_pending","contract":"unsigned read-end/current and write-end/current comparisons; returns 0 or 0xffffffff"},
+    {"address":"0x00560734","source":"generated/compatibility/src/Unit02743.c","source_sha256":"61680359907459b6a3ef329f07d4286be587d4630525cdc73b23d5c2fa69ed95","clean":"pharaoh_crt_string_buffer_release_text","contract":"clear DWORD +0x30 and return text pointer +0x10"},
+    {"address":"0x00560D87","source":"generated/mixed/src/Unit02759.c","source_sha256":"9f33060aff1865dbf05d481c3180035304aad827283b198a4f9ef315f2251f16","clean":"pharaoh_crt_ostream_restore_vtable","contract":"ECX is virtual-base argument; subtract 8, read signed vbtable displacement at table +4, write vtable token 0x570588 at adjusted complete-object base"},
+    {"address":"0x0056123E","source":"generated/mixed/src/Unit02772.c","source_sha256":"b9cb83505a75e9f0ad30048b1dfeabb21d6e9a8017ad12b4272fde46094110e0","clean":"pharaoh_crt_istream_restore_vtable","contract":"ECX is virtual-base argument; subtract 12, read signed vbtable displacement at table +4, write vtable token 0x5705c8 at adjusted complete-object base"}
+  ]
+}

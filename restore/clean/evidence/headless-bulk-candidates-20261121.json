@@ -1,0 +1,842 @@
+{
+  "schema": "losttomb.headless-bulk-candidates.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "generated_from": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "mapped_baseline": 580,
+  "selection": "Unmapped application entry below 0x00560000; <=18 pseudocode lines; zero body calls; excludes loops, switch, goto, indirect calls, exception frames, x87 and decompiler width-composition artifacts.",
+  "active_source_hits": [
+    "0x00402BB0",
+    "0x0041BA00",
+    "0x0041BAD0",
+    "0x0041C6D0"
+  ],
+  "active_source_note": "These addresses already occur in clean production source. Reconcile ownership before translating; 0x0041BA00, 0x0041BAD0 and 0x0041C6D0 are explicitly documented as complete typed translations, while 0x00402BB0 currently appears as an inline dispatcher behavior note.",
+  "verification_required": "Every candidate still requires native signature, caller result-width, global layout, and old-C bridge checks before entering function-map.json.",
+  "candidate_count": 103,
+  "candidates": [
+    {
+      "address": "0x00401D30",
+      "name": "FUN_00401d30",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x00402BB0",
+      "name": "editor_menu_exit_builder",
+      "pseudocode_lines": 13,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00024.c"
+    },
+    {
+      "address": "0x00403770",
+      "name": "numeric_input_cancel",
+      "pseudocode_lines": 13,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/NumericInput.c"
+    },
+    {
+      "address": "0x00406190",
+      "name": "build_sidebar_hover_update",
+      "pseudocode_lines": 16,
+      "global_symbols": 5,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00050.c"
+    },
+    {
+      "address": "0x004062F0",
+      "name": "building_info_show_orders",
+      "pseudocode_lines": 13,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/SelectionButtonActions.c"
+    },
+    {
+      "address": "0x0040FA40",
+      "name": "graphics_set_pixel",
+      "pseudocode_lines": 12,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00123.c"
+    },
+    {
+      "address": "0x0040FA70",
+      "name": "graphics_and_pixel",
+      "pseudocode_lines": 15,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00124.c"
+    },
+    {
+      "address": "0x0040FAE0",
+      "name": "graphics_or_pixel",
+      "pseudocode_lines": 15,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00126.c"
+    },
+    {
+      "address": "0x0040FBE0",
+      "name": "graphics_draw_pixel_pair",
+      "pseudocode_lines": 12,
+      "global_symbols": 4,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00129.c"
+    },
+    {
+      "address": "0x0040FC10",
+      "name": "graphics_set_pixel_pair",
+      "pseudocode_lines": 12,
+      "global_symbols": 4,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00130.c"
+    },
+    {
+      "address": "0x00410F70",
+      "name": "image_blit_two_pixels",
+      "pseudocode_lines": 18,
+      "global_symbols": 4,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00150.c"
+    },
+    {
+      "address": "0x00417E70",
+      "name": "mission_briefing_set_started",
+      "pseudocode_lines": 12,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00214.c"
+    },
+    {
+      "address": "0x0041BA00",
+      "name": "campaign_period_valid",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/UIManagerMenuSelectionAdapters.c"
+    },
+    {
+      "address": "0x0041BAD0",
+      "name": "FUN_0041bad0",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x0041C6D0",
+      "name": "file_list_construct",
+      "pseudocode_lines": 18,
+      "global_symbols": 0,
+      "old_owner_kind": "mixed_c_candidate",
+      "old_source": "Source/Core/Extensions/FileListMethods.c"
+    },
+    {
+      "address": "0x0041D3D0",
+      "name": "window_cheat_input_show",
+      "pseudocode_lines": 16,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/CommandDialogActions.c"
+    },
+    {
+      "address": "0x0041DF60",
+      "name": "FUN_0041df60",
+      "pseudocode_lines": 15,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x0041E100",
+      "name": "map_selection_row_buttons",
+      "pseudocode_lines": 17,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/UIManagerMenuSelectionAdapters.c"
+    },
+    {
+      "address": "0x0041E120",
+      "name": "map_selection_toggle_buttons",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/UIManagerMenuSelectionAdapters.c"
+    },
+    {
+      "address": "0x0041E130",
+      "name": "map_selection_image_buttons",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/UIManagerMenuSelectionAdapters.c"
+    },
+    {
+      "address": "0x0041E190",
+      "name": "map_selection_buttons",
+      "pseudocode_lines": 17,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/UIManagerMenuSelectionAdapters.c"
+    },
+    {
+      "address": "0x0041F8B0",
+      "name": "library_spot_table_get_variant",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/PyramidWidgetDraw.c"
+    },
+    {
+      "address": "0x0041FD80",
+      "name": "monument_spot_attach_figure",
+      "pseudocode_lines": 15,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/Managers/MonumentManager/MonumentManagerMonumentSpotAnimLogical.c"
+    },
+    {
+      "address": "0x004260D0",
+      "name": "menu_bar_clear",
+      "pseudocode_lines": 16,
+      "global_symbols": 4,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00413.c"
+    },
+    {
+      "address": "0x00426B00",
+      "name": "city_ratings_store_culture_lowest",
+      "pseudocode_lines": 12,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00426.c"
+    },
+    {
+      "address": "0x00426B20",
+      "name": "scenario_allowed_building_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00427.c"
+    },
+    {
+      "address": "0x00426B30",
+      "name": "monument_defs_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00428.c"
+    },
+    {
+      "address": "0x00430CC0",
+      "name": "city_view_get_viewport_width_pixels",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00466.c"
+    },
+    {
+      "address": "0x00433C80",
+      "name": "FUN_00433c80",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x00433D30",
+      "name": "city_overlay_height_damage_terrain",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00489.c"
+    },
+    {
+      "address": "0x004381A0",
+      "name": "FUN_004381a0",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x0043D010",
+      "name": "city_view_relative_direction",
+      "pseudocode_lines": 15,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00566.c"
+    },
+    {
+      "address": "0x0043E770",
+      "name": "building_type_overlay_tile_index",
+      "pseudocode_lines": 14,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00577.c"
+    },
+    {
+      "address": "0x00444B80",
+      "name": "trader_record_sold_resource",
+      "pseudocode_lines": 18,
+      "global_symbols": 3,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/ActorCivic.c"
+    },
+    {
+      "address": "0x00444BD0",
+      "name": "trader_record_bought_resource",
+      "pseudocode_lines": 17,
+      "global_symbols": 3,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/ActorCivic.c"
+    },
+    {
+      "address": "0x00448CF0",
+      "name": "event_editor_back",
+      "pseudocode_lines": 13,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00686.c"
+    },
+    {
+      "address": "0x0044BD20",
+      "name": "scenario_earthquake_tile_free",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00724.c"
+    },
+    {
+      "address": "0x0044C0D0",
+      "name": "scenario_event_get",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00727.c"
+    },
+    {
+      "address": "0x0044C100",
+      "name": "scenario_event_months_left_value",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00728.c"
+    },
+    {
+      "address": "0x00451BC0",
+      "name": "quarry_image_group",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00790.c"
+    },
+    {
+      "address": "0x00452150",
+      "name": "FUN_00452150",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x0045A970",
+      "name": "city_finance_estimate_salary",
+      "pseudocode_lines": 13,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/FinancialUpdates.c"
+    },
+    {
+      "address": "0x0045BB30",
+      "name": "storage_count_wanted",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "mixed_c_candidate",
+      "old_source": "Source/Commerce/StorageBuilding/Dispatch.c"
+    },
+    {
+      "address": "0x0045D4D0",
+      "name": "city_finance_pay_for_import",
+      "pseudocode_lines": 18,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/ActorCivic.c"
+    },
+    {
+      "address": "0x004620C0",
+      "name": "boat_init_transport",
+      "pseudocode_lines": 18,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00926.c"
+    },
+    {
+      "address": "0x0046A060",
+      "name": "building_reset_tick47_counters",
+      "pseudocode_lines": 18,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit00954.c"
+    },
+    {
+      "address": "0x0046A2E0",
+      "name": "building_repair_queue_remove",
+      "pseudocode_lines": 18,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MenuDragBuildingCleanup.c"
+    },
+    {
+      "address": "0x00474380",
+      "name": "building_type_is_monument",
+      "pseudocode_lines": 18,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01024.c"
+    },
+    {
+      "address": "0x00477BD0",
+      "name": "editor_tile_set_floodplain",
+      "pseudocode_lines": 18,
+      "global_symbols": 3,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MenuDragLeaves.c"
+    },
+    {
+      "address": "0x00477F60",
+      "name": "FUN_00477f60",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x0047D350",
+      "name": "FUN_0047d350",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x00485200",
+      "name": "game_undo_finish_build",
+      "pseudocode_lines": 17,
+      "global_symbols": 3,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MapCommitState.c"
+    },
+    {
+      "address": "0x00486060",
+      "name": "construction_ferry_cancel",
+      "pseudocode_lines": 13,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01248.c"
+    },
+    {
+      "address": "0x00487D00",
+      "name": "map_sphinx_access_tile",
+      "pseudocode_lines": 15,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01269.c"
+    },
+    {
+      "address": "0x004890F0",
+      "name": "farm_has_water_access_of",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "mixed_c_candidate",
+      "old_source": "Source/Buildings/FarmBuilding/Harvest.c"
+    },
+    {
+      "address": "0x00489500",
+      "name": "FUN_00489500",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x0049B390",
+      "name": "figure_seagulls_action",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/ActorCallbacksSmall.c"
+    },
+    {
+      "address": "0x004A4300",
+      "name": "ship_is_docked",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/WalkerManagerFormationLogicalApi.c"
+    },
+    {
+      "address": "0x004B63D0",
+      "name": "FUN_004b63d0",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x004B8330",
+      "name": "figure_warship_strength",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01495.c"
+    },
+    {
+      "address": "0x004BD250",
+      "name": "figure_set_state_dead",
+      "pseudocode_lines": 12,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01538.c"
+    },
+    {
+      "address": "0x004BD360",
+      "name": "floodplain_settings_init",
+      "pseudocode_lines": 16,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/GameFloodLogicalApi.c"
+    },
+    {
+      "address": "0x004BD580",
+      "name": "floodplain_settings_reset_season",
+      "pseudocode_lines": 13,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/GameFloodLogicalApi.c"
+    },
+    {
+      "address": "0x004BD5D0",
+      "name": "floodplain_settings_reset_next_quality",
+      "pseudocode_lines": 12,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/GameFloodLogicalApi.c"
+    },
+    {
+      "address": "0x004BECF0",
+      "name": "floods_get_month_before",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/PopulationUpdates.c"
+    },
+    {
+      "address": "0x004CA980",
+      "name": "tooltip_invalidate",
+      "pseudocode_lines": 13,
+      "global_symbols": 3,
+      "old_owner_kind": "mixed_c_candidate",
+      "old_source": "Source/UI/Tooltip/Tooltip.c"
+    },
+    {
+      "address": "0x004CC320",
+      "name": "keyboard_return",
+      "pseudocode_lines": 12,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01676.c"
+    },
+    {
+      "address": "0x004CC360",
+      "name": "keyboard_insert",
+      "pseudocode_lines": 12,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01679.c"
+    },
+    {
+      "address": "0x004CC370",
+      "name": "keyboard_left",
+      "pseudocode_lines": 14,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01680.c"
+    },
+    {
+      "address": "0x004CC3C0",
+      "name": "keyboard_home",
+      "pseudocode_lines": 12,
+      "global_symbols": 2,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01682.c"
+    },
+    {
+      "address": "0x004CC3E0",
+      "name": "keyboard_end",
+      "pseudocode_lines": 13,
+      "global_symbols": 3,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01683.c"
+    },
+    {
+      "address": "0x004CC540",
+      "name": "text_cursor_reset",
+      "pseudocode_lines": 16,
+      "global_symbols": 5,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01687.c"
+    },
+    {
+      "address": "0x004CF620",
+      "name": "mouse_inside_rect",
+      "pseudocode_lines": 16,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01770.c"
+    },
+    {
+      "address": "0x004D5ED0",
+      "name": "ui_layout_label_width_get",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01840.c"
+    },
+    {
+      "address": "0x004D5EE0",
+      "name": "ui_layout_label_columns_get",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01841.c"
+    },
+    {
+      "address": "0x004D5F60",
+      "name": "ui_layout_column_width",
+      "pseudocode_lines": 14,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01843.c"
+    },
+    {
+      "address": "0x004E0CC0",
+      "name": "mausoleum_get_entry_tile",
+      "pseudocode_lines": 13,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01910.c"
+    },
+    {
+      "address": "0x004E1600",
+      "name": "city_message_get_text_id",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit01915.c"
+    },
+    {
+      "address": "0x004E7E10",
+      "name": "FUN_004e7e10",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x004E7E20",
+      "name": "FUN_004e7e20",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x004E8610",
+      "name": "city_population_clear_player2_capacity",
+      "pseudocode_lines": 15,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02027.c"
+    },
+    {
+      "address": "0x004E9680",
+      "name": "city_finance_process_construction",
+      "pseudocode_lines": 16,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MapCommitState.c"
+    },
+    {
+      "address": "0x004EA9A0",
+      "name": "figure_is_herd_animal",
+      "pseudocode_lines": 14,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/WalkerManagerFormationLogicalApi.c"
+    },
+    {
+      "address": "0x004ECEA0",
+      "name": "pyramid_has_complex_temple",
+      "pseudocode_lines": 14,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02085.c"
+    },
+    {
+      "address": "0x004F3360",
+      "name": "pyramid_level_stage_next",
+      "pseudocode_lines": 15,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/Managers/MonumentManager/MonumentManagerPyramidLevelLogical.c"
+    },
+    {
+      "address": "0x004F4A60",
+      "name": "city_set_monument_building_id",
+      "pseudocode_lines": 12,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/BuildingSupport.c"
+    },
+    {
+      "address": "0x004F4A80",
+      "name": "city_clear_monument_building_id",
+      "pseudocode_lines": 12,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MenuDragBuildingCleanup.c"
+    },
+    {
+      "address": "0x004F6000",
+      "name": "building_get_subtype",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MenuMonumentSearch.c"
+    },
+    {
+      "address": "0x004F6630",
+      "name": "ring_queue_size",
+      "pseudocode_lines": 17,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/WalkerManagerLogicalApi.c"
+    },
+    {
+      "address": "0x004F78A0",
+      "name": "city_ratings_calculate_monument",
+      "pseudocode_lines": 4,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MonumentRating.c"
+    },
+    {
+      "address": "0x004F8E60",
+      "name": "window_building_info_draw_background",
+      "pseudocode_lines": 4,
+      "global_symbols": 0,
+      "old_owner_kind": "mixed_c_candidate",
+      "old_source": "Source/UI/BuildingInfos/Window.c"
+    },
+    {
+      "address": "0x005165B0",
+      "name": "player_selection_image_button_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/UIManagerMenuSelectionAdapters.c"
+    },
+    {
+      "address": "0x00521060",
+      "name": "window_advisors_draw_foreground",
+      "pseudocode_lines": 15,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MenuRenderListQueries.c"
+    },
+    {
+      "address": "0x0052B6D0",
+      "name": "window_advisor_monuments_draw_foreground",
+      "pseudocode_lines": 4,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02403.c"
+    },
+    {
+      "address": "0x005370D0",
+      "name": "graphics_reset_clip_rectangle",
+      "pseudocode_lines": 15,
+      "global_symbols": 6,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02453.c"
+    },
+    {
+      "address": "0x00540590",
+      "name": "FUN_00540590",
+      "pseudocode_lines": 15,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    },
+    {
+      "address": "0x00541AB0",
+      "name": "sun_temple_part_size",
+      "pseudocode_lines": 11,
+      "global_symbols": 1,
+      "old_owner_kind": "generated_or_adapter",
+      "old_source": "runtime/MenuDragClearHelpers.c"
+    },
+    {
+      "address": "0x00545F60",
+      "name": "small_royal_tomb_chamber_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02573.c"
+    },
+    {
+      "address": "0x0054FED0",
+      "name": "grand_royal_tomb_chamber_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02601.c"
+    },
+    {
+      "address": "0x005567B0",
+      "name": "large_royal_tomb_chamber_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02614.c"
+    },
+    {
+      "address": "0x00559460",
+      "name": "medium_royal_tomb_chamber_count",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02628.c"
+    },
+    {
+      "address": "0x0055D750",
+      "name": "debug_sprite_first_frame",
+      "pseudocode_lines": 11,
+      "global_symbols": 0,
+      "old_owner_kind": "generated_unit",
+      "old_source": "src/Unit02671.c"
+    },
+    {
+      "address": "0x0055F67E",
+      "name": "FUN_0055f67e",
+      "pseudocode_lines": 12,
+      "global_symbols": 0,
+      "old_owner_kind": "no_old_binding",
+      "old_source": ""
+    }
+  ]
+}

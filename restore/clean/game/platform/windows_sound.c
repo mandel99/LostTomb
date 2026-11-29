@@ -36,7 +36,6 @@ static uint32_t sample_allocate(void *data, uint32_t driver)
 { return ((PharaohWindowsSound *)data)->sample_allocate(driver); }
 static void sample_release(void *data, uint32_t sample)
 { if (sample != 0) ((PharaohWindowsSound *)data)->sample_release(sample); }
-
 static void end_sample(void *data, uint32_t sample)
 { ((PharaohWindowsSound *)data)->sample_end(sample); }
 static void end_spatial_sample(void *data, uint32_t sample)
@@ -106,8 +105,6 @@ void pharaoh_windows_sound_menu_music(PharaohWindowsSound *sound,
     sound->state.stream_music_volume = volume;
     pharaoh_front_menu_update_music(sound->ready, enabled, &menu_sound);
 }
-
-
 
 void pharaoh_windows_sound_effect(PharaohWindowsSound *sound,
     PharaohSoundEffectRequestState *request_state, int32_t effect_slot)

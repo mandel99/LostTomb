@@ -1,0 +1,10 @@
+/* 0055f561 0055f5a0; native SoundLibStopStream */
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra: void __thiscall FUN_0055f561(int self, int stream_index)
+  if (*(int *)(self + 0x200) == 0) {
+    _AIL_close_stream_4(*(uint32_t *)(self + 0x1d8 + stream_index * 4));
+    *(uint32_t *)(self + 0x1d8 + stream_index * 4) = 0;
+  }
+REA pseudocode: ev_2afb2ecf6cbba0823c2134d2ffe4e1fae6aaf039161065e6c07469d92a5e5de3
+REA procedure info: ev_e0103337cb5fbf05ce2eff024d304e2c03592e67ba863949754603e699865c12
+Prior-project comments: game/functions/SoundLibStopStream.c maps Original0055F561; generated/include/SoundInitialization.h names streams[3] and disabled with object size 0x204. The old wrapper calls RestoreSoundCloseStream and is not itself a clean typed owner.

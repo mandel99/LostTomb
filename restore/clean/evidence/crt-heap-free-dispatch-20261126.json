@@ -1,0 +1,29 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "function": "0x00561BDC",
+  "native_callers": {
+    "0x00561A2B": ["0x00561A2F"],
+    "0x005602B0": ["0x005602CE"],
+    "0x00414750": ["0x00414795", "0x004147A7"],
+    "0x00414A90": ["0x00414AD8"],
+    "0x00414BD0": ["0x00414BEE"],
+    "0x00561994": ["0x005619D7"],
+    "0x0056489E": ["0x005648B1"],
+    "0x00566BC3": ["0x00566D15"],
+    "0x00567994": ["0x00567A31"],
+    "0x00567C9A": ["0x00567D59"],
+    "0x0056AEBE": ["0x0056AF8C", "0x0056B038"],
+    "0x005645A0": ["0x005645C4"],
+    "0x00563320": ["0x0056332E"],
+    "0x004CEED0": ["0x004CF07B"],
+    "0x004DE160": ["0x004DE1B6", "0x004DE1F3"],
+    "0x004CEE00": ["0x004CEEBB"]
+  },
+  "native_callees": {
+    "0x00565465": ["0x00561BE6"],
+    "0x00565490": ["0x00561BF2"],
+    "KERNEL32.DLL::HeapFree": ["0x00561C03"]
+  },
+  "behavior": "Ignore a null allocation. Otherwise locate its CRT small-heap region; release it through the typed 0x00565490 coalescing/free-list owner when found, or call process-heap HeapFree when it is outside the CRT small heaps.",
+  "verification": "Live Ghidra decompilation, caller/callee graph, and pinned executable hash were checked. The C body composes the mapped 0x00565465 region lookup and 0x00565490 free implementations; process heap and allocator globals are supplied by an explicit context."
+}

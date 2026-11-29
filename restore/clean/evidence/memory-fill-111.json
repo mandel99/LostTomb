@@ -1,0 +1,55 @@
+{
+  "schema": "pharaoh-memory-fill-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x0040F8F0",
+    "entry_marker": "/* 0040f8f0 native function entry */",
+    "body_bytes": 44,
+    "body_range": ["0x0040F8F0", "0x0040F91B"],
+    "rea_evidence_id": "ev_4e732eaf490dcf1bc0a4436005db9ab3a09358cfe81f43d386a95b233a83e736",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_abi": {
+    "calling_convention": "cdecl",
+    "parameters": [
+      {"stack_offset_from_ebp": "0x08", "type": "uint32_t *", "role": "destination"},
+      {"stack_offset_from_ebp": "0x0c", "type": "uint32_t", "role": "byte_count"},
+      {"stack_offset_from_ebp": "0x10", "type": "uint8_t", "role": "fill_value"}
+    ],
+    "return": "void",
+    "evidence": "The body reads those stack offsets and ends with plain RET (0xC3), so the callee does not pop its arguments."
+  },
+  "native_behavior": {
+    "call_free": true,
+    "order": [
+      "replicate value into a DWORD using 0x01010101",
+      "write byte_count >> 2 DWORDs forward with REP STOSD",
+      "write byte_count & 3 trailing bytes forward with REP STOSB"
+    ],
+    "no_special_case_for_zero_count": true
+  },
+  "prior_project_search": {
+    "old_header": "reused/restore/game/include/ByteFill.h",
+    "old_mixed_source": "reused/restore/generated/mixed/src/Unit00119.c",
+    "old_owner_status": "The helper and address wrapper in the mixed source use U/B absolute-address access macros; no raw-address-free owner was found in the old game's C sources.",
+    "clean_project_status": "0x0040F8F0 was absent from evidence/function-map.json before this addition."
+  },
+  "clean_c": {
+    "source": "game/core/memory_fill.c",
+    "header": "game/include/pharaoh/core/memory_fill.h",
+    "typed_stores": ["uint32_t destination[index]", "uint8_t tail[index]"],
+    "no_absolute_addresses": true
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 411 mapped functions, 122 production C files, 94 migration batches, 374 batch functions, no errors",
+    "library_sha256": "42766a6f135f12064d354c8b997ff81d7863d2a2c4815f1c5e5f51ab02291872",
+    "bootstrap_sha256": "2fb89e24fd7b98583746266dcf5ae70100bf176ccb6d219b56ab6f862e24e90f",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "limitations": [
+    "The typed C owner preserves forward DWORD-then-byte writes for a valid writable destination; equivalence for invalid pointers or C pointer-arithmetic violations is not claimed."
+  ]
+}

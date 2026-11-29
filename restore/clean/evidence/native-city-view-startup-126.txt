@@ -1,0 +1,44 @@
+Pinned artifact: Pharaoh.exe
+SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+
+/* 004303a0 0043047f; viewport geometry setter */
+/* 00430480 004304b8; projection lookup reset */
+/* 00430530 00430782; orientation-dependent projection lookup */
+/* 00430ca0 00430ca5; viewport width getter */
+/* 00430cb0 00430cb5; viewport height getter */
+/* 0047e830 0047e860; grid-offset outside-map predicate */
+/* 004ddea0 004ddea5; viewport width thunk */
+/* 004ddeb0 004ddeb5; viewport height thunk */
+/* 004ddec0 004ddf12; viewport without sidebar */
+/* 004ddf20 004ddf65; viewport with sidebar */
+/* 004ddf70 004ddf89; editor viewport */
+/* 004ddf90 004de07e; visible map-bound scans */
+/* 004de080 004de136; camera boundary clamp */
+
+REA procedure evidence:
+0x004303A0 info ev_53be4644f9dc4d68afbfd6c876f7691900e1d914ff3394b58b1e264bb7838e1d
+0x004303A0 pseudo ev_806594744d00e81ae203772133c30b39b0fb5bbddb03b966392d464301473fa4
+0x00430480 info ev_24b5df977db4a3b99d2e2d54a88a34f013807cd0d9087e054bc83acad6c45b4b
+0x00430480 pseudo ev_d117c9519d868f5091731428061c034cddbde990dc870de9c586985faecfee3f
+0x00430530 info ev_402e93cce3eedf5ba0f68da8fbba15af6250246ab71c0c11b57ca5ec3e058456
+0x00430530 pseudo ev_4d7ee676164b5ddfe78297974f920f07e5b84c9816461bbd53fa1bb9e4c03156
+0x0047E830 info ev_f786b6852b2e758758cbeebc2005da08ab2ddcd17a1a0a8fb94b35cb080f42ed
+0x0047E830 pseudo ev_6ccf3608c1c7d6bf11fdd274fc30215a1fc3ab03b5a3800f79020ffe73ddd8d4
+0x004DDF90 info ev_23939f640a68a7e598f3b7e5d9df5090d376ce89c826709b1e563129f9695256
+0x004DDF90 pseudo ev_3dda582450af3febaeca42c225849d8b7e010363149ffb35a96c27422049f1cb
+0x004DE080 info ev_5218e42cedf4034232d55c21060b17329e75a4dc72df67bf58093e4c34854080
+0x004DE080 pseudo ev_2bf8a1090c0646505df3f34abd1e39799ee9d59d163fa9dcbc747ebd5b5462c6
+
+Ghidra direct decompilation additionally confirmed the small getters and wrappers
+at 0x00430CA0, 0x00430CB0, 0x004DDEA0, 0x004DDEB0, 0x004DDEC0,
+0x004DDF20 and 0x004DDF70.
+
+Observed contracts retained by the clean owner:
+- projection storage is 457 columns by 231 rows;
+- the native map image grid is 228 by 228;
+- orientations 0, 2, 4 and the remaining branch retain their exact traversal;
+- viewport presets retain the 640/800/1024 width branches;
+- the visible-bound scans retain their exclusive end cells and even Y bounds;
+- the camera clamp retains the event-54 expansion and redraw condition.
+
+No original or restored application was launched.

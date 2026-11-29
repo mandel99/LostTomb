@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees and exact owner-byte load, signed positive DWORD count gate, DWORD offset traversal, 196-byte player stride and unconditional redraw. Existing LostTomb C preserves that ordering.",
+  "functions":[
+    ["0x00406620","pharaoh_selection_mark_primary","game/ui/selection_button_actions.c"]
+  ]
+}

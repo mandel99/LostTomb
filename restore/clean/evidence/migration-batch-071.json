@@ -1,0 +1,33 @@
+{
+  "batch": 71,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x004CF210"],
+      "new_source": "game/runtime/mouse_update.c",
+      "new_source_sha256": "4a9e357d1526e0e446f641c0e8fe3e7fce7779e888a98db770069d6c6a6d54db",
+      "new_header": "game/include/pharaoh/runtime/mouse_update.h",
+      "new_header_sha256": "318cf5869a82da303f843fdf6fe83112653406929bdaf5291118eb949d58fbb8",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "mapping_evidence_file": "mouse-update-evidence-071.json",
+      "mapping_evidence_sha256": "e7fe909b0898dd04e7bdc2208e7a5ae11b6557a595116916d24ed69a35e65ceb",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "aef1eca01dc9cd93d2facfbfbafd80fe39a4ec8e4e17fd34dc8248a68ff2f1b1",
+    "bootstrap_sha256": "0bf329b2fe5f4c5d27fd8e73bc447acc8df605e9d44be309e924c166ed06df42",
+    "cmake_sha256": "19bc5ddcdee3805cd3f5a682ff146e8edaa9477e2925c47c244bd6d7a5499007",
+    "function_map_sha256": "a48706f91b3d46e402c71147533d5ca78863177d6502a31dfeb2d300f0d782f7",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "The native GetCursorPos return value is ignored; failure leaves the sampled point unspecified. The typed adapter supplies a valid point.",
+    "The mouse update owner is not yet connected to a live host, frame dispatcher, or native menu input path.",
+    "No behavior test or game process was run."
+  ]
+}

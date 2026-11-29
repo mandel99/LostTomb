@@ -1,0 +1,54 @@
+{
+  "schema": "pharaoh-animation-frame-state-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_address": "0x0040F270",
+  "native_caller": "0x004D6B60",
+  "rea_procedure_info_evidence_id": "ev_aa225ca87a3c64caa26dc06cd66335a7b8e7247dc906f449ec60192054997470",
+  "rea_callers_evidence_id": "ev_dbdee5e30065adaedbdb486ad8d1ccb7d301cb083565ae5893b2f18a27858815",
+  "rea_assembly_evidence_id": "ev_49d971bd619ce56deab16efc4de97d124f9751c80e185c63c60fee4a4a13eef1",
+  "procedure_extent": {
+    "start": "0x0040F270",
+    "end_inclusive": "0x0040F2B3",
+    "bytes": 68,
+    "basic_blocks": 5
+  },
+  "native_data_contract": {
+    "current_tick": {
+      "address": "0x00E92E0C",
+      "width_bytes": 4,
+      "type": "uint32_t"
+    },
+    "last_update_tick_array": {
+      "address": "0x00605A6C",
+      "count": 51,
+      "element_width_bytes": 4,
+      "end_exclusive": "0x00605B38"
+    },
+    "update_due_array": {
+      "address": "0x00605B38",
+      "count": 51,
+      "element_width_bytes": 1,
+      "end_exclusive": "0x00605B6B"
+    }
+  },
+  "native_instruction_facts": [
+    "REP STOSD clears 48 update flags; STOSW and STOSB clear the remaining three bytes.",
+    "The loop visits exactly 51 timestamp entries and increments the stagger by 0x14 ticks per slot.",
+    "CMP ESI, EDI followed by JL means due when signed current_tick >= signed (last_update_tick + stagger), with 32-bit wrapping arithmetic.",
+    "When due, the slot byte is set to one and its timestamp is replaced with current_tick."
+  ],
+  "implementation": {
+    "source": "game/runtime/animation_frame_state.c",
+    "header": "game/include/pharaoh/runtime/animation_frame_state.h",
+    "legacy_source_reviewed": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore/generated/mixed/runtime/AnimationState.c",
+    "legacy_owner_status": "uses absolute-address pointer casts and is not a clean typed implementation",
+    "source_sha256": "5b29c820752414aaafcd60123420d9deba8686ba9e07ad57e501b9acaeeea868",
+    "header_sha256": "b39e6294d7c0af3af46f9c775366043b6d1923f76e48a76fa8187416c81ac505",
+    "legacy_source_sha256": "5e86c78a947a99eadc18e4e3228499b664b02b2ad9471e28f19f83dd3f0b3764"
+  },
+  "limitations": [
+    "The function is a timing-state update only; it does not render animation frames.",
+    "The clean executable's native frame dispatcher and runtime state wiring remain incomplete.",
+    "No tests or game process were run for this translation."
+  ]
+}

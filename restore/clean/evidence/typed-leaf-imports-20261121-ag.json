@@ -1,0 +1,12 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees. Native disassembly fixed the REP MOVSD count, signed row loop, 64-byte mask blocks and RLE control-byte traversal.",
+  "functions":[
+    ["0x0040B5E0","pharaoh_formation_legion_is_on_ship","game/military/transport_boats.c"],
+    ["0x0040F920","pharaoh_graphics_and_bytes","game/rendering/sprite_raw_blit.c"],
+    ["0x0040F9A0","pharaoh_graphics_draw_from_buffer","game/rendering/sprite_raw_blit.c"],
+    ["0x0040F9F0","pharaoh_graphics_save_to_buffer","game/rendering/sprite_raw_blit.c"],
+    ["0x00410F20","pharaoh_graphics_rle_skip_rows","game/rendering/sprite_raw_blit.c"]
+  ]
+}

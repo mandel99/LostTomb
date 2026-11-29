@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable live Ghidra instructions and sole caller at 0x0053DFF0.",
+  "functions": [
+    {"address":"0x00540590","owner":"pharaoh_intrusive_list_insert_before","fact":"stdcall inserts two-pointer node immediately before position in a doubly linked list"}
+  ]
+}

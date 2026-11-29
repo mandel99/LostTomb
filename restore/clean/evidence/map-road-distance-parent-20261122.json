@@ -1,0 +1,8 @@
+{
+  "exe_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address":"0x0047FE60",
+  "name":"pharaoh_map_road_exists_within_distance",
+  "verification":"Live Ghidra decompile, complete instruction listing and one-callee graph matched active LostTomb Unit01169.c.",
+  "contract":"for distance 1 through maximum inclusive, call 0x0047FEB0(x,y,size,distance,0); return exact 1 on first nonzero result, otherwise 0",
+  "source_sha256":"5be667ff6f84d7a912caa759a7026e8f9461b2365406c344e558c580b8786f6e"
+}

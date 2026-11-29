@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_cbaa29c68a99d244b938d81b8fc615f8547b1de98f471c64bf96dc931274de14 and live Ghidra confirmed zero callees, 264-byte building and 388-byte walker strides, building boat field at 0xB6, building kinds 76/181/182, boat kinds 25/77/other, state/type/home validation and exact clearing/return behavior. Prior LostTomb NativeNames supplied the semantic owner.",
+  "functions":[
+    ["0x00460EA0","pharaoh_shipwright_boat_destination","game/building/type_queries.c"]
+  ]
+}

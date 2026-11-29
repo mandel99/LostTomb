@@ -1,0 +1,19 @@
+{
+  "schema": "pharaoh-video-primary-surface-correction-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_contract": {
+    "frame_blit": "0x00413470 locks DAT_00E39178, offsets the Bink destination by the current client origin plus player x/y, copies into that surface, and unlocks without a second Blt.",
+    "surface_owner": "0x00426FF0 creates DAT_00E39178 as the primary surface and DAT_00E39174 as the offscreen surface.",
+    "basis": "Ghidra decompilation of the pinned Pharaoh.exe"
+  },
+  "correction": "The earlier batch-135 rationale described an offscreen copy followed by a centered Blt. That did not match the native surface selected at 0x00413470. The clean Bink host now locks and writes directly to the primary surface; the generic offscreen presentation path remains available when the surfaces differ.",
+  "sources": {
+    "video_blit.c": "104f3a36de08203eb6f7e6df4dfad7c0d76db05ec30273533bd3d1d5e4492111",
+    "windows_startup_host.c": "0ffdde10d7925902041f93a22e690b53265f060d76e719ae734d28f356015120"
+  },
+  "verification": {
+    "release_build": "passed MSVC Win32 Release pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004B6FF0",
+  "name": "pharaoh_formation_allocate_group",
+  "source": "reused/restore/generated/mixed/src/Unit01472.c",
+  "result": "full EAX formation index or zero",
+  "verification": "Live Ghidra and disassembly confirm the fixed formation range 10..49, 0x90-byte records, reserved +0x69 handling, exact BYTE/WORD field writes, mode-10 orientation mapping, return values, and no direct calls."
+}

@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, the full DWORD current-player index and all 27 distinct DWORD field offsets. Existing LostTomb C supplied the previously verified native store order and 0x49d8 player stride boundary.",
+  "functions":[
+    ["0x00454D70","pharaoh_city_houses_reset_demands","game/core/static_objects.c"]
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004F2BA0",
+  "name": "pharaoh_monument_worker_route_has_gap",
+  "source": "reused/restore/generated/mixed/src/Unit02132.c",
+  "result": "logical byte; saved verification consumes AL",
+  "verification": "Live Ghidra confirms route-slot gates, type-183 root scan, linked type/action filters and absolute remaining-route separation below seven; no direct calls."
+}

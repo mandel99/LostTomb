@@ -1,0 +1,7 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004EE6C0",
+  "name": "pharaoh_pyramid_stamp_footprint",
+  "source": "reused/restore/generated/mixed/src/Unit02096.c",
+  "verification": "Live Ghidra confirms signed bounds, 228-wide base offset, scratch write before the zero-size loop, 12-DWORD row/2-DWORD column offset stride, terrain OR 0x10000008 and WORD building ownership; no direct calls."
+}

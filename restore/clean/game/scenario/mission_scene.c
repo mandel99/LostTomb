@@ -534,6 +534,8 @@ void pharaoh_mission_scene_bind_building_info_world(PharaohMissionScene *r,
     init->neighbours=neighbours;init->sentry_request=r->saved.destinations[116];
 }
 
+/* Actual saved and routing owners; A835FC combat-strength producer remains
+ * unbound, so debug selector23 cannot enter the renderer through this host. */
 void pharaoh_mission_scene_bind_debug_grid_values(PharaohMissionScene *r,
     PharaohCityDebugGridValues *g)
 {
@@ -648,6 +650,5 @@ void pharaoh_mission_scene_bind_camera(PharaohMissionScene *r,PharaohCameraScrol
 
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene)
 { return &scene->overlay; }
-
 int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene)
 { return &scene->previous_overlay; }

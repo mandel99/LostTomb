@@ -1,0 +1,7 @@
+{
+  "address": "0x0053E530",
+  "name": "pharaoh_sprite_image_dimensions",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompile/disassembly and existing typed C MessageSpriteDimensions.c agree on zeroed outputs, record-zero fallback, signed 16-bit width/height loads, image range, and AL result.",
+  "callees": []
+}

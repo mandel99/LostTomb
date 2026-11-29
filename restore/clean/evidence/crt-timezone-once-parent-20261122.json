@@ -1,0 +1,9 @@
+{
+  "schema": "losttomb.crt-timezone-once-parent.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00566BAE",
+  "source": "game/functions/CrtInitializeTimezoneOnce.c",
+  "source_sha256": "fd40a5e6b95a95c5f24b7d5048e6ae7cc2d0ca33196dd8da198d08367aede7c1",
+  "clean": "pharaoh_crt_initialize_timezone_once",
+  "verification": "Live Ghidra instructions prove CMP global, conditional call 0x00566BC3, reload-equivalent INC of the same DWORD, RET. The callback form preserves mutation of the counter by the child before the increment."
+}

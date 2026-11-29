@@ -1,0 +1,25 @@
+/* 004cffc0 004cffd8; pinned Pharaoh.exe */
+/* Called from the shared WM_MOVE/WM_SIZE path when IsIconic is false. */
+void FUN_004cffc0(void)
+{
+    if (GetForegroundWindow() == DAT_00e39140) DAT_00e39128 = 0;
+}
+
+/* 004cff90 004cffbb; pinned Pharaoh.exe */
+/* Called from the shared WM_MOVE/WM_SIZE path when IsIconic is true. */
+void FUN_004cff90(void)
+{
+    report_status(s_OK__Paused_005e0764, 0, 0);
+    DAT_00e39128 = 1;
+    InvalidateRect(DAT_00e39140, NULL, TRUE);
+}
+
+REA procedure info/pseudocode:
+0x004CFFC0 ev_30061bb179580f3dc2d9a791ca2050dab8db558c4a6da9944265ff4843717ce9 / ev_1e8df900c3db3a6facc679e28e7b11879f44f7dac33c61d229400ed082b55c38
+0x004CFF90 ev_ac157ebcf06993496840857659373581bec0c22376812ddd1ee7303db27ccbb4 / ev_38d51c143ce94d5eac9d03be9bd68256bdaf4e22a889cf1e0ac5cde8ef1e3d1a
+
+The enclosing WM_MOVE (0x0003) and WM_SIZE (0x0005) branch is separately
+translated as a supplemental typed handler. It preserves iconic/foreground
+branches, client-to-screen rectangle conversion or fullscreen bounds,
+forced graphics refresh and both redraw flags.
+Pinned EXE SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d

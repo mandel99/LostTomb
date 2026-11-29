@@ -1,0 +1,101 @@
+{
+  "evidence_id": "player-selection-open-runtime-20261126",
+  "authority": {
+    "binary": "C:/Program Files (x86)/GOG.com/Pharaoh/Pharaoh.exe",
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "provider": "live Ghidra headless project /Pharaoh.exe",
+  "native_function": {
+    "address": "0x00516BB0",
+    "name": "PlayerSelectionOpen",
+    "prototype": "void PlayerSelectionOpen(void)",
+    "body": [
+      "0x00516BB0",
+      "0x00516C51"
+    ],
+    "size": 156,
+    "calling_convention": "unknown"
+  },
+  "native_callers": [
+    {
+      "address": "0x004D75D0",
+      "call_site": "0x004D8192"
+    },
+    {
+      "address": "0x00516C80",
+      "call_sites": [
+        "0x00516C99",
+        "0x00516D2A",
+        "0x00516DBC"
+      ]
+    }
+  ],
+  "native_call_sites_without_function": [
+    "0x00418019",
+    "0x00402407"
+  ],
+  "native_callees": [
+    {
+      "address": "0x00516B50",
+      "call_site": "0x00516BC4"
+    },
+    {
+      "address": "0x00516AB0",
+      "call_site": "0x00516BEE"
+    },
+    {
+      "address": "0x004CC500",
+      "name": "TextInputActivate",
+      "prototype": "void TextInputActivate(int field_id)",
+      "call_site": "0x00516C2D"
+    },
+    {
+      "address": "0x004CC3C0",
+      "name": "KeyboardHome",
+      "prototype": "void KeyboardHome(void)",
+      "call_site": "0x00516C35"
+    },
+    {
+      "address": "0x004CC3E0",
+      "name": "KeyboardEnd",
+      "prototype": "void KeyboardEnd(void)",
+      "call_site": "0x00516C3A"
+    }
+  ],
+  "native_effects": [
+    "Clears the 32-byte player-name buffer, reloads Save\\*.dat, enters window 0x2F, resets first-visible and UI feedback countdown, restores the prior profile selection, and requests redraw.",
+    "When the profile list is empty, clears the buffer, enters window 0x36, clears text-input return state, activates text field 1, calls KeyboardHome then KeyboardEnd, stores return window 0x2F, and requests redraw.",
+    "Ghidra disassembly confirms byte store 0x00D3B1B3=0 and dword store 0x00E94DC0=0x2F."
+  ],
+  "text_field_context": {
+    "native_registration": "0x00540B50 calls TextInputFieldInitialize(1, 0x00E38E74, 0x1F, 0x68, 1, DAT_00F56F84).",
+    "clean_binding": "The dispatch state binds field 1 to PharaohPlayerSelectionState.player_name and max_length 31. The activation/home/end callees read only the buffer, max_length, active_field, text length, and cursor; no font resolver is called in this branch."
+  },
+  "clean_owner": {
+    "function": "front_menu_open_player_selection",
+    "source": "game/platform/windows_startup_dispatch.c",
+    "source_sha256": "d9e04d577da37cebb18eb0288caeae45d717d78aee34b9773708d149630af9e9",
+    "state_header": "game/include/pharaoh/platform/windows_startup_dispatch.h",
+    "state_header_sha256": "c8981d7b678c2f68f014b3d1620ab9b3b58b936984314f8bbbc43ae953c9cdee",
+    "uses": [
+      "pharaoh_player_selection_load_profiles",
+      "load_selected_family",
+      "pharaoh_text_input_activate",
+      "pharaoh_keyboard_home",
+      "pharaoh_keyboard_end"
+    ]
+  },
+  "reuse_search": {
+    "old_project": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore",
+    "result": "No complete typed C for 0x00516BB0. Numeric generated/decompiled Unit02286.c reproduces raw pseudocode and calls Original00516B50/Original00516AB0/Original004CC500/Original004CC3C0/Original004CC3E0; mixed Unit02287.c is the 0x00516C80 IL wrapper.",
+    "typed_c_reused": "Current clean typed profile list, selected-profile load, and text-input leaf implementations."
+  },
+  "verification": {
+    "release_command": "cmake.exe --build restore/clean/build/bootstrap-vs2022-win32 --config Release --target pharaoh_clean_bootstrap -- /m",
+    "release_result": "passed; pharaoh_game.lib and LostTomb.exe linked",
+    "tests": "not run"
+  },
+  "remaining_gaps": [
+    "The Windows character handler still appends/backspaces directly; keyboard cursor navigation and the native character filter are not yet wired. This evidence verifies the window-entry transition, not end-to-end gameplay equivalence."
+  ]
+}

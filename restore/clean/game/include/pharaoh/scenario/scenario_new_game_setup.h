@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/core/crt_random.h"
+#include "pharaoh/walker/create.h"
+#include "pharaoh/commerce/empire_city_init.h"
 
 typedef void (*PharaohScenarioSetupStep)(void *user_data);
 
@@ -68,7 +70,10 @@ typedef struct PharaohScenarioNewGameSetupContext {
     PharaohScenarioRuntimeStateResetContext *runtime_reset;
     const uint32_t *editor_mode;
     int32_t *current_climate;
-    PharaohScenarioSetupStep editor_steps[5];
+    PharaohScenarioSetupStep editor_steps_before_city_init[2];
+    PharaohEmpireCityInitContext *empire_city_init;
+    PharaohScenarioSetupStep editor_step_after_city_init;
+    PharaohWalkerReservedInitContext *walker_reserved_init;
     PharaohScenarioSetupStep initialize_custom_scenario;
     const char *current_player_name;
     char *player_name;

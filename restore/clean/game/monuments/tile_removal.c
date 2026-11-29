@@ -1,5 +1,35 @@
 #include "pharaoh/monuments/tile_removal.h"
 
+/* Complete zero-callee C translation of Pharaoh.exe 0x004EE6C0. */
+void pharaoh_pyramid_stamp_footprint(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, int32_t map_width, int32_t map_height,
+    int32_t grid_start, const int32_t *farm_display_tile_offsets,
+    uint32_t *terrain, int16_t *building_ids,
+    int32_t *map_ring_search_tile)
+{
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
+    const uint32_t size = building->size;
+    const int32_t x = building->x;
+    const int32_t y = building->y;
+    uint32_t row;
+    uint32_t column;
+    int32_t base;
+    if (x < 0 || y < 0 ||
+        (int32_t)((uint32_t)x + size - 1u) >= map_width ||
+        (int32_t)((uint32_t)y + size - 1u) >= map_height) return;
+    base = grid_start + y * 228 + x;
+    *map_ring_search_tile = base;
+    for (row = 0; row < size; ++row) {
+        for (column = 0; column < size; ++column) {
+            const int32_t tile = base +
+                farm_display_tile_offsets[row * 12u + column * 2u];
+            terrain[tile] |= UINT32_C(0x10000008);
+            building_ids[tile] = (int16_t)building_id;
+        }
+    }
+}
+
 static void remove_singly(PharaohMonumentTileContext *c,
     const PharaohMonumentPartDesc *parts, int32_t building, bool abu_simbel)
 {

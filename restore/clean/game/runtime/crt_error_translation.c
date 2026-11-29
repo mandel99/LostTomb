@@ -3,6 +3,9 @@
 #include <errno.h>
 #include <stddef.h>
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
 typedef struct PharaohWin32ErrnoMapping {
     uint32_t win32_error;
     int32_t errno_value;
@@ -43,15 +46,26 @@ void pharaoh_crt_error_from_win32(PharaohCrtErrorState *state,
     }
 }
 
-uint32_t pharaoh_crt_math_hook_disabled(void)
+/* Complete typed translation of Pharaoh.exe 0x00562BB5. */
+int32_t pharaoh_crt_delete_file(PharaohCrtErrorState *state,
+    const char *filename)
 {
-    return 0;
+    if (DeleteFileA(filename) != 0) return 0;
+    pharaoh_crt_error_from_win32(state, GetLastError());
+    return -1;
 }
 
+/* Complete zero-callee C translation of Pharaoh.exe 0x00568422. */
 void pharaoh_crt_set_math_error(int32_t argument, int32_t *error_code)
 {
     if (argument == 1)
         *error_code = 0x21;
     else if (argument > 1 && argument < 4)
         *error_code = 0x22;
+}
+
+/* Complete zero-callee C translation of Pharaoh.exe 0x00560909. */
+uint32_t pharaoh_crt_math_hook_disabled(void)
+{
+    return 0;
 }

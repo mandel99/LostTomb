@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x004CD4E0", "0x004CDA40"],
+  "verification": "Live Ghidra confirms the signed clipping bounds, iteration order and calls to the mapped raw pixel operations."
+}

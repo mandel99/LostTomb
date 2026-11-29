@@ -1,0 +1,120 @@
+{
+  "schema": "pharaoh-startup-monument-geometry-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_pseudocode_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_pseudocode_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "native_functions": [
+    {
+      "address": "0x004013F0",
+      "owner": "pharaoh_abu_simbel_part_geometry_initialize",
+      "pseudocode_sha256": "040f9ee4b630f709097a612ea11c776cf91e98b1c214577556bce1084aab8000",
+      "observed_part_count": 16,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x0040D7E0",
+      "owner": "pharaoh_library_part_geometry_initialize",
+      "pseudocode_sha256": "b97e2b80c94bac38e238d56d29d69551569e6d4d5ed3353832588a646b98c6f0",
+      "observed_part_count": 25,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x00416F60",
+      "owner": "pharaoh_caesareum_part_geometry_initialize",
+      "pseudocode_sha256": "d4aa39b7051ac984bfb9287a511e62b0c30805355908286c35da5792c5987a56",
+      "observed_part_count": 9,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x004E6590",
+      "owner": "pharaoh_lighthouse_part_geometry_initialize",
+      "pseudocode_sha256": "29e35216032daf01a966b97b8672350cca7146d1ac4117ee1ab61e1690fed2e5",
+      "observed_part_count": 2,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x005456A0",
+      "owner": "pharaoh_small_tomb_part_geometry_initialize",
+      "pseudocode_sha256": "ac8126d656f0fda49c7d882a9b994ef4348150425c027ea94430cdae01b878d0",
+      "observed_part_count": 167,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x00558B40",
+      "owner": "pharaoh_medium_tomb_part_geometry_initialize",
+      "pseudocode_sha256": "fe070bf8f886ae5b51ab0beb95b8d224b83362bad5a0fdb1787ab201995eb2b8",
+      "observed_part_count": 158,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x00555DE0",
+      "owner": "pharaoh_large_tomb_part_geometry_initialize",
+      "pseudocode_sha256": "1f4a087194d6662b2b8d158e696fb874d9f61b141c849d68ca2b95be93e4b8bb",
+      "observed_part_count": 437,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x0054F3D0",
+      "owner": "pharaoh_grand_tomb_part_geometry_initialize",
+      "pseudocode_sha256": "2d730ae1e29a3c2b2bbd878fa34df2711562126d087c139552a8bf53a91e4a8c",
+      "observed_part_count": 513,
+      "observed_contract": "passes the part-record pointer and this fixed count to 0x004E52B0"
+    },
+    {
+      "address": "0x00541D50",
+      "owner": "pharaoh_sun_temple_part_geometry_initialize",
+      "pseudocode_sha256": "2b606eb771eda88d942c02c0c9f1c2367a8d108e33ad916cec68ab13f801e78c",
+      "observed_part_count": 100,
+      "observed_contract": "updates exactly 100 global part records using the same projection fields as 0x004E52B0"
+    },
+    {
+      "address": "0x004DED50",
+      "owner": "pharaoh_mausoleum_part_describe",
+      "pseudocode_sha256": "842961ffceebf622b3a263ea7b1c8a9a6c3f45160325c484a2452a1f1939d2fc",
+      "observed_part_count": null,
+      "observed_contract": "copies one initial 13-word descriptor and applies the native view/orientation transform; recognized views/orientations are 0, 2, 4, and 6"
+    },
+    {
+      "address": "0x004DEE10",
+      "owner": "pharaoh_mausoleum_projection_initialize",
+      "pseudocode_sha256": "69ac8b3ae2a625ea352938740950892a0faf77ffc1a737acf19e093c7a43244e",
+      "observed_part_count": 116,
+      "observed_contract": "rebuilds the projected offsets for exactly 116 parts, processing views in the order 0, 2, 4, 6"
+    }
+  ],
+  "shared_clean_helper": {
+    "address": "0x004E52B0",
+    "owner": "pharaoh_projection_records_update",
+    "source": "game/core/record_geometry.c",
+    "contract": "iterates the requested records and applies the 13-word projection update with unsigned 32-bit wraparound"
+  },
+  "typed_clean_contract": "Each new entrypoint accepts the typed projection-record array and explicit settings. The original object pointer arithmetic and absolute globals are represented by caller-supplied state, not copied into the clean C.",
+  "limitations": [
+    "The source test checks the observed formulas, fixed counts, preserved inputs, and untouched tails; it is not a native Unicorn replay.",
+    "This does not implement or connect the full startup caller 0x00413ED0."
+  ],
+  "projection_settings": {
+    "scale": "native mapTilePixelHeight",
+    "step": "native mapTilePixelWidth; helper adds one for horizontal scaling"
+  },
+  "previous_project_reference": {
+    "file": "reused/restore/game/functions/MausoleumImages49.c",
+    "sha256": "bea367dc0c6e0b66b5d6f4d10c78001f627543f169bcaa9291bb0082d56a761e"
+  },
+  "mausoleum_layout": {
+    "record_size_bytes": 52,
+    "field_offsets": {
+      "dx": 0,
+      "dy": 4,
+      "size": 8,
+      "kind": 12,
+      "grid_delta": 16,
+      "view_x": 20,
+      "view_y": 36
+    },
+    "part_count": 116,
+    "box_width": 22,
+    "box_depth": 8,
+    "grid_width": 228
+  }
+}

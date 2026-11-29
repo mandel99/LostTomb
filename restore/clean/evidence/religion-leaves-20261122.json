@@ -1,0 +1,10 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": [{
+    "address": "0x004C45A0",
+    "old_owner": "Source/Religion/ReligionManager/HousingOrder.c",
+    "source_owner": "game/religion/building_types.c",
+    "native_bytes": "8b4424048b5424088b008bc8c1e10503c88b028bd00fbf0ccdea997900c1e20503d00fbf04d5ea9979003bc87d0483c8ffc333d23bc80f9fc28bc2c3",
+    "result": "signed WORD subtype comparison returns -1, 0 or 1"
+  }]
+}

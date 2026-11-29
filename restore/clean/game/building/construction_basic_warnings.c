@@ -58,15 +58,8 @@ void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c
     if(!(c->map->terrain[tile]&0x80u))pharaoh_city_warning_post(c->warnings,38);
 }
 
-/* Reuse actual complete Rule bodies from PlacementPreviewPredicates.
- * Full native EAX contains masked terrain; only the logical AL is exposed. */
-uint8_t pharaoh_construction_terrain_rule_00405b40(uint32_t terrain)
-{return (terrain&UINT32_C(0x20300002))==UINT32_C(0x00100002);}
-uint8_t pharaoh_construction_terrain_rule_00405b60(uint32_t terrain)
-{return (terrain&UINT32_C(0x20300002))==2;}
-uint8_t pharaoh_construction_terrain_rule_00405b80(uint32_t terrain)
-{return (terrain&2)==2;}
-
+/* Whole native004E3330: invoke the real447530 graph before the actual
+ * percentage helper and warning94. No cached scalar query result is used. */
 PharaohPercentageScaleStatus pharaoh_construction_warning_food_supply(
     const PharaohConstructionBasicWarnings *c,int32_t tool)
 {
@@ -84,3 +77,12 @@ PharaohPercentageScaleStatus pharaoh_construction_warning_food_supply(
     if(percent.value<=95)pharaoh_city_warning_post(c->warnings,94);
     return PHARAOH_PERCENTAGE_SCALE_VALUE;
 }
+
+/* Reuse actual complete Rule bodies from PlacementPreviewPredicates.
+ * Full native EAX contains masked terrain; only the logical AL is exposed. */
+uint8_t pharaoh_construction_terrain_rule_00405b40(uint32_t terrain)
+{return (terrain&UINT32_C(0x20300002))==UINT32_C(0x00100002);}
+uint8_t pharaoh_construction_terrain_rule_00405b60(uint32_t terrain)
+{return (terrain&UINT32_C(0x20300002))==2;}
+uint8_t pharaoh_construction_terrain_rule_00405b80(uint32_t terrain)
+{return (terrain&2)==2;}

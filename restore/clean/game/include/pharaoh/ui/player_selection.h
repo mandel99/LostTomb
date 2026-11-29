@@ -36,10 +36,21 @@ typedef struct PharaohPlayerSelectionDrawOperations {
     int32_t accept_image;
 } PharaohPlayerSelectionDrawOperations;
 
+typedef struct PharaohPlayerDeleteOperations {
+    void *user_data;
+    int32_t (*delete_file)(void *user_data, const char *path);
+    int32_t (*remove_directory)(void *user_data, const char *path);
+    void (*reload_profiles)(void *user_data, int32_t previous_profile);
+} PharaohPlayerDeleteOperations;
+
 /* Native 0x00516B50/0x00516BB0: load Save\\*.dat, remove extensions,
    sort names case-insensitively and restore the previous profile index. */
 int32_t pharaoh_player_selection_load_profiles(
     PharaohPlayerSelectionState *state, int32_t previous_profile);
+/* Complete typed translation of native list loader 0x00516B50. */
+void pharaoh_player_selection_load_profile_list(
+    PharaohPlayerSelectionState *state);
+int32_t pharaoh_player_selection_image_button_count(void);
 
 /* Stateful selection helpers; native 0x00516890 scrolls the profile list. */
 int32_t pharaoh_player_selection_select_visible(
@@ -51,11 +62,19 @@ int32_t pharaoh_player_selection_drag_scrollbar(
 
 /* Native 0x0041ACD0 and the path helpers 0x005169C0/0x00516A20. */
 void pharaoh_player_name_trim(char name[PHARAOH_PLAYER_NAME_CAPACITY]);
+char *pharaoh_player_directory_path(char *destination, const char *name);
+char *pharaoh_player_record_path(char *destination, const char *name);
 int32_t pharaoh_player_selection_find_profile(
     const PharaohPlayerSelectionState *state, const char *name);
 int32_t pharaoh_player_profile_paths(const char *name,
     char *directory, size_t directory_capacity,
     char *profile, size_t profile_capacity);
+
+/* Complete typed translation of native delete confirmation callback
+   0x00516DD0.  The filesystem endpoints remain explicit host operations. */
+void pharaoh_player_selection_confirm_delete(
+    PharaohPlayerSelectionState *state, uint8_t accepted,
+    const PharaohPlayerDeleteOperations *operations);
 
 /* Complete typed translations of native 0x0040C890 and 0x0040C810. */
 void pharaoh_player_name_choices_open(uint8_t *current_window_id,
@@ -81,9 +100,5 @@ void pharaoh_player_name_choices_draw(
     const PharaohPlayerSelectionState *state,
     const PharaohPlayerSelectionDrawOperations *operations,
     int32_t origin_x, int32_t origin_y, int32_t focused_button);
-
-char *pharaoh_player_record_path(char *destination, const char *name);
-
-char *pharaoh_player_directory_path(char *destination, const char *name);
 
 #endif

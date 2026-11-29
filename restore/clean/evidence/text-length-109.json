@@ -1,0 +1,42 @@
+{
+  "schema": "pharaoh-text-length-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CC000",
+    "entry_marker": "/* 004cc000 native function entry */",
+    "body_bytes": 27,
+    "body_range": ["0x004CC000", "0x004CC01A"],
+    "calling_convention": "cdecl, one const char pointer argument, signed 32-bit result",
+    "rea_evidence_id": "ev_b14c91f8d5e197de27d75b19289342878f30dc850996d2324f3aa38bef11dd75",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_behavior": {
+    "initial_length": 0,
+    "initial_scan_limit": 10000,
+    "loop_order": ["read current byte", "return current length if NUL", "increment length", "decrement scan limit", "repeat while limit is positive"],
+    "result": "Returns the first NUL index, or 10000 when the first 10000 bytes are all non-NUL.",
+    "calls": []
+  },
+  "prior_project_search": {
+    "old_header": "reused/restore/game/include/Pharaoh/game/core/Text.h",
+    "old_header_declaration": "int32_t StringLength(const char *text)",
+    "old_native_body": "reused/restore/generated/decompiled/src/Unit01668.c",
+    "old_clean_c_implementation": "none found; the declaration is backed only by generated decompilation/bridge references",
+    "old_loading_text_bridge": "reused/restore/generated/mixed/src/Unit01772.c uses Original004CC000 and raw address-backed state"
+  },
+  "clean_c": {
+    "source": "game/core/text_length.c",
+    "header": "game/include/pharaoh/core/text_length.h",
+    "mapped_native_function": true,
+    "limitations": ["The input must point to readable memory until its first NUL or for 10,000 bytes, matching the native valid-pointer precondition."]
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 409 mapped functions, 120 production C files, 92 migration batches, 372 batch functions, no errors",
+    "library_sha256": "60e12d39ed32d2a827b16a50822b267a57df3ef33a0a4fb38938270e758ee570",
+    "bootstrap_sha256": "68182cb6aa6c182618aa135c98f713efa48269d9aa25151dbc5a1f18371ba908",
+    "behavioral_test_added": false,
+    "game_launched": false
+  }
+}

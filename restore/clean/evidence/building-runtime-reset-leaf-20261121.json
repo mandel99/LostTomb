@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation confirmed a callee-free scan of building IDs 1..3999 with 0x108-byte stride, signed type at offset 0x10, byte fields at 0xC1/0xCA/0xCB, and the exact per-type copy/reset cases 0x88, 0x4A, 0x46/47/48/BE/BF/C1 and default.",
+  "functions": [["0x004D3F60","pharaoh_buildings_reset_runtime_fields"]]
+}

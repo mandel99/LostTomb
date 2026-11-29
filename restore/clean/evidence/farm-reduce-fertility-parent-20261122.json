@@ -1,0 +1,8 @@
+{
+  "address": "0x00489180",
+  "name": "pharaoh_farm_reduce_fertility",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/building/occupancy_query.c",
+  "verified": "live Ghidra decompile plus all 56 instructions",
+  "contract": "when 0x004894A0 returns nonzero AL, scale the native 3x3 farm fertility cells by (100-percent)/100 with minimum one"
+}

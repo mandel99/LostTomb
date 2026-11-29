@@ -1,0 +1,17 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x004BF920",
+      "owner": "pharaoh_laborer_arrive_at_farm",
+      "source": "game/walker/record_queries.c",
+      "basis": "live Ghidra pseudocode/call graph plus generated/mixed/runtime/LocustUpdates.c"
+    },
+    {
+      "address": "0x00518B30",
+      "owner": "pharaoh_map_routing_citizen_find_first_of_any",
+      "source": "game/map/routing_search.c",
+      "basis": "live Ghidra pseudocode/call graph plus generated/decompiled/src/Unit02303.c"
+    }
+  ]
+}

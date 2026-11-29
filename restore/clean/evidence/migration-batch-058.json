@@ -1,0 +1,32 @@
+{
+  "batch": 58,
+  "function_count": 1,
+  "method": "Added the typed native music-manager state layout and direct enabled-field setter used during application sound startup.",
+  "groups": [
+    {
+      "addresses": [
+        "0x00539A40"
+      ],
+      "new_source": "game/runtime/music_manager.c",
+      "new_source_sha256": "b88a5bc543a748113176e1f900d34d5422ec5857a57fdc07f518ac280ed59157",
+      "new_header": "game/include/pharaoh/runtime/music_manager.h",
+      "new_header_sha256": "fda10df1bf2c4caba7b974339c3c8b321bdc75379bf53e8cd5713cc83440e81e",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "test_cases": 0,
+    "test_evidence": "evidence/music-manager-enabled-058.json",
+    "test_evidence_sha256": "1647592698ab679474e3b93ea55c27886e48bfe364944056c461c0f3d629e248",
+    "library_sha256": "964a179b5318e31367cca84d71d5673de8e8eb5e302f9ba9f8d28087c29a9a62",
+    "bootstrap_sha256": "1e9023570290275be8d4bc6fca12f5f0987e36c5b709a684e11e23b4bcb25bd7",
+    "cmake_sha256": "8d2a9df0f0178999d3e5ba9d31e7dc8caeda1c1d2538073216bb7ee0152feab6",
+    "function_map_sha256": "b28600f8b17290a41507e35572e14cd44e585a12b675340cf3460e939e5398dd",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "This is one helper in the larger sound initialization path; the audio device backend and neighboring sound loaders remain unmapped."
+}

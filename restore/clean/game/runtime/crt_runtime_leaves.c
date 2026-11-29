@@ -1,0 +1,279 @@
+#include "pharaoh/runtime/crt_runtime_leaves.h"
+
+#include <string.h>
+
+/* Complete typed leaf translation of Pharaoh.exe 0x0055FBD8. */
+void pharaoh_crt_spatial_refresh_cache_users(PharaohCrtSpatialRuntime *runtime)
+{
+    int32_t index;
+    memset(runtime->cache_users, 0, (size_t)runtime->cache_count * sizeof(*runtime->cache_users));
+    for (index = 0; index < runtime->sample_count; ++index) {
+        if (runtime->sample_status(runtime->context, runtime->sample_handles[index]) == 4)
+            ++runtime->cache_users[runtime->sample_cache_indices[index]];
+    }
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x0055FEC8. */
+void pharaoh_crt_spatial_set_environment(PharaohCrtSpatialRuntime *runtime, int32_t value)
+{
+    runtime->environment = value;
+    if (!runtime->disabled && runtime->provider && runtime->provider_attribute)
+        runtime->set_provider_preference(runtime->context, runtime->provider,
+            runtime->provider_attribute, &value);
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560113. */
+void pharaoh_crt_spatial_set_position(PharaohCrtSpatialRuntime *runtime, int32_t index,
+    int32_t x, int32_t y, int32_t z)
+{
+    if (!runtime->disabled)
+        runtime->set_position(runtime->context, runtime->sample_handles[index], x, y, z);
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560150. */
+void pharaoh_crt_spatial_set_orientation(PharaohCrtSpatialRuntime *runtime, int32_t index,
+    const int32_t values[6])
+{
+    if (!runtime->disabled)
+        runtime->set_orientation(runtime->context, runtime->sample_handles[index], values);
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560199. */
+void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime)
+{
+    int32_t index;
+    if (runtime->disabled) return;
+    for (index = 0; index < runtime->sample_count; ++index) {
+        if (runtime->sample_status(runtime->context, runtime->sample_handles[index]) == 4)
+            runtime->update_position(runtime->context, runtime->sample_handles[index], 0);
+    }
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560648. */
+void pharaoh_crt_ios_leaf_destroy(PharaohCrtIosLeaf *stream,
+    uintptr_t ios_vtable, PharaohCrtVoidCallback release_stream, void *context)
+{
+    stream->vtable = ios_vtable;
+    if (stream->owns_stream_buffer && stream->stream_buffer) release_stream(context);
+    stream->stream_buffer = NULL;
+    stream->state_flags = 4;
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560671. */
+void pharaoh_crt_ios_leaf_attach(PharaohCrtIosLeaf *stream, void *buffer,
+    PharaohCrtVoidCallback release_stream, void *context)
+{
+    if (stream->owns_stream_buffer && stream->stream_buffer) release_stream(context);
+    stream->stream_buffer = buffer;
+    if (buffer) stream->state_flags &= ~4u;
+    else stream->state_flags |= 4u;
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560B2A. */
+uint32_t pharaoh_crt_byte_stream_put(PharaohCrtByteStream *stream, uint32_t value)
+{
+    if (stream->write_current < stream->buffer_end) {
+        *stream->write_current++ = (uint8_t)value;
+        return value & 0xffu;
+    }
+    return (uint32_t)stream->write_one(stream->context, value);
+}
+
+/* Complete typed one-callee translation of Pharaoh.exe 0x00560BFD. */
+uint32_t pharaoh_crt_ios_prefix(PharaohCrtIosLeaf *stream, PharaohCrtByteStream *buffer)
+{
+    if (stream->state_flags != 0) {
+        stream->state_flags |= 2u;
+        return 0;
+    }
+    if (stream->output_width != 0) pharaoh_crt_ios_sync(stream, buffer);
+    return 1;
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560CCF. */
+PharaohCrtIosLeaf *pharaoh_crt_ios_sync(PharaohCrtIosLeaf *stream,
+    PharaohCrtByteStream *buffer)
+{
+    if (buffer->sync(buffer->context) == -1) stream->state_flags |= 2u;
+    return stream;
+}
+
+/* Complete typed destructor translation of Pharaoh.exe 0x00560F4B. */
+void pharaoh_crt_byte_stream_destroy(PharaohCrtByteStream *stream,
+    uintptr_t stream_vtable, PharaohCrtFreeCallback release, void *context)
+{
+    stream->vtable = stream_vtable;
+    if (stream->buffer_owned && stream->buffer_begin) release(context, stream->buffer_begin);
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00560FA3. */
+int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,
+    const uint8_t *bytes, int32_t count)
+{
+    int32_t written = 0;
+    while (count-- != 0) {
+        if (!stream->character_mode && stream->write_current < stream->buffer_end)
+            *stream->write_current++ = *bytes;
+        else if (stream->write_one(stream->context, *bytes) == -1)
+            break;
+        ++bytes;
+        ++written;
+    }
+    return written;
+}
+
+/* Complete typed leaf translation of Pharaoh.exe 0x00561178. */
+int32_t pharaoh_crt_byte_stream_putback(PharaohCrtByteStream *stream, uint8_t value,
+    int32_t (*putback)(void *context, uint8_t value))
+{
+    if (stream->read_begin < stream->read_current) {
+        *--stream->read_current = value;
+        return value;
+    }
+    return putback(stream->context, value);
+}
+
+/* Complete typed initialization ordering translation of Pharaoh.exe 0x00561896. */
+int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,
+    PharaohCrtIntCallback detect_cpu, PharaohCrtVoidCallback initialize_control,
+    void *context)
+{
+    bind_formats(context);
+    {
+        int32_t result = detect_cpu(context);
+        initialize_control(context);
+        return result;
+    }
+}
+
+/* Complete typed callback-table translation of Pharaoh.exe 0x005618E6. */
+int32_t pharaoh_crt_exit_registry_append(PharaohCrtExitRegistry *registry, uintptr_t callback)
+{
+    size_t used = (size_t)(registry->next - registry->begin);
+    if (used >= registry->capacity) {
+        uintptr_t *grown = registry->resize(registry->context, registry->begin,
+            registry->capacity + 4u);
+        if (!grown) return 0;
+        registry->begin = grown;
+        registry->next = grown + used;
+        registry->capacity += 4u;
+    }
+    *registry->next++ = callback;
+    return 1;
+}
+
+/* Complete one-callee translation of Pharaoh.exe 0x00561953. */
+int32_t pharaoh_crt_register_exit_callback(PharaohCrtExitRegistry *registry,
+    uintptr_t callback)
+{
+    return pharaoh_crt_exit_registry_append(registry, callback) ? 0 : -1;
+}
+
+/* Complete typed drive classification translation of Pharaoh.exe 0x005624E0. */
+int32_t pharaoh_crt_drive_is_valid(uint32_t drive_index,
+    int32_t (*drive_type)(void *context, const char root[4]), void *context)
+{
+    char root[4];
+    int32_t type;
+    if (drive_index == 0) return 1;
+    root[0] = (char)('@' + drive_index); root[1] = ':'; root[2] = '\\'; root[3] = 0;
+    type = drive_type(context, root);
+    return type != 0 && type != 1;
+}
+
+static PharaohCrtLowioLeafRecord *lowio_record(PharaohCrtLowioLeafState *state,
+    uint32_t descriptor)
+{
+    return state->blocks[descriptor >> 5] + (descriptor & 31u);
+}
+
+/* Complete typed lowio translation of Pharaoh.exe 0x00562517. */
+int32_t pharaoh_crt_flush_descriptor(PharaohCrtLowioLeafState *state, uint32_t descriptor)
+{
+    uint32_t error = 0;
+    if (descriptor < state->capacity) {
+        PharaohCrtLowioLeafRecord *record = lowio_record(state, descriptor);
+        if ((record->flags & 1u) != 0)
+            error = (uint32_t)state->flush_handle(state->context, record->handle);
+    }
+    if (error == 0) return 0;
+    *state->dos_error = error;
+    *state->error_number = 9;
+    return -1;
+}
+
+/* Complete typed stream flush translation of Pharaoh.exe 0x00562BEA. */
+int32_t pharaoh_crt_flush_stream(PharaohCrtLowioLeafState *lowio,
+    PharaohCrtFileLeaf *stream)
+{
+    if (!stream) return 0;
+    if (pharaoh_crt_flush_file_buffer(stream) != 0) return -1;
+    if ((stream->flags & 0x4000u) != 0)
+        return pharaoh_crt_flush_descriptor(lowio, stream->descriptor) != 0 ? -1 : 0;
+    return 0;
+}
+
+/* Complete typed buffer flush translation of Pharaoh.exe 0x00562C25. */
+int32_t pharaoh_crt_flush_file_buffer(PharaohCrtFileLeaf *stream)
+{
+    int32_t result = 0;
+    if ((stream->flags & 3u) == 2u && (stream->flags & 0x108u) != 0) {
+        int32_t count = (int32_t)(stream->current - stream->base);
+        if (count > 0 && stream->write_bytes(stream->context, stream->descriptor,
+                stream->base, count) != count) {
+            stream->flags |= 0x20u;
+            result = -1;
+        } else if ((stream->flags & 0x80u) != 0) {
+            stream->flags &= ~2u;
+        }
+    }
+    stream->count = 0;
+    stream->current = stream->base;
+    return result;
+}
+
+/* Complete typed destructor translation of Pharaoh.exe 0x00563320. */
+void pharaoh_crt_type_info_destroy(PharaohCrtTypeInfoLeaf *info,
+    uintptr_t type_info_vtable, PharaohCrtFreeCallback release, void *context)
+{
+    info->vtable = type_info_vtable;
+    if (info->name) release(context, info->name);
+}
+
+/* Complete typed scalar deleting destructor translation of Pharaoh.exe 0x00563335. */
+PharaohCrtTypeInfoLeaf *pharaoh_crt_type_info_scalar_delete(PharaohCrtTypeInfoLeaf *info,
+    uint8_t flags, uintptr_t type_info_vtable,
+    PharaohCrtFreeCallback release, void *context)
+{
+    pharaoh_crt_type_info_destroy(info, type_info_vtable, release, context);
+    if ((flags & 1u) != 0) release(context, info);
+    return info;
+}
+
+/* Complete zero-callee fallback translation of Pharaoh.exe 0x005640FE. */
+uint32_t pharaoh_crt_cpu_feature_fallback(void) { return 0; }
+
+/* Complete typed dynamic CPU-query translation of Pharaoh.exe 0x0056413C. */
+uint32_t pharaoh_crt_detect_floating_point(PharaohCrtIntCallback detect, void *context)
+{
+    return detect ? (uint32_t)detect(context) : pharaoh_crt_cpu_feature_fallback();
+}
+
+/* Complete typed memmove translation of Pharaoh.exe 0x0056457B. */
+void pharaoh_crt_move_string_by(char *text, size_t offset)
+{
+    if (offset) memmove(text + offset, text, strlen(text) + 1u);
+}
+
+/* Complete typed character-output translation of Pharaoh.exe 0x00565307. */
+void pharaoh_crt_output_character(uint32_t value, uint8_t **cursor, int32_t *remaining,
+    int32_t *written, int32_t (*overflow)(void *context, uint32_t value), void *context)
+{
+    int32_t result;
+    --*remaining;
+    if (*remaining < 0) result = overflow(context, value);
+    else { *(*cursor)++ = (uint8_t)value; result = (int32_t)(value & 0xffu); }
+    if (result == -1) *written = -1;
+    else ++*written;
+}
+

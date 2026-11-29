@@ -5,6 +5,20 @@ static PharaohTransportWalker *walker(PharaohTransportContext *c, int32_t id)
 static PharaohTransportFormation *formation(PharaohTransportContext *c, int32_t id)
 { return id > 0 && (size_t)id < c->formation_count ? &c->formations[id] : 0; }
 
+/* Complete C translation of Pharaoh.exe 0x0040B5E0. */
+int32_t pharaoh_formation_legion_is_on_ship(
+    const int16_t formation_walkers[16],
+    const PharaohWalkerQueryRecord *walkers)
+{
+    int32_t index;
+    for (index = 0; index < 16; ++index) {
+        const int32_t walker_id = formation_walkers[index];
+        if (walker_id == 0) return 0;
+        if (walkers[walker_id].action_state == 0x12) return 1;
+    }
+    return 0;
+}
+
 int32_t pharaoh_transport_legion_ready(PharaohTransportContext *c, int32_t walker_id)
 {
     PharaohTransportWalker *ship = walker(c, walker_id);
@@ -190,17 +204,4 @@ void pharaoh_transport_enemy_move(PharaohTransportContext *c, int32_t id,
     } else if (ship->direction == c->rules->direction_destination) {
         *moving = 0;
     }
-}
-
-int32_t pharaoh_formation_legion_is_on_ship(
-    const int16_t formation_walkers[16],
-    const PharaohWalkerQueryRecord *walkers)
-{
-    int32_t index;
-    for (index = 0; index < 16; ++index) {
-        const int32_t walker_id = formation_walkers[index];
-        if (walker_id == 0) return 0;
-        if (walkers[walker_id].action_state == 0x12) return 1;
-    }
-    return 0;
 }

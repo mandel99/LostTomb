@@ -1,0 +1,5 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": ["0x0047E230", "0x0047E250", "0x0047E290"],
+  "verification": "Live Ghidra decompilation and disassembly confirmed packed 3-bit counters, 10 channels, 20-tick decay, row tables and the native XOR 0x0000FFFF masks."
+}

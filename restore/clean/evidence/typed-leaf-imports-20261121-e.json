@@ -1,0 +1,13 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation against the pinned executable; all owners are direct typed C without old-project bridges.",
+  "functions": [
+    {"address":"0x005165B0","owner":"pharaoh_player_selection_image_button_count","fact":"constant 2"},
+    {"address":"0x004B63D0","owner":"pharaoh_walker_action_is_6_7_22_or_23","fact":"action state is 6, 7, 22, or 23"},
+    {"address":"0x004BD360","owner":"pharaoh_floodplain_settings_initialize","fact":"season=0 duration=1 quality=2 next_quality=2 last_quality=0"},
+    {"address":"0x004BD580","owner":"pharaoh_floodplain_settings_reset_season","fact":"season=0 duration=1"},
+    {"address":"0x004BD5D0","owner":"pharaoh_floodplain_settings_reset_next_quality","fact":"next_quality=initial_quality"},
+    {"address":"0x004BECF0","owner":"pharaoh_flood_previous_month","fact":"January wraps to December; otherwise decrements"}
+  ]
+}

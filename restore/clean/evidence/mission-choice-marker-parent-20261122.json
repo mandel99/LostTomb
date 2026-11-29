@@ -1,0 +1,8 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address":"0x00419140",
+  "source":"Source/UI/MapInfosPanel/MissionViews.c",
+  "source_sha256":"b065bbb5e5140dbf346c37454e4f0658e0ed13aad9324cd9cc4d0ff3d1c63e91",
+  "clean":"pharaoh_mission_choice_draw_markers",
+  "contract":"validated selected campaign link; 44x44 hover test; marker variants hover=1 selected=2 normal=0"
+}

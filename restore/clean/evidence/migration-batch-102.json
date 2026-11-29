@@ -1,0 +1,31 @@
+{
+  "batch": 102,
+  "function_count": 3,
+  "groups": [
+    {
+      "new_source": "game/ui/transport_cursor.c",
+      "new_source_sha256": "72a79ccfc53aaee8b13123917ad9b3ea8957ffe24543d4c5671d46668bb8d69b",
+      "new_header": "game/include/pharaoh/ui/transport_cursor.h",
+      "new_header_sha256": "60b7f048a80e2cb4ee075d832f5eee086d04569c4a51997939ab42fc6aa24193",
+      "addresses": ["0x004B5520", "0x004D6AA0", "0x004D6B00"],
+      "native_evidence_file": "rea-transport-cursor-2026-11.json",
+      "native_evidence_sha256": "5023b4b89b7a63858559381c6306c84cd065619015bd58901975beb3963ad022",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the connected transport-cursor leaf family from REA assembly: tile walker-list lookup, embark eligibility, and land eligibility. The old project versions were absolute-address mixed C with legacy bridges."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "4193f71721d8ac8f906daa84a842308d0d8a3013a17ae7f5b153a339bc9dc50f",
+    "bootstrap_sha256": "2b32cfbf128804e9a5efa238124f106c5953220bbfda05be7314f0e632f6b4c1",
+    "cmake_sha256": "fa541002b4f13e0543bfa32bbb7dd2d52c4b2adb80904116eebcc4e1aa31ccc1",
+    "function_map_sha256": "e6e0b512ed2fefc4ea880f45c85f81f5d2046ccc4ba2833dad02d3e9017fa2fb",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "Valid walker and tile indices are an input precondition because the EXE performs no bounds checks.",
+    "The complete 104-block frame dispatcher 0x004D6B60 remains unmigrated; these helpers are not wired into the startup frame loop."
+  ]
+}

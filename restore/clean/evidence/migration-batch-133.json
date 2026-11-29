@@ -1,0 +1,32 @@
+{
+  "batch": 133,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 449 mapped functions, 146 production C files, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "088c9d1482650a9ce647cb265a28b76b7efabe6ec1f1f6d00bc9108d004e24af",
+    "library_sha256": "4a9a507b58131dfc4f410895c7cb74a28022bef85ac78c023ee699b0d31ce237",
+    "bootstrap_sha256": "587dc08034bb690f1bc7d1242c75e4bd2f44a2219d5f59757482e063e248c3a3",
+    "cmake_sha256": "bf2462a6351a9812809a74f53e3c8193692a575a29671089ff3edeebf7dfb998"
+  },
+  "groups": [
+    {
+      "addresses": [
+        "0x0055F561"
+      ],
+      "new_source": "game/runtime/digital_sound_stream.c",
+      "new_source_sha256": "6d215b3fdc6d39c5e9cc8a3826fec65752522f34453b1d834bfa8bf8375f3838",
+      "new_header": "game/include/pharaoh/runtime/digital_sound_stream.h",
+      "new_header_sha256": "9f2e88f0725e7c040aec2f1a4b0c4ba1037bff43d14c56c92da305b6af26b373",
+      "native_evidence_file": "native-digital-sound-stream-133.txt",
+      "native_evidence_sha256": "a40464479f5872cb2fa122299a659964edbbfaa6c3cb886c0fe83be4293202df",
+      "mapping_evidence_file": "digital-sound-stream-133.json",
+      "mapping_evidence_sha256": "1f3dc16ecee5d74aaad79be1940bede32f849ec8ea68a7416dc7d8d5378a7aac",
+      "direct_procedure_inventory": true,
+      "rationale": "Moved the native sound stream close method into typed C and called it directly from the minimized WM_ACTIVATE branch."
+    }
+  ]
+}

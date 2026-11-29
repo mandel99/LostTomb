@@ -1,0 +1,30 @@
+{
+  "batch": 80,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "partial native message-loop slice; no full EXE function counted",
+  "message_loop_evidence": {
+    "file": "application-message-loop-evidence-080.json",
+    "sha256": "EAF22C031A4EF259A679BC5E73AA4B5A498C70E5167573ACBF8DA68F589B2940"
+  },
+  "startup_comparison_evidence": {
+    "file": "startup-to-menu-reference-comparison.json",
+    "sha256": "2CC152FBDF7DF7D89CF1C86D1573B6D5E8978CF4695DF71514CC65791313ECA2"
+  },
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "AC47A287E39BA387EFAE686272D801F27DDEDDB0033EF5BDA36F7C709D4F9E6C",
+    "bootstrap_sha256": "88FCD46B04D274158DB24E4286357D8680322ED0C45405A89F0905F0D11428DB",
+    "cmake_sha256": "27ED94AF4FF7102D6A8BD80BF3B33F6515CB5224EDCA8EA85F8E62BDFEE1EC8B",
+    "function_map_sha256": "6b379275d83b74187d06154b581b96bfcf97d2fa27fe03e6ca012a1c9712e6d8",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "This checkpoint translates one control-flow slice of 0x00413ED0, not the complete startup procedure.",
+    "The message loop is not called by windows_bootstrap.c and still lacks startup context construction.",
+    "Native teardown, 0x004D6B60, remaining 0x004D8310 branches, and actual video/DirectDraw services remain incomplete.",
+    "No test or game process was run; the Release build is structural evidence only."
+  ]
+}

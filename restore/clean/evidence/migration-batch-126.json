@@ -1,0 +1,48 @@
+{
+  "batch": 126,
+  "function_count": 13,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 444 mapped functions, 141 production C files, 109 migration batches, 407 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "d0c5b5c12a772f113fa5db4ab7e9c858f46f2f1202c5a022ef05e4351db20b4c",
+    "library_sha256": "43f650daf248b4122135337a0b6bbfc346f6185d453ffcf220fa14734410dfef",
+    "bootstrap_sha256": "3ab210ecf97650f2806bf5d137ca709c347e7fad9fe50e230bd0ed716321ebd",
+    "cmake_sha256": "0808ca2204fdc4d72a953e4584b5ef796fdb720fe0b78d5a289dbe4dabd2cce5"
+  },
+  "known_limitations": [
+    "The bootstrap still does not construct the complete WinMain context or enter the native message/frame loop.",
+    "No application or game process was launched."
+  ],
+  "groups": [
+    {
+      "addresses": [
+        "0x004303A0",
+        "0x00430480",
+        "0x00430530",
+        "0x00430CA0",
+        "0x00430CB0",
+        "0x0047E830",
+        "0x004DDEA0",
+        "0x004DDEB0",
+        "0x004DDEC0",
+        "0x004DDF20",
+        "0x004DDF70",
+        "0x004DDF90",
+        "0x004DE080"
+      ],
+      "new_source": "game/runtime/city_view.c",
+      "new_source_sha256": "05d313df92d38a6c37643a06ebaa98da8865f8495d07ea34b1c3d29b331f6a8c",
+      "new_header": "game/include/pharaoh/runtime/city_view.h",
+      "new_header_sha256": "61b2d09bfcb0c953fbfa882b9a5bb00b376c821583937aebac2853e183edf0e0",
+      "native_evidence_file": "native-city-view-startup-126.txt",
+      "native_evidence_sha256": "0a40e135f82712fe2460acfcb077b12e5febc627f10b267b2e683bf0b591cd28",
+      "mapping_evidence_file": "city-view-startup-126.json",
+      "mapping_evidence_sha256": "47566facdab9af3fd458e1f75136bc2fb8222219e2b9a06e6224a117ba7f6141",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the connected city-view startup chain as typed C and replaced four game-state initialization callbacks with direct clean calls."
+    }
+  ]
+}

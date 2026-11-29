@@ -1,0 +1,7 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions":[
+    {"address":"0x0045FE20","source":"src/Unit00913.c","source_sha256":"7ff39ad9d56518120549961e348670adcce50e0fc2d457c97d7d4727d9973426","clean":"pharaoh_building_workshop_add_input","contract":"eligible type gate; treasury resource path; native resource-to-model mapping; primary/secondary signed-WORD stock caps"},
+    {"address":"0x004C3AC0","source":"Source/Religion/ReligionManager/PtahEffects.c","source_sha256":"578efa0b1a2aa91762a1b10c5be3ab0e6d5139783f1ac5b2e7c35c45dc23ec97","clean":"pharaoh_ptah_minor_blessing","contract":"eligible shipwright/weaver/jeweler selection; CRT random modulo eligible count; fill matching active workshops"}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation matched reset/append initialization, retained initial count/used values, scan-rescan loop, native failure break, initial-used/count capacity tests, +1000 byte and +100 offset growth, existing-data copies, allocation failures, and full EAX 0/1 result. The prior clean owner was corrected to include initial_used and initial_count in the native allocation conditions.",
+  "functions": [["0x0041C740", "pharaoh_file_list_load"]]
+}

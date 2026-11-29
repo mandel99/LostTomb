@@ -1,0 +1,41 @@
+{
+  "schema": "pharaoh-mouse-update-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_address": "0x004CF210",
+  "rea_complete_dossier_evidence_id": "ev_63472478cf3315ce205190a6ef160fbdcca4e6a425c4b6c6c677070217b61269",
+  "native_pseudocode_file": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "native_pseudocode_file_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "native_body_range": ["0x004CF210", "0x004CF452"],
+  "native_direct_callees": [
+    "GetCursorPos",
+    "0x004CDE60",
+    "0x004CDE40",
+    "0x0053B090"
+  ],
+  "native_state_contract": {
+    "cursor_screen_coordinates": "two 32-bit stores",
+    "cursor_sample_coordinates": "two 16-bit stores when the native capture flag is nonzero",
+    "drag_state": "32-bit state; state 1 changes to state 2 when either logical coordinate is more than 0x32 from its anchor",
+    "logical_coordinates": "percentage-scale each cursor sample by the viewport dimension, then apply the shared signed percentage adjustment",
+    "raw_buttons": "byte bit 0 is left down; bit 1 is right down",
+    "transition_flags": "per-call edge flags clear first, then set on button transitions",
+    "movement_timing": "movement resets last-change time and elapsed time; stationary coordinates update elapsed time using 32-bit subtraction",
+    "left_button_down": "calls 0x0053B090 with slot 0",
+    "right_button_down": "sets the pressed edge and returns before the final common reset"
+  },
+  "implementation": {
+    "source": "game/runtime/mouse_update.c",
+    "header": "game/include/pharaoh/runtime/mouse_update.h",
+    "typed_dependencies": [
+      "pharaoh_scale_value_to_percent (0x004CDE60)",
+      "pharaoh_adjust_by_percentage (0x004CDE40)",
+      "pharaoh_sound_effect_request (0x0053B090)"
+    ],
+    "overflow_behavior": "32-bit coordinate add/subtract wraps are explicit. A native IDIV overflow is returned as a typed status because it is an exception rather than a value."
+  },
+  "limitations": [
+    "Native GetCursorPos return is ignored; the C operation requires a valid cursor sample. Failure-path stack contents in the native function are unspecified.",
+    "The mouse owner is compiled but not yet connected to the host window procedure or frame dispatcher.",
+    "No behavior test or game process was run."
+  ]
+}

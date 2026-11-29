@@ -1,0 +1,4 @@
+Target: pharaoh_music_population_test
+Result: passed (1/1 CTest target)
+Covered: overlapping population intervals, force and non-force paths, no matching track range, current/previous track updates, waiting-state behavior, and direct range storage.
+Scope: source-only test; no original/restored game launch and no native Unicorn replay.

@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_b9ddae87612c13b49245e5b8cbd8e3029449f36b2c831fe0ec196d6bf69fb597 and live Ghidra confirmed zero callees, exactly eight links, signed link IDs/amounts at offsets 0x3A/0x3C, subtype test and results 0/1/2 at threshold 3200. Prior LostTomb C supplied the typed algorithm.",
+  "functions":[
+    ["0x0045D570","pharaoh_storageyard_get_space_info","game/commerce/storage_queries.c"]
+  ]
+}

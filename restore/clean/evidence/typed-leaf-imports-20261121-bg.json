@@ -1,0 +1,10 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, exact loop bounds, cursor widths and update timing, signed WORD house fields, merged-house capacity multiplication, excluded states and level thresholds. Prior LostTomb CityPlayer and Building static layouts establish all named offsets.",
+  "functions":[
+    ["0x00458E20","pharaoh_house_population_add","game/building/type_queries.c"],
+    ["0x00458F00","pharaoh_house_population_remove","game/building/type_queries.c"],
+    ["0x00458F80","pharaoh_house_population_calculate_types","game/building/type_queries.c"]
+  ]
+}

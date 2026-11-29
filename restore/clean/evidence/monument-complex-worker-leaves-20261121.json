@@ -1,0 +1,19 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x004E0530",
+      "name": "pharaoh_mausoleum_monument_worker_active",
+      "result": "logical byte; saved typed callers consume AL",
+      "source": "reused/restore/generated/mixed/runtime/MonumentComplexQueries.c",
+      "verification": "Live Ghidra decompile confirms building type 222 gate, worker validation, action fallback, accepted types/actions and stale-slot clearing."
+    },
+    {
+      "address": "0x00542110",
+      "name": "pharaoh_sun_temple_monument_worker_active",
+      "result": "logical byte; saved typed callers consume AL",
+      "source": "reused/restore/generated/mixed/runtime/MonumentComplexQueries.c",
+      "verification": "Live Ghidra decompile confirms worker validation, action fallback, accepted types/actions and stale-slot clearing."
+    }
+  ]
+}

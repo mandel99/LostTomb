@@ -1,0 +1,6 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": ["0x0055D480", "0x0055D4C0", "0x0055D590", "0x0055D630"],
+  "facts": "zero callees; ECX object; frame +0x48; descriptor +0x40; variant +0x44; repeats +0x78; x87 C0 comparisons retained",
+  "reuse": "SpriteCycleAddForward.c, SpriteCycleAddReverse.c, Unit02668.c, Unit02669.c, SpriteCycleNumeric.h"
+}

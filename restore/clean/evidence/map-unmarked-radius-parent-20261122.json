@@ -1,0 +1,1 @@
+{"schema":"losttomb.typed-parent.v1","original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d","address":"0x00480060","name":"pharaoh_map_find_unmarked_tile_within_radius","verification":"Existing LostTomb Unit01171.c compared with live Ghidra pseudocode: radii 1 through maximum inclusive, early return 1 on mapped 0x004800B0 success, otherwise 0."}

@@ -1,0 +1,26 @@
+{
+  "schema": "pharaoh-smack-video-shutdown-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x005391E0",
+    "body_range_inclusive": ["0x005391E0", "0x0053921E"],
+    "body_bytes": 63,
+    "basic_blocks": 7,
+    "procedure_info": "ev_d1665b1f44549214044016051dff68f850c92597ee7402943a28098b768cbfda",
+    "pseudocode": "ev_17a8b0df7eb9d4c44cbaf443313430f685694159ef7e79d3b404c0909407f386",
+    "function": "pharaoh_smack_video_shutdown"
+  },
+  "source": "game/runtime/smack_video_shutdown.c",
+  "header": "game/include/pharaoh/runtime/smack_video_shutdown.h",
+  "integration": "The WM_DESTROY helper now calls this clean owner directly.",
+  "preserved_order": [
+    "return when Smacker system inactive",
+    "conditionally close sound device",
+    "conditionally close and clear Smacker movie handle",
+    "finish sound shutdown"
+  ],
+  "limitations": [
+    "0x004CE100 and 0x004CE2D0 remain typed operations in the context.",
+    "SmackClose@4 remains a typed operation in the context."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable live Ghidra instruction checks plus native button-table offsets.",
+  "functions": [
+    {"address":"0x0041E100","owner":"pharaoh_map_selection_row_buttons","fact":"mode 1 returns layout+0x90, otherwise layout+0"},
+    {"address":"0x0041E120","owner":"pharaoh_map_selection_toggle_buttons","fact":"returns layout+0x120"},
+    {"address":"0x0041E130","owner":"pharaoh_map_selection_image_buttons","fact":"returns layout+0x140"},
+    {"address":"0x0041E190","owner":"pharaoh_map_selection_buttons","fact":"mode 1 returns layout+0x330, otherwise layout+0x188"}
+  ]
+}

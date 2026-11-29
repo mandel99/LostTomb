@@ -1,0 +1,15 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entries": {
+    "0x004F64B0": "vector construct: base 0x00EAAF68, stride 0xE0, count 0x32, ctor 0x004F6500, dtor 0x004F6510",
+    "0x004F64E0": "reverse vector destroy: same base, stride and count",
+    "0x004F6500": "ECX object; zero DWORDs +8,+4,+0; return object in EAX",
+    "0x004F6510": "tail jump to 0x004F6560",
+    "0x004F6560": "ECX object; zero DWORDs +8,+4; return zero in EAX"
+  },
+  "reuse": [
+    "generated/mixed/src/Unit02183.c",
+    "generated/mixed/runtime/ActorRingLifecycle.c",
+    "game/include/Pharaoh/game/building/FerryQueueTypes.h"
+  ]
+}

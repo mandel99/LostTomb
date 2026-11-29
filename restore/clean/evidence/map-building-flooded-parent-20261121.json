@@ -1,0 +1,7 @@
+{
+  "address": "0x00487E30",
+  "name": "pharaoh_map_building_is_flooded",
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra disassembly verifies 0x108-byte building indexing, signed 16-bit x/y loads at offsets 6/8, argument order, and direct tail result from 0x00487DC0; old complete Orientation.c agrees.",
+  "callees": ["0x00487DC0"]
+}

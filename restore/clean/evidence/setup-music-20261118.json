@@ -1,0 +1,26 @@
+{
+  "scope": "Setup.mp3 host integration; no new native function completeness claims",
+  "native_evidence": [
+    "Cached native 00520E00 and 004D75D0 menu music gate",
+    "Existing typed 0055F449 stream play and 0055F5A1 stream status owners"
+  ],
+  "behavior": "Start audio\\music\\setup.mp3 on channel 0 with loop count 0 only when sound is ready, music enabled, and not already playing; preserve playback between intro and menu; close active streams before the Miles device.",
+  "verification": {
+    "previous_button_bink_contracts": "passed",
+    "workflow": "only pre-existing stale latest migration library hash check failed",
+    "game_launched": false,
+    "release_build": "passed",
+    "miles_exports": 22,
+    "controlled_menu_music_cases": 7,
+    "listening_test": false
+  },
+  "source_sha256": {
+    "game/platform/windows_sound.c": "131e30b356f04337da057ec3b6b9b305e2ada6cfcd74426ced9d6b42caf5b9cb",
+    "game/include/pharaoh/platform/windows_sound.h": "df2029f3b24e22936f7357c19d839f04c32306b8879580d697e8680412bc9065",
+    "game/platform/windows_startup_dispatch.c": "0949edc9bcdd9dac096a0de59ddbe6346277fe4166441a9836cd006aacd524ca",
+    "game/ui/front_menu_render.c": "1fe9c66e88653a98fdf0ecc03a460dcf3ef96fcbaf67778bac58ccff39d36269",
+    "game/include/pharaoh/ui/front_menu_render.h": "350637b7451a77fb307bb9e7a54f76b937276c9ff3d5dcba9ce8049e17094139",
+    "tests/startup_sound_contract_test.c": "4a9fde61eab638f2209dd52c3054059dea5a7a09280db6742e92852f81dd1d30"
+  },
+  "exe_sha256": "f98cc1515e2c0e208afa902dacfac68a2994a93a49e37213069650c867499d3b"
+}

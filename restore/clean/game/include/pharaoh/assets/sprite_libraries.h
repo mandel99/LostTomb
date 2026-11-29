@@ -111,14 +111,25 @@ uint8_t pharaoh_sprite_library_load_named(
 void pharaoh_sprite_libraries_load_all(
     const PharaohSpriteLibraryLoadContext *context,
     const char *const names[PHARAOH_SPRITE_LIBRARY_COUNT]);
+void pharaoh_sphinx_load_stage_libraries(
+    const PharaohSpriteLibraryLoadContext *context, int16_t stage,
+    const char *const stage_names[][3], const char *fixed_name);
 uint8_t pharaoh_sprite_library_read(
     const PharaohSpriteLibraryReadContext *context,
     PharaohSpriteLibrary *library, const char *name, int32_t library_index,
     PharaohSpriteImageRecord *images, uint32_t first_image,
     PharaohSpriteTagRecord *tags, uint32_t first_tag);
+uint32_t pharaoh_sprite_group_first_image(
+    const PharaohSpriteGroupRecord *groups, int32_t group);
+const PharaohSpriteImageRecord *pharaoh_sprite_image_record(
+    const PharaohSpriteImageRecord *images, int32_t image_count,
+    int32_t image);
+uint8_t pharaoh_sprite_image_dimensions(
+    const PharaohSpriteImageRecord *images, int32_t image_count,
+    int32_t image, int32_t *width, int32_t *height);
+uint32_t pharaoh_sprite_animation_next_frame(
+    const PharaohSpriteImageRecord *images, int32_t image_count,
+    const uint8_t *animation_should_advance, int32_t image,
+    uint32_t frame);
 
-uint32_t pharaoh_sprite_group_first_image(const PharaohSpriteGroupRecord *groups,int32_t group);
-const PharaohSpriteImageRecord *pharaoh_sprite_image_record(const PharaohSpriteImageRecord *images,int32_t image_count,int32_t image);
-
-void pharaoh_sphinx_load_stage_libraries(const PharaohSpriteLibraryLoadContext *context,int16_t stage,const char *const stage_names[][3],const char *fixed_name);
 #endif

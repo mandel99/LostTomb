@@ -1,0 +1,10 @@
+Pinned Pharaoh.exe SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d
+Ghidra disassembly, 2026-11-17. No game execution.
+
+/* 004e7e40 FUN_004e7e40 */
+MOV EAX,[cityPlayers[1]+0x2794]; TEST AX,AX; JLE return;
+DEC EAX; MOV [cityPlayers[1]+0x2794],AX; RET.
+Only the low signed 16 bits are tested and stored. The old project's
+CityPlayerTypes.h places this word at the start of reserved8; its wider
+semantic role remains unresolved. The direct caller is native simulation
+tick 0x004D7090 after CitySimulationPhaseDispatch.

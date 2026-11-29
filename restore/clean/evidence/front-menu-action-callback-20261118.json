@@ -1,0 +1,57 @@
+{
+  "schema": "pharaoh-front-menu-action-callback-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source_evidence": {
+    "archive_path": "E:\\Downloads\\pharaoh_boot_to_state00_full_reconstruction.zip",
+    "archive_sha256": "1b69622b3367c22d77ece1e341fa1eba2d5b414af8040f5f500476f83a390448",
+    "state00_member_sha256": "c1dd6314fc4ba1ef17e50936d7bf0dc714bb11ca9c6d8b016da044fe23e15a9e",
+    "call_sites_member_sha256": "99fdbbc34087391be1d87a321869b83c0bb53e5c12f8acbae6851fc42a6e0c1b",
+    "live_ghidra_observation": {
+      "read_memory_at": "0x00417FF0",
+      "first_bytes": "a1 98 b1 d3 00 53 33 db b9 01 00 00 00 83 f8 04 88 1d a8 8e e3 00 89 0d 2c 2a 5d 00 0f 87",
+      "callback_data_xrefs": ["0x0057BD90", "0x0057BDAC", "0x0057BDC8", "0x0057BDE4", "0x0057BE00"],
+      "xref_count": 5,
+      "function_recognition": "Ghidra has no procedure object at 0x00417FF0; the executable bytes and five table references are present."
+    },
+    "callback_behavior": [
+      "All five front-menu buttons use the same primary callback and action IDs 0 through 4; the secondary callback is an empty return.",
+      "Every callback clears the menu action byte and sets the menu action reset dword before dispatch.",
+      "Action 0 calls the continue-game routine, then clears the continue-campaign flag.",
+      "Action 1 minimizes the game window and opens the support URL.",
+      "Action 2 writes the observed campaign-selection fields, then calls the campaign-selection routine.",
+      "Action 3 calls the high-score routine, then selects window state 0x53.",
+      "Action 4 posts WM_KEYDOWN with VK_ESCAPE to the game window."
+    ],
+    "limitations": [
+      "The archive labels its C as a static semantic reconstruction, not a drop-in port; its callback body uses absolute-address reads/writes and opaque Original_* boundaries.",
+      "Current Ghidra/REA did not expose 0x00417FF0 as a standalone procedure; the callback contract is taken from the archive reconstruction and its verified call-site/disassembly evidence.",
+      "The meanings of several callback state fields are not established; clean C retains neutral field names for observed writes."
+    ]
+  },
+  "prior_project_search": {
+    "clean_owner": "none found in restore/clean/game or reused/restore/game",
+    "mixed_owner": "reused/restore/generated/mixed/runtime/MenuActions.c uses U/B absolute-address macros and address-based game dispatch",
+    "callee_owners": {
+      "continue_game": "reused/restore/generated/decompiled/src/Unit02286.c uses absolute-address macros and Original_* calls",
+      "campaign_selection": "no clean C owner found",
+      "high_scores": "no clean C owner found"
+    }
+  },
+  "clean_c": {
+    "action_source": "game/ui/front_menu_action.c",
+    "action_source_sha256": "21BB83CF48775FB7BDFBC90C9CC43B7DE69F98949EBD22433084D647C3BB8EDB",
+    "action_header": "game/include/pharaoh/ui/front_menu_action.h",
+    "action_header_sha256": "27B3DABB1E0AF80C1D06456AD99D1513E8F82CF6CAFA7BD1648A17B68E695E95",
+    "input_integration_source_sha256": "B45ADFBF9E98B388D901749DD4321311398FDA354D3625C830B35180A88F94BD",
+    "input_header_sha256": "CEA4437EA4B4414EC88CCF77ED7592D5A40A61CA70FF2B73D1BA92DDA22F80D9",
+    "cmake_sha256": "E32B2BF63AAF5F512DD540D587D3AFB4D905DDD5B174661B626900F4840761E1",
+    "scope": "Typed callback control flow and observed state writes are implemented. The game-operation targets are explicit required callbacks; their bodies and production context wiring remain unresolved, so this is not counted as a complete conversion of 0x00417FF0 or its callees."
+  },
+  "verification": {
+    "release_build": "passed: pharaoh_clean_bootstrap",
+    "library_sha256": "9F15BBAAC39F4E6E64C3C35A33B599F8C6F6BAC75BFEFF1DD1C8D7E488A9FF90",
+    "bootstrap_sha256": "0D0F38635B8F90F6AFCDBB41254A0EB97EF2BA4634D2099E9DF97EB2E4F3633D",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

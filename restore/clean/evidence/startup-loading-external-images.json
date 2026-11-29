@@ -1,0 +1,60 @@
+{
+  "evidence_type": "startup_external_bitmap_presentation",
+  "original_executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_program": "Pharaoh.exe x86 PE, initialized memory identity confirmed by get_program_info",
+  "native_sequence": [
+    {
+      "address": "0x00414420",
+      "behavior": "draws checkpoint stages 0-3, selects group 11 text items 7-10, then item 11 and final background, with update pumps between them"
+    },
+    {
+      "address": "0x00520B20",
+      "behavior": "clears surfaces for stage 0, then draws image base plus stage index at the startup image coordinates"
+    },
+    {
+      "address": "0x00520AF0",
+      "behavior": "draws final startup background image"
+    },
+    {
+      "address": "0x0053E590",
+      "behavior": "native sprite dispatch handles external image records and selects a named bitmap source"
+    }
+  ],
+  "installed_sg3_observations": [
+    {
+      "file": "Pharaoh_Unloaded.sg3",
+      "image_indices": "509-512",
+      "records": "type 1, uncompressed, external",
+      "bitmap_id_byte_offset": "0x38",
+      "bitmap_ids": "26-29",
+      "bitmap_table": "zero-based entries 25-28: Load1.bmp through Load4.bmp",
+      "pixel_source_bytes": 614400
+    },
+    {
+      "file": "Expansion.sg3",
+      "image_index": 899,
+      "record": "type 1, uncompressed, external",
+      "bitmap_id_byte_offset": "0x38",
+      "bitmap_id": 19,
+      "bitmap_table": "zero-based entry 18: bag_logo.bmp",
+      "pixel_source": "bag_logo.555",
+      "pixel_source_bytes": 614400
+    }
+  ],
+  "installed_asset_sha256": {
+    "pharaoh_unloaded_sg3": "f5205aa7811207b4082fea753825cbec5ccb58ac7a2a665149804477488598d6",
+    "expansion_sg3": "d45301d1bd30c8bf3a82956f20a46ee35151f0f76699d00f91659efe535f972e",
+    "load1_555": "84769da63059c91380da4198f20a0672363e6e49b825526891e94cc684a8cea2",
+    "bag_logo_555": "994b979e2f1e743486d470eacc1f023828e682d2bd9b4589d37b1048bcbea083"
+  },
+  "source_sha256": {
+    "startup_host": "aafe9dfaa18b3857b17bdd1c1488abfe29a344707d37f0a621e9aa45f62b2a60",
+    "sprite_image_record": "a3a555875da88e8a87265ec0834ce3dec8bab21f85f7f1ca7fdc80ed70f35223",
+    "release_library": "ee664a20b6aa49b6db06172a9b949dcfe86c6e99c6c64a60c78d11d35fb25dd8",
+    "release_exe": "d3650f0d6394a20678a3c10b490a5ea4dd9696cb481b6620f839a5a169f7030f"
+  },
+  "comparison": "Nesutera loading order matches the executable. Its current ResolveBitmap uses Bitmaps[BitmapId], but executable records encode the external bitmap ID one-based: image 509 has ID 26 while SG3 table entry 25 is Load1.bmp (StartIndex 509). Clean C therefore uses bitmap_id - 1.",
+  "transparent_key_pixels_in_loading_files": 0,
+  "host_game_launched": false,
+  "ghidra_session_closed": false
+}

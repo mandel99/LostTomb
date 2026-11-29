@@ -157,7 +157,7 @@ PharaohMouseUpdateStatus pharaoh_mouse_update(
     return PHARAOH_MOUSE_UPDATE_COMPLETE;
 }
 
-/* Unchanged typed C dependency, native0x004CF620. */
+/* Complete C translation of Pharaoh.exe 0x004CF620. */
 int32_t pharaoh_mouse_inside_rect(int32_t mouse_x, int32_t mouse_y,
     int32_t x, int32_t y, int32_t width, int32_t height)
 {

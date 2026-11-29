@@ -1,0 +1,8 @@
+{
+  "addresses": ["0x004C9340", "0x004C95D0"],
+  "names": ["pharaoh_empire_trade_tooltip_resource", "pharaoh_editor_trade_prices_tooltip_resource"],
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/ui/empire_hit_testing.c",
+  "verified": "old complete LostTomb C plus live Ghidra decompilation and mapped callees",
+  "contract": "native resource order, open/closed empire layouts, editor row tables, hit rectangles and bought/sold result byte"
+}

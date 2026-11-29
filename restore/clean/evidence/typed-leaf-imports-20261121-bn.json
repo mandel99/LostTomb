@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, thiscall receiver, signed low-word inputs, exact nonnegative compaction order, -1 sentinels and writes at ScenarioValue offsets 2/4/6. Prior LostTomb C supplied the complete typed algorithm.",
+  "functions":[
+    ["0x0044C780","pharaoh_scenario_value_pack_range","game/events/event_queries.c"]
+  ]
+}

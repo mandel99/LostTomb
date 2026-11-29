@@ -1,0 +1,24 @@
+{
+  "schema": "pharaoh-native-function-translation-v1",
+  "address": "0x00539220",
+  "name": "pharaoh_smacker_window_video_end",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "rea_procedure_info_evidence_id": "ev_1d1f23fec3081ed4d8e392147941c063991c830581539a99cbe08fc664cf2305",
+  "native_body_range": ["0x00539220", "0x0053924A"],
+  "native_body_bytes": 43,
+  "rea_evidence_id": "ev_b4a2523d2bdd3e61726476113948df07012dd7cbaf8e73599b203ccccffbd897",
+  "native_logic": [
+    "Set the current window to the low byte of the previously saved return-window value.",
+    "Clear the 32-bit playback-active flag.",
+    "If the shared video-system state is 2, request redraw.",
+    "Set that same shared video-system state to zero."
+  ],
+  "typed_fields": {
+    "video_system_state": "same signed 32-bit field checked for zero by 0x00538DC0 and checked for value 2 here",
+    "playback_active": "32-bit flag cleared by the native function",
+    "return_window_id": "signed 32-bit saved value; low byte written to the one-byte window ID",
+    "current_window_id": "one-byte destination",
+    "redraw_requested": "one-byte destination"
+  },
+  "game_launched": false
+}

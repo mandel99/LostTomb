@@ -1,0 +1,6 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00496550",
+  "old_owners": ["generated/decompiled/src/Unit01338.c", "generated/mixed/runtime/BuyerTransfer.c"],
+  "verification": "Live Ghidra: six native arguments, zero callees, building stride 0x108, signed WORD stocks at +0x56, full-EAX result."
+}

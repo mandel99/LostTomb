@@ -1,0 +1,33 @@
+{
+  "batch": 134,
+  "function_count": 4,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release",
+    "structural_workflow_verify": "passed: 453 mapped functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "e1cdaf8bda674a89c31741d054fc1936b89b01873d2540b0519b8f9b61807a4e",
+    "library_sha256": "0da6bc7bc6110c92d63b2d6cf912942abf75afd6f2a346424d06bb447bb6f770",
+    "bootstrap_sha256": "1ede758d81a5c1e98374ec44bd6366624a69c11480e597886cc160452e26c35a",
+    "cmake_sha256": "3ca864e232cfd295599f1e4a4c48057e8e408128c68aba88515e61bc11e5f030"
+  },
+  "groups": [
+    {
+      "addresses": [
+        "0x0055F5A1",
+        "0x0055F5F4",
+        "0x0055F639",
+        "0x0055F449"
+      ],
+      "new_source": "game/runtime/digital_sound_stream.c",
+      "new_source_sha256": "6d215b3fdc6d39c5e9cc8a3826fec65752522f34453b1d834bfa8bf8375f3838",
+      "new_header": "game/include/pharaoh/runtime/digital_sound_stream.h",
+      "new_header_sha256": "9f2e88f0725e7c040aec2f1a4b0c4ba1037bff43d14c56c92da305b6af26b373",
+      "native_evidence_file": "native-digital-sound-stream-134.txt",
+      "native_evidence_sha256": "3b9b5e3a140b94eab41b0c9fb89237320f09436e07e8f20437d718a8577c44ea",
+      "direct_procedure_inventory": true,
+      "rationale": "Typed the four native Miles stream operations adjacent to the startup frame dispatcher."
+    }
+  ]
+}

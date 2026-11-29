@@ -1,0 +1,55 @@
+{
+  "schema": "pharaoh-file-read-part-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x004CE480",
+    "entry_marker": "/* 004ce480 native function entry */",
+    "body_range": ["0x004CE480", "0x004CE6D9"],
+    "body_bytes": 602,
+    "parameters": [
+      {"position": 1, "type": "const char *path"},
+      {"position": 2, "type": "void *destination"},
+      {"position": 3, "type": "int32_t byte_count"},
+      {"position": 4, "type": "int32_t offset"}
+    ],
+    "return": "signed result from the last performed native read; if no read is performed, the initialized result remains zero",
+    "calling_convention": "Ghidra reports unknown; the clean owner is a typed logic API, not an ABI shim"
+  },
+  "native_behavior": {
+    "primary_open": "Opens path with flag 0x8000. If that fails, changes byte zero of the persistent C:\\ path buffer to the startup media-drive character, writes NUL at byte three, copies path beginning at byte three, and tries again.",
+    "retry": "While the media-prefixed open fails, shows the existing file-load retry prompt and retries only when its result is exactly 1.",
+    "read": "For an open handle, seeks to offset from origin zero. On seek result other than -1, reads byte_count bytes and stores the read result. Closes every successfully opened handle, including after seek failure.",
+    "secondary_path": "When read result is below one, clears a 65-byte local buffer, captures and uppercases the path extension, prefixes 555\\ only for extension 555, then copies the original path and tries this path.",
+    "media_root_retry": "If the secondary read result is below one, invokes 0x004CE100 on the secondary path, retries open/seek/read, then calls 0x004CE2D0 regardless of retry success. Returns the last read result."
+  },
+  "native_constants": {
+    "read_open_flag": "0x8000",
+    "seek_origin": 0,
+    "media_prefixed_path_initial_text": "C:\\",
+    "secondary_folder_prefix": "555\\",
+    "secondary_extension": "555",
+    "secondary_buffer_bytes": 65
+  },
+  "clean_c": {
+    "source": "game/runtime/file_read_part.c",
+    "header": "game/include/pharaoh/runtime/file_read_part.h",
+    "function": "pharaoh_file_read_part",
+    "typed_dependencies": [
+      "PharaohFileSizeContext open/close operations",
+      "typed seek/read operations",
+      "PharaohFilePathState shared with 0x004CE100 and extension operations",
+      "pharaoh_file_load_retry_prompt",
+      "pharaoh_file_directory_reset"
+    ],
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "prior_project_search": {
+    "finding": "The former FileManagerAdapters.c only forwards FileManagerIoReadFilePart to Original004CE480. The existing clean game-data reader uses a separate stdio-style backend and does not contain this descriptor retry/fallback algorithm."
+  },
+  "known_limits": [
+    "The persistent media-prefixed path buffer must begin with the native C:\\ prefix and have room for the input path.",
+    "The secondary path uses the native 65-byte stack buffer; inputs must fit the original native scratch capacity.",
+    "The supplied live startup capture stops before asset/file reads and does not dynamically exercise these fallback branches."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.crt-float-format-bindings-leaf.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x005618AE",
+  "source": "generated/decompiled/src/Unit02797.c",
+  "clean": "pharaoh_crt_float_format_bindings_initialize",
+  "verification": "Live Ghidra disassembly: six DWORD stores, zero calls; slots 0 and 5 receive the same conversion callback. Clean C exposes the five native callback addresses as typed dependencies."
+}

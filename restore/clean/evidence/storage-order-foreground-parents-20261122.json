@@ -1,0 +1,11 @@
+{
+  "executable_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source":"Source/UI/StorageOrdersUI/StorageForeground.c",
+  "source_sha256":"e065e38630377f6501e808678e8cbc2a3b1fca3c7454d96b9fd84776aed86626",
+  "shared_contract":"button x+100,y+h*16-34,w=(blocks-12)*16,h=20; centered text x+80,y+h*16-30,w=(blocks-10)*16",
+  "functions":[
+    {"address":"0x00501140","clean":"pharaoh_building_info_draw_bazaar_foreground","language":[97,6]},
+    {"address":"0x00501A40","clean":"pharaoh_building_info_draw_granary_foreground","language":[98,5]},
+    {"address":"0x005026F0","clean":"pharaoh_building_info_draw_storage_yard_foreground","language":[99,2]}
+  ]
+}

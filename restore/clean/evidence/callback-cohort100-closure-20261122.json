@@ -1,0 +1,89 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "scope": "Twenty previously completed typed C owners newly mapped; not twenty newly written functions. Host bindings and whole-game equivalence remain separate.",
+  "previous_sources": {
+    "runtime/EditorModalActions3.c": "b2402164cf55758af735c40f7a867a7f6b7d6fbcbd07b359942ddac0fc8bb413",
+    "runtime/SmallButtonActions2.c": "3d7f8825dff4bfd11afbeba4e7a5f9f3a012be1dc373b6631ea7d41fe7efab38",
+    "runtime/MenuTableActions.c": "9ebac816f4fbb41b6618bf4be0210942711dc155f84c9b3ca5839e6b5642dd3e",
+    "runtime/SelectionButtonActions.c": "6c52701e212ff6a1a6504d9ce09c03a7b25ffbee7a5d8e16054f24b2fd8506b4",
+    "runtime/EditorPopupActions.c": "b26ea3030c812ba6ceff6be8e3f35bda916321a1e1fc6d22ea4808b36c7aea2e",
+    "runtime/EditorPermissionsActions.c": "0047fbc8faa934867c456e1e064deab16876febe01ed7ba15f7efa48b8ca044a"
+  },
+  "prior_clean_evidence": "legacy-front-end-c-reuse-20261121.json",
+  "native_verification": [
+    "Live Ghidra 00408AC0..00408C1F: three wrapped x+140/y+56 DWORD numeric requests, WORD selection request, palette wrap with intermediate BYTE store, flag BCA30C=1 BEFORE palette update, option toggle compares exactly BYTE1.",
+    "00414730 consumes only the palette low BYTE, writes 00784CB0, calls 00486E70 then 004DEA50, returns full EAX0. Replaced one merged operation with two explicit operations; added missing BYTE flag. Live Ghidra child decompiles are void/no arguments and expose no in_/unaff_ register inputs.",
+    "00418390 reads full DWORD E38EBC, which is PharaohSettingsFile.is_custom_scenario at +64 hex, not timer activity. Renamed clean input accordingly. Real timer/transition endpoint receives 0,59,1000, followed by four native DWORD zero stores and BYTE redraw.",
+    "00409510 shows message32/1/0 without redraw; 0040AAC0 shows29/1/0 then redraw; 0040AAE0 uses the entire secondary DWORD and stores dirty before window9/7.",
+    "Live Ghidra 00409150..004091FF: WORD god/complex values; preserve noncanonical complex values, wrap WORD status increment, signed WORD >2 clamp, zero status clears complex.",
+    "Live Ghidra 004022D0 and 00409490: BYTE confirmation==1; signed WORD cost in 106-byte city record; selected city reload after finance; unsigned state>=50 guard; signed funds<=-5000; route BYTE must equal1; exact dialogs/callback identities.",
+    "Live Ghidra popup windows00409200/00409240/00409350 preserve fifteen arguments, WORD/DWORD targets, groups32/151/152 and alternate count62/63. No invented UI action.",
+    "Live Ghidra004062D0 toggles full DWORD by equality-to1, not truthiness; 004EA840 wraps DWORD decrement then signed upper clamp to1 before writing player setting and window/redraw BYTEs."
+  ],
+  "groups": [
+    {
+      "source": "game/ui/small_button_callbacks.c",
+      "count": 4
+    },
+    {
+      "source": "game/editor/modal_actions.c",
+      "count": 7
+    },
+    {
+      "source": "game/editor/god_buttons.c",
+      "count": 2
+    },
+    {
+      "source": "game/editor/popup_actions.c",
+      "count": 5
+    },
+    {
+      "source": "game/ui/selection_button_actions.c",
+      "count": 1
+    },
+    {
+      "source": "game/ui/table_actions.c",
+      "count": 1
+    }
+  ],
+  "source_sha256": {
+    "game/ui/small_button_callbacks.c": "6c8286c92d83b79c9799cf936a1c8eda0d1b6d3d4b96fd6d89c9e1ad0c899d70",
+    "game/include/pharaoh/ui/small_button_callbacks.h": "00d147bda798f991b82e89bd13eb17f8f27c40e756e581996f48fe46d8e6bada",
+    "game/editor/modal_actions.c": "da380db145ec2a45096928ea5aaf0fee345fe18410abf52437a574eac677f085",
+    "game/include/pharaoh/editor/modal_actions.h": "5909b23bb0512c482cfc51dfcfabac296ff47785394ddebe5468b350a5c85233",
+    "game/editor/god_buttons.c": "18445693a6dca4ddc05295b8b07462ccd91c53fd84e5f2328a9fd815096257c7",
+    "game/include/pharaoh/editor/god_buttons.h": "1a7c06ad0ccef6280c8868caabd6e3439ce2c5571e6d68cd02cb669e44ff39f7",
+    "game/editor/popup_actions.c": "2364b314649bcbc3aa2c8a6e8a69c4a40e16983e194d84d97d58538efbe1027e",
+    "game/include/pharaoh/editor/popup_actions.h": "d2ff34ddf0bd9595e459bac4931a2eddd47578d435783367311df5b039d0d98c",
+    "game/ui/selection_button_actions.c": "c7b2923993caf6eeac66e142cde25ac75ccf0cccfc485ff88ce40074a2e88b1e",
+    "game/ui/table_actions.c": "c9cffd4512e92bda5f4d5c95f3b88a861d73c136edbb26149542b8efa8f99fad",
+    "tests/clean_game_test.c": "ace415f3728f8ab384dcc41c7758897e39e876d0679685c7d56f601a71670e69"
+  },
+  "integration": {
+    "release_build": "passed without warnings",
+    "default_clean_tests": "passed",
+    "library_sha256": "ad11e5d77f02fdee2c168380ea1f637b5000fe606e56425884376dee6a6c12c5",
+    "exe_sha256": "a58d8c04a72157385e0fe157066639517061c528176e136ac19883c81735af77",
+    "test_exe_sha256": "fa80bac98f754e015bf76052be88eb554baed873b9b795611be3eadf66ab1b9a",
+    "new_test_scripts": 0,
+    "host_launched": false,
+    "mapped_functions": 1801,
+    "unique_addresses": 1801,
+    "unique_names": 1801,
+    "workflow_errors": {"outside_game":108,"record_source_hashes":30,"cmake_omission":1,"platform_bridge_pattern":1,"latest_library_hash":1},
+    "compiled_cohort_symbols": 100,
+    "missing_compiled_cohort_symbols": 0,
+    "historical_records_modified": false
+  },
+  "native_C_replay": {
+    "passed": true,
+    "cases": 212,
+    "entries": [
+      "0x00414730",
+      "0x00408BC0",
+      "0x00408120"
+    ],
+    "receipt": "hot-c-cohort100-20261122.json",
+    "scope": "Only these three current clean C owners replayed here; 00486E70/004DEA50 controlled explicitly. Not a claim of replay coverage for all100 cohort entries."
+  }
+}

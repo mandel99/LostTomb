@@ -1,0 +1,34 @@
+{
+  "batch": 127,
+  "function_count": 1,
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 445 mapped functions, 142 production C files, 110 migration batches, 408 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "967ec70e960fb81220d7a3d934be42628102ac56d5b4c86f436fb07a3567416e",
+    "library_sha256": "43f650daf248b4122135337a0b6bbfc346f6185d453ffcf220fa14734410dfef",
+    "bootstrap_sha256": "3ab210ecf97650f2806bf5d137ca709c347e7fad9fe50e230bd0ed716321ebd",
+    "cmake_sha256": "4b720ab02252f1837a0508f370d1e4fad61a3da5b397e0f8709ed0c2de28ca3e"
+  },
+  "known_limitations": [
+    "The complete host context and native window/frame dispatch remain unfinished.",
+    "No application or game process was launched."
+  ],
+  "groups": [
+    {
+      "addresses": ["0x00414BD0"],
+      "new_source": "game/runtime/graphics_screen_resize.c",
+      "new_source_sha256": "971c736d77d8ab030c0f38b89de1f35054202acd7e5c1e2341fe9441a4032b7b",
+      "new_header": "game/include/pharaoh/runtime/graphics_screen_resize.h",
+      "new_header_sha256": "03c05579963cac920ddbd5f7edfa09f43b87cd43a189b44f9253bdc7a6e83274",
+      "native_evidence_file": "native-graphics-screen-resize-127.txt",
+      "native_evidence_sha256": "3b07c2814f9d6f70fab5fd8fd14b9f9c0b9f4de866196d0d4b18cc488b92e928",
+      "mapping_evidence_file": "graphics-screen-resize-127.json",
+      "mapping_evidence_sha256": "cbc46c79ae617594f00c1199e43b05dd2fd9e0e5feecf9a364cc138b832c2927",
+      "direct_procedure_inventory": true,
+      "rationale": "Migrated the complete native screen-resize owner and connected DirectDraw mode retries to it and the existing clean city-warning reset."
+    }
+  ]
+}

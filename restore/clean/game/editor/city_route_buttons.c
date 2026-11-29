@@ -5,21 +5,22 @@ enum {
     ROUTE_FIRST_EDITABLE = 1,
     ROUTE_INPUT_X = 453,
     ROUTE_INPUT_Y_OFFSET = 314,
-    SCREEN_ROUTE_EDITOR = 14,
+    ROUTE_EDITOR_MODE = 14,
     PERMISSION_STATE_MAX = 3
 };
 
 void pharaoh_editor_route_open_selection(PharaohEditorCityRouteState *state)
 {
     state->open_int32(state->user_data, ROUTE_INPUT_X,
-        state->cursor_y - ROUTE_INPUT_Y_OFFSET, &state->selected_route,
+        (int32_t)((uint32_t)state->cursor_y - ROUTE_INPUT_Y_OFFSET),
+        &state->selected_route,
         PHARAOH_EDITOR_ROUTE_SELECT);
 }
 
 void pharaoh_editor_route_open_spacing(PharaohEditorCityRouteState *state)
 {
     state->open_uint8(state->user_data, ROUTE_INPUT_X,
-        state->cursor_y - ROUTE_INPUT_Y_OFFSET,
+        (int32_t)((uint32_t)state->cursor_y - ROUTE_INPUT_Y_OFFSET),
         &state->routes[state->selected_route].spacing,
         PHARAOH_EDITOR_ROUTE_REBUILD);
 }
@@ -58,27 +59,28 @@ void pharaoh_editor_route_selection_completed(
     if (route->enabled == 0u) {
         route->point_count = 0;
         route->sample_count = 0;
-        state->current_screen = SCREEN_ROUTE_EDITOR;
+        state->editor_mode = ROUTE_EDITOR_MODE;
     }
 }
 
 void pharaoh_editor_route_select_mode_image(
     PharaohEditorCityRouteState *state)
 {
+    const uint32_t parameter = state->button_parameter;
     state->redraw_requested = 1;
-    state->current_building_kind = state->editor_mode;
-    const int32_t index = state->editor_mode >= 0 && state->editor_mode <= 3
-        ? state->editor_mode : 4;
+    state->current_building_kind = (int32_t)parameter;
+    const uint32_t index = parameter <= 3 ? parameter : 4;
+    const int32_t image = state->mode_images[index];
     state->route_edit_active = 0;
-    state->selected_image = state->mode_images[index];
+    state->selected_image = image;
 }
 
 void pharaoh_editor_route_cycle_permission(
     PharaohEditorCityRouteState *state)
 {
-    const int32_t kind = state->permission_kinds[state->editor_mode];
-    int32_t value = state->permission_get(state->user_data,
-        state->selected_city, kind) + 1;
+    const int32_t kind = state->permission_kinds[state->button_parameter];
+    int32_t value = (int32_t)((uint32_t)state->permission_get(state->user_data,
+        state->selected_city, kind) + 1u);
     if (value > PERMISSION_STATE_MAX) {
         value = 0;
     }

@@ -1,0 +1,74 @@
+{
+  "schema": "pharaoh-title-menu-background-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry": {
+    "address": "0x00520AB0",
+    "pseudocode_evidence_id": "ev_4a245613547a0569886eca919217d0526c140071b0569de5b0b280f58800f81d",
+    "caller": "0x004D71C0",
+    "caller_evidence_id": "ev_01ee17fb202d93f72c25e50a029023f4b18a56c3128a43f8d60a3d72b9f58c23",
+    "window_zero_branch_evidence_id": "ev_b8125f26d7cb4d10f480ab431e9e93a3ba19798f6e8e80724829125385c0f266",
+    "authority": "pinned executable via Ghidra/REA",
+    "observed_behavior": [
+      "When the caller argument is zero, call 0x004CF1C0 before drawing.",
+      "Draw image ID DAT_00F55C24 at the current screen origin DAT_00E38DA8,DAT_00E38DA4 through 0x0053E590.",
+      "Set the shared 0x00F53F28 progress slot to 100."
+    ]
+  },
+  "native_redraw_branch": {
+    "parent_dispatcher": "0x004D71C0",
+    "pseudocode_evidence_id": "ev_b8125f26d7cb4d10f480ab431e9e93a3ba19798f6e8e80724829125385c0f266",
+    "translated_slice": "For the caller-resolved window-zero branch, honor the redraw-request gate, set the redraw byte when force_redraw is nonzero, call 0x00520AB0 with zero, then clear the redraw byte.",
+    "completeness": "This is only the window-zero branch, not the full multi-window 0x004D71C0 dispatcher."
+  },
+  "surface_clear": {
+    "procedure": "0x004CF1C0",
+    "pseudocode_evidence_id": "ev_b1b3fae47af86df1854712909c44f16321e9a464aea1fdc8433fb23e4cd199e6",
+    "byte_fill_child": "0x0040F8F0",
+    "byte_fill_evidence_id": "ev_f489b14f3b773e4f0a1e0c976f5e14672e8066526e314c9262e61d93ba359f3c",
+    "observation": "If the screen buffer is non-null, clear width*height*2 bytes to zero; the child fills full DWORDs and the remaining bytes."
+  },
+  "image_draw": {
+    "procedure": "0x0053E590",
+    "pseudocode_evidence_id": "ev_81d82e1e321d2746d8297ac3b510c6811b1311ce7d8f564f14b57c59c24d3788",
+    "argument_note": "The first argument is used as an image-table index; the C owner exposes it as a typed uint32_t sprite/image ID. Raster and image-table logic remain the existing typed operation endpoint."
+  },
+  "progress_slot_cross_check": {
+    "adjacent_loader": "0x00520AF0",
+    "pseudocode_evidence_id": "ev_a5f8232b91e6d05c804f79a973e7526b01a636ec321611bc4c8441b007c9b5e6",
+    "observation": "The adjacent startup background function writes the same 0x00F53F28 slot to 100; the clean owner reuses PharaohStartupAssetState.loading_progress_percent."
+  },
+  "menu_render_relation": {
+    "title_menu_buttons_owner": "0x004180C0",
+    "title_menu_button_dispatcher": "0x004D75D0",
+    "dispatcher_evidence_id": "ev_e59f9aa7ded0141974a5ded2fcb565b9ce198d972608d23be394199424d8741d",
+    "observation": "The dispatcher separately calls the existing front-menu button renderer for window 0; this new owner supplies only the background branch."
+  },
+  "clean_owner": {
+    "source": "game/ui/title_menu_background.c",
+    "source_sha256": "7AE947F6F2C488FA6BEF82EC01B5EB3ABA0A220B5BD4ED0BDB42AE08E06E5ADF",
+    "header": "game/include/pharaoh/ui/title_menu_background.h",
+    "header_sha256": "FFE4A9792234DB07423247B0617E2E6A8E1518F35FEDAB6DB8537416E5F8891B",
+    "cmake_sha256": "2885CD45026D644FE82C679F5487F23B9303A745A9AC6BC9615D33EF6696C76C",
+    "function_map": "evidence/function-map.json",
+    "function_map_sha256": "D0DC2A3C93A4D61BEA711675BAAA474438A377F710309DF78A550469E77C3B64",
+    "cmake_listed": true,
+    "raw_addresses_or_legacy_bridges": false
+  },
+  "reference_comparison": {
+    "repository": "dalerank/tutankhamun",
+    "commit": "a012b1a137b1d5307a2382bfea8efacbbc8dbe43",
+    "source_consulted": "src/app/startup.c, src/app/play.c, src/game/game/run.c, src/game/game/startup_load.c, and src/game/window/main_menu.c",
+    "role": "Architectural comparison only: Tutankhamun separates startup preparation, host loop/frame, and menu handlers. No reference source or helper implementation was copied; Pharaoh EXE evidence determines behavior.",
+    "code_copied": false
+  },
+  "verification": {
+    "strict_release_build": "passed after narrowly suppressing MSVC C4200 only around the C flexible-array member declaration in sound_file_table.h",
+    "library_sha256": "FC03408360A5679200D0478261FE805104AE1AE1CF702247E109A65EE5AB6572",
+    "bootstrap_sha256": "53B0BABD57F52B72A3EA42E032B7299BB51F2C83DD093F6DF4E1309DFFCA7098",
+    "launched": false,
+    "tests_run": false,
+    "game_launched": false,
+    "host_calls_startup": false
+  },
+  "scope_limit": "This adds the window-0 background owner. The complete startup/menu path remains disconnected until real DirectDraw/SmackW32 adapters, frame dispatcher 0x004D6B60, the remaining 0x004D8310 input/window dispatch, and Windows host wiring exist."
+}

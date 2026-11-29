@@ -1,0 +1,11 @@
+{
+  "functions": [
+    {
+      "address": "0x004099B0",
+      "name": "pharaoh_editor_map_dialog_action",
+      "source": "game/editor/map_dialog_action.c",
+      "old_owner": "generated/mixed/src/Unit00072.c",
+      "verification": "Live Ghidra confirms parameter 0 close/redraw, parameter 1 name/path preparation, repeated dialog-type check, missing-file 100-frame error, scenario-load branch, metadata-load branch and final name/window updates."
+    }
+  ]
+}

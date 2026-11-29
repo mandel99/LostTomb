@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.crt-clean-leaf-migration-2.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x00560909","0x00564071","0x005653A5","0x005653B2","0x005653C2","0x005678F9","0x0056B22E","0x0056B670","0x0056B7F0"],
+  "verification": "Complete active LostTomb zero-callee owners were rechecked against live Ghidra pseudocode and caller structure before migration into typed game/ modules."
+}

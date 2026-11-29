@@ -1,0 +1,14 @@
+Source: C:\Program Files (x86)\GOG.com\Pharaoh\status.txt
+Observed write time: 2026-11-17 04:41:51 Europe/Prague
+Run: Ghidra 12.1.4 + dbgeng, corrected game working directory
+
+OK :Game text loaded.Tue Nov 17
+------------------------------------------------------------
+ 04:41:50   Debug and status report on
+ 04:41:50   OK :Not active.
+ 04:41:50   OK :DD 256 cols switching to full screen.
+ 04:41:50   OK :DD SetCooperative Level.
+ 04:41:51   ERR:DD SetMode failed err :
+ 04:41:51   ERR:GFX DirectDraw not enabled.
+ 04:41:51   ERR:gfxBegin failed.
+ 04:41:51   ERR:Exited Pharaoh, couldn't start direct draw.

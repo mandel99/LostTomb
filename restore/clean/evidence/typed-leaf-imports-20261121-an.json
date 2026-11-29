@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Prior LostTomb C supplied the complete iterator. Live Ghidra confirmed the 124-byte event stride, type 1 and active-byte tests, id rewrite, previous-id advancement and zero callees.",
+  "functions":[
+    ["0x0044BAF0","pharaoh_scenario_request_next_active","game/events/event_queries.c"]
+  ]
+}

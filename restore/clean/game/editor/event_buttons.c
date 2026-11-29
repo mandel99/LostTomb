@@ -402,6 +402,7 @@ void pharaoh_editor_event_route_completed(PharaohEventEditorContext *c)
     if (c->selected_event != NULL) edit_range(c, &c->selected_event->route);
 }
 
+/* Complete typed zero-callee translation of Pharaoh.exe 0x0044A350. */
 void pharaoh_editor_event_link_completed(PharaohEventEditorContext *c)
 {
     PharaohScenarioEvent *e = c->selected_event;
@@ -425,8 +426,6 @@ void pharaoh_editor_event_months_completed(PharaohEventEditorContext *c)
 void pharaoh_editor_event_phrase_completed(PharaohEventEditorContext *c)
 {
     if (c->selected_event != NULL) {
-        c->selected_event->attack_target =
-            (int16_t)((c->selected_event->attack_target & 0xff00) |
-                (uint16_t)(uint8_t)c->editor_value);
+        c->selected_event->phrase_variant = (uint8_t)c->editor_value;
     }
 }

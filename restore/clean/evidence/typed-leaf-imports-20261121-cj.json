@@ -1,0 +1,9 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA pseudocode evidence ev_3bc783fbe4a9145319cb4bf1c4a0a9bf3da05826c75810cb299f57f3fe29172c and ev_ba71038cdbe2e7eaa161b8e73cdf7e1ccec4a923202e26b468adee2fb4ef239a matched the complete prior LostTomb BuildingFootprint.c owner. Callee evidence ev_3133be7f269fffbbbd72b584fb9a5de10a6411ea4deef7a4c7a5cb1364487e71 and ev_64bff3483f5f198df0b836fe89be9a09efac50d0eb9dc83937772e00f8e3cba3 established zero callees.",
+  "functions":[
+    ["0x0047CF00","pharaoh_map_building_tiles_add_water_size2","game/map/terrain_queries.c"],
+    ["0x0047D1F0","pharaoh_map_building_tiles_add_water_size3","game/map/terrain_queries.c"]
+  ]
+}

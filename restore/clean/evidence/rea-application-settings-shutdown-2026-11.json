@@ -1,0 +1,45 @@
+{
+  "schema": "pharaoh-application-settings-shutdown-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_markers": ["/* 00414750 REA procedure entry */"],
+  "native_procedure": {
+    "address": "0x00414750",
+    "entry_name": "FUN_00414750",
+    "body_bytes": 152,
+    "basic_blocks": 9,
+    "info_evidence_id": "ev_4b59e20c7a87aae8c3e25e4a8481051b0c3006af10b0227c439b7276c8af63c7",
+    "pseudocode_evidence_id": "ev_0f6d52f84cbe0f41c5316c41b42654ce5faa9ada58a4beaef49d452451547ad2",
+    "assembly_evidence_id": "ev_5bc46a9bb4cadef0d606772da2de630e4107e9414b5517edad7968a240686816",
+    "caller_evidence_id": "ev_7baaf010971ba83a6973c96d0a434b9c2eecc563c6122811f8aec6ba03405fba",
+    "caller_addresses": ["0x00413ED0"],
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_pseudocode": "void FUN_00414750(void) {\n  FUN_004ced90(\"Pharaoh.inf\", &DAT_00e38e58, 0x234);\n  FUN_004ced90(\"Pharaohmap.inf\", &DAT_00bca2b8, 0x54);\n  FUN_004ce6e0(\"OK :removed manmades\", 0, DAT_00f535bc + 1);\n  if (DAT_00e92e1c != 0) FUN_00561bdc(DAT_00e92e1c);\n  if (DAT_00e36c80 != 0) FUN_00561bdc(DAT_00e36c80);\n  if (DAT_00e36c70 != 0) { FUN_00561a2b(DAT_00e36c70); DAT_00e36c70 = 0; }\n  if (DAT_00e36c74 != 0) { FUN_00561a2b(DAT_00e36c74); DAT_00e36c74 = 0; }\n}",
+  "native_call_contract": {
+    "settings_record_bytes": 564,
+    "map_info_record_bytes": 84,
+    "file_write_address": "0x004CED90",
+    "status_log_address": "0x004CE6E0",
+    "release_addresses": ["0x00561BDC", "0x00561A2B"],
+    "status_text_address": "0x0057925C",
+    "status_text": "OK :removed manmades",
+    "status_detail": "The integer at 0x00F535BC is incremented with 32-bit wrap before logging.",
+    "pointer_clear_contract": "The first two optional allocations are released without clearing their source slots. The final two are released and their source slots are cleared to null."
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/application_settings_shutdown.c",
+    "header": "game/include/pharaoh/runtime/application_settings_shutdown.h",
+    "file_writer_owner": "game/runtime/file_writing.c",
+    "memory_backend": "PharaohSettingsShutdownMemoryOperations.release_allocation",
+    "known_pointer_names": "Allocation slots retain unresolved semantic names while preserving observed pointer shape, order, and clearing behavior."
+  },
+  "source_search": {
+    "old_project_match": "Old FileManagerAdapters.c and generated Unit00180.c call Original00414750 or RestoreSettingsSaveAndCleanup; neither contains a native clean C body.",
+    "clean_project_match": "No earlier clean owner of 0x00414750 or the same settings-save sequence was found."
+  },
+  "limitations": [
+    "The allocator release backend remains an explicit typed operation; the native allocator helpers are not included in this owner.",
+    "The outer 0x00413ED0 startup/message-loop owner and host startup-context wiring remain incomplete."
+  ]
+}

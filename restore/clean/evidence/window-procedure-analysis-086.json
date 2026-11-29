@@ -1,0 +1,40 @@
+{
+  "schema": "pharaoh-window-procedure-analysis-v1",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "callback": {
+    "address": "0x00414CD0",
+    "registered_by": "0x004CF960",
+    "signature_observation": "four Win32 callback arguments; epilogue uses ret 0x10",
+    "ghidra_function": false,
+    "observed_code_read": {
+      "start": "0x00414CD0",
+      "end_exclusive": "0x00416390",
+      "bytes": 5824,
+      "body_extent_proven": false,
+      "entry_read_evidence": "rea-window-procedure-bytes-085.json",
+      "continuation_and_tables_evidence": "rea-window-procedure-byte-ranges-086.json"
+    },
+    "jump_tables": {
+      "message_1_through_16_targets": [
+        "0x00414F14", "0x00414F60", "0x00414E8A", "0x0041635D",
+        "0x00414E8A", "0x00414DFB", "0x0041635D", "0x0041635D",
+        "0x0041635D", "0x0041635D", "0x0041635D", "0x0041635D",
+        "0x0041635D", "0x0041635D", "0x00414F2B", "0x00414F1F"
+      ],
+      "dispatch_target_table": "0x00416390",
+      "message_index_table": "0x004163AC"
+    },
+    "confirmed_message_effects": {
+      "0x01": "store HWND argument",
+      "0x02": "call 0x005391E0; clear HWND slot; call 0x004D01E0(1); PostQuitMessage(0)",
+      "0x03_and_0x05": "window geometry/display-state handling; includes client rectangle and screen-coordinate operations",
+      "0x06": "activation audio/display handling; requires more state mapping",
+      "0x0F": "BeginPaint, EndPaint, 0x004D0280(1), request two redraw flags",
+      "0x10": "set close-state byte to 3",
+      "0x1C": "activation-app audio/display handling; requires more state mapping"
+    },
+    "additional_dispatch": "Messages above 0x1C use additional jump tables; mouse-move 0x0200 and keyboard/mouse input have further stateful branches.",
+    "migration_status": "not converted; current evidence does not establish a complete typed state contract for the callback"
+  },
+  "game_launched": false
+}

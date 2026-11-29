@@ -171,8 +171,11 @@ void pharaoh_scenario_new_game_setup(
 
     if (*context->editor_mode == 1) {
         *context->current_climate = 0;
-        for (index = 0; index < 5; ++index)
-            context->editor_steps[index](context->user_data);
+        for (index = 0; index < 2; ++index)
+            context->editor_steps_before_city_init[index](context->user_data);
+        pharaoh_empire_objects_init_cities(context->empire_city_init);
+        context->editor_step_after_city_init(context->user_data);
+        pharaoh_walker_reserved_initialize(context->walker_reserved_init);
     }
 
     context->initialize_custom_scenario(context->user_data);

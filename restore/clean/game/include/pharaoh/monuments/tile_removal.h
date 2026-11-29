@@ -48,6 +48,13 @@ typedef struct PharaohMonumentTileContext {
     void *user_data;
 } PharaohMonumentTileContext;
 
+void pharaoh_pyramid_stamp_footprint(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, int32_t map_width, int32_t map_height,
+    int32_t grid_start, const int32_t *farm_display_tile_offsets,
+    uint32_t *terrain, int16_t *building_ids,
+    int32_t *map_ring_search_tile);
+
 void pharaoh_abu_simbel_remove_tiles(PharaohMonumentTileContext *context,
     const PharaohMonumentPartDesc *parts, int32_t building_id);
 void pharaoh_library_remove_tiles(PharaohMonumentTileContext *context,

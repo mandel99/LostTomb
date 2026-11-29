@@ -1,0 +1,8 @@
+{
+  "address": "0x004C92A0",
+  "name": "pharaoh_briefing_trade_tooltip_resource",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/ui/briefing.c",
+  "verified": "old complete LostTomb C plus live Ghidra decompile and all 61 instructions",
+  "contract": "17 briefing columns; first and valid second-row resource hit tests at native coordinates"
+}

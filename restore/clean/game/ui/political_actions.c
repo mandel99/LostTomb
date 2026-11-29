@@ -69,3 +69,11 @@ void pharaoh_political_send_gift(PharaohPoliticalContext *c) {
   s->window_id = c->rules->window_advisors;
   s->redraw_request = 1;
 }
+
+/* Complete C translation of Pharaoh.exe 0x004E7DB0. */
+void pharaoh_political_update_gift_costs(
+    int32_t personal_savings, int32_t gift_costs[3]) {
+  gift_costs[0] = personal_savings / 8 + 20;
+  gift_costs[1] = personal_savings / 4 + 50;
+  gift_costs[2] = personal_savings / 2 + 100;
+}

@@ -48,7 +48,8 @@ PharaohPercentageScaleStatus pharaoh_city_labor_allocate_categories(
 void pharaoh_city_labor_rebuild_building_shares(const PharaohCityLaborContext *);
 
 typedef struct PharaohFerryContext PharaohFerryContext;
-/* Complete00459670. Shared native pools and selected-player bank required. */
+/* Complete00459670. Ferry and labor contexts borrow the same building pool;
+   actual children leave the selected player unchanged. */
 void pharaoh_city_labor_assign_buildings(const PharaohCityLaborContext *,
     PharaohFerryContext *);
 

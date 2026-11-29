@@ -1,0 +1,121 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/ui/settings_actions.c",
+  "previous_sources": {
+    "runtime/SettingsCallbacks.c": "45db1444cc864df38933cb4b33d540158acd94e993a3092341352b40abd96b56",
+    "runtime/DropdownActions.c": "5a8be039787e632fd52d2c9cec3da1cd818dea8ae1cd3c46fe1a26fb9bbc8f9f"
+  },
+  "retained_native": [
+    "../artifacts/settings_callbacks_phase/all15-native.json",
+    "../metadata/dropdown-action-native-cfg.json"
+  ],
+  "functions": [
+    [
+      "0x00402C10",
+      "pharaoh_settings_post_fullscreen"
+    ],
+    [
+      "0x00402C40",
+      "pharaoh_settings_post_display_mode"
+    ],
+    [
+      "0x00402CC0",
+      "pharaoh_settings_option_toggle"
+    ],
+    [
+      "0x00402F70",
+      "pharaoh_settings_sound_cancel"
+    ],
+    [
+      "0x00403060",
+      "pharaoh_settings_sound_toggle"
+    ],
+    [
+      "0x00403130",
+      "pharaoh_settings_music_volume_adjust"
+    ],
+    [
+      "0x004031A0",
+      "pharaoh_settings_speech_volume_adjust"
+    ],
+    [
+      "0x00403210",
+      "pharaoh_settings_effects_volume_adjust"
+    ],
+    [
+      "0x00403270",
+      "pharaoh_settings_city_volume_adjust"
+    ],
+    [
+      "0x004032F0",
+      "pharaoh_settings_speed_cancel"
+    ],
+    [
+      "0x00403390",
+      "pharaoh_settings_scroll_speed_adjust"
+    ],
+    [
+      "0x004EA760",
+      "pharaoh_settings_return_to_city"
+    ],
+    [
+      "0x00402BC0",
+      "pharaoh_settings_sound_open"
+    ],
+    [
+      "0x00402BE0",
+      "pharaoh_settings_options_open"
+    ],
+    [
+      "0x00402E30",
+      "pharaoh_settings_speed_open"
+    ],
+    [
+      "0x00402EE0",
+      "pharaoh_settings_sound_apply"
+    ],
+    [
+      "0x004032C0",
+      "pharaoh_settings_speed_apply"
+    ],
+    [
+      "0x00406100",
+      "pharaoh_dropdown_reset_four_pairs"
+    ],
+    [
+      "0x00406140",
+      "pharaoh_dropdown_reset_three_pairs"
+    ],
+    [
+      "0x00406170",
+      "pharaoh_dropdown_reset_sixteen_word_pairs"
+    ]
+  ],
+  "native_verification": "All 407 retained instructions compared byte-for-byte with live Ghidra memory of the pinned EXE; all twenty entries matched without gaps. The thirteen 00402CC0 jump-table targets were separately compared with live Ghidra bytes at 00402D64.",
+  "contracts": [
+    "Callbacks return no semantic result; incidental EAX/flags are not exposed.",
+    "Existing PharaohSettingsFile retains BYTE flags and DWORD volumes; saved-default flag slots remain DWORDs, with low-byte restore.",
+    "Sound cancel calls existing clean C stream/channel owners in native order 0,2,1; reloads volume after calls.",
+    "Sound toggle reloads the full DWORD parameter after stream-close calls; invalid parameters still request redraw.",
+    "PostMessageA endpoint uses 0100/0075..0078; display-mode callback does not set redraw.",
+    "Wrapped +/-1 and +/-10 precede signed 0..100 clamps; intermediate value writes retained.",
+    "Exact modes/latches and thirteen option cases retained; no redraw for ordinary flag toggles or out-of-range selection.",
+    "Three reset owners retain paired store order and DWORD/WORD widths."
+  ],
+  "scope": "Hot-C migration plus source/instruction comparison. Existing platform/Miles endpoints remain explicit; no new test framework, no host launch, no full-game equivalence claim.",
+  "integration": {
+    "release_build": "passed without warnings",
+    "source_sha256": "1872be7b7a02622c6f7cf28d354fb5caf67bb3cc6cc6f52d062c6f1e13526349",
+    "header_sha256": "7ed7f9bf22fbd5e9278d18f862e1fbb95ddcc45227b517b5543dd93e2da806d7",
+    "library_sha256": "e2bb3ad6c96ca4fb4f5108bed4ea1e8c877e5656ce1b2857c5e08dc3f2bd7178",
+    "exe_sha256": "07fb246a6546e47c44917092b9003924b6a1e4890109fc684739c611d54dcc80",
+    "mapped_functions": 1741,
+    "unique_addresses": 1741,
+    "unique_names": 1741,
+    "workflow_errors": {"outside_game":108,"record_source_hashes":30,"cmake_omission":1,"platform_bridge_pattern":1,"latest_library_hash":1},
+    "ghidra_entry_comments": 20,
+    "ghidra_function_boundaries_missing": 20,
+    "new_tests": 0,
+    "historical_records_modified": false
+  }
+}

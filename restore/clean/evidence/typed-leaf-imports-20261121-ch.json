@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA pseudocode evidence ev_70270da01b087213835d80aa3f4fc11608f4692f941305aa52aae3116e323485 matched the complete prior LostTomb owner CleanGeneratedLeaves65.c; callee evidence ev_857527b1c8477ed823c54145267ef081f68fde9f5cd0ecc4faa81e8fccd16a35 established zero callees.",
+  "functions":[
+    ["0x005150A0","pharaoh_building_advisor_option_category","game/building/type_queries.c"]
+  ]
+}

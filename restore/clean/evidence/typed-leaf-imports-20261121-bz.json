@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_f154983e9777ba6042e6c8a9df18c21f5658a4d6f1871dfc7af0e85fbc55c5fd confirmed zero callees, offsets +1/+228/+229, unsigned score arithmetic, terrain masks, byte property bit and image-id rejection.",
+  "functions":[
+    ["0x00475670","pharaoh_map_plaza_square_fits","game/map/terrain_queries.c"]
+  ]
+}

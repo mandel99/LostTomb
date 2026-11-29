@@ -1,0 +1,31 @@
+{
+  "batch": 116,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x004CE450"],
+      "new_source": "game/runtime/file_exists.c",
+      "new_source_sha256": "b50fbce4e678d9beb3d1b08c0b77a205ae55f94ce4277aa7c5f3d1d0b7073669",
+      "new_header": "game/include/pharaoh/runtime/file_exists.h",
+      "new_header_sha256": "b6a5c9d5972d45a9531a00964f864f1cf8707da6e29f440f018c5000c81d8343",
+      "native_evidence_file": "file-exists-116.json",
+      "native_evidence_sha256": "57e6bc9b4893c3dfd3b04bba8edafea082c5f36e47ce8e63dc06ae42ee5a262a",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the native file probe that calls the saved-directory reset first, then opens with native flag 0x8000 and treats every nonnegative handle as success. It closes only successful handles and performs no file-size query."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 416 mapped functions, 127 production C files, 99 migration batches, 379 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "ee6ce76495845351f48962a4310a3757120b8d045b60c0786881241fa8642b66",
+    "library_sha256": "16afa87a0b1cea2659ef6669d5ab3cf8de5101d1e0467ac1e762154d849b7455",
+    "bootstrap_sha256": "963b706786c5e577f52bc0cfe78fe63553d8c30da33b2b7eb6e797a0e934cb85",
+    "cmake_sha256": "1a26d3579e25116413d00041f9146f19b7be643354e2d01f41f75520a732f551"
+  },
+  "known_limitations": [
+    "The file open/close operations and persistent directory/status contexts must be bound by the host before calling this owner."
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched the 16-byte screen-bounds copy, {0,0,width,height} source rectangle, null-surface guards, mode-zero vtable+0x14 Blt arguments, nonzero-mode vtable+0x1c BltFast arguments, and ignored HRESULT. The same inspection corrected native 0x004CBEA0 to source-first/destination-second argument order. Prior complete typed Unit01787.c supplied the presentation algorithm.",
+  "functions": [["0x004D03F0", "pharaoh_graphics_frame_present"]]
+}

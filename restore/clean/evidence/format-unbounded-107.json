@@ -1,0 +1,48 @@
+{
+  "schema": "pharaoh-native-formatting-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_entry_comment": "/* 00561a36 FUN_00561a36 */",
+  "native_procedure": {
+    "address": "0x00561A36",
+    "body_bytes": 82,
+    "body_range": ["0x00561A36", "0x00561A87"],
+    "info_evidence_id": "ev_6cc7cfdbe96605f2005d3d8e24d3de6622bc9c915951f28e6918798a150656fa",
+    "pseudocode_evidence_id": "ev_e9a8f5f74d715353ceaf9a8ebcf3f7f84c440b6cbf6ca21dac082de1f46b494a",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_contract": {
+    "parameters": ["destination buffer", "printf format", "variadic format arguments"],
+    "return": "formatter result as a 32-bit integer",
+    "termination": "writes a terminating NUL after the formatted bytes",
+    "implementation_dependencies": ["0x00564BC6 formatting core", "0x00564AB1 stream termination/error path"]
+  },
+  "old_project_reuse": {
+    "source": "generated/unresolved/src/Unit02805.c",
+    "source_sha256": "dbf4e2826484cf3a6ccb35b92e5af955ff4e33796caa53978d80c9550bb8fe26",
+    "implementation": "va_start; vsprintf(destination, format, arguments); va_end; return result",
+    "clean_owner_search": "No existing pharaoh_format_unbounded or equivalent vsprintf C owner exists in restore/clean/game."
+  },
+  "startup_use": {
+    "native_caller": "0x00413ED0",
+    "format_string_address": "0x00578CA0",
+    "format_string": "x=%d,y=%d,w=%d,h=%d",
+    "format_string_evidence_id": "ev_173ce90f99fa0a077f62af251024b13abe329bf5ada4d519af5c5ad42c5d8d7b",
+    "destination_bytes": 100,
+    "maximum_formatted_text_bytes_for_four_int32_values": 55,
+    "maximum_buffer_bytes_including_nul": 56,
+    "result_use": "local diagnostic string is not read after formatting"
+  },
+  "typed_owner": {
+    "source": "game/runtime/format_unbounded.c",
+    "source_sha256": "ef888bb66673bb1f14edcdbb9e66c0dc02ceae580d6d6a0a12b9f2b0c890c10e",
+    "header": "game/include/pharaoh/runtime/format_unbounded.h",
+    "header_sha256": "efd4ec47d3a4591a1a1a52c4eddf669c8ea9f9a01b1b430f3201f9cfff499171",
+    "cmake_sha256": "b54dfb543833e27d1664485b6c40c34804f2fce6bd1b1ebc67d3304b9b3a18e5",
+    "cmake_owner": "pharaoh_game"
+  },
+  "limitations": [
+    "The generic function preserves the native unbounded vsprintf contract; callers remain responsible for destination capacity.",
+    "Only the startup call's 100-byte local buffer has a proven sufficient bound from its four int32 inputs."
+  ]
+}

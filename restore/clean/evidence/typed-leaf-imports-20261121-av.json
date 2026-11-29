@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees and both native callers. REA was used for the unresolved function; the retained prior REA minimap record and native comparison prove the projection-bound globals, wrapped arithmetic, signed division and the native 0x0000fffe row mask.",
+  "functions":[
+    ["0x0043E670","pharaoh_minimap_calculate_projection_origin","game/runtime/city_view.c"]
+  ]
+}

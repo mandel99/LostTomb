@@ -1,0 +1,34 @@
+{
+  "batch": 47,
+  "function_count": 1,
+  "method": "Typed native port of the figure-model startup loader. It preserves the difficulty-indexed filenames, 170-row check, 110 figure records, and 12-by-5 enemy records, reusing the clean INI and numeric scanner owners.",
+  "groups": [
+    {
+      "addresses": [
+        "0x00540ED0"
+      ],
+      "new_source": "game/runtime/figure_model_loading.c",
+      "new_source_sha256": "f807b746c1f509a48e8dbeead968b7000254e04212cc7a63427251cdbc5505db",
+      "new_header": "game/include/pharaoh/runtime/figure_model_loading.h",
+      "new_header_sha256": "47003c8dae355e882191596f558d4355286bc0d6ed7f45a9c03244f9443205f6",
+      "types_header": "game/include/pharaoh/walker/model_types.h",
+      "types_header_sha256": "4b173fe699c465cea3cc0ce6a4ce451f08a1e9827b1b025d63c61504269ab07b",
+      "previous_source": "runtime/ModelLoading.c",
+      "previous_source_sha256": "06eaf2a2910653f8ce498c045daec82d3962f089d96cd6920591932000babb64",
+      "ghidra_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "ghidra_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "rea_evidence_id": "ev_76126a644c0492feaeeb8214c2330d4ea41c64e9dcba1aec20d459bb1605b90b",
+      "rea_evidence_file": "rea-figure-model-047.json",
+      "rea_evidence_file_sha256": "b339aba30f4488d8f7fd46f37b540869f1aa394bd771199635654a3a52f0c1bd"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC /W4 /WX for pharaoh_game",
+    "behavioral_tests_run": false,
+    "reason": "No game executable was launched and no behavioral replay was run; the new owner was compiled and its source structure was checked against pinned-EXE REA/Ghidra evidence.",
+    "library_sha256": "c2bca82e885df8853385de15146e9637d3338552509e349a916181a6fe293665",
+    "bootstrap_sha256": "c2a70705a4d011cee06c0d629c39bca5d045a14d915ec8bb36f89d2455fbf389",
+    "cmake_sha256": "00ac00d777b3b3711e84ca564d2211e2d9dd909231f05b3225c4a30163f9ebdf"
+  },
+  "known_limitations": "Filesystem reads, scratch memory, status reporting, and the Windows mismatch dialog remain typed operations; application startup wiring is not claimed. The difficulty value is expected to be in the native 0..4 range."
+}

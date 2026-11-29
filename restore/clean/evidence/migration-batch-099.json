@@ -1,0 +1,31 @@
+{
+  "batch": 99,
+  "function_count": 1,
+  "groups": [
+    {
+      "new_source": "game/runtime/graphics_surface_context.c",
+      "new_source_sha256": "4bb7cf7c23db74e62bbf7243c79663d927d3163f6a6779a325a1025cec05d4e4",
+      "addresses": [
+        "0x004D0480"
+      ],
+      "native_evidence_file": "rea-graphics-surface-context-2026-11.json",
+      "native_evidence_sha256": "4882f4484cf8d43930c6e08b437c6a680bec9a00b05bc40dc2ca091c5bdb8abf",
+      "direct_procedure_inventory": true,
+      "rationale": "Replaced the 0x004D0060 surface-context callback with the native receiver update, front/back lock probes, debug output, dimensions and RGB555/RGB565 selection."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "9c137cb4e16a00a1fd267c5b1720c54d3ba7f3c69bf1e6a739eb72e13540b175",
+    "bootstrap_sha256": "40d8db1a6665f0120a74ddd9e8e2f64ba2a0b224ea148523ebedba48aea9a4c0",
+    "cmake_sha256": "7603a90bf8a631c9026f2b7db1b2e79a01c2523092341fa5d4c3a0943b17407c",
+    "function_map_sha256": "84e452696ebc81a82283530c8ffeffae221d32f19cf11fc65cb19ec6b4b2879a",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "DirectDraw Lock/Unlock and OutputDebugStringA remain typed platform operations.",
+    "The live startup trace stopped at SetDisplayMode, before the surface-context function; this batch is static REA and build verified."
+  ]
+}

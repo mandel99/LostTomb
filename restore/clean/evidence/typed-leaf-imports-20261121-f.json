@@ -1,0 +1,15 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Pinned-executable Ghidra pseudocode plus live instruction and signature checks; direct typed C only.",
+  "functions": [
+    {"address":"0x0044C0D0","owner":"pharaoh_scenario_event_by_id","fact":"signed bounds check; 124-byte event stride; null when out of range"},
+    {"address":"0x0044C100","owner":"pharaoh_scenario_event_months_left","fact":"signed word at event offset 0x2e"},
+    {"address":"0x004B8330","owner":"pharaoh_warship_strength","fact":"signed hit points at walker offset 0x128 divided by 10"},
+    {"address":"0x004BD250","owner":"pharaoh_walker_set_state_dead","fact":"walker state byte at 0x0e becomes 2"},
+    {"address":"0x004ECEA0","owner":"pharaoh_pyramid_has_complex_temple","fact":"false for pyramid style 5, otherwise indexed table entry is nonzero"},
+    {"address":"0x004F3360","owner":"pharaoh_pyramid_level_stage_next","fact":"increment stage and skip 3 to 4"},
+    {"address":"0x004F4A60","owner":"pharaoh_city_set_monument_building_id","fact":"write current-player monument slot"},
+    {"address":"0x004F4A80","owner":"pharaoh_city_clear_monument_building_id","fact":"clear current-player monument slot; first native argument ignored"}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "batch": 113,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x005672C8"],
+      "new_source": "game/runtime/crt_error_translation.c",
+      "new_source_sha256": "5fe04b35218decd8af5b31e58020682c03d609cb2481d16c5fa9fc668e283556",
+      "new_header": "game/include/pharaoh/runtime/crt_error_translation.h",
+      "new_header_sha256": "1eeed76a160bb28b2534270a4727593735c2c3cd6aa5b54fd3e360c267e2b012",
+      "native_evidence_file": "crt-error-translation-113.json",
+      "native_evidence_sha256": "22e9984b3503e7bbb08e5b3538bb7c1c4b6ca605e0b9fe8f5cd2ddaf96028f2f",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the native Win32-to-CRT error mapper from its 45 ordered data records and exact fallback branches. The typed owner stores both results in an explicit CRT error-state object and does not reference native addresses."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 413 mapped functions, 124 production C files, 96 migration batches, 376 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "85359a4166e717b3a275c81d519ff42902ad8bed6d6e22c806749dfbb618fc01",
+    "library_sha256": "c114b2839e251fff23d607dd8eaf981f6e45d7d7cdf95a758761f80230c5ed4f",
+    "bootstrap_sha256": "392eca039fc4d8b3240b45638a3ea1e30e43234e3ee10ff5faa2fd5426f3170a",
+    "cmake_sha256": "0fd96e6a7fe53343ee9d466399ec1d0839bfee3b1c2e79e9ae7ba54fc57554bf"
+  },
+  "known_limitations": [
+    "The native error state is represented explicitly; integrating the owner requires wiring those fields to the game's CRT runtime state."
+  ]
+}

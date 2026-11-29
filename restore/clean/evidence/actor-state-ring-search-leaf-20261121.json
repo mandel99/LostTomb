@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004EBC90",
+  "clean_owner": "game/map/terrain_queries.c::pharaoh_map_ring_actor_state_search",
+  "old_owner": "generated/decompiled/src/Unit02077.c::Original004EBC90",
+  "verification": "Live Ghidra: no direct callees; four-edge expanding scan, actor type/state/exclusion checks, first-edge-only terrain result and native global result-Y side effect preserved."
+}

@@ -1,0 +1,6 @@
+{
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "entry": "0x00566760",
+  "facts": "native zero callee; destination byte-aligned then DWORD-scanned; shared source-copy tail 0x005667C1..0x0056683F",
+  "reuse": "generated/decompiled/src/Unit02918.c"
+}

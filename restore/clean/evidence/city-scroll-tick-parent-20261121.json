@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched timeGetTime input, signed low-DWORD elapsed subtraction with negative->10000 fallback, signed (100-scrollSpeed)/10 truncation, speedIndex<10, threshold speedIndex*12+2, last-tick update only on success, and full EAX 0/1 return.",
+  "functions": [["0x004DDD60","pharaoh_city_scroll_tick_gate_poll"]]
+}

@@ -1,0 +1,15 @@
+{
+  "authority": "Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {
+      "address": "0x00561DB1",
+      "name": "pharaoh_byte_tokenize",
+      "verification": "Live Ghidra matches the 256-bit delimiter set, unsigned-byte indexing, saved cursor behavior, delimiter replacement, and pointer/null result."
+    },
+    {
+      "address": "0x005632A0",
+      "name": "pharaoh_string_find",
+      "verification": "Live Ghidra's optimized strstr body has the same empty-pattern, first-match, terminator, pointer, and null behavior as the complete clean C owner."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "pharaoh-application-message-loop-evidence-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x00413ED0",
+    "name": "FUN_00413ed0",
+    "body_bytes": 1155,
+    "body_ranges": [
+      ["0x00413ED0", "0x00413F9D"],
+      ["0x00414000", "0x00414394"],
+      ["0x0041439E", "0x004143BD"]
+    ],
+    "info_evidence_id": "ev_f2f43543e68ca36b2c556c085b89ce7efbf4fb0c53ddc5f7299dad5889fa1e16",
+    "pseudocode_evidence_id": "ev_4aedb530b12effb098ea3e668d41a2f955dede1e5314d1a0b25fe8693151ccae",
+    "assembly_evidence_id": "ev_1530b442844e95d46ea3c5b8bcd301222702a53ec641b31536c1e3767c94d088",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "loop_contract": [
+    "PeekMessageA is called with an unrestricted message range and remove flag 0.",
+    "When no message is queued, the frame gate runs only when the first native loop condition is zero and the second is nonzero; otherwise the thread calls WaitMessage.",
+    "When a message is queued, GetMessageA is called; return value zero leaves the loop, and every nonzero result is translated and dispatched.",
+    "After either branch, a pending byte equal to 1 posts WM_CLOSE to the application window and is reset to zero.",
+    "The loop returns the final MSG.wParam. Native cleanup follows this loop in 0x00413ED0 and is outside this source slice."
+  ],
+  "typed_c_owner": {
+    "source": "game/runtime/application_message_loop.c",
+    "source_sha256": "AA1B351AC72D6D5AF547BC0A4BEE7270FDC361A6C020D252B23263FFAD5203B4",
+    "header": "game/include/pharaoh/runtime/application_message_loop.h",
+    "header_sha256": "98BCFE9819D81C3B92FA25071D03F3C2C206C88A99186CD014E14A710E3558AD",
+    "cmake_sha256": "27ED94AF4FF7102D6A8BD80BF3B33F6515CB5224EDCA8EA85F8E62BDFEE1EC8B",
+    "full_0x00413ED0_translation": false,
+    "host_connected": false
+  },
+  "old_project_search": {
+    "result": "No complete clean application message-loop owner was found. Existing MenuKeyboardModalPlatform.c and VideoPlatformWin32.c only wrap Win32 message operations for other paths.",
+    "tutankhamun_code_copied": false
+  },
+  "build": {
+    "configuration": "Release",
+    "targets": ["pharaoh_game", "pharaoh_clean_bootstrap"],
+    "library_sha256": "AC47A287E39BA387EFAE686272D801F27DDEDDB0033EF5BDA36F7C709D4F9E6C",
+    "bootstrap_sha256": "88FCD46B04D274158DB24E4286357D8680322ED0C45405A89F0905F0D11428DB"
+  },
+  "limitations": [
+    "The two idle-loop globals are confirmed DWORD comparisons; their broader meaning remains unresolved. The pending-close global is a byte.",
+    "This code is not yet called by windows_bootstrap.c and is not connected to startup preparation.",
+    "The native 0x00413ED0 teardown, the 0x004D6B60 frame dispatcher body, the remainder of 0x004D8310, and DirectDraw/SmackW32 services remain incomplete.",
+    "No test or game process was run; compilation is structural evidence only."
+  ]
+}

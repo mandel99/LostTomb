@@ -1,0 +1,17 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "function": "0x0056B1B6",
+  "native_callers": {
+    "0x004CEB10": ["0x004CEB32"],
+    "0x004CEB60": ["0x004CEC02"],
+    "0x004CEC40": ["0x004CEC61", "0x004CECE8"],
+    "0x004CED50": ["0x004CED70"],
+    "0x004CEA30": ["0x004CEA51", "0x004CEAE9"],
+    "0x00443EA0": ["0x00443EF4"],
+    "0x004CBA60": ["0x004CBB17"]
+  },
+  "native_callees": {
+    "0x005662E3": ["0x0056B1E2", "0x0056B1F8", "0x0056B20A"]
+  },
+  "verification": "Live Ghidra decompilation confirms the descriptor-capacity and open-flag checks, current-position seek, early failure return, end seek, conditional position restore, saved end result, and EBADF state on invalid descriptors. Reused old typed CrtFileLength.c and substituted the mapped pharaoh_crt_seek_descriptor owner."
+}

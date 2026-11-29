@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-leaf-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched output resets, FindFirst/FindNext/FindClose ordering, NUL-inclusive byte/count totals, strict capacity comparisons, offset and string writes, partial-scan continuation, and logical-byte completion result. Prior Unit00270.c supplied the same algorithm.",
+  "functions": [["0x0041C8F0", "pharaoh_file_list_scan"]]
+}

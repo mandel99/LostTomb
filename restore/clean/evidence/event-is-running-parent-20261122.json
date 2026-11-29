@@ -1,0 +1,8 @@
+{
+  "address": "0x0044D700",
+  "name": "pharaoh_event_is_running",
+  "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "source": "game/events/event_queries.c",
+  "verified": "live Ghidra decompile plus all 31 instructions; native consumers test AL",
+  "contract": "false for terminal flags or future event; otherwise true while elapsed months do not exceed months_initial"
+}

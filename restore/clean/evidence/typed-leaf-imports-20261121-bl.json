@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, 228-cell row stride, venue sizes and kinds, all skip conditions, terrain/access/edge masks, clearing behavior, orientation selection and image-table indexing. Prior LostTomb C supplied the complete algorithm.",
+  "functions":[
+    ["0x00440060","pharaoh_map_add_venue_plaza_tiles","game/map/venue_tiles.c"]
+  ]
+}

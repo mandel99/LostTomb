@@ -1,0 +1,27 @@
+{
+  "batch": 64,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": [
+        "0x0053AF90"
+      ],
+      "new_source": "game/runtime/sound_effect_initialization.c",
+      "new_source_sha256": "7c83be93ce84b4db3cf117d605e4d94a7ddd0da0b7c90ad9258722de4f4612f7",
+      "new_header": "game/include/pharaoh/runtime/sound_effect_initialization.h",
+      "new_header_sha256": "c869b9b49fac6e846e6e7e397523018da56315251d5657b2eba052d30d6f1ba0",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "library_sha256": "703c17e5fc524e0e3cca144dfff5241b50a02196afafc364acb032539106a30f",
+    "bootstrap_sha256": "e2c62a59aa88c124294e4f72e50316f34368cdbb22054991c0c7fadf368887ce",
+    "cmake_sha256": "435b1ceefd469eff618d3a8de7e1d7be1a8c5b7babee0c20eab5b1bc210ab861",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "File-ID registration now uses the typed C loader; sound playback and host startup remain disconnected. Ghidra/REA stays open."
+}

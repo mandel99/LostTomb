@@ -1,0 +1,65 @@
+{
+  "schema": "pharaoh-crt-error-translation-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_procedure": {
+    "address": "0x005672C8",
+    "entry_marker": "/* 005672c8 native function entry */",
+    "body_range": ["0x005672C8", "0x0056732E"],
+    "body_bytes": 103,
+    "calling_convention": "cdecl",
+    "parameter": {"stack_offset": "0x04", "type": "uint32_t", "role": "Win32 error code"},
+    "return_type": "void",
+    "authority": "shipped-artifact",
+    "confidence": "observed"
+  },
+  "native_behavior": {
+    "state_writes": [
+      {"address": "0x01266434", "width_bytes": 4, "role": "stored Win32/DOS error"},
+      {"address": "0x01266430", "width_bytes": 4, "role": "mapped CRT errno value"}
+    ],
+    "mapping_table": {
+      "address": "0x00604F30",
+      "record_width_bytes": 8,
+      "record_count": 45,
+      "fields": ["Win32 error code uint32_t", "CRT errno uint32_t"],
+      "search": "linear in native record order; first matching entry wins",
+      "records": [
+        [1,22],[2,2],[3,2],[4,24],[5,13],[6,9],[7,12],[8,12],[9,12],[10,7],
+        [11,8],[12,22],[13,22],[15,2],[16,13],[17,18],[18,2],[33,13],[53,2],
+        [65,13],[67,2],[80,17],[82,13],[83,13],[87,22],[89,11],[108,13],[109,32],
+        [112,28],[114,9],[6,22],[128,10],[129,10],[130,9],[131,22],[132,13],
+        [145,41],[158,13],[161,2],[164,11],[167,13],[183,17],[206,2],[215,11],[1816,12]
+      ]
+    },
+    "fallbacks": [
+      {"condition": "0x12 < error < 0x25", "errno": 13},
+      {"condition": "0xBC <= error <= 0xCA", "errno": 8},
+      {"condition": "all other unmapped errors", "errno": 22}
+    ]
+  },
+  "prior_project_search": {
+    "old_sources": ["reused/restore/game/functions/CrtClose.c", "reused/restore/game/functions/CrtSeek.c"],
+    "finding": "These old C functions call Original005672C8 on Win32 failures; no raw-address-free implementation of the native mapping function was found."
+  },
+  "clean_c": {
+    "source": "game/runtime/crt_error_translation.c",
+    "header": "game/include/pharaoh/runtime/crt_error_translation.h",
+    "function": "pharaoh_crt_error_from_win32",
+    "source_sha256": "5fe04b35218decd8af5b31e58020682c03d609cb2481d16c5fa9fc668e283556",
+    "header_sha256": "1eeed76a160bb28b2534270a4727593735c2c3cd6aa5b54fd3e360c267e2b012",
+    "cmake_sha256": "0fd96e6a7fe53343ee9d466399ec1d0839bfee3b1c2e79e9ae7ba54fc57554bf",
+    "no_absolute_addresses": true,
+    "no_instruction_interpreter": true
+  },
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 413 mapped functions, 124 production C files, 96 migration batches, 376 batch functions, no errors",
+    "library_sha256": "c114b2839e251fff23d607dd8eaf981f6e45d7d7cdf95a758761f80230c5ed4f",
+    "bootstrap_sha256": "392eca039fc4d8b3240b45638a3ea1e30e43234e3ee10ff5faa2fd5426f3170a",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  },
+  "known_limitations": [
+    "The original CRT thread-state cells are represented by a typed state object; the production host still needs to pass the same state cells to this owner."
+  ]
+}

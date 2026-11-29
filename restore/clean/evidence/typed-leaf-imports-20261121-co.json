@@ -1,0 +1,10 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live, unchanged Ghidra session verified all three zero-callee bodies and their full-EAX/void result contracts.",
+  "functions":[
+    ["0x0049B3C0","pharaoh_delivery_boy_find_buyer","game/walker/record_queries.c"],
+    ["0x004C53D0","pharaoh_city_god_with_status","game/religion/building_types.c"],
+    ["0x004E87A0","pharaoh_population_rebuild_yearly_totals","game/population/culture_metrics.c"]
+  ]
+}

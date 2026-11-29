@@ -1,0 +1,29 @@
+{
+  "schema": "pharaoh-native-function-translation-v1",
+  "address": "0x00539170",
+  "name": "pharaoh_smacker_window_video_stop",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "rea_procedure_info_evidence_id": "ev_03b3b5e9d9a8e9633ebd153eed76f45e6edda5d395627877e5982d2fbf9a5a8e",
+  "native_body_range": ["0x00539170", "0x005391DC"],
+  "native_body_bytes": 109,
+  "rea_evidence_id": "ev_9f66faaea79ae12ef223b6fdf2c01d34f067edf8ca7adcd767bc1ad331aeaa6a",
+  "native_logic": [
+    "Do nothing when the 32-bit playback-active flag is zero.",
+    "If the media-resource handle is null, resolve the saved movie path.",
+    "Close a non-null Smacker movie handle and clear it.",
+    "Close the current media resources, report user stop with the path, obtain available memory and report the native value plus one.",
+    "Complete playback through the shared 0x00539220 state transition."
+  ],
+  "typed_fields": {
+    "playback_active": "32-bit flag tested against zero",
+    "resource_path_prepared": "32-bit success flag returned by the native path/resource probe and tested against zero",
+    "movie_handle": "opaque Smacker handle closed when non-null",
+    "movie_path": "64-byte path buffer used by 0x00538E30 and this stop routine",
+    "return_window_id": "32-bit saved return value used by 0x00539220"
+  },
+  "integer_note": "Available-memory result increment uses unsigned 32-bit arithmetic before preserving the native 32-bit bit pattern.",
+  "limitations": [
+    "File/resource operations, SmackClose, memory query and status output are typed runtime endpoints; this source does not claim those host endpoints or the Smacker open/frame backend are implemented."
+  ],
+  "game_launched": false
+}

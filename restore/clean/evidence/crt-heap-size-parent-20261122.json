@@ -1,0 +1,7 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x005647C2","name":"pharaoh_crt_heap_allocation_size","verification":"live Ghidra pseudocode and all 17 instructions; old LostTomb Unit02888.c"},
+    {"address":"0x00565465","name":"pharaoh_crt_small_heap_find_region","verification":"live Ghidra pseudocode and all 14 instructions; migrated old LostTomb Unit02904.c"}
+  ]
+}

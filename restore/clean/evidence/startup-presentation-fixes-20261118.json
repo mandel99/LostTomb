@@ -1,0 +1,289 @@
+{
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "cached_pseudocode": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "native_observations": {
+    "ui_origin": "004CF960 computes (width-640)/2, (height-480)/2.",
+    "loading": "00520B20 draws stage image at UI origin; 00520AF0 draws final background at that origin.",
+    "menu_zero": "00520AB0 draws DAT_00F55C24. Group firstImage base DAT_00F55BB4 has an 8-byte stride: (F55C24-F55BB4)/8 = 14.",
+    "video": "00413690 calls 00426F60 before decoding. 00426F60 calls UpdateWindow then fills back and primary surfaces black with flags 01000400."
+  },
+  "clear_native_instructions": [
+    {
+      "address": "00426f60",
+      "bytes": "83ec64",
+      "instruction": "SUB ESP,0x64",
+      "comment": null
+    },
+    {
+      "address": "00426f63",
+      "bytes": "a14091e300",
+      "instruction": "MOV EAX,[0x00e39140]",
+      "comment": null
+    },
+    {
+      "address": "00426f68",
+      "bytes": "50",
+      "instruction": "PUSH EAX",
+      "comment": null
+    },
+    {
+      "address": "00426f69",
+      "bytes": "ff15c8f15600",
+      "instruction": "CALL dword ptr [0x0056f1c8]",
+      "comment": null
+    },
+    {
+      "address": "00426f6f",
+      "bytes": "a17491e300",
+      "instruction": "MOV EAX,[0x00e39174]",
+      "comment": null
+    },
+    {
+      "address": "00426f74",
+      "bytes": "8d542400",
+      "instruction": "LEA EDX,[ESP]",
+      "comment": null
+    },
+    {
+      "address": "00426f78",
+      "bytes": "52",
+      "instruction": "PUSH EDX",
+      "comment": null
+    },
+    {
+      "address": "00426f79",
+      "bytes": "6800040001",
+      "instruction": "PUSH 0x1000400",
+      "comment": null
+    },
+    {
+      "address": "00426f7e",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426f80",
+      "bytes": "c744240c64000000",
+      "instruction": "MOV dword ptr [ESP + 0xc],0x64",
+      "comment": null
+    },
+    {
+      "address": "00426f88",
+      "bytes": "c744245c00000000",
+      "instruction": "MOV dword ptr [ESP + 0x5c],0x0",
+      "comment": null
+    },
+    {
+      "address": "00426f90",
+      "bytes": "8b08",
+      "instruction": "MOV ECX,dword ptr [EAX]",
+      "comment": null
+    },
+    {
+      "address": "00426f92",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426f94",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426f96",
+      "bytes": "50",
+      "instruction": "PUSH EAX",
+      "comment": null
+    },
+    {
+      "address": "00426f97",
+      "bytes": "ff5114",
+      "instruction": "CALL dword ptr [ECX + 0x14]",
+      "comment": null
+    },
+    {
+      "address": "00426f9a",
+      "bytes": "85c0",
+      "instruction": "TEST EAX,EAX",
+      "comment": null
+    },
+    {
+      "address": "00426f9c",
+      "bytes": "7404",
+      "instruction": "JZ 0x00426fa2",
+      "comment": null
+    },
+    {
+      "address": "00426f9e",
+      "bytes": "6a01",
+      "instruction": "PUSH 0x1",
+      "comment": null
+    },
+    {
+      "address": "00426fa0",
+      "bytes": "eb21",
+      "instruction": "JMP 0x00426fc3",
+      "comment": null
+    },
+    {
+      "address": "00426fa2",
+      "bytes": "a17891e300",
+      "instruction": "MOV EAX,[0x00e39178]",
+      "comment": null
+    },
+    {
+      "address": "00426fa7",
+      "bytes": "8d542400",
+      "instruction": "LEA EDX,[ESP]",
+      "comment": null
+    },
+    {
+      "address": "00426fab",
+      "bytes": "52",
+      "instruction": "PUSH EDX",
+      "comment": null
+    },
+    {
+      "address": "00426fac",
+      "bytes": "6800040001",
+      "instruction": "PUSH 0x1000400",
+      "comment": null
+    },
+    {
+      "address": "00426fb1",
+      "bytes": "8b08",
+      "instruction": "MOV ECX,dword ptr [EAX]",
+      "comment": null
+    },
+    {
+      "address": "00426fb3",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426fb5",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426fb7",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426fb9",
+      "bytes": "50",
+      "instruction": "PUSH EAX",
+      "comment": null
+    },
+    {
+      "address": "00426fba",
+      "bytes": "ff5114",
+      "instruction": "CALL dword ptr [ECX + 0x14]",
+      "comment": null
+    },
+    {
+      "address": "00426fbd",
+      "bytes": "85c0",
+      "instruction": "TEST EAX,EAX",
+      "comment": null
+    },
+    {
+      "address": "00426fbf",
+      "bytes": "7417",
+      "instruction": "JZ 0x00426fd8",
+      "comment": null
+    },
+    {
+      "address": "00426fc1",
+      "bytes": "6a02",
+      "instruction": "PUSH 0x2",
+      "comment": null
+    },
+    {
+      "address": "00426fc3",
+      "bytes": "6a00",
+      "instruction": "PUSH 0x0",
+      "comment": null
+    },
+    {
+      "address": "00426fc5",
+      "bytes": "68141d5d00",
+      "instruction": "PUSH 0x5d1d14",
+      "comment": null
+    },
+    {
+      "address": "00426fca",
+      "bytes": "e811770a00",
+      "instruction": "CALL 0x004ce6e0",
+      "comment": null
+    },
+    {
+      "address": "00426fcf",
+      "bytes": "83c40c",
+      "instruction": "ADD ESP,0xc",
+      "comment": null
+    },
+    {
+      "address": "00426fd2",
+      "bytes": "33c0",
+      "instruction": "XOR EAX,EAX",
+      "comment": null
+    },
+    {
+      "address": "00426fd4",
+      "bytes": "83c464",
+      "instruction": "ADD ESP,0x64",
+      "comment": null
+    },
+    {
+      "address": "00426fd7",
+      "bytes": "c3",
+      "instruction": "RET",
+      "comment": null
+    },
+    {
+      "address": "00426fd8",
+      "bytes": "b801000000",
+      "instruction": "MOV EAX,0x1",
+      "comment": null
+    },
+    {
+      "address": "00426fdd",
+      "bytes": "83c464",
+      "instruction": "ADD ESP,0x64",
+      "comment": null
+    },
+    {
+      "address": "00426fe0",
+      "bytes": "c3",
+      "instruction": "RET",
+      "comment": null
+    }
+  ],
+  "host_fixes": [
+    "Center loading images at native UI origin.",
+    "Disable loading paints and status drawing before video; clear both surfaces.",
+    "Clear current client movie margins when presenting Bink.",
+    "Consume releases from preceding screens; require a new click on intro.",
+    "Use group 14 for menu-zero background."
+  ],
+  "verification": {
+    "release_build": "passed",
+    "mouse_console_test": "passed: orphan release, new click, held transition, right click",
+    "game_launched": false,
+    "native_replay_performed": false,
+    "visual_verification": false,
+    "installed_exe_sha256": "140f3a31251b48209097853e9288393a76a138441952b4563f804030652bb020"
+  },
+  "limitations": [
+    "State zero foreground widgets and actions remain unwired.",
+    "This checkpoint claims no new native function conversions."
+  ]
+}

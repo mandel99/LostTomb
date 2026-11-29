@@ -1,0 +1,13 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": [
+    "0x004FA8C0", "0x00410230", "0x004105C0", "0x00410660",
+    "0x00410700", "0x004109D0", "0x00410A70", "0x00410B10",
+    "0x00410DE0", "0x00410E80"
+  ],
+  "sources": [
+    "game/ui/walker_portrait.c",
+    "game/rendering/sprite_rle_blit.c"
+  ],
+  "basis": "old complete LostTomb C plus live Ghidra pseudocode and call graphs"
+}

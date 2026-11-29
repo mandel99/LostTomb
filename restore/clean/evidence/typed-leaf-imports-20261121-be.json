@@ -1,0 +1,10 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, signed WORD market stock fields, resource-slot switch including the native default -1 slot, accepted building types 70/190, and BYTE tax-service decay through the inclusive highest building ID. Existing LostTomb C supplied the verified loop ordering.",
+  "functions":[
+    ["0x004578B0","pharaoh_building_market_max_food_stock","game/building/type_queries.c"],
+    ["0x004579D0","pharaoh_building_market_max_goods_stock","game/building/type_queries.c"],
+    ["0x004599A0","pharaoh_house_service_decay_tax_collector","game/building/type_queries.c"]
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation confirmed the fixed 200-record scans, in-use and city-kind gates, trade-city types 1/3/5, calls to the already mapped 0x00443000 sold-resource leaf, and the eight 20-pixel empire-scroll direction updates followed by 0x00442800 boundary clamping.",
+  "functions": [
+    {"address":"0x00442730","name":"pharaoh_empire_scroll_map","source":"game/commerce/empire_queries.c"},
+    {"address":"0x004437B0","name":"pharaoh_empire_trade_city_sells_resource","source":"game/commerce/empire_queries.c"},
+    {"address":"0x00443A80","name":"pharaoh_empire_any_city_sells_resource","source":"game/commerce/empire_queries.c"}
+  ]
+}

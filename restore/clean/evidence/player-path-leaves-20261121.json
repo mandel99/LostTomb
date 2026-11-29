@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.existing-leaf-owners.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and memory reads matched leaf copy/append operations, pointer returns, lowercase literal save\\ at 0x005E0494, and .dat at 0x005F80E8. Existing bounded clean wrapper now delegates to these exact leaf algorithms.",
+  "functions": [["0x005169C0","pharaoh_player_directory_path"],["0x00516A20","pharaoh_player_record_path"]]
+}

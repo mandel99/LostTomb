@@ -1,0 +1,22 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "function": "0x00444720",
+  "native_callers": {
+    "0x00407620": ["0x00407849"],
+    "0x00540A10": ["0x00540AC4"],
+    "0x004DE820": ["0x004DEA12"],
+    "unowned_xref": ["0x004073FA"]
+  },
+  "integration_edges": {
+    "0x00540A10": {"call_site": "0x00540AC4", "clean_parent": "game/scenario/scenario_new_game_setup.c"},
+    "0x004DE820": {"call_site": "0x004DEA12", "clean_parent": "game/scenario/scenario_init_custom.c"}
+  },
+  "native_callees": {
+    "0x0040F8F0": "0x00444732",
+    "0x00444950": "0x0044479B",
+    "0x00443000": "0x004447D5",
+    "0x00443040": "0x004447EC",
+    "0x00444A00": "0x00444803"
+  },
+  "verification": "Live Ghidra decompilation and call graph: clear 0x1942 bytes; scan 200 records at stride 0x62; project at most 60 kind-1 objects to 0x6A-byte city records; clamp route IDs to 19; enumerate resources 1..35; update both 20x36 DWORD tables. Call sites 0x00540AC4 and 0x004DEA12 are integrated into their typed C parents. Typed C was adapted from prior Unit00636.c; its raw decompilation was not treated as a finished translation."
+}

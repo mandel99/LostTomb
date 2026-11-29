@@ -1,0 +1,30 @@
+{
+  "batch": 55,
+  "function_count": 1,
+  "method": "Ported the complete 0x004CF960 startup procedure using cached Ghidra/REA evidence and typed C owners for directory capture, geometry, localized title selection, window creation, video-player construction and graphics-session begin.",
+  "groups": [
+    {
+      "addresses": [
+        "0x004CF960"
+      ],
+      "new_source": "game/runtime/application_window_startup.c",
+      "new_source_sha256": "3596b4dcd40ebbe4c88981b0f60e03f03704eacd7944c8cbcf6abd9aee89f164",
+      "new_header": "game/include/pharaoh/runtime/application_window_startup.h",
+      "new_header_sha256": "a3ff6137085ecf4c0aa73eb909a91c1abbb6f0d4c29940425a4aafa0ee806535",
+      "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+      "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+      "direct_procedure_inventory": true
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Release pharaoh_game and pharaoh_application_window_startup_test",
+    "behavioral_tests_run": true,
+    "test_cases": 1,
+    "test_evidence": "application-window-startup-055.json",
+    "test_evidence_sha256": "9c33c0bcac78df931a73c7176eee62d1df24472fb580a10e69a391540d79d8a5",
+    "library_sha256": "072df76fccf0e8120b9b9e3b9860dbd338c356bf732226a32e54251fb5ce409e",
+    "cmake_sha256": "e7414665819d78d0ebc44ae4ee71c4a0feb2eb91bea933af3caa8c4ecca1bb93",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": "The translated owner has typed platform and allocator operations. Its WndProc dependency remains a separate unresolved clean-C function, the success path is not covered by the focused orchestration case, and the bootstrap does not call this owner."
+}

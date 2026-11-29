@@ -1,0 +1,4 @@
+Target: pharaoh_startup_geometry_test
+Result: passed (1/1 CTest target)
+Covered: all 11 typed entrypoints; the nine fixed projection counts; Mausoleum descriptor copy and all view/orientation branches; projection values for all 116 parts; preserved descriptor fields and untouched tail records.
+Scope: source-only test; no original/restored game was launched and no native Unicorn replay was performed.

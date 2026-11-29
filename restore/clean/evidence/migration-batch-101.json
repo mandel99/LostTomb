@@ -1,0 +1,31 @@
+{
+  "batch": 101,
+  "function_count": 1,
+  "groups": [
+    {
+      "new_source": "game/runtime/application_settings_shutdown.c",
+      "new_source_sha256": "c322b09e57407ff497a3de6ad93f84cec4f5a2fcef06bcfee18d6b44943f0a9a",
+      "new_header": "game/include/pharaoh/runtime/application_settings_shutdown.h",
+      "new_header_sha256": "6f767217565e47673953d8dc4ce925fab098111139ec139de31316860724bedc",
+      "addresses": ["0x00414750"],
+      "native_evidence_file": "rea-application-settings-shutdown-2026-11.json",
+      "native_evidence_sha256": "9f1b0311bcb647942d6c20b66c675013686b6253e7dc8f9980b17c63f1e92205",
+      "direct_procedure_inventory": true,
+      "rationale": "Translated the cleanup routine called by 0x00413ED0: two ordered settings writes, exact status text/count, four conditional releases, and nulling only the final two pointer slots."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "library_sha256": "6d0dd18eb7c425322f885acedd5afae39362e7e1945e1da43e428616a2c841a4",
+    "bootstrap_sha256": "f1def712295afb59d9256853a9c0bf1dfe1d16a0cf1ad81d461911f04fb753ef",
+    "cmake_sha256": "170c9b3fc3eb9004847a9db970d07cec0f403c876b7a27e2f0e5d2c16f914bd3",
+    "function_map_sha256": "7b1bdcaa72ac23dbea6a079419993c49a463fa701bf4fa30dabc2d4cbdd7d2cd",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+  },
+  "known_limitations": [
+    "The memory-release operation remains a typed host backend input; the native allocator implementation is not yet a clean owner.",
+    "This cleanup function is not called by the current bootstrap because 0x00413ED0 context wiring remains incomplete."
+  ]
+}

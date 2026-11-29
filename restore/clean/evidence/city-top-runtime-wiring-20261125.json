@@ -1,0 +1,14 @@
+{
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "parent":{"address":"0x00436B60","owner":"game/rendering/city_top.c:pharaoh_city_draw_top","native_evidence":"evidence/city-top-20261123.json"},
+  "callback":{"address":"0x004206F0","owner":"game/rendering/monument_spot_draw.c:pharaoh_library_draw_work_spots","native_evidence":"evidence/library-work-spots-draw-20261125.json","edge":"city-top draw_004206f0 callback"},
+  "host_binding":"windows_mission_runtime.c assigns top_library_spots to draw_004206f0, constructs PharaohCityTopContext and calls pharaoh_city_draw_top during the gameplay frame.",
+  "callback_coverage":"All 19 PharaohCityTopOperations function pointers have non-null host assignments in the runtime source; 19/19 fields checked against city_top.h.",
+  "scope_limit":"Static host wiring only. No new native replay or live Ghidra/REA comparison; complete gameplay equivalence is not established.",
+  "source_sha256":{
+    "game/platform/windows_mission_runtime.c":"92c3f891b097192c17b347278ac36c03277f8456b7f4aba2fc961f00e5c1a903",
+    "game/rendering/city_top.c":"9f71b0e311a7af1ee344dc97d46a21d967f934b93e280cae84efba02ae5cfa61",
+    "game/include/pharaoh/rendering/city_top.h":"31669b3846be8b74b04efc1aa0d764fdb01f52c63585ff931e0522d9a16f8eb0",
+    "game/rendering/monument_spot_draw.c":"d1583055ac88fc53c7488bb5f44ee6402fde38117dfaa83990a15860bfc571a1"
+  }
+}

@@ -1,0 +1,19 @@
+/* 005391e0 0053921e; native Smacker/audio video shutdown owner */
+/* Ghidra pseudocode contract, pinned Pharaoh.exe: */
+if (DAT_00f54054 != 0) {
+    if (DAT_00f5404c == 0) FUN_004ce100(&DAT_00f5400c);
+    if (DAT_00f54114 != 0) {
+        _SmackClose_4(DAT_00f54114);
+        DAT_00f54114 = 0;
+    }
+    FUN_004ce2d0();
+}
+
+REA procedure info: ev_d1665b1f44549214044016051dff68f850c92597ee7402943a28098b768cbfda
+REA pseudocode: ev_17a8b0df7eb9d4c44cbaf443313430f685694159ef7e79d3b404c0909407f386
+
+The clean C owner preserves the active gate, optional audio shutdown call,
+conditional SmackClose and handle clear, then final sound shutdown operation.
+The two internal audio routines and the imported SmackClose call stay explicit
+typed operations because their owner contracts are separate.
+Pinned EXE SHA-256: fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d

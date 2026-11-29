@@ -1,0 +1,10 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": [
+    {"address":"0x0040FC40","ghidra":"ImageBlitCompressedMirrored","old_c":"generated/mixed/src/Unit00131.c"},
+    {"address":"0x0040FCF0","ghidra":"ImageBlitCompressedMirroredRight","old_c":"generated/mixed/src/Unit00132.c"},
+    {"address":"0x0040FDD0","ghidra":"ImageBlitCompressedMirroredLeft","old_c":"generated/mixed/src/Unit00133.c"}
+  ],
+  "owner": "game/rendering/sprite_rle_blit.c",
+  "verification": "Old typed bodies matched live Ghidra control flow, clipping arithmetic, reverse writes, and the mapped 0x00410F20 row-skip callee."
+}

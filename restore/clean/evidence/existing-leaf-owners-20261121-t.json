@@ -1,0 +1,15 @@
+{
+  "schema": "losttomb.existing-leaf-owners.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra call graphs report zero callees and typed decompilation agrees with the already present LostTomb C owners.",
+  "functions": [
+    {"address":"0x00402980","name":"pharaoh_load_dialog_scroll","source":"game/ui/load_save_dialog.c"},
+    {"address":"0x0041ACD0","name":"pharaoh_player_name_trim","source":"game/ui/player_selection.c"},
+    {"address":"0x0041BAE0","name":"pharaoh_campaign_unlock_all","source":"game/scenario/campaign_availability.c"},
+    {"address":"0x004B7B50","name":"pharaoh_formation_change_morale","source":"game/military/legion_orders.c"},
+    {"address":"0x004C7FD0","name":"pharaoh_rich_text_add_link","source":"game/ui/rich_text.c"},
+    {"address":"0x004F6A10","name":"pharaoh_dynamic_queue_wrap_index","source":"game/core/ring_queue.c"},
+    {"address":"0x00516890","name":"pharaoh_player_selection_scroll","source":"game/ui/player_selection.c"},
+    {"address":"0x0055F07F","name":"pharaoh_digital_sound_find_cached_sample","source":"game/runtime/digital_sound_device.c"}
+  ]
+}

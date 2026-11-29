@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "address": "0x00540A10",
+      "name": "pharaoh_scenario_new_game_setup",
+      "source": "game/scenario/scenario_new_game_setup.c",
+      "old_owner": "generated/mixed/runtime/MissionSetup.c",
+      "verification": "Live Ghidra confirms four initial clears, two prefix calls, player-byte stores, seventeen reset calls, five editor-only calls, 0x004DE820 parent call, terminated name copy and final difficulty adjustment of the loaded treasury."
+    }
+  ],
+  "limitations": "Ordered native service calls and globals are explicit context dependencies."
+}

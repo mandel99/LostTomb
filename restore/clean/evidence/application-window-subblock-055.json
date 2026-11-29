@@ -1,0 +1,40 @@
+{
+  "change": "typed Win32 window-creation sub-block",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": "0x004CF960",
+  "native_pseudocode": {
+    "file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
+    "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+    "rea_file": "rea-startup-batch-023.json",
+    "rea_file_sha256": "98319253e08312fe6a41016372ea049fd28e58853f11244dfeb4b361a11e452a"
+  },
+  "clean_source": "game/runtime/application_window.c",
+  "covered_native_behavior": [
+    "FindWindowA single-instance check and iconic-window restore",
+    "SetForegroundWindow followed by WM_SETFOCUS, WM_SHOWWINDOW(1), WM_ACTIVATEAPP(1)",
+    "WNDCLASSA fields, LoadIconA resource 141, GetStockObject(4), and RegisterClassA failure return",
+    "all 19 LoadCursorA calls in native order using resource IDs confirmed in PharaohClean.rc",
+    "GetSystemMetrics height then width, fullscreen styles, null parent/menu/creation parameter",
+    "CreateWindowExA failure stores a null main-window handle; success calls UpdateWindow then SetFocus"
+  ],
+  "focused_test": {
+    "source": "tests/application_window_test.c",
+    "result": "passed",
+    "scenarios": [
+      "window creation, cursor order, screen metrics order and post-create calls",
+      "existing minimized window focus messages",
+      "class registration failure before cursor loading",
+      "window creation failure writes null to the state handle"
+    ],
+    "scope_limit": "Fake Win32 endpoints validate the translated call contract only; they do not validate the unresolved WndProc or the full 0x004CF960 procedure.",
+    "source_sha256": "59394032c41b1b21fe2cae5fb015106d519b91e0cd1fe1a39ee6daee9de92ccd"
+  },
+  "unresolved": [
+    "The callback at 0x00414CD0 still lacks a clean typed owner in restore/clean.",
+    "Startup globals, COM ordering, and video/graphics session setup have not yet been joined to this helper.",
+    "This sub-block is not counted as a completed owner for 0x004CF960."
+  ],
+  "clean_source_sha256": "d5e1a3452cabd00995ffa1f12d24e7d3e4f6f7891129d428a123f198b6b1095c",
+  "clean_header": "game/include/pharaoh/runtime/application_window.h",
+  "clean_header_sha256": "3a9352862859490010452fde8d832196672a5d80a2ca2e9c23c5158964e67270"
+}

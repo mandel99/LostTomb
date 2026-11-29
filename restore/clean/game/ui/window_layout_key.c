@@ -74,6 +74,24 @@ void pharaoh_ui_layout_init_label_width(
     *label_width = (int32_t)((uint32_t)columns * 16u);
 }
 
+/* Complete C translations of Pharaoh.exe 0x004D5ED0, 0x004D5EE0 and
+   0x004D5F60. */
+int32_t pharaoh_ui_layout_label_width(int32_t stored_width)
+{
+    return stored_width + 20;
+}
+
+int32_t pharaoh_ui_layout_label_columns(int32_t stored_columns)
+{
+    return stored_columns;
+}
+
+int32_t pharaoh_ui_layout_column_width(
+    const int32_t column_widths[5], int32_t column)
+{
+    return column >= 0 && column < 5 ? column_widths[column] : 10;
+}
+
 /* Complete zero-callee C translation of Pharaoh.exe 0x004D5FE0. */
 PharaohUiLayoutNode *pharaoh_ui_layout_find(
     const PharaohUiLayoutEntry *entries, int32_t kind, int32_t mode,
@@ -92,15 +110,4 @@ PharaohUiLayoutNode *pharaoh_ui_layout_find(
         node = node->next;
     }
     return NULL;
-}
-
-int32_t pharaoh_ui_layout_column_width(
-    const int32_t column_widths[5], int32_t column)
-{
-    return column >= 0 && column < 5 ? column_widths[column] : 10;
-}
-
-int32_t pharaoh_ui_layout_label_width(int32_t stored_width)
-{
-    return stored_width + 20;
 }

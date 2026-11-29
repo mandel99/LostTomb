@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"REA ev_eafb9ccd25215271c4884c1d0080bda001144a7ef802abd7d3a9708f4744562c confirmed zero callees, priority order 8/7/6 and signed peace-rating thresholds 10/30/60/90/100 producing explanations 0 through 5.",
+  "functions":[
+    ["0x0046E880","pharaoh_city_ratings_peace_explanation","game/simulation/culture_ratings.c"]
+  ]
+}

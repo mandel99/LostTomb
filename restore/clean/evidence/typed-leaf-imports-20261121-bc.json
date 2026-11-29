@@ -1,0 +1,8 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live Ghidra confirmed zero callees, all 2000 walker records, BYTE type/action fields, signed WORD building references at 0x5c/0x5e, 264-byte building stride and material types 0xe5/0xea/0xeb/0xec. Existing LostTomb C supplied the prior verified flag-clearing order.",
+  "functions":[
+    ["0x00452200","pharaoh_game_tick_update_tomb_material_requests","game/building/type_queries.c"]
+  ]
+}

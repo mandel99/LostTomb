@@ -1,0 +1,15 @@
+{
+  "schema":"losttomb.typed-leaf-imports.v1",
+  "original_sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification":"Live and saved Ghidra decompilation matched native offsets, state transitions, text scans and logical AL consumption in the pinned executable.",
+  "functions":[
+    ["0x00426030","pharaoh_menu_bar_select","game/ui/window_state_actions.c"],
+    ["0x004264D0","pharaoh_popup_window_open","game/ui/window_state_actions.c"],
+    ["0x0044A530","pharaoh_editor_event_months_completed","game/editor/event_buttons.c"],
+    ["0x0044A5B0","pharaoh_editor_event_phrase_completed","game/editor/event_buttons.c"],
+    ["0x0044D4C0","pharaoh_event_record_is_enabled_0044d4c0","game/events/event_queries.c"],
+    ["0x004B55F0","pharaoh_formation_legion_at_building","game/building/type_queries.c"],
+    ["0x004CC160","pharaoh_text_select_secondary","game/runtime/text_catalog.c"],
+    ["0x004CC500","pharaoh_text_input_activate","game/runtime/text_input_state.c"]
+  ]
+}

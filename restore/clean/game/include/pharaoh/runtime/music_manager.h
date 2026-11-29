@@ -51,6 +51,7 @@ void pharaoh_music_manager_set_enabled(PharaohMusicManager *manager,
 /* Complete C translations of Pharaoh.exe 0x00539550 and 0x005395E0. */
 PharaohMusicManager *pharaoh_music_manager_construct(
     PharaohMusicManager *manager);
+void pharaoh_music_global_construct(PharaohMusicManager *manager);
 int32_t pharaoh_music_manager_add_track(PharaohMusicManager *manager,
     const char *path, int32_t category, int32_t delay,
     int32_t minimum_population, int32_t maximum_population, int32_t ambient);

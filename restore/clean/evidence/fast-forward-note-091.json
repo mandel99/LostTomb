@@ -1,0 +1,40 @@
+{
+  "schema": "pharaoh-fast-forward-note-owner-v1",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "native_function": {
+    "address": "0x00414C40",
+    "body_start": "0x00414C40",
+    "body_end_inclusive": "0x00414CC2",
+    "body_bytes": 131,
+    "rea_evidence_id": "ev_13834036ed9c3d15b3731dd050c7a0df2f9b3e6d37ee309332badc488ece2fff",
+    "native_call_order": [
+      "0x00536820(ui_origin_x + 0x80, ui_origin_y + 0xA0, 0x18, 7)",
+      "0x004CCB30(11, 5, ui_origin_x + 0x80, ui_origin_y + 0xBC, 0x180, first_line_font, 0)",
+      "0x004CCB30(11, 6, ui_origin_x + 0x80, ui_origin_y + 0xDC, 0x180, second_line_font, 0)"
+    ]
+  },
+  "project_search": {
+    "old_game_source": "No complete C definition found; WindowDraw.c calls the native entry and the header supplies its old semantic alias.",
+    "clean_project": "No prior owner in function-map.json or game/ source."
+  },
+  "typed_c_owner": {
+    "source": "game/runtime/fast_forward_note.c",
+    "header": "game/include/pharaoh/runtime/fast_forward_note.h",
+    "source_sha256": "06b119a31fc87a46d5b600ae300edab8e14e3acea72b64947e90281c564b0258",
+    "header_sha256": "ae698c5ba2f86a9e3ca836e5be8e7481ee12bf817b804925a99e62f2df83dea2"
+  },
+  "typed_dependencies": {
+    "0x00536820": "draw_panel(x, y, width_blocks, height_blocks)",
+    "0x004CCB30": "draw_wrapped_localized_text(group, entry, x, y, width, font_id, flags)",
+    "font_ids": "passed as separate typed inputs; global storage identity is not inferred",
+    "absolute_addresses_in_c": false,
+    "restore_bridge_in_c": false
+  },
+  "verification": {
+    "release_build": "passed: restore/clean/build.ps1 -Configuration Release",
+    "bootstrap_sha256": "357a229d71997caf2b2d1834395dd3e9ce941e9e822dd417f79afda712f87924",
+    "migration_workflow": "passed: 384 mapped functions, 105 production C files, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false
+  }
+}

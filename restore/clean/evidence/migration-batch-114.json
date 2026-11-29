@@ -1,0 +1,32 @@
+{
+  "batch": 114,
+  "function_count": 1,
+  "groups": [
+    {
+      "addresses": ["0x0056B2DD"],
+      "new_source": "game/runtime/current_directory.c",
+      "new_source_sha256": "aebc3accaf7cb1477971d7ee0384811f8d45866282c25b5822075e7cf82f12ca",
+      "new_header": "game/include/pharaoh/runtime/current_directory.h",
+      "new_header_sha256": "31bcd48be522c81cd5389f2c88dc25bc5ca6519423216470c50345e36ebaf16e",
+      "native_evidence_file": "current-directory-114.json",
+      "native_evidence_sha256": "3700c128653d3bd4fc78f41ff2f03c6e62570418dd8f52e6ba03062978638cfe",
+      "direct_procedure_inventory": true,
+      "rationale": "Added the native working-directory owner using the exact SetCurrentDirectoryA/GetCurrentDirectoryA/drive-environment update order and the previously translated CRT Win32-error mapper for all native failure branches."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_game and pharaoh_clean_bootstrap",
+    "structural_workflow_verify": "passed: 414 mapped functions, 125 production C files, 97 migration batches, 377 batch functions, no errors",
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "75f7af97ea30ac3c1f1d182fb3ff1f7ad6c229885f83033e609ba26434729a88",
+    "library_sha256": "98ed6b9aae93ddb02bf76153c3a1fbd89145bfbaa3d0f380744261ee032f5e84",
+    "bootstrap_sha256": "c901c5bfc586319a1b41609e2e5aef6938475733adb80af2f566fff4520877c7",
+    "cmake_sha256": "d3389e532df2d7881232d565eac2322b13d6620e1bfd0f374e29f10d8c2a9645"
+  },
+  "known_limitations": [
+    "The caller must provide the explicit CRT error-state object that corresponds to the host runtime's state.",
+    "Behavior for current directories longer than the native 0x105-byte local buffer is undefined and is not claimed equivalent."
+  ]
+}

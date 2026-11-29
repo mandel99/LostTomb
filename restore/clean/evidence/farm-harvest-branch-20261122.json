@@ -1,0 +1,11 @@
+{
+  "schema": "losttomb.farm-harvest-branch.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "previous_source": "Source/Buildings/FarmBuilding/Harvest.c",
+  "previous_source_sha256": "341ee07607f2d9ec66d815d17abad69eed8ce1c6a3f54ee07614903a2900285f",
+  "functions": [
+    {"address":"0x00488400","clean":"pharaoh_farm_harvest_loads"},
+    {"address":"0x00489510","clean":"pharaoh_farm_warn_food_storage"}
+  ],
+  "verification": "Unique compiled hot-C owner with no bridge hits; branch order, constants, wraparound arithmetic and direct call order compared with live Ghidra decompilation and call graph."
+}

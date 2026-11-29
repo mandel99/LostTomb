@@ -48,6 +48,7 @@ int32_t pharaoh_campaign_find_mission(const PharaohCampaignIndex *index,
     return -1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0041B9D0. */
 int32_t pharaoh_campaign_link_of_mission(const PharaohCampaignIndex *index,
                                          int32_t mission_id)
 {

@@ -1,0 +1,6 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation and disassembly matched the clamped inclusive bounds, fixed 228-cell row stride, independent terrain pointer advance, shared result-coordinate reloads after the indirect callback, low-AL predicate consumption, and full EAX 0/1 return. The prior complete typed Unit01203.c implementation supplied the same algorithm.",
+  "functions": [["0x00482720", "pharaoh_map_region_matches_predicate"]]
+}

@@ -356,3 +356,12 @@ void pharaoh_victory_screen_draw(PharaohVictoryScreenState *state,
         *state->panel_x + 16, *state->panel_y + 396, 512,
         state->black_font, 0);
 }
+
+/* Complete typed selection of native button tables at 0x004EA8D0. */
+int32_t pharaoh_defeat_options(const PharaohDefeatOptionState *state)
+{
+    if (!state->lost_by_population && state->can_replay &&
+        state->housing_goal_enabled && state->housing_goal > 0)
+        return PHARAOH_DEFEAT_LOWER_DIFFICULTY;
+    return state->can_replay ? PHARAOH_DEFEAT_REPLAY : PHARAOH_DEFEAT_NEW_GAME;
+}

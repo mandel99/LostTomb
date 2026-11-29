@@ -37,6 +37,8 @@ uint8_t pharaoh_campaign_any_period_open(const PharaohCampaignIndex *index)
     return UINT8_C(0);
 }
 
+/* Complete C translation of Pharaoh.exe 0x0041B8F0; selected_link is the
+ * original signed global input made explicit. */
 uint8_t pharaoh_campaign_has_choices(const PharaohCampaignIndex *index,
                                      int32_t selected_link)
 {
@@ -57,7 +59,8 @@ void pharaoh_campaign_unlock_all(PharaohCampaignIndex *index)
     } while (mission < index->count);
 }
 
-/* Unchanged typed C dependency, native0x00403EF0. */
+/* Complete logical-result translation of Pharaoh.exe 0x00403EF0. Native
+ * callers consume AL; unrelated upper EAX bits are not exposed as state. */
 uint8_t pharaoh_mission_is_unlocked(int8_t mission_id,
     int32_t final_mission_id, uint8_t final_mission_unlocked)
 {

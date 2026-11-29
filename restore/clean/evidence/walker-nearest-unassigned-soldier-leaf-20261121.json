@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x004998F0",
+  "name": "pharaoh_walker_find_nearest_unassigned_soldier",
+  "source": "reused/restore/generated/decompiled/src/Unit01348.c",
+  "result": "full EAX walker index or zero; three DWORD scratch outputs",
+  "verification": "Live Ghidra confirms the 1999-record nearest scan, active/action/type filters, WORD field +0x84, signed Chebyshev comparison, fallback scan and no direct calls."
+}

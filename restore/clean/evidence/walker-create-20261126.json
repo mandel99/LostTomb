@@ -1,0 +1,30 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "authority": "live Ghidra analysis of Pharaoh.exe",
+  "reuse_review": {
+    "old_project_match": "generated/mixed/runtime/MenuDragActorCreate.c:RestoreActorCreate",
+    "result": "The old implementation contains the same allocation and field-store sequence but uses absolute addresses and Original* wrappers. Its algorithm was adapted; all calls now target typed C owners."
+  },
+  "functions": {
+    "0x004B4800": {
+      "owner": "game/walker/create.c:pharaoh_walker_create",
+      "ghidra_name": "pharaoh_walker_create_native",
+      "prototype": "int (unsigned char owner, int kind, int x, int y, signed char direction)",
+      "abi": "Five stack arguments; native function ends in RET without an immediate stack pop.",
+      "caller": {"address": "0x004BB090", "sites": ["0x004BB0A6", "0x004BB0C5", "0x004BB0E4"]},
+      "record": {"base": "0x00BCD5F8", "stride": 388, "count": 2000, "searched_ids": "1..1999", "clear_dwords": 97},
+      "stores": {"state": 1, "owner": "argument 1", "type": "low byte of argument 2", "request_event_id": -1, "created_sequence": "low word of DAT_00D056FC, then increment DWORD", "grid_offset": "DAT_00BCA2D8 + y*0xE4 + x", "direction_pixel_offsets": ["0x4A", "0x4C"], "progress_on_tile": 15},
+      "callees": [
+        {"address": "0x004B47A0", "site": "0x004B4812"},
+        {"address": "0x00562348", "site": "0x004B4929"},
+        {"address": "0x004B5AF0", "site": "0x004B493D"},
+        {"address": "0x004B52F0", "site": "0x004B4943"},
+        {"address": "0x00444B30", "site": "0x004B4956", "condition": "kind is 0x13 or 0x14"}
+      ],
+      "failure_result": 0
+    }
+  },
+  "limitations": [
+    "The clean host still lacks the aggregate walker-creation context binding and the caller 0x004BB090 translation."
+  ]
+}

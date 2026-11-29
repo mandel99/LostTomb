@@ -1,5 +1,82 @@
-#include <string.h>
 #include "pharaoh/monuments/stages.h"
+
+#include <stddef.h>
+#include <string.h>
+
+_Static_assert(offsetof(PharaohBuildingTypeRecord, monument_remaining_blocks)
+    == 0xc8, "native signed remaining-block count");
+
+/* Complete hot-C translation of native 0x004F6020. */
+bool pharaoh_pyramid_is_complete(const PharaohBuildingTypeRecord *buildings,
+    int32_t building_id, const PharaohPyramidCompletionOperations *operations)
+{
+    const PharaohBuildingTypeRecord *part = &buildings[building_id];
+    if (part->building_type != 0xb7) return false;
+    const PharaohBuildingTypeRecord *main =
+        &buildings[(int32_t)((uint32_t)building_id - (uint32_t)part->subtype)];
+    const int32_t size = main->pyramid_size_variant;
+    if (main->monument_remaining_blocks >= 1) return false;
+    if (operations->has_complex_temple(operations->user_data, size))
+        return operations->complex_temple_free_tile(operations->user_data,
+            main, size) == 0;
+    return true;
+}
+
+_Static_assert(sizeof(PharaohPyramidWorkDescriptor) == 20,
+    "native pyramid work descriptor must remain five DWORDs");
+_Static_assert(sizeof(PharaohMonumentLayoutPair) == 8,
+    "native monument layout pair must remain two DWORDs");
+_Static_assert(sizeof(PharaohPyramidWorkSegment) == 16,
+    "native pyramid work segment must remain four DWORDs");
+
+/* Complete logical-byte one-callee C translation of Pharaoh.exe 0x004F28B0. */
+uint8_t pharaoh_pyramid_part_is_pair_second(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, uint32_t pyramid_style,
+    const PharaohMonumentLayoutPair *regular_pairs,
+    const PharaohMonumentLayoutPair *style_five_pairs,
+    const int32_t *frontier_parts, int32_t frontier_count)
+{
+    uint8_t second_side = (uint8_t)building_id;
+    if (pharaoh_pyramid_find_paired_work_piece(buildings, building_id,
+            pyramid_style, regular_pairs, style_five_pairs, frontier_parts,
+            frontier_count, &second_side) < 1)
+        return 0;
+    return second_side != 0;
+}
+
+/* Complete full-EAX one-callee C translation of Pharaoh.exe 0x004F28E0. */
+int32_t pharaoh_pyramid_pair_waiting_mason(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
+    int32_t building_id, uint32_t pyramid_style,
+    const PharaohMonumentLayoutPair *regular_pairs,
+    const PharaohMonumentLayoutPair *style_five_pairs,
+    const int32_t *frontier_parts, int32_t frontier_count)
+{
+    uint8_t second_side = (uint8_t)building_id;
+    const int32_t paired_id = pharaoh_pyramid_find_paired_work_piece(
+        buildings, building_id, pyramid_style, regular_pairs,
+        style_five_pairs, frontier_parts, frontier_count, &second_side);
+    int32_t walker_id;
+    if (paired_id < 1) return -1;
+    walker_id = buildings[paired_id].walker_id;
+    if (walker_id != 0) {
+        if (walkers[walker_id].type == 80)
+            return walkers[walker_id].action_state == 11 ? walker_id : 0;
+        if (walkers[walker_id].type == 81)
+            return walkers[walker_id].action_state == 14 ? walker_id : 0;
+    }
+    return 0;
+}
+_Static_assert(sizeof(PharaohPyramidSpecialStageEntry) == 8,
+    "native pyramid special-stage entry must remain two DWORDs");
+
+_Static_assert(offsetof(PharaohMonumentSpotAssignment, walker_id) == 0x12 &&
+    offsetof(PharaohMonumentSpotAssignment, action_state) == 0x14,
+    "native monument spot assignment layout");
+_Static_assert(sizeof(PharaohMonumentMenuOption) == 16,
+    "native monument menu option value layout");
 
 enum {
     LIBRARY_PARTS = 25, LIBRARY_PREPARED = 2, LIBRARY_COMPLETE = 21,
@@ -16,6 +93,354 @@ enum {
     GRAND_TOMB_PARTS = 513, TYPE_SMALL_TOMB = 229,
     TYPE_MEDIUM_TOMB = 234, TYPE_LARGE_TOMB = 235, TYPE_GRAND_TOMB = 236
 };
+
+/* Complete C translation of Pharaoh.exe 0x004F08C0. */
+void pharaoh_monument_part_coordinates(
+    const PharaohBuildingTypeRecord *building, int32_t step,
+    int32_t pyramid_style, int32_t tile_pixel_width,
+    int32_t tile_pixel_height, int32_t view_orientation,
+    const PharaohMonumentCoordinateTables *tables, int32_t *x, int32_t *y)
+{
+    const uint8_t *record = (const uint8_t *)building;
+    int32_t tier, height, index, orientation, rotation, slot;
+    if (step < 1) {
+        *x = 0;
+        *y = 15;
+        return;
+    }
+    tier = (step - 1) / 6;
+    height = pyramid_style == 1 ?
+        tables->style_one_heights[tier + building->pyramid_size_variant * 6] :
+        tier * 90;
+    *x = tile_pixel_width + 1;
+    *y = -(tile_pixel_height + height);
+
+    if (pyramid_style == 5) {
+        index = building->subtype + building->pyramid_size_variant * 36;
+        orientation = tables->style_five_orientations[index * 2];
+    } else {
+        index = building->subtype + building->pyramid_size_variant * 144;
+        orientation = tables->regular_orientations[index * 2];
+    }
+    rotation = view_orientation / 2;
+    if (orientation < 4) {
+        orientation += rotation;
+        if (orientation >= 4) orientation -= 4;
+    } else if (orientation < 8) {
+        orientation += rotation;
+        if (orientation >= 8) orientation -= 4;
+    }
+    if (orientation < 9) {
+        if (record[0x57] < record[0x58]) orientation = 8;
+        slot = (step - 1) % 6 + orientation * 6;
+        if (pyramid_style == 3) {
+            index = slot * 4;
+            if (building->origin_x == 0) {
+                *x += tables->style_three_offsets[index];
+                height = tables->style_three_offsets[index + 1];
+            } else {
+                *x += tables->style_three_offsets[index + 2];
+                height = tables->style_three_offsets[index + 3];
+            }
+            *y += height;
+            *x += 5;
+            *y += 8;
+            *x += 1;
+            *y += 19;
+            return;
+        }
+        index = slot * 2;
+        *x += tables->regular_offsets[index];
+        *y += tables->regular_offsets[index + 1];
+        if (building->origin_x != 0) {
+            *x += tables->main_part_offsets[orientation * 2];
+            *y += tables->main_part_offsets[orientation * 2 + 1];
+        }
+    }
+    *x += 1;
+    *y += 19;
+}
+
+/* Complete logical-byte C translation of Pharaoh.exe 0x0040CB40. */
+uint8_t pharaoh_monument_menu_option_allowed(
+    uint32_t phase, PharaohMonumentMenuOption option)
+{
+    const uint16_t kind = (uint16_t)option.words[0];
+    const uint16_t subtype = (uint16_t)(option.words[0] >> 16);
+    if (phase == 0u) return 0;
+    if (kind == 2u &&
+        (subtype == 1u || subtype == 4u || subtype == 2u || subtype == 3u))
+        return 1;
+    if (phase == 3u)
+        return kind != 1u &&
+            (subtype == 6u || subtype == 7u || subtype == 5u);
+    if (phase == 2u)
+        return kind != 1u &&
+            (subtype == 10u || subtype == 11u ||
+             subtype == 12u || subtype == 13u);
+    if (phase == 4u) return kind != 1u && subtype == 14u;
+    if (phase == 1u && kind != 1u) return 0;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004F3360. */
+int32_t pharaoh_pyramid_level_stage_next(int32_t stage)
+{
+    ++stage;
+    return stage == 3 ? 4 : stage;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041F8B0. */
+int32_t pharaoh_library_spot_table_variant(int32_t animation_counter)
+{
+    return (animation_counter / 2) & 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041F8C0. */
+void pharaoh_library_spot_table_set_variant(int32_t building_variant,
+    int32_t *active_variant, uint32_t destination[888],
+    const uint32_t standard_source[888],
+    const uint32_t alternate_source[888])
+{
+    if (building_variant != 0 && building_variant != 4) {
+        *active_variant = 2;
+        memcpy(destination, alternate_source, 888 * sizeof(uint32_t));
+    } else {
+        *active_variant = 0;
+        memcpy(destination, standard_source, 888 * sizeof(uint32_t));
+    }
+}
+
+/* Complete C translation of Pharaoh.exe 0x0041FD80. */
+void pharaoh_monument_spot_attach_figure(
+    PharaohMonumentSpotAssignment *spot,
+    const PharaohWalkerQueryRecord *walkers, int32_t walker_id)
+{
+    spot->walker_id = (int16_t)walker_id;
+    if (walker_id != 0)
+        spot->action_state = (uint8_t)walkers[walker_id].action_state;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004E6070. */
+void pharaoh_obelisk_count_assigned_for_type(int32_t walker_type,
+    int32_t *count, int32_t building_type,
+    const PharaohObeliskWorkSpot *small_spots,
+    const PharaohObeliskWorkSpot *large_spots)
+{
+    const int32_t small_obelisk = 0xcf;
+    const int32_t spot_count = building_type == small_obelisk ?
+        10 : 18;
+    const PharaohObeliskWorkSpot *spots =
+        building_type == small_obelisk ? small_spots : large_spots;
+    int32_t index;
+    *count = 0;
+    for (index = 0; index < spot_count; ++index) {
+        if (spots[index].assignment->walker_id != 0 &&
+            spots[index].walker_type == walker_type) {
+            ++*count;
+        }
+    }
+}
+
+void pharaoh_obelisk_count_assigned_walkers(int32_t walker_type,
+    int32_t *count,int32_t building_id,const int16_t *building_types,
+    const PharaohObeliskWorkSpot *small_spots,const PharaohObeliskWorkSpot *large_spots)
+{
+    pharaoh_obelisk_count_assigned_for_type(walker_type,count,building_types[building_id],small_spots,large_spots);
+}
+
+/* Complete C translation of Pharaoh.exe 0x00401AF0. */
+uint8_t pharaoh_monument_entrance_offset_6_minus_8(
+    const PharaohMonumentEntranceBuilding *buildings, int32_t building_id,
+    int32_t *x, int32_t *y)
+{
+    const PharaohMonumentEntranceBuilding *root =
+        &buildings[building_id - buildings[building_id].main_part_delta];
+    *x = root->x + 6;
+    *y = root->y - 8;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040EB90. */
+uint8_t pharaoh_library_work_tile(
+    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohLibraryEntranceDefinition *definitions,
+    int32_t building_id, int32_t *x, int32_t *y)
+{
+    const PharaohMonumentEntranceBuilding *building = &buildings[building_id];
+    if (building->stage < 3) {
+        const int32_t half =
+            definitions[building->main_part_delta].width / 2;
+        *x = building->x + half;
+        *y = building->y + half;
+    } else {
+        building = &buildings[building_id - building->main_part_delta];
+        *x = building->x + 3;
+        *y = building->y + 11;
+    }
+    return 1;
+}
+
+/* Complete logical-byte translation of Pharaoh.exe 0x004E6AE0. */
+uint8_t pharaoh_lighthouse_work_tile(
+    const PharaohMonumentEntranceBuilding *buildings,
+    int32_t building_id, int32_t *x, int32_t *y)
+{
+    *x = buildings[building_id].x + 2;
+    *y = buildings[building_id].y + 6;
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x00417490. */
+uint8_t pharaoh_caesareum_work_tile(
+    const PharaohMonumentEntranceBuilding *buildings,
+    int32_t map_view_orientation, int32_t building_id,
+    int32_t *x, int32_t *y)
+{
+    const PharaohMonumentEntranceBuilding *root =
+        &buildings[building_id - buildings[building_id].main_part_delta];
+    switch (map_view_orientation / 2) {
+    case 0: *x = root->x + 8;  *y = root->y + 15; break;
+    case 1: *x = root->x - 1;  *y = root->y + 8;  break;
+    case 2: *x = root->x + 6;  *y = root->y - 1;  break;
+    case 3: *x = root->x + 15; *y = root->y + 6;  break;
+    }
+    return 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004ECEA0. */
+
+
+/* Complete full-EAX C translation of Pharaoh.exe 0x004F2720. */
+int32_t pharaoh_monument_find_layout_pair(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, uint32_t pyramid_style,
+    const PharaohMonumentLayoutPair *regular_pairs,
+    const PharaohMonumentLayoutPair *style_five_pairs)
+{
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
+    const uint32_t variant = building->pyramid_size_variant;
+    const int32_t part = building->subtype;
+    const int32_t root = building_id - part;
+    const PharaohMonumentLayoutPair *pair = pyramid_style == 5u ?
+        &style_five_pairs[variant * 20u] :
+        &regular_pairs[variant * 78u];
+    while (pair->left_part >= 0) {
+        if (pair->right_part == part) return root + pair->left_part;
+        if (pair->left_part == part) return root + pair->right_part;
+        ++pair;
+    }
+    return -1;
+}
+
+/* Complete full-EAX C translation of Pharaoh.exe 0x004F2190. */
+int32_t pharaoh_pyramid_next_work_piece(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, const PharaohPyramidWorkSegment segments[6])
+{
+    const int32_t part = buildings[building_id].subtype;
+    const int32_t root = building_id - part;
+    int32_t index;
+    for (index = 0; index < 6; ++index) {
+        const PharaohPyramidWorkSegment *segment = &segments[index];
+        if (part < segment->low || part > segment->high) continue;
+        if (part >= segment->low && part <= segment->descending_end) {
+            if (part == segment->low)
+                return root + segment->descending_end + 1;
+            return building_id - 1;
+        }
+        if (part >= segment->ascending_start && part <= segment->high) {
+            if (part == segment->high)
+                return root + segment->ascending_start - 1;
+            return building_id + 1;
+        }
+        return building_id + ((part & 1) != 0 ? -2 : 2);
+    }
+    return building_id;
+}
+
+/* Complete full-EAX C translation of Pharaoh.exe 0x004F27B0. */
+int32_t pharaoh_pyramid_find_paired_work_piece(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, uint32_t pyramid_style,
+    const PharaohMonumentLayoutPair *regular_pairs,
+    const PharaohMonumentLayoutPair *style_five_pairs,
+    const int32_t *frontier_parts, int32_t frontier_count,
+    uint8_t *second_side)
+{
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
+    const uint32_t variant = building->pyramid_size_variant;
+    const int32_t part = building->subtype;
+    const PharaohMonumentLayoutPair *pair = pyramid_style == 5u ?
+        &style_five_pairs[variant * 20u] :
+        &regular_pairs[variant * 78u];
+    int32_t target = 0;
+    uint8_t side = 0;
+    int32_t index;
+    *second_side = 0;
+    while (pair->left_part >= 0) {
+        if (part == pair->right_part) {
+            target = pair->left_part;
+            side = 1;
+            break;
+        }
+        if (part == pair->left_part) {
+            target = pair->right_part;
+            side = 0;
+            break;
+        }
+        ++pair;
+    }
+    if (pair->left_part < 0) return -1;
+    for (index = 0; index < frontier_count; ++index) {
+        const int32_t candidate = frontier_parts[index];
+        if (buildings[candidate].subtype == target) {
+            *second_side = side;
+            return candidate;
+        }
+    }
+    return -1;
+}
+
+/* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004F3D70. */
+
+
+/* Complete one-callee C translation of Pharaoh.exe 0x004F4420. */
+int32_t pharaoh_pyramid_tile_storage_capacity(
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const int16_t *building_id_grid, uint32_t cell, uint32_t pyramid_style,
+    const PharaohPyramidSpecialStageTable *regular_tables,
+    const PharaohPyramidSpecialStageTable *style_five_tables)
+{
+    const int32_t stage = pharaoh_pyramid_effective_tile_stage(buildings,
+        building_id_grid, cell, pyramid_style, regular_tables,
+        style_five_tables);
+    return stage >= 2 && stage <= 12 ? 50 : 0;
+}
+
+/* Complete C translations of Pharaoh.exe 0x004F4A60 and 0x004F4A80. */
+void pharaoh_city_set_monument_building_id(
+    int32_t *monument_building_ids, int32_t building_id, int32_t slot)
+{
+    monument_building_ids[slot] = building_id;
+}
+
+void pharaoh_city_clear_monument_building_id(
+    int32_t *monument_building_ids, int32_t ignored_building_id, int32_t slot)
+{
+    (void)ignored_building_id;
+    monument_building_ids[slot] = 0;
+}
+
+/* Complete zero-callee C translation of Pharaoh.exe 0x004F4AA0. */
+int32_t pharaoh_city_find_monument_slot(
+    const int32_t monument_building_ids[3], int32_t building_id)
+{
+    for (int32_t slot = 0; slot < 3; ++slot) {
+        if (monument_building_ids[slot] == building_id) return slot;
+    }
+    return -1;
+}
 
 static bool all_parts_prepared(const PharaohMonumentStageContext *c, int32_t main)
 {
@@ -104,6 +529,17 @@ void pharaoh_library_advance_stage(PharaohMonumentStageContext *c,
     }
 }
 
+/* Complete one-callee C translation of Pharaoh.exe 0x00542DD0. */
+void pharaoh_sun_temple_advance_stage(PharaohMonumentStageContext *c,
+    void *object, int32_t building)
+{
+    PharaohMonumentBuilding *b = &c->buildings[building];
+    if (b->stage >= 13) return;
+    ++b->stage;
+    if (b->stage == 13) b->work_flags |= 1;
+    c->update_image(c->user_data, object, building);
+}
+
 void pharaoh_abu_simbel_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
@@ -169,8 +605,8 @@ void pharaoh_royal_tomb_part_check_stage_done(
     tomb_advance_for_type(c, building);
 }
 
-static void tomb_work_tick(PharaohMonumentStageContext *c, int32_t table,
-    int32_t building, int32_t walker, uint8_t next)
+void pharaoh_royal_tomb_work_table_tick(PharaohMonumentStageContext *c,
+    int32_t table, int32_t building, int32_t walker, uint8_t next)
 {
     PharaohMonumentWalker *w = &c->walkers[walker];
     PharaohMonumentBuilding *b = &c->buildings[building];
@@ -200,13 +636,48 @@ static void tomb_work_tick(PharaohMonumentStageContext *c, int32_t table,
     w->action_state = next;
 }
 
+/* Complete shared C owners for the 25 native royal-tomb work callbacks at
+ * 0x004233F0..0x004251F0. Their non-linear descriptor-table order is native. */
+#define DEFINE_TOMB_WORK_TICK(suffix, table) \
+    void pharaoh_royal_tomb_work_table_##suffix##_tick( \
+        PharaohMonumentStageContext *c, int32_t building, \
+        int32_t walker, uint8_t next) \
+    { pharaoh_royal_tomb_work_table_tick(c, table, building, walker, next); }
+DEFINE_TOMB_WORK_TICK(00, 0)
+DEFINE_TOMB_WORK_TICK(01, 1)
+DEFINE_TOMB_WORK_TICK(02, 2)
+DEFINE_TOMB_WORK_TICK(12, 12)
+DEFINE_TOMB_WORK_TICK(13, 13)
+DEFINE_TOMB_WORK_TICK(03, 3)
+DEFINE_TOMB_WORK_TICK(04, 4)
+DEFINE_TOMB_WORK_TICK(05, 5)
+DEFINE_TOMB_WORK_TICK(06, 6)
+DEFINE_TOMB_WORK_TICK(14, 14)
+DEFINE_TOMB_WORK_TICK(15, 15)
+DEFINE_TOMB_WORK_TICK(07, 7)
+DEFINE_TOMB_WORK_TICK(08, 8)
+DEFINE_TOMB_WORK_TICK(19, 19)
+DEFINE_TOMB_WORK_TICK(16, 16)
+DEFINE_TOMB_WORK_TICK(20, 20)
+DEFINE_TOMB_WORK_TICK(21, 21)
+DEFINE_TOMB_WORK_TICK(09, 9)
+DEFINE_TOMB_WORK_TICK(10, 10)
+DEFINE_TOMB_WORK_TICK(11, 11)
+DEFINE_TOMB_WORK_TICK(17, 17)
+DEFINE_TOMB_WORK_TICK(18, 18)
+DEFINE_TOMB_WORK_TICK(22, 22)
+DEFINE_TOMB_WORK_TICK(23, 23)
+DEFINE_TOMB_WORK_TICK(24, 24)
+#undef DEFINE_TOMB_WORK_TICK
+
 void pharaoh_royal_tomb_walker_work_tick(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t next)
 {
     int32_t table;
     (void)object;
     table = c->tomb_spot_table(c->user_data, c->buildings[building].tomb_chamber_kind);
-    if (table >= 0) tomb_work_tick(c, table, building, walker, next);
+    if (table >= 0)
+        pharaoh_royal_tomb_work_table_tick(c, table, building, walker, next);
 }
 
 void pharaoh_royal_tomb_part_advance_stage(PharaohMonumentStageContext *c,
@@ -276,160 +747,32 @@ void pharaoh_grand_royal_tomb_part_advance(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 { pharaoh_royal_tomb_part_advance_stage(c, object, building, GRAND_TOMB_PARTS); }
 
-/* Completed prior C, native 00547BA0. */
-int32_t pharaoh_royal_tomb_is_idle(
-    void *object,
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t building_id, PharaohRoyalTombChamberCount chamber_count,
-    PharaohRoyalTombHasWorker has_worker)
+/* Complete C translation of Pharaoh.exe 0x004204D0. */
+void pharaoh_sphinx_count_assigned(
+    const PharaohSphinxAssignment assignments[22], int32_t worker_type,
+    int32_t *count)
 {
-    const int32_t main_id = building_id - buildings[building_id].subtype;
-    int32_t count;
     int32_t index;
-    if (buildings[main_id].royal_tomb_stock > 0) return 0;
-    count = chamber_count(object);
-    for (index = 0; index < count; ++index) {
-        if (has_worker(object, building_id + index) != 0) return 0;
-    }
-    return 1;
+    *count = 0;
+    for (index = 0; index < 22; ++index)
+        if (*(const int16_t *)(assignments[index].building + 0x12) != 0 &&
+            assignments[index].worker_type == worker_type) ++*count;
 }
 
-/* Completed prior C, native 004EA930. */
-uint8_t pharaoh_monument_resources_complete(
-    const int32_t *stored_amounts, const int32_t *required_amounts)
+/* Complete logical-byte translation of Pharaoh.exe 0x00420550. */
+uint8_t pharaoh_sphinx_has_free_spot_for_type(
+    const PharaohSphinxAssignment assignments[22],
+    int32_t current_monument_id, int32_t worker_type)
 {
-    static const uint8_t resources[15] = {
-        1, 8, 10, 13, 15, 17, 18, 19, 20, 23, 24, 25, 26, 28, 30
-    };
-    uint32_t index;
-    for (index = 0; index < 15u; ++index) {
-        const uint32_t resource = resources[index];
-        if (stored_amounts[resource] < required_amounts[resource]) return 0;
-    }
-    return 1;
-}
-
-/* Completed prior C, native 00545FB0. */
-uint8_t pharaoh_monument_resources_complete_thunk(
-    const int32_t *stored_amounts, const int32_t *required_amounts)
-{
-    return pharaoh_monument_resources_complete(
-        stored_amounts, required_amounts);
-}
-
-void pharaoh_city_set_monument_building_id(
-    int32_t *monument_building_ids, int32_t building_id, int32_t slot)
-{
-    monument_building_ids[slot] = building_id;
-}
-
-int32_t pharaoh_city_find_monument_slot(
-    const int32_t monument_building_ids[3], int32_t building_id)
-{
-    for (int32_t slot = 0; slot < 3; ++slot) {
-        if (monument_building_ids[slot] == building_id) return slot;
-    }
-    return -1;
-}
-
-uint8_t pharaoh_monument_object_has_incomplete(
-    void *object,
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t building_type, int32_t building_count,
-    PharaohMonumentExistingProgress progress)
-{
-    int32_t building_id;
-    for (building_id = 1; building_id < building_count; ++building_id) {
-        const PharaohBuildingTypeRecord *building = &buildings[building_id];
-        if (building->state == 1 && building->building_type == building_type)
-            return progress(object, building_id, 0) < 100;
+    int32_t index;
+    for (index = 0; index < 22; ++index) {
+        const PharaohSphinxAssignment *a = &assignments[index];
+        if (*(const int16_t *)(a->building + 0x12) == 0 &&
+            a->monument_id == current_monument_id &&
+            a->worker_type == worker_type &&
+            *(const int32_t *)(a->building + 0x0c) > 0) return 1;
     }
     return 0;
-}
-
-void pharaoh_monument_part_coordinates(
-    const PharaohBuildingTypeRecord *building, int32_t step,
-    int32_t pyramid_style, int32_t tile_pixel_width,
-    int32_t tile_pixel_height, int32_t view_orientation,
-    const PharaohMonumentCoordinateTables *tables, int32_t *x, int32_t *y)
-{
-    const uint8_t *record = (const uint8_t *)building;
-    int32_t tier, height, index, orientation, rotation, slot;
-    if (step < 1) {
-        *x = 0;
-        *y = 15;
-        return;
-    }
-    tier = (step - 1) / 6;
-    height = pyramid_style == 1 ?
-        tables->style_one_heights[tier + building->pyramid_size_variant * 6] :
-        tier * 90;
-    *x = tile_pixel_width + 1;
-    *y = -(tile_pixel_height + height);
-
-    if (pyramid_style == 5) {
-        index = building->subtype + building->pyramid_size_variant * 36;
-        orientation = tables->style_five_orientations[index * 2];
-    } else {
-        index = building->subtype + building->pyramid_size_variant * 144;
-        orientation = tables->regular_orientations[index * 2];
-    }
-    rotation = view_orientation / 2;
-    if (orientation < 4) {
-        orientation += rotation;
-        if (orientation >= 4) orientation -= 4;
-    } else if (orientation < 8) {
-        orientation += rotation;
-        if (orientation >= 8) orientation -= 4;
-    }
-    if (orientation < 9) {
-        if (record[0x57] < record[0x58]) orientation = 8;
-        slot = (step - 1) % 6 + orientation * 6;
-        if (pyramid_style == 3) {
-            index = slot * 4;
-            if (building->origin_x == 0) {
-                *x += tables->style_three_offsets[index];
-                height = tables->style_three_offsets[index + 1];
-            } else {
-                *x += tables->style_three_offsets[index + 2];
-                height = tables->style_three_offsets[index + 3];
-            }
-            *y += height;
-            *x += 5;
-            *y += 8;
-            *x += 1;
-            *y += 19;
-            return;
-        }
-        index = slot * 2;
-        *x += tables->regular_offsets[index];
-        *y += tables->regular_offsets[index + 1];
-        if (building->origin_x != 0) {
-            *x += tables->main_part_offsets[orientation * 2];
-            *y += tables->main_part_offsets[orientation * 2 + 1];
-        }
-    }
-    *x += 1;
-    *y += 19;
-}
-
-int32_t pharaoh_library_spot_table_variant(int32_t animation_counter)
-{
-    return (animation_counter / 2) & 1;
-}
-
-void pharaoh_library_spot_table_set_variant(int32_t building_variant,
-    int32_t *active_variant, uint32_t destination[888],
-    const uint32_t standard_source[888],
-    const uint32_t alternate_source[888])
-{
-    if (building_variant != 0 && building_variant != 4) {
-        *active_variant = 2;
-        memcpy(destination, alternate_source, 888 * sizeof(uint32_t));
-    } else {
-        *active_variant = 0;
-        memcpy(destination, standard_source, 888 * sizeof(uint32_t));
-    }
 }
 
 static uint8_t monument_has_free_spot_for_type(
@@ -445,6 +788,48 @@ static uint8_t monument_has_free_spot_for_type(
             *(const int32_t *)(a->building + 0x0c) > 0) return 1;
     }
     return 0;
+}
+
+/* Complete logical-byte translations of Pharaoh.exe 0x004205B0,
+ * 0x00420990, 0x00420CC0, 0x00420FC0 and 0x004212A0. */
+uint8_t pharaoh_sun_temple_has_free_spot_for_type(
+    const PharaohMonumentWorkAssignment assignments[13],
+    int32_t current_monument_id, int32_t worker_type)
+{
+    return monument_has_free_spot_for_type(
+        assignments, 13, current_monument_id, worker_type);
+}
+
+uint8_t pharaoh_library_has_free_spot_for_type(
+    const PharaohMonumentWorkAssignment assignments[27],
+    int32_t current_monument_id, int32_t worker_type)
+{
+    return monument_has_free_spot_for_type(
+        assignments, 27, current_monument_id, worker_type);
+}
+
+uint8_t pharaoh_abu_simbel_has_free_spot_for_type(
+    const PharaohMonumentWorkAssignment assignments[56],
+    int32_t current_monument_id, int32_t worker_type)
+{
+    return monument_has_free_spot_for_type(
+        assignments, 56, current_monument_id, worker_type);
+}
+
+uint8_t pharaoh_caesareum_has_free_spot_for_type(
+    const PharaohMonumentWorkAssignment assignments[27],
+    int32_t current_monument_id, int32_t worker_type)
+{
+    return monument_has_free_spot_for_type(
+        assignments, 27, current_monument_id, worker_type);
+}
+
+uint8_t pharaoh_lighthouse_has_free_spot_for_type(
+    const PharaohMonumentWorkAssignment assignments[15],
+    int32_t current_monument_id, int32_t worker_type)
+{
+    return monument_has_free_spot_for_type(
+        assignments, 15, current_monument_id, worker_type);
 }
 
 static int32_t monument_find_work_for_walker(
@@ -468,82 +853,9 @@ static int32_t monument_find_work_for_walker(
     return 0;
 }
 
-uint8_t pharaoh_monument_entrance_offset_6_minus_8(
-    const PharaohMonumentEntranceBuilding *buildings, int32_t building_id,
-    int32_t *x, int32_t *y)
-{
-    const PharaohMonumentEntranceBuilding *root =
-        &buildings[building_id - buildings[building_id].main_part_delta];
-    *x = root->x + 6;
-    *y = root->y - 8;
-    return 1;
-}
-
-uint8_t pharaoh_monument_menu_option_allowed(
-    uint32_t phase, PharaohMonumentMenuOption option)
-{
-    const uint16_t kind = (uint16_t)option.words[0];
-    const uint16_t subtype = (uint16_t)(option.words[0] >> 16);
-    if (phase == 0u) return 0;
-    if (kind == 2u &&
-        (subtype == 1u || subtype == 4u || subtype == 2u || subtype == 3u))
-        return 1;
-    if (phase == 3u)
-        return kind != 1u &&
-            (subtype == 6u || subtype == 7u || subtype == 5u);
-    if (phase == 2u)
-        return kind != 1u &&
-            (subtype == 10u || subtype == 11u ||
-             subtype == 12u || subtype == 13u);
-    if (phase == 4u) return kind != 1u && subtype == 14u;
-    if (phase == 1u && kind != 1u) return 0;
-    return 1;
-}
-
-uint8_t pharaoh_library_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
-    const PharaohLibraryEntranceDefinition *definitions,
-    int32_t building_id, int32_t *x, int32_t *y)
-{
-    const PharaohMonumentEntranceBuilding *building = &buildings[building_id];
-    if (building->stage < 3) {
-        const int32_t half =
-            definitions[building->main_part_delta].width / 2;
-        *x = building->x + half;
-        *y = building->y + half;
-    } else {
-        building = &buildings[building_id - building->main_part_delta];
-        *x = building->x + 3;
-        *y = building->y + 11;
-    }
-    return 1;
-}
-
-uint8_t pharaoh_caesareum_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
-    int32_t map_view_orientation, int32_t building_id,
-    int32_t *x, int32_t *y)
-{
-    const PharaohMonumentEntranceBuilding *root =
-        &buildings[building_id - buildings[building_id].main_part_delta];
-    switch (map_view_orientation / 2) {
-    case 0: *x = root->x + 8;  *y = root->y + 15; break;
-    case 1: *x = root->x - 1;  *y = root->y + 8;  break;
-    case 2: *x = root->x + 6;  *y = root->y - 1;  break;
-    case 3: *x = root->x + 15; *y = root->y + 6;  break;
-    }
-    return 1;
-}
-
-void pharaoh_monument_spot_attach_figure(
-    PharaohMonumentSpotAssignment *spot,
-    const PharaohWalkerQueryRecord *walkers, int32_t walker_id)
-{
-    spot->walker_id = (int16_t)walker_id;
-    if (walker_id != 0)
-        spot->action_state = (uint8_t)walkers[walker_id].action_state;
-}
-
+/* Complete C translations of Pharaoh.exe 0x00420430, 0x00420910,
+ * 0x00420C40, 0x00420F50 and 0x00421230. Native building/walker table
+ * lookups are represented by the explicit current-monument and worker type. */
 int32_t pharaoh_sun_temple_find_work_for_walker(
     const PharaohMonumentWorkAssignment assignments[13],
     const PharaohBuildingTypeRecord *buildings,
@@ -552,40 +864,6 @@ int32_t pharaoh_sun_temple_find_work_for_walker(
 {
     return monument_find_work_for_walker(
         assignments, 13, buildings, walkers, building_id, walker_id);
-}
-
-void pharaoh_sphinx_count_assigned(
-    const PharaohSphinxAssignment assignments[22], int32_t worker_type,
-    int32_t *count)
-{
-    int32_t index;
-    *count = 0;
-    for (index = 0; index < 22; ++index)
-        if (*(const int16_t *)(assignments[index].building + 0x12) != 0 &&
-            assignments[index].worker_type == worker_type) ++*count;
-}
-
-uint8_t pharaoh_sphinx_has_free_spot_for_type(
-    const PharaohSphinxAssignment assignments[22],
-    int32_t current_monument_id, int32_t worker_type)
-{
-    int32_t index;
-    for (index = 0; index < 22; ++index) {
-        const PharaohSphinxAssignment *a = &assignments[index];
-        if (*(const int16_t *)(a->building + 0x12) == 0 &&
-            a->monument_id == current_monument_id &&
-            a->worker_type == worker_type &&
-            *(const int32_t *)(a->building + 0x0c) > 0) return 1;
-    }
-    return 0;
-}
-
-uint8_t pharaoh_sun_temple_has_free_spot_for_type(
-    const PharaohMonumentWorkAssignment assignments[13],
-    int32_t current_monument_id, int32_t worker_type)
-{
-    return monument_has_free_spot_for_type(
-        assignments, 13, current_monument_id, worker_type);
 }
 
 int32_t pharaoh_library_find_work_for_walker(
@@ -598,14 +876,6 @@ int32_t pharaoh_library_find_work_for_walker(
         assignments, 27, buildings, walkers, building_id, walker_id);
 }
 
-uint8_t pharaoh_library_has_free_spot_for_type(
-    const PharaohMonumentWorkAssignment assignments[27],
-    int32_t current_monument_id, int32_t worker_type)
-{
-    return monument_has_free_spot_for_type(
-        assignments, 27, current_monument_id, worker_type);
-}
-
 int32_t pharaoh_abu_simbel_find_work_for_walker(
     const PharaohMonumentWorkAssignment assignments[56],
     const PharaohBuildingTypeRecord *buildings,
@@ -614,14 +884,6 @@ int32_t pharaoh_abu_simbel_find_work_for_walker(
 {
     return monument_find_work_for_walker(
         assignments, 56, buildings, walkers, building_id, walker_id);
-}
-
-uint8_t pharaoh_abu_simbel_has_free_spot_for_type(
-    const PharaohMonumentWorkAssignment assignments[56],
-    int32_t current_monument_id, int32_t worker_type)
-{
-    return monument_has_free_spot_for_type(
-        assignments, 56, current_monument_id, worker_type);
 }
 
 int32_t pharaoh_caesareum_find_work_for_walker(
@@ -634,14 +896,6 @@ int32_t pharaoh_caesareum_find_work_for_walker(
         assignments, 27, buildings, walkers, building_id, walker_id);
 }
 
-uint8_t pharaoh_caesareum_has_free_spot_for_type(
-    const PharaohMonumentWorkAssignment assignments[27],
-    int32_t current_monument_id, int32_t worker_type)
-{
-    return monument_has_free_spot_for_type(
-        assignments, 27, current_monument_id, worker_type);
-}
-
 int32_t pharaoh_lighthouse_find_work_for_walker(
     const PharaohMonumentWorkAssignment assignments[15],
     const PharaohBuildingTypeRecord *buildings,
@@ -652,151 +906,97 @@ int32_t pharaoh_lighthouse_find_work_for_walker(
         assignments, 15, buildings, walkers, building_id, walker_id);
 }
 
-uint8_t pharaoh_lighthouse_has_free_spot_for_type(
-    const PharaohMonumentWorkAssignment assignments[15],
-    int32_t current_monument_id, int32_t worker_type)
+static int32_t monument_find_building_for_walker(
+    void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_type, int32_t walker_id,
+    PharaohMonumentCheckBuildingWork check_work)
 {
-    return monument_has_free_spot_for_type(
-        assignments, 15, current_monument_id, worker_type);
-}
-
-void pharaoh_obelisk_count_assigned_for_type(int32_t walker_type,
-    int32_t *count, int32_t building_type,
-    const PharaohObeliskWorkSpot *small_spots,
-    const PharaohObeliskWorkSpot *large_spots)
-{
-    const int32_t small_obelisk = 0xcf;
-    const int32_t spot_count = building_type == small_obelisk ?
-        10 : 18;
-    const PharaohObeliskWorkSpot *spots =
-        building_type == small_obelisk ? small_spots : large_spots;
-    int32_t index;
-    *count = 0;
-    for (index = 0; index < spot_count; ++index) {
-        if (spots[index].assignment->walker_id != 0 &&
-            spots[index].walker_type == walker_type) {
-            ++*count;
+    int32_t building_id;
+    for (building_id = 1; building_id < PHARAOH_BUILDING_RECORD_COUNT;
+         ++building_id) {
+        const PharaohBuildingTypeRecord *building = &buildings[building_id];
+        if (building->state == 1 && building->building_type == building_type &&
+            check_work(object, building_id, walker_id, 1)) {
+            return building_id;
         }
     }
+    return 0;
 }
 
-void pharaoh_obelisk_count_assigned_walkers(int32_t walker_type,
-    int32_t *count,int32_t building_id,const int16_t *building_types,
-    const PharaohObeliskWorkSpot *small_spots,const PharaohObeliskWorkSpot *large_spots)
+/* Complete typed translations of Pharaoh.exe 0x0040F070, 0x004178E0 and
+ * 0x004E6E10. The native x/y arguments are intentionally unused. */
+int32_t pharaoh_library_find_building_for_walker(
+    void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t x, int32_t y, int32_t walker_id,
+    PharaohMonumentCheckBuildingWork check_work)
 {
-    pharaoh_obelisk_count_assigned_for_type(walker_type,count,building_types[building_id],small_spots,large_spots);
+    (void)x;
+    (void)y;
+    return monument_find_building_for_walker(
+        object, buildings, 0xe1, walker_id, check_work);
 }
 
-uint8_t pharaoh_lighthouse_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
-    int32_t building_id, int32_t *x, int32_t *y)
+int32_t pharaoh_caesareum_find_building_for_walker(
+    void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t x, int32_t y, int32_t walker_id,
+    PharaohMonumentCheckBuildingWork check_work)
 {
-    *x = buildings[building_id].x + 2;
-    *y = buildings[building_id].y + 6;
+    (void)x;
+    (void)y;
+    return monument_find_building_for_walker(
+        object, buildings, 0xe3, walker_id, check_work);
+}
+
+int32_t pharaoh_lighthouse_find_building_for_walker(
+    void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t x, int32_t y, int32_t walker_id,
+    PharaohMonumentCheckBuildingWork check_work)
+{
+    (void)x;
+    (void)y;
+    return monument_find_building_for_walker(
+        object, buildings, 0xe4, walker_id, check_work);
+}
+
+/* Complete typed translation of Pharaoh.exe 0x004E5790. */
+uint8_t pharaoh_monument_object_has_incomplete(
+    void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_type, int32_t building_count,
+    PharaohMonumentExistingProgress progress)
+{
+    int32_t building_id;
+    for (building_id = 1; building_id < building_count; ++building_id) {
+        const PharaohBuildingTypeRecord *building = &buildings[building_id];
+        if (building->state == 1 && building->building_type == building_type)
+            return progress(object, building_id, 0) < 100;
+    }
+    return 0;
+}
+
+/* Complete typed translation of Pharaoh.exe 0x00547BA0. */
+int32_t pharaoh_royal_tomb_is_idle(
+    void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    int32_t building_id, PharaohRoyalTombChamberCount chamber_count,
+    PharaohRoyalTombHasWorker has_worker)
+{
+    const int32_t main_id = building_id - buildings[building_id].subtype;
+    int32_t count;
+    int32_t index;
+    if (buildings[main_id].royal_tomb_stock > 0) return 0;
+    count = chamber_count(object);
+    for (index = 0; index < count; ++index) {
+        if (has_worker(object, building_id + index) != 0) return 0;
+    }
     return 1;
 }
 
-int32_t pharaoh_pyramid_next_work_piece(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t building_id, const PharaohPyramidWorkSegment segments[6])
-{
-    const int32_t part = buildings[building_id].subtype;
-    const int32_t root = building_id - part;
-    int32_t index;
-    for (index = 0; index < 6; ++index) {
-        const PharaohPyramidWorkSegment *segment = &segments[index];
-        if (part < segment->low || part > segment->high) continue;
-        if (part >= segment->low && part <= segment->descending_end) {
-            if (part == segment->low)
-                return root + segment->descending_end + 1;
-            return building_id - 1;
-        }
-        if (part >= segment->ascending_start && part <= segment->high) {
-            if (part == segment->high)
-                return root + segment->ascending_start - 1;
-            return building_id + 1;
-        }
-        return building_id + ((part & 1) != 0 ? -2 : 2);
-    }
-    return building_id;
-}
-
-int32_t pharaoh_monument_find_layout_pair(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t building_id, uint32_t pyramid_style,
-    const PharaohMonumentLayoutPair *regular_pairs,
-    const PharaohMonumentLayoutPair *style_five_pairs)
-{
-    const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    const uint32_t variant = building->pyramid_size_variant;
-    const int32_t part = building->subtype;
-    const int32_t root = building_id - part;
-    const PharaohMonumentLayoutPair *pair = pyramid_style == 5u ?
-        &style_five_pairs[variant * 20u] :
-        &regular_pairs[variant * 78u];
-    while (pair->left_part >= 0) {
-        if (pair->right_part == part) return root + pair->left_part;
-        if (pair->left_part == part) return root + pair->right_part;
-        ++pair;
-    }
-    return -1;
-}
-
-int32_t pharaoh_pyramid_find_paired_work_piece(
-    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t building_id, uint32_t pyramid_style,
-    const PharaohMonumentLayoutPair *regular_pairs,
-    const PharaohMonumentLayoutPair *style_five_pairs,
-    const int32_t *frontier_parts, int32_t frontier_count,
-    uint8_t *second_side)
-{
-    const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    const uint32_t variant = building->pyramid_size_variant;
-    const int32_t part = building->subtype;
-    const PharaohMonumentLayoutPair *pair = pyramid_style == 5u ?
-        &style_five_pairs[variant * 20u] :
-        &regular_pairs[variant * 78u];
-    int32_t target = 0;
-    uint8_t side = 0;
-    int32_t index;
-    *second_side = 0;
-    while (pair->left_part >= 0) {
-        if (part == pair->right_part) {
-            target = pair->left_part;
-            side = 1;
-            break;
-        }
-        if (part == pair->left_part) {
-            target = pair->right_part;
-            side = 0;
-            break;
-        }
-        ++pair;
-    }
-    if (pair->left_part < 0) return -1;
-    for (index = 0; index < frontier_count; ++index) {
-        const int32_t candidate = frontier_parts[index];
-        if (buildings[candidate].subtype == target) {
-            *second_side = side;
-            return candidate;
-        }
-    }
-    return -1;
-}
-
-int32_t pharaoh_pyramid_level_stage_next(int32_t stage)
-{
-    ++stage;
-    return stage == 3 ? 4 : stage;
-}
-
-void pharaoh_city_clear_monument_building_id(
-    int32_t *monument_building_ids, int32_t ignored_building_id, int32_t slot)
-{
-    (void)ignored_building_id;
-    monument_building_ids[slot] = 0;
-}
-
+/* Complete logical-byte translation of Pharaoh.exe 0x004F5770. */
 uint8_t pharaoh_monument_resource_unavailable(
     const int32_t *available_amounts, const int32_t *blocked_resources,
     int32_t resource, int32_t required_amount)
@@ -804,4 +1004,28 @@ uint8_t pharaoh_monument_resource_unavailable(
     if (required_amount <= available_amounts[resource] &&
         (required_amount < 1 || blocked_resources[resource] == 0)) return 0;
     return 1;
+}
+
+/* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x004EA930. */
+uint8_t pharaoh_monument_resources_complete(
+    const int32_t *stored_amounts, const int32_t *required_amounts)
+{
+    static const uint8_t resources[15] = {
+        1, 8, 10, 13, 15, 17, 18, 19, 20, 23, 24, 25, 26, 28, 30
+    };
+    uint32_t index;
+    for (index = 0; index < 15u; ++index) {
+        const uint32_t resource = resources[index];
+        if (stored_amounts[resource] < required_amounts[resource]) return 0;
+    }
+    return 1;
+}
+
+/* Complete C owner of the native jump thunk at Pharaoh.exe 0x00545FB0,
+ * whose sole target is 0x004EA930. */
+uint8_t pharaoh_monument_resources_complete_thunk(
+    const int32_t *stored_amounts, const int32_t *required_amounts)
+{
+    return pharaoh_monument_resources_complete(
+        stored_amounts, required_amounts);
 }

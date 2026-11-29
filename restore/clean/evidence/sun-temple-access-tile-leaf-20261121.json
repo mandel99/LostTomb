@@ -1,0 +1,8 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "address": "0x00542F40",
+  "name": "pharaoh_sun_temple_access_tile",
+  "source": "reused/restore/generated/decompiled/src/Unit02560.c",
+  "result": "logical byte; native returns EAX 1 and live consumer tests AL",
+  "verification": "Live Ghidra confirms signed subtype indexing, exact definition-kind switch, subtype parity branch and coordinate deltas; no direct calls."
+}

@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "address": "0x004DE820",
+      "name": "pharaoh_scenario_init_custom",
+      "source": "game/scenario/scenario_init_custom.c",
+      "old_owner": "generated/mixed/runtime/MissionSetup.c",
+      "verification": "Live Ghidra confirms player stride 0x49D8, fields 0x2778..0x2784 and 0x2CBC, BYTE-to-WORD coordinate stores, grid formula, finance adjustment, year gates, climate scroll lookup and native call order."
+    }
+  ],
+  "limitations": "Native globals and service calls are explicit context dependencies."
+}

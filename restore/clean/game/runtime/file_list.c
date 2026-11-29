@@ -48,6 +48,25 @@ void pharaoh_mission_file_list_initialize(PharaohFileList *list)
     list->vtable = MISSION_FILE_LIST_VTABLE;
 }
 
+/* Complete typed parent translations of Pharaoh.exe 0x00402370 and
+ * 0x0041E060. The native entries only forward their global list object to
+ * the already translated constructors. */
+void pharaoh_file_list_construct(PharaohFileList *list)
+{
+    pharaoh_file_list_initialize(list);
+}
+
+/* Complete typed translation of the global-object thunk at 0x00516580. */
+void pharaoh_family_file_list_construct(PharaohFileList *family_files)
+{
+    pharaoh_file_list_initialize(family_files);
+}
+
+void pharaoh_mission_file_list_construct(PharaohFileList *list)
+{
+    pharaoh_mission_file_list_initialize(list);
+}
+
 void pharaoh_file_list_destroy(PharaohFileList *list)
 {
     list->vtable = FILE_LIST_VTABLE;
@@ -61,11 +80,40 @@ void pharaoh_file_list_destroy(PharaohFileList *list)
     list->used = 0;
 }
 
+/* Complete logical-byte translation of Pharaoh.exe 0x0041C8F0. */
+uint8_t pharaoh_file_list_scan(PharaohFileList *list, const char *pattern,
+    int32_t *total_bytes, int32_t *total_count)
+{
+    WIN32_FIND_DATAA entry;
+    HANDLE search;
+    uint8_t complete = 1;
+
+    *total_bytes = 0;
+    *total_count = 0;
+    search = FindFirstFileA(pattern, &entry);
+    if (search == INVALID_HANDLE_VALUE) return 0;
+    do {
+        const uint32_t length = (uint32_t)strlen(entry.cFileName) + 1u;
+        ++*total_count;
+        *total_bytes = (int32_t)((uint32_t)*total_bytes + length);
+        if (list->count < list->capacity &&
+            (int32_t)((uint32_t)list->used + length) <
+                list->string_capacity) {
+            list->offsets[list->count] = list->used;
+            memcpy(list->strings + list->used, entry.cFileName, length);
+            ++list->count;
+            list->used = (int32_t)((uint32_t)list->used + length);
+        } else {
+            complete = 0;
+        }
+    } while (FindNextFileA(search, &entry) != 0);
+    (void)FindClose(search);
+    return complete;
+}
+
 int32_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
     int32_t append)
 {
-    int32_t string_capacity_was_reset = 0;
-    int32_t offset_capacity_was_reset = 0;
     const int32_t initial_count = append == 0 ? 0 : list->count;
     const int32_t initial_used = append == 0 ? 0 : list->used;
 
@@ -75,73 +123,43 @@ int32_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
     }
 
     for (;;) {
-        WIN32_FIND_DATAA entry;
-        HANDLE search = FindFirstFileA(pattern, &entry);
         int32_t scan_count = 0;
         int32_t scan_bytes = 0;
-        int32_t complete = 1;
 
         list->count = initial_count;
         list->used = initial_used;
-        if (search == INVALID_HANDLE_VALUE) return 0;
-        do {
-            const size_t length = strlen(entry.cFileName) + 1u;
-            if (length > (size_t)INT32_MAX - (size_t)scan_bytes ||
-                scan_count == INT32_MAX) {
-                complete = 0;
-            } else {
-                scan_bytes += (int32_t)length;
-                ++scan_count;
-                if (list->count < list->capacity &&
-                    (size_t)list->used + length <
-                        (size_t)list->string_capacity) {
-                    list->offsets[list->count] = list->used;
-                    memcpy(list->strings + list->used, entry.cFileName, length);
-                    ++list->count;
-                    list->used += (int32_t)length;
-                } else {
-                    complete = 0;
-                }
-            }
-        } while (FindNextFileA(search, &entry) != 0);
-        (void)FindClose(search);
-
-        if (complete != 0) return 1;
-        if ((int64_t)initial_used + scan_bytes <= list->string_capacity &&
-            (int64_t)initial_count + scan_count <= list->capacity) {
-            list->count = initial_count;
-            list->used = initial_used;
-            return 0;
-        }
+        if (pharaoh_file_list_scan(list, pattern,
+            &scan_bytes, &scan_count) != 0u) return 1;
         list->count = initial_count;
         list->used = initial_used;
+        if (scan_bytes <= list->string_capacity &&
+            scan_count <= list->capacity) return 0;
 
-        if (scan_bytes > list->string_capacity) {
-            int32_t capacity;
-            if (append == 0 && string_capacity_was_reset == 0) {
+        if (list->string_capacity <
+            (int32_t)((uint32_t)scan_bytes + (uint32_t)initial_used)) {
+            int32_t capacity = (int32_t)((uint32_t)scan_bytes + 1000u +
+                (uint32_t)list->string_capacity);
+            if (append == 0) {
                 free(list->strings);
                 list->strings = NULL;
                 list->string_capacity = 0;
-                string_capacity_was_reset = 1;
+                capacity = (int32_t)((uint32_t)scan_bytes + 1000u);
             }
-            if (scan_bytes > INT32_MAX - 1000 - list->string_capacity) {
-                return 0;
-            }
-            capacity = scan_bytes + 1000 + list->string_capacity;
+            if (capacity < 1) return 0;
             replace_string_storage(list, capacity);
             if (list->string_capacity < capacity) return 0;
         }
 
-        if (scan_count > list->capacity) {
-            int32_t capacity;
-            if (append == 0 && offset_capacity_was_reset == 0) {
+        if (list->capacity <
+            (int32_t)((uint32_t)initial_count + (uint32_t)scan_count)) {
+            int32_t capacity = (int32_t)((uint32_t)scan_count + 100u +
+                (uint32_t)list->capacity);
+            if (append == 0) {
                 free(list->offsets);
                 list->offsets = NULL;
                 list->capacity = 0;
-                offset_capacity_was_reset = 1;
+                capacity = (int32_t)((uint32_t)scan_count + 100u);
             }
-            if (scan_count > INT32_MAX - 100 - list->capacity) return 0;
-            capacity = scan_count + 100 + list->capacity;
             replace_offset_storage(list, capacity);
             if (list->capacity < capacity) return 0;
         }
@@ -149,6 +167,7 @@ int32_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
 }
 
 static const char *sort_strings;
+static PharaohFileNameCompare sort_compare;
 
 static int compare_names(const void *left, const void *right)
 {
@@ -156,17 +175,30 @@ static int compare_names(const void *left, const void *right)
     const int32_t right_offset = *(const int32_t *)right;
     const char *const left_name = sort_strings + left_offset;
     const char *const right_name = sort_strings + right_offset;
-    return _stricmp(left_name, right_name);
+    return sort_compare(left_name, right_name);
+}
+
+/* Complete typed translation of Pharaoh.exe 0x0041CA10. */
+void pharaoh_file_list_sort_with_compare(
+    PharaohFileList *list, PharaohFileNameCompare compare)
+{
+    if (list->offsets != NULL && list->strings != NULL && list->count > 1) {
+        sort_compare = compare;
+        sort_strings = list->strings;
+        qsort(list->offsets, (size_t)list->count, sizeof(*list->offsets),
+            compare_names);
+    }
+}
+
+static int32_t compare_names_case_insensitive(
+    const char *left, const char *right)
+{
+    return _stricmp(left, right);
 }
 
 void pharaoh_file_list_sort(PharaohFileList *list)
 {
-    if (list->offsets != NULL && list->strings != NULL && list->count > 1) {
-        sort_strings = list->strings;
-        qsort(list->offsets, (size_t)list->count, sizeof(*list->offsets),
-            compare_names);
-        sort_strings = NULL;
-    }
+    pharaoh_file_list_sort_with_compare(list, compare_names_case_insensitive);
 }
 
 const char *pharaoh_file_list_name(const PharaohFileList *list, int32_t index)

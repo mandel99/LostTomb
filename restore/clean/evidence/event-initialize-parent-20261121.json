@@ -1,0 +1,8 @@
+{
+  "schema": "losttomb.typed-parent-imports.v1",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "verification": "Live Ghidra decompilation confirmed WORD -1 initialization at every even offset 0x04..0x22 and 0x58..0x5e, the call to mapped 0x004489C0, and return of the original event pointer.",
+  "functions": [
+    {"address":"0x00448960","name":"pharaoh_editor_event_initialize","source":"game/editor/event_list.c"}
+  ]
+}

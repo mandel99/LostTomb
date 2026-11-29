@@ -1,7 +1,11 @@
 #include "pharaoh/ui/small_button_callbacks.h"
+#include "pharaoh/runtime/settings_ini.h"
 
 #include <stddef.h>
 #include <string.h>
+
+_Static_assert(offsetof(PharaohSettingsFile, is_custom_scenario) == 0x64,
+    "native E38EBC is the full-DWORD custom-scenario settings field");
 
 _Static_assert(sizeof(PharaohMapViewPoint) == 32 &&
     offsetof(PharaohMapViewPoint, x) == 0 &&
@@ -17,8 +21,9 @@ void pharaoh_small_button_show_message_29(PharaohSmallButtonState *state)
 void pharaoh_small_button_select_secondary_window(
     PharaohSmallButtonState *state)
 {
+    const uint32_t secondary = state->secondary_parameter;
     state->redraw_requested = 1;
-    state->current_window = state->secondary_parameter != 0u ? 9 : 7;
+    state->current_window = secondary != 0u ? 9 : 7;
 }
 
 void pharaoh_small_button_show_message_32(PharaohSmallButtonState *state)
@@ -28,7 +33,7 @@ void pharaoh_small_button_show_message_32(PharaohSmallButtonState *state)
 
 void pharaoh_small_button_start_timer(PharaohSmallButtonState *state)
 {
-    if (state->timer_active != 0u) return;
+    if (state->custom_scenario != 0) return;
     state->start_timer(state->user_data, 0, 59, 1000);
     state->timer_first = 0;
     state->timer_mode = 0;
@@ -37,6 +42,7 @@ void pharaoh_small_button_start_timer(PharaohSmallButtonState *state)
     state->redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x00511C50. */
 void pharaoh_small_button_show_selected_message(
     PharaohSmallButtonState *state)
 {
@@ -45,6 +51,8 @@ void pharaoh_small_button_show_selected_message(
     state->redraw_requested = 1;
 }
 
+/* Complete C translation of duplicate native entries
+ * Pharaoh.exe 0x00409520 and 0x0040A090. */
 void pharaoh_small_button_commit_map_view_borrowed(
     const PharaohSmallButtonMapViewBorrowedState *state)
 {
@@ -72,4 +80,11 @@ void pharaoh_small_button_commit_map_view(PharaohSmallButtonState *state)
         state->refresh_map_point,state->user_data
     };
     pharaoh_small_button_commit_map_view_borrowed(&borrowed);
+}
+
+/* Complete C translation of the byte-identical native duplicate 0x0040A090. */
+void pharaoh_small_button_commit_map_view_duplicate(
+    PharaohSmallButtonState *state)
+{
+    pharaoh_small_button_commit_map_view(state);
 }

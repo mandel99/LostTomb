@@ -25,6 +25,7 @@ uint32_t pharaoh_region_has_blocking_tile(PharaohOccupancyState *state,
     return (uint32_t)height & 0xffffff00u;
 }
 
+/* Complete full-EAX translation of Pharaoh.exe 0x00489470. */
 uint32_t pharaoh_region_has_active_occupant(PharaohOccupancyState *state,
     int32_t x, int32_t y, int32_t width, int32_t height)
 {
@@ -32,6 +33,16 @@ uint32_t pharaoh_region_has_active_occupant(PharaohOccupancyState *state,
         0x10000u);
 }
 
+/* Complete full-EAX translation of Pharaoh.exe 0x004894D0. */
+uint32_t pharaoh_building_region_has_terrain_4(
+    PharaohOccupancyState *state, int32_t building)
+{
+    const PharaohOccupancyBuilding *record = &state->buildings[building];
+    return pharaoh_region_has_blocking_tile(state,
+        record->x, record->y, 3, 3, 4u);
+}
+
+/* Complete typed translation of Pharaoh.exe 0x004894A0. */
 uint32_t pharaoh_building_has_active_occupant(PharaohOccupancyState *state,
     int32_t building)
 {
@@ -40,10 +51,29 @@ uint32_t pharaoh_building_has_active_occupant(PharaohOccupancyState *state,
         record->x, record->y, 3, 3);
 }
 
-uint32_t pharaoh_building_region_has_terrain_4(
-    PharaohOccupancyState *state, int32_t building)
+/* Complete one-callee C translation of Pharaoh.exe 0x00489180. */
+void pharaoh_farm_reduce_fertility(PharaohOccupancyState *state,
+    int32_t building, int32_t percent, uint8_t *soil_fertility)
 {
-    const PharaohOccupancyBuilding *record = &state->buildings[building];
-    return pharaoh_region_has_blocking_tile(state,
-        record->x, record->y, 3, 3, 4u);
+    const PharaohOccupancyBuilding *record;
+    uint32_t base;
+    int32_t row;
+    if ((uint8_t)pharaoh_building_has_active_occupant(state, building) == 0u)
+        return;
+    record = &state->buildings[building];
+    base = state->grid_origin + (uint32_t)record->x +
+        (uint32_t)((int32_t)record->y * 228);
+    state->last_origin = base;
+    for (row = 0; row < 3; ++row) {
+        int32_t column;
+        for (column = 0; column < 3; ++column) {
+            const uint32_t tile = base +
+                state->offsets[row * 6 + column].offset;
+            int32_t fertility = (int32_t)((uint32_t)soil_fertility[tile] *
+                ((uint32_t)100 - (uint32_t)percent));
+            fertility /= 100;
+            if (fertility < 1) fertility = 1;
+            soil_fertility[tile] = (uint8_t)fertility;
+        }
+    }
 }

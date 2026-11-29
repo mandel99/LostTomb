@@ -1,0 +1,5 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "functions": ["0x0055D290", "0x0055D2E0", "0x0055D300"],
+  "verification": "Live Ghidra pseudocode confirmed thiscall receiver fields at 0x40, 0x44 and 0x48, an 8-byte direction stride, signed 16-bit frame normalization and low-16-bit direction selection; the matching old typed C algorithms were reused."
+}

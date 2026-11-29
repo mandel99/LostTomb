@@ -1,0 +1,21 @@
+{
+  "schema": "pharaoh-native-function-reconstruction-evidence-v1",
+  "address": "0x0053AF70",
+  "name": "pharaoh_sound_effect_bind_file",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "ghidra_export": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+  "ghidra_export_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
+  "ghidra_body_sha256": "f8f9b2d8512640d899c6df473fe4a797eec41bee16b0a33b3555bcd62568ac8e",
+  "ghidra_body_characters": 185,
+  "native_body_observation": "The body calls the 0x00539C60 sound-file ID loader with the incoming path and stores its complete 32-bit result at the incoming slot in the 100-entry UI/effect sound ID table. It has no index guard or additional state writes.",
+  "implementation": {
+    "source": "game/runtime/sound_effect_files.c",
+    "source_sha256": "1c5cf4a2cea17860adb69e63c9277b70749440564d6c95682a6473d54c69a2e1",
+    "header": "game/include/pharaoh/runtime/sound_effect_files.h",
+    "header_sha256": "7305a0447832b3c60545d27a42ecb72a152639b8ddd22171758d673fd3ead1c5",
+    "cmake_owner": "pharaoh_game"
+  },
+  "limitations": [
+    "The slot binder now calls the typed C file-ID loader. Sound playback and host startup remain disconnected."
+  ]
+}

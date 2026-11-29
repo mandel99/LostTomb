@@ -1,0 +1,5 @@
+{
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "addresses": ["0x00444B30", "0x00495D30", "0x004B4760", "0x004B8290"],
+  "verification": "Live Ghidra confirms exact one-callee bodies, record sizes/counts, state-write order and wrap boundary. All callees already have complete clean owners."
+}

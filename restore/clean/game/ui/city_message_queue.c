@@ -9,6 +9,8 @@ _Static_assert(sizeof(PharaohCityMessageMediaLayout) == 80 &&
     offsetof(PharaohMenuMessageRecord, sequence) == 12,
     "native queued message layouts");
 
+/* Bind the actual native selectors for the real004C5BF0 child. Only
+   pointer views are copied; all game state still aliases the caller. */
 void pharaoh_city_message_dialog_show(const PharaohCityMessageQueueContext *c,
     int32_t message,uint8_t templated)
 {
