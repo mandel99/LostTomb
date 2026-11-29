@@ -1,5 +1,7 @@
 #include "pharaoh/ui/empire_hit_testing.h"
 #include "pharaoh/runtime/mouse_update.h"
+#include "pharaoh/core/memory_fill.h"
+#include "pharaoh/core/memory_strings.h"
 
 #include <stddef.h>
 
@@ -271,5 +273,33 @@ void pharaoh_empire_find_nearest_target(const PharaohEmpireHitTestView *view,
             *object_id = 0;
             *event_marker_index = index;
         }
+    }
+}
+
+/* 0x0052DAC0: the object both sells and buys `resource` and the selected city
+   (0x00784F18) has a trade limit for it. */
+uint8_t pharaoh_empire_object_resource_sold_and_bought(
+    const PharaohEmpireTradeTooltipView *view, int32_t object, int32_t resource)
+{
+    return pharaoh_empire_object_city_sells_resource(view->objects, object, (uint32_t)resource) != 0 &&
+        pharaoh_empire_object_city_buys_resource(view->objects, object, (uint32_t)resource) != 0 &&
+        pharaoh_empire_city_has_trade_limit(view->cities, view->route_limits, view->selected_city,
+            resource, view->ra_bonus, view->ra_penalty, view->ra_minor_penalty);
+}
+
+/* 0x00442540: clear an in-use object and shift the following in-use objects of
+   the 200-entry table (0x0077F748) down by one. */
+void pharaoh_empire_hit_object_remove(PharaohEmpireHitObject objects[200], int32_t index)
+{
+    if (objects[index].in_use == 0) {
+        return;
+    }
+    pharaoh_memory_fill_bytes((uint32_t *)(void *)&objects[index], sizeof objects[index], 0);
+    for (int32_t i = index + 1; i - 1 < 199; ++i) {
+        if (objects[i].in_use == 0) {
+            return;
+        }
+        pharaoh_memory_copy_forward_words8(&objects[i], &objects[i - 1], (int)sizeof objects[i]);
+        pharaoh_memory_fill_bytes((uint32_t *)(void *)&objects[i], sizeof objects[i], 0);
     }
 }
