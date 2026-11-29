@@ -1,0 +1,80 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x00468590, 0x004BEB90, 0x004BE640, 0x004BED70, 0x004BD590"
+ },
+ "functions": [
+  {
+   "address": "0x00468590",
+   "name": "pharaoh_canal_flood_fill",
+   "callees": [
+    "0x0040F8F0",
+    "0x00487EC0"
+   ],
+   "body_sha256": "40ab99b19ba0f93e30466c60e659195b5193f5c44f123a56eaba29622d003c36"
+  },
+  {
+   "address": "0x004BECC0",
+   "name": "pharaoh_fill_canal_at",
+   "callees": [
+    "0x00468590"
+   ],
+   "body_sha256": "cf542cb426d5096755299851d825ca162bc55e6b85799b6b73803b443db996c7"
+  },
+  {
+   "address": "0x004BEB90",
+   "name": "pharaoh_floods_fill_canals",
+   "callees": [
+    "0x00468590",
+    "0x004BECC0"
+   ],
+   "body_sha256": "3ff700b15007fe19c0bf3fbc893eebfe59f70dce93280f7a007f97d8375624d6"
+  },
+  {
+   "address": "0x004BE640",
+   "name": "pharaoh_floods_post_prediction_message",
+   "callees": [
+    "0x004BD590",
+    "0x004E0CF0"
+   ],
+   "body_sha256": "50c381c15545dbfcf58842db09c1048db14069ec5bdb0ae7b0effd1c5bb83109"
+  },
+  {
+   "address": "0x00467220",
+   "name": "pharaoh_work_camp_spawn_floodplain_walker",
+   "callees": [
+    "0x00488050",
+    "0x004B4800",
+    "0x004B1DF0"
+   ],
+   "body_sha256": "5fba772c051c7443fa2966ee53b711bbc0b3d9424f840bb76af16a9208dabcb5"
+  },
+  {
+   "address": "0x004BED70",
+   "name": "pharaoh_work_camp_spawn_laborers",
+   "callees": [
+    "0x00480180",
+    "0x00467220",
+    "0x004CDE60",
+    "0x004B4800"
+   ],
+   "body_sha256": "86da1d3750fa79d83397a47548df052c5dd121cbbcd2b7329b9f8b3f53e4f349"
+  }
+ ],
+ "facts": {
+  "globals": "terrain 0x00AF598C, images 0x00B7482C, building ids 0x00B4E6FC, footprint flags 0x00B285CC, visited 0x00AE8E7C, canal image base 0x00F56B84, queue 0x0078C414 head 0x0078C410 tail 0x0078C40C, mark cursor 0x00BC9768, neighbours 0x005CD678, road result x/y 0x00D3B4E4/0x00D3B4E0",
+  "floods": "Floods object (thiscall) lists at +0x32C64 stride 0x1C, current list +0x32FAC, settings +0x32C40 passed to 0x004BD590, state +0x32FB4, has floodplain +0x32FBC; player osiris count WORD +0x4478, complex building +0x472C",
+  "quirks": "0x00468590 spins to its 0xCB10 step limit on a terrain-bit-4 tile; 0x004BEB90 uses list 29 when the current index is >= 30; 0x004BED70 is ret 4 with walker type 0x55 and delays 3/7/15/29/47"
+ },
+ "comparison": {
+  "result": "Queue order, list traversal, message ids and spawn thresholds follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}

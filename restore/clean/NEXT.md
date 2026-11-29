@@ -81,6 +81,8 @@ batch 9 (`game/monuments/pyramid_construction.c`, subtree 0x004F3890: 0x004EE5D0
 also fixes 0x00561BDC to search the header list). Owned now: 2261.
 Helper: `build/coverage/tools/mkspec.py new.json spec.json [changed files]` builds a
 map_add spec (defaults + entries, refreshing entries bound to changed files).
+Done: batch 10 (`game/simulation/flood_canals.c` 0x00468590 0x004BECC0 0x004BEB90
+0x004BE640; `game/building/work_camp.c` 0x00467220 0x004BED70). Owned now: 2267.
 Remaining CRT stdio cluster (0x00561994 0x0056489E 0x005648C9 0x00564AB1 0x00568EC2
 0x005664D5 0x0056917B ...) needs one reconciled FILE/lowio context first: existing
 leaves use PharaohCrtFileLeaf, PharaohCrtFileStream and PharaohCrtLowioLeafState.
