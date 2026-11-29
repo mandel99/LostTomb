@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-29",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "legacy_reference": "restore/src/Unit01320.c and the previously verified PascalCase ServiceBehavior/Update.c owner",
+  "entries": {
+    "0x00493610": {
+      "name": "pharaoh_walker_update_service_roaming",
+      "behavior": "Dispatches attack/death/roam/return states, advances signed 16-bit roam progress, selects a road near the home building, detaches the old slot and preserves current-walker re-reads after child calls.",
+      "native_callees": [
+        "0x0047FE60",
+        "0x004A5DA0",
+        "0x004B17D0",
+        "0x004B1D50",
+        "0x004B1EF0",
+        "0x004B3250"
+      ]
+    }
+  },
+  "verification": "Existing verified PascalCase C was transferred to typed clean records and canonical clean children. Strict C11 /W4 /WX compilation and Release bootstrap build are required for the checkpoint; detailed native replay remains at the cohort milestone.",
+  "known_gap": "The host must bind the existing native movement-update and move-tick owners through PharaohServiceRoamingOperations."
+}
