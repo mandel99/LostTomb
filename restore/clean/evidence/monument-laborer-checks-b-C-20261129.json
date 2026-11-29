@@ -1,0 +1,76 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x004E05F0 (jump table 0x004E0BE8/0x004E0BF0, flag bytes, DL reload from the bit-1 slot), 0x005421D0 (descriptor DWORD 0x00601DE4), 0x004BC140 (receivers), 0x00420350 (sphinx stage WORD +0x433A)"
+ },
+ "functions": [
+  {
+   "address": "0x004E05F0",
+   "name": "pharaoh_mausoleum_check_work_for_walker",
+   "callees": [
+    "0x004DFBB0",
+    "0x004E0530",
+    "0x0045BB50"
+   ],
+   "body_sha256": "8fb900ad6ff267012783632605e34f202b091ee3b03d8986c2ad503b84f8e537"
+  },
+  {
+   "address": "0x004E0C00",
+   "name": "pharaoh_mausoleum_find_work_for_walker",
+   "callees": [
+    "0x004E05F0"
+   ],
+   "body_sha256": "ca804a469ebd5e0fa2c67d200dc6c41fb1b56228aac2372c25c0b52dbdd8367d"
+  },
+  {
+   "address": "0x005421D0",
+   "name": "pharaoh_sun_temple_check_work_for_walker",
+   "callees": [
+    "0x00542110",
+    "0x00420430",
+    "0x0045BB50"
+   ],
+   "body_sha256": "759549df3baa8b58c091036e5b25111db173f12ea3748c9d01a1949b7ceedfeb"
+  },
+  {
+   "address": "0x00542A80",
+   "name": "pharaoh_sun_temple_find_work_for_laborer",
+   "callees": [
+    "0x005421D0"
+   ],
+   "body_sha256": "802992b63e9f1a1a65db7f5365ec4c35355db49b6e24ad3f4d3bcca4d126fba2"
+  },
+  {
+   "address": "0x004BC140",
+   "name": "pharaoh_laborer_find_monument_job",
+   "callees": [
+    "0x004F01E0",
+    "0x00420350",
+    "0x004E5C00",
+    "0x004178E0",
+    "0x004E6E10",
+    "0x00542A80",
+    "0x0040F070",
+    "0x00401F30",
+    "0x004E0C00"
+   ],
+   "body_sha256": "bb5a346ac96d4296ab2cc831c62281608802b10c2c17f8c2552d6aa9584f6bb7"
+  }
+ ],
+ "facts": {
+  "mausoleum": "descriptor 0x005E2AE4[part*13]: low byte 0..3/0xB/0xD reject, 0xF00 selects the slot bit 0x10/0x20/0x40/0x80 and target part, 0xF000 the carrier mask pair; root flags DWORD +0x64; finished parts set +0x58 to 0xFFFF and refresh 0x004DFBB0",
+  "sun_temple": "descriptor 0x00601DE4[part*13] cases 0..12; fetch of resource 0x1E, case 12 also sets walker +0x72 = 3",
+  "dispatch": "0x004BC140 order: ramps, sphinx, obelisk, caesareum 0x006FD368, lighthouse 0x006DE548, sun temple, library 0x006FD5D8, Abu Simbel 0x006DE650, mausoleum"
+ },
+ "comparison": {
+  "result": "Rule order, stores and results follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}

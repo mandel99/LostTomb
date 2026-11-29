@@ -5,6 +5,7 @@
 
 #include "pharaoh/commerce/storage_source.h"
 #include "pharaoh/monuments/laborer_jobs.h"
+#include "pharaoh/monuments/mausoleum_images.h"
 #include "pharaoh/monuments/stages.h"
 
 /* Logical view of a native scripted monument object (the receiver passed in
@@ -26,7 +27,25 @@ typedef struct PharaohMonumentLaborerContext {
     PharaohMonumentJobObject *tombs[4];        /* types 0xE5, 0xEA, 0xEB, 0xEC:
                                                   0x006F9320 0x006F5648 0x006DE9E0 0x006E9188 */
     PharaohStorageSourceContext *storage;      /* 0x0045BB50, result 0x00D3B4E4/0x00D3B4E0 */
+    PharaohMausoleumImageContext *mausoleum_images; /* 0x004DFBB0 */
+    const uint32_t *mausoleum_parts;           /* 0x005E2AE4, 13 DWORDs per part */
+    const PharaohMonumentWorkAssignment *sun_temple_assignments; /* 13 rows, 0x00420430 */
+    const uint32_t *sun_temple_parts;          /* 0x00601DE4, 13 DWORDs per part */
 } PharaohMonumentLaborerContext;
+
+struct PharaohLaborerJobContext;
+
+/* 0x004BC140 dispatch: the library, caesareum and lighthouse finders take their
+   monument object and its building check as host-bound owners. */
+typedef struct PharaohLaborerDispatchContext {
+    struct PharaohLaborerJobContext *jobs;     /* 0x004F01E0, 0x004E5C00 */
+    PharaohMonumentLaborerContext *monuments;
+    const PharaohSphinxWorkEntry *sphinx_entries; /* 0x00420350 */
+    const uint8_t *players;                    /* 0x00EA1870, stride 0x49D8; sphinx stage WORD +0x433A */
+    const uint32_t *current_player;
+    void *caesareum, *lighthouse, *library;    /* 0x006FD368, 0x006DE548, 0x006FD5D8 */
+    PharaohMonumentCheckBuildingWork caesareum_check, lighthouse_check, library_check;
+} PharaohLaborerDispatchContext;
 
 /* Complete typed C translations of Pharaoh.exe entries (native x/y arguments unused). */
 uint8_t pharaoh_abu_simbel_check_worker_assignment(PharaohMonumentLaborerContext *c,
@@ -39,6 +58,14 @@ uint8_t pharaoh_royal_tomb_check_work_for_walker(PharaohMonumentLaborerContext *
     PharaohMonumentJobObject *tomb, int32_t building_id, int32_t walker_id, uint8_t assign); /* 0x00547C10 */
 uint8_t pharaoh_royal_tomb_check_work(PharaohMonumentLaborerContext *c,
     PharaohMonumentJobObject *tomb, int32_t building_id, int32_t walker_id, uint8_t assign); /* 0x00559110 */
+uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c,
+    int32_t building_id, int32_t walker_id, uint8_t assign);                                /* 0x004E05F0 */
+int32_t pharaoh_mausoleum_find_work_for_walker(PharaohMonumentLaborerContext *c, int32_t walker_id); /* 0x004E0C00 */
+uint8_t pharaoh_sun_temple_check_work_for_walker(PharaohMonumentLaborerContext *c,
+    int32_t building_id, int32_t walker_id, uint8_t assign);                                /* 0x005421D0 */
+int32_t pharaoh_sun_temple_find_work_for_laborer(PharaohMonumentLaborerContext *c, int32_t walker_id); /* 0x00542A80 */
+void pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int32_t x, int32_t y,
+    int32_t walker_id);                                                                     /* 0x004BC140 */
 int32_t pharaoh_tomb_artisan_find_paint_task(PharaohMonumentLaborerContext *c, int32_t walker_id); /* 0x004BC2E0 */
 int32_t pharaoh_tomb_artisan_find_lamp_task(PharaohMonumentLaborerContext *c, int32_t walker_id);  /* 0x004BC3B0 */
 
