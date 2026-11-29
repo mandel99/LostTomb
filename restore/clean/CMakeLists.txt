@@ -273,6 +273,7 @@ add_library(pharaoh_game STATIC
     game/rendering/terrain_diamond.c
     game/rendering/city_object_layers.c
     game/rendering/city_building_ghost.c
+    game/rendering/construction_ghost_parts.c
     game/rendering/city_ground.c
     game/rendering/overlay_top.c
     game/rendering/city_top.c
