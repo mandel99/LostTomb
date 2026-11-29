@@ -1,0 +1,108 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x004F3890 (argument order, frontier globals 0x00EAAF58/0x00EAAC44, phase compare jbe 1)"
+ },
+ "functions": [
+  {
+   "address": "0x004EE5D0",
+   "name": "pharaoh_pyramid_start_block_phase",
+   "callees": [
+    "0x004EE4A0"
+   ],
+   "body_sha256": "3c5cf0fbeecca85566054e5e02b734e2894fb9acc44603d1d99ac1282deccea2"
+  },
+  {
+   "address": "0x004EE630",
+   "name": "pharaoh_pyramid_check_site_prepared",
+   "callees": [
+    "0x004EE5D0"
+   ],
+   "body_sha256": "f3052d36f0af7d17ecaadcbe9f5f44981af631000cc73952e68a22c704393dd4"
+  },
+  {
+   "address": "0x004EF200",
+   "name": "pharaoh_pyramid_build_ramp",
+   "callees": [
+    "0x004EF100",
+    "0x004EDF50"
+   ],
+   "body_sha256": "027a7b3452c551d2d46d4c8fe568614c5c19b955a0d21ec3275cdd4ed4e41d13"
+  },
+  {
+   "address": "0x004F31F0",
+   "name": "pharaoh_pyramid_add_block",
+   "callees": [
+    "0x004F5E70"
+   ],
+   "body_sha256": "7bb5c698111671908e3505b88b7a2daf5adf10160c6e2d14d231c327b58db25d"
+  },
+  {
+   "address": "0x004F3370",
+   "name": "pharaoh_pyramid_find_level_tile",
+   "callees": [
+    "0x004EEA10",
+    "0x004F3360"
+   ],
+   "body_sha256": "7d2da4a1e0161a9bc5ba2d601ad10febdcad3db006bcd28362d83e8ca3a62209"
+  },
+  {
+   "address": "0x004F3690",
+   "name": "pharaoh_pyramid_level_tile",
+   "callees": [
+    "0x004F3360",
+    "0x004EE4A0",
+    "0x004EE630"
+   ],
+   "body_sha256": "f70695f3a1e568553c076933c5b3d0edc0a9397b7d70ac66792f3645e7711875"
+  },
+  {
+   "address": "0x004F3850",
+   "name": "pharaoh_pyramid_level_one_tile",
+   "callees": [
+    "0x004F3370",
+    "0x004F3690"
+   ],
+   "body_sha256": "6a2c3273f86f7ee22e27b84407da3580182d048541346b11e7a965216c794d8b"
+  },
+  {
+   "address": "0x004F3890",
+   "name": "pharaoh_pyramid_construction_tick",
+   "callees": [
+    "0x004F3850",
+    "0x004EE5D0",
+    "0x00517370",
+    "0x004EF450",
+    "0x004F25C0",
+    "0x004F31F0",
+    "0x004EF100",
+    "0x004EF200",
+    "0x004EDF50",
+    "0x004ECEA0",
+    "0x004ED360",
+    "0x0046A400",
+    "0x00470990",
+    "0x0047BAE0",
+    "0x00517660"
+   ],
+   "body_sha256": "0f41444467e12bd56a88a9e6cb2c183546ccb9637c53988a5ebb5fdd368bfb7e"
+  }
+ ],
+ "facts": {
+  "fields": "building +0x12 part index, +0x54 variant, +0x55 phase, +0x56 column, +0x57 row, +0x58 target layers, +0x59/+0x5A ramp heights, +0x5B prep mask, +0x64 worker WORD, +0xC8 remaining blocks WORD",
+  "tables": "ramp table 0x005F3878 (48 x 5 DWORDs per variant, counts 0x00570070), corner dx/dy 0x005F6BBC/0x005F6BCC, corner tile offsets 0x005F6BDC, far part 0x005F6B94, stage distance mode 0x005F6B68, step flags 0x005E68D8",
+  "quirks": "0x004F31F0 clears style-3 ramps over the regular part-count table even for mastaba; 0x004F3890 initializes citizen routing after every levelling step",
+  "also": "fixes 0x00561BDC (game/runtime/crt_heap_resize.c) to search the header list 0x01266A78 like native 0x00565465"
+ },
+ "comparison": {
+  "result": "Loop bounds, selection order and field widths follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}
