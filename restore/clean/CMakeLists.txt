@@ -612,6 +612,20 @@ add_library(pharaoh_game STATIC
     game/walker/create.c
     game/population/displaced.c
     game/walker/create.c
+    game/building/house_merge.c
+    game/city/cell_collapse.c
+    game/city/rating_updates.c
+    game/map/desirability_rebuild.c
+    game/monuments/guild_spawners.c
+    game/population/criminals.c
+    game/population/native_settlements.c
+    game/core/dynamic_queue_growth.c
+    game/ui/advisor_windows.c
+    game/ui/military_advisor.c
+    game/ui/tab_strip_draw.c
+    game/runtime/crt_eh_vector.c
+    game/runtime/crt_iostream.c
+    game/runtime/crt_quicktime_glue.c
 )
 
 add_executable(pharaoh_sprite_real_data_verify

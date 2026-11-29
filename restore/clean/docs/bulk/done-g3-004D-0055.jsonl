@@ -1,17 +1,365 @@
-{"address": "0x004F6690", "name": "pharaoh_dynamic_queue_construct", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F6700"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F66C0", "name": "pharaoh_dynamic_queue_construct_copy", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F6790"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F66F0", "name": "pharaoh_dynamic_queue_destroy", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F6760"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F6790", "name": "pharaoh_dynamic_queue_assign", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F6700"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F6A50", "name": "pharaoh_dynamic_queue_grow", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F66C0", "0x004F6700", "0x004F6790", "0x004F66F0"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F6900", "name": "pharaoh_dynamic_queue_push", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F6A50", "0x004F6A10"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F68F0", "name": "pharaoh_dynamic_queue_push_thunk", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x004F6900"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F64D0", "name": "pharaoh_ferry_queue_static_init", "source": "game/core/dynamic_queue_growth.c", "header": "game/include/pharaoh/core/dynamic_queue_growth.h", "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json", "callees": ["0x00561953"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F7720", "name": "pharaoh_tab_strip_draw_tab", "source": "game/ui/tab_strip_draw.c", "header": "game/include/pharaoh/ui/tab_strip_draw.h", "evidence": "evidence/bulk-g3-tab-strip-C-20261129.json", "callees": ["0x004D63D0"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F7770", "name": "pharaoh_tab_strip_draw_all", "source": "game/ui/tab_strip_draw.c", "header": "game/include/pharaoh/ui/tab_strip_draw.h", "evidence": "evidence/bulk-g3-tab-strip-C-20261129.json", "callees": ["0x004D63D0"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x004F77E0", "name": "pharaoh_sprite_column_draw", "source": "game/ui/tab_strip_draw.c", "header": "game/include/pharaoh/ui/tab_strip_draw.h", "evidence": "evidence/bulk-g3-tab-strip-C-20261129.json", "callees": ["0x0053E590"], "origin": "EXE instructions (complete typed translation)"}
-{"address": "0x00520F40", "name": "pharaoh_advisor_frame_draw", "source": "game/ui/advisor_windows.c", "header": "game/include/pharaoh/ui/advisor_windows.h", "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json", "callees": ["0x0053E590", "0x00425730"], "origin": "EXE instructions (legacy PascalCase body used as structural reference)"}
-{"address": "0x00520EA0", "name": "pharaoh_advisor_window_draw", "source": "game/ui/advisor_windows.c", "header": "game/include/pharaoh/ui/advisor_windows.h", "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json", "callees": ["0x00520F40", "0x00521080", "0x00521B50", "0x00522E10", "0x00523EA0", "0x004F6AF0", "0x00559E10", "0x00525CB0", "0x00527BF0", "0x00528360", "0x00528950", "0x005298E0", "0x0052A250", "0x0052C570", "0x0052B520"], "origin": "EXE instructions (legacy PascalCase body used as structural reference)"}
-{"address": "0x00521080", "name": "pharaoh_labor_advisor_draw", "source": "game/ui/advisor_windows.c", "header": "game/include/pharaoh/ui/advisor_windows.h", "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json", "callees": ["0x004C38F0", "0x004CD680", "0x00536820", "0x0053E590", "0x004D62F0", "0x004D6860", "0x004D65B0"], "origin": "EXE instructions (legacy PascalCase body used as structural reference)"}
-{"address": "0x005215D0", "name": "pharaoh_labor_advisor_draw_categories", "source": "game/ui/advisor_windows.c", "header": "game/include/pharaoh/ui/advisor_windows.h", "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json", "callees": ["0x004D65B0", "0x004D63D0", "0x0053E590", "0x004D6860", "0x004D62F0"], "origin": "EXE instructions (legacy PascalCase body used as structural reference)"}
-{"address": "0x00521800", "name": "pharaoh_labor_priority_popup_draw", "source": "game/ui/advisor_windows.c", "header": "game/include/pharaoh/ui/advisor_windows.h", "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json", "callees": ["0x00536820", "0x004D6250", "0x004CD680", "0x004CF090"], "origin": "EXE instructions (legacy PascalCase body used as structural reference)"}
-{"address": "0x005219C0", "name": "pharaoh_labor_priority_popup_draw_focus", "source": "game/ui/advisor_windows.c", "header": "game/include/pharaoh/ui/advisor_windows.h", "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json", "callees": ["0x004CD680"], "origin": "EXE instructions (legacy PascalCase body used as structural reference)"}
+{
+ "entries": [
+  {
+   "address": "0x004F6690",
+   "name": "pharaoh_dynamic_queue_construct",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F6700"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "c264c1429a9d043cedc08daa2b4779f9a61fb78d46a9dc474bc8d5f2eff2f7f5"
+  },
+  {
+   "address": "0x004F66C0",
+   "name": "pharaoh_dynamic_queue_construct_copy",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F6790"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "289b960b015a3220fe012d8b6d47f5fd0104b2a8d79de1ada2faeb0a72ed8cff"
+  },
+  {
+   "address": "0x004F66F0",
+   "name": "pharaoh_dynamic_queue_destroy",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F6760"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "07dffa9476de04e288c061ddfc61d49a77f869297c576372188d14632affc96c"
+  },
+  {
+   "address": "0x004F6790",
+   "name": "pharaoh_dynamic_queue_assign",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F6700"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "102fb9a241c948e0cbe2c9ee1992edebe3025a0ebaaead2178c41c1e195277bb"
+  },
+  {
+   "address": "0x004F6A50",
+   "name": "pharaoh_dynamic_queue_grow",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F66C0",
+    "0x004F6700",
+    "0x004F6790",
+    "0x004F66F0"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "228c873f6f1f0cdd6a1100b8d6bc85e58ce8f681c5e2b8512309361629c3d4c2"
+  },
+  {
+   "address": "0x004F6900",
+   "name": "pharaoh_dynamic_queue_push",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F6A50",
+    "0x004F6A10"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "d7217910a63fc2c380a571e23b6254e3d6fa1554845e01a71186969234903e2e"
+  },
+  {
+   "address": "0x004F68F0",
+   "name": "pharaoh_dynamic_queue_push_thunk",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x004F6900"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "eeef71463a58fd11fedcc1d26a0a36257bd8a0c18307db61b0516b08cce605da"
+  },
+  {
+   "address": "0x004F64D0",
+   "name": "pharaoh_ferry_queue_static_init",
+   "source": "game/core/dynamic_queue_growth.c",
+   "header": "game/include/pharaoh/core/dynamic_queue_growth.h",
+   "evidence": "evidence/bulk-g3-dynamic-queue-C-20261129.json",
+   "callees": [
+    "0x00561953"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "846543224b43a12ff827a58d19c0a8296de6895774da32f37f0944729ac57e82"
+  },
+  {
+   "address": "0x004F7720",
+   "name": "pharaoh_tab_strip_draw_tab",
+   "source": "game/ui/tab_strip_draw.c",
+   "header": "game/include/pharaoh/ui/tab_strip_draw.h",
+   "evidence": "evidence/bulk-g3-tab-strip-C-20261129.json",
+   "callees": [
+    "0x004D63D0"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "02f9dd7fc45e530c09e13f27968b4bd04fc5e971d7b11cebfb1c050f96e4572a"
+  },
+  {
+   "address": "0x004F7770",
+   "name": "pharaoh_tab_strip_draw_all",
+   "source": "game/ui/tab_strip_draw.c",
+   "header": "game/include/pharaoh/ui/tab_strip_draw.h",
+   "evidence": "evidence/bulk-g3-tab-strip-C-20261129.json",
+   "callees": [
+    "0x004D63D0"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "b0a45111539e081b0376ee7ea63b5e3894129f56595a90ff9581c3c8868f0ea6"
+  },
+  {
+   "address": "0x004F77E0",
+   "name": "pharaoh_sprite_column_draw",
+   "source": "game/ui/tab_strip_draw.c",
+   "header": "game/include/pharaoh/ui/tab_strip_draw.h",
+   "evidence": "evidence/bulk-g3-tab-strip-C-20261129.json",
+   "callees": [
+    "0x0053E590"
+   ],
+   "origin": "EXE instructions (complete typed translation)",
+   "body_sha256": "f953118ebb26315b7a84f9b646968cd3ef5160ae26b54fc3729ad27174f9b996"
+  },
+  {
+   "address": "0x00520F40",
+   "name": "pharaoh_advisor_frame_draw",
+   "source": "game/ui/advisor_windows.c",
+   "header": "game/include/pharaoh/ui/advisor_windows.h",
+   "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json",
+   "callees": [
+    "0x0053E590",
+    "0x00425730"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "f15edd9a380f4c5320d4e4379ccbd67e235111a983419e52ded4bdef6616f894"
+  },
+  {
+   "address": "0x00520EA0",
+   "name": "pharaoh_advisor_window_draw",
+   "source": "game/ui/advisor_windows.c",
+   "header": "game/include/pharaoh/ui/advisor_windows.h",
+   "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json",
+   "callees": [
+    "0x00520F40",
+    "0x00521080",
+    "0x00521B50",
+    "0x00522E10",
+    "0x00523EA0",
+    "0x004F6AF0",
+    "0x00559E10",
+    "0x00525CB0",
+    "0x00527BF0",
+    "0x00528360",
+    "0x00528950",
+    "0x005298E0",
+    "0x0052A250",
+    "0x0052C570",
+    "0x0052B520"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "77b6300d6e2c388bbd9b76d0943bba40ca3ae3fca4359418f2b57a4c5cb3ce4b"
+  },
+  {
+   "address": "0x00521080",
+   "name": "pharaoh_labor_advisor_draw",
+   "source": "game/ui/advisor_windows.c",
+   "header": "game/include/pharaoh/ui/advisor_windows.h",
+   "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json",
+   "callees": [
+    "0x004C38F0",
+    "0x004CD680",
+    "0x00536820",
+    "0x0053E590",
+    "0x004D62F0",
+    "0x004D6860",
+    "0x004D65B0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "dd9f0efbc3767597833b2a3e569271b7c8d8796c1a50cc3a6431d4566847d5d3"
+  },
+  {
+   "address": "0x005215D0",
+   "name": "pharaoh_labor_advisor_draw_categories",
+   "source": "game/ui/advisor_windows.c",
+   "header": "game/include/pharaoh/ui/advisor_windows.h",
+   "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json",
+   "callees": [
+    "0x004D65B0",
+    "0x004D63D0",
+    "0x0053E590",
+    "0x004D6860",
+    "0x004D62F0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "140a83f52acfed8892a76c9e3df568d795bb2569af9589b94dd7e4d1e546c38a"
+  },
+  {
+   "address": "0x00521800",
+   "name": "pharaoh_labor_priority_popup_draw",
+   "source": "game/ui/advisor_windows.c",
+   "header": "game/include/pharaoh/ui/advisor_windows.h",
+   "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json",
+   "callees": [
+    "0x00536820",
+    "0x004D6250",
+    "0x004CD680",
+    "0x004CF090"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "d31d9ffe96134eebff6d7e99fc2f1bfbe488bc6e748a4a599730e44ec1c9f164"
+  },
+  {
+   "address": "0x005219C0",
+   "name": "pharaoh_labor_priority_popup_draw_focus",
+   "source": "game/ui/advisor_windows.c",
+   "header": "game/include/pharaoh/ui/advisor_windows.h",
+   "evidence": "evidence/bulk-g3-advisor-windows-C-20261129.json",
+   "callees": [
+    "0x004CD680"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "4478ce2033ff1b4c17f1403b85d5839b0055fd353dde6c73a0a08939c3884deb"
+  },
+  {
+   "address": "0x00521AA0",
+   "name": "pharaoh_military_requests_scan",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x0044BAF0",
+    "0x0044D4C0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "c17c68e4015e002e31685bfb0780dd33f06e82fdb7e87f0fa28e9a86ae75507c"
+  },
+  {
+   "address": "0x00521A60",
+   "name": "pharaoh_military_requests_present",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x00521AA0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "6bd77100f6cbc13cab71541fa010a5ca812bc432448dfb4763096f8848515cef"
+  },
+  {
+   "address": "0x00521B50",
+   "name": "pharaoh_military_advisor_draw",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x004CD680",
+    "0x00536820",
+    "0x0053E590",
+    "0x004D62F0",
+    "0x004B78F0",
+    "0x00521A60",
+    "0x0044BAF0",
+    "0x00446610",
+    "0x004CCC30",
+    "0x004D65B0",
+    "0x004D6160",
+    "0x004B78B0",
+    "0x0040B5E0",
+    "0x004D6250",
+    "0x004D6860",
+    "0x004D63D0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "f4ebc7376c05f96a2e44a674869d20afc312c96c0fe3fc665a682e69e073fd22"
+  },
+  {
+   "address": "0x00522A60",
+   "name": "pharaoh_military_advisor_draw_foreground",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x004B78F0",
+    "0x00521A60",
+    "0x004B78B0",
+    "0x004D63D0",
+    "0x0040B5E0",
+    "0x004CD1A0",
+    "0x004D62F0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "bb94f6b4ffc439adad7158dfd43bcc176b191196259859a5ce02626178cbf3e9"
+  },
+  {
+   "address": "0x00522D80",
+   "name": "pharaoh_navy_advisor_ship_is_docked",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x004806C0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "e6a0f93c170830895f16903e62b05e8a38838cf7d32f5a505c5dc519906ba0c8"
+  },
+  {
+   "address": "0x00522E10",
+   "name": "pharaoh_navy_advisor_draw",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x004CD680",
+    "0x00536820",
+    "0x0053E590",
+    "0x004D62F0",
+    "0x00521A60",
+    "0x0044BAF0",
+    "0x00446610",
+    "0x004CCC30",
+    "0x004D65B0",
+    "0x004D6160",
+    "0x004BC620",
+    "0x0050FC70",
+    "0x0050FC10",
+    "0x00522D80",
+    "0x004D6250",
+    "0x004D63D0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "f46763cc7958d482994a29cd8184ed41e56a5ee0612e6a3671f2dff0afdf064c"
+  },
+  {
+   "address": "0x00523BB0",
+   "name": "pharaoh_navy_advisor_draw_foreground",
+   "source": "game/ui/military_advisor.c",
+   "header": "game/include/pharaoh/ui/military_advisor.h",
+   "evidence": "evidence/bulk-g3-military-advisor-C-20261129.json",
+   "callees": [
+    "0x00521A60",
+    "0x004BC620",
+    "0x004D63D0",
+    "0x004CD1A0",
+    "0x004D62F0"
+   ],
+   "origin": "EXE instructions (legacy PascalCase body used as structural reference)",
+   "body_sha256": "026f4dd17afe561f90a1e1864cce9c19f7af6ab29cde83ab8b96189a3559ddc1"
+  }
+ ]
+}

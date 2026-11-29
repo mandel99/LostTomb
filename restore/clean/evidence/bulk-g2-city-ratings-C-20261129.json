@@ -1,0 +1,28 @@
+{
+ "group": "g2-0046-004C",
+ "topic": "city-ratings",
+ "exe_sha256_prefix": "fde7cd65",
+ "method": "Ghidra typed export + tools/disasm.py widths/order",
+ "functions": [
+  {
+   "address": "0x0046E180",
+   "name": "pharaoh_city_ratings_update",
+   "notes": ""
+  },
+  {
+   "address": "0x0046E1E0",
+   "name": "pharaoh_city_ratings_update_prosperity",
+   "notes": ""
+  },
+  {
+   "address": "0x0046E970",
+   "name": "pharaoh_city_ratings_update_kingdom",
+   "notes": ""
+  },
+  {
+   "address": "0x0046EF50",
+   "name": "pharaoh_city_ratings_update_monument",
+   "notes": "ST0 result as double host op"
+  }
+ ]
+}
