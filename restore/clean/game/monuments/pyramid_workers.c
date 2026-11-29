@@ -727,3 +727,253 @@ void pharaoh_obelisk_walker_work_tick(PharaohObeliskWorkContext *c, int32_t buil
         w->action_state = done_action;
     }
 }
+
+static void pair_refresh_frontier(PharaohPyramidWorkerSelectionContext *c, int32_t root)
+{
+    PharaohPyramidSummaryContext *const s = c->summary;
+    pharaoh_pyramid_collect_work_pieces(s->buildings, root, (uint32_t)*s->style,
+        s->part_counts, s->mastaba_part_counts, s->frontier_parts, s->frontier_count);
+    c->frontier_sort->buildings = (PharaohPyramidBuildingRecord *)(void *)s->buildings;
+    c->frontier_sort->frontier_parts = s->frontier_parts;
+    c->frontier_sort->frontier_count = *s->frontier_count;
+    c->frontier_sort->pyramid_style = *s->style;
+    c->frontier_sort->regular_layouts =
+        (const PharaohPyramidLayoutEntry *)(const void *)c->pyramid_selection;
+    c->frontier_sort->mastaba_layouts =
+        (const PharaohPyramidLayoutEntry *)(const void *)c->mastaba_selection;
+    pharaoh_pyramid_sort_work_list(c->frontier_sort);
+}
+
+static int32_t pair_frontier_index(const PharaohPyramidSummaryContext *s, int32_t part)
+{
+    for (int32_t i = 0; i < *s->frontier_count; ++i) {
+        if (s->frontier_parts[i] == part) return i;
+    }
+    return 999;
+}
+
+static uint8_t pair_lead_delivering(const PharaohWalkerQueryRecord *lead)
+{
+    const uint8_t a = lead->action_state;
+    return (uint8_t)(lead->type == 0x55u &&
+        (a == 0x0fu || a == 0x10u || a == 0x1eu || a == 0x11u));
+}
+
+/* 0x004F2CF0: a laborer bringing material to a pyramid takes (or keeps) a
+   waiting mason, then swaps partners with the mason whose part comes earliest
+   in the sorted frontier and whose laborer carries the same resource. */
+void pharaoh_pyramid_laborer_pair_with_mason(
+    PharaohPyramidWorkerSelectionContext *c, int32_t walker_id)
+{
+    PharaohPyramidSummaryContext *const s = c->summary;
+    PharaohBuildingTypeRecord *const buildings = s->buildings;
+    PharaohWalkerQueryRecord *const walkers = c->motion->walkers;
+    const int16_t *const grid = c->motion->building_id_grid;
+    PharaohWalkerQueryRecord *const w = &walkers[walker_id];
+    const int32_t building_id = grid[w->destination_grid_offset];
+    int32_t root, partner, target, start, best, best_mason = 0, best_lead = 0;
+    uint8_t variant;
+
+    if (building_id == 0 || buildings[building_id].building_type != 0xb7) {
+        return;
+    }
+    root = building_id - buildings[building_id].subtype;
+    variant = buildings[root].pyramid_size_variant;
+    partner = w->leading_walker_id;
+    if (partner == 0 || grid[walkers[partner].destination_grid_offset] == 0 ||
+            pharaoh_pyramid_worker_claim_active(s,
+                grid[walkers[partner].destination_grid_offset]) == 0) {
+        partner = pharaoh_pyramid_find_waiting_mason(c, building_id, 1);
+        if (partner == 0) {
+            return;
+        }
+        w->leading_walker_id = (int16_t)partner;
+        walkers[partner].leading_walker_id = (int16_t)walker_id;
+    }
+    target = grid[walkers[partner].destination_grid_offset];
+    pair_refresh_frontier(c, root);
+    start = -1;
+    for (int32_t i = 0; i < *s->frontier_count; ++i) {
+        if (s->frontier_parts[i] == target) {
+            start = i;
+            break;
+        }
+    }
+    if (start <= 0) {
+        return;
+    }
+    best = start;
+    for (int32_t part = root;; ++part) {
+        const int32_t count = *s->style == 5 ? s->mastaba_part_counts[variant] :
+            s->part_counts[variant];
+        int32_t mason, lead, position;
+
+        if (count + root <= part) {
+            break;
+        }
+        mason = buildings[part].pyramid_worker_id_64;
+        if (mason == 0 || pharaoh_pyramid_part_is_pair_second(buildings, part,
+                (uint32_t)*s->style, c->pyramid_pairs, c->mastaba_pairs,
+                s->frontier_parts, *s->frontier_count) != 0 ||
+                pyramid_waiting_mason(&walkers[mason]) == 0) {
+            continue;
+        }
+        lead = walkers[mason].leading_walker_id;
+        if (lead == walker_id) {
+            continue;
+        }
+        if (lead != 0) {
+            if (walkers[lead].leading_walker_id == mason) {
+                if (pair_lead_delivering(&walkers[lead]) == 0) {
+                    continue;
+                }
+            } else {
+                lead = 0;
+                walkers[mason].leading_walker_id = 0;
+            }
+        }
+        position = pair_frontier_index(s, part);
+        if (position < best && lead != 0 &&
+                w->carrier_stock_index == walkers[lead].carrier_stock_index) {
+            best = position;
+            best_mason = mason;
+            best_lead = lead;
+        }
+    }
+    if (best != start) {
+        const int32_t old = w->leading_walker_id;
+        walkers[best_mason].leading_walker_id = (int16_t)walker_id;
+        w->leading_walker_id = (int16_t)best_mason;
+        if (best_lead != 0) {
+            walkers[old].leading_walker_id = (int16_t)best_lead;
+            walkers[best_lead].leading_walker_id = (int16_t)old;
+        }
+    }
+}
+
+static int32_t ramp_slot(const PharaohPyramidSummaryContext *s, int32_t part)
+{
+    return pharaoh_pyramid_available_worker_slot(s->buildings, part, (uint32_t)*s->style,
+        s->descriptor_counts, s->descriptors);
+}
+
+static int32_t ramp_first_position(const PharaohPyramidSummaryContext *s)
+{
+    const PharaohBuildingTypeRecord *first = &s->buildings[s->frontier_parts[0]];
+    return first->pyramid_work_column + first->pyramid_work_row * 6;
+}
+
+/* 0x004F04D0: after a leg on the ramp, a pyramid walker snaps to its target
+   tile and picks the next ramp position from the size variant's work table
+   (60 rows, or 16 for style 5). Mode 1 checks an owned slot, mode 2 stops
+   at a free slot. */
+void pharaoh_pyramid_walker_walk_on_ramp(
+    PharaohPyramidWorkerSelectionContext *c, int32_t walker_id, int32_t mode,
+    uint8_t failed_state, uint8_t ready_state)
+{
+    PharaohMonumentWorkerMotionContext *const m = c->motion;
+    PharaohPyramidSummaryContext *const s = c->summary;
+    PharaohBuildingTypeRecord *const buildings = s->buildings;
+    PharaohWalkerQueryRecord *const w = &m->walkers[walker_id];
+    const int32_t building_id = m->building_id_grid[w->destination_grid_offset];
+    const PharaohBuildingTypeRecord *const b = &buildings[building_id];
+    const PharaohPyramidWorkSelectionEntry *table;
+    int32_t rows, row = 0, first_part = 0;
+
+    if (b->building_type != 0xb7) {
+        m->walkers[*m->current_walker_id].state = 2;
+        return;
+    }
+    if (pharaoh_monument_worker_advance_travel(m, walker_id, 1) != 1) {
+        return;
+    }
+    if (*s->style == 5) {
+        rows = 0x10;
+        table = c->mastaba_selection + b->pyramid_size_variant * 0x10;
+    } else {
+        rows = 0x3c;
+        table = c->pyramid_selection + b->pyramid_size_variant * 0x3c;
+    }
+    pharaoh_walker_detach_from_tile(m->tile_chains, walker_id);
+    w->x = w->destination_x;
+    w->y = w->destination_y;
+    w->grid_offset = w->destination_grid_offset;
+    pharaoh_walker_attach_to_tile(m->tile_chains, walker_id);
+    if (mode == 1) {
+        if (b->pyramid_worker_id_64 == (int16_t)walker_id) {
+            if (ramp_slot(s, building_id) != 0) goto ready;
+            goto failed;
+        }
+        for (int32_t i = 0;; ++i) {
+            int32_t part;
+            if (i >= rows) goto failed;
+            part = building_id - b->subtype + table[i].part_offset;
+            if (buildings[part].pyramid_worker_id_64 == (int16_t)walker_id &&
+                    ramp_slot(s, part) != 0) {
+                break;
+            }
+        }
+    }
+    if (w->monument_action_120 == 1) {
+        pharaoh_pyramid_collect_work_pieces(buildings, building_id - b->subtype,
+            (uint32_t)*s->style, s->part_counts, s->mastaba_part_counts,
+            s->frontier_parts, s->frontier_count);
+        if (*s->frontier_count < 1) goto failed;
+        if (w->monument_to_position < ramp_first_position(s)) goto travel;
+        goto ready;
+    }
+    if (mode == 0 || mode == 2) {
+        pharaoh_pyramid_collect_work_pieces(buildings, building_id - b->subtype,
+            (uint32_t)*s->style, s->part_counts, s->mastaba_part_counts,
+            s->frontier_parts, s->frontier_count);
+        if (*s->frontier_count < 1) {
+            w->action_state = failed_state;
+            w->monument_action_120 = 0;
+            return;
+        }
+        first_part = s->frontier_parts[0];
+        if (w->monument_to_position >= ramp_first_position(s)) goto ready;
+    }
+    for (row = 0;; ++row) {
+        if (row >= rows) goto failed;
+        if (table[row].part_offset == b->subtype &&
+                table[row].position == w->monument_to_position) {
+            break;
+        }
+    }
+    ++row;
+    if (table[row].part_offset >= 0) goto travel;
+    if (mode == 1) goto failed;
+    if (mode != 0 || w->type != 0x51 || buildings[first_part].pyramid_work_phase != 1) {
+        goto ready;
+    }
+    w->action_state = 0x10;
+    pharaoh_monument_worker_begin_travel(m, walker_id,
+        pharaoh_pyramid_next_work_piece(buildings, w->monument_to_building, c->work_segments),
+        (uint16_t)w->monument_to_position, 0);
+    return;
+
+travel:
+    {
+        const int32_t part = table[row].part_offset - b->subtype + building_id;
+        uint8_t same;
+        if (mode == 2 && ramp_slot(s, part) != 0) {
+            w->animation_frame = 0;
+            return;
+        }
+        same = (uint8_t)(part == w->monument_to_building);
+        pharaoh_monument_worker_begin_travel(m, walker_id, part,
+            (uint16_t)table[row].position, 1);
+        if (same) {
+            w->monument_travel_progress = w->monument_travel_length;
+        }
+        return;
+    }
+ready:
+    w->monument_action_120 = 4;
+    w->action_state = ready_state;
+    return;
+failed:
+    w->action_state = failed_state;
+    w->monument_action_120 = 0;
+}
