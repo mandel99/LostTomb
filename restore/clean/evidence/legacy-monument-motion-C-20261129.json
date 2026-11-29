@@ -1,8 +1,18 @@
 {
   "date": "2026-11-29",
   "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
-  "legacy_reference": "restore/src/Unit02120.c:RestoreMonumentWorkerAdvanceTravel; restore/src/Unit02123.c:RestoreMonumentWorkerSnapToTarget",
+  "legacy_reference": "restore/src/Unit02111.c:RestoreMonumentWorkerBeginTravel; restore/src/Unit02117.c:RestorePyramidWorkerSelectPiece; restore/src/Unit02120.c:RestoreMonumentWorkerAdvanceTravel; restore/src/Unit02123.c:RestoreMonumentWorkerSnapToTarget",
   "entries": {
+    "0x004F02F0": {
+      "name": "pharaoh_monument_worker_begin_travel",
+      "behavior": "Shifts the monument source/target links, publishes destination coordinates, computes the x87-truncated travel duration and selects the rotated movement action from the native layout table.",
+      "native_callees": ["0x0051CD80"]
+    },
+    "0x004F0EF0": {
+      "name": "pharaoh_pyramid_worker_select_piece",
+      "behavior": "Collects the current pyramid frontier, filters compatible paired work, prefers unclaimed parts, applies wrapped distance and pair tie-breaks, claims the chosen part and starts travel.",
+      "native_callees": ["0x004EEA10", "0x004EFD90", "0x004F02F0", "0x004F27B0", "0x004F28E0"]
+    },
     "0x004F1D10": {
       "name": "pharaoh_monument_worker_advance_travel",
       "behavior": "Advances the wrapping signed-WORD travel clock, selects or interpolates the visible monument part through the native shape/count/neighbor tables, updates direction and relinks the walker only when its tile changes.",
@@ -15,5 +25,5 @@
     }
   },
   "verification": "Previously verified PascalCase C transferred to typed clean walker/building records and canonical tile-chain owners. Strict C11 /W4 /WX compilation and Release bootstrap build are required for the checkpoint.",
-  "known_gap": "Requires the actual current-walker scalar, view/map globals, initialized monument tables and live building/tile-chain grids."
+  "known_gap": "Requires the actual current-walker scalar, view/map globals, initialized monument selection/layout tables and live building/walker/tile-chain grids."
 }

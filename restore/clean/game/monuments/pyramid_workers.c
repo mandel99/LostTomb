@@ -2,6 +2,7 @@
 #include "pharaoh/monuments/pyramid_workers.h"
 
 #include "pharaoh/monuments/pyramid_work_queries.h"
+#include "pharaoh/core/x87_numeric.h"
 #include "pharaoh/ui/unit_command_ui.h"
 
 #include <stddef.h>
@@ -53,6 +54,204 @@ static void monument_probe_neighbor(const PharaohMonumentWorkerMotionContext *c,
             break;
         }
     }
+}
+
+/* 0x004F02F0 */
+void pharaoh_monument_worker_begin_travel(
+    PharaohMonumentWorkerMotionContext *c, int32_t walker_id,
+    int32_t building_id, uint16_t position, uint8_t select_action)
+{
+    PharaohWalkerQueryRecord *const walker = &c->walkers[walker_id];
+    const PharaohBuildingTypeRecord *const destination = &c->buildings[building_id];
+    const int32_t old_source = walker->monument_from_building;
+    walker->monument_from_building = walker->monument_to_building;
+    walker->monument_from_position = walker->monument_to_position;
+    walker->monument_to_building = (int16_t)building_id;
+    walker->monument_to_position = (int16_t)position;
+    const int32_t x = destination->x;
+    const int32_t y = destination->y;
+    walker->destination_x = (int16_t)x;
+    walker->destination_y = (int16_t)y;
+    walker->destination_grid_offset = destination->grid_offset;
+    const uint32_t dx = (uint32_t)(int32_t)walker->destination_x -
+        (uint32_t)(int32_t)walker->x;
+    const uint32_t dy = (uint32_t)(int32_t)walker->destination_y -
+        (uint32_t)(int32_t)walker->y;
+    walker->monument_travel_progress = 0;
+    const uint32_t length = (uint32_t)pharaoh_x87_sqrt_truncate_i32(
+        (int32_t)(dx * dx + dy * dy));
+    walker->monument_travel_length = (int16_t)(uint16_t)(length * 15u);
+    const PharaohBuildingTypeRecord *const previous = &c->buildings[old_source];
+    const PharaohUnitDirectionResult direction = pharaoh_unit_target_direction(
+        previous->x, previous->y, x, y);
+    walker->direction = direction.direction;
+    if (select_action == 0) {
+        return;
+    }
+    const uint32_t kind = destination->pyramid_size_variant;
+    const uint32_t index = *c->pyramid_style == 5u
+        ? kind * 36u + (uint32_t)destination->subtype
+        : kind * 144u + (uint32_t)destination->subtype;
+    const int32_t *const shapes = *c->pyramid_style == 5u
+        ? c->mastaba_shapes : c->pyramid_shapes;
+    int32_t shape = shapes[index * 2u];
+    const uint32_t rotation = *c->view_orientation / 2u;
+    if (shape < 4) {
+        shape = (int32_t)((uint32_t)shape + rotation);
+        if (shape >= 4) shape -= 4;
+    } else if (shape < 8) {
+        shape = (int32_t)((uint32_t)shape + rotation);
+        if (shape >= 8) shape -= 4;
+    }
+    switch (shape) {
+    case 0: case 1: case 4: case 7:
+        walker->monument_action_120 = 3;
+        break;
+    default:
+        walker->monument_action_120 = 2;
+        break;
+    }
+}
+
+static int32_t monument_squared_distance(int32_t x, int32_t y,
+    const PharaohBuildingTypeRecord *building)
+{
+    const uint32_t dx = (uint32_t)x - (uint32_t)(int32_t)building->x;
+    const uint32_t dy = (uint32_t)y - (uint32_t)(int32_t)building->y;
+    return (int32_t)(dx * dx + dy * dy);
+}
+
+static void pyramid_select_fail(PharaohWalkerQueryRecord *walker, uint8_t failed_state)
+{
+    walker->action_state = failed_state;
+    walker->monument_action_120 = 0;
+}
+
+/* 0x004F0EF0 */
+void pharaoh_pyramid_worker_select_piece(
+    PharaohPyramidWorkerSelectionContext *c, int32_t walker_id,
+    uint8_t refresh_position, uint8_t failed_state,
+    uint8_t ready_state, uint8_t travelling_state)
+{
+    PharaohMonumentWorkerMotionContext *const motion = c->motion;
+    PharaohPyramidSummaryContext *const summary = c->summary;
+    PharaohWalkerQueryRecord *const walker = &motion->walkers[walker_id];
+    int32_t building_id = motion->building_id_grid[walker->grid_offset];
+    PharaohBuildingTypeRecord *building = &motion->buildings[building_id];
+    int32_t best = 0, best_score = 0;
+    uint8_t best_pair = 0, best_worker = 0;
+    if (building->building_type != 183) {
+        pyramid_select_fail(walker, failed_state);
+        return;
+    }
+    int32_t root = building_id - building->subtype;
+    pharaoh_pyramid_collect_work_pieces(summary->buildings, root,
+        (uint32_t)*summary->style, summary->part_counts,
+        summary->mastaba_part_counts, summary->frontier_parts,
+        summary->frontier_count);
+    if (*summary->frontier_count < 1) {
+        pyramid_select_fail(walker, failed_state);
+        return;
+    }
+    int32_t anchor = summary->frontier_parts[0];
+    building = &motion->buildings[anchor];
+    anchor -= building->subtype;
+    const int32_t position = (int32_t)building->pyramid_work_column +
+        (int32_t)building->pyramid_work_row * 6;
+    if (refresh_position != 0) {
+        walker->monument_to_position = (int16_t)position;
+    }
+    if (position != walker->monument_to_position) {
+        pyramid_select_fail(walker, failed_state);
+        return;
+    }
+    const uint32_t kind = motion->buildings[root].pyramid_size_variant;
+    const uint32_t count = *motion->pyramid_style == 5u ? 16u : 60u;
+    const PharaohPyramidWorkSelectionEntry *const table =
+        (*motion->pyramid_style == 5u ? c->mastaba_selection : c->pyramid_selection) +
+        kind * count;
+    root = anchor;
+    for (uint32_t i = 0; i < count; ++i) {
+        anchor = (int32_t)((uint32_t)root + (uint32_t)table[i].part_offset);
+        if (table[i].position >= position) break;
+    }
+    building = &motion->buildings[anchor];
+    const int32_t x = building->x;
+    const int32_t y = building->y;
+    for (int32_t i = 0; i < *summary->frontier_count; ++i) {
+        const int32_t candidate = summary->frontier_parts[i];
+        uint8_t has_pair = pharaoh_pyramid_piece_has_pending_work(
+            summary->buildings, candidate, (uint32_t)*summary->style,
+            summary->bent_half_layer_bytes);
+        const int32_t mode = *summary->style;
+        if (mode == 2) {
+            if (walker->type == 80) {
+                if (has_pair == 0) continue;
+            } else if (has_pair != 0) {
+                continue;
+            }
+        } else if (mode != 1 && mode != 3 && mode != 4 && mode != 5) {
+            continue;
+        }
+        building = &motion->buildings[candidate];
+        int32_t score = monument_squared_distance(x, y, building);
+        uint8_t second_side;
+        const int32_t pair = pharaoh_pyramid_find_paired_work_piece(
+            summary->buildings, candidate, (uint32_t)*summary->style,
+            c->pyramid_pairs, c->mastaba_pairs, summary->frontier_parts,
+            *summary->frontier_count, &second_side);
+        has_pair = (uint8_t)(pair > 0);
+        if (has_pair != 0) {
+            const int32_t paired_score = monument_squared_distance(
+                x, y, &motion->buildings[pair]);
+            if (score < paired_score) score = paired_score;
+        }
+        score = (int32_t)((uint32_t)score * 2u);
+        const uint8_t has_worker = (uint8_t)(pharaoh_pyramid_pair_waiting_mason(
+            summary->buildings, motion->walkers, candidate,
+            (uint32_t)*summary->style, c->pyramid_pairs, c->mastaba_pairs,
+            summary->frontier_parts, *summary->frontier_count) > 0);
+        if (best != 0) {
+            const int32_t best_owner = motion->buildings[best].pyramid_worker_id_64;
+            const int32_t owner = building->pyramid_worker_id_64;
+            uint8_t prefer_unclaimed = 0;
+            if (best_owner > 0 && best_owner != walker_id) {
+                if (owner == 0 || owner == walker_id) prefer_unclaimed = 1;
+            } else if (owner != 0 && owner != walker_id) {
+                continue;
+            }
+            if (prefer_unclaimed == 0) {
+                if (score < best_score) continue;
+                if (score == best_score && !((has_worker != 0 && best_worker == 0) ||
+                        (has_pair != 0 && best_pair == 0))) continue;
+            }
+        }
+        best = candidate;
+        best_score = score;
+        best_worker = has_worker;
+        best_pair = has_pair;
+    }
+    if (best == 0) {
+        pyramid_select_fail(walker, failed_state);
+        return;
+    }
+    building = &motion->buildings[best];
+    const int32_t owner = building->pyramid_worker_id_64;
+    if (owner != 0 && owner != walker_id &&
+            pharaoh_pyramid_worker_claim_active(summary, best) != 0) {
+        pyramid_select_fail(walker, failed_state);
+        return;
+    }
+    if (building->pyramid_work_phase == 1u) {
+        building->pyramid_worker_id_64 = 0;
+        walker->action_state = ready_state;
+        return;
+    }
+    building->pyramid_worker_id_64 = (int16_t)walker_id;
+    walker->monument_action_120 = 4;
+    walker->action_state = travelling_state;
+    pharaoh_monument_worker_begin_travel(motion, walker_id, best,
+        (uint16_t)walker->monument_from_position, 0);
 }
 
 /* 0x004F1D10 */
