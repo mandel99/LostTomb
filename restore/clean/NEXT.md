@@ -109,6 +109,20 @@ a HEAD-based copy (`$TEMP/fm_head.json`) for owner-only staging.
 Possible missing map entries (C already in clean/game, verify first):
 0x004035F0 0x00436310 0x00438E50 0x00441130 0x00493610 0x004EF550 0x004F0D30.
 
+## Legacy PascalCase tree (2026-11-29)
+
+The working tree of the old `restore/` project (outside `clean`, never committed:
+PascalCase `runtime/`, `Source/`, `src/Unit*.c`, `include/Pharaoh`, dated 7–9 Nov)
+holds C for 395 of the 747 unowned non-SEH addresses:
+`evidence/legacy-tree-candidates-20261129.csv` (address, tier, file, function, lines).
+- tier 1 (71): typed C bodies (`runtime/Managers/*Logical.c`, `runtime/*C.c`,
+  `Source/**`, some `src/Unit*.c`); mostly reference-derived over the legacy
+  world API (`WalkerGet`, `mapGrids`, …).
+- tier 2 (324): generated `src/Unit*.c` / `direct_c` with `Original*`/legacy calls.
+Use these as the starting body for the matching branch: check them against
+REA/Ghidra, then rewrite them over clean context structs. A body that matches the
+EXE is treated as EXE-derived. Tier 1 comes before plain REA translation.
+
 ## Batch order
 
 1. Map entries above (cheap).
