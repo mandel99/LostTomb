@@ -10,6 +10,14 @@
   "0x00537260": {
    "name": "pharaoh_editor_gods_window_draw",
    "native": "5 rows of 0x18; enabled WORDs 0x007848E2 (group 0xBB, buttons 0x005C6CD8, focus row+1), known WORDs 0x00784DB0 (group 0x12, buttons 0x005C6DF0, focus row+0x0B)"
+  },
+  "0x0052E610": {
+   "name": "pharaoh_empire_window_draw_route_info",
+   "native": "window 0x00E38DDA == 0x14; marker 0x00F535D0+route*20 event id; event 0x00785D74+id*0x7C BYTE +2 == 1 and WORD +0x30 == 5 select entries 0x10/0x11, else 0x0F; multiline 0x004D6160 width 0xF0. Out-of-range ids (native read of address 2) draw nothing."
+  },
+  "0x004D6380": {
+   "name": "pharaoh_ui_text_draw_centered_in_rect",
+   "native": "0x004D6250(group, entry, rect.left+pad_x+ox, rect.top+pad_y+oy, rect.right-rect.left, font, color, ox, oy)"
   }
  },
  "binding": "0x0052DB10, 0x0052E610 and 0x004D6380 are host-bound operations until their clean owners land.",

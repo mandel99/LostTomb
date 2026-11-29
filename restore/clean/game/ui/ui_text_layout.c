@@ -74,3 +74,13 @@ void pharaoh_ui_text_draw_number(const PharaohUiTextLayoutContext *context,
         context->number_text, value, prefix, suffix,
         add(relative_x, origin_x), add(relative_y, origin_y), font_id, color);
 }
+
+void pharaoh_ui_text_draw_centered_in_rect(const PharaohUiTextLayoutContext *context,
+    const PharaohBitmapFont *font, int32_t group, int32_t entry, const int16_t *rect,
+    int32_t font_id, uint16_t color, int32_t padding_x, int32_t padding_y,
+    int32_t origin_x, int32_t origin_y)
+{
+    pharaoh_ui_text_draw_centered_language(context, font, group, entry,
+        rect[0] + padding_x + origin_x, rect[1] + padding_y + origin_y,
+        (int32_t)rect[2] - (int32_t)rect[0], font_id, color, origin_x, origin_y);
+}
