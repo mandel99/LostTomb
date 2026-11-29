@@ -1,0 +1,19 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044BC20": {
+   "name": "pharaoh_events_rearm_recurring",
+   "native": "thiscall on the event list (count +0, events +4 stride 0x7C); flag 4 with BYTE +0x32 clear: flag 2 resets and adds WORD (0x0078D7BC - 0x007848D8) to +0x14; flag 0x10 decrements BYTE +3 and resets at zero; bit 4 cleared before reset"
+  },
+  "0x00446650": {
+   "name": "pharaoh_walker_init_combat",
+   "native": "properties 0x007090CC stride 0x38: +0x124=0, +0x128/+0x12C = max damage, +0x130 BYTE 0, +0x134/+0x138 0, +0x13C speed, +0x140/+0x144/+0x148 = +0x28/+0x30/+0x34, +0x150 attack, +0x154 BYTE 0, +0x158 = attack adjusted by 20%; player DWORD +0x49A0 incremented"
+  },
+  "0x00416A20": {
+   "name": "pharaoh_legion_focus_next",
+   "native": "window 0x00E38DDA == 1; cycle 0x00578C6C over 1..6; legion 0x00BCB9C8+i*0x90 state 1, BYTE +0x69 == 0, BYTE +0x42 != 0; focus tile 0x00BCA2D8 + x(+0x2E) + y(+0x30)*228; redraw 0x00E38DCA"
+  }
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions; native/C replay is pending"
+}
