@@ -55,3 +55,8 @@ slot, dry commits and disabled-warning allocation failures. Add
 `--case-label=venue:rejected_cases:3` for the existing-festival rejection.
 All child algorithms are actual original/C code. General font warnings,
 floodplain and pending-pyramid commit domains remain unqualified.
+
+The floods cohort covers 3 entries (0x00468590, 0x004BECC0, 0x004BEB90) in 39
+cases: use -Cohort floods, then run run-floods-cohort.py. It compares BFS
+canal fill, queue wrap, the blocked-tile step limit and flood-list traversal.
+Water-lift neighbours remain outside this replay.

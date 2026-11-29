@@ -1,0 +1,305 @@
+{
+ "cohort": "floods",
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00468590": "pharaoh_canal_flood_fill",
+  "0x004BECC0": "pharaoh_fill_canal_at",
+  "0x004BEB90": "pharaoh_floods_fill_canals"
+ },
+ "summary": {
+  "cases": 39,
+  "executed": 39,
+  "passed": 39,
+  "entries": [
+   "00468590",
+   "004beb90",
+   "004becc0"
+  ],
+  "seconds": 260.7
+ },
+ "cases": [
+  {
+   "label": "no_canal",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 15,
+   "C_steps": 43
+  },
+  {
+   "label": "single",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 1116,
+   "C_steps": 1174
+  },
+  {
+   "label": "single_below_threshold",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 1112,
+   "C_steps": 1169
+  },
+  {
+   "label": "single_other_building",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 1113,
+   "C_steps": 1168
+  },
+  {
+   "label": "single_footprint",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 1114,
+   "C_steps": 1172
+  },
+  {
+   "label": "line",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 10250,
+   "C_steps": 10353
+  },
+  {
+   "label": "column",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 19370,
+   "C_steps": 19513
+  },
+  {
+   "label": "blocked_start",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 468905,
+   "C_steps": 416957
+  },
+  {
+   "label": "blocked_inside",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 471092,
+   "C_steps": 419164
+  },
+  {
+   "label": "square36_queue_wrap",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 511501,
+   "C_steps": 496979
+  },
+  {
+   "label": "long_band",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 361811,
+   "C_steps": 366000
+  },
+  {
+   "label": "blob0",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 1125,
+   "C_steps": 1181
+  },
+  {
+   "label": "blob1",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 427117,
+   "C_steps": 423448
+  },
+  {
+   "label": "blob2",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 730835,
+   "C_steps": 724354
+  },
+  {
+   "label": "blob3",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 3567,
+   "C_steps": 3590
+  },
+  {
+   "label": "blob4",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 1116,
+   "C_steps": 1174
+  },
+  {
+   "label": "blob5",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 4831,
+   "C_steps": 4894
+  },
+  {
+   "label": "blob6",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 924868,
+   "C_steps": 916433
+  },
+  {
+   "label": "blob7",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 2752,
+   "C_steps": 2809
+  },
+  {
+   "label": "blob8",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 16616,
+   "C_steps": 16651
+  },
+  {
+   "label": "blob9",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 479289,
+   "C_steps": 427036
+  },
+  {
+   "label": "blob10",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 550004,
+   "C_steps": 545457
+  },
+  {
+   "label": "blob11",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 331600,
+   "C_steps": 329258
+  },
+  {
+   "label": "blob12",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 8587,
+   "C_steps": 8617
+  },
+  {
+   "label": "blob13",
+   "entry": "00468590",
+   "passed": true,
+   "native_steps": 231530,
+   "C_steps": 230093
+  },
+  {
+   "label": "fill_at_canal",
+   "entry": "004becc0",
+   "passed": true,
+   "native_steps": 3179,
+   "C_steps": 3252
+  },
+  {
+   "label": "fill_at_visited",
+   "entry": "004becc0",
+   "passed": true,
+   "native_steps": 8,
+   "C_steps": 39
+  },
+  {
+   "label": "fill_at_dry",
+   "entry": "004becc0",
+   "passed": true,
+   "native_steps": 5,
+   "C_steps": 36
+  },
+  {
+   "label": "fill_at_blocked",
+   "entry": "004becc0",
+   "passed": true,
+   "native_steps": 468916,
+   "C_steps": 416974
+  },
+  {
+   "label": "lists_current0",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 37076,
+   "C_steps": 37670
+  },
+  {
+   "label": "lists_current5",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 26354,
+   "C_steps": 26833
+  },
+  {
+   "label": "lists_current27",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 16803,
+   "C_steps": 17120
+  },
+  {
+   "label": "lists_current28",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 23814,
+   "C_steps": 24207
+  },
+  {
+   "label": "lists_current29",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 6309,
+   "C_steps": 6444
+  },
+  {
+   "label": "lists_current30",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 12091,
+   "C_steps": 12309
+  },
+  {
+   "label": "lists_current35",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 6764,
+   "C_steps": 6903
+  },
+  {
+   "label": "list_count_zero",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 5837,
+   "C_steps": 5981
+  },
+  {
+   "label": "list_null_item_breaks",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 8231,
+   "C_steps": 8415
+  },
+  {
+   "label": "list_empty_head",
+   "entry": "004beb90",
+   "passed": true,
+   "native_steps": 6359,
+   "C_steps": 6517
+  }
+ ],
+ "compared": "terrain, tile images, visited grid, building records, BFS queue with head/tail, mark cursor, flood list region; nonvolatile registers and stack cleanup",
+ "domain_limits": "Water-lift neighbours (type 0x5A, 0x00487EC0 image update) are not exercised. The fixture context leaves those contexts NULL. Tiles stay at least 3 cells from the map edge. The agent caps emulation at 1M steps.",
+ "sources": {
+  "game/simulation/flood_canals.c": "7d3bfce26b0ab5b11b9da662466dfa8bef19b5097ce9a8f5e0ac682929361dc9",
+  "game/include/pharaoh/simulation/flood_canals.h": "5fee8f6344f4cf0b161a494f4baaa0c2fe95902b943575391981aed272ac1dc8",
+  "tools/native_cohort/fixture-floods.c": "5d3d9235eecca357bb137e4a92ba09678644f3c06c83f4af3a3126848ac2ed03",
+  "tools/native_cohort/run-floods-cohort.py": "b32c4a6de2d6e99f31565d1eae12dc47bcc29360a5776a7a55c5820b4e11b719"
+ },
+ "library_sha256": "81d36c551f1a53158953514619481fdf94561bd99ae1afce3afd2270e18c86fa"
+}
