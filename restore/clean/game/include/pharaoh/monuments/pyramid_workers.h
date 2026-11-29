@@ -36,8 +36,10 @@ typedef struct PharaohPyramidWorkSelectionEntry {
 typedef struct PharaohPyramidWorkerSelectionContext {
     PharaohMonumentWorkerMotionContext *motion;
     PharaohPyramidSummaryContext *summary;
+    PharaohPyramidFrontierSortState *frontier_sort;
     const PharaohMonumentLayoutPair *pyramid_pairs;
     const PharaohMonumentLayoutPair *mastaba_pairs;
+    const PharaohPyramidWorkSegment *work_segments; /* 0x005F6AE8, six entries */
     const PharaohPyramidWorkSelectionEntry *pyramid_selection; /* 0x005F4B38 */
     const PharaohPyramidWorkSelectionEntry *mastaba_selection; /* 0x005F5498 */
 } PharaohPyramidWorkerSelectionContext;
@@ -50,6 +52,13 @@ void pharaoh_pyramid_worker_select_piece(
     PharaohPyramidWorkerSelectionContext *context, int32_t walker_id,
     uint8_t refresh_position, uint8_t failed_state,
     uint8_t ready_state, uint8_t travelling_state);                /* 0x004F0EF0 */
+int32_t pharaoh_pyramid_find_waiting_mason(
+    PharaohPyramidWorkerSelectionContext *context, int32_t building_id,
+    uint8_t detach_waiting);                                       /* 0x004F29E0 */
+void pharaoh_pyramid_stonemason_arrive_part(
+    PharaohPyramidWorkerSelectionContext *context, int32_t walker_id); /* 0x004F2230 */
+void pharaoh_pyramid_laborer_deliver_block(
+    PharaohPyramidWorkerSelectionContext *context, int32_t walker_id); /* 0x004F2960 */
 
 /* Complete verified PascalCase transfer of native 0x004F1D10. */
 uint8_t pharaoh_monument_worker_advance_travel(

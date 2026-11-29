@@ -1,7 +1,7 @@
 {
   "date": "2026-11-29",
   "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
-  "legacy_reference": "restore/src/Unit02111.c:RestoreMonumentWorkerBeginTravel; restore/src/Unit02117.c:RestorePyramidWorkerSelectPiece; restore/src/Unit02120.c:RestoreMonumentWorkerAdvanceTravel; restore/src/Unit02123.c:RestoreMonumentWorkerSnapToTarget",
+  "legacy_reference": "restore/src/Unit02111.c:RestoreMonumentWorkerBeginTravel; restore/src/Unit02117.c:RestorePyramidWorkerSelectPiece; restore/src/Unit02120.c:RestoreMonumentWorkerAdvanceTravel; restore/src/Unit02122.c:RestoreMonumentWorkerFindWork; restore/src/Unit02123.c:RestoreMonumentWorkerSnapToTarget; restore/src/Unit02130.c; restore/src/Unit02131.c:RestorePyramidFindAvailableWorker",
   "entries": {
     "0x004F02F0": {
       "name": "pharaoh_monument_worker_begin_travel",
@@ -18,10 +18,25 @@
       "behavior": "Advances the wrapping signed-WORD travel clock, selects or interpolates the visible monument part through the native shape/count/neighbor tables, updates direction and relinks the walker only when its tile changes.",
       "native_callees": ["0x004B52F0", "0x004B5420", "0x0051CD80"]
     },
+    "0x004F2230": {
+      "name": "pharaoh_pyramid_stonemason_arrive_part",
+      "behavior": "Completes the current monument leg, snaps to the part and reserves either that frontier part or the next available part around the native work ring.",
+      "native_callees": ["0x004EF450", "0x004F02F0", "0x004F1D10", "0x004F2190", "0x004F2410"]
+    },
     "0x004F2410": {
       "name": "pharaoh_monument_worker_snap_to_target",
       "behavior": "Unlinks the explicit walker, reloads the current-walker global for target coordinates, relinks the explicit walker, derives the target position from building bytes +0x56/+0x57 and clears the action clock.",
       "native_callees": ["0x004B52F0", "0x004B5420"]
+    },
+    "0x004F2960": {
+      "name": "pharaoh_pyramid_laborer_deliver_block",
+      "behavior": "Refreshes the frontier, finds the paired waiting mason or bricklayer, switches it to work and clears its wait clock.",
+      "native_callees": ["0x004EF450", "0x004F28E0"]
+    },
+    "0x004F29E0": {
+      "name": "pharaoh_pyramid_find_waiting_mason",
+      "behavior": "Sorts the current frontier and returns a waiting primary mason whose pair can accept material, preserving native partner validation and optional stale-link detachment.",
+      "native_callees": ["0x004EEA10", "0x004EF450", "0x004F25C0", "0x004F26A0", "0x004F28B0", "0x004F28E0"]
     }
   },
   "verification": "Previously verified PascalCase C transferred to typed clean walker/building records and canonical tile-chain owners. Strict C11 /W4 /WX compilation and Release bootstrap build are required for the checkpoint.",
