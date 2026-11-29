@@ -1,0 +1,7 @@
+{
+  "artifact":{"name":"Pharaoh.exe","sha256":"fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"},
+  "function":{"address":"0x00416BC0","name":"RestoreInputCaptureClose","legacy":"restore/src/Unit00192.c"},
+  "qualification":"Existing complete PascalCase body migrated onto the clean QuickTime selector-stub owners and explicit shared state.",
+  "native_facts":"Primary/secondary component reload order, capture-state clear and 68 DWORD slot clears retained.",
+  "verification":"MSVC x86 C11 /W4 /WX; joint native/C replay deferred to the cohort milestone."
+}
