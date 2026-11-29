@@ -36,12 +36,14 @@ add_library(pharaoh_game STATIC
     game/monuments/pyramid_progress.c
     game/monuments/pyramid_construction.c
     game/simulation/flood_canals.c
+    game/simulation/flood_end.c
     game/building/work_camp.c
     game/commerce/storage_source.c
     game/monuments/laborer_job_finders.c
     game/monuments/monument_laborer_checks.c
     game/monuments/monument_material_checks.c
     game/monuments/monument_placement.c
+    game/monuments/pyramid_workers.c
     game/monuments/complex_progress.c
     game/map/road_network.c
     game/map/water_routing.c

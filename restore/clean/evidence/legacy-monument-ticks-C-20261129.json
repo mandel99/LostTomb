@@ -1,0 +1,32 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree (runtime/Managers/FloodManager, MonumentManager *Logical.c): structural reference only",
+ "entries": {
+  "0x004BE4A0": {
+   "name": "pharaoh_flood_move_walker_to_dry_tile",
+   "native": "flood depth BYTE 0x00ED4140[walker +0x20] < 0; moves x/y +0x14/+0x16, sub-tile +0x4A/+0x4C by 16 per tile, grid +0x20"
+  },
+  "0x004BE580": {
+   "name": "pharaoh_floods_end",
+   "native": "thiscall on the flood world; settings at +0x32C40; jump table 0x004BE5DC/0x004BE5EC: type 0x14 unless action 0x0A/0x0C, 0x19 unless 0x0C, 0x4D/4E/5C/5D/64/65 always"
+  },
+  "0x004EF3A0": {
+   "name": "pharaoh_pyramid_carpenter_work_tick",
+   "native": "WORD +0x64 worker; wait >= 0x1E builds the ramp; action 0x0B and walker +0x120 cleared"
+  },
+  "0x00541DE0": {
+   "name": "pharaoh_sun_temple_walker_work_tick",
+   "native": "kind from 0x00601DE4 (13 DWORDs per part, 100 parts); jump table 0x005420E0/F4; flags 4/8/2/0x10/0x20 in root DWORD +0x64"
+  },
+  "0x004E5B20": {
+   "name": "pharaoh_obelisk_add_progress",
+   "native": "BYTE +0x55 += (int)(67.0/rows + 0.5) (constants 0x0056F6D0/0x0056F690, rows 10 for type 0xCF else 18), clamp 100 unsigned"
+  },
+  "0x004E5D10": {
+   "name": "pharaoh_obelisk_walker_work_tick",
+   "native": "spot tables 0x00586B08 (10) / 0x0058FE48 (18), 16-byte {part, walker type, spot, reserved}"
+  }
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions and jump tables; native/C replay is pending"
+}
