@@ -2,8 +2,70 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/core/memory_fill.h"
+#include "pharaoh/map/building_access_queries.h"
+#include "pharaoh/walker/combat_steps.h"
 
 #include <stddef.h>
+
+/* 0x00493610 */
+void pharaoh_walker_update_service_roaming(
+    const PharaohServiceRoamingContext *context)
+{
+    int32_t walker_id = *context->current_walker_id;
+    PharaohWalkerQueryRecord *walker = &context->walkers[walker_id];
+    const uint8_t action = walker->action_state;
+    const int16_t home_building_id = walker->building_id;
+    const uint32_t speed = (uint32_t)context->properties[walker->type].speed;
+
+    if (action == 5) {
+        pharaoh_walker_melee_tick(context->melee, walker_id);
+        return;
+    }
+    if (action == 4) {
+        pharaoh_walker_wait_tick(context->walkers, walker_id);
+        return;
+    }
+    if (action == 1) {
+        walker->is_ghost = 0;
+        walker->roam_length = (int16_t)((uint16_t)walker->roam_length + 1u);
+        if (walker->roam_length >= walker->max_roam_length) {
+            const PharaohBuildingTypeRecord *const home =
+                &context->buildings[home_building_id];
+            const uint32_t found = pharaoh_map_road_exists_within_distance(
+                context->road_access, home->x, home->y, home->size, 2);
+            walker_id = *context->current_walker_id;
+            walker = &context->walkers[walker_id];
+            if (found == 0) {
+                walker->state = 2;
+                context->operations->movement_update(
+                    context->operations->user_data, walker_id, 1);
+                return;
+            }
+            walker->action_state = 2;
+            walker->destination_x = (int16_t)*context->road_access->result_x;
+            walker->destination_y = (int16_t)*context->road_access->result_y;
+            pharaoh_walker_detach_slot_link(
+                context->walkers, context->slot_walkers, walker_id);
+            walker_id = *context->current_walker_id;
+            context->walkers[walker_id].roam_length = 0;
+        }
+        context->operations->movement_update(
+            context->operations->user_data, walker_id, 1);
+        return;
+    }
+    if (action == 2) {
+        context->operations->move_ticks(
+            context->operations->user_data, walker_id, speed);
+        walker = &context->walkers[*context->current_walker_id];
+        if (walker->direction == 8 || walker->direction == 9 ||
+            walker->direction == 10) {
+            walker->state = 2;
+        }
+        return;
+    }
+    walker->action_state = 1;
+    walker->roam_length = walker->max_roam_length;
+}
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004ABD50. Native
  * globals and the 0x00493610 callback are explicit inputs. */

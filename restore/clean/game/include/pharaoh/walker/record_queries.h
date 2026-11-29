@@ -8,6 +8,8 @@
 
 typedef struct PharaohBuildingTypeRecord PharaohBuildingTypeRecord;
 typedef struct PharaohBuildingModelRecord PharaohBuildingModelRecord;
+typedef struct PharaohRoadAccessMap PharaohRoadAccessMap;
+typedef struct PharaohWalkerMeleeContext PharaohWalkerMeleeContext;
 
 enum {
     PHARAOH_WALKER_RECORD_COUNT = 2000,
@@ -221,6 +223,27 @@ typedef struct PharaohWalkerTypeProperties {
     int32_t model_column_m;
     int32_t model_column_n;
 } PharaohWalkerTypeProperties;
+
+typedef struct PharaohServiceRoamingOperations {
+    void *user_data;
+    void (*movement_update)(void *, int32_t walker_id, int32_t flag); /* 004B1EF0 */
+    void (*move_ticks)(void *, int32_t walker_id, uint32_t speed);    /* 004A5DA0 */
+} PharaohServiceRoamingOperations;
+
+typedef struct PharaohServiceRoamingContext {
+    PharaohWalkerQueryRecord *walkers;
+    const PharaohBuildingTypeRecord *buildings;
+    const PharaohWalkerTypeProperties *properties;
+    const int32_t *current_walker_id;
+    const PharaohRoadAccessMap *road_access;
+    const PharaohWalkerMeleeContext *melee;
+    int16_t *slot_walkers;
+    const PharaohServiceRoamingOperations *operations;
+} PharaohServiceRoamingContext;
+
+/* Complete typed C translation of native 0x00493610. */
+void pharaoh_walker_update_service_roaming(
+    const PharaohServiceRoamingContext *context);
 
 typedef struct PharaohFerryPathRecord {
     uint8_t active;
