@@ -1,6 +1,9 @@
 /* Empire window frame and selected city title. */
 #include "pharaoh/ui/empire_window_draw.h"
 
+#include <stddef.h>
+#include <string.h>
+
 _Static_assert(sizeof(PharaohEmpireCityNameView) == 0x6a, "native city route view stride");
 
 static void image(const PharaohEmpireWindowOperations *o, int32_t id, int32_t x, int32_t y)
@@ -82,4 +85,29 @@ void pharaoh_empire_window_draw_info_panel(const PharaohEmpireWindowState *s,
     if (s->objects[selected - 1].type == 1) {
         o->city_trade(o->user_data);
     }
+}
+
+/* 0x0052E610: in the empire window (id 0x14) the selected route marker names
+   its event: active (BYTE +2 == 1) kind 5 -> entry 0x10, other active -> 0x11,
+   inactive -> 0x0F. An out-of-range event id makes the native read address 2;
+   that invalid domain draws nothing here. */
+void pharaoh_empire_window_draw_route_info(const PharaohEmpireWindowState *s,
+    const PharaohEmpireWindowOperations *o)
+{
+    int32_t entry, id;
+    const uint8_t *event;
+    int16_t kind;
+
+    if (*s->window_id != 0x14) {
+        return;
+    }
+    id = s->markers[*s->selected_route].event_id;
+    if (id < 0 || id >= *s->event_count) {
+        return;
+    }
+    event = s->events + (size_t)id * 0x7c;
+    memcpy(&kind, event + 0x30, sizeof kind);
+    entry = event[2] != 1 ? 0x0f : kind == 5 ? 0x10 : 0x11;
+    o->multiline(o->user_data, 0x2f, entry, (*s->screen_width - 0xf0) / 2,
+        *s->screen_height - 0x44, 0xf0, *s->font_normal, 0, *s->origin_x, *s->origin_y);
 }
