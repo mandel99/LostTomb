@@ -1,0 +1,39 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "method": "Ghidra export and capstone disassembly of the pinned EXE (tools/disasm.py); legacy PascalCase bodies used only as structural reference where listed",
+ "entries": {
+  "0x004F64D0": {
+   "name": "pharaoh_ferry_queue_static_init",
+   "native": "push 0x004F64E0; call atexit 0x00561953"
+  },
+  "0x004F6690": {
+   "name": "pharaoh_dynamic_queue_construct",
+   "native": "thiscall; zero +8,+0xC,+0x14,+0x10, BYTE +0=0, +4=1, then reserve(arg)"
+  },
+  "0x004F66C0": {
+   "name": "pharaoh_dynamic_queue_construct_copy",
+   "native": "same clear, then 0x004F6790(source)"
+  },
+  "0x004F66F0": {
+   "name": "pharaoh_dynamic_queue_destroy",
+   "native": "thunk to 0x004F6760"
+  },
+  "0x004F6790": {
+   "name": "pharaoh_dynamic_queue_assign",
+   "native": "reserve(src+0x10); copy +0xC,+4,+8, BYTE +0; rep movsd dest capacity*4 bytes from src items (C bounds to the smaller capacity)"
+  },
+  "0x004F68F0": {
+   "name": "pharaoh_dynamic_queue_push_thunk",
+   "native": "forwards arg with caller ECX"
+  },
+  "0x004F6900": {
+   "name": "pharaoh_dynamic_queue_push",
+   "native": "if count(+0xC)==capacity(+0x10) grow(capacity+10); if items: ++tail(+8), wrap, items[tail]=v, ++count"
+  },
+  "0x004F6A50": {
+   "name": "pharaoh_dynamic_queue_grow",
+   "native": "if arg > +0x10: temp copy, reserve(arg), assign(temp), destroy temp (SEH frame); returns 1"
+  }
+ }
+}
