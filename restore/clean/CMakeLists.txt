@@ -41,6 +41,7 @@ add_library(pharaoh_game STATIC
     game/monuments/laborer_job_finders.c
     game/monuments/monument_laborer_checks.c
     game/monuments/monument_material_checks.c
+    game/monuments/monument_placement.c
     game/monuments/complex_progress.c
     game/map/road_network.c
     game/map/water_routing.c
@@ -558,6 +559,7 @@ add_library(pharaoh_game STATIC
     game/ui/options_windows.c
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
+    game/ui/festival_window.c
     game/ui/generic_button_input.c
     game/ui/button_layout.c
     game/ui/menu_button_layout_init.c
