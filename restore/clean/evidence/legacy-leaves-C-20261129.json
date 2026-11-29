@@ -1,0 +1,59 @@
+{
+ "date": "2026-11-29",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "legacy_reference": "uncommitted PascalCase restore/ tree (src/Unit*.c, runtime/*): structural reference only",
+ "entries": {
+  "0x005647A8": {
+   "name": "pharaoh_crt_initterm",
+   "native": "_initterm: calls each non-null pointer in [begin,end)"
+  },
+  "0x00565427": {
+   "name": "pharaoh_crt_small_heap_init",
+   "native": "__sbh_heap_init: HeapAlloc(process heap 0x01266A7C, 0, 0x140) into 0x01266A78; clears 0x01266A70/74, sets 0x01266A6C and capacity 0x01266A64=0x10; EAX 1/0"
+  },
+  "0x0056876F": {
+   "name": "pharaoh_crt_validate_read",
+   "native": "IsBadReadPtr==0 -> 1"
+  },
+  "0x0056878B": {
+   "name": "pharaoh_crt_validate_write",
+   "native": "IsBadWritePtr==0 -> 1"
+  },
+  "0x005687A7": {
+   "name": "pharaoh_crt_validate_execute",
+   "native": "IsBadCodePtr==0 -> 1"
+  },
+  "0x005699CA": {
+   "name": "pharaoh_crt_system_codepage",
+   "native": "getSystemCP: -2 GetOEMCP, -3 GetACP (tail jumps), -4 locale codepage 0x0126649C; flag 0x012666E4"
+  },
+  "0x0052DAC0": {
+   "name": "pharaoh_empire_object_resource_sold_and_bought",
+   "native": "sells && buys && trade limit for city 0x00784F18; AL result"
+  },
+  "0x00442540": {
+   "name": "pharaoh_empire_hit_object_remove",
+   "native": "200-entry table 0x0077F748 stride 0x62; shift following in-use entries down"
+  },
+  "0x00467310": {
+   "name": "pharaoh_water_supply_update_image",
+   "native": "water access +0x35 from terrain 0x80 within the 2x2 square; staffed supplies redraw image 0x00F56644 (+2 when desirability 0x00AC2D4C >= 30), flags 8"
+  },
+  "0x0051C460": {
+   "name": "pharaoh_map_canal_with_road_image",
+   "native": "canal image index from 0x00B7482C minus 0x00F56B84 (mod 0x30), native jump table 0x0051C4CC/0x0051C4E0"
+  },
+  "0x004818A0": {
+   "name": "pharaoh_map_desirability_add_at_distance",
+   "native": "ring counts/starts WORD table 0x005C9AFE; offsets 0x0070C8EC (size 1) and the ring tables 0x0070BAAC; mark cursor 0x00BC9768; clamp -100..100; edge path uses 0x00481AA0"
+  },
+  "0x004BCD90": {
+   "name": "pharaoh_walker_find_nearest_type_5d_in_range",
+   "native": "walkers 1..1999, state 1, action != 4, type 0x5D; distance scratch 0x00D3B4FC/F8, best 0x00BCD5EC, result 0x00D3B4E4/E0"
+  }
+ },
+ "skipped": {
+  "0x00563354": "__EH_prolog: it rewrites fs:[0] and the caller's EBP/stack frame, so it cannot be written as C; the compiler supplies its own prolog"
+ },
+ "verification": "strict Release compilation; checked against tools/disasm.py instructions and the offline Ghidra export; native/C replay is pending"
+}

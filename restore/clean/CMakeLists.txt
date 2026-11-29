@@ -22,6 +22,7 @@ add_library(pharaoh_game STATIC
     game/walker/sound.c
     game/walker/projectile_create.c
     game/walker/projectile_path.c
+    game/walker/walker_target_search.c
     game/walker/contact.c
     game/walker/motion.c
     game/walker/combat_steps.c
@@ -299,6 +300,7 @@ add_library(pharaoh_game STATIC
     game/runtime/crt_calendar.c
     game/runtime/crt_heap_resize.c
     game/runtime/crt_heap_alloc.c
+    game/runtime/crt_startup_leaves.c
     game/runtime/crt_numeric_bits.c
     game/runtime/crt_varargs.c
     game/runtime/crt_signal_table.c
@@ -434,6 +436,7 @@ add_library(pharaoh_game STATIC
     game/building/temple_image_tables.c
     game/map/rotated_buildings.c
     game/map/water_building_images.c
+    game/map/desirability_rings.c
     game/map/surface_placement.c
     game/map/farm_tiles.c
     game/building/allocation.c

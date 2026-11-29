@@ -139,3 +139,51 @@ uint32_t pharaoh_map_water_lift_has_intake(const uint32_t *terrain,
     if ((terrain[tile+(uint32_t)offsets[orientation]]&4u)!=0) return 1;
     return (terrain[tile+(uint32_t)offsets[orientation+4u]]&4u)!=0;
 }
+
+/* 0x00467310: a water supply has access when ground water (0x80) lies within
+   its 2x2 square; staffed supplies with access redraw their image, offset by 2
+   when the tile desirability is 30 or more. */
+void pharaoh_water_supply_update_image(PharaohWaterSupplyImageContext *c, int32_t building_id)
+{
+    PharaohBuildingTypeRecord *b = &c->buildings[building_id];
+
+    if (b->state != 1) {
+        return;
+    }
+    b->farm_water_access = (uint8_t)(pharaoh_map_terrain_any_tile_in_square_with(c->map, b->x,
+        b->y, 2, 0x80) != 0);
+    if (b->num_workers != 0 && b->farm_water_access != 0) {
+        const uint32_t image = (uint32_t)*c->image_base +
+            (c->desirability[b->grid_offset] < 0x1e ? 0u : 2u);
+        pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id, b->x, b->y, 2, 2,
+            image, 8);
+    }
+}
+
+/* 0x0051C460: canal-with-road image index for a canal tile. */
+uint8_t pharaoh_map_canal_with_road_image(const uint32_t *tile_images,
+    const int32_t *canal_image_base, const uint32_t *terrain,
+    const int8_t *height_values, int32_t offset)
+{
+    int32_t index = (int32_t)tile_images[offset] - *canal_image_base;
+
+    if (index >= 0x30) {
+        index -= 0x30;
+    }
+    switch (index) {
+    case 0x00: case 0x07: case 0x09: case 0x0f: case 0x11: case 0x13:
+    case 0x2a: case 0x2c: case 0x2e:
+        return pharaoh_map_tile_is_buildable_for_editor_at(terrain, height_values, offset) != 0 ?
+            0x2a : 0x0f;
+    case 0x01: case 0x06: case 0x08: case 0x10: case 0x12: case 0x14:
+    case 0x2b: case 0x2d: case 0x2f:
+        return pharaoh_map_tile_is_buildable_for_editor_at(terrain, height_values, offset) != 0 ?
+            0x2b : 0x10;
+    case 0x15: case 0x1c: case 0x1e: case 0x24: case 0x26: case 0x28:
+        return 0x24;
+    case 0x16: case 0x1b: case 0x1d: case 0x25: case 0x27: case 0x29:
+        return 0x10;
+    default:
+        return 1;
+    }
+}

@@ -79,4 +79,10 @@ int32_t pharaoh_editor_trade_prices_tooltip_resource(
     const PharaohTradePriceButton our_city_sold_rows[8],
     const PharaohTradePriceButton trade_rows[16], uint8_t *bought);
 
+/* Complete typed C translations of Pharaoh.exe entries. */
+uint8_t pharaoh_empire_object_resource_sold_and_bought(
+    const PharaohEmpireTradeTooltipView *view, int32_t object, int32_t resource); /* 0x0052DAC0 */
+void pharaoh_empire_hit_object_remove(PharaohEmpireHitObject objects[200],
+    int32_t index);                                                              /* 0x00442540 */
+
 #endif

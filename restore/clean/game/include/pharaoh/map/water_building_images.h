@@ -1,6 +1,8 @@
 #ifndef PHARAOH_MAP_WATER_BUILDING_IMAGES_H
 #define PHARAOH_MAP_WATER_BUILDING_IMAGES_H
 #include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/map/tile_adjacency.h"
 #include "pharaoh/rendering/water_lift_image.h"
 
 typedef struct PharaohMapSquareCell {
@@ -43,4 +45,20 @@ void pharaoh_map_bind_water_footprint(PharaohBuildingFootprintMap *map,
 uint32_t pharaoh_map_water_lift_has_intake(const uint32_t *terrain,
     const PharaohBuildingTypeRecord *buildings,const int32_t offsets[8],
     int32_t building);
+
+/* Inputs of the water-supply image refresh 0x00467310. */
+typedef struct PharaohWaterSupplyImageContext {
+    PharaohBuildingTypeRecord *buildings;
+    const PharaohMapTerrainView *map;
+    PharaohMapSurfaceContext *surface;
+    const int8_t *desirability;     /* 0x00AC2D4C */
+    const int32_t *image_base;      /* 0x00F56644 */
+} PharaohWaterSupplyImageContext;
+
+/* Complete typed C translations of Pharaoh.exe entries. */
+void pharaoh_water_supply_update_image(PharaohWaterSupplyImageContext *c,
+    int32_t building_id);                                                   /* 0x00467310 */
+uint8_t pharaoh_map_canal_with_road_image(const uint32_t *tile_images,
+    const int32_t *canal_image_base, const uint32_t *terrain,
+    const int8_t *height_values, int32_t offset);                           /* 0x0051C460 */
 #endif
