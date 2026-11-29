@@ -1,0 +1,81 @@
+{
+ "schema": "pharaoh-complete-c-translation-v1",
+ "original_executable": {
+  "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
+ },
+ "exe_sources": {
+  "ghidra_export": {
+   "path": "evidence/ghidra-typed-pseudocode-20261116-after-java-types.c",
+   "sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71"
+  },
+  "local_disassembly": "tools/disasm.py on 0x00401D40, 0x00401ED0, 0x00401F30, 0x00547C10, 0x00559110, 0x004BC2E0, 0x004BC3B0, 0x004BC140"
+ },
+ "functions": [
+  {
+   "address": "0x00401D40",
+   "name": "pharaoh_abu_simbel_check_worker_assignment",
+   "callees": [
+    "0x00420C40"
+   ],
+   "body_sha256": "ef6c4f4dfdda52177d23594d0f94cac8750adda9fb200c477ba76a4075cec01c"
+  },
+  {
+   "address": "0x00401ED0",
+   "name": "pharaoh_abu_simbel_find_building_for_walker",
+   "callees": [
+    "0x00401D40"
+   ],
+   "body_sha256": "a3380b628fe6102c4c04139c97a6f8eb88eccba815ad381f0c71a111cc24e244"
+  },
+  {
+   "address": "0x00401F30",
+   "name": "pharaoh_abu_simbel_find_work_for_laborer",
+   "callees": [
+    "0x00401ED0"
+   ],
+   "body_sha256": "5801c9b8ee45a33b7b116c7f1979a750a4e87d3cef908611c9aa8696782c40a0"
+  },
+  {
+   "address": "0x00547C10",
+   "name": "pharaoh_royal_tomb_check_work_for_walker",
+   "callees": [
+    "0x0045BB50",
+    "0x00422A90"
+   ],
+   "body_sha256": "700bef5ea99ab6652b1a404e871768111f20f11e52f07886a1f597063aeb464f"
+  },
+  {
+   "address": "0x00559110",
+   "name": "pharaoh_royal_tomb_check_work",
+   "callees": [
+    "0x00547C10"
+   ],
+   "body_sha256": "7fe15684fab0075c6dec92b184921ed2e708a2a0445453c2e2d91ba5a5def5f0"
+  },
+  {
+   "address": "0x004BC2E0",
+   "name": "pharaoh_tomb_artisan_find_paint_task",
+   "callees": [
+    "0x00559110"
+   ],
+   "body_sha256": "9e8ec8d73228693b57ba0abacd79e178b6005207fdf739c0ac9b25e3df5225e2"
+  },
+  {
+   "address": "0x004BC3B0",
+   "name": "pharaoh_tomb_artisan_find_lamp_task",
+   "callees": [
+    "0x00559110"
+   ],
+   "body_sha256": "4085ebe576010270f8b815a359a76fe9dd11a5d209077e751cddfdeea7427d28"
+  }
+ ],
+ "facts": {
+  "receivers": "Abu Simbel object 0x006DE650; royal tombs 0x006F9320 (0xE5), 0x006F5648 (0xEA), 0x006DE9E0 (0xEB), 0x006E9188 (0xEC); virtual slot +0x24 called with the building id; Abu Simbel stage table self+0x58 + root subtype*0x34; tomb fetch flag self+0x4C BYTE",
+  "ghidra_corrections": "0x00401D40 stack args are building, walker, assign BYTE, mode BYTE (ret 0x10); 0x00547C10 stores the walker-is-0x55 flag into its walker argument slot and reads the assign flag from the third slot",
+  "fields": "building +0x5C worker DWORD, +0x60 tomb stage DWORD, +0x98 tomb work points DWORD (400 fetch limit, 100 per spot); walker +0x5E target, +0x68 self, +0x5C building, +0x74 WORD 0, +0x7A resource 0x22, action 15/9/10"
+ },
+ "comparison": {
+  "result": "Branch order, stores and return values follow the EXE.",
+  "replay": "deferred to joint cohort milestone"
+ }
+}
