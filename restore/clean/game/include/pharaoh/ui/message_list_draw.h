@@ -3,6 +3,13 @@
 
 #include <stdint.h>
 
+#include "pharaoh/rendering/image_draw.h"
+#include "pharaoh/runtime/text_loading.h"
+#include "pharaoh/ui/bitmap_font.h"
+#include "pharaoh/ui/button_border.h"
+#include "pharaoh/ui/generic_button_focus.h"
+#include "pharaoh/ui/token_expansion.h"
+
 /* Bind these to the canonical drawing owners named in the comments. */
 typedef struct PharaohMessageListOperations {
     void *user_data;
@@ -38,8 +45,52 @@ typedef struct PharaohMessageListState {
     const int32_t *font_title, *font_normal, *font_empty; /* 0x00F56FB4/F8C/F94 */
 } PharaohMessageListState;
 
+typedef struct PharaohMessageListRecord {
+    int32_t parameter_1, parameter_2;
+    int16_t year, type, sequence;
+    uint8_t is_read, month;
+    int16_t phrases[15];
+    uint8_t reserved_2e[2];
+} PharaohMessageListRecord;
+
+typedef struct PharaohMessageLanguageRecord {
+    int16_t type, message_type;
+    uint8_t reserved_04[0x34];
+    int32_t urgent, video_text, reserved_40, title_text;
+    int32_t subtitle_text, content_text;
+} PharaohMessageLanguageRecord;
+
+typedef struct PharaohMessageListForegroundState {
+    const PharaohMessageListLayout *layout;
+    PharaohMessageListRecord *messages;             /* 0x00E95228 */
+    const PharaohMessageLanguageRecord *language_messages;
+    const uint8_t *language_message_data;
+    int32_t *message_count, *scroll_position, *scroll;
+    int32_t *thumb_dragged, *thumb_y;
+    int32_t *focus_primary, *focus_secondary;
+    int32_t *shown_type, *shown_index;
+    uint8_t *ui_redraw;
+    const int32_t *message_icon_base, *panel_button_base;
+    const int32_t *font_red, *font_white;
+    PharaohImageButtonRecord *help_button, *close_button;
+    PharaohImageButtonRecord *scroll_up_button, *scroll_down_button;
+    PharaohImageButtonDrawState *button_drawing;
+    PharaohImageDrawContext *image_drawing;
+    const PharaohButtonBorderContext *button_border;
+    const PharaohBitmapFont *font;
+    PharaohBitmapTextDrawState *text_drawing;
+    PharaohTextSelection *text_selection;
+    char *number_scratch_256;
+    const PharaohTextPointerTable *event_texts;
+    const PharaohTokenExpansionEntry *event_tokens;
+    const PharaohTokenExpansionOperations *event_operations;
+} PharaohMessageListForegroundState;
+
 /* Complete typed C translation of Pharaoh.exe 0x004E1870. */
 void pharaoh_message_list_draw_background(const PharaohMessageListState *s,
     const PharaohMessageListOperations *o);
+
+/* Complete typed C translation of Pharaoh.exe 0x004E1A50. */
+void pharaoh_message_list_draw_messages(PharaohMessageListForegroundState *state);
 
 #endif

@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-29",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "legacy_reference": "restore/runtime/MessageListC.c",
+  "entries": {
+    "0x004E1A50": {
+      "name": "pharaoh_message_list_draw_messages",
+      "native_body": "0x004E1A50-0x004E1E01 inclusive, 946 bytes, observed through live REA/Ghidra",
+      "record_layouts": "city message stride 0x30: year +0x08, type +0x0A, isRead +0x0E, month +0x0F, phrases +0x10; language message stride 0x50: MessageType +0x02, titleText +0x44",
+      "native_callees": [
+        "0x00425730",
+        "0x00448330",
+        "0x004CC770",
+        "0x004CCBB0",
+        "0x004CCCB0",
+        "0x004CDE40",
+        "0x004CDE60",
+        "0x00536C30",
+        "0x0053E590"
+      ]
+    }
+  },
+  "verification": "Legacy C was used only as a structural reference; control flow, constants, native record offsets and all direct callees were compared with the live pinned REA/Ghidra dossier. Strict C11 /W4 /WX compilation and the Release pharaoh_clean_bootstrap build passed. Native/C replay remains due at the joint cohort milestone.",
+  "known_gap": "The Windows host still has to assemble the foreground context from the actual shared message, language, font, button and rendering state."
+}
