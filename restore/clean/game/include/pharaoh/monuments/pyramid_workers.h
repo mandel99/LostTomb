@@ -8,6 +8,18 @@
 #include "pharaoh/rendering/monument_spot_animation.h"
 #include "pharaoh/monuments/monument_work_spots.h"
 #include "pharaoh/monuments/pyramid_construction.h"
+#include "pharaoh/walker/tile_chain.h"
+
+typedef struct PharaohMonumentWorkerMotionContext {
+    PharaohWalkerQueryRecord *walkers;
+    PharaohBuildingTypeRecord *buildings;
+    const int32_t *current_walker_id;
+    PharaohWalkerTileChainContext *tile_chains;
+} PharaohMonumentWorkerMotionContext;
+
+/* Complete verified PascalCase transfer of native 0x004F2410. */
+void pharaoh_monument_worker_snap_to_target(
+    PharaohMonumentWorkerMotionContext *context, int32_t walker_id);
 
 /* Complete typed C translation of Pharaoh.exe 0x004EF3A0: a carpenter on a
    ramp slot waits 30 ticks, then builds the ramp and leaves (action 0x0B). */

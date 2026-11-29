@@ -139,4 +139,4 @@ EXE is treated as EXE-derived. Tier 1 comes before plain REA translation.
 Implement -> one build -> `tools/migration_workflow.ps1 verify` -> map +
 evidence entry -> commit only own files -> push `main`. One batch per fresh session.
 
-Progress 2026-11-29: 35 of 73 tier-1 addresses ported (commits 25c61a7b..05eb54e3 plus 0x004E1A50 and 0x004E0050, evidence/legacy-*-C-20261129.json); 0x00563354 __EH_prolog skipped (not expressible in C). Next: pyramid walker group (needs 0x004F1D10/0x004F2410/0x004F0EF0), empire trade/info 0x0052DA40/DB10/EC50, resource settings 0x0055AD30, Source/** walkers and buildings.
+Progress 2026-11-29: 35 of 73 tier-1 addresses ported (commits 25c61a7b..05eb54e3 plus 0x004E1A50 and 0x004E0050, evidence/legacy-*-C-20261129.json); 0x00563354 __EH_prolog skipped (not expressible in C). Pyramid walker leaf 0x004F2410 is now clean; next: 0x004F1D10/0x004F0EF0, empire trade/info 0x0052DA40/DB10/EC50, resource settings 0x0055AD30, Source/** walkers and buildings.
