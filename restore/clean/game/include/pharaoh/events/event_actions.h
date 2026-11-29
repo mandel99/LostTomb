@@ -188,6 +188,8 @@ void pharaoh_event_process_blood_river(PharaohEventActionContext *context,
     PharaohScenarioEvent *event);
 void pharaoh_event_process_crime_wave(PharaohEventActionContext *context,
     PharaohScenarioEvent *event);
+void pharaoh_event_process_mummies(PharaohEventActionContext *context,
+    PharaohScenarioEvent *event); /* 0x0044E230 */
 void pharaoh_event_process_city_status_change(PharaohEventActionContext *context,
     PharaohScenarioEvent *event);
 void pharaoh_event_process_message(PharaohEventActionContext *context,

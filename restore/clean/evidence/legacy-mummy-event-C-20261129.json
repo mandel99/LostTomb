@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-29",
+  "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "legacy_reference": "restore/Source/Level/EventManager/Actions.c:ScenarioEventProcessMummies",
+  "entries": {
+    "0x0044E230": {
+      "name": "pharaoh_event_process_mummies",
+      "behavior": "When the event becomes due, marks it fired, starts the requested mummy count, announces the attack and advances the completion chain.",
+      "native_callees": ["0x0044C650", "0x0044D040", "0x0044D430", "0x0044E1B0"]
+    }
+  },
+  "verification": "Verified PascalCase action exposed through the existing complete clean event-action algorithm; strict C11 /W4 /WX and Release bootstrap build required.",
+  "known_gap": "Requires the live due/effect/message/chain providers. Native/C replay remains pending."
+}
