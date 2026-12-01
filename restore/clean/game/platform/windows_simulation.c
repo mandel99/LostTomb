@@ -20,6 +20,7 @@
 #include "pharaoh/population/house_economy.h"
 #include "pharaoh/population/house_evolve.h"
 #include "pharaoh/population/house_consumption.h"
+#include "pharaoh/population/house_food_consumption.h"
 #include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/building/lifecycle_data.h"
@@ -666,6 +667,48 @@ static void yearly_trade_step(PharaohWindowsSimulation *s)
         (PharaohEmpireTradeAmounts *)(void *)s->saved->destinations[114]);
 }
 
+static PharaohFoodRateContext food_rate_for_player(PharaohWindowsSimulation *s,
+    uint32_t player)
+{
+    uint8_t *players=(uint8_t *)(void *)s->saved->view.players;
+    uint8_t *requested=players+(size_t)player*0x49d8u;
+    uint8_t *selected=players+(size_t)*s->tick.current_player*0x49d8u;
+    s->food_requested_city=(PharaohTempleWageBonusContext){s->saved->view.buildings,
+        (const uint16_t *)(const void *)(requested+0x4478u),
+        (const int32_t *)(const void *)(requested+0x472cu)};
+    s->food_selected_city=(PharaohTempleWageBonusContext){s->saved->view.buildings,
+        (const uint16_t *)(const void *)(selected+0x4478u),
+        (const int32_t *)(const void *)(selected+0x472cu)};
+    return (PharaohFoodRateContext){&s->food_requested_city,&s->food_selected_city};
+}
+
+static void house_food_rebuild(void *data, uint32_t player)
+{
+    PharaohWindowsSimulation *s=data;
+    uint8_t *bank=(uint8_t *)(void *)s->saved->view.players+(size_t)player*0x49d8u;
+    PharaohFoodRateContext rate=food_rate_for_player(s,player);
+    PharaohCityFoodContext city=s->food_player_one;
+    city.population=(const int32_t *)(const void *)(bank+0x24u);
+    city.stocks=(uint32_t *)(void *)(bank+0x483cu);
+    city.total_stored=(uint32_t *)(void *)(bank+0x296cu);
+    city.available_types=(uint32_t *)(void *)(bank+0x2970u);
+    city.months=(uint32_t *)(void *)(bank+0x2b18u);
+    city.staffed_granaries=(uint32_t *)(void *)(bank+0x2b1cu);
+    city.under_100=(uint32_t *)(void *)(bank+0x45b0u);
+    city.under_50=(uint32_t *)(void *)(bank+0x45b4u);
+    city.under_50_with_food=(uint32_t *)(void *)(bank+0x45b8u);
+    city.monthly_need=(int32_t *)(void *)(bank+0x45acu);
+    city.rate=&rate;
+    pharaoh_city_rebuild_food(&city);
+}
+
+static int32_t house_food_rate(void *data, uint32_t player)
+{
+    PharaohWindowsSimulation *s=data;
+    PharaohFoodRateContext rate=food_rate_for_player(s,player);
+    return pharaoh_city_food_consumption_rate(&rate);
+}
+
 static void yearly_tax_step(PharaohWindowsSimulation *s)
 {
     uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
@@ -787,6 +830,21 @@ static void day_step(void *data, PharaohDayTickStep step)
             .event_popup=&s->g.event_popup,.messages=&s->messages.publish};
         if (debt.difficulty==NULL) break;
         pharaoh_city_debt_month_tick(&debt);
+        return;
+    }
+    case PHARAOH_DAY_STEP_45E420: {
+        if (!tutorial_ready(s)) break;
+        const PharaohHouseFoodContext food={
+            .buildings=(uint8_t *)(void *)s->saved->view.buildings,
+            .highest_building=s->lifecycle.highest_building_id,
+            .players=(uint8_t *)(void *)s->saved->view.players,
+            .current_player=s->tick.current_player,
+            .house_food_types=(const uint8_t *)(const void *)&s->host->house_models[0].food_types,
+            .editor_active=s->food_update.editor_active,
+            .food_count=pharaoh_mission_scene_food_count(s->scene),
+            .food_resources=pharaoh_mission_scene_food_ids(s->scene)};
+        const PharaohHouseFoodOperations operations={s,house_food_rebuild,house_food_rate};
+        pharaoh_house_food_consumption(&food,&operations);
         return;
     }
     case PHARAOH_DAY_STEP_MORALE:
