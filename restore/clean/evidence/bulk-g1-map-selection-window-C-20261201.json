@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0041E5C0": {
+   "name": "pharaoh_map_selection_window_draw",
+   "native": "view centring of 1024x768; redraw draws editor (0,0) or custom/campaign background at origin -0xC0/-0x90; BYTE 0x00E38DC9 = 1; panel (x+0x11E, y+0xFC/0xDC+0x16, 2, rows-3); list and scrollbar; preview WORD 0x00784B5E <= 18 from 0x00F55C94 else 0x00F57314-19 at (x+0x4E, y+0x38/0x24); campaign title 0x125:6 expanded with 0x00784F0C cleared, centred (x+0x14, y+0x11, 600) colour 0x00F56FB4; name 0x00E37078, description 0x00784914, year WORD 0x007848D8; info 3: climate 0x2C:BYTE 0x00784CB0+0x4D, size 0x79..0x7E, invasions 0x70..0x74, rating 0x20:0x16+level (100..2500 thresholds), goals with numbers and 0x00E20778 widths (culture 0x81, prosperity 0x82, kingdom 0x84, population 0x85, houses 0x1D:0x00784C38 (+0x14 above one), 0x87, 0x86), requirements 0xC6 rows, open play 0x91 wrapped, difficulty 0x99 outside editor; else mission table 0x007009DC + id*0x4C briefing or 0x131; buttons: kind 2 0x15 at x+0x160, editor 0xD6 at x+0x1EA, campaign 0xD9/0xD7 and 0xDC + (info != 3) centred, else 0x88 at x+0x1F9"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
