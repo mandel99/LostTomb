@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/memory_strings.h"
 
 enum { ROUTE_SIZE = 0x144, ROUTE_COUNT = 50, ROUTE_FILE_BYTES = 0x4c90 };
@@ -124,4 +125,47 @@ void pharaoh_empire_file_save_current(const PharaohEmpireFileContext *c,
     o->write_part(o->user_data, *c->file_name, c->routes, ROUTE_FILE_BYTES,
         *c->current_slot * 0x3f48 + 0xbfb80);
     rebuild_routes(c, o);
+}
+
+void pharaoh_empire_file_open(const PharaohEmpireFileContext *c,
+    const PharaohEmpireFileOperations *o, int32_t second)
+{
+    const char *file = second == 0 ? *c->first_file_name : *c->file_name;
+    int32_t size;
+
+    if (o->file_size(o->user_data, file, &size) != 0 && size != 0x185790 && size != 0x1d2860
+            && size < 0x185790) {
+        const int32_t whole = (size - 0x500) / 0x4c90;
+        const int32_t rest = (size - 0x500) % 0x4c90;
+        int32_t blocks = 0x28 - whole;
+        uint8_t route[ROUTE_SIZE];
+
+        pharaoh_memory_fill_bytes((uint32_t *)(void *)c->objects, 0x4c90u, 0);
+        if (rest != 0) {
+            o->append(o->user_data, file, c->objects, 0x4c90 - rest);
+            blocks = 0x27 - whole;
+        }
+        for (; blocks > 0; --blocks) {
+            o->append(o->user_data, file, c->objects, 0x4c90);
+        }
+        memset(route, 0, sizeof route);
+        route[0] = 5;
+        put32(route, 0x13c, -1);
+        route[0x140] = 1;
+        for (int32_t i = 0; i < 2000; ++i) {
+            o->append(o->user_data, file, route, ROUTE_SIZE);
+        }
+    }
+    o->read_part(o->user_data, file, c->slot_headers, 0x500, 0);
+    pharaoh_memory_fill_bytes((uint32_t *)(void *)c->objects, 0x4c90u, 0);
+    for (int32_t i = 0, offset = 0x500; offset < 0x4060; ++i, offset += 0x4c) {
+        o->read_part(o->user_data, *c->file_name, c->objects + (size_t)i * 0x62u, 0x4c, offset);
+    }
+    o->upgrade_object_flags(o->user_data);
+    free_route_buffers(c, o);
+    o->read_part(o->user_data, file, c->routes, ROUTE_FILE_BYTES, *c->current_slot * 0x3f48 + 0xbfb80);
+    clear_first_route(c);
+    rebuild_routes(c, o);
+    o->refresh_object_images(o->user_data);
+    o->refresh_city_dimensions(o->user_data);
 }

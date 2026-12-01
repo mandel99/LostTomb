@@ -14,10 +14,15 @@ typedef struct PharaohEmpireFileOperations {
     void (*bind_cities)(void *, uint8_t *route);                            /* 0x00407F90 */
     void (*refresh_object_images)(void *);                                  /* 0x00442660 */
     void (*refresh_city_dimensions)(void *);                                /* 0x004426C0 */
+    /* fopen(name, 0x005D2EC0) 0x00561A0A, length 0x0056B22E/0x0056B1B6, close
+       0x00561994; returns 0 when the file does not open. */
+    int32_t (*file_size)(void *, const char *file, int32_t *size);
+    void (*append)(void *, const char *file, const void *buffer, int32_t size); /* 0x004CE980 */
 } PharaohEmpireFileOperations;
 
 typedef struct PharaohEmpireFileContext {
     const char *const *file_name;      /* 0x005D2A28 */
+    const char *const *first_file_name; /* 0x005D2A24 */
     uint8_t *slot_headers;             /* 0x007843D8, 40 x 0x20 */
     const int32_t *current_slot;       /* 0x00784F10 */
     uint8_t *objects;                  /* 0x0077F748, 200 x 0x62 (0x4C stored) */
@@ -31,5 +36,13 @@ void pharaoh_empire_file_load_slot(const PharaohEmpireFileContext *c,
     const PharaohEmpireFileOperations *o, int32_t slot);                   /* 0x00444270 */
 void pharaoh_empire_file_save_current(const PharaohEmpireFileContext *c,
     const PharaohEmpireFileOperations *o);                                  /* 0x004444E0 */
+
+/* Complete typed C translation of Pharaoh.exe 0x00443EA0: opens the empire
+   file (`second` selects 0x005D2A28 over 0x005D2A24), pads a short file to
+   40 object slots plus 2000 empty routes, then loads the headers, the
+   objects (from 0x005D2A28) and the current slot's routes and rebuilds them.
+   The native pad route has uninitialised waypoint bytes; they are zero here. */
+void pharaoh_empire_file_open(const PharaohEmpireFileContext *c,
+    const PharaohEmpireFileOperations *o, int32_t second);
 
 #endif
