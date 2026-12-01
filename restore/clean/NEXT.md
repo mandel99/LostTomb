@@ -18,7 +18,17 @@ Remaining owners (the gate's list; verify native addresses in REA/Ghidra before
 binding, do not guess):
 - `menu_bar`: `return_window`, `hovered_item`, `active_header`, `refresh_mode`
   have no host owner yet. `menu_flag_de0/de1` and `selected_menu` exist.
-- `dropdown`: item rows and real C actions per menu entry (`header_data`),
+- `dropdown`: decoded from pinned `Pharaoh.exe` (16-byte rows: relative_y,
+  text_entry, action VA at +4, parameter at +12; header item VAs 5C8F30 x6 File,
+  5C8F90 x8 Options, 5C9010 x4 Help, 5C9080 x13 Overseers). Action owners:
+  Options 8/8 and Help 4/4 exist in `menu_system_actions.c`/`settings_actions.c`;
+  Overseers 40A0E0 and 409580 exist, 409540 and 409830 do not; File 4023A0 and
+  402B90 exist, 418510 is only a typed translation, 402450/402540/402630 have no
+  owner. The owners take `PharaohMenuSystemState` and `PharaohSettingsActionState`
+  instances, which the host does not create yet, so no action can be bound. The
+  dispatch code also calls `action->invoke` unconditionally
+  (`menu_dropdown_input.c`), so a NULL action would crash on click; the gate must
+  stay closed until every reachable row has a bound action. Still open:
   `current_item` 705720, `keep_open` 70571C, focus column widths 4D5F60.
 - `build_menu` and the build click provider: `providers.build` is unbound in
   `city_input_action_bindings.c`, so a category button cannot run yet. Needs
