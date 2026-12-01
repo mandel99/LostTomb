@@ -35,3 +35,10 @@ Ghidra name and, where it exists, a finished PascalCase body from the old
 
 The root session integrates all groups afterwards (CMake, function map, full
 build, verify, push). Codex works only when no group session is running.
+
+
+## Global ABI access rule (2026-12-01)
+
+- Do not put numeric native addresses or byte offsets directly in runtime integration call sites. Bind saved data through named typed scene views and runtime-only globals through named host-owned fields.
+- Keep unavoidable executable-address and record-layout numbers in the central ABI map/type declarations, with source evidence. Consumers use typed fields or named accessors; do not duplicate address literals or `base + 0x...` arithmetic.
+- Before replacing an access, verify its chunk/type/width and all aliases against the pinned EXE and current REA evidence. Preserve distinct typed views when native code reads the same bytes with different signedness.

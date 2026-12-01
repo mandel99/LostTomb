@@ -9,6 +9,12 @@
 #include "pharaoh/rendering/monument_scene_data.h"
 
 enum { PHARAOH_SAVED_SCENE_CHUNKS = 181 };
+enum {
+    PHARAOH_SAVED_SCENE_BUILDING_DAMAGE_GRID_CHUNK = 14,
+    PHARAOH_SAVED_SCENE_ELEVATION_GRID_CHUNK = 17,
+    PHARAOH_SAVED_SCENE_HEAT_GRID_CHUNK = 18,
+    PHARAOH_SAVED_SCENE_BUILDING_TYPE_GRID_CHUNK = 168
+};
 
 typedef struct PharaohSavedSceneMemory {
     void *user_data;
@@ -20,6 +26,8 @@ typedef struct PharaohSavedSceneMemory {
  * serialized bytes until their consumers provide a qualified type. */
 typedef struct PharaohSavedSceneViews {
     uint32_t *images, *terrain, *service_visits;
+    uint8_t *building_type_grid, *building_damage_grid, *elevation_grid;
+    uint16_t *heat_grid; /* Lifecycle views the same cells as signed WORDs. */
     uint8_t *edges, *properties, *canal_water, *random;
     uint8_t *variation_tag, *meadow_value, *fertility;
     int8_t *height_values;

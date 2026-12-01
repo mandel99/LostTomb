@@ -35,7 +35,11 @@ static void bind_views(PharaohSavedSceneStorage *s)
     void **const d = s->destinations;
     s->view = (PharaohSavedSceneViews){
         .images=d[7], .edges=d[8], .building_ids=d[9], .terrain=d[10],
+        .building_damage_grid=d[PHARAOH_SAVED_SCENE_BUILDING_DAMAGE_GRID_CHUNK],
+        .elevation_grid=d[PHARAOH_SAVED_SCENE_ELEVATION_GRID_CHUNK],
+        .heat_grid=d[PHARAOH_SAVED_SCENE_HEAT_GRID_CHUNK],
         .canal_water=d[11], .walker_ids=d[12], .properties=d[13],
+        .building_type_grid=d[PHARAOH_SAVED_SCENE_BUILDING_TYPE_GRID_CHUNK],
         .random=d[15], .height_values=d[16], .walkers=d[21],
         .players=d[28], .current_player=d[31], .buildings=d[32],
         .city_orientation=d[33], .empire_cities=d[50], .metadata=d[75],

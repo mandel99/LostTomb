@@ -1447,15 +1447,16 @@ static void bind(PharaohWindowsSimulation *s)
             .user=s,.select_text=criminal_select_text,.road_within=criminal_road_within,
             .create_walker=create_walker};
     }
-    s->elevation=native(s,0x00ab623cu,1);
+    s->elevation=s->saved->view.elevation_grid;
     {
         PharaohMapSurfaceContext *surface_live = pharaoh_mission_scene_surface(s->scene);
         const PharaohMapBuildingUndo *undo = pharaoh_mission_scene_undo(s->scene);
         /* Sun temple parts (0x00BC9738 family) have no host owner yet; houses
            never reach them. */
         s->tiles=(PharaohMapBuildingTilesContext){surface_live,NULL,&s->g.tile_rows,
-            &s->g.tile_columns,native(s,0x00a9010cu,1),native(s,0x00adc36cu,1),
-            native(s,0x00a9cc1cu,2)};
+            &s->g.tile_columns,s->saved->view.building_type_grid,
+            s->saved->view.building_damage_grid,
+            s->saved->view.heat_grid};
         s->health=(PharaohHouseHealthContext){.buildings=v->buildings,
             .house_models=s->host->house_models,
             .players=(const PharaohScenarioPlayerRuntime *)(const void *)v->players,
@@ -1476,7 +1477,7 @@ static void bind(PharaohWindowsSimulation *s)
             .output_debug=debug_output,.debug_user=s,.health=&s->health,
             .warnings=&s->messages.warnings,.occupancy=pharaoh_mission_scene_occupancy(s->scene)};
         s->merge=(PharaohHouseMergeContext){.buildings=(uint8_t *)(void *)v->buildings,
-            .terrain=v->terrain,.building_ids=v->building_ids,.tile_variant=native(s,0x00acf85cu,1),
+            .terrain=v->terrain,.building_ids=v->building_ids,.tile_variant=v->random,
             .grid_start=&geometry->grid_start,.expansion_x=&s->g.expansion_x,
             .expansion_y=&s->g.expansion_y,.expansion_delta=expansion_deltas,
             .tile_offsets=expansion_tiles,.stock_totals=(const int32_t *)(const void *)s->g.stock_totals,
@@ -1555,9 +1556,10 @@ static void bind(PharaohWindowsSimulation *s)
             l->tiles=&s->tiles;
             l->monument_tiles=NULL; l->monument_parts=NULL; /* see lifecycle_removes_monument */
             grid->terrain=v->terrain; grid->footprint=v->properties; grid->edge=v->edges;
-            grid->images=v->images; grid->building_types=native(s,0x00a9010cu,1);
-            grid->grid_a9cc1c=native(s,0x00a9cc1cu,2); grid->grid_adc36c=native(s,0x00adc36cu,1);
-            grid->grid_ae8e7c=native(s,0x00ae8e7cu,1); grid->random=native(s,0x00acf85cu,1);
+            grid->images=v->images; grid->building_types=v->building_type_grid;
+            grid->grid_a9cc1c=(int16_t *)(void *)s->saved->view.heat_grid;
+            grid->grid_adc36c=v->building_damage_grid;
+            grid->grid_ae8e7c=v->canal_water; grid->random=v->random;
             grid->land_image_base=&s->host->sprite_tags[500].image_index; /* 0x00F56B54 */
             grid->corner_offsets=pharaoh_lifecycle_corner_offsets;
             grid->mask=pharaoh_lifecycle_monument_mask;
