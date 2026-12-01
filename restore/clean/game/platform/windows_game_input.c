@@ -99,6 +99,99 @@ void pharaoh_windows_game_input_message(PharaohWindowsGameInput *input,
     input->mouse.cursor_sample_y=(int16_t)(uint16_t)((uint32_t)parameter>>16);
 }
 
+void pharaoh_windows_diagnostic_log(const char *line)
+{
+    char path[MAX_PATH];
+    OutputDebugStringA(line);
+    if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_LOG", path, sizeof(path)) > 0 &&
+        GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_LOG", path, sizeof(path)) < sizeof(path)) {
+        FILE *const file = fopen(path, "a");
+        if (file != NULL) {
+            (void)fputs(line, file);
+            (void)fclose(file);
+        }
+    }
+}
+
+/* Diagnostic-only scripted mouse (LOSTTOMB_DIAGNOSTIC_MOUSE). Syntax:
+   "frame,x,y,buttons;..." with game-logical x/y and buttons bit0 = left down,
+   bit1 = right down. An event takes effect at the given update count and holds
+   until the next event. It writes only the raw sample and raw button bits, so
+   the native pharaoh_mouse_update transitions run unchanged. Each applied event
+   and each update while scripted logs one line with OutputDebugString. */
+typedef struct DiagnosticMouseEvent {
+    uint32_t frame;
+    int32_t x, y;
+    uint8_t buttons;
+} DiagnosticMouseEvent;
+
+static DiagnosticMouseEvent diagnostic_events[64];
+static uint32_t diagnostic_event_count, diagnostic_next_event, diagnostic_frame;
+static int32_t diagnostic_active, diagnostic_loaded;
+static DiagnosticMouseEvent diagnostic_current;
+
+static void load_diagnostic_mouse(void)
+{
+    char script[1024];
+    const DWORD length = GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_MOUSE",
+        script, sizeof(script));
+    diagnostic_loaded = 1;
+    if (length == 0 || length >= sizeof(script)) return;
+    char *cursor = script;
+    while (*cursor != '\0' && diagnostic_event_count < 64) {
+        char *next = NULL;
+        const unsigned long frame = strtoul(cursor, &next, 0);
+        if (next == cursor || *next != ',') break;
+        cursor = next + 1;
+        const long x = strtol(cursor, &next, 0);
+        if (next == cursor || *next != ',') break;
+        cursor = next + 1;
+        const long y = strtol(cursor, &next, 0);
+        if (next == cursor || *next != ',') break;
+        cursor = next + 1;
+        const unsigned long buttons = strtoul(cursor, &next, 0);
+        if (next == cursor) break;
+        diagnostic_events[diagnostic_event_count].frame = (uint32_t)frame;
+        diagnostic_events[diagnostic_event_count].x = (int32_t)x;
+        diagnostic_events[diagnostic_event_count].y = (int32_t)y;
+        diagnostic_events[diagnostic_event_count].buttons = (uint8_t)buttons;
+        ++diagnostic_event_count;
+        cursor = next;
+        if (*cursor == ';') ++cursor;
+    }
+    diagnostic_active = diagnostic_event_count != 0;
+}
+
+/* Applies the script for this update. The sample is the logical position
+   converted back to the sample space: sample = logical*viewport/render. */
+static void apply_diagnostic_mouse(PharaohMouseUpdateState *mouse)
+{
+    if (diagnostic_loaded == 0) load_diagnostic_mouse();
+    if (diagnostic_active == 0) return;
+    ++diagnostic_frame;
+    while (diagnostic_next_event < diagnostic_event_count &&
+        diagnostic_events[diagnostic_next_event].frame <= diagnostic_frame) {
+        diagnostic_current = diagnostic_events[diagnostic_next_event++];
+        {
+            char line[160];
+            (void)snprintf(line, sizeof(line),
+                "LostTomb: diagnostic mouse event frame %u logical %d,%d buttons %u\n",
+                (unsigned)diagnostic_frame, (int)diagnostic_current.x,
+                (int)diagnostic_current.y, (unsigned)diagnostic_current.buttons);
+            pharaoh_windows_diagnostic_log(line);
+        }
+    }
+    if (diagnostic_next_event == 0) return;
+    const int64_t render_w = mouse->cursor_scale_x;
+    const int64_t render_h = mouse->cursor_scale_y;
+    const int64_t view_w = (int64_t)mouse->viewport_right - mouse->viewport_left;
+    const int64_t view_h = (int64_t)mouse->viewport_bottom - mouse->viewport_top;
+    if (render_w <= 0 || render_h <= 0 || view_w <= 0 || view_h <= 0) return;
+    mouse->cursor_sample_x = (int16_t)((int64_t)diagnostic_current.x * view_w / render_w);
+    mouse->cursor_sample_y = (int16_t)((int64_t)diagnostic_current.y * view_h / render_h);
+    mouse->raw_button_bits = diagnostic_current.buttons;
+}
+
 PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
     PharaohWindowsGameInput *input,PharaohWindowsStartupHost *host)
 {
@@ -112,6 +205,7 @@ PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
     mouse->viewport_right=host->video_screen_bounds.right;
     mouse->viewport_bottom=host->video_screen_bounds.bottom;
     mouse->current_time=timeGetTime();
+    apply_diagnostic_mouse(mouse);
     PharaohSoundEffectRequestState sound=input_sound_state(input,host);
     const PharaohSoundEffectRequestOperations sound_ops={host,input_play_sound};
     const PharaohMouseUpdateOperations mouse_ops={NULL,input_cursor_position};

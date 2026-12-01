@@ -45,6 +45,26 @@ Also unbound in `city_input_action_bindings.c`: undo, pending messages, rotation
 editor tools, advisor, editor route, timer. Each action token there needs its
 provider before its button can run.
 
+Diagnostic mouse (verified): `LOSTTOMB_DIAGNOSTIC_MOUSE="frame,x,y,buttons;..."`
+(logical x/y, bit0 left, bit1 right) overrides the raw sample and button bits in
+`pharaoh_windows_game_input_update`, before the native `pharaoh_mouse_update`.
+Each applied event is logged. Set `LOSTTOMB_DIAGNOSTIC_LOG=<file>` to append the
+diagnostic lines (also sent to OutputDebugString). Example run: events at frames
+1 and 3 both fired, and the gate line listed the 15 unowned members.
+
+Owner map for the next pass (from `mission_scene.h` accessors and member headers):
+- `build_menu`: `pharaoh_mission_scene_build_menu_live` returns the live
+  `PharaohBuildMenuContext`; the selection context still needs requirements,
+  terrain rule, construction tool fields, and the popup table.
+- `construction`, `finish`, `drag`: `pharaoh_mission_scene_construction`,
+  `pharaoh_mission_scene_undo`, `pharaoh_mission_scene_routing`.
+- `messages`: `pharaoh_mission_scene_messages` returns
+  `PharaohCityMessageScenarioReset`; `PharaohCityMessageQueueContext` also needs
+  layouts, strings, file fallback, and dialog owners (not yet identified).
+- `tutorial`: completion flags 7027B8 and menu flags 6FDC88 (shared), mission
+  id E38EA8, and rules 5794B0; the owner of each is not yet bound.
+- `top_info_left_edges`: no owner found; the header only declares a 3-entry array.
+
 Verification: `build.ps1` exits 0 and warning-free. The diagnostic run
 (`LOSTTOMB_DIAGNOSTIC_WINDOW=1`) exits 0 and writes its capture. Click behaviour is
 NOT verified: AGENTS.md forbids computer-control automation and there is no
