@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for yearly trade step 0x004448E0",
+  "owner":"pharaoh_empire_update_yearly_trade_stats",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"REA-observed player fields 0x476C..0x4780 are adapted to PharaohYearlyTradeStats; saved native totals 0x0078D66C and 0x0078D668 supply imports and exports.",
+  "verification":"REA/Ghidra pseudocode and referenced addresses agree with the adapter; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}

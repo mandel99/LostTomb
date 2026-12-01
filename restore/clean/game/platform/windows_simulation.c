@@ -50,6 +50,7 @@ struct PharaohWindowsSimulation {
     PharaohLifecycleContext lifecycle;
     PharaohMigrationContext migration;
     PharaohServiceVisitDecayState service_decay;
+    const uint32_t *yearly_imports_total, *yearly_exports_total;
     int16_t house_ids[PHARAOH_BUILDING_RECORD_COUNT];
     int32_t house_count, house_index;
     uint64_t unbound_tick, unbound_day;
@@ -146,6 +147,18 @@ static void finance_step(PharaohWindowsSimulation *s, PharaohDayTickStep step)
     finance_store(s,&f);
 }
 
+static void yearly_trade_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    PharaohYearlyTradeStats stats={
+        finance_read(city,0x476c),finance_read(city,0x4770),finance_read(city,0x4774),
+        finance_read(city,0x4778),finance_read(city,0x477c),finance_read(city,0x4780)};
+    pharaoh_empire_update_yearly_trade_stats(&stats,*s->yearly_imports_total,*s->yearly_exports_total);
+    finance_write(city,0x476c,stats.imports_current); finance_write(city,0x4770,stats.imports_previous);
+    finance_write(city,0x4774,stats.imports_accumulator); finance_write(city,0x4778,stats.exports_current);
+    finance_write(city,0x477c,stats.exports_previous); finance_write(city,0x4780,stats.exports_accumulator);
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
@@ -162,6 +175,9 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_ROLL_SALARY: case PHARAOH_DAY_STEP_ROLL_SUNDRIES:
     case PHARAOH_DAY_STEP_ROLL_REQUESTS:
         finance_step(s,step);
+        return;
+    case PHARAOH_DAY_STEP_YEARLY_TRADE:
+        yearly_trade_step(s);
         return;
     default:
         break;
@@ -329,6 +345,8 @@ static void bind(PharaohWindowsSimulation *s)
         .grid=v->service_visits,.counter=&s->g.service_decay_counter,
         .row_count=geometry->height,.row_offsets=surface->row_start_offset,
         .row_start=surface->row_x_start,.row_end=surface->row_x_end};
+    s->yearly_imports_total=native(s,0x0078d66cu,4);
+    s->yearly_exports_total=native(s,0x0078d668u,4);
     s->day = (PharaohDayTickContext){
         .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
         .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
@@ -374,7 +392,8 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->migration.cities && s->migration.current_player && s->migration.house_models
         && s->migration.house_ids && s->migration.house_count && s->migration.house_index
         && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
-        && s->service_decay.row_start && s->service_decay.row_end;
+        && s->service_decay.row_start && s->service_decay.row_end
+        && s->yearly_imports_total && s->yearly_exports_total;
 }
 
 PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,
