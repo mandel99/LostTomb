@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00444C20": {
+   "name": "pharaoh_trader_spawn_update",
+   "native": "player +0x447C/+0x447E = 0, +0x46A4 = luxury kinds (counts[0] = 0x0078D728 > 0); cooldowns +0x4480/+0x4482; cities 1..60 at 0x0077DE00 + i*0x6A with BYTE +0 and +5: ship (+0x58 == 1) without docks 0x00705C1C warns 0x13C via timer 0x00E9519C (384) and skips, needs river entry 0x00784C8C/E, counts +0x447C, else +0x447E; candidates sell +6+r or buy +0x2A+r with 0x00447790 limit, weight from fee 0x0077646C[route BYTE +4] (>=26 3, >=16 2, >0 1), ceil average; needs weight > 0, +0x54 == 0, free +0x5A slot below min(weight,3); timer +0x52 counts down then 30 ship / 4 land; ship (cooldown +0x4480 0, +0x47B4 < 1): walker 20 at river entry, +0x74 = 12, +0x6F 0, +0x6E city, state +0x38 8, wait +0x36 10, slot, +0x7A 0; caravan (+0x4482 0): 19 at +0x2778/+0x277A with slot, city, 8, 10, two 21 followers +0x68 chained; first spawn returns"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
