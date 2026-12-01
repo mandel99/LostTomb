@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x004183D0": {
+   "name": "pharaoh_mission_replay_available",
+   "native": "0x00E38EBC: 0x005409D0('maps\\' + 0x00E37078) != 0; BYTE 0x007027B4 == 1: fopen(player dir + '\\' + 'autosave_replay.sav', 'rb') opened (then closed) -> 1 else 0; otherwise 1; 100-byte native buffer; AL"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
