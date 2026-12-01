@@ -1,0 +1,734 @@
+"""Native/C differential check of clean C translations in Unicorn.
+
+    python -I tools/unicorn_diff/lt_diff.py prepare [--addresses A,B | --evidence GLOB]
+    python -I tools/unicorn_diff/lt_diff.py run [--cases N] [--seed S] [--only A,B]
+
+`prepare` parses each function's header (prototype, context and operation
+structs), fills context pointers from their native-address comments, turns
+every operation callback into a trap, and links generated shims with the
+Release pharaoh_game.lib into one fixed-base DLL (build/unicorn_diff).
+
+`run` loads Pharaoh.exe and that DLL into Unicorn. For each random case the
+same sparse random .bss state and arguments are given to the original
+function and to its C translation. Callback callees are stubbed on both sides
+with the same deterministic return values; all other code runs for real.
+Compared: return value (width of the C return type), every byte written
+outside the stack/DLL, and the ordered list of stubbed callees with their
+arguments. A one-line summary per function goes to the console; full
+records go to build/unicorn_diff/results.json.
+
+This is behavioural equivalence on random finite inputs, not identical
+instructions or proof for all states.
+"""
+import argparse, bisect, glob, hashlib, json, os, random, re, struct, subprocess, sys
+
+CLEAN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(CLEAN, 'build', 'unicorn_diff')
+EXE = r'C:\Program Files (x86)\GOG.com\Pharaoh\Pharaoh.exe'
+EXE_SHA = 'fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d'
+DEPS = r'C:\Users\Daniel\Documents\ChatGPT\PH Local Decompile\reused\restore\build\offline-verification-deps'
+LIB = os.path.join(CLEAN, 'build', 'bootstrap-vs2022-win32', 'Release', 'pharaoh_game.lib')
+VCVARS = r'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars32.bat'
+EXPORT = os.path.join(CLEAN, 'evidence', 'ghidra-typed-pseudocode-20261116-after-java-types.c')
+DLL_BASE = 0x10000000
+# Per-function overrides: {"0xADDR": {"ecx": "0xRECEIVER"}} for thiscall entries
+# whose fixed receiver is not a C parameter.
+SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spec.json')
+SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
+
+# Field-name defaults for pointers whose comment carries no address.
+NAME_DEFAULTS = {
+    'buildings': 0x7999D8, 'walkers': 0xBCD5F8, 'players': 0xEA1870, 'current_player': 0xEAAC28,
+    'terrain': 0xAF598C, 'building_ids': 0xB4E6FC, 'walker_ids': 0xB350DC,
+    'highest_building': 0x78D790, 'map_grid_start': 0xBCA2D8, 'storage_policies': 0x7900C2,
+    'model_workers': 0x705EB8, 'road_x': 0xD3B4E4, 'road_y': 0xD3B4E0, 'events': 0x785D74,
+    'event_count': 0x785D70,
+}
+TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
+              'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
+INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings)$')
+ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
+
+
+def strip_comments(text):
+    return re.sub(r'/\*.*?\*/', ' ', text, flags=re.S)
+
+
+# ---------------------------------------------------------------- headers
+
+class Headers:
+    def __init__(self):
+        self.structs = {}      # name -> (body, header)
+        self.protos = {}       # function name -> (prototype text, header)
+        for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
+            text = open(path, encoding='utf-8', errors='replace').read()
+            rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
+            for m in re.finditer(r'typedef struct (\w+) \{(.*?)\n\} \1;', text, re.S):
+                self.structs.setdefault(m.group(1), (m.group(2), rel))
+            flat = strip_comments(text)
+            for m in re.finditer(r'(?:^|;|\})\s*([A-Za-z_][\w \*]*?\b(pharaoh_\w+)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
+                self.protos.setdefault(m.group(2), (m.group(1), rel))
+
+
+def find_semicolon(body, pos):
+    while True:
+        semi, open_ = body.find(';', pos), body.find('/*', pos)
+        if semi < 0 or open_ < 0 or semi < open_:
+            return semi
+        close = body.find('*/', open_ + 2)
+        if close < 0:
+            return -1
+        pos = close + 2
+
+
+def addresses(comment):
+    """Full addresses plus shorthand tails such as 0x00784C50/54/48/4C."""
+    out = []
+    for m in re.finditer(r'0x([0-9A-Fa-f]{8})((?:/[0-9A-Fa-f]{2,6})*)', comment):
+        full = m.group(1)
+        out.append(int(full, 16))
+        for tail in re.findall(r'/([0-9A-Fa-f]{2,6})', m.group(2)):
+            out.append(int(full[:8 - len(tail)] + tail, 16))
+    return out
+
+
+def statements(body):
+    """(declaration without comments, trailing comment, leading comment) per field."""
+    out, pos, leading = [], 0, ''
+    while True:
+        semi = find_semicolon(body, pos)
+        if semi < 0:
+            break
+        raw = body[pos:semi]
+        lead = ' '.join(re.findall(r'/\*.*?\*/', raw, re.S))
+        decl = ' '.join(strip_comments(raw).split())
+        eol = body.find('\n', semi)
+        tail = body[semi + 1:eol if eol >= 0 else len(body)]
+        trailing = ' '.join(re.findall(r'/\*.*?(?:\*/|$)', tail, re.S))
+        pos = semi + 1 + (len(tail) if trailing else 0)
+        if decl:
+            out.append((decl, trailing, leading + ' ' + lead))
+        leading = ''
+    return out
+
+
+def split_top(text, sep=','):
+    parts, depth, cur = [], 0, ''
+    for ch in text:
+        if ch in '([{':
+            depth += 1
+        elif ch in ')]}':
+            depth -= 1
+        if ch == sep and depth == 0:
+            parts.append(cur.strip()); cur = ''
+        else:
+            cur += ch
+    if cur.strip():
+        parts.append(cur.strip())
+    return parts
+
+
+def param_name(param):
+    p = re.sub(r'\[[^\]]*\]$', '', param).strip()
+    if p.endswith('*') or p.endswith(')'):
+        return None
+    words = re.findall(r'\w+', p)
+    if len(words) < 2:
+        return None
+    last = words[-1]
+    if last in TYPE_WORDS or INT_TYPES.match(last) or last.startswith('Pharaoh'):
+        return None
+    return last
+
+
+def type_of(param):
+    name = param_name(param)
+    p = re.sub(r'\[[^\]]*\]$', '*', param).strip() if re.search(r'\[[^\]]*\]$', param) else param
+    if name:
+        p = re.sub(r'\b%s\b(?!.*\b%s\b)' % (name, name), '', p)
+    return ' '.join(p.split())
+
+
+class Generator:
+    counter = 0
+    fn_counter = 0
+
+    def __init__(self, headers):
+        self.h = headers
+        self.statics = []        # C definitions
+        self.traps = []          # (id, native address or None, arg count, ret width)
+        self.unbound = []
+
+    def trap(self, ret, params, addr, where):
+        tid = len(self.traps)
+        Generator.fn_counter += 1
+        plist = split_top(params)
+        named, args = [], []
+        for i, p in enumerate(plist):
+            if p == 'void':
+                continue
+            name = param_name(p) or ('lt_a%d' % i)
+            decl = p if param_name(p) else (re.sub(r'(\[[^\]]*\])$', r' %s\1' % name, p) if '[' in p else p + ' ' + name)
+            named.append(decl)
+            if i == 0 and type_of(p).replace(' ', '') in ('void*',):
+                continue
+            if re.search(r'\b(float|double)\b', p) and '*' not in p:
+                self.unbound.append(where + ' (floating argument)')
+            args.append('(uint32_t)(uintptr_t)(%s)' % name)
+        ret = ret.strip()
+        fn = 'lt_t%d' % Generator.fn_counter
+        call = 'lt_trap(%d, %d%s)' % (tid, len(args), ''.join(', ' + a for a in args))
+        if ret == 'void':
+            body = call + ';'
+        elif ret.startswith('Pharaoh') and '*' not in ret:
+            self.unbound.append(where + ' (struct return)')
+            body = '%s r; memset(&r, 0, sizeof r); (void)%s; return r;' % (ret, call)
+        else:
+            body = 'return (%s)(uintptr_t)%s;' % (ret, call)
+        self.statics.append('static %s %s(%s) { %s }' % (ret, fn, ', '.join(named) or 'void', body))
+        width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t|bool|char$', ret) and '*' not in ret else
+                                         2 if re.search(r'u?int16_t', ret) and '*' not in ret else 4)
+        self.traps.append({'id': tid, 'native': addr, 'args': len(args), 'ret': width, 'where': where,
+                           'ptr': '*' in ret})
+        if addr is None:
+            self.unbound.append(where + ' (callback without native address)')
+        return fn
+
+    def instance(self, struct_name, depth=0):
+        """Static instance of a binding struct; returns its C name."""
+        body = self.h.structs[struct_name][0]
+        name = 'lt_s%d' % Generator.counter
+        Generator.counter += 1
+        inits = self.fields(struct_name, body, depth)
+        self.statics.append('static %s %s = {%s};' % (struct_name, name, ', '.join(inits)))
+        return name
+
+    def fields(self, struct_name, body, depth):
+        inits = []
+        for decl, trailing, leading in statements(body):
+            where = struct_name + '.' + decl[:60]
+            addrs = addresses(trailing) or addresses(leading)
+            fp = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', decl)
+            if fp:
+                inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
+                continue
+            if decl.startswith(('union', 'struct ')) and '{' in decl:
+                self.unbound.append(where + ' (nested aggregate)')
+                continue
+            parts = split_top(decl)
+            first = re.match(r'^(.*?)([\*\s]*)(\(\s*\*\s*\w+\s*\)|\w+)\s*(\[[^\]]*\])?$', parts[0])
+            if not first:
+                self.unbound.append(where + ' (unparsed)')
+                continue
+            base = first.group(1).strip()
+            declarators = [parts[0][len(base):].strip()] + parts[1:]
+            k = 0
+            for d in declarators:
+                m = re.match(r'^(\**)\s*(?:\(\s*\*\s*(\w+)\s*\)|(\w+))\s*(\[(\w*)\])?', d)
+                if not m:
+                    self.unbound.append(where + ' (declarator)')
+                    continue
+                field = m.group(2) or m.group(3)
+                is_ptr = bool(m.group(1)) or m.group(2) is not None
+                count = int(m.group(5), 0) if m.group(4) and m.group(5) and m.group(5).isdigit() else None
+                if m.group(2) is not None:
+                    count = None  # pointer to an array
+                btype = base.replace('const ', '').replace('volatile ', '').strip()
+                if is_ptr and count:
+                    vals = []
+                    for _ in range(count):
+                        vals.append('(void *)(uintptr_t)0x%08X' % addrs[k] if k < len(addrs) else 'NULL')
+                        if k >= len(addrs):
+                            self.unbound.append(where + ' (array element)')
+                        k += 1
+                    inits.append('.%s = {%s}' % (field, ', '.join(vals)))
+                elif is_ptr:
+                    if k < len(addrs):
+                        inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, addrs[k])); k += 1
+                    elif field in ('user_data', 'user', 'data') and btype == 'void':
+                        inits.append('.%s = NULL' % field)
+                    elif field in NAME_DEFAULTS:
+                        inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, NAME_DEFAULTS[field]))
+                    elif btype in self.h.structs and BINDING_SUFFIX.search(btype) and depth < 4 and m.group(1) == '*':
+                        inits.append('.%s = &%s' % (field, self.instance(btype, depth + 1)))
+                    else:
+                        self.unbound.append(where + ' (pointer %s without address)' % field)
+                elif btype in self.h.structs and not count:
+                    inner = self.fields(btype, self.h.structs[btype][0], depth + 1)
+                    inits.append('.%s = {%s}' % (field, ', '.join(inner)))
+                else:
+                    self.unbound.append(where + ' (scalar %s)' % field)
+        return inits
+
+
+# ---------------------------------------------------------------- prepare
+
+def function_entries(args):
+    fmap = json.load(open(os.path.join(CLEAN, 'evidence', 'function-map.json'), encoding='utf-8'))
+    entries = fmap if isinstance(fmap, list) else fmap.get('functions', fmap.get('entries', []))
+    by_addr = {e['address'].upper(): e for e in entries if isinstance(e, dict) and 'address' in e}
+    wanted = []
+    if args.addresses:
+        wanted = [a.strip().upper().replace('0X', '0x') for a in args.addresses.split(',')]
+    else:
+        for path in sorted(glob.glob(os.path.join(CLEAN, args.evidence))):
+            ev = json.load(open(path, encoding='utf-8'))
+            for a in ev.get('functions', ev.get('entries', {})):
+                wanted.append((a['address'] if isinstance(a, dict) else a).upper().replace('0X', '0x'))
+    out = []
+    for a in wanted:
+        e = by_addr.get(a.upper())
+        if e and e.get('header'):
+            out.append(e)
+    return out
+
+
+def prepare(args):
+    os.makedirs(OUT, exist_ok=True)
+    headers = Headers()
+    meta, shims, includes = [], [], set()
+    fm = json.load(open(os.path.join(CLEAN, 'evidence', 'function-map.json'), encoding='utf-8'))
+    fe = fm if isinstance(fm, list) else fm.get('functions', fm.get('entries', []))
+    cname_of = {int(x['address'], 16): x['name'] for x in fe if isinstance(x, dict) and 'address' in x}
+    for e in function_entries(args):
+        addr = int(e['address'], 16)
+        name = e['name']
+        proto = headers.protos.get(name)
+        record = {'address': '0x%08X' % addr, 'name': name, 'skip': None}
+        meta.append(record)
+        if not proto:
+            record['skip'] = 'prototype not found'
+            continue
+        text = ' '.join(proto[0].split())
+        m = re.match(r'^(.*?)\b%s\s*\((.*)\)$' % name, text)
+        ret, params = m.group(1).strip(), m.group(2)
+        g = Generator(headers)
+        call_args, native = [], []
+        for p in split_top(params):
+            if p == 'void':
+                continue
+            t = type_of(p)
+            bt = t.replace('const ', '').replace('*', '').strip()
+            if bt in headers.structs and BINDING_SUFFIX.search(bt) and t.count('*') == 1:
+                call_args.append('&' + g.instance(bt))
+            else:
+                if bt.startswith('Pharaoh') and '*' not in t:
+                    g.unbound.append('by-value struct parameter ' + p)
+                idx = len(native)
+                native.append({'type': t, 'pointer': '*' in t, 'width': 1 if re.search(r'u?int8_t|bool|char$', t) else 2 if 'int16_t' in t else 4})
+                call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
+        width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
+                                         2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
+        trap_addrs = {tr['native'] for tr in g.traps}
+        direct = []
+        for c in e.get('native_callees', []):
+            ca = int(c, 16)
+            if ca == addr or ca in trap_addrs or 0x00560000 <= ca < 0x00570000:
+                continue  # self, callbacks, native CRT (runs for real on both sides)
+            cn = cname_of.get(ca, '')
+            if re.search(r'no_?op|noop|x87|_crt_', cn):
+                continue
+            cp = headers.protos.get(cn)
+            ret_ptr = bool(cp and re.match(r'^[^(]*\*\s*\w+\s*\(', ' '.join(cp[0].split())))
+            direct.append({'native': c, 'ptr': ret_ptr})
+        record.update({'ret': width, 'native': native, 'traps': g.traps, 'unbound': g.unbound,
+                       'header': e['header'], 'shim': 'lt_shim_%08X' % addr, 'direct': direct})
+        if ret.startswith('Pharaoh') and '*' not in ret:
+            g.unbound.append('struct return')
+        if g.unbound:
+            record['skip'] = 'unbound: ' + '; '.join(sorted(set(g.unbound))[:4])
+            continue
+        includes.add(e['header'].replace('game/include/', ''))
+        call = '%s(%s)' % (name, ', '.join(call_args))
+        body = (call + '; return 0;') if width == 0 else 'return (uint32_t)%s;' % call
+        shims.append('/* %s %s */\n%s\n__declspec(dllexport) uint32_t __cdecl lt_shim_%08X(const uint32_t *a)\n{\n    (void)a;\n    %s\n}\n'
+                     % (record['address'], name, '\n'.join(g.statics), addr, body))
+    src = ['/* Generated by tools/unicorn_diff/lt_diff.py prepare. */', '#include <stdint.h>', '#include <string.h>']
+    src += ['#include "%s"' % h for h in sorted(includes)]
+    src += ['#pragma warning(disable: 4100 4152 4244 4267 4305 4306 4312 4024 4047 4090 4133)',
+            '__declspec(dllexport) __declspec(noinline) uint32_t __cdecl lt_trap(uint32_t id, uint32_t n, ...)',
+            '{ volatile uint32_t v = id ^ n; return v; }']
+    src += shims
+    open(os.path.join(OUT, 'shims.c'), 'w', encoding='utf-8').write('\n'.join(src))
+    json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
+    bat = os.path.join(OUT, 'build.bat')
+    inc = os.path.join(CLEAN, 'game', 'include')
+    # The Release library is built with /MD; its __imp_ references to CRT
+    # functions are satisfied from the static CRT through generated pointers.
+    imports = set()
+    for attempt in range(3):
+        open(os.path.join(OUT, 'imports.c'), 'w').write(
+            '/* Generated: __imp_ pointers onto the static CRT. */\n' + ''.join(
+                'extern void %s(void);\nvoid *_imp_%s = (void *)%s;\n' % (d[1:], d, d[1:]) for d in sorted(imports)))
+        open(bat, 'w').write('\r\n'.join([
+            '@echo off', 'call "%s" >nul' % VCVARS, 'cd /d "%s"' % OUT,
+            'cl.exe /nologo /std:c11 /W1 /O2 /GS- /MT /I"%s" /c shims.c imports.c || exit /b 1' % inc,
+            'link.exe /nologo /DLL /NOENTRY /MACHINE:X86 /BASE:0x%08X /FIXED /DYNAMICBASE:NO /OPT:REF /NODEFAULTLIB:MSVCRT '
+            '/MAP:shims.map /OUT:shims.dll shims.obj imports.obj "%s" libcmt.lib libvcruntime.lib libucrt.lib kernel32.lib user32.lib '
+            'gdi32.lib winmm.lib ole32.lib shell32.lib advapi32.lib ddraw.lib dxguid.lib >link.log || exit /b 1'
+            % (DLL_BASE, LIB)]))
+        r = subprocess.run(['cmd', '/c', bat], capture_output=True, text=True)
+        log = open(os.path.join(OUT, 'link.log'), encoding='mbcs', errors='replace').read() \
+            if os.path.exists(os.path.join(OUT, 'link.log')) else ''
+        missing = set(re.findall(r'__imp_(_\w+)', log)) - imports
+        if r.returncode == 0 or not missing:
+            break
+        imports |= missing
+    ok = sum(1 for m in meta if not m['skip'])
+    print('functions %d, shims %d, skipped %d, build %s' % (len(meta), ok, len(meta) - ok,
+          'ok' if r.returncode == 0 else 'FAILED'))
+    if r.returncode != 0:
+        print((r.stdout + r.stderr)[-1500:])
+
+
+# ---------------------------------------------------------------- run
+
+def load_pe(path):
+    data = open(path, 'rb').read()
+    pe = struct.unpack_from('<I', data, 0x3c)[0]
+    nsec = struct.unpack_from('<H', data, pe + 6)[0]
+    opt = pe + 24
+    base = struct.unpack_from('<I', data, opt + 28)[0]
+    size = struct.unpack_from('<I', data, opt + 56)[0]
+    hdr = struct.unpack_from('<I', data, opt + 60)[0]
+    table = opt + struct.unpack_from('<H', data, pe + 20)[0]
+    secs = []
+    for i in range(nsec):
+        o = table + i * 40
+        vsize, va, rsize, raw = struct.unpack_from('<IIII', data, o + 8)
+        secs.append((base + va, vsize, raw, rsize))
+    exports = {}
+    edir = struct.unpack_from('<I', data, opt + 96)[0]
+    def rva_off(rva):
+        for va, vs, raw, rs in secs:
+            if va - base <= rva < va - base + max(vs, rs):
+                return raw + rva - (va - base)
+    if edir:
+        e = rva_off(edir)
+        n_names, f_rva, n_rva, o_rva = struct.unpack_from('<IIII', data, e + 24)[0], *struct.unpack_from('<III', data, e + 28)
+        for i in range(n_names):
+            nm_off = rva_off(struct.unpack_from('<I', data, rva_off(n_rva) + 4 * i)[0])
+            nm = data[nm_off:data.index(b'\0', nm_off)].decode()
+            ordn = struct.unpack_from('<H', data, rva_off(o_rva) + 2 * i)[0]
+            exports[nm] = base + struct.unpack_from('<I', data, rva_off(f_rva) + 4 * ordn)[0]
+    return data, base, size, hdr, secs, exports
+
+
+def native_abi(md, data, secs, starts, addr):
+    i = bisect.bisect_right(starts, addr)
+    end = starts[i] if i < len(starts) else addr + 0x2000
+    code = None
+    for va, vs, raw, rs in secs:
+        if va <= addr < va + max(vs, rs):
+            code = data[raw + addr - va: raw + end - va]
+    md.detail = True
+    ret_imm, first = None, {}
+    for ins in md.disasm(code or b'', addr):
+        if ins.mnemonic == 'ret' and ret_imm is None:
+            ret_imm = int(ins.op_str, 0) if ins.op_str else 0
+        if ins.mnemonic == 'push' and ins.op_str in ('ecx', 'edx'):
+            continue  # stack reservation, not a register argument
+        try:
+            rd, wr = ins.regs_access()
+        except Exception:
+            continue
+        for reg, kind in [(r, 'r') for r in rd] + [(r, 'w') for r in wr]:
+            nm = ins.reg_name(reg)
+            if nm in ('ecx', 'cx', 'cl', 'edx', 'dx', 'dl'):
+                first.setdefault(nm[1] if nm[0] == 'e' else nm[0], kind)
+    return ret_imm or 0, first.get('c') == 'r', first.get('d') == 'r'
+
+
+def callee_cleanup(md, data, secs, starts, addr, cache):
+    if addr not in cache:
+        cache[addr] = native_abi(md, data, secs, starts, addr)[0]
+    return cache[addr]
+
+
+def run(args):
+    sys.path.insert(0, DEPS)
+    from unicorn import (Uc, UcError, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_PROT_ALL,
+                         UC_HOOK_MEM_INVALID)
+    from unicorn.x86_const import (UC_X86_REG_ESP, UC_X86_REG_EIP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX,
+                                   UC_X86_REG_FS, UC_X86_REG_GDTR, UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_GS, UC_X86_REG_EDX as UC_X86_REG_EDX_)
+    import capstone
+    exe = load_pe(EXE)
+    assert hashlib.sha256(exe[0]).hexdigest() == EXE_SHA, 'unexpected Pharaoh.exe'
+    dll = load_pe(os.path.join(OUT, 'shims.dll'))
+    meta = json.load(open(os.path.join(OUT, 'meta.json')))
+    starts = sorted(int(m, 16) for m in re.findall(r'(?m)^/\* ([0-9a-fA-F]{8}) ', open(EXPORT, encoding='utf-8', errors='replace').read()))
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    STACK, SCRATCH, ARGS, SENTINEL = 0x34000000, 0x30000000, 0x31000000, 0x32000000
+    bss = [(va + rs, vs - rs) for va, vs, raw, rs in exe[4] if vs > rs]
+    remap = bytes(0 if b < 180 else (b % 4) + 1 if b < 230 else b for b in range(256))
+    only = {a.strip().upper() for a in args.only.split(',')} if args.only else None
+    cleanup_cache, results = {}, []
+
+    TEB, IMPORTS = 0x35000000, 0x36000000
+    csym = {}
+    for line in open(os.path.join(OUT, 'shims.map'), encoding='mbcs', errors='replace'):
+        m = re.match(r'\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8}\s+_(\w+)\s+([0-9a-fA-F]{8})\s', line)
+        if m:
+            csym.setdefault(m.group(1), int(m.group(2), 16))
+    fmap = json.load(open(os.path.join(CLEAN, 'evidence', 'function-map.json'), encoding='utf-8'))
+    fentries = fmap if isinstance(fmap, list) else fmap.get('functions', fmap.get('entries', []))
+    cname_of = {int(e['address'], 16): e['name'] for e in fentries if isinstance(e, dict) and 'address' in e}
+    data, base = exe[0], exe[1]
+    opt = struct.unpack_from('<I', data, 0x3c)[0] + 24
+    iat_rva, iat_size = struct.unpack_from('<II', data, opt + 96 + 12 * 8)
+    iat_slots = [base + iat_rva + 4 * i for i in range(iat_size // 4)]
+    stub_of = {slot: IMPORTS + 16 * i for i, slot in enumerate(iat_slots)}
+    slot_of = {v: k for k, v in stub_of.items()}
+
+    def is_stack(v):
+        return STACK <= v < STACK + 0x100000
+
+    def norm(values):
+        return ['stack' if is_stack(v) else v for v in values]
+
+    def machine():
+        uc = Uc(UC_ARCH_X86, UC_MODE_32)
+        uc.mem_map(TEB, 0x2000)
+        uc.mem_write(TEB, struct.pack('<III', 0xffffffff, STACK + 0x100000, STACK) + bytes(12) + struct.pack('<I', TEB))
+        gdt = TEB + 0x1000
+        def descriptor(base_, limit, access, flags):
+            return struct.pack('<Q', (limit & 0xffff) | ((base_ & 0xffffff) << 16) | (access << 40) |
+                               (((limit >> 16) & 0xf) << 48) | (flags << 52) | ((base_ >> 24) << 56))
+        uc.mem_write(gdt, bytes(8) + descriptor(0, 0xfffff, 0x92, 0xc) + descriptor(TEB, 0xfff, 0x92, 0x4))
+        uc.reg_write(UC_X86_REG_GDTR, (0, gdt, 23, 0))
+        for reg in (UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_GS):
+            uc.reg_write(reg, 1 << 3)
+        uc.reg_write(UC_X86_REG_FS, 2 << 3)
+        uc.mem_map(IMPORTS, 0x10000)
+        for img in (exe, dll):
+            data, base, size, hdr, secs, _ = img
+            uc.mem_map(base, (size + 0xfff) & ~0xfff, UC_PROT_ALL)
+            uc.mem_write(base, data[:hdr])
+            for va, vs, raw, rs in secs:
+                uc.mem_write(va, data[raw:raw + min(vs, rs) if vs else rs])
+        for a, n in ((STACK, 0x100000), (SCRATCH, 0x100000), (ARGS, 0x1000), (SENTINEL, 0x1000)):
+            uc.mem_map(a, n)
+        for slot, stub in stub_of.items():
+            if slot in traps_now:
+                uc.mem_write(slot, stub.to_bytes(4, 'little'))
+        return uc
+    traps_now = set()
+
+    total = {'ok': 0, 'diff': 0, 'skip': 0}
+    for rec in meta:
+        if only and rec['address'].upper() not in only:
+            continue
+        if rec['skip']:
+            total['skip'] += 1
+            results.append({'address': rec['address'], 'name': rec['name'], 'status': 'skipped', 'reason': rec['skip']})
+            continue
+        addr = int(rec['address'], 16)
+        ret_imm, uses_ecx, uses_edx = native_abi(md, exe[0], exe[4], starts, addr)
+        traps = {t['native']: t for t in rec['traps']}
+        direct = {}
+        ptr_ret = {t['native'] for t in rec['traps'] if t.get('ptr')}
+        for c in rec.get('direct', []):
+            na = int(c['native'], 16); cn = cname_of.get(na)
+            if cn and cn in csym:
+                direct[na] = csym[cn]
+                if c['ptr']:
+                    ptr_ret.add(na)
+        spec = SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
+        traps_now.clear(); traps_now.update(t for t in traps if t in stub_of)
+        shim = dll[5].get(rec['shim']); trap_addr = dll[5].get('lt_trap')
+        nat, cee = machine(), machine()
+        stats = {'cases': 0, 'equal': 0, 'both_fault': 0, 'ret': 0, 'mem': 0, 'calls': 0, 'args': 0, 'fault': 0}
+        example = None
+        faults = {}
+        rng = random.Random(args.seed ^ addr)
+        for case in range(args.cases):
+            seed = rng.getrandbits(32)
+            r = random.Random(seed)
+            state = r.randbytes(sum(n for _, n in bss)).translate(remap)
+            scratch = r.randbytes(0x4000).translate(remap)
+            vals = []
+            for p in rec['native']:
+                if p['pointer']:
+                    vals.append(SCRATCH + 0x400 * len(vals))
+                else:
+                    v = r.choice([0, 1, 2, 3, r.randrange(0, 16), r.randrange(0, 256), r.randrange(0, 4000), -1])
+                    vals.append(v & 0xffffffff)
+            outcome = []
+            for which, uc in (('native', nat), ('c', cee)):
+                o = 0
+                for va, n in bss:
+                    uc.mem_write(va, state[o:o + n]); o += n
+                uc.mem_write(SCRATCH, scratch)
+                written, calls, counters = set(), [], {}
+
+                def on_write(u, access, a, size, value, user, written=written):
+                    if not (STACK <= a < STACK + 0x100000 or DLL_BASE <= a < DLL_BASE + 0x2000000):
+                        written.update(range(a, a + size))
+
+                def model(target, counters=counters):
+                    k = counters.get(target, 0); counters[target] = k + 1
+                    h = int.from_bytes(hashlib.blake2b(b'%d:%d:%d' % (seed, target, k), digest_size=4).digest(), 'little')
+                    if target in ptr_ret:
+                        return [0, SCRATCH + 0x8000, SCRATCH + 0x8000, SCRATCH + 0x9000][h % 4]
+                    return [0, 1, 1, 0, 2, h & 0xff, h & 7, 0xffffffff][h % 8]
+
+                bad = []
+
+                def on_invalid(u, access, a, size, value, user, bad=bad):
+                    bad.append(a)
+                    return False
+                hooks = [uc.hook_add(UC_HOOK_MEM_WRITE, on_write), uc.hook_add(UC_HOOK_MEM_INVALID, on_invalid)]
+                if which == 'native':
+                    def on_callee(u, a, size, user, calls=calls):
+                        t = traps[a]
+                        sp = u.reg_read(UC_X86_REG_ESP)
+                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(t['args'])]
+                        calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
+                        ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        u.reg_write(UC_X86_REG_EAX, model(a))
+                        u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
+                        u.reg_write(UC_X86_REG_EIP, ret)
+
+                    def on_import(u, a, size, user, calls=calls):
+                        slot = slot_of[a]; t = traps[slot]
+                        sp = u.reg_read(UC_X86_REG_ESP)
+                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(t['args'])]
+                        calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
+                        ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        u.reg_write(UC_X86_REG_EAX, model(slot))
+                        u.reg_write(UC_X86_REG_ESP, sp + 4 + 4 * t['args'])
+                        u.reg_write(UC_X86_REG_EIP, ret)
+                    def on_direct(u, a, size, user, calls=calls):
+                        sp = u.reg_read(UC_X86_REG_ESP)
+                        calls.append((a, None, None))
+                        ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        u.reg_write(UC_X86_REG_EAX, model(a)); u.reg_write(UC_X86_REG_EDX_, 0)
+                        u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
+                        u.reg_write(UC_X86_REG_EIP, ret)
+                    for na in direct:
+                        hooks.append(uc.hook_add(UC_HOOK_CODE, on_direct, begin=na, end=na))
+                    for t in traps:
+                        if t in stub_of:
+                            hooks.append(uc.hook_add(UC_HOOK_CODE, on_import, begin=stub_of[t], end=stub_of[t]))
+                        else:
+                            hooks.append(uc.hook_add(UC_HOOK_CODE, on_callee, begin=t, end=t))
+                    stack_vals = list(vals)
+                    if 'ecx' in spec:
+                        uc.reg_write(UC_X86_REG_ECX, int(spec['ecx'], 16))
+                    elif uses_ecx and stack_vals:
+                        uc.reg_write(UC_X86_REG_ECX, stack_vals.pop(0))
+                        if uses_edx and stack_vals:
+                            uc.reg_write(UC_X86_REG_EDX, stack_vals.pop(0))
+                    entry = addr
+                else:
+                    def on_trap(u, a, size, user, calls=calls):
+                        sp = u.reg_read(UC_X86_REG_ESP)
+                        tid, n = (int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(2))
+                        argv = [int.from_bytes(u.mem_read(sp + 12 + 4 * i, 4), 'little') for i in range(n)]
+                        native_addr = rec['traps'][tid]['native']
+                        calls.append((native_addr, argv, None))
+                        ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        u.reg_write(UC_X86_REG_EAX, model(native_addr))
+                        u.reg_write(UC_X86_REG_ESP, sp + 4)
+                        u.reg_write(UC_X86_REG_EIP, ret)
+                    hooks.append(uc.hook_add(UC_HOOK_CODE, on_trap, begin=trap_addr, end=trap_addr))
+
+                    def on_cdirect(u, a, size, user, calls=calls):
+                        na = native_of_c[a]
+                        sp = u.reg_read(UC_X86_REG_ESP)
+                        calls.append((na, None, None))
+                        ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        u.reg_write(UC_X86_REG_EAX, model(na)); u.reg_write(UC_X86_REG_EDX_, 0)
+                        u.reg_write(UC_X86_REG_ESP, sp + 4)
+                        u.reg_write(UC_X86_REG_EIP, ret)
+                    native_of_c = {ca: na for na, ca in direct.items()}
+                    for ca in native_of_c:
+                        hooks.append(uc.hook_add(UC_HOOK_CODE, on_cdirect, begin=ca, end=ca))
+                    uc.mem_write(ARGS, b''.join(v.to_bytes(4, 'little') for v in vals) or b'\0')
+                    stack_vals = [ARGS]
+                    entry = shim
+                sp = STACK + 0xff000
+                for v in reversed(stack_vals):
+                    sp -= 4; uc.mem_write(sp, v.to_bytes(4, 'little'))
+                sp -= 4; uc.mem_write(sp, SENTINEL.to_bytes(4, 'little'))
+                uc.reg_write(UC_X86_REG_ESP, sp)
+                fault = None
+                try:
+                    uc.emu_start(entry, SENTINEL, count=3_000_000)
+                    if uc.reg_read(UC_X86_REG_EIP) != SENTINEL:
+                        fault = 'instruction limit'
+                except UcError as err:
+                    fault = '%s at 0x%08X' % (str(err).split(' (')[0], uc.reg_read(UC_X86_REG_EIP)) +                         (' addr 0x%08X' % bad[-1] if bad else '')
+                for hk in hooks:
+                    uc.hook_del(hk)
+                outcome.append({'fault': fault, 'eax': uc.reg_read(UC_X86_REG_EAX), 'written': written, 'calls': calls})
+            n, c = outcome
+            stats['cases'] += 1
+            if n['fault'] and c['fault']:
+                stats['both_fault'] += 1
+                faults.setdefault('native', n['fault']); faults.setdefault('c', c['fault'])
+                continue
+            problems = []
+            if bool(n['fault']) != bool(c['fault']):
+                problems.append('fault native=%s c=%s' % (n['fault'], c['fault'])); stats['fault'] += 1
+            else:
+                mask = (1 << (8 * rec['ret'])) - 1
+                if rec['ret'] and (n['eax'] & mask) != (c['eax'] & mask):
+                    problems.append('ret native=0x%X c=0x%X' % (n['eax'] & mask, c['eax'] & mask)); stats['ret'] += 1
+                diff = [a for a in sorted(n['written'] | c['written'])
+                        if nat.mem_read(a, 1) != cee.mem_read(a, 1)]
+                if diff:
+                    problems.append('mem %d bytes, first 0x%08X native=%s c=%s' % (len(diff), diff[0],
+                                    nat.mem_read(diff[0], 1).hex(), cee.mem_read(diff[0], 1).hex())); stats['mem'] += 1
+                if [x[0] for x in n['calls']] != [x[0] for x in c['calls']]:
+                    problems.append('calls native=%s c=%s' % ([hex(x[0]) for x in n['calls'][:6]],
+                                                             [hex(x[0] or 0) for x in c['calls'][:6]])); stats['calls'] += 1
+                else:
+                    for (na, nargs, ecx), (_, cargs, _) in zip(n['calls'], c['calls']):
+                        if nargs is None or cargs is None:
+                            continue
+                        def subseq(small, big):
+                            it = iter(big)
+                            return all(any(x == y for y in it) for x in small)
+                        cn = norm(cargs)
+                        if not subseq(cn, norm(nargs)) and not subseq(cn, norm([ecx] + nargs)):
+                            problems.append('args 0x%08X native=%s c=%s' % (na, [hex(v) for v in nargs[:len(cargs)]],
+                                                                         [hex(v) for v in cargs])); stats['args'] += 1
+                            break
+            if problems:
+                example = example or {'case_seed': seed, 'args': [hex(v) for v in vals], 'problems': problems}
+            else:
+                stats['equal'] += 1
+        compared = stats['cases'] - stats['both_fault']
+        status = 'equal' if compared and stats['equal'] == compared else 'no-coverage' if not compared else 'DIFF'
+        total['ok' if status == 'equal' else 'diff' if status == 'DIFF' else 'skip'] += 1
+        results.append({'address': rec['address'], 'name': rec['name'], 'status': status, 'stats': stats,
+                        'abi': {'ret_imm': ret_imm, 'ecx': uses_ecx, 'edx': uses_edx}, 'example': example, 'both_fault_example': faults})
+        line = '%s %-44s %-11s %d/%d equal' % (rec['address'], rec['name'][:44], status, stats['equal'], compared)
+        if stats['both_fault']:
+            line += ', %d both fault' % stats['both_fault']
+        if example:
+            line += ' | ' + example['problems'][0][:90]
+        print(line)
+    json.dump(results, open(os.path.join(OUT, 'results.json'), 'w'), indent=1)
+    print('summary: equal %d, different %d, skipped/no coverage %d -> %s' % (
+        total['ok'], total['diff'], total['skip'], os.path.relpath(os.path.join(OUT, 'results.json'), CLEAN)))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('prepare')
+    p.add_argument('--addresses')
+    p.add_argument('--evidence', default='evidence/bulk-g1-*-C-20261201.json')
+    q = sub.add_parser('run')
+    q.add_argument('--cases', type=int, default=40)
+    q.add_argument('--seed', type=int, default=20261201)
+    q.add_argument('--only')
+    a = ap.parse_args()
+    prepare(a) if a.cmd == 'prepare' else run(a)
+
+
+if __name__ == '__main__':
+    main()

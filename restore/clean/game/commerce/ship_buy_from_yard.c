@@ -17,13 +17,13 @@ int32_t pharaoh_ship_buy_into_yard(const PharaohShipBuyContext *c,
     int32_t walker)
 {
     const int16_t type = c->import->buildings[yard].building_type;
-    const int32_t slot = c->cities[city].route_id * 36 + resource;
-    int32_t limit, loads;
+    int32_t slot, limit, loads;
     int16_t allowed;
 
     if (type != 0x48 && type != 0xc1) {
         return 0;
     }
+    slot = c->cities[city].route_id * 36 + resource;
     limit = (o->ra_adjust(o->user_data, c->route_limits[slot]) - c->route_traded[slot]) * 100;
     if (limit >= 400) {
         limit = 400;

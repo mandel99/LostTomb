@@ -48,8 +48,9 @@ void pharaoh_invasion_event_process(const PharaohInvasionEventState *s,
     if (o->is_running(o->user_data, e) == 0) {
         return;
     }
-    memcpy(&kingdom, s->players + (size_t)*s->current_player * 0x49d8u + 0x42d8, sizeof kingdom);
-    if (o->parent_by_favour(o->user_data, e) != 0 && kingdom >= 0x0f) {
+    if (o->parent_by_favour(o->user_data, e) != 0
+            && (memcpy(&kingdom, s->players + (size_t)*s->current_player * 0x49d8u + 0x42d8,
+                    sizeof kingdom), kingdom >= 0x0f)) {
         *s->event_popup = 1;
         o->post(o->user_data, 0x78, 0, 0, NULL);
         o->called_off(o->user_data, e);

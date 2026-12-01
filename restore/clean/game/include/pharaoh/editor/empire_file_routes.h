@@ -14,7 +14,7 @@ typedef struct PharaohEmpireFileOperations {
     void (*bind_cities)(void *, uint8_t *route);                            /* 0x00407F90 */
     void (*refresh_object_images)(void *);                                  /* 0x00442660 */
     void (*refresh_city_dimensions)(void *);                                /* 0x004426C0 */
-    /* fopen(name, 0x005D2EC0) 0x00561A0A, length 0x0056B22E/0x0056B1B6, close
+    /* 0x00561A0A fopen(name, mode string at 0x005D2EC0), length 0x0056B22E/0x0056B1B6, close
        0x00561994; returns 0 when the file does not open. */
     int32_t (*file_size)(void *, const char *file, int32_t *size);
     void (*append)(void *, const char *file, const void *buffer, int32_t size); /* 0x004CE980 */

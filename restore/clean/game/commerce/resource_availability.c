@@ -18,7 +18,7 @@ static int32_t raw_material(int32_t resource)
     }
 }
 
-static uint8_t produced_with(const PharaohResourceAvailabilityContext *c, int32_t raw,
+static uint8_t produced_with(const PharaohResourceAvailableContext *c, int32_t raw,
     const int16_t *allowed)
 {
     if (c->sells(c->user_data, raw) != 0 && *allowed != 0) {
@@ -30,7 +30,7 @@ static uint8_t produced_with(const PharaohResourceAvailabilityContext *c, int32_
     return *allowed != 0;
 }
 
-uint8_t pharaoh_resource_available(const PharaohResourceAvailabilityContext *c, int32_t resource)
+uint8_t pharaoh_resource_available(const PharaohResourceAvailableContext *c, int32_t resource)
 {
     int32_t raw;
 

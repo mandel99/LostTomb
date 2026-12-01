@@ -1,0 +1,55 @@
+# Native/C differential check in Unicorn
+
+`lt_diff.py` compares each clean C translation with the original function of
+the pinned `Pharaoh.exe` inside one Unicorn x86 emulator, without hand-written
+fixtures. Console output is one line per function; full records stay in
+`build/unicorn_diff/results.json`.
+
+```powershell
+python -I tools/unicorn_diff/lt_diff.py prepare                       # all bulk G1 evidence
+python -I tools/unicorn_diff/lt_diff.py prepare --addresses 0x00445E50,0x004460B0
+python -I tools/unicorn_diff/lt_diff.py run --cases 40                # all prepared functions
+python -I tools/unicorn_diff/lt_diff.py run --only 0x00442870 --cases 200
+```
+
+Requirements: the GOG `Pharaoh.exe` (SHA-256 checked), the Release
+`pharaoh_game.lib` from `build.ps1`, VS2022 Build Tools (Win32) and Unicorn
+2.1.4 (loaded from the sibling `PH Local Decompile` offline dependency folder;
+`capstone` from the default Python).
+
+## How it works
+
+`prepare` reads the function's prototype and its context/operation structs
+from `game/include`. Context pointers take the native address written in the
+field comment (`/* 0x007999D8 */`, also shorthand `0x00784C50/54/48`), a small
+field-name default table, or a nested generated instance for embedded
+context/operation types. Every operation callback becomes a trap carrying the
+native callee address from its comment. Functions with unbound fields (scalar
+configuration, pointers without an address, struct returns) are skipped and
+the reason is recorded. Generated shims are linked with the Release library
+into a fixed-base DLL (`/MD` imports are satisfied from the static CRT).
+
+`run` maps the EXE and the DLL, a TEB/GDT for `fs:` SEH frames, a stack and a
+scratch area. Per case it writes the same sparse random `.bss` state (mostly
+zero and small values; initialised `.data` tables stay original) and the same
+arguments (scalars small, pointers into scratch), then runs the original entry
+and the C shim. Callbacks and the function's other direct callees (from the
+function map's `native_callees`) are stubbed on both sides with identical
+deterministic return values (valid scratch pointers for pointer returns);
+native CRT, x87 helpers and no-op routines run for real. The native ABI
+(callee stack cleanup, `ecx`/`edx` receivers) is detected with Capstone;
+`spec.json` overrides fixed thiscall receivers.
+
+Compared per case: the return value in the C return type's width, every byte
+written outside the stack and DLL, the ordered stubbed calls and the callback
+arguments (as a subsequence of the native stack arguments, receiver allowed,
+stack addresses treated as equal). Cases where both sides fault are counted
+but not compared.
+
+## Limits
+
+Equivalence is shown only on the generated random cases. Differences in
+formatting through the native CRT versus the C library, callbacks that model
+several native calls, and inlined helpers that are separate native calls are
+reported as differences and need review. Results do not cover callee
+behaviour (stubbed) or whole-game state.
