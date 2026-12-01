@@ -28,6 +28,7 @@
 #include "pharaoh/city/sentiment_update_live.h"
 #include "pharaoh/city/prosperity.h"
 #include "pharaoh/runtime/city_warning.h"
+#include "pharaoh/religion/god_effects.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/building/construction_commit.h"
@@ -269,6 +270,52 @@ static const int32_t debt_penalties[51] = {
 
 /* Low-byte native values at 0x005D199C; sentiment uses five difficulty rows. */
 static const int32_t sentiment_base_mood[5] = {0x50,0x46,0x3c,0x37,0x32};
+
+/* Native tables at 0x005DA544 and 0x005DA554, read from the pinned EXE
+   (REA evidence ev_5fa9e52b / ev_749d6988). */
+static const int32_t festival_percent[4] = {15,20,30,35};
+static const int32_t festival_types[4][12] = {
+    {51,53}, {24,25,26,27,28,29},
+    {60,61,62,63,64,65,66,67,68,69,70,71},
+    {31,30,33,32,36,34,33}
+};
+
+_Static_assert(sizeof(PharaohGodEffectBuilding)==sizeof(PharaohBuildingTypeRecord),
+    "festival building view stride");
+_Static_assert(sizeof(PharaohGodEffectWalker)==PHARAOH_WALKER_RECORD_SIZE,
+    "festival walker view stride");
+
+/* Match the live active-count rows consumed by 0x00461950 for its four
+   native celebrant type lists. Other count rows are not observed by the
+   festival call and are deliberately left zero. */
+static void festival_active_counts(const PharaohBuildingTypeRecord *buildings,
+    int32_t highest,int32_t counts[237])
+{
+    memset(counts,0,237u*sizeof(*counts));
+    for(int32_t id=1;id<=highest;id++){
+        const PharaohBuildingTypeRecord *b=&buildings[id];
+        int32_t kind=b->building_type;
+        if(b->state!=1&&b->state!=3)continue;
+        if(b->house_size){if(b->house_population&&kind<237)++counts[kind];continue;}
+        if((kind>=0x41&&kind<=0x45)||(kind>=0x9c&&kind<=0xa0)){
+            if(pharaoh_building_follow_link(buildings,id)==id&&b->num_workers>0&&kind<237)
+                ++counts[kind];
+        }else if(kind==0x1e){
+            if(pharaoh_building_follow_link(buildings,id)==id&&b->num_workers>0){
+                ++counts[0x1f];++counts[0x1e];
+            }
+        }else if(kind==0x1f){
+            if(pharaoh_building_follow_link(buildings,id)==id&&b->num_workers>0)
+                ++counts[0x1f];
+        }else if(kind==0x21){
+            if(b->num_workers>0){++counts[0x1f];++counts[0x1e];++counts[0x21];}
+        }else if(kind==0x20){
+            if(b->num_workers>0)++counts[0x20];
+        }else if(kind<237&&b->num_workers>0){
+            ++counts[kind];
+        }
+    }
+}
 
 static uint32_t money_value(void *data, int32_t building)
 {
@@ -773,6 +820,42 @@ static void sentiment_post_warning(void *data,int32_t message,int32_t a,int32_t 
     pharaoh_city_warning_post(&s->messages.warnings,message);
 }
 
+static int festival_month_step(PharaohWindowsSimulation *s)
+{
+    int32_t counters[18],*counter_slots[18],active_counts[237];
+    PharaohRoadAccessContext *road=s->lifecycle.road_access;
+    if(!s->messages_bound||!s->names_ok||s->tick.current_player==NULL||
+       s->lifecycle.highest_building_id==NULL||road==NULL||road->ring_offsets==NULL||
+       road->ring_xy==NULL||road->ranks==NULL||road->terrain==NULL||
+       road->building_ids==NULL||s->walker_create.walkers==NULL||
+       s->walker_create.ferry_queues==NULL||s->walker_create.group_children==NULL||
+       s->walker_create.formations==NULL||s->walker_create.name_counters==NULL||
+       s->walker_create.random==NULL||s->walker_create.tile_chain==NULL||
+       s->walker_create.created_sequence==NULL||s->walker_create.highest_walker_id==NULL)
+        return 0;
+    for(int32_t i=0;i<18;i++){
+        counter_slots[i]=native(s,0x00d0569cu+(uint32_t)i*4u,4);
+        if(counter_slots[i]==NULL)return 0;
+        counters[i]=*counter_slots[i];
+    }
+    festival_active_counts(s->saved->view.buildings,*s->lifecycle.highest_building_id,
+        active_counts);
+    PharaohGodEffectContext c={
+        .buildings=(PharaohGodEffectBuilding *)(void *)s->saved->view.buildings,
+        .highest_building_id=s->lifecycle.highest_building_id,
+        .walkers=(PharaohGodEffectWalker *)(void *)s->saved->view.walkers,
+        .cities=(PharaohGodEffectCity *)(void *)s->saved->view.players,
+        .current_player=s->tick.current_player,.walker_create=&s->walker_create,
+        .road_access=road,.messages=&s->messages.publish,.event54_popup=&s->g.event_popup,
+        .active_building_counts=active_counts,.celebrant_percent=festival_percent,
+        .celebrant_types=festival_types,.celebrant_counters=counters};
+    names_load(s);
+    pharaoh_festival_month_tick(&c);
+    names_store(s);
+    for(int32_t i=0;i<18;i++)*counter_slots[i]=counters[i];
+    return 1;
+}
+
 static void house_food_rebuild(void *data, uint32_t player)
 {
     PharaohWindowsSimulation *s=data;
@@ -924,6 +1007,9 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_4E9700:
         population_history_step(s);
         return;
+    case PHARAOH_DAY_STEP_4EA000:
+        if(festival_month_step(s))return;
+        break;
     case PHARAOH_DAY_STEP_TOMB_MATERIALS:
         pharaoh_game_tick_update_tomb_material_requests(
             s->saved->view.walkers,s->saved->view.buildings,s->g.tomb_material_requests);
