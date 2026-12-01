@@ -237,6 +237,7 @@ add_library(pharaoh_game STATIC
     game/map/image_context.c
     game/map/tile_adjacency.c
     game/population/age_counts.c
+    game/population/demography_tables.c
     game/population/culture_metrics.c
     game/population/house_services.c
     game/population/house_evolve.c
