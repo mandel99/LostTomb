@@ -51,6 +51,8 @@ struct PharaohWindowsSimulation {
     PharaohMigrationContext migration;
     PharaohServiceVisitDecayState service_decay;
     const uint32_t *yearly_imports_total, *yearly_exports_total;
+    PharaohCrtRandom *random;
+    uint32_t *fire_spread_direction;
     int16_t house_ids[PHARAOH_BUILDING_RECORD_COUNT];
     int32_t house_count, house_index;
     uint64_t unbound_tick, unbound_day;
@@ -178,6 +180,9 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_YEARLY_TRADE:
         yearly_trade_step(s);
+        return;
+    case PHARAOH_DAY_STEP_FIRE_DIRECTION:
+        pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
         return;
     default:
         break;
@@ -347,6 +352,8 @@ static void bind(PharaohWindowsSimulation *s)
         .row_start=surface->row_x_start,.row_end=surface->row_x_end};
     s->yearly_imports_total=native(s,0x0078d66cu,4);
     s->yearly_exports_total=native(s,0x0078d668u,4);
+    s->random=pharaoh_mission_scene_random(s->scene);
+    s->fire_spread_direction=native(s,0x0078d808u,4);
     s->day = (PharaohDayTickContext){
         .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
         .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
@@ -393,7 +400,8 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->migration.house_ids && s->migration.house_count && s->migration.house_index
         && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
         && s->service_decay.row_start && s->service_decay.row_end
-        && s->yearly_imports_total && s->yearly_exports_total;
+        && s->yearly_imports_total && s->yearly_exports_total
+        && s->random && s->fire_spread_direction;
 }
 
 PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,

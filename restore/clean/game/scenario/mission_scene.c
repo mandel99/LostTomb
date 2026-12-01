@@ -507,6 +507,8 @@ int32_t pharaoh_mission_scene_status(const PharaohMissionScene *r)
 {return r!=NULL?r->status:PHARAOH_MISSION_SCENE_IO_FAILED;}
 PharaohCampaignMissionEntry *pharaoh_mission_scene_entry(PharaohMissionScene *r)
 {return &r->entry;}
+PharaohCrtRandom *pharaoh_mission_scene_random(PharaohMissionScene *r)
+{return &r->random;}
 
 /* Borrow the actual Native world owners. Platform UI, cursor/font/layout and
  * complete operations remain with the caller; no shadow world or callbacks. */

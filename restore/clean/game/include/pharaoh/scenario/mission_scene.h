@@ -10,6 +10,7 @@
 #include "pharaoh/runtime/text_loading.h"
 #include "pharaoh/map/road_access.h"
 #include "pharaoh/ui/briefing_hint.h"
+#include "pharaoh/core/crt_random.h"
 
 /* Borrowed program/asset catalogues, not live scene storage. Only the table
  * fields named below are used; transient pointers in these templates are
@@ -93,6 +94,7 @@ int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *scene)
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *scene);
 PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *scene);
 PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *scene);
+PharaohCrtRandom *pharaoh_mission_scene_random(PharaohMissionScene *scene);
 int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *scene);
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *scene);
