@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044C490": {
+   "name": "pharaoh_event_schedule_followup",
+   "native": "thiscall parent, RET 8; template by id, append(0) on 0x00785D70; 0x1F DWORD copy keeping new id; reset, flags +0x28 = 8; equal trade-city use: route +0x1C runtime inherited inside fixed/choice range; both use resources and 0x00449550(event, parent +4): item runtime inherited in range; +0x64 reason, +0x34 parent id, +0x63 parent route byte if parent uses city else 0, +0x68 parent +0xC, +0x66 parent +4, +0x37 parent +0x36; delay WORD +0x14: month BYTE +3 = (0x0078D7C0 + delay) % 12, +0x14 = 0x0078D7BC - 0x007848D8 + delay/12 (+1 when wrapped below current); delay 0 and not deferred 0x0044C430: type 2 0x00451540 else 0x0044C660"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
