@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00455900": {
+   "name": "pharaoh_industry_production_update",
+   "native": "0x00488630 on 0x00BCA350; ids 1..0x0078D790: state 1 and BYTE +0x43: floodplain farm sets workers +0x40 to model WORD 0x00705EB8[type*0x28] when BYTE +0xA6 and not 0x00459240, else 0; needs (+0x18 >= 1 or floodplain), workers > 0, input +0x12 == 0 or stock +0x3C >= 100, +0xCE == 0 or +0xCC >= (type 0xCC ? 25 : 100); BYTE +0xAD countdown skips; BYTE +0xA9 decrements; progress +0x54 += workers unless 0x00488350; type table 0x00455B4C/0x00455B40: 4A/6D/6F/71/A1/A2/D9 add workers/2 with festival +0x4478 and group(+0x472C) == 2, 6A/6B/B1-B3/CC/D8/DD/E7 also need 0x004C52D0(god,1); non-farm cap 400 with input else 200; otherwise type 0xB1 with state, workers and (no input or stock > 0) adds workers capped 400"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
