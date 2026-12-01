@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00452370": {
+   "name": "pharaoh_game_day_tick",
+   "native": "0x0078D7C8++, day 0x0078D7C4 > 15: day 0, player +0x475C = +0x273C, clear +0x273C/+0x4760/+0x4764, +0x438C++, month steps, water (0,0,w-1,h-1,0), month 0x0078D7C0++ then <= 11 ratings(0) else month 0, BYTE 0x00E3908C = 0, year 0x0078D7BC++, 0x00BC9694 = 0, year steps, ratings(1), 0x004C5300; months 0/6 +0x471C = 2; autosave 0x005DBB94 when 0x00E3908C == 0 and 0x00E38EC2 == 1; days 0/8 0x004E8840, day 8 floods 0x004BE640; 0x004E8DB0; tutorials 0x007027B8 (+0x4720), 0x007027BE (+0x4724, message 0x13E), 0x007027B9 == 0 and population +0x24 >= 150 sets tutorial 1"
+  },
+  "0x0045ACF0": {
+   "name": "pharaoh_storage_delivery_destination",
+   "native": "count 0x0096E6B0 = 0; resource 0x15 none; parts id 1..0x0078D790 with state 1, type 0x49, BYTE +0x44, WORD +0x20 > 0, network BYTE +0x14; root policy BYTE 0x007900C2[root+0xC1 slot*0xC4 + r]: source only with 2, 0 or 2 below WORD limit +0x2A/+0x72; workers +0x40 vs 0x00705EB8 < 100% counts 0x00D05628; part WORD +0x12 empty or same with +0x3C < 400; tile from root +0x26/+0x28 when +0x44 == 1 else road access (x +6, y +8, 3) 0x00D3B4E4/E0; nearest 0x004B28F0 1-based buildings 0x00972534; result road tile set from +0x26/+0x28, kept only with +0x44 == 1 or road access"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
