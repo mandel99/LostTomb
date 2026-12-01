@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044BD50": {
+   "name": "pharaoh_earthquake_break_tile",
+   "native": "building on the tile destroyed by fire (origin 0), linked parts burnt, sound 0x11; building state 5; terrain 0; fault image; gardens, roads, paved (whole map, mode 1); routing citizen/noncitizen in (x-1,y-1)..(x+1,y+1); walls; dust size 1 collapse"
+  },
+  "0x0043E090": {
+   "name": "pharaoh_editor_tool_ghost_draw",
+   "native": "tool 0x006059E8 rows 0x005D06E4 stride 0x14 (group, offset) + variant 0x00BC96D4; tint 0x0070E120 0x1FE3; 0x0047D350 is a constant 0, red branch 0x005CFCF0 x4 unreachable"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
