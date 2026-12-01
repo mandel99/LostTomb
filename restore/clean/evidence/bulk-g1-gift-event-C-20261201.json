@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044E890": {
+   "name": "pharaoh_gift_event_process",
+   "native": "thiscall event, RET 0; state +0x30 9 returns; phrase[1] 0x109 (faction BYTE +0x56 0) / 0x108, kind 0x0044F660, payload; states other than 6..8: inactive needs flags & 0x11 clear and date (0x0078D7BC == +0x14 + WORD 0x007848D8, 0x0078D7C0 == BYTE +3), active, room = amount (+4 == 0x24) or 0x0045AAC0(player, item)/100; < half: phrase B 0, months +0x2E = 1, 0x111-f; < amount: B 7, 0x10F-f; else B 5, 0x10D-f money / 0x10B-f; popup, 0x84(id), state 2 - (B != 0); active: months-- > 0 returns; state 2 same texts -> 4 - (B != 0); state 4 texts 0x115/0x113 -> 5 or 8; 6: phrase A amount, money to treasury +0xC and +0x4458 (0x119-f) or 0x0045AFE0(item, amount*100, 0) WORD / 100 (0x117-f), followup +0x24 reason 0; 7: 0x11D-f, +0x26 reason 1; 8: 0x115-f, +0x52 reason 2; followup only when 0x004496D0; state 9, inactive, flags |= 4"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
