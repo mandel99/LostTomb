@@ -1,0 +1,21 @@
+{
+  "scope":"Live Windows mission simulation binding for tick step 0x0047E290",
+  "owner":"pharaoh_map_service_visit_decay",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "rea_observation":{
+    "counter":"0x00BCA344",
+    "grid":"0x00978D9C",
+    "row_offsets":"0x00BC9804",
+    "row_end":"0x00BC9B94",
+    "row_start":"0x00BC9F24",
+    "row_count":"0x00BCA2D4"
+  },
+  "bindings":{
+    "grid":"loaded mission PharaohSavedSceneViews.service_visits",
+    "counter":"simulation-owned runtime global",
+    "row_geometry":"initialized mission-scene surface and geometry"
+  },
+  "behavior":"Tick phase PHARAOH_TICK_SERVICE_DECAY now invokes the clean service-grid decay owner instead of setting its unbound bit.",
+  "verification":"REA/Ghidra pseudocode and referenced globals agree with the clean context; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}

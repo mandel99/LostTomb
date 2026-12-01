@@ -8,6 +8,7 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/building/lifecycle.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/map/service_visit.h"
 #include "pharaoh/population/migration.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
@@ -31,6 +32,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t yearly_counter;        /* 0x00BC9694 */
     uint32_t event_popup;          /* 0x00E950DC */
     uint8_t redraw;                /* 0x00E38DCA */
+    int32_t service_decay_counter; /* 0x00BCA344 */
     int32_t map_width, map_height; /* 0x00BCA2D0/0x00BCA2D4 */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
@@ -46,6 +48,7 @@ struct PharaohWindowsSimulation {
     PharaohDayTickOperations day_ops;
     PharaohLifecycleContext lifecycle;
     PharaohMigrationContext migration;
+    PharaohServiceVisitDecayState service_decay;
     int16_t house_ids[PHARAOH_BUILDING_RECORD_COUNT];
     int32_t house_count, house_index;
     uint64_t unbound_tick, unbound_day;
@@ -160,6 +163,9 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_HOUSING_CAPACITY:
         pharaoh_housing_rebuild_capacity(&s->migration);
         return;
+    case PHARAOH_TICK_SERVICE_DECAY:
+        pharaoh_map_service_visit_decay(&s->service_decay);
+        return;
     case PHARAOH_TICK_TAX_COLLECTOR_DECAY:
         pharaoh_house_service_decay_tax_collector(buildings, highest_building(s));
         return;
@@ -220,6 +226,7 @@ static void bind(PharaohWindowsSimulation *s)
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
     const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
     uint8_t *players = (uint8_t *)(void *)v->players;
     const uint32_t *current_player = (const uint32_t *)(const void *)v->current_player;
 
@@ -238,6 +245,10 @@ static void bind(PharaohWindowsSimulation *s)
     s->migration.house_ids=s->house_ids;
     s->migration.house_count=&s->house_count;
     s->migration.house_index=&s->house_index;
+    s->service_decay=(PharaohServiceVisitDecayState){
+        .grid=v->service_visits,.counter=&s->g.service_decay_counter,
+        .row_count=geometry->height,.row_offsets=surface->row_start_offset,
+        .row_start=surface->row_x_start,.row_end=surface->row_x_end};
     s->day = (PharaohDayTickContext){
         .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
         .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
@@ -281,7 +292,9 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->lifecycle.cities && s->lifecycle.current_player && s->lifecycle.road_access
         && s->migration.buildings && s->migration.highest_building_id
         && s->migration.cities && s->migration.current_player && s->migration.house_models
-        && s->migration.house_ids && s->migration.house_count && s->migration.house_index;
+        && s->migration.house_ids && s->migration.house_count && s->migration.house_index
+        && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
+        && s->service_decay.row_start && s->service_decay.row_end;
 }
 
 PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,
