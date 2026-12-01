@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00445AC0": {
+   "name": "pharaoh_export_yard_search",
+   "native": "player +0x4494 resource +1 wraps at 0x24 to 1; 0x00775784.. = can_export(player, arg3, r) != 0 for r 1..35; up to 35 advances to an exportable one, none returns 0; ids 1..3999 state 1, type 0x48/0xC1, BYTE +0x44, WORD +0x20 > 0, network BYTE +0x14 == arg5, stock >= 100; score 32 minus each of 8 +0x3A links (record 0 after zero) with WORD +0x12 == resource and +0x3C > 0; score < 32 adds distance(x +6, y +8, arg1, arg2, arg4, +0x20); minimum from 10000; best +0x44 == 1 sets 0x00D3B4E4/E0 from +0x26/+0x28, else road access (x, y, 3) or 0"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
