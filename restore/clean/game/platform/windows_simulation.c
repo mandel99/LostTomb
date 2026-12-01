@@ -24,6 +24,7 @@
 #include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/building/lifecycle_data.h"
+#include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/building/temple_images.h"
 #include "pharaoh/map/ferry_routing.h"
@@ -868,6 +869,16 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_TRIBUTE:
         tribute_step(s);
         return;
+    case PHARAOH_DAY_STEP_4C5300: {
+        uint8_t *players=(uint8_t *)(void *)s->saved->view.players;
+        uint8_t *city=players+(size_t)*s->tick.current_player*0x49d8u;
+        const PharaohBuildingKingdomBindings bindings={
+            .players=players,.current_player=(const int32_t *)(const void *)s->tick.current_player,
+            .types=s->saved->view.buildings,
+            .kingdom_rating=(int32_t *)(void *)(city+0x42d8u)};
+        pharaoh_building_update_kingdom_group(&bindings);
+        return;
+    }
     case PHARAOH_DAY_STEP_45E420: {
         if (!tutorial_ready(s)) break;
         const PharaohHouseFoodContext food={
