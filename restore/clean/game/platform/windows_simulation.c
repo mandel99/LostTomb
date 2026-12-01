@@ -161,6 +161,22 @@ static void yearly_trade_step(PharaohWindowsSimulation *s)
     finance_write(city,0x477c,stats.exports_previous); finance_write(city,0x4780,stats.exports_accumulator);
 }
 
+static void yearly_tax_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    PharaohFinanceTaxYear taxes={
+        (int32_t)finance_read(city,0x2c3c),(int32_t)finance_read(city,0x2c40),
+        (int32_t)finance_read(city,0x2c44),(int32_t)finance_read(city,0x2c48),
+        (int32_t)finance_read(city,0x2c4c),(int32_t)finance_read(city,0x2c50)};
+    pharaoh_finance_handle_year_change(&taxes,s->saved->view.buildings,highest_building(s));
+    finance_write(city,0x2c3c,(uint32_t)taxes.yearly_collected_plebs);
+    finance_write(city,0x2c40,(uint32_t)taxes.yearly_collected_nobles);
+    finance_write(city,0x2c44,(uint32_t)taxes.yearly_uncollected_plebs);
+    finance_write(city,0x2c48,(uint32_t)taxes.yearly_uncollected_nobles);
+    finance_write(city,0x2c4c,(uint32_t)taxes.taxes_this_year);
+    finance_write(city,0x2c50,(uint32_t)taxes.taxes_last_year);
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
@@ -180,6 +196,9 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_YEARLY_TRADE:
         yearly_trade_step(s);
+        return;
+    case PHARAOH_DAY_STEP_YEAR_FINANCE:
+        yearly_tax_step(s);
         return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
