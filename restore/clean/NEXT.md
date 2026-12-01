@@ -16,8 +16,9 @@ runs. So the top-bar menu and build panel still do not respond to clicks.
 
 Remaining owners (the gate's list; verify native addresses in REA/Ghidra before
 binding, do not guess):
-- `menu_bar`: `return_window`, `hovered_item`, `active_header`, `refresh_mode`
-  have no host owner yet. `menu_flag_de0/de1` and `selected_menu` exist.
+- `menu_bar`: CLOSED (commit d23f4193). Owners from disassembly of native
+  0x00426030: return window 705728, hovered item 70572C, active header 705724,
+  refresh mode F53F74; hovered header = menu_focus 7056A8, selected = 705730.
 - `dropdown`: decoded from pinned `Pharaoh.exe` (16-byte rows: relative_y,
   text_entry, action VA at +4, parameter at +12; header item VAs 5C8F30 x6 File,
   5C8F90 x8 Options, 5C9010 x4 Help, 5C9080 x13 Overseers). Action owners:
