@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0045E420": {
+   "name": "pharaoh_house_food_consumption",
+   "native": "rebuild food 0x0045D630(player); player +0x2974 = 0, +0x20 = 0, rate 0x004C5340(player), +0x2974 = 1; houses (state 1, BYTE +5): types DWORD 0x0070CDF4[model WORD +0x12 * 0x58], amount = adjust(population +0x1C, rate) / types when > 1, BYTE +0x7F = 0; editor 0x00784BBC: WORD +0x54 = amount, +0x7F = 1, player +0x2970 = 1; else per non-zero granary food 0x00F53DDC (count 0x00F53DD8) index 1..8 -> 0..7, 0xD 9, 0xF 8, 0x11 10, 0x13 11, else -1 (WORD +0x52): stock >= amount subtracts, non-zero smaller stock zeroed, both add amount and +0x7F++; +0x2974 = max; stops at types; player +0x45DC = total, +0x45E0 = +0x45E4, +0x45E4 = 0"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
