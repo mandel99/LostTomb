@@ -624,6 +624,20 @@ PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *r)
 {return &r->surface;}
 PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *r)
 {return &r->road_access;}
+void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *r,PharaohNativeMapLeafContext *leaf)
+{
+    PharaohSavedSceneViews *v=&r->saved.view;
+    *leaf=(PharaohNativeMapLeafContext){
+        .buildings=v->buildings,.building_grid=v->building_ids,
+        .width=&r->map.width,.height=&r->map.height,
+        .origin=(const uint32_t *)(const void *)&r->map.origin,.terrain=v->terrain,
+        .result_x=(uint32_t *)(void *)&r->area_x,.result_y=(uint32_t *)(void *)&r->area_y};
+}
+const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const PharaohMissionScene *r)
+{return &r->counts_context.farm_query;}
+const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
+    const PharaohMissionScene *r)
+{return r->inputs.program->building_properties;}
 int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *r)
 {return r->flood_world.state;}
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *r)

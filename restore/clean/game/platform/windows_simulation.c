@@ -8,7 +8,9 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/building/lifecycle.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/city/labor.h"
 #include "pharaoh/city/taxes.h"
+#include "pharaoh/map/desirability_rebuild.h"
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/military/formation_morale_live.h"
 #include "pharaoh/population/migration.h"
@@ -41,6 +43,9 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t event_counters[20];    /* 0x00E95124..0x00E95170 */
     uint8_t tomb_material_requests[4]; /* 0x006F936C/6F5694/6DEA2C/6E91D4 */
     int32_t map_width, map_height; /* 0x00BCA2D0/0x00BCA2D4 */
+    int32_t well_count, well_index; /* 0x0078D7F0/0x0078D7F4 when not saved */
+    int32_t desirability_mark;      /* 0x00BC9768 */
+    uint32_t fire_spread_direction; /* 0x0078D808, not in a saved chunk */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -56,6 +61,12 @@ struct PharaohWindowsSimulation {
     PharaohLifecycleContext lifecycle;
     PharaohMigrationContext migration;
     PharaohServiceVisitDecayState service_decay;
+    PharaohNativeMapLeafContext map_leaf;
+    PharaohDesirabilityRingContext desirability_rings;
+    PharaohDesirabilityRebuildContext desirability;
+    PharaohCityLaborContext labor;
+    PharaohLaborTypeCategory labor_types[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
+    PharaohLaborBuildingModel labor_models[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
     const uint32_t *yearly_imports_total, *yearly_exports_total;
     const uint32_t *interest_rate;
     PharaohCrtRandom *random;
@@ -69,6 +80,18 @@ struct PharaohWindowsSimulation {
 static void *native(PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes)
 {
     return pharaoh_saved_scene_native(s->saved, address, bytes);
+}
+
+/* Native 0x005DA44C: nine (labor category, priority weight) pairs. */
+static const PharaohLaborWeight labor_weights[9] = {
+    {0, 4}, {1, 3}, {6, 2}, {3, 3}, {5, 1}, {8, 2}, {7, 1}, {2, 1}, {4, 1}};
+
+_Static_assert(sizeof(PharaohBuildingModelRecord) == 40, "native model stride 0x28");
+
+static void *native_or(PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes, void *runtime)
+{
+    void *saved = native(s, address, bytes);
+    return saved != NULL ? saved : runtime;
 }
 
 static int32_t highest_building(PharaohWindowsSimulation *s)
@@ -379,6 +402,21 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_HOUSING_CAPACITY:
         pharaoh_housing_rebuild_capacity(&s->migration);
         return;
+    case PHARAOH_TICK_WATER_ACCESS:
+        pharaoh_city_update_water_access(&s->lifecycle);
+        return;
+    case PHARAOH_TICK_DESIRABILITY_BUILDINGS:
+        pharaoh_map_desirability_rebuild_buildings(&s->desirability);
+        return;
+    case PHARAOH_TICK_DESIRABILITY_TERRAIN:
+        pharaoh_map_desirability_add_terrain(&s->desirability);
+        return;
+    case PHARAOH_TICK_LABOR_DEMAND:
+        pharaoh_city_labor_rebuild_demand(&s->labor);
+        return;
+    case PHARAOH_TICK_LABOR_SHARES:
+        pharaoh_city_labor_rebuild_building_shares(&s->labor);
+        return;
     case PHARAOH_TICK_SERVICE_DECAY:
         pharaoh_map_service_visit_decay(&s->service_decay);
         return;
@@ -453,6 +491,43 @@ static void bind(PharaohWindowsSimulation *s)
     s->lifecycle.cities=(PharaohLifecycleCity *)(void *)v->players;
     s->lifecycle.current_player=current_player;
     s->lifecycle.road_access=pharaoh_mission_scene_road_access(s->scene);
+    pharaoh_mission_scene_bind_map_leaf(s->scene, &s->map_leaf);
+    s->lifecycle.terrain=surface->map;
+    s->lifecycle.map_leaf=&s->map_leaf;
+    s->lifecycle.well_list=native(s,0x0078d9a8u,2);
+    s->lifecycle.well_count=native_or(s,0x0078d7f0u,4,&s->g.well_count);
+    s->lifecycle.well_index=native_or(s,0x0078d7f4u,4,&s->g.well_index);
+    s->desirability_rings=(PharaohDesirabilityRingContext){
+        .rings=surface->rings,.distance_grid_offsets=surface->distance_offsets,
+        .desirability=native(s,0x00ac2d4cu,1),.mark_cursor=&s->g.desirability_mark,
+        .grid_start=&geometry->grid_start,.map_width=&s->g.map_width,.map_height=&s->g.map_height};
+    s->desirability=(PharaohDesirabilityRebuildContext){
+        .rings=&s->desirability_rings,.buildings=(const uint8_t *)(const void *)v->buildings,
+        .highest_building=s->lifecycle.highest_building_id,
+        .models=(const uint8_t *)(const void *)s->host->building_models,
+        .terrain=v->terrain,.footprint=native(s,0x00b285ccu,1),
+        .grid_row_skip=&geometry->grid_border};
+    {
+        const PharaohBuildingImageProperty *properties =
+            pharaoh_mission_scene_building_properties(s->scene);
+        uint8_t *city = players + (uint32_t)*current_player * 0x49d8u;
+        for (int32_t type = 0; type < PHARAOH_BUILDING_MODEL_RECORD_COUNT; ++type) {
+            /* Native 0x005D06EC: DWORD +0x10 of each 0x005D06DC row. */
+            memcpy(&s->labor_types[type].category, properties[type].native_0c + 4, 4);
+            s->labor_models[type].workers = s->host->building_models[type].laborers;
+        }
+        s->labor=(PharaohCityLaborContext){
+            .categories=(PharaohLaborCategory *)(void *)(city + 0x2b2cu),
+            .available=(const int32_t *)(const void *)(city + 0x2b28u),
+            .employed=(int32_t *)(void *)(city + 0x2bf4u),
+            .free_workers=(int32_t *)(void *)(city + 0x2bf8u),
+            .unemployment_rate=(int32_t *)(void *)(city + 0x2bfcu),
+            .unfilled=(int32_t *)(void *)(city + 0x2c04u),
+            .weights=labor_weights,.type_categories=s->labor_types,.models=s->labor_models,
+            .buildings=v->buildings,.highest_building_id=s->lifecycle.highest_building_id,
+            .resource_flags=(const int16_t *)(const void *)(city + 0x28b6u),
+            .industry=pharaoh_mission_scene_farm_query(s->scene)};
+    }
     s->migration.buildings=(PharaohMigrationHouse *)(void *)v->buildings;
     s->migration.highest_building_id=s->lifecycle.highest_building_id;
     s->migration.cities=(PharaohMigrationCity *)(void *)v->players;
@@ -469,7 +544,7 @@ static void bind(PharaohWindowsSimulation *s)
     s->yearly_exports_total=native(s,0x0078d668u,4);
     s->interest_rate=native(s,0x00784ddcu,4);
     s->random=pharaoh_mission_scene_random(s->scene);
-    s->fire_spread_direction=native(s,0x0078d808u,4);
+    s->fire_spread_direction=native_or(s,0x0078d808u,4,&s->g.fire_spread_direction);
     s->day = (PharaohDayTickContext){
         .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
         .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
@@ -517,7 +592,9 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
         && s->service_decay.row_start && s->service_decay.row_end
         && s->yearly_imports_total && s->yearly_exports_total
-        && s->interest_rate
+        && s->interest_rate && s->lifecycle.terrain && s->lifecycle.well_list
+        && s->desirability_rings.desirability && s->desirability.footprint
+        && s->desirability_rings.rings && s->desirability_rings.distance_grid_offsets
         && s->random && s->fire_spread_direction;
 }
 
