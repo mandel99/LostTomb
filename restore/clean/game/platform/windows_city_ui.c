@@ -595,6 +595,16 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
     return pharaoh_building_info_draw_bindings_foreground(&u->info_draw_bindings).support==PHARAOH_INFO_DRAW_READY;
 }
 
+int32_t pharaoh_windows_city_ui_sidebar(PharaohWindowsStartupHost *h,
+    const PharaohSidebarBackgroundState **state,
+    const PharaohSidebarBackgroundOperations **operations)
+{
+    struct PharaohWindowsCityUi *const u=h->city_ui;
+    if(u==NULL||u->sidebar.screen_width==NULL) return 0;
+    *state=&u->sidebar;*operations=&u->sidebar_ops;
+    return 1;
+}
+
 void pharaoh_windows_city_ui_release(PharaohWindowsStartupHost *h)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;

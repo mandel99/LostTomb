@@ -11,6 +11,10 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/scenario/tutorial_complete.h"
+#include "pharaoh/city/food_supply.h"
+#include "pharaoh/city/food_rate.h"
 #include "pharaoh/population/criminals.h"
 #include "pharaoh/map/building_access_queries.h"
 #include "pharaoh/city/finance_money.h"
@@ -63,6 +67,8 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t highest_walker;         /* 0x00BCD5F0, rebuilt from the walker table */
     uint8_t farm_schedule[10];      /* 0x00BCA350 */
     int32_t criminal_tick;          /* 0x00978D80 when not saved */
+    int32_t menu_item_counts[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT]; /* 0x006FDC58 */
+    uint32_t food_editor_active;    /* 0x00784BBC when not saved */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -97,6 +103,14 @@ struct PharaohWindowsSimulation {
     PharaohIndustryProductionContext production;
     PharaohIndustryProductionOperations production_ops;
     PharaohCriminalContext criminals;
+    PharaohTutorialMenuCountsContext menu_counts;
+    const PharaohSidebarBuildButton *menu_buttons[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT];
+    uint8_t *menu_animation[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT];
+    PharaohTutorialCompletionContext tutorial;
+    PharaohTempleWageBonusContext food_requested_city, food_selected_city;
+    PharaohFoodRateContext food_rate;
+    PharaohCityFoodContext food_player_one;
+    PharaohCityFoodUpdateContext food_update;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -305,6 +319,20 @@ static void entertainment_step(PharaohWindowsSimulation *s)
     memcpy(metrics, &m, sizeof m);
     for (uint32_t i = 0; i < sizeof metrics / sizeof metrics[0]; ++i)
         memcpy(city + culture_metric_offsets[i], &metrics[i], 4);
+}
+
+/* ---- tutorial completion 0x00417AE0 ---- */
+
+/* The completion redraws the live sidebar; it exists once the city UI opened. */
+static int tutorial_ready(PharaohWindowsSimulation *s)
+{
+    const PharaohSidebarBackgroundState *state;
+    const PharaohSidebarBackgroundOperations *operations;
+    if (!s->messages_bound || !pharaoh_windows_city_ui_sidebar(s->host, &state, &operations))
+        return 0;
+    s->tutorial.sidebar = state;
+    s->tutorial.sidebar_operations = operations;
+    return 1;
 }
 
 /* ---- criminals 0x00469B90 ---- */
@@ -695,6 +723,10 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_BUILDING_DESIRABILITY:
         building_desirability_step(s);
         return;
+    case PHARAOH_TICK_FOOD:
+        if (!tutorial_ready(s)) break;
+        pharaoh_city_update_food(&s->food_update);
+        return;
     case PHARAOH_TICK_CRIMINALS:
         pharaoh_criminals_update(&s->criminals);
         return;
@@ -871,6 +903,46 @@ static void bind(PharaohWindowsSimulation *s)
             .create_walker=create_walker};
     }
     s->elevation=native(s,0x00ab623cu,1);
+    {
+        PharaohBuildMenuContext *menu = pharaoh_mission_scene_build_menu_live(s->scene);
+        uint8_t *player_one = players + 0x49d8u;
+        uint8_t *selected = players + (uint32_t)*current_player * 0x49d8u;
+        /* Native buttons 0x005C7388 stride 0x24: category +4, animation byte +3. */
+        for (int32_t i = 0; i < PHARAOH_TUTORIAL_MENU_BUTTON_COUNT; ++i) {
+            s->menu_buttons[i] = &menu->sidebar_buttons[0][i];
+            s->menu_animation[i] = (uint8_t *)(void *)&menu->sidebar_buttons[0][i] + 3;
+        }
+        s->menu_counts=(PharaohTutorialMenuCountsContext){menu,s->menu_buttons,
+            native_or(s,0x006fdc58u,48,s->g.menu_item_counts),s->menu_animation};
+        s->tutorial=(PharaohTutorialCompletionContext){
+            .flags=native(s,0x007027b8u,26),.menu_flags=native(s,0x006fdc88u,1),
+            .mission_id=&s->host->settings.mission_id,
+            .advisor_override=&s->host->settings.is_custom_scenario, /* 0x00E38EBC */
+            .rules=pharaoh_mission_scene_program(s->scene)->menu_tables->tutorial_rules,
+            .counts=&s->menu_counts,.messages=&s->messages.publish};
+        s->food_requested_city=(PharaohTempleWageBonusContext){v->buildings,
+            (const uint16_t *)(const void *)(player_one + 0x4478u),
+            (const int32_t *)(const void *)(player_one + 0x472cu)};
+        s->food_selected_city=(PharaohTempleWageBonusContext){v->buildings,
+            (const uint16_t *)(const void *)(selected + 0x4478u),
+            (const int32_t *)(const void *)(selected + 0x472cu)};
+        s->food_rate=(PharaohFoodRateContext){&s->food_requested_city,&s->food_selected_city};
+#define BANK(off) ((uint32_t *)(void *)(player_one + (off)))
+        s->food_player_one=(PharaohCityFoodContext){
+            .buildings=v->buildings,.models=s->host->building_models,
+            .building_count=s->lifecycle.highest_building_id,
+            .population=(const int32_t *)(const void *)(player_one + 0x24u),
+            .editor_active=native_or(s,0x00784bbcu,4,&s->g.food_editor_active),
+            .stocks=BANK(0x483cu),.total_stored=BANK(0x296cu),.available_types=BANK(0x2970u),
+            .months=BANK(0x2b18u),.staffed_granaries=BANK(0x2b1cu),.under_100=BANK(0x45b0u),
+            .under_50=BANK(0x45b4u),.under_50_with_food=BANK(0x45b8u),
+            .monthly_need=(int32_t *)(void *)(player_one + 0x45acu),
+            .road=s->lifecycle.road_access,.rate=&s->food_rate,.tutorial=&s->tutorial};
+#undef BANK
+        s->food_update=(PharaohCityFoodUpdateContext){native(s,0x00ea624au,1),
+            &s->food_player_one,v->buildings,s->lifecycle.highest_building_id,
+            s->food_player_one.editor_active};
+    }
     s->unemployment=(PharaohUnemploymentContext){
         .cities=(PharaohUnemploymentCity *)(void *)v->players,.current_player=current_player,
         .labor=&s->labor,.scenario_start_year=native(s,0x007848d8u,2),
@@ -943,7 +1015,7 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->yearly_imports_total && s->yearly_exports_total
         && s->interest_rate && s->walker_create.ferry_queues
         && s->walker_create.group_children && s->walker_create.formations
-        && s->names_ok && s->criminals.resources && s->elevation && s->walker_create.trader_records
+        && s->names_ok && s->criminals.resources && s->elevation && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records
         && s->walker_create.next_trader_record && s->walker_create.created_sequence
         && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
         && s->desirability_rings.desirability && s->desirability.footprint
