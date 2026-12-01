@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for full-map road refresh 0x0047B570",
+  "owner":"pharaoh_map_refresh_roads",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The day step reuses the fully initialized mission-scene PharaohMapSurfaceContext and its real map, geometry, image tables and flood owners.",
+  "verification":"REA/Ghidra confirms 0x0047B570 calls the region owner over 0,0,width-1,height-1; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}

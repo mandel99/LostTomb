@@ -290,6 +290,9 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_formation_update_morale_live(
             (PharaohNativeLegionRecord *)(void *)s->saved->destinations[24]);
         return;
+    case PHARAOH_DAY_STEP_ROADS:
+        pharaoh_map_refresh_roads(pharaoh_mission_scene_surface(s->scene));
+        return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
         return;
