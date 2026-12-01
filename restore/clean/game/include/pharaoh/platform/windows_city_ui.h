@@ -5,6 +5,7 @@
 #include "pharaoh/ui/build_menu.h"
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/runtime/camera_scroll.h"
+#include "pharaoh/ui/sidebar_background.h"
 
 struct PharaohWindowsStartupHost;
 struct PharaohWindowsCityUi;
@@ -33,6 +34,10 @@ uint8_t pharaoh_windows_city_ui_sidebar_slide(
 void pharaoh_windows_city_ui_sidebar_slide_input(
     struct PharaohWindowsStartupHost *,int32_t mouse_x,int32_t mouse_y,
     const PharaohCameraScrollInput *,const PharaohCameraScrollContext *);
+/* The live sidebar background owner, or 0 before the city UI is opened. */
+int32_t pharaoh_windows_city_ui_sidebar(struct PharaohWindowsStartupHost *,
+    const PharaohSidebarBackgroundState **state,
+    const PharaohSidebarBackgroundOperations **operations);
 void pharaoh_windows_city_ui_release(struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down);

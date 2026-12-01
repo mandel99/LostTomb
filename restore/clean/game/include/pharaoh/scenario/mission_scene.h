@@ -102,6 +102,7 @@ void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *scene,
     PharaohNativeMapLeafContext *leaf);
 const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const PharaohMissionScene *scene);
 const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMissionScene *scene);
+PharaohBuildMenuContext *pharaoh_mission_scene_build_menu_live(PharaohMissionScene *scene);
 /* Native 0x0078D5F0: five entertainment venue coverage DWORDs. */
 const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *scene);
 /* Road-access map 0x0047FE60 family; results land in its result_x/result_y. */
