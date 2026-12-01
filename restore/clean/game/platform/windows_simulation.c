@@ -97,6 +97,7 @@ struct PharaohWindowsSimulation {
     PharaohIndustryProductionContext production;
     PharaohIndustryProductionOperations production_ops;
     PharaohCriminalContext criminals;
+    const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
     int messages_bound;
@@ -250,6 +251,29 @@ static void services_store(PharaohWindowsSimulation *s)
         b[HS_EDUCATION] = h->education; b[HS_HEALTH] = h->health; b[HS_GODS] = h->num_gods;
         b[HS_ENTERTAINMENT] = (uint8_t)h->entertainment;
     }
+}
+
+/* 0x004539E0: 0x005CC8C0 footprint offsets (scene surface footprints). */
+static int32_t footprint_offset(void *data, int32_t row, int32_t col)
+{
+    const PharaohMapSurfaceContext *surface =
+        pharaoh_mission_scene_surface(((PharaohWindowsSimulation *)data)->scene);
+    return (int32_t)surface->footprints[row][col].grid_offset;
+}
+
+static void building_desirability_step(PharaohWindowsSimulation *s)
+{
+    const int32_t count = *s->lifecycle.highest_building_id + 1;
+    for (int32_t id = 0; id < count; ++id) {
+        const uint8_t *b = record(s, id);
+        PharaohServiceBuilding *v = &s->service_view[id];
+        v->in_use = b[0] == 1; v->size = b[3];
+        memcpy(&v->grid_offset, b + 0x0c, 4);
+        v->desirability = (int8_t)b[0xbe]; v->adjacent_to_water = b[0xc0];
+    }
+    pharaoh_buildings_update_desirability(s->service_view, (size_t)count,
+        s->desirability_rings.desirability, s->elevation, footprint_offset, s);
+    for (int32_t id = 0; id < count; ++id) record(s, id)[0xbe] = (uint8_t)s->service_view[id].desirability;
 }
 
 /* Player-bank DWORDs of PharaohCultureMetrics (bank 0x00EA1870 + player * 0x49D8). */
@@ -668,6 +692,9 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_ENTERTAINMENT:
         entertainment_step(s);
         return;
+    case PHARAOH_TICK_BUILDING_DESIRABILITY:
+        building_desirability_step(s);
+        return;
     case PHARAOH_TICK_CRIMINALS:
         pharaoh_criminals_update(&s->criminals);
         return;
@@ -843,6 +870,7 @@ static void bind(PharaohWindowsSimulation *s)
             .user=s,.select_text=criminal_select_text,.road_within=criminal_road_within,
             .create_walker=create_walker};
     }
+    s->elevation=native(s,0x00ab623cu,1);
     s->unemployment=(PharaohUnemploymentContext){
         .cities=(PharaohUnemploymentCity *)(void *)v->players,.current_player=current_player,
         .labor=&s->labor,.scenario_start_year=native(s,0x007848d8u,2),
@@ -915,7 +943,7 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->yearly_imports_total && s->yearly_exports_total
         && s->interest_rate && s->walker_create.ferry_queues
         && s->walker_create.group_children && s->walker_create.formations
-        && s->names_ok && s->criminals.resources && s->walker_create.trader_records
+        && s->names_ok && s->criminals.resources && s->elevation && s->walker_create.trader_records
         && s->walker_create.next_trader_record && s->walker_create.created_sequence
         && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
         && s->desirability_rings.desirability && s->desirability.footprint
