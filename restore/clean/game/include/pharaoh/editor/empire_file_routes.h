@@ -1,0 +1,35 @@
+#ifndef PHARAOH_EDITOR_EMPIRE_FILE_ROUTES_H
+#define PHARAOH_EDITOR_EMPIRE_FILE_ROUTES_H
+
+#include <stdint.h>
+
+typedef struct PharaohEmpireFileOperations {
+    void *user_data;
+    void (*read_part)(void *, const char *file, void *buffer, int32_t size, int32_t offset);  /* 0x004CE480 */
+    void (*write_part)(void *, const char *file, const void *buffer, int32_t size, int32_t offset); /* 0x004CE920 */
+    void (*upgrade_object_flags)(void *);                                   /* 0x004D19E0 */
+    void (*free_memory)(void *, void *block);                               /* 0x00561A2B */
+    void *(*allocate)(void *, uint32_t size);                               /* 0x00561A1D */
+    int32_t (*generate_samples)(void *, uint8_t *route, int32_t from, int32_t to, int32_t written); /* 0x00445D10 */
+    void (*bind_cities)(void *, uint8_t *route);                            /* 0x00407F90 */
+    void (*refresh_object_images)(void *);                                  /* 0x00442660 */
+    void (*refresh_city_dimensions)(void *);                                /* 0x004426C0 */
+} PharaohEmpireFileOperations;
+
+typedef struct PharaohEmpireFileContext {
+    const char *const *file_name;      /* 0x005D2A28 */
+    uint8_t *slot_headers;             /* 0x007843D8, 40 x 0x20 */
+    const int32_t *current_slot;       /* 0x00784F10 */
+    uint8_t *objects;                  /* 0x0077F748, 200 x 0x62 (0x4C stored) */
+    uint8_t *routes;                   /* 0x00776FB0, 50 x 0x144 (0x4C90 stored) */
+} PharaohEmpireFileContext;
+
+/* Complete typed C translations of Pharaoh.exe entries. Route records keep
+   the sample buffer at +4, count +0x134, capacity +0x138, BYTE +0x140 kind,
+   BYTE +0x141 waypoint count with int16 (x, y, -) waypoints from +8. */
+void pharaoh_empire_file_load_slot(const PharaohEmpireFileContext *c,
+    const PharaohEmpireFileOperations *o, int32_t slot);                   /* 0x00444270 */
+void pharaoh_empire_file_save_current(const PharaohEmpireFileContext *c,
+    const PharaohEmpireFileOperations *o);                                  /* 0x004444E0 */
+
+#endif
