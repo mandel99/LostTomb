@@ -22,6 +22,7 @@
 #include "pharaoh/population/house_consumption.h"
 #include "pharaoh/population/house_food_consumption.h"
 #include "pharaoh/population/player_census_live.h"
+#include "pharaoh/population/displaced.h"
 #include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/simulation/flood_canals.h"
@@ -130,6 +131,7 @@ struct PharaohWindowsSimulation {
     PharaohDayTickOperations day_ops;
     PharaohLifecycleContext lifecycle;
     PharaohMigrationContext migration;
+    PharaohDisplacedPopulationContext displaced;
     PharaohServiceVisitDecayState service_decay;
     PharaohNativeMapLeafContext map_leaf;
     PharaohDesirabilityRingContext desirability_rings;
@@ -1206,6 +1208,13 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_HOUSING_CAPACITY:
         pharaoh_housing_rebuild_capacity(&s->migration);
         return;
+    case PHARAOH_TICK_OVERCROWDING:
+        if (s->displaced.random_pool == NULL || s->displaced.random_pool_index == NULL
+                || s->displaced.map_origin == NULL || s->walker_create.walkers == NULL) break;
+        names_load(s);
+        pharaoh_housing_displace_overcrowding(&s->migration);
+        names_store(s);
+        return;
     case PHARAOH_TICK_WATER_ACCESS:
         pharaoh_city_update_water_access(&s->lifecycle);
         return;
@@ -1691,6 +1700,13 @@ static void bind(PharaohWindowsSimulation *s)
     s->migration.house_ids=s->house_ids;
     s->migration.house_count=&s->house_count;
     s->migration.house_index=&s->house_index;
+    s->displaced=(PharaohDisplacedPopulationContext){
+        .walker_create=&s->walker_create,
+        .cities=(PharaohDisplacedPopulationCity *)(void *)v->players,
+        .random_pool=s->host->game_random_generator.pool,
+        .random_pool_index=s->host->game_random_generator.pool_index,
+        .map_origin=&geometry->grid_start};
+    s->migration.displaced=&s->displaced;
     s->service_decay=(PharaohServiceVisitDecayState){
         .grid=v->service_visits,.counter=&s->g.service_decay_counter,
         .row_count=geometry->height,.row_offsets=surface->row_start_offset,
