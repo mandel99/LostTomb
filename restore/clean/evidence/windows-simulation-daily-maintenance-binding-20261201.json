@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for daily maintenance 0x004E1850, 0x004EA740 and 0x004E9700",
+  "owners":["pharaoh_native_positive_counters_decrement_004e1850","pharaoh_native_active_counter_decrement_004ea740","pharaoh_population_history_record_month"],
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The host owns runtime counters 0x00E95124..0x00E95170; current-player offsets 0x44D0/0x44D4 hold the active countdown; the native history is the exact PharaohPopulationHistory layout at player offset 0x3C with population at 0x24.",
+  "verification":"REA/Ghidra confirmed all addresses, counts and update order; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
