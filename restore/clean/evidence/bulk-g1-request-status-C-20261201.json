@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044D520": {
+   "name": "pharaoh_request_dispatch_status",
+   "native": "index-th enabled active request: id; money (0x24) needs treasury > amount; troops (0x25): route 0..0x31 with kind 2 at 0x007770F0+r*0x144 checks player BYTEs +0x4668/+0x466A (-6) and +0x4669/+0x4665 (-5), else +0x466B (-4) and +0x4666 (-3), then -2; goods need traded +0x48F0 >= amount*100; else id+1"
+  },
+  "0x00449750": {
+   "name": "pharaoh_request_troop_progress",
+   "native": "thiscall ret 0x10; outputs cleared (city -1); type BYTE +2 == 1, active +0x32, item +4 == 0x25; route +0x1C via 0x00447430 ours-first byte; months >= 1; state 5: 100 - left*100/months, 6..7: left*100/months, else AL 0; clamp 0..100, reversed when ours first; route kind == 1; AL 1"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
