@@ -11,6 +11,7 @@
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/population/migration.h"
 #include "pharaoh/population/culture_metrics.h"
+#include "pharaoh/population/player_census_live.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/simulation/day_tick.h"
@@ -220,6 +221,14 @@ static void day_step(void *data, PharaohDayTickStep step)
             s->saved->view.buildings,highest_building(s),
             (PharaohHousePopulationPlayerMetrics *)(void *)&s->saved->view.players[*s->tick.current_player]);
         return;
+    case PHARAOH_DAY_STEP_4E8DB0: {
+        PharaohPlayerCensusLive census={
+            .players=(PharaohUpgradePlayerRecord *)(void *)s->saved->view.players,
+            .current_player=(const int32_t *)(const void *)s->saved->view.current_player,
+            .buildings=s->saved->view.buildings};
+        pharaoh_population_update_house_native_e4(&census);
+        return;
+    }
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
         return;
