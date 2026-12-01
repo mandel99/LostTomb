@@ -59,7 +59,7 @@ void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
     }
     *c->selected_object = index;
     r[1] = *c->mouse_right != 0 ? 2 : 1;
-    image = get16(r, 0x0c);
+    image = (uint16_t)get16(r, 0x0c); /* native zero-extends the WORD */
     record = image < *c->image_count ? image : 0;
     w = get16(c->image_records + (size_t)record * 0x40u, 0x0c);
     h = get16(c->image_records + (size_t)record * 0x40u, 0x0e);
