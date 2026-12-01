@@ -6,6 +6,7 @@
 
 #include "pharaoh/building/tick_counters.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/lifecycle.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
@@ -42,6 +43,7 @@ struct PharaohWindowsSimulation {
     PharaohTickPhaseOperations tick_ops;
     PharaohDayTickContext day;
     PharaohDayTickOperations day_ops;
+    PharaohLifecycleContext lifecycle;
     uint64_t unbound_tick, unbound_day;
     uint32_t unbound_callbacks;
 };
@@ -148,6 +150,9 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_HOUSES_COVERED:
         pharaoh_buildings_decay_houses_covered(buildings, highest_building(s));
         return;
+    case PHARAOH_TICK_WORKSHOP_STOCK:
+        pharaoh_city_workshop_stock_update(&s->lifecycle);
+        return;
     case PHARAOH_TICK_TAX_COLLECTOR_DECAY:
         pharaoh_house_service_decay_tax_collector(buildings, highest_building(s));
         return;
@@ -213,6 +218,11 @@ static void bind(PharaohWindowsSimulation *s)
 
     s->g.map_width = geometry->width;
     s->g.map_height = geometry->height;
+    s->lifecycle.buildings=(PharaohLifecycleBuilding *)(void *)v->buildings;
+    s->lifecycle.highest_building_id=native(s,0x0078d790u,4);
+    s->lifecycle.cities=(PharaohLifecycleCity *)(void *)v->players;
+    s->lifecycle.current_player=current_player;
+    s->lifecycle.road_access=pharaoh_mission_scene_road_access(s->scene);
     s->day = (PharaohDayTickContext){
         .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
         .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
@@ -251,7 +261,9 @@ static int bound_ok(const PharaohWindowsSimulation *s)
     return d->day && d->total_days && d->month && d->year && d->players && d->current_player
         && d->tutorial_a && d->tutorial_b && d->tutorial_c && t->tick && t->sound_countdowns[0]
         && t->sound_countdowns[1] && t->sound_countdowns[2] && t->sweep_countdown
-        && t->sweep_total && t->walkers && t->pyramid_countdown;
+        && t->sweep_total && t->walkers && t->pyramid_countdown
+        && s->lifecycle.buildings && s->lifecycle.highest_building_id
+        && s->lifecycle.cities && s->lifecycle.current_player && s->lifecycle.road_access;
 }
 
 PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,

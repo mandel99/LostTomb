@@ -618,6 +618,8 @@ PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *r)
 {return &r->occupancy;}
 PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *r)
 {return &r->surface;}
+PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *r)
+{return &r->road_access;}
 int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *r)
 {return r->flood_world.state;}
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *r)

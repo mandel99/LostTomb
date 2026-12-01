@@ -1,0 +1,15 @@
+{
+  "scope":"Live Windows mission simulation binding for tick step 0x0045E6C0",
+  "owner":"pharaoh_city_workshop_stock_update",
+  "host":"game/platform/windows_simulation.c",
+  "bindings":{
+    "buildings":"loaded mission PharaohSavedSceneViews.buildings",
+    "highest_building_id":"saved native 0x0078D790",
+    "cities":"loaded 0x49D8-byte player records",
+    "current_player":"loaded mission current-player cell",
+    "road_access":"initialized mission-scene PharaohRoadAccessContext"
+  },
+  "behavior":"Tick phase PHARAOH_TICK_WORKSHOP_STOCK now invokes the clean owner instead of setting its unbound bit.",
+  "verification":"Win32 Release pharaoh_clean_bootstrap build and link passed.",
+  "remaining":"The other lifecycle-backed steps require additional live map, routing, consumption, fire and allocation subcontexts."
+}

@@ -92,6 +92,7 @@ const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *sc
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *scene);
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *scene);
 PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *scene);
+PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *scene);
 int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *scene);
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *scene);
