@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x004463C0": {
+   "name": "pharaoh_invasion_warning_post",
+   "native": "event type BYTE +2 == 2; kind WORD +4: 1 (0xB6/0xBE), 2 (0xAC/0xB4+favour), 3 (0xA2/0xAA+favour), 4 (0xFF/0x107); payload built; phrase 0x128/0x127/0x129 for kinds 1/2/4 (3 posts nothing); popup and message 0x85 with WORD 0x00775900"
+  },
+  "0x004454D0": {
+   "name": "pharaoh_yard_import_capacity",
+   "native": "yards 0x48/0xC1; limit checks (0 and amount); free 0xC80 minus part loads +0x3C over 8 parts; status 1 quota WORD +0x286E*100 else 0x00775810 limit, against traded +0x48F0; loads of 100"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
