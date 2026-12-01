@@ -21,6 +21,7 @@
 #include "pharaoh/population/house_evolve.h"
 #include "pharaoh/population/house_consumption.h"
 #include "pharaoh/simulation/debt_penalty.h"
+#include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/building/temple_images.h"
@@ -646,7 +647,7 @@ static void finance_step(PharaohWindowsSimulation *s, PharaohDayTickStep step)
     finance_store(s,&f);
 }
 
-static void yearly_trade_step(PharaohWindowsSimulation *s)
+static void trade_stats_step(PharaohWindowsSimulation *s)
 {
     uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
     PharaohYearlyTradeStats stats={
@@ -656,6 +657,13 @@ static void yearly_trade_step(PharaohWindowsSimulation *s)
     finance_write(city,0x476c,stats.imports_current); finance_write(city,0x4770,stats.imports_previous);
     finance_write(city,0x4774,stats.imports_accumulator); finance_write(city,0x4778,stats.exports_current);
     finance_write(city,0x477c,stats.exports_previous); finance_write(city,0x4780,stats.exports_accumulator);
+}
+
+static void yearly_trade_step(PharaohWindowsSimulation *s)
+{
+    pharaoh_empire_city_reset_yearly_trade_amounts(
+        (const PharaohEmpireCityRecord *)(const void *)s->saved->destinations[50],
+        (PharaohEmpireTradeAmounts *)(void *)s->saved->destinations[114]);
 }
 
 static void yearly_tax_step(PharaohWindowsSimulation *s)
@@ -730,6 +738,9 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_YEARLY_TRADE:
         yearly_trade_step(s);
+        return;
+    case PHARAOH_DAY_STEP_TRADE_STATS:
+        trade_stats_step(s);
         return;
     case PHARAOH_DAY_STEP_YEAR_FINANCE:
         yearly_tax_step(s);
