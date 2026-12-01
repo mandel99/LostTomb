@@ -11,6 +11,7 @@
 #include "pharaoh/map/routing_search.h"
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/population/health_coverage.h"
+#include "pharaoh/ui/city_pending_actions.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -127,6 +128,7 @@ struct PharaohMissionScene {
     PharaohMonumentAnimationRegistry animations;
     PharaohTextSelection text;
     PharaohCityMessageScenarioReset messages;
+    PharaohMenuMessageRecord message_swap;
     int32_t message_queue[20],message_shown,message_scroll,message_list_scroll;
     int32_t message_posted,message_fire,message_collapse,message_reserved[4],message_problem_count;
     PharaohMissionRecordApplyState record_apply;
@@ -651,6 +653,15 @@ void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *r,
 
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *r)
 {return &r->messages;}
+
+void pharaoh_mission_scene_sort_messages(PharaohMissionScene *r)
+{
+    const PharaohCityPendingMessageContext c={
+        .messages=r->messages.messages,.swap=&r->message_swap,
+        .selected_message=r->messages.current_id,.message_count=r->messages.messages_used,
+        .scroll_limit=&r->message_scroll,.scroll_index=&r->message_list_scroll};
+    pharaoh_city_messages_sort(&c);
+}
 
 void pharaoh_mission_scene_bind_camera(PharaohMissionScene *r,PharaohCameraScrollContext *camera)
 {

@@ -104,6 +104,7 @@ const PharaohBuildMenuContext *pharaoh_mission_scene_build_menu(const PharaohMis
 void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *scene,
     PharaohBriefingHintContext *hint,PharaohTextSelection *selection);
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *scene);
+void pharaoh_mission_scene_sort_messages(PharaohMissionScene *scene);
 /* Actual initialized702900 record bank; camera uses its702984 view. */
 struct PharaohCameraScrollContext;
 void pharaoh_mission_scene_bind_camera(PharaohMissionScene *,struct PharaohCameraScrollContext *);

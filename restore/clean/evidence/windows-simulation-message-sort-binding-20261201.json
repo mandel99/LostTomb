@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for message sorting 0x004E1640",
+  "owner":"pharaoh_city_messages_sort",
+  "host":"game/scenario/mission_scene.c and game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The scene adapter aliases saved message records (chunk 77), selected id (chunk 80), shared count (chunk 79), its existing scroll cells and one scene-owned 48-byte swap record. No unrelated UI fields are reachable by the sort owner.",
+  "verification":"REA/Ghidra confirms only these records and cells are accessed; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
