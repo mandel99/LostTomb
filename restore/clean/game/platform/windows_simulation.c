@@ -8,6 +8,7 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/building/lifecycle.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/city/taxes.h"
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/population/migration.h"
 #include "pharaoh/population/culture_metrics.h"
@@ -210,6 +211,27 @@ static void population_history_step(PharaohWindowsSimulation *s)
         (PharaohPopulationHistory *)(void *)(city+0x3c),(int32_t)finance_read(city,0x24));
 }
 
+static void taxes_step(PharaohWindowsSimulation *s)
+{
+    static const int32_t difficulty_scales[5]={50,50,50,50,50};
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    PharaohCityTaxContext taxes={
+        .buildings=s->saved->view.buildings,.highest_building_id=s->lifecycle.highest_building_id,
+        .metrics=(const PharaohHouseTaxMetric *)(const void *)((const uint8_t *)s->host->house_models+
+            offsetof(PharaohHouseModel,tax_multiplier)),.tax_rate=(const int32_t *)(const void *)(city+0x08),
+        .difficulty=(const uint32_t *)(const void *)&s->host->settings.difficulty,
+        .month=(const uint32_t *)(const void *)s->day.month,.difficulty_scales=difficulty_scales,
+        .population_collected=(uint32_t *)(void *)(city+0x2c20),
+        .population_uncollected=(uint32_t *)(void *)(city+0x2c28),
+        .weighted=(PharaohTaxWeightedBand *)(void *)(city+0x2c54),
+        .tier_population=(uint32_t *)(void *)(city+0x268c),
+        .year_collected=(uint32_t *)(void *)(city+0x2c3c),
+        .year_uncollected=(uint32_t *)(void *)(city+0x2c44),
+        .coverage=(uint32_t *)(void *)(city+0x2c30),.treasury=(uint32_t *)(void *)(city+0x0c),
+        .taxes_this_year=(uint32_t *)(void *)(city+0x2c4c),.forecast=(uint32_t *)(void *)(city+0x45ec)};
+    (void)pharaoh_city_taxes_collect_month(&taxes);
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
@@ -259,6 +281,9 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_TOMB_MATERIALS:
         pharaoh_game_tick_update_tomb_material_requests(
             s->saved->view.walkers,s->saved->view.buildings,s->g.tomb_material_requests);
+        return;
+    case PHARAOH_DAY_STEP_TAXES:
+        taxes_step(s);
         return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);

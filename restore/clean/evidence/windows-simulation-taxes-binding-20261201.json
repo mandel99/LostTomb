@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for monthly taxes 0x004599D0",
+  "owner":"pharaoh_city_taxes_collect_month",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"All current-player fields use the offset-qualified PharaohCityTaxContext contract; model address 0x0070CE18 is the loaded house-model tax_multiplier field with 88-byte stride; native difficulty scales 0x005D1974 are five DWORD values of 50.",
+  "verification":"Existing evidence/city-taxes-native-20261127.json binds every width, offset and update order; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
