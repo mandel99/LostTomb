@@ -570,6 +570,7 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/simulation/tick_phases.c
     game/events/gift_event.c
     game/events/invasion_event.c
     game/population/house_food_consumption.c
