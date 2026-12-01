@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for yearly tax step 0x00459E50",
+  "owner":"pharaoh_finance_handle_year_change",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"REA-observed current-player tax fields at offsets 0x2C3C..0x2C50 are adapted to PharaohFinanceTaxYear; the loaded building pool and saved 0x0078D790 highest ID provide the house reset range.",
+  "verification":"REA/Ghidra confirms the six player fields and 0x108-byte building scan; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
