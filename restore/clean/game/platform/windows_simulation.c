@@ -23,6 +23,8 @@
 #include "pharaoh/population/house_food_consumption.h"
 #include "pharaoh/population/player_census_live.h"
 #include "pharaoh/population/displaced.h"
+#include "pharaoh/population/demography_tables.h"
+#include "pharaoh/building/housing_warnings.h"
 #include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/simulation/flood_canals.h"
@@ -132,6 +134,7 @@ struct PharaohWindowsSimulation {
     PharaohLifecycleContext lifecycle;
     PharaohMigrationContext migration;
     PharaohDisplacedPopulationContext displaced;
+    PharaohHousingWarningContext migration_warnings;
     PharaohServiceVisitDecayState service_decay;
     PharaohNativeMapLeafContext map_leaf;
     PharaohDesirabilityRingContext desirability_rings;
@@ -1215,6 +1218,18 @@ static void tick_step(void *data, PharaohTickStep step)
         pharaoh_housing_displace_overcrowding(&s->migration);
         names_store(s);
         return;
+    case PHARAOH_TICK_MIGRATION:
+        if (!s->messages_bound || s->migration.population_milestones == NULL
+                || s->migration.random_pool == NULL || s->migration.random_pool_index == NULL
+                || s->migration.warnings == NULL || s->migration.messages == NULL
+                || s->migration.messages->ui == NULL
+                || s->migration_warnings.editor_active == NULL
+                || s->migration_warnings.scenario_mode == NULL
+                || s->migration_warnings.warnings == NULL) break;
+        names_load(s);
+        pharaoh_migration_update(&s->migration);
+        names_store(s);
+        return;
     case PHARAOH_TICK_WATER_ACCESS:
         pharaoh_city_update_water_access(&s->lifecycle);
         return;
@@ -1700,6 +1715,24 @@ static void bind(PharaohWindowsSimulation *s)
     s->migration.house_ids=s->house_ids;
     s->migration.house_count=&s->house_count;
     s->migration.house_index=&s->house_index;
+    s->migration.walker_create=&s->walker_create;
+    s->migration.allocation=&s->allocation;
+    s->migration.tiles=&s->tiles;
+    s->migration.random_pool=s->host->game_random_generator.pool;
+    s->migration.random_pool_index=s->host->game_random_generator.pool_index;
+    s->migration.birth_rates=pharaoh_population_birth_rates;
+    s->migration.death_rates=pharaoh_population_death_rates;
+    s->migration.population_milestones=native(s,
+        PHARAOH_SCENE_NATIVE_POPULATION_MILESTONES,9);
+    s->migration.messages=&s->messages.publish;
+    s->migration.warnings=&s->migration_warnings;
+    s->migration_warnings=(PharaohHousingWarningContext){
+        .editor_active=native_or(s,PHARAOH_SCENE_NATIVE_FOOD_EDITOR,4,
+            &s->g.food_editor_active),
+        .scenario_mode=native(s,PHARAOH_SCENE_NATIVE_SCENARIO_MODE,4),
+        .current_player=current_player,.mission_id=&s->host->settings.mission_id,
+        .cities=(const PharaohHousingWarningCity *)(const void *)v->players,
+        .warnings=&s->messages.warnings};
     s->displaced=(PharaohDisplacedPopulationContext){
         .walker_create=&s->walker_create,
         .cities=(PharaohDisplacedPopulationCity *)(void *)v->players,
