@@ -1,0 +1,1255 @@
+Native disassembly (capstone, tools/disasm.py) of the house evolve table 0x005DA3D4 entries, pinned Pharaoh.exe fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d.
+Table 0x005DA3FC..0x005DA44B holds these 20 entries for house types 10..29.
+
+/* 00452980 pharaoh_house_evolve_10 */
+452980: mov eax, dword ptr [0x78d838]
+452985: mov ecx, eax
+452987: shl ecx, 5
+45298a: add ecx, eax
+45298c: cmp word ptr [ecx*8 + 0x7999f4], 0
+452995: jle 0x452a12
+452997: push eax
+452998: call 0x46b840
+45299d: add esp, 4
+4529a0: call 0x4539a0
+4529a5: test eax, eax
+4529a7: jne 0x452a12
+4529a9: mov edx, dword ptr [0x78d838]
+4529af: push edx
+4529b0: call 0x453af0
+4529b5: mov dword ptr [0x78d7e4], eax
+4529ba: mov eax, dword ptr [0x78d838]
+4529bf: push 0
+4529c1: push eax
+4529c2: call 0x453b40
+4529c7: add esp, 0xc
+4529ca: test eax, eax
+4529cc: jne 0x4529d9
+4529ce: mov dword ptr [0x78d7e4], 0xffffffff
+4529d8: ret 
+4529d9: mov eax, dword ptr [0x78d7e4]
+4529de: cmp eax, 1
+4529e1: jne 0x4529f8
+4529e3: mov ecx, dword ptr [0x78d838]
+4529e9: push eax
+4529ea: push ecx
+4529eb: call 0x453b40
+4529f0: add esp, 8
+4529f3: mov dword ptr [0x78d7e4], eax
+4529f8: test eax, eax
+4529fa: je 0x452a12
+4529fc: cmp eax, -1
+4529ff: je 0x452a12
+452a01: mov edx, dword ptr [0x78d838]
+452a07: push 0xb
+452a09: push edx
+452a0a: call 0x46cea0
+452a0f: add esp, 8
+452a12: ret 
+452a13: nop 
+452a14: nop 
+452a15: nop 
+452a16: nop 
+452a17: nop 
+452a18: nop 
+452a19: nop 
+452a1a: nop 
+452a1b: nop 
+452a1c: nop 
+452a1d: nop 
+452a1e: nop 
+452a1f: nop 
+
+/* 00452a20 pharaoh_house_evolve_11 */
+452a20: mov eax, dword ptr [0x78d838]
+452a25: mov ecx, eax
+452a27: shl ecx, 5
+452a2a: add ecx, eax
+452a2c: cmp word ptr [ecx*8 + 0x7999f4], 0
+452a35: jle 0x452afd
+452a3b: push eax
+452a3c: call 0x46b840
+452a41: add esp, 4
+452a44: call 0x4539a0
+452a49: test eax, eax
+452a4b: jne 0x452afd
+452a51: mov edx, dword ptr [0x78d838]
+452a57: push edx
+452a58: call 0x453af0
+452a5d: mov dword ptr [0x78d7e4], eax
+452a62: mov eax, dword ptr [0x78d838]
+452a67: push 0
+452a69: push eax
+452a6a: call 0x453b40
+452a6f: add esp, 0xc
+452a72: test eax, eax
+452a74: jne 0x452a82
+452a76: mov dword ptr [0x78d7e4], 0xffffffff
+452a80: jmp 0x452aa6
+452a82: mov eax, dword ptr [0x78d7e4]
+452a87: cmp eax, 1
+452a8a: jne 0x452aa1
+452a8c: mov ecx, dword ptr [0x78d838]
+452a92: push eax
+452a93: push ecx
+452a94: call 0x453b40
+452a99: add esp, 8
+452a9c: mov dword ptr [0x78d7e4], eax
+452aa1: cmp eax, -1
+452aa4: jne 0x452ad9
+452aa6: mov edx, dword ptr [0x78d838]
+452aac: mov eax, edx
+452aae: shl eax, 5
+452ab1: add eax, edx
+452ab3: lea ecx, [eax*8 + 0x799a5c]
+452aba: mov al, byte ptr [eax*8 + 0x799a5c]
+452ac1: cmp al, 1
+452ac3: ja 0x452aca
+452ac5: inc al
+452ac7: mov byte ptr [ecx], al
+452ac9: ret 
+452aca: push 0xa
+452acc: push edx
+452acd: mov byte ptr [ecx], 0
+452ad0: call 0x46cea0
+452ad5: add esp, 8
+452ad8: ret 
+452ad9: mov ecx, dword ptr [0x78d838]
+452adf: mov edx, ecx
+452ae1: shl edx, 5
+452ae4: add edx, ecx
+452ae6: test eax, eax
+452ae8: mov byte ptr [edx*8 + 0x799a5c], 0
+452af0: je 0x452afd
+452af2: push 0xc
+452af4: push ecx
+452af5: call 0x46cea0
+452afa: add esp, 8
+452afd: ret 
+452afe: nop 
+452aff: nop 
+
+/* 00452b00 pharaoh_house_evolve_12 */
+452b00: mov eax, dword ptr [0x78d838]
+452b05: push eax
+452b06: call 0x46b840
+452b0b: add esp, 4
+452b0e: call 0x4539a0
+452b13: test eax, eax
+452b15: jne 0x452bc7
+452b1b: mov ecx, dword ptr [0x78d838]
+452b21: push ecx
+452b22: call 0x453af0
+452b27: mov edx, dword ptr [0x78d838]
+452b2d: push 0
+452b2f: push edx
+452b30: mov dword ptr [0x78d7e4], eax
+452b35: call 0x453b40
+452b3a: add esp, 0xc
+452b3d: test eax, eax
+452b3f: jne 0x452b4d
+452b41: mov dword ptr [0x78d7e4], 0xffffffff
+452b4b: jmp 0x452b70
+452b4d: mov eax, dword ptr [0x78d7e4]
+452b52: cmp eax, 1
+452b55: jne 0x452b6b
+452b57: push eax
+452b58: mov eax, dword ptr [0x78d838]
+452b5d: push eax
+452b5e: call 0x453b40
+452b63: add esp, 8
+452b66: mov dword ptr [0x78d7e4], eax
+452b6b: cmp eax, -1
+452b6e: jne 0x452ba3
+452b70: mov edx, dword ptr [0x78d838]
+452b76: mov ecx, edx
+452b78: shl ecx, 5
+452b7b: add ecx, edx
+452b7d: mov al, byte ptr [ecx*8 + 0x799a5c]
+452b84: lea ecx, [ecx*8 + 0x799a5c]
+452b8b: cmp al, 1
+452b8d: ja 0x452b94
+452b8f: inc al
+452b91: mov byte ptr [ecx], al
+452b93: ret 
+452b94: push 0xb
+452b96: push edx
+452b97: mov byte ptr [ecx], 0
+452b9a: call 0x46cea0
+452b9f: add esp, 8
+452ba2: ret 
+452ba3: mov ecx, dword ptr [0x78d838]
+452ba9: mov edx, ecx
+452bab: shl edx, 5
+452bae: add edx, ecx
+452bb0: test eax, eax
+452bb2: mov byte ptr [edx*8 + 0x799a5c], 0
+452bba: je 0x452bc7
+452bbc: push 0xd
+452bbe: push ecx
+452bbf: call 0x46cea0
+452bc4: add esp, 8
+452bc7: ret 
+452bc8: nop 
+452bc9: nop 
+452bca: nop 
+452bcb: nop 
+452bcc: nop 
+452bcd: nop 
+452bce: nop 
+452bcf: nop 
+
+/* 00452bd0 pharaoh_house_evolve_13 */
+452bd0: mov eax, dword ptr [0x78d838]
+452bd5: push eax
+452bd6: call 0x46b840
+452bdb: add esp, 4
+452bde: call 0x4539a0
+452be3: test eax, eax
+452be5: jne 0x452c97
+452beb: mov ecx, dword ptr [0x78d838]
+452bf1: push ecx
+452bf2: call 0x453af0
+452bf7: mov edx, dword ptr [0x78d838]
+452bfd: push 0
+452bff: push edx
+452c00: mov dword ptr [0x78d7e4], eax
+452c05: call 0x453b40
+452c0a: add esp, 0xc
+452c0d: test eax, eax
+452c0f: jne 0x452c1d
+452c11: mov dword ptr [0x78d7e4], 0xffffffff
+452c1b: jmp 0x452c40
+452c1d: mov eax, dword ptr [0x78d7e4]
+452c22: cmp eax, 1
+452c25: jne 0x452c3b
+452c27: push eax
+452c28: mov eax, dword ptr [0x78d838]
+452c2d: push eax
+452c2e: call 0x453b40
+452c33: add esp, 8
+452c36: mov dword ptr [0x78d7e4], eax
+452c3b: cmp eax, -1
+452c3e: jne 0x452c73
+452c40: mov edx, dword ptr [0x78d838]
+452c46: mov ecx, edx
+452c48: shl ecx, 5
+452c4b: add ecx, edx
+452c4d: mov al, byte ptr [ecx*8 + 0x799a5c]
+452c54: lea ecx, [ecx*8 + 0x799a5c]
+452c5b: cmp al, 1
+452c5d: ja 0x452c64
+452c5f: inc al
+452c61: mov byte ptr [ecx], al
+452c63: ret
+452c64: push 0xc
+452c66: push edx
+452c67: mov byte ptr [ecx], 0
+452c6a: call 0x46cea0
+452c6f: add esp, 8
+452c72: ret
+452c73: mov ecx, dword ptr [0x78d838]
+452c79: mov edx, ecx
+452c7b: shl edx, 5
+452c7e: add edx, ecx
+452c80: test eax, eax
+452c82: mov byte ptr [edx*8 + 0x799a5c], 0
+452c8a: je 0x452c97
+452c8c: push 0xe
+452c8e: push ecx
+452c8f: call 0x46cea0
+452c94: add esp, 8
+452c97: ret
+
+/* 00452ca0 pharaoh_house_evolve_14 */
+452ca0: mov eax, dword ptr [0x78d838]
+452ca5: push eax
+452ca6: call 0x46b840
+452cab: add esp, 4
+452cae: call 0x4539a0
+452cb3: test eax, eax
+452cb5: jne 0x452d67
+452cbb: mov ecx, dword ptr [0x78d838]
+452cc1: push ecx
+452cc2: call 0x453af0
+452cc7: mov edx, dword ptr [0x78d838]
+452ccd: push 0
+452ccf: push edx
+452cd0: mov dword ptr [0x78d7e4], eax
+452cd5: call 0x453b40
+452cda: add esp, 0xc
+452cdd: test eax, eax
+452cdf: jne 0x452ced
+452ce1: mov dword ptr [0x78d7e4], 0xffffffff
+452ceb: jmp 0x452d10
+452ced: mov eax, dword ptr [0x78d7e4]
+452cf2: cmp eax, 1
+452cf5: jne 0x452d0b
+452cf7: push eax
+452cf8: mov eax, dword ptr [0x78d838]
+452cfd: push eax
+452cfe: call 0x453b40
+452d03: add esp, 8
+452d06: mov dword ptr [0x78d7e4], eax
+452d0b: cmp eax, -1
+452d0e: jne 0x452d43
+452d10: mov edx, dword ptr [0x78d838]
+452d16: mov ecx, edx
+452d18: shl ecx, 5
+452d1b: add ecx, edx
+452d1d: mov al, byte ptr [ecx*8 + 0x799a5c]
+452d24: lea ecx, [ecx*8 + 0x799a5c]
+452d2b: cmp al, 1
+452d2d: ja 0x452d34
+452d2f: inc al
+452d31: mov byte ptr [ecx], al
+452d33: ret
+452d34: push 0xd
+452d36: push edx
+452d37: mov byte ptr [ecx], 0
+452d3a: call 0x46cea0
+452d3f: add esp, 8
+452d42: ret
+452d43: mov ecx, dword ptr [0x78d838]
+452d49: mov edx, ecx
+452d4b: shl edx, 5
+452d4e: add edx, ecx
+452d50: test eax, eax
+452d52: mov byte ptr [edx*8 + 0x799a5c], 0
+452d5a: je 0x452d67
+452d5c: push 0xf
+452d5e: push ecx
+452d5f: call 0x46cea0
+452d64: add esp, 8
+452d67: ret
+
+/* 00452d70 pharaoh_house_evolve_15 */
+452d70: mov eax, dword ptr [0x78d838]
+452d75: push eax
+452d76: call 0x46b840
+452d7b: add esp, 4
+452d7e: call 0x4539a0
+452d83: test eax, eax
+452d85: jne 0x452e37
+452d8b: mov ecx, dword ptr [0x78d838]
+452d91: push ecx
+452d92: call 0x453af0
+452d97: mov edx, dword ptr [0x78d838]
+452d9d: push 0
+452d9f: push edx
+452da0: mov dword ptr [0x78d7e4], eax
+452da5: call 0x453b40
+452daa: add esp, 0xc
+452dad: test eax, eax
+452daf: jne 0x452dbd
+452db1: mov dword ptr [0x78d7e4], 0xffffffff
+452dbb: jmp 0x452de0
+452dbd: mov eax, dword ptr [0x78d7e4]
+452dc2: cmp eax, 1
+452dc5: jne 0x452ddb
+452dc7: push eax
+452dc8: mov eax, dword ptr [0x78d838]
+452dcd: push eax
+452dce: call 0x453b40
+452dd3: add esp, 8
+452dd6: mov dword ptr [0x78d7e4], eax
+452ddb: cmp eax, -1
+452dde: jne 0x452e13
+452de0: mov edx, dword ptr [0x78d838]
+452de6: mov ecx, edx
+452de8: shl ecx, 5
+452deb: add ecx, edx
+452ded: mov al, byte ptr [ecx*8 + 0x799a5c]
+452df4: lea ecx, [ecx*8 + 0x799a5c]
+452dfb: cmp al, 1
+452dfd: ja 0x452e04
+452dff: inc al
+452e01: mov byte ptr [ecx], al
+452e03: ret
+452e04: push 0xe
+452e06: push edx
+452e07: mov byte ptr [ecx], 0
+452e0a: call 0x46cea0
+452e0f: add esp, 8
+452e12: ret
+452e13: mov ecx, dword ptr [0x78d838]
+452e19: mov edx, ecx
+452e1b: shl edx, 5
+452e1e: add edx, ecx
+452e20: test eax, eax
+452e22: mov byte ptr [edx*8 + 0x799a5c], 0
+452e2a: je 0x452e37
+452e2c: push 0x10
+452e2e: push ecx
+452e2f: call 0x46cea0
+452e34: add esp, 8
+452e37: ret
+
+/* 00452e40 pharaoh_house_evolve_16 */
+452e40: mov eax, dword ptr [0x78d838]
+452e45: push eax
+452e46: call 0x46b840
+452e4b: add esp, 4
+452e4e: call 0x4539a0
+452e53: test eax, eax
+452e55: jne 0x452f07
+452e5b: mov ecx, dword ptr [0x78d838]
+452e61: push ecx
+452e62: call 0x453af0
+452e67: mov edx, dword ptr [0x78d838]
+452e6d: push 0
+452e6f: push edx
+452e70: mov dword ptr [0x78d7e4], eax
+452e75: call 0x453b40
+452e7a: add esp, 0xc
+452e7d: test eax, eax
+452e7f: jne 0x452e8d
+452e81: mov dword ptr [0x78d7e4], 0xffffffff
+452e8b: jmp 0x452eb0
+452e8d: mov eax, dword ptr [0x78d7e4]
+452e92: cmp eax, 1
+452e95: jne 0x452eab
+452e97: push eax
+452e98: mov eax, dword ptr [0x78d838]
+452e9d: push eax
+452e9e: call 0x453b40
+452ea3: add esp, 8
+452ea6: mov dword ptr [0x78d7e4], eax
+452eab: cmp eax, -1
+452eae: jne 0x452ee3
+452eb0: mov edx, dword ptr [0x78d838]
+452eb6: mov ecx, edx
+452eb8: shl ecx, 5
+452ebb: add ecx, edx
+452ebd: mov al, byte ptr [ecx*8 + 0x799a5c]
+452ec4: lea ecx, [ecx*8 + 0x799a5c]
+452ecb: cmp al, 1
+452ecd: ja 0x452ed4
+452ecf: inc al
+452ed1: mov byte ptr [ecx], al
+452ed3: ret
+452ed4: push 0xf
+452ed6: push edx
+452ed7: mov byte ptr [ecx], 0
+452eda: call 0x46cea0
+452edf: add esp, 8
+452ee2: ret
+452ee3: mov ecx, dword ptr [0x78d838]
+452ee9: mov edx, ecx
+452eeb: shl edx, 5
+452eee: add edx, ecx
+452ef0: test eax, eax
+452ef2: mov byte ptr [edx*8 + 0x799a5c], 0
+452efa: je 0x452f07
+452efc: push 0x11
+452efe: push ecx
+452eff: call 0x46cea0
+452f04: add esp, 8
+452f07: ret
+
+/* 00452f10 pharaoh_house_evolve_17 */
+452f10: mov eax, dword ptr [0x78d838]
+452f15: push eax
+452f16: call 0x46b840
+452f1b: add esp, 4
+452f1e: call 0x4539a0
+452f23: test eax, eax
+452f25: jne 0x452fd7
+452f2b: mov ecx, dword ptr [0x78d838]
+452f31: push ecx
+452f32: call 0x453af0
+452f37: mov edx, dword ptr [0x78d838]
+452f3d: push 0
+452f3f: push edx
+452f40: mov dword ptr [0x78d7e4], eax
+452f45: call 0x453b40
+452f4a: add esp, 0xc
+452f4d: test eax, eax
+452f4f: jne 0x452f5d
+452f51: mov dword ptr [0x78d7e4], 0xffffffff
+452f5b: jmp 0x452f80
+452f5d: mov eax, dword ptr [0x78d7e4]
+452f62: cmp eax, 1
+452f65: jne 0x452f7b
+452f67: push eax
+452f68: mov eax, dword ptr [0x78d838]
+452f6d: push eax
+452f6e: call 0x453b40
+452f73: add esp, 8
+452f76: mov dword ptr [0x78d7e4], eax
+452f7b: cmp eax, -1
+452f7e: jne 0x452fb3
+452f80: mov edx, dword ptr [0x78d838]
+452f86: mov ecx, edx
+452f88: shl ecx, 5
+452f8b: add ecx, edx
+452f8d: mov al, byte ptr [ecx*8 + 0x799a5c]
+452f94: lea ecx, [ecx*8 + 0x799a5c]
+452f9b: cmp al, 1
+452f9d: ja 0x452fa4
+452f9f: inc al
+452fa1: mov byte ptr [ecx], al
+452fa3: ret
+452fa4: push 0x10
+452fa6: push edx
+452fa7: mov byte ptr [ecx], 0
+452faa: call 0x46cea0
+452faf: add esp, 8
+452fb2: ret
+452fb3: mov ecx, dword ptr [0x78d838]
+452fb9: mov edx, ecx
+452fbb: shl edx, 5
+452fbe: add edx, ecx
+452fc0: test eax, eax
+452fc2: mov byte ptr [edx*8 + 0x799a5c], 0
+452fca: je 0x452fd7
+452fcc: push 0x12
+452fce: push ecx
+452fcf: call 0x46cea0
+452fd4: add esp, 8
+452fd7: ret
+
+/* 00452fe0 pharaoh_house_evolve_18 */
+452fe0: mov eax, dword ptr [0x78d838]
+452fe5: push eax
+452fe6: call 0x46b840
+452feb: add esp, 4
+452fee: call 0x4539a0
+452ff3: test eax, eax
+452ff5: jne 0x4530a7
+452ffb: mov ecx, dword ptr [0x78d838]
+453001: push ecx
+453002: call 0x453af0
+453007: mov edx, dword ptr [0x78d838]
+45300d: push 0
+45300f: push edx
+453010: mov dword ptr [0x78d7e4], eax
+453015: call 0x453b40
+45301a: add esp, 0xc
+45301d: test eax, eax
+45301f: jne 0x45302d
+453021: mov dword ptr [0x78d7e4], 0xffffffff
+45302b: jmp 0x453050
+45302d: mov eax, dword ptr [0x78d7e4]
+453032: cmp eax, 1
+453035: jne 0x45304b
+453037: push eax
+453038: mov eax, dword ptr [0x78d838]
+45303d: push eax
+45303e: call 0x453b40
+453043: add esp, 8
+453046: mov dword ptr [0x78d7e4], eax
+45304b: cmp eax, -1
+45304e: jne 0x453083
+453050: mov edx, dword ptr [0x78d838]
+453056: mov ecx, edx
+453058: shl ecx, 5
+45305b: add ecx, edx
+45305d: mov al, byte ptr [ecx*8 + 0x799a5c]
+453064: lea ecx, [ecx*8 + 0x799a5c]
+45306b: cmp al, 1
+45306d: ja 0x453074
+45306f: inc al
+453071: mov byte ptr [ecx], al
+453073: ret
+453074: push 0x11
+453076: push edx
+453077: mov byte ptr [ecx], 0
+45307a: call 0x46cea0
+45307f: add esp, 8
+453082: ret
+453083: mov ecx, dword ptr [0x78d838]
+453089: mov edx, ecx
+45308b: shl edx, 5
+45308e: add edx, ecx
+453090: test eax, eax
+453092: mov byte ptr [edx*8 + 0x799a5c], 0
+45309a: je 0x4530a7
+45309c: push 0x13
+45309e: push ecx
+45309f: call 0x46cea0
+4530a4: add esp, 8
+4530a7: ret
+
+/* 004530b0 pharaoh_house_evolve_19 */
+4530b0: mov eax, dword ptr [0x78d838]
+4530b5: push eax
+4530b6: call 0x46b840
+4530bb: add esp, 4
+4530be: call 0x4539a0
+4530c3: test eax, eax
+4530c5: jne 0x45313f
+4530c7: mov ecx, dword ptr [0x78d838]
+4530cd: push ecx
+4530ce: call 0x453af0
+4530d3: mov edx, dword ptr [0x78d838]
+4530d9: push 0
+4530db: push edx
+4530dc: mov dword ptr [0x78d7e4], eax
+4530e1: call 0x453b40
+4530e6: add esp, 0xc
+4530e9: test eax, eax
+4530eb: jne 0x4530f9
+4530ed: mov dword ptr [0x78d7e4], 0xffffffff
+4530f7: jmp 0x45311c
+4530f9: mov eax, dword ptr [0x78d7e4]
+4530fe: cmp eax, 1
+453101: jne 0x453117
+453103: push eax
+453104: mov eax, dword ptr [0x78d838]
+453109: push eax
+45310a: call 0x453b40
+45310f: add esp, 8
+453112: mov dword ptr [0x78d7e4], eax
+453117: cmp eax, -1
+45311a: jne 0x45314f
+45311c: mov edx, dword ptr [0x78d838]
+453122: mov ecx, edx
+453124: shl ecx, 5
+453127: add ecx, edx
+453129: mov al, byte ptr [ecx*8 + 0x799a5c]
+453130: lea ecx, [ecx*8 + 0x799a5c]
+453137: cmp al, 1
+453139: ja 0x453140
+45313b: inc al
+45313d: mov byte ptr [ecx], al
+45313f: ret
+453140: push 0x12
+453142: push edx
+453143: mov byte ptr [ecx], 0
+453146: call 0x46cea0
+45314b: add esp, 8
+45314e: ret
+45314f: mov ecx, dword ptr [0x78d838]
+453155: mov edx, ecx
+453157: shl edx, 5
+45315a: add edx, ecx
+45315c: test eax, eax
+45315e: mov byte ptr [edx*8 + 0x799a5c], 0
+453166: je 0x45313f
+453168: push 4
+45316a: push ecx
+45316b: call 0x46b480
+453170: add esp, 8
+453173: test eax, eax
+453175: je 0x45313f
+453177: mov eax, dword ptr [0x78d838]
+45317c: push 4
+45317e: mov ecx, eax
+453180: push eax
+453181: shl ecx, 5
+453184: add ecx, eax
+453186: mov byte ptr [ecx*8 + 0x7999dc], 0
+45318e: call 0x46b940
+453193: mov edx, dword ptr [0x78d838]
+453199: push 4
+45319b: push edx
+45319c: call 0x46b9e0
+4531a1: push eax
+4531a2: mov eax, dword ptr [0x78d838]
+4531a7: push eax
+4531a8: call 0x46bab0
+4531ad: add esp, 0x18
+4531b0: mov dword ptr [0x78d588], 1
+4531ba: jmp 0x476530
+
+/* 004531c0 pharaoh_house_evolve_20 */
+4531c0: call 0x4539a0
+4531c5: test eax, eax
+4531c7: jne 0x453277
+4531cd: mov eax, dword ptr [0x78d838]
+4531d2: push eax
+4531d3: call 0x453af0
+4531d8: mov ecx, dword ptr [0x78d838]
+4531de: push 0
+4531e0: push ecx
+4531e1: mov dword ptr [0x78d7e4], eax
+4531e6: call 0x453b40
+4531eb: add esp, 0xc
+4531ee: test eax, eax
+4531f0: jne 0x4531fe
+4531f2: mov dword ptr [0x78d7e4], 0xffffffff
+4531fc: jmp 0x453222
+4531fe: mov eax, dword ptr [0x78d7e4]
+453203: cmp eax, 1
+453206: jne 0x45321d
+453208: mov edx, dword ptr [0x78d838]
+45320e: push eax
+45320f: push edx
+453210: call 0x453b40
+453215: add esp, 8
+453218: mov dword ptr [0x78d7e4], eax
+45321d: cmp eax, -1
+453220: jne 0x453253
+453222: mov edx, dword ptr [0x78d838]
+453228: mov eax, edx
+45322a: shl eax, 5
+45322d: add eax, edx
+45322f: lea ecx, [eax*8 + 0x799a5c]
+453236: mov al, byte ptr [eax*8 + 0x799a5c]
+45323d: cmp al, 1
+45323f: ja 0x453246
+453241: inc al
+453243: mov byte ptr [ecx], al
+453245: ret
+453246: push edx
+453247: mov byte ptr [ecx], 0
+45324a: call 0x46c1c0
+45324f: add esp, 4
+453252: ret
+453253: mov ecx, dword ptr [0x78d838]
+453259: mov edx, ecx
+45325b: shl edx, 5
+45325e: add edx, ecx
+453260: test eax, eax
+453262: mov byte ptr [edx*8 + 0x799a5c], 0
+45326a: je 0x453277
+45326c: push 0x15
+45326e: push ecx
+45326f: call 0x46cea0
+453274: add esp, 8
+453277: ret
+
+/* 00453280 pharaoh_house_evolve_21 */
+453280: call 0x4539a0
+453285: test eax, eax
+453287: jne 0x453339
+45328d: mov eax, dword ptr [0x78d838]
+453292: push eax
+453293: call 0x453af0
+453298: mov ecx, dword ptr [0x78d838]
+45329e: push 0
+4532a0: push ecx
+4532a1: mov dword ptr [0x78d7e4], eax
+4532a6: call 0x453b40
+4532ab: add esp, 0xc
+4532ae: test eax, eax
+4532b0: jne 0x4532be
+4532b2: mov dword ptr [0x78d7e4], 0xffffffff
+4532bc: jmp 0x4532e2
+4532be: mov eax, dword ptr [0x78d7e4]
+4532c3: cmp eax, 1
+4532c6: jne 0x4532dd
+4532c8: mov edx, dword ptr [0x78d838]
+4532ce: push eax
+4532cf: push edx
+4532d0: call 0x453b40
+4532d5: add esp, 8
+4532d8: mov dword ptr [0x78d7e4], eax
+4532dd: cmp eax, -1
+4532e0: jne 0x453315
+4532e2: mov edx, dword ptr [0x78d838]
+4532e8: mov eax, edx
+4532ea: shl eax, 5
+4532ed: add eax, edx
+4532ef: lea ecx, [eax*8 + 0x799a5c]
+4532f6: mov al, byte ptr [eax*8 + 0x799a5c]
+4532fd: cmp al, 1
+4532ff: ja 0x453306
+453301: inc al
+453303: mov byte ptr [ecx], al
+453305: ret
+453306: push 0x14
+453308: push edx
+453309: mov byte ptr [ecx], 0
+45330c: call 0x46cea0
+453311: add esp, 8
+453314: ret
+453315: mov ecx, dword ptr [0x78d838]
+45331b: mov edx, ecx
+45331d: shl edx, 5
+453320: add edx, ecx
+453322: test eax, eax
+453324: mov byte ptr [edx*8 + 0x799a5c], 0
+45332c: je 0x453339
+45332e: push 0x16
+453330: push ecx
+453331: call 0x46cea0
+453336: add esp, 8
+453339: ret
+
+/* 00453340 pharaoh_house_evolve_22 */
+453340: call 0x4539a0
+453345: test eax, eax
+453347: jne 0x4533f9
+45334d: mov eax, dword ptr [0x78d838]
+453352: push eax
+453353: call 0x453af0
+453358: mov ecx, dword ptr [0x78d838]
+45335e: push 0
+453360: push ecx
+453361: mov dword ptr [0x78d7e4], eax
+453366: call 0x453b40
+45336b: add esp, 0xc
+45336e: test eax, eax
+453370: jne 0x45337e
+453372: mov dword ptr [0x78d7e4], 0xffffffff
+45337c: jmp 0x4533a2
+45337e: mov eax, dword ptr [0x78d7e4]
+453383: cmp eax, 1
+453386: jne 0x45339d
+453388: mov edx, dword ptr [0x78d838]
+45338e: push eax
+45338f: push edx
+453390: call 0x453b40
+453395: add esp, 8
+453398: mov dword ptr [0x78d7e4], eax
+45339d: cmp eax, -1
+4533a0: jne 0x4533d5
+4533a2: mov edx, dword ptr [0x78d838]
+4533a8: mov eax, edx
+4533aa: shl eax, 5
+4533ad: add eax, edx
+4533af: lea ecx, [eax*8 + 0x799a5c]
+4533b6: mov al, byte ptr [eax*8 + 0x799a5c]
+4533bd: cmp al, 1
+4533bf: ja 0x4533c6
+4533c1: inc al
+4533c3: mov byte ptr [ecx], al
+4533c5: ret
+4533c6: push 0x15
+4533c8: push edx
+4533c9: mov byte ptr [ecx], 0
+4533cc: call 0x46cea0
+4533d1: add esp, 8
+4533d4: ret
+4533d5: mov ecx, dword ptr [0x78d838]
+4533db: mov edx, ecx
+4533dd: shl edx, 5
+4533e0: add edx, ecx
+4533e2: test eax, eax
+4533e4: mov byte ptr [edx*8 + 0x799a5c], 0
+4533ec: je 0x4533f9
+4533ee: push 0x17
+4533f0: push ecx
+4533f1: call 0x46cea0
+4533f6: add esp, 8
+4533f9: ret
+
+/* 00453400 pharaoh_house_evolve_23 */
+453400: call 0x4539a0
+453405: test eax, eax
+453407: jne 0x453481
+453409: mov eax, dword ptr [0x78d838]
+45340e: push eax
+45340f: call 0x453af0
+453414: mov ecx, dword ptr [0x78d838]
+45341a: push 0
+45341c: push ecx
+45341d: mov dword ptr [0x78d7e4], eax
+453422: call 0x453b40
+453427: add esp, 0xc
+45342a: test eax, eax
+45342c: jne 0x45343a
+45342e: mov dword ptr [0x78d7e4], 0xffffffff
+453438: jmp 0x45345e
+45343a: mov eax, dword ptr [0x78d7e4]
+45343f: cmp eax, 1
+453442: jne 0x453459
+453444: mov edx, dword ptr [0x78d838]
+45344a: push eax
+45344b: push edx
+45344c: call 0x453b40
+453451: add esp, 8
+453454: mov dword ptr [0x78d7e4], eax
+453459: cmp eax, -1
+45345c: jne 0x453491
+45345e: mov edx, dword ptr [0x78d838]
+453464: mov eax, edx
+453466: shl eax, 5
+453469: add eax, edx
+45346b: lea ecx, [eax*8 + 0x799a5c]
+453472: mov al, byte ptr [eax*8 + 0x799a5c]
+453479: cmp al, 1
+45347b: ja 0x453482
+45347d: inc al
+45347f: mov byte ptr [ecx], al
+453481: ret
+453482: push 0x16
+453484: push edx
+453485: mov byte ptr [ecx], 0
+453488: call 0x46cea0
+45348d: add esp, 8
+453490: ret
+453491: mov ecx, dword ptr [0x78d838]
+453497: mov edx, ecx
+453499: shl edx, 5
+45349c: add edx, ecx
+45349e: test eax, eax
+4534a0: mov byte ptr [edx*8 + 0x799a5c], 0
+4534a8: je 0x453481
+4534aa: push 9
+4534ac: push ecx
+4534ad: call 0x46b480
+4534b2: add esp, 8
+4534b5: test eax, eax
+4534b7: je 0x453481
+4534b9: mov eax, dword ptr [0x78d838]
+4534be: push 9
+4534c0: push eax
+4534c1: call 0x46b940
+4534c6: mov ecx, dword ptr [0x78d838]
+4534cc: push 9
+4534ce: push ecx
+4534cf: call 0x46b9e0
+4534d4: mov edx, dword ptr [0x78d838]
+4534da: push eax
+4534db: push edx
+4534dc: call 0x46bbc0
+4534e1: add esp, 0x18
+4534e4: mov dword ptr [0x78d588], 1
+4534ee: jmp 0x476530
+
+/* 00453500 pharaoh_house_evolve_24 */
+453500: call 0x4539a0
+453505: test eax, eax
+453507: jne 0x4535b7
+45350d: mov eax, dword ptr [0x78d838]
+453512: push eax
+453513: call 0x453af0
+453518: mov ecx, dword ptr [0x78d838]
+45351e: push 0
+453520: push ecx
+453521: mov dword ptr [0x78d7e4], eax
+453526: call 0x453b40
+45352b: add esp, 0xc
+45352e: test eax, eax
+453530: jne 0x45353e
+453532: mov dword ptr [0x78d7e4], 0xffffffff
+45353c: jmp 0x453562
+45353e: mov eax, dword ptr [0x78d7e4]
+453543: cmp eax, 1
+453546: jne 0x45355d
+453548: mov edx, dword ptr [0x78d838]
+45354e: push eax
+45354f: push edx
+453550: call 0x453b40
+453555: add esp, 8
+453558: mov dword ptr [0x78d7e4], eax
+45355d: cmp eax, -1
+453560: jne 0x453593
+453562: mov edx, dword ptr [0x78d838]
+453568: mov eax, edx
+45356a: shl eax, 5
+45356d: add eax, edx
+45356f: lea ecx, [eax*8 + 0x799a5c]
+453576: mov al, byte ptr [eax*8 + 0x799a5c]
+45357d: cmp al, 1
+45357f: ja 0x453586
+453581: inc al
+453583: mov byte ptr [ecx], al
+453585: ret
+453586: push edx
+453587: mov byte ptr [ecx], 0
+45358a: call 0x46cb30
+45358f: add esp, 4
+453592: ret
+453593: mov ecx, dword ptr [0x78d838]
+453599: mov edx, ecx
+45359b: shl edx, 5
+45359e: add edx, ecx
+4535a0: test eax, eax
+4535a2: mov byte ptr [edx*8 + 0x799a5c], 0
+4535aa: je 0x4535b7
+4535ac: push 0x19
+4535ae: push ecx
+4535af: call 0x46cea0
+4535b4: add esp, 8
+4535b7: ret
+
+/* 004535c0 pharaoh_house_evolve_25 */
+4535c0: call 0x4539a0
+4535c5: test eax, eax
+4535c7: jne 0x453679
+4535cd: mov eax, dword ptr [0x78d838]
+4535d2: push eax
+4535d3: call 0x453af0
+4535d8: mov ecx, dword ptr [0x78d838]
+4535de: push 0
+4535e0: push ecx
+4535e1: mov dword ptr [0x78d7e4], eax
+4535e6: call 0x453b40
+4535eb: add esp, 0xc
+4535ee: test eax, eax
+4535f0: jne 0x4535fe
+4535f2: mov dword ptr [0x78d7e4], 0xffffffff
+4535fc: jmp 0x453622
+4535fe: mov eax, dword ptr [0x78d7e4]
+453603: cmp eax, 1
+453606: jne 0x45361d
+453608: mov edx, dword ptr [0x78d838]
+45360e: push eax
+45360f: push edx
+453610: call 0x453b40
+453615: add esp, 8
+453618: mov dword ptr [0x78d7e4], eax
+45361d: cmp eax, -1
+453620: jne 0x453655
+453622: mov edx, dword ptr [0x78d838]
+453628: mov eax, edx
+45362a: shl eax, 5
+45362d: add eax, edx
+45362f: lea ecx, [eax*8 + 0x799a5c]
+453636: mov al, byte ptr [eax*8 + 0x799a5c]
+45363d: cmp al, 1
+45363f: ja 0x453646
+453641: inc al
+453643: mov byte ptr [ecx], al
+453645: ret
+453646: push 0x18
+453648: push edx
+453649: mov byte ptr [ecx], 0
+45364c: call 0x46cea0
+453651: add esp, 8
+453654: ret
+453655: mov ecx, dword ptr [0x78d838]
+45365b: mov edx, ecx
+45365d: shl edx, 5
+453660: add edx, ecx
+453662: test eax, eax
+453664: mov byte ptr [edx*8 + 0x799a5c], 0
+45366c: je 0x453679
+45366e: push 0x1a
+453670: push ecx
+453671: call 0x46cea0
+453676: add esp, 8
+453679: ret
+
+/* 00453680 pharaoh_house_evolve_26 */
+453680: call 0x4539a0
+453685: test eax, eax
+453687: jne 0x453739
+45368d: mov eax, dword ptr [0x78d838]
+453692: push eax
+453693: call 0x453af0
+453698: mov ecx, dword ptr [0x78d838]
+45369e: push 0
+4536a0: push ecx
+4536a1: mov dword ptr [0x78d7e4], eax
+4536a6: call 0x453b40
+4536ab: add esp, 0xc
+4536ae: test eax, eax
+4536b0: jne 0x4536be
+4536b2: mov dword ptr [0x78d7e4], 0xffffffff
+4536bc: jmp 0x4536e2
+4536be: mov eax, dword ptr [0x78d7e4]
+4536c3: cmp eax, 1
+4536c6: jne 0x4536dd
+4536c8: mov edx, dword ptr [0x78d838]
+4536ce: push eax
+4536cf: push edx
+4536d0: call 0x453b40
+4536d5: add esp, 8
+4536d8: mov dword ptr [0x78d7e4], eax
+4536dd: cmp eax, -1
+4536e0: jne 0x453715
+4536e2: mov edx, dword ptr [0x78d838]
+4536e8: mov eax, edx
+4536ea: shl eax, 5
+4536ed: add eax, edx
+4536ef: lea ecx, [eax*8 + 0x799a5c]
+4536f6: mov al, byte ptr [eax*8 + 0x799a5c]
+4536fd: cmp al, 1
+4536ff: ja 0x453706
+453701: inc al
+453703: mov byte ptr [ecx], al
+453705: ret
+453706: push 0x19
+453708: push edx
+453709: mov byte ptr [ecx], 0
+45370c: call 0x46cea0
+453711: add esp, 8
+453714: ret
+453715: mov ecx, dword ptr [0x78d838]
+45371b: mov edx, ecx
+45371d: shl edx, 5
+453720: add edx, ecx
+453722: test eax, eax
+453724: mov byte ptr [edx*8 + 0x799a5c], 0
+45372c: je 0x453739
+45372e: push 0x1b
+453730: push ecx
+453731: call 0x46cea0
+453736: add esp, 8
+453739: ret
+
+/* 00453740 pharaoh_house_evolve_27 */
+453740: call 0x4539a0
+453745: test eax, eax
+453747: jne 0x4537c1
+453749: mov eax, dword ptr [0x78d838]
+45374e: push eax
+45374f: call 0x453af0
+453754: mov ecx, dword ptr [0x78d838]
+45375a: push 0
+45375c: push ecx
+45375d: mov dword ptr [0x78d7e4], eax
+453762: call 0x453b40
+453767: add esp, 0xc
+45376a: test eax, eax
+45376c: jne 0x45377a
+45376e: mov dword ptr [0x78d7e4], 0xffffffff
+453778: jmp 0x45379e
+45377a: mov eax, dword ptr [0x78d7e4]
+45377f: cmp eax, 1
+453782: jne 0x453799
+453784: mov edx, dword ptr [0x78d838]
+45378a: push eax
+45378b: push edx
+45378c: call 0x453b40
+453791: add esp, 8
+453794: mov dword ptr [0x78d7e4], eax
+453799: cmp eax, -1
+45379c: jne 0x4537d1
+45379e: mov edx, dword ptr [0x78d838]
+4537a4: mov eax, edx
+4537a6: shl eax, 5
+4537a9: add eax, edx
+4537ab: lea ecx, [eax*8 + 0x799a5c]
+4537b2: mov al, byte ptr [eax*8 + 0x799a5c]
+4537b9: cmp al, 1
+4537bb: ja 0x4537c2
+4537bd: inc al
+4537bf: mov byte ptr [ecx], al
+4537c1: ret
+4537c2: push 0x1a
+4537c4: push edx
+4537c5: mov byte ptr [ecx], 0
+4537c8: call 0x46cea0
+4537cd: add esp, 8
+4537d0: ret
+4537d1: mov ecx, dword ptr [0x78d838]
+4537d7: mov edx, ecx
+4537d9: shl edx, 5
+4537dc: add edx, ecx
+4537de: test eax, eax
+4537e0: mov byte ptr [edx*8 + 0x799a5c], 0
+4537e8: je 0x4537c1
+4537ea: push 0x10
+4537ec: push ecx
+4537ed: call 0x46b480
+4537f2: add esp, 8
+4537f5: test eax, eax
+4537f7: je 0x4537c1
+4537f9: mov eax, dword ptr [0x78d838]
+4537fe: push 0x10
+453800: push eax
+453801: call 0x46b940
+453806: mov ecx, dword ptr [0x78d838]
+45380c: push 0x10
+45380e: push ecx
+45380f: call 0x46b9e0
+453814: mov edx, dword ptr [0x78d838]
+45381a: push eax
+45381b: push edx
+45381c: call 0x46bcb0
+453821: add esp, 0x18
+453824: mov dword ptr [0x78d588], 1
+45382e: jmp 0x476530
+
+/* 00453840 pharaoh_house_evolve_28 */
+453840: call 0x4539a0
+453845: test eax, eax
+453847: jne 0x4538f7
+45384d: mov eax, dword ptr [0x78d838]
+453852: push eax
+453853: call 0x453af0
+453858: mov ecx, dword ptr [0x78d838]
+45385e: push 0
+453860: push ecx
+453861: mov dword ptr [0x78d7e4], eax
+453866: call 0x453b40
+45386b: add esp, 0xc
+45386e: test eax, eax
+453870: jne 0x45387e
+453872: mov dword ptr [0x78d7e4], 0xffffffff
+45387c: jmp 0x4538a2
+45387e: mov eax, dword ptr [0x78d7e4]
+453883: cmp eax, 1
+453886: jne 0x45389d
+453888: mov edx, dword ptr [0x78d838]
+45388e: push eax
+45388f: push edx
+453890: call 0x453b40
+453895: add esp, 8
+453898: mov dword ptr [0x78d7e4], eax
+45389d: cmp eax, -1
+4538a0: jne 0x4538d3
+4538a2: mov edx, dword ptr [0x78d838]
+4538a8: mov eax, edx
+4538aa: shl eax, 5
+4538ad: add eax, edx
+4538af: lea ecx, [eax*8 + 0x799a5c]
+4538b6: mov al, byte ptr [eax*8 + 0x799a5c]
+4538bd: cmp al, 1
+4538bf: ja 0x4538c6
+4538c1: inc al
+4538c3: mov byte ptr [ecx], al
+4538c5: ret
+4538c6: push edx
+4538c7: mov byte ptr [ecx], 0
+4538ca: call 0x46ccf0
+4538cf: add esp, 4
+4538d2: ret
+4538d3: mov ecx, dword ptr [0x78d838]
+4538d9: mov edx, ecx
+4538db: shl edx, 5
+4538de: add edx, ecx
+4538e0: test eax, eax
+4538e2: mov byte ptr [edx*8 + 0x799a5c], 0
+4538ea: je 0x4538f7
+4538ec: push 0x1d
+4538ee: push ecx
+4538ef: call 0x46cea0
+4538f4: add esp, 8
+4538f7: ret
+
+/* 00453900 pharaoh_house_evolve_29 */
+453900: call 0x4539a0
+453905: test eax, eax
+453907: jne 0x45399f
+45390d: mov eax, dword ptr [0x78d838]
+453912: push eax
+453913: call 0x453af0
+453918: mov ecx, dword ptr [0x78d838]
+45391e: push 0
+453920: push ecx
+453921: mov dword ptr [0x78d7e4], eax
+453926: call 0x453b40
+45392b: add esp, 0xc
+45392e: test eax, eax
+453930: jne 0x45393e
+453932: mov dword ptr [0x78d7e4], 0xffffffff
+45393c: jmp 0x453949
+45393e: mov ecx, dword ptr [0x78d7e4]
+453944: cmp ecx, -1
+453947: jne 0x45397c
+453949: mov eax, dword ptr [0x78d838]
+45394e: mov edx, eax
+453950: shl edx, 5
+453953: add edx, eax
+453955: mov cl, byte ptr [edx*8 + 0x799a5c]
+45395c: lea edx, [edx*8 + 0x799a5c]
+453963: cmp cl, 1
+453966: ja 0x45396d
+453968: inc cl
+45396a: mov byte ptr [edx], cl
+45396c: ret
+45396d: push 0x1c
+45396f: push eax
+453970: mov byte ptr [edx], 0
+453973: call 0x46cea0
+453978: add esp, 8
+45397b: ret
+45397c: mov eax, dword ptr [0x78d838]
+453981: mov edx, eax
+453983: shl edx, 5
+453986: add edx, eax
+453988: test ecx, ecx
+45398a: mov byte ptr [edx*8 + 0x799a5c], 0
+453992: je 0x45399f
+453994: push 0x1c
+453996: push eax
+453997: call 0x46cea0
+45399c: add esp, 8
+45399f: ret
