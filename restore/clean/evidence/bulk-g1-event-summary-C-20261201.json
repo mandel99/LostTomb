@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00448F60": {
+   "name": "pharaoh_event_summary_text",
+   "native": "fastcall event; saves text pointer 0x00E20768, month text (0x19, BYTE +3), two (0x14, 0) selects; resource group >= 0: item +6/+8/+0xA below minimum use 0x007027D4 else group text; restore; head '%s ' month, '** ' for flags 0x10, follow-ups (flags 1) '*%d ' with the first event chaining to it (completed, refused/too late for requests and gifts, defeat for military) or '*** '; year '+%d' with '-%d' when low < high (fixed < 0: min/max, else fixed with min < 0, else -1); amount ' %d-%d'/' %d' when 0x00449620 (same rule) else empty; resources ' ' plus '/'-joined names of positive values; '%s%s' or '%s%s%s' when 0x004493B0 into 0x00785C40 with BYTE +40 = 0; native sprintf is unbounded, only the first 40 bytes are stored here"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
