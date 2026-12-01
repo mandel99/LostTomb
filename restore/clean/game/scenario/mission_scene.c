@@ -647,6 +647,10 @@ PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissio
 {return &r->construction;}
 const PharaohSceneMonumentAssets *pharaoh_mission_scene_monument_assets(const PharaohMissionScene *r)
 {return &r->monument_assets;}
+struct PharaohFloodWorld *pharaoh_mission_scene_flood_world(PharaohMissionScene *r)
+{return &r->flood_world;}
+const int16_t *pharaoh_mission_scene_gods_enabled(const PharaohMissionScene *r)
+{return r->ui.god_status;}
 const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *r)
 {return r->coverage.entertainment;}
 const PharaohRoadAccessMap *pharaoh_mission_scene_access_map(const PharaohMissionScene *r)
