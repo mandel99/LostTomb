@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00405D90": {
+   "name": "pharaoh_editor_drag_apply",
+   "native": "drag 0x006059E4 and cell 0x00BCA300: moved 0x00605798 = 1; unless 0x00605A5C, end cell/x/y from cursor; editor 0x00605A3C == 0 or tool 5/0x58/0x59/0x5D previews start 0x006059E0/D8 to end 0x006059DC/D4, else paint at end"
+  },
+  "0x00419090": {
+   "name": "pharaoh_icon_row_pick",
+   "native": "click 0x00E38E04; row BYTE 0x00E38EAB in 0x006FDD08 (stride 0x40, count 0x006FF608); icons +0x20 stride 12, count +0x38; 44x44 hit stores i+1 in 0x007027A4 and redraws; fanfare request is the no-op 0x0047D350"
+  },
+  "0x0041D110": {
+   "name": "pharaoh_city_hotkey",
+   "native": "GetAsyncKeyState(VK_MENU) high byte; window 1; WM_SYSKEYDOWN '1'/'2' screenshots shot1/shot2.bmp; jump table 0x0041D1DC: C/c cheat prompt, F/f unlock and save (0x00E38E74, window != 0x36); cheats 0x00E92E20"
+  },
+  "0x0043DD70": {
+   "name": "pharaoh_water_lift_ghost_draw",
+   "native": "image from tool table 0x005D06E4; 0x0047CC70(x, y, 1, mode); treasury <= -5000 forces 999; lift images 0x00F56CCC..+0x0B take 0x00487D30(variant 0x00BC96DC, 0) and store 0x004893C0 result in 0x00BCA32C; others add the variant; failures draw 4 red tiles 0x005CFCF0"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
