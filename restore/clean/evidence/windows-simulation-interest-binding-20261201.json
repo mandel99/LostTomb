@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for monthly interest step 0x0045A350",
+  "owner":"pharaoh_finance_pay_monthly_interest",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The existing live finance adapter supplies treasury and interest totals; REA-observed player offsets 0x4478/0x472C supply special-building count/id, the loaded building pool resolves its group, and saved native 0x00784DDC supplies the rate.",
+  "verification":"REA/Ghidra pseudocode for 0x0045A350 agrees with all inputs and update order; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
