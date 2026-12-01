@@ -23,6 +23,12 @@ typedef struct PharaohOverlayTileOperations {
     void (*update_evolve_text)(void *user_data, int32_t building);         /* 0x00454190 */
     /* 0x00460FB0 receives the address of the caller's building argument. */
     uint8_t (*wharf_needs_boat)(void *user_data, int32_t *building);       /* AL */
+    int32_t (*follow_link)(void *user_data, int32_t building);             /* 0x00475B50 */
+    int32_t (*storage_amount)(void *user_data, int32_t building, int32_t resource); /* 0x0045D510 */
+    void (*draw_storage_goods)(void *user_data, int32_t building, int32_t tile,
+        int32_t x, int32_t y);                                               /* 0x00442280 */
+    void (*draw_farm_crops)(void *user_data, int32_t building, int32_t x, int32_t y,
+        int32_t top);                                                        /* 0x00488C20 on 0x00BCA350 */
 } PharaohOverlayTileOperations;
 
 typedef struct PharaohOverlayTileContext {
@@ -44,6 +50,7 @@ typedef struct PharaohOverlayTileContext {
     const int32_t *view_orientation;     /* 0x00BCA2E0 */
     const uint32_t *overlay;             /* 0x00E94E0C */
     uint32_t *active_image;              /* 0x00D3B5C0 */
+    const uint8_t *fertility;            /* 0x00A5D4CC */
     const PharaohOverlayTileOperations *ops;
 } PharaohOverlayTileContext;
 
@@ -62,5 +69,14 @@ void pharaoh_overlay_draw_image_forward(PharaohOverlayTileContext *c, int32_t im
 void pharaoh_overlay_draw_top_forward(PharaohOverlayTileContext *c, int32_t image,
     int32_t x, int32_t y);                                                        /* 0x004339A0 */
 void pharaoh_overlay_draw_desirability_top(PharaohOverlayTileContext *c, int32_t x, int32_t y); /* 0x004339C0 */
+/* Goods overlay: storage buildings and houses shade by the amount of `resource`
+   (`house_resource` selects the house/0x46 stock word). */
+void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, int32_t y,
+    int32_t resource, int32_t house_resource);                                     /* 0x00434AA0 */
+void pharaoh_overlay_draw_fertility_ground(PharaohOverlayTileContext *c, int32_t x, int32_t y); /* 0x00434E10 */
+void pharaoh_overlay_draw_fertility_top(PharaohOverlayTileContext *c, int32_t x, int32_t y);    /* 0x00435050 */
+/* Building top with the service status icons of DWORD +0x100 (bits 0..13). */
+void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int32_t building,
+    int32_t x, int32_t y);                                                         /* 0x00435E70 */
 
 #endif
