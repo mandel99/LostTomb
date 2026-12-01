@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0041C380": {
+   "name": "pharaoh_city_score",
+   "native": "slots +0x473C ids, kinds +0x4730: switch type-0xB7 via byte table 0x0041C5C8/jump 0x0041C590; B7 report +0x34, CF/D0 BYTE +0x55, D2 WORD +0x433A*100/16, others callee(id,0); 100 adds WORD 0x005D19D4[kind*16]; x87: (R*(P*0.002) + B*20*(B/(n*n*0.00015625)) + T/(n/30)) * ((D+1)/3), R=+0x42D8+0x42D0+0x42CC, P=+0x24, T=+0xC, D=+0x47A8, constants 0x0056F518..40 match; ftol minus +0x44A0"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
