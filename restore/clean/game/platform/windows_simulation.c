@@ -29,6 +29,8 @@
 #include "pharaoh/city/prosperity.h"
 #include "pharaoh/runtime/city_warning.h"
 #include "pharaoh/religion/god_effects.h"
+#include "pharaoh/walker/random_destination_live.h"
+#include "pharaoh/simulation/flood_simulation.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/building/construction_commit.h"
@@ -856,6 +858,40 @@ static int festival_month_step(PharaohWindowsSimulation *s)
     return 1;
 }
 
+static int32_t locust_previous_flood_month(void *data)
+{
+    PharaohWindowsSimulation *s=data;
+    return pharaoh_flood_previous_month(*s->day.month);
+}
+
+static int locust_event_step(PharaohWindowsSimulation *s)
+{
+    int32_t *countdown=native(s,0x0078d79cu,4);
+    if(countdown==NULL||!s->names_ok||!s->host->sound.ready||
+       s->day.month==NULL||s->day.map_width==NULL||s->lifecycle.highest_building_id==NULL||
+       s->tick.current_player==NULL||s->host->game_random_generator.values==NULL||
+       s->host->game_random_generator.pool==NULL||s->host->game_random_generator.pool_index==NULL||
+       s->walker_create.walkers==NULL||s->walker_create.ferry_queues==NULL||
+       s->walker_create.group_children==NULL||s->walker_create.formations==NULL||
+       s->walker_create.name_counters==NULL||s->walker_create.random==NULL||
+       s->walker_create.tile_chain==NULL||s->walker_create.created_sequence==NULL||
+       s->walker_create.highest_walker_id==NULL)return 0;
+    const PharaohLocustEventContext c={
+        .countdown=countdown,.ambient_flag=&s->g.sound_playing,
+        .current_month=s->day.month,.map_width=s->day.map_width,
+        .highest_building=s->lifecycle.highest_building_id,
+        .current_player=(const int32_t *)(const void *)s->tick.current_player,
+        .buildings=s->saved->view.buildings,.walkers=s->saved->view.walkers,
+        .random=s->host->game_random_generator,.create=&s->walker_create,
+        .tile_chain=&s->tile_chain,.sound=&s->host->sound.state,
+        .sound_ops=&s->host->sound.stream_operations,.user_data=s,
+        .previous_flood_month=locust_previous_flood_month};
+    names_load(s);
+    pharaoh_locust_event_start_live(&c);
+    names_store(s);
+    return 1;
+}
+
 static void house_food_rebuild(void *data, uint32_t player)
 {
     PharaohWindowsSimulation *s=data;
@@ -1007,6 +1043,9 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_4E9700:
         population_history_step(s);
         return;
+    case PHARAOH_DAY_STEP_4E7700:
+        if(locust_event_step(s))return;
+        break;
     case PHARAOH_DAY_STEP_4EA000:
         if(festival_month_step(s))return;
         break;
