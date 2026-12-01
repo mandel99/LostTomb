@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0041D210": {
+   "name": "pharaoh_cheat_window_draw",
+   "native": "focus 0x007027E4 == 1 selects the OK border and text colour; text 0x007027EC with cursor"
+  },
+  "0x0041D310": {
+   "name": "pharaoh_cheat_window_handle_input",
+   "native": "field 7; buttons 0x0057C560 at origin+(0x32,0xF6); unhandled + enter 0x00E20998: warning 0xD9 once (0x007027E0), then submit"
+  },
+  "0x00406090": {
+   "name": "pharaoh_flood_editor_refresh",
+   "native": "window 0x00E38DDA == 1 and 0x00605A3C == 1"
+  },
+  "0x0044BA90": {
+   "name": "pharaoh_events_month_tick",
+   "native": "thiscall manager: BYTEs +0x48B5/+0x48B4 and 0x0078A634 cleared; events without flag 1 processed with index 0x005D9A40; index -1; re-arm"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
