@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x004361A0": {
+   "name": "pharaoh_overlay_column_draw",
+   "native": "height min 10; offset 12 for style 2, else 9/6/3/0 by height when style != 0; image 0x00F56754+offset, top height WORD +0x0E of record (image < 0x0126517C else 0) at 0x010D6A00 stride 0x40; h 0: top only (active 0x00D3B5C0); h 1: top + base; else top, base at y-h*10-top+15 and h-1 middles at x+0x11, y-5 step -10"
+  },
+  "0x00436180": {
+   "name": "pharaoh_overlay_column_draw_outlined",
+   "native": "forwards to 0x004361A0"
+  },
+  "0x00436140": {
+   "name": "pharaoh_overlay_coverage_column_draw",
+   "native": "non-houses (BYTE +5 == 0): column of percent(houses covered +0x18, 300), style 0"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
