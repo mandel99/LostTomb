@@ -1,0 +1,92 @@
+/* Storage yard supplying a trader's exports. */
+#include "pharaoh/commerce/export_yard_search.h"
+
+#include <stddef.h>
+#include <string.h>
+
+static const uint8_t *bld(const PharaohExportYardContext *c, int32_t id)
+{
+    return c->buildings + (size_t)id * 0x108u;
+}
+
+static int16_t get16(const uint8_t *p, size_t o)
+{
+    int16_t v;
+    memcpy(&v, p + o, sizeof v);
+    return v;
+}
+
+static uint8_t *resource_slot(const PharaohExportYardContext *c)
+{
+    return c->players + (size_t)*c->current_player * 0x49d8u + 0x4494;
+}
+
+static int32_t get_resource(const PharaohExportYardContext *c)
+{
+    int32_t v;
+    memcpy(&v, resource_slot(c), sizeof v);
+    return v;
+}
+
+static void set_resource(const PharaohExportYardContext *c, int32_t v)
+{
+    memcpy(resource_slot(c), &v, sizeof v);
+}
+
+static void advance_resource(const PharaohExportYardContext *c)
+{
+    const int32_t next = get_resource(c) + 1;
+    set_resource(c, next >= 0x24 ? 1 : next);
+}
+
+int32_t pharaoh_export_yard_search(const PharaohExportYardContext *c,
+    const PharaohExportYardOperations *o, int32_t x, int32_t y, int32_t trader,
+    int32_t region, uint32_t network)
+{
+    int32_t best = 10000, best_id = 0;
+    const uint8_t *b;
+
+    advance_resource(c);
+    for (int32_t r = 1; r < 0x24; ++r) {
+        c->exportable[r] = o->can_export(o->user_data, *c->current_player, trader, r) != 0;
+    }
+    for (int32_t i = 1; i < 0x24 && c->exportable[get_resource(c)] == 0; ++i) {
+        advance_resource(c);
+    }
+    if (c->exportable[get_resource(c)] == 0) {
+        return 0;
+    }
+    for (int32_t id = 1; id < 4000; ++id) {
+        int32_t score = 0x20, part = id;
+        b = bld(c, id);
+        if (b[0] != 1 || (get16(b, 0x10) != 0x48 && get16(b, 0x10) != 0xc1) || b[0x44] == 0
+                || get16(b, 0x20) <= 0 || b[0x14] != network
+                || o->storage_amount(o->user_data, id, get_resource(c)) < 100) {
+            continue;
+        }
+        /* Native walks eight +0x3A links and keeps reading record 0 after a zero link. */
+        for (int32_t n = 0; n < 8; ++n) {
+            part = get16(bld(c, part), 0x3a);
+            if (part != 0 && get16(bld(c, part), 0x12) == get_resource(c)
+                    && get16(bld(c, part), 0x3c) > 0) {
+                --score;
+            }
+        }
+        if (score >= 0x20) {
+            continue;
+        }
+        score += o->distance(o->user_data, get16(b, 0x06), get16(b, 0x08), x, y, region,
+            get16(b, 0x20));
+        if (score < best) {
+            best = score;
+            best_id = id;
+        }
+    }
+    b = bld(c, best_id);
+    if (b[0x44] == 1) {
+        *c->road_x = get16(b, 0x26);
+        *c->road_y = get16(b, 0x28);
+        return best_id;
+    }
+    return o->road_access(o->user_data, get16(b, 0x06), get16(b, 0x08), 3) != 0 ? best_id : 0;
+}
