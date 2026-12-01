@@ -329,13 +329,10 @@ static void festival_active_counts(const PharaohBuildingTypeRecord *buildings,
 static uint32_t money_value(void *data, int32_t building)
 {
     PharaohWindowsSimulation *s = data;
-    const uint8_t *city = (const uint8_t *)(const void *)s->saved->view.players
-        + (uint32_t)*s->tick.current_player * 0x49d8u;
-    int32_t savings, treasury;
-    memcpy(&savings, city + 0x4450, 4);  /* 0x00EA5CC0 */
-    memcpy(&treasury, city + 0x0c, 4);   /* 0x00EA187C */
     return (uint32_t)pharaoh_city_finance_building_money_value(s->saved->view.buildings,
-        building, savings, treasury, mansion_shares, palace_shares,
+        building, s->saved->view.players[*s->tick.current_player].personal_savings,
+        s->saved->view.players[*s->tick.current_player].treasury,
+        mansion_shares, palace_shares,
         (const int32_t *)(const void *)pharaoh_mission_scene_counts(s->scene)->total);
 }
 
