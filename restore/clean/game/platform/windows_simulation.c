@@ -187,9 +187,10 @@ struct PharaohWindowsSimulation {
     uint32_t unbound_callbacks;
 };
 
-static void *native(PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes)
+static void *native(PharaohWindowsSimulation *s, PharaohSavedSceneNativeSymbol symbol,
+    uint32_t bytes)
 {
-    return pharaoh_saved_scene_native(s->saved, address, bytes);
+    return pharaoh_saved_scene_native_symbol(s->saved, symbol, bytes);
 }
 
 /* Native 0x005DA44C: nine (labor category, priority weight) pairs. */
@@ -198,9 +199,10 @@ static const PharaohLaborWeight labor_weights[9] = {
 
 _Static_assert(sizeof(PharaohBuildingModelRecord) == 40, "native model stride 0x28");
 
-static void *native_or(PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes, void *runtime)
+static void *native_or(PharaohWindowsSimulation *s, PharaohSavedSceneNativeSymbol symbol,
+    uint32_t bytes, void *runtime)
 {
-    void *saved = native(s, address, bytes);
+    void *saved = native(s, symbol, bytes);
     return saved != NULL ? saved : runtime;
 }
 
@@ -611,7 +613,7 @@ static void names_store(PharaohWindowsSimulation *s)
 
 static int32_t highest_building(PharaohWindowsSimulation *s)
 {
-    const int32_t *highest = native(s, 0x0078d790u, 4);
+    const int32_t *highest = native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4);
     return highest != NULL ? *highest : 0;
 }
 
@@ -836,7 +838,8 @@ static int festival_month_step(PharaohWindowsSimulation *s)
        s->walker_create.created_sequence==NULL||s->walker_create.highest_walker_id==NULL)
         return 0;
     for(int32_t i=0;i<18;i++){
-        counter_slots[i]=native(s,0x00d0569cu+(uint32_t)i*4u,4);
+        counter_slots[i]=pharaoh_saved_scene_native_symbol_element(s->saved,
+            PHARAOH_SCENE_NATIVE_CELEBRANT_COUNTERS,(uint32_t)i,4,4);
         if(counter_slots[i]==NULL)return 0;
         counters[i]=*counter_slots[i];
     }
@@ -866,7 +869,7 @@ static int32_t locust_previous_flood_month(void *data)
 
 static int locust_event_step(PharaohWindowsSimulation *s)
 {
-    int32_t *countdown=native(s,0x0078d79cu,4);
+    int32_t *countdown=native(s,PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN,4);
     if(countdown==NULL||!s->names_ok||!s->host->sound.ready||
        s->day.month==NULL||s->day.map_width==NULL||s->lifecycle.highest_building_id==NULL||
        s->tick.current_player==NULL||s->host->game_random_generator.values==NULL||
@@ -1007,9 +1010,9 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_4E8840: {
         if (!s->messages_bound) break;
         int32_t *tax_mood=s->host->tax_model.by_tax_percentage[0];
-        const int32_t *difficulty=native(s,0x00e39080u,4);
-        const int8_t *warning_mode=native(s,0x00e38ea8u,1);
-        const int32_t *scenario_mode=native(s,0x00e38ebcu,4);
+        const int32_t *difficulty=native(s,PHARAOH_SCENE_NATIVE_RUNTIME_DIFFICULTY,4);
+        const int8_t *warning_mode=native(s,PHARAOH_SCENE_NATIVE_WARNING_MODE,1);
+        const int32_t *scenario_mode=native(s,PHARAOH_SCENE_NATIVE_SCENARIO_MODE,4);
         if (difficulty==NULL || warning_mode==NULL || scenario_mode==NULL) break;
         const PharaohSentimentUpdateLive sentiment={
             .players=(uint8_t *)(void *)s->saved->view.players,
@@ -1061,7 +1064,7 @@ static void day_step(void *data, PharaohDayTickStep step)
         PharaohDebtPenaltyContext debt={
             .players=(uint8_t *)(void *)s->saved->view.players,
             .current_player=s->tick.current_player,
-            .difficulty=(const int32_t *)(const void *)native(s,0x00e39080u,4),
+            .difficulty=(const int32_t *)(const void *)native(s,PHARAOH_SCENE_NATIVE_RUNTIME_DIFFICULTY,4),
             .penalties=debt_penalties,
             .kingdom_rating=(int32_t *)(void *)((uint8_t *)(void *)s->saved->view.players
                 +(uint32_t)*s->tick.current_player*0x49d8u+0x42d8u),
@@ -1351,25 +1354,25 @@ static void bind(PharaohWindowsSimulation *s)
     s->g.map_width = geometry->width;
     s->g.map_height = geometry->height;
     s->lifecycle.buildings=(PharaohLifecycleBuilding *)(void *)v->buildings;
-    s->lifecycle.highest_building_id=native(s,0x0078d790u,4);
+    s->lifecycle.highest_building_id=native(s,PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING,4);
     s->lifecycle.cities=(PharaohLifecycleCity *)(void *)v->players;
     s->lifecycle.current_player=current_player;
     s->lifecycle.road_access=pharaoh_mission_scene_road_access(s->scene);
     pharaoh_mission_scene_bind_map_leaf(s->scene, &s->map_leaf);
     s->lifecycle.terrain=surface->map;
     s->lifecycle.map_leaf=&s->map_leaf;
-    s->lifecycle.well_list=native(s,0x0078d9a8u,2);
-    s->lifecycle.well_count=native_or(s,0x0078d7f0u,4,&s->g.well_count);
-    s->lifecycle.well_index=native_or(s,0x0078d7f4u,4,&s->g.well_index);
+    s->lifecycle.well_list=native(s,PHARAOH_SCENE_NATIVE_WELL_LIST,2);
+    s->lifecycle.well_count=native_or(s,PHARAOH_SCENE_NATIVE_WELL_COUNT,4,&s->g.well_count);
+    s->lifecycle.well_index=native_or(s,PHARAOH_SCENE_NATIVE_WELL_INDEX,4,&s->g.well_index);
     s->desirability_rings=(PharaohDesirabilityRingContext){
         .rings=surface->rings,.distance_grid_offsets=surface->distance_offsets,
-        .desirability=native(s,0x00ac2d4cu,1),.mark_cursor=&s->g.desirability_mark,
+        .desirability=native(s,PHARAOH_SCENE_NATIVE_DESIRABILITY_GRID,1),.mark_cursor=&s->g.desirability_mark,
         .grid_start=&geometry->grid_start,.map_width=&s->g.map_width,.map_height=&s->g.map_height};
     s->desirability=(PharaohDesirabilityRebuildContext){
         .rings=&s->desirability_rings,.buildings=(const uint8_t *)(const void *)v->buildings,
         .highest_building=s->lifecycle.highest_building_id,
         .models=(const uint8_t *)(const void *)s->host->building_models,
-        .terrain=v->terrain,.footprint=native(s,0x00b285ccu,1),
+        .terrain=v->terrain,.footprint=native(s,PHARAOH_SCENE_NATIVE_BUILDING_FOOTPRINTS,1),
         .grid_row_skip=&geometry->grid_border};
     {
         const PharaohBuildingImageProperty *properties =
@@ -1398,22 +1401,23 @@ static void bind(PharaohWindowsSimulation *s)
     s->tile_chain=(PharaohWalkerTileChainContext){v->walkers,v->walker_ids};
     s->walker_create=(PharaohWalkerCreateContext){
         .walkers=v->walkers,
-        .ferry_queues=(const PharaohFerryQueueRecord *)native(s,0x00eaaf68u,
+        .ferry_queues=(const PharaohFerryQueueRecord *)native(s,PHARAOH_SCENE_NATIVE_FERRY_QUEUES,
             50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),
-        .group_children=(const PharaohGroupChildrenRecord *)native(s,0x009784d8u,
+        .group_children=(const PharaohGroupChildrenRecord *)native(s,PHARAOH_SCENE_NATIVE_GROUP_CHILDREN,
             50u*(uint32_t)sizeof(PharaohGroupChildrenRecord)),
-        .formations=(const PharaohFormationTotalsRecord *)native(s,0x00bcb9c8u,
+        .formations=(const PharaohFormationTotalsRecord *)native(s,PHARAOH_SCENE_NATIVE_FORMATIONS,
             50u*(uint32_t)sizeof(PharaohFormationTotalsRecord)),
         .name_counters=&s->name_counters,
         .random=s->random,.tile_chain=&s->tile_chain,
-        .trader_records=native(s,0x0077af00u,(uint32_t)sizeof(PharaohTraderRecord)),
-        .next_trader_record=native(s,0x0077aefcu,4),
-        .created_sequence=native(s,0x00d056fcu,4),
+        .trader_records=native(s,PHARAOH_SCENE_NATIVE_TRADERS,(uint32_t)sizeof(PharaohTraderRecord)),
+        .next_trader_record=native(s,PHARAOH_SCENE_NATIVE_TRADER_NEXT,4),
+        .created_sequence=native(s,PHARAOH_SCENE_NATIVE_WALKER_SEQUENCE,4),
         .highest_walker_id=&s->g.highest_walker,
         .tile_grid_base_offset=geometry->grid_start};
     s->names_ok = 1;
     for (uint32_t i = 0; i < PHARAOH_WALKER_NAME_COUNTER_COUNT; ++i) {
-        s->name_slots[i] = native(s, 0x00d05640u + 4u * i, 4);
+        s->name_slots[i] = pharaoh_saved_scene_native_symbol_element(s->saved,
+            PHARAOH_SCENE_NATIVE_WALKER_NAME_COUNTERS,i,4,4);
         if (s->name_slots[i] == NULL) s->names_ok = 0;
     }
     pharaoh_mission_scene_bind_info_industry_world(s->scene, &s->industry_info, &s->food,
@@ -1438,11 +1442,11 @@ static void bind(PharaohWindowsSimulation *s)
             /* 0x0070CDF8 = house model table 0x0070CDCC + 0x2C. */
             .house_models=(const uint8_t *)(const void *)s->host->house_models + 0x2c,
             .players=players,.current_player=current_player,
-            .tick=native_or(s,0x00978d80u,4,&s->g.criminal_tick),
+            .tick=native_or(s,PHARAOH_SCENE_NATIVE_CRIMINAL_TICK,4,&s->g.criminal_tick),
             /* 0x00E20768 is the selected text pointer; 0x00E38EA8 the mission id. */
             .scenario=(const uint8_t *const *)(const void *)&s->host->text_selection.current,
             .robber_warning=&s->host->settings.mission_id,
-            .resources=native(s,0x00784e7cu,35u*4u),
+            .resources=native(s,PHARAOH_SCENE_NATIVE_RESOURCE_FLAGS,35u*4u),
             .road_x=access->result_x,.road_y=access->result_y,
             .user=s,.select_text=criminal_select_text,.road_within=criminal_road_within,
             .create_walker=create_walker};
@@ -1460,7 +1464,7 @@ static void bind(PharaohWindowsSimulation *s)
         s->health=(PharaohHouseHealthContext){.buildings=v->buildings,
             .house_models=s->host->house_models,
             .players=(const PharaohScenarioPlayerRuntime *)(const void *)v->players,
-            .current_player=current_player,.difficulty=native(s,0x00784cb0u,1),
+            .current_player=current_player,.difficulty=native(s,PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,1),
             .random=s->host->game_random_generator,
             .search={v->terrain,v->walker_ids,v->walkers,&s->g.search_tile,
                 geometry->grid_start,geometry->width,geometry->height}};
@@ -1469,11 +1473,11 @@ static void bind(PharaohWindowsSimulation *s)
             .house_models=s->host->house_models,.definitions=pharaoh_building_allocation_definitions,
             .water_patterns=pharaoh_mission_scene_access_map(s->scene)->perimeter_offsets, /* 0x005CC9E0 */
             .current_player=current_player,.rotation=(const uint32_t *)(const void *)&s->g.build_rotation,
-            .next_serial=native(s,0x0078d7b4u,4),.highest_id=native(s,0x0078d790u,4),
+            .next_serial=native(s,PHARAOH_SCENE_NATIVE_NEXT_BUILDING_SERIAL,4),.highest_id=native(s,PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING,4),
             .ferry_state=&s->g.ferry_state,.first_ferry=&s->g.first_ferry,
             .undo={(const int32_t *)(const void *)undo->available,&s->g.yearly_counter, /* 0x00BC9694 */
                 (const int32_t *)(const void *)undo->count,undo->ids},
-            .repair_queue=native_or(s,0x009783c0u,(uint32_t)sizeof s->g.repair_queue,s->g.repair_queue),
+            .repair_queue=native_or(s,PHARAOH_SCENE_NATIVE_REPAIR_QUEUE,(uint32_t)sizeof s->g.repair_queue,s->g.repair_queue),
             .output_debug=debug_output,.debug_user=s,.health=&s->health,
             .warnings=&s->messages.warnings,.occupancy=pharaoh_mission_scene_occupancy(s->scene)};
         s->merge=(PharaohHouseMergeContext){.buildings=(uint8_t *)(void *)v->buildings,
@@ -1489,19 +1493,19 @@ static void bind(PharaohWindowsSimulation *s)
             .refresh_gardens=refresh_gardens,.routing_update_citizen_rect=merge_citizen_rect,
             .routing_update_noncitizen_rect=merge_noncitizen_rect};
         s->image_refresh=(PharaohHouseImageRefreshContext){
-            native_or(s,0x00978d70u,4,&s->g.image_refresh_enabled),
-            native_or(s,0x0078d838u,4,&s->g.house_cursor),v->buildings,surface_live,
+            native_or(s,PHARAOH_SCENE_NATIVE_IMAGE_REFRESH,4,&s->g.image_refresh_enabled),
+            native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_CURSOR,4,&s->g.house_cursor),v->buildings,surface_live,
             &pharaoh_house_image_initial_data};
         s->economy=(PharaohHouseEconomyContext){
             (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,
             (PharaohHouseDemandBank *)(void *)v->players,current_player,
             pharaoh_mission_scene_food_count(s->scene),pharaoh_mission_scene_food_ids(s->scene),
-            native_or(s,0x00eadcd4u,4,&s->g.negative_influence)};
+            native_or(s,PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE,4,&s->g.negative_influence)};
         s->consumption=(PharaohHouseConsumptionContext){
             (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,s->day.day};
-        s->lifecycle.house_cursor=native_or(s,0x0078d838u,4,&s->g.house_cursor);
-        s->lifecycle.house_tick_scratch=native_or(s,0x0078d7e4u,4,&s->g.house_status);
-        s->lifecycle.routing_dirty=native_or(s,0x0078d588u,4,&s->g.routing_dirty);
+        s->lifecycle.house_cursor=native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_CURSOR,4,&s->g.house_cursor);
+        s->lifecycle.house_tick_scratch=native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_TICK_SCRATCH,4,&s->g.house_status);
+        s->lifecycle.routing_dirty=native_or(s,PHARAOH_SCENE_NATIVE_ROUTING_DIRTY,4,&s->g.routing_dirty);
         s->lifecycle.game_day=s->day.day;
         s->lifecycle.evolve_by_type=pharaoh_house_evolve_by_type;
         s->lifecycle.evolve_user_data=&s->evolve;
@@ -1511,8 +1515,8 @@ static void bind(PharaohWindowsSimulation *s)
         s->lifecycle.grid_width=geometry->width;
         s->lifecycle.grid_height=geometry->height;
         s->lifecycle.grid_border=geometry->grid_border;
-        s->lifecycle.repair_attempts=native(s,0x0078d5c0u,4);
-        s->lifecycle.repair_failures=native(s,0x0078d5c4u,4);
+        s->lifecycle.repair_attempts=native(s,PHARAOH_SCENE_NATIVE_REPAIR_ATTEMPTS,4);
+        s->lifecycle.repair_failures=native(s,PHARAOH_SCENE_NATIVE_REPAIR_FAILURES,4);
         s->lifecycle.consumption=&s->consumption;
         s->lifecycle.routing=pharaoh_mission_scene_routing(s->scene);
         {
@@ -1521,8 +1525,8 @@ static void bind(PharaohWindowsSimulation *s)
             PharaohConstructionLoadContext *load = pharaoh_mission_scene_construction(s->scene);
             uint8_t *bank = players + (uint32_t)*current_player * 0x49d8u;
             if (load->building_tiles == NULL) load->building_tiles = &s->tiles;
-            s->ferry=(PharaohFerryContext){v->buildings,v->walkers,native(s,0x00d04e58u,2),
-                native(s,0x00eaaf68u,50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),NULL};
+            s->ferry=(PharaohFerryContext){v->buildings,v->walkers,native(s,PHARAOH_SCENE_NATIVE_SLOT_WALKERS,2),
+                native(s,PHARAOH_SCENE_NATIVE_FERRY_QUEUES,50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),NULL};
             s->roads=(PharaohRouteTilePlacementContext){surface_live,&s->g.road_world_x,
                 &s->g.road_world_y,&s->g.roads_placed};
             /* Only the gatehouse parts and routing members are read by the
@@ -1532,21 +1536,23 @@ static void bind(PharaohWindowsSimulation *s)
             s->undo_live.load=load;
             s->undo_live.commit=&s->undo_commit;
             s->undo_live.roads=&s->roads;
-            s->undo_live.paved_refresh_pending=native_or(s,0x0077567cu,4,&s->g.paved_refresh_pending);
+            s->undo_live.paved_refresh_pending=native_or(s,PHARAOH_SCENE_NATIVE_PAVED_REFRESH,4,&s->g.paved_refresh_pending);
             s->undo_live.redraw=&s->g.redraw;
             l->walkers=(PharaohLifecycleWalker *)(void *)v->walkers;
-            l->current_walker_id=native(s,0x00d056f8u,4);
-            l->formations=native(s,0x00bcb9c8u,50u*0x90u);
-            l->legion_count=native(s,0x00bcb9b4u,4);
-            l->last_legion_id=native(s,0x00bcb9b8u,4);
+            l->current_walker_id=native(s,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4);
+            l->formations=native(s,PHARAOH_SCENE_NATIVE_FORMATIONS,
+                50u*(uint32_t)sizeof(PharaohFormationTotalsRecord));
+            l->legion_count=native(s,PHARAOH_SCENE_NATIVE_LEGION_COUNT,4);
+            l->last_legion_id=native(s,PHARAOH_SCENE_NATIVE_LAST_LEGION_ID,4);
             l->kind13_count=(int32_t *)(void *)(bank+0x4698u); /* 0x00EA5F08 */
-            l->dock_queues=native(s,0x009783a4u,4);
-            l->routes=native(s,0x0077de00u,0x6au);
-            l->boat_slots=native(s,0x009784d8u,4);
-            l->storage_slots=native(s,0x007900c0u,4);
-            l->ferry_slots=native(s,0x00eaaf68u,4);
+            l->dock_queues=native(s,PHARAOH_SCENE_NATIVE_DOCK_QUEUES,4);
+            l->routes=native(s,PHARAOH_SCENE_NATIVE_ROUTE_STATE,
+                (uint32_t)sizeof(PharaohLifecycleRoute));
+            l->boat_slots=native(s,PHARAOH_SCENE_NATIVE_GROUP_CHILDREN,4);
+            l->storage_slots=native(s,PHARAOH_SCENE_NATIVE_STORAGE_SLOTS,4);
+            l->ferry_slots=native(s,PHARAOH_SCENE_NATIVE_FERRY_QUEUES,4);
             l->industry=pharaoh_mission_scene_farm_query(s->scene);
-            l->slot_walkers=native(s,0x00d04e58u,2);
+            l->slot_walkers=native(s,PHARAOH_SCENE_NATIVE_SLOT_WALKERS,2);
             l->tile_chain=&s->tile_chain;
             l->repair_queue=s->allocation.repair_queue;
             l->monument_assets=pharaoh_mission_scene_monument_assets(s->scene);
@@ -1565,14 +1571,14 @@ static void bind(PharaohWindowsSimulation *s)
             grid->mask=pharaoh_lifecycle_monument_mask;
             l->random_pool=s->host->game_random_generator.pool;          /* 0x00D3B1C8 */
             l->random_pool_index=s->host->game_random_generator.pool_index; /* 0x00D3B1C4 */
-            l->dock_count=native(s,0x00bcb9b0u,4);
-            l->obelisk_state=native(s,0x00775678u,4);
-            l->building_tool=native_or(s,0x00bc9690u,4,&s->g.building_tool);
+            l->dock_count=native(s,PHARAOH_SCENE_NATIVE_DOCK_COUNT,4);
+            l->obelisk_state=native(s,PHARAOH_SCENE_NATIVE_OBELISK_STATE,4);
+            l->building_tool=native_or(s,PHARAOH_SCENE_NATIVE_BUILDING_TOOL,4,&s->g.building_tool);
             l->building_tool_pending=&s->g.yearly_counter; /* 0x00BC9694 */
-            l->flood_revalidation=native_or(s,0x00bca30cu,1,&s->g.flood_revalidation);
-            l->placement_cursor=native_or(s,0x00bc9728u,4,&s->g.placement_cursor);
-            l->undo_cursor=native_or(s,0x00bc9684u,4,&s->g.undo_cursor);
-            l->undo_ticks=native_or(s,0x00bc9688u,4,&s->g.undo_ticks);
+            l->flood_revalidation=native_or(s,PHARAOH_SCENE_NATIVE_FLOOD_REVALIDATION,1,&s->g.flood_revalidation);
+            l->placement_cursor=native_or(s,PHARAOH_SCENE_NATIVE_PLACEMENT_CURSOR,4,&s->g.placement_cursor);
+            l->undo_cursor=native_or(s,PHARAOH_SCENE_NATIVE_UNDO_CURSOR,4,&s->g.undo_cursor);
+            l->undo_ticks=native_or(s,PHARAOH_SCENE_NATIVE_UNDO_TICKS,4,&s->g.undo_ticks);
             l->undo_ready=(int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available;
             l->redraw_requested=&s->g.redraw;
             l->allocation=&s->allocation;
@@ -1589,35 +1595,35 @@ static void bind(PharaohWindowsSimulation *s)
             l->square_offsets=pharaoh_lifecycle_square_offsets;
             l->tile_rows=(const PharaohLifecycleTileRow *)(const void *)surface_live->footprints;
             l->map_width=&s->g.map_width; l->map_height=&s->g.map_height;
-            l->tiles_out_of_range=native_or(s,0x00bc9734u,4,&s->g.tiles_out_of_range);
+            l->tiles_out_of_range=native_or(s,PHARAOH_SCENE_NATIVE_TILES_OUT_OF_RANGE,4,&s->g.tiles_out_of_range);
             l->rubble_image_base=&s->host->sprite_tags[533].image_index;      /* 0x00F56C5C */
             l->house_rubble_image_base=&s->host->sprite_tags[532].image_index; /* 0x00F56C54 */
             l->cleared_image_base=&s->host->sprite_tags[531].image_index;     /* 0x00F56C4C */
             l->neighbour_offsets=pharaoh_lifecycle_neighbour_offsets;
             l->spread_direction=(const int32_t *)(const void *)s->fire_spread_direction;
-            l->burning_list=native(s,0x0078dd90u,2);
-            l->burning_count=native(s,0x0078d7fcu,4);
-            l->burning_total=native(s,0x0078d804u,4);
-            l->burning_scratch=native(s,0x0078d800u,4);
+            l->burning_list=native(s,PHARAOH_SCENE_NATIVE_BURNING_LIST,2);
+            l->burning_count=native(s,PHARAOH_SCENE_NATIVE_BURNING_COUNT,4);
+            l->burning_total=native(s,PHARAOH_SCENE_NATIVE_BURNING_TOTAL,4);
+            l->burning_scratch=native(s,PHARAOH_SCENE_NATIVE_BURNING_SCRATCH,4);
             l->dust_center=pharaoh_lifecycle_dust_center;
             l->dust_pixel=pharaoh_lifecycle_dust_pixel;
             l->dust_offsets=pharaoh_lifecycle_dust_offsets;
             l->dust_flags=pharaoh_lifecycle_dust_flags;
             l->risk_mode=s->image_refresh.refresh_enabled; /* 0x00978D70 */
-            l->difficulty=native(s,0x00784cb0u,1);
+            l->difficulty=native(s,PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,1);
             l->game_tick=(const int32_t *)(const void *)&s->host->game_input->mouse.current_time;
-            l->last_fire_message_tick=native_or(s,0x00e950f0u,4,&s->g.last_fire_tick);
-            l->last_collapse_message_tick=native_or(s,0x00e950ecu,4,&s->g.last_collapse_tick);
-            l->message_flag=native_or(s,0x00e950e0u,4,&s->g.fire_message_flag);
+            l->last_fire_message_tick=native_or(s,PHARAOH_SCENE_NATIVE_LAST_FIRE_TICK,4,&s->g.last_fire_tick);
+            l->last_collapse_message_tick=native_or(s,PHARAOH_SCENE_NATIVE_LAST_COLLAPSE_TICK,4,&s->g.last_collapse_tick);
+            l->message_flag=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_MESSAGE_FLAG,4,&s->g.fire_message_flag);
             l->fire_message_cooldown=&s->g.event_counters[1];     /* 0x00E95128 */
             l->collapse_message_cooldown=&s->g.event_counters[2]; /* 0x00E9512C */
-            l->fire_count=native_or(s,0x00e95178u,4,&s->g.fire_count);
-            l->collapse_count=native_or(s,0x00e9517cu,4,&s->g.collapse_count);
+            l->fire_count=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_COUNT,4,&s->g.fire_count);
+            l->collapse_count=native_or(s,PHARAOH_SCENE_NATIVE_COLLAPSE_COUNT,4,&s->g.collapse_count);
         }
         s->evolve=(PharaohHouseEvolveContext){.buildings=(uint8_t *)(void *)v->buildings,
             .house_id=s->image_refresh.house_id,
-            .status=native_or(s,0x0078d7e4u,4,&s->g.house_status),
-            .routing_dirty=native_or(s,0x0078d588u,4,&s->g.routing_dirty),.user=s,
+            .status=native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_TICK_SCRATCH,4,&s->g.house_status),
+            .routing_dirty=native_or(s,PHARAOH_SCENE_NATIVE_ROUTING_DIRTY,4,&s->g.routing_dirty),.user=s,
             .try_merge=evolve_merge,.refresh_image=evolve_refresh,
             .check_desirability=evolve_desirability,.check_requirements=evolve_requirements,
             .change_type=evolve_change,.can_expand=evolve_can_expand,
@@ -1637,9 +1643,9 @@ static void bind(PharaohWindowsSimulation *s)
             s->menu_animation[i] = (uint8_t *)(void *)&menu->sidebar_buttons[0][i] + 3;
         }
         s->menu_counts=(PharaohTutorialMenuCountsContext){menu,s->menu_buttons,
-            native_or(s,0x006fdc58u,48,s->g.menu_item_counts),s->menu_animation};
+            native_or(s,PHARAOH_SCENE_NATIVE_MENU_COUNTS,48,s->g.menu_item_counts),s->menu_animation};
         s->tutorial=(PharaohTutorialCompletionContext){
-            .flags=native(s,0x007027b8u,26),.menu_flags=native(s,0x006fdc88u,1),
+            .flags=native(s,PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS,26),.menu_flags=native(s,PHARAOH_SCENE_NATIVE_MENU_FLAGS,1),
             .mission_id=&s->host->settings.mission_id,
             .advisor_override=&s->host->settings.is_custom_scenario, /* 0x00E38EBC */
             .rules=pharaoh_mission_scene_program(s->scene)->menu_tables->tutorial_rules,
@@ -1656,7 +1662,7 @@ static void bind(PharaohWindowsSimulation *s)
             .buildings=v->buildings,.models=s->host->building_models,
             .building_count=s->lifecycle.highest_building_id,
             .population=(const int32_t *)(const void *)(player_one + 0x24u),
-            .editor_active=native_or(s,0x00784bbcu,4,&s->g.food_editor_active),
+            .editor_active=native_or(s,PHARAOH_SCENE_NATIVE_FOOD_EDITOR,4,&s->g.food_editor_active),
             .stocks=BANK(0x483cu),.total_stored=BANK(0x296cu),.available_types=BANK(0x2970u),
             .months=BANK(0x2b18u),.staffed_granaries=BANK(0x2b1cu),.under_100=BANK(0x45b0u),
             .under_50=BANK(0x45b4u),.under_50_with_food=BANK(0x45b8u),
@@ -1667,14 +1673,14 @@ static void bind(PharaohWindowsSimulation *s)
             .highest_building_id=s->lifecycle.highest_building_id,
             .cities=(PharaohWarehouseCity *)(void *)players,.current_player=current_player,
             .road_access=s->lifecycle.road_access,.tutorial=&s->tutorial};
-        s->food_update=(PharaohCityFoodUpdateContext){native(s,0x00ea624au,1),
+        s->food_update=(PharaohCityFoodUpdateContext){native(s,PHARAOH_SCENE_NATIVE_FOOD_UPDATE_EDITOR,1),
             &s->food_player_one,v->buildings,s->lifecycle.highest_building_id,
             s->food_player_one.editor_active};
     }
     s->unemployment=(PharaohUnemploymentContext){
         .cities=(PharaohUnemploymentCity *)(void *)v->players,.current_player=current_player,
-        .labor=&s->labor,.scenario_start_year=native(s,0x007848d8u,2),
-        .current_year=native(s,0x0078d7bcu,4),
+        .labor=&s->labor,.scenario_start_year=native(s,PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR,2),
+        .current_year=native(s,PHARAOH_SCENE_NATIVE_CURRENT_YEAR,4),
         .workers_message_delay=&s->g.event_counters[8], /* 0x00E95144 */
         .messages=&s->messages.publish};
     s->migration.buildings=(PharaohMigrationHouse *)(void *)v->buildings;
@@ -1689,34 +1695,34 @@ static void bind(PharaohWindowsSimulation *s)
         .grid=v->service_visits,.counter=&s->g.service_decay_counter,
         .row_count=geometry->height,.row_offsets=surface->row_start_offset,
         .row_start=surface->row_x_start,.row_end=surface->row_x_end};
-    s->yearly_imports_total=native(s,0x0078d66cu,4);
-    s->yearly_exports_total=native(s,0x0078d668u,4);
-    s->interest_rate=native(s,0x00784ddcu,4);
+    s->yearly_imports_total=native(s,PHARAOH_SCENE_NATIVE_YEAR_IMPORTS,4);
+    s->yearly_exports_total=native(s,PHARAOH_SCENE_NATIVE_YEAR_EXPORTS,4);
+    s->interest_rate=native(s,PHARAOH_SCENE_NATIVE_INTEREST_RATE,4);
     s->random=pharaoh_mission_scene_random(s->scene);
-    s->fire_spread_direction=native_or(s,0x0078d808u,4,&s->g.fire_spread_direction);
+    s->fire_spread_direction=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_DIRECTION,4,&s->g.fire_spread_direction);
     s->day = (PharaohDayTickContext){
-        .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
-        .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
+        .day = native(s, PHARAOH_SCENE_NATIVE_DAY, 4), .total_days = native(s, PHARAOH_SCENE_NATIVE_TOTAL_DAYS, 4),
+        .month = native(s, PHARAOH_SCENE_NATIVE_CURRENT_MONTH, 4), .year = native(s, PHARAOH_SCENE_NATIVE_CURRENT_YEAR, 4),
         .players = players, .current_player = current_player,
         .map_width = &s->g.map_width, .map_height = &s->g.map_height,
         .autosave_done = &s->g.autosave_done, .yearly_counter = &s->g.yearly_counter,
         .autosave_enabled = &s->host->settings.monthly_autosave, .autosave_file = "last.sav",
-        .tutorial_a = native(s, 0x007027b8u, 1), .tutorial_b = native(s, 0x007027beu, 1),
-        .tutorial_c = native(s, 0x007027b9u, 1), .event_popup = &s->g.event_popup};
+        .tutorial_a = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS, 1), .tutorial_b = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_SECOND, 1),
+        .tutorial_c = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_THIRD, 1), .event_popup = &s->g.event_popup};
     s->day_ops = (PharaohDayTickOperations){
         .user_data = s, .step = day_step, .refresh_water = day_refresh_water,
         .update_ratings = day_ratings, .autosave = day_autosave, .post = day_post,
         .tutorial_flag = day_tutorial};
     s->tick = (PharaohTickPhaseContext){
-        .tick = native(s, 0x0078d7ccu, 4), .players = players, .current_player = current_player,
+        .tick = native(s, PHARAOH_SCENE_NATIVE_TICK_COUNTER, 4), .players = players, .current_player = current_player,
         .phase_flag = &s->g.phase_flag,
-        .sound_countdowns = {native(s, 0x0078d79cu, 4), native(s, 0x0078d7a8u, 4),
-            native(s, 0x0078d7a0u, 4)},
+        .sound_countdowns = {native(s, PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN, 4), native(s, PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_SECOND, 4),
+            native(s, PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_THIRD, 4)},
         .last_warning = &s->host->current_window_id, .sound_playing = &s->g.sound_playing,
-        .sweep_countdown = native(s, 0x0078d7b0u, 4), .sweep_total = native(s, 0x0078d7acu, 4),
+        .sweep_countdown = native(s, PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN, 4), .sweep_total = native(s, PHARAOH_SCENE_NATIVE_SWEEP_TOTAL, 4),
         .map_width = &s->g.map_width, .map_height = &s->g.map_height,
         .walkers = (const uint8_t *)(const void *)v->walkers, .redraw = &s->g.redraw,
-        .pyramid_countdown = native(s, 0x0078d7a4u, 4),
+        .pyramid_countdown = native(s, PHARAOH_SCENE_NATIVE_PYRAMID_COUNTDOWN, 4),
         .pyramid_active = (uint8_t *)&s->saved->pyramid_speedup_active};
     s->tick_ops = (PharaohTickPhaseOperations){
         .user_data = s, .step = tick_step, .gods_mood = tick_gods, .armies = tick_armies,

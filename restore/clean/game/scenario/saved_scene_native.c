@@ -39,7 +39,113 @@ const uint32_t pharaoh_saved_scene_native_addresses[PHARAOH_SAVED_SCENE_CHUNKS] 
     0x005C1710u,
 };
 
-void *pharaoh_saved_scene_native(const PharaohSavedSceneStorage *storage, uint32_t address,
+/* Single address registry for runtime adapters. Native addresses stay here;
+   simulation and scene code refer to semantic symbols from the header. */
+static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
+{
+    switch(symbol){
+    case PHARAOH_SCENE_NATIVE_MENU_COUNTS:return 0x006fdc58u;
+    case PHARAOH_SCENE_NATIVE_MENU_FLAGS:return 0x006fdc88u;
+    case PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS:return 0x007027b8u;
+    case PHARAOH_SCENE_NATIVE_DAY:return 0x0078d7c4u;
+    case PHARAOH_SCENE_NATIVE_TOTAL_DAYS:return 0x0078d7c8u;
+    case PHARAOH_SCENE_NATIVE_CURRENT_MONTH:return 0x0078d7c0u;
+    case PHARAOH_SCENE_NATIVE_TICK_COUNTER:return 0x0078d7ccu;
+    case PHARAOH_SCENE_NATIVE_TUTORIAL_SECOND:return 0x007027beu;
+    case PHARAOH_SCENE_NATIVE_TUTORIAL_THIRD:return 0x007027b9u;
+    case PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_SECOND:return 0x0078d7a8u;
+    case PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_THIRD:return 0x0078d7a0u;
+    case PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN:return 0x0078d7b0u;
+    case PHARAOH_SCENE_NATIVE_SWEEP_TOTAL:return 0x0078d7acu;
+    case PHARAOH_SCENE_NATIVE_PYRAMID_COUNTDOWN:return 0x0078d7a4u;
+    case PHARAOH_SCENE_NATIVE_OBELISK_STATE:return 0x00775678u;
+    case PHARAOH_SCENE_NATIVE_PAVED_REFRESH:return 0x0077567cu;
+    case PHARAOH_SCENE_NATIVE_TRADER_NEXT:return 0x0077aefcu;
+    case PHARAOH_SCENE_NATIVE_TRADERS:return 0x0077af00u;
+    case PHARAOH_SCENE_NATIVE_ROUTE_STATE:return 0x0077de00u;
+    case PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR:return 0x007848d8u;
+    case PHARAOH_SCENE_NATIVE_FOOD_EDITOR:return 0x00784bbcu;
+    case PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY:return 0x00784cb0u;
+    case PHARAOH_SCENE_NATIVE_INTEREST_RATE:return 0x00784ddcu;
+    case PHARAOH_SCENE_NATIVE_RESOURCE_FLAGS:return 0x00784e7cu;
+    case PHARAOH_SCENE_NATIVE_ROUTING_DIRTY:return 0x0078d588u;
+    case PHARAOH_SCENE_NATIVE_REPAIR_ATTEMPTS:return 0x0078d5c0u;
+    case PHARAOH_SCENE_NATIVE_REPAIR_FAILURES:return 0x0078d5c4u;
+    case PHARAOH_SCENE_NATIVE_YEAR_EXPORTS:return 0x0078d668u;
+    case PHARAOH_SCENE_NATIVE_YEAR_IMPORTS:return 0x0078d66cu;
+    case PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING:return 0x0078d790u;
+    case PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN:return 0x0078d79cu;
+    case PHARAOH_SCENE_NATIVE_NEXT_BUILDING_SERIAL:return 0x0078d7b4u;
+    case PHARAOH_SCENE_NATIVE_CURRENT_YEAR:return 0x0078d7bcu;
+    case PHARAOH_SCENE_NATIVE_HOUSE_TICK_SCRATCH:return 0x0078d7e4u;
+    case PHARAOH_SCENE_NATIVE_WELL_COUNT:return 0x0078d7f0u;
+    case PHARAOH_SCENE_NATIVE_WELL_INDEX:return 0x0078d7f4u;
+    case PHARAOH_SCENE_NATIVE_BURNING_COUNT:return 0x0078d7fcu;
+    case PHARAOH_SCENE_NATIVE_BURNING_SCRATCH:return 0x0078d800u;
+    case PHARAOH_SCENE_NATIVE_BURNING_TOTAL:return 0x0078d804u;
+    case PHARAOH_SCENE_NATIVE_FIRE_DIRECTION:return 0x0078d808u;
+    case PHARAOH_SCENE_NATIVE_HOUSE_CURSOR:return 0x0078d838u;
+    case PHARAOH_SCENE_NATIVE_WELL_LIST:return 0x0078d9a8u;
+    case PHARAOH_SCENE_NATIVE_BURNING_LIST:return 0x0078dd90u;
+    case PHARAOH_SCENE_NATIVE_STORAGE_SLOTS:return 0x007900c0u;
+    case PHARAOH_SCENE_NATIVE_DOCK_QUEUES:return 0x009783a4u;
+    case PHARAOH_SCENE_NATIVE_REPAIR_QUEUE:return 0x009783c0u;
+    case PHARAOH_SCENE_NATIVE_GROUP_CHILDREN:return 0x009784d8u;
+    case PHARAOH_SCENE_NATIVE_IMAGE_REFRESH:return 0x00978d70u;
+    case PHARAOH_SCENE_NATIVE_CRIMINAL_TICK:return 0x00978d80u;
+    case PHARAOH_SCENE_NATIVE_DESIRABILITY_GRID:return 0x00ac2d4cu;
+    case PHARAOH_SCENE_NATIVE_RANDOM_GRID:return 0x00acf85cu;
+    case PHARAOH_SCENE_NATIVE_BUILDING_FOOTPRINTS:return 0x00b285ccu;
+    case PHARAOH_SCENE_NATIVE_UNDO_CURSOR:return 0x00bc9684u;
+    case PHARAOH_SCENE_NATIVE_UNDO_TICKS:return 0x00bc9688u;
+    case PHARAOH_SCENE_NATIVE_BUILDING_TOOL:return 0x00bc9690u;
+    case PHARAOH_SCENE_NATIVE_PLACEMENT_CURSOR:return 0x00bc9728u;
+    case PHARAOH_SCENE_NATIVE_TILES_OUT_OF_RANGE:return 0x00bc9734u;
+    case PHARAOH_SCENE_NATIVE_FLOOD_REVALIDATION:return 0x00bca30cu;
+    case PHARAOH_SCENE_NATIVE_DOCK_COUNT:return 0x00bcb9b0u;
+    case PHARAOH_SCENE_NATIVE_LEGION_COUNT:return 0x00bcb9b4u;
+    case PHARAOH_SCENE_NATIVE_LAST_LEGION_ID:return 0x00bcb9b8u;
+    case PHARAOH_SCENE_NATIVE_FORMATIONS:return 0x00bcb9c8u;
+    case PHARAOH_SCENE_NATIVE_SLOT_WALKERS:return 0x00d04e58u;
+    case PHARAOH_SCENE_NATIVE_CELEBRANT_COUNTERS:return 0x00d0569cu;
+    case PHARAOH_SCENE_NATIVE_CURRENT_WALKER:return 0x00d056f8u;
+    case PHARAOH_SCENE_NATIVE_WALKER_SEQUENCE:return 0x00d056fcu;
+    case PHARAOH_SCENE_NATIVE_WALKER_NAME_COUNTERS:return 0x00d05640u;
+    case PHARAOH_SCENE_NATIVE_WARNING_MODE:return 0x00e38ea8u;
+    case PHARAOH_SCENE_NATIVE_SCENARIO_MODE:return 0x00e38ebcu;
+    case PHARAOH_SCENE_NATIVE_RUNTIME_DIFFICULTY:return 0x00e39080u;
+    case PHARAOH_SCENE_NATIVE_FIRE_MESSAGE_FLAG:return 0x00e950e0u;
+    case PHARAOH_SCENE_NATIVE_LAST_COLLAPSE_TICK:return 0x00e950ecu;
+    case PHARAOH_SCENE_NATIVE_LAST_FIRE_TICK:return 0x00e950f0u;
+    case PHARAOH_SCENE_NATIVE_FIRE_COUNT:return 0x00e95178u;
+    case PHARAOH_SCENE_NATIVE_COLLAPSE_COUNT:return 0x00e9517cu;
+    case PHARAOH_SCENE_NATIVE_MESSAGE_NEWEST:return 0x00e951e8u;
+    case PHARAOH_SCENE_NATIVE_FOOD_UPDATE_EDITOR:return 0x00ea624au;
+    case PHARAOH_SCENE_NATIVE_FERRY_QUEUES:return 0x00eaaf68u;
+    case PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE:return 0x00eadcd4u;
+    default:return 0;
+    }
+}
+
+static void *native_at_address(const PharaohSavedSceneStorage *storage,
+    uint32_t address, uint32_t bytes);
+
+void *pharaoh_saved_scene_native_symbol(const PharaohSavedSceneStorage *storage,
+    PharaohSavedSceneNativeSymbol symbol,uint32_t bytes)
+{
+    const uint32_t address=native_symbol_address(symbol);
+    return address!=0?native_at_address(storage,address,bytes):NULL;
+}
+
+void *pharaoh_saved_scene_native_symbol_element(const PharaohSavedSceneStorage *storage,
+    PharaohSavedSceneNativeSymbol symbol,uint32_t element,uint32_t stride,uint32_t bytes)
+{
+    const uint32_t base=native_symbol_address(symbol);
+    if(base==0||(stride!=0&&element>(UINT32_MAX-base)/stride))return NULL;
+    return native_at_address(storage,base+element*stride,bytes);
+}
+
+static void *native_at_address(const PharaohSavedSceneStorage *storage, uint32_t address,
     uint32_t bytes)
 {
     PharaohChunkDescriptor shape[PHARAOH_SAVED_SCENE_CHUNKS];
