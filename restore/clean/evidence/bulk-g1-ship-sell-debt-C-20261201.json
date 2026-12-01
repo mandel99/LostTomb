@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00445E50": {
+   "name": "pharaoh_ship_sell_from_yard",
+   "native": "type 0x48 only; walker BYTE +0x6F < 0xC and stock > 99; loads = stock<400 ? stock/100 : 4; trade status +0x2826 == 2 caps by quota +0x286E*100 else by 0x00775810; per load: +0x6F++, withdraw 100, treasury +0xC and +0x2C64 += sell price 0x005D2C4C (150% when +0x45CC >= 1), stop at >11, route counter 0x0077592C[route*36+r]++, record 0x00444BD0; EAX 1"
+  },
+  "0x004460B0": {
+   "name": "pharaoh_city_debt_bailout_tick",
+   "native": "treasury >= 0 clears +0x482C/+0x4830/+0x449C; first debt (+0x4498 == 0) adds bailout 0x00784C94 scaled by 0x005D1960[difficulty] to +0xC and +0x4458, totals, tribute, +0x4498 = 1, popup + 0x73 and prosperity cut, or 0x75 at rank 10; later +0x449C warn 0x74; kingdom +0x42D8 == 0 launches first flag-0x10 invasion without flag 4: year 0/-1/-1, followup 0xB5 (0xAB for item 3), called off, month 12"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
