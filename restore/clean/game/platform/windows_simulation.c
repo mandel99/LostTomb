@@ -9,6 +9,8 @@
 #include "pharaoh/building/lifecycle.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/city/labor.h"
+#include "pharaoh/city/labor_unemployment.h"
+#include "pharaoh/walker/create.h"
 #include "pharaoh/city/taxes.h"
 #include "pharaoh/map/desirability_rebuild.h"
 #include "pharaoh/map/service_visit.h"
@@ -46,6 +48,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t well_count, well_index; /* 0x0078D7F0/0x0078D7F4 when not saved */
     int32_t desirability_mark;      /* 0x00BC9768 */
     uint32_t fire_spread_direction; /* 0x0078D808, not in a saved chunk */
+    int32_t highest_walker;         /* 0x00BCD5F0, rebuilt from the walker table */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -65,6 +68,15 @@ struct PharaohWindowsSimulation {
     PharaohDesirabilityRingContext desirability_rings;
     PharaohDesirabilityRebuildContext desirability;
     PharaohCityLaborContext labor;
+    PharaohUnemploymentContext unemployment;
+    PharaohWalkerTileChainContext tile_chain;
+    PharaohWalkerCreateContext walker_create;
+    /* 0x00D05640 + 4 * slot: each counter is its own saved DWORD chunk. */
+    int32_t *name_slots[PHARAOH_WALKER_NAME_COUNTER_COUNT];
+    PharaohWalkerNameCounters name_counters;
+    int names_ok;
+    PharaohWindowsCityMessages messages;
+    int messages_bound;
     PharaohLaborTypeCategory labor_types[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
     PharaohLaborBuildingModel labor_models[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
     const uint32_t *yearly_imports_total, *yearly_exports_total;
@@ -92,6 +104,20 @@ static void *native_or(PharaohWindowsSimulation *s, uint32_t address, uint32_t b
 {
     void *saved = native(s, address, bytes);
     return saved != NULL ? saved : runtime;
+}
+
+/* Gather the separately saved walker name counters before a step that may
+   create walkers, and scatter them back afterwards. */
+static void names_load(PharaohWindowsSimulation *s)
+{
+    for (int32_t i = 0; i < PHARAOH_WALKER_NAME_COUNTER_COUNT; ++i)
+        s->name_counters.by_slot[i] = *s->name_slots[i];
+}
+
+static void names_store(PharaohWindowsSimulation *s)
+{
+    for (int32_t i = 0; i < PHARAOH_WALKER_NAME_COUNTER_COUNT; ++i)
+        *s->name_slots[i] = s->name_counters.by_slot[i];
 }
 
 static int32_t highest_building(PharaohWindowsSimulation *s)
@@ -414,6 +440,10 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_LABOR_DEMAND:
         pharaoh_city_labor_rebuild_demand(&s->labor);
         return;
+    case PHARAOH_TICK_UNEMPLOYMENT:
+        if (!s->messages_bound) break;
+        pharaoh_city_labor_update_unemployment(&s->unemployment);
+        return;
     case PHARAOH_TICK_LABOR_SHARES:
         pharaoh_city_labor_rebuild_building_shares(&s->labor);
         return;
@@ -528,6 +558,36 @@ static void bind(PharaohWindowsSimulation *s)
             .resource_flags=(const int16_t *)(const void *)(city + 0x28b6u),
             .industry=pharaoh_mission_scene_farm_query(s->scene)};
     }
+    for (int32_t id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
+        if (v->walkers[id].state != 0) s->g.highest_walker = id;
+    }
+    s->tile_chain=(PharaohWalkerTileChainContext){v->walkers,v->walker_ids};
+    s->walker_create=(PharaohWalkerCreateContext){
+        .walkers=v->walkers,
+        .ferry_queues=(const PharaohFerryQueueRecord *)native(s,0x00eaaf68u,
+            50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),
+        .group_children=(const PharaohGroupChildrenRecord *)native(s,0x009784d8u,
+            50u*(uint32_t)sizeof(PharaohGroupChildrenRecord)),
+        .formations=(const PharaohFormationTotalsRecord *)native(s,0x00bcb9c8u,
+            50u*(uint32_t)sizeof(PharaohFormationTotalsRecord)),
+        .name_counters=&s->name_counters,
+        .random=s->random,.tile_chain=&s->tile_chain,
+        .trader_records=native(s,0x0077af00u,(uint32_t)sizeof(PharaohTraderRecord)),
+        .next_trader_record=native(s,0x0077aefcu,4),
+        .created_sequence=native(s,0x00d056fcu,4),
+        .highest_walker_id=&s->g.highest_walker,
+        .tile_grid_base_offset=geometry->grid_start};
+    s->names_ok = 1;
+    for (uint32_t i = 0; i < PHARAOH_WALKER_NAME_COUNTER_COUNT; ++i) {
+        s->name_slots[i] = native(s, 0x00d05640u + 4u * i, 4);
+        if (s->name_slots[i] == NULL) s->names_ok = 0;
+    }
+    s->unemployment=(PharaohUnemploymentContext){
+        .cities=(PharaohUnemploymentCity *)(void *)v->players,.current_player=current_player,
+        .labor=&s->labor,.scenario_start_year=native(s,0x007848d8u,2),
+        .current_year=native(s,0x0078d7bcu,4),
+        .workers_message_delay=&s->g.event_counters[8], /* 0x00E95144 */
+        .messages=&s->messages.publish};
     s->migration.buildings=(PharaohMigrationHouse *)(void *)v->buildings;
     s->migration.highest_building_id=s->lifecycle.highest_building_id;
     s->migration.cities=(PharaohMigrationCity *)(void *)v->players;
@@ -592,7 +652,11 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
         && s->service_decay.row_start && s->service_decay.row_end
         && s->yearly_imports_total && s->yearly_exports_total
-        && s->interest_rate && s->lifecycle.terrain && s->lifecycle.well_list
+        && s->interest_rate && s->walker_create.ferry_queues
+        && s->walker_create.group_children && s->walker_create.formations
+        && s->names_ok && s->walker_create.trader_records
+        && s->walker_create.next_trader_record && s->walker_create.created_sequence
+        && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
         && s->desirability_rings.desirability && s->desirability.footprint
         && s->desirability_rings.rings && s->desirability_rings.distance_grid_offsets
         && s->random && s->fire_spread_direction;
@@ -619,6 +683,20 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
         return NULL;
     }
     return s;
+}
+
+int32_t pharaoh_windows_simulation_bind_messages(PharaohWindowsSimulation *s,
+    PharaohFileMediaRootContext *media, const PharaohFileDirectoryResetContext *directory,
+    PharaohRichTextState *rich_text)
+{
+    PharaohWindowsCityMessageClock clock;
+
+    if (s == NULL) return 0;
+    clock = (PharaohWindowsCityMessageClock){s->day.year,
+        (const uint32_t *)(const void *)s->day.month, &s->g.redraw};
+    s->messages_bound = pharaoh_windows_city_messages_bind(&s->messages, s->host, s->scene,
+        &clock, media, directory, rich_text) != 0;
+    return s->messages_bound;
 }
 
 void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation)
