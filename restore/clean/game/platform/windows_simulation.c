@@ -7,6 +7,7 @@
 #include "pharaoh/building/tick_counters.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/simulation/day_tick.h"
 #include "pharaoh/simulation/tick_phases.h"
@@ -58,9 +59,24 @@ static int32_t highest_building(PharaohWindowsSimulation *s)
 
 /* ---- day tick (0x00452370) ---- */
 
+static int init_step(PharaohWindowsSimulation *s, int32_t step)
+{
+    return pharaoh_mission_scene_run_init_step(s->scene, step) != 0;
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
+    switch (step) {
+    case PHARAOH_DAY_STEP_517370:
+        if (init_step(s, PHARAOH_INIT_CITIZEN_ROUTES)) return;
+        break;
+    case PHARAOH_DAY_STEP_DESTINATIONS:
+        if (init_step(s, PHARAOH_INIT_DESTINATIONS)) return;
+        break;
+    default:
+        break;
+    }
     s->unbound_day |= 1ull << (uint32_t)step;
 }
 
@@ -102,6 +118,30 @@ static void tick_step(void *data, PharaohTickStep step)
     PharaohBuildingTypeRecord *buildings = s->saved->view.buildings;
 
     switch (step) {
+    case PHARAOH_TICK_EXPORT_KEEP:
+        if (init_step(s, PHARAOH_INIT_EXPORT_KEEP)) return;
+        break;
+    case PHARAOH_TICK_ROAD_NETWORKS:
+        if (init_step(s, PHARAOH_INIT_ROAD_NETWORK)) return;
+        break;
+    case PHARAOH_TICK_GRANARY_SUPPLY:
+        if (init_step(s, PHARAOH_INIT_GRANARY_STOCKS)) return;
+        break;
+    case PHARAOH_TICK_HIGHEST_IDS:
+        if (init_step(s, PHARAOH_INIT_HIGHEST_BUILDING)) return;
+        break;
+    case PHARAOH_TICK_KINGDOM_ACCESS:
+        if (init_step(s, PHARAOH_INIT_KINGDOM_ACCESS)) return;
+        break;
+    case PHARAOH_TICK_BUILDING_COUNTS:
+        if (init_step(s, PHARAOH_INIT_BUILDING_COUNTS)) return;
+        break;
+    case PHARAOH_TICK_SERVICE_COVERAGE:
+        if (init_step(s, PHARAOH_INIT_CULTURE_COVERAGE)) return;
+        break;
+    case PHARAOH_TICK_ROTATED_IMAGES:
+        if (init_step(s, PHARAOH_INIT_ROTATED_BUILDINGS)) return;
+        break;
     case PHARAOH_TICK_FLAG_RESET:
         pharaoh_native_flag_reset_00452150(&s->g.flag_78d784);
         return;
@@ -122,9 +162,9 @@ static void tick_step(void *data, PharaohTickStep step)
         pharaoh_game_day_tick(&s->day, &s->day_ops);
         return;
     default:
-        s->unbound_tick |= 1ull << (uint32_t)step;
-        return;
+        break;
     }
+    s->unbound_tick |= 1ull << (uint32_t)step;
 }
 
 static void tick_gods(void *data, int32_t flag)

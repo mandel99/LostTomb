@@ -49,6 +49,7 @@ struct PharaohWindowsMissionRuntime {
     PharaohWindowsSimulation *simulation;
     uint8_t simulation_checked;
     uint64_t simulation_reported,simulation_logged;
+    int32_t simulation_ticks_per_frame;
     PharaohRouteImage *route_images;
     int32_t image_count;
     PharaohFileReadPartOperations file_operations;
@@ -609,9 +610,15 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
         r->simulation_checked=1;
         if(n>0&&n<sizeof flag&&flag[0]=='1')
             r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
+        r->simulation_ticks_per_frame=1;
+        if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
+            const long ticks=strtol(flag,NULL,10);
+            if(ticks>0&&ticks<=10000) r->simulation_ticks_per_frame=(int32_t)ticks;
+        }
     }
     if(r->simulation==NULL) return;
-    pharaoh_windows_simulation_tick(r->simulation);
+    for(int32_t i=0;i<r->simulation_ticks_per_frame;++i)
+        pharaoh_windows_simulation_tick(r->simulation);
     unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
         (pharaoh_windows_simulation_unbound_day_steps(r->simulation)<<1)^
         pharaoh_windows_simulation_unbound_callbacks(r->simulation);

@@ -599,6 +599,15 @@ const PharaohSavedSceneStorage *pharaoh_mission_scene_storage(const PharaohMissi
 {return &r->saved;}
 const PharaohSavedGameGeometry *pharaoh_mission_scene_geometry(const PharaohMissionScene *r)
 {return &r->geometry;}
+int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *r,int32_t step)
+{
+    const PharaohSavedGameStepBinding *b;
+    if(step<0||step>=PHARAOH_INIT_STEP_COUNT) return 0;
+    b=&r->initialize_operations.step[step];
+    if(b->apply==NULL) return 0;
+    b->apply(b->user_data);
+    return 1;
+}
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *r)
 {return &r->view;}
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *r)

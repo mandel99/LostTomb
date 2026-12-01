@@ -81,6 +81,9 @@ int32_t pharaoh_mission_scene_status(const PharaohMissionScene *scene);
 PharaohCampaignMissionEntry *pharaoh_mission_scene_entry(PharaohMissionScene *scene);
 const PharaohSavedSceneStorage *pharaoh_mission_scene_storage(const PharaohMissionScene *scene);
 const PharaohSavedGameGeometry *pharaoh_mission_scene_geometry(const PharaohMissionScene *scene);
+/* Run the scene's bound save-load initializer step `step` (PHARAOH_INIT_*), which
+   the simulation ticks reuse for the same native owners. 0 when unbound. */
+int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *scene, int32_t step);
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
