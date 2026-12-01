@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0043D720": {
+   "name": "pharaoh_paired_building_ghost_draw",
+   "native": "red+blocked when 0x00BCB9B4 >= 6 or treasury <= -5000; o = orientation/2; part sizes 0x005CFCD4[0x005D0B50] and [0x005D0B14], tile offsets 0x005CFE10 + o*0x90, second origin + 0x005CDF78[o]; blocked by terrain & 0xEEFFD77F, flood tile BYTE +0x18 == 0 or walker WORD 0x00B350DC; blocked markers 0x00F56BE4 at 0x005CFCF0 (first part ignores walkers), mask 0xFFFFF863/0x1FE3; second pixel x = A.x*tw3 + B.x*tw2 + 0x005D2824[o] + px, y = A.y*th3 + B.y*th2 + py (+th3 - th3), A 0x005D2804, B 0x005D27E4; valid: mask 0x1FE3, orientation 2/4 draw second (image +1, y uses A.y-1) before first; tool 0x006059E8 0x28/0x2D/0x2C adds +3/+4/+2 at (tw3+px+4, th3+py-5)"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
