@@ -1,0 +1,10 @@
+{
+  "scope":"Live Windows mission binding for nine finance steps of 0x00452370",
+  "owner":"game/simulation/finance_calendar.c",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "steps":["0x0045A2E0","0x0045A3F0","0x0045A450","0x0045A490","0x0045A4D0","0x0045A500","0x0045A530","0x0045A560","0x0045A5A0"],
+  "binding":"A live adapter loads the REA-observed fields from the current 0x49D8-byte player record into PharaohFinanceLedger and writes every mutable field back after the clean owner returns.",
+  "verification":"REA/Ghidra pseudocode was checked for all nine entry points; every absolute city-bank address was normalized relative to 0x00EA1870. Win32 Release pharaoh_clean_bootstrap build and link passed.",
+  "remaining":"Monthly interest, taxes, debt, tribute, yearly totals and empire trade stats need additional building, tax, scenario or empire contexts."
+}
