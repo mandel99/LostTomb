@@ -90,3 +90,92 @@ int32_t pharaoh_export_yard_search(const PharaohExportYardContext *c,
     }
     return o->road_access(o->user_data, get16(b, 0x06), get16(b, 0x08), 3) != 0 ? best_id : 0;
 }
+
+static uint8_t *import_slot(const PharaohImportYardContext *c)
+{
+    return c->players + (size_t)*c->current_player * 0x49d8u + 0x4490;
+}
+
+static int32_t import_resource(const PharaohImportYardContext *c)
+{
+    int32_t v;
+    memcpy(&v, import_slot(c), sizeof v);
+    return v;
+}
+
+static void advance_import(const PharaohImportYardContext *c)
+{
+    const int32_t next = import_resource(c) + 1;
+    const int32_t v = next >= 0x24 ? 1 : next;
+    memcpy(import_slot(c), &v, sizeof v);
+}
+
+int32_t pharaoh_import_yard_search(const PharaohImportYardContext *c,
+    const PharaohImportYardOperations *o, int32_t x, int32_t y, int32_t trader,
+    int32_t region, uint32_t network)
+{
+    int32_t best = 10000, best_id = 0;
+    const uint8_t *b;
+
+    advance_import(c);
+    for (int32_t r = 1; r < 0x24; ++r) {
+        c->importable[r] = o->can_import(o->user_data, *c->current_player, trader, r) != 0;
+    }
+    for (int32_t i = 1; i < 0x24 && c->importable[import_resource(c)] == 0; ++i) {
+        advance_import(c);
+    }
+    if (c->importable[import_resource(c)] == 0) {
+        return 0;
+    }
+    for (int32_t id = 1; id < 4000; ++id) {
+        const int32_t r = import_resource(c);
+        int32_t score = 0x20, part = id;
+        size_t slot;
+        uint8_t policy;
+        int16_t limit;
+        b = c->buildings + (size_t)id * 0x108u;
+        if (b[0] != 1 || (get16(b, 0x10) != 0x48 && get16(b, 0x10) != 0xc1) || b[0x44] == 0
+                || get16(b, 0x20) <= 0 || b[0x14] != network || get16(b, 0x40) <= 0) {
+            continue;
+        }
+        slot = (size_t)b[0xc1] * 0xc4u;
+        policy = c->storage_policies[slot + (size_t)r];
+        if (policy != 0 && policy != 2) {
+            continue;
+        }
+        memcpy(&limit, c->storage_policies + slot + (policy == 0 ? 0x2a : 0x72) + (size_t)r * 2u,
+            sizeof limit);
+        if (o->storage_amount(o->user_data, id, r) >= limit
+                || o->import_capacity(o->user_data, id, r, 400) == 0) {
+            continue;
+        }
+        /* Native walks eight +0x3A links; a zero link reads record 0. */
+        for (int32_t n = 0; n < 8; ++n) {
+            const uint8_t *p;
+            part = get16(c->buildings + (size_t)part * 0x108u, 0x3a);
+            p = c->buildings + (size_t)part * 0x108u;
+            if (get16(p, 0x12) == 0) {
+                score -= 8;
+            }
+            if (part != 0 && get16(p, 0x12) == import_resource(c) && get16(p, 0x3c) < 400) {
+                score -= 4;
+            }
+        }
+        if (score >= 0x20) {
+            continue;
+        }
+        score += o->distance(o->user_data, get16(b, 0x06), get16(b, 0x08), x, y, region,
+            get16(b, 0x20));
+        if (score < best) {
+            best = score;
+            best_id = id;
+        }
+    }
+    b = c->buildings + (size_t)best_id * 0x108u;
+    if (b[0x44] == 1) {
+        *c->road_x = get16(b, 0x26);
+        *c->road_y = get16(b, 0x28);
+        return best_id;
+    }
+    return o->road_access(o->user_data, get16(b, 0x06), get16(b, 0x08), 3) != 0 ? best_id : 0;
+}
