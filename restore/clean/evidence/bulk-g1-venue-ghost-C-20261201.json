@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0043F5B0": {
+   "name": "pharaoh_venue_ghost_draw",
+   "native": "size 0x1F 2, 0x1E 3, 0x21 4, 0xD1 5, else 1; 0x0043F410 valid: mask WORD 0x0070E120 0x1FE3 and 0x00605994 = 1, else 0xF863/0 and blocked; 0x004413B0(x, y, kind); slots 0x00441130(x, y, &sx, &sy, kind, part): 0x21 (kind 0x21), 0x1E booth direction (0x1E/0x21), 0x1F stage (0x1E/0x1F/0x21), -1 blocks; blocked cells red markers 0x00F56BE4; stage 0x00F567AC, booth 0x004405C0(dir) first at slot, second at (+1,0) for dir != 0 or (0,+1) for 0; pavilion 0x00F5659C at its slot re-projected (+1,0)/(+1,+1)/(0,+1) for orientation 2/4/6, rest of its 2x2 skipped; ground by jump table 0x0043FC44/0x0043FC30: 0x1F 0x005D2078.. + 0x00F5679C, 0x1E 0x005D20B8.. + 0x00F565EC, 0x21 0x005D2148.. + 0x00F565AC, 0xD1 0x005D2248.. + 0x00F565A4 (orientation 0/2/4/6 tables, other orientations offset 0), other kinds 0x00F56774; mask 0, 0x00605994 = not blocked"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
