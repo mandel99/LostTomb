@@ -70,6 +70,10 @@ Owner map for the next pass (from `mission_scene.h` accessors and member headers
   reads them; no saved-symbol entry yet) and the 15-word retained message packet
   written by 417B40 and read by 4E0CF0 (owner not identified; derive from the
   native code with REA/Ghidra).
+  REA check (sha256 fde7cd65..., Pharaoh.exe): `procedure_pseudo_code 0x00417b40`
+  shows the tutorial inputs: flags DAT_006fdcc4/cd0/cdc gate legion words
+  DAT_00784d2a/2c/2e; done flag DAT_006fdcb4; notice DAT_00e950dc; it calls
+  FUN_004e0cf0(0x83,...) with a 3-word stack block (0x248..0x250 text ids).
 - `top_info_left_edges`: no owner found; the header only declares a 3-entry array.
 
 Verification: `build.ps1` exits 0 and warning-free. The diagnostic run
