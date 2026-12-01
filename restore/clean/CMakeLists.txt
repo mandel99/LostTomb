@@ -570,6 +570,9 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/editor/event_list_window.c
+    game/events/flood_change_event.c
+    game/commerce/ship_buy_from_yard.c
     game/building/building_requirements.c
     game/events/event_wrappers.c
     game/rendering/overlay_column_draw.c
