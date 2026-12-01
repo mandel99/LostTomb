@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044AAF0": {
+   "name": "pharaoh_event_edit_window_draw",
+   "native": "selected 0x0078A61C outside 0..count closes 0x00448CF0; type 0 deletes 0x00448E30 and closes, then continues; festival phrase > 4 reset; panel (x, y, 0x26, 0x19); title 0x2C:0x8B + id with 0x00E20778; buttons 0x005D9E20 + i*0x1C highlighted when 0x007056C8 == i+1: 0 type (0x9C), 0x14 sender 0xA2-faction, 0x11 schedule 0x9F/0x9E/0xA0/0x9D, 0x18 subtype; date (flags without 0x10): month 1 (< 12), year range 2/3 labels 0x8D/0x8E with 0x2B digits and start-year WORD 0x007848D8 or 0x96 for follow-ups (dy 0x18); route 10/11 (0x8F+kind, 0x91), amount 7/8 (0x92 + earthquake), invasion 0x15/0x16 (0x20) with fixed/min/max (fixed with min >= 0 shows -1); resources 4..6 in group range, request note 0xD5; deadline 0x12 months + 0x8C/0x96 at width+4; target 0x13 group 0x24; phrase 0x19 number (0xA3) or festival 0x9D (0xD4); links: completed 0x97/0x9C (button 0xD, reason 0x1A), refused 0x98 (0xE/0x1B), too late 0x99 or 0x9A for type 0x17 (0xF/0x1C), defeat 0x9B (0x10/0x1D): number, target type 0x9C or 0x2C:0x69, reason 299:+7"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
