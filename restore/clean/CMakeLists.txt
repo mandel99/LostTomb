@@ -247,6 +247,7 @@ add_library(pharaoh_game STATIC
     game/city/labor_unemployment.c
     game/commerce/warehouse_trade.c
     game/building/lifecycle.c
+    game/building/lifecycle_data.c
     game/building/fire.c
     game/core/crt_qsort.c
     game/religion/god_effects.c

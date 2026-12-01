@@ -1,5 +1,6 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_game_input.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,11 @@
 #include "pharaoh/population/house_economy.h"
 #include "pharaoh/population/house_evolve.h"
 #include "pharaoh/population/house_consumption.h"
+#include "pharaoh/building/lifecycle_data.h"
+#include "pharaoh/building/construction_commit.h"
+#include "pharaoh/building/temple_images.h"
+#include "pharaoh/map/ferry_routing.h"
+#include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/population/house_image_refresh.h"
 #include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/commerce/warehouse_trade.h"
@@ -90,6 +96,14 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t house_cursor, house_status, routing_dirty; /* 0x0078D838/0x0078D7E4/0x0078D588 */
     int32_t image_refresh_enabled;  /* 0x00978D70 when not saved */
     uint32_t negative_influence;    /* 0x00EADCD4 when not saved */
+    int32_t building_tool;          /* 0x00BC9690 when not saved */
+    uint8_t flood_revalidation;     /* 0x00BCA30C when not saved */
+    uint32_t placement_cursor, undo_cursor; /* 0x00BC9728/0x00BC9684 when not saved */
+    int32_t undo_ticks, tiles_out_of_range; /* 0x00BC9688/0x00BC9734 when not saved */
+    int32_t last_fire_tick, last_collapse_tick, fire_message_flag; /* 0x00E950F0/EC/E0 */
+    int32_t fire_count, collapse_count; /* 0x00E95178/0x00E9517C when not saved */
+    int32_t paved_refresh_pending;  /* 0x0077567C when not saved */
+    int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -141,6 +155,10 @@ struct PharaohWindowsSimulation {
     PharaohHouseEconomyContext economy;
     PharaohHouseEvolveContext evolve;
     PharaohHouseConsumptionContext consumption;
+    PharaohFerryContext ferry;
+    PharaohRouteTilePlacementContext roads;
+    PharaohConstructionCommitContext undo_commit;
+    PharaohCityUndoLiveContext undo_live;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -443,6 +461,26 @@ static void evolve_shrink_3x3(void *data, int32_t house)
 { pharaoh_house_shrink_3x3(&sim(data)->merge, house); }
 static void evolve_shrink_4x4(void *data, int32_t house)
 { pharaoh_house_shrink_4x4(&sim(data)->merge, house); }
+
+/* ---- lifecycle 0x004525F0 / fire 0x00468B70 / ruins 0x00469730 ---- */
+
+/* The monument tile context (0x004E6660 family, startup part geometry) is not
+   hosted yet: defer a lifecycle pass that would remove a monument. */
+static int lifecycle_removes_monument(const PharaohWindowsSimulation *s)
+{
+    const int32_t highest = *s->lifecycle.highest_building_id;
+    for (int32_t id = 1; id <= highest; ++id) {
+        const PharaohLifecycleBuilding *b = &s->lifecycle.buildings[id];
+        if (b->state != 2 && b->state != 6) continue;
+        switch (b->type) {
+        case 0xe1: case 0xe3: case 0xe4: case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
+            return 1;
+        default:
+            break;
+        }
+    }
+    return 0;
+}
 
 /* ---- tutorial completion 0x00417AE0 ---- */
 
@@ -851,6 +889,24 @@ static void tick_step(void *data, PharaohTickStep step)
            export/withdraw members are not reached from this step. */
         pharaoh_warehouse_update_stock(&s->warehouse);
         return;
+    case PHARAOH_TICK_LIFECYCLE:
+        if (!tutorial_ready(s) || lifecycle_removes_monument(s)) break;
+        names_load(s);
+        pharaoh_building_update_lifecycle(&s->lifecycle);
+        names_store(s);
+        return;
+    case PHARAOH_TICK_FIRE_DAMAGE:
+        if (!tutorial_ready(s)) break;
+        names_load(s);
+        pharaoh_city_update_fire_and_damage(&s->lifecycle);
+        names_store(s);
+        return;
+    case PHARAOH_TICK_BURNING_RUINS:
+        if (!tutorial_ready(s)) break;
+        names_load(s);
+        pharaoh_city_update_burning_ruins(&s->lifecycle);
+        names_store(s);
+        return;
     case PHARAOH_TICK_HOUSE_EVOLVE:
         if (!tutorial_ready(s)) break;
         pharaoh_house_tick_evolve(&s->lifecycle);
@@ -1102,6 +1158,104 @@ static void bind(PharaohWindowsSimulation *s)
         s->lifecycle.repair_failures=native(s,0x0078d5c4u,4);
         s->lifecycle.consumption=&s->consumption;
         s->lifecycle.routing=pharaoh_mission_scene_routing(s->scene);
+        {
+            PharaohLifecycleContext *l = &s->lifecycle;
+            PharaohLifecycleGrids *grid = &l->grids;
+            PharaohConstructionLoadContext *load = pharaoh_mission_scene_construction(s->scene);
+            uint8_t *bank = players + (uint32_t)*current_player * 0x49d8u;
+            if (load->building_tiles == NULL) load->building_tiles = &s->tiles;
+            s->ferry=(PharaohFerryContext){v->buildings,v->walkers,native(s,0x00d04e58u,2),
+                native(s,0x00eaaf68u,50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),NULL};
+            s->roads=(PharaohRouteTilePlacementContext){surface_live,&s->g.road_world_x,
+                &s->g.road_world_y,&s->g.roads_placed};
+            /* Only the gatehouse parts and routing members are read by the
+               venue/gatehouse removal children (0x004BFEE0 family). */
+            s->undo_commit.gatehouse_parts=pharaoh_temple_image_tables.gate_parts; /* 0x005DF818 */
+            s->undo_commit.routing=pharaoh_mission_scene_routing(s->scene);
+            s->undo_live.load=load;
+            s->undo_live.commit=&s->undo_commit;
+            s->undo_live.roads=&s->roads;
+            s->undo_live.paved_refresh_pending=native_or(s,0x0077567cu,4,&s->g.paved_refresh_pending);
+            s->undo_live.redraw=&s->g.redraw;
+            l->walkers=(PharaohLifecycleWalker *)(void *)v->walkers;
+            l->current_walker_id=native(s,0x00d056f8u,4);
+            l->formations=native(s,0x00bcb9c8u,50u*0x90u);
+            l->legion_count=native(s,0x00bcb9b4u,4);
+            l->last_legion_id=native(s,0x00bcb9b8u,4);
+            l->kind13_count=(int32_t *)(void *)(bank+0x4698u); /* 0x00EA5F08 */
+            l->dock_queues=native(s,0x009783a4u,4);
+            l->routes=native(s,0x0077de00u,0x6au);
+            l->boat_slots=native(s,0x009784d8u,4);
+            l->storage_slots=native(s,0x007900c0u,4);
+            l->ferry_slots=native(s,0x00eaaf68u,4);
+            l->industry=pharaoh_mission_scene_farm_query(s->scene);
+            l->slot_walkers=native(s,0x00d04e58u,2);
+            l->tile_chain=&s->tile_chain;
+            l->repair_queue=s->allocation.repair_queue;
+            l->monument_assets=pharaoh_mission_scene_monument_assets(s->scene);
+            l->surface=surface_live;
+            l->ferry=&s->ferry;
+            l->undo=&s->undo_live;
+            l->tiles=&s->tiles;
+            l->monument_tiles=NULL; l->monument_parts=NULL; /* see lifecycle_removes_monument */
+            grid->terrain=v->terrain; grid->footprint=v->properties; grid->edge=v->edges;
+            grid->images=v->images; grid->building_types=native(s,0x00a9010cu,1);
+            grid->grid_a9cc1c=native(s,0x00a9cc1cu,2); grid->grid_adc36c=native(s,0x00adc36cu,1);
+            grid->grid_ae8e7c=native(s,0x00ae8e7cu,1); grid->random=native(s,0x00acf85cu,1);
+            grid->land_image_base=&s->host->sprite_tags[500].image_index; /* 0x00F56B54 */
+            grid->corner_offsets=pharaoh_lifecycle_corner_offsets;
+            grid->mask=pharaoh_lifecycle_monument_mask;
+            l->random_pool=s->host->game_random_generator.pool;          /* 0x00D3B1C8 */
+            l->random_pool_index=s->host->game_random_generator.pool_index; /* 0x00D3B1C4 */
+            l->dock_count=native(s,0x00bcb9b0u,4);
+            l->obelisk_state=native(s,0x00775678u,4);
+            l->building_tool=native_or(s,0x00bc9690u,4,&s->g.building_tool);
+            l->building_tool_pending=&s->g.yearly_counter; /* 0x00BC9694 */
+            l->flood_revalidation=native_or(s,0x00bca30cu,1,&s->g.flood_revalidation);
+            l->placement_cursor=native_or(s,0x00bc9728u,4,&s->g.placement_cursor);
+            l->undo_cursor=native_or(s,0x00bc9684u,4,&s->g.undo_cursor);
+            l->undo_ticks=native_or(s,0x00bc9688u,4,&s->g.undo_ticks);
+            l->undo_ready=(int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available;
+            l->redraw_requested=&s->g.redraw;
+            l->allocation=&s->allocation;
+            l->random=&s->host->game_random_generator;
+            l->models=s->host->building_models;
+            l->sound=&s->messages.sound;
+            l->sound_operations=&s->messages.sound_operations;
+            l->tutorial=&s->tutorial;
+            l->messages=&s->messages.publish;
+            l->walker_create=&s->walker_create;
+            l->view_orientation=surface_live->orientation;
+            l->complex_parts=pharaoh_lifecycle_complex_parts;
+            l->part_rects=pharaoh_lifecycle_part_rects;
+            l->square_offsets=pharaoh_lifecycle_square_offsets;
+            l->tile_rows=(const PharaohLifecycleTileRow *)(const void *)surface_live->footprints;
+            l->map_width=&s->g.map_width; l->map_height=&s->g.map_height;
+            l->tiles_out_of_range=native_or(s,0x00bc9734u,4,&s->g.tiles_out_of_range);
+            l->rubble_image_base=&s->host->sprite_tags[533].image_index;      /* 0x00F56C5C */
+            l->house_rubble_image_base=&s->host->sprite_tags[532].image_index; /* 0x00F56C54 */
+            l->cleared_image_base=&s->host->sprite_tags[531].image_index;     /* 0x00F56C4C */
+            l->neighbour_offsets=pharaoh_lifecycle_neighbour_offsets;
+            l->spread_direction=(const int32_t *)(const void *)s->fire_spread_direction;
+            l->burning_list=native(s,0x0078dd90u,2);
+            l->burning_count=native(s,0x0078d7fcu,4);
+            l->burning_total=native(s,0x0078d804u,4);
+            l->burning_scratch=native(s,0x0078d800u,4);
+            l->dust_center=pharaoh_lifecycle_dust_center;
+            l->dust_pixel=pharaoh_lifecycle_dust_pixel;
+            l->dust_offsets=pharaoh_lifecycle_dust_offsets;
+            l->dust_flags=pharaoh_lifecycle_dust_flags;
+            l->risk_mode=s->image_refresh.refresh_enabled; /* 0x00978D70 */
+            l->difficulty=native(s,0x00784cb0u,1);
+            l->game_tick=(const int32_t *)(const void *)&s->host->game_input->mouse.current_time;
+            l->last_fire_message_tick=native_or(s,0x00e950f0u,4,&s->g.last_fire_tick);
+            l->last_collapse_message_tick=native_or(s,0x00e950ecu,4,&s->g.last_collapse_tick);
+            l->message_flag=native_or(s,0x00e950e0u,4,&s->g.fire_message_flag);
+            l->fire_message_cooldown=&s->g.event_counters[1];     /* 0x00E95128 */
+            l->collapse_message_cooldown=&s->g.event_counters[2]; /* 0x00E9512C */
+            l->fire_count=native_or(s,0x00e95178u,4,&s->g.fire_count);
+            l->collapse_count=native_or(s,0x00e9517cu,4,&s->g.collapse_count);
+        }
         s->evolve=(PharaohHouseEvolveContext){.buildings=(uint8_t *)(void *)v->buildings,
             .house_id=s->image_refresh.house_id,
             .status=native_or(s,0x0078d7e4u,4,&s->g.house_status),
@@ -1231,7 +1385,13 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->yearly_imports_total && s->yearly_exports_total
         && s->interest_rate && s->walker_create.ferry_queues
         && s->walker_create.group_children && s->walker_create.formations
-        && s->names_ok && s->criminals.resources && s->elevation && s->tiles.native_a9010c && s->tiles.native_adc36c && s->tiles.native_a9cc1c && s->health.difficulty && s->allocation.next_serial && s->allocation.highest_id && s->merge.tile_variant && s->lifecycle.repair_attempts && s->lifecycle.repair_failures && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records
+        && s->names_ok && s->criminals.resources && s->elevation && s->tiles.native_a9010c && s->tiles.native_adc36c && s->tiles.native_a9cc1c && s->health.difficulty && s->allocation.next_serial && s->allocation.highest_id && s->merge.tile_variant && s->lifecycle.repair_attempts && s->lifecycle.repair_failures
+        && s->lifecycle.current_walker_id && s->lifecycle.formations && s->lifecycle.legion_count
+        && s->lifecycle.last_legion_id && s->lifecycle.dock_queues && s->lifecycle.routes
+        && s->lifecycle.boat_slots && s->lifecycle.storage_slots && s->lifecycle.ferry_slots
+        && s->lifecycle.slot_walkers && s->ferry.queues && s->lifecycle.grids.grid_ae8e7c
+        && s->lifecycle.dock_count && s->lifecycle.obelisk_state && s->lifecycle.burning_list
+        && s->lifecycle.burning_count && s->lifecycle.burning_total && s->lifecycle.burning_scratch && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records
         && s->walker_create.next_trader_record && s->walker_create.created_sequence
         && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
         && s->desirability_rings.desirability && s->desirability.footprint
