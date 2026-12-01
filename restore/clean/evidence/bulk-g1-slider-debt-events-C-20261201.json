@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x004029D0": {
+   "name": "pharaoh_list_slider_drag",
+   "native": "count 0x006059F8 > 12 and left 0x00E38E00; mouse 0x00E38E34/30 within origin+(0x1D0..0x1F0, 0x91..300); scroll 0x006059F4 = (count-12) adjusted by percent of min(y-0x91, 0x82)/0x82; redraw"
+  },
+  "0x00452160": {
+   "name": "pharaoh_city_debt_month_tick",
+   "native": "treasury +0x0C < 0: months +0x482C++; every 12th: years +0x4830++ (max 10), kingdom change 0x005DA330[years + 0x00E39080*10], popup 0x00E950DC, message 0x79; else both reset"
+  },
+  "0x0044BA20": {
+   "name": "pharaoh_event_manager_construct",
+   "native": "ehvec ctor (0x7C x 150, 0x00448960/0x0051F780); +0 = 0, +0x48AC = -1, +0x48B0 = 0; WORD ids; 0x00448A60 on +0x43D4; BYTE +0x43D6 = 2; +0x48B4/+0x48B5 = 0; returns this"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
