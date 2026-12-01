@@ -13,6 +13,7 @@
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/simulation/day_tick.h"
+#include "pharaoh/simulation/finance_calendar.h"
 #include "pharaoh/simulation/tick_phases.h"
 
 enum {
@@ -73,6 +74,78 @@ static int init_step(PharaohWindowsSimulation *s, int32_t step)
     return pharaoh_mission_scene_run_init_step(s->scene, step) != 0;
 }
 
+static uint32_t finance_read(const uint8_t *city, uint32_t offset)
+{
+    uint32_t value;
+    memcpy(&value, city + offset, sizeof value);
+    return value;
+}
+
+static void finance_write(uint8_t *city, uint32_t offset, uint32_t value)
+{
+    memcpy(city + offset, &value, sizeof value);
+}
+
+static void finance_load(const PharaohWindowsSimulation *s, PharaohFinanceLedger *f)
+{
+    const uint8_t *city=(const uint8_t *)(const void *)&s->saved->view.players[*s->tick.current_player];
+    memset(f,0,sizeof *f);
+    f->treasury=(int32_t)finance_read(city,0x000c); f->worker_count=finance_read(city,0x2bf4);
+    f->wage_rate=finance_read(city,0x2c08); f->wages_current_year=finance_read(city,0x2c14);
+    f->wages_previous_year=finance_read(city,0x2c1c); f->wage_units_current_year=finance_read(city,0x44dc);
+    f->wage_units_previous_year=finance_read(city,0x45a8); f->trade_income_current_year=finance_read(city,0x2c64);
+    f->trade_income_previous_year=finance_read(city,0x2c68); f->trade_expense_current_year=finance_read(city,0x2c6c);
+    f->trade_expense_previous_year=finance_read(city,0x2c70); f->construction_current_year=finance_read(city,0x2c8c);
+    f->construction_previous_year=finance_read(city,0x2c88); f->interest_current_year=finance_read(city,0x2c74);
+    f->interest_previous_year=finance_read(city,0x2c78); f->salary_value=finance_read(city,0x2c98);
+    f->salary_enabled=finance_read(city,0x499c); f->salary_current_year=finance_read(city,0x2ca0);
+    f->salary_previous_year=finance_read(city,0x2c90); f->salary_total=finance_read(city,0x4450);
+    f->sundries_current_year=finance_read(city,0x2c84); f->sundries_previous_year=finance_read(city,0x2c80);
+    memcpy(&f->festival_cost_current_year,city+0x448c,sizeof(uint16_t));
+    memcpy(&f->festival_cost_previous_year,city+0x448e,sizeof(uint16_t));
+    f->festival_events_current_year=finance_read(city,0x4784);
+    f->requests_festivals_current_year=finance_read(city,0x4758);
+    f->requests_festivals_previous_year=finance_read(city,0x4754);
+}
+
+static void finance_store(PharaohWindowsSimulation *s, const PharaohFinanceLedger *f)
+{
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    finance_write(city,0x000c,(uint32_t)f->treasury); finance_write(city,0x2c14,f->wages_current_year);
+    finance_write(city,0x2c1c,f->wages_previous_year); finance_write(city,0x44dc,f->wage_units_current_year);
+    finance_write(city,0x45a8,f->wage_units_previous_year); finance_write(city,0x2c64,f->trade_income_current_year);
+    finance_write(city,0x2c68,f->trade_income_previous_year); finance_write(city,0x2c6c,f->trade_expense_current_year);
+    finance_write(city,0x2c70,f->trade_expense_previous_year); finance_write(city,0x2c8c,f->construction_current_year);
+    finance_write(city,0x2c88,f->construction_previous_year); finance_write(city,0x2c74,f->interest_current_year);
+    finance_write(city,0x2c78,f->interest_previous_year); finance_write(city,0x2ca0,f->salary_current_year);
+    finance_write(city,0x2c90,f->salary_previous_year); finance_write(city,0x4450,f->salary_total);
+    finance_write(city,0x2c84,f->sundries_current_year); finance_write(city,0x2c80,f->sundries_previous_year);
+    memcpy(city+0x448c,&f->festival_cost_current_year,sizeof(uint16_t));
+    memcpy(city+0x448e,&f->festival_cost_previous_year,sizeof(uint16_t));
+    finance_write(city,0x4784,f->festival_events_current_year);
+    finance_write(city,0x4758,f->requests_festivals_current_year);
+    finance_write(city,0x4754,f->requests_festivals_previous_year);
+}
+
+static void finance_step(PharaohWindowsSimulation *s, PharaohDayTickStep step)
+{
+    PharaohFinanceLedger f;
+    finance_load(s,&f);
+    switch(step) {
+    case PHARAOH_DAY_STEP_WAGES: pharaoh_finance_pay_monthly_wages(&f); break;
+    case PHARAOH_DAY_STEP_SALARY: pharaoh_finance_pay_monthly_salary(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_WAGES: pharaoh_finance_rollover_wages(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_TRADE: pharaoh_finance_rollover_trade(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_CONSTRUCTION: pharaoh_finance_rollover_construction(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_INTEREST: pharaoh_finance_rollover_interest(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_SALARY: pharaoh_finance_rollover_salary(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_SUNDRIES: pharaoh_finance_rollover_sundries(&f); break;
+    case PHARAOH_DAY_STEP_ROLL_REQUESTS: pharaoh_finance_rollover_requests_festivals(&f); break;
+    default: return;
+    }
+    finance_store(s,&f);
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
@@ -83,6 +156,13 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_DESTINATIONS:
         if (init_step(s, PHARAOH_INIT_DESTINATIONS)) return;
         break;
+    case PHARAOH_DAY_STEP_WAGES: case PHARAOH_DAY_STEP_SALARY:
+    case PHARAOH_DAY_STEP_ROLL_WAGES: case PHARAOH_DAY_STEP_ROLL_TRADE:
+    case PHARAOH_DAY_STEP_ROLL_CONSTRUCTION: case PHARAOH_DAY_STEP_ROLL_INTEREST:
+    case PHARAOH_DAY_STEP_ROLL_SALARY: case PHARAOH_DAY_STEP_ROLL_SUNDRIES:
+    case PHARAOH_DAY_STEP_ROLL_REQUESTS:
+        finance_step(s,step);
+        return;
     default:
         break;
     }
