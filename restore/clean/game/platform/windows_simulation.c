@@ -21,9 +21,13 @@
 #include "pharaoh/population/house_evolve.h"
 #include "pharaoh/population/house_consumption.h"
 #include "pharaoh/population/house_food_consumption.h"
+#include "pharaoh/population/player_census_live.h"
 #include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/simulation/flood_canals.h"
+#include "pharaoh/city/sentiment_update_live.h"
+#include "pharaoh/city/prosperity.h"
+#include "pharaoh/runtime/city_warning.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/building/construction_commit.h"
@@ -262,6 +266,9 @@ static const int32_t debt_penalties[51] = {
     -10, -25, -40, -50, -50, -50, -50, -50, -50, -50,
     -15, -35, -50, -50, -50, -50, -50, -50, -50, -50
 };
+
+/* Low-byte native values at 0x005D199C; sentiment uses five difficulty rows. */
+static const int32_t sentiment_base_mood[5] = {0x50,0x46,0x3c,0x37,0x32};
 
 static uint32_t money_value(void *data, int32_t building)
 {
@@ -717,6 +724,55 @@ static PharaohFoodRateContext food_rate_for_player(PharaohWindowsSimulation *s,
     return (PharaohFoodRateContext){&s->food_requested_city,&s->food_selected_city};
 }
 
+static PharaohPlayerCensusLive sentiment_census(PharaohWindowsSimulation *s)
+{
+    uint8_t *players=(uint8_t *)(void *)s->saved->view.players;
+    return (PharaohPlayerCensusLive){
+        .players=(PharaohUpgradePlayerRecord *)(void *)players,
+        .current_player=(const int32_t *)(const void *)s->tick.current_player,
+        .people_at_age={
+            (int16_t *)(void *)(players+0x25c4u),
+            (int16_t *)(void *)(players+0x49d8u+0x25c4u)},
+        .random_pool=s->host->game_random_generator.pool,
+        .random_pool_index=s->host->game_random_generator.pool_index,
+        .buildings=s->saved->view.buildings};
+}
+
+static int32_t sentiment_wage_bonus(void *data)
+{
+    PharaohWindowsSimulation *s=data;
+    (void)food_rate_for_player(s,*s->tick.current_player);
+    return pharaoh_city_temple_complex_wage_bonus(&s->food_requested_city);
+}
+
+static int32_t sentiment_house_population(void *data,int32_t player)
+{
+    PharaohWindowsSimulation *s=data;
+    uint8_t *bank=(uint8_t *)(void *)s->saved->view.players+(size_t)player*0x49d8u;
+    return pharaoh_house_population_calculate_types(s->saved->view.buildings,
+        highest_building(s),(PharaohHousePopulationPlayerMetrics *)(void *)bank);
+}
+
+static void sentiment_remove_census(void *data,int32_t player,int32_t people)
+{
+    PharaohPlayerCensusLive c=sentiment_census(data);
+    pharaoh_population_remove_from_census(c.people_at_age[player],people,
+        c.random_pool,*c.random_pool_index);
+}
+
+static int32_t sentiment_housing_mood(void *data)
+{
+    PharaohPlayerCensusLive c=sentiment_census(data);
+    return pharaoh_population_ratio_penalty(&c);
+}
+
+static void sentiment_post_warning(void *data,int32_t message,int32_t a,int32_t b)
+{
+    PharaohWindowsSimulation *s=data;
+    (void)a;(void)b;
+    pharaoh_city_warning_post(&s->messages.warnings,message);
+}
+
 static void house_food_rebuild(void *data, uint32_t player)
 {
     PharaohWindowsSimulation *s=data;
@@ -829,6 +885,28 @@ static void day_step(void *data, PharaohDayTickStep step)
             s->saved->view.buildings,highest_building(s),
             (PharaohHousePopulationPlayerMetrics *)(void *)&s->saved->view.players[*s->tick.current_player]);
         return;
+    case PHARAOH_DAY_STEP_4E8840: {
+        if (!s->messages_bound) break;
+        int32_t *tax_mood=s->host->tax_model.by_tax_percentage[0];
+        const int32_t *difficulty=native(s,0x00e39080u,4);
+        const int8_t *warning_mode=native(s,0x00e38ea8u,1);
+        const int32_t *scenario_mode=native(s,0x00e38ebcu,4);
+        if (difficulty==NULL || warning_mode==NULL || scenario_mode==NULL) break;
+        const PharaohSentimentUpdateLive sentiment={
+            .players=(uint8_t *)(void *)s->saved->view.players,
+            .current_player=(const int32_t *)(const void *)s->tick.current_player,
+            .buildings=s->saved->view.buildings,.models=s->host->house_models,
+            .tax_mood=&tax_mood[0],.base_mood=sentiment_base_mood,
+            .difficulty=difficulty,.warning_mode=warning_mode,
+            .scenario_mode=scenario_mode,.user=s,
+            .wage_bonus=sentiment_wage_bonus,
+            .house_population=sentiment_house_population,
+            .remove_census=sentiment_remove_census,
+            .housing_mood=sentiment_housing_mood,
+            .post_warning=sentiment_post_warning};
+        pharaoh_city_sentiment_update_live(&sentiment);
+        return;
+    }
     case PHARAOH_DAY_STEP_4E8DB0: {
         PharaohPlayerCensusLive census={
             .players=(PharaohUpgradePlayerRecord *)(void *)s->saved->view.players,
