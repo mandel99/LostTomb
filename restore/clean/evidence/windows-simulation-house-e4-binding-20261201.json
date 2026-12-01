@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for daily house E4 update 0x004E8DB0",
+  "owner":"pharaoh_population_update_house_native_e4",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"PharaohPlayerCensusLive borrows the loaded two-player bank, current-player cell and building pool; unused census/random members remain unreachable in this owner.",
+  "verification":"The owner is a complete offset-qualified translation; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
