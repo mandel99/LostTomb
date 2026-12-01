@@ -11,6 +11,8 @@
 #include "pharaoh/map/road_access.h"
 #include "pharaoh/ui/briefing_hint.h"
 #include "pharaoh/core/crt_random.h"
+#include "pharaoh/map/native_leaf_queries.h"
+#include "pharaoh/simulation/industry_queries.h"
 
 /* Borrowed program/asset catalogues, not live scene storage. Only the table
  * fields named below are used; transient pointers in these templates are
@@ -94,6 +96,13 @@ int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *scene)
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *scene);
 PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *scene);
 PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *scene);
+/* Simulation-host views of scene-owned state (map leaf queries share the
+ * native area iteration cells; the farm query is the counts owner's). */
+void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *scene,
+    PharaohNativeMapLeafContext *leaf);
+const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const PharaohMissionScene *scene);
+const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
+    const PharaohMissionScene *scene);
 PharaohCrtRandom *pharaoh_mission_scene_random(PharaohMissionScene *scene);
 int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *scene);
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *scene);
