@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for yearly house-population step 0x004E8630",
+  "owner":"pharaoh_city_population_request_yearly_update",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The owner scans the loaded building pool into the current 0x49D8-byte player record; native 0x00EA895C resolves to player 1 offset 0x2714 and receives the yearly-update flag.",
+  "verification":"REA/Ghidra confirms the flag store and sole call to 0x00458F80; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
