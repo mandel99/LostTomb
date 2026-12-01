@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0044BE30": {
+   "name": "pharaoh_earthquake_step",
+   "native": "fastcall event; type BYTE +2 == 3; state +0x30 0: due(0) else AL 0; active +0x32, flags |= 4, state 1, +0x3A/+0x3E = 0, break (+0x40,+0x42), popup 0x00E950DC, phrases 0xD8/0xD7, kind 0x0044F660, payload, post 0x105 tile grid+x+y*228; state 2 AL 0; ticks +0x3E++ < delay +0x3C AL 1; reset ticks, duration +0x3A++ >= max(amount +0xC * 25, 25) ends (state 2, inactive); +0x50 = random 0x00D3B374 & 15 selects front/step by compare chain; front (+0x40 + f*4) moved, clamped to map 0x00BCA2D0/D4, stored and broken when 0x0044BD20 free; AL 1"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
