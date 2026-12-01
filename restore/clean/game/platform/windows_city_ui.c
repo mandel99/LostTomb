@@ -20,6 +20,8 @@
 #include "pharaoh/rendering/minimap_image.h"
 #include "pharaoh/rendering/minimap_building.h"
 #include "pharaoh/rendering/walker_overlay.h"
+#include "pharaoh/ui/city_ingame_dispatch.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -108,6 +110,9 @@ struct PharaohWindowsCityUi {
     int32_t sidebar_slide_step;
     int32_t keyboard_field,image_focus,arrow_focus,menu_focus;
     int32_t ui_mouse_x,ui_mouse_y,mouse_drag_state;
+    int32_t city_transient,top_info_focus; /* native E94E14 and 70569C */
+    const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
+    PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
     uint8_t *current_window;
     uint8_t menu_flag_de0,menu_flag_de1;
@@ -377,6 +382,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     if(u==NULL) return 0;
     const PharaohSavedSceneStorage *const saved=scene->saved;
     const int32_t *const editor=&scene->view->event_54_suppress_flood;
+    u->editor_flag=editor;
     u->info.window=&u->info_state;
     pharaoh_mission_scene_bind_building_info_world(scene->scene,&u->info,&u->info_initialize);
     pharaoh_mission_scene_bind_info_industry_world(scene->scene,&u->industry,&u->info_food,&u->info_water);
@@ -533,6 +539,75 @@ void pharaoh_windows_city_ui_sidebar_slide_input(PharaohWindowsStartupHost *h,
         .ui_mouse_y=&u->ui_mouse_y,.mouse_drag_state=&u->mouse_drag_state,
         .scroll_input=scroll_input,.scroll=scroll};
     pharaoh_city_sidebar_slide_input(&context);
+}
+
+static void append_gap(char *text,size_t size,const char *name,int32_t *count)
+{
+    const size_t used=strlen(text);
+    (void)snprintf(text+used,size-used,"%s%s",*count>0?", ":"",name);
+    ++*count;
+}
+
+/* Host owner of native 4D8310 for windows 1,3,6. Only members with a real
+   owner in this host are filled. Any other member stays NULL: the dispatcher
+   is then not called, because its unconditional native dereferences would use
+   an invented owner. The missing names are logged once. Returns 1 only when
+   the dispatcher handled the frame; 0 keeps the legacy navigation path. */
+int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
+    int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *scroll_input,
+    const PharaohCameraScrollContext *scroll)
+{
+    struct PharaohWindowsCityUi *const u=h->city_ui;
+    if(u==NULL||u->current_window==NULL||u->editor_flag==NULL||h->game_input==NULL)
+        return 0;
+    const uint8_t window=*u->current_window;
+    if(window!=1&&window!=3&&window!=6) return 0;
+    const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
+    const PharaohCityIngameFrame frame={&mouse_x,&mouse_y,
+        &mouse->left_button_pressed,&mouse->left_button_down,
+        &mouse->left_button_released,&mouse->right_button_pressed,
+        &mouse->right_button_released};
+    u->minimap_click=(PharaohMinimapClickContext){.minimap=&u->minimap,
+        .view=&u->sidebar_view,.mouse_x=&mouse_x,.mouse_y=&mouse_y,
+        .hovered=&u->navigation_hover,.sidebar_x=u->content.sidebar_x,
+        .left_down=&mouse->left_button_pressed,.right_went_down=&mouse->right_button_pressed,
+        .editor_active=(const uint32_t *)(const void *)u->editor_flag,
+        .focus_x=&u->navigation_x,.focus_y=&u->navigation_y};
+    const PharaohCityIngameDispatchContext context={.frame=&frame,
+        .current_window=u->current_window,.redraw=&h->graphics.redraw_requested,
+        .ui_redraw=&u->ui_redraw,.keyboard_field=&u->keyboard_field,
+        .image_focus=&u->image_focus,.arrow_focus=&u->arrow_focus,
+        .menu_focus=&u->menu_focus,.ui_mouse_x=&u->ui_mouse_x,
+        .ui_mouse_y=&u->ui_mouse_y,.mouse_drag_state=&u->mouse_drag_state,
+        .city_transient=&u->city_transient,.editor_active=u->editor_flag,
+        .sidebar_collapsed=&u->collapsed,.expanded_x=u->content.sidebar_x,
+        .collapsed_x=u->content.collapsed_x,.game_headers=u->game_menu,
+        .editor_headers=u->editor_menu,.minimap=&u->minimap_click,
+        .minimap_hover=&u->navigation_hover,.top_info_focus=&u->top_info_focus,
+        .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
+        .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll};
+    const PharaohCityIngameDispatchContext *const c=&context;
+    char gap[1024]="";
+    int32_t missing=0;
+#define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
+    NOTE_GAP(editor_map_preview); NOTE_GAP(menu_bar); NOTE_GAP(dropdown);
+    NOTE_GAP(tutorial); NOTE_GAP(rotate); NOTE_GAP(top_info_left_edges);
+    NOTE_GAP(messages); NOTE_GAP(tooltip); NOTE_GAP(build_menu); NOTE_GAP(map);
+    NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
+    NOTE_GAP(construction_place_ok);
+#undef NOTE_GAP
+    if(missing!=0) {
+        static int32_t reported=0;
+        if(reported==0) {
+            char line[1200];
+            reported=1;
+            (void)snprintf(line,sizeof(line),
+                "LostTomb: city ingame dispatch not called; unowned members: %s\n",gap);
+            OutputDebugStringA(line);
+        }
+        return 0;
+    }
+    return pharaoh_city_ingame_dispatch(c).disposition==PHARAOH_CITY_INPUT_HANDLED;
 }
 
 int32_t pharaoh_windows_city_ui_open_empty_terrain(PharaohWindowsStartupHost *h,

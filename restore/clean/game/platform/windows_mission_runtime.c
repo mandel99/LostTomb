@@ -713,7 +713,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     if(entry_window==1 || entry_window==2) {
         run_simulation(r);
     }
-    if(entry_window==1 || entry_window==2) {
+    if(entry_window==1 || entry_window==2 || entry_window==3 || entry_window==6) {
         const PharaohGameTickGateOperations clock={r,navigation_clock};
         const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
             &h->graphics.render_height,&h->city_scroll_requested,&r->navigation_west,
@@ -721,11 +721,16 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             &r->navigation_tick,&h->settings.scroll_speed,&clock};
         PharaohCameraScrollContext camera;
         pharaoh_mission_scene_bind_camera(r->scene,&camera);
+        /* Native 4D8310 for windows 1,3,6. It is skipped (returns 0) while the
+           host lacks a real owner for any dispatcher member. */
+        const int32_t dispatched=(entry_window==1||entry_window==3||entry_window==6)?
+            pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera):0;
         if(entry_window==2)
             pharaoh_windows_city_ui_sidebar_slide_input(h,mouse_x,mouse_y,&scroll,&camera);
-        else pharaoh_camera_scroll_apply(&camera,pharaoh_camera_scroll_direction(&scroll));
+        else if(entry_window==1&&dispatched==0)
+            pharaoh_camera_scroll_apply(&camera,pharaoh_camera_scroll_direction(&scroll));
         const int32_t navigation=entry_window==1?
-            pharaoh_windows_city_ui_navigation(h,mouse_x,mouse_y,left_down,right_went_down):1;
+            (dispatched!=0||pharaoh_windows_city_ui_navigation(h,mouse_x,mouse_y,left_down,right_went_down)!=0):1;
         if(!navigation&&r->construction_tool==0) {
             /*430790 uses last-rendered70E474/478, not the independently
              * scrollable camera70E3D4/3D8. This is a scalar view descriptor. */
