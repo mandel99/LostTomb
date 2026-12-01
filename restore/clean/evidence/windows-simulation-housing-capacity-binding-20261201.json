@@ -1,0 +1,16 @@
+{
+  "scope":"Live Windows mission simulation binding for tick step 0x00458440",
+  "owner":"pharaoh_housing_rebuild_capacity",
+  "host":"game/platform/windows_simulation.c",
+  "bindings":{
+    "buildings":"loaded mission PharaohSavedSceneViews.buildings",
+    "highest_building_id":"saved native 0x0078D790",
+    "cities":"loaded 0x49D8-byte player records",
+    "current_player":"loaded mission current-player cell",
+    "house_models":"startup host model table loaded from the game assets",
+    "house_work_list":"simulation-owned 4000-entry scratch list and counters"
+  },
+  "behavior":"Tick phase PHARAOH_TICK_HOUSING_CAPACITY now rebuilds the native house list and capacity counters instead of setting its unbound bit.",
+  "verification":"Win32 Release pharaoh_clean_bootstrap build and link passed.",
+  "remaining":"Migration and overcrowding additionally require live walker creation, allocation, displaced-population and message contexts."
+}
