@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0041C600": {
+   "name": "pharaoh_mission_result_record",
+   "native": "record 0x007009DC + mission*0x4C: player +0x42CC/+0x47A8/+0x0C/+0x24/+0x42D8/+0x42D0, mission, completed 1, args 2..4 at +0x44/+0x00/+0x3C, strcpy name 0x00E38E74 to +0x08; then profile save"
+  },
+  "0x0043DF10": {
+   "name": "pharaoh_water_building_ghost3_draw",
+   "native": "0x0047D060(x, y, 1); treasury <= -5000 -> 999; image group arg + variant 0x00BC96DC (0..3); failures draw nine tiles 0x005CFCF0"
+  },
+  "0x004138D0": {
+   "name": "pharaoh_scenario_settings_draw",
+   "native": "name 0x00784914 with cursor 0x00E20770; focus 0x007056C8 items 1..9; climate BYTE 0x00784CB0 + 0x4D; open play BYTE 0x00784CBD -> 0xE3 else 0x29; start year entry WORD 0x007848FC (group 0x25); brief image WORD 0x00784B5E from 0x00F55C94 (< 19) or 0x00F57314"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
