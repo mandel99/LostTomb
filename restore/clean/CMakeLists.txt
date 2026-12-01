@@ -570,6 +570,7 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/commerce/industry_delivery.c
     game/commerce/trader_spawn.c
     game/editor/empire_resource_validation.c
     game/editor/empire_file_routes.c

@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0045EAB0": {
+   "name": "pharaoh_industry_delivery_destination",
+   "native": "player stop +0x2A88[r]; material type by resource switch (inline table); count 0x0096E6B0 = 0; ids 1..0x0078D790 state 1, not 0x00459240, accepting type (0x6E..0x72, 0x20/2F/33/35/4A/B1/B2/BB-BD/C2/CB-CD/E2/E7-E9), BYTE +0x44, +0x20 > 0, WORD +0x12 or +0xCE == type, network +0x14, BB-BD need workers +0x40; second slot (+0xCE) uses +0xCC/+0x106 else +0x3C/+0x104; capacity 300 (20/33), 500 (2F/35), 100000 (54-57/B8/BB-BD) else 200; stock+100 <= cap and booked room; keep minimum stock/pending, reset list on lower stock; nearest 0x004B28F0 (also with 0); road tile from +0x26/+0x28; booking +0x106 for type 0xCC with matching +0xCE resource else +0x104"
+  },
+  "0x0045F7B0": {
+   "name": "pharaoh_industry_monument_destination",
+   "native": "site = player +0x44AC; resource 10 or 28 only; player stop and 0x007058B8 > 0; slots +0x12 (+0x3C/+0x104) and +0xCE (+0xCC/+0x106) matching type need stock below capacity and booked room; 0x00BCB9B4 > 0, road access (x +6, y +8, size BYTE +3), network +0x14; books matching slots; EAX site"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
