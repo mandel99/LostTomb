@@ -20,6 +20,7 @@
 #include "pharaoh/population/house_economy.h"
 #include "pharaoh/population/house_evolve.h"
 #include "pharaoh/population/house_consumption.h"
+#include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/building/temple_images.h"
@@ -248,6 +249,15 @@ static const PharaohFinanceMoneyShareRow mansion_shares[PHARAOH_FINANCE_SHARE_RO
 static const PharaohFinanceMoneyShareRow palace_shares[PHARAOH_FINANCE_SHARE_ROWS] = {
     {2, {0x56, 0x57, 0, 0, 0}, 2}, {1, {0xb8, 0, 0, 0, 0}, 3},
     {5, {0xbb, 0xbc, 0xbd, 0x54, 0x55}, 50}};
+
+/* Native 0x005DA330. The last row's year-10 entry is index 50. */
+static const int32_t debt_penalties[51] = {
+    684, -2, -5, -7, -10, -15, -20, -27, -35, -47, -50,
+    -3, -7, -12, -20, -30, -35, -40, -45, -50, -50,
+    -5, -10, -20, -35, -50, -50, -50, -50, -50, -50,
+    -10, -25, -40, -50, -50, -50, -50, -50, -50, -50,
+    -15, -35, -50, -50, -50, -50, -50, -50, -50, -50
+};
 
 static uint32_t money_value(void *data, int32_t building)
 {
@@ -754,6 +764,20 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_TAXES:
         taxes_step(s);
         return;
+    case PHARAOH_DAY_STEP_DEBT: {
+        if (!s->messages_bound) break;
+        PharaohDebtPenaltyContext debt={
+            .players=(uint8_t *)(void *)s->saved->view.players,
+            .current_player=s->tick.current_player,
+            .difficulty=(const int32_t *)(const void *)native(s,0x00e39080u,4),
+            .penalties=debt_penalties,
+            .kingdom_rating=(int32_t *)(void *)((uint8_t *)(void *)s->saved->view.players
+                +(uint32_t)*s->tick.current_player*0x49d8u+0x42d8u),
+            .event_popup=&s->g.event_popup,.messages=&s->messages.publish};
+        if (debt.difficulty==NULL) break;
+        pharaoh_city_debt_month_tick(&debt);
+        return;
+    }
     case PHARAOH_DAY_STEP_MORALE:
         pharaoh_formation_update_morale_live(
             (PharaohNativeLegionRecord *)(void *)s->saved->destinations[24]);
