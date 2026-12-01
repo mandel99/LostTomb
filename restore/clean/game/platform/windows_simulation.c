@@ -51,6 +51,7 @@ struct PharaohWindowsSimulation {
     PharaohMigrationContext migration;
     PharaohServiceVisitDecayState service_decay;
     const uint32_t *yearly_imports_total, *yearly_exports_total;
+    const uint32_t *interest_rate;
     PharaohCrtRandom *random;
     uint32_t *fire_spread_direction;
     int16_t house_ids[PHARAOH_BUILDING_RECORD_COUNT];
@@ -80,6 +81,13 @@ static int init_step(PharaohWindowsSimulation *s, int32_t step)
 static uint32_t finance_read(const uint8_t *city, uint32_t offset)
 {
     uint32_t value;
+    memcpy(&value, city + offset, sizeof value);
+    return value;
+}
+
+static uint16_t finance_read16(const uint8_t *city, uint32_t offset)
+{
+    uint16_t value;
     memcpy(&value, city + offset, sizeof value);
     return value;
 }
@@ -133,9 +141,14 @@ static void finance_store(PharaohWindowsSimulation *s, const PharaohFinanceLedge
 static void finance_step(PharaohWindowsSimulation *s, PharaohDayTickStep step)
 {
     PharaohFinanceLedger f;
+    const uint8_t *city=(const uint8_t *)(const void *)&s->saved->view.players[*s->tick.current_player];
     finance_load(s,&f);
     switch(step) {
     case PHARAOH_DAY_STEP_WAGES: pharaoh_finance_pay_monthly_wages(&f); break;
+    case PHARAOH_DAY_STEP_INTEREST:
+        pharaoh_finance_pay_monthly_interest(&f,s->saved->view.buildings,
+            finance_read16(city,0x4478),(int32_t)finance_read(city,0x472c),*s->interest_rate);
+        break;
     case PHARAOH_DAY_STEP_SALARY: pharaoh_finance_pay_monthly_salary(&f); break;
     case PHARAOH_DAY_STEP_ROLL_WAGES: pharaoh_finance_rollover_wages(&f); break;
     case PHARAOH_DAY_STEP_ROLL_TRADE: pharaoh_finance_rollover_trade(&f); break;
@@ -187,7 +200,7 @@ static void day_step(void *data, PharaohDayTickStep step)
     case PHARAOH_DAY_STEP_DESTINATIONS:
         if (init_step(s, PHARAOH_INIT_DESTINATIONS)) return;
         break;
-    case PHARAOH_DAY_STEP_WAGES: case PHARAOH_DAY_STEP_SALARY:
+    case PHARAOH_DAY_STEP_WAGES: case PHARAOH_DAY_STEP_INTEREST: case PHARAOH_DAY_STEP_SALARY:
     case PHARAOH_DAY_STEP_ROLL_WAGES: case PHARAOH_DAY_STEP_ROLL_TRADE:
     case PHARAOH_DAY_STEP_ROLL_CONSTRUCTION: case PHARAOH_DAY_STEP_ROLL_INTEREST:
     case PHARAOH_DAY_STEP_ROLL_SALARY: case PHARAOH_DAY_STEP_ROLL_SUNDRIES:
@@ -371,6 +384,7 @@ static void bind(PharaohWindowsSimulation *s)
         .row_start=surface->row_x_start,.row_end=surface->row_x_end};
     s->yearly_imports_total=native(s,0x0078d66cu,4);
     s->yearly_exports_total=native(s,0x0078d668u,4);
+    s->interest_rate=native(s,0x00784ddcu,4);
     s->random=pharaoh_mission_scene_random(s->scene);
     s->fire_spread_direction=native(s,0x0078d808u,4);
     s->day = (PharaohDayTickContext){
@@ -420,6 +434,7 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
         && s->service_decay.row_start && s->service_decay.row_end
         && s->yearly_imports_total && s->yearly_exports_total
+        && s->interest_rate
         && s->random && s->fire_spread_direction;
 }
 
