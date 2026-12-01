@@ -10,6 +10,7 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/population/migration.h"
+#include "pharaoh/population/culture_metrics.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/simulation/day_tick.h"
@@ -212,6 +213,12 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_YEAR_FINANCE:
         yearly_tax_step(s);
+        return;
+    case PHARAOH_DAY_STEP_4E8630:
+        pharaoh_city_population_request_yearly_update(
+            (int32_t *)(void *)((uint8_t *)(void *)&s->saved->view.players[1]+0x2714),
+            s->saved->view.buildings,highest_building(s),
+            (PharaohHousePopulationPlayerMetrics *)(void *)&s->saved->view.players[*s->tick.current_player]);
         return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
