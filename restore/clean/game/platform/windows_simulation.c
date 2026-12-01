@@ -1003,7 +1003,7 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_4E8630:
         pharaoh_city_population_request_yearly_update(
-            (int32_t *)(void *)((uint8_t *)(void *)&s->saved->view.players[1]+0x2714),
+            &s->migration.cities[1].yearly_update_requested,
             s->saved->view.buildings,highest_building(s),
             (PharaohHousePopulationPlayerMetrics *)(void *)&s->saved->view.players[*s->tick.current_player]);
         return;
