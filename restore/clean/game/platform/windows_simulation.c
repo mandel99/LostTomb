@@ -10,6 +10,7 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/city/taxes.h"
 #include "pharaoh/map/service_visit.h"
+#include "pharaoh/military/formation_morale_live.h"
 #include "pharaoh/population/migration.h"
 #include "pharaoh/population/culture_metrics.h"
 #include "pharaoh/population/player_census_live.h"
@@ -284,6 +285,10 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_TAXES:
         taxes_step(s);
+        return;
+    case PHARAOH_DAY_STEP_MORALE:
+        pharaoh_formation_update_morale_live(
+            (PharaohNativeLegionRecord *)(void *)s->saved->destinations[24]);
         return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
