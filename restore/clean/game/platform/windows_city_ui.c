@@ -26,6 +26,29 @@
 #include <string.h>
 
 #include "windows_city_ui_defaults.inc"
+#include "windows_city_ui_menu_rows.inc"
+
+#define ROW_COUNT(rows) ((int16_t)(sizeof(rows)/sizeof((rows)[0])))
+/* Dropdown header data over the native rows. Each action array is zero
+   (NULL invoke) until its real C owner is bound in this host; see NEXT.md. */
+static const PharaohMenuDropdownRow *const game_items[4]={game_rows_0,game_rows_1,game_rows_2,game_rows_3};
+static const PharaohMenuDropdownRow *const editor_items[4]={editor_rows_0,editor_rows_1,editor_rows_2,editor_rows_3};
+static const int16_t game_counts[4]={ROW_COUNT(game_rows_0),ROW_COUNT(game_rows_1),ROW_COUNT(game_rows_2),ROW_COUNT(game_rows_3)};
+static const int16_t editor_counts[4]={ROW_COUNT(editor_rows_0),ROW_COUNT(editor_rows_1),ROW_COUNT(editor_rows_2),ROW_COUNT(editor_rows_3)};
+static const PharaohMenuDropdownAction game_actions_0[ROW_COUNT(game_rows_0)]={{0}};
+static const PharaohMenuDropdownAction game_actions_1[ROW_COUNT(game_rows_1)]={{0}};
+static const PharaohMenuDropdownAction game_actions_2[ROW_COUNT(game_rows_2)]={{0}};
+static const PharaohMenuDropdownAction game_actions_3[ROW_COUNT(game_rows_3)]={{0}};
+static const PharaohMenuDropdownAction editor_actions_0[ROW_COUNT(editor_rows_0)]={{0}};
+static const PharaohMenuDropdownAction editor_actions_1[ROW_COUNT(editor_rows_1)]={{0}};
+static const PharaohMenuDropdownAction editor_actions_2[ROW_COUNT(editor_rows_2)]={{0}};
+static const PharaohMenuDropdownAction editor_actions_3[ROW_COUNT(editor_rows_3)]={{0}};
+static const PharaohMenuDropdownHeaderData game_header_data[4]={
+    {&game_items[0],&game_counts[0],game_actions_0},{&game_items[1],&game_counts[1],game_actions_1},
+    {&game_items[2],&game_counts[2],game_actions_2},{&game_items[3],&game_counts[3],game_actions_3}};
+static const PharaohMenuDropdownHeaderData editor_header_data[4]={
+    {&editor_items[0],&editor_counts[0],editor_actions_0},{&editor_items[1],&editor_counts[1],editor_actions_1},
+    {&editor_items[2],&editor_counts[2],editor_actions_2},{&editor_items[3],&editor_counts[3],editor_actions_3}};
 
 struct PharaohWindowsCityUi {
     PharaohUiLayoutState layout;
@@ -119,6 +142,10 @@ struct PharaohWindowsCityUi {
     const PharaohMenuBarFocusRecord *menu_active_header;
     int32_t menu_refresh_mode;
     PharaohMenuBarState menu_bar_state;
+    const PharaohMenuDropdownRow *menu_current_item; /* native 705720 */
+    uint32_t menu_keep_open; /* native 70571C */
+    PharaohMenuDropdownFocusContext menu_focus_context;
+    PharaohMenuDropdownInputContext menu_dropdown;
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -588,6 +615,21 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .left_down=&mouse->left_button_pressed,.right_went_down=&mouse->right_button_pressed,
         .editor_active=(const uint32_t *)(const void *)u->editor_flag,
         .focus_x=&u->navigation_x,.focus_y=&u->navigation_y};
+    /* Native 425F20 owners: the layout's six column cells (E945D0..), the
+       current row 705720, the keep-open flag 70571C, and the selected header
+       705730. The editor header set is chosen by the live editor flag. */
+    if(u->layout.initialized==0) pharaoh_ui_layout_initialize(&u->layout_context);
+    const int32_t editor_mode=*u->editor_flag==1;
+    u->menu_focus_context=(PharaohMenuDropdownFocusContext){.cursor_x=&mouse->logical_x,
+        .cursor_y=&mouse->logical_y,.selected_header=&u->selected_menu,
+        .column_widths=u->layout.column_widths};
+    u->menu_dropdown=(PharaohMenuDropdownInputContext){.menu=&u->menu_bar_state,
+        .focus=&u->menu_focus_context,
+        .header_storage=editor_mode?u->editor_menu:u->game_menu,
+        .header_data=editor_mode?editor_header_data:game_header_data,
+        .current_item=&u->menu_current_item,
+        .button_parameter=(uint32_t *)(void *)&h->button_parameter,
+        .keep_open=&u->menu_keep_open};
     const PharaohCityIngameDispatchContext context={.frame=&frame,
         .current_window=u->current_window,.redraw=&h->graphics.redraw_requested,
         .ui_redraw=&u->ui_redraw,.keyboard_field=&u->keyboard_field,
@@ -599,14 +641,14 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .collapsed_x=u->content.collapsed_x,.game_headers=u->game_menu,
         .editor_headers=u->editor_menu,.minimap=&u->minimap_click,
         .minimap_hover=&u->navigation_hover,.top_info_focus=&u->top_info_focus,
-        .menu_bar=&u->menu_bar_state,
+        .menu_bar=&u->menu_bar_state,.dropdown=&u->menu_dropdown,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
         .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll};
     const PharaohCityIngameDispatchContext *const c=&context;
     char gap[1024]="";
     int32_t missing=0;
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
-    NOTE_GAP(editor_map_preview); NOTE_GAP(dropdown);
+    NOTE_GAP(editor_map_preview);
     NOTE_GAP(tutorial); NOTE_GAP(rotate); NOTE_GAP(top_info_left_edges);
     NOTE_GAP(messages); NOTE_GAP(tooltip); NOTE_GAP(build_menu); NOTE_GAP(map);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);

@@ -41,7 +41,9 @@ int32_t pharaoh_menu_dropdown_handle_input(
         memcpy(context->button_parameter, item->reserved_04 + 8,
             sizeof(*context->button_parameter));
         const PharaohMenuDropdownAction *const action = data->actions + offset;
-        action->invoke(action->user_data);
+        /* A NULL invoke is a row whose real C owner is not bound in this host
+           yet; it is skipped rather than called through a missing pointer. */
+        if (action->invoke != NULL) action->invoke(action->user_data);
         if (*context->keep_open != 1) {
             pharaoh_menu_bar_clear(menu);
             return 1;
