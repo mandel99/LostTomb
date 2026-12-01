@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x004555D0": {
+   "name": "pharaoh_water_lift_propagation_rebuild",
+   "native": "terrain AND 0xFEFFDFFF over 0xCB10; list 0x0078E178 cleared 8000 bytes, cursor 0x0078D840/count 0x0078D83C; lifts type 0x5A: BYTE +0x35 = (0x0078D7B0 == 0 and 0x00487E60) ? 2 : 0, change calls 0x00487EC0; floods 0x004BEB90 (0x00D05720); passes until no change: state 2 with workers +0x40 > 0 becomes 1, 0x0047CC70(x,y,0,1), 0x00BC96DC = BYTE +0xAA, 0x00468590(+0xC + 0x005CD6C8/0x005CD6D8[o^2]); staffed active lifts mark (x,y,2,2,0x1000000); wells 0x5C image 0x00F564D4 (1x1, mark 1,2,0x2000) and 0xB4 0x00F56644 (2x2), +2 at desirability >= 30, BYTE +0x35 = 1"
+  },
+  "0x00407620": {
+   "name": "pharaoh_empire_object_place",
+   "native": "any button 0x00E38E00/04/03; cursor inside insets 0x005D2A18/1C/20 of window 0x00E38D9C/98; object 0x0077F748 + i*0x62: unused BYTE +1 takes kind 0x00775920 and image 0x00775924 (+0xC); kind 1 counts 60 route flags 0x0077DE6A stride 0x6A from 1, > 60 sets 0x00775928 = 4 and warning 0x22; kind 0 variant image - 0x00F56A0C clamped to 0x00F56A14 (+0xE); 0x0077591C = i, BYTE +1 = right ? 2 : 1; size from image WORDs +0xC/+0xE (90x20 for kind 2); position cursor - size/2 - inset + scroll 0x00775910/0x0077590C into +0x14/+0x16 (and +4/+6 unless keep) when 0x00784CB4, else +4/+6; +8/+0xA size; new city BYTE +0x18 = 3, 0x004426C0, 0x00444720; 0x005D2A2C = 0, redraw"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
