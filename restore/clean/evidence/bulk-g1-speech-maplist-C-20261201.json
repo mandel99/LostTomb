@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0041A850": {
+   "name": "pharaoh_mission_speech_screen_draw",
+   "native": "view 0x00D3B574/0x00D3B570 = screen, 0x00D3B56C/0x00D3B568 = (1024/768 - size)/2; kind 0x006FDCB0: 1 draws 0x00F55C44; 0 draws +1, 2 sets 0x00F55B8C/0x00F55B94 first; if 0x00E38EBC == 0 and id BYTE 0x00E38EA8 != 0x7F plays 0x28-byte name rows 0x00579804/0x0057A164 (intro, classic 0x00E39088) or 0x0057AAC4/0x0057B424 (victory, classic second); redraw BYTE 0x00E38DCA = 1 except kind 1 and others"
+  },
+  "0x0041F220": {
+   "name": "pharaoh_map_selection_list_draw",
+   "native": "rows 13 campaign (0x00704DB0 == 1, y 0xFC) else 15 (y 0xDC); panel (x+15, y+top-15, 16, rows+1); row i name at (x+0x18, y+16i+0xEC-32*noncampaign) colour 0x00F56F9C on focus 0x007056C8 == i or (focus 0 and index == selected 0x00704DBC), 0x00F56FA4 for kind 2, else 0x00F56F94; campaign: buttons 13/14 border (first always selected) and centred 0x126:0x26/0x27 font 0x00F56F8C dx 4 dy 7; count 0x00704C08 == 0 wraps 0x126:0x28 width 0xEB; toggle border at (0x15E, 0x19A) selected by 0x007056C4"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
