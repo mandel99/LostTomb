@@ -643,6 +643,10 @@ PharaohSceneRouting *pharaoh_mission_scene_routing(PharaohMissionScene *r)
 {return &r->routing;}
 const PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *r)
 {return &r->undo;}
+PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *r)
+{return &r->construction;}
+const PharaohSceneMonumentAssets *pharaoh_mission_scene_monument_assets(const PharaohMissionScene *r)
+{return &r->monument_assets;}
 const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *r)
 {return r->coverage.entertainment;}
 const PharaohRoadAccessMap *pharaoh_mission_scene_access_map(const PharaohMissionScene *r)

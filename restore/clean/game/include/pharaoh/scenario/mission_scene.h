@@ -107,6 +107,9 @@ PharaohSceneRouting *pharaoh_mission_scene_routing(PharaohMissionScene *scene);
 /* Undo backup: ids 0x00BA746C, count 0x00BC95F0, available 0x00BC968C. */
 struct PharaohMapBuildingUndo;
 const struct PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *scene);
+struct PharaohConstructionLoadContext;
+struct PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *scene);
+const PharaohSceneMonumentAssets *pharaoh_mission_scene_monument_assets(const PharaohMissionScene *scene);
 /* Native 0x0078D5F0: five entertainment venue coverage DWORDs. */
 const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *scene);
 /* Road-access map 0x0047FE60 family; results land in its result_x/result_y. */
