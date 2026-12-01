@@ -37,6 +37,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     uint8_t redraw;                /* 0x00E38DCA */
     int32_t service_decay_counter; /* 0x00BCA344 */
     int32_t event_counters[20];    /* 0x00E95124..0x00E95170 */
+    uint8_t tomb_material_requests[4]; /* 0x006F936C/6F5694/6DEA2C/6E91D4 */
     int32_t map_width, map_height; /* 0x00BCA2D0/0x00BCA2D4 */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
@@ -254,6 +255,10 @@ static void day_step(void *data, PharaohDayTickStep step)
         return;
     case PHARAOH_DAY_STEP_4E9700:
         population_history_step(s);
+        return;
+    case PHARAOH_DAY_STEP_TOMB_MATERIALS:
+        pharaoh_game_tick_update_tomb_material_requests(
+            s->saved->view.walkers,s->saved->view.buildings,s->g.tomb_material_requests);
         return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
