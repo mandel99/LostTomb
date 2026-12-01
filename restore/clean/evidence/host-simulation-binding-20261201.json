@@ -1,0 +1,17 @@
+{
+  "subject": "Host binding of the city simulation tick to the loaded mission scene",
+  "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "saved_chunk_addresses": {
+    "source": "Pharaoh.exe descriptor table 0x005E09A0, stride 0x14 (codec, address, element size, count, migrations); entries 147..180 written at startup by 0x004D1350",
+    "check": "codec, element size and count of entries 0..146 equal game/scenario/saved_game_schema.c; entries 147..180 are zero in the image and taken from the 0x004D1350 stores",
+    "files": ["game/include/pharaoh/scenario/saved_scene_native.h", "game/scenario/saved_scene_native.c"]
+  },
+  "simulation_runtime": {
+    "files": ["game/include/pharaoh/platform/windows_simulation.h", "game/platform/windows_simulation.c", "game/platform/windows_mission_runtime.c"],
+    "enable": "LOSTTOMB_SIMULATION=1 (one 0x00451C50 tick per city frame); optional LOSTTOMB_SIMULATION_LOG=<file>",
+    "bound_steps": ["0x00451C50 tick phases", "0x00452370 day tick", "0x00452150", "0x004558B0", "0x004599A0", "0x0046A060"],
+    "runtime_owned_globals": ["0x00F53FD0", "0x00F55B94", "0x0078D784", "0x0078D5C8..0x0078D5E0", "0x00E3908C", "0x00BC9694", "0x00E950DC", "0x00E38DCA", "0x00BCA2D0/D4 (from mission geometry)"],
+    "diagnostic_run": "LostTomb.exe 07eb8252020d61769e964c7963c692ad8f230d44bc76f326d5126554c25fcf75 with LOSTTOMB_DIAGNOSTIC_WINDOW=1: 46 city frames, tick 41 -> 50 -> 0 -> 19, day 2 -> 3, month 0, year -3500, clean exit; unbound tick steps 0x000004F8000003AF, day steps 0x0000001000000000 (0x004E8DB0), callbacks gods and armies",
+    "limitations": "Most step owners are not bound yet and are skipped; no native game-speed pacing; the redraw byte is runtime-owned rather than the host's; no native/C comparison of simulation state"
+  }
+}
