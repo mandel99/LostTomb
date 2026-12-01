@@ -1,0 +1,273 @@
+/* Host binding of the city simulation ticks to a loaded mission scene. */
+#include "pharaoh/platform/windows_simulation.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "pharaoh/building/tick_counters.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/core/static_objects.h"
+#include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/simulation/day_tick.h"
+#include "pharaoh/simulation/tick_phases.h"
+
+enum {
+    MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_GROUP = 1u << 2,
+    MISSING_SOUND = 1u << 3, MISSING_WATER = 1u << 4, MISSING_MARSH = 1u << 5,
+    MISSING_ATTACH = 1u << 6, MISSING_RATINGS = 1u << 7, MISSING_AUTOSAVE = 1u << 8,
+    MISSING_MESSAGE = 1u << 9, MISSING_TUTORIAL = 1u << 10
+};
+
+/* Runtime-only native globals (not part of the saved chunks). */
+typedef struct PharaohSimulationRuntimeGlobals {
+    int32_t phase_flag;            /* 0x00F53FD0 */
+    int32_t sound_playing;         /* 0x00F55B94 */
+    uint32_t flag_78d784;          /* 0x0078D784 */
+    uint32_t tick47[4];            /* 0x0078D5C8/0x0078D5CC/0x0078D5DC/0x0078D5E0 */
+    uint8_t autosave_done;         /* 0x00E3908C */
+    int32_t yearly_counter;        /* 0x00BC9694 */
+    uint32_t event_popup;          /* 0x00E950DC */
+    uint8_t redraw;                /* 0x00E38DCA */
+    int32_t map_width, map_height; /* 0x00BCA2D0/0x00BCA2D4 */
+    uint8_t zero_byte;
+} PharaohSimulationRuntimeGlobals;
+
+struct PharaohWindowsSimulation {
+    PharaohWindowsStartupHost *host;
+    PharaohMissionScene *scene;
+    const PharaohSavedSceneStorage *saved;
+    PharaohSimulationRuntimeGlobals g;
+    PharaohTickPhaseContext tick;
+    PharaohTickPhaseOperations tick_ops;
+    PharaohDayTickContext day;
+    PharaohDayTickOperations day_ops;
+    uint64_t unbound_tick, unbound_day;
+    uint32_t unbound_callbacks;
+};
+
+static void *native(PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes)
+{
+    return pharaoh_saved_scene_native(s->saved, address, bytes);
+}
+
+static int32_t highest_building(PharaohWindowsSimulation *s)
+{
+    const int32_t *highest = native(s, 0x0078d790u, 4);
+    return highest != NULL ? *highest : 0;
+}
+
+/* ---- day tick (0x00452370) ---- */
+
+static void day_step(void *data, PharaohDayTickStep step)
+{
+    PharaohWindowsSimulation *s = data;
+    s->unbound_day |= 1ull << (uint32_t)step;
+}
+
+static void day_refresh_water(void *data, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t flags)
+{
+    (void)x1; (void)y1; (void)x2; (void)y2; (void)flags;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WATER;
+}
+
+static void day_ratings(void *data, int32_t yearly)
+{
+    (void)yearly;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_RATINGS;
+}
+
+static void day_autosave(void *data, const char *file)
+{
+    (void)file;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_AUTOSAVE;
+}
+
+static void day_post(void *data, int32_t message)
+{
+    (void)message;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_MESSAGE;
+}
+
+static void day_tutorial(void *data, int32_t tutorial)
+{
+    (void)tutorial;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_TUTORIAL;
+}
+
+/* ---- tick phases (0x00451C50) ---- */
+
+static void tick_step(void *data, PharaohTickStep step)
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohBuildingTypeRecord *buildings = s->saved->view.buildings;
+
+    switch (step) {
+    case PHARAOH_TICK_FLAG_RESET:
+        pharaoh_native_flag_reset_00452150(&s->g.flag_78d784);
+        return;
+    case PHARAOH_TICK_HOUSES_COVERED:
+        pharaoh_buildings_decay_houses_covered(buildings, highest_building(s));
+        return;
+    case PHARAOH_TICK_TAX_COLLECTOR_DECAY:
+        pharaoh_house_service_decay_tax_collector(buildings, highest_building(s));
+        return;
+    case PHARAOH_TICK_RESET_COUNTERS: {
+        PharaohBuildingTick47Counters counters;
+        memcpy(&counters, s->g.tick47, sizeof counters);
+        pharaoh_building_reset_tick47_counters(&counters);
+        memcpy(s->g.tick47, &counters, sizeof counters);
+        return;
+    }
+    case PHARAOH_TICK_DAY:
+        pharaoh_game_day_tick(&s->day, &s->day_ops);
+        return;
+    default:
+        s->unbound_tick |= 1ull << (uint32_t)step;
+        return;
+    }
+}
+
+static void tick_gods(void *data, int32_t flag)
+{
+    (void)flag;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GODS;
+}
+
+static void tick_armies(void *data, int32_t second)
+{
+    (void)second;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_ARMIES;
+}
+
+static int32_t tick_group(void *data, int32_t value)
+{
+    (void)value;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GROUP;
+    return -1;
+}
+
+static void tick_close_sound(void *data, int32_t channel)
+{
+    (void)channel;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_SOUND;
+}
+
+static void tick_marsh(void *data, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+{
+    (void)x1; (void)y1; (void)x2; (void)y2;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_MARSH;
+}
+
+static void tick_attach(void *data, int32_t walker)
+{
+    (void)walker;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_ATTACH;
+}
+
+static void bind(PharaohWindowsSimulation *s)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    uint8_t *players = (uint8_t *)(void *)v->players;
+    const uint32_t *current_player = (const uint32_t *)(const void *)v->current_player;
+
+    s->g.map_width = geometry->width;
+    s->g.map_height = geometry->height;
+    s->day = (PharaohDayTickContext){
+        .day = native(s, 0x0078d7c4u, 4), .total_days = native(s, 0x0078d7c8u, 4),
+        .month = native(s, 0x0078d7c0u, 4), .year = native(s, 0x0078d7bcu, 4),
+        .players = players, .current_player = current_player,
+        .map_width = &s->g.map_width, .map_height = &s->g.map_height,
+        .autosave_done = &s->g.autosave_done, .yearly_counter = &s->g.yearly_counter,
+        .autosave_enabled = &s->host->settings.monthly_autosave, .autosave_file = "last.sav",
+        .tutorial_a = native(s, 0x007027b8u, 1), .tutorial_b = native(s, 0x007027beu, 1),
+        .tutorial_c = native(s, 0x007027b9u, 1), .event_popup = &s->g.event_popup};
+    s->day_ops = (PharaohDayTickOperations){
+        .user_data = s, .step = day_step, .refresh_water = day_refresh_water,
+        .update_ratings = day_ratings, .autosave = day_autosave, .post = day_post,
+        .tutorial_flag = day_tutorial};
+    s->tick = (PharaohTickPhaseContext){
+        .tick = native(s, 0x0078d7ccu, 4), .players = players, .current_player = current_player,
+        .phase_flag = &s->g.phase_flag,
+        .sound_countdowns = {native(s, 0x0078d79cu, 4), native(s, 0x0078d7a8u, 4),
+            native(s, 0x0078d7a0u, 4)},
+        .last_warning = &s->host->current_window_id, .sound_playing = &s->g.sound_playing,
+        .sweep_countdown = native(s, 0x0078d7b0u, 4), .sweep_total = native(s, 0x0078d7acu, 4),
+        .map_width = &s->g.map_width, .map_height = &s->g.map_height,
+        .walkers = (const uint8_t *)(const void *)v->walkers, .redraw = &s->g.redraw,
+        .pyramid_countdown = native(s, 0x0078d7a4u, 4),
+        .pyramid_active = (uint8_t *)&s->saved->pyramid_speedup_active};
+    s->tick_ops = (PharaohTickPhaseOperations){
+        .user_data = s, .step = tick_step, .gods_mood = tick_gods, .armies = tick_armies,
+        .building_group = tick_group, .close_sound = tick_close_sound,
+        .refresh_water = day_refresh_water, .refresh_marshland = tick_marsh,
+        .attach_walker = tick_attach};
+}
+
+static int bound_ok(const PharaohWindowsSimulation *s)
+{
+    const PharaohDayTickContext *d = &s->day;
+    const PharaohTickPhaseContext *t = &s->tick;
+    return d->day && d->total_days && d->month && d->year && d->players && d->current_player
+        && d->tutorial_a && d->tutorial_b && d->tutorial_c && t->tick && t->sound_countdowns[0]
+        && t->sound_countdowns[1] && t->sound_countdowns[2] && t->sweep_countdown
+        && t->sweep_total && t->walkers && t->pyramid_countdown;
+}
+
+PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,
+    PharaohMissionScene *scene)
+{
+    PharaohWindowsSimulation *s;
+
+    if (host == NULL || scene == NULL || pharaoh_mission_scene_storage(scene) == NULL) {
+        return NULL;
+    }
+    s = calloc(1, sizeof *s);
+    if (s == NULL) {
+        return NULL;
+    }
+    s->host = host;
+    s->scene = scene;
+    s->saved = pharaoh_mission_scene_storage(scene);
+    bind(s);
+    if (!bound_ok(s)) {
+        free(s);
+        return NULL;
+    }
+    return s;
+}
+
+void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation)
+{
+    free(simulation);
+}
+
+void pharaoh_windows_simulation_tick(PharaohWindowsSimulation *simulation)
+{
+    if (simulation != NULL) {
+        pharaoh_city_tick_phase(&simulation->tick, &simulation->tick_ops);
+    }
+}
+
+uint64_t pharaoh_windows_simulation_unbound_tick_steps(const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? simulation->unbound_tick : 0;
+}
+
+uint64_t pharaoh_windows_simulation_unbound_day_steps(const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? simulation->unbound_day : 0;
+}
+
+uint32_t pharaoh_windows_simulation_unbound_callbacks(const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? simulation->unbound_callbacks : 0;
+}
+
+void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation, int32_t out[4])
+{
+    out[0] = simulation != NULL ? *simulation->tick.tick : 0;
+    out[1] = simulation != NULL ? *simulation->day.day : 0;
+    out[2] = simulation != NULL ? *simulation->day.month : 0;
+    out[3] = simulation != NULL ? *simulation->day.year : 0;
+}

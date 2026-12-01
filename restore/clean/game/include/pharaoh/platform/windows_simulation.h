@@ -1,0 +1,33 @@
+#ifndef PHARAOH_PLATFORM_WINDOWS_SIMULATION_H
+#define PHARAOH_PLATFORM_WINDOWS_SIMULATION_H
+
+#include <stdint.h>
+
+#include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/scenario/mission_scene.h"
+
+/* Host binding of the city simulation tick (0x00451C50) and day tick
+   (0x00452370) to a loaded mission scene. Saved globals are resolved into
+   the scene's chunks; runtime-only globals are owned here. Steps whose clean
+   owners are not bound yet are skipped and reported by the masks below. */
+typedef struct PharaohWindowsSimulation PharaohWindowsSimulation;
+
+PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,
+    PharaohMissionScene *scene);
+void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation);
+
+/* One native simulation tick (one of the 51 phases; the day tick after 50). */
+void pharaoh_windows_simulation_tick(PharaohWindowsSimulation *simulation);
+
+/* Bit n set: PharaohTickStep / PharaohDayTickStep n was reached but is not
+   bound to its clean owner yet. */
+uint64_t pharaoh_windows_simulation_unbound_tick_steps(const PharaohWindowsSimulation *simulation);
+uint64_t pharaoh_windows_simulation_unbound_day_steps(const PharaohWindowsSimulation *simulation);
+/* Bit 0 armies, 1 gods, 2 building group, 3 sound close, 4 water refresh,
+   5 marshland refresh, 6 walker attach, 7 ratings, 8 autosave, 9 message,
+   10 tutorial flag: callbacks reached without a bound owner. */
+uint32_t pharaoh_windows_simulation_unbound_callbacks(const PharaohWindowsSimulation *simulation);
+/* Saved tick, day, month and year (0x0078D7CC/C4/C0/BC). */
+void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation, int32_t out[4]);
+
+#endif

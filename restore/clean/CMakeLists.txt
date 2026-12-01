@@ -570,6 +570,7 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/scenario/saved_scene_native.c
     game/runtime/game_main.c
     game/ui/file_dialog_confirm.c
     game/editor/event_edit_window.c
@@ -953,6 +954,7 @@ if(WIN32)
         game/platform/windows_startup_files.c
         game/platform/windows_startup_host.c
         game/platform/windows_mission_runtime.c
+        game/platform/windows_simulation.c
         game/platform/windows_city_ui.c
         game/platform/windows_game_input.c
         game/platform/windows_startup_dispatch.c

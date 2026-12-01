@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_mission_runtime.h"
+#include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include <mmsystem.h>
 #include "pharaoh/platform/windows_city_ui.h"
@@ -44,6 +45,10 @@ struct PharaohWindowsMissionRuntime {
     uint8_t *window;
     PharaohMissionSceneProgramData *program;
     PharaohMissionScene *scene;
+    /* Opt-in (LOSTTOMB_SIMULATION=1) city simulation tick binding. */
+    PharaohWindowsSimulation *simulation;
+    uint8_t simulation_checked;
+    uint64_t simulation_reported,simulation_logged;
     PharaohRouteImage *route_images;
     int32_t image_count;
     PharaohFileReadPartOperations file_operations;
@@ -535,6 +540,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
 void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 {
     if(r==NULL) return;
+    pharaoh_windows_simulation_destroy(r->simulation);
     pharaoh_mission_scene_destroy(r->scene);pharaoh_mission_scene_program_destroy(r->program);
     free(r->image_pixels);free(r->image_group_first);
     free(r->sprite_offset_x);free(r->sprite_offset_y);
@@ -591,6 +597,58 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
 static uint32_t navigation_clock(void *data)
 {(void)data;return timeGetTime();}
 
+/* One simulation tick per city frame while enabled; native game-speed pacing
+   is not bound yet. Unbound steps are reported once per new set. */
+static void run_simulation(PharaohWindowsMissionRuntime *r)
+{
+    char text[160]="";
+    uint64_t unbound;
+    if(!r->simulation_checked) {
+        char flag[8];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
+        r->simulation_checked=1;
+        if(n>0&&n<sizeof flag&&flag[0]=='1')
+            r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
+    }
+    if(r->simulation==NULL) return;
+    pharaoh_windows_simulation_tick(r->simulation);
+    unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
+        (pharaoh_windows_simulation_unbound_day_steps(r->simulation)<<1)^
+        pharaoh_windows_simulation_unbound_callbacks(r->simulation);
+    if(unbound!=r->simulation_reported) {
+        r->simulation_reported=unbound;
+        wsprintfA(text,"LostTomb simulation unbound: tick %08lx%08lx day %08lx%08lx callbacks %08lx\r\n",
+            (unsigned long)(pharaoh_windows_simulation_unbound_tick_steps(r->simulation)>>32),
+            (unsigned long)pharaoh_windows_simulation_unbound_tick_steps(r->simulation),
+            (unsigned long)(pharaoh_windows_simulation_unbound_day_steps(r->simulation)>>32),
+            (unsigned long)pharaoh_windows_simulation_unbound_day_steps(r->simulation),
+            (unsigned long)pharaoh_windows_simulation_unbound_callbacks(r->simulation));
+        OutputDebugStringA(text);
+    }
+    {
+        /* Optional diagnostic log: date after every tick plus the report above. */
+        char path[MAX_PATH],line[96];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION_LOG",path,sizeof path);
+        if(n>0&&n<sizeof path) {
+            int32_t date[4];
+            HANDLE file=CreateFileA(path,FILE_APPEND_DATA,FILE_SHARE_READ,NULL,OPEN_ALWAYS,
+                FILE_ATTRIBUTE_NORMAL,NULL);
+            if(file!=INVALID_HANDLE_VALUE) {
+                DWORD written;
+                pharaoh_windows_simulation_date(r->simulation,date);
+                wsprintfA(line,"tick %ld day %ld month %ld year %ld\r\n",(long)date[0],
+                    (long)date[1],(long)date[2],(long)date[3]);
+                (void)WriteFile(file,line,(DWORD)lstrlenA(line),&written,NULL);
+                if(unbound==r->simulation_reported&&r->simulation_logged!=unbound) {
+                    r->simulation_logged=unbound;
+                    (void)WriteFile(file,text,(DWORD)lstrlenA(text),&written,NULL);
+                }
+                CloseHandle(file);
+            }
+        }
+    }
+}
+
 int32_t pharaoh_windows_mission_runtime_game_frame(
     PharaohWindowsMissionRuntime *r,int32_t mouse_x,int32_t mouse_y,
     uint8_t left_down,uint8_t right_went_down)
@@ -640,6 +698,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     }
     /* Native city branch orders camera scrolling before sidebar navigation.
        Full menu/construction dispatch is a separate pending owner. */
+    if(entry_window==1 || entry_window==2) {
+        run_simulation(r);
+    }
     if(entry_window==1 || entry_window==2) {
         const PharaohGameTickGateOperations clock={r,navigation_clock};
         const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
