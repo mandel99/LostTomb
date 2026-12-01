@@ -13,6 +13,8 @@ enum {
     GROUP_DESIRABILITY_HOUSE = 0x22b,
     GROUP_WATER_TILE = 0x22c,
     GROUP_WATER_HOUSE = 0x22d,
+    GROUP_STATUS_ICONS = 0x113,
+    GROUP_LEVEL_SHADES = 0x21e,
     OVERLAY_PROBLEMS = 0x1f
 };
 
@@ -577,4 +579,139 @@ void pharaoh_overlay_draw_top_forward(PharaohOverlayTileContext *c, int32_t imag
 void pharaoh_overlay_draw_desirability_top(PharaohOverlayTileContext *c, int32_t x, int32_t y)
 {
     pharaoh_overlay_draw_desirability(c, x, y, 1);
+}
+
+/* 0x00434AA0 */
+void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, int32_t y,
+    int32_t resource, int32_t house_resource)
+{
+    const uint32_t terrain = c->terrain[cell(c)];
+    const int32_t id = c->building_ids[cell(c)];
+    const uint8_t *b = bld(c, id);
+    double amount;
+    int32_t level;
+
+    if ((terrain & 0x26341677u) != 0 && (terrain & 8u) == 0) {
+        if ((c->edges[cell(c)] & 0x40u) != 0)
+            draw_map_image(c, x, y, 0, 0);
+        return;
+    }
+    if ((terrain & 0x4100u) != 0) {
+        *c->active_image = (uint32_t)((c->random[cell(c)] & 7) + group_base(c, GROUP_MEADOW));
+        draw(c, (int32_t)*c->active_image, x, y);
+        return;
+    }
+    if ((terrain & 8u) == 0) {
+        *c->active_image = c->images[cell(c)];
+        draw(c, (int32_t)*c->active_image, x, y);
+        return;
+    }
+    switch (rd16(b, 0x10)) {
+    case 0x46:
+    case 0xbe:
+        amount = (double)rd16(b, 0x56 + (size_t)house_resource * 2u);
+        break;
+    case 0x47:
+    case 0xbf:
+        amount = (double)rd16(b, 0x56 + (size_t)resource * 2u);
+        break;
+    case 0x48:
+    case 0xc1:
+        amount = (double)c->ops->storage_amount(c->ops->user_data, id, resource);
+        break;
+    case 0x49:
+        amount = (double)c->ops->storage_amount(c->ops->user_data,
+            c->ops->follow_link(c->ops->user_data, id), resource);
+        break;
+    default:
+        if (b[5] == 0) {
+            level = 0;
+            goto draw_level;
+        }
+        amount = (double)rd16(b, 0x54 + (size_t)house_resource * 2u) * 4.0;
+        break;
+    }
+    /* Native float constants 0x0056F558 and 0x0056F554; ftol truncation. */
+    level = 4 - (int32_t)(amount * (double)0.0003125f * -9.0);
+    if (level > 9)
+        level = 9;
+draw_level:
+    *c->active_image = (uint32_t)(group_base(c, GROUP_LEVEL_SHADES) + level);
+    draw(c, (int32_t)*c->active_image, x, y);
+}
+
+static int32_t fertility_level(uint8_t value)
+{
+    return value < 0x5a ? value / 10 + 1 : 9;
+}
+
+static void draw_fertility(PharaohOverlayTileContext *c, int32_t x, int32_t y, int top)
+{
+    const uint8_t value = c->fertility[cell(c)];
+    const uint32_t terrain = c->terrain[cell(c)];
+
+    if (value != 0) {
+        *c->active_image = (uint32_t)(group_base(c, GROUP_LEVEL_SHADES) + fertility_level(value));
+    } else if ((terrain & 0x26341677u) == 0 || (terrain & 8u) != 0) {
+        *c->active_image = c->images[cell(c)];
+    } else {
+        if ((c->edges[cell(c)] & 0x40u) != 0)
+            draw_map_image(c, x, y, top, 0);
+        return;
+    }
+    if (top)
+        draw_top(c, (int32_t)*c->active_image, x, y);
+    else
+        draw(c, (int32_t)*c->active_image, x, y);
+}
+
+/* 0x00434E10 */
+void pharaoh_overlay_draw_fertility_ground(PharaohOverlayTileContext *c, int32_t x, int32_t y)
+{
+    draw_fertility(c, x, y, 0);
+}
+
+/* 0x00435050 */
+void pharaoh_overlay_draw_fertility_top(PharaohOverlayTileContext *c, int32_t x, int32_t y)
+{
+    draw_fertility(c, x, y, 1);
+}
+
+/* 0x00435E70: the icons belong to the linked building for types 0x41..0x45
+   only on their anchored edge tile; that case requires a non-zero footprint. */
+void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int32_t building,
+    int32_t x, int32_t y)
+{
+    const int32_t linked = c->ops->follow_link(c->ops->user_data, building);
+    const uint8_t *b = bld(c, building);
+    const int32_t footprint = (int32_t)(c->footprints[cell(c)] & 0xfu);
+    int32_t owner = building, icon_x, icon_y;
+
+    if (rd32(bld(c, linked), 0x100) == 0)
+        return;
+    draw_map_image(c, x, y, 1, 0);
+    if (b[5] == 0) {
+        if (rd16(b, 0x10) == 0x47) {
+            c->ops->draw_storage_goods(c->ops->user_data, building, (int32_t)cell(c), x, y);
+        } else if (c->ops->is_farm(c->ops->user_data, building) != 0) {
+            if ((c->edges[cell(c)] & 0x40u) != 0)
+                c->ops->draw_farm_crops(c->ops->user_data, building,
+                    (int32_t)c->scan->tile_x[2] + x + 2, y - (int32_t)c->scan->tile_y[2], 1);
+        } else {
+            const int16_t type = rd16(bld(c, linked), 0x10);
+            if (type >= 0x41 && type <= 0x45) {
+                if (footprint == 0 || (c->edges[cell(c)] & 0x40u) == 0)
+                    return;
+                owner = linked;
+            }
+        }
+    }
+    icon_x = (int32_t)c->scan->tile_x[3] * footprint + x + 0x12;
+    icon_y = (int32_t)c->scan->tile_y[3] * footprint + y - 2;
+    for (int32_t i = 0; i < 0x0e; ++i) {
+        if ((rd32(bld(c, owner), 0x100) & (1 << i)) != 0) {
+            draw(c, group_base(c, GROUP_STATUS_ICONS) + (i == 0x0c ? 9 : i), icon_x, icon_y);
+            icon_y -= 0x0e;
+        }
+    }
 }

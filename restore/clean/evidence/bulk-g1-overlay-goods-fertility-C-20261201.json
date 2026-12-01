@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00434AA0": {
+   "name": "pharaoh_overlay_draw_goods_ground",
+   "native": "terrain & 0x26341677 without 8: anchored map image on edge 0x40; 0x4100 meadow group 0x1FB + random&7; no 8: map image; switch type-0x46 (bytes 0x00434D94, jumps 0x00434D80): 46/BE WORD +0x56[arg4], 47/BF WORD +0x56[arg3], 48/C1 stock(arg3), 49 stock(link); else house BYTE +5 ? WORD +0x54[arg4]*4.0 : level 0; level = 4 - ftol(v*0.0003125f*-9.0), max 9; image group 0x21E (0x00F56CA4)"
+  },
+  "0x00434E10": {
+   "name": "pharaoh_overlay_draw_fertility_ground",
+   "native": "fertility BYTE 0x00A5D4CC: group 0x21E + (v < 90 ? v/10+1 : 9); else plain map image unless terrain & 0x26341677 without 8, then anchored on edge 0x40"
+  },
+  "0x00435050": {
+   "name": "pharaoh_overlay_draw_fertility_top",
+   "native": "same as 0x00434E10 with the top draw 0x0053F250"
+  },
+  "0x00435E70": {
+   "name": "pharaoh_overlay_draw_building_status_top",
+   "native": "linked DWORD +0x100 == 0 returns; anchored top map image; non-house: 0x47 storage goods 0x00442280(b, tile, x, y); farm (0x00BCA350) crops on edge (x+tx2+2, y-ty2, 1); linked type 0x41..0x45 needs footprint and edge, icons of linked; icons bits 0..13 of +0x100, group 0x113 + (12 -> 9) at (tx3*fp + x + 0x12, ty3*fp + y - 2), y -= 14"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
