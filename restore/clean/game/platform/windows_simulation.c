@@ -11,6 +11,7 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/commerce/warehouse_trade.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/scenario/tutorial_complete.h"
 #include "pharaoh/city/food_supply.h"
@@ -111,6 +112,7 @@ struct PharaohWindowsSimulation {
     PharaohFoodRateContext food_rate;
     PharaohCityFoodContext food_player_one;
     PharaohCityFoodUpdateContext food_update;
+    PharaohWarehouseTradeContext warehouse;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -723,6 +725,11 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_BUILDING_DESIRABILITY:
         building_desirability_step(s);
         return;
+    case PHARAOH_TICK_WAREHOUSE_STOCK:
+        /* 0x0045AAA0 only rebuilds player 1's storage totals; the trade
+           export/withdraw members are not reached from this step. */
+        pharaoh_warehouse_update_stock(&s->warehouse);
+        return;
     case PHARAOH_TICK_FOOD:
         if (!tutorial_ready(s)) break;
         pharaoh_city_update_food(&s->food_update);
@@ -939,6 +946,10 @@ static void bind(PharaohWindowsSimulation *s)
             .monthly_need=(int32_t *)(void *)(player_one + 0x45acu),
             .road=s->lifecycle.road_access,.rate=&s->food_rate,.tutorial=&s->tutorial};
 #undef BANK
+        s->warehouse=(PharaohWarehouseTradeContext){.buildings=v->buildings,
+            .highest_building_id=s->lifecycle.highest_building_id,
+            .cities=(PharaohWarehouseCity *)(void *)players,.current_player=current_player,
+            .road_access=s->lifecycle.road_access,.tutorial=&s->tutorial};
         s->food_update=(PharaohCityFoodUpdateContext){native(s,0x00ea624au,1),
             &s->food_player_one,v->buildings,s->lifecycle.highest_building_id,
             s->food_player_one.editor_active};
