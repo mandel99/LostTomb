@@ -11,6 +11,8 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/city/finance_money.h"
+#include "pharaoh/population/house_services.h"
 #include "pharaoh/building/farm_growth.h"
 #include "pharaoh/building/industry_production.h"
 #include "pharaoh/map/farm_tiles.h"
@@ -91,6 +93,8 @@ struct PharaohWindowsSimulation {
     PharaohFarmGrowthContext farm_growth;
     PharaohIndustryProductionContext production;
     PharaohIndustryProductionOperations production_ops;
+    PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
+    PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
     int messages_bound;
     PharaohLaborTypeCategory labor_types[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
     PharaohLaborBuildingModel labor_models[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
@@ -167,6 +171,112 @@ static uint8_t production_is_farm(void *data, int32_t building)
 {
     return (uint8_t)pharaoh_building_is_farm(
         ((PharaohWindowsSimulation *)data)->saved->view.buildings, building);
+}
+
+/* ---- money values 0x004684E0 / 0x0045A140 ---- */
+
+/* Native 0x005DA498 (mansions by savings) and 0x005DA4F0 (palaces by treasury). */
+static const PharaohFinanceMoneyShareRow mansion_shares[PHARAOH_FINANCE_SHARE_ROWS] = {
+    {1, {0x4d, 0, 0, 0, 0}, 1}, {1, {0x4e, 0, 0, 0, 0}, 2}, {1, {0x4f, 0, 0, 0, 0}, 3}};
+static const PharaohFinanceMoneyShareRow palace_shares[PHARAOH_FINANCE_SHARE_ROWS] = {
+    {2, {0x56, 0x57, 0, 0, 0}, 2}, {1, {0xb8, 0, 0, 0, 0}, 3},
+    {5, {0xbb, 0xbc, 0xbd, 0x54, 0x55}, 50}};
+
+static uint32_t money_value(void *data, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    const uint8_t *city = (const uint8_t *)(const void *)s->saved->view.players
+        + (uint32_t)*s->tick.current_player * 0x49d8u;
+    int32_t savings, treasury;
+    memcpy(&savings, city + 0x4450, 4);  /* 0x00EA5CC0 */
+    memcpy(&treasury, city + 0x0c, 4);   /* 0x00EA187C */
+    return (uint32_t)pharaoh_city_finance_building_money_value(s->saved->view.buildings,
+        building, savings, treasury, mansion_shares, palace_shares,
+        (const int32_t *)(const void *)pharaoh_mission_scene_counts(s->scene)->total);
+}
+
+/* ---- house culture 0x00454E20/0x00454FA0 and entertainment 0x004550E0 ---- */
+
+/* House service bytes of the native 0x108 record. Only decay (0x00454E20)
+   reads 0x70/0x75/0x76/0x77, so their compact-field names do not change
+   behaviour; the others follow 0x00454FA0 (entertainment +10/+20/+30/+40,
+   zoo 0x86, school/library 0x72/0x73, health 0x6E/0x78, gods 0x79..0x7D). */
+enum {
+    HS_JUGGLER = 0x6c, HS_MUSICIAN = 0x6d, HS_PHYSICIAN = 0x6e, HS_DANCER = 0x6f,
+    HS_COURTHOUSE = 0x70, HS_SENET = 0x71, HS_SCHOOL = 0x72, HS_LIBRARY = 0x73,
+    HS_DENTIST = 0x75, HS_APOTHECARY = 0x76, HS_WATER = 0x77, HS_MORTUARY = 0x78,
+    HS_TEMPLE = 0x79, HS_ENTERTAINMENT = 0x80, HS_EDUCATION = 0x81, HS_HEALTH = 0x82,
+    HS_GODS = 0x83, HS_ZOO = 0x86
+};
+
+static uint8_t *record(PharaohWindowsSimulation *s, int32_t id)
+{
+    return (uint8_t *)(void *)s->saved->view.buildings + (uint32_t)id * 0x108u;
+}
+
+static void services_load(PharaohWindowsSimulation *s)
+{
+    for (int32_t id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        const uint8_t *b = record(s, id);
+        PharaohServiceBuilding *v = &s->service_view[id];
+        PharaohHouseServices *h = &v->house;
+        v->in_use = b[0] == 1; v->house_size = b[5];
+        h->juggler = b[HS_JUGGLER]; h->musician = b[HS_MUSICIAN]; h->dancer = b[HS_DANCER];
+        h->senet = b[HS_SENET]; h->zoo = b[HS_ZOO]; h->courthouse = b[HS_COURTHOUSE];
+        h->school = b[HS_SCHOOL]; h->library = b[HS_LIBRARY]; h->dentist = b[HS_DENTIST];
+        h->apothecary = b[HS_APOTHECARY]; h->physician = b[HS_PHYSICIAN];
+        h->water_supply = b[HS_WATER]; h->mortuary = b[HS_MORTUARY];
+        memcpy(h->temple, b + HS_TEMPLE, PHARAOH_HOUSE_GODS);
+        h->education = b[HS_EDUCATION]; h->health = b[HS_HEALTH]; h->num_gods = b[HS_GODS];
+        h->entertainment = (int8_t)b[HS_ENTERTAINMENT];
+    }
+}
+
+static void services_store(PharaohWindowsSimulation *s)
+{
+    for (int32_t id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        uint8_t *b = record(s, id);
+        const PharaohHouseServices *h = &s->service_view[id].house;
+        b[HS_JUGGLER] = h->juggler; b[HS_MUSICIAN] = h->musician; b[HS_DANCER] = h->dancer;
+        b[HS_SENET] = h->senet; b[HS_ZOO] = h->zoo; b[HS_COURTHOUSE] = h->courthouse;
+        b[HS_SCHOOL] = h->school; b[HS_LIBRARY] = h->library; b[HS_DENTIST] = h->dentist;
+        b[HS_APOTHECARY] = h->apothecary; b[HS_PHYSICIAN] = h->physician;
+        b[HS_WATER] = h->water_supply; b[HS_MORTUARY] = h->mortuary;
+        memcpy(b + HS_TEMPLE, h->temple, PHARAOH_HOUSE_GODS);
+        b[HS_EDUCATION] = h->education; b[HS_HEALTH] = h->health; b[HS_GODS] = h->num_gods;
+        b[HS_ENTERTAINMENT] = (uint8_t)h->entertainment;
+    }
+}
+
+/* Player-bank DWORDs of PharaohCultureMetrics (bank 0x00EA1870 + player * 0x49D8). */
+static const uint16_t culture_metric_offsets[] = {
+    0x4384, 0x4360, 0x4364, 0x4368, 0x436c, 0x4370, 0x4374, 0x4378, 0x437c,
+    0x44c8, 0x44cc, 0x4380, 0x4518, 0x451c, 0x4520, 0x0024,
+    0x4504, 0x4508, 0x450c, 0x4510, 0x4514, 0x44f4, 0x492c};
+
+static void entertainment_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *city = (uint8_t *)(void *)s->saved->view.players
+        + (uint32_t)*s->tick.current_player * 0x49d8u;
+    int32_t metrics[sizeof culture_metric_offsets / sizeof culture_metric_offsets[0]];
+    PharaohCultureMetrics m;
+
+    _Static_assert(sizeof m == sizeof metrics, "culture metrics are 23 DWORDs");
+    for (int32_t id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        const uint8_t *b = record(s, id);
+        PharaohCultureBuilding *v = &s->culture_view[id];
+        v->state = b[0]; memcpy(&v->type, b + 0x10, 2); v->house_size = b[5];
+        v->entertainment = (int8_t)b[HS_ENTERTAINMENT]; v->religion = (int8_t)b[HS_GODS];
+        v->education = (int8_t)b[HS_EDUCATION]; v->health = (int8_t)b[HS_HEALTH];
+        memcpy(v->show_days_left, b + 0xa7, 3);
+    }
+    for (uint32_t i = 0; i < sizeof metrics / sizeof metrics[0]; ++i)
+        memcpy(&metrics[i], city + culture_metric_offsets[i], 4);
+    memcpy(&m, metrics, sizeof m);
+    pharaoh_entertainment_calculate_culture(&m, s->culture_view, PHARAOH_BUILDING_RECORD_COUNT);
+    memcpy(metrics, &m, sizeof m);
+    for (uint32_t i = 0; i < sizeof metrics / sizeof metrics[0]; ++i)
+        memcpy(city + culture_metric_offsets[i], &metrics[i], 4);
 }
 
 /* Gather the separately saved walker name counters before a step that may
@@ -506,6 +616,24 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_PRODUCTION:
         if (s->farm_growth.draw == NULL || s->farm_growth.draw->surface == NULL) break;
         pharaoh_industry_production_update(&s->production, &s->production_ops);
+        return;
+    case PHARAOH_TICK_MONEY_VALUES:
+        pharaoh_building_refresh_money_values(buildings, s->lifecycle.highest_building_id,
+            money_value, s);
+        return;
+    case PHARAOH_TICK_CULTURE_DECAY:
+        services_load(s);
+        pharaoh_house_decay_culture(s->service_view, (size_t)highest_building(s) + 1u);
+        services_store(s);
+        return;
+    case PHARAOH_TICK_HOUSE_CULTURE:
+        services_load(s);
+        pharaoh_house_calculate_culture(s->service_view, (size_t)highest_building(s) + 1u,
+            pharaoh_mission_scene_venue_coverage(s->scene));
+        services_store(s);
+        return;
+    case PHARAOH_TICK_ENTERTAINMENT:
+        entertainment_step(s);
         return;
     case PHARAOH_TICK_UNEMPLOYMENT:
         if (!s->messages_bound) break;
