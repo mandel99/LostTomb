@@ -1,6 +1,8 @@
 /* Raw material deliveries to workshops and monuments. */
 #include "pharaoh/commerce/industry_delivery.h"
 
+#include "pharaoh/core/percentage_scale.h"
+
 #include <stddef.h>
 #include <string.h>
 
@@ -176,4 +178,138 @@ int32_t pharaoh_industry_monument_destination(const PharaohIndustryDeliveryConte
         add16(b, 0x106);
     }
     return selected;
+}
+
+static const uint8_t *yard_bld(const PharaohYardDispatchContext *c, int32_t id)
+{
+    return c->buildings + (size_t)id * 0x108u;
+}
+
+static int32_t yard_stop(const PharaohYardDispatchContext *c, int32_t resource)
+{
+    int32_t v;
+    memcpy(&v, c->players + (size_t)*c->current_player * 0x49d8u + 0x2a88 + (size_t)resource * 4u,
+        sizeof v);
+    return v;
+}
+
+/* First of the yard's eight +0x3A parts holding `resource` without a stop. */
+static int part_holds(const PharaohYardDispatchContext *c, int32_t yard, int32_t resource)
+{
+    int32_t part = yard;
+    for (int32_t i = 0; i < 8; ++i) {
+        const uint8_t *p;
+        part = get16(yard_bld(c, part), 0x3a);
+        p = yard_bld(c, part);
+        if (part > 0 && get16(p, 0x3c) > 0 && yard_stop(c, get16(p, 0x12)) == 0
+                && get16(p, 0x12) == resource) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int32_t pharaoh_storage_yard_dispatch(const PharaohYardDispatchContext *c,
+    const PharaohYardDispatchOperations *o, int32_t yard, int32_t gather)
+{
+    const uint8_t *y = yard_bld(c, yard);
+    const size_t slot = (size_t)y[0xc1] * 0xc4u;
+    const uint8_t network = c->road_networks[get16(y, 0x28) * 0xe4 + *c->map_grid_start + get16(y, 0x26)];
+    int32_t part;
+
+    if (pharaoh_scale_value_to_percent(get16(y, 0x40),
+            c->model_workers[(size_t)get16(y, 0x10) * 10u]).value < 0x32) {
+        return -1;
+    }
+    if (gather != 0) {
+        for (int32_t r = 1; r < 0x24; ++r) {
+            int16_t limit;
+            if (c->storage_policies[slot + (size_t)r] != 2 || yard_stop(c, r) != 0) {
+                continue;
+            }
+            memcpy(&limit, c->storage_policies + slot + 0x72 + (size_t)r * 2u, sizeof limit);
+            if (o->storage_amount(o->user_data, yard, r) <= limit) {
+                *c->gather_resource = r;
+                return 0;
+            }
+        }
+    }
+    if (*c->workshop_count > 0 && *c->monument_sites != 0) {
+        int32_t site;
+        const uint8_t *m;
+        memcpy(&site, c->players + (size_t)*c->current_player * 0x49d8u + 0x44ac, sizeof site);
+        m = yard_bld(c, site);
+        if (y[0x14] == m[0x14]) {
+            const int16_t first = get16(m, 0x3c), second = get16(m, 0xcc);
+            const int32_t cap = pharaoh_industry_capacity(get16(m, 0x10));
+            if (second < first) {
+                if (second + get16(m, 0x106) * 100 < cap && part_holds(c, yard, 0x1c)) {
+                    return 0x1c;
+                }
+                if (first + get16(m, 0x104) * 100 < cap && part_holds(c, yard, 10)) {
+                    return 10;
+                }
+            } else {
+                if (first + get16(m, 0x104) * 100 < cap && part_holds(c, yard, 10)) {
+                    return 10;
+                }
+                if (second + get16(m, 0x106) * 100 < cap && part_holds(c, yard, 0x1c)) {
+                    return 0x1c;
+                }
+            }
+        }
+    }
+    for (int32_t id = 1; id <= *c->highest_building; ++id) {
+        const uint8_t *b = yard_bld(c, id);
+        const int16_t kind = get16(b, 0x10);
+        const int32_t cap = pharaoh_industry_capacity(kind);
+        if (b[0] == 0 || get16(b, 0x40) == 0 || !pharaoh_industry_accepts_goods(kind)
+                || o->resource_blocked(o->user_data, id) != 0) {
+            continue;
+        }
+        part = yard;
+        for (int32_t i = 0; i < 8; ++i) {
+            const uint8_t *p;
+            int32_t resource, type, demand;
+            part = get16(yard_bld(c, part), 0x3a);
+            p = yard_bld(c, part);
+            if (part <= 0 || get16(p, 0x3c) <= 0 || b[0x14] != network) {
+                continue;
+            }
+            resource = get16(p, 0x12);
+            if (yard_stop(c, resource) != 0) {
+                continue;
+            }
+            type = pharaoh_industry_material_type(resource);
+            if (type < 0) {
+                continue;
+            }
+            memcpy(&demand, c->players + (size_t)*c->current_player * 0x49d8u + 0x3d04
+                + (size_t)type * 4u, sizeof demand);
+            if (demand <= 0) {
+                continue;
+            }
+            if (get16(b, 0x12) == type) {
+                if (get16(b, 0x3c) < cap && get16(b, 0x3c) + 100 <= cap) {
+                    return resource;
+                }
+            } else if (get16(b, 0xce) != 0 && get16(b, 0xce) == type) {
+                if (get16(b, 0xcc) < cap && get16(b, 0xcc) + 100 <= cap) {
+                    return resource;
+                }
+            }
+        }
+    }
+    part = yard;
+    for (int32_t i = 0;; ++i) {
+        const uint8_t *p;
+        part = get16(yard_bld(c, part), 0x3a);
+        p = yard_bld(c, part);
+        if (part >= 1 && get16(p, 0x3c) >= 1 && c->storage_policies[slot + (size_t)get16(p, 0x12)] == 3) {
+            return get16(p, 0x12);
+        }
+        if (i >= 7) {
+            return -1;
+        }
+    }
 }
