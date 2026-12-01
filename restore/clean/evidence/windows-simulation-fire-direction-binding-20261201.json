@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for daily fire-direction step 0x00455530",
+  "owner":"pharaoh_building_maintenance_update_fire_direction",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The simulation borrows the mission scene's shared PharaohCrtRandom owner and writes the saved native 0x0078D808 direction cell.",
+  "verification":"REA/Ghidra shows rand owner 0x00562348 followed by &7 and store to 0x0078D808; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
