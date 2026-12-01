@@ -111,6 +111,14 @@ struct PharaohWindowsCityUi {
     int32_t keyboard_field,image_focus,arrow_focus,menu_focus;
     int32_t ui_mouse_x,ui_mouse_y,mouse_drag_state;
     int32_t city_transient,top_info_focus; /* native E94E14 and 70569C */
+    /* Native menu-bar globals, from Pharaoh.exe 0x00426030 (menu select):
+       return window 705728, hovered item 70572C, active header 705724,
+       refresh mode F53F74. Hovered and selected header are menu_focus 7056A8
+       and selected_menu 705730. */
+    uint32_t menu_return_window,menu_hovered_item;
+    const PharaohMenuBarFocusRecord *menu_active_header;
+    int32_t menu_refresh_mode;
+    PharaohMenuBarState menu_bar_state;
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -567,6 +575,13 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         &mouse->left_button_pressed,&mouse->left_button_down,
         &mouse->left_button_released,&mouse->right_button_pressed,
         &mouse->right_button_released};
+    u->menu_bar_state=(PharaohMenuBarState){.left_pressed=&mouse->left_button_pressed,
+        .hovered_header=&u->menu_focus,.current_window=u->current_window,
+        .flag_de0=&u->menu_flag_de0,.flag_de1=&u->menu_flag_de1,
+        .redraw_requested=&h->graphics.redraw_requested,
+        .return_window=&u->menu_return_window,.selected_header=&u->selected_menu,
+        .hovered_item=&u->menu_hovered_item,.active_header=&u->menu_active_header,
+        .refresh_mode=&u->menu_refresh_mode};
     u->minimap_click=(PharaohMinimapClickContext){.minimap=&u->minimap,
         .view=&u->sidebar_view,.mouse_x=&mouse_x,.mouse_y=&mouse_y,
         .hovered=&u->navigation_hover,.sidebar_x=u->content.sidebar_x,
@@ -584,13 +599,14 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .collapsed_x=u->content.collapsed_x,.game_headers=u->game_menu,
         .editor_headers=u->editor_menu,.minimap=&u->minimap_click,
         .minimap_hover=&u->navigation_hover,.top_info_focus=&u->top_info_focus,
+        .menu_bar=&u->menu_bar_state,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
         .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll};
     const PharaohCityIngameDispatchContext *const c=&context;
     char gap[1024]="";
     int32_t missing=0;
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
-    NOTE_GAP(editor_map_preview); NOTE_GAP(menu_bar); NOTE_GAP(dropdown);
+    NOTE_GAP(editor_map_preview); NOTE_GAP(dropdown);
     NOTE_GAP(tutorial); NOTE_GAP(rotate); NOTE_GAP(top_info_left_edges);
     NOTE_GAP(messages); NOTE_GAP(tooltip); NOTE_GAP(build_menu); NOTE_GAP(map);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
