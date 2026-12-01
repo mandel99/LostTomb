@@ -101,6 +101,7 @@ PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene 
 void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *scene,
     PharaohNativeMapLeafContext *leaf);
 const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const PharaohMissionScene *scene);
+const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMissionScene *scene);
 const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
     const PharaohMissionScene *scene);
 PharaohCrtRandom *pharaoh_mission_scene_random(PharaohMissionScene *scene);

@@ -11,6 +11,14 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/building/farm_growth.h"
+#include "pharaoh/building/industry_production.h"
+#include "pharaoh/map/farm_tiles.h"
+#include "pharaoh/map/house_water.h"
+#include "pharaoh/population/food_supply_query.h"
+#include "pharaoh/simulation/industry_production.h"
+#include "pharaoh/simulation/industry_queries.h"
+#include "pharaoh/ui/building_info_industry_live.h"
 #include "pharaoh/city/taxes.h"
 #include "pharaoh/map/desirability_rebuild.h"
 #include "pharaoh/map/service_visit.h"
@@ -49,6 +57,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t desirability_mark;      /* 0x00BC9768 */
     uint32_t fire_spread_direction; /* 0x0078D808, not in a saved chunk */
     int32_t highest_walker;         /* 0x00BCD5F0, rebuilt from the walker table */
+    uint8_t farm_schedule[10];      /* 0x00BCA350 */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -76,6 +85,12 @@ struct PharaohWindowsSimulation {
     PharaohWalkerNameCounters name_counters;
     int names_ok;
     PharaohWindowsCityMessages messages;
+    PharaohInfoIndustryLiveContext industry_info;
+    PharaohFoodSupplyQueryContext food;
+    PharaohMapHouseWaterContext house_water;
+    PharaohFarmGrowthContext farm_growth;
+    PharaohIndustryProductionContext production;
+    PharaohIndustryProductionOperations production_ops;
     int messages_bound;
     PharaohLaborTypeCategory labor_types[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
     PharaohLaborBuildingModel labor_models[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
@@ -104,6 +119,54 @@ static void *native_or(PharaohWindowsSimulation *s, uint32_t address, uint32_t b
 {
     void *saved = native(s, address, bytes);
     return saved != NULL ? saved : runtime;
+}
+
+/* ---- industry production 0x00455900 (this = 0x00BCA350) ---- */
+
+static void production_prepare_farms(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_industry_update_month_schedule(s->g.farm_schedule,
+        (const int32_t (*)[4])(const void *)
+            pharaoh_mission_scene_program(s->scene)->farm_harvest_months,
+        (uint32_t)*s->day.month, (uint32_t)*s->day.day);
+}
+
+static uint8_t production_floodplain_farm(void *data, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    return (uint8_t)pharaoh_building_is_floodplain_farm(
+        pharaoh_mission_scene_farm_query(s->scene), building);
+}
+
+static uint32_t production_resource_blocked(void *data, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_building_resource_is_permitted(s->saved->view.buildings, building,
+        s->labor.resource_flags);
+}
+
+static uint8_t production_paused(void *data, int32_t building)
+{
+    return pharaoh_farm_grow(&((PharaohWindowsSimulation *)data)->farm_growth, building);
+}
+
+static int32_t production_god_group(void *data, int32_t god)
+{
+    return pharaoh_building_group_index(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        god);
+}
+
+static uint8_t production_temple_upgrade(void *data, int32_t god, int32_t level)
+{
+    return (uint8_t)pharaoh_temple_upgrade_present(
+        ((PharaohWindowsSimulation *)data)->saved->view.buildings, god, (uint32_t)level);
+}
+
+static uint8_t production_is_farm(void *data, int32_t building)
+{
+    return (uint8_t)pharaoh_building_is_farm(
+        ((PharaohWindowsSimulation *)data)->saved->view.buildings, building);
 }
 
 /* Gather the separately saved walker name counters before a step that may
@@ -440,6 +503,10 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_LABOR_DEMAND:
         pharaoh_city_labor_rebuild_demand(&s->labor);
         return;
+    case PHARAOH_TICK_PRODUCTION:
+        if (s->farm_growth.draw == NULL || s->farm_growth.draw->surface == NULL) break;
+        pharaoh_industry_production_update(&s->production, &s->production_ops);
+        return;
     case PHARAOH_TICK_UNEMPLOYMENT:
         if (!s->messages_bound) break;
         pharaoh_city_labor_update_unemployment(&s->unemployment);
@@ -582,6 +649,20 @@ static void bind(PharaohWindowsSimulation *s)
         s->name_slots[i] = native(s, 0x00d05640u + 4u * i, 4);
         if (s->name_slots[i] == NULL) s->names_ok = 0;
     }
+    pharaoh_mission_scene_bind_info_industry_world(s->scene, &s->industry_info, &s->food,
+        &s->house_water);
+    s->farm_growth=(PharaohFarmGrowthContext){.buildings=v->buildings,
+        .max_progress=pharaoh_mission_scene_program(s->scene)->farm_progress_max,
+        .food=&s->food,.draw=NULL};
+    s->production=(PharaohIndustryProductionContext){
+        .buildings=(uint8_t *)(void *)v->buildings,.highest_building=s->lifecycle.highest_building_id,
+        .model_workers=(const uint8_t *)(const void *)&s->host->building_models[0].laborers,
+        .players=players,.current_player=current_player};
+    s->production_ops=(PharaohIndustryProductionOperations){.user_data=s,
+        .prepare_farms=production_prepare_farms,.is_floodplain_farm=production_floodplain_farm,
+        .resource_blocked=production_resource_blocked,.production_paused=production_paused,
+        .god_group=production_god_group,.temple_upgrade_present=production_temple_upgrade,
+        .is_farm=production_is_farm};
     s->unemployment=(PharaohUnemploymentContext){
         .cities=(PharaohUnemploymentCity *)(void *)v->players,.current_player=current_player,
         .labor=&s->labor,.scenario_start_year=native(s,0x007848d8u,2),
@@ -683,6 +764,12 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
         return NULL;
     }
     return s;
+}
+
+void pharaoh_windows_simulation_bind_farm_draw(PharaohWindowsSimulation *s,
+    const PharaohFarmTileDrawContext *draw)
+{
+    if (s != NULL) s->farm_growth.draw = draw;
 }
 
 int32_t pharaoh_windows_simulation_bind_messages(PharaohWindowsSimulation *s,
