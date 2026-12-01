@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x004483A0": {
+   "name": "pharaoh_event_manager_static_init",
+   "native": "ECX = 0x00785D70; tail jump to the constructor"
+  },
+  "0x0044D500": {
+   "name": "pharaoh_request_dispatch_status_self",
+   "native": "passes its own argument slot as the id output; EAX = callee result"
+  },
+  "0x004464F0": {
+   "name": "pharaoh_events_process_invasions",
+   "native": "editor 0x00605A3C != 1: 0x00451540 on every invasion from 0x0044BB90(prev, 0)"
+  },
+  "0x0044BCA0": {
+   "name": "pharaoh_events_check_earthquakes",
+   "native": "thiscall manager; editor != 1 and entry WORDs 0x00784C60/62 != -1; first type 3 event with 0x0044BE30 true sets BYTE +0x48B4"
+  },
+  "0x0040C8B0": {
+   "name": "pharaoh_building_requirements_met",
+   "native": "row 0x005D19C8 + i*16, WORDs +6/+8/+A; each non-zero must pass 0x00442870; AL"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
