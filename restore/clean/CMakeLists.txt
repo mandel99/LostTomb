@@ -239,6 +239,7 @@ add_library(pharaoh_game STATIC
     game/population/age_counts.c
     game/population/culture_metrics.c
     game/population/house_services.c
+    game/population/house_evolve.c
     game/population/service_provision.c
     game/population/house_economy.c
     game/population/house_consumption.c
