@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0045D9E0": {
+   "name": "pharaoh_food_delivery_destination",
+   "native": "editor 0x00784BBC or resource outside 1..8 returns 0; player DWORD +0x2A88[r] blocks unless force; count 0x0096E6B0 = 0; ids 1..0x0078D790 state 1, type 0x47/0xBF, BYTE +0x44, WORD +0x20 > 0, network BYTE +0x14; workers +0x40 vs 0x00705EB8 < 100% counts 0x00D05628; policy BYTE 0x007900C2[+0xC1 slot] 0/2 limit +0x2A/+0x72: stock +0x56[r] < limit, pending +0x104 >= 1 needs limit - +0x106 - stock > 0, WORD +0x56 > 99; candidate tile from 0x004806A0 road result; nearest 1-based; result road tile +0x26/+0x28; chosen +0x104++, +0x106 += walker WORD +0x74"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
