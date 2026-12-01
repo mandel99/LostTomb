@@ -639,6 +639,8 @@ const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMis
 {return r->inputs.program;}
 const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *r)
 {return r->coverage.entertainment;}
+const PharaohRoadAccessMap *pharaoh_mission_scene_access_map(const PharaohMissionScene *r)
+{return &r->access;}
 const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
     const PharaohMissionScene *r)
 {return r->inputs.program->building_properties;}

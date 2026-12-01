@@ -11,6 +11,8 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/population/criminals.h"
+#include "pharaoh/map/building_access_queries.h"
 #include "pharaoh/city/finance_money.h"
 #include "pharaoh/population/house_services.h"
 #include "pharaoh/building/farm_growth.h"
@@ -60,6 +62,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     uint32_t fire_spread_direction; /* 0x0078D808, not in a saved chunk */
     int32_t highest_walker;         /* 0x00BCD5F0, rebuilt from the walker table */
     uint8_t farm_schedule[10];      /* 0x00BCA350 */
+    int32_t criminal_tick;          /* 0x00978D80 when not saved */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -93,6 +96,7 @@ struct PharaohWindowsSimulation {
     PharaohFarmGrowthContext farm_growth;
     PharaohIndustryProductionContext production;
     PharaohIndustryProductionOperations production_ops;
+    PharaohCriminalContext criminals;
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
     int messages_bound;
@@ -277,6 +281,35 @@ static void entertainment_step(PharaohWindowsSimulation *s)
     memcpy(metrics, &m, sizeof m);
     for (uint32_t i = 0; i < sizeof metrics / sizeof metrics[0]; ++i)
         memcpy(city + culture_metric_offsets[i], &metrics[i], 4);
+}
+
+/* ---- criminals 0x00469B90 ---- */
+
+static void names_load(PharaohWindowsSimulation *s);
+static void names_store(PharaohWindowsSimulation *s);
+
+static void criminal_select_text(void *data, int32_t group, int32_t entry)
+{
+    pharaoh_text_select(&((PharaohWindowsSimulation *)data)->host->text_selection, group, entry);
+}
+
+static int32_t criminal_road_within(void *data, int32_t x, int32_t y, int32_t size,
+    int32_t distance)
+{
+    return (int32_t)pharaoh_map_road_exists_within_distance(
+        pharaoh_mission_scene_access_map(((PharaohWindowsSimulation *)data)->scene),
+        x, y, (uint32_t)size, distance);
+}
+
+static int32_t create_walker(void *data, uint8_t owner, int32_t type, int32_t x, int32_t y,
+    int8_t direction)
+{
+    PharaohWindowsSimulation *s = data;
+    int32_t id;
+    names_load(s);
+    id = pharaoh_walker_create(&s->walker_create, owner, type, x, y, direction);
+    names_store(s);
+    return id;
 }
 
 /* Gather the separately saved walker name counters before a step that may
@@ -635,6 +668,9 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_ENTERTAINMENT:
         entertainment_step(s);
         return;
+    case PHARAOH_TICK_CRIMINALS:
+        pharaoh_criminals_update(&s->criminals);
+        return;
     case PHARAOH_TICK_UNEMPLOYMENT:
         if (!s->messages_bound) break;
         pharaoh_city_labor_update_unemployment(&s->unemployment);
@@ -791,6 +827,22 @@ static void bind(PharaohWindowsSimulation *s)
         .resource_blocked=production_resource_blocked,.production_paused=production_paused,
         .god_group=production_god_group,.temple_upgrade_present=production_temple_upgrade,
         .is_farm=production_is_farm};
+    {
+        const PharaohRoadAccessMap *access = pharaoh_mission_scene_access_map(s->scene);
+        s->criminals=(PharaohCriminalContext){
+            .buildings=(uint8_t *)(void *)v->buildings,.walkers=(uint8_t *)(void *)v->walkers,
+            .highest_building=s->lifecycle.highest_building_id,
+            .house_models=(const uint8_t *)(const void *)s->host->house_models,
+            .players=players,.current_player=current_player,
+            .tick=native_or(s,0x00978d80u,4,&s->g.criminal_tick),
+            /* 0x00E20768 is the selected text pointer; 0x00E38EA8 the mission id. */
+            .scenario=(const uint8_t *const *)(const void *)&s->host->text_selection.current,
+            .robber_warning=&s->host->settings.mission_id,
+            .resources=native(s,0x00784e7cu,35u*4u),
+            .road_x=access->result_x,.road_y=access->result_y,
+            .user=s,.select_text=criminal_select_text,.road_within=criminal_road_within,
+            .create_walker=create_walker};
+    }
     s->unemployment=(PharaohUnemploymentContext){
         .cities=(PharaohUnemploymentCity *)(void *)v->players,.current_player=current_player,
         .labor=&s->labor,.scenario_start_year=native(s,0x007848d8u,2),
@@ -863,7 +915,7 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->yearly_imports_total && s->yearly_exports_total
         && s->interest_rate && s->walker_create.ferry_queues
         && s->walker_create.group_children && s->walker_create.formations
-        && s->names_ok && s->walker_create.trader_records
+        && s->names_ok && s->criminals.resources && s->walker_create.trader_records
         && s->walker_create.next_trader_record && s->walker_create.created_sequence
         && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
         && s->desirability_rings.desirability && s->desirability.footprint
