@@ -80,6 +80,7 @@ typedef struct PharaohFinanceTributeState {
     uint32_t tribute_due;
     uint32_t tribute_unpaid;
     uint32_t tribute_unpaid_years;
+    uint32_t provisional_tribute;     /* +0x44E0, 0x0045A7B0 scratch/result */
     int32_t net_current_year;
     int32_t closing_treasury;
     uint32_t closing_income;

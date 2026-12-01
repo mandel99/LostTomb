@@ -667,6 +667,39 @@ static void yearly_trade_step(PharaohWindowsSimulation *s)
         (PharaohEmpireTradeAmounts *)(void *)s->saved->destinations[114]);
 }
 
+static void tribute_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    PharaohFinanceTributeState state={
+        .treasury=(int32_t)finance_read(city,0x000c),
+        .population=finance_read(city,0x0024),
+        .carried_income_previous=finance_read(city,0x4454),
+        .carried_income_current=finance_read(city,0x4458),
+        .secondary_income_previous=finance_read(city,0x47ac),
+        .secondary_income_current=finance_read(city,0x47b0),
+        .income_components={finance_read(city,0x2650),finance_read(city,0x2668)},
+        .expense_components={finance_read(city,0x2690),finance_read(city,0x2678),
+            finance_read(city,0x2688),finance_read(city,0x261c),finance_read(city,0x2670)},
+        .scenario_rank=finance_read(city,0x444c),
+        .tribute_due=finance_read(city,0x44e4),
+        .tribute_unpaid=finance_read(city,0x44e8),
+        .tribute_unpaid_years=finance_read(city,0x44ec),
+        .provisional_tribute=finance_read(city,0x44e0),
+        .net_current_year=finance_read(city,0x26b8)};
+    pharaoh_finance_pay_tribute(&state);
+    finance_write(city,0x000c,(uint32_t)state.closing_treasury);
+    finance_write(city,0x4454,state.carried_income_previous);
+    finance_write(city,0x4458,state.carried_income_current);
+    finance_write(city,0x47ac,state.secondary_income_previous);
+    finance_write(city,0x47b0,state.secondary_income_current);
+    finance_write(city,0x44e0,state.provisional_tribute);
+    finance_write(city,0x44e4,state.tribute_due);
+    finance_write(city,0x44e8,state.tribute_unpaid);
+    finance_write(city,0x44ec,state.tribute_unpaid_years);
+    finance_write(city,0x26a4,state.closing_income);
+    finance_write(city,0x26ac,state.closing_expense);
+}
+
 static PharaohFoodRateContext food_rate_for_player(PharaohWindowsSimulation *s,
     uint32_t player)
 {
@@ -832,6 +865,9 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_city_debt_month_tick(&debt);
         return;
     }
+    case PHARAOH_DAY_STEP_TRIBUTE:
+        tribute_step(s);
+        return;
     case PHARAOH_DAY_STEP_45E420: {
         if (!tutorial_ready(s)) break;
         const PharaohHouseFoodContext food={
