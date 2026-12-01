@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0043D030": {
+   "name": "pharaoh_ferry_ghost_scan",
+   "native": "rows i 0..2*range, half-width r min(i,5), j -r..r with k = r..-r; (dx,dy) = dir 0 (j,-i), 2 (i,k), 4 (k,i), else (-i,j); free landing (+0xC4 == -1) not the origin building: ghost group 0x005D1184/offset 0x005D1188 + relative((dir+4)%8), mask WORD 0x0070E120 = 0x1FE3; shore*2 == facing and water 0x0047CC70 == 0 and route (tile, origin, 2, shore, facing, 0, &count): 4 arrows 0x00F56BE4 at 0x005CFCF0 offsets mask 0x1FE3; AL drawn"
+  },
+  "0x0043D300": {
+   "name": "pharaoh_ferry_ghost_draw",
+   "native": "BYTE 0x00BCA314 = 0; stage 0x00BCA310 == 0: 0x0047F3E0(x,y,0), dir 0x00BC96E0 (+8 if negative), 0x0070E13C = 0; free landing: scan + ghost; water 0 and scan: 0x00BCA314 = 1, 0x0043DD70(0,0); else arrows mask 0xFFFFF863 unless ghost; stage 1: path 0xFA DWORDs = -1, first building 0x00BC9800 (x +6, y +8, layout BYTE +3, orient BYTE +0xAA), other free landing: ghost by shore*2; else scan from the first building and route(x,y,bx,by,layout,shore*2,(orient*2+4)%8,path,&count) == 1 marks, else arrows"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
