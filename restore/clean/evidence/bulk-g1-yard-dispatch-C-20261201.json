@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x0045BF00": {
+   "name": "pharaoh_storage_yard_dispatch",
+   "native": "staffing below 50% returns -1; road network BYTE 0x00A76AEC at the +0x26/+0x28 tile; gather: r 1..35 with policy 2 (0x007900C2 slot BYTE +0xC1), no stop +0x2A88, amount <= limit +0x72 stores 0x0078D58C, EAX 0; monument (0x007058B8 > 0, 0x00BCB9B4, same +0x14 as site +0x44AC): lower slot first, 0x1C needs +0xCC + +0x106*100 < cap, 10 needs +0x3C + +0x104*100 < cap, served by one of 8 +0x3A parts holding it (stock +0x3C > 0, no stop); workshops ids 1..0x0078D790 with state, workers +0x40, accepting type, not 0x00459240: part on the yard network with mapped material type, player demand +0x3D04[type] > 0 and room (+0x12/+0x3C or +0xCE/+0xCC, stock < cap and +100 <= cap); finally a part with stock and policy 3 within 8 links, else -1"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
