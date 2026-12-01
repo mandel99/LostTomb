@@ -609,7 +609,11 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
         r->simulation_checked=1;
         if(n>0&&n<sizeof flag&&flag[0]=='1')
+        {
             r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
+            (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->media,&r->directory,
+                &r->renderer.text);
+        }
         r->simulation_ticks_per_frame=1;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
             const long ticks=strtol(flag,NULL,10);

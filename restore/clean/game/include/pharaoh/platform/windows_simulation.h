@@ -5,6 +5,7 @@
 
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/platform/windows_city_messages.h"
 
 /* Host binding of the city simulation tick (0x00451C50) and day tick
    (0x00452370) to a loaded mission scene. Saved globals are resolved into
@@ -14,6 +15,11 @@ typedef struct PharaohWindowsSimulation PharaohWindowsSimulation;
 
 PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,
     PharaohMissionScene *scene);
+/* Connect the city message channel (needs the mission media/directory
+ * contexts); steps that post messages stay unbound until this succeeds. */
+int32_t pharaoh_windows_simulation_bind_messages(PharaohWindowsSimulation *simulation,
+    PharaohFileMediaRootContext *media, const PharaohFileDirectoryResetContext *directory,
+    PharaohRichTextState *rich_text);
 void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation);
 
 /* One native simulation tick (one of the 51 phases; the day tick after 50). */
