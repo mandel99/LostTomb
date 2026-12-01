@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00445670": {
+   "name": "pharaoh_import_yard_search",
+   "native": "player +0x4490 resource rotation 1..35 with 0x007756F4.. = can_import(player, arg3, r) != 0; ids 1..3999 state 1, type 0x48/0xC1, BYTE +0x44, WORD +0x20 > 0, network BYTE +0x14, workers +0x40 > 0; policy 0/2 limit +0x2A/+0x72 above stock and 0x004454D0(id, r, 400) != 0; score 32, 8 links +0x3A: WORD +0x12 == 0 -8 (record 0 for zero link), holding r with WORD +0x3C < 400 -4; score < 32 adds distance(x, y, arg1, arg2, arg4, +0x20); best +0x44 == 1 sets 0x00D3B4E4/E0, else road access or 0"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
