@@ -6063,8 +6063,14 @@
       "address": "0x0045A5D0",
       "name": "pharaoh_finance_pay_tribute",
       "source": "game/simulation/finance_calendar.c",
+      "header": "game/include/pharaoh/simulation/finance_calendar.h",
       "origin": "Complete typed two-callee C parent recovered from old typed financial C and reverified against live Ghidra instructions.",
-      "mapping_evidence": "evidence/finance-estimate-interest-parent-20261121.json"
+      "mapping_evidence": "evidence/finance-estimate-interest-parent-20261121.json",
+      "translation_status": "complete-C",
+      "verification_status": "strict Release build; native field offsets checked against pinned Ghidra pseudocode; native/C replay deferred",
+      "known_limitations": "Host binding uses the current player bank; native/C replay and unobserved pointer domains remain unverified.",
+      "source_sha256": "051BB45E660941F2122C916B028B62C8C2C68A5ED6BDF50C436824594E6B2672",
+      "header_sha256": "56CE0E0F3AB5F149161B41F6D4E965D3DA517553AF1AD029777368A731AB6B16"
     },
     {"address":"0x0055ECF3","name":"pharaoh_digital_sound_refresh_cache_references","source":"game/runtime/digital_sound_device.c","header":"game/include/pharaoh/runtime/digital_sound_device.h","origin":"existing canonical complete C; missing map record registered","mapping_evidence":"evidence/displacement-sound-C-20261127.json","translation_status":"complete-C","verification_status":"pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request","native_callees":[],"C_dependencies":[],"known_limitations":"Static Native ownership and Release integration only. Runtime demolition/scene binding, complete indirect/API domains and whole-game equivalence remain pending.","native_ABI":"ECX=this; callee stack cleanup from cached RET; logical C context+operations API does not describe physical Native arguments. Channel/cache consumers preserve their native signed AL narrowing.","source_sha256":"EACD08BD2156B50C05134F3BE26B7EE01807B16945DA180553F0B66CE880C13D","header_sha256":"85ADCA46301C8039BB1CD097D7E338DAAEBFB3DDB6A7EB99A993736E426A8E65"},
     {"address":"0x0055F02D","name":"pharaoh_digital_sound_find_available_channel","source":"game/runtime/digital_sound_device.c","header":"game/include/pharaoh/runtime/digital_sound_device.h","origin":"existing canonical complete C; missing map record registered","mapping_evidence":"evidence/displacement-sound-C-20261127.json","translation_status":"complete-C","verification_status":"pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request","native_callees":[],"C_dependencies":[],"known_limitations":"Static Native ownership and Release integration only. Runtime demolition/scene binding, complete indirect/API domains and whole-game equivalence remain pending.","native_ABI":"ECX=this; callee stack cleanup from cached RET; logical C context+operations API does not describe physical Native arguments. Channel/cache consumers preserve their native signed AL narrowing.","source_sha256":"EACD08BD2156B50C05134F3BE26B7EE01807B16945DA180553F0B66CE880C13D","header_sha256":"85ADCA46301C8039BB1CD097D7E338DAAEBFB3DDB6A7EB99A993736E426A8E65"},

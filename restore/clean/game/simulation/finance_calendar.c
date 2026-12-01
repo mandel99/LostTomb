@@ -240,7 +240,7 @@ void pharaoh_finance_pay_tribute(PharaohFinanceTributeState *state)
         (int32_t)((uint32_t)state->treasury - state->tribute_due);
     expense += amount;
     pharaoh_finance_calculate_tribute(state->treasury, state->population,
-        state->net_current_year, &state->tribute_due);
+        state->net_current_year, &state->provisional_tribute);
     state->closing_treasury = state->treasury;
     state->closing_income = income;
     state->closing_expense = expense;
