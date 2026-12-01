@@ -1,0 +1,114 @@
+#include "pharaoh/ui/ratings_advisor_live.h"
+#include "pharaoh/monuments/stages.h"
+#include <stddef.h>
+
+/* The executable uses 32-bit modular addition, including signed coordinates. */
+static int32_t add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
+static int32_t sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
+static int32_t field(const PharaohRatingsAdvisorLive *c,size_t off)
+{
+    const uint8_t *p=c->players+(size_t)*c->current_player*0x49d8u+off;
+    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
+}
+static int32_t font_group(const PharaohRatingsAdvisorLive *c,int32_t group)
+{ return (int32_t)pharaoh_sprite_group_first_image(c->sprite_groups,group); }
+static void text(const PharaohRatingsAdvisorLive *c,int32_t group,int32_t entry,int32_t dx,int32_t dy,int32_t font)
+{
+    const PharaohWindowGlobals *g=c->g;
+    c->o->text(c->o->user_data,group,entry,add(*g->panel_x,dx),add(*g->panel_y,dy),font,0,*g->origin_x,*g->origin_y);
+}
+static void number(const PharaohRatingsAdvisorLive *c,int32_t value,int32_t dx,int32_t dy)
+{
+    const PharaohWindowGlobals *g=c->g;
+    c->o->number(c->o->user_data,value,'@',c->suffix_general,add(*g->panel_x,dx),add(*g->panel_y,dy),g->fonts[PHARAOH_FONT_NORMAL],0,*g->origin_x,*g->origin_y);
+}
+static void rating_column(const PharaohRatingsAdvisorLive *c,int32_t index)
+{
+    const PharaohWindowGlobals *g=c->g;
+    const PharaohWindowDrawOperations *o=c->o;
+    int32_t x=add(*g->panel_x,80+120*index),y=add(*g->panel_y,0x126);
+    int32_t value=field(c,0x42ccu+4u*(unsigned)index);
+    if(index==3) pharaoh_tab_strip_draw_tab(c->tabs,4);
+    else o->border(o->user_data,0,x,sub(y,8),120,66,*g->focus==index+1,*g->origin_x,*g->origin_y);
+    int32_t ox=*g->origin_x,oy=*g->origin_y;
+    int32_t font=index<2?g->fonts[PHARAOH_FONT_NORMAL]:font_group(c,0x27b);
+    o->centered(o->user_data,0x35,index+1,x,y,120,font,0,ox,oy);
+    font=index==0?g->fonts[PHARAOH_FONT_TITLE]:font_group(c,0x280);
+    c->number_centered(o->user_data,value,'@',c->suffix_centered,x,add(y,15),110,font,0);
+    int enabled=c->goal_enabled[index]!=0;
+    *g->text_width=0;
+    ox=*g->origin_x;oy=*g->origin_y;
+    font=(!enabled&&index==0)?g->fonts[PHARAOH_FONT_NORMAL]:font_group(c,0x27b);
+    int32_t target=enabled?c->goals[index]:0;
+    y=add(y,40);
+    o->number(o->user_data,target,'@',c->suffix_goal,add(x,5),y,font,0,ox,oy);
+    ox=*g->origin_x;oy=*g->origin_y;
+    font=font_group(c,0x27b);
+    o->text(o->user_data,0x35,5,add(add(x,5),*g->text_width),y,font,0,ox,oy);
+    int32_t cap=!c->goal_enabled[index]||value>=c->goals[index];
+    if(index==2 && !pharaoh_monument_resources_complete(c->stored_amounts,c->required_amounts)) cap=0;
+    int32_t length=value<0?0:value>100?100:value;
+    pharaoh_sprite_column_draw(c->columns,add(*g->panel_x,110+120*index),add(*g->panel_y,0x112),length,cap);
+}
+void pharaoh_ratings_advisor_draw_live(const PharaohRatingsAdvisorLive *c)
+{
+    const PharaohWindowGlobals *g=c->g;
+    const PharaohWindowDrawOperations *o=c->o;
+    int32_t x=*g->origin_x,y=*g->origin_y,gap=sub(5,*g->open_ticks);
+    *g->panel_x=x; *g->panel_y=y; *g->panel_width=40; *g->panel_height=27;
+    if(gap>=5) return;
+    if(gap>0) {
+        o->rect(o->user_data,add(x,16*gap),add(y,8*gap),(40-2*gap)*16,(27-2*gap)*16,0);
+        return;
+    }
+    o->panel(o->user_data,x,y,40,27);
+    o->sprite(o->user_data,add(*c->portrait_image,3),add(*g->panel_x,10),add(*g->panel_y,10));
+    *g->text_width=0;
+    text(c,0x35,0,60,12,g->fonts[PHARAOH_FONT_TITLE]);
+    *g->text_width=0;
+    text(c,0x35,6,280,17,g->fonts[PHARAOH_FONT_NORMAL]);
+    number(c,field(c,0x24),add(*g->text_width,280),17);
+    if(*c->population_enabled!=0 && *c->scenario_mode==0) {
+        *g->text_width=0;
+        number(c,*c->population_goal,280,34);
+        text(c,0x35,5,add(*g->text_width,280),34,g->fonts[PHARAOH_FONT_NORMAL]);
+    }
+    if(*c->year_goal!=0 && *c->scenario_mode==0) {
+        *g->text_width=0;
+        text(c,0x1d,add(*c->year_type,40),430,17,g->fonts[PHARAOH_FONT_NORMAL]);
+        number(c,*c->year,add(*g->text_width,430),17);
+        *g->text_width=0;
+        number(c,*c->year_goal,430,34);
+        text(c,0x35,5,add(*g->text_width,430),34,g->fonts[PHARAOH_FONT_NORMAL]);
+    }
+    o->sprite(o->user_data,*c->background_image,add(*g->panel_x,60),add(*g->panel_y,48));
+    for(int32_t i=0;i<4;++i) rating_column(c,i);
+    o->inner_panel(o->user_data,add(*g->panel_x,64),add(*g->panel_y,356),32,4,*g->origin_x,*g->origin_y);
+    x=add(*g->panel_x,72); y=*g->panel_y;
+    int32_t message_y=add(y,374),message=-1,title=-1,detail=-1,center=0;
+    int32_t kind=field(c,0x4430);
+    switch(kind) { /* Native switch table at 004F770C. */
+        case 0: message_y=add(y,380);message=8;center=1;break;
+        case 1: title=1;message=field(c,0x42cc)>90?65:add(field(c,0x4434),9);break;
+        case 2:
+            title=2;
+            if(field(c,0x42d0)>90) message=66;
+            else {detail=add(field(c,0x42e4),20);int32_t v=field(c,0x4438);if(v) message=add(v,20);}
+            break;
+        case 3: title=3;message=field(c,0x42d4)>90?67:add(field(c,0x443c),55);break;
+        case 4: title=4;message=field(c,0x42d8)>90?68:add(field(c,0x4440),32);break;
+        default: break;
+    }
+    *g->text_width=0;
+    if(title>=0) o->text(o->user_data,0x35,title,x,add(y,359),g->fonts[PHARAOH_FONT_HEADING],0,*g->origin_x,*g->origin_y);
+    if(detail>=0) {
+        int32_t ox=*g->origin_x,oy=*g->origin_y,font=font_group(c,0x27d);
+        o->text(o->user_data,0x35,detail,add(add(*g->panel_x,72),*g->text_width),add(*g->panel_y,359),font,0,ox,oy);
+    }
+    *g->text_width=0;
+    if(message>=0) {
+        int32_t ox=*g->origin_x,oy=*g->origin_y,font=font_group(c,0x27d);
+        if(center) o->centered(o->user_data,0x35,message,x,message_y,496,font,0,ox,oy);
+        else c->multiline(o->user_data,0x35,message,x,message_y,496,font,0,ox,oy);
+    }
+}
