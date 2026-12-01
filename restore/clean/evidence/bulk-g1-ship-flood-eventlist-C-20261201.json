@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00445980": {
+   "name": "pharaoh_ship_buy_into_yard",
+   "native": "yards 0x48/0xC1; slot route BYTE +4 of city 0x0077DE00 (stride 0x6A) * 36 + resource; limit (ra_adjust(0x0077646C) - 0x0077592C)*100 clamped 0..400; capacity 0x004454D0; walker WORD +0x74 (negative -> loads = +4); per load deliver 100, treasury -= price 0x005D2C48[r*8], player +0x2C6C += price, traded++, record sold; EAX 1/0"
+  },
+  "0x0044E7B0": {
+   "name": "pharaoh_event_apply_flood_change",
+   "native": "editor != 1 and due: flag 4; decrease (0xF7/0xF8, msg 0x158) or increase (0xFB/0xFC, msg 0x15D); kind from announcement text; payload; popup 0x00E950DC; follow-up on_completed +0x24 with reason 0"
+  },
+  "0x00448640": {
+   "name": "pharaoh_event_list_window_draw",
+   "native": "panel 40x27; new/delete buttons 0x005D9BE0/FC (focus 0x0D/0x0E, group 0x2C entries 0x60/0x61); 12 rows 0x005D9A90 stride 0x1C from scroll 0x0078A620; selected id 0x0078A61C font 0x00F56F9C else 0x00F56F94; format 0x005DA168 '%2d %s %s'; image buttons 0x005D9A48 x2; scroll dot"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
