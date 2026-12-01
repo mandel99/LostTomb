@@ -24,8 +24,8 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
 {
     const PharaohCityMessageScenarioReset *saved = pharaoh_mission_scene_messages(scene);
     PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(scene);
-    int32_t *newest = pharaoh_saved_scene_native(pharaoh_mission_scene_storage(scene),
-        0x00e951e8u, 4);
+    int32_t *newest = pharaoh_saved_scene_native_symbol(
+        pharaoh_mission_scene_storage(scene), PHARAOH_SCENE_NATIVE_MESSAGE_NEWEST, 4);
     PharaohDigitalSoundDeviceContext player;
 
     if (m == NULL || host == NULL || saved == NULL || saved->messages == NULL
