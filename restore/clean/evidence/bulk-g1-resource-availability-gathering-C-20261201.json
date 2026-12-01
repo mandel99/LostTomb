@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00442870": {
+   "name": "pharaoh_resource_available",
+   "native": "0xC: sells(0xC) or avail(9) and avail(0xB); raw map by byte table 0x00442A1C/jumps 0x004429F0 (2-9, 9-1, A-1D, D-B, F-E, 11-10, 13-12, 17-16, 1C-14, 21-20); sells(r) -> 1; 0xA/0x1C: sells(raw) with WORD 0x00784D32/0x00784D34 -> 1, can_get(raw) == 0 -> 0, else WORD != 0; others but 0x22: (r != 9 and sells(raw)) or can_get(raw); 0x22: sells(0x22) again or avail(0x1F) and avail(0xD); AL"
+  },
+  "0x0045B880": {
+   "name": "pharaoh_storage_gathering_rank",
+   "native": "lists 0x00F53DDC/count 0x00F53DD8 for 0x47/0xBF, else 0x00F53E70/0x00F53E6C; values[r] = 100; policy BYTE 0x007900C2[+0xC1 slot + r] == 2 gathers: amount (0x48 stock, else WORD +0x56[r]) >= WORD +0x72[r] limit -> 100, else r > 0 -> amount*100/limit (carried otherwise); then source 0x0045BB50(b, r, 0) and no player stop +0x2A88[r]: lower percent shifts first to second; 0x00D3B4E4/E0 restored"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
