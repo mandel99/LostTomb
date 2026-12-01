@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00446A30": {
+   "name": "pharaoh_invasion_launch",
+   "native": "valid event index sets BYTE +0x32; sea (point 9..16, kind != 0xD): size capped 150, counter WORD 0x00775900 wraps to 1 above 32000, sea points 0x00784DC4 (x[3], y[3] at +0xC), entry search from point-1 over 8 slots wrapping 16 -> 8 of 0x00784BC0/0x00784BE0, fallback 0x00784C68/A, direction (y 0 -> 4, y >= h-1 -> 0, x 0 -> 2, x < w-1 -> 4 else 6; w/h 0x00784904/08); boats = size/4 for event 0x8C else event BYTE +0x36 (native null read for an invalid index): kind 0xC type 100 at entry, else 0x5D at free water tile; +0xD 0, state +0x38 8, wait i*25+10, name, ghost +0x65, boat +0x76, +0x180 0, combat init, month BYTE +0x80; one generator advance (0x00D3B364 values, pool 0x00D3B1C8) picks target point random_1_15 % count; transports per 16 (kind 0xC 0x65 else 0x5C) at free water tiles with destination +0x30/+0x32, wait b*40+10, transport init, BYTE +0x130 1, +0x16C load, +0x170 counter, +0x174 kind, +0x178 target, +0x17C event; land: total = adjust(size, 0x005D19B0[0x00E39080]) capped 150, counter; per-kind percents (third adjust discarded first), groups split <= 16 / halves <= 32 / thirds; kind 0xB exit 0x00784C64/6; point 8 random_1_7 masked by valid count; terrain & 0x203 or (4 without 0x40) returns -1, 0xC108 collapses the cell; formations 0x004B6FF0(type, rank 10 or 8, dir, x, y) with +0xC target, +0x39 dir, +0x32 kind, +0x40 event, +0x50 counter (base 0x00BCBA00 stride 0x90); soldiers state 9, wait (j + 20*formations + 1)*10, +0x60 formation, name, ghost; EAX tile"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
