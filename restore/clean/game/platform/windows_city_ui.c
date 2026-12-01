@@ -603,7 +603,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             reported=1;
             (void)snprintf(line,sizeof(line),
                 "LostTomb: city ingame dispatch not called; unowned members: %s\n",gap);
-            OutputDebugStringA(line);
+            pharaoh_windows_diagnostic_log(line);
         }
         return 0;
     }
