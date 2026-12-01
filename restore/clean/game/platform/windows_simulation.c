@@ -36,6 +36,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     uint32_t event_popup;          /* 0x00E950DC */
     uint8_t redraw;                /* 0x00E38DCA */
     int32_t service_decay_counter; /* 0x00BCA344 */
+    int32_t event_counters[20];    /* 0x00E95124..0x00E95170 */
     int32_t map_width, map_height; /* 0x00BCA2D0/0x00BCA2D4 */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
@@ -192,6 +193,22 @@ static void yearly_tax_step(PharaohWindowsSimulation *s)
     finance_write(city,0x2c50,(uint32_t)taxes.taxes_last_year);
 }
 
+static void active_counter_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    int32_t active=(int32_t)finance_read(city,0x44d0);
+    int32_t counter=(int32_t)finance_read(city,0x44d4);
+    pharaoh_native_active_counter_decrement_004ea740(active,&counter);
+    finance_write(city,0x44d4,(uint32_t)counter);
+}
+
+static void population_history_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    pharaoh_population_history_record_month(
+        (PharaohPopulationHistory *)(void *)(city+0x3c),(int32_t)finance_read(city,0x24));
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
@@ -229,6 +246,15 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_population_update_house_native_e4(&census);
         return;
     }
+    case PHARAOH_DAY_STEP_4E1850:
+        pharaoh_native_positive_counters_decrement_004e1850(s->g.event_counters);
+        return;
+    case PHARAOH_DAY_STEP_4EA740:
+        active_counter_step(s);
+        return;
+    case PHARAOH_DAY_STEP_4E9700:
+        population_history_step(s);
+        return;
     case PHARAOH_DAY_STEP_FIRE_DIRECTION:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
         return;
