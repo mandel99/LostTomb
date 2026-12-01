@@ -23,6 +23,7 @@
 #include "pharaoh/population/house_food_consumption.h"
 #include "pharaoh/simulation/debt_penalty.h"
 #include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/simulation/flood_canals.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/building/construction_commit.h"
@@ -877,6 +878,18 @@ static void day_step(void *data, PharaohDayTickStep step)
             .types=s->saved->view.buildings,
             .kingdom_rating=(int32_t *)(void *)(city+0x42d8u)};
         pharaoh_building_update_kingdom_group(&bindings);
+        return;
+    }
+    case PHARAOH_DAY_STEP_FLOOD_PREDICTION: {
+        if (!s->messages_bound) break;
+        PharaohFloodCanalContext flood={
+            .world=pharaoh_mission_scene_flood_world(s->scene),
+            .buildings=s->saved->view.buildings,
+            .messages=&s->messages.publish,.event54_popup=&s->g.event_popup,
+            .gods_enabled=pharaoh_mission_scene_gods_enabled(s->scene),
+            .players=(const PharaohFloodPlayer *)(const void *)s->saved->view.players,
+            .current_player=s->tick.current_player};
+        pharaoh_floods_post_prediction_message(&flood);
         return;
     }
     case PHARAOH_DAY_STEP_45E420: {
