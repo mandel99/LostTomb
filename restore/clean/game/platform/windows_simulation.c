@@ -11,6 +11,16 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/building/allocation.h"
+#include "pharaoh/building/house_health.h"
+#include "pharaoh/building/house_merge.h"
+#include "pharaoh/map/building_tiles.h"
+#include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/population/house_economy.h"
+#include "pharaoh/population/house_evolve.h"
+#include "pharaoh/population/house_consumption.h"
+#include "pharaoh/population/house_image_refresh.h"
+#include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/commerce/warehouse_trade.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/scenario/tutorial_complete.h"
@@ -70,6 +80,16 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t criminal_tick;          /* 0x00978D80 when not saved */
     int32_t menu_item_counts[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT]; /* 0x006FDC58 */
     uint32_t food_editor_active;    /* 0x00784BBC when not saved */
+    uint32_t tile_rows, tile_columns; /* 0x00BC9738/0x00BC973C */
+    uint32_t search_tile;           /* ring actor search cursor */
+    int32_t build_rotation;         /* 0x00BC9714, owned by construction UI natively */
+    uint32_t ferry_state, first_ferry; /* 0x00BCA310/0x00BC9800 until the runtime binds */
+    PharaohBuildingRepairQueueEntry repair_queue[10]; /* 0x009783C0 when not saved */
+    int32_t expansion_x, expansion_y; /* 0x0078D770/0x0078D76C */
+    uint32_t stock_totals[12];      /* 0x0078D590 */
+    int32_t house_cursor, house_status, routing_dirty; /* 0x0078D838/0x0078D7E4/0x0078D588 */
+    int32_t image_refresh_enabled;  /* 0x00978D70 when not saved */
+    uint32_t negative_influence;    /* 0x00EADCD4 when not saved */
     uint8_t zero_byte;
 } PharaohSimulationRuntimeGlobals;
 
@@ -113,6 +133,14 @@ struct PharaohWindowsSimulation {
     PharaohCityFoodContext food_player_one;
     PharaohCityFoodUpdateContext food_update;
     PharaohWarehouseTradeContext warehouse;
+    PharaohMapBuildingTilesContext tiles;
+    PharaohHouseHealthContext health;
+    PharaohBuildingAllocationContext allocation;
+    PharaohHouseMergeContext merge;
+    PharaohHouseImageRefreshContext image_refresh;
+    PharaohHouseEconomyContext economy;
+    PharaohHouseEvolveContext evolve;
+    PharaohHouseConsumptionContext consumption;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -322,6 +350,99 @@ static void entertainment_step(PharaohWindowsSimulation *s)
     for (uint32_t i = 0; i < sizeof metrics / sizeof metrics[0]; ++i)
         memcpy(city + culture_metric_offsets[i], &metrics[i], 4);
 }
+
+/* ---- house merge / evolve helpers (0x0046B840 family, 0x005DA3D4) ---- */
+
+/* Native 0x005DA2C4 expansion deltas (x, y), 0x005DA2E4 neighbour offsets and
+   0x005DA2F4 square tile offsets for 2x2/3x3/4x4 houses. */
+static const int32_t expansion_deltas[8] = {0, 0, -1, -1, -1, 0, 0, -1};
+static const int32_t expansion_directions[4] = {0, -229, -1, -228};
+static const int32_t expansion_tiles[16] = {
+    0, 1, 228, 229, 2, 230, 458, 457, 456, 3, 231, 459, 687, 686, 685, 684};
+
+static PharaohWindowsSimulation *sim(void *data) { return data; }
+
+static void debug_output(void *data, const char *message)
+{
+    (void)data;
+    OutputDebugStringA(message); /* native call [0x0056F0F8] */
+}
+
+static int32_t merge_collect(void *data, int32_t house, int32_t tiles)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_building_house_collect_expansion_stock(
+        (PharaohHouseExpansionRecord *)(void *)s->saved->view.buildings, s->saved->view.terrain,
+        s->saved->view.building_ids, expansion_tiles, pharaoh_mission_scene_geometry(s->scene)->grid_start,
+        s->g.expansion_x, s->g.expansion_y, house, tiles, s->g.stock_totals);
+}
+static void merge_clear(void *data, int32_t house, int32_t x, int32_t y)
+{ pharaoh_map_clear_building_tiles(&sim(data)->tiles, house, x, y); }
+static void merge_place(void *data, int32_t house, int32_t x, int32_t y, int32_t w, int32_t h,
+    int32_t image, int32_t flags)
+{
+    pharaoh_map_place_surface_square(pharaoh_mission_scene_surface(sim(data)->scene),
+        (uint16_t)house, x, y, w, h, (uint32_t)image, (uint32_t)flags);
+}
+static int32_t merge_allocate(void *data, uint32_t player, int32_t type, int32_t x, int32_t y,
+    int32_t a, int32_t b)
+{ return pharaoh_building_allocate(&sim(data)->allocation, player, (uint32_t)type, x, y, a, b); }
+static void refresh_gardens(void *data)
+{ pharaoh_map_refresh_gardens(pharaoh_mission_scene_surface(sim(data)->scene)); }
+static void merge_citizen_rect(void *data, int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+    int32_t flag)
+{
+    pharaoh_map_routing_update_citizen_rect(pharaoh_mission_scene_routing(sim(data)->scene),
+        x0, y0, x1, y1, (uint8_t)flag);
+}
+static void merge_noncitizen_rect(void *data, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    pharaoh_map_routing_update_land_noncitizen_rect(s->saved->view.terrain,
+        s->saved->view.building_ids, s->saved->view.buildings,
+        pharaoh_mission_scene_routing(s->scene)->noncitizen, g->grid_start, g->width, g->height,
+        x0, y0, x1, y1);
+}
+
+static int32_t evolve_merge(void *data, int32_t house)
+{ return pharaoh_house_try_merge(&sim(data)->merge, house); }
+static int32_t evolve_refresh(void *data)
+{ return pharaoh_house_refresh_selected_image(&sim(data)->image_refresh); }
+static int32_t evolve_desirability(void *data, int32_t house)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_house_check_desirability(s->saved->view.buildings, s->host->house_models, house);
+}
+static uint32_t evolve_requirements(void *data, int32_t house, uint32_t next)
+{ return pharaoh_house_check_requirements(&sim(data)->economy, house, next); }
+static void evolve_change(void *data, int32_t house, int32_t type)
+{
+    pharaoh_house_change_type_image(pharaoh_mission_scene_surface(sim(data)->scene),
+        &pharaoh_house_image_initial_data, house, (int16_t)type);
+}
+static uint32_t evolve_can_expand(void *data, int32_t house, int32_t tiles)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_building_house_can_expand(
+        (PharaohHouseExpansionRecord *)(void *)s->saved->view.buildings, s->saved->view.terrain,
+        s->saved->view.building_ids, expansion_directions, expansion_tiles, expansion_deltas,
+        house, tiles, &s->g.expansion_x, &s->g.expansion_y);
+}
+static void evolve_split_neighbours(void *data, int32_t house, int32_t tiles)
+{ pharaoh_house_split_neighbours(&sim(data)->merge, house, tiles); }
+static void evolve_expand_2x2(void *data, int32_t house, int32_t people)
+{ pharaoh_house_expand_to_2x2(&sim(data)->merge, house, (int16_t)people); }
+static void evolve_expand_3x3(void *data, int32_t house, int32_t people)
+{ pharaoh_house_expand_to_3x3(&sim(data)->merge, house, (int16_t)people); }
+static void evolve_expand_4x4(void *data, int32_t house, int32_t people)
+{ pharaoh_house_expand_to_4x4(&sim(data)->merge, house, (int16_t)people); }
+static void evolve_split_2x2(void *data, int32_t house)
+{ pharaoh_house_split_2x2(&sim(data)->merge, house); }
+static void evolve_shrink_3x3(void *data, int32_t house)
+{ pharaoh_house_shrink_3x3(&sim(data)->merge, house); }
+static void evolve_shrink_4x4(void *data, int32_t house)
+{ pharaoh_house_shrink_4x4(&sim(data)->merge, house); }
 
 /* ---- tutorial completion 0x00417AE0 ---- */
 
@@ -730,6 +851,10 @@ static void tick_step(void *data, PharaohTickStep step)
            export/withdraw members are not reached from this step. */
         pharaoh_warehouse_update_stock(&s->warehouse);
         return;
+    case PHARAOH_TICK_HOUSE_EVOLVE:
+        if (!tutorial_ready(s)) break;
+        pharaoh_house_tick_evolve(&s->lifecycle);
+        return;
     case PHARAOH_TICK_FOOD:
         if (!tutorial_ready(s)) break;
         pharaoh_city_update_food(&s->food_update);
@@ -898,7 +1023,8 @@ static void bind(PharaohWindowsSimulation *s)
         s->criminals=(PharaohCriminalContext){
             .buildings=(uint8_t *)(void *)v->buildings,.walkers=(uint8_t *)(void *)v->walkers,
             .highest_building=s->lifecycle.highest_building_id,
-            .house_models=(const uint8_t *)(const void *)s->host->house_models,
+            /* 0x0070CDF8 = house model table 0x0070CDCC + 0x2C. */
+            .house_models=(const uint8_t *)(const void *)s->host->house_models + 0x2c,
             .players=players,.current_player=current_player,
             .tick=native_or(s,0x00978d80u,4,&s->g.criminal_tick),
             /* 0x00E20768 is the selected text pointer; 0x00E38EA8 the mission id. */
@@ -910,6 +1036,85 @@ static void bind(PharaohWindowsSimulation *s)
             .create_walker=create_walker};
     }
     s->elevation=native(s,0x00ab623cu,1);
+    {
+        PharaohMapSurfaceContext *surface_live = pharaoh_mission_scene_surface(s->scene);
+        const PharaohMapBuildingUndo *undo = pharaoh_mission_scene_undo(s->scene);
+        /* Sun temple parts (0x00BC9738 family) have no host owner yet; houses
+           never reach them. */
+        s->tiles=(PharaohMapBuildingTilesContext){surface_live,NULL,&s->g.tile_rows,
+            &s->g.tile_columns,native(s,0x00a9010cu,1),native(s,0x00adc36cu,1),
+            native(s,0x00a9cc1cu,2)};
+        s->health=(PharaohHouseHealthContext){.buildings=v->buildings,
+            .house_models=s->host->house_models,
+            .players=(const PharaohScenarioPlayerRuntime *)(const void *)v->players,
+            .current_player=current_player,.difficulty=native(s,0x00784cb0u,1),
+            .random=s->host->game_random_generator,
+            .search={v->terrain,v->walker_ids,v->walkers,&s->g.search_tile,
+                geometry->grid_start,geometry->width,geometry->height}};
+        s->allocation=(PharaohBuildingAllocationContext){.surface=surface_live,
+            .players=(const PharaohScenarioPlayerRuntime *)(const void *)v->players,
+            .house_models=s->host->house_models,.definitions=pharaoh_building_allocation_definitions,
+            .water_patterns=pharaoh_mission_scene_access_map(s->scene)->perimeter_offsets, /* 0x005CC9E0 */
+            .current_player=current_player,.rotation=(const uint32_t *)(const void *)&s->g.build_rotation,
+            .next_serial=native(s,0x0078d7b4u,4),.highest_id=native(s,0x0078d790u,4),
+            .ferry_state=&s->g.ferry_state,.first_ferry=&s->g.first_ferry,
+            .undo={(const int32_t *)(const void *)undo->available,&s->g.yearly_counter, /* 0x00BC9694 */
+                (const int32_t *)(const void *)undo->count,undo->ids},
+            .repair_queue=native_or(s,0x009783c0u,(uint32_t)sizeof s->g.repair_queue,s->g.repair_queue),
+            .output_debug=debug_output,.debug_user=s,.health=&s->health,
+            .warnings=&s->messages.warnings,.occupancy=pharaoh_mission_scene_occupancy(s->scene)};
+        s->merge=(PharaohHouseMergeContext){.buildings=(uint8_t *)(void *)v->buildings,
+            .terrain=v->terrain,.building_ids=v->building_ids,.tile_variant=native(s,0x00acf85cu,1),
+            .grid_start=&geometry->grid_start,.expansion_x=&s->g.expansion_x,
+            .expansion_y=&s->g.expansion_y,.expansion_delta=expansion_deltas,
+            .tile_offsets=expansion_tiles,.stock_totals=(const int32_t *)(const void *)s->g.stock_totals,
+            .image_groups=(const int32_t *)(const void *)&s->host->sprite_tags[0].image_index, /* 0x00F55BB4 */
+            .level_group=(const int32_t *)(const void *)pharaoh_house_image_initial_data.image_groups,
+            .level_offset=(const int32_t *)(const void *)pharaoh_house_image_initial_data.merged_variants,
+            .current_player=current_player,.user=s,.collect_stock=merge_collect,
+            .clear_tiles=merge_clear,.place_square=merge_place,.allocate=merge_allocate,
+            .refresh_gardens=refresh_gardens,.routing_update_citizen_rect=merge_citizen_rect,
+            .routing_update_noncitizen_rect=merge_noncitizen_rect};
+        s->image_refresh=(PharaohHouseImageRefreshContext){
+            native_or(s,0x00978d70u,4,&s->g.image_refresh_enabled),
+            native_or(s,0x0078d838u,4,&s->g.house_cursor),v->buildings,surface_live,
+            &pharaoh_house_image_initial_data};
+        s->economy=(PharaohHouseEconomyContext){
+            (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,
+            (PharaohHouseDemandBank *)(void *)v->players,current_player,
+            pharaoh_mission_scene_food_count(s->scene),pharaoh_mission_scene_food_ids(s->scene),
+            native_or(s,0x00eadcd4u,4,&s->g.negative_influence)};
+        s->consumption=(PharaohHouseConsumptionContext){
+            (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,s->day.day};
+        s->lifecycle.house_cursor=native_or(s,0x0078d838u,4,&s->g.house_cursor);
+        s->lifecycle.house_tick_scratch=native_or(s,0x0078d7e4u,4,&s->g.house_status);
+        s->lifecycle.routing_dirty=native_or(s,0x0078d588u,4,&s->g.routing_dirty);
+        s->lifecycle.game_day=s->day.day;
+        s->lifecycle.evolve_by_type=pharaoh_house_evolve_by_type;
+        s->lifecycle.evolve_user_data=&s->evolve;
+        s->lifecycle.expansion=(PharaohHouseExpansionRecord *)(void *)v->buildings;
+        s->lifecycle.grids.building_ids=v->building_ids;
+        s->lifecycle.grids.grid_start=&geometry->grid_start;
+        s->lifecycle.grid_width=geometry->width;
+        s->lifecycle.grid_height=geometry->height;
+        s->lifecycle.grid_border=geometry->grid_border;
+        s->lifecycle.repair_attempts=native(s,0x0078d5c0u,4);
+        s->lifecycle.repair_failures=native(s,0x0078d5c4u,4);
+        s->lifecycle.consumption=&s->consumption;
+        s->lifecycle.routing=pharaoh_mission_scene_routing(s->scene);
+        s->evolve=(PharaohHouseEvolveContext){.buildings=(uint8_t *)(void *)v->buildings,
+            .house_id=s->image_refresh.house_id,
+            .status=native_or(s,0x0078d7e4u,4,&s->g.house_status),
+            .routing_dirty=native_or(s,0x0078d588u,4,&s->g.routing_dirty),.user=s,
+            .try_merge=evolve_merge,.refresh_image=evolve_refresh,
+            .check_desirability=evolve_desirability,.check_requirements=evolve_requirements,
+            .change_type=evolve_change,.can_expand=evolve_can_expand,
+            .split_neighbours=evolve_split_neighbours,.collect_stock=merge_collect,
+            .expand_2x2=evolve_expand_2x2,.expand_3x3=evolve_expand_3x3,
+            .expand_4x4=evolve_expand_4x4,.split_2x2=evolve_split_2x2,
+            .shrink_3x3=evolve_shrink_3x3,.shrink_4x4=evolve_shrink_4x4,
+            .refresh_gardens=refresh_gardens};
+    }
     {
         PharaohBuildMenuContext *menu = pharaoh_mission_scene_build_menu_live(s->scene);
         uint8_t *player_one = players + 0x49d8u;
@@ -1026,7 +1231,7 @@ static int bound_ok(const PharaohWindowsSimulation *s)
         && s->yearly_imports_total && s->yearly_exports_total
         && s->interest_rate && s->walker_create.ferry_queues
         && s->walker_create.group_children && s->walker_create.formations
-        && s->names_ok && s->criminals.resources && s->elevation && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records
+        && s->names_ok && s->criminals.resources && s->elevation && s->tiles.native_a9010c && s->tiles.native_adc36c && s->tiles.native_a9cc1c && s->health.difficulty && s->allocation.next_serial && s->allocation.highest_id && s->merge.tile_variant && s->lifecycle.repair_attempts && s->lifecycle.repair_failures && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records
         && s->walker_create.next_trader_record && s->walker_create.created_sequence
         && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
         && s->desirability_rings.desirability && s->desirability.footprint
