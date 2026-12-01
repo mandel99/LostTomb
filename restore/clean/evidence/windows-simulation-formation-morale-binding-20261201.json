@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for formation morale 0x004B7960",
+  "owner":"pharaoh_formation_update_morale_live",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The complete owner receives the loaded formation bank from saved-scene chunk 24; its 50 records have the verified native 0x90-byte layout.",
+  "verification":"Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
