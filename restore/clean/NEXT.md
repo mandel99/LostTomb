@@ -62,8 +62,14 @@ Owner map for the next pass (from `mission_scene.h` accessors and member headers
 - `messages`: `pharaoh_mission_scene_messages` returns
   `PharaohCityMessageScenarioReset`; `PharaohCityMessageQueueContext` also needs
   layouts, strings, file fallback, and dialog owners (not yet identified).
-- `tutorial`: completion flags 7027B8 and menu flags 6FDC88 (shared), mission
-  id E38EA8, and rules 5794B0; the owner of each is not yet bound.
+- `tutorial`: completion flags 7027B8 (26 bytes), menu flags 6FDC88 (menu
+  bytes 44/60/72/84 alias notice fields), mission id E38EA8, advisor override
+  E38EBC, rules 5794B0, and the menu counts and sidebar owners are all reachable
+  through `pharaoh_saved_scene_native_symbol` (game/scenario/saved_scene_native.c)
+  and the host sidebar. Still open: allowed legions 784D2A/784D2C (native 417B40
+  reads them; no saved-symbol entry yet) and the 15-word retained message packet
+  written by 417B40 and read by 4E0CF0 (owner not identified; derive from the
+  native code with REA/Ghidra).
 - `top_info_left_edges`: no owner found; the header only declares a 3-entry array.
 
 Verification: `build.ps1` exits 0 and warning-free. The diagnostic run
