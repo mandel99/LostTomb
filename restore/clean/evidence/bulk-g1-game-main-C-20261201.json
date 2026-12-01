@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00413ED0": {
+   "name": "pharaoh_game_main",
+   "native": "stdcall RET 0x10; 0x006FDB38 0x44 DWORDs and MSG cleared, BYTE 0x00E38DD6 = 0; CD 0x004147F0 and texts 0x004CEC40('Pharaoh_Text.eng','Pharaoh_MM.eng') failures log and return 0; options 0x004268C0 (first byte 0x44) -> BYTE 0x00E38E62; 0x004149D0; DirectDraw 0x004CF960(instance) failure logs, CoUninitialize, 0; setup 0x00414420 1/2/3/-2 and loaders model/figures/tax/campaign.txt/advisor/reasons log their errors then shutdown 0x004E63B0, 0x00414750, 0x004CFF50 and return MSG wParam; init: sound, editor globals 0x00605A3C..0x006059FC, monument inits on their receivers, 0x006FDCB8 = 0, main menu, window 0x44, redraw, show, BYTE 0x00E38DD6 = 1; intro 0x006FDC54 low/high by 0x00E38EDC < 0xE9 centred (w-480)/2,(h-286)/2; loop: PeekMessage, idle frame when 0x00E39128 == 0 and 0x00E3912C, else WaitMessage; GetMessage 0 exits; quit BYTE 0x00D3B43D posts WM_CLOSE to 0x00E39140; window rectangle sprintf into an unused local omitted"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
