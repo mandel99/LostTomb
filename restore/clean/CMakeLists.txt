@@ -570,6 +570,9 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/events/event_month_tick.c
+    game/simulation/flood_editor_refresh.c
+    game/ui/cheat_window.c
     game/assets/sprite_manager_lifecycle_live.c
     game/building/farm_growth.c
     game/building/nearby_service.c
