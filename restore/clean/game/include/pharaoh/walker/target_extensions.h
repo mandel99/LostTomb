@@ -1,0 +1,51 @@
+#ifndef PHARAOH_TARGET_EXTENSIONS_H
+#define PHARAOH_TARGET_EXTENSIONS_H
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/route_closest.h"
+#include "pharaoh/walker/tile_chain.h"
+#include "pharaoh/runtime/random_generator.h"
+typedef struct PharaohCriminalTargetLive {
+    const uint8_t *players; /* EA1870, stride 49D8 */
+    const int32_t *current_player; /* EAAC28 */
+    PharaohBuildingTypeRecord *buildings;
+    int32_t *count,*tiles,*building_ids; /* 96E6B0,96E6B4,972534 */
+    const int32_t *grid_origin; /* BCA2D8 */
+    const PharaohClosestRouteContext *route;
+} PharaohCriminalTargetLive;
+int32_t pharaoh_criminal_find_target(const PharaohCriminalTargetLive *,int32_t); /* 00492650 */
+typedef struct PharaohCityHealthSweepLive {
+    PharaohBuildingTypeRecord *buildings;
+    const int32_t *highest; /* 78D790 */
+    PharaohWalkerQueryRecord *walkers;
+    PharaohWalkerTileChainContext *tile_chain;
+    int16_t *slot_walkers;
+    int32_t *countdown,*interval; /* 78D7B0,78D7AC */
+} PharaohCityHealthSweepLive;
+void pharaoh_city_health_sweep(const PharaohCityHealthSweepLive *,int32_t); /* 004E7200 */
+typedef struct PharaohWalkerRandomActionLive {
+    const PharaohWalkerQueryRecord *walkers;
+    const PharaohRandomGeneratorContext *random;
+    const int32_t *actions; /* 5E4EE0, 2 entries */
+    void (*apply)(int32_t,int32_t); /* 004ECA70 */
+} PharaohWalkerRandomActionLive;
+void pharaoh_walker_choose_random_action(const PharaohWalkerRandomActionLive *,int32_t); /* 004ECD40 */
+#include "pharaoh/monuments/monument_laborer_checks.h"
+#include "pharaoh/monuments/laborer_job_finders.h"
+typedef struct PharaohLaborerPriorityLive {
+    PharaohLaborerDispatchContext *dispatch;
+    int32_t (*pyramid)(int32_t,int32_t,int32_t); /* 004F0190 */
+    int32_t (*tomb[4])(void *,int32_t,int32_t,int32_t); /* 545BE0,5590C0,556430,54FB40 */
+} PharaohLaborerPriorityLive;
+int32_t pharaoh_laborer_find_priority_job(const PharaohLaborerPriorityLive *,int32_t,int32_t,int32_t); /* 004BC1E0 */
+typedef struct PharaohPyramidRetargetLive {
+    PharaohWalkerQueryRecord *walkers;
+    PharaohBuildingTypeRecord *buildings;
+    const int32_t *origin; /* BCA2D8 */
+    const int16_t *building_grid; /* B4E6FC */
+    /* 004F3370: adapter MUST preserve full EAX on AL==0, unlike its existing
+       uint8_t owner. Do not bind a zero-extending adapter. */
+    uint32_t (*find_level_tile_eax)(void *,int32_t,int32_t *,int32_t *,uint8_t);
+    void *pyramid;
+} PharaohPyramidRetargetLive;
+uint32_t pharaoh_pyramid_retarget_worker(const PharaohPyramidRetargetLive *,int32_t); /* 004F4320 */
+#endif

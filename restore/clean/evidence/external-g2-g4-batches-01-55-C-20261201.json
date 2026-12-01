@@ -1,0 +1,2584 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "source": "E:/Downloads/pharaoh-clean-c-g2-g3-g4-all-batches-01-55.zip (55 incremental batches merged in order; batch 53 replaced input_dispatch_partial, batch 55 replaced walker_generation_partial)",
+ "archive_sha256": "e98a5006b6177c1d4f6fd1d31acf943b46ff1105749386121087aa16f1fb2b10",
+ "batch_manifest": [
+  {
+   "batch": "1",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch01.zip",
+   "size_bytes": "29342",
+   "file_count": "33",
+   "sha256": "fcc61cadfdf4b2d6db5fc3c3afdda5fa79ec2381acbe643c085b8c658ed6669b"
+  },
+  {
+   "batch": "2",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch02.zip",
+   "size_bytes": "27301",
+   "file_count": "22",
+   "sha256": "bb2263ac1affa080f136e7c3afb32a267501bb66fab00ed98f76ec45867dd3e3"
+  },
+  {
+   "batch": "3",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch03.zip",
+   "size_bytes": "36076",
+   "file_count": "33",
+   "sha256": "120710de5a8d1f3b525146326c496fd5be5a1365814434838032da0ba6b00d8d"
+  },
+  {
+   "batch": "4",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch04.zip",
+   "size_bytes": "31196",
+   "file_count": "27",
+   "sha256": "4c59a6daa45f3dc01fe3c157e07af7ccc02410e8d26caa3ff27c13f55884a5a0"
+  },
+  {
+   "batch": "5",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch05.zip",
+   "size_bytes": "24257",
+   "file_count": "18",
+   "sha256": "0b87abcb72c5dd8756ad897a8bcfcd7ac7bb3bdb8e08c80e309b320b071bcd6e"
+  },
+  {
+   "batch": "6",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch06.zip",
+   "size_bytes": "21585",
+   "file_count": "16",
+   "sha256": "7f67d022f0df4ae44fc0c3dd863b7390bb9ad1fd32cb4fc6589a64dfb33ae6c2"
+  },
+  {
+   "batch": "7",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch07.zip",
+   "size_bytes": "34038",
+   "file_count": "24",
+   "sha256": "3d2d9dd6333ded56eb117aac4262a5f6a3fbf81af8fe6976d12cfebb6d94225e"
+  },
+  {
+   "batch": "8",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch08.zip",
+   "size_bytes": "42974",
+   "file_count": "26",
+   "sha256": "9da78ba7ca138af4e7ffb82b93eac5a007d7d650bc0d9e58c47da42d6d2396e6"
+  },
+  {
+   "batch": "9",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch09.zip",
+   "size_bytes": "40013",
+   "file_count": "24",
+   "sha256": "cdddff16637c84fd4b017895bae45c8c2f55eebcaef61c98590d9619b746ec13"
+  },
+  {
+   "batch": "10",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch10.zip",
+   "size_bytes": "34054",
+   "file_count": "19",
+   "sha256": "3e09644d29bee987f9849f4f03451991359e453b3b513421e32c26cbc40f0b8a"
+  },
+  {
+   "batch": "11",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch11.zip",
+   "size_bytes": "31733",
+   "file_count": "17",
+   "sha256": "b3b2c6f5122328010c8ae8d2030dad89319c4947136882df30e0b8627198d11e"
+  },
+  {
+   "batch": "12",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch12.zip",
+   "size_bytes": "33453",
+   "file_count": "17",
+   "sha256": "3445b3f6502399b9b6e4534f7e5134b17b466c7875f98ccfa2b4dac8c5dacdd5"
+  },
+  {
+   "batch": "13",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch13.zip",
+   "size_bytes": "31767",
+   "file_count": "17",
+   "sha256": "6b7556229f23228899c0cd99ee838dcf4c81e5aa1d1590c8de2606a7d817a474"
+  },
+  {
+   "batch": "14",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch14.zip",
+   "size_bytes": "36385",
+   "file_count": "14",
+   "sha256": "55fddec3a3ecdf1f8dcb881c9f173f1fd1ae8d01e5b22725e6fe13c94b0d3b79"
+  },
+  {
+   "batch": "15",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch15.zip",
+   "size_bytes": "61707",
+   "file_count": "27",
+   "sha256": "3691fe2ff750b8190a6abae26ff5517fa8a7032c27639817fec751e5086d4121"
+  },
+  {
+   "batch": "16",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch16.zip",
+   "size_bytes": "53067",
+   "file_count": "23",
+   "sha256": "f304962ce98f8b3abdd250164df3b75706a9ceb358cd8527ba7b390cbbdc70b0"
+  },
+  {
+   "batch": "17",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch17.zip",
+   "size_bytes": "55598",
+   "file_count": "22",
+   "sha256": "665c9911d1269a3ca2fbee561fb0d1c6c37a827fda7be98a2f10fe04733c9341"
+  },
+  {
+   "batch": "18",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch18.zip",
+   "size_bytes": "74251",
+   "file_count": "25",
+   "sha256": "ff82acceb31f7589938f29aa87ae21c4c85791a7995fdd31980deb2e3eaf1162"
+  },
+  {
+   "batch": "19",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch19.zip",
+   "size_bytes": "76622",
+   "file_count": "33",
+   "sha256": "e1cd8527536c7f38884a591d8bdc80993e6c4599bb9f5c9eb616e798d02ee878"
+  },
+  {
+   "batch": "20",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch20.zip",
+   "size_bytes": "97330",
+   "file_count": "43",
+   "sha256": "cf7406cd932c02f3d69f923a2f406a06afe294fe5971d930fe7b6a88ffdaa7fe"
+  },
+  {
+   "batch": "21",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch21.zip",
+   "size_bytes": "55698",
+   "file_count": "26",
+   "sha256": "366ae8aec3f72f7b1062f95db8ecd5546c077312b5d8a8a4d0379edc8e123e4b"
+  },
+  {
+   "batch": "22",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch22.zip",
+   "size_bytes": "53959",
+   "file_count": "30",
+   "sha256": "d67dfc0f986db996df12ed58fdc0f3d67d8df38aef829ed7996eba09f77f3b66"
+  },
+  {
+   "batch": "23",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch23.zip",
+   "size_bytes": "45435",
+   "file_count": "21",
+   "sha256": "af44c0f9cc3182de346a103ba96811656cfec1c0ad78373beab82fe892d2fb1f"
+  },
+  {
+   "batch": "24",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch24.zip",
+   "size_bytes": "42730",
+   "file_count": "17",
+   "sha256": "bc7ae471161ac424b3e1c10d4aa622c68c95e63ab93a09d23a6a2e399e8eedfa"
+  },
+  {
+   "batch": "25",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch25.zip",
+   "size_bytes": "55096",
+   "file_count": "23",
+   "sha256": "1f0ef8a4ba791813281ab5be9ee4596a7cf6e0470c4dff8583fc3d9497e2f7e3"
+  },
+  {
+   "batch": "26",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch26.zip",
+   "size_bytes": "40319",
+   "file_count": "14",
+   "sha256": "975f0f24432a5153a2b0f45c4604fa61d76e5baf143c759665a6035a1d9f5084"
+  },
+  {
+   "batch": "27",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch27.zip",
+   "size_bytes": "39592",
+   "file_count": "12",
+   "sha256": "76bae3f317f85ad604a48cb59f7d4a1e717637f117d033488037bf4266f5ae8c"
+  },
+  {
+   "batch": "28",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch28.zip",
+   "size_bytes": "54862",
+   "file_count": "18",
+   "sha256": "b20a707685ab0b25332da329196e824457be7ce1981d4b97777f1f4730c954ef"
+  },
+  {
+   "batch": "29",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch29.zip",
+   "size_bytes": "53685",
+   "file_count": "20",
+   "sha256": "56b7fd0baa817b6ab5b288285bd8a6fe170cb17cfce7e569575313c729139ee7"
+  },
+  {
+   "batch": "30",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch30.zip",
+   "size_bytes": "42666",
+   "file_count": "14",
+   "sha256": "aae75f4a3d7596456fee4273bc7186131ca5ce2ab1f61c891af3187185b0a07a"
+  },
+  {
+   "batch": "31",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch31.zip",
+   "size_bytes": "79657",
+   "file_count": "28",
+   "sha256": "c8994664cab7d7ff7f1ce363bb3eda210770285e315ddbcb046c4012b98c5b00"
+  },
+  {
+   "batch": "32",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch32.zip",
+   "size_bytes": "83883",
+   "file_count": "24",
+   "sha256": "eb1ca8d1692c152f74d2076f2dbf97653f845252fec5fd5e69b9d16ebb5f619a"
+  },
+  {
+   "batch": "33",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch33.zip",
+   "size_bytes": "76675",
+   "file_count": "23",
+   "sha256": "d72730937a12c1f0607fc55a06c991d2b9bd0f8c4ff9cd6b8dc87ca5e8af752b"
+  },
+  {
+   "batch": "34",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch34.zip",
+   "size_bytes": "58245",
+   "file_count": "16",
+   "sha256": "7dd8258179b4b2efc422c7fce149c41e7b4b5c158ce8786b9664aa0d1f119f03"
+  },
+  {
+   "batch": "35",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch35.zip",
+   "size_bytes": "44885",
+   "file_count": "13",
+   "sha256": "fa69ada6fa4fd64bc695e51b0a242f8b6029b493102cd045b8321cd80a7df6ad"
+  },
+  {
+   "batch": "36",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch36.zip",
+   "size_bytes": "47820",
+   "file_count": "14",
+   "sha256": "08a5949fe3dcf65cb1834686217ded43bf35ee0fa23b20889a72a8a5e755d274"
+  },
+  {
+   "batch": "37",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch37.zip",
+   "size_bytes": "243893",
+   "file_count": "15",
+   "sha256": "bf8acb222069088ab1ffa9e801c122f74e1d3325c1130f8f1ee7bafa235e501a"
+  },
+  {
+   "batch": "38",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch38.zip",
+   "size_bytes": "47718",
+   "file_count": "12",
+   "sha256": "fc275aa2513ce0911996075f54dc59f96ddac41bf8ec1ceeabd99132a1a12be0"
+  },
+  {
+   "batch": "39",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch39.zip",
+   "size_bytes": "44424",
+   "file_count": "10",
+   "sha256": "b4ccbc0d7ca49453d020ca8ae02ca3855274917c81f811f8a5e467d0562572c5"
+  },
+  {
+   "batch": "40",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch40.zip",
+   "size_bytes": "46040",
+   "file_count": "10",
+   "sha256": "8a5512815c9a71738954c65e0f5ae890efcb8ab03423065bfa49483d3c3e4ec1"
+  },
+  {
+   "batch": "41",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch41.zip",
+   "size_bytes": "47294",
+   "file_count": "11",
+   "sha256": "9addef8013702cb7d298173379c31c7d64be2ffc51a4a5992f97f7d4d1222430"
+  },
+  {
+   "batch": "42",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch42.zip",
+   "size_bytes": "55971",
+   "file_count": "19",
+   "sha256": "202c828956dbb42406f8ffb4b511505b6eec53f914c20e3eb42ece15b0395a22"
+  },
+  {
+   "batch": "43",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch43.zip",
+   "size_bytes": "50762",
+   "file_count": "12",
+   "sha256": "a16061c26522522c8a36e3e6e1dda824591b3a168afb493568c6c29a86474efb"
+  },
+  {
+   "batch": "44",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch44.zip",
+   "size_bytes": "50719",
+   "file_count": "12",
+   "sha256": "2b8f3169f36a64a8dd0ff11f66d244c7dc9d2173d8172badb370da5f99a14fb3"
+  },
+  {
+   "batch": "45",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch45.zip",
+   "size_bytes": "54574",
+   "file_count": "12",
+   "sha256": "dda9b3aab7018125cd0efc6bcbc44eeefcd1263c8bb943591e266dd48a486950"
+  },
+  {
+   "batch": "46",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch46.zip",
+   "size_bytes": "28965",
+   "file_count": "13",
+   "sha256": "1b2d2f2a74a94762addbb1193202e2a066bdf0edc07c2a003db4f55eddc41407"
+  },
+  {
+   "batch": "47",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch47.zip",
+   "size_bytes": "65145",
+   "file_count": "17",
+   "sha256": "a33c7977f52ad902c32bcf522799d897757ddf25fa3f383d2b42219807fa9bbc"
+  },
+  {
+   "batch": "48",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch48.zip",
+   "size_bytes": "168473",
+   "file_count": "30",
+   "sha256": "801cf37179981741182e791dcec24b8d780268c989e9140867f4b2df0e600c1b"
+  },
+  {
+   "batch": "49",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch49.zip",
+   "size_bytes": "53611",
+   "file_count": "12",
+   "sha256": "6ce4c08fb75d75d8c8684627250e6a79ff43952cf354aebfc84d42cb056e7f36"
+  },
+  {
+   "batch": "50",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch50.zip",
+   "size_bytes": "62701",
+   "file_count": "14",
+   "sha256": "ee814f971adc26bbfa2cf53d22b141c6989b33e687789a7a69e00ab8c78cb5ed"
+  },
+  {
+   "batch": "51",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch51.zip",
+   "size_bytes": "86795",
+   "file_count": "13",
+   "sha256": "b3f19eff53677957fda1857b1fa8ab8c08a7fb487f4643346aac00be06f0b7ba"
+  },
+  {
+   "batch": "52",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch52.zip",
+   "size_bytes": "92432",
+   "file_count": "13",
+   "sha256": "a9d371bd4e67594b49c5b28ba10271e76febe0067a69f933e9fdf33ce70ac21b"
+  },
+  {
+   "batch": "53",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch53.zip",
+   "size_bytes": "99382",
+   "file_count": "13",
+   "sha256": "e2909b29102a3b27b54a1eeabb6bf4169b72f2cee5fe7353cfd2b673ddead5f6"
+  },
+  {
+   "batch": "54",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch54.zip",
+   "size_bytes": "87045",
+   "file_count": "13",
+   "sha256": "70ee7f017a205474bdbadcaed1eeedc43c6ccb753faf08294ac95fe6fdab2fd6"
+  },
+  {
+   "batch": "55",
+   "archive": "pharaoh-clean-c-g2-g3-g4-batch55.zip",
+   "size_bytes": "92900",
+   "file_count": "13",
+   "sha256": "398ae3ac91598e574a80d707ffe8955e887dcc9d6481fd98b87969b99f5ec47e"
+  }
+ ],
+ "entries": {
+  "0x00461F90": {
+   "name": "pharaoh_walker_reset_combat",
+   "batch": 1,
+   "notes": "Checked 0x184/0x38 strides, byte-only stores +130/+154, ordering +138 before +134; no player counter."
+  },
+  "0x00462180": {
+   "name": "pharaoh_walker_generation_live",
+   "batch": 55,
+   "notes": "Complete target branch reconstruction: all 52 destinations, 210 in-range types and native default. Full native function 5307 instruction starts, export prefix 5305 matched. 554 bytes of primary and secondary switch tables verified. 1143 differential cases and 9326 matching owner calls; 4869 native instruction starts visited. All initialized/read/written arena bytes match except mapped code/IAT and test stack. Owner adapters (including external 0045B880) and full native integration remain unverified. Replaces Batch54 partial module."
+  },
+  "0x00467450": {
+   "name": "pharaoh_entertainer_determine_destination",
+   "batch": 1,
+   "notes": "ASM confirms building ID array return, byte offsets +A7/+A8/+A9, signed worker count and strict <1000 fallback. Jump-table mapping derived from Ghidra/legacy; raw jump table bytes absent. 004B28F0 remains callback."
+  },
+  "0x0046F200": {
+   "name": "pharaoh_monument_check_completion_live",
+   "batch": 25,
+   "notes": "Native branch table, completion messages and callbacks; static review only."
+  },
+  "0x0046FA40": {
+   "name": "pharaoh_map_grids_clear_all",
+   "batch": 1,
+   "notes": "Uses supplied grid_reset.h unchanged (existing interface). Checked all 18 sizes, 0x32C4 DWORD fill -1, 11 image counts and call order. Existing context callbacks retained."
+  },
+  "0x00472790": {
+   "name": "pharaoh_formation_spawn_members",
+   "batch": 10,
+   "notes": "Building ID +6 read once, player re-read between route attempts, owner and type live after callbacks, recount even for nonpositive count."
+  },
+  "0x00478440": {
+   "name": "pharaoh_editor_paint_apply_live",
+   "batch": 42,
+   "notes": "Special-point tools, brush passes and terrain refresh. Native helpers 00477F60 and 0051F780 inspected; raw-width adapters needed. Static comparison and mock-based tests only."
+  },
+  "0x0047E340": {
+   "name": "pharaoh_walker_service_choices_live",
+   "batch": 21,
+   "notes": "Direction offsets confirmed; shared service grid."
+  },
+  "0x0047F200": {
+   "name": "pharaoh_map_find_short_water_span",
+   "batch": 18,
+   "notes": "Cardinal/diagonal conditions, direction priority and mark rejection."
+  },
+  "0x0047F3E0": {
+   "name": "pharaoh_ferry_scan_crossing",
+   "batch": 10,
+   "notes": "Native jump table bytes verified at 0x0047F50C. Probe is one cell beyond retained endpoint; successful land probe writes length 40, exhausted water scan length 41. Existing shore owner ignores unused third native argument."
+  },
+  "0x00482C10": {
+   "name": "pharaoh_map_reduce_wall_and_building_values",
+   "batch": 18,
+   "notes": "Signed word decrement, maximum scratch, 5x5 clipped region."
+  },
+  "0x00483000": {
+   "name": "pharaoh_building_reduce_nearby_service_value",
+   "batch": 15,
+   "notes": "Clipped 5x5, link following, signed +0x48, maximum starts at 1000, subtract then clamp signed 16-bit, count per tile not per unique building. Static only."
+  },
+  "0x00485DC0": {
+   "name": "pharaoh_map_update_undo_timer",
+   "batch": 18,
+   "notes": "Undo invalidation and native buffer sizes; type exceptions."
+  },
+  "0x004860D0": {
+   "name": "pharaoh_map_vegetation_grow_live",
+   "batch": 33,
+   "notes": "31-step LFSR, wrapping growth bytes, original backwards candidate pointer quirk."
+  },
+  "0x004867E0": {
+   "name": "pharaoh_map_find_terrain_target",
+   "batch": 5,
+   "notes": "ASM: full-map wrapper, reads height then width; zero min bounds, preserves return EAX."
+  },
+  "0x00486810": {
+   "name": "pharaoh_map_find_terrain_target_region",
+   "batch": 5,
+   "notes": "ASM: mask-specific availability, 0x80000 reject, exact 8 neighbours for 0x40000, signed walker ID, byte 0xff, 3999-entry chunks, one-based selection, signed remainder and quotient stores."
+  },
+  "0x00488350": {
+   "name": "pharaoh_farm_grow",
+   "batch": 2,
+   "notes": "AL-only return; delay byte +AD, wrapped signed16 progress, clamp only for nonzero capacity, draw after growth."
+  },
+  "0x00488E90": {
+   "name": "pharaoh_map_fertility_refresh_region",
+   "batch": 2,
+   "notes": "Preserves two x87 truncations for dry terrain, live coefficient pointers, byte store, scratch cursor after each tile/row; supplied x87 multiply-pair helper uses neutral second factor for single multiply."
+  },
+  "0x00489030": {
+   "name": "pharaoh_map_fertility_refresh_all",
+   "batch": 1,
+   "notes": "Inclusive width-1,height-1; flag 1. Native callee cleans stack; callback for region implementation."
+  },
+  "0x00489B70": {
+   "name": "pharaoh_walker_update_cycle_live",
+   "batch": 9,
+   "notes": "Native 2000 walker slots, player reset offsets, reciprocal target check, type dispatch using shared current ID, re-read after callbacks."
+  },
+  "0x0048AE50": {
+   "name": "pharaoh_delivery_choose_destination_live",
+   "batch": 8,
+   "notes": "Five-stage fallback re-reads resource byte, stores AX at +0x5E and returns unmodified full EAX."
+  },
+  "0x0048AEF0": {
+   "name": "pharaoh_delivery_finish_live",
+   "batch": 18,
+   "notes": "Three native jump tables, signed payload comparison and target state transitions; Batch08 dependency."
+  },
+  "0x0048B4A0": {
+   "name": "pharaoh_walker_cart_image_live",
+   "batch": 25,
+   "notes": "Native dispatch tables; 256 differential cases. Export trailing table excluded."
+  },
+  "0x0048E5E0": {
+   "name": "pharaoh_walker_dispatch_to_fire",
+   "batch": 16,
+   "notes": "Distinct burning presence/list counts; native search distance must alias context state."
+  },
+  "0x00492650": {
+   "name": "pharaoh_criminal_find_target",
+   "batch": 17,
+   "notes": "Signed money tests, 3999 buildings, candidate count store before tile, 1-based route result."
+  },
+  "0x00492D20": {
+   "name": "pharaoh_walker_robber_target_live",
+   "batch": 21,
+   "notes": "Resource dispatch table confirmed; route and tomb adapters."
+  },
+  "0x00492FC0": {
+   "name": "pharaoh_monument_consume_most_valuable_resource",
+   "batch": 7,
+   "notes": "PE switch table 0x00493088/90 verified, signed price comparison, wrap decrement and four receiver contexts; replay 300 cases, tomb calls intercepted."
+  },
+  "0x00495840": {
+   "name": "pharaoh_fishing_trade_select_destination",
+   "batch": 13,
+   "notes": "PE confirms signed 16-bit payload and signed resource threshold at +4, subtract four even for 1..3, re-read current walker and player after destination selection."
+  },
+  "0x00495950": {
+   "name": "pharaoh_fishing_select_destination",
+   "batch": 10,
+   "notes": "Boat ID +0x84 signed, action=10 and unsigned +0x6F<12; current walker re-read after callback, low-word destination and byte player+0x4494."
+  },
+  "0x00495C10": {
+   "name": "pharaoh_buyer_set_destination",
+   "batch": 2,
+   "notes": "Re-reads building coordinates on retry size 3; result always full EAX zero."
+  },
+  "0x00495CF0": {
+   "name": "pharaoh_buyer_dispatch_food",
+   "batch": 1,
+   "notes": "Reads +BC before +9C; propagates full EAX (callee returns 0/1)."
+  },
+  "0x00495DE0": {
+   "name": "pharaoh_buyer_finish_shopping",
+   "batch": 1,
+   "notes": "AL test; state byte +0E only on empty inventory."
+  },
+  "0x00495E10": {
+   "name": "pharaoh_buyer_choose_next_goods",
+   "batch": 3,
+   "notes": "Unsigned visit count <3; native signed stock, wrapping deficit, four-slot hundreds selector; release previous source before selecting. No new bounds guards."
+  },
+  "0x00495F00": {
+   "name": "pharaoh_buyer_choose_next_food",
+   "batch": 3,
+   "notes": "Unsigned visit count <3; native signed stock, wrapping deficit, four-slot hundreds selector; release previous source before selecting. No new bounds guards."
+  },
+  "0x00496010": {
+   "name": "pharaoh_buyer_dispatch_goods",
+   "batch": 1,
+   "notes": "Global current walker used for lookup, explicit walker still forwarded; full EAX."
+  },
+  "0x00496060": {
+   "name": "pharaoh_buyer_dispatch_and_choose_next",
+   "batch": 3,
+   "notes": "Switch mapping 0..7 food and 8..11 goods from supplied pseudocode; raw jump bytes unavailable. Re-read current walker after each dispatch. Store visited source then increment count."
+  },
+  "0x00496660": {
+   "name": "pharaoh_buyer_spawn_goods_carriers",
+   "batch": 2,
+   "notes": "Always spawns first carrier; cap 4; withdraw first, re-read player/coordinates per creation; jump table mapping provisional."
+  },
+  "0x004968A0": {
+   "name": "pharaoh_buyer_spawn_food_carriers",
+   "batch": 2,
+   "notes": "Granary 0x47/0xbf; cap 8; native ignores bazaar and withdraw return; jump table mapping provisional."
+  },
+  "0x00496C70": {
+   "name": "pharaoh_buyer_load_food",
+   "batch": 2,
+   "notes": "Stockpile gate including default -1; signed positive load test; amount reread after carriers. Jump table mapping provisional."
+  },
+  "0x00496DE0": {
+   "name": "pharaoh_buyer_load_goods",
+   "batch": 2,
+   "notes": "Signed count; amount increments by loads*100 even when carrier cap reached; jump table mapping provisional."
+  },
+  "0x00497A30": {
+   "name": "pharaoh_walker_find_roam_tile",
+   "batch": 18,
+   "notes": "Distance 8 then four distance-3 probes, unsigned direction rotation, boundary clamp."
+  },
+  "0x00497CF0": {
+   "name": "pharaoh_walker_check_target_live",
+   "batch": 32,
+   "notes": "Actual function extent only; export extends beyond return. Target checks preserve byte timer."
+  },
+  "0x004991A0": {
+   "name": "pharaoh_soldier_tick_live",
+   "batch": 39,
+   "notes": "523 native instruction starts match EXE; typed record offsets checked at compile time. 22 targeted ASan/UBSan tests with stubbed dependencies. 00499E50 callback pending; 004A5DA0 prior batch owner and 0051CD80 native AL/error adapter required. Void interface; incidental EAX not modeled. No differential or native Windows execution."
+  },
+  "0x004999E0": {
+   "name": "pharaoh_walker_find_nearest_enemy_candidate",
+   "batch": 18,
+   "notes": "1999 walkers, native type filter, formation target and doubled distance penalty."
+  },
+  "0x00499B50": {
+   "name": "pharaoh_walker_combat_target_live",
+   "batch": 21,
+   "notes": "Native byte/jump tables, strict priority and distance tests."
+  },
+  "0x00499E50": {
+   "name": "pharaoh_walker_select_projectile_target",
+   "batch": 42,
+   "notes": "Native 110-byte selector checked against PE, strict priority and distance, existing projectile path owner. Static comparison and mock-based tests only."
+  },
+  "0x004A2320": {
+   "name": "pharaoh_herd_find_reachable_target",
+   "batch": 12,
+   "notes": "Native 1999 walker scan, 30 entries maximum, signed reservation DWORD +0x138, building ID +0x5a, signed route length +0x3e, one-based result; route owner from Batch03."
+  },
+  "0x004A38A0": {
+   "name": "pharaoh_transport_unload_live",
+   "batch": 20,
+   "notes": "Native passenger array; follower jump table; intentionally resets passenger marker, not follower."
+  },
+  "0x004A3B00": {
+   "name": "pharaoh_walker_wait_schedule_live",
+   "batch": 21,
+   "notes": "Signed WORD counter; dependency must return native EAX."
+  },
+  "0x004A4340": {
+   "name": "pharaoh_walker_enqueue_for_building",
+   "batch": 3,
+   "notes": "Native returns boolean AL, not full EAX. Queue selector byte and slot stride 0x1c."
+  },
+  "0x004A4770": {
+   "name": "pharaoh_fishing_wait_at_building",
+   "batch": 10,
+   "notes": "Signed 16-bit wait increment with wrap, threshold 50; writes boat ID then action, saves and restores X then Y scratch globals before detach."
+  },
+  "0x004A5680": {
+   "name": "pharaoh_walker_update_boat_speed",
+   "batch": 18,
+   "notes": "Three byte states, 200-tick transitions, speed limit 18 and timer at +138."
+  },
+  "0x004A5DA0": {
+   "name": "pharaoh_walker_speed_schedule_live",
+   "batch": 21,
+   "notes": "Native mode table; side-effect-only C interface, incidental EAX not modeled."
+  },
+  "0x004A6300": {
+   "name": "pharaoh_warship_patrol_live",
+   "batch": 27,
+   "notes": "Four native secondary-action branches; jump table checked from PE; 17 host functional cases with stubbed callees; movement adapter required."
+  },
+  "0x004AE650": {
+   "name": "pharaoh_enemy_warship_attack_live",
+   "batch": 23,
+   "notes": "Native target and missile branches; water route and ram adapters required."
+  },
+  "0x004AED10": {
+   "name": "pharaoh_walker_ranged_attack_live",
+   "batch": 20,
+   "notes": "Native target selection and attack sequencing."
+  },
+  "0x004B1EF0": {
+   "name": "pharaoh_walker_service_roam_live",
+   "batch": 21,
+   "notes": "Persistent native EBX search counter, movement dependencies; requires full EAX from 004BAA10."
+  },
+  "0x004B21D0": {
+   "name": "pharaoh_walker_choose_road_turn",
+   "batch": 16,
+   "notes": "192 instruction comparisons matched full walker record, common stub for general direction."
+  },
+  "0x004B23C0": {
+   "name": "pharaoh_walker_follow_closely_live",
+   "batch": 23,
+   "notes": "Native bridge table and signed tile progress; live walker and monument bindings required."
+  },
+  "0x004B27E0": {
+   "name": "pharaoh_walker_route_ticks_live",
+   "batch": 9,
+   "notes": "Signed progress and direction tests, wrap word route progress, scratch reset on all exits."
+  },
+  "0x004B28F0": {
+   "name": "pharaoh_walker_route_to_closest",
+   "batch": 2,
+   "notes": "Land target index is separate from route length; boat result is length; mode3 fallback and 4-to-8 fallback; re-read coordinates after calls; signed route lengths preserved."
+  },
+  "0x004B2D20": {
+   "name": "pharaoh_walker_route_to_destination_live",
+   "batch": 31,
+   "notes": "Preserve land modes and water branches, signed JG for first path and nonzero final path. Route builders bound to prior batches."
+  },
+  "0x004B33D0": {
+   "name": "pharaoh_walker_update_route_direction",
+   "batch": 7,
+   "notes": "PE route stride 500, signed slot/progress, exact direction and detach order; replay 400 cases."
+  },
+  "0x004B3530": {
+   "name": "pharaoh_walker_check_next_terrain_live",
+   "batch": 33,
+   "notes": "Native terrain bit mask, signed route comparisons, two switch byte maps extracted from EXE. Ferry queue and movement dependencies require live binding."
+  },
+  "0x004B6E10": {
+   "name": "pharaoh_formation_create_legion_live",
+   "batch": 20,
+   "notes": "Eight legion identifiers; original 49 free slots; formation field offsets."
+  },
+  "0x004B70C0": {
+   "name": "pharaoh_recruiter_create_soldier_live",
+   "batch": 21,
+   "notes": "Recruitment priority, stock and morale; requires full EAX training adapter and road result synchronization."
+  },
+  "0x004B7960": {
+   "name": "pharaoh_formation_update_morale_live",
+   "batch": 9,
+   "notes": "Native IDs 1..49 inclusive; byte wrap and clamp; state and movement mode re-read after morale callback."
+  },
+  "0x004B8690": {
+   "name": "pharaoh_formation_recall_request_live",
+   "batch": 20,
+   "notes": "49 formations and 1999 walkers; shared map result restoration."
+  },
+  "0x004BAA10": {
+   "name": "pharaoh_walker_dispatch_service_live",
+   "batch": 35,
+   "notes": "Full native service type dispatch; temple upgrades and signed wrapping coverage counter; musician/dancer adapters required because supplied owner signatures omit native mode."
+  },
+  "0x004BB3F0": {
+   "name": "pharaoh_herds_initialize_live",
+   "batch": 42,
+   "notes": "Both herd classes, terrain retry and random pool advances. Native allocation, terrain and creation adapters required. Static comparison and mock-based tests only."
+  },
+  "0x004BBC10": {
+   "name": "pharaoh_flood_spawn_walkers",
+   "batch": 16,
+   "notes": "Eight spawn slots, original 31-step two-register RNG, pool update and CRT draw order."
+  },
+  "0x004BBD40": {
+   "name": "pharaoh_flood_spawn_effects_live",
+   "batch": 21,
+   "notes": "20 scheduled variants and wait times; current walker re-read."
+  },
+  "0x004BC1E0": {
+   "name": "pharaoh_laborer_find_priority_job",
+   "batch": 17,
+   "notes": "13 ordered searches; full EAX from first successful or last search."
+  },
+  "0x004BC480": {
+   "name": "pharaoh_pyramid_dispatch_worker_mode0",
+   "batch": 1,
+   "notes": "Forwards all three args and return value."
+  },
+  "0x004BCD60": {
+   "name": "pharaoh_walker_find_nearest_type_5d_from_walker",
+   "batch": 1,
+   "notes": "MOVSX signed x/y; forwards full EAX rather than Ghidra void."
+  },
+  "0x004BCF40": {
+   "name": "pharaoh_walker_combat_target_from_walker",
+   "batch": 11,
+   "notes": "Sign-extended coordinates, Y load before X; forwards full EAX."
+  },
+  "0x004BCF70": {
+   "name": "pharaoh_walker_combat_target_at",
+   "batch": 11,
+   "notes": "Native 68-byte switch table and five jump pointers checked directly in PE. Scans IDs 1..1999; strict score comparison, 32-bit wrapped differences; signed range check; re-reads result coordinates after path calls."
+  },
+  "0x004BD280": {
+   "name": "pharaoh_flood_world_initialize_global",
+   "batch": 1,
+   "notes": "Native tail jump with global receiver; full pointer result."
+  },
+  "0x004BD290": {
+   "name": "pharaoh_static_register_flood_destructor",
+   "batch": 3,
+   "notes": "Native push callback, call, pop ECX preserves EAX; owner invoked directly. Callback identity bound by caller."
+  },
+  "0x004BD2D0": {
+   "name": "pharaoh_flood_world_construct",
+   "batch": 1,
+   "notes": "Settings defaults then 30*0x1C vector ctor; returns receiver; SEH destructor adapter required."
+  },
+  "0x004BD550": {
+   "name": "pharaoh_floodplain_settings_begin_season",
+   "batch": 1,
+   "notes": "Stores +10,+0C,+1C then +20 before roll. Current player fields bound per clean signature."
+  },
+  "0x004BD660": {
+   "name": "pharaoh_flood_list_destroy_live",
+   "batch": 29,
+   "notes": "Destructor wrapper with empty unwind subobject destructor 005404A0; native EH guard required."
+  },
+  "0x004BD850": {
+   "name": "pharaoh_flood_list_process",
+   "batch": 2,
+   "notes": "Linked cursor at +0x18, starts head+0xc, clamps signed negative percent, preserves wrapped count and post-callback cursor reread. Exact x87 scaled count delegated to explicit host adapter; not implemented in this delta."
+  },
+  "0x004BD950": {
+   "name": "pharaoh_flood_tile_update_live",
+   "batch": 40,
+   "notes": "577 instruction starts match EXE; constants and dispatch table bytes checked. 29 targeted ASan/UBSan tests with dependency stubs. Native x87 FILD/FMUL/FMUL/__ftol delegated to explicit adapter; void logical return, incidental EAX not modeled. No native replay."
+  },
+  "0x004BE0D0": {
+   "name": "pharaoh_flood_list_advance_recede_pass",
+   "batch": 1,
+   "notes": "Signed counter <5; write before callback; arguments 0,1,1."
+  },
+  "0x004BE490": {
+   "name": "pharaoh_floods_begin_season",
+   "batch": 1,
+   "notes": "Native tail jump after adjusting receiver +32C40; context binds same subobject."
+  },
+  "0x004BE770": {
+   "name": "pharaoh_flood_season_update_live",
+   "batch": 32,
+   "notes": "Native numeric constants and flood state. Requires x87 primitive/flag adapter."
+  },
+  "0x004BED00": {
+   "name": "pharaoh_floods_reduce_next_quality",
+   "batch": 1,
+   "notes": "Signed remainder by 8; delta (-3-r)*10; +1C from existing clean clamp binding."
+  },
+  "0x004BED40": {
+   "name": "pharaoh_floods_increase_next_quality",
+   "batch": 1,
+   "notes": "Signed remainder by 8; delta (r+3)*10; +1C from existing clean clamp binding."
+  },
+  "0x004BEEB0": {
+   "name": "pharaoh_laborer_find_work_live",
+   "batch": 42,
+   "notes": "Farm and monument selection, retry and cleanup; native thiscall callbacks and storage queries require binding. Farm mason scratch entries initialized in C; native entries not initialized. Static comparison and mock-based tests only."
+  },
+  "0x004C0F30": {
+   "name": "pharaoh_temple_complex_preview_live",
+   "batch": 50,
+   "notes": "Typed 7x13 footprint checks, rotation/key handling, mask fallback, two passes of temple-complex preview and center sprites. 32 traversal branches compressed to 112 row descriptors derived from native instruction execution with synthetic tables. 1152 differential tests, 225312 matching calls, matching final rotation and tint, 2380 of 2382 instruction starts visited; mocked dependencies. Valid native input ranges, actual integration not tested."
+  },
+  "0x004C2F50": {
+   "name": "pharaoh_temple_upgrade_draw_preview_live",
+   "batch": 24,
+   "notes": "Native chain traversal, signed building coordinates, 16-bit tint and image-group reload."
+  },
+  "0x004C5300": {
+   "name": "pharaoh_building_update_kingdom_group",
+   "batch": 3,
+   "notes": "Native player stride and both exact offsets; group result equals 1. Rating pointer supplied by host."
+  },
+  "0x004C58D0": {
+   "name": "pharaoh_building_file_transfer_record",
+   "batch": 3,
+   "notes": "Receiver forwarded as data; 0x1db0 bytes one item; close always after transfer; AL result."
+  },
+  "0x004C5970": {
+   "name": "pharaoh_high_score_store_live",
+   "batch": 16,
+   "notes": "76-byte record, exact field order, terminator copied, save thiscall adapter."
+  },
+  "0x004C5A40": {
+   "name": "pharaoh_high_score_update_live",
+   "batch": 19,
+   "notes": "Signed mission index, all status codes, baseline comparison even without record update."
+  },
+  "0x004C5CC0": {
+   "name": "pharaoh_window_dispatch_mode",
+   "batch": 3,
+   "notes": "Native tail dispatch, exact nonzero condition; both destinations are void in Ghidra."
+  },
+  "0x004C5CE0": {
+   "name": "pharaoh_ui_action_buttons_draw",
+   "batch": 13,
+   "notes": "PE confirms bit order 4,1,2 and focus values 3,1,2; mask and position re-read after drawing calls."
+  },
+  "0x004C5E60": {
+   "name": "pharaoh_message_dialog_draw_live",
+   "batch": 49,
+   "notes": "Typed message dialog layout, phrase substitutions, scroll geometry and all message subtypes including request quantity/plural/reward. 987 matching EXE instruction starts; 40 switch table bytes checked. 492 grouped ASan/UBSan checks using stubbed dependencies. No native dynamic equivalence or integration verified."
+  },
+  "0x004C6C70": {
+   "name": "pharaoh_message_window_draw_live",
+   "batch": 32,
+   "notes": "Message rendering and resource label branches; valid request record required; drawing adapters not dynamically verified."
+  },
+  "0x004C72B0": {
+   "name": "pharaoh_ui_draw_slider_thumb",
+   "batch": 4,
+   "notes": "Signed clamps; override read after percentage; max positive means no IDIV overflow from division by -1."
+  },
+  "0x004C7340": {
+   "name": "pharaoh_message_dialog_draw_controls_live",
+   "batch": 22,
+   "notes": "Native category branch and button tables; live drawing adapters."
+  },
+  "0x004C7770": {
+   "name": "pharaoh_message_dialog_handle_controls_live",
+   "batch": 22,
+   "notes": "Native tail 004C7BE2..004C7DA1 recovered directly from EXE; state and input adapters; incidental EAX not modeled."
+  },
+  "0x004C8750": {
+   "name": "pharaoh_tooltip_handle_hover_live",
+   "batch": 38,
+   "notes": "All 710 native instruction starts match EXE. 10800 differential cases compare EAX, callback count and 12 output fields, with all 710 instruction starts visited by subset interpreter. Existing typed trade/briefing owners require live context adapters; callbacks stubbed in tests. No native Windows replay."
+  },
+  "0x004C9750": {
+   "name": "pharaoh_tooltip_handle_overlay_live",
+   "batch": 47,
+   "notes": "970 instruction starts match original PE, 19-entry food selector verified for reachable indices, live rule table preserved. 896 grouped assertions with mocked dependencies ASan/UBSan, Windows x86 COFF compilation. Native game replay and full linking not performed. Four unowned tooltip helpers require adapters."
+  },
+  "0x004CA3D0": {
+   "name": "pharaoh_ui_resource_quantity_text",
+   "batch": 18,
+   "notes": "Both jump tables read from EXE; signed inventory words and singular/plural text selection."
+  },
+  "0x004CA600": {
+   "name": "pharaoh_building_select_percentage_caption",
+   "batch": 3,
+   "notes": "Signed divide by 10 truncates toward zero; exact thresholds, byte flag and language group."
+  },
+  "0x004CA6D0": {
+   "name": "pharaoh_building_select_value_caption",
+   "batch": 3,
+   "notes": "Signed comparisons, exact thresholds and text group."
+  },
+  "0x004CA770": {
+   "name": "pharaoh_building_warning_live",
+   "batch": 21,
+   "notes": "Native @L and %d. literals; preserves upper EAX bits."
+  },
+  "0x004CABD0": {
+   "name": "pharaoh_tooltip_draw_active_live",
+   "batch": 23,
+   "notes": "Native placement and colors, rich text and trade views require synchronized live bindings."
+  },
+  "0x004CB970": {
+   "name": "pharaoh_player_selection_open_bridge",
+   "batch": 17,
+   "notes": "Native tail jump only, requires binding to front_menu_open_player_selection (00516BB0). Bridge, not a separate algorithm."
+  },
+  "0x004CBA60": {
+   "name": "pharaoh_quoted_settings_construct_live",
+   "batch": 32,
+   "notes": "Two-pass parser, native rb mode and ordinal-based continuation. Valid native input required; malformed out-of-bounds inputs not tested."
+  },
+  "0x004CBD70": {
+   "name": "pharaoh_dual_buffer_release",
+   "batch": 1,
+   "notes": "Free first then clear pointer/value; re-read second after call; null pointer preserves associated value. DWORD fields semantic names tentative."
+  },
+  "0x004CCD60": {
+   "name": "pharaoh_ui_draw_centered_text_pair_live",
+   "batch": 8,
+   "notes": "Native 255-character cap plus unconditional space when first string non-null; may write terminator at byte 256."
+  },
+  "0x004CCF20": {
+   "name": "pharaoh_text_draw_number_between",
+   "batch": 10,
+   "notes": "Number formatted first into shared scratch, then prefix and separators and suffix; flag reset after draw."
+  },
+  "0x004CD1F0": {
+   "name": "pharaoh_bitmap_draw_relative_selection",
+   "batch": 3,
+   "notes": "Signed rectangle coordinates; origin y then x; 32-bit wrapping arithmetic."
+  },
+  "0x004CD2E0": {
+   "name": "pharaoh_bitmap_draw_relative_number_centered",
+   "batch": 3,
+   "notes": "Width right-left, signed shorts, y origin then x, original argument order."
+  },
+  "0x004CD340": {
+   "name": "pharaoh_bitmap_draw_relative_year",
+   "batch": 3,
+   "notes": "Signed rectangle coordinates; origin y then x; 32-bit wrapping arithmetic."
+  },
+  "0x004CD390": {
+   "name": "pharaoh_bitmap_draw_relative_text",
+   "batch": 3,
+   "notes": "Native callee has explicit font id, clean renderer expects resolved font; adapter required."
+  },
+  "0x004CDF80": {
+   "name": "pharaoh_static_construct_object_a",
+   "batch": 3,
+   "notes": "Tail jump with fixed ECX object; opaque result register retained."
+  },
+  "0x004CDF90": {
+   "name": "pharaoh_static_register_object_a_destructor",
+   "batch": 3,
+   "notes": "Native push callback, call, pop ECX preserves EAX; owner invoked directly. Callback identity bound by caller."
+  },
+  "0x004CDFD0": {
+   "name": "pharaoh_static_register_object_b_destructor",
+   "batch": 3,
+   "notes": "Native push callback, call, pop ECX preserves EAX; owner invoked directly. Callback identity bound by caller."
+  },
+  "0x004CEE00": {
+   "name": "pharaoh_bitmap_reverse_rows",
+   "batch": 13,
+   "notes": "PE confirms BMP offsets 10/18/22/34, width as byte stride, backwards source and destination row order; globals set before allocation and size re-read before copy."
+  },
+  "0x004CEED0": {
+   "name": "pharaoh_screenshot_write_bitmap",
+   "batch": 17,
+   "notes": "BMP 14+40 header, RGB565 bottom-up unpadded BGR24, allocation and return quirks."
+  },
+  "0x004D0650": {
+   "name": "pharaoh_frame_pixel_effect_live",
+   "batch": 25,
+   "notes": "Native random seed/pool and pixel effect; 48 differential cases."
+  },
+  "0x004D4D80": {
+   "name": "pharaoh_save_delete_refresh",
+   "batch": 17,
+   "notes": "Delete failure, native path construction and file selector reset; path argument unused by selector owner."
+  },
+  "0x004D4E20": {
+   "name": "pharaoh_scenario_save_full_live",
+   "batch": 23,
+   "notes": "Full native tail recovered from EXE; route and lowio adapters required."
+  },
+  "0x004D5100": {
+   "name": "pharaoh_saved_game_load_file",
+   "batch": 17,
+   "notes": "Reset then open; close sound, read, close file and reinitialize; no difficulty override."
+  },
+  "0x004D51B0": {
+   "name": "pharaoh_mission_load_file",
+   "batch": 17,
+   "notes": "Save difficulty, restore after read, adjust new player treasury, fresh player index."
+  },
+  "0x004D5520": {
+   "name": "pharaoh_scenario_save_short_live",
+   "batch": 23,
+   "notes": "Native tail recovered from EXE; short save order differs from full save; route and lowio adapters required."
+  },
+  "0x004D5980": {
+   "name": "pharaoh_map_load_reset_live",
+   "batch": 19,
+   "notes": "Map reset order; 150 event IDs, 200 empire objects and 60 route bytes; final tail call."
+  },
+  "0x004D6B60": {
+   "name": "pharaoh_game_frame_live",
+   "batch": 28,
+   "notes": "Frame dispatch, cursor tables, simulation cancellation, audio gates. 11 ordered host cases; live normalized-owner adapters required."
+  },
+  "0x004D75D0": {
+   "name": "pharaoh_foreground_dispatch_live",
+   "batch": 48,
+   "notes": "917 native instruction boundaries match export. 262 mock-based checks including all byte window selectors and selected early-return branches. Windows i686 COFF compilation and host ASan/UBSan passed. Native integration/differential execution not performed."
+  },
+  "0x004D8310": {
+   "name": "pharaoh_input_dispatch_live",
+   "batch": 53,
+   "notes": "Complete common entry, all 79 explicit selectors and 177 native default selectors. State 15 route editor reconstructs hit tests, insertion/movement, allocation, float-spilled geometry, endpoint updates, controls and deletion adapters. 11972 differential cases, 35043 matching mocked owner calls, 6259/6564 distinct native starts visited. Native full linking and owner behavior not verified. Compatibility names and context retained."
+  },
+  "0x004DD930": {
+   "name": "pharaoh_editor_route_remove_point_live",
+   "batch": 31,
+   "notes": "Preserve native sample estimation and stores, including AL-only return. x87 status and upper EAX not verified."
+  },
+  "0x004DE160": {
+   "name": "pharaoh_editor_region_bitmap_load_live",
+   "batch": 9,
+   "notes": "PE confirms filename Pharaohmaps.bmp; copy 84 bytes, allocate 1500000 bytes, re-read bitmap slot, leave freed slot unchanged."
+  },
+  "0x004DEBE0": {
+   "name": "pharaoh_mausoleum_preview_draw_live",
+   "batch": 20,
+   "notes": "Native terrain masks and preview operations."
+  },
+  "0x004DF2C0": {
+   "name": "pharaoh_city_undo_reset_mausoleum_parts",
+   "batch": 3,
+   "notes": "Table 0x005E2AE4..0x005E4274 exclusive, stride 0x34; low-byte compare, DWORD wrap; native stores 0x58,0x64,0x60,0x74,0x16 in order."
+  },
+  "0x004E1E10": {
+   "name": "pharaoh_warning_window_input_live",
+   "batch": 20,
+   "notes": "UI adapters; original callback order."
+  },
+  "0x004E2090": {
+   "name": "pharaoh_warning_scroll_drag_live",
+   "batch": 20,
+   "notes": "Native divide-fault adapter, scrollbar bounds and offset."
+  },
+  "0x004E2720": {
+   "name": "pharaoh_warning_draw_live",
+   "batch": 20,
+   "notes": "Five packed warning records, native offsets and 15000 tick expiry."
+  },
+  "0x004E5210": {
+   "name": "pharaoh_placement_base_construct_live",
+   "batch": 28,
+   "notes": "Native constructor; 52-byte temporary has nine uninitialized words; caller must supply captured stack residue, not inferred zeroes."
+  },
+  "0x004E5490": {
+   "name": "pharaoh_monument_preview_parts_live",
+   "batch": 24,
+   "notes": "Native orientation jump table, 52-byte projection stride, virtual predicate AL. Live context adapter required."
+  },
+  "0x004E5AE0": {
+   "name": "pharaoh_building_type_scaled_value",
+   "batch": 7,
+   "notes": "PE binary64 constants 67.0 and 0.5; EDX:EAX results 7/4 verified for all 65536 type bit patterns against formula; x87 status side effects not reproduced; purpose unspecified."
+  },
+  "0x004E6400": {
+   "name": "pharaoh_placement_houses_construct_live",
+   "batch": 28,
+   "notes": "Derived constructor including cleanup stages from PE. Native SEH host and stack-residue adapter required."
+  },
+  "0x004E6610": {
+   "name": "pharaoh_projection_update_second",
+   "batch": 4,
+   "notes": "Preserves forwarded EAX; native ECX +4c and mode 2; adjacent function excluded."
+  },
+  "0x004E6840": {
+   "name": "pharaoh_lighthouse_construct_live",
+   "batch": 18,
+   "notes": "Native receiver offsets, correct secondary Y from base Y and same registration slot; virtual update adapter."
+  },
+  "0x004E7200": {
+   "name": "pharaoh_city_health_sweep",
+   "batch": 17,
+   "notes": "Clamp rate, health offsets, walker reset and countdown store order."
+  },
+  "0x004E7700": {
+   "name": "pharaoh_locust_event_start_live",
+   "batch": 21,
+   "notes": "Locust spawn, building fields and sound filename verified; flood month adapter."
+  },
+  "0x004E7AC0": {
+   "name": "pharaoh_effect_spawn_live",
+   "batch": 20,
+   "notes": "31 LFSR steps, native DWORD random pool; predicate adapter; both observed direct callers discard EAX."
+  },
+  "0x004E7C90": {
+   "name": "pharaoh_building_special_road_nearby",
+   "batch": 4,
+   "notes": "Signed WORD coords +26/+28; native AL boolean, high EAX not defined as return."
+  },
+  "0x004E81D0": {
+   "name": "pharaoh_city_health_update_rating_live",
+   "batch": 31,
+   "notes": "Native player offsets, population bonus table, float coefficient and x87 conversion; divide-fault adapter."
+  },
+  "0x004E8840": {
+   "name": "pharaoh_city_sentiment_update_live",
+   "batch": 33,
+   "notes": "3999 building records, signed-byte mood clamps and native cause selection."
+  },
+  "0x004E8DB0": {
+   "name": "pharaoh_population_update_house_native_e4",
+   "batch": 5,
+   "notes": "ASM: wrapped 80 minus field +0x10, signed divide by 5, upgrade deduction -2; scan IDs 1..3999, state/house size/population checks, signed clamp 0..1000. Unknown E4 retains offset name."
+  },
+  "0x004E8EC0": {
+   "name": "pharaoh_population_ratio_penalty",
+   "batch": 5,
+   "notes": "ASM: three branches, signed thresholds 10/26/40/57; reread current player after percentage call. Existing percentage owner reports divide overflow; native exceptional path not replayed."
+  },
+  "0x004E91E0": {
+   "name": "pharaoh_population_add_displaced_to_census",
+   "batch": 5,
+   "notes": "ASM: wrapped displaced decrement, call existing census owner on live ages, zero and accumulate 100 signed words, update highest on strict greater-than. Census random state bound via existing owner interface."
+  },
+  "0x004E9890": {
+   "name": "pharaoh_city_gods_update_mood_live",
+   "batch": 33,
+   "notes": "Eight native difficulty tables extracted from EXE. Effects callback preserves third argument -1."
+  },
+  "0x004EA2C0": {
+   "name": "pharaoh_mission_evaluate_outcome_live",
+   "batch": 24,
+   "notes": "Native cached player/deadline state, signed outcome and mission ID, verified video filenames; callback adapters required."
+  },
+  "0x004EA920": {
+   "name": "pharaoh_mission_replay_refresh_availability",
+   "batch": 1,
+   "notes": "Single BYTE store of AL, not DWORD; existing clean owner found in campaign_continue.h despite pack callee annotation."
+  },
+  "0x004EAB10": {
+   "name": "pharaoh_animal_find_candidate",
+   "batch": 15,
+   "notes": "16 pairs from 0x005CDB78, land-open then extended fallback, occupied word check and AL terrain predicate; depends on Batch 14. Static only."
+  },
+  "0x004EABF0": {
+   "name": "pharaoh_map_animal_neighbor_live",
+   "batch": 20,
+   "notes": "Native direction tables and traversal; direct consumer reads only AL."
+  },
+  "0x004EAEC0": {
+   "name": "pharaoh_walker_hunter_target_live",
+   "batch": 19,
+   "notes": "Timer and rule offset, preserve full EAX upper bits; native spiral callback required."
+  },
+  "0x004EB000": {
+   "name": "pharaoh_walker_herd_action_live",
+   "batch": 32,
+   "notes": "Native random tables, RNG update, herd search; AL return, upper EAX requires adapter."
+  },
+  "0x004EC4A0": {
+   "name": "pharaoh_walker_water_destination_live",
+   "batch": 22,
+   "notes": "Exact RNG update order, direction tables, upper EAX fallback; mocked ring search tests."
+  },
+  "0x004EC7C0": {
+   "name": "pharaoh_animal_choose_action",
+   "batch": 15,
+   "notes": "Jump table 0x4EC968/0x4EC978 confirmed from EXE, 31 shift-register iterations, exact native RNG store order and action weights. Static only."
+  },
+  "0x004EC990": {
+   "name": "pharaoh_walker_search_target",
+   "batch": 6,
+   "notes": "ASM byte type predicate, state and action gates, signed scenario index and low-byte mode, doubled range, signed coordinates and ordered target stores; fallback only after zero result."
+  },
+  "0x004ECA70": {
+   "name": "pharaoh_walker_random_destination_live",
+   "batch": 21,
+   "notes": "RNG, terrain and coordinate tables, full EAX on fallback."
+  },
+  "0x004ECD40": {
+   "name": "pharaoh_walker_choose_random_action",
+   "batch": 17,
+   "notes": "31 LFSR rounds, native shared stores, threshold 50/90/25, bound action table."
+  },
+  "0x004EDBB0": {
+   "name": "pharaoh_pyramid_draw_preview_live",
+   "batch": 24,
+   "notes": "Native mastaba and pyramid part tables and per-sample masks; surface binding required."
+  },
+  "0x004EEB60": {
+   "name": "pharaoh_pyramid_block_work_tick_live",
+   "batch": 25,
+   "notes": "Native block worker states and ramp updates; static review only."
+  },
+  "0x004EEF10": {
+   "name": "pharaoh_pyramid_temple_worker_live",
+   "batch": 20,
+   "notes": "Native worker state and destination, temple/pyramid conditions."
+  },
+  "0x004EFE30": {
+   "name": "pharaoh_pyramid_assign_worker",
+   "batch": 2,
+   "notes": "4000 building / 2000 walker scan, WORD worker claim, style 2 pending/mode split, mastaba +2 y, alternate complex temple tile and duplicate-worker check. Jump table mapping provisional; arguments 1/2 unused."
+  },
+  "0x004F0190": {
+   "name": "pharaoh_pyramid_assign_worker_mode1",
+   "batch": 1,
+   "notes": "Style==5 returns full EAX=0, otherwise forwards mode 1."
+  },
+  "0x004F01C0": {
+   "name": "pharaoh_pyramid_assign_worker_mode0",
+   "batch": 1,
+   "notes": "Mode 0, preserves EAX. Argument 1/2 names deliberately neutral pending full 004EFE30 reconstruction."
+  },
+  "0x004F4320": {
+   "name": "pharaoh_pyramid_retarget_worker",
+   "batch": 17,
+   "notes": "Full EAX failure depends on host binding for 004F3370; existing AL-only owner is insufficient. Integration adapter required."
+  },
+  "0x004F4440": {
+   "name": "pharaoh_pyramid_level_wait_live",
+   "batch": 8,
+   "notes": "AL boolean, signed wait counter wrap and clearing native building +0x64 after leveling."
+  },
+  "0x004F6AF0": {
+   "name": "pharaoh_ratings_advisor_draw_live",
+   "batch": 44,
+   "notes": "Panel animation, population/year goals, four rating columns, monument requirement, five advisor messages. Native switch table and all 944 instruction starts checked; 756 differential cases, 12633 matching calls and five matching globals with mocked dependencies. Actual drawing adapters and full native integration not validated."
+  },
+  "0x004F78A0": {
+   "name": "pharaoh_monument_goal_score_live",
+   "batch": 29,
+   "notes": "Decompilation failed in Ghidra; resource and building-type dispatch tables recovered from PE. Extended x87 ABI/control and full integration unverified."
+  },
+  "0x005027B0": {
+   "name": "pharaoh_storage_visible_resource_count",
+   "batch": 7,
+   "notes": "PE confirms two row-limit calls and re-reading count on loop; differential replay 400 cases."
+  },
+  "0x00515C60": {
+   "name": "pharaoh_sidebar_tooltips_live",
+   "batch": 17,
+   "notes": "15 entries, compact horizontal placement, reload coordinates and button pointer, native trailing trigger binding."
+  },
+  "0x00516020": {
+   "name": "pharaoh_info_draw_primary_border",
+   "batch": 3,
+   "notes": "Native player stride and both field offsets, exact flag, rectangle size and origin; secondary uses count >5."
+  },
+  "0x00516590": {
+   "name": "pharaoh_static_register_routing_destructor",
+   "batch": 3,
+   "notes": "Native push callback, call, pop ECX preserves EAX; owner invoked directly. Callback identity bound by caller."
+  },
+  "0x00516630": {
+   "name": "pharaoh_ui_profile_screen_draw_live",
+   "batch": 16,
+   "notes": "Recovered tail jump 005165C0 from EXE; native scrollbar percentage."
+  },
+  "0x00516720": {
+   "name": "pharaoh_ui_profile_rows_draw_live",
+   "batch": 16,
+   "notes": "Twelve list rows, four action buttons; cached action font."
+  },
+  "0x005168E0": {
+   "name": "pharaoh_ui_profile_list_scroll_click",
+   "batch": 5,
+   "notes": "ASM: count>12, inclusive bounds, clamp at 130, store scroll before redraw byte."
+  },
+  "0x00517F20": {
+   "name": "pharaoh_map_reachable_land_extended",
+   "batch": 14,
+   "notes": "PE instruction comparison: cost -3 or nonnegative through 4; -1 only with terrain mask 0x1000; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x005186D0": {
+   "name": "pharaoh_map_reachable_unrestricted",
+   "batch": 15,
+   "notes": "Unrestricted 4-neighbor BFS; no terrain/boundary checks. 20 native instruction replays matched."
+  },
+  "0x00518880": {
+   "name": "pharaoh_map_reachable_land_extended_exclude_three",
+   "batch": 14,
+   "notes": "PE instruction comparison: extended cost through 4 except 3; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x00518DD0": {
+   "name": "pharaoh_map_find_land_extended_target",
+   "batch": 14,
+   "notes": "PE instruction comparison: extended cost except 1 and 3; also accepts 6; reverse index tie-break; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x005190A0": {
+   "name": "pharaoh_map_route_find_land_fallback",
+   "batch": 3,
+   "notes": "Target marker -1-i, duplicates overwrite, count<=0 clears only. West target returns before distance write (ASM 519322), other directions write first. Fighting predicate called before checking signed costs; preserve re-read and queue tail after failure."
+  },
+  "0x00519390": {
+   "name": "pharaoh_map_reachable_land_exclude_three",
+   "batch": 14,
+   "notes": "PE instruction comparison: land cost >=0 except 3; friendly fighting check first; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x005195E0": {
+   "name": "pharaoh_map_reachable_land_road_or_five",
+   "batch": 14,
+   "notes": "PE instruction comparison: land cost 0..2 or 5; friendly fighting check first; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x00519840": {
+   "name": "pharaoh_map_reachable_land_road",
+   "batch": 14,
+   "notes": "PE instruction comparison: land cost 0..2; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x00519A30": {
+   "name": "pharaoh_map_routing_entertainer_distances",
+   "batch": 1,
+   "notes": "Native N,E,S,W order; signed route bytes 0..2; origin distance=1; ring wraps after 0xCB0F; no added bounds or visited checks."
+  },
+  "0x00519BE0": {
+   "name": "pharaoh_map_reachable_land_open_terrain",
+   "batch": 14,
+   "notes": "PE instruction comparison: cost >=0 or -1 with terrain mask 0x10004 and building ID zero; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x00519E30": {
+   "name": "pharaoh_map_route_find_road",
+   "batch": 3,
+   "notes": "Native 0x32c40 clear, signed grid cost, reverse target priority and 1-based result; queue N,E,S,W, exact ring wrap. Requires bordered grid and valid target count as native."
+  },
+  "0x0051A030": {
+   "name": "pharaoh_map_reachable_secondary_road",
+   "batch": 14,
+   "notes": "PE instruction comparison: secondary cost 0..2; separate grid 0x00EBAB20; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x0051A220": {
+   "name": "pharaoh_map_find_secondary_road_target",
+   "batch": 14,
+   "notes": "PE instruction comparison: secondary cost 0..2; target list reverse index tie-break; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x0051A9D0": {
+   "name": "pharaoh_map_find_weighted_target_live",
+   "batch": 25,
+   "notes": "Weighted search, native queue/scratch state; 120 differential cases."
+  },
+  "0x0051B040": {
+   "name": "pharaoh_map_reachable_citizen",
+   "batch": 14,
+   "notes": "PE instruction comparison: citizen cost >= 0; 80 differential cases matched EAX, full scratch distance/queue and four globals."
+  },
+  "0x0051B220": {
+   "name": "pharaoh_map_route_find_citizen_fallback",
+   "batch": 3,
+   "notes": "Native 0x32c40 clear, signed grid cost, reverse target priority and 1-based result; queue N,E,S,W, exact ring wrap. Requires bordered grid and valid target count as native."
+  },
+  "0x0051B400": {
+   "name": "pharaoh_map_route_build_land",
+   "batch": 3,
+   "notes": "Exact comparison/tie priority (preferred then first), 4/8 stride, reverse direction suppression, path 500 fails after writing scratch[499]. No route slot modification on failure. Neighbor offsets bound from image; actual movement offsets from ASM."
+  },
+  "0x0051D160": {
+   "name": "pharaoh_water_routing_fill_eight",
+   "batch": 15,
+   "notes": "Water grid 0xED4140, sentinel 0xff, exact eight-neighbor order, 50,000 iteration cap, no search counter increment. 20 native instruction replays matched."
+  },
+  "0x0051D420": {
+   "name": "pharaoh_map_reachable_land_cost_six",
+   "batch": 15,
+   "notes": "Land costs -3, 0..4, 6, or -1 with mask 0x1000. Friendly check before cost. 20 native instruction replays matched."
+  },
+  "0x0051D6D0": {
+   "name": "pharaoh_map_find_land_cost_six_target",
+   "batch": 15,
+   "notes": "Reverse target scan, 1-based index, same cost predicate. 20 native instruction replays matched."
+  },
+  "0x0051D980": {
+   "name": "pharaoh_map_backtrack_directional",
+   "batch": 15,
+   "notes": "Uses mutable eight-step table and directional tie-break, first bias_steps+1 moves use original endpoint; 500th move fails before copy. Static only."
+  },
+  "0x0051DC10": {
+   "name": "pharaoh_map_route_build_water",
+   "batch": 3,
+   "notes": "Water tie prefers bit16 transition 1->0, otherwise random equality. Random state sampled once, tile random mode1 per step. Direction helper arguments unchanged natively. Path limit and scratch writes match land builder."
+  },
+  "0x005208C0": {
+   "name": "pharaoh_city_draw_with_overlay",
+   "batch": 3,
+   "notes": "Unsigned byte redraw comparison after both draws, clear before overlay call."
+  },
+  "0x005208F0": {
+   "name": "pharaoh_ui_build_menu_labels",
+   "batch": 16,
+   "notes": "Ten primary labels; dynamic submenu count and selected row."
+  },
+  "0x00520B60": {
+   "name": "pharaoh_logo_draw_and_reset_timer",
+   "batch": 3,
+   "notes": "Clear then re-read draw args and write timer after draw."
+  },
+  "0x00520B90": {
+   "name": "pharaoh_ui_name_entry_panel",
+   "batch": 17,
+   "notes": "Frame, localized text, selected color, input reset, bitmap text and caret."
+  },
+  "0x00520D00": {
+   "name": "pharaoh_ui_menu_list_draw",
+   "batch": 12,
+   "notes": "42 rows with native 28-byte stride; rows 0 and 21 force default font; focus precedes selection; final row focus value 43."
+  },
+  "0x00523EA0": {
+   "name": "pharaoh_request_advisor_draw_live",
+   "batch": 34,
+   "notes": "Reconstructed request rows, three native switch maps, signed amount scaling, five-row limit, preserved callback argument snapshots and empty-state branch."
+  },
+  "0x00524840": {
+   "name": "pharaoh_advisor_political_controls_live",
+   "batch": 22,
+   "notes": "Native live player views and focus snapshots before availability queries."
+  },
+  "0x00524E20": {
+   "name": "pharaoh_ui_finance_rates_panel",
+   "batch": 16,
+   "notes": "11 rows, correct comparison and saved font across text/number draws."
+  },
+  "0x005250F0": {
+   "name": "pharaoh_ui_finance_amount_panel",
+   "batch": 16,
+   "notes": "Four fixed amounts and selected city +445C."
+  },
+  "0x005253C0": {
+   "name": "pharaoh_ui_finance_amount_buttons",
+   "batch": 16,
+   "notes": "Seven border draws; fresh shared state after each call."
+  },
+  "0x005255A0": {
+   "name": "pharaoh_ui_finance_value_panel",
+   "batch": 16,
+   "notes": "Reset text width; re-read selected city and width after text draw."
+  },
+  "0x00525720": {
+   "name": "pharaoh_ui_gift_draw_live",
+   "batch": 21,
+   "notes": "Player field views, three price tiers, rereads after UI calls."
+  },
+  "0x00525B90": {
+   "name": "pharaoh_ui_trade_route_panel_draw",
+   "batch": 12,
+   "notes": "Native 106-byte empire city records, byte +0x58; one or two multiline calls with live origin and font reads."
+  },
+  "0x00525CB0": {
+   "name": "pharaoh_population_advisor_draw_live",
+   "batch": 48,
+   "notes": "1588 native instruction boundaries match export. 15 mock-based checks including opening animation, six graph orders, population and migration summary. Windows i686 COFF compilation and host ASan/UBSan passed. Native integration/differential execution not performed."
+  },
+  "0x005271F0": {
+   "name": "pharaoh_ui_two_button_focus_refresh",
+   "batch": 13,
+   "notes": "PE confirms only focus 0..2 updates cache; second draw uses fresh coordinates but original branch flags."
+  },
+  "0x00527360": {
+   "name": "pharaoh_advisor_population_history_live",
+   "batch": 22,
+   "notes": "Native history window, scale, clipping and date labels; history and drawing bindings required."
+  },
+  "0x00527710": {
+   "name": "pharaoh_advisor_draw_population_age_graph",
+   "batch": 18,
+   "notes": "100 signed word age counts, large/small graph paths."
+  },
+  "0x005278E0": {
+   "name": "pharaoh_advisor_draw_population_age_group_graph",
+   "batch": 18,
+   "notes": "20 signed dword age group counts, labels and clip bottom restoration."
+  },
+  "0x00527BF0": {
+   "name": "pharaoh_advisor_health_draw_live",
+   "batch": 32,
+   "notes": "Typed renderer and live state bindings."
+  },
+  "0x00528360": {
+   "name": "pharaoh_advisor_education_coverage_live",
+   "batch": 31,
+   "notes": "Native animation and coverage labels; renderer context bindings required."
+  },
+  "0x00528950": {
+   "name": "pharaoh_advisor_entertainment_coverage_live",
+   "batch": 31,
+   "notes": "Native entertainment and culture publication adapters; drawing calls ordered."
+  },
+  "0x00528F10": {
+   "name": "pharaoh_advisor_festival_status_live",
+   "batch": 20,
+   "notes": "Festival status, drawing and unresolved tail adapter."
+  },
+  "0x005292B0": {
+   "name": "pharaoh_info_draw_secondary_border",
+   "batch": 3,
+   "notes": "Native player stride and both field offsets, exact flag, rectangle size and origin; secondary uses count >5."
+  },
+  "0x00529320": {
+   "name": "pharaoh_advisor_draw_religion_panel",
+   "batch": 18,
+   "notes": "Five availability flags, update selected god, drawing order."
+  },
+  "0x00529530": {
+   "name": "pharaoh_advisor_festival_costs_live",
+   "batch": 20,
+   "notes": "Native cost labels and live state."
+  },
+  "0x005298E0": {
+   "name": "pharaoh_advisor_religion_draw_live",
+   "batch": 32,
+   "notes": "Typed renderer and temple state bindings."
+  },
+  "0x0052A250": {
+   "name": "pharaoh_finance_advisor_draw_live",
+   "batch": 42,
+   "notes": "16 accounting rows, animation, tax adjustment and treasury. Unknown accounting fields offset-labelled; drawing adapters required. Static comparison and mock-based tests only."
+  },
+  "0x0052B520": {
+   "name": "pharaoh_advisor_draw_provision_panel",
+   "batch": 18,
+   "notes": "Frame animation, shared provision count input, text width."
+  },
+  "0x0052B6D0": {
+   "name": "pharaoh_monument_provision_draw_live",
+   "batch": 45,
+   "notes": "Resource rows, all monument definition variants, progress and provision quantities. Seven native jump tables extracted from EXE. 924 differential cases and 46735 matched calls, all 951 instruction starts visited. Mocked dependencies; full native integration not validated."
+  },
+  "0x0052C570": {
+   "name": "pharaoh_city_summary_draw_live",
+   "batch": 46,
+   "notes": "All summary rows reconstructed from exported native instructions; signed religion bytes, event iteration, font selection and fault adapter. 17 grouped ASan/UBSan checks using stubbed owners. Original EXE and prior cumulative manifest unavailable. Candidate delta, verify no duplicate before merging."
+  },
+  "0x0052D4D0": {
+   "name": "pharaoh_empire_window_draw_frame",
+   "batch": 1,
+   "notes": "Call border then tail jump info panel; same clean state and operations."
+  },
+  "0x0052D4E0": {
+   "name": "pharaoh_ui_empire_trade_window",
+   "batch": 17,
+   "notes": "Border, 8 button frames, separate lower panels, fresh screen dimensions."
+  },
+  "0x0052DB10": {
+   "name": "pharaoh_empire_window_draw_city_trade_live",
+   "batch": 43,
+   "notes": "All city-type branches, closed/open trade routes, resource scaling tables from EXE, signed opening cost and exact drawing call sequence. 288 differential cases against interpreted EXE with matched mocked callees and text-width state. Drawing context adapters still required; no native game replay."
+  },
+  "0x0052E6F0": {
+   "name": "pharaoh_ui_editor_tool_labels_live",
+   "batch": 21,
+   "notes": "Native label order and highlight colors."
+  },
+  "0x0052EC50": {
+   "name": "pharaoh_empire_editor_info_draw_live",
+   "batch": 41,
+   "notes": "881 instruction starts including NOP padding match EXE; native tail target 0052E8C0 implemented as local helper (not counted separately); 27 targeted host cases with stubbed drawing. 0047D350 verified zero and folded; hint and animation callbacks must bind existing native-equivalent owners. Logical void return; incidental EAX and native drawing not verified."
+  },
+  "0x0052F850": {
+   "name": "pharaoh_ui_draw_raised_language_button",
+   "batch": 3,
+   "notes": "Read height before flag clear; draw frame, re-read height/origins/font after frame; exact language group and entry."
+  },
+  "0x0052F8B0": {
+   "name": "pharaoh_empire_map_draw_live",
+   "batch": 48,
+   "notes": "987 native instruction boundaries match export. 6 mock-based checks including scroll clamps, city sprites, route display, editor selection and event markers. Windows i686 COFF compilation and host ASan/UBSan passed. Native integration/differential execution not performed."
+  },
+  "0x005305E0": {
+   "name": "pharaoh_ui_editor_signed_value_panel",
+   "batch": 16,
+   "notes": "Signed WORD, magnitude promoted before negation; reread after border."
+  },
+  "0x00530780": {
+   "name": "pharaoh_ui_editor_three_values_panel",
+   "batch": 16,
+   "notes": "Signed truncating division by 15, 30, 20 and native rect stride."
+  },
+  "0x005309B0": {
+   "name": "pharaoh_ui_keypad_draw_live",
+   "batch": 21,
+   "notes": "Draw order, 12 buttons, snapshot highlight before callbacks."
+  },
+  "0x00530D70": {
+   "name": "pharaoh_ui_selection_list_live",
+   "batch": 22,
+   "notes": "Native footer and split branches; normalized generic button and empire record bindings."
+  },
+  "0x00532340": {
+   "name": "pharaoh_ui_file_list_draw_live",
+   "batch": 21,
+   "notes": "Draw callbacks and native path capacity."
+  },
+  "0x005325F0": {
+   "name": "pharaoh_ui_file_list_without_extension_draw_live",
+   "batch": 21,
+   "notes": "Native file name extension removal."
+  },
+  "0x00532830": {
+   "name": "pharaoh_ui_draw_scroll_marker_live",
+   "batch": 8,
+   "notes": "Mode-specific 12/15 visible rows, position bounds, percentage scaling and native coordinate offsets."
+  },
+  "0x00532920": {
+   "name": "pharaoh_scenario_general_panel_live",
+   "batch": 26,
+   "notes": "Native scenario general panel; 64 differential call-trace cases with stubbed drawing owners."
+  },
+  "0x00532FE0": {
+   "name": "pharaoh_scenario_permission_panel_live",
+   "batch": 22,
+   "notes": "Native permission word offsets, AL prerequisite tests and popup early returns."
+  },
+  "0x00533470": {
+   "name": "pharaoh_scenario_goals_draw_live",
+   "batch": 32,
+   "notes": "Typed drawing operations; hidden native coordinates preserved."
+  },
+  "0x00533E70": {
+   "name": "pharaoh_ui_editor_status_draw_live",
+   "batch": 21,
+   "notes": "Scenario points, colors, and herd count; no-effect loops omitted."
+  },
+  "0x00534320": {
+   "name": "pharaoh_ui_empire_trade_resource_panel",
+   "batch": 16,
+   "notes": "Uses true return from trade amount lookup and one-based focused index; corrects Ghidra."
+  },
+  "0x005344C0": {
+   "name": "pharaoh_ui_draw_dialog_header",
+   "batch": 4,
+   "notes": "Frozen panel coordinates; re-read origins and fonts after each draw."
+  },
+  "0x00534540": {
+   "name": "pharaoh_ui_draw_message_92",
+   "batch": 4,
+   "notes": "Clear before panel, group 0x92 entry 0; origins re-read after panel."
+  },
+  "0x005345A0": {
+   "name": "pharaoh_ui_draw_dialog_option",
+   "batch": 4,
+   "notes": "Flag is equality to one, not truthiness; old geometry with new origins."
+  },
+  "0x00536620": {
+   "name": "pharaoh_network_draw_hint",
+   "batch": 3,
+   "notes": "Exact offsets, panel dimensions, text width and color; font re-read after panel."
+  },
+  "0x00536BA0": {
+   "name": "pharaoh_ui_draw_horizontal_strip",
+   "batch": 4,
+   "notes": "Single-block strip draws left cap, middle cycles five images; native scratch writes and re-reads preserved."
+  },
+  "0x00537140": {
+   "name": "pharaoh_text_cursor_draw",
+   "batch": 10,
+   "notes": "Signed wrapping elapsed, thresholds 200/400, noncanonical visible states still draw; re-read origins after line draws."
+  },
+  "0x005374A0": {
+   "name": "pharaoh_scenario_monument_draw_live",
+   "batch": 31,
+   "notes": "Native descending signed short comparator, 16-byte option and 28-byte button strides; resource dispatch table and tail recovered from EXE. Rating adapter includes x87 conversion."
+  },
+  "0x00537940": {
+   "name": "pharaoh_ui_player_portrait_panel_draw",
+   "batch": 12,
+   "notes": "PE instructions confirm player stride 0x49d8 and portrait offset 0x297c. Live panel origins re-read after each draw; portrait index captured before frame."
+  },
+  "0x00537A50": {
+   "name": "pharaoh_objective_panel_draw_live",
+   "batch": 19,
+   "notes": "Goal scaling selector table, live focus/font/width reads."
+  },
+  "0x00537CF0": {
+   "name": "pharaoh_scenario_trade_price_panel_live",
+   "batch": 22,
+   "notes": "Native column/ordinal counters, price and resource tables."
+  },
+  "0x00538050": {
+   "name": "pharaoh_advisor_hint_draw_live",
+   "batch": 33,
+   "notes": "All 12 button modes and three native jump tables checked. Callbacks for drawing and query owner bindings; valid IDIV inputs assumed."
+  },
+  "0x00538850": {
+   "name": "pharaoh_help_panel_draw_live",
+   "batch": 9,
+   "notes": "Signed entry threshold after wrap; panel origin and font globals re-read after child calls."
+  },
+  "0x00538940": {
+   "name": "pharaoh_modal_buttons_draw_live",
+   "batch": 20,
+   "notes": "Six modal button layouts, native 28-byte record, result table."
+  },
+  "0x00538C80": {
+   "name": "pharaoh_ui_modal_dispatch",
+   "batch": 6,
+   "notes": "ASM exact call order and arguments, preserves full dialog EAX across dispatch and refresh. Mouse exceptional path not replayed."
+  },
+  "0x00539250": {
+   "name": "pharaoh_music_read_config_live",
+   "batch": 22,
+   "notes": "Native strings, carried numeric fields; file I/O and parser dependencies; no dynamic test."
+  },
+  "0x00539B20": {
+   "name": "pharaoh_mission_speech_play",
+   "batch": 17,
+   "notes": "Local/fallback filename, verified EXE strings, volume order; close-stream view adapter required."
+  },
+  "0x0053ACF0": {
+   "name": "pharaoh_ambient_tile_play_live",
+   "batch": 20,
+   "notes": "Terrain and building sample selection, native 128.0f pan factor; x87 adapter required."
+  },
+  "0x0053B130": {
+   "name": "pharaoh_walker_sound_initialize_catalog",
+   "batch": 17,
+   "notes": "165 DWORD reset; 59 bind calls and 51 source string addresses verified in EXE."
+  },
+  "0x0053B790": {
+   "name": "pharaoh_sound_stream_raise_volume",
+   "batch": 4,
+   "notes": "Wraps +5, signed clamp for indices 0..2 only; checks enabled and playing first."
+  },
+  "0x0053B960": {
+   "name": "pharaoh_ambient_select_live",
+   "batch": 19,
+   "notes": "Native filename and jump table, industrial x87 comparison adapter; both branches same file."
+  },
+  "0x0053BC80": {
+   "name": "pharaoh_sound_load_variant",
+   "batch": 3,
+   "notes": "Stride 0x30, primary at 0x28, count at 0x2c; re-read count after load; no extra lower-bound guard."
+  },
+  "0x0053BCF0": {
+   "name": "pharaoh_phrase_sound_initialize_catalog",
+   "batch": 17,
+   "notes": "6 groups x 12 DWORD reset; 48 bind calls and strings verified in EXE."
+  },
+  "0x0053DA60": {
+   "name": "pharaoh_static_construct_sprite_object",
+   "batch": 3,
+   "notes": "Tail jump with fixed ECX object; callee returns receiver."
+  },
+  "0x0053DA70": {
+   "name": "pharaoh_static_register_sprite_destructor",
+   "batch": 3,
+   "notes": "Native push callback, call, pop ECX preserves EAX; owner invoked directly. Callback identity bound by caller."
+  },
+  "0x0053DA90": {
+   "name": "pharaoh_sprite_manager_construct_live",
+   "batch": 28,
+   "notes": "30 elements of 0xcc3c bytes; scratch pointer stores and reset order; explicit unwind cleanup. Native layout/reset/SEH adapters required."
+  },
+  "0x0053DB00": {
+   "name": "pharaoh_sprite_manager_destroy_live",
+   "batch": 28,
+   "notes": "Reset then reverse vector destruction; exceptional reset also destroys the vector. Native layout/reset/SEH adapters required."
+  },
+  "0x0053DFD0": {
+   "name": "pharaoh_crt_strstream_destroy_at_14",
+   "batch": 4,
+   "notes": "Both receivers are object +0x14; uses existing host ios_destroy binding for second owner."
+  },
+  "0x00540500": {
+   "name": "pharaoh_sprite_entry_release",
+   "batch": 3,
+   "notes": "Native x86 pointer field, conditional free and clear, then byte 0 and three ordered DWORD stores."
+  },
+  "0x005417B0": {
+   "name": "pharaoh_sun_temple_construct_live",
+   "batch": 18,
+   "notes": "Main plus 99 part descriptors; links and map/undo order."
+  },
+  "0x005430E0": {
+   "name": "pharaoh_preview_construct_a7_live",
+   "batch": 37,
+   "notes": "Native table arguments and ordered defaults extracted from ASM; instruction boundaries and EH map checked against EXE. Stack residue supplied explicitly. Guard and base destructor adapters required. Test compares full object with extracted trace using dependency stubs."
+  },
+  "0x005456E0": {
+   "name": "pharaoh_preview_draw_tiles_a7",
+   "batch": 3,
+   "notes": "ECX receiver preserved; exact member table offset and count. Tile kind not inferred."
+  },
+  "0x00545BE0": {
+   "name": "pharaoh_tomb_find_work_e5",
+   "batch": 4,
+   "notes": "Native ECX job object; first match, IDs 1..3999, native x/y unused. EC variant tests signed DWORD +0x60 <4."
+  },
+  "0x00545C30": {
+   "name": "pharaoh_monument_construct_e5",
+   "batch": 19,
+   "notes": "Native 167 secondary parts, receiver offsets, allocation and update loop; virtual update adapter."
+  },
+  "0x00545F80": {
+   "name": "pharaoh_preview_construct",
+   "batch": 3,
+   "notes": "Base constructor on same receiver, 32-bit vtable store, EAX receiver. x86 pointer binding required."
+  },
+  "0x00545FC0": {
+   "name": "pharaoh_monument_preview_special_parts_live",
+   "batch": 24,
+   "notes": "All four neighboring tile checks and live special part index; jump table verified."
+  },
+  "0x005480E0": {
+   "name": "pharaoh_preview_construct_201_live",
+   "batch": 37,
+   "notes": "Native table arguments and ordered defaults extracted from ASM; instruction boundaries and EH map checked against EXE. Stack residue supplied explicitly. Guard and base destructor adapters required. Test compares full object with extracted trace using dependency stubs."
+  },
+  "0x0054F410": {
+   "name": "pharaoh_preview_draw_tiles_201",
+   "batch": 3,
+   "notes": "ECX receiver preserved; exact member table offset and count. Tile kind not inferred."
+  },
+  "0x0054FB40": {
+   "name": "pharaoh_tomb_find_work_ec",
+   "batch": 4,
+   "notes": "Native ECX job object; first match, IDs 1..3999, native x/y unused. EC variant tests signed DWORD +0x60 <4."
+  },
+  "0x0054FBA0": {
+   "name": "pharaoh_monument_construct_ec",
+   "batch": 19,
+   "notes": "Native 513 secondary parts, receiver offsets, allocation and update loop; virtual update adapter."
+  },
+  "0x0054FEF0": {
+   "name": "pharaoh_preview_construct_1b5_live",
+   "batch": 37,
+   "notes": "Native table arguments and ordered defaults extracted from ASM; instruction boundaries and EH map checked against EXE. Stack residue supplied explicitly. Guard and base destructor adapters required. Test compares full object with extracted trace using dependency stubs."
+  },
+  "0x00555E20": {
+   "name": "pharaoh_preview_draw_tiles_1b5",
+   "batch": 3,
+   "notes": "ECX receiver preserved; exact member table offset and count. Tile kind not inferred."
+  },
+  "0x00556430": {
+   "name": "pharaoh_tomb_find_work_eb",
+   "batch": 4,
+   "notes": "Native ECX job object; first match, IDs 1..3999, native x/y unused. EC variant tests signed DWORD +0x60 <4."
+  },
+  "0x00556480": {
+   "name": "pharaoh_monument_construct_eb",
+   "batch": 19,
+   "notes": "Native 437 secondary parts, receiver offsets, allocation and update loop; virtual update adapter."
+  },
+  "0x005567D0": {
+   "name": "pharaoh_preview_construct_9e_live",
+   "batch": 37,
+   "notes": "Native table arguments and ordered defaults extracted from ASM; instruction boundaries and EH map checked against EXE. Stack residue supplied explicitly. Guard and base destructor adapters required. Test compares full object with extracted trace using dependency stubs."
+  },
+  "0x00558B80": {
+   "name": "pharaoh_preview_draw_tiles_9e",
+   "batch": 3,
+   "notes": "ECX receiver preserved; exact member table offset and count. Tile kind not inferred."
+  },
+  "0x005590C0": {
+   "name": "pharaoh_tomb_find_work_ea",
+   "batch": 4,
+   "notes": "Native ECX job object; first match, IDs 1..3999, native x/y unused. EC variant tests signed DWORD +0x60 <4."
+  },
+  "0x00559130": {
+   "name": "pharaoh_monument_construct_ea",
+   "batch": 19,
+   "notes": "Native 158 secondary parts, receiver offsets, allocation and update loop; virtual update adapter."
+  },
+  "0x005599C0": {
+   "name": "pharaoh_trade_disable_unavailable_mode",
+   "batch": 12,
+   "notes": "Native trade mode offset +0x2826, Ra timers +0x4984/+0x4986/+0x4988 confirmed in dependent EXE routine 0x004C5190; full EAX including partial AL/AX writes; re-read active player after import success and before mode clear."
+  },
+  "0x00559E10": {
+   "name": "pharaoh_ui_resource_availability_panel",
+   "batch": 17,
+   "notes": "Animation rectangle, availability calculation, title and player-dependent column labels."
+  },
+  "0x0055A060": {
+   "name": "pharaoh_ui_player_list_scroll_draw",
+   "batch": 5,
+   "notes": "ASM: signed wrapped count-15, compare position+14, image +0x27, x+0x255, y+0x4e; no draw for nonpositive extent."
+  },
+  "0x0055A0E0": {
+   "name": "pharaoh_resource_list_draw_live",
+   "batch": 46,
+   "notes": "873 source instruction lines reviewed; five selector tables reconstructed from legacy C, raw bytes unavailable. 19 grouped ASan/UBSan checks using stubbed owners. Original EXE and prior cumulative manifest unavailable. Candidate delta, verify no duplicate before merging."
+  },
+  "0x0055AD30": {
+   "name": "pharaoh_resource_settings_draw_live",
+   "batch": 34,
+   "notes": "Trade status switch and resource maps checked in executable; missing export tail reconstructed; typed rendering and query adapters."
+  },
+  "0x0055BB90": {
+   "name": "pharaoh_ui_player_list_scroll_click",
+   "batch": 5,
+   "notes": "ASM: count>15; inclusive X/Y endpoints; clamp at 256; redraw byte before player +0x4834 store; index read after scaling."
+  },
+  "0x0055C0E0": {
+   "name": "pharaoh_directdraw_create_import",
+   "batch": 16,
+   "notes": "Import thunk only; IAT 56F000 verified as DDRAW.dll DirectDrawCreate, typed stdcall endpoint."
+  },
+  "0x0055E14F": {
+   "name": "pharaoh_spatial_sound_resize",
+   "batch": 18,
+   "notes": "Retain partial allocation on failure, return success even if a spatial handle fails."
+  },
+  "0x0055E38B": {
+   "name": "pharaoh_digital_sound_construct_live",
+   "batch": 18,
+   "notes": "26 three-dword defaults, original reverb bits, zeroed handles; defaults bound to live table."
+  },
+  "0x0055E58A": {
+   "name": "pharaoh_sound_manager_destroy_live",
+   "batch": 29,
+   "notes": "Shutdown then base destructor, also on exceptional shutdown; native EH guard and shutdown binding required."
+  },
+  "0x0055E92B": {
+   "name": "pharaoh_digital_sound_shutdown_live",
+   "batch": 18,
+   "notes": "Release order; native shutdown deliberately does not free spatial arrays."
+  },
+  "0x0055F697": {
+   "name": "pharaoh_digital_sound_select_spatial_provider_live",
+   "batch": 31,
+   "notes": "Five incoming uninitialized stack slots and attribute input explicit; actual Miles API and stack capture required."
+  },
+  "0x0055FAF7": {
+   "name": "pharaoh_sound_find_available_3d_slot",
+   "batch": 4,
+   "notes": "AIL status import 0x0056F27C, first status !=4, re-read count and array each iteration."
+  },
+  "0x0055FCA4": {
+   "name": "pharaoh_spatial_sound_load_cache",
+   "batch": 18,
+   "notes": "First zero-reference cache entry; reset only on evicting nonzero locked data."
+  },
+  "0x0055FF20": {
+   "name": "pharaoh_spatial_sound_play",
+   "batch": 18,
+   "notes": "Signed-byte channel/cache indices, status duplicate suppression; normalized refresh adapter required."
+  },
+  "0x00561554": {
+   "name": "pharaoh_crt_frame_handler_forward",
+   "batch": 15,
+   "notes": "Incoming EAX passed as explicit function-info argument; final three arguments zero, EAX return forwarded. No SEH frame rewrite in this wrapper. Static only; native ABI adapter required."
+  },
+  "0x005615DE": {
+   "name": "pharaoh_crt_frame_handler_from_frame",
+   "batch": 15,
+   "notes": "Frame offsets +0x0C,+0x08,+0x10 and original frame pointer supplied; preserves full return EAX. Static only."
+  },
+  "0x0056172C": {
+   "name": "pharaoh_crt_get_range_of_trys",
+   "batch": 18,
+   "notes": "Reverse try range scan; sentinel record and fatal inconsistency dependency required."
+  },
+  "0x00561994": {
+   "name": "pharaoh_crt_close_stream_live",
+   "batch": 8,
+   "notes": "Temporary filename is a separate slot because existing clean FILE view uses host callbacks at native +0x1C. Close failure leaves it intact."
+  },
+  "0x005619EA": {
+   "name": "pharaoh_crt_stream_open_shared",
+   "batch": 1,
+   "notes": "Acquires stream first; null early return; forwards returned pointer, no invented cleanup."
+  },
+  "0x00561A0A": {
+   "name": "pharaoh_crt_stream_open",
+   "batch": 1,
+   "notes": "Forwards filename/mode, constant 0x40 and full pointer result."
+  },
+  "0x00561CA1": {
+   "name": "pharaoh_crt_read_blocks",
+   "batch": 17,
+   "notes": "Buffered copy, block-aligned direct reads, EOF/error bits, partial item count."
+  },
+  "0x00561D89": {
+   "name": "pharaoh_crt_character_mask_four",
+   "batch": 3,
+   "notes": "Signed width comparison; native table stride 2, mask 4 on low byte."
+  },
+  "0x00561E4D": {
+   "name": "pharaoh_crt_read_line_live",
+   "batch": 8,
+   "notes": "PE supplies missing EOF tail 0x561E9B; zero-length and immediate EOF preserve output; 600 differential cases."
+  },
+  "0x00561EA4": {
+   "name": "pharaoh_crt_seek_stream_live",
+   "batch": 8,
+   "notes": "Native flags reread after flush; relative seek wraps; 512-byte reset conditions."
+  },
+  "0x00561F5F": {
+   "name": "pharaoh_crt_write_blocks",
+   "batch": 17,
+   "notes": "Buffered/direct/byte paths; signed byte, partial write flag, flush failure."
+  },
+  "0x00562370": {
+   "name": "pharaoh_crt_compare_case_insensitive",
+   "batch": 6,
+   "notes": "ASM two comparison loops, AL/BL updates retain upper bits in locale loop; native return register preserved."
+  },
+  "0x0056240F": {
+   "name": "pharaoh_crt_get_drive_directory",
+   "batch": 7,
+   "notes": "Recovered omitted tail 0x00562444..0x005624DF from PE, signed capacity checks, native error ordering. Windows calls mocked in host tests."
+  },
+  "0x00562C8A": {
+   "name": "pharaoh_crt_flush_all_live",
+   "batch": 8,
+   "notes": "Re-read global stream array and count after calls, flags mask 0x83, mode 1 counts successes; mode 0 flushes only writers."
+  },
+  "0x00562DCB": {
+   "name": "pharaoh_crt_parse_signed_integer_live",
+   "batch": 9,
+   "notes": "Pass flags=0; preserve full EAX; differential test."
+  },
+  "0x00562DE2": {
+   "name": "pharaoh_crt_parse_integer_live",
+   "batch": 9,
+   "notes": "Native signed base validation, unsigned digit range and overflow, flag 8 set before overflow test, errno, end pointer, full EAX; differential test."
+  },
+  "0x00562FEA": {
+   "name": "pharaoh_crt_entry_live",
+   "batch": 31,
+   "notes": "Startup logic translated; native registration active from prologue, scope activated after heap init. Requires native exception and startup binding; not standalone executable entrypoint."
+  },
+  "0x005630E0": {
+   "name": "pharaoh_crt_fatal_message",
+   "batch": 3,
+   "notes": "Mode 1 only before banner; message then exit 255. Exit import supplied by host."
+  },
+  "0x00563105": {
+   "name": "pharaoh_crt_fatal_process",
+   "batch": 3,
+   "notes": "Mode 1 only before banner; message then exit 255. Exit import supplied by host."
+  },
+  "0x005637EE": {
+   "name": "pharaoh_crt_terminate_live",
+   "batch": 30,
+   "notes": "Two nested SEH scopes: catch-all for user terminate handler, abort in outer finally. Native guard required."
+  },
+  "0x00563844": {
+   "name": "pharaoh_crt_inconsistency_live",
+   "batch": 30,
+   "notes": "Two nested scopes: inconsistency callback, then terminate in outer finally. Native guard required."
+  },
+  "0x0056389A": {
+   "name": "pharaoh_crt_internal_cxx_frame_handler",
+   "batch": 19,
+   "notes": "C++ dispatch; host unwind adapters required."
+  },
+  "0x00563935": {
+   "name": "pharaoh_crt_find_handler_live",
+   "batch": 31,
+   "notes": "Native tail included. Typed range, catch and foreign exception adapters. Native SEH required."
+  },
+  "0x00563ADC": {
+   "name": "pharaoh_crt_find_foreign_handler",
+   "batch": 19,
+   "notes": "Try range and final catch-all matching; host translator."
+  },
+  "0x00563BE1": {
+   "name": "pharaoh_crt_frame_unwind_to_state_live",
+   "batch": 30,
+   "notes": "Unwind map loop; re-read map after funclet; C++ exception code terminates during filter. Native guard and parent-frame funclet adapter required."
+  },
+  "0x00563C95": {
+   "name": "pharaoh_crt_catch_it",
+   "batch": 19,
+   "notes": "Catch state and unwind sequencing; continuation via host."
+  },
+  "0x00563D10": {
+   "name": "pharaoh_crt_call_catch_block_live",
+   "batch": 30,
+   "notes": "Restores prefix and current exception/context; rethrow filter from PE; destruction conditioned on nonzero continuation. Native catch/SEH adapter required."
+  },
+  "0x00563E46": {
+   "name": "pharaoh_crt_build_catch_object_live",
+   "batch": 31,
+   "notes": "Reference, simple, PMD and constructor paths. Native exception guard and member-call ABI required."
+  },
+  "0x0056400A": {
+   "name": "pharaoh_crt_destruct_exception_object_live",
+   "batch": 30,
+   "notes": "Destructor member call; nonzero low byte of second argument selects catch-all termination; otherwise propagate."
+  },
+  "0x005640EC": {
+   "name": "pharaoh_crt_control_initialize",
+   "batch": 1,
+   "notes": "Flags 0x10000, mask 0x30000; returns forwarded EAX."
+  },
+  "0x00564165": {
+   "name": "pharaoh_crt_insert_decimal_point_live",
+   "batch": 8,
+   "notes": "Signed-char classification, reload locale width and attributes, insert locale decimal point and shift terminator."
+  },
+  "0x00564225": {
+   "name": "pharaoh_crt_assign_float_text",
+   "batch": 4,
+   "notes": "Native double case copies 2 DWORDs; single case copies one; converter status discarded."
+  },
+  "0x00564263": {
+   "name": "pharaoh_crt_format_scientific",
+   "batch": 15,
+   "notes": "Native e+000 literal verified at 0x5706E8, decimal separator and reuse flag reread, exponent sign and digits. Static only; x87 exceptions not reproduced."
+  },
+  "0x00564367": {
+   "name": "pharaoh_crt_format_fixed",
+   "batch": 15,
+   "notes": "Reuse branch may append zero, decimal position <=0 inserts leading zero; negative positions pad with reuse-sensitive count. Static only; x87 exceptions not reproduced."
+  },
+  "0x00564445": {
+   "name": "pharaoh_crt_format_general_live",
+   "batch": 8,
+   "notes": "Preserves global updates, rounding carry and choice of format; decoder takes binary64 value, x87 status/exception flags not reproduced."
+  },
+  "0x005644E0": {
+   "name": "pharaoh_crt_format_reuse_scientific",
+   "batch": 3,
+   "notes": "Byte flag writes before/after call, EAX result preserved; typed signature supported by legacy body."
+  },
+  "0x00564507": {
+   "name": "pharaoh_crt_format_reuse_fixed",
+   "batch": 3,
+   "notes": "Byte flag writes before/after call, EAX result preserved; typed signature supported by legacy body."
+  },
+  "0x0056452A": {
+   "name": "pharaoh_crt_select_float_format",
+   "batch": 3,
+   "notes": "Five native arguments, not six as Ghidra library prototype suggests. Branches 0x65/0x45/0x66; preserve returned pointer."
+  },
+  "0x005646C0": {
+   "name": "pharaoh_crt_run_initializers",
+   "batch": 3,
+   "notes": "Optional indirect call followed by both exact initializer ranges."
+  },
+  "0x005646ED": {
+   "name": "pharaoh_crt_exit_normal",
+   "batch": 3,
+   "notes": "Stack arguments verified; native exit core does not return."
+  },
+  "0x005646FE": {
+   "name": "pharaoh_crt_exit_immediate",
+   "batch": 3,
+   "notes": "Stack arguments verified; native exit core does not return."
+  },
+  "0x0056470F": {
+   "name": "pharaoh_crt_cleanup_and_exit",
+   "batch": 11,
+   "notes": "Reverse onexit iteration, live lower bound after callback, pre-terminators only in non-quick mode, byte return flag. OS imports explicit callbacks."
+  },
+  "0x0056489E": {
+   "name": "pharaoh_crt_release_file_buffer",
+   "batch": 3,
+   "notes": "Re-read flag after heap free; only low word masked, preserve high word and write order pointer/base/count."
+  },
+  "0x005648C9": {
+   "name": "pharaoh_crt_stream_open_acquired",
+   "batch": 1,
+   "notes": "Verified mode flags and duplicate modifier behavior; invalid first char fails, invalid later char still opens; successful stream store order preserved; +14/+18 untouched."
+  },
+  "0x00564AB1": {
+   "name": "pharaoh_crt_flush_put_byte_live",
+   "batch": 19,
+   "notes": "Stream flags and buffer updates."
+  },
+  "0x00564BC6": {
+   "name": "pharaoh_crt_format_live",
+   "batch": 48,
+   "notes": "595 native instruction boundaries match export. 17 mock-based checks including signed/unsigned integer formatting, I64, precision, strings, pointer/count and delegated floating-point conversion. 89-byte state table matches native PE. Windows i686 COFF compilation and host ASan/UBSan passed. Native integration/differential execution not performed."
+  },
+  "0x0056533C": {
+   "name": "pharaoh_crt_output_repeat",
+   "batch": 4,
+   "notes": "Stops after first output yielding -1, even if written was initially -1."
+  },
+  "0x0056536D": {
+   "name": "pharaoh_crt_output_span",
+   "batch": 4,
+   "notes": "MOVSX source byte, not unsigned; stops after output on -1."
+  },
+  "0x005653EB": {
+   "name": "pharaoh_crt_initialize_process_heap",
+   "batch": 3,
+   "notes": "Native heap flag inversion, initial size 4096, re-read handle on destruction; do not clear stale handle."
+  },
+  "0x00565F66": {
+   "name": "pharaoh_crt_classify_character",
+   "batch": 6,
+   "notes": "ASM unsigned ch+1 range including EOF, DBCS lead-byte bit, callback failure returns zero, classification mask."
+  },
+  "0x00566014": {
+   "name": "pharaoh_crt_file_refill",
+   "batch": 15,
+   "notes": "Stream flag gates, zero/negative-one handling, descriptor flags 0x82, 512 to 4096 buffer size update. Static only."
+  },
+  "0x005660ED": {
+   "name": "pharaoh_crt_read_descriptor_live",
+   "batch": 20,
+   "notes": "ReadFile, text translation, control-Z and pipe lookahead; OS adapters."
+  },
+  "0x0056637D": {
+   "name": "pharaoh_crt_tell_stream_live",
+   "batch": 20,
+   "notes": "Text/binary buffered file positioning and EOF correction."
+  },
+  "0x005664D5": {
+   "name": "pharaoh_crt_write_descriptor_live",
+   "batch": 19,
+   "notes": "Text LF expansion and partial writes; native error mapping."
+  },
+  "0x00566682": {
+   "name": "pharaoh_crt_character_lower",
+   "batch": 6,
+   "notes": "ASM signed ASCII limits, live locale and table reads, DBCS byte order, return original on mapping failure."
+  },
+  "0x00566840": {
+   "name": "pharaoh_crt_allocate_descriptor",
+   "batch": 4,
+   "notes": "64 blocks of 32 records (x86 stride 8); leaves reserved bytes untouched; no open flag set here."
+  },
+  "0x00566A03": {
+   "name": "pharaoh_crt_lowio_startup_live",
+   "batch": 19,
+   "notes": "Startup handle table and descriptor allocation."
+  },
+  "0x00567500": {
+   "name": "pharaoh_crt_math_two_arg_error_live",
+   "batch": 29,
+   "notes": "Shared math dispatch tail recovered from EXE through 00567552. Explicit native FSTP/FLD/FLDCW binding required."
+  },
+  "0x005676EC": {
+   "name": "pharaoh_crt_character_upper",
+   "batch": 6,
+   "notes": "ASM upper-case mask 2, flag 0x200, signed thresholds, single/two-byte return."
+  },
+  "0x005677B8": {
+   "name": "pharaoh_crt_exception_filter_live",
+   "batch": 20,
+   "notes": "Native filter dispositions, FPE mapping and restoration; host callback adapters."
+  },
+  "0x0056793C": {
+   "name": "pharaoh_crt_command_line_tail",
+   "batch": 5,
+   "notes": "ASM: initialization before command-line read; quoted name skips multibyte trailing byte; unquoted scan and final nonzero <=0x20 skip."
+  },
+  "0x00567994": {
+   "name": "pharaoh_crt_environment_build",
+   "batch": 15,
+   "notes": "Exclude entries starting with =, allocate array, copy strings, free raw block, clear pointer, terminate array then ready flag. Static only."
+  },
+  "0x00567A4D": {
+   "name": "pharaoh_crt_initialize_arguments",
+   "batch": 11,
+   "notes": "Module filename length 260; native two-pass parse, exact four-byte pointer arithmetic, error 8, argv store before argc."
+  },
+  "0x00567C9A": {
+   "name": "pharaoh_crt_environment_block",
+   "batch": 17,
+   "notes": "W/A mode and double-NUL scan; allocator and matching release imports."
+  },
+  "0x00567DCC": {
+   "name": "pharaoh_crt_emit_runtime_banner",
+   "batch": 3,
+   "notes": "Re-read callback after message; exact mode and banner checks."
+  },
+  "0x00567E05": {
+   "name": "pharaoh_crt_runtime_message_live",
+   "batch": 19,
+   "notes": "19th table record checked, native path and message strings; Win32 adapters."
+  },
+  "0x005686F4": {
+   "name": "pharaoh_crt_abort_runtime",
+   "batch": 3,
+   "notes": "Native message/signal/_exit order; _exit is nonreturning in original; injected core must terminate."
+  },
+  "0x0056870B": {
+   "name": "pharaoh_crt_unhandled_exception_filter_live",
+   "batch": 22,
+   "notes": "Magic and previous filter dispatch; terminate callback must not return; SEH not dynamically verified."
+  },
+  "0x005687BF": {
+   "name": "pharaoh_crt_control87",
+   "batch": 1,
+   "notes": "Logical x87 control merge; host read/write must implement WAIT/FNSTCW and FLDCW; returns flags before hardware normalization."
+  },
+  "0x005687F4": {
+   "name": "pharaoh_crt_control87_filtered",
+   "batch": 1,
+   "notes": "Mask bit 0x80000 cleared; EAX preserved."
+  },
+  "0x0056896E": {
+   "name": "pharaoh_crt_increment_bit_96",
+   "batch": 4,
+   "notes": "Signed IDIV, x86 masked shift count, carries toward index zero. EAX carry retained."
+  },
+  "0x005689C4": {
+   "name": "pharaoh_crt_round_96",
+   "batch": 4,
+   "notes": "Preserves native mask including the rounding bit, conditional increment and carry return; valid input bit index 0..95."
+  },
+  "0x00568B1F": {
+   "name": "pharaoh_crt_convert_extended12",
+   "batch": 19,
+   "notes": "96-bit significand, exponent limits, sign and output width."
+  },
+  "0x00568C8B": {
+   "name": "pharaoh_crt_convert_extended_to_double",
+   "batch": 3,
+   "notes": "Push descriptor address, pass both original arguments, preserve conversion status in EAX. Descriptor interpretation from callee; actual bytes not supplied."
+  },
+  "0x00568CA1": {
+   "name": "pharaoh_crt_convert_extended_to_float",
+   "batch": 3,
+   "notes": "Push descriptor address, pass both original arguments, preserve conversion status in EAX. Descriptor interpretation from callee; actual bytes not supplied."
+  },
+  "0x00568CB7": {
+   "name": "pharaoh_crt_parse_double",
+   "batch": 4,
+   "notes": "12-byte temporary, forwards all four zero arguments and converter EAX. Parser end pointer aliases local input pointer."
+  },
+  "0x00568CE4": {
+   "name": "pharaoh_crt_parse_float",
+   "batch": 4,
+   "notes": "12-byte temporary, forwards all four zero arguments and converter EAX. Parser end pointer aliases local input pointer."
+  },
+  "0x00568D11": {
+   "name": "pharaoh_crt_round_decimal_live",
+   "batch": 8,
+   "notes": "Signed digit comparison, leading guard digit and carry, exponent wrap; 600 differential cases."
+  },
+  "0x00568D88": {
+   "name": "pharaoh_crt_format_double_view",
+   "batch": 4,
+   "notes": "Native signed byte sign, signed WORD exponent; raw/view global aliases and ordering preserved. Callback adapts 80-bit by-value ABI."
+  },
+  "0x00568EA2": {
+   "name": "pharaoh_crt_fatal_error_two",
+   "batch": 3,
+   "notes": "Push constant 2; calls newly translated fatal routine."
+  },
+  "0x00568EAB": {
+   "name": "pharaoh_crt_open_default_sharing",
+   "batch": 3,
+   "notes": "Callee confirms filename and flags; constant share mode 0x40; EAX preserved."
+  },
+  "0x00568EC2": {
+   "name": "pharaoh_crt_open_shared_live",
+   "batch": 22,
+   "notes": "Native access/share/disposition, text EOF path; mocked Win32 tests; error cells require synchronized adapter."
+  },
+  "0x0056917B": {
+   "name": "pharaoh_crt_allocate_file_buffer",
+   "batch": 4,
+   "notes": "Native flags OR, embedded fallback +14, size 2, EAX = base; allocation count increments before call."
+  },
+  "0x005691E5": {
+   "name": "pharaoh_crt_wide_char_to_multibyte",
+   "batch": 4,
+   "notes": "Native null query returns zero; C locale accepts <=255; error 0x2a; actual Win32 flags 0x220."
+  },
+  "0x00569335": {
+   "name": "pharaoh_crt_locale_string_type_live",
+   "batch": 21,
+   "notes": "Win32 A/W fallback and scratch adapter; actual API/SEH untested."
+  },
+  "0x0056947E": {
+   "name": "pharaoh_crt_locale_map_string_live",
+   "batch": 21,
+   "notes": "A/W and sort-key branches, guarded scratch adapter; actual API/SEH untested."
+  },
+  "0x005696A2": {
+   "name": "pharaoh_crt_get_environment",
+   "batch": 4,
+   "notes": "Native ready gate, lazy conversion, length and equals sign checks before compare; returns pointer within environment entry."
+  },
+  "0x00569831": {
+   "name": "pharaoh_crt_setmbcp_live",
+   "batch": 20,
+   "notes": "Five native range records and CPINFO fallback; table bindings required."
+  },
+  "0x00569A70": {
+   "name": "pharaoh_crt_mbcase_refresh_live",
+   "batch": 20,
+   "notes": "Native classification/map flags, ASCII fallback; locale wrappers require valid output."
+  },
+  "0x00569BF5": {
+   "name": "pharaoh_crt_initialize_codepage_once",
+   "batch": 3,
+   "notes": "Mark initialized after call even if call fails."
+  },
+  "0x00569C11": {
+   "name": "pharaoh_crt_message_box",
+   "batch": 7,
+   "notes": "PE strings and omitted failure tail 0x00569C96 verified; lazy import cache and window selection; Windows calls mocked in host tests."
+  },
+  "0x00569C9A": {
+   "name": "pharaoh_crt_raise_live",
+   "batch": 19,
+   "notes": "Signal slot clearing, FPE handler range, restore exception info; nonreturning termination adapter."
+  },
+  "0x00569E2D": {
+   "name": "pharaoh_crt_add_96_low_first",
+   "batch": 4,
+   "notes": "Native low-first sequential addition preserves aliasing behavior and final EAX."
+  },
+  "0x00569EE6": {
+   "name": "pharaoh_crt_decimal_digits_to_extended96",
+   "batch": 15,
+   "notes": "Unsigned digit count, signed input bytes, 96-bit carry and 16-bit exponent; native zero magnitude does not terminate. 1000 independent positive-digit model tests passed; not EXE replay."
+  },
+  "0x00569FAD": {
+   "name": "pharaoh_crt_parse_decimal96",
+   "batch": 36,
+   "notes": "Native decimal parser; locale classification, sign, optional markerless exponent, rollback, 25 retained digits and rounding of index 23, signed scale limits, ordered output. Existing owners for numeric conversion/scaling; differential parser replay with numeric callees stubbed."
+  },
+  "0x0056A47E": {
+   "name": "pharaoh_crt_extended80_format_digits_live",
+   "batch": 29,
+   "notes": "96-bit digit generation, native rounding and special values. Reuses Batch 23 multiplier; untranslated scale callee 0056AB24 required."
+  },
+  "0x0056A711": {
+   "name": "pharaoh_crt_resize_file_live",
+   "batch": 19,
+   "notes": "File growth zero-fill, shrink, restore seek."
+  },
+  "0x0056A857": {
+   "name": "pharaoh_crt_collate_multibyte_case_insensitive",
+   "batch": 3,
+   "notes": "Zero length bypass; error INT32_MAX; native compare minus 2 wrapping."
+  },
+  "0x0056A896": {
+   "name": "pharaoh_crt_convert_wide_environment",
+   "batch": 4,
+   "notes": "Native ACP=1, no cleanup on conversion failure, ignored install result; second conversion re-reads current source slot."
+  },
+  "0x0056A904": {
+   "name": "pharaoh_crt_multiply_raw96_live",
+   "batch": 23,
+   "notes": "Native truncated multiplication and rounding; independent integer reference tests."
+  },
+  "0x0056AB24": {
+   "name": "pharaoh_crt_scale_raw96",
+   "batch": 11,
+   "notes": "Live .data tables; seven 12-byte factors per base-8 digit, signed arithmetic shift, conditional decrement of unaligned DWORD at +2. Multiplication remains callback; invalid powers remain outside safe domain."
+  },
+  "0x0056AC16": {
+   "name": "pharaoh_crt_locale_compare_string_live",
+   "batch": 21,
+   "notes": "A/W compare and CPINFO, actual API/SEH untested."
+  },
+  "0x0056AEBE": {
+   "name": "pharaoh_crt_install_environment_live",
+   "batch": 19,
+   "notes": "Full native body beyond first RET; append/remove/replace, optional OS update."
+  }
+ },
+ "skipped": {
+  "0x005613CB": {
+   "reason": "Compiler unwind funclet reads enclosing EBP frame; not a standalone C function.",
+   "batch": 3
+  },
+  "0x005614AB": {
+   "reason": "Compiler unwind funclet reads enclosing EBP frame; not a standalone C function.",
+   "batch": 3
+  },
+  "0x005614C3": {
+   "reason": "SEH transfer rewrites fs:[0], ESP and EBP then jumps.",
+   "batch": 3
+  },
+  "0x005614F7": {
+   "reason": "Compiler stack/thiscall thunk: POP return address and receiver, XCHG caller stack and JMP; not an ordinary C11 function.",
+   "batch": 1
+  },
+  "0x005614FE": {
+   "reason": "Compiler stack/thiscall thunk: same frame transformation as 0x005614F7.",
+   "batch": 1
+  },
+  "0x00561505": {
+   "reason": "SEH unwind rewrites fs:[0] and resumes at an internal RtlUnwind continuation; requires native host support.",
+   "batch": 1
+  },
+  "0x0056158A": {
+   "reason": "SEH registration and call with replaced caller EBP; cannot be expressed as portable C11.",
+   "batch": 4
+  },
+  "0x00561603": {
+   "reason": "Native SEH registration and chain splice (fs:[0]), saved ESP/EBP and internal continuation 0x00561689; leave native adapter, not standalone C11.",
+   "batch": 37
+  },
+  "0x005616B7": {
+   "reason": "SEH handler restores ESP/EBP and jumps to saved continuation.",
+   "batch": 4
+  },
+  "0x005617A8": {
+   "reason": "RtlUnwind targets internal continuation and restores saved EBP/stack/registers.",
+   "batch": 3
+  },
+  "0x005617EA": {
+   "reason": "__local_unwind2 modifies FS:[0] and invokes native frame-relative funclets.",
+   "batch": 4
+  },
+  "0x00561B4D": {
+   "reason": "SEH funclet switches EBP to another frame before __local_unwind2.",
+   "batch": 3
+  },
+  "0x00563354": {
+   "reason": "SEH prolog rewrites fs:[0], ESP/EBP and the caller frame; not representable in plain C11.",
+   "batch": 1
+  },
+  "0x00563DD6": {
+   "reason": "SEH funclet depends on live parent EBP/ESI/EDI/EBX, no independent C call frame.",
+   "batch": 4
+  },
+  "0x005640A0": {
+   "reason": "__CallSettingFrame rewrites EBP to another active frame and calls handler.",
+   "batch": 4
+  },
+  "0x0056E208": {
+   "reason": "Compiler unwind fragment directly reads parent EBP locals and transfers control to destructor.",
+   "batch": 1
+  },
+  "0x0056E222": {
+   "reason": "Compiler unwind fragment directly reads parent EBP local and tail-jumps to virtual-base restoration.",
+   "batch": 1
+  },
+  "0x0056E238": {
+   "reason": "Unwind funclet reads enclosing EBP-0x10, subtracts 8 and tail-jumps 0x0056123E; not independent C call frame.",
+   "batch": 37
+  }
+ },
+ "integration_fixes": [
+  "restored crt_cxx_eh.h (local header the pack was built against)",
+  "MSVC: input_dispatch_partial.c case 0x07 locals renamed tab_x/tab_y (C4456)",
+  "MSVC: route_dispatch.inc __builtin_sqrt -> sqrt",
+  "MSVC: random_destination_live.c result initialised (C4701 false positive)",
+  "MSVC: frame_pixel_effect_live.h C4200 suppressed around the flexible array",
+  "batch 21 overwrote batch 11 combat_target_live.c/.h: batch 11 version restored as combat_target_scan_live.c/.h (type PharaohCombatTargetScanContext)",
+  "batch 22 overwrote batch 20 exception_filter_live.c/.h: both versions merged in one file"
+ ],
+ "verification": "MSVC Win32 Release /W4 /WX build of the whole project passes; native/C replay pending"
+}
