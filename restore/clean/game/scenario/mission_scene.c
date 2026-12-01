@@ -637,6 +637,8 @@ const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const Pharao
 {return &r->counts_context.farm_query;}
 const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMissionScene *r)
 {return r->inputs.program;}
+const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *r)
+{return r->coverage.entertainment;}
 const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
     const PharaohMissionScene *r)
 {return r->inputs.program->building_properties;}
