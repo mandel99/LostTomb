@@ -41,6 +41,13 @@ int32_t pharaoh_windows_city_ui_sidebar(struct PharaohWindowsStartupHost *,
 void pharaoh_windows_city_ui_release(struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down);
+/* Native 4D8310 owner for windows 1,3,6. Returns 1 only when the dispatcher
+   handled the frame. While any dispatcher member lacks a real host owner it
+   returns 0 without calling the dispatcher, and the caller keeps the legacy
+   navigation path. */
+int32_t pharaoh_windows_city_ui_ingame_dispatch(struct PharaohWindowsStartupHost *,
+    int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *,
+    const PharaohCameraScrollContext *);
 /* Actual Native empty-terrain path; unsupported building/walker/action
  * providers are reported as unavailable, never replaced by success callbacks.
  * open returns-1 for an unavailable domain;0/1 are the actual initializer result. */

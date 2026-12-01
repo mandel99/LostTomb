@@ -1,5 +1,45 @@
 # Next work queue (read this instead of PROGRESS.md)
 
+## Windows city input dispatcher (native 4D8310): wiring status
+
+Wired: `pharaoh_windows_city_ui_ingame_dispatch` (`game/platform/windows_city_ui.c`)
+is called from `windows_mission_runtime.c` for entry windows 1, 3 and 6, before
+the legacy navigation. It fills every member the host already owns (frame mouse,
+window, redraw/focus/ui-mouse fields, `city_transient` E94E14, editor flag,
+sidebar collapse and x positions, game/editor headers, minimap click and hover,
+`top_info_focus` 70569C, image and generic input, input button tables, scroll
+input and scroll).
+
+Gate: the native dispatcher is NOT called while any member is NULL. The missing
+names are logged once with OutputDebugString, and the legacy navigation path
+runs. So the top-bar menu and build panel still do not respond to clicks.
+
+Remaining owners (the gate's list; verify native addresses in REA/Ghidra before
+binding, do not guess):
+- `menu_bar`: `return_window`, `hovered_item`, `active_header`, `refresh_mode`
+  have no host owner yet. `menu_flag_de0/de1` and `selected_menu` exist.
+- `dropdown`: item rows and real C actions per menu entry (`header_data`),
+  `current_item` 705720, `keep_open` 70571C, focus column widths 4D5F60.
+- `build_menu` and the build click provider: `providers.build` is unbound in
+  `city_input_action_bindings.c`, so a category button cannot run yet. Needs
+  requirements, terrain rule, popup size table 5CF63C, popup counters
+  7056F0/E8/E4, selection tick/variation/cells, editor 605A* fields, goal ids
+  784DE0, cities, sprite libraries.
+- `map`, `construction`, `drag`, `finish`, `construction_place_ok`, `selection`:
+  runtime-owned construction state (`windows_mission_runtime.c`) must be passed in;
+  the selection pools (legion/warship/transport) have no host owner.
+- `tutorial`, `messages`, `tooltip`, `rotate` (trailing trigger, 705698),
+  `top_info_left_edges`, `editor_map_preview`: no bound owner yet.
+
+Also unbound in `city_input_action_bindings.c`: undo, pending messages, rotation,
+editor tools, advisor, editor route, timer. Each action token there needs its
+provider before its button can run.
+
+Verification: `build.ps1` exits 0 and warning-free. The diagnostic run
+(`LOSTTOMB_DIAGNOSTIC_WINDOW=1`) exits 0 and writes its capture. Click behaviour is
+NOT verified: AGENTS.md forbids computer-control automation and there is no
+diagnostic input hook. Behaviour checks against the original are deferred.
+
 ## Tools (run from `restore/clean`, outputs in ignored `build/coverage/`)
 
 1. `python -I tools/coverage_gap.py` -> `queue.csv`: class per EXE address
