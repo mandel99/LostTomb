@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00442A40": {
+   "name": "pharaoh_empire_validate_resources",
+   "native": "object 0x0077F748 + i*0x62: BYTE +0x18 == 0, 0x00443000(i,2) and resource 9 unavailable clears first sold 2 in +0x1E[14] (warning 0x47); 14/8 descending-pass bubble sort with duplicate clearing of +0x1E[14] and +0x34[8]; requirement WORDs 0x00784DE0..E4 failing 0x0040C8B0 cleared, warning 0x57 for it and every later row; permission WORDs withdrawn when not yet warned ('G' 0x00E38DDA): D0C/0x11 0xB2, CFC/0xF 0xB3, D3A/8 and 9 0xEC, D00/0x17 0xB4, D02/0x17 0xB5, D32/0x1D 0xB6, D34/0x14 0xB7, D2A (D28 0 0xB8; D32 0 and 0xA 0xBC), D2C/D28 0xB9, D2E (D28 0xBA; D34 0 and 0x1C 0xBD without redraw), D30/D28 0xBB; redraw 0x00E38DCA"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
