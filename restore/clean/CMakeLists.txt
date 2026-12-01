@@ -570,6 +570,10 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_draw.c
     game/ui/message_list_draw.c
     game/ui/festival_window.c
+    game/rendering/water_lift_ghost.c
+    game/ui/city_hotkeys.c
+    game/ui/icon_row_pick.c
+    game/editor/editor_drag_apply.c
     game/rendering/editor_tool_ghost.c
     game/events/earthquake_tile.c
     game/events/event_manager_init.c
