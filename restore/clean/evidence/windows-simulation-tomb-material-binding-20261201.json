@@ -1,0 +1,8 @@
+{
+  "scope":"Live Windows mission binding for tomb-material request cleanup 0x00452200",
+  "owner":"pharaoh_game_tick_update_tomb_material_requests",
+  "host":"game/platform/windows_simulation.c",
+  "native_authority":"Pharaoh.exe SHA-256 fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "binding":"The simulation owns the four native BSS request flags 0x006F936C/0x006F5694/0x006DEA2C/0x006E91D4 and passes the loaded walker and building pools to the complete clean owner.",
+  "verification":"REA/Ghidra confirms the four flags, walker scan and building references; Win32 Release pharaoh_clean_bootstrap build and link passed."
+}
