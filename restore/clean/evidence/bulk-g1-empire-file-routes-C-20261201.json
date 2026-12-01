@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00444270": {
+   "name": "pharaoh_empire_file_load_slot",
+   "native": "slot 0..39: header 0x20 copy slot -> current 0x00784F10 (0x007843D8); objects 0x0077F748 stride 0x62 read 0x4C each from 0x500 to 0x4060 of 0x005D2A28; flags upgrade; free 50 route buffers (+4, cap +0x138 = 0); read 0x4C90 route bytes at slot*0x3F48 + 0xBFB80; route 0 BYTE +0x141 and +0x134 = 0; rebuild: valid when buffer 0, cap 0, points <= 0x32, BYTE +0x140 <= 2, BYTE +0 1..0x32: total sum(max(|dx|,|dy|)+1) over int16 waypoints +8 stride 6, cap < total realloc (total+50)*6, count = total, samples 0x00445D10(route; k-1, k, written) while written <= count, count = written, bind 0x00407F90 (skipped on overflow); invalid: zeroed, kind 5, +0x13C = -1 words, +0x140 = 1; images, dimensions, save"
+  },
+  "0x004444E0": {
+   "name": "pharaoh_empire_file_save_current",
+   "native": "write 0x500 headers at 0, objects 0x4C90 at slot*0x4C90 + 0x500; route 0 BYTE +0x141 and +0x134 = 0; free route buffers; write 0x4C90 routes at slot*0x3F48 + 0xBFB80; same route rebuild loop"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
