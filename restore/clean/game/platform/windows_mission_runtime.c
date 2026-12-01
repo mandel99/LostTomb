@@ -613,6 +613,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
             r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
             (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->media,&r->directory,
                 &r->renderer.text);
+            pharaoh_windows_simulation_bind_farm_draw(r->simulation,&r->farm_tiles);
         }
         r->simulation_ticks_per_frame=1;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {

@@ -20,6 +20,10 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
 int32_t pharaoh_windows_simulation_bind_messages(PharaohWindowsSimulation *simulation,
     PharaohFileMediaRootContext *media, const PharaohFileDirectoryResetContext *directory,
     PharaohRichTextState *rich_text);
+/* Farm growth (0x00488350) redraws farm tiles through the mission renderer. */
+struct PharaohFarmTileDrawContext;
+void pharaoh_windows_simulation_bind_farm_draw(PharaohWindowsSimulation *simulation,
+    const struct PharaohFarmTileDrawContext *draw);
 void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation);
 
 /* One native simulation tick (one of the 51 phases; the day tick after 50). */

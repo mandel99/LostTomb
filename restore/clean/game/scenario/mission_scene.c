@@ -635,6 +635,8 @@ void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *r,PharaohNativeMap
 }
 const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const PharaohMissionScene *r)
 {return &r->counts_context.farm_query;}
+const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMissionScene *r)
+{return r->inputs.program;}
 const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
     const PharaohMissionScene *r)
 {return r->inputs.program->building_properties;}
