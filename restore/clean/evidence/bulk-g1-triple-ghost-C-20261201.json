@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00441490": {
+   "name": "pharaoh_triple_building_ghost_draw",
+   "native": "red+blocked with player WORD +0x433A or treasury < -4999; parts at tile, + 0x005CDFA8[o], + 0x005CDFB8[o] (o = orientation/2), 0x005CFCEC tiles each from 0x005CFE10 + o*0x90, blocked by 0x0046F9A0(t%228, t/228, 3) or terrain & 0xEEFED77F; blocked: markers 0x00F56BE4 at 0x005CFCF0 offsets for each part from px or px + tiles*tw3 + step*tw2 + extra (A 0x007756AC/0x005D28B4/0x005D28F4, B 0x007756CC/0x005D28D4/0x005D2904), y base py + th3 (+ tiles.y*th3 + step.y*th2), mask 0xFFFFF863 if occupied or red else 0x1FE3; valid: mask 0x1FE3, o 0: images D54+1, D5C+1, D64+1 chained A then B; o 2: D64+1, D5C+1, D54+1; o 3: D54, D5C, D64 with -1/-2 x; o 1: D54 at the B step, D5C after A, D64 one tile up; last part top drawn after"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
