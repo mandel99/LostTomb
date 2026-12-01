@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00456760": {
+   "name": "pharaoh_bazaar_find_sources",
+   "native": "clears counts 0x0096E644[27], tiles 0x0089B744 and sources 0x00904EC4 [27][4000], picks 0x0089B6D8[27]; storages 1..0x0078D788 at 0x007900BC + s*0xC4 (used +4, id WORD +0); granary 0x47/0xBF outside editor 0x00784BBC, +0x44, +0x20 > 0, same network +0x14, within 40 (dx/dy to 0x00D3B4FC/F8): food 1..8 held (+0x56+r*2), bazaar policy (+0xC1 profile, +6+r) != 1, bazaar stock +0x56+(r-1)*2 < 20000; yard 0x48/0xC1 (+0x44, +0x20, distance): food without player stop and with stock, policy != 1, stock < 20000, trade status +0x2826[r] 1 or 3; luxury (index 9/11/10/8 for 13/19/17/15) same without trade status; tile from +0x26/+0x28; nearest 0x00519E30 per list, source linked 0x00475B50; buyer home (walker +0x5A) countdown +0x9E[4] decrements or drops luxury lists"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}

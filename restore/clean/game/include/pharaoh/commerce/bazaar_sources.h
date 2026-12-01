@@ -1,0 +1,37 @@
+#ifndef PHARAOH_COMMERCE_BAZAAR_SOURCES_H
+#define PHARAOH_COMMERCE_BAZAAR_SOURCES_H
+
+#include <stdint.h>
+
+typedef struct PharaohBazaarSourceOperations {
+    void *user_data;
+    int32_t (*storage_amount)(void *, int32_t building, int32_t resource);    /* 0x0045D510 */
+    int32_t (*nearest_tile)(void *, int32_t x, int32_t y, const int32_t *tiles, int32_t count); /* 0x00519E30, 1-based */
+    int32_t (*follow_link)(void *, int32_t building);                         /* 0x00475B50 */
+} PharaohBazaarSourceOperations;
+
+typedef struct PharaohBazaarSourceContext {
+    uint8_t *buildings;                  /* 0x007999D8, stride 0x108 */
+    const uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184, home WORD +0x5A */
+    const uint8_t *storages;             /* 0x007900BC, stride 0xC4: id WORD +0, used +4, policy +6 */
+    const int32_t *storage_count;        /* 0x0078D788 */
+    const uint8_t *players;              /* 0x00EA1870, stride 0x49D8 */
+    const uint32_t *current_player;      /* 0x00EAAC28 */
+    const uint32_t *editor_active;       /* 0x00784BBC */
+    int32_t *distance_x, *distance_y;    /* 0x00D3B4FC/0x00D3B4F8 */
+    const int32_t *map_grid_start;       /* 0x00BCA2D8 */
+    int32_t *counts;                     /* 0x0096E644, [27] */
+    int32_t (*tiles)[4000];              /* 0x0089B744, [27][4000] */
+    int32_t (*sources)[4000];            /* 0x00904EC4, [27][4000] */
+    int32_t *selected;                   /* 0x0089B6D8, [27] */
+} PharaohBazaarSourceContext;
+
+/* Complete typed C translation of Pharaoh.exe 0x00456760: lists, per good,
+   the granaries and storage yards within 40 tiles of bazaar `building` (same
+   network for granaries) that hold goods the bazaar accepts and lacks
+   (< 20000), picks the nearest source of each, then drops the luxury goods
+   whose buyer `walker` home countdown (+0x9E[4]) has expired. */
+void pharaoh_bazaar_find_sources(const PharaohBazaarSourceContext *c,
+    const PharaohBazaarSourceOperations *o, int32_t walker, int32_t building);
+
+#endif
