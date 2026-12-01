@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00451540": {
+   "name": "pharaoh_invasion_event_process",
+   "native": "fastcall event; flags bit 4 returns; payload by item +4 (1 0xB6/0xBE, 2 0xAC/0xB4+favour, 3 0xA2/0xAA+favour, 4 0xFF/0x107); build payload; not running returns; favour and kingdom +0x42D8 >= 15: popup, 0x78, called off; months 0: launch 0x00446A30(item 1 WORD 0x007848FC, 2/3 0xC, 4 0xD; amount +0xC, route +0x1C, target +0x38, id) phrases 0xBC/0xB2/0xA8/0x105 (item 1 also reason 0), flags |= 4, success posts 0x85(WORD 0x00775900, result, payload), followup +0x24 with reason 0; months table 0x004519E8/0x004519D0: 1 bit 0x10, 6 8, 12 4, 24 2, other due(1) and > 1 bit 1, phrase/message table per item; unseen bit in BYTE +0x57 set, popup = due(1), post"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
