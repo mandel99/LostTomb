@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "entries": {
+  "0x00443EA0": {
+   "name": "pharaoh_empire_file_open",
+   "native": "file 0x005D2A28 if arg else 0x005D2A24; opened size not 0x185790/0x1D2860 and below 0x185790: objects zeroed, append 0x4C90 - rem when (size-0x500) % 0x4C90 != 0 and 0x27 - whole else 0x28 - whole object blocks, then 2000 pad routes (kind 5, +0x13C -1 words, +0x140 1; native waypoint bytes uninitialised); read 0x500 headers, zero objects, read 200 x 0x4C objects from 0x005D2A28, upgrade flags, free route buffers, read routes at current slot*0x3F48 + 0xBFB80, route 0 cleared, shared rebuild, images and dimensions"
+  }
+ },
+ "verification": "strict MSVC Release /W4 /WX build; checked against tools/disasm.py instructions; native/C replay is pending"
+}
