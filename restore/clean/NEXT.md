@@ -406,3 +406,38 @@ Still blocked, with the owners found:
 Verification: `build.ps1` exits 0 and is warning-free. The diagnostic run
 (`LOSTTOMB_DIAGNOSTIC_WINDOW=1`) exits 0. With `LOSTTOMB_SIMULATION=1` it also
 exits 0 and the gate lists tutorial, build_menu, selection, construction, drag, finish.
+
+## Gate binding pass (2026-12-02, session gate-owners-remaining)
+
+Result: none of tutorial, selection, construction, drag, finish or build_menu is
+bound, so `pharaoh_city_ingame_dispatch` is still not called. This pass binds one
+owner: `PHARAOH_SCENE_NATIVE_ALLOWED_LEGIONS` (native 784D2A, three WORDs) in
+`saved_scene_native.c`, resolved by the existing chunk resolver (NULL when no saved
+chunk holds the address). Build: `build.ps1` exits 0 and is warning-free. Diagnostic
+run (`LOSTTOMB_DIAGNOSTIC_WINDOW=1`) exits 0; the gate line names tutorial,
+messages, build_menu, selection, construction, drag, finish (messages is only bound
+with `LOSTTOMB_SIMULATION=1`).
+
+Member status (accessors from bcd4349a and 652fabd7 are already in place):
+- tutorial: `completion` from `pharaoh_windows_simulation_tutorial_completion`.
+  `allowed_legions` now resolves through the symbol above. `retained_parameters` is
+  still unbound. Native 4E0CF0 (`procedure_pseudo_code` cache, FUN_004e0cf0) copies
+  the caller's 15-word `short *` block into the message record (DAT_00e95238 + i*0x30).
+  The caller (417B40) passes a stack block: it writes only slots 1, 0 and 8 and keeps
+  the rest from its live frame. No global owner was found, so it stays NULL. Binding
+  it needs the 417B40 caller frame modelled as host state (do not default it).
+- selection: pool owners still unbound (walkers 0xBCD5F8, grid 0xB350DC, formations
+  0xBCB9C8, selection BCB9C0, D05704/0C, D05700/08). Not attempted in this pass.
+- construction: BCA2D8, AB623C, 605798 and BC96CC have no host owner
+  (`pharaoh_mission_scene_construction` returns a different type). Not attempted.
+- drag: needs construction input, a `PharaohConstructionPreviewContext` (no host
+  owner) and `fallback_cell` BCA2E4. Blocked by construction.
+- finish: needs `undo_commit` (accessor exists), `PharaohEditorTerrainContext`
+  (no host owner), and selection_tile BCA2C4, fallback BCA2E4, orientation BCA2E0.
+- build_menu: `providers.build` and the selection-context owners (requirements,
+  terrain_rule, popup table 5CF63C, counters 7056F0/E8/E4, selection tick/variation)
+  are still missing. See the build panel notes above.
+
+Next step: resolve the stack-frame packet for 417B40 (tutorial), then the
+construction owners (BCA2D8 grid base, AB623C byte grid, 605798, BC96CC) which
+unblock both construction and drag.
