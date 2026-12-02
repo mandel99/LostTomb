@@ -63,6 +63,10 @@ static const PharaohCityBuildPopupSize build_popup_sizes[BUILD_POPUP_SIZE_COUNT]
     {130,21},{114,22},{82,24},{66,25},{34,27},{18,28},{-14,30},{-30,31},{-46,32},
     {-62,33},{-78,34},{-78,35},{-94,36},{-94,37},{-110,38},{-110,39}};
 
+/* Money suffix for the popup cost text: the native call passes the address
+   0x0057C048 itself (evidence pseudocode, FUN_004cce00 calls). Its bytes are one space. */
+static const char build_popup_money_postfix[]=" ";
+
 /* Build popup item rectangles: Pharaoh.exe 0x005C28A8, 30 rows of 28 bytes (first four words). */
 static const PharaohMenuRect build_popup_rects[30]={
     {0,0,256,20},
@@ -630,13 +634,14 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             .goal_definition_ids=(const int16_t *)pharaoh_saved_scene_native_symbol(saved,
                 PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6),
             .models=h->building_models,.labels=&u->build_labels,
+            .money_postfix=build_popup_money_postfix,
             .skip_reasons=&u->build_skip_reasons};
         {
             static int32_t popup_reported=0;
             if(popup_reported==0) {
                 popup_reported=1;
                 pharaoh_windows_diagnostic_log(
-                    "LostTomb: build popup draw skips unbound members: money postfix, labels\n");
+                    "LostTomb: build popup draw skips unbound members: none (postfix, labels, models, fonts bound)\n");
             }
         }
         u->build_construction=(PharaohConstructionInputContext){
