@@ -123,6 +123,9 @@ struct PharaohWindowsCityUi {
     PharaohConstructionInputContext build_construction;
     PharaohCityBuildSelectionContext build_selection;
     int32_t build_popup_count,build_popup_y_offset,build_popup_width; /* 7056F0/E8/E4 */
+    /* Popup drawing (native 520000). Unbound members stay NULL and are skipped. */
+    PharaohCityBuildPopupDrawContext build_popup;
+    int32_t build_focused_button,build_menu_animation;
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
     PharaohCityViewContext sidebar_view;
@@ -552,6 +555,28 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .sound_device=&u->sidebar_sound_device};
     {
         u->build_menu=(PharaohBuildMenuContext *)(void *)scene->build_menu;
+        /* Tags 635/636 are the normal and focused popup fonts (fonts[1], fonts[2]). */
+        const int32_t popup_fonts=(int32_t)u->chrome.font_count;
+        u->build_popup=(PharaohCityBuildPopupDrawContext){
+            .menu=u->build_menu,.expanded_x=u->content.sidebar_x,
+            .collapsed_x=u->content.collapsed_x,.collapsed=&u->collapsed,
+            .count=&u->build_popup_count,.y_offset=&u->build_popup_y_offset,
+            .focused_button=&u->build_focused_button,
+            .normal_font_id=popup_fonts>1?(const int32_t *)(const void *)&u->chrome.fonts[1].first_image:NULL,
+            .focused_font_id=popup_fonts>2?(const int32_t *)(const void *)&u->chrome.fonts[2].first_image:NULL,
+            .normal_font=popup_fonts>1?&u->chrome.fonts[1]:NULL,
+            .focused_font=popup_fonts>2?&u->chrome.fonts[2]:NULL,
+            .text=&u->text,.origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,
+            .window_id=window,.window_seven_layout_base=&u->window_seven_key,
+            .menu_animation=&u->build_menu_animation};
+        {
+            static int32_t popup_reported=0;
+            if(popup_reported==0) {
+                popup_reported=1;
+                pharaoh_windows_diagnostic_log(
+                    "LostTomb: build popup draw skips unbound members: climate, goal ids, building models, money postfix, labels\n");
+            }
+        }
         u->build_construction=(PharaohConstructionInputContext){
             .current_window=window,.redraw=&h->graphics.redraw_requested};
         u->build_selection=(PharaohCityBuildSelectionContext){.menu=u->build_menu,
@@ -582,6 +607,8 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
     pharaoh_sidebar_draw_caption(&u->content,0,*u->content.sidebar_x+11);
     pharaoh_sidebar_draw_minimap(&u->content,0);
     u->ui_redraw=0; /* native004D75D0 finish, after the selected foreground children */
+    if(u->current_window!=NULL&&*u->current_window==6)
+        pharaoh_city_build_popup_draw_foreground(&u->build_popup);
     pharaoh_city_draw_topbar(&u->topbar,0);
     pharaoh_sidebar_draw_message_count(&u->content,1);
 }
