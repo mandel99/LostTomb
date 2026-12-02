@@ -136,6 +136,11 @@ static void select_editor_pair(const PharaohCityBuildSelectionContext *c,
 static void resize_popup(const PharaohCityBuildSelectionContext *c)
 {
     const int32_t count = pharaoh_build_menu_count_items(c->menu);
+    /* Geometry covers PHARAOH_BUILD_POPUP_ROWS items; a longer list stays closed. */
+    if (count < 0 || count >= PHARAOH_BUILD_POPUP_ROWS) {
+        *c->popup_count = 0;
+        return;
+    }
     *c->popup_count = count;
     *c->popup_y_offset = c->popup_sizes[count].y_offset;
     *c->popup_width = c->popup_sizes[count].width;
@@ -154,7 +159,8 @@ void pharaoh_city_sidebar_build_click(const PharaohCityBuildSelectionContext *c)
     const int32_t category = *c->menu->selected_category;
     if (category == 2 || category == 3 || category == 1) {
         *c->button_parameter = 1;
-        pharaoh_city_build_menu_set_type(c);
+        /* set_type needs the construction owners; without them the popup still opens. */
+        if (c->requirements != NULL) pharaoh_city_build_menu_set_type(c);
     }
     *input->redraw = 1;
 }

@@ -17,6 +17,9 @@ typedef struct PharaohCityBuildPopupSize {
     int32_t y_offset, width;
 } PharaohCityBuildPopupSize;
 
+/* Rows covered by the popup geometry table (native 5CF63C, entries 0..24). */
+#define PHARAOH_BUILD_POPUP_ROWS 25
+
 /* Every pointer borrows its actual scene owner. In particular menu's selected
    category, construction's tool/window/drag fields, and the table's button
    parameter must be shared with the image/generic action adapters. */

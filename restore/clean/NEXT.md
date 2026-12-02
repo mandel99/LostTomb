@@ -509,3 +509,22 @@ popup does not open; the button only shows pressed/activation feedback.
 Diagnostic changes: `LOSTTOMB_DIAGNOSTIC_CAPTURE_DELAY` sets the frames before the
 capture (default 30), so scripted events after frame ~30 run. The probe logs the first
 three presses.
+
+## Build popup opens (2026-12-02, adapter)
+
+`providers.build` is now bound in `pharaoh_windows_city_ui_begin_frame`: a
+`PharaohCityBuildSelectionContext` (menu = scene build menu, button parameter = host
+D3B198, popup count/y/width in host fields 7056F0/E8/E4, popup geometry table from
+Pharaoh.exe 0x005CF63C, entries 0..24) with a `PharaohConstructionInputContext` that
+carries only the window and redraw owners. The native 403D70 owner
+(`pharaoh_city_sidebar_build_click`) runs for every category.
+
+Owner changes (`city_ingame_dispatch.c`): categories 1, 2 and 3 call `set_type` only when
+`requirements` is bound (it is not yet, so those categories select nothing); the popup
+geometry is skipped for counts of 25 or more.
+
+Result after a click on sidebar build button 0 at (864,305): window 1 -> 6, popup count 1,
+y 322, width 9. The popup is logically open, but it is not drawn: the sidebar background
+still passes `.popup=NULL`, and the popup list input needs `build_menu` (NULL).
+Still unbound: construction state for categories 1-3, `requirements`, `terrain_rule`,
+`selection` tick/variation, the popup draw owner.

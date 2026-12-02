@@ -53,6 +53,15 @@ static const PharaohMenuDropdownHeaderData editor_header_data[4]={
     {&editor_items[0],&editor_counts[0],editor_actions_0},{&editor_items[1],&editor_counts[1],editor_actions_1},
     {&editor_items[2],&editor_counts[2],editor_actions_2},{&editor_items[3],&editor_counts[3],editor_actions_3}};
 
+/* Build popup geometry, indexed by item count. Entries 0..24 are the native
+   table at Pharaoh.exe 0x005CF63C ({y_offset, width}, read from the pinned
+   executable). Counts above 24 are not covered: the popup then stays closed. */
+#define BUILD_POPUP_SIZE_COUNT 25
+static const PharaohCityBuildPopupSize build_popup_sizes[BUILD_POPUP_SIZE_COUNT]={
+    {44,45},{322,9},{306,10},{274,12},{258,13},{226,15},{210,16},{178,18},{162,19},
+    {130,21},{114,22},{82,24},{66,25},{34,27},{18,28},{-14,30},{-30,31},{-46,32},
+    {-62,33},{-78,34},{-78,35},{-94,36},{-94,37},{-110,38},{-110,39}};
+
 struct PharaohWindowsCityUi {
     PharaohUiLayoutState layout;
     PharaohBuildingInfoLiveState info_state;
@@ -107,6 +116,13 @@ struct PharaohWindowsCityUi {
     PharaohImageButtonInputState city_image_input;
     PharaohGenericButtonInputState city_generic_input;
     PharaohCitySidebarActionContext sidebar_action;
+    /* Build-category action (native 403D70). The construction input keeps only
+       the window and redraw owners; its other members are unbound, so the
+       owner runs for categories that need no construction state. */
+    PharaohBuildMenuContext *build_menu;
+    PharaohConstructionInputContext build_construction;
+    PharaohCityBuildSelectionContext build_selection;
+    int32_t build_popup_count,build_popup_y_offset,build_popup_width; /* 7056F0/E8/E4 */
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
     PharaohCityViewContext sidebar_view;
@@ -535,7 +551,17 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .view=&u->sidebar_view,.sound=&u->sidebar_sound,
         .sound_device=&u->sidebar_sound_device};
     {
+        u->build_menu=(PharaohBuildMenuContext *)(void *)scene->build_menu;
+        u->build_construction=(PharaohConstructionInputContext){
+            .current_window=window,.redraw=&h->graphics.redraw_requested};
+        u->build_selection=(PharaohCityBuildSelectionContext){.menu=u->build_menu,
+            .construction=&u->build_construction,
+            .button_parameter=(uint32_t *)(void *)&h->button_parameter,
+            .popup_sizes=build_popup_sizes,.popup_count=&u->build_popup_count,
+            .popup_y_offset=&u->build_popup_y_offset,.popup_width=&u->build_popup_width,
+            .scenario_mode=&scene->build_menu->settings->is_custom_scenario};
         const PharaohCityInputActionProviders providers={.sidebar=&u->sidebar_action,
+            .build=&u->build_selection,
             .button_parameter=(uint32_t *)(void *)&h->button_parameter,
             .button_secondary_parameter=(uint32_t *)(void *)&h->button_secondary_parameter,
             .image_input=&u->city_image_input,.generic_input=&u->city_generic_input};
@@ -756,10 +782,12 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             u->menu_focus,u->menu_keep_open,u->menu_hovered_item,u->menu_refresh_mode);
         pharaoh_windows_diagnostic_log(line);
         (void)snprintf(line,sizeof(line),
-            "LostTomb: build button 0 after pressed %u activation %u animation %u ui_redraw %u\n",
+            "LostTomb: build button 0 after pressed %u activation %u animation %u ui_redraw %u build popup window %u count %d y %d width %d\n",
             (unsigned)u->input_program.expanded_build[0].pressed,
             (unsigned)u->input_program.expanded_build[0].activation_ticks,
-            (unsigned)u->input_program.expanded_build[0].animation,(unsigned)u->ui_redraw);
+            (unsigned)u->input_program.expanded_build[0].animation,(unsigned)u->ui_redraw,
+            (unsigned)*u->current_window,u->build_popup_count,
+            u->build_popup_y_offset,u->build_popup_width);
         pharaoh_windows_diagnostic_log(line);
     }
     return result.disposition==PHARAOH_CITY_INPUT_HANDLED;
