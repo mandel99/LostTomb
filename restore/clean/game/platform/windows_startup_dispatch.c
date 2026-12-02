@@ -730,11 +730,18 @@ static void dispatch_front_menu_action(
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
 
+static void open_main_menu_hook(void *user_data)
+{
+    open_selected_player_menu(user_data);
+}
+
 int32_t pharaoh_windows_startup_dispatch_bind(
     PharaohWindowsStartupDispatch *dispatch, PharaohWindowsStartupHost *host)
 {
     memset(dispatch, 0, sizeof(*dispatch));
     dispatch->host = host;
+    host->open_main_menu = open_main_menu_hook;
+    host->open_main_menu_user = dispatch;
     host->native_force_refresh = &dispatch->refresh.force_refresh;
     host->game_input = &dispatch->game_input;
     /* Native 00540B50 field1 binding, using the actual loaded small-font ID. */

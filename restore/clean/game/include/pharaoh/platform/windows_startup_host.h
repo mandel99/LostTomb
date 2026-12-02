@@ -133,6 +133,9 @@ typedef struct PharaohWindowsStartupHost {
     PharaohTextSelection text_selection;
     uint32_t bitmap_current_glyph;
     int32_t button_parameter,button_secondary_parameter; /* D3B198/D3B194 */
+    /* Opens the main-menu window (native 004CB6A0), set by the startup dispatch. */
+    void (*open_main_menu)(void *user_data);
+    void *open_main_menu_user;
     PharaohTextInputState text_input;
     PharaohBitmapFont bitmap_fonts[8];
     int32_t bitmap_center_offset;
