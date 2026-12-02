@@ -129,6 +129,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_WATER_LIFT_LIST:return 0x0078e178u;
     case PHARAOH_SCENE_NATIVE_EVENT_MANAGER:return 0x00785d70u;
     case PHARAOH_SCENE_NATIVE_TRADE_LIMITS:return 0x0077646cu;
+    case PHARAOH_SCENE_NATIVE_DEADLINE_YEAR:return 0x0078d7b8u;
     case PHARAOH_SCENE_NATIVE_FOOD_UPDATE_EDITOR:return 0x00ea624au;
     case PHARAOH_SCENE_NATIVE_FERRY_QUEUES:return 0x00eaaf68u;
     case PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE:return 0x00eadcd4u;

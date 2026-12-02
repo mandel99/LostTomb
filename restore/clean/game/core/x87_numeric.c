@@ -242,3 +242,71 @@ int64_t pharaoh_x87_sqrt_truncate_i32(int32_t squared)
     }
     return pharaoh_x87_truncate80(&value);
 }
+
+__declspec(noinline) PharaohFloat80 pharaoh_x87_from_i32(int32_t value)
+{
+    PharaohFloat80 result;
+    __asm {
+        fild value
+        fstp tbyte ptr result
+    }
+    return result;
+}
+
+__declspec(noinline) PharaohFloat80 pharaoh_x87_from_double(double value)
+{
+    PharaohFloat80 result;
+    __asm {
+        fld qword ptr value
+        fstp tbyte ptr result
+    }
+    return result;
+}
+
+__declspec(noinline) PharaohFloat80 pharaoh_x87_multiply80(PharaohFloat80 first,PharaohFloat80 second)
+{
+    PharaohFloat80 result;
+    __asm {
+        fld tbyte ptr first
+        fld tbyte ptr second
+        fmulp st(1),st
+        fstp tbyte ptr result
+    }
+    return result;
+}
+
+__declspec(noinline) PharaohFloat80 pharaoh_x87_divide80(PharaohFloat80 first,PharaohFloat80 second)
+{
+    PharaohFloat80 result;
+    __asm {
+        fld tbyte ptr first
+        fld tbyte ptr second
+        fdivp st(1),st
+        fstp tbyte ptr result
+    }
+    return result;
+}
+
+__declspec(noinline) PharaohFloat80 pharaoh_x87_subtract80(PharaohFloat80 first,PharaohFloat80 second)
+{
+    PharaohFloat80 result;
+    __asm {
+        fld tbyte ptr first
+        fld tbyte ptr second
+        fsubp st(1),st
+        fstp tbyte ptr result
+    }
+    return result;
+}
+
+__declspec(noinline) uint8_t pharaoh_x87_compare_c0(PharaohFloat80 first,PharaohFloat80 second)
+{
+    uint16_t status;
+    __asm {
+        fld tbyte ptr second
+        fld tbyte ptr first
+        fcompp
+        fnstsw status
+    }
+    return (uint8_t)((status>>8)&1u);
+}

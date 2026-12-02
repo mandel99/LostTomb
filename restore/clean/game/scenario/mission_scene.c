@@ -492,6 +492,10 @@ PharaohMissionScene *pharaoh_mission_scene_create(const PharaohMissionSceneInput
     /* Native51/52 destinations ARE these mutable service counters. */
     r->saved.destinations[51]=r->counts.services_total;
     r->saved.destinations[52]=r->counts.services_active;
+    /* Saved chunk 147 (0x00D38360) is Floods +0x32C40, not a second copy. */
+    r->saved.destinations[147]=r->flood_world.reserved_32c40;
+    r->saved.view.floodplain_settings=
+        (PharaohFloodplainSettings *)(void *)r->flood_world.reserved_32c40;
     PharaohSavedSceneReaderInputs reader=in->reader;
     reader.compressed.scratch_input=r->codec_scratch;
     reader.random=&r->random;reader.pyramid_style=&r->pyramid_style;
@@ -656,6 +660,8 @@ PharaohBuildMenuContext *pharaoh_mission_scene_build_menu_live(PharaohMissionSce
 {return &r->menu;}
 PharaohSceneRouting *pharaoh_mission_scene_routing(PharaohMissionScene *r)
 {return &r->routing;}
+PharaohWalkerActionProfileState *pharaoh_mission_scene_walker_profile(PharaohMissionScene *r)
+{return &r->profile;}
 PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMissionScene *r)
 {return &r->route_search;}
 const PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *r)
