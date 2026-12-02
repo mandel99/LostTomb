@@ -1,6 +1,7 @@
 #include "pharaoh/platform/windows_menu_state.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #define WIN32_LEAN_AND_MEAN
@@ -161,9 +162,29 @@ int32_t pharaoh_windows_menu_state_fill_row_actions(
     default: return 0;
     }
     if (count != expected) return 0;
+    /* Rows without an owner are logged once per header (the dropdown skips them). */
+    char unbound[160] = "";
+    int32_t missing = 0;
     for (int32_t i = 0; i < count; ++i) {
         actions[i].invoke = invokes[i];
         actions[i].user_data = state;
+        if (invokes[i] == NULL) {
+            char item[24];
+            (void)snprintf(item, sizeof(item), " %d", (int)(i + 1));
+            const size_t used = strlen(unbound);
+            if (used + strlen(item) < sizeof(unbound))
+                (void)snprintf(unbound + used, sizeof(unbound) - used, "%s", item);
+            ++missing;
+        }
+    }
+    static int32_t reported[4] = {0, 0, 0, 0};
+    if (missing != 0 && header >= 0 && header < 4 && reported[header] == 0) {
+        char line[220];
+        reported[header] = 1;
+        (void)snprintf(line, sizeof(line),
+            "LostTomb: menu header %d rows without an owner:%s (see NEXT.md)\n",
+            (int)header, unbound);
+        pharaoh_windows_diagnostic_log(line);
     }
     return 1;
 }
