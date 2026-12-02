@@ -57,6 +57,12 @@ Owner map for the next pass (from `mission_scene.h` accessors and member headers
 - `build_menu`: `pharaoh_mission_scene_build_menu_live` returns the live
   `PharaohBuildMenuContext`; the selection context still needs requirements,
   terrain rule, construction tool fields, and the popup table.
+- `construction` begin (REA `procedure_pseudo_code 0x00405c20`, Pharaoh.exe
+  sha256 fde7cd65...): reads BCA300 (selected), BCA304/308 (anchor x/y), BCA2D8
+  (grid base), AB623C (byte grid), BCA310 (ferry), E38E60 (flag), 6059E8 (tool);
+  writes 6059D0/D4/D8/DC/E0 (drag and anchor), 605798, BC96CC, 6059E4; calls
+  FUN_00484F60 and FUN_0051B680/FUN_0051C790. Owners for BCA2D8, AB623C,
+  605798 and BC96CC are not bound yet.
 - `construction`, `finish`, `drag`: `pharaoh_mission_scene_construction`,
   `pharaoh_mission_scene_undo`, `pharaoh_mission_scene_routing`.
 - `messages`: `pharaoh_mission_scene_messages` returns
