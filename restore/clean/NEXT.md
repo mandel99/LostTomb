@@ -463,3 +463,25 @@ the dispatcher call. A scripted click (`LOSTTOMB_DIAGNOSTIC_MOUSE=20,40,8,1;25,4
 logs "city ingame dispatch received a click (disposition 6)". Disposition 6 means the
 map path was skipped, so the click did not hit a top-menu header. Header coordinate
 (40,8) was a guess, and the top-menu response is not verified yet.
+
+## Top-menu and build-button probe (2026-12-02)
+
+Diagnostic fix: `pharaoh_windows_game_input_update` now clears
+`cursor_sample_enabled` on scripted frames. `pharaoh_mouse_update` otherwise replaces
+the scripted sample with the real cursor (the probe showed logical 801,1296).
+
+Results (`LOSTTOMB_DIAGNOSTIC_MOUSE=20,25,10,1;25,25,10,0`, logical coordinates):
+- The File header is at left 10, right 44, top 6 (height 12), read from the live
+  `game_menu` records. The static EXE values stay at right 0 until the first draw
+  (`pharaoh_city_menu_bar_draw` writes left/right).
+- The click after dispatch shows window 3 (dropdown), menu_focus 1 (File), flag 1
+  and disposition 0 (HANDLED). The File menu opens. `selected_menu` stays 0 until a row
+  is chosen.
+- Sidebar build button 0 (expanded_x 838 + x 9, y 30 + 251, 34x48), clicked at
+  (864,305): the button reports pressed 2, activation 20, ui_redraw 1, so the image
+  button responds. The build popup did not open. The category click needs
+  `build_menu`/`selection`, which are still unbound.
+
+Probe logs (one-time, first press): "menu probe before/after dispatch", "menu header i",
+"build button i", "menu probe mouse scale". Still unbound: selection, construction,
+drag, finish, build_menu, tutorial, messages.

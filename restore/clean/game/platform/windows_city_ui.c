@@ -713,18 +713,54 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             pharaoh_windows_diagnostic_log(line);
         }
     }
-    const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
-    if(mouse->left_button_pressed!=0) {
-        /* One-time diagnostic: proves a press reached the dispatcher. */
-        static int32_t click_reported=0;
-        if(click_reported==0) {
-            char line[160];
-            click_reported=1;
+    static int32_t click_reported=0;
+    const int32_t press=mouse->left_button_pressed!=0&&click_reported==0;
+    if(press) {
+        char line[400];
+        click_reported=1;
+        (void)snprintf(line,sizeof(line),
+            "LostTomb: menu probe before dispatch mouse %d,%d logical %d,%d window %u selected %u focus %d keep %u hovered %u\n",
+            mouse_x,mouse_y,(int)mouse->logical_x,(int)mouse->logical_y,(unsigned)window,u->selected_menu,u->menu_focus,
+            u->menu_keep_open,u->menu_hovered_item);
+        pharaoh_windows_diagnostic_log(line);
+        (void)snprintf(line,sizeof(line),
+            "LostTomb: menu probe mouse scale %d,%d viewport %d,%d,%d,%d\n",
+            (int)mouse->cursor_scale_x,(int)mouse->cursor_scale_y,
+            (int)mouse->viewport_left,(int)mouse->viewport_top,
+            (int)mouse->viewport_right,(int)mouse->viewport_bottom);
+        pharaoh_windows_diagnostic_log(line);
+        for(int32_t i=0;i<4;++i) {
             (void)snprintf(line,sizeof(line),
-                "LostTomb: city ingame dispatch received a click (disposition %d)\n",
-                (int)result.disposition);
+                "LostTomb: menu header %d game left %d right %d top %d\n",i,
+                u->game_menu[i].left,u->game_menu[i].right,u->game_menu[i].top);
             pharaoh_windows_diagnostic_log(line);
         }
+        for(int32_t i=0;i<16;i+=5) {
+            const PharaohImageButtonRecord *b=&u->input_program.expanded_build[i];
+            (void)snprintf(line,sizeof(line),
+                "LostTomb: build button %d x %d y %d w %d h %d enabled %u\n",i,
+                b->x,b->y,b->width,b->height,(unsigned)b->enabled);
+            pharaoh_windows_diagnostic_log(line);
+        }
+        (void)snprintf(line,sizeof(line),
+            "LostTomb: sidebar expanded_x %d collapsed flag %d\n",
+            (int)*u->content.sidebar_x,(int)u->collapsed);
+        pharaoh_windows_diagnostic_log(line);
+    }
+    const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
+    if(press) {
+        char line[400];
+        (void)snprintf(line,sizeof(line),
+            "LostTomb: menu probe after dispatch disposition %d window %u selected %u focus %d keep %u hovered %u flag %u\n",
+            (int)result.disposition,(unsigned)*u->current_window,u->selected_menu,
+            u->menu_focus,u->menu_keep_open,u->menu_hovered_item,u->menu_refresh_mode);
+        pharaoh_windows_diagnostic_log(line);
+        (void)snprintf(line,sizeof(line),
+            "LostTomb: build button 0 after pressed %u activation %u animation %u ui_redraw %u\n",
+            (unsigned)u->input_program.expanded_build[0].pressed,
+            (unsigned)u->input_program.expanded_build[0].activation_ticks,
+            (unsigned)u->input_program.expanded_build[0].animation,(unsigned)u->ui_redraw);
+        pharaoh_windows_diagnostic_log(line);
     }
     return result.disposition==PHARAOH_CITY_INPUT_HANDLED;
 }

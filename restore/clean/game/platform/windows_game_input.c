@@ -187,6 +187,9 @@ static void apply_diagnostic_mouse(PharaohMouseUpdateState *mouse)
     const int64_t view_w = (int64_t)mouse->viewport_right - mouse->viewport_left;
     const int64_t view_h = (int64_t)mouse->viewport_bottom - mouse->viewport_top;
     if (render_w <= 0 || render_h <= 0 || view_w <= 0 || view_h <= 0) return;
+    /* pharaoh_mouse_update overwrites the sample with the real cursor while
+       cursor_sample_enabled is set; a scripted sample must survive that. */
+    mouse->cursor_sample_enabled = 0;
     mouse->cursor_sample_x = (int16_t)((int64_t)diagnostic_current.x * view_w / render_w);
     mouse->cursor_sample_y = (int16_t)((int64_t)diagnostic_current.y * view_h / render_h);
     mouse->raw_button_bits = diagnostic_current.buttons;
