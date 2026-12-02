@@ -57,7 +57,10 @@ for group in ('native_game_menu', 'native_editor_menu'):
     hs = headers(group)
     prefix = 'game' if group == 'native_game_menu' else 'editor'
     for index, (va, count) in enumerate(hs):
-        lines.append('static const PharaohMenuDropdownRow %s_rows_%d[%d] = {' % (prefix, index, count))
+        # Game rows are mutable: their text_entry words are the native labels
+        # that the option actions update at runtime (see windows_menu_state.c).
+        kind = 'static PharaohMenuDropdownRow' if prefix == 'game' else 'static const PharaohMenuDropdownRow'
+        lines.append('%s %s_rows_%d[%d] = {' % (kind, prefix, index, count))
         for raw in rows(va, count):
             rel, text = struct.unpack_from('<hh', raw, 0)
             body = ','.join('0x%02x' % b for b in raw[4:16])

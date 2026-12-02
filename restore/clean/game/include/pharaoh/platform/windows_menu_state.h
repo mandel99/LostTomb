@@ -1,0 +1,57 @@
+#ifndef PHARAOH_PLATFORM_WINDOWS_MENU_STATE_H
+#define PHARAOH_PLATFORM_WINDOWS_MENU_STATE_H
+
+#include <stdint.h>
+
+#include "pharaoh/ui/menu_dropdown_input.h"
+#include "pharaoh/ui/menu_system_actions.h"
+#include "pharaoh/ui/settings_actions.h"
+
+struct PharaohWindowsStartupHost;
+
+/* Text-entry words that the native menu rows own at runtime. The caller
+   passes addresses inside its mutable row tables; a NULL entry is not bound. */
+typedef struct PharaohWindowsMenuLabels {
+    uint16_t *tooltips_primary;   /* native 5C9022: Help item 1 text entry */
+    uint16_t *warnings;           /* native 5C9032: Help item 2 text entry */
+    uint16_t *autosave;           /* native 5C8FF2: Options item 6 text entry */
+    uint16_t *pyramid_speedup;    /* native 5C9002: Options item 7 text entry */
+    uint16_t *classical_names;    /* native 5C8FD2: Options item 4 text entry */
+} PharaohWindowsMenuLabels;
+
+/* Host-owned state for the File/Options/Help/Overseers dropdown actions.
+   The actions read and write these fields; the adapters in
+   windows_menu_state.c copy the live host values in before each invoke and
+   back out after it. Option flags and latches live in settings, which
+   persists across frames (native 6DE510, E38EF0, F53F18, F53F4C, F53F20,
+   F53F1C are not yet bound as host storage). */
+typedef struct PharaohWindowsMenuState {
+    struct PharaohWindowsStartupHost *host;
+    uint8_t *current_window;   /* host-owned live window byte, set per frame */
+    uint32_t *keep_open;      /* native 70571C, bound per frame */
+    PharaohSettingsActionState settings;
+    /* Native 60579C..6057C3; the pinned image holds zeros here. */
+    PharaohSettingsActionDefaults defaults;
+    PharaohMenuSystemState menu;
+    /* Native 5C9062 is not resolved; the secondary tooltip label stays here. */
+    uint16_t tooltips_secondary_storage;
+} PharaohWindowsMenuState;
+
+/* Binds the stable owners: the settings file, the saved defaults, the sound
+   device and stream operations, the message post and the row labels. */
+void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
+    struct PharaohWindowsStartupHost *host,
+    const PharaohWindowsMenuLabels *labels);
+
+/* Binds the per-frame owners: the live window byte and the keep-open word. */
+void pharaoh_windows_menu_state_bind_frame(PharaohWindowsMenuState *state,
+    uint8_t *current_window, uint32_t *keep_open);
+
+/* Writes the NULL-safe invoke and the state pointer for each game row of
+   header 0 (File), 1 (Options), 2 (Help) or 3 (Overseers). Rows without a
+   bound owner get a NULL invoke. The count must match the native row count. */
+int32_t pharaoh_windows_menu_state_fill_row_actions(
+    PharaohWindowsMenuState *state, int32_t header,
+    PharaohMenuDropdownAction *actions, int32_t count);
+
+#endif

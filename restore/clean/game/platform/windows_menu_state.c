@@ -1,0 +1,153 @@
+#include "pharaoh/platform/windows_menu_state.h"
+
+#include <stddef.h>
+#include <string.h>
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+#include "pharaoh/platform/windows_startup_host.h"
+
+/* Win32 PostMessageA endpoint for the native escape request (0x100, 0x1B). */
+static int32_t post_host_message(void *platform_context, uintptr_t window,
+    uint32_t message, uintptr_t wparam, intptr_t lparam)
+{
+    (void)platform_context;
+    return PostMessageA((HWND)window, message, wparam, lparam) != 0;
+}
+
+/* Copies the live host values an action reads into the state. */
+static void sync_in(PharaohWindowsMenuState *state)
+{
+    PharaohWindowsStartupHost *const host = state->host;
+    state->settings.current_window = *state->current_window;
+    state->settings.redraw_requested = host->graphics.redraw_requested;
+    state->settings.button_parameter = (uint32_t)host->button_parameter;
+    state->settings.window_handle =
+        (uintptr_t)host->window_startup.window.window;
+    state->menu.menu_refresh_requested = *state->keep_open;
+    state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
+}
+
+/* Writes back the values an action changed. */
+static void sync_out(PharaohWindowsMenuState *state)
+{
+    PharaohWindowsStartupHost *const host = state->host;
+    *state->current_window = state->settings.current_window;
+    host->graphics.redraw_requested = state->settings.redraw_requested;
+    *state->keep_open = state->menu.menu_refresh_requested;
+}
+
+#define SETTINGS_ACTION(name, owner) \
+    static void name(void *user_data) \
+    { \
+        PharaohWindowsMenuState *const state = user_data; \
+        sync_in(state); \
+        owner(&state->settings); \
+        sync_out(state); \
+    }
+
+#define MENU_ACTION(name, owner) \
+    static void name(void *user_data) \
+    { \
+        PharaohWindowsMenuState *const state = user_data; \
+        sync_in(state); \
+        owner(&state->menu); \
+        sync_out(state); \
+    }
+
+MENU_ACTION(invoke_request_escape, pharaoh_menu_request_escape)
+MENU_ACTION(invoke_cycle_tooltips, pharaoh_menu_cycle_tooltips)
+MENU_ACTION(invoke_toggle_warnings, pharaoh_menu_toggle_warnings)
+MENU_ACTION(invoke_toggle_autosave, pharaoh_menu_toggle_autosave)
+MENU_ACTION(invoke_toggle_pyramid_speedup, pharaoh_menu_toggle_pyramid_speedup)
+MENU_ACTION(invoke_toggle_classical_names, pharaoh_menu_toggle_classical_names)
+SETTINGS_ACTION(invoke_sound_open, pharaoh_settings_sound_open)
+SETTINGS_ACTION(invoke_sound_apply, pharaoh_settings_sound_apply)
+SETTINGS_ACTION(invoke_speed_apply, pharaoh_settings_speed_apply)
+SETTINGS_ACTION(invoke_options_open, pharaoh_settings_options_open)
+SETTINGS_ACTION(invoke_speed_open, pharaoh_settings_speed_open)
+
+/* Row owners per header, in native row order. NULL marks a row whose owner
+   is not bound here; see NEXT.md for the native address and the missing
+   owner (restart and help need callbacks or state outside this host). */
+typedef void (*MenuRowInvoke)(void *user_data);
+
+static const MenuRowInvoke file_invokes[6] = {
+    NULL,                    /* 4023A0 restart: reset/menu callbacks unbound */
+    NULL,                    /* 418510 campaign continue: not this state */
+    NULL,                    /* 402450 load: load/save state */
+    NULL,                    /* 402540 save: load/save state */
+    NULL,                    /* 402630 delete: load/save state */
+    invoke_request_escape,   /* 402B90 */
+};
+static const MenuRowInvoke options_invokes[8] = {
+    invoke_sound_open,       /* 402BC0 */
+    invoke_sound_apply,      /* 402EE0 */
+    invoke_speed_apply,      /* 4032C0 */
+    invoke_options_open,     /* 402BE0 */
+    invoke_toggle_classical_names, /* 40C7D0 */
+    invoke_speed_open,       /* 402E30 */
+    invoke_toggle_autosave,  /* 403500 */
+    invoke_toggle_pyramid_speedup, /* 403540 */
+};
+static const MenuRowInvoke help_invokes[4] = {
+    NULL,                    /* 4033F0 help: show_help unbound (calls 4C5BF0) */
+    invoke_cycle_tooltips,   /* 403410 */
+    invoke_toggle_warnings,  /* 403490 */
+    NULL,                    /* 403400 about: show_help unbound (calls 4C5BF0) */
+};
+static const MenuRowInvoke overseers_invokes[13] = {
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+    NULL, NULL, NULL, NULL, NULL, NULL,  /* 40A0E0 advisor: its own state */
+};
+
+void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
+    PharaohWindowsStartupHost *host, const PharaohWindowsMenuLabels *labels)
+{
+    memset(state, 0, sizeof(*state));
+    state->host = host;
+    state->settings.settings = &host->settings;
+    state->settings.defaults = &state->defaults;
+    state->settings.sound = &host->sound.state;
+    state->settings.sound_operations = &host->sound.stream_operations;
+    state->settings.platform_context = host;
+    state->settings.post_message = post_host_message;
+    state->menu.ui = &state->settings;
+    state->menu.tooltips_label_primary = labels->tooltips_primary;
+    state->menu.tooltips_label_secondary = &state->tooltips_secondary_storage;
+    state->menu.warnings_label = labels->warnings;
+    state->menu.autosave_label = labels->autosave;
+    state->menu.pyramid_label = labels->pyramid_speedup;
+    state->menu.classical_names_label = labels->classical_names;
+    state->menu.user_data = state;
+    state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
+}
+
+void pharaoh_windows_menu_state_bind_frame(PharaohWindowsMenuState *state,
+    uint8_t *current_window, uint32_t *keep_open)
+{
+    state->current_window = current_window;
+    state->keep_open = keep_open;
+}
+
+int32_t pharaoh_windows_menu_state_fill_row_actions(
+    PharaohWindowsMenuState *state, int32_t header,
+    PharaohMenuDropdownAction *actions, int32_t count)
+{
+    const MenuRowInvoke *invokes = NULL;
+    int32_t expected = 0;
+    switch (header) {
+    case 0: invokes = file_invokes; expected = 6; break;
+    case 1: invokes = options_invokes; expected = 8; break;
+    case 2: invokes = help_invokes; expected = 4; break;
+    case 3: invokes = overseers_invokes; expected = 13; break;
+    default: return 0;
+    }
+    if (count != expected) return 0;
+    for (int32_t i = 0; i < count; ++i) {
+        actions[i].invoke = invokes[i];
+        actions[i].user_data = state;
+    }
+    return 1;
+}

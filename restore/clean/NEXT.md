@@ -19,18 +19,46 @@ binding, do not guess):
 - `menu_bar`: CLOSED (commit d23f4193). Owners from disassembly of native
   0x00426030: return window 705728, hovered item 70572C, active header 705724,
   refresh mode F53F74; hovered header = menu_focus 7056A8, selected = 705730.
-- `dropdown`: decoded from pinned `Pharaoh.exe` (16-byte rows: relative_y,
-  text_entry, action VA at +4, parameter at +12; header item VAs 5C8F30 x6 File,
-  5C8F90 x8 Options, 5C9010 x4 Help, 5C9080 x13 Overseers). Action owners:
-  Options 8/8 and Help 4/4 exist in `menu_system_actions.c`/`settings_actions.c`;
-  Overseers 40A0E0 and 409580 exist, 409540 and 409830 do not; File 4023A0 and
-  402B90 exist, 418510 is only a typed translation, 402450/402540/402630 have no
-  owner. The owners take `PharaohMenuSystemState` and `PharaohSettingsActionState`
-  instances, which the host does not create yet, so no action can be bound. The
-  dispatch code also calls `action->invoke` unconditionally
-  (`menu_dropdown_input.c`), so a NULL action would crash on click; the gate must
-  stay closed until every reachable row has a bound action. Still open:
-  `current_item` 705720, `keep_open` 70571C, focus column widths 4D5F60.
+- `dropdown`: state objects are host-built now (`game/platform/windows_menu_state.c`,
+  `PharaohWindowsMenuState` in `windows_city_ui.c`). They bind the settings state
+  (settings file, sound device and stream operations, PostMessageA escape,
+  saved defaults at 60579C, live current window, redraw and keep-open words), the
+  menu state, and the five row labels, which are text_entry words of the mutable
+  game row tables. Row tables are non-const; the editor tables stay const.
+  Row invokes are NULL-safe: `menu_dropdown_input.c` skips a NULL invoke.
+  Bound rows (native VA -> C owner):
+  - Options: 402BC0 sound_open, 402EE0 sound_apply, 4032C0 speed_apply,
+    402BE0 options_open, 40C7D0 classical names, 402E30 speed_open,
+    403500 autosave, 403540 pyramid speedup (all 8 rows).
+  - Help: 403410 cycle tooltips, 403490 warnings (2 of 4).
+  - File: 402B90 request escape (1 of 6).
+  Still NULL, skipped by the dispatch:
+  - File 4023A0 restart: needs reset_mission_records 004D3C40,
+    call_516BB0, call_516990, show_main_menu_window 004CB6A0, entry_mode and
+    the file-selection state. None of these has a host owner.
+  - File 418510 campaign continue: a typed translation exists
+    (`game/include/pharaoh/scenario/campaign_continue.h`), not wired to this state.
+  - File 402450 load, 402540 save, 402630 delete: load/save state
+    (`load_save_actions.h`), not this state.
+  - Help 4033F0 help and 403400 about: show_help is unbound. Both call
+    004C5BF0 (`pharaoh_message_dialog_show`), which needs a
+    PharaohMessageDialogOpenState owner.
+  - Overseers 40A0E0 (all 13 rows; item id in row +12): the advisor action
+    with its own state (`advisor_open.h`). Address 409580 is not in any row.
+  Unresolved or host-local words (documented in `windows_menu_state.h`):
+  - tooltip secondary label 005C9062 (not in any game row table);
+    kept in `tooltips_secondary_storage`.
+  - option words 6DE510 (flags), E38EF0 (saved flags), F53F18 (dropdown latch),
+    F53F4C (display latch), F53F20 (speed latch), F53F1C (sound latch):
+    held in the settings state, so they persist only for this process. Native
+    owners beyond these addresses are not bound. No startup writer of 60579C
+    is bound either; the pinned image holds zeros there.
+  - Label VAs follow from the row tables (Help base 5C9010, Options base
+    5C8F90, +16 per row, +2 for text_entry).
+  Verification: `build.ps1` exits 0 with no warnings. The diagnostic run
+  exits 0 and writes its capture. The dispatch gate still lists unowned
+  members (tutorial, messages, build_menu, selection, construction, drag,
+  finish), so no click reaches these actions yet. Click behaviour is not verified.
 - `build_menu` and the build click provider: `providers.build` is unbound in
   `city_input_action_bindings.c`, so a category button cannot run yet. Needs
   requirements, terrain rule, popup size table 5CF63C, popup counters
