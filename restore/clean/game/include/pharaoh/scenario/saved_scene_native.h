@@ -56,7 +56,8 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_FERRY_QUEUES, PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE,
     PHARAOH_SCENE_NATIVE_MESSAGE_NEWEST,
     PHARAOH_SCENE_NATIVE_POPULATION_MILESTONES,
-    PHARAOH_SCENE_NATIVE_ALLOWED_LEGIONS /* 784D2A, three WORDs (tutorial messages) */
+    PHARAOH_SCENE_NATIVE_ALLOWED_LEGIONS, /* 784D2A, three WORDs (tutorial messages) */
+    PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS /* 784DE0, three int16 goal ids (build popup) */
 } PharaohSavedSceneNativeSymbol;
 
 /* Runtime-only globals are not serialized and must be owned by the host. */
