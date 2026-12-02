@@ -35,6 +35,7 @@
 #include "pharaoh/walker/random_destination_live.h"
 #include "pharaoh/simulation/flood_simulation.h"
 #include "pharaoh/building/lifecycle_data.h"
+#include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/building/temple_images.h"
@@ -112,6 +113,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t image_refresh_enabled;  /* 0x00978D70 when not saved */
     uint32_t negative_influence;    /* 0x00EADCD4 when not saved */
     int32_t building_tool;          /* 0x00BC9690 when not saved */
+    int32_t current_walker_id;      /* 0x00D056F8, not in a saved chunk */
     uint8_t flood_revalidation;     /* 0x00BCA30C when not saved */
     uint32_t placement_cursor, undo_cursor; /* 0x00BC9728/0x00BC9684 when not saved */
     int32_t undo_ticks, tiles_out_of_range; /* 0x00BC9688/0x00BC9734 when not saved */
@@ -1166,6 +1168,9 @@ static void day_tutorial(void *data, int32_t tutorial)
 
 /* ---- tick phases (0x00451C50) ---- */
 
+static int lifecycle_bound_ok(const PharaohWindowsSimulation *s);
+static int house_bound_ok(const PharaohWindowsSimulation *s);
+
 static void tick_step(void *data, PharaohTickStep step)
 {
     PharaohWindowsSimulation *s = data;
@@ -1270,25 +1275,25 @@ static void tick_step(void *data, PharaohTickStep step)
         pharaoh_warehouse_update_stock(&s->warehouse);
         return;
     case PHARAOH_TICK_LIFECYCLE:
-        if (!tutorial_ready(s) || lifecycle_removes_monument(s)) break;
+        if (!tutorial_ready(s) || !lifecycle_bound_ok(s) || lifecycle_removes_monument(s)) break;
         names_load(s);
         pharaoh_building_update_lifecycle(&s->lifecycle);
         names_store(s);
         return;
     case PHARAOH_TICK_FIRE_DAMAGE:
-        if (!tutorial_ready(s)) break;
+        if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
         pharaoh_city_update_fire_and_damage(&s->lifecycle);
         names_store(s);
         return;
     case PHARAOH_TICK_BURNING_RUINS:
-        if (!tutorial_ready(s)) break;
+        if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
         pharaoh_city_update_burning_ruins(&s->lifecycle);
         names_store(s);
         return;
     case PHARAOH_TICK_HOUSE_EVOLVE:
-        if (!tutorial_ready(s)) break;
+        if (!tutorial_ready(s) || !house_bound_ok(s)) break;
         pharaoh_house_tick_evolve(&s->lifecycle);
         return;
     case PHARAOH_TICK_FOOD:
@@ -1560,7 +1565,7 @@ static void bind(PharaohWindowsSimulation *s)
             s->undo_live.paved_refresh_pending=native_or(s,PHARAOH_SCENE_NATIVE_PAVED_REFRESH,4,&s->g.paved_refresh_pending);
             s->undo_live.redraw=&s->g.redraw;
             l->walkers=(PharaohLifecycleWalker *)(void *)v->walkers;
-            l->current_walker_id=native(s,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4);
+            l->current_walker_id=native_or(s,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4,&s->g.current_walker_id); /* not saved */
             l->formations=native(s,PHARAOH_SCENE_NATIVE_FORMATIONS,
                 50u*(uint32_t)sizeof(PharaohFormationTotalsRecord));
             l->legion_count=native(s,PHARAOH_SCENE_NATIVE_LEGION_COUNT,4);
@@ -1777,36 +1782,26 @@ static void bind(PharaohWindowsSimulation *s)
         .attach_walker = tick_attach};
 }
 
+/* Lifecycle, fire and house-evolve pointers. Checked per tick so a missing
+   native owner leaves only its own steps unbound. */
+static int lifecycle_bound_ok(const PharaohWindowsSimulation *s)
+{
+    return s->lifecycle.buildings && s->lifecycle.highest_building_id && s->lifecycle.cities && s->lifecycle.current_player && s->lifecycle.road_access && s->lifecycle.repair_attempts && s->lifecycle.repair_failures && s->lifecycle.current_walker_id && s->lifecycle.formations && s->lifecycle.legion_count && s->lifecycle.last_legion_id && s->lifecycle.dock_queues && s->lifecycle.routes && s->lifecycle.boat_slots && s->lifecycle.storage_slots && s->lifecycle.ferry_slots && s->lifecycle.slot_walkers && s->ferry.queues && s->lifecycle.grids.grid_ae8e7c && s->lifecycle.dock_count && s->lifecycle.obelisk_state && s->lifecycle.burning_list && s->lifecycle.burning_count && s->lifecycle.burning_total && s->lifecycle.burning_scratch && s->lifecycle.terrain && s->lifecycle.well_list;
+}
+
+static int house_bound_ok(const PharaohWindowsSimulation *s)
+{
+    return s->lifecycle.repair_attempts && s->lifecycle.repair_failures && s->lifecycle.house_cursor
+        && s->lifecycle.house_tick_scratch && s->lifecycle.routing_dirty && s->lifecycle.game_day
+        && s->lifecycle.evolve_by_type && s->lifecycle.expansion && s->lifecycle.consumption
+        && s->lifecycle.grids.building_ids && s->lifecycle.grids.grid_start && s->lifecycle.routing;
+}
+
 static int bound_ok(const PharaohWindowsSimulation *s)
 {
     const PharaohDayTickContext *d = &s->day;
     const PharaohTickPhaseContext *t = &s->tick;
-    return d->day && d->total_days && d->month && d->year && d->players && d->current_player
-        && d->tutorial_a && d->tutorial_b && d->tutorial_c && t->tick && t->sound_countdowns[0]
-        && t->sound_countdowns[1] && t->sound_countdowns[2] && t->sweep_countdown
-        && t->sweep_total && t->walkers && t->pyramid_countdown
-        && s->lifecycle.buildings && s->lifecycle.highest_building_id
-        && s->lifecycle.cities && s->lifecycle.current_player && s->lifecycle.road_access
-        && s->migration.buildings && s->migration.highest_building_id
-        && s->migration.cities && s->migration.current_player && s->migration.house_models
-        && s->migration.house_ids && s->migration.house_count && s->migration.house_index
-        && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets
-        && s->service_decay.row_start && s->service_decay.row_end
-        && s->yearly_imports_total && s->yearly_exports_total
-        && s->interest_rate && s->walker_create.ferry_queues
-        && s->walker_create.group_children && s->walker_create.formations
-        && s->names_ok && s->criminals.resources && s->elevation && s->tiles.native_a9010c && s->tiles.native_adc36c && s->tiles.native_a9cc1c && s->health.difficulty && s->allocation.next_serial && s->allocation.highest_id && s->merge.tile_variant && s->lifecycle.repair_attempts && s->lifecycle.repair_failures
-        && s->lifecycle.current_walker_id && s->lifecycle.formations && s->lifecycle.legion_count
-        && s->lifecycle.last_legion_id && s->lifecycle.dock_queues && s->lifecycle.routes
-        && s->lifecycle.boat_slots && s->lifecycle.storage_slots && s->lifecycle.ferry_slots
-        && s->lifecycle.slot_walkers && s->ferry.queues && s->lifecycle.grids.grid_ae8e7c
-        && s->lifecycle.dock_count && s->lifecycle.obelisk_state && s->lifecycle.burning_list
-        && s->lifecycle.burning_count && s->lifecycle.burning_total && s->lifecycle.burning_scratch && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records
-        && s->walker_create.next_trader_record && s->walker_create.created_sequence
-        && s->unemployment.scenario_start_year && s->unemployment.current_year && s->lifecycle.terrain && s->lifecycle.well_list
-        && s->desirability_rings.desirability && s->desirability.footprint
-        && s->desirability_rings.rings && s->desirability_rings.distance_grid_offsets
-        && s->random && s->fire_spread_direction;
+    return d->day && d->total_days && d->month && d->year && d->players && d->current_player && d->tutorial_a && d->tutorial_b && d->tutorial_c && t->tick && t->sound_countdowns[0] && t->sound_countdowns[1] && t->sound_countdowns[2] && t->sweep_countdown && t->sweep_total && t->walkers && t->pyramid_countdown && s->migration.buildings && s->migration.highest_building_id && s->migration.cities && s->migration.current_player && s->migration.house_models && s->migration.house_ids && s->migration.house_count && s->migration.house_index && s->service_decay.grid && s->service_decay.counter && s->service_decay.row_offsets && s->service_decay.row_start && s->service_decay.row_end && s->yearly_imports_total && s->yearly_exports_total && s->interest_rate && s->walker_create.ferry_queues && s->walker_create.group_children && s->walker_create.formations && s->names_ok && s->criminals.resources && s->elevation && s->tiles.native_a9010c && s->tiles.native_adc36c && s->tiles.native_a9cc1c && s->health.difficulty && s->allocation.next_serial && s->allocation.highest_id && s->merge.tile_variant && s->tutorial.flags && s->tutorial.menu_flags && s->food_update.enabled && s->walker_create.trader_records && s->walker_create.next_trader_record && s->walker_create.created_sequence && s->unemployment.scenario_start_year && s->unemployment.current_year && s->desirability_rings.desirability && s->desirability.footprint && s->desirability_rings.rings && s->desirability_rings.distance_grid_offsets && s->random && s->fire_spread_direction;
 }
 
 PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartupHost *host,
