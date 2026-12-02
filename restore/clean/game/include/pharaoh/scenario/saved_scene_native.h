@@ -65,6 +65,7 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_EVENT_MANAGER, /* 785D70: count, events, BYTEs +0x48B4/+0x48B5 */
     PHARAOH_SCENE_NATIVE_TRADE_LIMITS, /* 77646C, 36 DWORDs per route */
     PHARAOH_SCENE_NATIVE_DEADLINE_YEAR, /* 78D7B8 */
+    PHARAOH_SCENE_NATIVE_PREDATOR_KIND, /* 784B94, signed WORD */
     PHARAOH_SCENE_NATIVE_ROUTE_BYTES /* C8AD38, 1000 slots of 500 bytes */
 } PharaohSavedSceneNativeSymbol;
 
