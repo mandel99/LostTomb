@@ -1400,22 +1400,22 @@ static void bind(PharaohWindowsSimulation *s)
     {
         const PharaohBuildingImageProperty *properties =
             pharaoh_mission_scene_building_properties(s->scene);
-        uint8_t *city = players + (uint32_t)*current_player * 0x49d8u;
+        PharaohScenarioPlayerRuntime *city=&v->players[*current_player];
         for (int32_t type = 0; type < PHARAOH_BUILDING_MODEL_RECORD_COUNT; ++type) {
             /* Native 0x005D06EC: DWORD +0x10 of each 0x005D06DC row. */
             memcpy(&s->labor_types[type].category, properties[type].native_0c + 4, 4);
             s->labor_models[type].workers = s->host->building_models[type].laborers;
         }
         s->labor=(PharaohCityLaborContext){
-            .categories=(PharaohLaborCategory *)(void *)(city + 0x2b2cu),
-            .available=(const int32_t *)(const void *)(city + 0x2b28u),
-            .employed=(int32_t *)(void *)(city + 0x2bf4u),
-            .free_workers=(int32_t *)(void *)(city + 0x2bf8u),
-            .unemployment_rate=(int32_t *)(void *)(city + 0x2bfcu),
-            .unfilled=(int32_t *)(void *)(city + 0x2c04u),
+            .categories=city->labor_categories,
+            .available=&city->labor_available,
+            .employed=&city->labor_employed,
+            .free_workers=&city->labor_free_workers,
+            .unemployment_rate=&city->unemployment_rate,
+            .unfilled=&city->labor_unfilled,
             .weights=labor_weights,.type_categories=s->labor_types,.models=s->labor_models,
             .buildings=v->buildings,.highest_building_id=s->lifecycle.highest_building_id,
-            .resource_flags=(const int16_t *)(const void *)(city + 0x28b6u),
+            .resource_flags=city->resource_permissions,
             .industry=pharaoh_mission_scene_farm_query(s->scene)};
     }
     for (int32_t id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {

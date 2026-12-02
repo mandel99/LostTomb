@@ -2,12 +2,10 @@
 #define PHARAOH_CITY_LABOR_H
 
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/city/labor_types.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/simulation/industry_queries.h"
 
-typedef struct PharaohLaborCategory {
-    int32_t demand,allocated,covered,building_count,priority;
-} PharaohLaborCategory;
 typedef struct PharaohLaborTypeCategory {
     int32_t category;
     uint8_t opaque_04[16];

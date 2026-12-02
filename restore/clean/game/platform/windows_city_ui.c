@@ -434,13 +434,13 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
         &scene->text_metrics->maximum_line_width,(uint32_t)*info->font_black};
     u->info_catalog=(PharaohBitmapTextCatalogWrappedNativeContext){&h->text_selection,
         &u->info_wrapped,&h->text_selection.current};
-    const uint8_t *const player=(const uint8_t *)scene->saved->view.players+
-        (uint32_t)*scene->saved->view.current_player*0x49d8u;
+    const PharaohScenarioPlayerRuntime *const player=
+        &scene->saved->view.players[*scene->saved->view.current_player];
     u->info_drawing=(PharaohStorageInfoDrawContext){.ui=info,.layout=&u->info_layout,
         .text=&u->text,.wrapped=&u->info_catalog,.font_black=&u->fonts[1],
         .font_green=&u->fonts[2],.font_white=&u->fonts[3],.font_red=&u->fonts[4],.font_title=&u->fonts[6],
-        .models=u->info_initialize.models,.labor=(const PharaohLaborCategory *)(const void *)(player+0x2b2c),
-        .city_population=(const int32_t *)(const void *)(player+0x24),
+        .models=u->info_initialize.models,.labor=player->labor_categories,
+        .city_population=&player->population,
         .kingdom_supplies_grain=u->info_initialize.editor_active,.context_icons=&groups[403],
         .number_suffix="",.employee_suffix=" "}; /* pinned7027D4/57C048 */
     u->info_previews.ui=info;
