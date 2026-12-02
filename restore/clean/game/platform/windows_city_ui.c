@@ -714,10 +714,10 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         }
     }
     static int32_t click_reported=0;
-    const int32_t press=mouse->left_button_pressed!=0&&click_reported==0;
+    const int32_t press=mouse->left_button_pressed!=0&&click_reported<3;
     if(press) {
         char line[400];
-        click_reported=1;
+        ++click_reported;
         (void)snprintf(line,sizeof(line),
             "LostTomb: menu probe before dispatch mouse %d,%d logical %d,%d window %u selected %u focus %d keep %u hovered %u\n",
             mouse_x,mouse_y,(int)mouse->logical_x,(int)mouse->logical_y,(unsigned)window,u->selected_menu,u->menu_focus,

@@ -7,12 +7,15 @@
 #include <windows.h>
 
 #include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/platform/windows_game_input.h"
 
 /* Win32 PostMessageA endpoint for the native escape request (0x100, 0x1B). */
 static int32_t post_host_message(void *platform_context, uintptr_t window,
     uint32_t message, uintptr_t wparam, intptr_t lparam)
 {
     (void)platform_context;
+    /* Diagnostic: one line per posted menu message (escape from File). */
+    pharaoh_windows_diagnostic_log("LostTomb: menu action posts a window message\n");
     return PostMessageA((HWND)window, message, wparam, lparam) != 0;
 }
 
