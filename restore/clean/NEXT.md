@@ -175,8 +175,11 @@ re-read before binding.
 `PharaohCityBuildSelectionContext` (native 403D70 / 405200):
 - menu (`PharaohBuildMenuContext`): host has the live menu via
   `pharaoh_mission_scene_build_menu_live`. Bindable, not yet wired.
-- construction (`PharaohConstructionInputContext`): not bound. Missing: BCA2D8
-  grid base, AB623C byte grid, 605798, BC96CC (see the construction note above).
+- construction (`PharaohConstructionInputContext`): bound in
+  `game/platform/windows_city_construction.c` (AB623C = elevation grid, 605798 =
+  drag_refresh, BC96CC = first initial cell byte). `routes` is NULL: only the road
+  tools (5,6,7,8,0xa8,0xa9) call it, and the dispatch gate binds only tools 0 and 10.
+  See "Construction placement status (2026-12-02)" below.
 - requirements, terrain_rule: no host owner found. Native address not resolved.
 - button_parameter (D3B198): host has `h->button_parameter`. Bindable.
 - popup_sizes (5CF63C table), popup_count/y_offset/width (7056F0/E8/E4): no
@@ -653,3 +656,18 @@ and the host has no owner for either operation outside the mission runtime. The 
 fields are also unowned: `pending_load`, `briefing_flag`, `game_is_replay`, `selection_byte`
 (`selection_flag` could map to `menu_selection_flag_605a3c`, but its native address is
 not verified). Left NULL with a log; File 2 needs a load-game owner in the host first.
+
+## Construction placement status (2026-12-02)
+
+Checked against the native pseudocode (`evidence/ghidra-typed-pseudocode-20261116-after-java-types.c`), not by probing:
+- Begin 00405C20 gate: BCA300 != 0 and E38E60 == 0. Tile = BCA2D8 + y*228 + x. BCA2D8 is grid_start (existing C headers), so the old "BCA2D8 has no owner" note is stale. The writes match `pharaoh_construction_begin`. Native calls: 484F60 (= `pharaoh_construction_backup_map`), and 51B680/51C790 for tools 5, 6, 7, 8, 0xa8, 0xa9. The C call set matches.
+- Finish 00405E90 calls: 5178B0 (= `pharaoh_map_routing_initialize_water`) when 605A3C == 1; 4795E0 (= `pharaoh_editor_elevation_smooth_all`) for tools 0x7b, 0x7c, 0x81; 47D350 (= `pharaoh_native_return_zero_0047d350`) when tool > 0; 4728A0 (= `pharaoh_construction_commit`). The C call set matches.
+- Fixed: `game/ui/construction_finish.c` passed (start, end) to commit. Native passes (E0, D8, DC, D4) = (end_x, end_y, start_x, start_y), the same order as the drag preview. Single-cell clicks are unchanged; drags with a non-square rectangle now match native.
+- Ghidra's name `Event54SuppressFlood` is 605A3C, the editor flag (see evidence/audit-rewrites-20261124-20261126.json).
+
+Still open (no host owner):
+- E38E60 (pause flag, read by the begin gate and city_mission_status): no native writer found in the evidence. `windows_city_construction.c` uses a zero `game_paused`, which is equivalent only while the flag stays 0.
+- 605A3C (editor flag): the construction input's `editor_active` is a zero local. The city UI's `editor_flag` is the real owner and should be passed in.
+- `routes` is NULL. The road tools (5, 6, 7, 8, 0xa8, 0xa9) pass native constant 1 as the first argument to 51B680/51C790, but C's signature takes `routes`. The dispatch gate blocks those tools, so this is latent.
+- Tool selection: `providers.build` (build menu) is unbound, so the tool stays 0 and no click places a building. Only housing (10) is bound.
+- Housing with the tool forced to 10 (temporary experiment, reverted): commit runs, but placed = 0. Probed cells have terrain flags 0x4, 0x40000 or 0x4000000, which `housing_cell_allowed` rejects through mask 0xeefed77f. Unverified whether the map terrain grid is correct; check the native housing buildability test before changing it.
