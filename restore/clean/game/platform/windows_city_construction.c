@@ -20,6 +20,7 @@
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/scenario/scene_routing.h"
 
@@ -146,7 +147,8 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         PHARAOH_SCENE_NATIVE_FORMATIONS,
         PHARAOH_ARMY_FORMATION_COUNT*sizeof(PharaohConstructionAlertFormation));
     /* Scenario construction restrictions loaded with the mission. */
-    const uint8_t *const scenario=saved->destinations[75];
+    const PharaohScenarioMetadata *const scenario=
+        (const PharaohScenarioMetadata *)(const void *)v->metadata;
 
     m->map_view=(PharaohMapTerrainView){v->terrain,(int32_t)geometry->grid_start,
         (int32_t)geometry->width,(int32_t)geometry->height};
@@ -182,10 +184,8 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .live_bytes={v->canal_water,v->properties,v->edges,saved->destinations[14]},
         .saved_bytes={m->saved_bytes[0],m->saved_bytes[1],m->saved_bytes[2],m->saved_bytes[3]}};
     m->entry_points=(PharaohConstructionEntryPoints){
-        (const int16_t *)(const void *)(scenario+(0x00784B64u-0x007848D8u)),
-        (const int16_t *)(const void *)(scenario+(0x00784B6Cu-0x007848D8u)),
-        (const int32_t *)(const void *)(scenario+(0x00784CC0u-0x007848D8u)),
-        (const int32_t *)(const void *)(scenario+(0x00784CD0u-0x007848D8u))};
+        scenario->short_entry_x,scenario->short_entry_y,
+        scenario->wide_entry_x,scenario->wide_entry_y};
     pharaoh_mission_scene_bind_info_industry_world(scene,&m->industry,&m->food_supply,&m->house_water);
     m->basic=(PharaohConstructionBasicWarnings){.editor_active=&m->editor_active,
         .warnings=&messages->warnings,.models=h->building_models,.players=v->players,
