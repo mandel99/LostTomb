@@ -6,19 +6,13 @@
 #include "pharaoh/rendering/overlay_metrics.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/population/food_supply_query.h"
-
-/* Actual WORD flags atEA4126, followed by the rest of each49D8 player bank.
- * Native consumers only test zero; signedness is not inferred from CMP. */
-typedef struct PharaohIndustryMothballBank {
-    uint16_t disabled[36];
-    uint8_t reserved[0x49d8-72];
-} PharaohIndustryMothballBank;
+#include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohInfoIndustryLiveContext {
     const PharaohInfoContentDrawContext *content;
     const PharaohFoodSupplyQueryContext *food;
     const PharaohMapHouseWaterContext *house_water;
-    const PharaohIndustryMothballBank *mothball_banks;
+    const PharaohScenarioPlayerRuntime *players;
     const uint32_t *current_player; /* actualEAAC28 */
     const int32_t *farm_progress_max; /* actualBCA34C */
     const int32_t *month,*flood_season_month; /*78D7C0/D386D0 */

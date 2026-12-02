@@ -41,8 +41,8 @@ typedef struct PharaohScenarioPlayerRuntime {
         };
     };
     uint8_t reserved_2788[0x28b6 - 0x2788];
-    int16_t resource_permissions[30];
-    uint8_t reserved_28f2[0x298c - 0x28f2];
+    int16_t resource_permissions[36];
+    uint8_t reserved_28fe[0x298c - 0x28fe];
     uint8_t food_known[9];
     uint8_t resource_known[36];
     uint8_t reserved_29b9[0x2b28 - 0x29b9];

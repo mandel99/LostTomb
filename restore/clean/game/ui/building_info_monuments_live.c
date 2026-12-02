@@ -207,7 +207,7 @@ void pharaoh_info_monuments_draw_fishing_wharf(const PharaohInfoMonumentsLiveCon
     if(ui(c)->window->details.road_access<1)no_road(c,56);
     else {
         const int32_t boat=building(c)->runtime_value_b4;int32_t entry;
-        if(c->industry->mothball_banks[*c->industry->current_player].disabled[7]!=0)entry=9;
+        if(c->industry->players[*c->industry->current_player].resource_permissions[7]!=0)entry=9;
         else if(boat<1)entry=2;
         else switch(ui(c)->walkers[boat].action_state) {
             case 9:entry=3;break;case 10:entry=4;break;case 11:entry=5;break;
