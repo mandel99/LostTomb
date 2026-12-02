@@ -59,7 +59,6 @@ struct PharaohWindowsCityConstruction {
     uint32_t preview_cost;
     uint32_t spent[3];
     uint32_t editor_mode;
-    uint32_t editor_active;
     uint32_t terrain_rule_token;
     PharaohConstructionTerrainRule terrain_rule;
     PharaohConstructionRequirements requirements;
@@ -219,7 +218,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     const PharaohWindowsCityConstructionCells *cells)
 {
     PharaohWindowsCityMessages *const messages=city_messages(simulation);
-    if(h==NULL||scene==NULL||cells==NULL||messages==NULL) return NULL;
+    if(h==NULL||scene==NULL||cells==NULL||cells->editor_active==NULL||messages==NULL) return NULL;
     PharaohWindowsCityConstruction *const m=calloc(1,sizeof *m);
     if(m==NULL) return NULL;
     m->saved_images=calloc(GRID_CELLS,sizeof(uint32_t));
@@ -289,13 +288,13 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         scenario->short_entry_x,scenario->short_entry_y,
         scenario->wide_entry_x,scenario->wide_entry_y};
     pharaoh_mission_scene_bind_info_industry_world(scene,&m->industry,&m->food_supply,&m->house_water);
-    m->basic=(PharaohConstructionBasicWarnings){.editor_active=&m->editor_active,
+    m->basic=(PharaohConstructionBasicWarnings){.editor_active=(const uint32_t *)(const void *)cells->editor_active,
         .warnings=&messages->warnings,.models=h->building_models,.players=v->players,
         .current_player=v->current_player,.map=&m->map_view,
         .native_mode_784bbc=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_FOOD_EDITOR,sizeof(uint32_t)),
         .food_supply=&m->food_supply};
-    m->housing_warnings=(PharaohHousingWarningContext){.editor_active=&m->editor_active,
+    m->housing_warnings=(PharaohHousingWarningContext){.editor_active=(const uint32_t *)(const void *)cells->editor_active,
         .scenario_mode=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SCENARIO_MODE,4),
         .current_player=current_player,.mission_id=&h->settings.mission_id,
         .cities=(const PharaohHousingWarningCity *)(const void *)v->players,
@@ -379,13 +378,13 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .patterns_by_size={pharaoh_entertainment_pattern_2,pharaoh_entertainment_pattern_3,
             pharaoh_entertainment_pattern_4,pharaoh_entertainment_pattern_5},
         .placed_count=shared->placed_count};
-    m->access_warnings=(PharaohConstructionAccessWarnings){.editor_active=&m->editor_active,
+    m->access_warnings=(PharaohConstructionAccessWarnings){.editor_active=(const uint32_t *)(const void *)cells->editor_active,
         .warning_shown=&messages->warning_redraw, /* E94E20 */
         .problem_messages=pharaoh_mission_scene_messages(scene)->count_problem,
         .warnings=&messages->warnings,.roads=pharaoh_mission_scene_road_access(scene),
         .map=&m->map_view,.patterns=pharaoh_mission_scene_access_map(scene)->perimeter_offsets};
     /* 78D64C/78D6DC are the scene's service counts; 705AF0 the type totals. */
-    m->resource_warnings=(PharaohConstructionResourceWarnings){.editor_active=&m->editor_active,
+    m->resource_warnings=(PharaohConstructionResourceWarnings){.editor_active=(const uint32_t *)(const void *)cells->editor_active,
         .industry_active=(const int32_t *)(const void *)counts->services_active,
         .industry_total=(const int32_t *)(const void *)counts->services_total,
         .building_totals=(const int32_t *)(const void *)counts->total,
@@ -395,7 +394,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .goal_definition_ids=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6)};
     m->calendar=(PharaohEventCalendarView){shared->scenario_start_year,shared->year,shared->month};
-    m->military_warnings=(PharaohConstructionMilitaryWarnings){.editor_active=&m->editor_active,
+    m->military_warnings=(PharaohConstructionMilitaryWarnings){.editor_active=(const uint32_t *)(const void *)cells->editor_active,
         .invasion_warning_shown=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_LEGION_COUNT,4), /* BCB9B4 */
         .events=(PharaohScenarioEvent *)(void *)(shared->events+4),
@@ -485,7 +484,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .selected_cell=(const uint32_t *)(const void *)cells->anchor_tile,
         .map_x=cells->anchor_x,.map_y=cells->anchor_y,
         .placement_locked=cells->selection_locked,
-        .editor_active=(const int32_t *)(const void *)&m->editor_active,
+        .editor_active=cells->editor_active,
         .fallback_cell=&m->fallback_cell,.preview=&m->preview};
     m->finish=(PharaohConstructionFinishContext){.input=&m->input,.commit=&m->commit,
         .editor=&m->editor,.selection_tile=surface->current_tile,

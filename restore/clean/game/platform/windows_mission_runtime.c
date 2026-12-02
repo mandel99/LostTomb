@@ -642,6 +642,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
 {
     char text[160]="";
     uint64_t unbound;
+    const PharaohCityViewContext *const view=pharaoh_mission_scene_view(r->scene);
     if(!r->simulation_checked) {
         char flag[8];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
@@ -663,6 +664,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
                     .start_x=&r->construction_start_x,.end_x=&r->construction_end_x,
                     .start_y=&r->construction_start_y,.end_y=&r->construction_end_y,
                     .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
+                    .editor_active=&view->event_54_suppress_flood,
                     .current_window=r->window};
                 r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
                     r->simulation,&cells);

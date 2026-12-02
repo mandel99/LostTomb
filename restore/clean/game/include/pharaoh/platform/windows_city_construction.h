@@ -25,6 +25,7 @@ typedef struct PharaohWindowsCityConstructionCells {
     uint32_t *drag_started;
     int32_t *start_x,*end_x,*start_y,*end_y;
     int32_t *ferry_state,*ferry_first_building;
+    const int32_t *editor_active; /* 0x00605A3C */
     uint8_t *current_window;
 } PharaohWindowsCityConstructionCells;
 
