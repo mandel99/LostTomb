@@ -8,6 +8,7 @@
 #include "pharaoh/ui/building_info_services_live.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/platform/windows_simulation.h"
 #include <mmsystem.h>
 #include "pharaoh/ui/city_chrome_draw.h"
 #include "pharaoh/ui/button_border.h"
@@ -618,7 +619,7 @@ static void append_gap(char *text,size_t size,const char *name,int32_t *count)
 int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *scroll_input,
     const PharaohCameraScrollContext *scroll,const PharaohCityMapInputContext *map,
-    int32_t *construction_place_ok)
+    int32_t *construction_place_ok,const PharaohWindowsSimulation *simulation)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
     if(u==NULL||u->current_window==NULL||u->editor_flag==NULL||h->game_input==NULL)
@@ -689,7 +690,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .top_info_left_edges=u->top_info_edges,
         .map=map,.construction_place_ok=(uint32_t *)(void *)construction_place_ok,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
-        .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll};
+        .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll,
+        /* Simulation-owned city message queue (windows_simulation.c accessor). */
+        .messages=pharaoh_windows_simulation_message_queue(simulation)};
     const PharaohCityIngameDispatchContext *const c=&context;
     char gap[1024]="";
     int32_t missing=0;

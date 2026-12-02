@@ -6,6 +6,8 @@
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/platform/windows_city_messages.h"
+#include "pharaoh/scenario/tutorial_complete.h"
+#include "pharaoh/building/construction_commit.h"
 
 /* Host binding of the city simulation tick (0x00451C50) and day tick
    (0x00452370) to a loaded mission scene. Saved globals are resolved into
@@ -39,5 +41,16 @@ uint64_t pharaoh_windows_simulation_unbound_day_steps(const PharaohWindowsSimula
 uint32_t pharaoh_windows_simulation_unbound_callbacks(const PharaohWindowsSimulation *simulation);
 /* Saved tick, day, month and year (0x0078D7CC/C4/C0/BC). */
 void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation, int32_t out[4]);
+
+/* Read-only owners shared with the city ingame dispatcher. NULL when there is no
+   simulation; the message queue is NULL until pharaoh_windows_simulation_bind_messages
+   succeeds. The tutorial completion context and the undo commit are initialized
+   by the simulation's bind step, so they are non-NULL whenever a simulation exists. */
+const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(
+    const PharaohWindowsSimulation *simulation);
+const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
+    const PharaohWindowsSimulation *simulation);
+const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
+    const PharaohWindowsSimulation *simulation);
 
 #endif
