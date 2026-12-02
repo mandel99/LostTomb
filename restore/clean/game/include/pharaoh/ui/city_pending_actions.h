@@ -64,7 +64,8 @@ typedef struct PharaohCityBuildPopupDrawContext {
 void pharaoh_city_label_draw_animated_ui(const PharaohCityBuildPopupDrawContext *,
     int32_t id, int32_t x, int32_t y, int32_t width_blocks,
     int32_t force, int32_t type, int32_t origin_x, int32_t origin_y);
-void pharaoh_city_build_popup_draw_foreground(
+/* Returns the number of rows drawn (rows skipped by unbound members are not counted). */
+int32_t pharaoh_city_build_popup_draw_foreground(
     const PharaohCityBuildPopupDrawContext *); /* 520000 */
 
 typedef struct PharaohCityPendingBackgroundContext {

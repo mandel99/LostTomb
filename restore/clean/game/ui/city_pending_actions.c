@@ -221,9 +221,10 @@ static void popup_text(const PharaohCityBuildPopupDrawContext *c,
         width, font_id, color, *c->origin_x, *c->origin_y);
 }
 
-void pharaoh_city_build_popup_draw_foreground(
+int32_t pharaoh_city_build_popup_draw_foreground(
     const PharaohCityBuildPopupDrawContext *c)
 {
+    int32_t drawn = 0;
     /* Shared members every row needs. Missing ones leave the popup empty
        (the host logs the unbound names once). */
     if (c->menu == NULL || c->text == NULL || c->origin_x == NULL ||
@@ -231,7 +232,7 @@ void pharaoh_city_build_popup_draw_foreground(
         c->collapsed == NULL || c->collapsed_x == NULL || c->expanded_x == NULL ||
         c->focused_button == NULL || c->window_id == NULL ||
         c->window_seven_layout_base == NULL || c->text->layout == NULL)
-        return;
+        return 0;
     int32_t width = *c->collapsed == 1 ? *c->collapsed_x : *c->expanded_x;
     if (*c->menu->editor_active == 1) width = *c->expanded_x;
     int32_t item = -1;
@@ -308,7 +309,9 @@ void pharaoh_city_build_popup_draw_foreground(
                     '@', c->money_postfix, add(width, -82), add(y, 114), font_id,
                     0, *c->origin_x, *c->origin_y);
         }
+        ++drawn;
     }
+    return drawn;
 }
 
 void pharaoh_city_build_popup_draw_background(

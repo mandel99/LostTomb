@@ -547,3 +547,25 @@ rows or the draw pass were not reached. Not yet verified which. Still unbound: t
 label renderer (the briefing renderer shows the pattern: panel group 284 and a
 draw_image callback), climate, goal ids, building models, money postfix, and the
 dropdown rows of File and Overseers.
+
+## Build popup inputs (2026-12-02, late)
+
+Bound now: building models (`h->building_models`), climate (saved symbol
+`PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY` at 0x00784CB0, read as DWORD), goal ids (new
+symbol `PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS` at 0x00784DE0, three int16, NULL when no
+saved chunk holds it). Fonts 635/636 from `chrome.fonts` (font_count 8).
+`pharaoh_city_build_popup_draw_foreground` returns the number of rows drawn; the host logs
+"build popup foreground drew N rows" (N = 1 after a build click).
+
+Still open:
+- Money postfix string: no owner found in the host or the scene. Native address not
+  located; the cost text is skipped (the number needs the postfix).
+- Labels: `PharaohLabelRenderer` is not bound (the briefing renderer in
+  `windows_startup_host.c` shows the pattern: panel group 284 and a draw_image callback).
+- Visibility: the row text is drawn (one row), but the PNG crop of the popup area
+  (x 620-900, y 290-470 of the 1024x768 capture) shows only the map and sidebar. The
+  text is either written to a surface that the next draw covers, or lands outside the
+  crop. Next check: log the text draw coordinates and the number of pixels written,
+  then the frame that is captured.
+- Category selection by clicking a popup row needs the row rectangles and build_menu
+  input (not yet located).

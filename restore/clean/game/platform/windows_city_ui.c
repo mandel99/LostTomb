@@ -1,5 +1,6 @@
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/building_info_industry_live.h"
 #include "pharaoh/ui/building_info_program_data.h"
@@ -568,13 +569,19 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             .focused_font=popup_fonts>2?&u->chrome.fonts[2]:NULL,
             .text=&u->text,.origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,
             .window_id=window,.window_seven_layout_base=&u->window_seven_key,
-            .menu_animation=&u->build_menu_animation};
+            .menu_animation=&u->build_menu_animation,
+            /* Saved difficulty byte (784CB0, read as DWORD by native) and goal ids (784DE0). */
+            .climate=(const int32_t *)pharaoh_saved_scene_native_symbol(saved,
+                PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,4),
+            .goal_definition_ids=(const int16_t *)pharaoh_saved_scene_native_symbol(saved,
+                PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6),
+            .models=h->building_models};
         {
             static int32_t popup_reported=0;
             if(popup_reported==0) {
                 popup_reported=1;
                 pharaoh_windows_diagnostic_log(
-                    "LostTomb: build popup draw skips unbound members: climate, goal ids, building models, money postfix, labels\n");
+                    "LostTomb: build popup draw skips unbound members: money postfix, labels\n");
             }
         }
         u->build_construction=(PharaohConstructionInputContext){
@@ -607,8 +614,16 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
     pharaoh_sidebar_draw_caption(&u->content,0,*u->content.sidebar_x+11);
     pharaoh_sidebar_draw_minimap(&u->content,0);
     u->ui_redraw=0; /* native004D75D0 finish, after the selected foreground children */
-    if(u->current_window!=NULL&&*u->current_window==6)
-        pharaoh_city_build_popup_draw_foreground(&u->build_popup);
+    if(u->current_window!=NULL&&*u->current_window==6) {
+        const int32_t rows=pharaoh_city_build_popup_draw_foreground(&u->build_popup);
+        static int32_t rows_reported=0;
+        if(rows_reported==0||(rows>0&&rows_reported==1)) {
+            char line[120];
+            rows_reported=rows>0?2:1;
+            (void)snprintf(line,sizeof(line),"LostTomb: build popup foreground drew %d rows\n",rows);
+            pharaoh_windows_diagnostic_log(line);
+        }
+    }
     pharaoh_city_draw_topbar(&u->topbar,0);
     pharaoh_sidebar_draw_message_count(&u->content,1);
 }
