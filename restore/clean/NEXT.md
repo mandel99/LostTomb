@@ -627,3 +627,19 @@ The dropdown logs each header's NULL rows once ("menu header N rows without an o
 - Overseers 1-13 (40A0E0 advisor and the rest): `pharaoh_advisors_show_checked` needs the
   mission's advisor pools, gift banks (EA623C), tutorial overrides and close-dialog
   contexts. Left NULL.
+
+## File 2-4 owners (2026-12-02, from the city window)
+
+The dropdown opens over the city (window 1), so the saved scene exists: the city UI gets
+`scene->scene` (PharaohMissionScene) in `begin_frame`, and the mission runtime holds it.
+Found C owners:
+- File 2 (418510): `pharaoh_mission_replay(PharaohMissionReplayState *,
+  PharaohMissionReplayOperations *)` (campaign_continue.h, "typed translation of 0x00418510").
+  Its state needs the replay/campaign fields; not yet built from the scene.
+- File 3-5 (402450 load, 402540 save, 402630 delete): `pharaoh_load_save_enter_load/save/
+  delete(PharaohLoadSaveActionsState *)` (load_save_actions.c). They set the file dialog
+  (screen 13), clear the load latch (6059E8, shared with the construction tool word: bind
+  only with a host-owned word, documented), and need the file selector
+  (`PharaohFileSelectorState`: family directory, player name, file count, selected file),
+  the 64-byte load name buffer, and the default save name (E370BC).
+The selector, the name buffers and the default save name have no host owner yet.
