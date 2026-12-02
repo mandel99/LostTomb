@@ -149,6 +149,8 @@ struct PharaohWindowsCityUi {
        cells) from the screen width: 640 -> F2,16F,1E5; 800 -> 152,1CA,28C;
        1024 -> 1ED,27D,375. Other widths leave them unchanged. */
     int32_t top_info_edges[3];
+    uint32_t rotate_selected_mode; /* native 705698, written by FUN_00425840 */
+    PharaohCityRotateInputContext rotate_input;
     const PharaohMenuDropdownRow *menu_current_item; /* native 705720 */
     uint32_t menu_keep_open; /* native 70571C */
     PharaohMenuDropdownFocusContext menu_focus_context;
@@ -627,6 +629,10 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
        current row 705720, the keep-open flag 70571C, and the selected header
        705730. The editor header set is chosen by the live editor flag. */
     if(u->layout.initialized==0) pharaoh_ui_layout_initialize(&u->layout_context);
+    u->rotate_input=(PharaohCityRotateInputContext){.chrome=&u->chrome,
+        .input=&u->city_image_input,.trailing_trigger=&u->input_program.compass_trailing,
+        .tooltip=(uint32_t *)(void *)&u->city_tooltip.focused_id,
+        .selected_mode=&u->rotate_selected_mode,.redraw=&u->ui_redraw};
     switch(h->graphics.render_width) {
     case 640: u->top_info_edges[0]=0xf2; u->top_info_edges[1]=0x16f; u->top_info_edges[2]=0x1e5; break;
     case 800: u->top_info_edges[0]=0x152; u->top_info_edges[1]=0x1ca; u->top_info_edges[2]=0x28c; break;
@@ -656,6 +662,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .editor_headers=u->editor_menu,.minimap=&u->minimap_click,
         .minimap_hover=&u->navigation_hover,.top_info_focus=&u->top_info_focus,
         .menu_bar=&u->menu_bar_state,.dropdown=&u->menu_dropdown,.tooltip=&u->city_tooltip,
+        .rotate=&u->rotate_input,
         .top_info_left_edges=u->top_info_edges,
         .map=map,.construction_place_ok=(uint32_t *)(void *)construction_place_ok,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
@@ -665,7 +672,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t missing=0;
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
     NOTE_GAP(editor_map_preview);
-    NOTE_GAP(tutorial); NOTE_GAP(rotate);
+    NOTE_GAP(tutorial);
     NOTE_GAP(messages); NOTE_GAP(build_menu);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
 #undef NOTE_GAP
