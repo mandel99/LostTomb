@@ -441,3 +441,25 @@ Member status (accessors from bcd4349a and 652fabd7 are already in place):
 Next step: resolve the stack-frame packet for 417B40 (tutorial), then the
 construction owners (BCA2D8 grid base, AB623C byte grid, 605798, BC96CC) which
 unblock both construction and drag.
+
+## NULL-safe dispatch (2026-12-02, gate removed)
+
+The gate in `pharaoh_windows_city_ui_ingame_dispatch` no longer blocks the call.
+`pharaoh_city_ingame_dispatch` now runs for windows 1, 3 and 6 and skips unowned
+members:
+- `build_menu` (window 6 panel) is skipped when NULL.
+- `tutorial` mission-message update is skipped when NULL.
+- `messages` (top-bar help action) is skipped when NULL; the click is still consumed.
+- `selection`, `construction`, `drag` or `finish` NULL: the map input path is skipped
+  and returns `PHARAOH_CITY_INPUT_UNBOUND_SKIPPED`, so the host runs the legacy path.
+  Menu bar, sidebar, minimap and tooltip input still run through the dispatcher.
+
+Still unbound (logged once as "skipped unowned members"): tutorial, messages,
+build_menu, selection, construction, drag, finish. Owner blockers are listed in the
+six-owner and gate binding sections above.
+
+Verification: build.ps1 exits 0 with no warnings. The diagnostic run exits 0 and logs
+the dispatcher call. A scripted click (`LOSTTOMB_DIAGNOSTIC_MOUSE=20,40,8,1;25,40,8,0`)
+logs "city ingame dispatch received a click (disposition 6)". Disposition 6 means the
+map path was skipped, so the click did not hit a top-menu header. Header coordinate
+(40,8) was a guess, and the top-menu response is not verified yet.

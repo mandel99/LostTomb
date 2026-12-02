@@ -612,10 +612,10 @@ static void append_gap(char *text,size_t size,const char *name,int32_t *count)
 }
 
 /* Host owner of native 4D8310 for windows 1,3,6. Only members with a real
-   owner in this host are filled. Any other member stays NULL: the dispatcher
-   is then not called, because its unconditional native dereferences would use
-   an invented owner. The missing names are logged once. Returns 1 only when
-   the dispatcher handled the frame; 0 keeps the legacy navigation path. */
+   owner in this host are filled. Any other member stays NULL and the
+   dispatcher skips it (no invented owner); the missing names are logged once.
+   Returns 1 only when the dispatcher handled the frame; 0 keeps the legacy
+   navigation path. */
 int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *scroll_input,
     const PharaohCameraScrollContext *scroll,const PharaohCityMapInputContext *map,
@@ -701,18 +701,32 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     NOTE_GAP(messages); NOTE_GAP(build_menu);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
 #undef NOTE_GAP
+    /* The dispatcher is NULL-safe per member: unowned members are skipped
+       (map input falls back to the legacy path). Log the gap once. */
     if(missing!=0) {
         static int32_t reported=0;
         if(reported==0) {
             char line[1200];
             reported=1;
             (void)snprintf(line,sizeof(line),
-                "LostTomb: city ingame dispatch not called; unowned members: %s\n",gap);
+                "LostTomb: city ingame dispatch runs; skipped unowned members: %s\n",gap);
             pharaoh_windows_diagnostic_log(line);
         }
-        return 0;
     }
-    return pharaoh_city_ingame_dispatch(c).disposition==PHARAOH_CITY_INPUT_HANDLED;
+    const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
+    if(mouse->left_button_pressed!=0) {
+        /* One-time diagnostic: proves a press reached the dispatcher. */
+        static int32_t click_reported=0;
+        if(click_reported==0) {
+            char line[160];
+            click_reported=1;
+            (void)snprintf(line,sizeof(line),
+                "LostTomb: city ingame dispatch received a click (disposition %d)\n",
+                (int)result.disposition);
+            pharaoh_windows_diagnostic_log(line);
+        }
+    }
+    return result.disposition==PHARAOH_CITY_INPUT_HANDLED;
 }
 
 int32_t pharaoh_windows_city_ui_open_empty_terrain(PharaohWindowsStartupHost *h,
