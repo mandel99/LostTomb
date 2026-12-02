@@ -9,6 +9,7 @@
 #include "pharaoh/building/construction_support.h"
 #include "pharaoh/core/crt_random.h"
 #include "pharaoh/map/routing_search.h"
+#include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/population/health_coverage.h"
 #include "pharaoh/ui/city_pending_actions.h"
@@ -319,6 +320,21 @@ static void initialize_state(void *data)
     r->status=PHARAOH_MISSION_SCENE_INITIALIZED;
 }
 
+/* 7027B8 and 6FDC88 are saved chunks: the scenario start, the menu and the
+ * simulation must share those cells. The arrays back a missing chunk. */
+static uint8_t *tutorial_flags(PharaohMissionScene *r)
+{
+    uint8_t *live=pharaoh_saved_scene_native_symbol(&r->saved,
+        PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS,(uint32_t)sizeof(r->tutorial_a));
+    return live!=NULL?live:r->tutorial_a;
+}
+static uint8_t *menu_flags(PharaohMissionScene *r)
+{
+    uint8_t *live=pharaoh_saved_scene_native_symbol(&r->saved,
+        PHARAOH_SCENE_NATIVE_MENU_FLAGS,(uint32_t)sizeof(r->tutorial_b));
+    return live!=NULL?live:r->tutorial_b;
+}
+
 static void configure(PharaohMissionScene *r)
 {
     const PharaohMissionSceneInputs *in=&r->inputs;
@@ -408,7 +424,7 @@ static void configure(PharaohMissionScene *r)
     r->requirements=(PharaohMonumentBuildRequirements){&r->demand,pharaoh_monument_definitions,
         &r->base_progress[0],&r->base_progress[1],&r->base_progress[2],&r->base_progress[3]};
     r->menu=(PharaohBuildMenuContext){.supply=&r->supply,.monuments=&r->requirements,.settings=in->settings,
-        .tutorial_rules=p->menu_tables->tutorial_rules,.tutorial_flags=r->tutorial_a,
+        .tutorial_rules=p->menu_tables->tutorial_rules,.tutorial_flags=tutorial_flags(r),
         .campaign_mode=&in->settings->is_custom_scenario,.cheat_allow_all=&r->cheat_allow_all,.editor_active=(const int32_t *)(const void *)&r->editor_active,
         .final_mission_id=p->menu_tables->final_mission_id,.types=p->menu_tables->types,.enabled=r->menu_enabled,.selected_category=&r->selected_category,
         .sidebar_buttons={r->sidebar[0],r->sidebar[1]}};
@@ -444,7 +460,7 @@ static void configure(PharaohMissionScene *r)
         .tutorial_first_mission=&r->tutorial_first,.tutorial_first_five=&r->tutorial_five,
         .tutorial_ready_flags={&r->tutorial_ready[0],&r->tutorial_ready[1],&r->tutorial_ready[2],&r->tutorial_ready[3],&r->tutorial_ready[4],&r->tutorial_ready[5],&r->tutorial_ready[6]},
         .tutorial_rules=p->menu_tables->tutorial_rules,.tutorial_rule_count=26,
-        .tutorial_flags_a=r->tutorial_a,.tutorial_flags_a_count=26,.tutorial_flags_b=r->tutorial_b,.tutorial_flags_b_count=15};
+        .tutorial_flags_a=tutorial_flags(r),.tutorial_flags_a_count=26,.tutorial_flags_b=menu_flags(r),.tutorial_flags_b_count=15};
     r->load_operations=(PharaohCampaignMissionLoadOperations){r,read_state,reset_floodplain,initialize_state};
     r->load=(PharaohCampaignMissionLoadContext){in->package_files,in->settings,&r->cheats_used,&r->load_operations};
     r->entry=(PharaohCampaignMissionEntry){&r->load,&r->start,in->briefing,"Nubt"};
@@ -524,7 +540,7 @@ void pharaoh_mission_scene_bind_building_info_world(PharaohMissionScene *r,
     ui->storage=(PharaohBuildingStorageRecord *)(void *)v->storages;
     ui->food_count=&r->food_count;ui->foods=r->food_ids;
     ui->resource_count=&r->resource_count;ui->resources=r->resource_ids;
-    ui->phrase_counts=r->phrase_bank.weights;ui->tutorial_flags=r->tutorial_b;
+    ui->phrase_counts=r->phrase_bank.weights;ui->tutorial_flags=menu_flags(r);
     ui->current_window=r->inputs.window_id;ui->redraw_requested=r->inputs.redraw_requested;
     init->ui=ui;init->models=r->inputs.building_models->building_models;
     init->editor_active=(const int32_t *)(const void *)&r->editor_active;
@@ -681,7 +697,7 @@ void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *r,
         .scenario_mode=&r->inputs.settings->is_custom_scenario,
         .current_player=r->saved.view.current_player,
         .mission_id=&r->inputs.settings->mission_id,
-        .tutorial_flags=r->tutorial_a,
+        .tutorial_flags=tutorial_flags(r),
         .active_buildings=(const int32_t *)(const void *)r->counts.active,
         .players=r->saved.view.players,
         .monument_goal=(const int32_t *)(const void *)(r->saved.view.metadata+0x354),
