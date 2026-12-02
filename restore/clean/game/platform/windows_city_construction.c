@@ -13,6 +13,11 @@
 #include "pharaoh/building/housing_warnings.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/construction_load.h"
+#include "pharaoh/building/demolition.h"
+#include "pharaoh/map/farm_tiles.h"
+#include "pharaoh/monuments/definitions.h"
+#include "pharaoh/scenario/scene_counts.h"
+#include "pharaoh/ui/city_pending_actions.h"
 #include "pharaoh/editor/terrain_refresh.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/ui/building_info_industry_live.h"
@@ -42,12 +47,7 @@ struct PharaohWindowsCityConstruction {
     uint32_t fallback_cell;
     uint32_t saved_tool;
     uint32_t costs[36];
-    uint32_t undo_cursor;
-    uint32_t undo_ticks;
-    uint32_t undo_ready;
-    uint32_t cost;
     uint32_t credit;
-    uint32_t placed_count;
     uint32_t size;
     uint32_t commit_state;
     uint32_t preview_cost;
@@ -57,13 +57,13 @@ struct PharaohWindowsCityConstruction {
     uint32_t terrain_rule_token;
     PharaohConstructionTerrainRule terrain_rule;
     PharaohConstructionRequirements requirements;
-    uint32_t selection_tick,variation;
+    uint32_t selection_tick;
+    uint32_t walk_tile; /* EAE000 */
+    PharaohMapAreaCursor terrain_cursor;
     int32_t editor_entry_point,editor_category,editor_brush_size;
     int32_t editor_invasion_point,editor_special_point,editor_river_point,editor_other_point;
     int16_t editor_animal;
     int32_t obelisk_size,pyramid_choice;
-    int32_t construction_limit_count;
-    uint32_t construction_sequence;
     uint32_t distance_x,distance_y;
     int32_t start_status,end_status;
     uint32_t delta_x,delta_y;
@@ -71,6 +71,34 @@ struct PharaohWindowsCityConstruction {
     int32_t selected_legion;
     int32_t selected_warship,warship_active;
     int32_t selected_transport,transport_active;
+
+    PharaohWindowsSimulationConstruction shared;
+    PharaohConstructionRouteQueries route_queries;
+    PharaohConstructionRouteContext route_distances;
+    PharaohLandRouteFillContext route_fill;
+    PharaohRouteWalkContext route_walk;
+    PharaohConstructionRouteActionsContext routes;
+    PharaohWallTilePlacementContext wall_tiles;
+    PharaohWallConstructionContext walls;
+    PharaohSurfacePaintContext paint;
+    PharaohConstructionFootprintContext footprint;
+    PharaohBridgePlacementState bridge_state;
+    PharaohBridgePlacementContext bridge;
+    PharaohBridgeRemovalContext bridge_removal;
+    PharaohPyramidDemolitionContext pyramid_demolition;
+    PharaohDemolitionState demolition_state;
+    PharaohPopupWindowState popup;
+    PharaohSoundEffectRequestState sound;
+    PharaohDigitalSoundDeviceContext sound_device;
+    PharaohDemolitionContext demolition;
+    PharaohVenueTileContext venue;
+    PharaohEntertainmentConstructionContext entertainment;
+    uint32_t venue_occupancy[25]; /* 775614 */
+    PharaohConstructionAccessWarnings access_warnings;
+    PharaohConstructionResourceWarnings resource_warnings;
+    PharaohEventCalendarView calendar;
+    PharaohConstructionMilitaryWarnings military_warnings;
+    int32_t reported_popup;
 
     /* Construction backup buffers. */
     uint32_t *saved_images,*saved_terrain;
@@ -104,10 +132,37 @@ struct PharaohWindowsCityConstruction {
     PharaohConstructionFinishContext finish;
 };
 
+/* 0x005F815C and 0x005F811C: route walk priorities and coordinate steps. */
+static const int32_t route_preferred_directions[8][4]={{0,2,6,4},{0,2,6,4},{2,4,0,6},
+    {2,4,0,6},{4,6,2,0},{4,6,2,0},{6,0,4,2},{6,0,4,2}};
+static const PharaohRouteCoordinateDelta route_coordinate_deltas[8]={{0,-1},{1,-1},{1,0},
+    {1,1},{0,1},{-1,1},{-1,0},{-1,-1}};
+
 int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
 {
-    /* Housing (10) is the first tool whose commit owners are all bound. */
-    return tool == 0 || tool == 10;
+    /* Tools whose commit still reaches an unbound owner: canals' water lift
+       (7/90), forts, temple complexes, waterfront buildings, bridges, ferry,
+       gatehouses and the monuments. */
+    switch(tool) {
+    case 7:case 40:case 44:case 45:case 54:case 57:case 65:case 66:case 67:case 68:case 69:
+    case 74:case 75:case 76:case 82:case 83:case 90:case 136:
+    case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
+    case 192:case 202:case 207:case 208:case 210:case 211:case 212:case 213:
+    case 215:case 216:case 217:case 218:case 219:case 220:case 222:case 225:case 227:
+    case 228:case 229:case 230:case 234:case 235:case 236:
+        return 0;
+    default:return tool>=0&&tool<237;
+    }
+}
+
+/* Native 488E60: redraw one farm from its record. */
+static void farm_update_image(void *data,int32_t building,uint32_t extra)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    const PharaohFarmTileDrawContext *const draw=*m->shared.farm_draw;
+    if(draw==NULL||draw->surface==NULL) return;
+    const PharaohBuildingTypeRecord *const b=&draw->surface->buildings[building];
+    pharaoh_map_draw_farm(draw,building,b->x,b->y,(uint8_t)extra);
 }
 
 static PharaohWindowsCityMessages *city_messages(PharaohWindowsSimulation *simulation)
@@ -150,6 +205,10 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     const PharaohScenarioMetadata *const scenario=
         (const PharaohScenarioMetadata *)(const void *)v->metadata;
 
+    PharaohWindowsSimulationConstruction *const shared=&m->shared;
+    pharaoh_windows_simulation_bind_construction(simulation,shared);
+    const PharaohCityBuildingCounts *const counts=pharaoh_mission_scene_counts(scene);
+
     m->map_view=(PharaohMapTerrainView){v->terrain,(int32_t)geometry->grid_start,
         (int32_t)geometry->width,(int32_t)geometry->height};
     m->legion_grid=(PharaohTransportCursorGrid){.first_walker_id_by_tile=v->walker_ids,
@@ -164,22 +223,22 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     m->allocation=(PharaohBuildingAllocationContext){.surface=surface,.players=v->players,
         .house_models=h->house_models,.definitions=pharaoh_building_allocation_definitions,
         .water_patterns=pharaoh_mission_scene_access_map(scene)->perimeter_offsets,
-        .current_player=current_player,.rotation=(const uint32_t *)(const void *)&m->variation,
+        .current_player=current_player,.rotation=shared->rotation,
         .next_serial=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_NEXT_BUILDING_SERIAL,4),
         .highest_id=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING,4),
         .ferry_state=(uint32_t *)(void *)cells->ferry_state,
         .first_ferry=(uint32_t *)(void *)cells->ferry_first_building,
-        .undo={(const int32_t *)(const void *)&m->undo_ready,
+        .undo={shared->undo_ready,
             (const int32_t *)(const void *)scene_undo->available,
             (const int32_t *)(const void *)scene_undo->count,scene_undo->ids},
         .repair_queue=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_REPAIR_QUEUE,4),
         .health=&m->health,.warnings=&messages->warnings,
         .occupancy=pharaoh_mission_scene_occupancy(scene)};
     m->undo=(PharaohConstructionUndoContext){.buildings=scene_undo,
-        .current_tool=cells->tool,.saved_tool=(int32_t *)(void *)&m->saved_tool,
+        .current_tool=cells->tool,.saved_tool=shared->undo_tool,
         .costs=m->costs,
-        .value_bc95f0=&m->undo_cursor,.value_bc9688=&m->undo_ticks,
-        .value_bc968c=&m->undo_ready,.live_images=v->images,.live_terrain=v->terrain,
+        .value_bc95f0=shared->undo_cursor,.value_bc9688=(uint32_t *)(void *)shared->undo_ticks,
+        .value_bc968c=(uint32_t *)(void *)shared->undo_ready,.live_images=v->images,.live_terrain=v->terrain,
         .saved_images=m->saved_images,.saved_terrain=m->saved_terrain,
         .live_bytes={v->canal_water,v->properties,v->edges,saved->destinations[14]},
         .saved_bytes={m->saved_bytes[0],m->saved_bytes[1],m->saved_bytes[2],m->saved_bytes[3]}};
@@ -201,28 +260,145 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     m->housing=(PharaohHousingConstructionContext){.allocation=&m->allocation,
         .food_warnings=&m->basic,.housing_warnings=&m->housing_warnings,.routing=routing,
         .house_image=&h->sprite_tags[305].image_index,
-        .placed_count=&m->placed_count,.map_changed=&h->graphics.redraw_requested};
+        .placed_count=shared->placed_count,.map_changed=&h->graphics.redraw_requested};
     m->alert=(PharaohConstructionAlertContext){
         (PharaohConstructionAlertFormation *)formations,&m->distance_x,&m->distance_y};
+    /* Road and canal routes: EED760/F203A0 with the citizen grid EE0C50. */
+    {
+        const PharaohSpriteGroupRecord *const groups=
+            (const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags;
+        PharaohRoutingSearchState *const search=pharaoh_mission_scene_route_search(scene);
+        m->route_queries=(PharaohConstructionRouteQueries){.terrain=v->terrain,
+            .image_ids=(const int32_t *)(const void *)surface->image_ids,
+            .orientation=surface->orientation,.building_ids=v->building_ids,.buildings=v->buildings,
+            .flood_tiles=surface->flood_tiles,.height_values=surface->height_values,
+            .property_flags=v->properties,.distances=(const uint32_t *)(const void *)search->distance,
+            .road_flags=surface->adjacent,
+            .group_f56b84=(const int32_t *)(const void *)&groups[506].first_image,
+            .group_f56c34=(const int32_t *)(const void *)&groups[528].first_image,
+            .group_f56cd4=(const int32_t *)(const void *)&groups[548].first_image,
+            .group_f5695c=(const int32_t *)(const void *)&groups[437].first_image,
+            .group_f56c44=(const int32_t *)(const void *)&groups[530].first_image,
+            .group_f56c94=(const int32_t *)(const void *)&groups[540].first_image};
+        m->route_distances=(PharaohConstructionRouteContext){.queries=&m->route_queries,
+            .map_origin=(const int32_t *)(const void *)&geometry->grid_start,.routing=routing->citizen,
+            .distances=(uint32_t *)(void *)search->distance,.queue=(uint32_t *)(void *)search->queue_items,
+            .marks=shared->route_marks,.start=shared->route_start,.head=shared->route_head,
+            .tail=shared->route_tail,.calls=shared->route_calls};
+    }
+    m->route_fill=(PharaohLandRouteFillContext){&m->route_distances,surface->geometry,
+        &surface->geometry->diamond_x_min,&surface->geometry->diamond_y_min};
+    m->route_walk=(PharaohRouteWalkContext){.tiles=shared->roads,.queries=&m->route_queries,
+        .map_origin=(const int32_t *)(const void *)&geometry->grid_start,
+        .distances=m->route_distances.distances,.current_tile=&m->walk_tile,
+        .preferred_directions=route_preferred_directions,
+        .tile_deltas=pharaoh_lifecycle_neighbour_offsets,.coordinate_deltas=route_coordinate_deltas};
+    m->routes=(PharaohConstructionRouteActionsContext){.fill=&m->route_fill,.walk=&m->route_walk,
+        .backup=&m->undo,.cleared=v->canal_water,.routing=routing,
+        .map_changed=&h->graphics.redraw_requested};
+    /* Wall prices 705F94 and 7078E4 are the model rows 6 and 168. */
+    m->wall_tiles=(PharaohWallTilePlacementContext){.surface=surface,
+        .placed_count=shared->placed_count,.upgrade_credit=&m->credit,
+        .base_price=&h->building_models[6].cost,.first_upgrade_price=&h->building_models[168].cost};
+    m->walls=(PharaohWallConstructionContext){.tiles=&m->wall_tiles,.backup=&m->undo,
+        .cleared=v->canal_water,.entry_points=&m->entry_points,.routing=routing,
+        .map_changed=&h->graphics.redraw_requested};
+    m->paint=(PharaohSurfacePaintContext){.surface=surface,.backup=&m->undo,
+        .cleared=v->canal_water,.entry_points=&m->entry_points,.placed_count=shared->placed_count};
+    m->footprint=(PharaohConstructionFootprintContext){.surface=surface,
+        .rows=shared->tile_rows,.columns=shared->tile_columns,.placement_ok=cells->place_ok,
+        .blocking_objects=(const uint16_t *)(const void *)v->walker_ids,
+        .raw_orientation=shared->raw_orientation,.adjusted_orientation=shared->adjusted_orientation,
+        .tables=&pharaoh_construction_footprint_tables,.temple_tables=&pharaoh_temple_image_tables};
+    m->bridge=(PharaohBridgePlacementContext){&m->bridge_state,routing,v->building_damage_grid};
+    m->bridge_removal=(PharaohBridgeRemovalContext){v->terrain,v->building_damage_grid,
+        v->properties,v->walker_ids};
+    m->pyramid_demolition=(PharaohPyramidDemolitionContext){surface,shared->placed_count};
+    pharaoh_windows_game_input_bind_sound(h->game_input,h,&m->sound,&m->sound_device);
+    m->demolition=(PharaohDemolitionContext){.surface=surface,.backup=&m->undo,
+        .cleared=v->canal_water,.placed_count=shared->placed_count,.state=&m->demolition_state,
+        .bridge=&m->bridge_removal,.pyramid=&m->pyramid_demolition,.displaced=shared->displaced,
+        .current_player=current_player,.warnings=&messages->warnings,.sound_state=&m->sound,
+        .sound_device=&m->sound_device,.routing=routing,.popup=&m->popup,
+        .native_records_7900c0=(uint8_t (*)[196])(void *)v->storages,
+        .native_records_9783a4=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_DOCK_QUEUES,28),
+        .ferry_queues=shared->ferry_queues};
+    m->venue.cleared=routing->citizen;
+    m->entertainment=(PharaohEntertainmentConstructionContext){.allocation=&m->allocation,
+        .venue_tiles=&m->venue,.backup=&m->undo,
+        .players=(PharaohEntertainmentPlayer *)(void *)v->players,
+        .selection_x=(const uint32_t *)(const void *)cells->anchor_x,
+        .selection_y=(const uint32_t *)(const void *)cells->anchor_y,
+        .occupancy=m->venue_occupancy,
+        .bandstand_ranks=pharaoh_entertainment_bandstand_ranks,
+        .pavilion_ranks=pharaoh_entertainment_pavilion_ranks,
+        .patterns_by_size={pharaoh_entertainment_pattern_2,pharaoh_entertainment_pattern_3,
+            pharaoh_entertainment_pattern_4,pharaoh_entertainment_pattern_5},
+        .placed_count=shared->placed_count};
+    m->access_warnings=(PharaohConstructionAccessWarnings){.editor_active=&m->editor_active,
+        .warning_shown=&messages->warning_redraw, /* E94E20 */
+        .problem_messages=pharaoh_mission_scene_messages(scene)->count_problem,
+        .warnings=&messages->warnings,.roads=pharaoh_mission_scene_road_access(scene),
+        .map=&m->map_view,.patterns=pharaoh_mission_scene_access_map(scene)->perimeter_offsets};
+    /* 78D64C/78D6DC are the scene's service counts; 705AF0 the type totals. */
+    m->resource_warnings=(PharaohConstructionResourceWarnings){.editor_active=&m->editor_active,
+        .industry_active=(const int32_t *)(const void *)counts->services_active,
+        .industry_total=(const int32_t *)(const void *)counts->services_total,
+        .building_totals=(const int32_t *)(const void *)counts->total,
+        .supply=pharaoh_mission_scene_build_menu(scene)->supply,
+        .objects=(const PharaohEmpireObjectRecord *)(const void *)v->empire_objects,
+        .warnings=&messages->warnings,.definitions=pharaoh_monument_definitions,
+        .goal_definition_ids=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6)};
+    m->calendar=(PharaohEventCalendarView){shared->scenario_start_year,shared->year,shared->month};
+    m->military_warnings=(PharaohConstructionMilitaryWarnings){.editor_active=&m->editor_active,
+        .invasion_warning_shown=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_LEGION_COUNT,4), /* BCB9B4 */
+        .events=(PharaohScenarioEvent *)(void *)(shared->events+4),
+        .event_count=(const int32_t *)(const void *)shared->events,
+        .current_player=v->current_player,.invasion_search_flag=shared->invasion_search_flag,
+        .current_event_index=shared->current_event_index,.calendar=&m->calendar,
+        .players=v->players,.warnings=&messages->warnings};
+    /* Building image publication shares these owners with the scene's loader. */
+    {
+        PharaohConstructionLoadOperations *const operations=
+            pharaoh_mission_scene_construction_operations(scene);
+        operations->user_data=m;
+        operations->farm_update_image=farm_update_image;
+        load->allocation=&m->allocation;
+        load->house_images=&pharaoh_house_image_initial_data;
+        load->venue_tiles=&m->venue;
+        load->terrain_cursor=&m->terrain_cursor;
+        load->water_orientation=(const uint32_t *)(const void *)shared->raw_orientation;
+        load->water_image_offset=(const uint32_t *)(const void *)shared->adjusted_orientation;
+        load->dock_count=(uint32_t *)(void *)shared->dock_count;
+        load->ferry_state=cells->ferry_state;load->first_ferry=cells->ferry_first_building;
+    }
     m->commit=(PharaohConstructionCommitContext){.allocation=&m->allocation,.creation=load,
         .cities=(PharaohConstructionCommitCity *)(void *)v->players,
         .models=h->building_models,.backup=&m->undo,.entry_points=&m->entry_points,
         .requirements=&m->requirements,.terrain_rule=&m->terrain_rule,
-        .cost=&m->cost,.credit=&m->credit,.count=&m->placed_count,.size=&m->size,
+        .cost=shared->placement_cost,.credit=&m->credit,.count=shared->placed_count,.size=&m->size,
         .native_bc9720=&m->commit_state,.editor_mode=&m->editor_mode,
         .selected_cell=(const uint32_t *)(const void *)cells->anchor_tile,
         .spent_23=&m->spent[0],.spent_26=&m->spent[1],.spent_30=&m->spent[2],
-        .native_705c1c=&m->construction_limit_count,
-        .native_bcb9b0=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_DOCK_COUNT,4),
+        .native_705c1c=(const int32_t *)(const void *)&counts->total[75],
+        .native_bcb9b0=shared->dock_count,
         .native_bcb9b4=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_LEGION_COUNT,4),
-        .native_705c6c=&m->construction_sequence,.native_bca314=&m->ferry_landing_ok,
+        .native_705c6c=(uint32_t *)(uintptr_t)&counts->total[95],.native_bca314=&m->ferry_landing_ok,
         .native_bca315=&m->ferry_link_accepted,.placement_byte=cells->selection_locked,
-        .undo_cursor=&m->undo_cursor,.undo_ticks=(int32_t *)(void *)&m->undo_ticks,
-        .undo_ready=(int32_t *)(void *)&m->undo_ready,.redraw=&h->graphics.redraw_requested,
-        .basic=&m->basic,.housing=&m->housing,.gatehouse_parts=NULL,
+        .undo_cursor=shared->undo_cursor,.undo_ticks=shared->undo_ticks,
+        .undo_ready=shared->undo_ready,.redraw=&h->graphics.redraw_requested,
+        .basic=&m->basic,.housing=&m->housing,.resources=&m->resource_warnings,
+        .access=&m->access_warnings,.military=&m->military_warnings,.demolition=&m->demolition,
+        .routes=&m->routes,.walls=&m->walls,.paint=&m->paint,.bridge=&m->bridge,
+        .entertainment=&m->entertainment,.footprint=&m->footprint,.dock=shared->dock_access,
+        .gatehouse_parts=pharaoh_temple_image_tables.gate_parts,
         .slots=pharaoh_mission_scene_monument_slots(scene),
         .alert=&m->alert,.routing=routing,.walkers=v->walkers};
-    m->connection=(PharaohConstructionConnectionContext){.backup=&m->undo,
+    m->connection=(PharaohConstructionConnectionContext){.backup=&m->undo,.footprint=&m->footprint,
+        .routes=&m->route_distances,.walk=&m->route_walk,
         .models=h->building_models,.footprints=surface->footprints,
         .cleared=v->canal_water,.drag_started=cells->drag_started,
         .start_status=&m->start_status,.end_status=&m->end_status,
@@ -257,7 +433,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .initial_cell_byte=&m->initial_cell_byte,.drag_started=cells->drag_started,
         .tool=cells->tool,.ferry_state=cells->ferry_state,
         .ferry_first_building=cells->ferry_first_building,.buildings=v->buildings,
-        .undo=&m->undo,.routes=NULL};
+        .undo=&m->undo,.routes=&m->route_distances};
     m->drag=(PharaohCityConstructionDragContext){.input=&m->input,
         .selected_cell=(const uint32_t *)(const void *)cells->anchor_tile,
         .map_x=cells->anchor_x,.map_y=cells->anchor_y,
@@ -290,7 +466,7 @@ void pharaoh_windows_city_construction_bind_selection(
     s->current_tick=(const int32_t *)(const void *)&m->host->game_input->mouse.current_time;
     s->orientation=pharaoh_mission_scene_routing(m->scene)->map_orientation;
     s->selection_tick=&m->selection_tick;
-    s->variation=&m->variation;
+    s->variation=m->shared.rotation;
     s->selected_cell=(uint32_t *)(void *)m->cells.anchor_tile;
     s->anchor_cell=surface->current_tile;
     s->selection_locked=m->cells.selection_locked;
@@ -343,14 +519,20 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             *m->cells.start_x,*m->cells.start_y,*m->cells.end_x,*m->cells.end_y);
         pharaoh_windows_diagnostic_log(line);
     }
-    if(m->undo_ticks!=m->reported_undo_ticks||highest_now!=m->reported_highest) {
-        if(m->undo_ticks==500u||highest_now!=m->reported_highest) {
+    const uint32_t undo_ticks=(uint32_t)*m->shared.undo_ticks;
+    if(m->popup.current_window!=m->reported_popup) {
+        m->reported_popup=m->popup.current_window;
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: demolition confirmation popup has no host window; nothing removed\n");
+    }
+    if(undo_ticks!=m->reported_undo_ticks||highest_now!=m->reported_highest) {
+        if(undo_ticks==500u||highest_now!=m->reported_highest) {
             (void)snprintf(line,sizeof line,
                 "LostTomb: construction commit cost %u placed %u highest building %u undo %u\n",
-                m->undo_cursor,m->placed_count,highest_now,m->undo_ticks);
+                *m->shared.undo_cursor,*m->shared.placed_count,highest_now,undo_ticks);
             pharaoh_windows_diagnostic_log(line);
         }
-        m->reported_undo_ticks=m->undo_ticks;
+        m->reported_undo_ticks=undo_ticks;
         m->reported_highest=highest_now;
     }
 }

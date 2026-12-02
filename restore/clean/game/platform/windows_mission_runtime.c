@@ -2,6 +2,7 @@
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/runtime/camera_scroll.h"
+#include "pharaoh/runtime/game_tick_gate.h"
 #include <mmsystem.h>
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/scenario/mission_scene_program.h"
@@ -52,7 +53,8 @@ struct PharaohWindowsMissionRuntime {
     uint8_t ghost_skipped,ghost_skip_reported;
     uint8_t simulation_checked,simulation_enabled;
     uint64_t simulation_reported,simulation_logged;
-    int32_t simulation_ticks_per_frame;
+    int32_t simulation_ticks_per_frame; /* diagnostic override; 0 uses the native gate */
+    uint32_t simulation_last_tick; /* E94DB8 */
     PharaohRouteImage *route_images;
     int32_t image_count;
     PharaohFileReadPartOperations file_operations;
@@ -607,8 +609,35 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
 static uint32_t navigation_clock(void *data)
 {(void)data;return timeGetTime();}
 
-/* Initialize the shared city owners on the first city frame. Simulation ticks
-   remain opt-in until native game-speed pacing is bound. */
+/* Pinned DWORD table 0x005E1C50: windows that suspend the simulation. The
+   delay table at 0x005E1DB4 follows its 89 entries. */
+static const int32_t tick_window_suppression[PHARAOH_GAME_TICK_WINDOW_COUNT]={
+    1,0,0,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,0,
+    1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0};
+static const int32_t tick_speed_delays[PHARAOH_GAME_TICK_SPEED_LEVEL_COUNT]={
+    0,20,35,55,80,110,160,240,350,500};
+
+/* Native 4DDCB0 ahead of one simulation tick. Pause E38E60 has no known
+   writer and special-window permission D3A6C4 applies to windows 12h/23h,
+   which never reach this frame; both stay zero. */
+static int32_t simulation_due(PharaohWindowsMissionRuntime *r)
+{
+    const PharaohGameTickGateOperations clock={r,navigation_clock};
+    PharaohGameTickGateState gate={.last_ready_tick=r->simulation_last_tick,
+        .game_speed=r->host->settings.game_speed,.active_window_id=*r->window,
+        .window_tick_suppression=tick_window_suppression,
+        .native_tick_blocker_a=(int32_t)r->construction_drag_started,
+        .native_tick_blocker_b=(int32_t)r->host->city_scroll_requested,
+        .speed_delay_ticks=tick_speed_delays};
+    const int32_t due=pharaoh_game_tick_gate_poll(&gate,&clock);
+    r->simulation_last_tick=gate.last_ready_tick;
+    return due!=0;
+}
+
+/* Initialize the shared city owners on the first city frame, then run the
+   simulation at the native game speed. LOSTTOMB_SIMULATION=0 disables it;
+   LOSTTOMB_SIMULATION_TICKS_PER_FRAME forces ticks for diagnostics. */
 static void run_simulation(PharaohWindowsMissionRuntime *r)
 {
     char text[160]="";
@@ -617,7 +646,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
         char flag[8];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
         r->simulation_checked=1;
-        r->simulation_enabled=(uint8_t)(n>0&&n<sizeof flag&&flag[0]=='1');
+        r->simulation_enabled=(uint8_t)!(n>0&&n<sizeof flag&&flag[0]=='0');
         r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
         if(r->simulation!=NULL)
         {
@@ -638,18 +667,21 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
                 r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
                     r->simulation,&cells);
                 pharaoh_windows_diagnostic_log(r->construction!=NULL?
-                    "LostTomb: city construction host bound (tools: housing)\n":
+                    "LostTomb: city construction host bound\n":
                     "LostTomb: city construction host unavailable (no message channel)\n");
             }
         }
-        r->simulation_ticks_per_frame=1;
+        r->simulation_ticks_per_frame=0;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
             const long ticks=strtol(flag,NULL,10);
             if(ticks>0&&ticks<=10000) r->simulation_ticks_per_frame=(int32_t)ticks;
         }
     }
     if(r->simulation==NULL||r->simulation_enabled==0) return;
-    for(int32_t i=0;i<r->simulation_ticks_per_frame;++i)
+    const int32_t ticks=r->simulation_ticks_per_frame>0?r->simulation_ticks_per_frame:
+        simulation_due(r);
+    if(ticks==0) return;
+    for(int32_t i=0;i<ticks;++i)
         pharaoh_windows_simulation_tick(r->simulation);
     unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
         (pharaoh_windows_simulation_unbound_day_steps(r->simulation)<<1)^
@@ -737,7 +769,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     }
     /* Native city branch orders camera scrolling before sidebar navigation.
        Full menu/construction dispatch is a separate pending owner. */
-    if(entry_window==1 || entry_window==2) {
+    if(entry_window==1 || entry_window==2 || entry_window==6) {
         run_simulation(r);
     }
     if(entry_window==1 || entry_window==2 || entry_window==3 || entry_window==6) {

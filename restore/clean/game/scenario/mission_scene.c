@@ -275,6 +275,12 @@ static void bind_live(PharaohMissionScene *r)
     r->construction_support.surface=&r->surface;
     r->construction_support.storages=(PharaohBuildingStorageRecord *)(void *)v->storages;
     r->construction_support.ferry_queues=r->saved.destinations[137];
+    r->construction_support.resources=&r->resources;
+    r->construction_support.highest_storage=&r->highest_storage;
+    pharaoh_construction_bind_support_operations(&r->construction_operations,&r->construction_support);
+    r->construction.operations=&r->construction_operations;
+    r->construction.resources=&r->resources;
+    r->construction.random=&r->random;
     r->start.players=v->players;r->start.current_player=v->current_player;
     r->start.scenario_initial_rank=(const int16_t *)(const void *)(metadata+0x28a);
     r->start.scenario_animation_flag=metadata+0x3e4;
@@ -668,6 +674,8 @@ PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMissionScen
 {return &r->route_search;}
 const PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *r)
 {return &r->undo;}
+PharaohConstructionLoadOperations *pharaoh_mission_scene_construction_operations(PharaohMissionScene *r)
+{return &r->construction_operations;}
 PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *r)
 {return &r->construction;}
 PharaohMonumentSlotContext *pharaoh_mission_scene_monument_slots(PharaohMissionScene *r)
