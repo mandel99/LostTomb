@@ -21,6 +21,7 @@
 #include "pharaoh/rendering/minimap_building.h"
 #include "pharaoh/rendering/walker_overlay.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/platform/windows_menu_state.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,16 +30,17 @@
 #include "windows_city_ui_menu_rows.inc"
 
 #define ROW_COUNT(rows) ((int16_t)(sizeof(rows)/sizeof((rows)[0])))
-/* Dropdown header data over the native rows. Each action array is zero
-   (NULL invoke) until its real C owner is bound in this host; see NEXT.md. */
+/* Dropdown header data over the native rows. The game action arrays are
+   filled in open_ui by windows_menu_state.c; a row without a bound owner keeps
+   a NULL invoke, and the dropdown skips it. See NEXT.md for the open rows. */
 static const PharaohMenuDropdownRow *const game_items[4]={game_rows_0,game_rows_1,game_rows_2,game_rows_3};
 static const PharaohMenuDropdownRow *const editor_items[4]={editor_rows_0,editor_rows_1,editor_rows_2,editor_rows_3};
 static const int16_t game_counts[4]={ROW_COUNT(game_rows_0),ROW_COUNT(game_rows_1),ROW_COUNT(game_rows_2),ROW_COUNT(game_rows_3)};
 static const int16_t editor_counts[4]={ROW_COUNT(editor_rows_0),ROW_COUNT(editor_rows_1),ROW_COUNT(editor_rows_2),ROW_COUNT(editor_rows_3)};
-static const PharaohMenuDropdownAction game_actions_0[ROW_COUNT(game_rows_0)]={{0}};
-static const PharaohMenuDropdownAction game_actions_1[ROW_COUNT(game_rows_1)]={{0}};
-static const PharaohMenuDropdownAction game_actions_2[ROW_COUNT(game_rows_2)]={{0}};
-static const PharaohMenuDropdownAction game_actions_3[ROW_COUNT(game_rows_3)]={{0}};
+static PharaohMenuDropdownAction game_actions_0[ROW_COUNT(game_rows_0)];
+static PharaohMenuDropdownAction game_actions_1[ROW_COUNT(game_rows_1)];
+static PharaohMenuDropdownAction game_actions_2[ROW_COUNT(game_rows_2)];
+static PharaohMenuDropdownAction game_actions_3[ROW_COUNT(game_rows_3)];
 static const PharaohMenuDropdownAction editor_actions_0[ROW_COUNT(editor_rows_0)]={{0}};
 static const PharaohMenuDropdownAction editor_actions_1[ROW_COUNT(editor_rows_1)]={{0}};
 static const PharaohMenuDropdownAction editor_actions_2[ROW_COUNT(editor_rows_2)]={{0}};
@@ -155,6 +157,7 @@ struct PharaohWindowsCityUi {
     uint32_t menu_keep_open; /* native 70571C */
     PharaohMenuDropdownFocusContext menu_focus_context;
     PharaohMenuDropdownInputContext menu_dropdown;
+    PharaohWindowsMenuState menu_state; /* File/Options/Help/Overseers owners */
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -185,6 +188,21 @@ static struct PharaohWindowsCityUi *open_ui(PharaohWindowsStartupHost *h)
         PHARAOH_CITY_INPUT_PROGRAM_READY){free(u);return NULL;}
     pharaoh_city_input_program_data_bind_tables(&u->input_program,&u->input_tables);
     pharaoh_ui_layout_bind_stdio(&u->io);
+    /* Native label words are the text_entry fields of the mutable game rows:
+       Help items 1/2 (5C9022, 5C9032), Options items 4/6/7 (5C8FD2, 5C8FF2,
+       5C9002). The secondary tooltip word 5C9062 is unresolved. */
+    const PharaohWindowsMenuLabels labels={
+        .tooltips_primary=(uint16_t *)(void *)&game_rows_2[1].text_entry,
+        .warnings=(uint16_t *)(void *)&game_rows_2[2].text_entry,
+        .autosave=(uint16_t *)(void *)&game_rows_1[6].text_entry,
+        .pyramid_speedup=(uint16_t *)(void *)&game_rows_1[7].text_entry,
+        .classical_names=(uint16_t *)(void *)&game_rows_1[4].text_entry};
+    pharaoh_windows_menu_state_initialize(&u->menu_state,h,&labels);
+    /* Counts match the row tables by construction; a NULL invoke skips. */
+    (void)pharaoh_windows_menu_state_fill_row_actions(&u->menu_state,0,game_actions_0,ROW_COUNT(game_rows_0));
+    (void)pharaoh_windows_menu_state_fill_row_actions(&u->menu_state,1,game_actions_1,ROW_COUNT(game_rows_1));
+    (void)pharaoh_windows_menu_state_fill_row_actions(&u->menu_state,2,game_actions_2,ROW_COUNT(game_rows_2));
+    (void)pharaoh_windows_menu_state_fill_row_actions(&u->menu_state,3,game_actions_3,ROW_COUNT(game_rows_3));
     h->city_ui=u;
     return u;
 }
@@ -647,6 +665,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     u->menu_focus_context=(PharaohMenuDropdownFocusContext){.cursor_x=&mouse->logical_x,
         .cursor_y=&mouse->logical_y,.selected_header=&u->selected_menu,
         .column_widths=u->layout.column_widths};
+    pharaoh_windows_menu_state_bind_frame(&u->menu_state,u->current_window,&u->menu_keep_open);
     u->menu_dropdown=(PharaohMenuDropdownInputContext){.menu=&u->menu_bar_state,
         .focus=&u->menu_focus_context,
         .header_storage=editor_mode?u->editor_menu:u->game_menu,

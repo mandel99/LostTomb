@@ -960,6 +960,7 @@ if(WIN32)
         game/platform/windows_simulation.c
         game/platform/windows_city_messages.c
         game/platform/windows_city_ui.c
+        game/platform/windows_menu_state.c
         game/platform/windows_game_input.c
         game/platform/windows_startup_dispatch.c
         game/platform/windows_sound.c
