@@ -134,9 +134,8 @@ typedef struct PharaohSimulationRuntimeGlobals {
     uint32_t flag_78d784;          /* 0x0078D784 */
     uint32_t tick47[4];            /* 0x0078D5C8/0x0078D5CC/0x0078D5DC/0x0078D5E0 */
     uint8_t autosave_done;         /* 0x00E3908C */
-    int32_t yearly_counter;        /* 0x00BC9694 */
+    int32_t undo_ready;            /* 0x00BC968C */
     uint32_t event_popup;          /* 0x00E950DC */
-    uint8_t redraw;                /* 0x00E38DCA */
     int32_t service_decay_counter; /* 0x00BCA344 */
     int32_t event_counters[20];    /* 0x00E95124..0x00E95170 */
     uint8_t tomb_material_requests[4]; /* 0x006F936C/6F5694/6DEA2C/6E91D4 */
@@ -2789,15 +2788,15 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
         .day = (const int32_t *)(const void *)s->day.day, .tick = s->tick.tick,
         .year_scale = &s->g.flood_year_scale, .recalculate = &s->g.recalculate_health,
         .recede_tick = &s->g.recede_tick, .last_recede_tick = &s->g.last_recede_tick,
-        .processed = &s->g.yearly_counter, .numeric = &s->flood_numeric, .user = s,
+        .processed = (int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available, .numeric = &s->flood_numeric, .user = s,
         .farm_warning = flood_farm_warning, .begin_flood = flood_begin,
         .end_flood = &s->flood_end, .clear_list = flood_clear_list,
         .process_list = flood_process_list, .divide_fault = flood_divide_fault};
-    s->undo_timer = (PharaohUndoTickLive){.active = &s->g.yearly_counter,
-        .enabled = (int32_t *)(void *)undo->available, .ticks = s->lifecycle.undo_ticks,
+    s->undo_timer = (PharaohUndoTickLive){.active = (int32_t *)(void *)undo->available,
+        .enabled = &s->g.undo_ready, .ticks = s->lifecycle.undo_ticks,
         .kind = s->lifecycle.building_tool, .count = (const int32_t *)(const void *)undo->count,
         .earthquake = manager != NULL ? manager + 0x48b4 : &s->g.zero_byte,
-        .redraw = &s->g.redraw, .snapshot = undo->backup, .ids = undo->ids,
+        .redraw = &s->host->graphics.redraw_requested, .snapshot = undo->backup, .ids = undo->ids,
         .buildings = v->buildings};
     for (int32_t i = 0; i < 256; ++i) {
         walker_actions[i] = i == 0 || i == 72 || i == 94 ? walker_action_none : walker_action_unbound;
@@ -2825,7 +2824,7 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
         .tutorial_required = s->tutorial.flags + 10, .tutorial_completed = s->tutorial.flags + 11,
         .suppress_outcome = (const int32_t *)(const void *)&s->messages.editor_active,
         .force_win = &s->g.force_win, .game_speed_flag = &s->g.autosave_done,
-        .window_id = &s->g.outcome_window, .redraw = &s->g.redraw,
+        .window_id = &s->g.outcome_window, .redraw = &s->host->graphics.redraw_requested,
         .construction_tool = &s->g.outcome_tool, .popup = (int32_t *)(void *)&s->g.event_popup,
         .video_flag_a = &s->g.outcome_flags[0], .video_flag_b = &s->g.outcome_flags[1],
         .video_flag_c = &s->g.outcome_flags[2], .video_mode = &s->g.outcome_video,
@@ -2985,7 +2984,7 @@ static void bind(PharaohWindowsSimulation *s)
             .current_player=current_player,.rotation=(const uint32_t *)(const void *)&s->g.build_rotation,
             .next_serial=native(s,PHARAOH_SCENE_NATIVE_NEXT_BUILDING_SERIAL,4),.highest_id=native(s,PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING,4),
             .ferry_state=&s->g.ferry_state,.first_ferry=&s->g.first_ferry,
-            .undo={(const int32_t *)(const void *)undo->available,&s->g.yearly_counter, /* 0x00BC9694 */
+            .undo={&s->g.undo_ready,(const int32_t *)(const void *)undo->available, /* 0x00BC968C/94 */
                 (const int32_t *)(const void *)undo->count,undo->ids},
             .repair_queue=native_or(s,PHARAOH_SCENE_NATIVE_REPAIR_QUEUE,(uint32_t)sizeof s->g.repair_queue,s->g.repair_queue),
             .output_debug=debug_output,.debug_user=s,.health=&s->health,
@@ -3048,7 +3047,7 @@ static void bind(PharaohWindowsSimulation *s)
             s->undo_live.commit=&s->undo_commit;
             s->undo_live.roads=&s->roads;
             s->undo_live.paved_refresh_pending=native_or(s,PHARAOH_SCENE_NATIVE_PAVED_REFRESH,4,&s->g.paved_refresh_pending);
-            s->undo_live.redraw=&s->g.redraw;
+            s->undo_live.redraw=&s->host->graphics.redraw_requested;
             l->walkers=(PharaohLifecycleWalker *)(void *)v->walkers;
             l->current_walker_id=native_or(s,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4,&s->g.current_walker_id); /* not saved */
             l->formations=native(s,PHARAOH_SCENE_NATIVE_FORMATIONS,
@@ -3085,13 +3084,13 @@ static void bind(PharaohWindowsSimulation *s)
             l->dock_count=native_or(s,PHARAOH_SCENE_NATIVE_DOCK_COUNT,4,&s->g.dock_count);
             l->obelisk_state=native_or(s,PHARAOH_SCENE_NATIVE_OBELISK_STATE,4,&s->g.obelisk_state);
             l->building_tool=native_or(s,PHARAOH_SCENE_NATIVE_BUILDING_TOOL,4,&s->g.building_tool);
-            l->building_tool_pending=&s->g.yearly_counter; /* 0x00BC9694 */
+            l->building_tool_pending=(int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available; /* 0x00BC9694 */
             l->flood_revalidation=native_or(s,PHARAOH_SCENE_NATIVE_FLOOD_REVALIDATION,1,&s->g.flood_revalidation);
             l->placement_cursor=native_or(s,PHARAOH_SCENE_NATIVE_PLACEMENT_CURSOR,4,&s->g.placement_cursor);
             l->undo_cursor=native_or(s,PHARAOH_SCENE_NATIVE_UNDO_CURSOR,4,&s->g.undo_cursor);
             l->undo_ticks=native_or(s,PHARAOH_SCENE_NATIVE_UNDO_TICKS,4,&s->g.undo_ticks);
-            l->undo_ready=(int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available;
-            l->redraw_requested=&s->g.redraw;
+            l->undo_ready=&s->g.undo_ready;
+            l->redraw_requested=&s->host->graphics.redraw_requested;
             l->allocation=&s->allocation;
             l->random=&s->host->game_random_generator;
             l->models=s->host->building_models;
@@ -3311,7 +3310,7 @@ static void bind(PharaohWindowsSimulation *s)
         .month = native(s, PHARAOH_SCENE_NATIVE_CURRENT_MONTH, 4), .year = native(s, PHARAOH_SCENE_NATIVE_CURRENT_YEAR, 4),
         .players = players, .current_player = current_player,
         .map_width = &s->g.map_width, .map_height = &s->g.map_height,
-        .autosave_done = &s->g.autosave_done, .yearly_counter = &s->g.yearly_counter,
+        .autosave_done = &s->g.autosave_done, .yearly_counter = (int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available,
         .autosave_enabled = &s->host->settings.monthly_autosave, .autosave_file = "last.sav",
         .tutorial_a = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS, 1), .tutorial_b = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_SECOND, 1),
         .tutorial_c = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_THIRD, 1), .event_popup = &s->g.event_popup};
@@ -3327,7 +3326,7 @@ static void bind(PharaohWindowsSimulation *s)
         .last_warning = &s->host->current_window_id, .sound_playing = &s->g.sound_playing,
         .sweep_countdown = native(s, PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN, 4), .sweep_total = native(s, PHARAOH_SCENE_NATIVE_SWEEP_TOTAL, 4),
         .map_width = &s->g.map_width, .map_height = &s->g.map_height,
-        .walkers = (const uint8_t *)(const void *)v->walkers, .redraw = &s->g.redraw,
+        .walkers = (const uint8_t *)(const void *)v->walkers, .redraw = &s->host->graphics.redraw_requested,
         .pyramid_countdown = native(s, PHARAOH_SCENE_NATIVE_PYRAMID_COUNTDOWN, 4),
         .pyramid_active = (uint8_t *)&s->saved->pyramid_speedup_active};
     s->tick_ops = (PharaohTickPhaseOperations){
@@ -3399,7 +3398,7 @@ int32_t pharaoh_windows_simulation_bind_messages(PharaohWindowsSimulation *s,
 
     if (s == NULL) return 0;
     clock = (PharaohWindowsCityMessageClock){s->day.year,
-        (const uint32_t *)(const void *)s->day.month, &s->g.redraw};
+        (const uint32_t *)(const void *)s->day.month, &s->host->graphics.redraw_requested};
     s->messages_bound = pharaoh_windows_city_messages_bind(&s->messages, s->host, s->scene,
         &clock, media, directory, rich_text) != 0;
     return s->messages_bound;
@@ -3462,4 +3461,33 @@ const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL && simulation->undo_commit.routing != NULL ? &simulation->undo_commit : NULL;
+}
+
+void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *s,
+    PharaohWindowsSimulationConstruction *out)
+{
+    *out = (PharaohWindowsSimulationConstruction){
+        .placement_cost = (uint32_t *)(uintptr_t)s->lifecycle.placement_cursor,
+        .undo_cursor = s->lifecycle.undo_cursor, .undo_ticks = s->lifecycle.undo_ticks,
+        .undo_ready = s->lifecycle.undo_ready,
+        .undo_tool = (int32_t *)(uintptr_t)s->lifecycle.building_tool,
+        .placed_count = &s->g.roads_placed,
+        .tile_rows = &s->g.tile_rows, .tile_columns = &s->g.tile_columns,
+        .raw_orientation = &s->g.lift_raw_orientation,
+        .adjusted_orientation = &s->g.lift_orientation,
+        .route_start = (uint32_t *)(void *)&s->g.route_source,
+        .route_head = (uint32_t *)(void *)&s->g.route_head,
+        .route_tail = (uint32_t *)(void *)&s->g.route_tail,
+        .route_calls = native(s, PHARAOH_SCENE_NATIVE_ROUTE_SEARCH_COUNT, 4),
+        .route_marks = s->g.deferred_visits,
+        .rotation = (uint32_t *)(void *)&s->g.build_rotation,
+        .dock_count = s->lifecycle.dock_count, .roads = &s->roads, .displaced = &s->displaced,
+        .dock_access = &s->dock_access, .ferry_queues = s->ferry.queues,
+        .invasion_search_flag = &s->g.invasion_search_flag,
+        .current_event_index = &s->g.current_event_index,
+        .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .year = (const int32_t *)(const void *)s->day.year,
+        .month = (const int32_t *)(const void *)s->day.month,
+        .events = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6),
+        .farm_draw = &s->farm_growth.draw};
 }

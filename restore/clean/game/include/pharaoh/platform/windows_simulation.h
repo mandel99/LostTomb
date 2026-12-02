@@ -54,6 +54,31 @@ const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
     const PharaohWindowsSimulation *simulation);
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation);
+/* Runtime-only cells and owners the construction host shares with the simulation. */
+typedef struct PharaohWindowsSimulationConstruction {
+    uint32_t *placement_cost;                 /* 0x00BC9728 */
+    uint32_t *undo_cursor; int32_t *undo_ticks, *undo_ready; /* 0x00BC9684/88/8C */
+    int32_t *undo_tool;                       /* 0x00BC9690 */
+    uint32_t *placed_count;                   /* 0x00BC971C */
+    uint32_t *tile_rows, *tile_columns;       /* 0x00BC9738/0x00BC973C */
+    int32_t *raw_orientation, *adjusted_orientation; /* 0x00BC96D8/0x00BC96DC */
+    uint32_t *route_start, *route_head, *route_tail, *route_calls; /* EAE004/00C/008, EADFD4 */
+    uint8_t *route_marks;                     /* 0x00EAE010 */
+    uint32_t *rotation;                       /* 0x00BC9714 */
+    int32_t *dock_count;                      /* 0x00BCB9B0 */
+    const PharaohRouteTilePlacementContext *roads;
+    const PharaohDisplacedPopulationContext *displaced;
+    const PharaohDockAccessContext *dock_access;
+    PharaohFerryQueueRecord *ferry_queues;    /* 0x00EAAF68 */
+    uint8_t *invasion_search_flag;            /* 0x0078A634 */
+    int32_t *current_event_index;             /* 0x005D9A40 */
+    const int16_t *scenario_start_year;
+    const int32_t *year, *month;
+    uint8_t *events;                          /* event manager: count, then records */
+    const struct PharaohFarmTileDrawContext **farm_draw; /* bound by the runtime */
+} PharaohWindowsSimulationConstruction;
+void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *simulation,
+    PharaohWindowsSimulationConstruction *out);
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation);
 

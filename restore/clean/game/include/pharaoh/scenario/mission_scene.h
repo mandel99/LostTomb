@@ -114,6 +114,8 @@ struct PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMiss
 struct PharaohMapBuildingUndo;
 const struct PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *scene);
 struct PharaohConstructionLoadContext;
+struct PharaohConstructionLoadOperations *pharaoh_mission_scene_construction_operations(
+    PharaohMissionScene *scene);
 struct PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *scene);
 /* Player monument slots owned by the loaded mission. */
 struct PharaohMonumentSlotContext;

@@ -739,3 +739,24 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
 - Fixed: the scene access map had no road ranks (00EA5F1C), so road queries with a road nearby crashed.
 - Tick steps still unbound: WALKER_GENERATION 0x00462180, PYRAMIDS 0x004F3890 (only during pyramid speed-up). The production bit is set on the first frame, before the farm renderer exists, and stays in the cumulative mask.
 - All day steps run on mission 0 (day mask 0). Callbacks: armies 0x004B7790, god effect 0x004C47A0, autosave.
+
+## Simulation by default, top menu dropdown and construction tools (2026-12-02)
+
+- The simulation runs by default at the native pace: `simulation_due` in
+  `windows_mission_runtime.c` polls 0x004DDCB0 (tables 0x5E1C50 and 0x5E1DB4).
+  `LOSTTOMB_SIMULATION=0` disables it; `LOSTTOMB_SIMULATION_TICKS_PER_FRAME=n`
+  (n>0) forces ticks for diagnostics. A construction drag pauses it, as natively.
+- The dropdown (0x00425430) is drawn for window 3. Rows without an owner stay
+  inert: File 2-5, Help 1 and 4, Overseers 1-13.
+- Construction: road 5, walls 6/168/169, canal 8, demolition 9, housing 10,
+  plaza/gardens 38/39, entertainment 30/31/33/209 and the ordinary buildings are bound.
+  Not bound (tool_bound returns 0): water lift 7/90, forts, temple complexes,
+  waterfront 74/75/76/181/182, bridges 82/83, ferry 136, gatehouses, monuments.
+  The demolition confirmation popup (forts, monuments, bridges, some classes)
+  has no host window: nothing is removed and one line is logged.
+- Undo cells are shared now: BC9694 is the scene's undo `available`, BC968C is
+  `undo_ready`, BC9684/88/90, BC9728 and BC971C come from the simulation.
+- Verified by scripted mouse: road, houses, immigrants walk in (Pop 20 and the
+  four lots merge into one house), demolition, well from the popup.
+- A road next to the Nubt shore redraws three 0x84 tiles as floodplain. The code
+  follows 0x004767D0; the user confirms the original game shows the same.

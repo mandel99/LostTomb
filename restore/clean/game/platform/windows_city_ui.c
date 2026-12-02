@@ -24,6 +24,7 @@
 #include "pharaoh/rendering/minimap_building.h"
 #include "pharaoh/rendering/walker_overlay.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/ui/menu_dropdown_draw.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -226,6 +227,7 @@ struct PharaohWindowsCityUi {
     uint32_t menu_keep_open; /* native 70571C */
     PharaohMenuDropdownFocusContext menu_focus_context;
     PharaohMenuDropdownInputContext menu_dropdown;
+    int16_t menu_scratch_height,menu_scratch_width; /* D3B5BC/D3B5BE */
     PharaohWindowsMenuState menu_state; /* File/Options/Help/Overseers owners */
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
@@ -702,6 +704,19 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
             pharaoh_windows_diagnostic_log(line);
             u->build_logged_reasons|=fresh;
         }
+    }
+    /* Native 425430 for window 3; items and count are the active header's +8/+12. */
+    if(u->current_window!=NULL&&*u->current_window==3&&u->menu_active_header>=u->game_menu&&
+       u->menu_active_header<u->game_menu+4) {
+        const PharaohMenuDropdownHeaderData *const header=
+            &game_header_data[u->menu_active_header-u->game_menu];
+        const PharaohMenuDropdownDrawContext dropdown={.menu=&u->menu_bar_state,
+            .header_items=header->items,.header_count=header->count,
+            .current_item=&u->menu_current_item,.menu_widths=u->layout.column_widths,
+            .scratch_height=&u->menu_scratch_height,.scratch_width=&u->menu_scratch_width,
+            .panel=&u->info_outer,.normal_font=&u->fonts[1],.highlight_font=&u->fonts[4],
+            .drawing=u->text.drawing,.selection=u->text.selection};
+        pharaoh_menu_dropdown_draw(&dropdown);
     }
     pharaoh_city_draw_topbar(&u->topbar,0);
     pharaoh_sidebar_draw_message_count(&u->content,1);
