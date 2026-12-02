@@ -190,6 +190,7 @@ void pharaoh_city_label_draw_animated_ui(const PharaohCityBuildPopupDrawContext 
     if (c->labels != NULL)
         pharaoh_label_draw_animated(c->labels, id, screen_x, screen_y,
             width_blocks, force, type);
+    else if (c->skip_reasons != NULL) *c->skip_reasons |= PHARAOH_POPUP_SKIP_LABEL;
 }
 
 static int32_t brush_offset(int32_t category)
@@ -231,8 +232,10 @@ int32_t pharaoh_city_build_popup_draw_foreground(
         c->origin_y == NULL || c->count == NULL || c->y_offset == NULL ||
         c->collapsed == NULL || c->collapsed_x == NULL || c->expanded_x == NULL ||
         c->focused_button == NULL || c->window_id == NULL ||
-        c->window_seven_layout_base == NULL || c->text->layout == NULL)
+        c->window_seven_layout_base == NULL || c->text->layout == NULL) {
+        if (c->skip_reasons != NULL) *c->skip_reasons |= PHARAOH_POPUP_SKIP_SHARED;
         return 0;
+    }
     int32_t width = *c->collapsed == 1 ? *c->collapsed_x : *c->expanded_x;
     if (*c->menu->editor_active == 1) width = *c->expanded_x;
     int32_t item = -1;
@@ -248,8 +251,10 @@ int32_t pharaoh_city_build_popup_draw_foreground(
             (c->normal_font_id ? *c->normal_font_id : 0);
         const PharaohBitmapFont *font = focused ? c->focused_font : c->normal_font;
         /* An unbound font skips the row; the label strip is drawn with its text. */
-        if (font == NULL || (focused ? c->focused_font_id : c->normal_font_id) == NULL)
+        if (font == NULL || (focused ? c->focused_font_id : c->normal_font_id) == NULL) {
+            if (c->skip_reasons != NULL) *c->skip_reasons |= PHARAOH_POPUP_SKIP_FONT;
             continue;
+        }
         const int32_t group = *c->menu->selected_category;
         const int32_t y = add(*c->y_offset, row * 24);
         int32_t building = c->menu->types[group * 30 + item];
@@ -260,7 +265,10 @@ int32_t pharaoh_city_build_popup_draw_foreground(
             else if (group == 17) text = add(building, building <= 8 ? 9 : 39);
             else {
                 text_group = 64;
-                if (c->climate == NULL) continue;
+                if (c->climate == NULL) {
+                    if (c->skip_reasons != NULL) *c->skip_reasons |= PHARAOH_POPUP_SKIP_CLIMATE;
+                    continue;
+                }
                 if (row != 0) text = add(*c->climate, 102);
                 else {
                     const uint8_t climate = (uint8_t)*c->climate;
@@ -271,7 +279,12 @@ int32_t pharaoh_city_build_popup_draw_foreground(
             popup_text(c, font, font_id, color, text_group, text,
                 add(width, -170), add(y, 113), 160);
         } else if (group == 28) {
-            if (c->goal_definition_ids == NULL || c->menu->supply == NULL) continue;
+            if (c->goal_definition_ids == NULL || c->menu->supply == NULL) {
+                if (c->skip_reasons != NULL)
+                    *c->skip_reasons |= c->goal_definition_ids == NULL ?
+                        PHARAOH_POPUP_SKIP_GOALS : PHARAOH_POPUP_SKIP_SUPPLY;
+                continue;
+            }
             const int32_t monument = c->goal_definition_ids[building - 1];
             const PharaohScenarioPlayerRuntime *player =
                 &c->menu->supply->players[*c->menu->supply->current_player];
@@ -292,7 +305,10 @@ int32_t pharaoh_city_build_popup_draw_foreground(
             building = c->menu->types[*c->menu->selected_category * 30 + item];
             label_width = pharaoh_ui_layout_label_width(layout->label_width);
             if (*c->menu->selected_category == 36) {
-                if (c->menu->supply == NULL || c->menu->monuments == NULL) continue;
+                if (c->menu->supply == NULL || c->menu->monuments == NULL) {
+                    if (c->skip_reasons != NULL) *c->skip_reasons |= PHARAOH_POPUP_SKIP_SUPPLY;
+                    continue;
+                }
                 const PharaohScenarioPlayerRuntime *player =
                     &c->menu->supply->players[*c->menu->supply->current_player];
                 const int32_t complex = c->menu->monuments->demand->complex->
@@ -303,6 +319,10 @@ int32_t pharaoh_city_build_popup_draw_foreground(
             } else popup_text(c, font, font_id, color, 28, building,
                 add(sub(width, label_width), -89), add(y, 113), 176);
             if (building == 7) building = 90;
+            if (c->models == NULL && c->skip_reasons != NULL) *c->skip_reasons |= PHARAOH_POPUP_SKIP_MODELS;
+            if (c->models != NULL && c->money_postfix == NULL && c->skip_reasons != NULL &&
+                building != 57 && c->models[building].cost != 0)
+                *c->skip_reasons |= PHARAOH_POPUP_SKIP_POSTFIX;
             if (c->models != NULL && c->money_postfix != NULL &&
                 building != 57 && c->models[building].cost != 0)
                 pharaoh_ui_text_draw_number(c->text, font, c->models[building].cost,
