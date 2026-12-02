@@ -846,6 +846,7 @@ add_library(pharaoh_game STATIC
     game/walker/terrain_check_live.c
     game/walker/transport_unload_live.c
     game/walker/update_cycle_live.c
+    game/walker/migrant_actions_live.c
     game/walker/walker_more_actions.c
     game/walker/warship_patrol_live.c
     game/walker/water_destination_live.c
