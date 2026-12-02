@@ -613,3 +613,17 @@ Still NULL (skipped by `pharaoh_menu_restart`): `reset_mission_records` (004D3C4
 the C translation `pharaoh_mission_records_reset` needs the mission records state of
 the saved scene, not yet owned by the host), `call_516bb0`/`call_516990` (entry mode 1,
 no C owner found), `entry_mode` stays 0 (the native global has no host owner yet).
+
+## Menu rows still without an owner (2026-12-02)
+
+The dropdown logs each header's NULL rows once ("menu header N rows without an owner").
+- File 2-5 (418510 campaign continue, 402450 load, 402540 save, 402630 delete): these
+  need the host layer outside a mission. `PharaohCampaignContinueState` reads the
+  player's difficulty and city state word, the previous overlay, and the focus words
+  from the running mission scene; the load/save/delete rows need the save-file
+  selector state. Left NULL.
+- Help 1 and 4 (4033F0 help, 403400 about): need `show_help` (native 4C5BF0), no C owner
+  found. Left NULL.
+- Overseers 1-13 (40A0E0 advisor and the rest): `pharaoh_advisors_show_checked` needs the
+  mission's advisor pools, gift banks (EA623C), tutorial overrides and close-dialog
+  contexts. Left NULL.
