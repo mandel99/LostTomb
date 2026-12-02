@@ -115,6 +115,65 @@ Verification: `build.ps1` exits 0 and warning-free. The diagnostic run
 NOT verified: AGENTS.md forbids computer-control automation and there is no
 diagnostic input hook. Behaviour checks against the original are deferred.
 
+## Build panel binding status (2026-12-02, session build-panel)
+
+Result: no build-panel member was bound in this pass. The dispatch gate in
+`pharaoh_windows_city_ui_ingame_dispatch` (`windows_city_ui.c`) is all-or-nothing:
+it needs `tutorial`, `messages`, `selection`, `construction`, `drag` and `finish`
+as well as `build_menu`. Binding `build_menu` alone would not make a click reach
+`pharaoh_city_build_menu_handle_input` or the `providers.build` path, so no
+partial wiring was added. Member status below was checked by reading the structs
+(`game/include/pharaoh/ui/city_ingame_dispatch.h`, `construction_input.h`,
+`build_menu.h`) and grepping the host sources; each "host?" entry must be
+re-read before binding.
+
+`PharaohCityBuildMenuInputContext` (`build_menu`, native 403E00):
+- selection: a `PharaohCityBuildSelectionContext` (see below). Not bound.
+- expanded_x, collapsed_x, sidebar_collapsed: host has them (`content.sidebar_x`,
+  `content.collapsed_x`, `u->collapsed`). Likely bindable.
+- label_width (E94DAC), mouse_x (E38E34), mouse_y (E38E30), left_pressed: mouse
+  and label state. Host has the mouse; label width owner not checked.
+- rectangles (28-byte rows, 30 rows): projected per row table. Not checked.
+- focus (`PharaohGenericButtonFocusState`) and focused_button (7056C8): not bound.
+
+`PharaohCityBuildSelectionContext` (native 403D70 / 405200):
+- menu (`PharaohBuildMenuContext`): host has the live menu via
+  `pharaoh_mission_scene_build_menu_live`. Bindable, not yet wired.
+- construction (`PharaohConstructionInputContext`): not bound. Missing: BCA2D8
+  grid base, AB623C byte grid, 605798, BC96CC (see the construction note above).
+- requirements, terrain_rule: no host owner found. Native address not resolved.
+- button_parameter (D3B198): host has `h->button_parameter`. Bindable.
+- popup_sizes (5CF63C table), popup_count/y_offset/width (7056F0/E8/E4): no
+  host owner found.
+- scenario_mode (978D70): host reads `build_menu->settings->is_custom_scenario`.
+  Bindable only if this is the same word; verify first.
+- current_tick (E92E0C), orientation (BCA2E0): no host owner found.
+- selection_tick, variation (BC9710/14), selected_cell, anchor_cell (BCA300/BCA2C4):
+  no host owner found.
+- selection_locked (605A5C): host has `r->selection_locked`. Bindable.
+- editor_category, editor_brush_size, editor_entry_point (605A30/34/2C),
+  editor_invasion_point, editor_special_point (605A28/24),
+  editor_river_point, editor_other_point (605A1C/20), editor_animal (784B94): no
+  host owner. Editor path is not dispatched yet.
+- obelisk_size (5E6970), pyramid_choice (576144): no host owner found.
+- goal_definition_ids (784DE0): host has goal data in `scene_assets.c`. Not checked.
+- cities (`PharaohConstructionCommitCity`, 0x49D8 each): host owns the saved city
+  storage. Not checked.
+- sprite_libraries, sphinx_stage_library_names, sphinx_fixed_library_name: host
+  loads sprite libraries (`windows_startup_host.c`). Names not checked.
+
+Gate members still NULL (the dispatcher cannot run until each has an owner):
+tutorial (7027B8, 6FDC88, E38EA8, E38EBC, 5794B0; see the tutorial note above),
+messages (`PharaohCityMessageQueueContext`), selection (legion/warship/transport
+pools), construction, drag, finish.
+
+Next step: resolve the table of addresses above with
+`python -I tools/disasm.py 0xADDR` before binding, starting with
+`pharaoh_city_sidebar_build_click` (403D70). It always reads `construction`,
+`menu`, `button_parameter`, `scenario_mode` and the popup fields
+(`resize_popup`). Categories 1, 2 and 3 also call `set_type`, which needs
+`requirements`, `terrain_rule` and the selection fields.
+
 ## Tools (run from `restore/clean`, outputs in ignored `build/coverage/`)
 
 1. `python -I tools/coverage_gap.py` -> `queue.csv`: class per EXE address
