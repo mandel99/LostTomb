@@ -80,6 +80,13 @@
 #include "pharaoh/simulation/flood_tile_live.h"
 #include "pharaoh/walker/update_cycle_live.h"
 #include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/walker/combat_steps.h"
+#include "pharaoh/walker/service_actions_live.h"
+#include "pharaoh/walker/herd_actions_live.h"
+#include "pharaoh/walker/service_roam_live.h"
+#include "pharaoh/walker/target_herd_live.h"
+#include "pharaoh/map/animal_neighbor_live.h"
+#include "pharaoh/population/service_provision.h"
 #include "pharaoh/walker/route_direction_live.h"
 #include "pharaoh/walker/route_to_destination_live.h"
 #include "pharaoh/walker/service_dispatch_live.h"
@@ -167,6 +174,10 @@ typedef struct PharaohSimulationRuntimeGlobals {
     PharaohAnimationTickCounters animation; /* 0x00D3B40C..0x00D3B430 */
     uint32_t active_walkers;        /* 0x00D056F4 */
     int32_t walker_move_mode;       /* 0x00BCD5E8 */
+    uint32_t service_row, service_column, service_cursor; /* 0x00D3B4E0/E4, 0x00BC9768 scratch */
+    int32_t maximum_crime, maximum_tax; /* 0x009AB9DC/0x009AB9E8 */
+    uint32_t roam_choices[8];       /* 0x00BC97C0 */
+    int32_t animal_result_y;        /* 0x00D3B4E0 search scratch */
     int32_t walker_direction, walker_cart_direction; /* 0x00E94E00/0x00BCB9A0 */
     uint8_t reverse_path[500];      /* 0x00F533C8 */
     uint32_t adjacent_tile, adjacent_flags[8]; /* 0x00BC9768/0x00BC97C0 flood scratch */
@@ -274,6 +285,21 @@ struct PharaohWindowsSimulation {
     PharaohWalkerRouteTickLive route_tick;
     PharaohSpeedScheduleContext walker_speed;
     PharaohMigrantActionContext migrants;
+    PharaohServiceActionContext services;
+    PharaohServiceRoamingOperations roam_ops;
+    PharaohServiceRoamingContext roaming;
+    PharaohWalkerMeleeContext roam_melee;
+    PharaohServiceChoicesContext roam_choices;
+    PharaohWalkerRoadTurnContext road_turn;
+    PharaohServiceRoamContext roam;
+    PharaohHouseServiceContext house_service;
+    int32_t walker_speeds[256];
+    PharaohEditorTerrainKindContext animal_terrain;
+    PharaohAnimalCandidateContext animal_candidate;
+    PharaohAnimalNeighborLive animal_neighbor;
+    PharaohMapRingActorSearch animal_search;
+    PharaohHerdActionLive herd_react;
+    PharaohHerdAnimalContext herd;
     int walkers_ok;
     PharaohMissionOutcomeLive outcome;
     PharaohSimulationTickOperations native_ops;
@@ -2274,6 +2300,12 @@ static int32_t path_directional(void *data, int32_t slot, int32_t to_x, int32_t 
         slot, to_x, to_y, x, y, direction);
 }
 
+/* The movement view starts at 0x00BCD600, eight bytes into the walker record. */
+static PharaohWalkerMovementRecord *walker_movement(PharaohWalkerQueryRecord *walkers)
+{
+    return (PharaohWalkerMovementRecord *)(void *)((uint8_t *)(void *)walkers + 8);
+}
+
 static void walker_prepare(void *data, int32_t walker, int32_t flag)
 {
     (void)flag;
@@ -2395,6 +2427,222 @@ static void homeless_action(void *data)
     pharaoh_walker_homeless_action(&((PharaohWindowsSimulation *)data)->migrants);
 }
 
+/* ---- service walkers ---- */
+
+static int32_t roam_prepare(void *data, int32_t walker, int32_t flag)
+{
+    (void)flag;
+    return pharaoh_walker_dispatch_service_live(
+        &((PharaohWindowsSimulation *)data)->walker_service, walker);
+}
+
+static void roam_update(void *data, int32_t walker, int32_t steps)
+{
+    pharaoh_walker_service_roam_live(&((PharaohWindowsSimulation *)data)->roam, walker, steps);
+}
+
+static void roam_move(void *data, int32_t walker, uint32_t speed)
+{
+    pharaoh_walker_speed_schedule_live(&((PharaohWindowsSimulation *)data)->walker_speed, walker,
+        speed);
+}
+
+static void service_roam(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    if (s->saved->view.walkers[*s->walker_cycle.current_walker].action_state == 5) {
+        walker_melee(s, *s->walker_cycle.current_walker);
+        return;
+    }
+    pharaoh_walker_update_service_roaming(&s->roaming);
+}
+
+static void service_action(void *data)
+{
+    pharaoh_walker_service_action(&((PharaohWindowsSimulation *)data)->services);
+}
+
+static void schoolchild_action(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    (void)pharaoh_schoolchild_update(s->saved->view.walkers, *s->walker_cycle.current_walker,
+        (int32_t)s->host->sprite_tags[588].image_index); /* 0x00F56E14 */
+}
+
+static void worker_action(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    (void)pharaoh_worker_update(s->saved->view.walkers, s->saved->view.buildings,
+        *s->walker_cycle.current_walker);
+}
+
+static void seagulls_action(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_figure_seagulls_action(s->saved->view.walkers, *s->walker_cycle.current_walker);
+}
+
+/* ---- herd animals ---- */
+
+/* Native 0x005CDB78, 0x005E4DF0, 0x005E4DD0 and the 48-byte animal terrain rows
+   0x005E4C24 (three climates) and 0x005E4CB4 (climate * 2 + predator), all read
+   from the pinned EXE. The amphibious flag is BYTE +0x18 of each row. */
+static const int32_t animal_spots[16][2] = {{0, 0}, {2, 1}, {-1, -1}, {1, 1}, {1, 0}, {-1, 1},
+    {3, 1}, {-2, -1}, {0, 2}, {-4, 0}, {-1, 3}, {0, 3}, {1, 4}, {4, 0}, {2, 3}, {-3, 2}};
+static const uint32_t herd_approach_kinds[3] = {70, 68, 69};
+static const uint32_t herd_predator_kinds[4] = {73, 82, 83, 84};
+static const uint32_t prey_terrain[36] = {262144, 7, 0, 4, 8, 5, 0, 0, 0, 0, 9, 70,
+    0, 7, 0, 4, 8, 10, 0, 0, 0, 0, 9, 69, 0, 7, 0, 4, 8, 8, 0, 0, 0, 0, 9, 84};
+static const uint32_t predator_terrain[72] = {262148, 3, 0, 16, 0, 0, 1, 90, 4, 10, 9, 102,
+    0, 6, 0, 16, 30, 2, 0, 30, 6, 0, 9, 82, 262148, 1, 0, 32, 0, 0, 1, 50, 2, 0, 9, 103,
+    0, 4, 1, 12, 18, 10, 0, 18, 14, 0, 9, 83, 33554432, 7, 1, 8, 16, 10, 0, 16, 10, 0, 9, 104,
+    0, 2, 0, 20, 20, 7, 0, 20, 6, 0, 9, 73};
+
+static void herd_react(void *data, int32_t walker)
+{
+    (void)pharaoh_walker_herd_action_live(&((PharaohWindowsSimulation *)data)->herd_react, walker);
+}
+
+static uint32_t herd_milliseconds(void *data)
+{
+    /* The host samples timeGetTime once per frame. */
+    return *(const uint32_t *)(const void *)
+        &((PharaohWindowsSimulation *)data)->host->game_input->mouse.current_time;
+}
+
+static uint8_t herd_meeting_tile(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y,
+    int16_t *out_x, int16_t *out_y)
+{
+    int32_t found_x = 0, found_y = 0;
+    const uint8_t found = pharaoh_map_animal_neighbor_live(
+        &((PharaohWindowsSimulation *)data)->animal_neighbor, x, y, to_x, to_y, &found_x, &found_y);
+    *out_x = (int16_t)found_x;
+    *out_y = (int16_t)found_y;
+    return found;
+}
+
+static void animal_divide_fault(void) { flood_divide_fault(NULL); }
+
+static void herd_die_sound(void *data, int32_t walker)
+{
+    /* 0x004B5050 needs the walker sound context. */
+    (void)walker;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_SOUND;
+}
+
+static void ostrich_action(void *data)
+{
+    pharaoh_walker_ostrich_action(&((PharaohWindowsSimulation *)data)->herd);
+}
+
+static void antelope_action(void *data)
+{
+    pharaoh_walker_antelope_action(&((PharaohWindowsSimulation *)data)->herd);
+}
+
+/* Native 0x00705EC8: service reduction, DWORD +0x24 of each building model. */
+static const int32_t *model_service(const PharaohWindowsSimulation *s, int32_t type)
+{
+    return (const int32_t *)(const void *)
+        ((const uint8_t *)(const void *)&s->host->building_models[type] + 0x24);
+}
+
+static void bind_services(PharaohWindowsSimulation *s)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const int32_t (*groups)[2] = s->migrants.image_groups;
+
+    for (int32_t i = 0; i < PHARAOH_FIGURE_MODEL_RECORD_COUNT && i < 256; ++i) {
+        s->walker_speeds[i] = s->walker_contact.properties[i].speed;
+    }
+    s->house_service = (PharaohHouseServiceContext){
+        .buildings = (PharaohNativeHouseServiceRecord *)(void *)v->buildings,
+        .building_grid = v->building_ids,
+        .models = (const PharaohHouseServiceModel *)(const void *)
+            ((const uint8_t *)(const void *)s->host->house_models + 0x40), /* 0x0070CE0C */
+        .map_width = &s->g.map_width, .map_height = &s->g.map_height,
+        .grid_base = (const uint32_t *)(const void *)&geometry->grid_start,
+        .row = &s->g.service_row, .column = &s->g.service_column, .cursor = &s->g.service_cursor,
+        .water_service_blocked = native(s, PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN, 4),
+        .maximum_crime = &s->g.maximum_crime, .maximum_tax_metric = &s->g.maximum_tax,
+        .market_context = &s->economy};
+    s->walker_service.players = (const PharaohFoodSupplyPlayer *)(const void *)v->players;
+    s->walker_service.house = &s->house_service;
+    s->walker_service.physician_amount = model_service(s, 206);  /* 0x00707EF8 */
+    s->walker_service.apothecary_amount = model_service(s, 46);  /* 0x007065F8 */
+    s->walker_service.temple_crime_1 = model_service(s, 66);     /* 0x00706918 */
+    s->walker_service.temple_crime_3 = model_service(s, 68);     /* 0x00706968 */
+    s->walker_service.crime_58 = model_service(s, 55);           /* 0x00706760 */
+    s->walker_service.crime_59 = model_service(s, 184);          /* 0x00707B88 */
+    s->walker_service.tax_metric = &s->g.maximum_tax;
+    s->walker_service.crime_metric = (const uint8_t *)(const void *)&s->g.maximum_crime;
+    s->roam_melee = (PharaohWalkerMeleeContext){&s->walker_contact, s->ferry.slot_walkers};
+    s->roam_choices = (PharaohServiceChoicesContext){v->walkers, v->buildings, v->terrain,
+        v->building_ids, s->g.roam_choices, v->service_visits, walker_service_channels};
+    s->road_turn = (PharaohWalkerRoadTurnContext){v->walkers, &geometry->grid_start, v->terrain,
+        walker_steps};
+    s->roam = (PharaohServiceRoamContext){.walkers = v->walkers,
+        .movement = walker_movement(v->walkers),
+        .current_walker = s->walker_cycle.current_walker,
+        .movement_scratch = (uint32_t *)(void *)&s->g.walker_move_mode,
+        .speed_by_type = s->walker_speeds, .tile_random = v->random, .choices = &s->roam_choices,
+        .speed = &s->walker_speed, .road_turn = &s->road_turn, .motion = &s->walker_motion,
+        .user_data = s, .prepare_eax = roam_prepare};
+    s->roam_ops = (PharaohServiceRoamingOperations){s, roam_update, roam_move};
+    s->roaming = (PharaohServiceRoamingContext){.walkers = v->walkers, .buildings = v->buildings,
+        .properties = s->walker_contact.properties,
+        .current_walker_id = s->walker_cycle.current_walker,
+        .road_access = pharaoh_mission_scene_access_map(s->scene), .melee = &s->roam_melee,
+        .slot_walkers = s->ferry.slot_walkers, .operations = &s->roam_ops};
+    s->services = (PharaohServiceActionContext){.walkers = v->walkers, .buildings = v->buildings,
+        .current_walker = s->walker_cycle.current_walker, .view_orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .image_groups = groups, .user = s,
+        .roam = service_roam};
+    {
+        const uint8_t *climate = native(s, PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY, 1); /* 0x00784CB0 */
+        const int16_t *predator = native(s, PHARAOH_SCENE_NATIVE_PREDATOR_KIND, 2);
+        const uint8_t *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+
+        if (climate != NULL && predator != NULL && formations != NULL) {
+            s->animal_terrain = (PharaohEditorTerrainKindContext){.mode_allowed = prey_terrain,
+                .default_allowed = predator_terrain, .scene = *climate,
+                .alternate_index = *predator, .rule_mode = s->messages.editor_active};
+            s->land_routing.terrain_kind = &s->animal_terrain;
+            s->animal_candidate = (PharaohAnimalCandidateContext){&s->land_routing, animal_spots,
+                v->walker_ids, climate, predator,
+                (const uint8_t *)(const void *)prey_terrain + 0x18,
+                (const uint8_t *)(const void *)predator_terrain + 0x18};
+            s->animal_neighbor = (PharaohAnimalNeighborLive){&s->land_routing, animal_divide_fault};
+            s->animal_search = (PharaohMapRingActorSearch){v->terrain, v->walker_ids, v->walkers,
+                &s->g.search_tile, geometry->grid_start, geometry->width, geometry->height};
+            s->herd_react = (PharaohHerdActionLive){.walkers = v->walkers,
+                .slot_walkers = s->ferry.slot_walkers, .search = &s->animal_search,
+                .approach_kinds = herd_approach_kinds, .herd_kinds = herd_predator_kinds,
+                .search_result_y = &s->g.animal_result_y, .random = s->host->game_random_generator,
+                .crt_random = s->random, .user = s, .milliseconds = herd_milliseconds,
+                .find_meeting_tile = herd_meeting_tile};
+            s->herd = (PharaohHerdAnimalContext){.walkers = v->walkers, .buildings = v->buildings,
+                .current_walker = s->walker_cycle.current_walker,
+                .properties = s->walker_contact.properties,
+                .players = (uint8_t *)(void *)v->players, .current_player = s->tick.current_player,
+                .formations = formations, .view_orientation = surface->orientation,
+                .image_direction = &s->g.walker_direction, .image_groups = groups,
+                .random = s->host->game_random_generator, .slot_walkers = s->ferry.slot_walkers,
+                .speed = &s->walker_speed, .candidate = &s->animal_candidate, .user = s,
+                .melee = walker_melee, .react = herd_react, .die_sound = herd_die_sound};
+            walker_actions[69] = ostrich_action;
+            walker_actions[70] = antelope_action;
+        }
+    }
+    walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
+    for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
+    walker_actions[28] = schoolchild_action;
+    walker_actions[35] = worker_action;
+    walker_actions[65] = seagulls_action;
+}
+
 static void bind_walkers(PharaohWindowsSimulation *s)
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -2460,7 +2708,7 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         .service_grid = v->service_visits,
         .current_player = (const int32_t *)(const void *)s->tick.current_player};
     s->route_tick = (PharaohWalkerRouteTickLive){.walkers = v->walkers,
-        .movement = (PharaohWalkerMovementRecord *)(void *)v->walkers,
+        .movement = walker_movement(v->walkers),
         .movement_scratch = (uint32_t *)(void *)&s->g.walker_move_mode,
         .motion = &s->walker_motion, .user = s, .prepare = walker_prepare,
         .route_start = walker_route_start, .route_step = walker_route_step,
@@ -2488,6 +2736,7 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         walker_actions[1] = immigrant_action;
         walker_actions[2] = emigrant_action;
         walker_actions[3] = homeless_action;
+        bind_services(s);
     }
 }
 
@@ -2656,7 +2905,8 @@ static void bind(PharaohWindowsSimulation *s)
     for (int32_t id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         if (v->walkers[id].state != 0) s->g.highest_walker = id;
     }
-    /* Walker creation borrows the CRT random state, so it is bound first. */
+    /* Walker creation and the fire spread borrow these, so they are bound first. */
+    s->fire_spread_direction=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_DIRECTION,4,&s->g.fire_spread_direction);
     s->random=pharaoh_mission_scene_random(s->scene);
     s->tile_chain=(PharaohWalkerTileChainContext){v->walkers,v->walker_ids};
     s->walker_create=(PharaohWalkerCreateContext){
@@ -3056,7 +3306,6 @@ static void bind(PharaohWindowsSimulation *s)
             .set_image=vegetation_image,.route=vegetation_route};
     }
     s->interest_rate=native(s,PHARAOH_SCENE_NATIVE_INTEREST_RATE,4);
-    s->fire_spread_direction=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_DIRECTION,4,&s->g.fire_spread_direction);
     s->day = (PharaohDayTickContext){
         .day = native(s, PHARAOH_SCENE_NATIVE_DAY, 4), .total_days = native(s, PHARAOH_SCENE_NATIVE_TOTAL_DAYS, 4),
         .month = native(s, PHARAOH_SCENE_NATIVE_CURRENT_MONTH, 4), .year = native(s, PHARAOH_SCENE_NATIVE_CURRENT_YEAR, 4),
