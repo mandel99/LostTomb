@@ -55,6 +55,10 @@
 #include "pharaoh/building/farm_growth.h"
 #include "pharaoh/building/industry_production.h"
 #include "pharaoh/map/farm_tiles.h"
+#include "pharaoh/building/dock_access.h"
+#include "pharaoh/map/route_targets_and_paths.h"
+#include "pharaoh/map/routing_search.h"
+#include "pharaoh/map/vegetation_growth_live.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/population/food_supply_query.h"
 #include "pharaoh/simulation/industry_production.h"
@@ -122,6 +126,10 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t paved_refresh_pending;  /* 0x0077567C when not saved */
     int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
     uint8_t zero_byte;
+    uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
+    int32_t candidate_tiles[4000];  /* 0x0096E6B4 search scratch */
+    int32_t route_source, route_tail, route_head; /* 0x00EAE004/008/00C search scratch */
+    uint8_t deferred_visits[PHARAOH_ANIMAL_ROUTING_QUEUE_LENGTH]; /* 0x00EAE010 */
 } PharaohSimulationRuntimeGlobals;
 
 struct PharaohWindowsSimulation {
@@ -178,6 +186,11 @@ struct PharaohWindowsSimulation {
     PharaohRouteTilePlacementContext roads;
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
+    PharaohWaterRoutingContext water_routing;
+    PharaohDockAccessContext dock_access;
+    PharaohWaterTargetContext fighting;
+    PharaohAnimalRoutingContext land_routing;
+    PharaohVegetationGrowthLive vegetation;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -1167,6 +1180,30 @@ static void day_tutorial(void *data, int32_t tutorial)
 
 /* ---- tick phases (0x00451C50) ---- */
 
+/* Labor assignment 0x00459670 updates ferry landings (type 0x88) through the
+   ferry map, which has no host owner yet. */
+static int labor_reaches_ferry(const PharaohWindowsSimulation *s)
+{
+    const PharaohBuildingTypeRecord *b = s->saved->view.buildings;
+    for (int32_t id = 1; s->ferry.map == NULL && id <= *s->lifecycle.highest_building_id; ++id) {
+        if (b[id].state == 1 && b[id].building_type == 136) return 1;
+    }
+    return 0;
+}
+
+static void vegetation_image(void *data, int32_t tile)
+{
+    pharaoh_map_set_vegetation_image(
+        pharaoh_mission_scene_surface(((PharaohWindowsSimulation *)data)->scene), (uint32_t)tile);
+}
+
+static int32_t vegetation_route(void *data, int32_t x, int32_t y, const int32_t *targets,
+    int32_t count)
+{
+    return pharaoh_map_route_find_land_fallback(&((PharaohWindowsSimulation *)data)->land_routing,
+        x, y, targets, count);
+}
+
 static int lifecycle_bound_ok(const PharaohWindowsSimulation *s);
 static int house_bound_ok(const PharaohWindowsSimulation *s);
 
@@ -1305,6 +1342,18 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_UNEMPLOYMENT:
         if (!s->messages_bound) break;
         pharaoh_city_labor_update_unemployment(&s->unemployment);
+        return;
+    case PHARAOH_TICK_LABOR_ASSIGN:
+        if (s->ferry.buildings == NULL || labor_reaches_ferry(s)) break;
+        pharaoh_city_labor_assign_buildings(&s->labor, &s->ferry);
+        return;
+    case PHARAOH_TICK_DOCK_WATER:
+        if (s->dock_access.river_entry_x == NULL) break;
+        pharaoh_docks_refresh_water_access(&s->dock_access);
+        return;
+    case PHARAOH_TICK_VEGETATION:
+        if (s->vegetation.land_base == NULL || s->land_routing.search_count == NULL) break;
+        pharaoh_map_vegetation_grow_live(&s->vegetation);
         return;
     case PHARAOH_TICK_LABOR_SHARES:
         pharaoh_city_labor_rebuild_building_shares(&s->labor);
@@ -1748,6 +1797,46 @@ static void bind(PharaohWindowsSimulation *s)
         .row_start=surface->row_x_start,.row_end=surface->row_x_end};
     s->yearly_imports_total=native(s,PHARAOH_SCENE_NATIVE_YEAR_IMPORTS,4);
     s->yearly_exports_total=native(s,PHARAOH_SCENE_NATIVE_YEAR_EXPORTS,4);
+    {
+        PharaohRoutingSearchState *search = pharaoh_mission_scene_route_search(s->scene);
+        PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+        const int16_t *river = native(s,PHARAOH_SCENE_NATIVE_RIVER_ENTRY,4);
+        const int32_t *rates = native(s,PHARAOH_SCENE_NATIVE_VEGETATION_RATES,16);
+        s->water_routing=(PharaohWaterRoutingContext){
+            .routing_tiles=routing->water,.distance=(uint32_t *)(void *)search->distance,
+            .deferred_visits=s->g.deferred_visits,.queue=(uint32_t *)(void *)search->queue_items,
+            .start=(uint32_t *)(void *)&s->g.route_source,
+            .queue_head=(uint32_t *)(void *)&s->g.route_head,
+            .queue_tail=(uint32_t *)(void *)&s->g.route_tail,.origin=&geometry->grid_start};
+        s->dock_access=(PharaohDockAccessContext){
+            .water=&s->water_routing,.access=pharaoh_mission_scene_access_map(s->scene),
+            .river_entry_x=river,.river_entry_y=river!=NULL?river+1:NULL,
+            .buildings=v->buildings,.highest_building_id=s->lifecycle.highest_building_id};
+        /* Only the walker list and tile heads are read by 0x0051AFF0. */
+        s->fighting=(PharaohWaterTargetContext){.walkers=v->walkers,.buildings=v->buildings,
+            .walker_heads=v->walker_ids,.terrain=v->terrain};
+        s->land_routing=(PharaohAnimalRoutingContext){
+            .distance=search->distance,.queue=search->queue_items,
+            .source=&s->g.route_source,.queue_tail=&s->g.route_tail,.queue_head=&s->g.route_head,
+            .search_count=native(s,PHARAOH_SCENE_NATIVE_ROUTE_SEARCH_COUNT,4),
+            .land_routes=(const int8_t *)(const void *)routing->citizen,        /* 0x00EE0C50 */
+            .citizen_routes=(const int8_t *)(const void *)routing->noncitizen,  /* 0x00EC7630 */
+            .building_grid=v->building_ids,.grid_origin=&geometry->grid_start,
+            .fighting=&s->fighting,.map_width=&s->g.map_width,.map_height=&s->g.map_height,
+            .terrain=v->terrain};
+        s->vegetation=(PharaohVegetationGrowthLive){
+            .players=players,.current_player=(const int32_t *)(const void *)current_player,
+            .row_count=&s->g.map_height,.row_tile=surface->row_start_offset,
+            .row_begin=surface->row_x_start,.row_end=surface->row_x_end,
+            .terrain=v->terrain,.growth=v->fertility,.candidate_tiles=s->g.candidate_tiles,
+            .water_found=&s->g.vegetation_found[0],.water_present=&s->g.vegetation_found[1],
+            .land_found=&s->g.vegetation_found[2],.land_present=&s->g.vegetation_found[3],
+            .land_base=rates,.water_base=rates!=NULL?rates+1:NULL,
+            .land_extra=rates!=NULL?rates+2:NULL,.water_extra=rates!=NULL?rates+3:NULL,
+            .buildings=v->buildings,.highest_building=s->lifecycle.highest_building_id,
+            .rng=s->host->game_random_generator,.user=s,
+            .set_image=vegetation_image,.route=vegetation_route};
+    }
     s->interest_rate=native(s,PHARAOH_SCENE_NATIVE_INTEREST_RATE,4);
     s->random=pharaoh_mission_scene_random(s->scene);
     s->fire_spread_direction=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_DIRECTION,4,&s->g.fire_spread_direction);
