@@ -10,6 +10,7 @@
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_city_construction.h"
 #include <mmsystem.h>
 #include "pharaoh/ui/city_chrome_draw.h"
 #include "pharaoh/ui/button_border.h"
@@ -766,7 +767,8 @@ static void append_gap(char *text,size_t size,const char *name,int32_t *count)
 int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *scroll_input,
     const PharaohCameraScrollContext *scroll,const PharaohCityMapInputContext *map,
-    int32_t *construction_place_ok,const PharaohWindowsSimulation *simulation)
+    int32_t *construction_place_ok,const PharaohWindowsSimulation *simulation,
+    PharaohWindowsCityConstruction *construction)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
     if(u==NULL||u->current_window==NULL||u->editor_flag==NULL||h->game_input==NULL)
@@ -824,7 +826,10 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .current_item=&u->menu_current_item,
         .button_parameter=(uint32_t *)(void *)&h->button_parameter,
         .keep_open=&u->menu_keep_open};
-    const PharaohCityIngameDispatchContext context={.frame=&frame,
+    /* Map construction owners (selection/begin/drag/finish) come from the
+       construction host; set_type in the build popup uses the same cells. */
+    pharaoh_windows_city_construction_bind_selection(construction,&u->build_selection);
+    PharaohCityIngameDispatchContext context={.frame=&frame,
         .current_window=u->current_window,.redraw=&h->graphics.redraw_requested,
         .ui_redraw=&u->ui_redraw,.keyboard_field=&u->keyboard_field,
         .image_focus=&u->city_tooltip.focused_id,.arrow_focus=&u->arrow_focus,
@@ -844,7 +849,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll,
         /* Simulation-owned city message queue (windows_simulation.c accessor). */
         .messages=pharaoh_windows_simulation_message_queue(simulation)};
+    (void)pharaoh_windows_city_construction_bind_dispatch(construction,&context);
     const PharaohCityIngameDispatchContext *const c=&context;
+    pharaoh_windows_city_construction_report(construction);
     char gap[1024]="";
     int32_t missing=0;
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)

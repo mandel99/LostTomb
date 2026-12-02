@@ -109,6 +109,9 @@ struct PharaohMapBuildingUndo;
 const struct PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *scene);
 struct PharaohConstructionLoadContext;
 struct PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *scene);
+/* Player monument slots owned by the loaded mission. */
+struct PharaohMonumentSlotContext;
+struct PharaohMonumentSlotContext *pharaoh_mission_scene_monument_slots(PharaohMissionScene *scene);
 const PharaohSceneMonumentAssets *pharaoh_mission_scene_monument_assets(const PharaohMissionScene *scene);
 struct PharaohFloodWorld;
 struct PharaohFloodWorld *pharaoh_mission_scene_flood_world(PharaohMissionScene *scene);

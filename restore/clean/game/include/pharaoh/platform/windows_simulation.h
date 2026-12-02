@@ -50,6 +50,8 @@ const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_comp
     const PharaohWindowsSimulation *simulation);
 const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
     const PharaohWindowsSimulation *simulation);
+PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
+    PharaohWindowsSimulation *simulation);
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation);
 

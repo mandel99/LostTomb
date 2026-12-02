@@ -142,9 +142,10 @@ typedef struct PharaohCityIngameResult {
 
 typedef struct PharaohCityConstructionDragContext {
     const PharaohConstructionInputContext *input;
-    const uint32_t *selected_cell; /* BCA300, distinct from input->anchor_tile */
+    const uint32_t *selected_cell;
     const int32_t *map_x, *map_y, *editor_active;
-    uint32_t *fallback_cell; /* BCA2E4 */
+    const uint8_t *placement_locked;
+    uint32_t *fallback_cell;
     const PharaohConstructionPreviewContext *preview;
 } PharaohCityConstructionDragContext;
 

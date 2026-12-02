@@ -645,6 +645,8 @@ const PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionSce
 {return &r->undo;}
 PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *r)
 {return &r->construction;}
+PharaohMonumentSlotContext *pharaoh_mission_scene_monument_slots(PharaohMissionScene *r)
+{return &r->monument_slots;}
 const PharaohSceneMonumentAssets *pharaoh_mission_scene_monument_assets(const PharaohMissionScene *r)
 {return &r->monument_assets;}
 struct PharaohFloodWorld *pharaoh_mission_scene_flood_world(PharaohMissionScene *r)
