@@ -127,6 +127,7 @@ struct PharaohWindowsCityUi {
     /* Popup drawing (native 520000). Unbound members stay NULL and are skipped. */
     PharaohCityBuildPopupDrawContext build_popup;
     int32_t build_focused_button,build_menu_animation;
+    uint32_t build_skip_reasons,build_logged_reasons; /* PHARAOH_POPUP_SKIP_* */
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
     PharaohCityViewContext sidebar_view;
@@ -575,7 +576,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
                 PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,4),
             .goal_definition_ids=(const int16_t *)pharaoh_saved_scene_native_symbol(saved,
                 PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6),
-            .models=h->building_models};
+            .models=h->building_models,.skip_reasons=&u->build_skip_reasons};
         {
             static int32_t popup_reported=0;
             if(popup_reported==0) {
@@ -622,6 +623,25 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
             rows_reported=rows>0?2:1;
             (void)snprintf(line,sizeof(line),"LostTomb: build popup foreground drew %d rows\n",rows);
             pharaoh_windows_diagnostic_log(line);
+        }
+        /* Each skip reason is logged once, the first frame it appears. */
+        const uint32_t fresh=u->build_skip_reasons&~u->build_logged_reasons;
+        if(fresh!=0) {
+            static const struct {uint32_t bit; const char *name;} reasons[]={
+                {PHARAOH_POPUP_SKIP_FONT,"font"},{PHARAOH_POPUP_SKIP_CLIMATE,"climate 784CB0"},
+                {PHARAOH_POPUP_SKIP_GOALS,"goal ids 784DE0"},{PHARAOH_POPUP_SKIP_SUPPLY,"supply/monuments (category 36)"},
+                {PHARAOH_POPUP_SKIP_MODELS,"building models"},{PHARAOH_POPUP_SKIP_POSTFIX,"money postfix"},
+                {PHARAOH_POPUP_SKIP_LABEL,"label renderer"},{PHARAOH_POPUP_SKIP_SHARED,"shared member"}};
+            char line[400]="LostTomb: build popup skipped:";
+            for(size_t i=0;i<sizeof(reasons)/sizeof(reasons[0]);++i)
+                if((fresh&reasons[i].bit)!=0) {
+                    const size_t used=strlen(line);
+                    (void)snprintf(line+used,sizeof(line)-used," %s",reasons[i].name);
+                }
+            const size_t end=strlen(line);
+            (void)snprintf(line+end,sizeof(line)-end,"\n");
+            pharaoh_windows_diagnostic_log(line);
+            u->build_logged_reasons|=fresh;
         }
     }
     pharaoh_city_draw_topbar(&u->topbar,0);

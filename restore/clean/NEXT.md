@@ -569,3 +569,22 @@ Still open:
   then the frame that is captured.
 - Category selection by clicking a popup row needs the row rectangles and build_menu
   input (not yet located).
+
+## Build popup skip reasons (2026-12-02, diagnosis)
+
+The owner records skip reasons in `PharaohCityBuildPopupDrawContext.skip_reasons`
+(`PHARAOH_POPUP_SKIP_*` bits). The host logs each new reason once. A build click logs:
+"build popup foreground drew 1 rows" and "build popup skipped: money postfix label
+renderer". So the category-0 row is drawn (text, font 635) and the strip and cost are
+skipped.
+
+Visibility: the PNG (`popup_full_half.png`, half-size capture after the click) shows the
+top menu, sidebar and map, but no popup strip and no row text at x 668, y 435. Draw order
+is not the cause: in window 6 the foreground runs after the view render
+(`windows_mission_runtime.c:1046`), and the sidebar buttons from the same pass are visible.
+Next check: the text state for the row (origin_x/origin_y = `topbar.origin_*`, the image
+clip rectangle, and the centred text width) and the pixel writes of
+`pharaoh_ui_text_draw_centered_language`. Without the label renderer the strip cannot be
+drawn: bind it as the briefing renderer does (panel group 284, `draw_image`).
+The background and title are not drawn by hand: they are native label art, so they
+need the label renderer, not a placeholder.

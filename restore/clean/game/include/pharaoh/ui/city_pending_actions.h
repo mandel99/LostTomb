@@ -57,7 +57,20 @@ typedef struct PharaohCityBuildPopupDrawContext {
     const int32_t *window_seven_layout_base;
     int32_t *menu_animation; /* F53F30, real animation slot6 */
     const char *money_postfix;
+    /* Optional: receives PHARAOH_POPUP_SKIP_* bits for rows or layers left undrawn. */
+    uint32_t *skip_reasons;
 } PharaohCityBuildPopupDrawContext;
+
+enum {
+    PHARAOH_POPUP_SKIP_FONT = 1u,       /* normal or focused font not bound */
+    PHARAOH_POPUP_SKIP_CLIMATE = 2u,    /* climate 784CB0 (category 37) */
+    PHARAOH_POPUP_SKIP_GOALS = 4u,      /* goal definitions 784DE0 (category 28) */
+    PHARAOH_POPUP_SKIP_SUPPLY = 8u,     /* supply or monuments (category 36) */
+    PHARAOH_POPUP_SKIP_MODELS = 16u,    /* building model table */
+    PHARAOH_POPUP_SKIP_POSTFIX = 32u,   /* money postfix string */
+    PHARAOH_POPUP_SKIP_LABEL = 64u,     /* label renderer (strip only) */
+    PHARAOH_POPUP_SKIP_SHARED = 128u    /* a shared member is NULL: whole popup */
+};
 
 /* Complete 4D6480 uses the actual layout file, label strips and highlight
    drawing bindings already held by text/labels; it creates no renderer. */
