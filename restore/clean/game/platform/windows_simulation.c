@@ -59,6 +59,8 @@
 #include "pharaoh/map/route_targets_and_paths.h"
 #include "pharaoh/map/routing_search.h"
 #include "pharaoh/map/vegetation_growth_live.h"
+#include "pharaoh/map/construction_footprint.h"
+#include "pharaoh/map/water_lift_propagation.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/population/food_supply_query.h"
 #include "pharaoh/simulation/industry_production.h"
@@ -127,6 +129,9 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
     uint8_t zero_byte;
     uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
+    int32_t lift_count, lift_cursor; /* 0x0078D83C/0x0078D840 */
+    int32_t lift_orientation, lift_raw_orientation; /* 0x00BC96DC/0x00BC96D8 scratch */
+    int32_t canal_queue[1000], canal_head, canal_tail; /* 0x0078C414/410/40C */
     int32_t candidate_tiles[4000];  /* 0x0096E6B4 search scratch */
     int32_t route_source, route_tail, route_head; /* 0x00EAE004/008/00C search scratch */
     uint8_t deferred_visits[PHARAOH_ANIMAL_ROUTING_QUEUE_LENGTH]; /* 0x00EAE010 */
@@ -191,6 +196,12 @@ struct PharaohWindowsSimulation {
     PharaohWaterTargetContext fighting;
     PharaohAnimalRoutingContext land_routing;
     PharaohVegetationGrowthLive vegetation;
+    PharaohBuildingFootprintMap lift_footprint;
+    PharaohWaterLiftImageState lift_image;
+    PharaohFloodCanalContext canals;
+    PharaohConstructionFootprintContext lift_placement;
+    PharaohWaterLiftContext lifts;
+    PharaohWaterLiftOperations lift_ops;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -1180,6 +1191,69 @@ static void day_tutorial(void *data, int32_t tutorial)
 
 /* ---- tick phases (0x00451C50) ---- */
 
+/* ---- water lifts, wells and water supplies 0x004555D0 ---- */
+
+/* Native 0x005CD6C8 (front) and 0x005CD6D8 (back), one view for 0x00487E60. */
+static const int32_t lift_offsets[8] = {-228, 2, 456, -1, -227, 230, 457, 227};
+/* Native 0x005CD678. */
+static const int32_t canal_neighbors[4] = {-228, 1, 228, -1};
+
+static void lift_reset_tiles(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    pharaoh_map_water_supply_clear_canals(v->terrain, v->properties, v->canal_water, v->images,
+        v->building_ids, v->buildings, g->grid_start, g->width, g->height, g->grid_border,
+        *s->canals.canal_image_base + 0x30);
+}
+
+static uint8_t lift_has_source(void *data, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    return (uint8_t)pharaoh_map_water_lift_has_intake(s->saved->view.terrain,
+        s->saved->view.buildings, lift_offsets, building);
+}
+
+static void lift_changed(void *data, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_map_update_water_lift_image(s->canals.surface, &s->lift_footprint, &s->lift_image,
+        building);
+}
+
+static void lift_fill_canals(void *data)
+{
+    pharaoh_floods_fill_canals(&((PharaohWindowsSimulation *)data)->canals);
+}
+
+static int32_t lift_determine_orientation(void *data, int32_t x, int32_t y, uint32_t rotate,
+    uint8_t allow)
+{
+    return pharaoh_map_water_determine_orientation_size2(
+        &((PharaohWindowsSimulation *)data)->lift_placement, x, y, rotate, allow);
+}
+
+static void lift_irrigate(void *data, int32_t tile)
+{
+    pharaoh_canal_flood_fill(&((PharaohWindowsSimulation *)data)->canals, tile);
+}
+
+static void lift_mark_terrain(void *data, int32_t x, int32_t y, int32_t size, int32_t radius,
+    uint32_t bits)
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohMapAreaCursor cursor = {0};
+    pharaoh_map_terrain_or_area(s->canals.surface->map, x, y, size, radius, bits, &cursor);
+}
+
+static void lift_place_image(void *data, uint16_t building, int32_t x, int32_t y, int32_t w,
+    int32_t h, int32_t image, int32_t flags)
+{
+    pharaoh_map_place_surface_square(((PharaohWindowsSimulation *)data)->canals.surface, building,
+        x, y, w, h, (uint32_t)image, (uint32_t)flags);
+}
+
 /* Labor assignment 0x00459670 updates ferry landings (type 0x88) through the
    ferry map, which has no host owner yet. */
 static int labor_reaches_ferry(const PharaohWindowsSimulation *s)
@@ -1350,6 +1424,11 @@ static void tick_step(void *data, PharaohTickStep step)
     case PHARAOH_TICK_DOCK_WATER:
         if (s->dock_access.river_entry_x == NULL) break;
         pharaoh_docks_refresh_water_access(&s->dock_access);
+        return;
+    case PHARAOH_TICK_WATER_LIFTS:
+        if (s->lifts.work_list == NULL || s->lifts.lifts_disabled == NULL
+                || s->lifts.desirability == NULL || s->canals.world == NULL) break;
+        pharaoh_water_lift_propagation_rebuild(&s->lifts, &s->lift_ops);
         return;
     case PHARAOH_TICK_VEGETATION:
         if (s->vegetation.land_base == NULL || s->land_routing.search_count == NULL) break;
@@ -1824,6 +1903,37 @@ static void bind(PharaohWindowsSimulation *s)
             .building_grid=v->building_ids,.grid_origin=&geometry->grid_start,
             .fighting=&s->fighting,.map_width=&s->g.map_width,.map_height=&s->g.map_height,
             .terrain=v->terrain};
+        s->canals=(PharaohFloodCanalContext){
+            .world=pharaoh_mission_scene_flood_world(s->scene),.buildings=v->buildings,
+            .terrain=v->terrain,.tile_images=v->images,.building_ids=v->building_ids,
+            .footprint_flags=v->properties,.visited=v->canal_water,
+            .canal_image_base=(const int32_t *)(const void *)&s->host->sprite_tags[506].image_index, /* 0x00F56B84 */
+            .queue=s->g.canal_queue,.queue_head=&s->g.canal_head,.queue_tail=&s->g.canal_tail,
+            .mark_cursor=&s->g.desirability_mark,.neighbor_offsets=canal_neighbors,
+            .surface=pharaoh_mission_scene_surface(s->scene),
+            .footprint_map=&s->lift_footprint,.water_lift=&s->lift_image};
+        s->lift_placement=(PharaohConstructionFootprintContext){
+            .surface=pharaoh_mission_scene_surface(s->scene),
+            .rows=&s->g.tile_rows,.columns=&s->g.tile_columns,
+            .raw_orientation=&s->g.lift_raw_orientation,
+            .adjusted_orientation=&s->g.lift_orientation,
+            .tables=&pharaoh_construction_footprint_tables};
+        s->lifts=(PharaohWaterLiftContext){
+            .terrain=v->terrain,.buildings=(uint8_t *)(void *)v->buildings,
+            .highest_building=s->lifecycle.highest_building_id,
+            .work_list=native(s,PHARAOH_SCENE_NATIVE_WATER_LIFT_LIST,8000),
+            .work_count=&s->g.lift_count,.work_cursor=&s->g.lift_cursor,
+            .lifts_disabled=native(s,PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN,4),
+            .lift_orientation=&s->g.lift_orientation,
+            .front_offsets=lift_offsets,.back_offsets=lift_offsets+4,
+            .desirability=native(s,PHARAOH_SCENE_NATIVE_DESIRABILITY_GRID,1),
+            .well_image=(const int32_t *)(const void *)&s->host->sprite_tags[292].image_index,      /* 0x00F564D4 */
+            .fountain_image=(const int32_t *)(const void *)&s->host->sprite_tags[338].image_index}; /* 0x00F56644 */
+        s->lift_ops=(PharaohWaterLiftOperations){.user_data=s,
+            .reset_water_tiles=lift_reset_tiles,.lift_has_source=lift_has_source,
+            .lift_state_changed=lift_changed,.refresh_floods=lift_fill_canals,
+            .water_orientation=lift_determine_orientation,.irrigate_from=lift_irrigate,
+            .mark_terrain=lift_mark_terrain,.set_building_image=lift_place_image};
         s->vegetation=(PharaohVegetationGrowthLive){
             .players=players,.current_player=(const int32_t *)(const void *)current_player,
             .row_count=&s->g.map_height,.row_tile=surface->row_start_offset,
