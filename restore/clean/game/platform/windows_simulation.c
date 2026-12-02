@@ -1881,3 +1881,21 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
     out[2] = simulation != NULL ? *simulation->day.month : 0;
     out[3] = simulation != NULL ? *simulation->day.year : 0;
 }
+
+const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(
+    const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->tutorial.flags != NULL ? &simulation->tutorial : NULL;
+}
+
+const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
+    const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->messages_bound ? &simulation->messages.queue : NULL;
+}
+
+const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
+    const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->undo_commit.routing != NULL ? &simulation->undo_commit : NULL;
+}

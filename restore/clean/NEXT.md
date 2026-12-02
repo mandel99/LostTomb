@@ -362,3 +362,47 @@ Simulation host binding (2026-12-01): game/platform/windows_simulation.c drives 
 Global ABI cleanup (2026-12-01): native-global call sites now use semantic symbols resolved in saved_scene_native.c; map grids use typed views, and the clean game source has no direct numeric arguments to native(saved, address) resolvers. Remaining work: classify and replace raw field-offset arithmetic in runtime consumers; preserve exact native layout numbers only in the central ABI declarations.
 
 Migration binding (2026-12-01): tick steps 0x00458540 and 0x00459070 are host-bound. Migration uses evidence-backed birth/death tables, the saved milestone bytes, warning/message contexts, housing allocation, map tiles, displaced-population census and walker creation; name counters are saved/restored around walker creation. Release build compiles; native replay remains pending.
+
+## Gate owners pass (2026-12-02, session ui-gate-owners)
+
+Result: `messages` is bound; `tutorial`, `selection`, `construction`, `drag` and
+`finish` stay NULL, and `build_menu` (also in the gate) stays NULL. The
+dispatcher is still not called. The gate list is in `windows_city_ui.c`
+(`NOTE_GAP`, logged once).
+
+Bound:
+- `messages`: `pharaoh_windows_simulation_message_queue(simulation)` returns
+  `&simulation->messages.queue` once `pharaoh_windows_simulation_bind_messages`
+  succeeds. The mission runtime passes `r->simulation` into
+  `pharaoh_windows_city_ui_ingame_dispatch`. Check with `LOSTTOMB_SIMULATION=1`:
+  the gate line no longer lists messages.
+
+Accessors added for the next owners (windows_simulation.h, NULL when no simulation):
+- `pharaoh_windows_simulation_tutorial_completion`: `&s->tutorial`, non-NULL
+  whenever the simulation exists.
+- `pharaoh_windows_simulation_undo_commit`: `&s->undo_commit` when its routing
+  is bound (the commit is set in `bind`).
+
+Still blocked, with the owners found:
+- `tutorial`: needs `PharaohTutorialMissionMessagesContext`. `completion` is
+  available (accessor above). `allowed_legions` is 784D2A (three WORDs), with no
+  saved-symbol entry yet. `retained_parameters` is the 15-word packet written by
+  native 417B40 and read by 4E0CF0; its owner is still unidentified (do not default it).
+- `selection` (`PharaohCitySelectionContext`): pool owners are unbound (walkers
+  BCD5F8, grid B350DC, formations BCB9C8, selection BCB9C0, D05704/0C, D05700/08).
+- `construction` (`PharaohConstructionInputContext`, native 405C20 reads BCA300,
+  BCA304/308, BCA2D8, AB623C, BCA310, E38E60, 6059E8; writes 6059D0..E0, 605798,
+  BC96CC, 6059E4): BCA2D8, AB623C, 605798 and BC96CC have no host owner.
+  `pharaoh_mission_scene_construction` returns `PharaohConstructionLoadContext`,
+  a different type, so it cannot be used for this member.
+- `drag` (`PharaohCityConstructionDragContext`): needs the construction input,
+  `selected_cell` BCA300, the map x/y, editor_active, `fallback_cell` BCA2E4, and a
+  `PharaohConstructionPreviewContext` (no host owner).
+- `finish` (`PharaohConstructionFinishContext`): needs the undo commit (accessor
+  above), `PharaohEditorTerrainContext` (no owner), `selection_tile` BCA2C4,
+  fallback BCA2E4 and orientation BCA2E0.
+- `build_menu`: the gate also checks it; see the build panel notes above.
+
+Verification: `build.ps1` exits 0 and is warning-free. The diagnostic run
+(`LOSTTOMB_DIAGNOSTIC_WINDOW=1`) exits 0. With `LOSTTOMB_SIMULATION=1` it also
+exits 0 and the gate lists tutorial, build_menu, selection, construction, drag, finish.

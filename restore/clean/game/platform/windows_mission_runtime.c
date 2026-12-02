@@ -745,7 +745,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
            host lacks a real owner for any dispatcher member. */
         const int32_t dispatched=(entry_window==1||entry_window==3||entry_window==6)?
             pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera,
-                &r->map_input,&r->construction_place_ok):0;
+                &r->map_input,&r->construction_place_ok,r->simulation):0;
         if(entry_window==2)
             pharaoh_windows_city_ui_sidebar_slide_input(h,mouse_x,mouse_y,&scroll,&camera);
         else if(entry_window==1&&dispatched==0)

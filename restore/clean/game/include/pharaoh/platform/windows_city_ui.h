@@ -46,10 +46,11 @@ int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
    handled the frame. While any dispatcher member lacks a real host owner it
    returns 0 without calling the dispatcher, and the caller keeps the legacy
    navigation path. */
+struct PharaohWindowsSimulation;
 int32_t pharaoh_windows_city_ui_ingame_dispatch(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *,
     const PharaohCameraScrollContext *,const PharaohCityMapInputContext *,
-    int32_t *construction_place_ok);
+    int32_t *construction_place_ok,const struct PharaohWindowsSimulation *simulation);
 /* Actual Native empty-terrain path; unsupported building/walker/action
  * providers are reported as unavailable, never replaced by success callbacks.
  * open returns-1 for an unavailable domain;0/1 are the actual initializer result. */
