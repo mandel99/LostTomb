@@ -63,6 +63,40 @@ static const PharaohCityBuildPopupSize build_popup_sizes[BUILD_POPUP_SIZE_COUNT]
     {130,21},{114,22},{82,24},{66,25},{34,27},{18,28},{-14,30},{-30,31},{-46,32},
     {-62,33},{-78,34},{-78,35},{-94,36},{-94,37},{-110,38},{-110,39}};
 
+/* Build popup item rectangles: Pharaoh.exe 0x005C28A8, 30 rows of 28 bytes (first four words). */
+static const PharaohMenuRect build_popup_rects[30]={
+    {0,0,256,20},
+    {0,24,256,44},
+    {0,48,256,68},
+    {0,72,256,92},
+    {0,96,256,116},
+    {0,120,256,140},
+    {0,144,256,164},
+    {0,168,256,188},
+    {0,192,256,212},
+    {0,216,256,236},
+    {0,240,256,260},
+    {0,264,256,284},
+    {0,288,256,308},
+    {0,312,256,332},
+    {0,336,256,356},
+    {0,360,256,380},
+    {0,384,256,404},
+    {0,408,256,428},
+    {0,432,256,452},
+    {0,456,256,476},
+    {0,480,256,500},
+    {0,504,256,524},
+    {0,528,256,548},
+    {0,552,256,572},
+    {0,576,256,596},
+    {0,600,256,620},
+    {0,624,256,644},
+    {0,648,256,668},
+    {0,672,256,692},
+    {0,696,256,716},
+};
+
 struct PharaohWindowsCityUi {
     PharaohUiLayoutState layout;
     PharaohBuildingInfoLiveState info_state;
@@ -126,6 +160,9 @@ struct PharaohWindowsCityUi {
     int32_t build_popup_count,build_popup_y_offset,build_popup_width; /* 7056F0/E8/E4 */
     /* Popup drawing (native 520000). Unbound members stay NULL and are skipped. */
     PharaohCityBuildPopupDrawContext build_popup;
+    /* Build popup item input (native 403E00). */
+    PharaohCityBuildMenuInputContext build_menu_input;
+    PharaohGenericButtonFocusState build_focus;
     int32_t build_focused_button,build_menu_animation;
     uint32_t build_skip_reasons,build_logged_reasons; /* PHARAOH_POPUP_SKIP_* */
     /* Label strip renderer for the popup: the shared native label setup
@@ -564,6 +601,11 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         u->build_menu=(PharaohBuildMenuContext *)(void *)scene->build_menu;
         /* Tags 635/636 are the normal and focused popup fonts (fonts[1], fonts[2]). */
         const int32_t popup_fonts=(int32_t)u->chrome.font_count;
+        u->build_menu_input=(PharaohCityBuildMenuInputContext){.selection=&u->build_selection,
+            .expanded_x=u->content.sidebar_x,.collapsed_x=u->content.collapsed_x,
+            .sidebar_collapsed=&u->collapsed,.label_width=&u->layout.label_width,
+            .rectangles=build_popup_rects,.focus=&u->build_focus,
+            .focused_button=&u->build_focused_button};
         u->build_label_animations[6]=100;
         u->build_labels=(PharaohLabelRenderer){.block_size=16,.opening_animation=5,
             .growing_animation=15,.blocks_offset=13,.pieces_per_style=3,
@@ -763,6 +805,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
        dispatcher is its only reader of editor_map_preview, and that branch
        (window 6 with the editor flag) still needs its own owner. */
     if(editor_mode) return 0;
+    u->build_menu_input.mouse_x=&mouse_x;
+    u->build_menu_input.mouse_y=&mouse_y;
+    u->build_menu_input.left_pressed=&mouse->left_button_pressed;
     u->menu_focus_context=(PharaohMenuDropdownFocusContext){.cursor_x=&mouse->logical_x,
         .cursor_y=&mouse->logical_y,.selected_header=&u->selected_menu,
         .column_widths=u->layout.column_widths};
@@ -789,6 +834,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .rotate=&u->rotate_input,
         .top_info_left_edges=u->top_info_edges,
         .map=map,.construction_place_ok=(uint32_t *)(void *)construction_place_ok,
+        .build_menu=&u->build_menu_input,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
         .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll,
         /* Simulation-owned city message queue (windows_simulation.c accessor). */
@@ -798,7 +844,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t missing=0;
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
     NOTE_GAP(tutorial);
-    NOTE_GAP(messages); NOTE_GAP(build_menu);
+    NOTE_GAP(messages);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
 #undef NOTE_GAP
     /* The dispatcher is NULL-safe per member: unowned members are skipped
@@ -848,6 +894,18 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         pharaoh_windows_diagnostic_log(line);
     }
     const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
+    if(window==6) {
+        /* The popup stores the chosen item in the button parameter (native D3B198). */
+        static int32_t last_item=0;
+        if(h->button_parameter!=last_item) {
+            char line[120];
+            last_item=h->button_parameter;
+            (void)snprintf(line,sizeof(line),
+                "LostTomb: build popup selected item %d category %d\n",
+                (int)h->button_parameter,(int)u->build_menu->selected_category[0]);
+            pharaoh_windows_diagnostic_log(line);
+        }
+    }
     if(press) {
         char line[400];
         (void)snprintf(line,sizeof(line),
