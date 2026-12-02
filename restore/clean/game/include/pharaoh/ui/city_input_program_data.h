@@ -13,6 +13,7 @@ typedef enum PharaohCityInputProgramStatus {
 
 typedef struct PharaohCityInputProgramData {
     PharaohImageButtonRecord compass[1];
+    int16_t compass_trailing; /* native 5C79DA: trigger after the compass record */
     PharaohImageButtonRecord expanded_extra[2];
     PharaohImageButtonRecord collapsed_expand[1];
     PharaohImageButtonRecord expanded_build[16];

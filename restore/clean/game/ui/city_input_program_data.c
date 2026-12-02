@@ -133,6 +133,7 @@ PharaohCityInputProgramStatus pharaoh_city_input_program_data_initialize_once(
     install_exact_tokens(d);install_parameters(d);
     d->problem[0]=(PharaohGenericButton){{86,404,114,449},left,right,0,
         PHARAOH_GENERIC_BUTTON_TRIGGER_LEFT_PRESS,1,0};
+    d->compass_trailing=64; /* native 5C79DA */
     d->expanded_extra_trailing=0;d->collapsed_expand_trailing=405;
     d->expanded_build_trailing=0;d->collapsed_build_trailing=0;
     d->expanded_top_trailing=0;
