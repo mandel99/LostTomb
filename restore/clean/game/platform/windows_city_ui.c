@@ -131,8 +131,11 @@ struct PharaohWindowsCityUi {
     uint32_t selected_menu;
     int32_t navigation_hover,navigation_x,navigation_y;
     int32_t sidebar_slide_step;
-    int32_t keyboard_field,image_focus,arrow_focus,menu_focus;
-    int32_t ui_mouse_x,ui_mouse_y,mouse_drag_state;
+    /* Native E38E2C/E38E28 hit coordinates and 7056B8 focused id, written by the
+       image tooltip (425BC0) and read by the dispatcher prefix. */
+    PharaohButtonHitState city_tooltip;
+    int32_t keyboard_field,arrow_focus,menu_focus;
+    int32_t mouse_drag_state;
     int32_t city_transient,top_info_focus; /* native E94E14 and 70569C */
     /* Native menu-bar globals, from Pharaoh.exe 0x00426030 (menu select):
        return window 705728, hovered item 70572C, active header 705724,
@@ -573,9 +576,9 @@ void pharaoh_windows_city_ui_sidebar_slide_input(PharaohWindowsStartupHost *h,
     const PharaohCityIngameDispatchContext context={.frame=&frame,
         .current_window=u->current_window,.redraw=&h->graphics.redraw_requested,
         .ui_redraw=&u->ui_redraw,.keyboard_field=&u->keyboard_field,
-        .image_focus=&u->image_focus,.arrow_focus=&u->arrow_focus,
-        .menu_focus=&u->menu_focus,.ui_mouse_x=&u->ui_mouse_x,
-        .ui_mouse_y=&u->ui_mouse_y,.mouse_drag_state=&u->mouse_drag_state,
+        .image_focus=&u->city_tooltip.focused_id,.arrow_focus=&u->arrow_focus,
+        .menu_focus=&u->menu_focus,.ui_mouse_x=&u->city_tooltip.hit_mouse_x,
+        .ui_mouse_y=&u->city_tooltip.hit_mouse_y,.mouse_drag_state=&u->mouse_drag_state,
         .scroll_input=scroll_input,.scroll=scroll};
     pharaoh_city_sidebar_slide_input(&context);
 }
@@ -644,15 +647,15 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     const PharaohCityIngameDispatchContext context={.frame=&frame,
         .current_window=u->current_window,.redraw=&h->graphics.redraw_requested,
         .ui_redraw=&u->ui_redraw,.keyboard_field=&u->keyboard_field,
-        .image_focus=&u->image_focus,.arrow_focus=&u->arrow_focus,
-        .menu_focus=&u->menu_focus,.ui_mouse_x=&u->ui_mouse_x,
-        .ui_mouse_y=&u->ui_mouse_y,.mouse_drag_state=&u->mouse_drag_state,
+        .image_focus=&u->city_tooltip.focused_id,.arrow_focus=&u->arrow_focus,
+        .menu_focus=&u->menu_focus,.ui_mouse_x=&u->city_tooltip.hit_mouse_x,
+        .ui_mouse_y=&u->city_tooltip.hit_mouse_y,.mouse_drag_state=&u->mouse_drag_state,
         .city_transient=&u->city_transient,.editor_active=u->editor_flag,
         .sidebar_collapsed=&u->collapsed,.expanded_x=u->content.sidebar_x,
         .collapsed_x=u->content.collapsed_x,.game_headers=u->game_menu,
         .editor_headers=u->editor_menu,.minimap=&u->minimap_click,
         .minimap_hover=&u->navigation_hover,.top_info_focus=&u->top_info_focus,
-        .menu_bar=&u->menu_bar_state,.dropdown=&u->menu_dropdown,
+        .menu_bar=&u->menu_bar_state,.dropdown=&u->menu_dropdown,.tooltip=&u->city_tooltip,
         .top_info_left_edges=u->top_info_edges,
         .map=map,.construction_place_ok=(uint32_t *)(void *)construction_place_ok,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
@@ -663,7 +666,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
     NOTE_GAP(editor_map_preview);
     NOTE_GAP(tutorial); NOTE_GAP(rotate);
-    NOTE_GAP(messages); NOTE_GAP(tooltip); NOTE_GAP(build_menu);
+    NOTE_GAP(messages); NOTE_GAP(build_menu);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
 #undef NOTE_GAP
     if(missing!=0) {
