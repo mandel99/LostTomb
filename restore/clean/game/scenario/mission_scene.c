@@ -583,8 +583,7 @@ void pharaoh_mission_scene_bind_info_industry_world(PharaohMissionScene *r,
         .map_width=r->map.width,.map_height=r->map.height,.map_origin=r->map.origin,
         .result_x=&r->area_x,.result_y=&r->area_y};
     industry->food=food;industry->house_water=water;
-    industry->mothball_banks=(const PharaohIndustryMothballBank *)(const void *)
-        ((const uint8_t *)v->players+0x28b6);
+    industry->players=v->players;
     industry->current_player=(const uint32_t *)(const void *)v->current_player;
     industry->farm_progress_max=r->inputs.program->farm_progress_max;
     industry->month=r->saved.destinations[36];

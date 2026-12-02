@@ -591,7 +591,7 @@ static enum PharaohBuildingInfoDrawSupport industry_ready(const PharaohBuildingI
         return water->buildings==u->buildings?PHARAOH_INFO_DRAW_READY:PHARAOH_INFO_DRAW_STATE_MISMATCH;
     }
     if(industry_percentage(type)&&!i->percent_suffix)return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    if(u->window->details.road_access>0&&industry_mothball(type)&&(!i->mothball_banks||!i->current_player))
+    if(u->window->details.road_access>0&&industry_mothball(type)&&(!i->players||!i->current_player))
         return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     /* The quarry adapter captures these actual calendar scalars when forming
      * its unchanged508E00 query context; it does not consume harvest rows. */

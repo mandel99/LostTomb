@@ -4,7 +4,6 @@
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
 
-_Static_assert(sizeof(PharaohIndustryMothballBank)==0x49d8,"native mothball bank stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,storage_link_amount)==0x3c&&
     offsetof(PharaohBuildingTypeRecord,num_workers)==0x40&&
     offsetof(PharaohBuildingTypeRecord,farm_progress)==0x54&&
@@ -73,7 +72,7 @@ static int32_t staffing(const PharaohInfoIndustryLiveContext *c,int32_t base)
     return base+(percent>=100?0:percent>=75?1:percent>=50?2:percent>=25?3:4);
 }
 static int halted(const PharaohInfoIndustryLiveContext *c,int32_t resource)
-{ return c->mothball_banks[*c->current_player].disabled[resource]!=0; }
+{ return c->players[*c->current_player].resource_permissions[resource]!=0; }
 static int32_t progress(const PharaohInfoIndustryLiveContext *c,int32_t maximum)
 {
     /* SignedWORD*100 lies in[-3276800,3276700]. Even denominator-1 cannot
