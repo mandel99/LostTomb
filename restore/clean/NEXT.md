@@ -726,5 +726,7 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
 - Fixed: the scenario start (0x005408C8) and the menus wrote a private copy of the tutorial flags while the simulation read the saved chunks 7027B8/6FDC88. REA xrefs and the disassembly show one native cell; scene and simulation now share the chunks.
 - Open: E38EBC is one native cell, but `settings.is_custom_scenario` and saved chunk 91 (`PHARAOH_SCENE_NATIVE_SCENARIO_MODE`, read by sentiment, housing warnings and construction) are separate in C. E38EA8..E38EAB and E39080 do share settings cells.
 - Fixed: `walker_create.random` was NULL because `s->random` was bound after it, so the locust and festival steps were always skipped.
-- Tick steps still unbound: DEBT_BAILOUT, WALKER_GENERATION, TRADERS, MONUMENTS, PYRAMIDS. First-frame bits (production, house evolve, lifecycle, fire) are set before the city UI exists and stay in the cumulative mask.
+- Bailout 0x004460B0 and traders 0x00444C20 bound (trade limits 77646C, luxury table 5D2A3C from the pinned image, 78D728 = services_total[19], docks 705C1C = total[75], timer E9519C runtime). Follow-ups of a kingdom invasion set callback bit 0x10.
+- Monuments 0x0046F200: runs as the native no-op while no monument building stands; with one it stays unbound (progress contexts).
+- Tick steps still unbound: WALKER_GENERATION 0x00462180, PYRAMIDS 0x004F3890 (only during pyramid speed-up). First-frame bits (production, house evolve, lifecycle, fire) are set before the city UI exists and stay in the cumulative mask.
 - All day steps run on mission 0 (day mask 0). Callbacks: armies 0x004B7790, god effect 0x004C47A0, autosave.

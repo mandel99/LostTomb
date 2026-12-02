@@ -66,6 +66,10 @@
 #include "pharaoh/scenario/definition_counts.h"
 #include "pharaoh/scenario/scene_ui.h"
 #include "pharaoh/simulation/culture_ratings.h"
+#include "pharaoh/city/advisor_finance.h"
+#include "pharaoh/commerce/luxury_goods.h"
+#include "pharaoh/commerce/trader_spawn.h"
+#include "pharaoh/simulation/debt_bailout.h"
 #include "pharaoh/events/event_month_tick.h"
 #include "pharaoh/events/event_wrappers.h"
 #include "pharaoh/religion/god_mood_live.h"
@@ -140,6 +144,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
     uint8_t zero_byte;
     uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
+    int32_t dock_warning_timer;     /* 0x00E9519C, runtime only */
     uint8_t invasion_search_flag;   /* 0x0078A634, outside the saved chunk */
     int32_t current_event_index;    /* 0x005D9A40, native initial -1 */
     int32_t culture_lowest, culture_lowest_index, culture_bonus; /* 0x005C9348/0x00705738/0x00705734 */
@@ -1238,6 +1243,154 @@ static int invasions_step(PharaohWindowsSimulation *s)
     return 1;
 }
 
+/* ---- kingdom bailout 0x004460B0 ---- */
+
+static PharaohAdvisorFinanceContext bailout_finance(PharaohWindowsSimulation *s)
+{
+#define CELL(address) ((uint32_t *)(void *)player_cell(s, (address)))
+    /* Only the members of 0x0045A990 and 0x0045A7B0. */
+    return (PharaohAdvisorFinanceContext){
+        .income = {CELL(0xea6020u), CELL(0xea5cc8u), CELL(0xea44bcu), CELL(0xea44d4u)},
+        .expense = {CELL(0xea5fc8u), CELL(0xea44f4u), CELL(0xea4504u), CELL(0xea44ecu),
+            CELL(0xea44fcu), CELL(0xea4488u), CELL(0xea44dcu)},
+        .income_previous = CELL(0xea4514u), .expense_previous = CELL(0xea451cu),
+        .projection_base = CELL(0xea452cu), .income_total = CELL(0xea4518u),
+        .expense_total = CELL(0xea4520u), .net_previous = CELL(0xea4524u),
+        .net_current = CELL(0xea4528u), .balance = CELL(0xea4530u),
+        .treasury = player_cell(s, 0xea187cu), .population = player_cell(s, 0xea1894u),
+        .tribute = CELL(0xea5d50u)};
+#undef CELL
+}
+
+static void bailout_totals(void *data)
+{
+    const PharaohAdvisorFinanceContext c = bailout_finance(data);
+    pharaoh_city_finance_calculate_totals(&c);
+}
+
+static void bailout_tribute(void *data)
+{
+    const PharaohAdvisorFinanceContext c = bailout_finance(data);
+    pharaoh_city_finance_calculate_tribute(&c);
+}
+
+static void bailout_post(void *data, int32_t message)
+{
+    pharaoh_city_message_post(&((PharaohWindowsSimulation *)data)->messages.publish, message,
+        0, 0, NULL, 0);
+}
+
+static void bailout_prosperity(void *data)
+{
+    pharaoh_city_ratings_reduce_prosperity_after_bailout(player_cell(data, 0xea5b40u),
+        player_cell(data, 0xea5ca8u));
+}
+
+/* 0x0044C490/0x0044EF90: only a pending kingdom invasion reaches them. */
+static void bailout_followup(void *data, PharaohScenarioEvent *event, int32_t linked,
+    int16_t phrase)
+{
+    (void)linked; (void)phrase;
+    invasion_unbound(data, event);
+}
+
+static int bailout_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4);
+    if (manager == NULL || !s->messages_bound) return 0;
+    const PharaohDebtBailoutState c = {
+        .players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = s->tick.current_player,
+        .bailout_amount = metadata(s, 0x00784c94u), .difficulty = &s->host->settings.difficulty,
+        .bailout_percent = pharaoh_mission_scene_program(s->scene)->difficulty_percentages,
+        .event_popup = &s->g.event_popup, .events = (PharaohScenarioEvent *)(void *)(manager + 4),
+        .event_count = (const int32_t *)(const void *)manager,
+        .invasion_search_flag = &s->g.invasion_search_flag,
+        .current_event_index = &s->g.current_event_index};
+    const PharaohDebtBailoutOperations o = {.user_data = s, .finance_totals = bailout_totals,
+        .finance_tribute = bailout_tribute, .post = bailout_post,
+        .reduce_prosperity = bailout_prosperity, .schedule_followup = bailout_followup,
+        .called_off = invasion_unbound};
+    pharaoh_city_debt_bailout_tick(&c, &o);
+    return 1;
+}
+
+/* ---- trade ships and caravans 0x00444C20 ---- */
+
+/* Second DWORD of each 0x005D2A38 row, read from the pinned EXE. */
+static const int32_t luxury_by_culture[20] = {38, 38, 40, 38, 38, 38, 38, 42, 38, 44, 38, 46,
+    48, 50, 46, 38, 38, 38, 44, 38};
+
+static uint8_t trade_limit(void *data, int32_t city, int32_t resource)
+{
+    PharaohWindowsSimulation *s = data;
+    const int16_t *bonus = (const int16_t *)(const void *)player_cell(s, 0xea61f4u);
+    return pharaoh_empire_city_has_trade_limit(
+        (const PharaohEmpireCityRecord *)(const void *)s->saved->view.empire_cities,
+        native(s, PHARAOH_SCENE_NATIVE_TRADE_LIMITS, 36u * 4u), city, resource,
+        bonus[0], bonus[1], bonus[2]);
+}
+
+static int32_t trader_luxury(void *data, uint32_t counts[16])
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohLuxuryGoodsContext c = {
+        .cities = (const PharaohLuxuryTradeCity *)(const void *)s->saved->view.empire_cities,
+        .city_count = 61, /* cities 1..60, 0x0077DE6F..0x0077F747 */
+        .trade_mode = (const int16_t *)(const void *)player_cell(s, 0xea40bcu),
+        .luxury_resource_by_culture = luxury_by_culture, .city_has_trade_limit = trade_limit,
+        .user_data = s};
+    return pharaoh_empire_count_luxury_goods_kinds(&c, (int32_t *)(void *)counts);
+}
+
+static int32_t trader_walker(void *data, uint8_t owner, int32_t type, int32_t x, int32_t y,
+    int32_t direction)
+{
+    return create_walker(data, owner, type, x, y, (int8_t)direction);
+}
+
+static int traders_step(PharaohWindowsSimulation *s)
+{
+    const int16_t *river = native(s, PHARAOH_SCENE_NATIVE_RIVER_ENTRY, 4);
+    /* 0x00705C1C = total building count 0x00705AF0 [75]. */
+    const int32_t *docks = (const int32_t *)(const void *)
+        &pharaoh_mission_scene_counts(s->scene)->total[75];
+    const int32_t *limits = native(s, PHARAOH_SCENE_NATIVE_TRADE_LIMITS, 36u * 4u);
+    if (!s->messages_bound || !s->names_ok || river == NULL || limits == NULL
+            || s->walker_create.walkers == NULL || s->walker_create.random == NULL) return 0;
+    const PharaohTraderSpawnContext c = {
+        .players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = s->tick.current_player,
+        .population_marker = (const int32_t *)(const void *)
+            &pharaoh_mission_scene_counts(s->scene)->services_total[19], /* 0x0078D728 */
+        .cities = (uint8_t *)(void *)s->saved->view.empire_cities, .trade_fees = limits,
+        .dock_count = docks, .dock_warning_timer = &s->g.dock_warning_timer,
+        .event_popup = &s->g.event_popup, .river_entry_x = river, .river_entry_y = river + 1,
+        .walkers = (uint8_t *)(void *)s->saved->view.walkers};
+    const PharaohTraderSpawnOperations o = {.user_data = s, .count_luxury_kinds = trader_luxury,
+        .post = bailout_post, .has_trade_limit = trade_limit, .create_walker = trader_walker};
+    pharaoh_trader_spawn_update(&c, &o);
+    return 1;
+}
+
+/* 0x0046F200 skips every building that is not a standing monument. Monument
+   progress contexts have no host owner, so a monument leaves it unbound. */
+static int monuments_step(const PharaohWindowsSimulation *s)
+{
+    for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        const PharaohBuildingTypeRecord *b = &s->saved->view.buildings[id];
+        if (b->state != 1) continue;
+        switch (b->building_type) {
+        case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5: case 0xde: case 0xe1: case 0xe3:
+        case 0xe4: case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
+            return 0;
+        default:
+            break;
+        }
+    }
+    return 1;
+}
+
 /* ---- god mood 0x004E9890 ---- */
 
 static void mood_tutorial(void *data, int32_t tutorial)
@@ -1725,6 +1878,15 @@ static void tick_step(void *data, PharaohTickStep step)
         if (!s->messages_bound) break;
         pharaoh_city_labor_update_unemployment(&s->unemployment);
         return;
+    case PHARAOH_TICK_DEBT_BAILOUT:
+        if (bailout_step(s)) return;
+        break;
+    case PHARAOH_TICK_TRADERS:
+        if (traders_step(s)) return;
+        break;
+    case PHARAOH_TICK_MONUMENTS:
+        if (monuments_step(s)) return;
+        break;
     case PHARAOH_TICK_LABOR_ASSIGN:
         if (s->ferry.buildings == NULL || labor_reaches_ferry(s)) break;
         pharaoh_city_labor_assign_buildings(&s->labor, &s->ferry);
