@@ -864,6 +864,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .build_menu=&u->build_menu_input,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
         .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll,
+        .tutorial=pharaoh_windows_simulation_tutorial_messages(simulation),
         /* Simulation-owned city message queue (windows_simulation.c accessor). */
         .messages=pharaoh_windows_simulation_message_queue(simulation)};
     (void)pharaoh_windows_city_construction_bind_dispatch(construction,&context);

@@ -1,5 +1,7 @@
 #include "pharaoh/scenario/tutorial_messages.h"
 
+#include <string.h>
+
 static int16_t legion_message_body(int infantry,int archers,int chariots)
 {
     if(infantry){
@@ -26,11 +28,18 @@ void pharaoh_tutorial_update_mission_messages(
     const int archers=t->menu_flags[72]!=0 && c->allowed_legions[1]!=0;
     const int chariots=t->menu_flags[84]!=0 && c->allowed_legions[2]!=0;
     if(infantry || archers || chariots){
-        c->retained_parameters[1]=584;
-        c->retained_parameters[0]=585;
-        c->retained_parameters[8]=legion_message_body(infantry,archers,chariots);
+        /* Native 0x00417B40 reserves 32 stack bytes, then 0x004E0CF0 copies
+           the first 30.  Only slots 0, 1 and 8 are initialized before that
+           copy; the remaining packet bytes have no declared C input. */
+        union { uint8_t bytes[30]; int16_t words[15]; } parameters;
+        const int16_t body=585,title=584;
+        const int16_t legion_body=legion_message_body(infantry,archers,chariots);
+        memcpy(parameters.bytes,&body,sizeof body);
+        memcpy(parameters.bytes+sizeof body,&title,sizeof title);
+        memcpy(parameters.bytes+8*sizeof(int16_t),&legion_body,sizeof legion_body);
         *t->messages->ui->popup=1;
-        pharaoh_city_message_post(t->messages,131,0,0,c->retained_parameters,0);
+        pharaoh_city_message_post(t->messages,131,0,0,
+            parameters.words,0);
     }
     t->menu_flags[44]=1;
 }

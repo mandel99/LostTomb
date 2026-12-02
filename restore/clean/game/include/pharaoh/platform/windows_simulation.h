@@ -7,6 +7,7 @@
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/scenario/tutorial_complete.h"
+#include "pharaoh/scenario/tutorial_messages.h"
 #include "pharaoh/building/construction_commit.h"
 
 /* Host binding of the city simulation tick (0x00451C50) and day tick
@@ -49,6 +50,8 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
    succeeds. The tutorial completion context and the undo commit are initialized
    by the simulation's bind step, so they are non-NULL whenever a simulation exists. */
 const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(
+    const PharaohWindowsSimulation *simulation);
+const PharaohTutorialMissionMessagesContext *pharaoh_windows_simulation_tutorial_messages(
     const PharaohWindowsSimulation *simulation);
 const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
     const PharaohWindowsSimulation *simulation);
