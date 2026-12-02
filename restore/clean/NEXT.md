@@ -643,3 +643,13 @@ Found C owners:
   (`PharaohFileSelectorState`: family directory, player name, file count, selected file),
   the 64-byte load name buffer, and the default save name (E370BC).
 The selector, the name buffers and the default save name have no host owner yet.
+
+## File 2 (418510) blocker in code (2026-12-02)
+
+`pharaoh_mission_replay` (scenario/campaign_continue.c) reloads the game from disk:
+with replay available it loads `<player save>\autosave_replay.sav` (`load_saved_game`),
+otherwise it loads a custom map (`load_custom_map`). Both replace the running mission,
+and the host has no owner for either operation outside the mission runtime. The state
+fields are also unowned: `pending_load`, `briefing_flag`, `game_is_replay`, `selection_byte`
+(`selection_flag` could map to `menu_selection_flag_605a3c`, but its native address is
+not verified). Left NULL with a log; File 2 needs a load-game owner in the host first.
