@@ -59,6 +59,13 @@
 #include "pharaoh/map/route_targets_and_paths.h"
 #include "pharaoh/map/routing_search.h"
 #include "pharaoh/map/vegetation_growth_live.h"
+#include "pharaoh/city/health_rating_live.h"
+#include "pharaoh/city/rating_updates.h"
+#include "pharaoh/monuments/goal_score_live.h"
+#include "pharaoh/monuments/pyramid_images.h"
+#include "pharaoh/scenario/definition_counts.h"
+#include "pharaoh/scenario/scene_ui.h"
+#include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/map/construction_footprint.h"
 #include "pharaoh/map/water_lift_propagation.h"
 #include "pharaoh/map/house_water.h"
@@ -128,6 +135,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
     uint8_t zero_byte;
     uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
+    int32_t culture_lowest, culture_lowest_index, culture_bonus; /* 0x005C9348/0x00705738/0x00705734 */
     int32_t lift_count, lift_cursor; /* 0x0078D83C/0x0078D840 */
     int32_t lift_orientation, lift_raw_orientation; /* 0x00BC96DC/0x00BC96D8 scratch */
     int32_t canal_queue[1000], canal_head, canal_tail; /* 0x0078C414/410/40C */
@@ -1003,10 +1011,189 @@ static void taxes_step(PharaohWindowsSimulation *s)
     (void)pharaoh_city_taxes_collect_month(&taxes);
 }
 
+/* ---- city ratings 0x0046E180 and health 0x004E81D0 ---- */
+
+/* Native 0x005C9350, eleven 56-byte rows, read from the pinned EXE. */
+static const PharaohCultureRatingRecord culture_records[PHARAOH_CULTURE_RATING_RECORD_COUNT] = {
+    {0, {5, 15, 25, 40, 55, 75, 100}, {0, 20, 40, 60, 80, 100}},
+    {1, {10, 20, 30, 45, 60, 80, 100}, {0, 20, 40, 60, 80, 100}},
+    {2, {15, 25, 35, 50, 65, 85, 100}, {0, 20, 40, 60, 80, 100}},
+    {3, {50, 55, 65, 75, 85, 95, 100}, {0, 20, 40, 60, 80, 100}},
+    {4, {70, 75, 80, 85, 90, 95, 100}, {0, 20, 40, 60, 80, 100}},
+    {7, {0, 10, 25, 40, 60, 85, 100}, {0, 20, 40, 60, 80, 100}},
+    {5, {40, 45, 50, 60, 75, 85, 100}, {0, 20, 40, 60, 80, 100}},
+    {6, {60, 65, 70, 75, 80, 90, 100}, {0, 20, 40, 60, 80, 100}},
+    {8, {15, 20, 25, 35, 50, 65, 100}, {0, 20, 40, 60, 80, 90}},
+    {10, {20, 25, 30, 40, 55, 70, 100}, {0, 20, 40, 60, 80, 90}},
+    {11, {35, 45, 55, 70, 85, 100, 100}, {0, 20, 40, 60, 80, 100}}};
+
+/* Coverage rows 0..11 are 0x0078D5F0..0x0078D61C, the scene coverage struct. */
+_Static_assert(offsetof(PharaohCityServiceCoverage, school) == 0x14 &&
+    offsetof(PharaohCityServiceCoverage, religion) == 0x1c &&
+    offsetof(PharaohCityServiceCoverage, health_75) == 0x20 &&
+    offsetof(PharaohCityServiceCoverage, health_78) == 0x2c, "native coverage cells");
+
+/* DWORD of the current player's record by its player-0 native address. */
+static int32_t *player_cell(PharaohWindowsSimulation *s, uint32_t address)
+{
+    return (int32_t *)(void *)((uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player]
+        + (address - 0x00ea1870u));
+}
+
+/* Scenario metadata chunk 0x007848D8. */
+static const void *metadata(const PharaohWindowsSimulation *s, uint32_t address)
+{
+    return s->saved->view.metadata + (address - 0x007848d8u);
+}
+
+static void ratings_culture(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohCultureRatingContext c = {
+        .records = culture_records, .coverage = pharaoh_mission_scene_venue_coverage(s->scene),
+        .lowest_points = &s->g.culture_lowest, .lowest_index = &s->g.culture_lowest_index,
+        .bonus = &s->g.culture_bonus,
+        .city_rating = player_cell(s, 0xea5b3cu), .city_explanation = player_cell(s, 0xea5ca4u)};
+    pharaoh_city_ratings_update_culture_thunk(&c);
+}
+
+static void ratings_prosperity_cap(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_city_ratings_prosperity_cap(s->saved->view.buildings, highest_building(s),
+        s->host->house_models, player_cell(s, 0xea5f18u));
+}
+
+static int32_t ratings_wage_bonus(void *data)
+{
+    return pharaoh_city_temple_complex_wage_bonus(
+        &((PharaohWindowsSimulation *)data)->food_selected_city);
+}
+
+static PharaohCompletedMonumentContext ratings_monuments(PharaohWindowsSimulation *s)
+{
+    return (PharaohCompletedMonumentContext){
+        .surface = pharaoh_mission_scene_surface(s->scene),
+        .pyramid_anchor_offsets = pharaoh_pyramid_complex_temple_offsets,
+        .sphinx_stage = (const int16_t *)(const void *)player_cell(s, 0xea5baau)};
+}
+
+static uint8_t ratings_completed_monument(void *data)
+{
+    const PharaohCompletedMonumentContext c = ratings_monuments(data);
+    return pharaoh_city_has_completed_monument(&c);
+}
+
+static void ratings_prosperity_explanation(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohCompletedMonumentContext monuments = ratings_monuments(s);
+    const PharaohProsperityExplanationContext c = {
+        .income = {player_cell(s, 0xea601cu), player_cell(s, 0xea5cc4u),
+            player_cell(s, 0xea44c0u), player_cell(s, 0xea44d8u)},
+        .expense = {player_cell(s, 0xea44f8u), player_cell(s, 0xea4500u),
+            player_cell(s, 0xea44e8u), player_cell(s, 0xea448cu), player_cell(s, 0xea44e0u)},
+        .value_ea44fc = player_cell(s, 0xea44fcu), .value_ea41e4 = player_cell(s, 0xea41e4u),
+        .unfilled = player_cell(s, 0xea4474u), .unemployment = player_cell(s, 0xea446cu),
+        .value_ea5e18 = player_cell(s, 0xea5e18u), .value_ea447c = player_cell(s, 0xea447cu),
+        .value_ea3f78 = player_cell(s, 0xea3f78u), .value_ea3f7c = player_cell(s, 0xea3f7cu),
+        .population = player_cell(s, 0xea1894u), .value_ea5d58 = player_cell(s, 0xea5d58u),
+        .value_ea5be8 = player_cell(s, 0xea5be8u), .prosperity = player_cell(s, 0xea5b40u),
+        .cap = player_cell(s, 0xea5f18u), .trend = player_cell(s, 0xea5b54u),
+        .explanation = player_cell(s, 0xea5ca8u), .current_year = s->day.year,
+        .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .temple = &s->food_selected_city, .monuments = &monuments};
+    /* A percentage fault stops before the stores, like the native IDIV fault. */
+    (void)pharaoh_city_ratings_prosperity_explanation(&c);
+}
+
+static void ratings_kingdom_clear(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_city_ratings_kingdom_clear_yearly(player_cell(s, 0xea5b6cu),
+        player_cell(s, 0xea5b70u), player_cell(s, 0xea5ec8u), player_cell(s, 0xea5db8u),
+        player_cell(s, 0xea5dbcu), player_cell(s, 0xea5dc0u), player_cell(s, 0xea5dc4u));
+}
+
+static void ratings_kingdom_explanation(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohKingdomExplanationContext c = {
+        .value_ea450c = player_cell(s, 0xea450cu), .value_ea5cbc = player_cell(s, 0xea5cbcu),
+        .value_ea5df0 = player_cell(s, 0xea5df0u), .value_ea5d5c = player_cell(s, 0xea5d5cu),
+        .value_ea5df8 = player_cell(s, 0xea5df8u), .value_ea5d58 = player_cell(s, 0xea5d58u),
+        .value_ea5df4 = player_cell(s, 0xea5df4u), .value_ea5e00 = player_cell(s, 0xea5e00u),
+        .kingdom_explanation = player_cell(s, 0xea5cb0u),
+        .peace_condition_8 = player_cell(s, 0xea5ea4u),
+        .peace_condition_7 = player_cell(s, 0xea5eb4u),
+        .peace_condition_6 = player_cell(s, 0xea5c9cu), .peace_rating = player_cell(s, 0xea5b4cu),
+        .peace_explanation = player_cell(s, 0xea5cb4u)};
+    pharaoh_city_ratings_kingdom_explanation(&c);
+}
+
+/* 0x004F78A0 returns 0.5 (sqrt(0) * 6.32 + 0.5) without monument goals; the
+   caller leaves missions with goals unbound. */
+static double ratings_monument_value(void *data, int32_t maximum)
+{
+    (void)data; (void)maximum;
+    return 0.5;
+}
+
+static const int16_t *monument_goal_ids(const PharaohWindowsSimulation *s)
+{
+    return metadata(s, 0x00784de0u);
+}
+
+static int ratings_step(PharaohWindowsSimulation *s, int32_t yearly)
+{
+    /* Monument goals need the pyramid, complex and tomb progress owners. */
+    if (pharaoh_scenario_goal_text_count(monument_goal_ids(s)) != 0
+            || native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL) return 0;
+    PharaohCityRatingContext c = {
+        .players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = s->tick.current_player,
+        .current_month = (const int32_t *)(const void *)s->day.month,
+        .current_year = (const int32_t *)(const void *)s->day.year,
+        .start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .kingdom_fixed = metadata(s, 0x00784b60u),
+        .robber_warning = &s->host->settings.mission_id,
+        .kingdom_penalty = &s->host->settings.is_custom_scenario,
+        .milestone_years = metadata(s, 0x00784c98u), .goals = metadata(s, 0x00784c24u),
+        .goal_enabled = metadata(s, 0x00784c3cu),
+        .population_enabled = metadata(s, 0x00784c58u),
+        .population_goal = metadata(s, 0x00784c5cu), .user = s,
+        .update_culture = ratings_culture, .update_prosperity_cap = ratings_prosperity_cap,
+        .temple_wage_bonus = ratings_wage_bonus,
+        .has_completed_monument = ratings_completed_monument,
+        .prosperity_explanation = ratings_prosperity_explanation,
+        .kingdom_clear_yearly = ratings_kingdom_clear,
+        .kingdom_explanation = ratings_kingdom_explanation,
+        .monument_rating_value = ratings_monument_value};
+    pharaoh_city_ratings_update(&c, yearly);
+    return 1;
+}
+
+/* 0x004E81D0. Missions 0 and 1 outside custom scenarios take the fixed-health
+   path; every other mission needs the disease and god-effect owners. */
+static int health_step(PharaohWindowsSimulation *s)
+{
+    if (s->host->settings.mission_id >= 2 || s->host->settings.is_custom_scenario != 0) return 0;
+    PharaohHealthRatingLive c = {
+        .players = (PharaohHealthPlayerLive *)(void *)s->saved->view.players,
+        .buildings = s->saved->view.buildings,.current_player = s->tick.current_player,
+        .robber_warning = &s->host->settings.mission_id,
+        .scenario_penalty = &s->host->settings.is_custom_scenario, .user = s};
+    pharaoh_city_health_update_rating_live(&c);
+    return 1;
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
     switch (step) {
+    case PHARAOH_DAY_STEP_4E81D0:
+        if (health_step(s)) return;
+        break;
     case PHARAOH_DAY_STEP_517370:
         if (init_step(s, PHARAOH_INIT_CITIZEN_ROUTES)) return;
         break;
@@ -1167,8 +1354,8 @@ static void day_refresh_water(void *data, int32_t x1, int32_t y1, int32_t x2, in
 
 static void day_ratings(void *data, int32_t yearly)
 {
-    (void)yearly;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_RATINGS;
+    PharaohWindowsSimulation *s = data;
+    if (!ratings_step(s, yearly)) s->unbound_callbacks |= MISSING_RATINGS;
 }
 
 static void day_autosave(void *data, const char *file)
