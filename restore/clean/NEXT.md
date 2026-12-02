@@ -528,3 +528,22 @@ y 322, width 9. The popup is logically open, but it is not drawn: the sidebar ba
 still passes `.popup=NULL`, and the popup list input needs `build_menu` (NULL).
 Still unbound: construction state for categories 1-3, `requirements`, `terrain_rule`,
 `selection` tick/variation, the popup draw owner.
+
+## Build popup draw, NULL-safe (2026-12-02)
+
+`pharaoh_city_build_popup_draw_foreground` (`game/ui/city_pending_actions.c`) skips
+rows whose members are NULL: the font (normal = tag 635 = `chrome.fonts[1]`, focused =
+tag 636 = `fonts[2]`), climate (784CB0, category 37 rows), goal ids (784DE0, category
+28), supply and monuments (category 36), building models and money postfix (cost
+text). `pharaoh_city_label_draw_animated_ui` skips the label strip while
+`labels` is NULL. The host (`windows_city_ui.c`) fills the context and calls the
+foreground for window 6 in `draw_foreground`; one diagnostic line lists the unbound
+members.
+
+Result: the popup logic runs (window 6, count 1) and the standard run exits 0. The
+snapshot after a build click shows no popup: no label strip (labels NULL) and no row
+text. The capture still shows the map where the popup should be, so either the text
+rows or the draw pass were not reached. Not yet verified which. Still unbound: the
+label renderer (the briefing renderer shows the pattern: panel group 284 and a
+draw_image callback), climate, goal ids, building models, money postfix, and the
+dropdown rows of File and Overseers.
