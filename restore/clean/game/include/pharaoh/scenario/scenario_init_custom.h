@@ -52,7 +52,7 @@ typedef struct PharaohScenarioPlayerRuntime {
         struct { uint8_t monument_native_2cc0[0x42d4-0x2cc0];
             int32_t monument_rating; };
     };
-    int32_t starting_favor;
+    int32_t kingdom_rating;
     uint8_t reserved_42dc[0x433a - 0x42dc];
     int16_t native_value_433a;
     uint8_t reserved_433c[0x444c - 0x433c];

@@ -7,7 +7,7 @@ _Static_assert(sizeof(void *) != 4 || sizeof(PharaohTutorialRule) == 28,
     "native tutorial-rule stride changed");
 _Static_assert(offsetof(PharaohScenarioPlayerRuntime, salary) == 0x2c98 &&
     offsetof(PharaohScenarioPlayerRuntime, rank_clamped) == 0x2c9c &&
-    offsetof(PharaohScenarioPlayerRuntime, starting_favor) == 0x42d8 &&
+    offsetof(PharaohScenarioPlayerRuntime, kingdom_rating) == 0x42d8 &&
     offsetof(PharaohScenarioPlayerRuntime, initial_rank) == 0x444c &&
     offsetof(PharaohScenarioPlayerRuntime, personal_savings) == 0x4450 &&
     offsetof(PharaohScenarioPlayerRuntime, tutorial_active_a) == 0x4720 &&
@@ -161,7 +161,7 @@ void pharaoh_scenario_start_mission(
     loaded_custom = settings->is_custom_scenario;
     settings->starting_favor =
         context->starting_favor_by_difficulty[settings->difficulty];
-    player->starting_favor = settings->starting_favor;
+    player->kingdom_rating = settings->starting_favor;
     player->personal_savings = settings->personal_savings_last_mission;
     if (loaded_custom != 0) player->personal_savings = 0;
 
@@ -196,7 +196,7 @@ void pharaoh_scenario_start_mission(
 
     player = &context->players[*context->current_player];
     if (settings->is_custom_scenario == 0) {
-        player->starting_favor = settings->starting_favor;
+        player->kingdom_rating = settings->starting_favor;
         player->personal_savings = settings->personal_savings_last_mission;
     }
     player->difficulty = settings->difficulty;

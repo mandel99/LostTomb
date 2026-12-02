@@ -6,10 +6,11 @@
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/core/dynamic_queue_growth.h"
 #include "pharaoh/runtime/text_loading.h"
+#include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohBuildingKingdomBindings {
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
-    const int32_t *current_player; /* 0x00EAAC28 */
+    const PharaohScenarioPlayerRuntime *players;
+    const int32_t *current_player;
     const PharaohBuildingTypeRecord *types;
     int32_t *kingdom_rating;
 } PharaohBuildingKingdomBindings;

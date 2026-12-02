@@ -4,13 +4,10 @@
 /* 0x004C5300 */
 void pharaoh_building_update_kingdom_group(const PharaohBuildingKingdomBindings *c)
 {
-    const uint8_t *p = c->players+(ptrdiff_t)*c->current_player*0x49d8;
-    int16_t enabled;
-    int32_t id;
-    memcpy(&enabled,p+0x4478,2);
-    if (enabled == 0) return;
-    memcpy(&id,p+0x472c,4);
-    if (pharaoh_building_group_index(c->types,id)==1)
+    const PharaohScenarioPlayerRuntime *player = &c->players[*c->current_player];
+    if (player->temple_complex_enabled == 0) return;
+    if (pharaoh_building_group_index(c->types,
+        player->temple_complex_building_id)==1)
         pharaoh_city_ratings_change_kingdom(c->kingdom_rating,1);
 }
 
