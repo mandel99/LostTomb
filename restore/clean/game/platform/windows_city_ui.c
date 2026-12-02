@@ -640,6 +640,10 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     default: break;
     }
     const int32_t editor_mode=*u->editor_flag==1;
+    /* The editor path is not dispatched here: the editor branch of the native
+       dispatcher is its only reader of editor_map_preview, and that branch
+       (window 6 with the editor flag) still needs its own owner. */
+    if(editor_mode) return 0;
     u->menu_focus_context=(PharaohMenuDropdownFocusContext){.cursor_x=&mouse->logical_x,
         .cursor_y=&mouse->logical_y,.selected_header=&u->selected_menu,
         .column_widths=u->layout.column_widths};
@@ -671,7 +675,6 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     char gap[1024]="";
     int32_t missing=0;
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
-    NOTE_GAP(editor_map_preview);
     NOTE_GAP(tutorial);
     NOTE_GAP(messages); NOTE_GAP(build_menu);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
