@@ -66,6 +66,10 @@
 #include "pharaoh/scenario/definition_counts.h"
 #include "pharaoh/scenario/scene_ui.h"
 #include "pharaoh/simulation/culture_ratings.h"
+#include "pharaoh/events/event_month_tick.h"
+#include "pharaoh/events/event_wrappers.h"
+#include "pharaoh/religion/god_mood_live.h"
+#include "pharaoh/runtime/simulation_tick.h"
 #include "pharaoh/map/construction_footprint.h"
 #include "pharaoh/map/water_lift_propagation.h"
 #include "pharaoh/map/house_water.h"
@@ -88,6 +92,7 @@
 
 enum {
     MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_SOUND = 1u << 3,
+    MISSING_GOD_EFFECT = 1u << 2, MISSING_INVASION = 1u << 4,
     MISSING_RATINGS = 1u << 7, MISSING_AUTOSAVE = 1u << 8,
     MISSING_MESSAGE = 1u << 9, MISSING_TUTORIAL = 1u << 10
 };
@@ -135,6 +140,8 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
     uint8_t zero_byte;
     uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
+    uint8_t invasion_search_flag;   /* 0x0078A634, outside the saved chunk */
+    int32_t current_event_index;    /* 0x005D9A40, native initial -1 */
     int32_t culture_lowest, culture_lowest_index, culture_bonus; /* 0x005C9348/0x00705738/0x00705734 */
     int32_t lift_count, lift_cursor; /* 0x0078D83C/0x0078D840 */
     int32_t lift_orientation, lift_raw_orientation; /* 0x00BC96DC/0x00BC96D8 scratch */
@@ -1187,12 +1194,118 @@ static int health_step(PharaohWindowsSimulation *s)
     return 1;
 }
 
+/* ---- scenario events 0x0044BA90 and invasions 0x004464F0 ---- */
+
+static int events_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6);
+    int32_t count;
+    if (manager == NULL) return 0;
+    memcpy(&count, manager, sizeof count);
+    /* Processing an event needs PharaohEventActionContext, which has no host
+       owner. Without events the native step only resets its state. */
+    if (count != 0) return 0;
+    PharaohEventRecurrenceContext recurrence = {
+        .event_count = (const int32_t *)(const void *)manager,
+        .events = (PharaohScenarioEvent *)(void *)(manager + 4),
+        .current_year = (const int32_t *)(const void *)s->day.year,
+        .start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2)};
+    PharaohEventMonthTickContext c = {.manager = manager, .recurrence = &recurrence,
+        .invasion_search_flag = &s->g.invasion_search_flag,
+        .current_event_index = &s->g.current_event_index};
+    pharaoh_events_month_tick(&c);
+    return 1;
+}
+
+/* 0x00451540 has no host owner; only missions with invasions reach it. */
+static void invasion_unbound(void *data, PharaohScenarioEvent *event)
+{
+    (void)event;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_INVASION;
+}
+
+static int invasions_step(PharaohWindowsSimulation *s)
+{
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4);
+    if (manager == NULL || !s->messages_bound) return 0;
+    PharaohEventScanContext c = {.events = (PharaohScenarioEvent *)(void *)(manager + 4),
+        .event_count = (const int32_t *)(const void *)manager, .manager = manager,
+        .editor_active = &s->messages.editor_active,
+        .invasion_search_flag = &s->g.invasion_search_flag,
+        .current_event_index = &s->g.current_event_index, .user_data = s,
+        .process_invasion = invasion_unbound};
+    pharaoh_events_process_invasions(&c);
+    return 1;
+}
+
+/* ---- god mood 0x004E9890 ---- */
+
+static void mood_tutorial(void *data, int32_t tutorial)
+{
+    PharaohWindowsSimulation *s = data;
+    if (tutorial_ready(s)) pharaoh_tutorial_set_flag(&s->tutorial, tutorial);
+    else s->unbound_callbacks |= MISSING_TUTORIAL;
+}
+
+static void mood_timers(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_city_gods_decrease_effect_timers(s->saved->view.players,
+        (int32_t)*s->tick.current_player);
+}
+
+/* 0x004E9F50 is only called for a god index above 4, which rand() % 5 cannot
+   produce; no effect is chosen if that ever changes. */
+static int32_t mood_angriest(void *data)
+{
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GOD_EFFECT;
+    return 0;
+}
+
+/* 0x004C47A0 needs the full PharaohGodEffectContext, which has no host owner. */
+static void mood_effect(void *data, int32_t god, int32_t forced, int32_t argument)
+{
+    (void)god; (void)forced; (void)argument;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GOD_EFFECT;
+}
+
+static void gods_mood_step(PharaohWindowsSimulation *s, int32_t advance)
+{
+    const uint8_t *flags = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS, 26);
+    static const int32_t tutorial_text = 1; /* 0x0057953C, read from the pinned EXE */
+    if (flags == NULL || s->random == NULL) {
+        s->unbound_callbacks |= MISSING_GODS;
+        return;
+    }
+    const PharaohGodMoodLive c = {
+        .players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .scenario_mode = &s->host->settings.is_custom_scenario,
+        .tutorial_flags = flags + 4, .warning_text = &s->host->settings.mission_id,
+        .warning_mode = &s->host->settings.campaign, .tutorial_text = &tutorial_text,
+        .god_status = pharaoh_mission_scene_gods_enabled(s->scene),
+        .god_coverage = pharaoh_mission_scene_venue_coverage(s->scene) + 12, /* 0x0078D620 */
+        .difficulty = &s->host->settings.difficulty,
+        .effects_enabled = &s->host->settings.gods_enabled,
+        .day = (const int32_t *)(const void *)s->day.day,
+        .buildings = s->saved->view.buildings, .random = s->random, .user = s,
+        .tutorial_complete = mood_tutorial, .decrease_effect_timers = mood_timers,
+        .select_angriest = mood_angriest, .apply_effect = mood_effect};
+    pharaoh_city_gods_update_mood_live(&c, advance);
+}
+
 static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
     switch (step) {
     case PHARAOH_DAY_STEP_4E81D0:
         if (health_step(s)) return;
+        break;
+    case PHARAOH_DAY_STEP_INVASIONS:
+        if (invasions_step(s)) return;
+        break;
+    case PHARAOH_DAY_STEP_EVENTS:
+        if (events_step(s)) return;
         break;
     case PHARAOH_DAY_STEP_517370:
         if (init_step(s, PHARAOH_INIT_CITIZEN_ROUTES)) return;
@@ -1656,8 +1769,7 @@ static void tick_step(void *data, PharaohTickStep step)
 
 static void tick_gods(void *data, int32_t flag)
 {
-    (void)flag;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GODS;
+    gods_mood_step(data, flag);
 }
 
 static void tick_armies(void *data, int32_t second)
@@ -1749,6 +1861,8 @@ static void bind(PharaohWindowsSimulation *s)
     for (int32_t id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         if (v->walkers[id].state != 0) s->g.highest_walker = id;
     }
+    /* Walker creation borrows the CRT random state, so it is bound first. */
+    s->random=pharaoh_mission_scene_random(s->scene);
     s->tile_chain=(PharaohWalkerTileChainContext){v->walkers,v->walker_ids};
     s->walker_create=(PharaohWalkerCreateContext){
         .walkers=v->walkers,
@@ -2146,7 +2260,6 @@ static void bind(PharaohWindowsSimulation *s)
             .set_image=vegetation_image,.route=vegetation_route};
     }
     s->interest_rate=native(s,PHARAOH_SCENE_NATIVE_INTEREST_RATE,4);
-    s->random=pharaoh_mission_scene_random(s->scene);
     s->fire_spread_direction=native_or(s,PHARAOH_SCENE_NATIVE_FIRE_DIRECTION,4,&s->g.fire_spread_direction);
     s->day = (PharaohDayTickContext){
         .day = native(s, PHARAOH_SCENE_NATIVE_DAY, 4), .total_days = native(s, PHARAOH_SCENE_NATIVE_TOTAL_DAYS, 4),
@@ -2216,6 +2329,7 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
     s->host = host;
     s->scene = scene;
     s->saved = pharaoh_mission_scene_storage(scene);
+    s->g.current_event_index = -1;
     bind(s);
     if (!bound_ok(s)) {
         free(s);
