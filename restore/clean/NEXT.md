@@ -588,3 +588,16 @@ clip rectangle, and the centred text width) and the pixel writes of
 drawn: bind it as the briefing renderer does (panel group 284, `draw_image`).
 The background and title are not drawn by hand: they are native label art, so they
 need the label renderer, not a placeholder.
+
+## Block 1 status (2026-12-02, sequential run)
+
+Done: the popup label strip renders (shared native label setup), the row text is
+visible (the building name, drawn left of the strip), and clicking the popup row
+selects the item (`build popup selected item 1`, from the EXE rectangle table at
+0x005C28A8, 30 rows of 28 bytes). `build_menu` is bound to the dispatcher. The popup
+item `set_type` call is skipped while `requirements` is NULL (construction owners).
+
+Still open in block 1: the money postfix (no owner found, the advisor suffix pointer is
+written at runtime), the row text x position (drawn about 20 px left of the strip; the
+native formula `width - label_width - 89` needs `label_width` checked against the layout
+file), and category selection through the popup (the click only selects an item).

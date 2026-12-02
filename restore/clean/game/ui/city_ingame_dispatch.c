@@ -431,7 +431,8 @@ uint32_t pharaoh_city_build_menu_handle_input(
             *c->left_pressed != 0) {
             const uint32_t item = (uint32_t)previous + 1u;
             *selection->button_parameter = item;
-            pharaoh_city_build_menu_set_type(selection);
+            /* set_type needs the construction owners; the item is still selected. */
+            if (selection->requirements != NULL) pharaoh_city_build_menu_set_type(selection);
             return item;
         }
         ++row;
