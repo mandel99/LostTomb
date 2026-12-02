@@ -80,9 +80,8 @@
 #include "pharaoh/simulation/tick_phases.h"
 
 enum {
-    MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_GROUP = 1u << 2,
-    MISSING_SOUND = 1u << 3, MISSING_WATER = 1u << 4, MISSING_MARSH = 1u << 5,
-    MISSING_ATTACH = 1u << 6, MISSING_RATINGS = 1u << 7, MISSING_AUTOSAVE = 1u << 8,
+    MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_SOUND = 1u << 3,
+    MISSING_RATINGS = 1u << 7, MISSING_AUTOSAVE = 1u << 8,
     MISSING_MESSAGE = 1u << 9, MISSING_TUTORIAL = 1u << 10
 };
 
@@ -1161,8 +1160,9 @@ static void day_step(void *data, PharaohDayTickStep step)
 
 static void day_refresh_water(void *data, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t flags)
 {
-    (void)x1; (void)y1; (void)x2; (void)y2; (void)flags;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WATER;
+    pharaoh_map_refresh_water(
+        pharaoh_mission_scene_surface(((PharaohWindowsSimulation *)data)->scene),
+        x1, y1, x2, y2, (uint32_t)flags);
 }
 
 static void day_ratings(void *data, int32_t yearly)
@@ -1179,14 +1179,22 @@ static void day_autosave(void *data, const char *file)
 
 static void day_post(void *data, int32_t message)
 {
-    (void)message;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_MESSAGE;
+    PharaohWindowsSimulation *s = data;
+    if (!s->messages_bound) {
+        s->unbound_callbacks |= MISSING_MESSAGE;
+        return;
+    }
+    pharaoh_city_message_post(&s->messages.publish, message, 0, 0, NULL, 0);
 }
 
 static void day_tutorial(void *data, int32_t tutorial)
 {
-    (void)tutorial;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_TUTORIAL;
+    PharaohWindowsSimulation *s = data;
+    if (!tutorial_ready(s)) {
+        s->unbound_callbacks |= MISSING_TUTORIAL;
+        return;
+    }
+    pharaoh_tutorial_set_flag(&s->tutorial, tutorial);
 }
 
 /* ---- tick phases (0x00451C50) ---- */
@@ -1473,27 +1481,30 @@ static void tick_armies(void *data, int32_t second)
 
 static int32_t tick_group(void *data, int32_t value)
 {
-    (void)value;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GROUP;
-    return -1;
+    return pharaoh_building_group_index(
+        ((PharaohWindowsSimulation *)data)->saved->view.buildings, value);
 }
 
 static void tick_close_sound(void *data, int32_t channel)
 {
-    (void)channel;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_SOUND;
+    PharaohWindowsSimulation *s = data;
+    if (!s->host->sound.ready) {
+        s->unbound_callbacks |= MISSING_SOUND;
+        return;
+    }
+    pharaoh_digital_sound_stream_close(&s->host->sound.state, (uint32_t)channel,
+        &s->host->sound.stream_operations);
 }
 
 static void tick_marsh(void *data, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
 {
-    (void)x1; (void)y1; (void)x2; (void)y2;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_MARSH;
+    pharaoh_map_refresh_marshland(
+        pharaoh_mission_scene_surface(((PharaohWindowsSimulation *)data)->scene), x1, y1, x2, y2);
 }
 
 static void tick_attach(void *data, int32_t walker)
 {
-    (void)walker;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_ATTACH;
+    pharaoh_walker_attach_to_tile(&((PharaohWindowsSimulation *)data)->tile_chain, walker);
 }
 
 static void bind(PharaohWindowsSimulation *s)
