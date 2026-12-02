@@ -640,6 +640,8 @@ PharaohBuildMenuContext *pharaoh_mission_scene_build_menu_live(PharaohMissionSce
 {return &r->menu;}
 PharaohSceneRouting *pharaoh_mission_scene_routing(PharaohMissionScene *r)
 {return &r->routing;}
+PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMissionScene *r)
+{return &r->route_search;}
 const PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *r)
 {return &r->undo;}
 PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *r)

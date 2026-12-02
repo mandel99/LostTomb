@@ -104,6 +104,9 @@ const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const Pharao
 const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMissionScene *scene);
 PharaohBuildMenuContext *pharaoh_mission_scene_build_menu_live(PharaohMissionScene *scene);
 PharaohSceneRouting *pharaoh_mission_scene_routing(PharaohMissionScene *scene);
+/* Shared route scratch: distances 0x00EED760 and queue 0x00F203A0. */
+struct PharaohRoutingSearchState;
+struct PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMissionScene *scene);
 /* Undo backup: ids 0x00BA746C, count 0x00BC95F0, available 0x00BC968C. */
 struct PharaohMapBuildingUndo;
 const struct PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *scene);
