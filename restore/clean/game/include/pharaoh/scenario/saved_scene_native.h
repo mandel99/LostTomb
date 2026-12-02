@@ -64,7 +64,8 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_WATER_LIFT_LIST, /* 78E178, 4000 WORDs */
     PHARAOH_SCENE_NATIVE_EVENT_MANAGER, /* 785D70: count, events, BYTEs +0x48B4/+0x48B5 */
     PHARAOH_SCENE_NATIVE_TRADE_LIMITS, /* 77646C, 36 DWORDs per route */
-    PHARAOH_SCENE_NATIVE_DEADLINE_YEAR /* 78D7B8 */
+    PHARAOH_SCENE_NATIVE_DEADLINE_YEAR, /* 78D7B8 */
+    PHARAOH_SCENE_NATIVE_ROUTE_BYTES /* C8AD38, 1000 slots of 500 bytes */
 } PharaohSavedSceneNativeSymbol;
 
 /* Runtime-only globals are not serialized and must be owned by the host. */

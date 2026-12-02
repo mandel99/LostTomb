@@ -211,6 +211,8 @@ static void bind_live(PharaohMissionScene *r)
     r->road_access.building_ids=v->building_ids;
     r->access.terrain=v->terrain;r->access.origin=r->geometry.grid_start;
     r->access.width=r->geometry.width;r->access.height=r->geometry.height;
+    /* 0x0047FEB0 reads the five ranks at 00EA5F1C + current player * 0x49D8. */
+    r->access.preferred_regions=v->players[*v->current_player].largest_road_networks;
     r->special_entry.buildings=v->buildings;
     r->route_search.terrain=v->terrain;
     r->repair.terrain=v->terrain;r->repair.edges=v->edges;r->repair.footprints=v->properties;

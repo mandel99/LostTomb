@@ -79,6 +79,13 @@
 #include "pharaoh/simulation/flood_season_updates.h"
 #include "pharaoh/simulation/flood_tile_live.h"
 #include "pharaoh/walker/update_cycle_live.h"
+#include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/walker/route_direction_live.h"
+#include "pharaoh/walker/route_to_destination_live.h"
+#include "pharaoh/walker/service_dispatch_live.h"
+#include "pharaoh/walker/terrain_check_live.h"
+#include "pharaoh/map/reachability_variants.h"
+#include "pharaoh/map/route_extensions.h"
 #include "pharaoh/events/event_month_tick.h"
 #include "pharaoh/events/event_wrappers.h"
 #include "pharaoh/religion/god_mood_live.h"
@@ -152,12 +159,16 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t undo_ticks, tiles_out_of_range; /* 0x00BC9688/0x00BC9734 when not saved */
     int32_t last_fire_tick, last_collapse_tick, fire_message_flag; /* 0x00E950F0/EC/E0 */
     int32_t fire_count, collapse_count; /* 0x00E95178/0x00E9517C when not saved */
+    int32_t dock_count, obelisk_state, burning_count; /* 0x00BCB9B0/0x00775678/0x0078D7FC, not saved */
     int32_t paved_refresh_pending;  /* 0x0077567C when not saved */
     uint32_t roads_placed;          /* 0x00BC971C */
     uint8_t zero_byte;
     uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
     PharaohAnimationTickCounters animation; /* 0x00D3B40C..0x00D3B430 */
     uint32_t active_walkers;        /* 0x00D056F4 */
+    int32_t walker_move_mode;       /* 0x00BCD5E8 */
+    int32_t walker_direction, walker_cart_direction; /* 0x00E94E00/0x00BCB9A0 */
+    uint8_t reverse_path[500];      /* 0x00F533C8 */
     uint32_t adjacent_tile, adjacent_flags[8]; /* 0x00BC9768/0x00BC97C0 flood scratch */
     uint8_t recalculate_health;     /* 0x00EAAC2C */
     int32_t recede_tick, last_recede_tick; /* 0x005DF75C/0x005DF760, native initial -1 */
@@ -251,6 +262,19 @@ struct PharaohWindowsSimulation {
     PharaohFloodSeasonLive flood_season;
     PharaohUndoTickLive undo_timer;
     PharaohWalkerUpdateCycleLive walker_cycle;
+    PharaohWalkerContactContext walker_contact;
+    PharaohWalkerMotionContext walker_motion;
+    PharaohSecondaryRoadContext secondary_road;
+    PharaohRoutePathBindings route_paths;
+    PharaohRouteBacktrackContext route_backtrack;
+    PharaohRouteDestinationLive route_destination;
+    PharaohWalkerRouteDirectionContext route_direction;
+    PharaohTerrainCheckLive terrain_check;
+    PharaohWalkerServiceDispatch walker_service;
+    PharaohWalkerRouteTickLive route_tick;
+    PharaohSpeedScheduleContext walker_speed;
+    PharaohMigrantActionContext migrants;
+    int walkers_ok;
     PharaohMissionOutcomeLive outcome;
     PharaohSimulationTickOperations native_ops;
     PharaohSimulationTickContext native_tick;
@@ -2198,6 +2222,275 @@ static void native_outcome(void *data)
     }
 }
 
+/* ---- walker movement 0x004A5DA0 -> 0x004B27E0 ---- */
+
+/* Native 0x005F80FC and 0x005DBF70, read from the pinned EXE. */
+static const int32_t walker_steps[8] = {-228, -227, 1, 229, 228, 227, -1, -229};
+static const int32_t walker_service_channels[110] = {
+    -1, -1, -1, -1, -1, 7, -1, 7, 2, -1, 1, -1, -1, -1, -1, 4, 4, 4, 4, -1, -1, -1,
+    -1, -1, -1, -1, 8, 6, -1, 5, 5, 9, 9, 9, 9, -1, -1, -1, -1, 8, 3, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, -1,
+    8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0,
+    3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 4, -1, -1, -1, -1};
+
+#define REACH(name, function, context) \
+    static uint32_t name(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y) \
+    { return function(&((PharaohWindowsSimulation *)data)->context, x, y, to_x, to_y); }
+REACH(reach_citizen, pharaoh_map_reachable_citizen, land_routing)
+REACH(reach_secondary, pharaoh_map_reachable_secondary_road, secondary_road)
+REACH(reach_road, pharaoh_map_reachable_land_road, land_routing)
+REACH(reach_exclude_three, pharaoh_map_reachable_land_exclude_three, land_routing)
+REACH(reach_road_or_five, pharaoh_map_reachable_land_road_or_five, land_routing)
+REACH(reach_extended, pharaoh_map_reachable_land_extended, land_routing)
+REACH(reach_extended_three, pharaoh_map_reachable_land_extended_exclude_three, land_routing)
+REACH(reach_open, pharaoh_map_reachable_land_open_terrain, land_routing)
+REACH(reach_any, pharaoh_map_reachable_unrestricted, land_routing)
+REACH(reach_cost_six, pharaoh_map_reachable_land_cost_six, land_routing)
+#undef REACH
+
+static uint32_t path_water_eight(void *data, int32_t x, int32_t y)
+{
+    return pharaoh_water_routing_fill_eight(&((PharaohWindowsSimulation *)data)->water_routing, x, y);
+}
+
+static int32_t path_land(void *data, int32_t directions, int32_t slot, int32_t to_x, int32_t to_y,
+    int32_t x, int32_t y)
+{
+    return pharaoh_map_route_build_land(&((PharaohWindowsSimulation *)data)->route_paths,
+        directions, slot, to_x, to_y, x, y);
+}
+
+static int32_t path_water(void *data, int32_t slot, int32_t to_x, int32_t to_y, int32_t x,
+    int32_t y, int32_t mode)
+{
+    return pharaoh_map_route_build_water(&((PharaohWindowsSimulation *)data)->route_paths,
+        slot, to_x, to_y, x, y, mode);
+}
+
+static int32_t path_directional(void *data, int32_t slot, int32_t to_x, int32_t to_y, int32_t x,
+    int32_t y, int32_t direction)
+{
+    return pharaoh_map_backtrack_directional(&((PharaohWindowsSimulation *)data)->route_backtrack,
+        slot, to_x, to_y, x, y, direction);
+}
+
+static void walker_prepare(void *data, int32_t walker, int32_t flag)
+{
+    (void)flag;
+    (void)pharaoh_walker_dispatch_service_live(&((PharaohWindowsSimulation *)data)->walker_service,
+        walker);
+}
+
+static void walker_route_start(void *data, int32_t walker)
+{
+    pharaoh_walker_route_to_destination_live(
+        &((PharaohWindowsSimulation *)data)->route_destination, walker);
+}
+
+static void walker_route_step(void *data, int32_t walker)
+{
+    pharaoh_walker_update_route_direction(&((PharaohWindowsSimulation *)data)->route_direction,
+        walker);
+}
+
+static void walker_route_check(void *data, int32_t walker)
+{
+    pharaoh_walker_check_next_terrain_live(&((PharaohWindowsSimulation *)data)->terrain_check,
+        walker);
+}
+
+static int32_t walker_advance(void *data, int32_t walker, int32_t ticks)
+{
+    pharaoh_walker_route_ticks_live(&((PharaohWindowsSimulation *)data)->route_tick, walker, ticks);
+    return 0;
+}
+
+static void walker_heat(void *data, int32_t tile, int32_t amount)
+{
+    /* 0x004690F0: only terrain usage 2 (soldiers and enemies) reaches it. */
+    (void)tile; (void)amount;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WALKER;
+}
+
+static void walker_nearest(void *data, int32_t *x, int32_t *y)
+{
+    PharaohWindowsSimulation *s = data;
+    (void)pharaoh_map_find_nearest_free_land_tile(
+        pharaoh_mission_scene_surface(s->scene)->geometry,
+        pharaoh_mission_scene_geometry(s->scene)->grid_start, s->land_routing.land_routes,
+        s->saved->view.building_ids, x, y);
+}
+
+static void walker_detach_tile(void *data, int32_t walker)
+{
+    pharaoh_walker_detach_from_tile(&((PharaohWindowsSimulation *)data)->tile_chain, walker);
+}
+
+static void walker_detach_slot(void *data, int32_t walker)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_walker_detach_slot_link(s->saved->view.walkers, s->ferry.slot_walkers, walker);
+}
+
+static int32_t walker_find_ferry(void *data, int32_t walker, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_route_find_ferry_on_path(s->saved->view.walkers,
+        s->saved->view.buildings, s->saved->view.building_ids, s->route_direction.route_bytes,
+        walker_steps, walker, building);
+}
+
+static int32_t walker_queue_full(void *data, uint8_t queue)
+{
+    return pharaoh_ring_queue_is_full(
+        &((PharaohWindowsSimulation *)data)->ferry.queues[queue].queue);
+}
+
+static void walker_queue_push(void *data, uint8_t queue, int32_t *walker)
+{
+    (void)pharaoh_ring_queue_push(
+        &((PharaohWindowsSimulation *)data)->ferry.queues[queue].queue, walker);
+}
+
+static void walker_move_next(void *data, int32_t walker)
+{
+    pharaoh_walker_move_to_next_tile(&((PharaohWindowsSimulation *)data)->walker_motion, walker);
+}
+
+static void walker_melee(void *data, int32_t walker)
+{
+    /* 0x004B17D0 needs the combat sound and formation owners. */
+    (void)walker;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WALKER;
+}
+
+static void migrant_house_type(void *data, int32_t house, int16_t type)
+{
+    evolve_change(data, house, type);
+}
+
+static void migrant_population(void *data, int32_t player, int32_t people)
+{
+    pharaoh_city_population_change(&((PharaohWindowsSimulation *)data)->migration, player, people);
+}
+
+static void migrant_displaced(void *data, int32_t player, int32_t people)
+{
+    const PharaohPlayerCensusLive census = sentiment_census(data);
+    pharaoh_population_add_displaced_to_census(&census, player, people);
+}
+
+static void immigrant_action(void *data)
+{
+    pharaoh_walker_immigrant_action(&((PharaohWindowsSimulation *)data)->migrants);
+}
+
+static void emigrant_action(void *data)
+{
+    pharaoh_walker_emigrant_action(&((PharaohWindowsSimulation *)data)->migrants);
+}
+
+static void homeless_action(void *data)
+{
+    pharaoh_walker_homeless_action(&((PharaohWindowsSimulation *)data)->migrants);
+}
+
+static void bind_walkers(PharaohWindowsSimulation *s)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohRoutingSearchState *search = pharaoh_mission_scene_route_search(s->scene);
+    uint8_t *route_bytes = native(s, PHARAOH_SCENE_NATIVE_ROUTE_BYTES, 500000);
+    int16_t *river = native(s, PHARAOH_SCENE_NATIVE_RIVER_ENTRY, 4);
+
+    /* Melee damage (state 19) also needs sound, random and formations; migrants
+       never carry that state. */
+    s->walker_contact = (PharaohWalkerContactContext){.walkers = v->walkers,
+        .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
+        .buildings = v->buildings,
+        .players = (PharaohWalkerContactPlayerRecord *)(void *)
+            ((uint8_t *)(void *)v->players + 0x4418), /* 0x00EA5C88 */
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .random = s->random, .grid_heads = v->walker_ids, .adjacent_grid_offsets = walker_steps};
+    s->walker_motion = (PharaohWalkerMotionContext){.tile_chain = &s->tile_chain,
+        .terrain = v->terrain, .bridge_sprites = v->building_damage_grid, /* 0x00ADC36C */
+        .tile_grid_base_offset = &geometry->grid_start, .contact = &s->walker_contact};
+    s->secondary_road = (PharaohSecondaryRoadContext){&s->land_routing,
+        (const int8_t *)(const void *)routing->walls}; /* 0x00EBAB20 */
+    s->route_paths = (PharaohRoutePathBindings){.distance = search->distance,
+        .origin = &geometry->grid_start, .source = &s->g.route_source, .neighbors = walker_steps,
+        .reverse_path = s->g.reverse_path, .routes = (uint8_t (*)[500])(void *)route_bytes,
+        .terrain = v->terrain,
+        .random_state = &s->host->game_random_generator.values->random_1_7_bit,
+        .tile_random = v->random};
+    s->route_backtrack = (PharaohRouteBacktrackContext){.distance = search->distance,
+        .source = &s->g.route_source, .origin = &geometry->grid_start,
+        .direction_steps = walker_steps, .scratch = s->g.reverse_path,
+        .routes = (uint8_t (*)[500])(void *)route_bytes};
+    s->route_destination = (PharaohRouteDestinationLive){.walkers = v->walkers,
+        .route_owners = s->ferry.slot_walkers,
+        .suppress_flood = (const int32_t *)(const void *)&s->messages.editor_active,
+        .flood_x = river, .flood_y = river != NULL ? river + 1 : NULL,
+        .animal = &s->land_routing, .water = &s->water_routing, .user = s,
+        .citizen = reach_citizen, .secondary_road = reach_secondary, .land_road = reach_road,
+        .land_exclude_three = reach_exclude_three, .land_road_or_five = reach_road_or_five,
+        .land_extended = reach_extended, .land_extended_exclude_three = reach_extended_three,
+        .land_open_terrain = reach_open, .unrestricted = reach_any, .land_cost_six = reach_cost_six,
+        .water_eight = path_water_eight, .land_path = path_land, .water_path = path_water,
+        .directional_path = path_directional};
+    s->route_direction = (PharaohWalkerRouteDirectionContext){v->walkers, s->ferry.slot_walkers,
+        route_bytes};
+    s->terrain_check = (PharaohTerrainCheckLive){.walkers = v->walkers, .buildings = v->buildings,
+        .direction_offsets = walker_steps, .building_ids = v->building_ids, .terrain = v->terrain,
+        .boat_routes = (const int8_t *)(const void *)routing->water,
+        .military_routes = (const int8_t *)(const void *)routing->noncitizen,
+        .restricted_routes = (const int8_t *)(const void *)routing->walls,
+        .land_routes = (const int8_t *)(const void *)routing->citizen,
+        .tick = (const uint8_t *)(const void *)s->tick.tick, .map_origin = &geometry->grid_start,
+        .mode = &s->g.walker_move_mode, .user = s, .heat = walker_heat, .nearest = walker_nearest,
+        .detach_tile = walker_detach_tile, .attach_tile = tick_attach,
+        .detach_slot = walker_detach_slot, .find_ferry = walker_find_ferry,
+        .queue_full = walker_queue_full, .queue_push = walker_queue_push,
+        .route_step = walker_route_step, .move_next = walker_move_next};
+    /* Migrants take the default branch of 0x004BAA10: only the visit channel. */
+    s->walker_service = (PharaohWalkerServiceDispatch){.walkers = v->walkers,
+        .buildings = v->buildings, .service_channels = walker_service_channels,
+        .service_grid = v->service_visits,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player};
+    s->route_tick = (PharaohWalkerRouteTickLive){.walkers = v->walkers,
+        .movement = (PharaohWalkerMovementRecord *)(void *)v->walkers,
+        .movement_scratch = (uint32_t *)(void *)&s->g.walker_move_mode,
+        .motion = &s->walker_motion, .user = s, .prepare = walker_prepare,
+        .route_start = walker_route_start, .route_step = walker_route_step,
+        .route_direction = walker_route_check};
+    s->walker_speed = (PharaohSpeedScheduleContext){v->walkers, s, walker_advance};
+    s->migrants = (PharaohMigrantActionContext){.walkers = v->walkers,
+        .current_walker = s->walker_cycle.current_walker, .buildings = v->buildings,
+        .highest_building = s->lifecycle.highest_building_id, .terrain = v->terrain,
+        .water_tile_byte = v->building_damage_grid, .properties = s->walker_contact.properties,
+        .house_models = s->host->house_models,
+        .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player, .view_orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .cart_direction = &s->g.walker_cart_direction,
+        .sweep_countdown = surface->sweep_countdown, .sweep_start = surface->sweep_start,
+        .image_refresh_enabled = s->image_refresh.refresh_enabled,
+        .image_groups = (const int32_t (*)[2])(const void *)&s->host->sprite_tags[0].image_index,
+        .road = pharaoh_mission_scene_access_map(s->scene),
+        .slot_walkers = s->ferry.slot_walkers, .motion = &s->walker_motion,
+        .speed = &s->walker_speed, .user = s, .melee = walker_melee,
+        .house_type = migrant_house_type, .population_change = migrant_population,
+        .add_displaced = migrant_displaced};
+    s->walkers_ok = route_bytes != NULL && s->ferry.slot_walkers != NULL && s->ferry.queues != NULL
+        && s->land_routing.search_count != NULL;
+    if (s->walkers_ok) {
+        walker_actions[1] = immigrant_action;
+        walker_actions[2] = emigrant_action;
+        walker_actions[3] = homeless_action;
+    }
+}
+
 static void bind_native_tick(PharaohWindowsSimulation *s)
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -2469,11 +2762,11 @@ static void bind(PharaohWindowsSimulation *s)
             pharaoh_mission_scene_food_count(s->scene),pharaoh_mission_scene_food_ids(s->scene),
             native_or(s,PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE,4,&s->g.negative_influence)};
         s->consumption=(PharaohHouseConsumptionContext){
-            (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,s->day.day};
+            (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,native(s,PHARAOH_SCENE_NATIVE_DAY,4)};
         s->lifecycle.house_cursor=native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_CURSOR,4,&s->g.house_cursor);
         s->lifecycle.house_tick_scratch=native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_TICK_SCRATCH,4,&s->g.house_status);
         s->lifecycle.routing_dirty=native_or(s,PHARAOH_SCENE_NATIVE_ROUTING_DIRTY,4,&s->g.routing_dirty);
-        s->lifecycle.game_day=s->day.day;
+        s->lifecycle.game_day=native(s,PHARAOH_SCENE_NATIVE_DAY,4); /* s->day is bound below */
         s->lifecycle.evolve_by_type=pharaoh_house_evolve_by_type;
         s->lifecycle.evolve_user_data=&s->evolve;
         s->lifecycle.expansion=(PharaohHouseExpansionRecord *)(void *)v->buildings;
@@ -2539,8 +2832,8 @@ static void bind(PharaohWindowsSimulation *s)
             grid->mask=pharaoh_lifecycle_monument_mask;
             l->random_pool=s->host->game_random_generator.pool;          /* 0x00D3B1C8 */
             l->random_pool_index=s->host->game_random_generator.pool_index; /* 0x00D3B1C4 */
-            l->dock_count=native(s,PHARAOH_SCENE_NATIVE_DOCK_COUNT,4);
-            l->obelisk_state=native(s,PHARAOH_SCENE_NATIVE_OBELISK_STATE,4);
+            l->dock_count=native_or(s,PHARAOH_SCENE_NATIVE_DOCK_COUNT,4,&s->g.dock_count);
+            l->obelisk_state=native_or(s,PHARAOH_SCENE_NATIVE_OBELISK_STATE,4,&s->g.obelisk_state);
             l->building_tool=native_or(s,PHARAOH_SCENE_NATIVE_BUILDING_TOOL,4,&s->g.building_tool);
             l->building_tool_pending=&s->g.yearly_counter; /* 0x00BC9694 */
             l->flood_revalidation=native_or(s,PHARAOH_SCENE_NATIVE_FLOOD_REVALIDATION,1,&s->g.flood_revalidation);
@@ -2570,7 +2863,7 @@ static void bind(PharaohWindowsSimulation *s)
             l->neighbour_offsets=pharaoh_lifecycle_neighbour_offsets;
             l->spread_direction=(const int32_t *)(const void *)s->fire_spread_direction;
             l->burning_list=native(s,PHARAOH_SCENE_NATIVE_BURNING_LIST,2);
-            l->burning_count=native(s,PHARAOH_SCENE_NATIVE_BURNING_COUNT,4);
+            l->burning_count=native_or(s,PHARAOH_SCENE_NATIVE_BURNING_COUNT,4,&s->g.burning_count);
             l->burning_total=native(s,PHARAOH_SCENE_NATIVE_BURNING_TOTAL,4);
             l->burning_scratch=native(s,PHARAOH_SCENE_NATIVE_BURNING_SCRATCH,4);
             l->dust_center=pharaoh_lifecycle_dust_center;
@@ -2839,6 +3132,7 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
         return NULL;
     }
     bind_native_tick(s);
+    bind_walkers(s);
     return s;
 }
 
