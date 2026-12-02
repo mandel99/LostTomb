@@ -20,6 +20,16 @@ static int32_t message_loop_active = 1;
 static int32_t paused;
 static int32_t diagnostic_capture_countdown;
 static char diagnostic_capture_path[MAX_PATH];
+/* Frames between the game start and the diagnostic capture (default 30).
+   LOSTTOMB_DIAGNOSTIC_CAPTURE_DELAY lets scripted input run later. */
+static int32_t diagnostic_capture_delay(void)
+{
+    char text[32];
+    const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CAPTURE_DELAY",text,sizeof(text));
+    if(n==0||n>=sizeof(text)) return 30;
+    const long value=strtol(text,NULL,10);
+    return value>0?(int32_t)value:30;
+}
 static int32_t diagnostic_game_navigation;
 static int32_t diagnostic_game_frames;
 static int32_t diagnostic_period_path;
@@ -61,7 +71,7 @@ static void dispatch_boot_frame(void *user_data)
             if(n>0&&n<sizeof(briefing))(void)pharaoh_windows_startup_host_capture_frame(&startup_host,briefing);
             if(pharaoh_windows_mission_runtime_diagnostic_begin_game(dispatch->mission_runtime)){
                 diagnostic_period_path=0;diagnostic_game_navigation=1;startup_host.current_window_id=1;
-                if(diagnostic_capture_path[0]!=0)diagnostic_capture_countdown=30;
+                if(diagnostic_capture_path[0]!=0)diagnostic_capture_countdown=diagnostic_capture_delay();
             }
         }
     }
@@ -242,7 +252,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                     const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_NAVIGATION",navigation,sizeof(navigation));
                     diagnostic_game_navigation=n>0&&strcmp(navigation,"west")==0?2:n>0&&strcmp(navigation,"minimap")==0?3:1;
                     startup_host.current_window_id=1;
-                    if(capture_length>0&&capture_length<sizeof(diagnostic_capture_path))diagnostic_capture_countdown=30;
+                    if(capture_length>0&&capture_length<sizeof(diagnostic_capture_path))diagnostic_capture_countdown=diagnostic_capture_delay();
                 }
             }
             if (window_id == 0x2f || window_id == 0x30 ||

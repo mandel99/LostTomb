@@ -485,3 +485,27 @@ Results (`LOSTTOMB_DIAGNOSTIC_MOUSE=20,25,10,1;25,25,10,0`, logical coordinates)
 Probe logs (one-time, first press): "menu probe before/after dispatch", "menu header i",
 "build button i", "menu probe mouse scale". Still unbound: selection, construction,
 drag, finish, build_menu, tutorial, messages.
+
+## Dropdown and build popup (2026-12-02, continued)
+
+Routing: `windows_startup_dispatch.c` ran the city frame only for windows 1, 2 and 9,
+so the dispatcher's window 3 (dropdown) and window 6 (build panel) branches never
+received input. Windows 3 and 6 now run the same frame.
+
+Dropdown rows (File, scripted clicks with hover first, logical coordinates):
+- Hovering (20,42) sets `hovered 1`. The first row has a NULL invoke, so it only closes.
+- Hovering (20,142) sets `hovered 6`. The sixth row is native 402B90 (request escape).
+  The log shows "menu action posts a window message". The game then does not exit:
+  a diagnostic run with that click did not finish after 6 minutes, and it was stopped.
+  Escape needs a follow-up before it is used in a diagnostic run.
+
+Build popup: sidebar build button 0 is bound to native 403D70, which the C owner
+`pharaoh_city_sidebar_build_click` implements. It needs `providers.build`, which
+the host does not set, and its `construction` input, `requirements`, `terrain_rule`,
+`selection` tick/variation and popup geometry (5CF63C) are unbound. The popup
+background also has `.popup=NULL` (`windows_city_ui.c`, sidebar slide). So the
+popup does not open; the button only shows pressed/activation feedback.
+
+Diagnostic changes: `LOSTTOMB_DIAGNOSTIC_CAPTURE_DELAY` sets the frames before the
+capture (default 30), so scripted events after frame ~30 run. The probe logs the first
+three presses.
