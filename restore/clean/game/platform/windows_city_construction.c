@@ -88,6 +88,8 @@ struct PharaohWindowsCityConstruction {
     PharaohWallConstructionContext walls;
     PharaohSurfacePaintContext paint;
     PharaohConstructionFootprintContext footprint;
+    PharaohBuildingFootprintMap water_footprint;
+    PharaohWaterLiftImageState water_lift_images;
     PharaohBridgePlacementState bridge_state;
     PharaohBridgePlacementContext bridge;
     PharaohBridgeRemovalContext bridge_removal;
@@ -170,12 +172,12 @@ static const int32_t ghost_footprint_offsets[4][36]={
 
 int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
 {
-    /* Tools whose commit still reaches an unbound owner: canals' water lift
-       (7/90), forts, temple complexes, waterfront buildings, bridges, ferry,
-       gatehouses and the monuments. */
+    /* Tools whose commit still reaches an unbound owner: forts, temple
+       complexes, waterfront buildings, bridges, ferry, gatehouses and the
+       monuments. */
     switch(tool) {
-    case 7:case 40:case 44:case 45:case 54:case 57:case 65:case 66:case 67:case 68:case 69:
-    case 74:case 75:case 76:case 82:case 83:case 90:case 136:
+    case 40:case 44:case 45:case 54:case 57:case 65:case 66:case 67:case 68:case 69:
+    case 74:case 75:case 76:case 82:case 83:case 136:
     case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
     case 192:case 202:case 207:case 208:case 210:case 211:case 212:case 213:
     case 215:case 216:case 217:case 218:case 219:case 220:case 222:case 225:case 227:
@@ -193,6 +195,17 @@ static void farm_update_image(void *data,int32_t building,uint32_t extra)
     if(draw==NULL||draw->surface==NULL) return;
     const PharaohBuildingTypeRecord *const b=&draw->surface->buildings[building];
     pharaoh_map_draw_farm(draw,building,b->x,b->y,(uint8_t)extra);
+}
+
+/* Construction load 0x00470990 uses the same 0x0047CC70 footprint probe as
+ * placement.  Its result is intentionally discarded after updating the live
+ * orientation latches. */
+static void construction_water_determine_orientation_size2(void *data,int32_t x,int32_t y,
+    int32_t rotate_with_view,int32_t water_lift)
+{
+    PharaohWindowsCityConstruction *const m=data;
+    (void)pharaoh_map_water_determine_orientation_size2(&m->footprint,x,y,
+        (uint32_t)rotate_with_view,(uint8_t)water_lift);
 }
 
 static PharaohWindowsCityMessages *city_messages(PharaohWindowsSimulation *simulation)
@@ -396,12 +409,16 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
             pharaoh_mission_scene_construction_operations(scene);
         operations->user_data=m;
         operations->farm_update_image=farm_update_image;
+        operations->water_determine_orientation_size2=
+            construction_water_determine_orientation_size2;
         load->allocation=&m->allocation;
         load->house_images=&pharaoh_house_image_initial_data;
         load->venue_tiles=&m->venue;
         load->terrain_cursor=&m->terrain_cursor;
         load->water_orientation=(const uint32_t *)(const void *)shared->raw_orientation;
         load->water_image_offset=(const uint32_t *)(const void *)shared->adjusted_orientation;
+        load->water_footprint=&m->water_footprint;
+        load->water_lift_images=&m->water_lift_images;
         load->dock_count=(uint32_t *)(void *)shared->dock_count;
         load->ferry_state=cells->ferry_state;load->first_ferry=cells->ferry_first_building;
     }
