@@ -70,6 +70,15 @@
 #include "pharaoh/commerce/luxury_goods.h"
 #include "pharaoh/commerce/trader_spawn.h"
 #include "pharaoh/simulation/debt_bailout.h"
+#include "pharaoh/core/x87_numeric.h"
+#include "pharaoh/map/terrain_updates_live.h"
+#include "pharaoh/runtime/walker_action_profile.h"
+#include "pharaoh/scenario/mission_outcome_live.h"
+#include "pharaoh/simulation/flood_list_process.h"
+#include "pharaoh/simulation/flood_season_live.h"
+#include "pharaoh/simulation/flood_season_updates.h"
+#include "pharaoh/simulation/flood_tile_live.h"
+#include "pharaoh/walker/update_cycle_live.h"
 #include "pharaoh/events/event_month_tick.h"
 #include "pharaoh/events/event_wrappers.h"
 #include "pharaoh/religion/god_mood_live.h"
@@ -97,7 +106,10 @@
 enum {
     MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_SOUND = 1u << 3,
     MISSING_GOD_EFFECT = 1u << 2, MISSING_INVASION = 1u << 4,
+    MISSING_WALKER = 1u << 5, MISSING_MONUMENT_ANIMATION = 1u << 6,
     MISSING_RATINGS = 1u << 7, MISSING_AUTOSAVE = 1u << 8,
+    MISSING_OUTCOME = 1u << 11, MISSING_EARTHQUAKE = 1u << 12,
+    MISSING_FARM_WARNING = 1u << 13,
     MISSING_MESSAGE = 1u << 9, MISSING_TUTORIAL = 1u << 10
 };
 
@@ -141,9 +153,18 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t last_fire_tick, last_collapse_tick, fire_message_flag; /* 0x00E950F0/EC/E0 */
     int32_t fire_count, collapse_count; /* 0x00E95178/0x00E9517C when not saved */
     int32_t paved_refresh_pending;  /* 0x0077567C when not saved */
-    int32_t road_world_x, road_world_y; uint32_t roads_placed; /* 0x00BCA2E8/EC, 0x00BC971C */
+    uint32_t roads_placed;          /* 0x00BC971C */
     uint8_t zero_byte;
     uint8_t vegetation_found[4];    /* 0x00978D98..0x00978D9B */
+    PharaohAnimationTickCounters animation; /* 0x00D3B40C..0x00D3B430 */
+    uint32_t active_walkers;        /* 0x00D056F4 */
+    uint32_t adjacent_tile, adjacent_flags[8]; /* 0x00BC9768/0x00BC97C0 flood scratch */
+    uint8_t recalculate_health;     /* 0x00EAAC2C */
+    int32_t recede_tick, last_recede_tick; /* 0x005DF75C/0x005DF760, native initial -1 */
+    double flood_year_scale;        /* 0x00D05718 */
+    uint8_t population_failure, force_win; int8_t outcome; /* 0x00EA17FC/0x00E38DD8/0x00E38DD9 */
+    uint8_t outcome_window, outcome_flags[3]; /* not handed to the host window */
+    int32_t outcome_tool, outcome_video, victory_alternate; /* 0x006059E8/0x00F54118/0x00E3907C */
     int32_t dock_warning_timer;     /* 0x00E9519C, runtime only */
     uint8_t invasion_search_flag;   /* 0x0078A634, outside the saved chunk */
     int32_t current_event_index;    /* 0x005D9A40, native initial -1 */
@@ -221,6 +242,18 @@ struct PharaohWindowsSimulation {
     PharaohConstructionFootprintContext lift_placement;
     PharaohWaterLiftContext lifts;
     PharaohWaterLiftOperations lift_ops;
+    PharaohMapWaterSearch flood_search;
+    PharaohFloodEndContext flood_end;
+    PharaohFloodTileLiveContext flood_tile;
+    PharaohFloodProcessOperations flood_process;
+    PharaohFloodSeasonNumeric flood_numeric;
+    PharaohFloodSeasonContext flood_begin;
+    PharaohFloodSeasonLive flood_season;
+    PharaohUndoTickLive undo_timer;
+    PharaohWalkerUpdateCycleLive walker_cycle;
+    PharaohMissionOutcomeLive outcome;
+    PharaohSimulationTickOperations native_ops;
+    PharaohSimulationTickContext native_tick;
     const uint8_t *elevation;       /* 0x00AB623C */
     PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     PharaohCultureBuilding culture_view[PHARAOH_BUILDING_RECORD_COUNT];
@@ -1968,6 +2001,313 @@ static void tick_attach(void *data, int32_t walker)
     pharaoh_walker_attach_to_tile(&((PharaohWindowsSimulation *)data)->tile_chain, walker);
 }
 
+/* ---- native tick 0x004D7090 ---- */
+
+static const int32_t outcome_zero = 0;
+static const int32_t outcome_tutorial_mission = 4; /* 0x005795E4, read from the pinned EXE */
+
+static PharaohFloat80 flood_from_int(void *d, int32_t v) { (void)d; return pharaoh_x87_from_i32(v); }
+static PharaohFloat80 flood_from_double(void *d, double v) { (void)d; return pharaoh_x87_from_double(v); }
+static PharaohFloat80 flood_multiply(void *d, PharaohFloat80 a, PharaohFloat80 b)
+{ (void)d; return pharaoh_x87_multiply80(a, b); }
+static PharaohFloat80 flood_divide(void *d, PharaohFloat80 a, PharaohFloat80 b)
+{ (void)d; return pharaoh_x87_divide80(a, b); }
+static PharaohFloat80 flood_subtract(void *d, PharaohFloat80 a, PharaohFloat80 b)
+{ (void)d; return pharaoh_x87_subtract80(a, b); }
+static uint8_t flood_compare(void *d, PharaohFloat80 a, PharaohFloat80 b)
+{ (void)d; return pharaoh_x87_compare_c0(a, b); }
+static int32_t flood_truncate(void *d, PharaohFloat80 v)
+{ (void)d; return (int32_t)(uint32_t)pharaoh_x87_truncate80(&v); }
+
+static const double flood_list_scale = 100.0;  /* 0x0056F470 */
+static const double flood_list_divisor = 25.0; /* 0x0056F678 */
+
+static int32_t flood_scaled_count(void *data, int32_t count, const double *scale,
+    const double *divisor)
+{
+    const PharaohFloat80 factor = pharaoh_x87_from_double(*scale);
+    const PharaohFloat80 value = pharaoh_x87_divide80(
+        pharaoh_x87_multiply80(pharaoh_x87_from_i32(count), factor),
+        pharaoh_x87_multiply80(pharaoh_x87_from_double(*divisor), factor));
+    (void)data;
+    return (int32_t)(uint32_t)pharaoh_x87_truncate80(&value);
+}
+
+static uint8_t flood_fertility(void *data, int32_t depth, double first, double second)
+{
+    (void)data;
+    return (uint8_t)pharaoh_x87_i32_multiply_pair(depth, &first, &second);
+}
+
+static void flood_process_tile(void *data, PharaohFloodTile *tile, uint32_t mode)
+{
+    pharaoh_flood_tile_update_live(&((PharaohWindowsSimulation *)data)->flood_tile, tile,
+        (uint8_t)mode);
+}
+
+static void flood_process_list(void *data, PharaohFloodList *list, uint32_t mode,
+    int32_t percent, uint8_t all)
+{
+    pharaoh_flood_list_process(list, &((PharaohWindowsSimulation *)data)->flood_process, mode,
+        (uint32_t)percent, all);
+}
+
+static void flood_clear_list(void *data, PharaohFloodList *list)
+{
+    const PharaohFloodListAdvanceOperations o = {&((PharaohWindowsSimulation *)data)->flood_process,
+        pharaoh_flood_list_process_callback};
+    pharaoh_flood_list_advance_recede_pass(list, &o);
+}
+
+static void flood_begin(void *data, PharaohFloodWorld *world)
+{
+    (void)world;
+    pharaoh_floods_begin_season(&((PharaohWindowsSimulation *)data)->flood_begin);
+}
+
+/* 0x00489510 sums farms and granaries; without them both totals are zero and
+   it posts nothing. Its farm owners are not bound to the host yet. */
+static void flood_farm_warning(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohBuildingTypeRecord *b = s->saved->view.buildings;
+    for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
+        if (b[id].state == 1 && (b[id].building_type == 71 || b[id].building_type == 191
+                || (uint8_t)pharaoh_building_is_farm(b, id) != 0)) {
+            s->unbound_callbacks |= MISSING_FARM_WARNING;
+            return;
+        }
+    }
+}
+
+/* The native IDIV raises the processor fault here. */
+static void flood_divide_fault(void *data)
+{
+    volatile int32_t zero = 0, one = 1;
+    (void)data;
+    one = one / zero;
+}
+
+static void walker_action_unbound(void *data)
+{
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WALKER;
+}
+
+/* 0x0051F780 is a single RET (types 0, 72 and 94 of table 0x005DC28C). */
+static void walker_action_none(void *data) { (void)data; }
+
+/* Native 0x005DC28C. The action functions are not translated yet. */
+static void (*walker_actions[256])(void *);
+
+static int monuments_step(const PharaohWindowsSimulation *s);
+
+static void native_undo(void *data)
+{
+    pharaoh_map_update_undo_timer(&((PharaohWindowsSimulation *)data)->undo_timer);
+}
+
+static void native_city(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_city_tick_phase(&s->tick, &s->tick_ops);
+}
+
+static void native_floods(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    /* Flooded farms are redrawn through the mission renderer (first frame: unset). */
+    if (s->farm_growth.draw == NULL || s->farm_growth.draw->surface == NULL) return;
+    s->flood_tile.farm_draw = s->farm_growth.draw;
+    pharaoh_flood_season_update_live(&s->flood_season);
+}
+
+static void native_walkers(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    if (!lifecycle_bound_ok(s) || s->walker_cycle.profile->get_tick_count == NULL) return;
+    pharaoh_walker_update_cycle_live(&s->walker_cycle);
+}
+
+static void native_monuments(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    if (!monuments_step(s)) s->unbound_callbacks |= MISSING_MONUMENT_ANIMATION;
+}
+
+static uint8_t earthquake_unbound(void *data, PharaohScenarioEvent *event)
+{
+    (void)event;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_EARTHQUAKE;
+    return 0;
+}
+
+static void native_earthquakes(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6);
+    const int16_t *entry = metadata(s, 0x00784c60u);
+    if (manager == NULL) return;
+    PharaohEventScanContext c = {.events = (PharaohScenarioEvent *)(void *)(manager + 4),
+        .event_count = (const int32_t *)(const void *)manager, .manager = manager,
+        .editor_active = &s->messages.editor_active, .entry_point_x = entry,
+        .entry_point_y = entry + 1, .user_data = s, .earthquake_due = earthquake_unbound};
+    pharaoh_events_check_earthquakes(&c);
+}
+
+static uint8_t outcome_resources(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_monument_resources_complete(metadata(s, 0x00784e78u), metadata(s, 0x00784de8u));
+}
+
+static void outcome_unbound(void *data)
+{
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_OUTCOME;
+}
+
+static void outcome_transition(void *data, int32_t a, int32_t b, int32_t c)
+{
+    (void)a; (void)b; (void)c;
+    outcome_unbound(data);
+}
+
+static void outcome_video(void *data, const char *path, int32_t x, int32_t y, int32_t a, int32_t b)
+{
+    (void)path; (void)x; (void)y; (void)a; (void)b;
+    outcome_unbound(data);
+}
+
+static void outcome_slot(void *data, int32_t slot)
+{
+    /* 0x004F52F0 is a pure query here; the native caller ignores its result. */
+    (void)data; (void)slot;
+}
+
+static void native_outcome(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    if (!tutorial_ready(s)) return;
+    s->g.outcome_window = 0;
+    pharaoh_mission_evaluate_outcome_live(&s->outcome);
+    if (s->g.outcome_window != 0) {
+        /* The victory window 0x43 has no host screen: keep it unshown. */
+        const int32_t unshown = 0;
+        memcpy((uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player] + 0x4718,
+            &unshown, sizeof unshown);
+        outcome_unbound(s);
+    }
+}
+
+static void bind_native_tick(PharaohWindowsSimulation *s)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const PharaohMapBuildingUndo *undo = pharaoh_mission_scene_undo(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohFloodWorld *world = pharaoh_mission_scene_flood_world(s->scene);
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6);
+    const int32_t *current = (const int32_t *)(const void *)s->tick.current_player;
+    uint8_t *players = (uint8_t *)(void *)v->players;
+
+    s->g.recede_tick = s->g.last_recede_tick = -1;
+    pharaoh_flood_simulation_initialize_scale(&s->g.flood_year_scale);
+    s->flood_search = (PharaohMapWaterSearch){
+        .water = (const int8_t *)(const void *)routing->water, .walker_ids = v->walker_ids,
+        .origin = geometry->grid_start, .minimum_x = surface->geometry->diamond_x_min,
+        .minimum_y = surface->geometry->diamond_y_min,
+        .maximum_x = surface->geometry->diamond_x_max,
+        .maximum_y = surface->geometry->diamond_y_max};
+    s->flood_end = (PharaohFloodEndContext){.world = world, .walkers = v->walkers,
+        .flood_depth = (const int8_t *)(const void *)routing->water, .water = &s->flood_search,
+        .tile_chain = &s->tile_chain};
+    s->flood_tile = (PharaohFloodTileLiveContext){
+        .terrain = v->terrain, .fertility = v->meadow_value, .footprint = v->properties,
+        .native_tile_byte = v->building_damage_grid, .building_ids = v->building_ids,
+        .buildings = v->buildings, .chain = &s->tile_chain,
+        .players = (PharaohFloodTilePlayer *)(void *)v->players, .current_player = current,
+        .map_origin = &geometry->grid_start, .adjacent_tile = &s->g.adjacent_tile,
+        .adjacent_flags = s->g.adjacent_flags, .routing = routing, .surface = surface,
+        .occupancy = pharaoh_mission_scene_occupancy(s->scene), .numeric_user = s,
+        .fertility_x87 = flood_fertility};
+    s->flood_process = (PharaohFloodProcessOperations){.user_data = s, .scale = &flood_list_scale,
+        .divisor = &flood_list_divisor, .scaled_count = flood_scaled_count,
+        .process_tile = flood_process_tile};
+    s->flood_numeric = (PharaohFloodSeasonNumeric){s, flood_from_int, flood_from_double,
+        flood_multiply, flood_divide, flood_subtract, flood_compare, flood_truncate};
+    s->flood_begin = (PharaohFloodSeasonContext){.world = world,
+        .settings = (PharaohFloodplainSettings *)(void *)world->reserved_32c40,
+        .players = (const PharaohFloodPlayer *)(const void *)v->players,
+        .current_player = s->tick.current_player, .buildings = v->buildings,
+        .random = &s->host->game_random_generator, .crt_random = s->random};
+    s->flood_season = (PharaohFloodSeasonLive){.world = world,
+        .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .year = (const int32_t *)(const void *)s->day.year,
+        .month = (const int32_t *)(const void *)s->day.month,
+        .day = (const int32_t *)(const void *)s->day.day, .tick = s->tick.tick,
+        .year_scale = &s->g.flood_year_scale, .recalculate = &s->g.recalculate_health,
+        .recede_tick = &s->g.recede_tick, .last_recede_tick = &s->g.last_recede_tick,
+        .processed = &s->g.yearly_counter, .numeric = &s->flood_numeric, .user = s,
+        .farm_warning = flood_farm_warning, .begin_flood = flood_begin,
+        .end_flood = &s->flood_end, .clear_list = flood_clear_list,
+        .process_list = flood_process_list, .divide_fault = flood_divide_fault};
+    s->undo_timer = (PharaohUndoTickLive){.active = &s->g.yearly_counter,
+        .enabled = (int32_t *)(void *)undo->available, .ticks = s->lifecycle.undo_ticks,
+        .kind = s->lifecycle.building_tool, .count = (const int32_t *)(const void *)undo->count,
+        .earthquake = manager != NULL ? manager + 0x48b4 : &s->g.zero_byte,
+        .redraw = &s->g.redraw, .snapshot = undo->backup, .ids = undo->ids,
+        .buildings = v->buildings};
+    for (int32_t i = 0; i < 256; ++i) {
+        walker_actions[i] = i == 0 || i == 72 || i == 94 ? walker_action_none : walker_action_unbound;
+    }
+    s->walker_cycle = (PharaohWalkerUpdateCycleLive){.players = players, .current_player = current,
+        .walkers = v->walkers,
+        .current_walker = native_or(s, PHARAOH_SCENE_NATIVE_CURRENT_WALKER, 4,
+            &s->g.current_walker_id),
+        .active_count = &s->g.active_walkers,
+        .profile = pharaoh_mission_scene_walker_profile(s->scene), .lifecycle = &s->lifecycle,
+        .user = s, .actions = walker_actions};
+    s->outcome = (PharaohMissionOutcomeLive){.players = players, .current_player = current,
+        .disabled = metadata(s, 0x00784b60u), .population_failure = &s->g.population_failure,
+        .outcome = &s->g.outcome, .rating_enabled = metadata(s, 0x00784c3cu),
+        .rating_threshold = metadata(s, 0x00784c24u),
+        .population_enabled = metadata(s, 0x00784c58u),
+        .population_threshold = metadata(s, 0x00784c5cu),
+        .building_count = metadata(s, 0x00784c34u), .building_kind = metadata(s, 0x00784c38u),
+        .survival_mode = metadata(s, 0x00784c48u), .deadline_mode = metadata(s, 0x00784c50u),
+        .deadline_year = native(s, PHARAOH_SCENE_NATIVE_DEADLINE_YEAR, 4),
+        .year = (const int32_t *)(const void *)s->day.year,
+        .mission_id = &s->host->settings.mission_id,
+        .advisor_override = &s->host->settings.is_custom_scenario,
+        .tutorial_mission = &outcome_tutorial_mission,
+        .tutorial_required = s->tutorial.flags + 10, .tutorial_completed = s->tutorial.flags + 11,
+        .suppress_outcome = (const int32_t *)(const void *)&s->messages.editor_active,
+        .force_win = &s->g.force_win, .game_speed_flag = &s->g.autosave_done,
+        .window_id = &s->g.outcome_window, .redraw = &s->g.redraw,
+        .construction_tool = &s->g.outcome_tool, .popup = (int32_t *)(void *)&s->g.event_popup,
+        .video_flag_a = &s->g.outcome_flags[0], .video_flag_b = &s->g.outcome_flags[1],
+        .video_flag_c = &s->g.outcome_flags[2], .video_mode = &s->g.outcome_video,
+        .victory_alternate = &s->g.victory_alternate,
+        .screen_width = &outcome_zero, .screen_height = &outcome_zero,
+        .buildings = v->buildings, .tutorial = &s->tutorial, .messages = &s->messages.publish,
+        .user = s, .resources_complete = outcome_resources, .check_slot = outcome_slot,
+        .lose_prepare = outcome_unbound, .timed_transition = outcome_transition,
+        .clear_video = outcome_unbound, .start_video = outcome_video};
+    s->native_ops = (PharaohSimulationTickOperations){.user_data = s,
+        .reduce_undo_time = native_undo, .dispatch_city_simulation = native_city,
+        .update_floods = native_floods, .update_walkers = native_walkers,
+        .animate_monuments = native_monuments, .process_earthquakes = native_earthquakes,
+        .check_city_victory = native_outcome};
+    s->native_tick = (PharaohSimulationTickContext){
+        .random_generator = &s->host->game_random_generator,
+        .animation_counters = &s->g.animation,
+        .suppress_flood_event = (const int32_t *)(const void *)&s->messages.editor_active,
+        .flood_state = &world->state,
+        .osiris_flood_destroys_farms = player_cell(s, 0xea6208u),
+        .city_player_one_countdown = (int16_t *)(void *)(players + 0x716c), /* 0x00EA89DC */
+        .operations = &s->native_ops};
+}
+
 static void bind(PharaohWindowsSimulation *s)
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -2154,8 +2494,9 @@ static void bind(PharaohWindowsSimulation *s)
             if (load->building_tiles == NULL) load->building_tiles = &s->tiles;
             s->ferry=(PharaohFerryContext){v->buildings,v->walkers,native(s,PHARAOH_SCENE_NATIVE_SLOT_WALKERS,2),
                 native(s,PHARAOH_SCENE_NATIVE_FERRY_QUEUES,50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),NULL};
-            s->roads=(PharaohRouteTilePlacementContext){surface_live,&s->g.road_world_x,
-                &s->g.road_world_y,&s->g.roads_placed};
+            s->roads=(PharaohRouteTilePlacementContext){surface_live,
+                &surface_live->geometry->diamond_x_min,  /* 0x00BCA2E8/EC */
+                &surface_live->geometry->diamond_y_min,&s->g.roads_placed};
             /* Only the gatehouse parts and routing members are read by the
                venue/gatehouse removal children (0x004BFEE0 family). */
             s->undo_commit.gatehouse_parts=pharaoh_temple_image_tables.gate_parts; /* 0x005DF818 */
@@ -2412,7 +2753,7 @@ static void bind(PharaohWindowsSimulation *s)
             .players=players,.current_player=(const int32_t *)(const void *)current_player,
             .row_count=&s->g.map_height,.row_tile=surface->row_start_offset,
             .row_begin=surface->row_x_start,.row_end=surface->row_x_end,
-            .terrain=v->terrain,.growth=v->fertility,.candidate_tiles=s->g.candidate_tiles,
+            .terrain=v->terrain,.growth=v->variation_tag /* 0x00A43EAC */,.candidate_tiles=s->g.candidate_tiles,
             .water_found=&s->g.vegetation_found[0],.water_present=&s->g.vegetation_found[1],
             .land_found=&s->g.vegetation_found[2],.land_present=&s->g.vegetation_found[3],
             .land_base=rates,.water_base=rates!=NULL?rates+1:NULL,
@@ -2497,6 +2838,7 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
         free(s);
         return NULL;
     }
+    bind_native_tick(s);
     return s;
 }
 
@@ -2528,7 +2870,7 @@ void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation)
 void pharaoh_windows_simulation_tick(PharaohWindowsSimulation *simulation)
 {
     if (simulation != NULL) {
-        pharaoh_city_tick_phase(&simulation->tick, &simulation->tick_ops);
+        pharaoh_simulation_tick_run(&simulation->native_tick);
     }
 }
 

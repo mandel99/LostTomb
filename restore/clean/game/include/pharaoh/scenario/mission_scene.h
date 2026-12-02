@@ -104,6 +104,9 @@ const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const Pharao
 const PharaohMissionSceneProgram *pharaoh_mission_scene_program(const PharaohMissionScene *scene);
 PharaohBuildMenuContext *pharaoh_mission_scene_build_menu_live(PharaohMissionScene *scene);
 PharaohSceneRouting *pharaoh_mission_scene_routing(PharaohMissionScene *scene);
+/* Walker action profile 0x00489A80 state owned by the scenario start. */
+struct PharaohWalkerActionProfileState;
+struct PharaohWalkerActionProfileState *pharaoh_mission_scene_walker_profile(PharaohMissionScene *scene);
 /* Shared route scratch: distances 0x00EED760 and queue 0x00F203A0. */
 struct PharaohRoutingSearchState;
 struct PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMissionScene *scene);

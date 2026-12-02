@@ -35,4 +35,13 @@ void pharaoh_x87_route_coordinate(int32_t origin,uint32_t ratio_bits,
 uint32_t pharaoh_x87_route_compare(int32_t integer,uint32_t float_bits);
 
 int64_t pharaoh_x87_sqrt_truncate_i32(int32_t squared);
+
+/* Single x87 operations with the inherited precision and rounding. */
+PharaohFloat80 pharaoh_x87_from_i32(int32_t value);
+PharaohFloat80 pharaoh_x87_from_double(double value);
+PharaohFloat80 pharaoh_x87_multiply80(PharaohFloat80 first,PharaohFloat80 second);
+PharaohFloat80 pharaoh_x87_divide80(PharaohFloat80 first,PharaohFloat80 second);
+PharaohFloat80 pharaoh_x87_subtract80(PharaohFloat80 first,PharaohFloat80 second);
+/* FCOMPP status C0: 1 when first < second (or unordered). */
+uint8_t pharaoh_x87_compare_c0(PharaohFloat80 first,PharaohFloat80 second);
 #endif

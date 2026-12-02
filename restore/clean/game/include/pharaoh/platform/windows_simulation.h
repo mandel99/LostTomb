@@ -28,16 +28,18 @@ void pharaoh_windows_simulation_bind_farm_draw(PharaohWindowsSimulation *simulat
     const struct PharaohFarmTileDrawContext *draw);
 void pharaoh_windows_simulation_destroy(PharaohWindowsSimulation *simulation);
 
-/* One native simulation tick (one of the 51 phases; the day tick after 50). */
+/* One native simulation tick 0x004D7090: random and animation counters, undo timer,
+   city phase 0x00451C50 (the day tick after 50), floods, walkers and outcome. */
 void pharaoh_windows_simulation_tick(PharaohWindowsSimulation *simulation);
 
 /* Bit n set: PharaohTickStep / PharaohDayTickStep n was reached but is not
    bound to its clean owner yet. */
 uint64_t pharaoh_windows_simulation_unbound_tick_steps(const PharaohWindowsSimulation *simulation);
 uint64_t pharaoh_windows_simulation_unbound_day_steps(const PharaohWindowsSimulation *simulation);
-/* Bit 0 armies, 1 gods, 2 building group, 3 sound close, 4 water refresh,
-   5 marshland refresh, 6 walker attach, 7 ratings, 8 autosave, 9 message,
-   10 tutorial flag: callbacks reached without a bound owner. */
+/* Bit 0 armies, 1 gods, 2 god effect, 3 sound close, 4 invasion,
+   5 walker action, 6 monument animation, 7 ratings, 8 autosave, 9 message,
+   10 tutorial flag, 11 mission outcome, 12 earthquake, 13 farm warning:
+   callbacks reached without a bound owner. */
 uint32_t pharaoh_windows_simulation_unbound_callbacks(const PharaohWindowsSimulation *simulation);
 /* Saved tick, day, month and year (0x0078D7CC/C4/C0/BC). */
 void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation, int32_t out[4]);
