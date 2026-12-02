@@ -590,7 +590,8 @@ static void append_gap(char *text,size_t size,const char *name,int32_t *count)
    the dispatcher handled the frame; 0 keeps the legacy navigation path. */
 int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *scroll_input,
-    const PharaohCameraScrollContext *scroll)
+    const PharaohCameraScrollContext *scroll,const PharaohCityMapInputContext *map,
+    int32_t *construction_place_ok)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
     if(u==NULL||u->current_window==NULL||u->editor_flag==NULL||h->game_input==NULL)
@@ -642,6 +643,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .editor_headers=u->editor_menu,.minimap=&u->minimap_click,
         .minimap_hover=&u->navigation_hover,.top_info_focus=&u->top_info_focus,
         .menu_bar=&u->menu_bar_state,.dropdown=&u->menu_dropdown,
+        .map=map,.construction_place_ok=(uint32_t *)(void *)construction_place_ok,
         .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
         .buttons=&u->input_tables,.scroll_input=scroll_input,.scroll=scroll};
     const PharaohCityIngameDispatchContext *const c=&context;
@@ -650,9 +652,8 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
 #define NOTE_GAP(member) do{if(c->member==NULL)append_gap(gap,sizeof(gap),#member,&missing);}while(0)
     NOTE_GAP(editor_map_preview);
     NOTE_GAP(tutorial); NOTE_GAP(rotate); NOTE_GAP(top_info_left_edges);
-    NOTE_GAP(messages); NOTE_GAP(tooltip); NOTE_GAP(build_menu); NOTE_GAP(map);
+    NOTE_GAP(messages); NOTE_GAP(tooltip); NOTE_GAP(build_menu);
     NOTE_GAP(selection); NOTE_GAP(construction); NOTE_GAP(drag); NOTE_GAP(finish);
-    NOTE_GAP(construction_place_ok);
 #undef NOTE_GAP
     if(missing!=0) {
         static int32_t reported=0;
