@@ -1055,9 +1055,13 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .font_id=(const int32_t *)(const void *)&h->sprite_tags[634].image_index,
             .suffix=" "}; /* Native57C048 */
         const int debug_active=r->debug_building_info||r->debug_evolve_info||r->debug_walker_info;
-        /* The building ghost is bound only for tool 0. With a
-           construction tool selected the city still renders, without the ghost. */
-        r->ghost_skipped=r->construction_tool!=0;
+        /* The construction host binds the ghost of its bound tools. Any other
+           tool still renders the city, without the ghost. */
+        r->ghost_skipped=r->construction_tool!=0&&
+            (pharaoh_windows_city_construction_bind_ghost(r->construction,&r->building_ghost,
+                &r->image_draw)==0||
+             pharaoh_city_building_ghost_support(&r->building_ghost).status!=
+                PHARAOH_BUILDING_GHOST_READY);
         if(r->ghost_skipped&&r->ghost_skip_reported==0) {
             r->ghost_skip_reported=1;
             pharaoh_windows_diagnostic_log("LostTomb: building ghost skipped while a construction tool is selected (ghost owners unbound)\n");
