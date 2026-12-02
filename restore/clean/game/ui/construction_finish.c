@@ -28,9 +28,12 @@ PharaohPercentageScaleStatus pharaoh_construction_finish(
         (void)pharaoh_native_return_zero_0047d350();
         tool=*input->tool;
     }
-    const int32_t y2=*input->end_y,y1=*input->start_y;
-    const int32_t x2=*input->end_x,x1=*input->start_x;
+    /* Native 00405E90 passes 6059E0 (end_x), 6059D8 (end_y), 6059DC (start_x),
+       6059D4 (start_y) to 004728A0. Drag 00405D90 passes the same order to
+       0046FEF0, and C's drag preview uses end_x/end_y first. */
+    const int32_t y2=*input->end_y,x2=*input->end_x;
+    const int32_t y1=*input->start_y,x1=*input->start_x;
     const int32_t orientation=*c->orientation;
     const uint32_t player=*commit->allocation->current_player;
-    return pharaoh_construction_commit(commit,player,orientation,x1,y1,x2,y2,tool);
+    return pharaoh_construction_commit(commit,player,orientation,x2,y2,x1,y1,tool);
 }
