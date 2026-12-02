@@ -2,7 +2,6 @@
 #include "pharaoh/building/type_queries.h"
 #include <stddef.h>
 
-_Static_assert(sizeof(PharaohMinimapFormationStatus)==144,"native formation status stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,herd_target_id_60)==0x60 &&
     offsetof(PharaohWalkerQueryRecord,action_state)==0x38,"native aliased classifier fields");
 
@@ -14,7 +13,7 @@ int32_t pharaoh_minimap_walker_land_kind(const PharaohMinimapWalkers *c,int32_t 
     while(id!=0) {
         const PharaohWalkerQueryRecord *w=&c->walkers[id];
         const uint8_t type=w->type;
-        if(type>=11 && type<=13) return c->formation_status[w->herd_target_id_60].value<0;
+        if(type>=11 && type<=13) return c->formations[w->herd_target_id_60].minimap_status<0;
         if((type>=43 && type<=57) || type==99 || (type==41 && w->action_state==11)) return 2;
         if((uint8_t)pharaoh_building_type_is_004ea9c0_group(type)!=0) return 3;
         id=w->next_walker_id_on_same_tile;

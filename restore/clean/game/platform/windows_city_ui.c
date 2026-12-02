@@ -560,7 +560,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .terrain=saved->view.terrain,.buildings=saved->view.building_ids,.walkers=saved->view.walker_ids,
         .edges=saved->view.edges,.random=saved->view.random,.extra=saved->destinations[14],
         .pixel_mode=images->pixel_mode,.overlay=scene->overlay,.editor_active=editor,.editor_view=&u->editor_view,
-        .color_variant=saved->view.metadata+0x3d8,.show_all=&u->show_all,
+        .color_variant=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,1),.show_all=&u->show_all,
         .screen_width=images->screen_width,.screen_height=images->screen_height,
         .land=&groups[410],.rock=&groups[411],.trees=&groups[412],.water=&groups[414],.road=&groups[415],
         .building=&groups[416],.overlay_image=&groups[418],.garden=&groups[420],.black=&groups[421],
@@ -579,8 +580,10 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .special_image=&groups[492],.building_image=&groups[416],.tint=scene->tint,
         .user_data=u,.draw_sprite=sprite};
     u->minimap_walkers=(PharaohMinimapWalkers){.walkers=saved->view.walkers,
-        .formation_status=(const PharaohMinimapFormationStatus *)(const void *)
-            ((const uint8_t *)saved->destinations[24]+130),.overlay=scene->overlay};
+        .formations=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_FORMATIONS,
+            PHARAOH_ARMY_FORMATION_COUNT*sizeof(PharaohArmyFormation)),
+        .overlay=scene->overlay};
     u->walker_overlay=(PharaohWalkerOverlayContext){scene->overlay,saved->view.current_player,
         saved->view.walkers,saved->view.buildings,saved->view.players};
     pharaoh_minimap_bind_walker_overlay(&u->minimap_walkers,&u->walker_overlay);
