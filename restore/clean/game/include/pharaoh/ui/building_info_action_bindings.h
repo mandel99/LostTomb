@@ -7,12 +7,7 @@
 #include "pharaoh/ui/selection_button_actions.h"
 #include "pharaoh/ui/unit_command_ui.h"
 #include "pharaoh/ui/advisor_open.h"
-
-/* Actual EA5EE4 DWORD view, one49D8-byte player bank apart. */
-typedef struct PharaohInfoSelectedBuildingPlayer {
-    uint32_t selected_building;
-    uint8_t reserved_04[0x49d8-4];
-} PharaohInfoSelectedBuildingPlayer;
+#include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohBuildingInfoActionProviders {
     PharaohBuildingInfoLiveContext *ui;
@@ -20,7 +15,7 @@ typedef struct PharaohBuildingInfoActionProviders {
     const PharaohBuildingInfoActionsLiveContext *actions;
     const PharaohUnitCommandUiContext *units;
     const PharaohAdvisorOpenContext *advisors;
-    PharaohInfoSelectedBuildingPlayer *selected_buildings;
+    PharaohScenarioPlayerRuntime *players;
     const uint32_t *current_player;
     /* Same synchronous non-returning #DE endpoint contract as init bindings.
      * All diagnostic percentage statuses must leave permanently, preserving
