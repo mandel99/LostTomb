@@ -5,11 +5,6 @@
 typedef struct PharaohTutorialMissionMessagesContext {
     const PharaohTutorialCompletionContext *completion;
     const uint16_t *allowed_legions; /*784D2A,three WORDs*/
-    /* Actual pre-existing15-word parameter block consumed by4E0CF0.
-       Native417B40 writes only slots1,0,8; retain every other word.
-       Their copied values have real record/text/choice-mask consumers.
-       Do not supply invented zeros or unobserved extra stack bytes. */
-    int16_t *retained_parameters;
 } PharaohTutorialMissionMessagesContext;
 
 /* Complete00417B40 with its live message-packet input made explicit.

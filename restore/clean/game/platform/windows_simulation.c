@@ -235,6 +235,7 @@ struct PharaohWindowsSimulation {
     const PharaohSidebarBuildButton *menu_buttons[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT];
     uint8_t *menu_animation[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT];
     PharaohTutorialCompletionContext tutorial;
+    PharaohTutorialMissionMessagesContext tutorial_messages;
     PharaohTempleWageBonusContext food_requested_city, food_selected_city;
     PharaohFoodRateContext food_rate;
     PharaohCityFoodContext food_player_one;
@@ -3161,6 +3162,9 @@ static void bind(PharaohWindowsSimulation *s)
             .advisor_override=&s->host->settings.is_custom_scenario, /* 0x00E38EBC */
             .rules=pharaoh_mission_scene_program(s->scene)->menu_tables->tutorial_rules,
             .counts=&s->menu_counts,.messages=&s->messages.publish};
+        s->tutorial_messages=(PharaohTutorialMissionMessagesContext){
+            .completion=&s->tutorial,
+            .allowed_legions=native(s,PHARAOH_SCENE_NATIVE_ALLOWED_LEGIONS,6)};
         s->food_requested_city=(PharaohTempleWageBonusContext){v->buildings,
             (const uint16_t *)(const void *)&player_one->temple_complex_enabled,
             &player_one->temple_complex_building_id};
@@ -3443,6 +3447,15 @@ const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_comp
     const PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL && simulation->tutorial.flags != NULL ? &simulation->tutorial : NULL;
+}
+
+const PharaohTutorialMissionMessagesContext *pharaoh_windows_simulation_tutorial_messages(
+    const PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->messages_bound &&
+        simulation->tutorial_messages.completion != NULL &&
+        simulation->tutorial_messages.allowed_legions != NULL ?
+        &simulation->tutorial_messages : NULL;
 }
 
 const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
