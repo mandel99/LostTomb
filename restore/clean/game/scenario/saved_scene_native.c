@@ -126,6 +126,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_RIVER_ENTRY:return 0x00784c8cu;
     case PHARAOH_SCENE_NATIVE_VEGETATION_RATES:return 0x00978d88u;
     case PHARAOH_SCENE_NATIVE_ROUTE_SEARCH_COUNT:return 0x00eadfd4u;
+    case PHARAOH_SCENE_NATIVE_WATER_LIFT_LIST:return 0x0078e178u;
     case PHARAOH_SCENE_NATIVE_FOOD_UPDATE_EDITOR:return 0x00ea624au;
     case PHARAOH_SCENE_NATIVE_FERRY_QUEUES:return 0x00eaaf68u;
     case PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE:return 0x00eadcd4u;
