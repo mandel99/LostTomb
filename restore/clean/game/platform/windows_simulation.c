@@ -649,38 +649,40 @@ static void finance_write(uint8_t *city, uint32_t offset, uint32_t value)
 
 static void finance_load(const PharaohWindowsSimulation *s, PharaohFinanceLedger *f)
 {
-    const uint8_t *city=(const uint8_t *)(const void *)&s->saved->view.players[*s->tick.current_player];
+    const PharaohScenarioPlayerRuntime *city=&s->saved->view.players[*s->tick.current_player];
+    const uint8_t *raw=(const uint8_t *)(const void *)city;
     memset(f,0,sizeof *f);
-    f->treasury=(int32_t)finance_read(city,0x000c); f->worker_count=finance_read(city,0x2bf4);
-    f->wage_rate=finance_read(city,0x2c08); f->wages_current_year=finance_read(city,0x2c14);
-    f->wages_previous_year=finance_read(city,0x2c1c); f->wage_units_current_year=finance_read(city,0x44dc);
-    f->wage_units_previous_year=finance_read(city,0x45a8); f->trade_income_current_year=finance_read(city,0x2c64);
-    f->trade_income_previous_year=finance_read(city,0x2c68); f->trade_expense_current_year=finance_read(city,0x2c6c);
-    f->trade_expense_previous_year=finance_read(city,0x2c70); f->construction_current_year=finance_read(city,0x2c8c);
-    f->construction_previous_year=finance_read(city,0x2c88); f->interest_current_year=finance_read(city,0x2c74);
-    f->interest_previous_year=finance_read(city,0x2c78); f->salary_value=finance_read(city,0x2c98);
-    f->salary_enabled=finance_read(city,0x499c); f->salary_current_year=finance_read(city,0x2ca0);
-    f->salary_previous_year=finance_read(city,0x2c90); f->salary_total=finance_read(city,0x4450);
-    f->sundries_current_year=finance_read(city,0x2c84); f->sundries_previous_year=finance_read(city,0x2c80);
-    memcpy(&f->festival_cost_current_year,city+0x448c,sizeof(uint16_t));
-    memcpy(&f->festival_cost_previous_year,city+0x448e,sizeof(uint16_t));
-    f->festival_events_current_year=finance_read(city,0x4784);
-    f->requests_festivals_current_year=finance_read(city,0x4758);
-    f->requests_festivals_previous_year=finance_read(city,0x4754);
+    f->treasury=city->treasury; f->worker_count=(uint32_t)city->labor_employed;
+    f->wage_rate=city->wage_rate; f->wages_current_year=city->wages_current_year;
+    f->wages_previous_year=city->wages_previous_year; f->wage_units_current_year=finance_read(raw,0x44dc);
+    f->wage_units_previous_year=finance_read(raw,0x45a8); f->trade_income_current_year=city->trade_income_current_year;
+    f->trade_income_previous_year=city->trade_income_previous_year; f->trade_expense_current_year=city->trade_expense_current_year;
+    f->trade_expense_previous_year=city->trade_expense_previous_year; f->construction_current_year=city->construction_current_year;
+    f->construction_previous_year=city->construction_previous_year; f->interest_current_year=city->interest_current_year;
+    f->interest_previous_year=city->interest_previous_year; f->salary_value=(uint32_t)city->salary;
+    f->salary_enabled=finance_read(raw,0x499c); f->salary_current_year=city->salary_current_year;
+    f->salary_previous_year=city->salary_previous_year; f->salary_total=finance_read(raw,0x4450);
+    f->sundries_current_year=city->sundries_current_year; f->sundries_previous_year=city->sundries_previous_year;
+    memcpy(&f->festival_cost_current_year,raw+0x448c,sizeof(uint16_t));
+    memcpy(&f->festival_cost_previous_year,raw+0x448e,sizeof(uint16_t));
+    f->festival_events_current_year=finance_read(raw,0x4784);
+    f->requests_festivals_current_year=finance_read(raw,0x4758);
+    f->requests_festivals_previous_year=finance_read(raw,0x4754);
 }
 
 static void finance_store(PharaohWindowsSimulation *s, const PharaohFinanceLedger *f)
 {
-    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
-    finance_write(city,0x000c,(uint32_t)f->treasury); finance_write(city,0x2c14,f->wages_current_year);
-    finance_write(city,0x2c1c,f->wages_previous_year); finance_write(city,0x44dc,f->wage_units_current_year);
-    finance_write(city,0x45a8,f->wage_units_previous_year); finance_write(city,0x2c64,f->trade_income_current_year);
-    finance_write(city,0x2c68,f->trade_income_previous_year); finance_write(city,0x2c6c,f->trade_expense_current_year);
-    finance_write(city,0x2c70,f->trade_expense_previous_year); finance_write(city,0x2c8c,f->construction_current_year);
-    finance_write(city,0x2c88,f->construction_previous_year); finance_write(city,0x2c74,f->interest_current_year);
-    finance_write(city,0x2c78,f->interest_previous_year); finance_write(city,0x2ca0,f->salary_current_year);
-    finance_write(city,0x2c90,f->salary_previous_year); finance_write(city,0x4450,f->salary_total);
-    finance_write(city,0x2c84,f->sundries_current_year); finance_write(city,0x2c80,f->sundries_previous_year);
+    PharaohScenarioPlayerRuntime *player=&s->saved->view.players[*s->tick.current_player];
+    uint8_t *city=(uint8_t *)(void *)player;
+    player->treasury=f->treasury; player->wages_current_year=f->wages_current_year;
+    player->wages_previous_year=f->wages_previous_year; finance_write(city,0x44dc,f->wage_units_current_year);
+    finance_write(city,0x45a8,f->wage_units_previous_year); player->trade_income_current_year=f->trade_income_current_year;
+    player->trade_income_previous_year=f->trade_income_previous_year; player->trade_expense_current_year=f->trade_expense_current_year;
+    player->trade_expense_previous_year=f->trade_expense_previous_year; player->construction_current_year=f->construction_current_year;
+    player->construction_previous_year=f->construction_previous_year; player->interest_current_year=f->interest_current_year;
+    player->interest_previous_year=f->interest_previous_year; player->salary_current_year=f->salary_current_year;
+    player->salary_previous_year=f->salary_previous_year; finance_write(city,0x4450,f->salary_total);
+    player->sundries_current_year=f->sundries_current_year; player->sundries_previous_year=f->sundries_previous_year;
     memcpy(city+0x448c,&f->festival_cost_current_year,sizeof(uint16_t));
     memcpy(city+0x448e,&f->festival_cost_previous_year,sizeof(uint16_t));
     finance_write(city,0x4784,f->festival_events_current_year);

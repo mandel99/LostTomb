@@ -53,10 +53,29 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t unemployment_rate;
     uint8_t reserved_2c00[4];
     int32_t labor_unfilled;
-    uint8_t reserved_2c08[0x2c98 - 0x2c08];
+    uint32_t wage_rate;
+    uint8_t reserved_2c0c[8];
+    uint32_t wages_current_year;
+    uint8_t reserved_2c18[4];
+    uint32_t wages_previous_year;
+    uint8_t reserved_2c20[0x2c64 - 0x2c20];
+    uint32_t trade_income_current_year;
+    uint32_t trade_income_previous_year;
+    uint32_t trade_expense_current_year;
+    uint32_t trade_expense_previous_year;
+    uint32_t interest_current_year;
+    uint32_t interest_previous_year;
+    uint8_t reserved_2c7c[4];
+    uint32_t sundries_previous_year;
+    uint32_t sundries_current_year;
+    uint32_t construction_previous_year;
+    uint32_t construction_current_year;
+    uint32_t salary_previous_year;
+    uint8_t reserved_2c94[4];
     int32_t salary;
     int32_t rank_clamped;
-    uint8_t reserved_2ca0[0x001c];
+    uint32_t salary_current_year;
+    uint8_t reserved_2ca4[0x2cbc - 0x2ca4];
     int32_t treasury_copy;
     union {
         uint8_t reserved_2cc0[0x1618];
@@ -129,6 +148,12 @@ _Static_assert(offsetof(PharaohScenarioPlayerRuntime, native_value_0003) == 3 &&
     offsetof(PharaohScenarioPlayerRuntime, labor_free_workers) == 0x2bf8 &&
     offsetof(PharaohScenarioPlayerRuntime, unemployment_rate) == 0x2bfc &&
     offsetof(PharaohScenarioPlayerRuntime, labor_unfilled) == 0x2c04 &&
+    offsetof(PharaohScenarioPlayerRuntime, wage_rate) == 0x2c08 &&
+    offsetof(PharaohScenarioPlayerRuntime, wages_current_year) == 0x2c14 &&
+    offsetof(PharaohScenarioPlayerRuntime, wages_previous_year) == 0x2c1c &&
+    offsetof(PharaohScenarioPlayerRuntime, trade_income_current_year) == 0x2c64 &&
+    offsetof(PharaohScenarioPlayerRuntime, construction_current_year) == 0x2c8c &&
+    offsetof(PharaohScenarioPlayerRuntime, salary_current_year) == 0x2ca0 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_bonus_months) == 0x4984 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_penalty_months) == 0x4986 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_minor_penalty_months) == 0x4988 &&
