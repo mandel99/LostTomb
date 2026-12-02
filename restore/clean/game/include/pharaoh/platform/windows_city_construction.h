@@ -1,0 +1,58 @@
+#ifndef PHARAOH_PLATFORM_WINDOWS_CITY_CONSTRUCTION_H
+#define PHARAOH_PLATFORM_WINDOWS_CITY_CONSTRUCTION_H
+
+#include <stdint.h>
+
+#include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/ui/city_ingame_dispatch.h"
+
+/* Host owner of city-map selection, construction drag and commit. Saved state
+   comes from the mission scene; transient cells are owned here or borrowed
+   from the mission runtime. */
+typedef struct PharaohWindowsCityConstruction PharaohWindowsCityConstruction;
+
+/* Runtime cells already owned by the mission runtime (shared with its
+   map input, building ghost and right-click cancel). */
+typedef struct PharaohWindowsCityConstructionCells {
+    int32_t *tool;
+    int32_t *place_ok;
+    int32_t *anchor_tile;
+    int32_t *anchor_x,*anchor_y;
+    int32_t *map_x,*map_y;
+    uint8_t *selection_locked;
+    uint32_t *drag_started;
+    int32_t *start_x,*end_x,*start_y,*end_y;
+    int32_t *ferry_state,*ferry_first_building;
+    uint8_t *current_window;
+} PharaohWindowsCityConstructionCells;
+
+/* Returns NULL when the simulation or its message channel is not bound:
+   the commit posts city warnings through that channel. */
+PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
+    PharaohWindowsStartupHost *host,PharaohMissionScene *scene,
+    PharaohWindowsSimulation *simulation,
+    const PharaohWindowsCityConstructionCells *cells);
+void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *construction);
+
+/* Fill the construction members shared by the build popup and sidebar. */
+void pharaoh_windows_city_construction_bind_selection(
+    PharaohWindowsCityConstruction *construction,
+    PharaohCityBuildSelectionContext *selection);
+
+/* Set selection/construction/drag/finish when the current tool has every
+   commit owner bound. Other tools leave them NULL and the dispatcher keeps
+   its legacy map path. Returns 1 when the members were set. */
+int32_t pharaoh_windows_city_construction_bind_dispatch(
+    PharaohWindowsCityConstruction *construction,
+    PharaohCityIngameDispatchContext *dispatch);
+
+/* Diagnostic: log tool changes, drag start and each commit (cost, placed
+   count, highest building id) through LOSTTOMB_DIAGNOSTIC_LOG. */
+void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *construction);
+
+/* 1 when tool has a complete commit binding (0 = no tool). */
+int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool);
+
+#endif

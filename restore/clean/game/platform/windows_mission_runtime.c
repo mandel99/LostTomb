@@ -1,5 +1,6 @@
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include <mmsystem.h>
 #include "pharaoh/platform/windows_city_ui.h"
@@ -47,7 +48,9 @@ struct PharaohWindowsMissionRuntime {
     PharaohMissionScene *scene;
     /* Opt-in (LOSTTOMB_SIMULATION=1) city simulation tick binding. */
     PharaohWindowsSimulation *simulation;
-    uint8_t simulation_checked;
+    PharaohWindowsCityConstruction *construction; /* map construction owners */
+    uint8_t ghost_skipped,ghost_skip_reported;
+    uint8_t simulation_checked,simulation_enabled;
     uint64_t simulation_reported,simulation_logged;
     int32_t simulation_ticks_per_frame;
     PharaohRouteImage *route_images;
@@ -320,6 +323,7 @@ static void draw_city_footprint(void *data)
 {
     PharaohWindowsMissionRuntime *const r=data;
     /* Preflight below admits only the currently bound tool0 domain. */
+    if(r->ghost_skipped) return;
     (void)pharaoh_city_building_ghost(&r->building_ghost);
 }
 static void draw_city_grid_value(void *data,int32_t x,int32_t y)
@@ -545,6 +549,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
 void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 {
     if(r==NULL) return;
+    pharaoh_windows_city_construction_destroy(r->construction);
     pharaoh_windows_simulation_destroy(r->simulation);
     pharaoh_mission_scene_destroy(r->scene);pharaoh_mission_scene_program_destroy(r->program);
     free(r->image_pixels);free(r->image_group_first);
@@ -602,8 +607,8 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
 static uint32_t navigation_clock(void *data)
 {(void)data;return timeGetTime();}
 
-/* One simulation tick per city frame while enabled; native game-speed pacing
-   is not bound yet. Unbound steps are reported once per new set. */
+/* Initialize the shared city owners on the first city frame. Simulation ticks
+   remain opt-in until native game-speed pacing is bound. */
 static void run_simulation(PharaohWindowsMissionRuntime *r)
 {
     char text[160]="";
@@ -612,12 +617,30 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
         char flag[8];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
         r->simulation_checked=1;
-        if(n>0&&n<sizeof flag&&flag[0]=='1')
+        r->simulation_enabled=(uint8_t)(n>0&&n<sizeof flag&&flag[0]=='1');
+        r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
+        if(r->simulation!=NULL)
         {
-            r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
             (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->media,&r->directory,
                 &r->renderer.text);
             pharaoh_windows_simulation_bind_farm_draw(r->simulation,&r->farm_tiles);
+            {
+                const PharaohWindowsCityConstructionCells cells={.tool=&r->construction_tool,
+                    .place_ok=&r->construction_place_ok,.anchor_tile=&r->anchor_tile,
+                    .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y,
+                    .map_x=&r->mouse_tile_x,.map_y=&r->mouse_tile_y,
+                    .selection_locked=&r->selection_locked,
+                    .drag_started=&r->construction_drag_started,
+                    .start_x=&r->construction_start_x,.end_x=&r->construction_end_x,
+                    .start_y=&r->construction_start_y,.end_y=&r->construction_end_y,
+                    .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
+                    .current_window=r->window};
+                r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
+                    r->simulation,&cells);
+                pharaoh_windows_diagnostic_log(r->construction!=NULL?
+                    "LostTomb: city construction host bound (tools: housing)\n":
+                    "LostTomb: city construction host unavailable (no message channel)\n");
+            }
         }
         r->simulation_ticks_per_frame=1;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
@@ -625,7 +648,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
             if(ticks>0&&ticks<=10000) r->simulation_ticks_per_frame=(int32_t)ticks;
         }
     }
-    if(r->simulation==NULL) return;
+    if(r->simulation==NULL||r->simulation_enabled==0) return;
     for(int32_t i=0;i<r->simulation_ticks_per_frame;++i)
         pharaoh_windows_simulation_tick(r->simulation);
     unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
@@ -745,7 +768,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
            host lacks a real owner for any dispatcher member. */
         const int32_t dispatched=(entry_window==1||entry_window==3||entry_window==6)?
             pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera,
-                &r->map_input,&r->construction_place_ok,r->simulation):0;
+                &r->map_input,&r->construction_place_ok,r->simulation,r->construction):0;
         if(entry_window==2)
             pharaoh_windows_city_ui_sidebar_slide_input(h,mouse_x,mouse_y,&scroll,&camera);
         else if(entry_window==1&&dispatched==0)
@@ -1000,8 +1023,15 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .font_id=(const int32_t *)(const void *)&h->sprite_tags[634].image_index,
             .suffix=" "}; /* Native57C048 */
         const int debug_active=r->debug_building_info||r->debug_evolve_info||r->debug_walker_info;
-        if(r->construction_tool!=0||
-           pharaoh_city_building_ghost_support(&r->building_ghost).status!=PHARAOH_BUILDING_GHOST_READY||
+        /* The building ghost is bound only for tool 0. With a
+           construction tool selected the city still renders, without the ghost. */
+        r->ghost_skipped=r->construction_tool!=0;
+        if(r->ghost_skipped&&r->ghost_skip_reported==0) {
+            r->ghost_skip_reported=1;
+            pharaoh_windows_diagnostic_log("LostTomb: building ghost skipped while a construction tool is selected (ghost owners unbound)\n");
+        }
+        if((!r->ghost_skipped&&
+           pharaoh_city_building_ghost_support(&r->building_ghost).status!=PHARAOH_BUILDING_GHOST_READY)||
            (debug_active&&!pharaoh_city_debug_grid_bound_for_current_mode(&r->debug_grid_draw))) {
             r->diagnostic_frame_status=-5;
             pharaoh_windows_startup_host_end_game_frame(h);

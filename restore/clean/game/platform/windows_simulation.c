@@ -1892,6 +1892,12 @@ const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
     return simulation != NULL && simulation->messages_bound ? &simulation->messages.queue : NULL;
 }
 
+PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
+    PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->messages_bound ? &simulation->messages : NULL;
+}
+
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation)
 {

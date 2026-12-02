@@ -565,7 +565,7 @@ PharaohCityIngameResult pharaoh_city_construction_drag(
         return input_result(PHARAOH_CITY_INPUT_HANDLED);
     *input->byte_605798 = 1;
     int32_t x, y;
-    if (*input->input_locked == 0) {
+    if (*c->placement_locked == 0) {
         y = *c->map_y;
         *c->fallback_cell = *c->selected_cell;
         x = *c->map_x;
