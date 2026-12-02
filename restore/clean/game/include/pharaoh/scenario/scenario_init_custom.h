@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/city/labor_types.h"
 #include "pharaoh/commerce/empire_city_init.h"
 #include "pharaoh/map/road_network_types.h"
 
@@ -39,10 +40,20 @@ typedef struct PharaohScenarioPlayerRuntime {
             int32_t kingdom_exit_tile;
         };
     };
-    uint8_t reserved_2788[0x298c - 0x2788];
+    uint8_t reserved_2788[0x28b6 - 0x2788];
+    int16_t resource_permissions[30];
+    uint8_t reserved_28f2[0x298c - 0x28f2];
     uint8_t food_known[9];
     uint8_t resource_known[36];
-    uint8_t reserved_29b9[0x2c98 - 0x29b9];
+    uint8_t reserved_29b9[0x2b28 - 0x29b9];
+    int32_t labor_available;
+    PharaohLaborCategory labor_categories[10];
+    int32_t labor_employed;
+    int32_t labor_free_workers;
+    int32_t unemployment_rate;
+    uint8_t reserved_2c00[4];
+    int32_t labor_unfilled;
+    uint8_t reserved_2c08[0x2c98 - 0x2c08];
     int32_t salary;
     int32_t rank_clamped;
     uint8_t reserved_2ca0[0x001c];
@@ -109,8 +120,15 @@ _Static_assert(offsetof(PharaohScenarioPlayerRuntime, native_value_0003) == 3 &&
     offsetof(PharaohScenarioPlayerRuntime, monument_definition_ids) == 0x4730 &&
     offsetof(PharaohScenarioPlayerRuntime, monument_building_ids) == 0x473c &&
     offsetof(PharaohScenarioPlayerRuntime, effect_timer_47b4) == 0x47b4 &&
+    offsetof(PharaohScenarioPlayerRuntime, resource_permissions) == 0x28b6 &&
     offsetof(PharaohScenarioPlayerRuntime, food_known) == 0x298c &&
     offsetof(PharaohScenarioPlayerRuntime, resource_known) == 0x2995 &&
+    offsetof(PharaohScenarioPlayerRuntime, labor_available) == 0x2b28 &&
+    offsetof(PharaohScenarioPlayerRuntime, labor_categories) == 0x2b2c &&
+    offsetof(PharaohScenarioPlayerRuntime, labor_employed) == 0x2bf4 &&
+    offsetof(PharaohScenarioPlayerRuntime, labor_free_workers) == 0x2bf8 &&
+    offsetof(PharaohScenarioPlayerRuntime, unemployment_rate) == 0x2bfc &&
+    offsetof(PharaohScenarioPlayerRuntime, labor_unfilled) == 0x2c04 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_bonus_months) == 0x4984 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_penalty_months) == 0x4986 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_minor_penalty_months) == 0x4988 &&
