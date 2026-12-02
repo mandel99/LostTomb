@@ -6,6 +6,7 @@
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/ui/sidebar_background.h"
+#include "pharaoh/ui/city_map_input.h"
 
 struct PharaohWindowsStartupHost;
 struct PharaohWindowsCityUi;
@@ -47,7 +48,8 @@ int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
    navigation path. */
 int32_t pharaoh_windows_city_ui_ingame_dispatch(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *,
-    const PharaohCameraScrollContext *);
+    const PharaohCameraScrollContext *,const PharaohCityMapInputContext *,
+    int32_t *construction_place_ok);
 /* Actual Native empty-terrain path; unsupported building/walker/action
  * providers are reported as unavailable, never replaced by success callbacks.
  * open returns-1 for an unavailable domain;0/1 are the actual initializer result. */

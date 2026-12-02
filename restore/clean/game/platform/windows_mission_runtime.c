@@ -97,6 +97,10 @@ struct PharaohWindowsMissionRuntime {
      * Pinned initial bytes are zero; never reset them during a frame. */
     uint32_t highlight_countdown,debug_building_info,debug_evolve_info,debug_walker_info;
     int32_t construction_tool,construction_place_ok,anchor_tile,anchor_x,anchor_y;
+    /* Dispatcher map owners, rewritten each frame before the call (see game_frame). */
+    PharaohCityViewState map_rendered;
+    PharaohPyramidPreviewContext map_preview;
+    PharaohCityMapInputContext map_input;
     uint8_t selection_locked,construction_royal_tomb;
     PharaohCityPixelHit mouse_hit; /* actual70E3F8..408, distinct from scan.tile70E488 */
     int32_t mouse_tile_x,mouse_tile_y; /* BCA2C8/CC, distinct from BCA304/308 anchors */
@@ -721,10 +725,27 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             &r->navigation_tick,&h->settings.scroll_speed,&clock};
         PharaohCameraScrollContext camera;
         pharaoh_mission_scene_bind_camera(r->scene,&camera);
+        /* Map owners for the dispatcher: this frame's last-rendered view (camera
+           from the ground scan), the pyramid preview, and the map input that
+           borrows them. They persist in r; each frame overwrites them before use. */
+        {
+            PharaohMapSurfaceContext *const map_surface=pharaoh_mission_scene_surface(r->scene);
+            r->map_rendered=*view->state;
+            r->map_rendered.camera_x=(int32_t)r->ground_scan.camera_column;
+            r->map_rendered.camera_y=(int32_t)r->ground_scan.camera_row;
+            r->map_preview=(PharaohPyramidPreviewContext){.surface=map_surface,
+                .tool=pharaoh_mission_scene_pyramid_size_selector(r->scene),
+                .selected_tile=map_surface->current_tile,.anchor_tile=(uint32_t *)(void *)&r->anchor_tile,
+                .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y};
+            r->map_input=(PharaohCityMapInputContext){&r->map_rendered,view->projection,&r->mouse_hit,
+                &mouse_x,&mouse_y,&r->mouse_tile_x,&r->mouse_tile_y,&r->selection_locked,
+                &r->construction_tool,&r->map_preview};
+        }
         /* Native 4D8310 for windows 1,3,6. It is skipped (returns 0) while the
            host lacks a real owner for any dispatcher member. */
         const int32_t dispatched=(entry_window==1||entry_window==3||entry_window==6)?
-            pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera):0;
+            pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera,
+                &r->map_input,&r->construction_place_ok):0;
         if(entry_window==2)
             pharaoh_windows_city_ui_sidebar_slide_input(h,mouse_x,mouse_y,&scroll,&camera);
         else if(entry_window==1&&dispatched==0)
