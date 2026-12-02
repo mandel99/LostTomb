@@ -493,8 +493,7 @@ static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWind
     const PharaohBuildingInfoActionProviders p={.ui=i,.live=&u->info_borrowed,
         .actions=&u->info_action_world,.units=&u->info_units,
         .current_player=u->info_action_world.current_player,
-        .selected_buildings=(PharaohInfoSelectedBuildingPlayer *)(void *)
-            ((uint8_t *)scene->saved->view.players+0x4674)};
+        .players=scene->saved->view.players};
     if(pharaoh_building_info_action_bindings_bind(&u->info_actions,&p).support!=PHARAOH_INFO_ACTION_READY)return 0;
     if(u->info_program.initialized==0&&pharaoh_building_info_program_data_initialize_once(&u->info_program,
         pharaoh_building_info_action_bindings_resolve_compiled,NULL).support!=PHARAOH_INFO_PROGRAM_READY)return 0;

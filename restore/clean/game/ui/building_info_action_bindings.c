@@ -5,8 +5,6 @@
 #include <stddef.h>
 #include <stdlib.h>
 
-_Static_assert(sizeof(PharaohInfoSelectedBuildingPlayer)==0x49d8,
-    "native EA5EE4 player stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,storage_id)==0xc1 &&
     sizeof(PharaohBuildingStorageRecord)==196 &&
     offsetof(PharaohBuildingStorageRecord,resource_state)==10,
@@ -72,7 +70,7 @@ static void selection_action(const PharaohBuildingInfoActionProviders *p,uint32_
     }
     const uint32_t parameter=*s.button_parameter;
     if(parameter==1u)s.player_selected_building=
-        &p->selected_buildings[*p->current_player].selected_building;
+        (uint32_t *)(void *)&p->players[*p->current_player].access_anchor_building_id;
     else if(parameter==2u&&*s.secondary_count>0)
         s.resource_states=u->storage[owner].resource_state;
     pharaoh_selection_apply_borrowed(&s);
@@ -357,11 +355,11 @@ PharaohBuildingInfoActionResult pharaoh_building_info_action_bindings_support(
     case 0x004062d0u:case 0x004062f0u:case 0x00406300u:case 0x00406460u:
     case 0x00406620u:case 0x0040c6b0u:case 0x0051f780u:break;
     case 0x00406680u:
-        NEED(p->selected_buildings);NEED(p->current_player);
+        NEED(p->players);NEED(p->current_player);
         if(p->actions) {
             NEED(p->actions->players);
             ALIAS(p->current_player,p->actions->current_player);
-            ALIAS(p->selected_buildings,(const uint8_t *)(const void *)p->actions->players+0x4674);
+            ALIAS(p->players,p->actions->players);
         }
         break;
     case 0x00406720u:case 0x00406b40u:case 0x00406c90u:case 0x00406de0u:
