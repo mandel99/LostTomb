@@ -675,7 +675,8 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
             *c->redraw = 1;
             return input_result(PHARAOH_CITY_INPUT_HANDLED);
         }
-        if (pharaoh_city_build_menu_handle_input(c->build_menu) != 0)
+        if (c->build_menu != NULL &&
+            pharaoh_city_build_menu_handle_input(c->build_menu) != 0)
             return input_result(PHARAOH_CITY_INPUT_HANDLED);
         if (*c->editor_active == 1) {
             const uint8_t preview = (uint8_t)(*c->editor_map_preview != 0);
@@ -704,7 +705,7 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
         *c->frame->mouse_x, *c->frame->mouse_y);
     if (pharaoh_menu_bar_select(c->menu_bar, headers))
         return input_result(PHARAOH_CITY_INPUT_HANDLED);
-    if (*c->editor_active == 0)
+    if (*c->editor_active == 0 && c->tutorial != NULL)
         pharaoh_tutorial_update_mission_messages(c->tutorial);
     pharaoh_camera_scroll_apply(c->scroll,
         pharaoh_camera_scroll_direction(c->scroll_input));
@@ -720,7 +721,8 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
         pharaoh_top_menu_hover_index(*c->frame->mouse_x, *c->frame->mouse_y,
             c->top_info_left_edges, c->top_info_focus);
         if (*c->top_info_focus != 0 && *c->frame->right_released != 0) {
-            pharaoh_city_top_menu_help(c->top_info_focus, c->messages, c->redraw);
+            if (c->messages != NULL)
+                pharaoh_city_top_menu_help(c->top_info_focus, c->messages, c->redraw);
             return input_result(PHARAOH_CITY_INPUT_HANDLED);
         }
         image_tooltip(c, &c->buttons->expanded_extra, *c->expanded_x, 30, 2, 10);
@@ -746,7 +748,8 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
         pharaoh_top_menu_hover_index(*c->frame->mouse_x, *c->frame->mouse_y,
             c->top_info_left_edges, c->top_info_focus);
         if (*c->top_info_focus != 0 && *c->frame->right_released != 0) {
-            pharaoh_city_top_menu_help(c->top_info_focus, c->messages, c->redraw);
+            if (c->messages != NULL)
+                pharaoh_city_top_menu_help(c->top_info_focus, c->messages, c->redraw);
             return input_result(PHARAOH_CITY_INPUT_HANDLED);
         }
         image_tooltip(c, &c->buttons->collapsed_expand, *c->collapsed_x, 24, 1, 10);
@@ -763,6 +766,11 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
 
     pharaoh_city_view_mouse_select(c->map);
     *c->construction_place_ok = 0;
+    /* Map input needs selection, construction, drag and finish owners. Until
+       they are bound the map path is skipped and the legacy path handles it. */
+    if (c->selection == NULL || c->construction == NULL ||
+        c->drag == NULL || c->finish == NULL)
+        return input_result(PHARAOH_CITY_INPUT_UNBOUND_SKIPPED);
     if (*c->selection->selected_grid == 0)
         return input_result(PHARAOH_CITY_INPUT_HANDLED);
     if (*c->frame->left_pressed != 0) {

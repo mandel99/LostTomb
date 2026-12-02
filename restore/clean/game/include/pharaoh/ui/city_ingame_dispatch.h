@@ -126,7 +126,10 @@ typedef enum PharaohCityIngameDisposition {
     PHARAOH_CITY_INPUT_OPEN_BUILDING_INFO,
     PHARAOH_CITY_INPUT_EDITOR_DISPATCH_REQUIRED,
     PHARAOH_CITY_INPUT_EDITOR_PAINT_REQUIRED,
-    PHARAOH_CITY_INPUT_ARITHMETIC_FAULT
+    PHARAOH_CITY_INPUT_ARITHMETIC_FAULT,
+    /* A map-input member has no host owner yet: the dispatcher skipped it and
+       the caller must run its legacy navigation path. */
+    PHARAOH_CITY_INPUT_UNBOUND_SKIPPED
 } PharaohCityIngameDisposition;
 
 typedef struct PharaohCityIngameResult {
