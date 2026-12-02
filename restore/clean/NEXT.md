@@ -70,6 +70,42 @@ binding, do not guess):
 - `tutorial`, `messages`, `tooltip`, `rotate` (trailing trigger, 705698),
   `top_info_left_edges`, `editor_map_preview`: no bound owner yet.
 
+Six-owner gate (2026-12-02): none of `tutorial`, `messages`, `selection`,
+`construction`, `drag`, `finish` is bound yet, so `pharaoh_city_ingame_dispatch`
+is still not reached. No code changed in this step. The blockers are below; each
+one needs state the Windows host does not expose.
+- `tutorial`: `PharaohTutorialCompletionContext` is `s->tutorial`
+  (`windows_simulation.c:1671`, private to that file). Also unbound:
+  `allowed_legions` 784D2A (three WORDs) and `retained_parameters` (15-word
+  block, native 4E0CF0). Blocker: an accessor on the simulation that returns the
+  completion context.
+- `messages`: `PharaohCityMessageQueueContext` is `s->messages.queue`
+  (`windows_simulation.c:152`, `windows_city_messages.h`). The dialog open state
+  and the warning state are in the same struct. Blocker: the same kind of accessor.
+  Once it exists, `messages` needs no new owner.
+- `selection`: the pools are simulation-owned: walkers 0xBCD5F8, walker grid
+  0xB350DC, formations 0xBCB9C8 (50x144), legion/warship/transport selection
+  BCB9C0, D05704/0C, D05700/08. Map-input cells (`selected_grid`, cursor, grid
+  start) are reachable from the mission runtime. Blocker: pool accessor.
+- `construction`: runtime fields (anchor, start/end, tool, ferry, buildings)
+  are reachable from `windows_mission_runtime.c`. Blocked by `undo`
+  (`PharaohConstructionUndoContext`: natives AE8E7C, B285CC, B67D1C, ADC36C,
+  saved buffers) and `routes` (`PharaohConstructionRouteContext`). Neither has a
+  host owner.
+- `drag`: needs the construction input (above) and a `PharaohConstructionPreviewContext`:
+  commit (`windows_simulation.c:179` `undo_commit`), connection and ferry-route
+  contexts, city bank EA1870, and `fallback_cell` BCA2E4 (no host owner).
+- `finish`: needs the commit context (`undo_commit`, above), an editor
+  terrain context (`PharaohEditorTerrainContext`, no host owner), and
+  `selection_tile` BCA2C4, fallback BCA2E4, orientation BCA2E0.
+- `build_menu` is also in the gate list (`windows_city_ui.c:698`), so a NULL
+  build menu blocks the dispatch even after the six are bound. It needs the
+  `providers.build` work described above.
+
+Next step to unblock: add read-only accessors to `windows_simulation.c` for
+`tutorial`, `messages` and `undo_commit`. Then bind undo (AE8E7C, B285CC,
+B67D1C, ADC36C) and the route and preview owners in the mission runtime.
+
 Also unbound in `city_input_action_bindings.c`: undo, pending messages, rotation,
 editor tools, advisor, editor route, timer. Each action token there needs its
 provider before its button can run.
