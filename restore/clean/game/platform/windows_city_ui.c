@@ -128,6 +128,11 @@ struct PharaohWindowsCityUi {
     PharaohCityBuildPopupDrawContext build_popup;
     int32_t build_focused_button,build_menu_animation;
     uint32_t build_skip_reasons,build_logged_reasons; /* PHARAOH_POPUP_SKIP_* */
+    /* Label strip renderer for the popup: the shared native label setup
+       (block 16, opening 5, growing 15, blocks offset 13, three pieces per style,
+       panel group 284). animations[6] = 100 is the fully open state. */
+    PharaohLabelRenderer build_labels;
+    int32_t build_label_animations[7];
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
     PharaohCityViewContext sidebar_view;
@@ -559,6 +564,12 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         u->build_menu=(PharaohBuildMenuContext *)(void *)scene->build_menu;
         /* Tags 635/636 are the normal and focused popup fonts (fonts[1], fonts[2]). */
         const int32_t popup_fonts=(int32_t)u->chrome.font_count;
+        u->build_label_animations[6]=100;
+        u->build_labels=(PharaohLabelRenderer){.block_size=16,.opening_animation=5,
+            .growing_animation=15,.blocks_offset=13,.pieces_per_style=3,
+            .panel_button_images=h->loaded_libraries->next_tag>284?
+                (int32_t)h->sprite_tags[284].image_index:0,
+            .animations=u->build_label_animations,.draw_image=sprite,.user_data=u};
         u->build_popup=(PharaohCityBuildPopupDrawContext){
             .menu=u->build_menu,.expanded_x=u->content.sidebar_x,
             .collapsed_x=u->content.collapsed_x,.collapsed=&u->collapsed,
@@ -576,7 +587,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
                 PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,4),
             .goal_definition_ids=(const int16_t *)pharaoh_saved_scene_native_symbol(saved,
                 PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6),
-            .models=h->building_models,.skip_reasons=&u->build_skip_reasons};
+            .models=h->building_models,.labels=&u->build_labels,
+            .skip_reasons=&u->build_skip_reasons};
         {
             static int32_t popup_reported=0;
             if(popup_reported==0) {
