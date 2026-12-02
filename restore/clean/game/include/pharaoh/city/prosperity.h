@@ -6,8 +6,8 @@
 
 typedef struct PharaohTempleWageBonusContext {
     const PharaohBuildingTypeRecord *buildings;
-    const uint16_t *temple_count; /* EA5CE8 + player*49D8 */
-    const int32_t *temple_building; /* EA5F9C + player*49D8 */
+    const uint16_t *temple_count;
+    const int32_t *temple_building;
 } PharaohTempleWageBonusContext;
 typedef struct PharaohCompletedMonumentContext {
     PharaohMapSurfaceContext *surface;

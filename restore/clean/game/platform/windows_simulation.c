@@ -767,15 +767,14 @@ static void tribute_step(PharaohWindowsSimulation *s)
 static PharaohFoodRateContext food_rate_for_player(PharaohWindowsSimulation *s,
     uint32_t player)
 {
-    uint8_t *players=(uint8_t *)(void *)s->saved->view.players;
-    uint8_t *requested=players+(size_t)player*0x49d8u;
-    uint8_t *selected=players+(size_t)*s->tick.current_player*0x49d8u;
+    PharaohScenarioPlayerRuntime *requested=&s->saved->view.players[player];
+    PharaohScenarioPlayerRuntime *selected=&s->saved->view.players[*s->tick.current_player];
     s->food_requested_city=(PharaohTempleWageBonusContext){s->saved->view.buildings,
-        (const uint16_t *)(const void *)(requested+0x4478u),
-        (const int32_t *)(const void *)(requested+0x472cu)};
+        (const uint16_t *)(const void *)&requested->temple_complex_enabled,
+        &requested->temple_complex_building_id};
     s->food_selected_city=(PharaohTempleWageBonusContext){s->saved->view.buildings,
-        (const uint16_t *)(const void *)(selected+0x4478u),
-        (const int32_t *)(const void *)(selected+0x472cu)};
+        (const uint16_t *)(const void *)&selected->temple_complex_enabled,
+        &selected->temple_complex_building_id};
     return (PharaohFoodRateContext){&s->food_requested_city,&s->food_selected_city};
 }
 
@@ -803,9 +802,9 @@ static int32_t sentiment_wage_bonus(void *data)
 static int32_t sentiment_house_population(void *data,int32_t player)
 {
     PharaohWindowsSimulation *s=data;
-    uint8_t *bank=(uint8_t *)(void *)s->saved->view.players+(size_t)player*0x49d8u;
     return pharaoh_house_population_calculate_types(s->saved->view.buildings,
-        highest_building(s),(PharaohHousePopulationPlayerMetrics *)(void *)bank);
+        highest_building(s),(PharaohHousePopulationPlayerMetrics *)(void *)
+            &s->saved->view.players[player]);
 }
 
 static void sentiment_remove_census(void *data,int32_t player,int32_t people)
@@ -1070,8 +1069,7 @@ static void day_step(void *data, PharaohDayTickStep step)
             .current_player=s->tick.current_player,
             .difficulty=(const int32_t *)(const void *)native(s,PHARAOH_SCENE_NATIVE_RUNTIME_DIFFICULTY,4),
             .penalties=debt_penalties,
-            .kingdom_rating=(int32_t *)(void *)((uint8_t *)(void *)s->saved->view.players
-                +(uint32_t)*s->tick.current_player*0x49d8u+0x42d8u),
+            .kingdom_rating=&s->saved->view.players[*s->tick.current_player].kingdom_rating,
             .event_popup=&s->g.event_popup,.messages=&s->messages.publish};
         if (debt.difficulty==NULL) break;
         pharaoh_city_debt_month_tick(&debt);
@@ -1081,12 +1079,11 @@ static void day_step(void *data, PharaohDayTickStep step)
         tribute_step(s);
         return;
     case PHARAOH_DAY_STEP_4C5300: {
-        uint8_t *players=(uint8_t *)(void *)s->saved->view.players;
-        uint8_t *city=players+(size_t)*s->tick.current_player*0x49d8u;
         const PharaohBuildingKingdomBindings bindings={
-            .players=players,.current_player=(const int32_t *)(const void *)s->tick.current_player,
+            .players=s->saved->view.players,
+            .current_player=(const int32_t *)(const void *)s->tick.current_player,
             .types=s->saved->view.buildings,
-            .kingdom_rating=(int32_t *)(void *)(city+0x42d8u)};
+            .kingdom_rating=&s->saved->view.players[*s->tick.current_player].kingdom_rating};
         pharaoh_building_update_kingdom_group(&bindings);
         return;
     }
@@ -1661,8 +1658,9 @@ static void bind(PharaohWindowsSimulation *s)
     }
     {
         PharaohBuildMenuContext *menu = pharaoh_mission_scene_build_menu_live(s->scene);
-        uint8_t *player_one = players + 0x49d8u;
-        uint8_t *selected = players + (uint32_t)*current_player * 0x49d8u;
+        PharaohScenarioPlayerRuntime *player_one=&v->players[1];
+        PharaohScenarioPlayerRuntime *selected=&v->players[*current_player];
+        uint8_t *player_one_bank=(uint8_t *)(void *)player_one;
         /* Native buttons 0x005C7388 stride 0x24: category +4, animation byte +3. */
         for (int32_t i = 0; i < PHARAOH_TUTORIAL_MENU_BUTTON_COUNT; ++i) {
             s->menu_buttons[i] = &menu->sidebar_buttons[0][i];
@@ -1677,22 +1675,22 @@ static void bind(PharaohWindowsSimulation *s)
             .rules=pharaoh_mission_scene_program(s->scene)->menu_tables->tutorial_rules,
             .counts=&s->menu_counts,.messages=&s->messages.publish};
         s->food_requested_city=(PharaohTempleWageBonusContext){v->buildings,
-            (const uint16_t *)(const void *)(player_one + 0x4478u),
-            (const int32_t *)(const void *)(player_one + 0x472cu)};
+            (const uint16_t *)(const void *)&player_one->temple_complex_enabled,
+            &player_one->temple_complex_building_id};
         s->food_selected_city=(PharaohTempleWageBonusContext){v->buildings,
-            (const uint16_t *)(const void *)(selected + 0x4478u),
-            (const int32_t *)(const void *)(selected + 0x472cu)};
+            (const uint16_t *)(const void *)&selected->temple_complex_enabled,
+            &selected->temple_complex_building_id};
         s->food_rate=(PharaohFoodRateContext){&s->food_requested_city,&s->food_selected_city};
-#define BANK(off) ((uint32_t *)(void *)(player_one + (off)))
+#define BANK(off) ((uint32_t *)(void *)(player_one_bank + (off)))
         s->food_player_one=(PharaohCityFoodContext){
             .buildings=v->buildings,.models=s->host->building_models,
             .building_count=s->lifecycle.highest_building_id,
-            .population=(const int32_t *)(const void *)(player_one + 0x24u),
+            .population=&player_one->population,
             .editor_active=native_or(s,PHARAOH_SCENE_NATIVE_FOOD_EDITOR,4,&s->g.food_editor_active),
             .stocks=BANK(0x483cu),.total_stored=BANK(0x296cu),.available_types=BANK(0x2970u),
             .months=BANK(0x2b18u),.staffed_granaries=BANK(0x2b1cu),.under_100=BANK(0x45b0u),
             .under_50=BANK(0x45b4u),.under_50_with_food=BANK(0x45b8u),
-            .monthly_need=(int32_t *)(void *)(player_one + 0x45acu),
+            .monthly_need=(int32_t *)(void *)(player_one_bank + 0x45acu),
             .road=s->lifecycle.road_access,.rate=&s->food_rate,.tutorial=&s->tutorial};
 #undef BANK
         s->warehouse=(PharaohWarehouseTradeContext){.buildings=v->buildings,
