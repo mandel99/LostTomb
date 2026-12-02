@@ -48,6 +48,13 @@ int32_t pharaoh_windows_city_construction_bind_dispatch(
     PharaohWindowsCityConstruction *construction,
     PharaohCityIngameDispatchContext *dispatch);
 
+/* Fill the building ghost (0x0043B630) members for a bound tool; 0 leaves it
+   unchanged. The caller still checks pharaoh_city_building_ghost_support. */
+struct PharaohCityBuildingGhostContext;
+int32_t pharaoh_windows_city_construction_bind_ghost(
+    PharaohWindowsCityConstruction *construction,
+    struct PharaohCityBuildingGhostContext *ghost,PharaohImageDrawContext *images);
+
 /* Diagnostic: log tool changes, drag start and each commit (cost, placed
    count, highest building id) through LOSTTOMB_DIAGNOSTIC_LOG. */
 void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *construction);

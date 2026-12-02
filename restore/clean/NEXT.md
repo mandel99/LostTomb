@@ -760,3 +760,6 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
   four lots merge into one house), demolition, well from the popup.
 - A road next to the Nubt shore redraws three 0x84 tiles as floodplain. The code
   follows 0x004767D0; the user confirms the original game shows the same.
+- The building ghost (0x0043B630) is bound for the same tools, green when valid and
+  red when blocked. Waterfront, fort, temple, entertainment (30/31/33/209) and monument
+  previews still lack their C providers and are skipped.

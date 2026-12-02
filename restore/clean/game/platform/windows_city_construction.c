@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/building/construction_basic_warnings.h"
 #include "pharaoh/building/construction_undo.h"
@@ -14,6 +17,9 @@
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/building/construction_load.h"
 #include "pharaoh/building/demolition.h"
+#include "pharaoh/map/water_building_images.h"
+#include "pharaoh/map/rotated_buildings.h"
+#include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/map/farm_tiles.h"
 #include "pharaoh/monuments/definitions.h"
 #include "pharaoh/scenario/scene_counts.h"
@@ -99,6 +105,9 @@ struct PharaohWindowsCityConstruction {
     PharaohEventCalendarView calendar;
     PharaohConstructionMilitaryWarnings military_warnings;
     int32_t reported_popup;
+    PharaohCityBuildingGhostOperations ghost_operations;
+    PharaohMapImageContext ghost_match;
+    PharaohUpperSpriteDrawContext ghost_upper;
 
     /* Construction backup buffers. */
     uint32_t *saved_images,*saved_terrain;
@@ -137,6 +146,27 @@ static const int32_t route_preferred_directions[8][4]={{0,2,6,4},{0,2,6,4},{2,4,
     {2,4,0,6},{4,6,2,0},{4,6,2,0},{6,0,4,2},{6,0,4,2}};
 static const PharaohRouteCoordinateDelta route_coordinate_deltas[8]={{0,-1},{1,-1},{1,0},
     {1,1},{0,1},{-1,1},{-1,0},{-1,-1}};
+
+static const int32_t ghost_footprint_counts[7]={0,1,4,9,16,25,36}; /* 0x005CFCD4 */
+/* 0x005CFCF0 screen offsets and 0x005CFE10 grid offsets by orientation. */
+static const PharaohGhostScreenOffset ghost_screen_offsets[36]={
+    {0,0},{-30,15},{30,15},{0,30},{-60,30},{60,30},{-30,45},{30,45},{0,60},
+    {-90,45},{90,45},{-60,60},{60,60},{-30,75},{30,75},{0,90},{-120,60},{120,60},
+    {-90,75},{90,75},{-60,90},{60,90},{-30,105},{30,105},{0,120},{-150,75},{150,75},
+    {-120,90},{120,90},{-90,105},{90,105},{-60,120},{60,120},{-30,135},{30,135},{0,150}};
+static const int32_t ghost_footprint_offsets[4][36]={
+    {0,228,1,229,456,2,457,230,458,684,3,685,
+     231,686,459,687,912,4,913,232,914,460,915,688,
+     916,1140,5,1141,233,1142,461,1143,689,1144,917,1145},
+    {0,-1,228,227,-2,456,226,455,454,-3,684,225,
+     683,453,682,681,-4,912,224,911,452,910,680,909,
+     908,-5,1140,223,1139,451,1138,679,1137,907,1136,1135},
+    {0,-228,-1,-229,-456,-2,-457,-230,-458,-684,-3,-685,
+     -231,-686,-459,-687,-912,-4,-913,-232,-914,-460,-915,-688,
+     -916,-1140,-5,-1141,-233,-1142,-461,-1143,-689,-1144,-917,-1145},
+    {0,1,-228,-227,2,-456,-226,-455,-454,3,-684,-225,
+     -683,-453,-682,-681,4,-912,-224,-911,-452,-910,-680,-909,
+     -908,5,-1140,-223,-1139,-451,-1138,-679,-1137,-907,-1136,-1135}};
 
 int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
 {
@@ -496,6 +526,78 @@ int32_t pharaoh_windows_city_construction_bind_dispatch(
     d->construction=&m->input;
     d->drag=&m->drag;
     d->finish=&m->finish;
+    return 1;
+}
+
+static int16_t ghost_key_state(void *data,int32_t key)
+{(void)data;return (int16_t)GetAsyncKeyState(key);}
+static int32_t ghost_road_canal(void *data,int32_t tile)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    const PharaohMapSurfaceContext *const s=pharaoh_mission_scene_surface(m->scene);
+    return pharaoh_map_canal_with_road_image(s->image_ids,m->route_queries.group_f56b84,
+        s->map->terrain,s->height_values,tile);
+}
+
+int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruction *m,
+    PharaohCityBuildingGhostContext *g,PharaohImageDrawContext *images)
+{
+    if(m==NULL||!pharaoh_windows_city_construction_tool_bound(*m->cells.tool)) return 0;
+    PharaohWindowsStartupHost *const h=m->host;
+    PharaohMapSurfaceContext *const s=pharaoh_mission_scene_surface(m->scene);
+    const PharaohSavedSceneViews *const v=&pharaoh_mission_scene_storage(m->scene)->view;
+    const PharaohSavedGameGeometry *const geometry=pharaoh_mission_scene_geometry(m->scene);
+    const PharaohCityViewContext *const view=pharaoh_mission_scene_view(m->scene);
+    const PharaohSpriteGroupRecord *const groups=
+        (const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags;
+    /* 605A48 holds the rule's native entry; the rule itself is the C body. */
+    m->terrain_rule_token=m->terrain_rule==pharaoh_construction_terrain_rule_00405b40?0x00405b40u:
+        m->terrain_rule==pharaoh_construction_terrain_rule_00405b60?0x00405b60u:
+        m->terrain_rule==pharaoh_construction_terrain_rule_00405b80?0x00405b80u:0u;
+    m->ghost_operations=(PharaohCityBuildingGhostOperations){
+        .road_canal_image_51c460={m,ghost_road_canal},.key_state=ghost_key_state};
+    m->ghost_match=(PharaohMapImageContext){s->adjacent,*s->orientation,s->selection};
+    m->ghost_upper=(PharaohUpperSpriteDrawContext){images->images,images->image_pixels,
+        *images->image_count,images->clip,images->surface_pixels,images->pitch_bytes,
+        *images->tint,&images->state->source.pixels};
+#define GHOST_GROUP(index) (const int32_t *)(const void *)&groups[index].first_image
+    g->orientation=s->orientation;g->view_origin_x=&s->geometry->diamond_x_min;
+    g->view_origin_y=&s->geometry->diamond_y_min;
+    g->map_origin=(const int32_t *)(const void *)&geometry->grid_start;
+    g->geometry=s->geometry;g->map=s->map;g->walker_ids=v->walker_ids;
+    g->property_flags=v->properties;g->tile_direction=v->building_damage_grid;
+    g->image_ids=(const int32_t *)(const void *)v->images;
+    g->objects=(const PharaohGhostMapObject *const *)(const void *)s->flood_tiles;
+    g->cities=m->commit.cities;g->preview_cities=m->preview.cities;
+    g->current_player=m->allocation.current_player;g->requirements=&m->requirements;
+    g->terrain_rule_token=&m->terrain_rule_token;g->terrain_predicate=m->terrain_rule;
+    g->native_6059e4=(const int32_t *)(const void *)m->cells.drag_started;
+    g->native_bc9724=(const int32_t *)(const void *)&m->preview_cost;
+    g->native_605a28=&m->editor_brush_size;g->native_576144=&m->pyramid_choice;
+    g->native_705c6c=(const int32_t *)(const void *)m->commit.native_705c6c;
+    g->variant=(int32_t *)(void *)m->shared.rotation;g->bridge=&m->bridge_state;
+    g->definitions=(const PharaohGhostDefinition *)(const void *)
+        pharaoh_mission_scene_building_properties(m->scene);
+    g->image_groups=(const PharaohGhostImageGroup *)(const void *)groups;
+    g->footprint_counts=ghost_footprint_counts;g->footprint_offsets=ghost_footprint_offsets;
+    g->screen_offsets=ghost_screen_offsets;
+    /* 70E448/44C/45C: tile height, half height and half width. */
+    g->half_height=&view->state->viewport.tile_half_height;
+    g->bridge_height=&view->state->viewport.tile_height;
+    g->half_width=&view->state->viewport.tile_half_width;
+    g->group_f56c94=GHOST_GROUP(540);g->group_f56c34=GHOST_GROUP(528);
+    g->group_f56b84=GHOST_GROUP(506);g->group_f56c44=GHOST_GROUP(530);
+    g->group_f56be4=GHOST_GROUP(518);g->group_f56d34=GHOST_GROUP(560);
+    g->group_f564dc=GHOST_GROUP(293);g->group_f56764=GHOST_GROUP(374);
+    g->group_f56544=GHOST_GROUP(306);g->group_f56b24=GHOST_GROUP(494);
+    g->group_f56d54=GHOST_GROUP(564);g->group_f56d5c=GHOST_GROUP(565);
+    g->group_f56d64=GHOST_GROUP(566);g->group_f566ac=GHOST_GROUP(351);
+    g->group_f566b4=GHOST_GROUP(352);g->group_f5653c=GHOST_GROUP(305);
+#undef GHOST_GROUP
+    g->tint=(uint16_t *)(uintptr_t)images->tint;g->images=images;g->upper=&m->ghost_upper;g->view=view;
+    g->routes=&m->route_queries;g->surface=s;g->image_match=&m->ghost_match;
+    g->area=&m->terrain_cursor;g->food=&m->food_supply;
+    g->occupancy=pharaoh_mission_scene_occupancy(m->scene);g->operations=&m->ghost_operations;
     return 1;
 }
 
