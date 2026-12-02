@@ -601,3 +601,15 @@ Still open in block 1: the money postfix (no owner found, the advisor suffix poi
 written at runtime), the row text x position (drawn about 20 px left of the strip; the
 native formula `width - label_width - 89` needs `label_width` checked against the layout
 file), and category selection through the popup (the click only selects an item).
+
+## File restart (2026-12-02)
+
+File row 1 (4023A0) is bound: `pharaoh_menu_restart` runs through `invoke_restart`.
+`show_main_menu_window` is the dispatch hook (`host->open_main_menu`, set in
+`pharaoh_windows_startup_dispatch_bind` to `open_selected_player_menu`), and the
+click moves the window from 3 (dropdown) to 48 (0x30, main menu).
+
+Still NULL (skipped by `pharaoh_menu_restart`): `reset_mission_records` (004D3C40;
+the C translation `pharaoh_mission_records_reset` needs the mission records state of
+the saved scene, not yet owned by the host), `call_516bb0`/`call_516990` (entry mode 1,
+no C owner found), `entry_mode` stays 0 (the native global has no host owner yet).

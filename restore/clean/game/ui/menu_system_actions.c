@@ -42,7 +42,9 @@ void pharaoh_menu_open_editor_guide(PharaohMenuSystemState *state)
 void pharaoh_menu_restart(PharaohMenuSystemState *state)
 {
     PharaohSettingsActionState *const ui = state->ui;
-    state->reset_mission_records(state->user_data);
+    /* Callbacks without a bound owner are skipped (the host logs them). */
+    if (state->reset_mission_records != NULL)
+        state->reset_mission_records(state->user_data);
     const uint32_t editor = state->editor_mode;
     state->restart.slot_78d7b0 = 0;
     state->restart.slot_78d7a8 = 0;
@@ -58,11 +60,12 @@ void pharaoh_menu_restart(PharaohMenuSystemState *state)
     } else {
         switch (state->entry_mode) {
         case 1:
-            state->call_516bb0(state->user_data);
-            state->call_516990(state->user_data);
+            if (state->call_516bb0 != NULL) state->call_516bb0(state->user_data);
+            if (state->call_516990 != NULL) state->call_516990(state->user_data);
             break;
         case 0: case 2: case 3:
-            state->show_main_menu_window(state->user_data);
+            if (state->show_main_menu_window != NULL)
+                state->show_main_menu_window(state->user_data);
             break;
         default:
             break;

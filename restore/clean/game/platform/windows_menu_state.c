@@ -41,6 +41,17 @@ static void sync_out(PharaohWindowsMenuState *state)
     *state->keep_open = state->menu.menu_refresh_requested;
 }
 
+/* Restart opens the main menu through the dispatch hook. The hook changes the live
+   window, so the settings window is refreshed to keep sync_out from undoing it. */
+static void show_main_menu_hook(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    PharaohWindowsStartupHost *const host = state->host;
+    if (host->open_main_menu == NULL) return;
+    host->open_main_menu(host->open_main_menu_user);
+    state->settings.current_window = host->current_window_id;
+}
+
 #define SETTINGS_ACTION(name, owner) \
     static void name(void *user_data) \
     { \
@@ -59,6 +70,7 @@ static void sync_out(PharaohWindowsMenuState *state)
         sync_out(state); \
     }
 
+MENU_ACTION(invoke_restart, pharaoh_menu_restart)
 MENU_ACTION(invoke_request_escape, pharaoh_menu_request_escape)
 MENU_ACTION(invoke_cycle_tooltips, pharaoh_menu_cycle_tooltips)
 MENU_ACTION(invoke_toggle_warnings, pharaoh_menu_toggle_warnings)
@@ -77,7 +89,7 @@ SETTINGS_ACTION(invoke_speed_open, pharaoh_settings_speed_open)
 typedef void (*MenuRowInvoke)(void *user_data);
 
 static const MenuRowInvoke file_invokes[6] = {
-    NULL,                    /* 4023A0 restart: reset/menu callbacks unbound */
+    invoke_restart,          /* 4023A0 restart */
     NULL,                    /* 418510 campaign continue: not this state */
     NULL,                    /* 402450 load: load/save state */
     NULL,                    /* 402540 save: load/save state */
@@ -124,6 +136,7 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     state->menu.pyramid_label = labels->pyramid_speedup;
     state->menu.classical_names_label = labels->classical_names;
     state->menu.user_data = state;
+    state->menu.show_main_menu_window = show_main_menu_hook;
     state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
 }
 
