@@ -234,4 +234,27 @@ void pharaoh_festival_select_size(const PharaohFestivalDialogContext *); /* 0x00
 void pharaoh_festival_hold(const PharaohFestivalDialogContext *);        /* 0x0040AB00 */
 void pharaoh_festival_back(const PharaohFestivalDialogContext *);        /* 0x0040AAE0 */
 
+/* Resource settings window 0x28 actions (resource 60598C) over the live player record. */
+typedef struct PharaohResourceSettingsActionContext {
+    uint8_t *player;               /* EA1870 + current*0x49D8 */
+    int32_t resource;              /* 60598C */
+    int32_t button_parameter;      /* D3B198 */
+    const int32_t *industry_total; /* 78D6DC */
+    const int32_t *export_keep;    /* 775810 */
+    uint8_t *redraw_requested;     /* E38DCA */
+    void *user_data;
+    uint32_t (*can_import)(void *, int32_t);       /* 0x00443950 */
+    uint32_t (*potential_import)(void *, int32_t); /* 0x004439C0 */
+    uint32_t (*can_export)(void *, int32_t);       /* 0x00443B20 */
+    uint32_t (*potential_export)(void *, int32_t); /* 0x00443A20 */
+    void (*export_keep_update)(void *);            /* 0x00443330 */
+    /* 0x004CC110(5,title) + 0x004CC160(5,body) + 0x00538CD0 message box; NULL skips. */
+    void (*warning)(void *, int32_t title, int32_t body);
+} PharaohResourceSettingsActionContext;
+void pharaoh_resource_settings_toggle_industry(const PharaohResourceSettingsActionContext *); /* 0x005598A0 */
+void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext *);  /* 0x00559A60 */
+void pharaoh_resource_settings_export(const PharaohResourceSettingsActionContext *);  /* 0x00559B50 */
+void pharaoh_resource_settings_amount(const PharaohResourceSettingsActionContext *);  /* 0x00559CD0 */
+void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionContext *); /* 0x00559D70 */
+
 #endif

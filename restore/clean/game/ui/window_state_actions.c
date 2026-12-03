@@ -651,4 +651,77 @@ void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
     *c->redraw_requested = 1;
     *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? 9 : 7);
 }
+
+#define W(o) (*(int16_t *)(void *)(c->player + (o) + 2u * (uint32_t)c->resource))
+#define D(o) (*(int32_t *)(void *)(c->player + (o) + 4u * (uint32_t)c->resource))
+void pharaoh_resource_settings_toggle_industry(const PharaohResourceSettingsActionContext *c)
+{
+    const int32_t i = c->resource == 9 ? 1 : c->resource;
+    if (c->industry_total[i] > 0) W(0x28b6) = (int16_t)(W(0x28b6) == 0);
+}
+static void trade_amount_from_keep(const PharaohResourceSettingsActionContext *c)
+{
+    c->export_keep_update(c->user_data);
+    W(0x286e) = (int16_t)(c->export_keep[c->resource] / 100);
+}
+void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext *c)
+{
+    if (!c->potential_import(c->user_data, c->resource)) {
+        if (c->warning != NULL) c->warning(c->user_data, 0x70, 0x71);
+        return;
+    }
+    if (!c->can_import(c->user_data, c->resource)) {
+        if (c->warning != NULL) c->warning(c->user_data, 0x74, 0x76);
+        return;
+    }
+    switch (W(0x2826)) {
+    case 1: W(0x2826) = 0; break;
+    case 3: W(0x2826) = 1; trade_amount_from_keep(c); break;
+    case 0: case 2: case 4: W(0x2826) = 3; break;
+    default: break;
+    }
+}
+void pharaoh_resource_settings_export(const PharaohResourceSettingsActionContext *c)
+{
+    if (!c->potential_export(c->user_data, c->resource)) {
+        if (c->warning != NULL) c->warning(c->user_data, 0x72, 0x73);
+        return;
+    }
+    if (!c->can_export(c->user_data, c->resource)) {
+        if (c->warning != NULL) c->warning(c->user_data, 0x74, 0x75);
+        return;
+    }
+    switch (W(0x2826)) {
+    case 2: W(0x2826) = 0; break;
+    case 4: W(0x2826) = 2; trade_amount_from_keep(c); break;
+    case 0: case 1: case 3: D(0x2a88) = 0; W(0x2826) = 4; break;
+    default: break;
+    }
+}
+/* 0x00559C60: clamp to 0..limit; resources 10..30 use table 559CAC, others 15000. */
+static int32_t trade_amount_limit(int32_t resource, int32_t amount)
+{
+    static const uint8_t kind[21] = {0,2,1,2,2,2,2,2,2,2,2,2,2,2,1,1,1,2,0,2,1};
+    static const int32_t limit[3] = {10000, 30000, 15000};
+    if (amount < 0) return 0;
+    const int32_t l = (uint32_t)(resource - 10) <= 20u ? limit[kind[resource - 10]] : 15000;
+    return amount > l ? l : amount;
+}
+void pharaoh_resource_settings_amount(const PharaohResourceSettingsActionContext *c)
+{
+    if (c->button_parameter == 1) --W(0x286e);
+    else if (c->button_parameter == 0) ++W(0x286e);
+    W(0x286e) = (int16_t)(trade_amount_limit(c->resource, W(0x286e) * 100) / 100);
+}
+void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionContext *c)
+{
+    if (D(0x2a88) != 0) D(0x2a88) = 0;
+    else {
+        D(0x2a88) = 1;
+        if (W(0x2826) == 2 || W(0x2826) == 4) W(0x2826) = 0;
+    }
+    *c->redraw_requested = 1;
+}
+#undef W
+#undef D
 #undef P

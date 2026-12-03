@@ -1415,7 +1415,7 @@ static void resource_square_dispatch(void *data,uint32_t token)
         &h->graphics.redraw_requested);
     memcpy(field,&first,sizeof first);
 }
-static void resource_square_input(void *data,int32_t x,int32_t y,
+static int32_t resource_square_input_handled(void *data,int32_t x,int32_t y,
     PharaohSquareButtonRecord *buttons,int32_t count) /* 0x00425C40 */
 {
     struct PharaohWindowsCityUi *const u=data;
@@ -1428,8 +1428,11 @@ static void resource_square_input(void *data,int32_t x,int32_t y,
     s->left_down=m->left_button_down;
     if(s->clock==NULL) s->clock=info_clock;
     s->repeat_schedule=info_repeat_schedule;s->dispatch=resource_square_dispatch;s->user_data=u;
-    (void)pharaoh_square_buttons_handle_mouse(x,y,buttons,count,s);
+    return pharaoh_square_buttons_handle_mouse(x,y,buttons,count,s);
 }
+static void resource_square_input(void *data,int32_t x,int32_t y,
+    PharaohSquareButtonRecord *buttons,int32_t count)
+{(void)resource_square_input_handled(data,x,y,buttons,count);}
 static void resource_square_draw(void *data,int32_t x,int32_t y,
     const PharaohSquareButtonRecord *buttons,int32_t count) /* 0x004256A0 */
 {
@@ -1442,13 +1445,13 @@ void pharaoh_windows_city_ui_square_focus(PharaohWindowsStartupHost *h,int32_t x
     if(h!=NULL&&h->city_ui!=NULL&&h->game_input!=NULL)
         resource_square_focus(h->city_ui,x,y,buttons,count,first);
 }
-void pharaoh_windows_city_ui_square_input(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+int32_t pharaoh_windows_city_ui_square_input(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
     PharaohSquareButtonRecord *buttons,int32_t count,void (*action)(void *,uint32_t),void *user_data)
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
-    if(u==NULL||h->game_input==NULL) return;
+    if(u==NULL||h->game_input==NULL) return 0;
     u->square_action=action;u->square_action_data=user_data;
-    resource_square_input(u,x,y,buttons,count);
+    return resource_square_input_handled(u,x,y,buttons,count);
 }
 PharaohSquareButtonRecord *pharaoh_windows_city_ui_tax_arrows(PharaohWindowsStartupHost *h)
 {
