@@ -3686,3 +3686,15 @@ int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulati
 {
     return simulation != NULL ? ratings_wage_bonus(simulation) : 0;
 }
+
+/* Advisor pages: entertainment (0x00528950) runs 0x004E9890 with 0 and the culture
+   update 0x004550E0 before drawing. */
+void pharaoh_windows_simulation_update_god_mood(PharaohWindowsSimulation *s, int32_t advance)
+{
+    if (s != NULL) gods_mood_step(s, advance);
+}
+
+void pharaoh_windows_simulation_calculate_culture(PharaohWindowsSimulation *s)
+{
+    if (s != NULL) entertainment_step(s);
+}

@@ -777,7 +777,6 @@ add_library(pharaoh_game STATIC
     game/ui/empire_window_frame.c
     game/ui/file_menu_draw_live.c
     game/ui/finance_advisor_live.c
-    game/ui/separator_strip.c
     game/ui/focus_buttons_live.c
     game/ui/foreground_dispatch_live.c
     game/ui/health_religion_advisors_live.c

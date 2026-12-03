@@ -17,7 +17,9 @@
 #include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/ui/military_advisor.h"
 #include "pharaoh/ui/finance_advisor_live.h"
-#include "pharaoh/ui/separator_strip.h"
+#include "pharaoh/ui/health_religion_advisors_live.h"
+#include "pharaoh/ui/coverage_advisors_live.h"
+#include "pharaoh/scenario/scene_counts.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/events/event_queries.h"
@@ -87,6 +89,9 @@ struct PharaohWindowsAdvisors {
     PharaohRequestListOperations requests;
     PharaohMilitaryAdvisorContext military;
     PharaohFinanceAdvisorLive finance;
+    PharaohHealthReligionAdvisorLive health;
+    PharaohCoverageAdvisorLive coverage;
+    int32_t coverage_bound;
     PharaohImageButtonInputState input;
     uint32_t reported;
     uint32_t shown; /* window 7 was drawn last frame */
@@ -176,8 +181,7 @@ static int32_t finance_group_index(void *data,int32_t building) /* 0x004C5120 */
 static void finance_separator(void *data,int32_t x,int32_t y,int32_t width) /* 0x00536BA0 */
 {
     const PharaohWindowsAdvisors *a=data;
-    const int32_t *const groups=(const int32_t *)(const void *)&a->host->sprite_tags[0].image_index;
-    pharaoh_ui_separator_strip_draw(&a->draw,groups[(0x00f56844u-0x00f55bb4u)/4u],x,y,width);
+    pharaoh_windows_city_ui_draw_strip(a->host,x,y,width);
 }
 static void draw_finance(void *data)
 {
@@ -190,6 +194,38 @@ static void draw_finance(void *data)
         return;
     }
     pharaoh_finance_advisor_draw_live(&a->finance);
+}
+/* Health advisor (page 8, 0x00527BF0). */
+static void advisor_number_centered(void *data,int32_t value,char prefix,const char *suffix,
+    int32_t x,int32_t y,int32_t width,int32_t font,uint16_t color) /* 0x004CCE90 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    pharaoh_windows_city_ui_draw_number_centered(a->host,value,prefix,suffix,x,y,width,font,color);
+}
+static void draw_health(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(a->health.service_counts==NULL||a->health.coverage==NULL) return;
+    pharaoh_advisor_health_draw_live(&a->health);
+}
+/* Education (page 9, 0x00528360) and entertainment (page 10, 0x00528950). The
+   context's user is the city UI (text owners), so the entertainment page's first two
+   calls, 0x004E9890(0) and 0x004550E0, run here in the same order just before it. */
+static void coverage_done(void *data,int32_t advance) {(void)data;(void)advance;}
+static void coverage_culture_done(void *data) {(void)data;}
+static void draw_education(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(a->coverage_bound&&a->coverage.service_counts!=NULL)
+        pharaoh_advisor_education_coverage_live(&a->coverage);
+}
+static void draw_entertainment(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(!a->coverage_bound||a->coverage.service_counts==NULL) return;
+    pharaoh_windows_simulation_update_god_mood(a->simulation,0);
+    pharaoh_windows_simulation_calculate_culture(a->simulation);
+    pharaoh_advisor_entertainment_coverage_live(&a->coverage);
 }
 static void draw_military(void *data)
 {
@@ -318,6 +354,9 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[1]=draw_labor;
     a->frame.draw_advisor[2]=draw_military;
     a->frame.draw_advisor[12]=draw_finance;
+    a->frame.draw_advisor[8]=draw_health;
+    a->frame.draw_advisor[9]=draw_education;
+    a->frame.draw_advisor[10]=draw_entertainment;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -334,6 +373,30 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .suffix_5f89d8=suffix_5f89d8,.suffix_57c048=suffix_space,.user_data=a,
         .building_group_index=finance_group_index,.amount=military_amount,
         .separator=finance_separator};
+    {
+        /* 70573C: the active building counts (705AF0 holds the totals). */
+        const PharaohCityBuildingCounts *const counts=pharaoh_mission_scene_counts(a->scene);
+        a->health=(PharaohHealthReligionAdvisorLive){.draw=&a->draw,.g=a->globals,
+            .image_base=GROUP(0x00f5681cu),
+            .service_counts=counts!=NULL?(const int32_t *)(const void *)counts->active:NULL,
+            .coverage=pharaoh_mission_scene_venue_coverage(a->scene), /* 78D5F0 */
+            .current_player=(const uint32_t *)(const void *)saved->view.current_player,
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .text_height=&h->text_input.drawing.cursor_y, /* E20774 */
+            .suffix=suffix_space,.user=a,.number_centered=advisor_number_centered,
+            .multiline=military_multiline};
+    }
+    a->coverage=(PharaohCoverageAdvisorLive){.origin_x=a->globals.origin_x,
+        .origin_y=a->globals.origin_y,.animation=a->globals.open_ticks,
+        .left=a->globals.panel_x,.top=a->globals.panel_y,.width=a->globals.panel_width,
+        .height=a->globals.panel_height,.image_base=GROUP(0x00f5681cu),
+        .title_font=a->globals.fonts+PHARAOH_FONT_TITLE,.normal_font=a->globals.fonts,
+        .small_font=a->globals.fonts+PHARAOH_FONT_HEADING, /* F56FB4, F56F8C, F56F9C */
+        .text_width=a->globals.text_width,.service_counts=a->health.service_counts,
+        .coverage=a->health.coverage,.current_player=a->health.current_player,
+        .players=a->health.players,.suffix=suffix_space,
+        .update_entertainment=coverage_done,.calculate_culture=coverage_culture_done};
+    a->coverage_bound=pharaoh_windows_city_ui_bind_coverage_advisor(h,&a->coverage);
     a->requests=(PharaohRequestListOperations){.user_data=a,.next=request_next,
         .is_enabled=request_enabled};
     {
