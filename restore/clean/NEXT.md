@@ -750,8 +750,9 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
   inert: File 2-5, Help 1 and 4, Overseers 1-13.
 - Construction: road 5, walls 6/168/169, canal 8, demolition 9, housing 10,
   plaza/gardens 38/39, entertainment 30/31/33/209 and the ordinary buildings are bound.
-  Not bound (tool_bound returns 0): water lift 7/90, forts, temple complexes,
-  waterfront 74/75/76/181/182, bridges 82/83, ferry 136, gatehouses, monuments.
+  Water lift 7/90 is bound through the shared orientation/image owners. Not
+  bound (`tool_bound` returns 0): forts, temple complexes, waterfront
+  74/75/76/181/182, bridges 82/83, ferry 136, gatehouses and monuments.
   The demolition confirmation popup (forts, monuments, bridges, some classes)
   has no host window: nothing is removed and one line is logged.
 - Undo cells are shared now: BC9694 is the scene's undo `available`, BC968C is
