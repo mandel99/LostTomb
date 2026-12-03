@@ -269,6 +269,15 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
     const PharaohCustomMapSelectionState *selection, int32_t campaign_mode,
     int32_t returns_to_front_menu, int32_t map_mode,
     int32_t focused_button, int32_t hovered_row);
+/* Native 0x004C8070 over the host's live glyph and sprite leaves, for a
+   caller that owns the rich-text metrics (clip: left, top, right, bottom).
+   Returns the line count the draw produced. */
+struct PharaohRichTextState;
+int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *host,
+    struct PharaohRichTextState *rich,const uint8_t *text,int32_t x,int32_t y,
+    int32_t width,int32_t calculate,int32_t flags,int32_t normal_font,
+    int32_t link_font,int32_t scroll,int32_t viewport_lines,const int32_t clip[4]);
+
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
     int32_t first_visible, int32_t selected_row);

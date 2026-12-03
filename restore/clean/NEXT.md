@@ -970,8 +970,34 @@ once. The window 13 draw is the main-menu one, so the title stays "Loading
 saved game" in every mode and the city is not kept behind the panel. Leaving
 the dialog (right click, Cancel) runs on the dispatch's Win32 press
 bookkeeping, which the scripted diagnostic mouse does not feed, so it is
-unverified here. File row 2 (0x00418510 replay) and Help rows 1/4 (0x004033F0,
-0x00403400) still have no owner.
+unverified here. File row 2 (0x00418510 replay) still has no owner: it needs the
+campaign replay state (`PharaohMissionReplayState` with the campaign index, the
+settings file and the saved-game/briefing operations) on the startup dispatch,
+not on the city UI state.
+
+## Top menu, Help rows and window 5 (2026-12-03)
+
+Help rows 1 and 4 (0x004033F0 help, 0x00403400 about) reach
+`pharaoh_city_message_dialog_show` (0x004C5BF0) and window 5 is now hosted in
+`windows_advisors.c`: `message_dialog_frame` draws 0x004C5E60 through
+`PharaohMessageDialogDrawLive` and closes it with 0x004C7F30 on a click.
+Evidence that mattered: a layout record's type is 0x00E209B8 and its body
+offset 0x00E20A04, so the 0x50-byte records start 0x18 (not 0x20) bytes into
+the MM index 0x00E209A0; the earlier 0x20 drew every line of the body at one
+y and left the panel empty. Rich text runs through the new
+`pharaoh_windows_startup_host_draw_rich_text` (0x004C8070) over the city UI's
+shared metrics, with 0x004CC720/0x004CD010 for the title and subtitle.
+The host keeps two copies of the native window byte (the city frame's cell and
+`host->current_window_id`): 0x004C5BF0 saves the second one as the dialog's
+return window, so `show_help` refreshes it from the city cell first, and the
+close writes the city cell back into it. Without that the dialog returned to
+the menu window 3 and the next frame crashed.
+Verified in mission 0: Help > Help draws "Table of Contents" and Help > About
+draws the credits over the city, a right click returns to window 1.
+Not hosted, logged once each: the phrase formatter 0x00448330, the texture
+0x00536990, the request buttons 0x004C5CE0, the scroll thumb 0x004C72B0 and
+the video stop. The city repaint 0x004DDDC0 is NULL in the city UI operations,
+so a dropdown that was on screen when the dialog opened stays behind it.
 
 ## Navy advisor page (3), blocked
 
