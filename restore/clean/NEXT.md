@@ -887,3 +887,7 @@ page foreground, not bound yet.
 - Verified by screenshots (tabs 8, 9, 10, mission 1).
 - Page 11 religion 0x005298E0 needs the god button rects 5C59E8, 7848E2/784DB0, religion
   mode EADD44 and the festival footer 0x00528F10 (`pharaoh_advisor_festival_status_live`).
+
+## Request advisor page (4)
+
+Page 4 (0x00523EA0) is bound in windows_advisors.c. Gift costs 0x004E7DB0 write player +0x4574..+0x457C from savings +0x4450. The player name 0x00447840 uses settings player_name (E38E74) and, when title 784F0C (new symbol PLAYER_TITLE) is nonzero, "%s %s" with text 0x98 into a 0x80 cell (785424) while keeping the E20768 selection. Months use 0x0044C9A0/0x0044C100. Next: population 7 (graphs + food supply context), ratings 5, resources 6, religion 11, summary 13, monuments 14, navy 3.
