@@ -42,6 +42,18 @@ static void sync_out(PharaohWindowsMenuState *state)
     *state->keep_open = state->menu.menu_refresh_requested;
 }
 
+/* Native 0x004C5BF0 is already hosted by the mission message channel.  Keep
+   this adapter on the menu state so Help/About use the same live dialog
+   buffers as city messages instead of inventing a second owner. */
+static void show_help(void *user_data, int32_t id, int32_t arg2, int32_t arg3)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    (void)arg2; (void)arg3;
+    if (state->messages == NULL) return;
+    pharaoh_city_message_dialog_show(state->messages, id, 0);
+    state->host->graphics.redraw_requested = 1;
+}
+
 /* Restart opens the main menu through the dispatch hook. The hook changes the live
    window, so the settings window is refreshed to keep sync_out from undoing it. */
 static void show_main_menu_hook(void *user_data)
@@ -78,6 +90,8 @@ MENU_ACTION(invoke_toggle_warnings, pharaoh_menu_toggle_warnings)
 MENU_ACTION(invoke_toggle_autosave, pharaoh_menu_toggle_autosave)
 MENU_ACTION(invoke_toggle_pyramid_speedup, pharaoh_menu_toggle_pyramid_speedup)
 MENU_ACTION(invoke_toggle_classical_names, pharaoh_menu_toggle_classical_names)
+MENU_ACTION(invoke_help, pharaoh_menu_help)
+MENU_ACTION(invoke_about, pharaoh_menu_about)
 SETTINGS_ACTION(invoke_sound_open, pharaoh_settings_sound_open)
 SETTINGS_ACTION(invoke_sound_apply, pharaoh_settings_sound_apply)
 SETTINGS_ACTION(invoke_speed_apply, pharaoh_settings_speed_apply)
@@ -126,10 +140,10 @@ static const MenuRowInvoke options_invokes[8] = {
     invoke_toggle_pyramid_speedup, /* 403540 */
 };
 static const MenuRowInvoke help_invokes[4] = {
-    NULL,                    /* 4033F0 help: show_help unbound (calls 4C5BF0) */
+    invoke_help,             /* 4033F0 help */
     invoke_cycle_tooltips,   /* 403410 */
     invoke_toggle_warnings,  /* 403490 */
-    NULL,                    /* 403400 about: show_help unbound (calls 4C5BF0) */
+    invoke_about,            /* 403400 about */
 };
 /* 40A0E0 for every Overseers row; the row parameter is in D3B198. */
 static void invoke_advisor(void *user_data)
@@ -162,6 +176,7 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     state->menu.pyramid_label = labels->pyramid_speedup;
     state->menu.classical_names_label = labels->classical_names;
     state->menu.user_data = state;
+    state->menu.show_help = show_help;
     state->menu.show_main_menu_window = show_main_menu_hook;
     state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
 }
@@ -171,6 +186,12 @@ void pharaoh_windows_menu_state_bind_frame(PharaohWindowsMenuState *state,
 {
     state->current_window = current_window;
     state->keep_open = keep_open;
+}
+
+void pharaoh_windows_menu_state_bind_messages(PharaohWindowsMenuState *state,
+    const PharaohCityMessageQueueContext *messages)
+{
+    state->messages = messages;
 }
 
 int32_t pharaoh_windows_menu_state_fill_row_actions(
