@@ -1,6 +1,8 @@
 #include "pharaoh/ui/city_summary_live.h"
+#include "pharaoh/ui/military_advisor.h"
 #include <stddef.h>
 #include <limits.h>
+#include <string.h>
 _Static_assert(offsetof(PharaohScenarioEvent,item_runtime_value)==4 && offsetof(PharaohScenarioEvent,state)==0x30,"native event fields");
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -87,4 +89,137 @@ void pharaoh_city_summary_draw_live(const PharaohCitySummaryLive*c){
     heading(c,12);v=add(pharaoh_floodplain_current_quality(c->flood,c->buildings,*c->osiris_complex_id,*c->osiris_complex_count),19)/20;
     msg(c,12,add(v,0xc0),font(c,v==0?BAD:v==1?NORMAL:GOOD));
     if(v!=0)msg(c,13,add(add((*c->flood_month%30)/15,0xc2),mul(*c->flood_phase,2)),font(c,GOOD));
+}
+
+int32_t pharaoh_city_summary_advice_live(const PharaohCitySummaryLive *c,
+    const PharaohRequestListOperations *requests,int32_t row,int32_t *advisor_cell,
+    const uint8_t *menu_flags,PharaohImageButtonRecord *const *advisor_buttons)
+{
+    const PharaohWindowGlobals *g=c->g;const PharaohWindowDrawOperations *o=c->draw;void *u=o->user_data;
+    int32_t e=-1,adv=0,v=0,w;
+    switch(row){
+    case 0:
+        switch(field(c,0x4540)){case 1:case 5:adv=7;break;case 2:case 4:adv=1;break;case 3:adv=0xc;break;default:break;}
+        if(field(c,0x10)<0x32) e=add(field(c,0x4540),0x25);
+        else if(field(c,0x10)<100){e=0x2a;adv=0;}
+        break;
+    case 1:
+        e=field(c,0x4410);
+        if(e==0||e==1) adv=1; else if(e==2||e==3) adv=7;
+        if(field(c,0x2740)==1){
+            if(add(field(c,0x4644),field(c,0x4634))<4){
+                if(field(c,0x273c)<5){
+                    if(field(c,0x2728)==0&&field(c,0x38)>0){
+                        if(field(c,0x272c)<0x50) e=add(e,0x3d); else {e=0x44;adv=0;}
+                    }else{e=0x3c;adv=7;}
+                }else{e=0x44;adv=0;}
+            }else e=-1;
+        }else if(field(c,0x2740)==0){
+            if(field(c,0x2728)==0&&field(c,0x38)>0) e=add(e,0x46); else {adv=7;e=0x45;}
+        }else{e=0x43;adv=0;}
+        break;
+    case 2:
+        adv=1;v=field(c,0x2bfc);w=field(c,0x2c04);
+        if(v>=0x12) e=0x55; else if(v>=0xb) e=0x56; else if(v>=6) e=0x57; else if(v>=1) e=0x58;
+        else if(w>=0x15) e=0x59; else if(w>=0xb) e=0x5a; else if(w>=6) e=0x5b; else if(w>0) e=0x5c;
+        if(v<6&&w<6) e=0x5d;
+        break;
+    case 3:
+        adv=7;
+        if(field(c,0x2b18)<1) e=99;
+        else{
+            if(!divide(c,mul(field(c,0x296c),100),field(c,0x45ac),&v)) return 0;
+            e=v<0x32?100:0x65+(field(c,0x2b18)>0);
+        }
+        break;
+    case 4:
+        adv=7;
+        if(field(c,0x24)==0) e=0xd4;
+        else{
+            const PharaohFoodSupplyQueryResult r=pharaoh_city_food_supply_query(c->food);
+            if(r.status!=PHARAOH_PERCENTAGE_SCALE_VALUE){c->divide_fault(u);return 0;}
+            if(!divide(c,mul(r.value,100),field(c,0x24),&v)) return 0;
+            e=v>0x96?0xd9:v>0x6e?0xd8:v>0x5f?0xd7:v>0x55?0xd6:v>=0x47?0xd5:0xd4;
+        }
+        break;
+    case 5:
+        adv=8;
+        if(!divide(c,field(c,0x18),10,&v)) return 0;
+        e=add(v,0x72);
+        break;
+    case 6:{
+        int32_t low=0,high=0;int8_t least=100;
+        adv=0xb;
+        for(unsigned i=0;i<5;++i){
+            const int8_t m=(int8_t)player(c)[0x4390u+i];
+            if(m<40) ++low;
+            if(m<least) least=m;
+        }
+        for(unsigned i=0;i<5;++i) if((int8_t)player(c)[0x4390u+i]>60) ++high;
+        if(low==0){if(high==0) e=0x92; else if(high==1) e=0x93; else if(high==2) e=0x94;}
+        else if(low<4){
+            if(low==3) e=0x8c+(least<20); else if(low==2) e=0x8e+(least<20); else if(low==1) e=0x90+(least<20);
+        }else e=0x8a+(least<20);
+        break;}
+    case 7:{
+        const int32_t d=add(field(c,0x2c48),field(c,0x2c44));
+        adv=0xc;
+        if(d!=0&&!divide(c,add(field(c,0x2c40),field(c,0x2c3c)),d,&v)) return 0;
+        if(d==0||v>0){
+            if(field(c,0x2cbc)<field(c,0x0c)) e=0x9c;
+            else e=0x9d+(field(c,0x0c)<field(c,0x2cbc));
+        }else e=0x9b;
+        break;}
+    case 8:
+        adv=0xc;v=field(c,0x4760);
+        if(v>=10) e=0xa5; else if(v==0) e=0xa9; else if(v<2) e=0xa8; else e=0xa6+(v<5);
+        break;
+    case 9:{
+        uint8_t war=0,threat=0,enabled=0;
+        for(const uint8_t *q=requests->next(requests->user_data,NULL);q!=NULL;
+            q=requests->next(requests->user_data,q)){
+            int16_t type,state;
+            memcpy(&type,q+4,2);
+            if(type!=0x25) continue;
+            if(requests->is_enabled(requests->user_data,q)) enabled=1;
+            memcpy(&state,q+0x30,2);
+            if(state==5) threat=1;
+            if(state==6||state==7) war=1;
+        }
+        adv=2;
+        if(field(c,0x4644)!=0) e=0xb5;
+        else if(field(c,0x4634)!=0) e=0xb4;
+        else if(pharaoh_message_invasion_running(c->messages)!=0) e=0xb3;
+        else if(war||threat) e=0xb7;
+        else if(enabled) e=0xb6;
+        else e=0xb1+(field(c,0x4678)>=0);
+        break;}
+    case 10:{
+        int32_t n=0;
+        for(const uint8_t *q=requests->next(requests->user_data,NULL);q!=NULL;
+            q=requests->next(requests->user_data,q)){
+            if(!requests->is_enabled(requests->user_data,q)) continue;
+            if(n>=5) break;
+            int16_t type;memcpy(&type,q+4,2);
+            if(type!=0) ++n;
+        }
+        adv=4;
+        e=n==0?0xbf:n<=2?0xbe:0xbc+(n<=4);
+        break;}
+    case 11:
+        adv=7;
+        e=add(add(pharaoh_floodplain_current_quality(c->flood,c->buildings,
+            *c->osiris_complex_id,*c->osiris_complex_count),0x13)/0x14,0xc6);
+        break;
+    default:break;
+    }
+    *advisor_cell=adv;
+    if(e<0) return 1;
+    o->grey_rect(u,add(*g->panel_x,0x20),add(*g->panel_y,0x3c),0x240,0x110,0);
+    o->panel(u,add(*g->panel_x,0x10),add(*g->panel_y,0x90),0x26,0xb);
+    c->multiline(u,0x3d,e,add(*g->panel_x,0x20),add(*g->panel_y,0xa0),0x264,g->fonts[0],0,*g->origin_x,*g->origin_y);
+    o->centered(u,0xd,1,add(*g->panel_x,0x10),add(*g->panel_y,0x128),0x260,g->fonts[0],0,*g->origin_x,*g->origin_y);
+    if(menu_flags[adv]!=0)
+        o->image_buttons(u,add(*g->panel_x,0x20),add(*g->panel_y,0x110),advisor_buttons[adv],1);
+    return 1;
 }

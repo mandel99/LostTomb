@@ -33,6 +33,15 @@ typedef struct PharaohCitySummaryLive {
     /* Native IDIV faults have no normal return. Bind a nonreturning fault adapter.
        If the adapter returns, this C routine aborts drawing immediately. */
     void (*divide_fault)(void *);
+    void (*multiline)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 004D6160, advice 0x00538050 */
 } PharaohCitySummaryLive;
 void pharaoh_city_summary_draw_live(const PharaohCitySummaryLive *c); /* 0052C570 */
+struct PharaohRequestListOperations;
+/* 0x00538050 (window 0x4F background): advice for summary row `row` (D3B198). Stores the
+   advisor index at *advisor_cell (player+0x4768) and, when menu_flags (6FDC88) enables it,
+   draws that advisor's button advisor_buttons[index] (table 5F78F0). Draws nothing for a
+   negative entry. Returns 0 only when divide_fault stopped it. */
+int32_t pharaoh_city_summary_advice_live(const PharaohCitySummaryLive *c,
+    const struct PharaohRequestListOperations *requests,int32_t row,int32_t *advisor_cell,
+    const uint8_t *menu_flags,PharaohImageButtonRecord *const *advisor_buttons);
 #endif

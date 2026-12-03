@@ -1578,6 +1578,7 @@ int32_t pharaoh_windows_city_ui_bind_summary(PharaohWindowsStartupHost *h,
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u==NULL||u->images==NULL||summary==NULL) return 0;
     summary->number_rect=summary_number_rect;summary->divide_fault=summary_divide_fault;
+    summary->multiline=festival_multiline; /* 0x004D6160 */
     return 1;
 }
 
