@@ -112,5 +112,10 @@ int32_t pharaoh_windows_city_ui_bind_panel_extensions(struct PharaohWindowsStart
     struct PharaohPanelExtensions *panel,struct PharaohWindowExtensionsLive *page);
 int32_t pharaoh_windows_city_ui_bind_resource_list(struct PharaohWindowsStartupHost *host,
     struct PharaohResourceListLive *list,struct PharaohPlayerListScroll *scroll);
+/* Advisor page 11: footer 0x00528F10 adapters and the border 0x005292B0. */
+struct PharaohAdvisorFestivalLive;
+struct PharaohAdditionalBorderBindings;
+int32_t pharaoh_windows_city_ui_bind_festival(struct PharaohWindowsStartupHost *host,
+    struct PharaohAdvisorFestivalLive *festival,struct PharaohAdditionalBorderBindings *border);
 
 #endif

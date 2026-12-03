@@ -918,3 +918,7 @@ monuments 14 and navy 3.
 ## Resources advisor page (6)
 
 Page 6 binds 0x00559E10 (header, availability 0x005596D0 over the scene context, new accessor `pharaoh_mission_scene_resource_availability`) and the list 0x0055A0E0 in the window 7 foreground. City UI adapters: square buttons 0x00425E80 (hit cells shared with the tooltip E38E2C/28, focus 7056B0), 0x00425C40 with action 0x0040C760 (scroll, player +0x4834), 0x004256A0, scroll bar 0x0055A060. Pinned records 5C5B90/5C5B78, prices 5D2C48 (symbol RESOURCE_PRICES), luxury context from the simulation. Not bound: the page input (row click, world map/prices buttons, scroll bar click 0x0055BB90). Ratings page 5 still lacks its foreground tab strip (0x004D7xxx case 5 `tab_strip_draw_all`).
+
+## Religion advisor page (11)
+
+Page 11 (0x005298E0) reuses the health context: god flags 7848E2 and temple complex flags 784DB0 from the scene metadata (+0x0A, +0x4CE), pinned god button rects 5C59E8, totals 705AF0, mode cell EADD44, select-angriest 0x004E9F50 (writes player +0x4408). Footer 0x00528F10 and border 0x005292B0 (background tail and window 7 foreground case 11) are bound through the city UI. Input (god rows, festival button) is not bound.

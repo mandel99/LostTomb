@@ -40,6 +40,9 @@
 #include "pharaoh/ui/window_extensions_live.h"
 #include "pharaoh/ui/resource_list_live.h"
 #include "pharaoh/ui/list_scroll_live.h"
+#include "pharaoh/ui/advisor_festival_live.h"
+#include "pharaoh/ui/additional_draw_leaves.h"
+#include "pharaoh/religion/building_types.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -79,6 +82,8 @@ enum { FORMATION_RECORDS = 50, FORMATION_BYTES = 0x90 };
 /* Pinned 0x005C5B90 (up) and 0x005C5B78 (down): square buttons, action 0x0040C760. */
 static const uint8_t native_resource_up[24]={24,0,0,0,16,0,24,0,96,199,64,0,0,0,0,4,0,0,0,0,1,0,0,0};
 static const uint8_t native_resource_down[24]={0,0,0,0,18,0,24,0,96,199,64,0,0,0,0,4,1,0,0,0,1,0,0,0};
+/* Pinned 0x005C59E8: five 28-byte god name button rects (religion page). */
+static const uint8_t native_god_buttons[140]={40,0,67,0,56,2,106,0,160,209,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,40,0,107,0,56,2,146,0,160,209,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,40,0,147,0,56,2,186,0,160,209,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0,40,0,187,0,56,2,226,0,160,209,64,0,128,247,81,0,0,0,0,1,3,0,0,0,0,0,0,0,40,0,227,0,56,2,10,1,160,209,64,0,128,247,81,0,0,0,0,1,4,0,0,0,0,0,0,0};
 static const uint8_t diagnostic_available[15]={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
 
 struct PharaohWindowsAdvisors {
@@ -135,6 +140,11 @@ struct PharaohWindowsAdvisors {
     PharaohSquareButtonRecord resource_up,resource_down;
     uint16_t luxury_marker_top,luxury_marker_bottom;
     int32_t resources_bound;
+    /* Page 11: EADD44 religion detail mode, the footer 0x00528F10 and border 0x005292B0. */
+    int32_t religion_mode;
+    PharaohAdvisorFestivalLive festival;
+    PharaohAdditionalBorderBindings festival_border;
+    int32_t religion_bound;
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
@@ -410,6 +420,35 @@ static void draw_resources(void *data)
     }
     pharaoh_ui_resource_availability_panel(&a->resource_page);
 }
+/* Religion advisor, page 11 (0x005298E0). */
+static void religion_select_angriest(void *data) /* 0x004E9F50 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    uint8_t *const p=(uint8_t *)(void *)saved->view.players+
+        (uint32_t)*saved->view.current_player*0x49d8u;
+    int32_t god;
+    (void)pharaoh_city_gods_select_angriest(a->health.god_enabled,(const int8_t *)(p+0x43a4),
+        (const int8_t *)(p+0x439a),&god);
+    memcpy(p+0x4408,&god,sizeof god); /* EA5C78 */
+}
+static void religion_footer(void *data) /* 0x00528F10 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    pharaoh_advisor_festival_status_live(&a->festival);
+}
+static void draw_religion(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(!a->religion_bound) {
+        if((a->reported&64u)==0) {
+            a->reported|=64u;
+            pharaoh_windows_diagnostic_log("LostTomb: religion advisor skipped (owners unbound)\n");
+        }
+        return;
+    }
+    pharaoh_advisor_religion_draw_live(&a->health);
+}
 static void draw_military(void *data)
 {
     PharaohWindowsAdvisors *a=data;
@@ -546,6 +585,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[7]=draw_population;
     a->frame.draw_advisor[5]=draw_ratings;
     a->frame.draw_advisor[6]=draw_resources;
+    a->frame.draw_advisor[11]=draw_religion;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -574,6 +614,26 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .text_height=&h->text_input.drawing.cursor_y, /* E20774 */
             .suffix=suffix_space,.user=a,.number_centered=advisor_number_centered,
             .multiline=military_multiline};
+        /* 7848E2 god flags (metadata+0x0A) and 784DB0 temple complex flags (+0x4CE). */
+        const int16_t *const gods=pharaoh_mission_scene_gods_enabled(a->scene);
+        a->health.god_enabled=gods;a->health.temple_enabled=gods!=NULL?gods+0x267:NULL;
+        a->health.god_buttons=native_god_buttons;
+        a->health.building_counts=counts!=NULL?(const int32_t *)(const void *)counts->total:NULL;
+        a->health.religion_mode=&a->religion_mode;
+        a->health.blessing_image=GROUP(0x00f56794u);a->health.curse_image=GROUP(0x00f56464u);
+        a->health.select_angriest=religion_select_angriest;a->health.religion_footer=religion_footer;
+        a->festival=(PharaohAdvisorFestivalLive){.window=&a->globals,.draw=&a->draw,
+            .players=(const PharaohUpgradePlayerRecord *)(const void *)saved->view.players,
+            .current_player=saved->view.current_player,
+            .month=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_MONTH,4),
+            .festival_image=GROUP(0x00f55c5cu),.suffix=suffix_space};
+        a->festival_border=(PharaohAdditionalBorderBindings){
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .current_player=saved->view.current_player,.flag=&a->focus,
+            .redraw_count=&a->open_ticks,.x_b=&a->panel_x,.y_b=&a->panel_y,
+            .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y};
+        a->religion_bound=gods!=NULL&&counts!=NULL&&a->festival.month!=NULL&&
+            pharaoh_windows_city_ui_bind_festival(h,&a->festival,&a->festival_border);
     }
     a->coverage=(PharaohCoverageAdvisorLive){.origin_x=a->globals.origin_x,
         .origin_y=a->globals.origin_y,.animation=a->globals.open_ticks,
@@ -743,6 +803,8 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     if(a->current_advisor==1) pharaoh_labor_advisor_draw_categories(&a->labor);
     else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_military_advisor_draw_foreground(&a->military);
+    else if(a->current_advisor==11&&a->religion_bound)
+        pharaoh_info_draw_secondary_border(&a->festival_border); /* 0x005292B0 */
     else if(a->current_advisor==6&&a->resources_bound)
         pharaoh_resource_list_draw_live(&a->resource_list);
     /* Input, window 7 branch of 0x004D8310: tabs, help, right click. */

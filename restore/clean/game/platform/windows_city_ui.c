@@ -35,6 +35,8 @@
 #include "pharaoh/ui/window_extensions_live.h"
 #include "pharaoh/ui/resource_list_live.h"
 #include "pharaoh/ui/list_scroll_live.h"
+#include "pharaoh/ui/advisor_festival_live.h"
+#include "pharaoh/ui/additional_draw_leaves.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -141,6 +143,8 @@ struct PharaohWindowsCityUi {
     const PharaohPlayerListScroll *resource_scroll;
     PharaohSquareButtonInputState resource_square_input;
     int32_t square_focus;
+    /* Advisor page 11: border bindings of 0x005292B0. */
+    const PharaohAdditionalBorderBindings *festival_border;
     PharaohPanelFrameNativeContext info_inner,info_outer;
     PharaohBitmapWrappedNativeContext info_wrapped;
     PharaohBitmapTextCatalogWrappedNativeContext info_catalog;
@@ -1437,5 +1441,29 @@ int32_t pharaoh_windows_city_ui_bind_resource_list(PharaohWindowsStartupHost *h,
     c->square_focus=resource_square_focus;c->square_input=resource_square_input;
     c->square_draw=resource_square_draw;c->number_centered=resource_number_centered;
     c->amount=resource_amount;c->finish=resource_scroll_draw;
+    return 1;
+}
+
+/* Advisor page 11 footer 0x00528F10: text owners and the border 0x005292B0. */
+static void festival_multiline(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font_id,uint16_t color,int32_t origin_x,int32_t origin_y) /* 0x004D6160 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    pharaoh_windows_city_ui_draw_multiline(u->host,group,entry,x,y,width,font_id,color,origin_x,
+        origin_y);
+}
+static void festival_tail(void *data) /* 0x005292B0 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    if(u->festival_border!=NULL) pharaoh_info_draw_secondary_border(u->festival_border);
+}
+int32_t pharaoh_windows_city_ui_bind_festival(PharaohWindowsStartupHost *h,
+    PharaohAdvisorFestivalLive *festival,PharaohAdditionalBorderBindings *border)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||festival==NULL||border==NULL) return 0;
+    border->border=&u->info_layout;u->festival_border=border;
+    festival->amount=resource_amount;festival->multiline=festival_multiline;
+    festival->festival_tail=festival_tail;
     return 1;
 }
