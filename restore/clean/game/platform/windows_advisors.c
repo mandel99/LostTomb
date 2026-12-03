@@ -41,6 +41,8 @@
 #include "pharaoh/ui/resource_list_live.h"
 #include "pharaoh/ui/list_scroll_live.h"
 #include "pharaoh/ui/economy_actions.h"
+#include "pharaoh/ui/panel_extensions.h"
+#include "pharaoh/city/advisor_finance.h"
 #include "pharaoh/ui/advisor_festival_live.h"
 #include "pharaoh/ui/additional_draw_leaves.h"
 #include "pharaoh/religion/building_types.h"
@@ -176,6 +178,8 @@ struct PharaohWindowsAdvisors {
     PharaohGenericButton page_buttons[15][20]; /* window 7 rows per advisor (0x004D8310 counts) */
     PharaohGenericButton religion_gods[5]; /* 0x005C59E8 */
     PharaohGenericButton resource_rows[18]; /* 0x006032E8 */
+    PharaohGenericButton salary_buttons[12],donate_buttons[7],gift_buttons[5]; /* 5C5468, 5C55B8, 5C5680 */
+    PharaohSquareButtonRecord donate_arrows[2]; /* 0x005C8D68 */
     int32_t graph_previous_focus; /* 0x005F825C */
     uint32_t unhosted_logged; /* one-time log bits per unhosted action */
     PharaohGenericButtonInputState generic_input;
@@ -650,7 +654,51 @@ static void religion_god_action(void *d){advisor_unhosted(d,8u,"0x0040D1A0 (wind
 static void summary_row_action(void *d){advisor_unhosted(d,16u,"0x0040D130 (window 0x4F)");}
 static void monument_send_action(void *d){advisor_unhosted(d,32u,"0x0040CD70 (resource dialog)");}
 static void monument_goto_action(void *d){advisor_unhosted(d,64u,"0x0040CF20 (monument go-to)");}
-static void request_action(void *d){advisor_unhosted(d,128u,"0x0040AD00..0x0040AE10 (request dialogs)");}
+static void request_action(void *d){advisor_unhosted(d,128u,"0x0040AE10 (request rows, 0x0044D520)");}
+static const int32_t salary_rates[11]={0,2,5,8,12,20,30,40,60,80,100}; /* pinned 0x005D0320 */
+static void request_estimate_salary(void *data) /* 0x0045A970 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_city_finance_estimate_salary(a->initialize.finance);
+}
+static void request_kingdom_explanation(void *data) /* 0x0046EC70 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_windows_simulation_kingdom_explanation(a->simulation);
+}
+static PharaohRequestDialogContext request_context(PharaohWindowsAdvisors *a)
+{
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    return (PharaohRequestDialogContext){.player=labor_player(a),
+        .kingdom_rating=&saved->view.players[*saved->view.current_player].kingdom_rating,
+        .current_window=a->current_window,.redraw_requested=&a->host->graphics.redraw_requested,
+        .button_parameter=a->host->button_parameter,.rate_values=salary_rates,.user_data=a,
+        .finance_totals=labor_finance_totals,.finance_tribute=labor_finance_tribute,
+        .estimate_salary=request_estimate_salary,.kingdom_explanation=request_kingdom_explanation,
+        .title_panel=NULL};
+}
+#define REQUEST_ACTION(name,owner) static void name(void *data) \
+{ PharaohWindowsAdvisors *const a=data; \
+  a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */ \
+  const PharaohRequestDialogContext c=request_context(a); owner(&c); }
+REQUEST_ACTION(request_donate_open,pharaoh_request_open_donate)
+REQUEST_ACTION(request_salary_open,pharaoh_request_open_salary)
+REQUEST_ACTION(request_gift_open,pharaoh_request_open_gift)
+REQUEST_ACTION(salary_back_action,pharaoh_request_salary_back)
+REQUEST_ACTION(salary_set_action,pharaoh_request_set_salary)
+REQUEST_ACTION(donate_action,pharaoh_request_donate)
+REQUEST_ACTION(donate_amount_action,pharaoh_request_donation_amount)
+REQUEST_ACTION(gift_select_action,pharaoh_request_select_gift)
+REQUEST_ACTION(gift_send_action,pharaoh_request_send_gift)
+REQUEST_ACTION(dialog_back_action,pharaoh_request_dialog_back)
+#undef REQUEST_ACTION
+static void donate_step_action(void *data,uint32_t token) /* square token 0x0040B0B0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(token!=0x0040b0b0u) return;
+    const PharaohRequestDialogContext c=request_context(a);
+    pharaoh_request_donation_step(&c);
+}
 /* Generic rows 0x00426450, 0x004D6740 (7056C8) and 0x004261D0 at the panel origin. */
 static int32_t labor_generic(PharaohWindowsAdvisors *a,PharaohGenericButton *buttons,int32_t count)
 {
@@ -694,8 +742,22 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     pop[0]=ROW(503,61,607,116,population_graph_action,0);
     pop[1]=ROW(503,161,607,216,population_graph_action,1);
     PharaohGenericButton *const req=a->page_buttons[4]; /* 0x005C5368 */
-    req[0]=ROW(320,353,570,373,request_action,0);req[1]=ROW(70,393,570,413,request_action,0);
-    req[2]=ROW(320,332,570,352,request_action,0);
+    req[0]=ROW(320,353,570,373,request_donate_open,0);req[1]=ROW(70,393,570,413,request_salary_open,0);
+    req[2]=ROW(320,332,570,352,request_gift_open,0);
+    a->salary_buttons[0]=ROW(240,395,400,415,salary_back_action,0); /* 0x005C5468 */
+    for(int16_t i=0;i<11;++i)
+        a->salary_buttons[1+i]=ROW(144,(int16_t)(85+20*i),432,(int16_t)(105+20*i),salary_set_action,i);
+    a->donate_buttons[0]=ROW(336,283,496,303,dialog_back_action,0); /* 0x005C55B8 */
+    a->donate_buttons[1]=ROW(144,283,304,303,donate_action,0);
+    for(int16_t i=0;i<5;++i)
+        a->donate_buttons[2+i]=ROW((int16_t)(128+80*i),216,(int16_t)(192+80*i),236,donate_amount_action,i);
+    const PharaohSquareButtonRecord donate_sq[2]={ /* 0x005C8D68 */
+        {240,242,18,24,0x0040b0b0u,0,0,0,4,1,0},{264,242,16,24,0x0040b0b0u,0,0,0,4,0,0}};
+    memcpy(a->donate_arrows,donate_sq,sizeof donate_sq);
+    for(int16_t i=0;i<3;++i) /* 0x005C5680 */
+        a->gift_buttons[i]=ROW(208,(int16_t)(213+20*i),528,(int16_t)(233+20*i),gift_select_action,i+1);
+    a->gift_buttons[3]=ROW(128,336,368,356,gift_send_action,0);
+    a->gift_buttons[4]=ROW(400,336,560,356,dialog_back_action,0);
     for(int16_t i=0;i<5;++i) req[3+i]=ROW(38,(int16_t)(96+42*i),598,(int16_t)(136+42*i),request_action,i);
     a->page_buttons[11][0]=ROW(102,348,402,368,religion_festival_action,0); /* 0x005C5168 */
     for(int16_t i=0;i<5;++i) /* 0x005C59E8 */
@@ -1011,6 +1073,11 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .origin_y=a->globals.origin_y,.panel_x=&a->panel_x,.panel_y=&a->panel_y,
             .focused=&a->focus,.font_normal=a->globals.fonts,
             .font_title=a->globals.fonts+PHARAOH_FONT_TITLE,.text_width=a->globals.text_width,
+            .font_alt=a->globals.fonts+PHARAOH_FONT_F94,.font_white=a->globals.fonts+PHARAOH_FONT_HEADING,
+            .font_selected=a->globals.fonts+PHARAOH_FONT_HIGHLIGHT,.icon_base=GROUP(0x00f571fcu),
+            .number_draw=&a->graph_number,.number_scratch=a->graphs.scratch,
+            .amount_suffix="",.number_suffix=suffix_space,.rate_suffix=suffix_debens,
+            .money_suffix=suffix_5f89cc,.rate_values=salary_rates,
             .current_player=saved->view.current_player,
             .players=(const uint8_t *)(const void *)saved->view.players};
         a->resource_page=(PharaohWindowExtensionsLive){.availability=r,
@@ -1106,13 +1173,57 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 #undef GROUP
 }
 
+int pharaoh_windows_advisors_owns_window(uint8_t w)
+{
+    return w==7||w==0x2a||w==0x2c||w==0x2d||w==0x2e;
+}
+/* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
+   foreground (REDRAW=1 every frame) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
+   0x00525720; input right click -> 7, else rows 5C5468 x12 / 5C55B8 x7 + square
+   5C8D68 / 5C5680 x5 at the panel origin. */
+static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    const uint8_t w=*a->current_window;
+    if(!a->resources_bound) return 0;
+    const PharaohPanelExtensions *const p=&a->resource_panel;
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_advisor_frame_draw(&a->frame);
+        if(w==0x2c) pharaoh_ui_finance_rates_panel(p);
+        else if(w==0x2d) pharaoh_ui_finance_amount_panel(p);
+        else pharaoh_ui_finance_value_panel(p);
+        h->graphics.redraw_requested=0;
+    }
+    h->graphics.redraw_requested=1;
+    if(w==0x2c) pharaoh_ui_finance_rates_panel(p);
+    else if(w==0x2d) {
+        pharaoh_ui_finance_amount_buttons(p);
+        pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->donate_arrows,2);
+    }
+    else pharaoh_ui_finance_gift_buttons(p);
+    if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
+        *a->current_window=7;h->graphics.redraw_requested=1;
+        return 1;
+    }
+    if(w==0x2c) (void)labor_generic(a,a->salary_buttons,12);
+    else if(w==0x2e) (void)labor_generic(a,a->gift_buttons,5);
+    else if(labor_generic(a,a->donate_buttons,7)==0) {
+        pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,a->donate_arrows,2,10);
+        pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,a->donate_arrows,2,
+            donate_step_action,a);
+    }
+    return 1;
+}
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
 {
     if(a==NULL) return 0;
-    if(*a->current_window!=7&&*a->current_window!=0x2a) {a->shown=0;return 0;}
+    if(!pharaoh_windows_advisors_owns_window(*a->current_window)) {a->shown=0;return 0;}
     PharaohWindowsStartupHost *const h=a->host;
     if(!pharaoh_windows_city_ui_bind_window_draw(h,&a->draw)) return 0;
     bind_draw(a);
+    if(*a->current_window==0x2c||*a->current_window==0x2d||*a->current_window==0x2e)
+        return request_dialog_frame(a);
     /* Background 0x00520EA0 on a redraw request (cleared after it, as 4D71C0
        does), then the foreground 0x00521060, the help button and the page rows. */
     /* The opening frame's request is consumed by the city frame that ran the

@@ -19,6 +19,10 @@ void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *advisors);
 /* Native 0x0040A0E0 for the advisor in the button parameter (D3B198). */
 void pharaoh_windows_advisors_open(void *advisors);
 
+/* Windows drawn by the advisor owner: 7, labor priority 0x2A and the request
+   dialogs 0x2C salary, 0x2D donate, 0x2E gift. */
+int pharaoh_windows_advisors_owns_window(uint8_t window);
+
 /* Window 7 frame: background, foreground and input. Returns 0 when the
    window cannot be drawn (no draw owners yet). */
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *advisors,

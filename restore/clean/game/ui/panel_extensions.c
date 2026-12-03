@@ -52,6 +52,31 @@ void pharaoh_ui_finance_value_panel(const PharaohPanelExtensions *c)
     pharaoh_info_text_draw_amount(c->text,font(c,f),c->amount_suffix,8,4,pharaoh_nv_i32(player(c),0x455c),ADD(X(0x90),*c->text_width),Y(0x130),f,0);
     centered(c,0xd,4,X(400),Y(0x155),0xa0,N);
 }
+/* 0x00525720: three gift rows (player +0x4574/78/7C costs, +0x4568/6C/70 names),
+   the selected gift label and the two buttons. Only the first row has the
+   "cannot afford" text; rows 2 and 3 are skipped silently. */
+void pharaoh_ui_finance_gift_buttons(const PharaohPanelExtensions *c)
+{
+    const int32_t savings=pharaoh_nv_i32(player(c),0x4450);
+    for(int32_t i=0;i<3;i++) {
+        const int32_t y=Y(0xda+i*0x14),cost=pharaoh_nv_i32(player(c),0x4574+4*i);
+        if(cost>savings) {
+            if(i==0) pharaoh_info_ui_draw_multiline(c->layout,c->wrapped,font(c,FONT_WHITE),0x34,0x46,
+                X(0xa0),Y(0xe0),0x160,FONT_WHITE,0,OX,OY);
+            continue;
+        }
+        language(c,0x34,0x3f+i,X(0x80),y,FONT_WHITE);
+        const int32_t f=*c->focused==i+1?*c->font_selected:FONT_WHITE;
+        *c->text_width=0;
+        language(c,0x34,ADD(pharaoh_nv_i32(player(c),0x4568+4*i),0x33+4*i),X(0xe0),y,f);
+        number(c,pharaoh_nv_i32(player(c),0x4574+4*i),c->money_suffix,ADD(X(0xe0),*c->text_width),y,f);
+    }
+    if(pharaoh_nv_i32(player(c),0x4574)<=pharaoh_nv_i32(player(c),0x4450)) {
+        centered(c,0x34,ADD(pharaoh_nv_i32(player(c),0x4558),0x42),X(0x80),Y(0x155),0xf0,N);
+        border(c,1,X(0x80),Y(0x150),0xf0,0x14,*c->focused==4);
+    }
+    border(c,1,X(0x190),Y(0x150),0xa0,0x14,*c->focused==5);
+}
 /* 0x005250F0 */
 void pharaoh_ui_finance_amount_panel(const PharaohPanelExtensions *c)
 {

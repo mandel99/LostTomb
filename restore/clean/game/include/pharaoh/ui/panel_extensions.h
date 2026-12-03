@@ -27,6 +27,7 @@ typedef struct PharaohPanelExtensions {
     const char *amount_suffix; /* 7027D4 */
     const char *number_suffix; /* 57C048 */
     const char *rate_suffix; /* 5E03EC */
+    const char *money_suffix; /* 5F89CC */
     char *number_scratch; /* shared 256-byte formatter buffer */
     const int32_t *rate_values; /* 5D0320, 11 DWORDs */
     const int32_t *popup_right, *popup_left, *popup_side; /* F53F64, F53F60, F53F78 */
@@ -44,6 +45,7 @@ void pharaoh_ui_finance_amount_buttons(const PharaohPanelExtensions *); /* 00525
 void pharaoh_ui_finance_amount_panel(const PharaohPanelExtensions *); /* 005250F0 */
 void pharaoh_ui_finance_rates_panel(const PharaohPanelExtensions *); /* 00524E20 */
 void pharaoh_ui_finance_value_panel(const PharaohPanelExtensions *); /* 005255A0 */
+void pharaoh_ui_finance_gift_buttons(const PharaohPanelExtensions *); /* 00525720 */
 void pharaoh_ui_build_menu_labels(const PharaohPanelExtensions *); /* 005208F0 */
 void pharaoh_ui_empire_trade_resource_panel(const PharaohPanelExtensions *); /* 00534320 */
 void pharaoh_ui_editor_signed_value_panel(const PharaohPanelExtensions *); /* 005305E0 */

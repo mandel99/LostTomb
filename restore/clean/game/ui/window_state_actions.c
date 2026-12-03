@@ -1,4 +1,5 @@
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include <stddef.h>
 
@@ -500,3 +501,116 @@ void pharaoh_labor_advisor_set_priority(int32_t *category_records,
     operations->rebuild_shares(operations->user_data);
     operations->assign_buildings(operations->user_data);
 }
+
+/* Request page dialog actions: complete C translations of the native bodies named
+   at each function. P() reads/writes a DWORD of the current player record. */
+#define P(o) (*(int32_t *)(void *)(c->player + (o)))
+enum { REQ_TREASURY = 0x0c, REQ_SALARY_AMOUNT = 0x2c98, REQ_SALARY_RANK = 0x2c9c,
+    REQ_SAVINGS = 0x4450, REQ_DONATED = 0x4458, REQ_DONATION = 0x445c,
+    REQ_SALARY_PAID = 0x44d4, REQ_GIFT = 0x4558, REQ_GIFT_SENT = 0x455c,
+    REQ_GIFT_COUNT = 0x4560, REQ_GIFT_NAME = 0x4568, REQ_GIFT_COST = 0x4574,
+    REQ_SALARY_GATE = 0x499c };
+static int32_t req_add(int32_t a, int32_t b) { return (int32_t)((uint32_t)a + (uint32_t)b); }
+void pharaoh_request_open_donate(const PharaohRequestDialogContext *c)
+{
+    *c->current_window = 0x2d;
+    if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_open_salary(const PharaohRequestDialogContext *c)
+{
+    if (P(REQ_SALARY_GATE) == 0) return;
+    if (c->button_parameter == 0) { *c->current_window = 0x2c; *c->redraw_requested = 1; return; }
+    if (c->title_panel != NULL) c->title_panel(c->user_data);
+    *c->current_window = 0x4d;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_open_gift(const PharaohRequestDialogContext *c)
+{
+    *c->current_window = 0x2e;
+    if (P(REQ_GIFT) == 2 && P(REQ_GIFT_COST + 8) > P(REQ_SAVINGS)) P(REQ_GIFT) = 1;
+    if (P(REQ_GIFT) == 1 && P(REQ_GIFT_COST + 4) > P(REQ_SAVINGS)) P(REQ_GIFT) = 0;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_salary_back(const PharaohRequestDialogContext *c)
+{
+    if (*c->current_window == 0x2c) *c->current_window = 7;
+    else if (*c->current_window == 0x4d) *c->current_window = 9;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
+{
+    if (P(REQ_SALARY_PAID) > 0) return;
+    P(REQ_SALARY_RANK) = c->button_parameter;
+    P(REQ_SALARY_AMOUNT) = c->rate_values[c->button_parameter];
+    c->estimate_salary(c->user_data);
+    c->kingdom_explanation(c->user_data);
+    *c->redraw_requested = 1;
+    *c->current_window = *c->current_window == 0x2c ? 7 : 9;
+}
+void pharaoh_request_donate(const PharaohRequestDialogContext *c)
+{
+    P(REQ_TREASURY) = req_add(P(REQ_TREASURY), P(REQ_DONATION));
+    P(REQ_DONATED) = req_add(P(REQ_DONATED), P(REQ_DONATION));
+    P(REQ_SAVINGS) = (int32_t)((uint32_t)P(REQ_SAVINGS) - (uint32_t)P(REQ_DONATION));
+    c->finance_totals(c->user_data);
+    c->finance_tribute(c->user_data);
+    *c->current_window = 7;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_donation_amount(const PharaohRequestDialogContext *c)
+{
+    static const int32_t amounts[5] = {0, 500, 2000, 5000, 1000000};
+    if (c->button_parameter >= 0 && c->button_parameter <= 4)
+        P(REQ_DONATION) = amounts[c->button_parameter];
+    if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
+    if (P(REQ_DONATION) < 0) P(REQ_DONATION) = 0;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_donation_step(const PharaohRequestDialogContext *c)
+{
+    if (c->button_parameter == 1) P(REQ_DONATION) = req_add(P(REQ_DONATION), -10);
+    else if (c->button_parameter == 0) P(REQ_DONATION) = req_add(P(REQ_DONATION), 10);
+    if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
+    if (P(REQ_DONATION) < 0) P(REQ_DONATION) = 0;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_select_gift(const PharaohRequestDialogContext *c)
+{
+    const int32_t p = c->button_parameter;
+    if (p >= 1 && p <= 3 && P(REQ_GIFT_COST + 4 * (p - 1)) > P(REQ_SAVINGS)) return;
+    P(REQ_GIFT) = req_add(p, -1);
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_send_gift(const PharaohRequestDialogContext *c)
+{
+    if (P(REQ_GIFT_COST) > P(REQ_SAVINGS)) return;
+    pharaoh_request_apply_gift(c);
+    *c->current_window = 7;
+    *c->redraw_requested = 1;
+}
+void pharaoh_request_apply_gift(const PharaohRequestDialogContext *c)
+{
+    const int32_t gift = P(REQ_GIFT);
+    const int32_t cost = gift == 0 ? P(REQ_GIFT_COST) : gift == 1 ? P(REQ_GIFT_COST + 4) :
+        P(REQ_GIFT_COST + 8);
+    if (cost > P(REQ_SAVINGS)) return;
+    /* 0x004E96C0 by gifts already sent this year (+0x4560, set to sent+1) and size. */
+    static const int8_t bonus[4][3] = {{3, 5, 10}, {1, 3, 5}, {0, 1, 3}, {0, 0, 1}};
+    const int32_t sent = P(REQ_GIFT_COUNT);
+    const int32_t row = sent <= 0 ? 0 : sent;
+    if (row <= 3) {
+        P(REQ_GIFT_COUNT) = row + 1;
+        if (gift >= 0 && gift <= 2) pharaoh_city_ratings_change_kingdom(c->kingdom_rating, bonus[row][gift]);
+    }
+    P(REQ_GIFT_SENT) = 0;
+    if (gift >= 0 && gift <= 2) P(REQ_GIFT_NAME + 4 * gift) = req_add(P(REQ_GIFT_NAME + 4 * gift), 1);
+    for (int32_t i = 0; i < 3; ++i) if (P(REQ_GIFT_NAME + 4 * i) >= 4) P(REQ_GIFT_NAME + 4 * i) = 0;
+    P(REQ_SAVINGS) = (int32_t)((uint32_t)P(REQ_SAVINGS) - (uint32_t)cost);
+}
+void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
+{
+    *c->current_window = 7;
+    *c->redraw_requested = 1;
+}
+#undef P
