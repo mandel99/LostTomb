@@ -812,12 +812,17 @@ Advisor pages (window 7, 0x00520EA0 switch):
   (`pharaoh_unit_panel_crew_text`/`hull_text`, need a `PharaohUnitPanelLiveContext`),
   0x004BC620 nth ship, and 0x004806C0 `pharaoh_map_water_tile_next_to`, which needs
   `PharaohFerryMapContext` (no host owner) and the D3B4E4/E0 result cells.
-- 4-14 (0x00523EA0 kingdom, 0x004F6AF0 ratings, 0x00559E10 resources, 0x00525CB0
-  population, 0x00527BF0/0x00528360/0x00528950 services, 0x005298E0 religion,
-  0x0052A250 finance, 0x0052C570 chief, 0x0052B520 monuments): no clean C page yet.
-  `build/coverage/best.csv` lists only legacy frame translations in
-  `restore/tooltip-dispatch-checkpoint/restore/runtime/*_advisor_render.c` (and
-  `PH Local Decompile/work/native-c/ph_0052c570.c`); each needs a typed translation first.
+- 4-14: CORRECTION (whole-exe comparison below): every page has a mapped C owner in
+  `evidence/function-map.json`; none is reached from the host yet: 4 0x00523EA0
+  `pharaoh_request_advisor_draw_live`, 5 0x004F6AF0 `pharaoh_ratings_advisor_draw_live`,
+  6 0x00559E10 `pharaoh_ui_resource_availability_panel`, 7 0x00525CB0
+  `pharaoh_population_advisor_draw_live`, 8 0x00527BF0 `pharaoh_advisor_health_draw_live`,
+  9 0x00528360 `pharaoh_advisor_education_coverage_live`, 10 0x00528950
+  `pharaoh_advisor_entertainment_coverage_live`, 11 0x005298E0
+  `pharaoh_advisor_religion_draw_live`, 12 0x0052A250 `pharaoh_finance_advisor_draw_live`,
+  13 0x0052C570 `pharaoh_city_summary_draw_live`, 14 0x0052B520
+  `pharaoh_advisor_draw_provision_panel`. The next step is binding their contexts.
+  (The address grep missed them because their headers do not cite the page address.)
 
 Window draw operations (`pharaoh_windows_city_ui_bind_window_draw`): label 0x004D6480
 (`pharaoh_city_label_draw_animated_ui` over the build popup layout), text rect 0x004D6200,
@@ -828,3 +833,29 @@ cursor reset 0x004CC540.
 
 `LOSTTOMB_DIAGNOSTIC_ADVISORS=1` now also enables every tab (frame availability),
 so the pages can be opened in mission 1. Without it the native locks apply.
+
+## Whole-exe call comparison, native vs clean C vs host (2026-12-03)
+
+`tools/native_call_compare.py evidence/native-c-call-compare-20261203` disassembles all
+4584 function starts of the saved Ghidra export from the pinned exe (capstone): direct
+calls, tail jumps and immediate function pointers are edges (10951); DWORDs in data
+sections that equal a function start mark callback tables. The C graph is parsed from
+`game/**/*.c` (7325 definitions; an identifier naming a defined function is an edge, so
+bound callbacks count); host roots are the 775 functions of `game/platform`.
+Outputs: `-functions.csv` (native reach code/data/none, UI subtree flag, C owner, defined,
+host-reachable, edge status counts) and `-edges.csv` (status per native edge: direct,
+bound_elsewhere = callee named by host-reached C elsewhere, c_unreached, callee_no_c,
+caller_no_c). Register/memory indirect calls are not edges; "data" reach is an upper bound.
+
+- Native reach from the entry 0x00562FEA: 2701 by code, 1753 only through data tables,
+  130 never. Of the reachable functions 3035 are mapped, 2971 have a C definition, and the
+  host reaches 1457 of them.
+- Edges: direct 3180, bound_elsewhere 3778, c_unreached 2099, callee_no_c 170,
+  caller_no_c 1724.
+- UI subtree (from 0x004D71C0, 0x004D75D0, 0x004D8310): 2248 functions, 2212 with C,
+  1231 host-reached, 36 without C.
+- Per dispatcher branch: `evidence/ui-native-gap-20261203.md` (`tools/ui_native_gap_report.py`):
+  269 callee rows, 174 have C that the host does not reach, 1 has no C. These are the
+  binding work list (advisor pages 3-14, message list 0x004E1870, empire window 20/21,
+  mission speech 4, victory 51, notice 58, file dialogs 0x00402720, display confirmation
+  0x00402DE0, ...).
