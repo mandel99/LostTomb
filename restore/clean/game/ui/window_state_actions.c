@@ -1,4 +1,5 @@
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/ui/advisor_player_fields.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include <stddef.h>
@@ -513,29 +514,29 @@ enum { REQ_TREASURY = 0x0c, REQ_SALARY_AMOUNT = 0x2c98, REQ_SALARY_RANK = 0x2c9c
 static int32_t req_add(int32_t a, int32_t b) { return (int32_t)((uint32_t)a + (uint32_t)b); }
 void pharaoh_request_open_donate(const PharaohRequestDialogContext *c)
 {
-    *c->current_window = 0x2d;
+    *c->current_window = PHARAOH_WINDOW_ID_DONATE;
     if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
     *c->redraw_requested = 1;
 }
 void pharaoh_request_open_salary(const PharaohRequestDialogContext *c)
 {
     if (P(REQ_SALARY_GATE) == 0) return;
-    if (c->button_parameter == 0) { *c->current_window = 0x2c; *c->redraw_requested = 1; return; }
+    if (c->button_parameter == 0) { *c->current_window = PHARAOH_WINDOW_ID_SALARY; *c->redraw_requested = 1; return; }
     if (c->title_panel != NULL) c->title_panel(c->user_data);
-    *c->current_window = 0x4d;
+    *c->current_window = PHARAOH_WINDOW_ID_SALARY_FROM_INFO;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_open_gift(const PharaohRequestDialogContext *c)
 {
-    *c->current_window = 0x2e;
+    *c->current_window = PHARAOH_WINDOW_ID_GIFT;
     if (P(REQ_GIFT) == 2 && P(REQ_GIFT_COST + 8) > P(REQ_SAVINGS)) P(REQ_GIFT) = 1;
     if (P(REQ_GIFT) == 1 && P(REQ_GIFT_COST + 4) > P(REQ_SAVINGS)) P(REQ_GIFT) = 0;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_salary_back(const PharaohRequestDialogContext *c)
 {
-    if (*c->current_window == 0x2c) *c->current_window = 7;
-    else if (*c->current_window == 0x4d) *c->current_window = 9;
+    if (*c->current_window == PHARAOH_WINDOW_ID_SALARY) *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
+    else if (*c->current_window == PHARAOH_WINDOW_ID_SALARY_FROM_INFO) *c->current_window = PHARAOH_WINDOW_ID_BUILDING_INFO;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
@@ -546,7 +547,7 @@ void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
     c->estimate_salary(c->user_data);
     c->kingdom_explanation(c->user_data);
     *c->redraw_requested = 1;
-    *c->current_window = *c->current_window == 0x2c ? 7 : 9;
+    *c->current_window = *c->current_window == PHARAOH_WINDOW_ID_SALARY ? 7 : 9;
 }
 void pharaoh_request_donate(const PharaohRequestDialogContext *c)
 {
@@ -555,7 +556,7 @@ void pharaoh_request_donate(const PharaohRequestDialogContext *c)
     P(REQ_SAVINGS) = (int32_t)((uint32_t)P(REQ_SAVINGS) - (uint32_t)P(REQ_DONATION));
     c->finance_totals(c->user_data);
     c->finance_tribute(c->user_data);
-    *c->current_window = 7;
+    *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_donation_amount(const PharaohRequestDialogContext *c)
@@ -586,7 +587,7 @@ void pharaoh_request_send_gift(const PharaohRequestDialogContext *c)
 {
     if (P(REQ_GIFT_COST) > P(REQ_SAVINGS)) return;
     pharaoh_request_apply_gift(c);
-    *c->current_window = 7;
+    *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_apply_gift(const PharaohRequestDialogContext *c)
@@ -610,46 +611,46 @@ void pharaoh_request_apply_gift(const PharaohRequestDialogContext *c)
 }
 void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
 {
-    *c->current_window = 7;
+    *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
     *c->redraw_requested = 1;
 }
 
 void pharaoh_festival_select_god(const PharaohFestivalDialogContext *c)
 {
-    if (c->gods_enabled[c->button_parameter] != 0) P(0x44f0) = c->button_parameter;
+    if (c->gods_enabled[c->button_parameter] != 0) P(PHARAOH_PLAYER_FESTIVAL_GOD_CHOICE) = c->button_parameter;
     *c->redraw_requested = 1;
 }
 void pharaoh_festival_select_size(const PharaohFestivalDialogContext *c)
 {
-    if (P(0x0c) <= -5000) return;
-    if (P(0x4514) != 0 && c->button_parameter == 3) return; /* grand unavailable */
-    if (P(0x47a0) == -1 || P(0x47a4) == -1) return; /* festival square */
-    P(0x44f4) = c->button_parameter;
+    if (P(PHARAOH_PLAYER_TREASURY) <= -5000) return;
+    if (P(PHARAOH_PLAYER_FESTIVAL_GRAND_UNAVAILABLE) != 0 && c->button_parameter == 3) return; /* grand unavailable */
+    if (P(PHARAOH_PLAYER_FESTIVAL_SQUARE_X) == -1 || P(PHARAOH_PLAYER_FESTIVAL_SQUARE_Y) == -1) return; /* festival square */
+    P(PHARAOH_PLAYER_FESTIVAL_SIZE_CHOICE) = c->button_parameter;
     *c->festival_cost_step = c->button_parameter * 10;
     *c->redraw_requested = 1;
 }
 void pharaoh_festival_hold(const PharaohFestivalDialogContext *c)
 {
-    if (P(0x0c) <= -5000) return;
-    const int32_t size = P(0x44f4);
-    P(0x4500) = P(0x44f0);
-    P(0x44f8) = size;
-    P(0x44fc) = size == 1 ? 2 : size == 2 ? 3 : 4;
-    if (P(0x4528) == 0) P(0x4528) = 12;
-    else if (P(0x452c) == 0) P(0x452c) = 12;
-    else P(0x44fc) += P(0x4528);
-    const int32_t cost = size == 1 ? P(0x4504) : size == 2 ? P(0x4508) : P(0x450c);
-    P(0x0c) -= cost;
-    P(0x4758) += cost;
+    if (P(PHARAOH_PLAYER_TREASURY) <= -5000) return;
+    const int32_t size = P(PHARAOH_PLAYER_FESTIVAL_SIZE_CHOICE);
+    P(PHARAOH_PLAYER_FESTIVAL_GOD) = P(PHARAOH_PLAYER_FESTIVAL_GOD_CHOICE);
+    P(PHARAOH_PLAYER_FESTIVAL_SIZE) = size;
+    P(PHARAOH_PLAYER_FESTIVAL_MONTHS_LEFT) = size == 1 ? 2 : size == 2 ? 3 : 4;
+    if (P(PHARAOH_PLAYER_FESTIVAL_WAIT_A) == 0) P(PHARAOH_PLAYER_FESTIVAL_WAIT_A) = 12;
+    else if (P(PHARAOH_PLAYER_FESTIVAL_WAIT_B) == 0) P(PHARAOH_PLAYER_FESTIVAL_WAIT_B) = 12;
+    else P(PHARAOH_PLAYER_FESTIVAL_MONTHS_LEFT) += P(PHARAOH_PLAYER_FESTIVAL_WAIT_A);
+    const int32_t cost = size == 1 ? P(PHARAOH_PLAYER_FESTIVAL_SMALL_COST) : size == 2 ? P(PHARAOH_PLAYER_FESTIVAL_LARGE_COST) : P(PHARAOH_PLAYER_FESTIVAL_GRAND_COST);
+    P(PHARAOH_PLAYER_TREASURY) -= cost;
+    P(PHARAOH_PLAYER_FESTIVAL_SPENT) += cost;
     if (size == 3 && c->withdraw_city != NULL)
-        c->withdraw_city(c->user_data, c->current_player, 0x0f, P(0x4510));
-    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? 9 : 7);
+        c->withdraw_city(c->user_data, c->current_player, 0x0f, P(PHARAOH_PLAYER_FESTIVAL_GRAND_BEER));
+    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? PHARAOH_WINDOW_ID_BUILDING_INFO : PHARAOH_WINDOW_ID_ADVISORS);
     *c->redraw_requested = 1;
 }
 void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
 {
     *c->redraw_requested = 1;
-    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? 9 : 7);
+    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? PHARAOH_WINDOW_ID_BUILDING_INFO : PHARAOH_WINDOW_ID_ADVISORS);
 }
 
 #define W(o) (*(int16_t *)(void *)(c->player + (o) + 2u * (uint32_t)c->resource))
@@ -657,12 +658,12 @@ void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
 void pharaoh_resource_settings_toggle_industry(const PharaohResourceSettingsActionContext *c)
 {
     const int32_t i = c->resource == 9 ? 1 : c->resource;
-    if (c->industry_total[i] > 0) W(0x28b6) = (int16_t)(W(0x28b6) == 0);
+    if (c->industry_total[i] > 0) W(PHARAOH_PLAYER_INDUSTRY_OFF) = (int16_t)(W(PHARAOH_PLAYER_INDUSTRY_OFF) == 0);
 }
 static void trade_amount_from_keep(const PharaohResourceSettingsActionContext *c)
 {
     c->export_keep_update(c->user_data);
-    W(0x286e) = (int16_t)(c->export_keep[c->resource] / 100);
+    W(PHARAOH_PLAYER_TRADE_AMOUNT) = (int16_t)(c->export_keep[c->resource] / 100);
 }
 void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext *c)
 {
@@ -674,10 +675,10 @@ void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext
         if (c->warning != NULL) c->warning(c->user_data, 0x74, 0x76);
         return;
     }
-    switch (W(0x2826)) {
-    case 1: W(0x2826) = 0; break;
-    case 3: W(0x2826) = 1; trade_amount_from_keep(c); break;
-    case 0: case 2: case 4: W(0x2826) = 3; break;
+    switch (W(PHARAOH_PLAYER_TRADE_MODE)) {
+    case 1: W(PHARAOH_PLAYER_TRADE_MODE) = 0; break;
+    case 3: W(PHARAOH_PLAYER_TRADE_MODE) = 1; trade_amount_from_keep(c); break;
+    case 0: case 2: case 4: W(PHARAOH_PLAYER_TRADE_MODE) = 3; break;
     default: break;
     }
 }
@@ -691,10 +692,10 @@ void pharaoh_resource_settings_export(const PharaohResourceSettingsActionContext
         if (c->warning != NULL) c->warning(c->user_data, 0x74, 0x75);
         return;
     }
-    switch (W(0x2826)) {
-    case 2: W(0x2826) = 0; break;
-    case 4: W(0x2826) = 2; trade_amount_from_keep(c); break;
-    case 0: case 1: case 3: D(0x2a88) = 0; W(0x2826) = 4; break;
+    switch (W(PHARAOH_PLAYER_TRADE_MODE)) {
+    case 2: W(PHARAOH_PLAYER_TRADE_MODE) = 0; break;
+    case 4: W(PHARAOH_PLAYER_TRADE_MODE) = 2; trade_amount_from_keep(c); break;
+    case 0: case 1: case 3: D(PHARAOH_PLAYER_STOCKPILED) = 0; W(PHARAOH_PLAYER_TRADE_MODE) = 4; break;
     default: break;
     }
 }
@@ -709,16 +710,16 @@ static int32_t trade_amount_limit(int32_t resource, int32_t amount)
 }
 void pharaoh_resource_settings_amount(const PharaohResourceSettingsActionContext *c)
 {
-    if (c->button_parameter == 1) --W(0x286e);
-    else if (c->button_parameter == 0) ++W(0x286e);
-    W(0x286e) = (int16_t)(trade_amount_limit(c->resource, W(0x286e) * 100) / 100);
+    if (c->button_parameter == 1) --W(PHARAOH_PLAYER_TRADE_AMOUNT);
+    else if (c->button_parameter == 0) ++W(PHARAOH_PLAYER_TRADE_AMOUNT);
+    W(PHARAOH_PLAYER_TRADE_AMOUNT) = (int16_t)(trade_amount_limit(c->resource, W(PHARAOH_PLAYER_TRADE_AMOUNT) * 100) / 100);
 }
 void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionContext *c)
 {
-    if (D(0x2a88) != 0) D(0x2a88) = 0;
+    if (D(PHARAOH_PLAYER_STOCKPILED) != 0) D(PHARAOH_PLAYER_STOCKPILED) = 0;
     else {
-        D(0x2a88) = 1;
-        if (W(0x2826) == 2 || W(0x2826) == 4) W(0x2826) = 0;
+        D(PHARAOH_PLAYER_STOCKPILED) = 1;
+        if (W(PHARAOH_PLAYER_TRADE_MODE) == 2 || W(PHARAOH_PLAYER_TRADE_MODE) == 4) W(PHARAOH_PLAYER_TRADE_MODE) = 0;
     }
     *c->redraw_requested = 1;
 }
