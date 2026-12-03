@@ -67,6 +67,12 @@ struct PharaohWindowDrawOperations;
 int32_t pharaoh_windows_city_ui_bind_window_draw(struct PharaohWindowsStartupHost *host,
     struct PharaohWindowDrawOperations *operations);
 
+/* Native 0x004CCC30 and 0x004D6160 over the city UI's text owners. */
+void pharaoh_windows_city_ui_draw_amount(struct PharaohWindowsStartupHost *host,int32_t group,
+    int32_t entry,int32_t value,int32_t x,int32_t y,int32_t font_id,uint16_t color);
+void pharaoh_windows_city_ui_draw_multiline(struct PharaohWindowsStartupHost *host,int32_t group,
+    int32_t entry,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color,
+    int32_t origin_x,int32_t origin_y);
 /* Overseers rows (0x0040A0E0) call this hook with the button parameter set. */
 void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
     void (*open_advisor)(void *user_data),void *user_data);

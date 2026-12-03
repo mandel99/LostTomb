@@ -15,6 +15,11 @@
 #include "pharaoh/ui/advisor_open.h"
 #include "pharaoh/ui/advisor_windows.h"
 #include "pharaoh/ui/image_button_input.h"
+#include "pharaoh/ui/military_advisor.h"
+#include "pharaoh/core/static_objects.h"
+#include "pharaoh/events/event_queries.h"
+#include "pharaoh/military/transport_boats.h"
+#include "pharaoh/platform/windows_simulation.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -43,6 +48,14 @@ enum { TAB_ACTION = 0x0040b4e0, HELP_ACTION = 0x00407290 };
 /* Number suffixes: 0x0057C048 " ", 0x005F89D4 "%)", 0x005F89D0 " )", 0x005E03EC " Db". */
 static const char suffix_space[]=" ",suffix_percent[]="%)",suffix_paren[]=" )",suffix_debens[]=" Db";
 
+/* Pinned rectangles (left, top, right, bottom) of the military footer buttons
+   0x005C4EC8 (return) and 0x005C4EE4 (recall). */
+static const int16_t military_return_rect[4]={532,347,612,395};
+static const int16_t military_recall_rect[4]={545,35,620,70};
+enum { FORMATION_RECORDS = 50, FORMATION_BYTES = 0x90 };
+/* LOSTTOMB_DIAGNOSTIC_ADVISORS=1: every tab drawn and enabled (diagnostics only). */
+static const uint8_t diagnostic_available[15]={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+
 struct PharaohWindowsAdvisors {
     PharaohWindowsStartupHost *host;
     PharaohMissionScene *scene;
@@ -63,6 +76,11 @@ struct PharaohWindowsAdvisors {
     PharaohWindowDrawOperations draw;
     PharaohAdvisorFrameContext frame;
     PharaohLaborAdvisorContext labor;
+    /* Runtime cells: F53DD4 formation count, F53DD0 ship count, 5F8518 recall shown. */
+    int32_t formation_count,ship_count;
+    uint8_t recall_shown;
+    PharaohRequestListOperations requests;
+    PharaohMilitaryAdvisorContext military;
     PharaohImageButtonInputState input;
     uint32_t reported;
     uint32_t shown; /* window 7 was drawn last frame */
@@ -78,6 +96,81 @@ static void draw_labor(void *data)
 {
     PharaohWindowsAdvisors *a=data;
     pharaoh_labor_advisor_draw(&a->labor);
+}
+
+/* Military advisor (page 2, 0x00521B50) owners. */
+static uint8_t *event_manager(const PharaohWindowsAdvisors *a)
+{
+    return pharaoh_saved_scene_native_symbol(pharaoh_mission_scene_storage(a->scene),
+        PHARAOH_SCENE_NATIVE_EVENT_MANAGER,4);
+}
+static const uint8_t *request_next(void *data,const uint8_t *previous) /* 0x0044BAF0 */
+{
+    uint8_t *const manager=event_manager(data);
+    int32_t count;
+    memcpy(&count,manager,sizeof count);
+    return (const uint8_t *)pharaoh_scenario_request_next_active(
+        (PharaohScenarioEvent *)(void *)(manager+4),count,
+        (const PharaohScenarioEvent *)(const void *)previous);
+}
+static uint8_t request_enabled(void *data,const uint8_t *request) /* 0x0044D4C0 */
+{
+    (void)data;
+    return pharaoh_event_record_is_enabled_0044d4c0(request);
+}
+static int32_t military_active_count(void *data) /* 0x004B78F0: records 1..49 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    return pharaoh_native_record90_active_count_004b78f0(a->military.formations+FORMATION_BYTES,
+        FORMATION_RECORDS-1);
+}
+static int32_t military_nth_active(void *data,int32_t ordinal) /* 0x004B78B0 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    return pharaoh_native_record90_nth_active_004b78b0(a->military.formations,FORMATION_RECORDS,
+        ordinal);
+}
+static int32_t military_on_ship(void *data,int32_t formation) /* 0x0040B5E0 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    int16_t walkers[16];
+    memcpy(walkers,a->military.formations+(size_t)formation*FORMATION_BYTES+8,sizeof walkers);
+    return pharaoh_formation_legion_is_on_ship(walkers,
+        pharaoh_mission_scene_storage(a->scene)->view.walkers);
+}
+static int32_t military_invasion_running(void *data) /* 0x00446610 */
+{
+    PharaohWindowsAdvisors *a=data;
+    const int32_t running=pharaoh_windows_simulation_invasion_running(a->simulation);
+    if(running<0&&(a->reported&2u)==0) {
+        a->reported|=2u;
+        pharaoh_windows_diagnostic_log("LostTomb: military advisor invasion query unbound, using 0\n");
+    }
+    return running>0;
+}
+static void military_amount(void *data,int32_t group,int32_t entry,int32_t value,int32_t x,
+    int32_t y,int32_t font,uint16_t color) /* 0x004CCC30 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    pharaoh_windows_city_ui_draw_amount(a->host,group,entry,value,x,y,font,color);
+}
+static void military_multiline(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,uint16_t color,int32_t ox,int32_t oy) /* 0x004D6160 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    pharaoh_windows_city_ui_draw_multiline(a->host,group,entry,x,y,width,font,color,ox,oy);
+}
+static void draw_military(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(a->military.formations==NULL||a->military.cities==NULL||event_manager(a)==NULL) {
+        if((a->reported&4u)==0) {
+            a->reported|=4u;
+            pharaoh_windows_diagnostic_log("LostTomb: military advisor skipped (formations, routes or events unbound)\n");
+        }
+        return;
+    }
+    pharaoh_military_advisor_draw(&a->military);
 }
 
 PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHost *h,
@@ -188,9 +281,11 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .view_x=&a->view_x,.view_width=&a->view_width,.view_y=&a->view_y,
         .view_height=&a->view_height,.background_image=GROUP(0x00f55c0cu),
         .button_bar_image=GROUP(0x00f5691cu),.button_highlight_image=GROUP(0x00f56914u),
-        .buttons=a->tabs,.advisor_available=a->open.tutorial_advisors,
+        .buttons=a->tabs,.advisor_available=a->diagnostic_override?diagnostic_available:
+            a->open.tutorial_advisors,
         .current_advisor=(const int32_t *)(const void *)&a->current_advisor,.user_data=a};
     a->frame.draw_advisor[1]=draw_labor;
+    a->frame.draw_advisor[2]=draw_military;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -199,6 +294,31 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .priority_limit=&a->priority_limit,.suffix_57c048=suffix_space,
         .suffix_5f89d4=suffix_percent,.suffix_5f89d0=suffix_paren,.suffix_5e03ec=suffix_debens,
         .wage_bonus=labor_wage_bonus,.user_data=a};
+    a->requests=(PharaohRequestListOperations){.user_data=a,.next=request_next,
+        .is_enabled=request_enabled};
+    {
+        const uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,50u*0x144u);
+        a->military=(PharaohMilitaryAdvisorContext){.g=&a->globals,.o=&a->draw,
+            .requests=&a->requests,.cities=routes!=NULL?routes+0x140:NULL, /* 7770F0 */
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .current_player=(const uint32_t *)(const void *)saved->view.current_player,
+            .formations=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_FORMATIONS,
+                FORMATION_RECORDS*FORMATION_BYTES),
+            .formation_count=&a->formation_count,.portrait_image=GROUP(0x00f5681cu),
+            .bullet_image=GROUP(0x00f5690cu),.standard_image=GROUP(0x00f56814u),
+            .ship_standard_image=GROUP(0x00f56434u),.button_image=GROUP(0x00f56834u),
+            .morale_image=GROUP(0x00f5642cu),.footer_image=GROUP(0x00f5643cu),
+            .suffix_57c048=suffix_space,.return_rect=military_return_rect,
+            .recall_rect=military_recall_rect,.recall_shown=&a->recall_shown,
+            .walkers=(uint8_t *)(void *)saved->view.walkers,
+            .buildings=(const uint8_t *)(const void *)saved->view.buildings,
+            .ship_count=&a->ship_count,.user_data=a,
+            .active_formation_count=military_active_count,
+            .nth_active_formation=military_nth_active,.formation_on_ship=military_on_ship,
+            .invasion_running=military_invasion_running,.amount=military_amount,
+            .multiline=military_multiline};
+    }
 #undef GROUP
 }
 
@@ -221,6 +341,8 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     pharaoh_window_advisors_draw_foreground(&a->open_ticks,&h->graphics.redraw_requested);
     a->draw.image_buttons(a->draw.user_data,a->panel_x,(a->panel_height-2)*16+a->panel_y,a->help,1);
     if(a->current_advisor==1) pharaoh_labor_advisor_draw_categories(&a->labor);
+    else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
+        pharaoh_military_advisor_draw_foreground(&a->military);
     /* Input, window 7 branch of 0x004D8310: tabs, help, right click. */
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
