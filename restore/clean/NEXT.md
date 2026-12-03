@@ -904,3 +904,12 @@ existing `PharaohFoodSupplyQueryContext`; its defined IDIV fault policy remains
 non-returning. Graph selection input (0x005271F0) remains unbound, so the page
 opens in native layout 0. Next: ratings 5, resources 6, religion 11, summary 13,
 monuments 14, navy 3.
+
+## Ratings advisor page (5) (2026-12-03)
+
+Page 5 (0x004F6AF0) is bound through the existing ratings body. The scenario
+metadata now gives typed owners to rating targets, enable flags, population/year
+goals and monument resource totals; the city UI provides the existing tab-strip
+layout and rating-column sprite state. Current year is the simulation's live
+calendar owner. Remaining advisor pages: resources 6, religion 11, summary 13,
+monuments 14 and navy 3.
