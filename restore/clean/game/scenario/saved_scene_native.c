@@ -140,6 +140,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2:return 0x00d05638u;
     case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3:return 0x00d0563cu;
     case PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES:return 0x00776fb0u;
+    case PHARAOH_SCENE_NATIVE_PLAYER_TITLE:return 0x00784f0cu;
     default:return 0;
     }
 }

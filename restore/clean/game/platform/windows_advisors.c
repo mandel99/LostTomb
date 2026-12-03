@@ -25,6 +25,10 @@
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/military/transport_boats.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/ui/request_advisor_live.h"
+#include "pharaoh/events/request_due_months.h"
+#include "pharaoh/ui/political_actions.h"
+#include "pharaoh/runtime/text_loading.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -91,6 +95,9 @@ struct PharaohWindowsAdvisors {
     PharaohFinanceAdvisorLive finance;
     PharaohHealthReligionAdvisorLive health;
     PharaohCoverageAdvisorLive coverage;
+    PharaohRequestAdvisorLive request;
+    /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
+    char player_title_name[0x80];
     int32_t coverage_bound;
     PharaohImageButtonInputState input;
     uint32_t reported;
@@ -227,6 +234,84 @@ static void draw_entertainment(void *data)
     pharaoh_windows_simulation_calculate_culture(a->simulation);
     pharaoh_advisor_entertainment_coverage_live(&a->coverage);
 }
+/* Request (kingdom) advisor (page 4, 0x00523EA0). */
+static void request_gift_costs(void *data) /* 0x004E7DB0 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    uint8_t *const p=(uint8_t *)(void *)saved->view.players+
+        (uint32_t)*saved->view.current_player*0x49d8u;
+    int32_t savings,costs[3];
+    memcpy(&savings,p+0x4450,sizeof savings); /* EA5CC0 */
+    pharaoh_political_update_gift_costs(savings,costs);
+    memcpy(p+0x4574,costs,sizeof costs); /* EA5DE4..EA5DEC */
+}
+static const PharaohScenarioEvent *request_live_next(void *data,const PharaohScenarioEvent *e)
+{
+    return (const PharaohScenarioEvent *)(const void *)request_next(data,(const uint8_t *)e);
+}
+static uint8_t request_live_enabled(void *data,const PharaohScenarioEvent *e)
+{
+    return request_enabled(data,(const uint8_t *)e);
+}
+static int32_t request_route_city(void *data,int32_t route) /* 0x004449D0 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    return pharaoh_empire_city_for_trade_route(a->request.cities,(uint32_t)route);
+}
+static int32_t request_months_until_due(void *data,const PharaohScenarioEvent *e) /* 0x0044C9A0 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    const PharaohEventCalendarView calendar={
+        pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR,2),
+        pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_YEAR,4),
+        pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_MONTH,4)};
+    const PharaohRequestTravelContext travel={
+        (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects,
+        a->request.cities,pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,50u*0x144u)};
+    return pharaoh_request_months_until_due(e,&calendar,&travel);
+}
+static int32_t request_months_left(void *data,const PharaohScenarioEvent *e) /* 0x0044C100 */
+{
+    (void)data;
+    return pharaoh_scenario_event_months_left(e);
+}
+static const uint8_t *request_player_name(void *data) /* 0x00447840 */
+{
+    PharaohWindowsAdvisors *a=data;
+    PharaohWindowsStartupHost *const h=a->host;
+    const int32_t *const title=pharaoh_saved_scene_native_symbol(
+        pharaoh_mission_scene_storage(a->scene),PHARAOH_SCENE_NATIVE_PLAYER_TITLE,4);
+    if(title==NULL||*title==0) return (const uint8_t *)h->settings.player_name; /* E38E74 */
+    /* The native keeps the current text selection (E20768) across the lookup. */
+    const char *const saved_current=h->text_selection.current;
+    pharaoh_text_select(&h->text_selection,0x98,*title);
+    (void)snprintf(a->player_title_name,sizeof a->player_title_name,"%s %s",
+        h->settings.player_name,h->text_selection.current); /* format 5D9A10 */
+    h->text_selection.current=saved_current;
+    return (const uint8_t *)a->player_title_name;
+}
+static void request_draw_name(void *data,const uint8_t *name,int32_t x,int32_t y,int32_t font,
+    uint16_t color) /* 0x004CC770 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    a->draw.string(a->draw.user_data,name,x,y,font,color);
+}
+static void draw_request(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(a->request.cities==NULL||a->request.route_records==NULL||event_manager(a)==NULL||
+            a->draw.string==NULL) {
+        if((a->reported&16u)==0) {
+            a->reported|=16u;
+            pharaoh_windows_diagnostic_log("LostTomb: request advisor skipped (routes, cities, events or string owner unbound)\n");
+        }
+        return;
+    }
+    pharaoh_request_advisor_draw_live(&a->request);
+}
 static void draw_military(void *data)
 {
     PharaohWindowsAdvisors *a=data;
@@ -353,6 +438,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .current_advisor=(const int32_t *)(const void *)&a->current_advisor,.user_data=a};
     a->frame.draw_advisor[1]=draw_labor;
     a->frame.draw_advisor[2]=draw_military;
+    a->frame.draw_advisor[4]=draw_request;
     a->frame.draw_advisor[12]=draw_finance;
     a->frame.draw_advisor[8]=draw_health;
     a->frame.draw_advisor[9]=draw_education;
@@ -421,6 +507,23 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .nth_active_formation=military_nth_active,.formation_on_ship=military_on_ship,
             .invasion_running=military_invasion_running,.amount=military_amount,
             .multiline=military_multiline};
+    }
+    {
+        const uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,50u*0x144u);
+        a->request=(PharaohRequestAdvisorLive){.g=a->globals,.draw=&a->draw,
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .current_player=saved->view.current_player,
+            .route_records=routes!=NULL?routes+0x140:NULL, /* 7770F0 */
+            .cities=(const PharaohEmpireCityRecord *)(const void *)saved->view.empire_cities,
+            .alternate_city_names=&h->settings.classical_names, /* E39088 */
+            .advisor_image_base=GROUP(0x00f5681cu),.route_image_base=GROUP(0x00f56b04u),
+            .resource_image_base=GROUP(0x00f571fcu),.number_suffix=suffix_space,.user=a,
+            .update_gift_costs=request_gift_costs,.next_request=request_live_next,
+            .enabled=request_live_enabled,.route_city=request_route_city,
+            .months_until_due=request_months_until_due,.months_left=request_months_left,
+            .player_name=request_player_name,.draw_name=request_draw_name,
+            .amount=military_amount,.multiline=military_multiline};
     }
 #undef GROUP
 }
