@@ -111,6 +111,11 @@ typedef struct PharaohLaborActionOperations {
 } PharaohLaborActionOperations;
 void pharaoh_labor_advisor_change_wages(int32_t button_parameter, int32_t *wage_rate,
     const PharaohLaborActionOperations *operations, uint8_t *redraw_requested);
+/* Complete 0x0040A260: tax rate (player +0x08) down for parameter 1, up for 0,
+   clamped 0..25, then 0x00459D20 (estimate_taxes), 0x0045A990 and 0x0045A7B0. */
+void pharaoh_finance_advisor_change_tax(int32_t button_parameter, int32_t *tax_rate,
+    void (*estimate_taxes)(void *), const PharaohLaborActionOperations *operations,
+    uint8_t *redraw_requested);
 /* Complete 0x0040A730: set the selected category's priority to the button
    parameter, reorder the nine categories in the 605768 scratch order (nine
    bubble passes) and renumber the used priorities 1..n, then reallocate the

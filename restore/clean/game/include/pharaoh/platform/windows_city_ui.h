@@ -135,6 +135,9 @@ void pharaoh_windows_city_ui_square_input(struct PharaohWindowsStartupHost *host
     void (*action)(void *user_data,uint32_t token),void *user_data);
 void pharaoh_windows_city_ui_square_draw(struct PharaohWindowsStartupHost *host,int32_t x,
     int32_t y,const struct PharaohSquareButtonRecord *buttons,int32_t count);
+/* The single 0x005C8D38 tax-arrow cell shared by the info panel and finance page 12;
+   NULL before the city UI exists. */
+struct PharaohSquareButtonRecord *pharaoh_windows_city_ui_tax_arrows(struct PharaohWindowsStartupHost *host);
 /* Generic focus 0x00426450 and layout 0x004D6740; returns the 7056C8 value. */
 struct PharaohGenericButton;
 int32_t pharaoh_windows_city_ui_generic_focus(struct PharaohWindowsStartupHost *host,int32_t x,

@@ -585,6 +585,19 @@ static void labor_wage_action(void *data,uint32_t token) /* 0x0040A1D0 */
         (int32_t *)(void *)(labor_player(a)+0x2c08),&a->labor_actions,
         &a->host->graphics.redraw_requested);
 }
+static void finance_estimate_taxes(void *data) /* 0x00459D20 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_city_taxes_estimate(a->initialize.taxes);
+}
+static void finance_tax_action(void *data,uint32_t token) /* 0x0040A260 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(token!=0x0040a260u) return;
+    pharaoh_finance_advisor_change_tax(a->host->button_parameter,
+        (int32_t *)(void *)(labor_player(a)+0x08),finance_estimate_taxes,&a->labor_actions,
+        &a->host->graphics.redraw_requested);
+}
 /* Generic rows 0x00426450, 0x004D6740 (7056C8) and 0x004261D0 at the panel origin. */
 static int32_t labor_generic(PharaohWindowsAdvisors *a,PharaohGenericButton *buttons,int32_t count)
 {
@@ -1052,6 +1065,9 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     }
     else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_military_advisor_draw_foreground(&a->military);
+    else if(a->current_advisor==12&&pharaoh_windows_city_ui_tax_arrows(h)!=NULL)
+        pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,
+            pharaoh_windows_city_ui_tax_arrows(h),2); /* 0x004D7D14 */
     else if(a->current_advisor==11&&a->religion_bound)
         pharaoh_info_draw_secondary_border(&a->festival_border); /* 0x005292B0 */
     else if(a->current_advisor==14&&a->monuments_bound)
@@ -1080,6 +1096,12 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,a->wage_arrows,2,10);
         pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,a->wage_arrows,2,
             labor_wage_action,a);
+    }
+    else if(a->current_advisor==12&&a->initialize_bound&&
+        pharaoh_windows_city_ui_tax_arrows(h)!=NULL) { /* 0x004DC459 */
+        PharaohSquareButtonRecord *const tax=pharaoh_windows_city_ui_tax_arrows(h);
+        pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,tax,2,10);
+        pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,tax,2,finance_tax_action,a);
     }
     return 1;
 }
