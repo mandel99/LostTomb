@@ -613,4 +613,42 @@ void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
     *c->current_window = 7;
     *c->redraw_requested = 1;
 }
+
+void pharaoh_festival_select_god(const PharaohFestivalDialogContext *c)
+{
+    if (c->gods_enabled[c->button_parameter] != 0) P(0x44f0) = c->button_parameter;
+    *c->redraw_requested = 1;
+}
+void pharaoh_festival_select_size(const PharaohFestivalDialogContext *c)
+{
+    if (P(0x0c) <= -5000) return;
+    if (P(0x4514) != 0 && c->button_parameter == 3) return; /* grand unavailable */
+    if (P(0x47a0) == -1 || P(0x47a4) == -1) return; /* festival square */
+    P(0x44f4) = c->button_parameter;
+    *c->festival_cost_step = c->button_parameter * 10;
+    *c->redraw_requested = 1;
+}
+void pharaoh_festival_hold(const PharaohFestivalDialogContext *c)
+{
+    if (P(0x0c) <= -5000) return;
+    const int32_t size = P(0x44f4);
+    P(0x4500) = P(0x44f0);
+    P(0x44f8) = size;
+    P(0x44fc) = size == 1 ? 2 : size == 2 ? 3 : 4;
+    if (P(0x4528) == 0) P(0x4528) = 12;
+    else if (P(0x452c) == 0) P(0x452c) = 12;
+    else P(0x44fc) += P(0x4528);
+    const int32_t cost = size == 1 ? P(0x4504) : size == 2 ? P(0x4508) : P(0x450c);
+    P(0x0c) -= cost;
+    P(0x4758) += cost;
+    if (size == 3 && c->withdraw_city != NULL)
+        c->withdraw_city(c->user_data, c->current_player, 0x0f, P(0x4510));
+    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? 9 : 7);
+    *c->redraw_requested = 1;
+}
+void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
+{
+    *c->redraw_requested = 1;
+    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? 9 : 7);
+}
 #undef P

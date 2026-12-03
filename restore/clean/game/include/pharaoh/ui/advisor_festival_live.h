@@ -14,4 +14,8 @@ typedef struct PharaohAdvisorFestivalLive {
 } PharaohAdvisorFestivalLive;
 void pharaoh_advisor_festival_costs_live(const PharaohAdvisorFestivalLive *); /* 0x00529530 */
 void pharaoh_advisor_festival_status_live(const PharaohAdvisorFestivalLive *); /* 0x00528F10 */
+/* 0x00529320 (after the 0x00520F40 frame): god portraits over gods_enabled (7848E2);
+   a disabled selected god moves the selection (player+0x44F0) on. */
+void pharaoh_advisor_festival_dialog_live(const PharaohAdvisorFestivalLive *,
+    const int16_t *gods_enabled,uint8_t *player);
 #endif

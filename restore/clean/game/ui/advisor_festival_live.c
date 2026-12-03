@@ -1,4 +1,5 @@
 #include "pharaoh/ui/advisor_festival_live.h"
+#include <string.h>
 static int32_t player_value(const PharaohAdvisorFestivalLive *c,uint32_t offset){
     const uint8_t *p=c->players[*c->current_player].bytes+offset;
     return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
@@ -44,4 +45,27 @@ void pharaoh_advisor_festival_status_live(const PharaohAdvisorFestivalLive *c){
     }
     c->multiline(u,0x127,entry,*w->panel_x+0x38,*w->panel_y+0x175,0x17c,w->fonts[4],0,*w->origin_x,*w->origin_y);
     c->festival_tail(u);
+}
+void pharaoh_advisor_festival_dialog_live(const PharaohAdvisorFestivalLive *c,
+    const int16_t *gods_enabled,uint8_t *player){
+    const PharaohWindowGlobals *w=c->window;const PharaohWindowDrawOperations *d=c->draw;void *u=d->user_data;
+    int32_t selected;
+    d->panel(u,*w->panel_x+0x30,*w->panel_y+0x30,0x22,0x14);
+    for(int32_t god=0,x=0;god<5;++god,x+=100){
+        memcpy(&selected,player+0x44f0,4);
+        if(gods_enabled[god]==0){
+            if(god==selected){++selected;memcpy(player+0x44f0,&selected,4);}
+            d->sprite(u,*c->festival_image+0x10+god,*w->panel_x+x+0x46,*w->panel_y+0x60);
+            d->grey_rect(u,*w->panel_x+x+0x4b,*w->panel_y+0x65,0x48,0x52,0);
+        }else if(god==selected){
+            d->border(u,1,*w->panel_x+x+0x42,*w->panel_y+0x5c,0x5a,100,1,*w->origin_x,*w->origin_y);
+            d->sprite(u,*c->festival_image+0x15+god,*w->panel_x+x+0x46,*w->panel_y+0x60);
+        }else d->sprite(u,*c->festival_image+0x10+god,*w->panel_x+x+0x46,*w->panel_y+0x60);
+    }
+    memcpy(&selected,player+0x44f0,4);
+    if(selected<5)
+        d->centered(u,0x3a,selected+0x19,*w->panel_x+0x30,*w->panel_y+0x3c,0x220,w->fonts[10],0,*w->origin_x,*w->origin_y);
+    pharaoh_advisor_festival_costs_live(c);
+    *w->text_width=0;
+    d->text(u,0x3a,player_value(c,0x44f4)+0x1e,*w->panel_x+0xb4,*w->panel_y+0x142,w->fonts[0],0,*w->origin_x,*w->origin_y);
 }
