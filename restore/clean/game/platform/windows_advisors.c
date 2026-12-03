@@ -37,6 +37,9 @@
 #include "pharaoh/ui/political_actions.h"
 #include "pharaoh/runtime/text_loading.h"
 #include "pharaoh/scenario/scenario_metadata.h"
+#include "pharaoh/ui/window_extensions_live.h"
+#include "pharaoh/ui/resource_list_live.h"
+#include "pharaoh/ui/list_scroll_live.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -73,6 +76,9 @@ static const int16_t military_return_rect[4]={532,347,612,395};
 static const int16_t military_recall_rect[4]={545,35,620,70};
 enum { FORMATION_RECORDS = 50, FORMATION_BYTES = 0x90 };
 /* LOSTTOMB_DIAGNOSTIC_ADVISORS=1: every tab drawn and enabled (diagnostics only). */
+/* Pinned 0x005C5B90 (up) and 0x005C5B78 (down): square buttons, action 0x0040C760. */
+static const uint8_t native_resource_up[24]={24,0,0,0,16,0,24,0,96,199,64,0,0,0,0,4,0,0,0,0,1,0,0,0};
+static const uint8_t native_resource_down[24]={0,0,0,0,18,0,24,0,96,199,64,0,0,0,0,4,1,0,0,0,1,0,0,0};
 static const uint8_t diagnostic_available[15]={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
 
 struct PharaohWindowsAdvisors {
@@ -120,6 +126,15 @@ struct PharaohWindowsAdvisors {
     PharaohTabStripContext rating_tabs;
     PharaohSpriteColumnContext rating_columns;
     int32_t ratings_bound;
+    /* Page 6: 603322/603326 luxury markers, 5C5B90/5C5B78 scroll buttons. */
+    PharaohPanelExtensions resource_panel;
+    PharaohWindowExtensionsLive resource_page;
+    PharaohResourceListLive resource_list;
+    PharaohPlayerListScroll resource_scroll;
+    PharaohLuxuryGoodsContext luxury;
+    PharaohSquareButtonRecord resource_up,resource_down;
+    uint16_t luxury_marker_top,luxury_marker_bottom;
+    int32_t resources_bound;
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
@@ -382,6 +397,19 @@ static void draw_request(void *data)
     }
     pharaoh_request_advisor_draw_live(&a->request);
 }
+/* Resources (trade) advisor, page 6: 0x00559E10 and the list 0x0055A0E0. */
+static void draw_resources(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(!a->resources_bound) {
+        if((a->reported&32u)==0) {
+            a->reported|=32u;
+            pharaoh_windows_diagnostic_log("LostTomb: resources advisor skipped (owners unbound)\n");
+        }
+        return;
+    }
+    pharaoh_ui_resource_availability_panel(&a->resource_page);
+}
 static void draw_military(void *data)
 {
     PharaohWindowsAdvisors *a=data;
@@ -407,6 +435,8 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     a->host=h;a->scene=scene;a->simulation=simulation;a->current_window=current_window;
     memcpy(a->tabs,native_tabs,sizeof a->tabs);
     memcpy(a->help,native_help,sizeof a->help);
+    memcpy(&a->resource_up,native_resource_up,sizeof a->resource_up);
+    memcpy(&a->resource_down,native_resource_down,sizeof a->resource_down);
     a->initialize_bound=pharaoh_windows_simulation_bind_advisors(simulation,&a->initialize);
     {
         char flag[4];
@@ -515,6 +545,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[10]=draw_entertainment;
     a->frame.draw_advisor[7]=draw_population;
     a->frame.draw_advisor[5]=draw_ratings;
+    a->frame.draw_advisor[6]=draw_resources;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -656,6 +687,38 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .player_name=request_player_name,.draw_name=request_draw_name,
             .amount=military_amount,.multiline=military_multiline};
     }
+    {
+        const PharaohResourceAvailabilityContext *const r=
+            pharaoh_mission_scene_resource_availability(a->scene);
+        a->resource_panel=(PharaohPanelExtensions){.origin_x=a->globals.origin_x,
+            .origin_y=a->globals.origin_y,.panel_x=&a->panel_x,.panel_y=&a->panel_y,
+            .focused=&a->focus,.font_normal=a->globals.fonts,
+            .font_title=a->globals.fonts+PHARAOH_FONT_TITLE,.text_width=a->globals.text_width,
+            .current_player=saved->view.current_player,
+            .players=(const uint8_t *)(const void *)saved->view.players};
+        a->resource_page=(PharaohWindowExtensionsLive){.availability=r,
+            .animation=&a->open_ticks,.panel_x=&a->panel_x,.panel_y=&a->panel_y,
+            .panel_width=&a->panel_width,.panel_height=&a->panel_height,
+            .resource_icon_base=GROUP(0x00f5681cu),.name=(const uint8_t *)h->settings.player_name};
+        a->resource_scroll=(PharaohPlayerListScroll){.input={.count=r->resource_count,
+            .origin_x=&a->panel_x,.origin_y=&a->panel_y},
+            .current_player=saved->view.current_player,
+            .players=(PharaohUpgradePlayerRecord *)(void *)saved->view.players,
+            .image_base=GROUP(0x00f56494u)};
+        a->resource_list=(PharaohResourceListLive){.g=&a->globals,.draw=&a->draw,
+            .players=(uint8_t *)(void *)saved->view.players,
+            .current_player=saved->view.current_player,.resource_count=r->resource_count,
+            .resource_ids=r->resources,.resource_image_base=GROUP(0x00f571fcu),
+            .prices=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_RESOURCE_PRICES,
+                36u*8u),
+            .luxury_marker_top=&a->luxury_marker_top,.luxury_marker_bottom=&a->luxury_marker_bottom,
+            .up=&a->resource_up,.down=&a->resource_down,.cities=r->supply->cities,
+            .limits=r->supply->route_limits,.luxury=&a->luxury,.number_suffix=suffix_space};
+        a->resources_bound=a->resource_list.prices!=NULL&&
+            pharaoh_windows_simulation_bind_luxury(a->simulation,&a->luxury)&&
+            pharaoh_windows_city_ui_bind_panel_extensions(h,&a->resource_panel,&a->resource_page)&&
+            pharaoh_windows_city_ui_bind_resource_list(h,&a->resource_list,&a->resource_scroll);
+    }
 #undef GROUP
 }
 
@@ -680,6 +743,8 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     if(a->current_advisor==1) pharaoh_labor_advisor_draw_categories(&a->labor);
     else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_military_advisor_draw_foreground(&a->military);
+    else if(a->current_advisor==6&&a->resources_bound)
+        pharaoh_resource_list_draw_live(&a->resource_list);
     /* Input, window 7 branch of 0x004D8310: tabs, help, right click. */
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;

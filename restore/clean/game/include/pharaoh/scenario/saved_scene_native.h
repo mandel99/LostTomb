@@ -72,6 +72,7 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2,
     PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3,
     PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES, /* 776FB0, 50 x 0x144; route kind BYTE at +0x140 (7770F0) */
+    PHARAOH_SCENE_NATIVE_RESOURCE_PRICES, /* 5D2C48, 36 x {buy, sell} DWORD pairs */
     PHARAOH_SCENE_NATIVE_PLAYER_TITLE, /* 784F0C, DWORD text 0x98 entry of the player title */
 } PharaohSavedSceneNativeSymbol;
 
