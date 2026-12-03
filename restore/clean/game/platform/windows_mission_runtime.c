@@ -765,6 +765,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         messages->messages_used,messages->count_problem,&r->tint,r->scene,&r->renderer.text};
     /* Native 4D71C0 draws the window 7 background on a redraw request. */
     const uint8_t redraw_at_entry=h->graphics.redraw_requested;
+    /* The sidebar background in begin_frame is 4D71C0's city case; advisor-owned
+       windows draw their own background instead (0x50/0x4F only cover part of the page). */
+    if(pharaoh_windows_advisors_owns_window(entry_window)) h->graphics.redraw_requested=0;
     if(pharaoh_windows_city_ui_begin_frame(h,&r->image_draw,&ui_scene,
         r->window,r->image_group_first)==0) {
         pharaoh_windows_startup_host_end_game_frame(h);

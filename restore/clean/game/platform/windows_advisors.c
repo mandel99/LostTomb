@@ -705,7 +705,12 @@ static void festival_size_action(void *data) /* 0x0040AC80 */
     if(c.festival_cost_step==NULL) {advisor_unhosted(a,4096u,"0x0040AC80 (0x00775678 cell)");return;}
     pharaoh_festival_select_size(&c);
 }
-static void religion_god_action(void *d){advisor_unhosted(d,8u,"0x0040D1A0 (window 80)");}
+static void religion_god_action(void *data) /* 0x0040D1A0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    *a->current_window=0x50;a->host->graphics.redraw_requested=1;
+}
 static void summary_row_action(void *d){advisor_unhosted(d,16u,"0x0040D130 (window 0x4F)");}
 static void monument_send_action(void *d){advisor_unhosted(d,32u,"0x0040CD70 (resource dialog)");}
 static void monument_goto_action(void *d){advisor_unhosted(d,64u,"0x0040CF20 (monument go-to)");}
@@ -1247,7 +1252,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==7||w==0x2a||w==0x2b||w==0x2c||w==0x2d||w==0x2e;
+    return w==7||w==0x2a||w==0x2b||w==0x2c||w==0x2d||w==0x2e||w==0x50;
 }
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
    foreground (REDRAW=1 every frame) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
@@ -1329,6 +1334,19 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     if(*a->current_window==0x2c||*a->current_window==0x2d||*a->current_window==0x2e)
         return request_dialog_frame(a);
     if(*a->current_window==0x2b) return festival_dialog_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==0x50) {
+        /* 4D71C0 case 0x50: 0x00538850 alone over the page on screen; no foreground;
+           input: right click -> 7. */
+        if(h->graphics.redraw_requested!=0||a->shown==0) {
+            a->shown=1;
+            pharaoh_windows_city_ui_draw_god_help(h,&h->button_parameter,&a->panel_x,&a->panel_y);
+            h->graphics.redraw_requested=0;
+        }
+        if(h->game_input->mouse.right_button_released!=0) {
+            *a->current_window=7;h->graphics.redraw_requested=1;
+        }
+        return 1;
+    }
     /* Background 0x00520EA0 on a redraw request (cleared after it, as 4D71C0
        does), then the foreground 0x00521060, the help button and the page rows. */
     /* The opening frame's request is consumed by the city frame that ran the

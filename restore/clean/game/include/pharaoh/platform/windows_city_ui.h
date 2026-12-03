@@ -117,6 +117,9 @@ struct PharaohAdvisorFestivalLive;
 struct PharaohAdditionalBorderBindings;
 int32_t pharaoh_windows_city_ui_bind_festival(struct PharaohWindowsStartupHost *host,
     struct PharaohAdvisorFestivalLive *festival,struct PharaohAdditionalBorderBindings *border);
+/* Window 0x50 background 0x00538850 (god help) over the city UI's owners. */
+void pharaoh_windows_city_ui_draw_god_help(struct PharaohWindowsStartupHost *host,
+    const int32_t *button_parameter,const int32_t *panel_x,const int32_t *panel_y);
 /* Advisor page 13: number rect 0x004CD290 and the divide-fault adapter. */
 struct PharaohCitySummaryLive;
 int32_t pharaoh_windows_city_ui_bind_summary(struct PharaohWindowsStartupHost *host,
