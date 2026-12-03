@@ -1002,6 +1002,10 @@ Order (C body availability first); tick when pushed:
        Before window 0x14: if E38EBC == 0 and 78D828 != 0 it posts warning 0xD (0x004E2970) and
        stays; the tutorial path (7027C6, E38EA8 vs 579638) calls 0x00417AE0(0xE) and sets
        D3B17C = 0x14 with window 1. Large: needs its own session.
+       Mission 20 (LOSTTOMB_DIAGNOSTIC_MISSION=20) loads; the commerce page's world map
+       button does nothing yet. All 12 advisor pages draw there with that mission's data.
+       Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
+       by the scene factory (another saved mission id, or pre-placed buildings/monuments).
 10. [ ] Military orders: 0x0040A2F0 (camera 0x00430CD0, window 1), 0x0040A350 (0x004B6C20, no C),
         0x0040A390, 0x0040A450 (no C), 0x0040A0E0 p3 -> navy.
 11. [ ] Navy page 3: ferry map context for 0x004806C0 (blocked).

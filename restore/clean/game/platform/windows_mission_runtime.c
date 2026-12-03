@@ -1139,9 +1139,13 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMiss
 {
     /* Diagnostic fixture: the first campaign mission, as selected by the
      * Begin Family History path. Do not inherit a saved custom-map setting. */
+    /* LOSTTOMB_DIAGNOSTIC_MISSION=n selects campaign mission n instead (diagnostics only). */
+    int32_t mission=0;
+    {char text[16];const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_MISSION",text,sizeof text);
+     if(n>0&&n<sizeof text)mission=atoi(text);}
     r->host->settings.is_custom_scenario=0;
-    r->host->settings.current_mission_id=0;
-    r->host->settings.mission_id=0;
+    r->host->settings.current_mission_id=mission;
+    r->host->settings.mission_id=(int8_t)mission;
     if(r->briefing->started==0){
         r->briefing->started=1;
         r->draw.load_selected_mission(r->draw.load_user_data);
