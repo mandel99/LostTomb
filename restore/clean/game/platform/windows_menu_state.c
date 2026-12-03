@@ -98,9 +98,9 @@ SETTINGS_ACTION(invoke_speed_apply, pharaoh_settings_speed_apply)
 SETTINGS_ACTION(invoke_options_open, pharaoh_settings_options_open)
 SETTINGS_ACTION(invoke_speed_open, pharaoh_settings_speed_open)
 
-/* Row owners per header, in native row order. NULL marks a row whose owner
-   is not bound here; see NEXT.md for the native address and the missing
-   owner (restart and help need callbacks or state outside this host). */
+/* Row owners per header, in native row order.  The only remaining NULL is
+   File > Continue/Replay (0x00418510), which needs the campaign replay state
+   owned by the startup dispatcher rather than the city UI. */
 typedef void (*MenuRowInvoke)(void *user_data);
 
 /* 402450/402540/402630 enter the saved-game dialog in load, save or delete
@@ -168,6 +168,18 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     state->settings.sound_operations = &host->sound.stream_operations;
     state->settings.platform_context = host;
     state->settings.post_message = post_host_message;
+    /* Native 0x0060579C..C3 is populated from the live settings before the
+       first options dialog.  Keep cancel actions lossless on the first open. */
+    state->defaults.scroll_speed = host->settings.scroll_speed;
+    state->defaults.game_speed = host->settings.game_speed;
+    state->defaults.city_volume = host->settings.sound_city_volume;
+    state->defaults.city_enabled = host->settings.sound_city_enabled;
+    state->defaults.effects_volume = host->settings.sound_effects_volume;
+    state->defaults.effects_enabled = host->settings.sound_effects_enabled;
+    state->defaults.speech_volume = host->settings.sound_speech_volume;
+    state->defaults.speech_enabled = host->settings.sound_speech_enabled;
+    state->defaults.music_volume = host->settings.sound_music_volume;
+    state->defaults.music_enabled = host->settings.sound_music_enabled;
     state->menu.ui = &state->settings;
     state->menu.tooltips_label_primary = labels->tooltips_primary;
     state->menu.tooltips_label_secondary = &state->tooltips_secondary_storage;
