@@ -975,14 +975,15 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.mouse_x=dispatch->game_input.mouse.logical_x;
         dispatch->input.mouse_y=dispatch->game_input.mouse.logical_y;
     }
-    /* Windows 3 (menu dropdown), 6 (build panel) and 7 (advisors) run the
+    /* Windows 3 (menu dropdown), 6 (build panel), 7 (advisors) and 0x2A (labor priority) run the
        same mission frame so their own branches receive input. */
     if ((dispatch->refresh.current_window_id == 1 ||
         dispatch->refresh.current_window_id == 2 ||
         dispatch->refresh.current_window_id == 3 ||
         dispatch->refresh.current_window_id == 6 ||
         dispatch->refresh.current_window_id == 7 ||
-        dispatch->refresh.current_window_id == 9) &&
+        dispatch->refresh.current_window_id == 9 ||
+        dispatch->refresh.current_window_id == 0x2a) &&
         dispatch->mission_runtime != NULL) {
         if(pharaoh_windows_mission_runtime_game_frame(dispatch->mission_runtime,
             dispatch->input.mouse_x,dispatch->input.mouse_y,

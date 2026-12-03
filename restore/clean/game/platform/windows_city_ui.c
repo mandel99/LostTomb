@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/ui/unit_panel_live.h"
 
 #include "pharaoh/ui/advisor_graphs_live.h"
 #include "pharaoh/ui/ratings_advisor_live.h"
@@ -145,6 +146,7 @@ struct PharaohWindowsCityUi {
     const PharaohPlayerListScroll *resource_scroll;
     PharaohSquareButtonInputState resource_square_input;
     int32_t square_focus;
+    void (*square_action)(void *,uint32_t);void *square_action_data; /* other pages' tokens */
     /* Advisor page 11: border bindings of 0x005292B0. */
     const PharaohAdditionalBorderBindings *festival_border;
     uint32_t summary_fault_reported;
@@ -212,6 +214,7 @@ struct PharaohWindowsCityUi {
     PharaohSidebarBackgroundOperations sidebar_ops;
     PharaohImageButtonDrawState button_draw;
     PharaohGraphicsPrimitives graphics;
+    uint32_t pixel_read_scratch; /* 605B70, written by each masked pixel read */
     PharaohMinimap minimap;
     PharaohMinimapImage minimap_images;
     PharaohMinimapBuilding minimap_buildings;
@@ -1176,6 +1179,16 @@ static void window_line(void *p,int32_t x,int32_t y,int32_t x1,int32_t y1,uint16
 {line(p,x,y,x1,y1,color);}
 static void window_rect(void *p,int32_t x,int32_t y,int32_t w,int32_t h,int32_t color)
 {view_rect(p,x,y,w,h,(uint32_t)color);}
+/* 0x004CF090 over the drawing target. The native DWORD E3914C is the display
+   format 0x565/0x555 chosen at startup from the surface context. */
+static void window_grey_rect(void *p,int32_t x,int32_t y,int32_t w,int32_t h,int32_t mode)
+{
+    struct PharaohWindowsCityUi *u=p;
+    const uint32_t format=u->host->graphics.surface_context.pixel_format==1?0x565u:0x555u;
+    const PharaohUnitPanelLiveContext c={.pixels=target(u),.pixel_format=&format,
+        .pixel_read_scratch=&u->pixel_read_scratch};
+    pharaoh_unit_panel_grey_rect(&c,x,y,w,h,(uint32_t)mode);
+}
 static void window_centered_rect(void *p,int32_t group,int32_t entry,const int16_t *rect,
     int32_t id,uint16_t color,int32_t px,int32_t py,int32_t ox,int32_t oy)
 {
@@ -1223,9 +1236,7 @@ static void window_label(void *p,int32_t id,int32_t x,int32_t y,int32_t width_bl
     pharaoh_city_label_draw_animated_ui(&u->build_popup,id,x,y,width_blocks,force,type,ox,oy);
 }
 
-/* Members without a host owner here stay NULL: grey rect 4CF090 (needs the
-   E3914C pixel-format cell, only a startup-dispatch copy exists), display
-   clear 4CF1C0, clip reset 5370D0 and text cursor reset 4CC540. */
+/* Members without a host owner here stay NULL: display clear 4CF1C0, clip reset 5370D0 and text cursor reset 4CC540. */
 int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
     PharaohWindowDrawOperations *o)
 {
@@ -1235,7 +1246,7 @@ int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
         .label=window_label,
         .centered=window_centered,.text=window_text,.number=window_number,
         .border=window_border,.inner_panel=window_inner,.sprite=sprite,
-        .fill_rect=window_fill,.line=window_line,.rect=window_rect,
+        .fill_rect=window_fill,.line=window_line,.rect=window_rect,.grey_rect=window_grey_rect,
         .text_rect=window_text_rect,.centered_rect=window_centered_rect,
         .border_rect=window_border_rect,.image_buttons=image_buttons,
         .string=window_string};
@@ -1389,7 +1400,11 @@ static void resource_square_dispatch(void *data,uint32_t token)
     PharaohWindowsStartupHost *const h=u->host;
     const PharaohSquareButtonInputState *const s=&u->resource_square_input;
     h->button_parameter=(int32_t)s->primary_parameter; /* D3B198 */
-    if(token!=0x0040c760u||u->resource_scroll==NULL) return;
+    if(token!=0x0040c760u) {
+        if(u->square_action!=NULL) u->square_action(u->square_action_data,token);
+        return;
+    }
+    if(u->resource_scroll==NULL) return;
     const PharaohPlayerListScroll *const r=u->resource_scroll;
     int32_t first;
     uint8_t *const field=(uint8_t *)(void *)r->players+(uint32_t)*r->current_player*0x49d8u+0x4834u;
@@ -1405,7 +1420,9 @@ static void resource_square_input(void *data,int32_t x,int32_t y,
     const PharaohMouseUpdateState *const m=&u->host->game_input->mouse;
     PharaohSquareButtonInputState *const s=&u->resource_square_input;
     s->cursor_x=m->logical_x;s->cursor_y=m->logical_y;s->current_window_id=*u->info.current_window;
-    s->left_went_down=m->left_button_pressed;s->left_clicked=m->left_button_released;
+    /* 425C40 reads E38E03 (press) and the E38E02 double-click latch; this host
+       window produces no double clicks, so the latch stays clear. */
+    s->left_went_down=m->left_button_pressed;s->left_clicked=0;
     s->left_down=m->left_button_down;
     if(s->clock==NULL) s->clock=info_clock;
     s->repeat_schedule=info_repeat_schedule;s->dispatch=resource_square_dispatch;s->user_data=u;
@@ -1416,6 +1433,40 @@ static void resource_square_draw(void *data,int32_t x,int32_t y,
 {
     struct PharaohWindowsCityUi *const u=data;
     pharaoh_info_square_buttons_draw(&u->info_square_drawing,x,y,buttons,count);
+}
+void pharaoh_windows_city_ui_square_focus(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    const PharaohSquareButtonRecord *buttons,int32_t count,int32_t first)
+{
+    if(h!=NULL&&h->city_ui!=NULL&&h->game_input!=NULL)
+        resource_square_focus(h->city_ui,x,y,buttons,count,first);
+}
+void pharaoh_windows_city_ui_square_input(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    PharaohSquareButtonRecord *buttons,int32_t count,void (*action)(void *,uint32_t),void *user_data)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||h->game_input==NULL) return;
+    u->square_action=action;u->square_action_data=user_data;
+    resource_square_input(u,x,y,buttons,count);
+}
+void pharaoh_windows_city_ui_square_draw(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    const PharaohSquareButtonRecord *buttons,int32_t count)
+{
+    if(h!=NULL&&h->city_ui!=NULL) resource_square_draw(h->city_ui,x,y,buttons,count);
+}
+/* 0x00426450 then 0x004D6740 over the shared focus and layout cells. */
+int32_t pharaoh_windows_city_ui_generic_focus(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    PharaohGenericButton *buttons,int32_t count,uint8_t window_key)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||h->game_input==NULL) return 0;
+    const PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    const int32_t hit=pharaoh_generic_buttons_get_focus_from_buttons(x,y,buttons,count,
+        m->logical_x,m->logical_y,&u->info_generic_focus);
+    u->info_button_layout.window_key=window_key;
+    u->info_button_layout.window_seven_layout_base=u->window_seven_key;
+    u->info_button_layout.highlight_mode=u->highlight.edit_mode;
+    return pharaoh_ui_layout_buttons(&u->info_button_layout,&u->info_button_layout_operations,
+        x,y,buttons,count,hit);
 }
 static void resource_number_centered(void *data,int32_t value,char prefix,const char *suffix,
     int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color) /* 0x004CCE90 */

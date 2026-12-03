@@ -125,5 +125,19 @@ int32_t pharaoh_windows_city_ui_bind_summary(struct PharaohWindowsStartupHost *h
 struct PharaohAdvisorPanelLive;
 int32_t pharaoh_windows_city_ui_bind_advisor_panel(struct PharaohWindowsStartupHost *host,
     struct PharaohAdvisorPanelLive *panel);
+struct PharaohSquareButtonRecord;
+/* Square buttons 0x00425E80/0x00425C40/0x004256A0 on the shared state; input sets
+   the button parameter, then calls action with the record's token. */
+void pharaoh_windows_city_ui_square_focus(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,const struct PharaohSquareButtonRecord *buttons,int32_t count,int32_t first);
+void pharaoh_windows_city_ui_square_input(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,struct PharaohSquareButtonRecord *buttons,int32_t count,
+    void (*action)(void *user_data,uint32_t token),void *user_data);
+void pharaoh_windows_city_ui_square_draw(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,const struct PharaohSquareButtonRecord *buttons,int32_t count);
+/* Generic focus 0x00426450 and layout 0x004D6740; returns the 7056C8 value. */
+struct PharaohGenericButton;
+int32_t pharaoh_windows_city_ui_generic_focus(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,struct PharaohGenericButton *buttons,int32_t count,uint8_t window_key);
 
 #endif

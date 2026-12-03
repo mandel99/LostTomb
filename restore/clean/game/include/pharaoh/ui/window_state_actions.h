@@ -89,6 +89,38 @@ void pharaoh_top_menu_hover_index(int32_t mouse_x, int32_t mouse_y,
 void pharaoh_trade_advisor_scroll(uint32_t button_parameter,
     int32_t item_count, int32_t *first_visible, uint8_t *redraw_requested);
 
+/* Labor advisor category records: player +0x2B3C (EA43AC), nine 20-byte
+   records whose first DWORD is the priority (0 none, 1..9). */
+enum { PHARAOH_LABOR_CATEGORIES = 9, PHARAOH_LABOR_CATEGORY_STRIDE = 5 };
+/* Complete 0x0040A6C0: select the category (605988), count the priorities in
+   use into the popup's button limit (605984) and open window 0x2A. */
+void pharaoh_labor_advisor_open_priority(const int32_t *category_records,
+    int32_t button_parameter, int32_t *selected_category, int32_t *priority_limit,
+    uint8_t *current_window, uint8_t *redraw_requested);
+/* Complete 0x0040A1D0: parameter 1 lowers, 0 raises the wage rate (player
+   +0x2C08, EA4478), clamped to 0..100, then the three finance refreshes
+   0x0045A8C0, 0x0045A990 and 0x0045A7B0 run and a redraw is requested. */
+typedef struct PharaohLaborActionOperations {
+    void *user_data;
+    void (*estimate_wages)(void *);   /* 0x0045A8C0 */
+    void (*finance_totals)(void *);   /* 0x0045A990 */
+    void (*finance_tribute)(void *);  /* 0x0045A7B0 */
+    void (*allocate_categories)(void *); /* 0x00459400 */
+    void (*rebuild_shares)(void *);   /* 0x004595A0 */
+    void (*assign_buildings)(void *); /* 0x00459670 */
+} PharaohLaborActionOperations;
+void pharaoh_labor_advisor_change_wages(int32_t button_parameter, int32_t *wage_rate,
+    const PharaohLaborActionOperations *operations, uint8_t *redraw_requested);
+/* Complete 0x0040A730: set the selected category's priority to the button
+   parameter, reorder the nine categories in the 605768 scratch order (nine
+   bubble passes) and renumber the used priorities 1..n, then reallocate the
+   labor (0x00459400, 0x004595A0, two no-op 0x0051F780 calls, 0x00459670).
+   Window 7 and a redraw are requested first, even when nothing changes. */
+void pharaoh_labor_advisor_set_priority(int32_t *category_records,
+    int32_t button_parameter, int32_t selected_category, int32_t order[9],
+    const PharaohLaborActionOperations *operations, uint8_t *current_window,
+    uint8_t *redraw_requested);
+
 typedef struct PharaohMapSampleState {
     uint8_t current_window;
     int32_t view_x;
