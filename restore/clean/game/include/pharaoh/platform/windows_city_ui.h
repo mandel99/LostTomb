@@ -117,5 +117,9 @@ struct PharaohAdvisorFestivalLive;
 struct PharaohAdditionalBorderBindings;
 int32_t pharaoh_windows_city_ui_bind_festival(struct PharaohWindowsStartupHost *host,
     struct PharaohAdvisorFestivalLive *festival,struct PharaohAdditionalBorderBindings *border);
+/* Advisor page 13: number rect 0x004CD290 and the divide-fault adapter. */
+struct PharaohCitySummaryLive;
+int32_t pharaoh_windows_city_ui_bind_summary(struct PharaohWindowsStartupHost *host,
+    struct PharaohCitySummaryLive *summary);
 
 #endif

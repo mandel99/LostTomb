@@ -37,6 +37,7 @@
 #include "pharaoh/ui/list_scroll_live.h"
 #include "pharaoh/ui/advisor_festival_live.h"
 #include "pharaoh/ui/additional_draw_leaves.h"
+#include "pharaoh/ui/city_summary_live.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -145,6 +146,7 @@ struct PharaohWindowsCityUi {
     int32_t square_focus;
     /* Advisor page 11: border bindings of 0x005292B0. */
     const PharaohAdditionalBorderBindings *festival_border;
+    uint32_t summary_fault_reported;
     PharaohPanelFrameNativeContext info_inner,info_outer;
     PharaohBitmapWrappedNativeContext info_wrapped;
     PharaohBitmapTextCatalogWrappedNativeContext info_catalog;
@@ -1465,5 +1467,31 @@ int32_t pharaoh_windows_city_ui_bind_festival(PharaohWindowsStartupHost *h,
     border->border=&u->info_layout;u->festival_border=border;
     festival->amount=resource_amount;festival->multiline=festival_multiline;
     festival->festival_tail=festival_tail;
+    return 1;
+}
+
+/* Advisor page 13 (0x0052C570): number in a rect 0x004CD290 and the IDIV fault. */
+static void summary_number_rect(void *data,int32_t value,int32_t prefix,const char *suffix,
+    const int16_t *rect,int32_t font_id,int32_t color,int32_t dx,int32_t dy) /* 0x004CD290 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohWindowsStartupHost *const h=u->host;
+    window_number(u,value,(char)prefix,suffix,rect[0]+h->graphics.ui_origin_x+dx,
+        rect[1]+h->graphics.ui_origin_y+dy,font_id,(uint16_t)color,h->graphics.ui_origin_x,
+        h->graphics.ui_origin_y);
+}
+static void summary_divide_fault(void *data)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    if(u->summary_fault_reported) return;
+    u->summary_fault_reported=1;
+    OutputDebugStringA("LostTomb: city summary page hit the native IDIV fault; drawing stopped\n");
+}
+int32_t pharaoh_windows_city_ui_bind_summary(PharaohWindowsStartupHost *h,
+    PharaohCitySummaryLive *summary)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||summary==NULL) return 0;
+    summary->number_rect=summary_number_rect;summary->divide_fault=summary_divide_fault;
     return 1;
 }
