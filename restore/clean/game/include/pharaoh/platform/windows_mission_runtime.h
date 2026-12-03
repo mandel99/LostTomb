@@ -16,6 +16,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
 const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(
     const PharaohWindowsMissionRuntime *runtime);
 /* Process-launch diagnostic: same briefing load and actual continue owner. */
+/* The live native 0x006059E8 cell (construction tool), which the load row
+   0x00402450 clears before it opens the dialog. NULL without a runtime. */
+int32_t *pharaoh_windows_mission_runtime_tool_cell(
+    struct PharaohWindowsMissionRuntime *runtime);
+
 int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWindowsMissionRuntime *runtime);
 int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMissionRuntime *);
 #endif

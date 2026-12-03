@@ -89,12 +89,30 @@ SETTINGS_ACTION(invoke_speed_open, pharaoh_settings_speed_open)
    owner (restart and help need callbacks or state outside this host). */
 typedef void (*MenuRowInvoke)(void *user_data);
 
+/* 402450/402540/402630 enter the saved-game dialog in load, save or delete
+   mode. The owner that holds the native file list runs them; see
+   pharaoh_windows_startup_dispatch_open_file_dialog. */
+enum { FILE_DIALOG_MODE_SAVE = 0, FILE_DIALOG_MODE_LOAD = 1,
+       FILE_DIALOG_MODE_DELETE = 2 };
+static void open_file_dialog(void *user_data, int32_t mode)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    if (state->open_file_dialog == NULL) return;
+    state->open_file_dialog(state->open_file_dialog_user, mode);
+}
+static void invoke_enter_load(void *user_data)
+{ open_file_dialog(user_data, FILE_DIALOG_MODE_LOAD); }
+static void invoke_enter_save(void *user_data)
+{ open_file_dialog(user_data, FILE_DIALOG_MODE_SAVE); }
+static void invoke_enter_delete(void *user_data)
+{ open_file_dialog(user_data, FILE_DIALOG_MODE_DELETE); }
+
 static const MenuRowInvoke file_invokes[6] = {
     invoke_restart,          /* 4023A0 restart */
     NULL,                    /* 418510 campaign continue: not this state */
-    NULL,                    /* 402450 load: load/save state */
-    NULL,                    /* 402540 save: load/save state */
-    NULL,                    /* 402630 delete: load/save state */
+    invoke_enter_load,       /* 402450 */
+    invoke_enter_save,       /* 402540 */
+    invoke_enter_delete,     /* 402630 */
     invoke_request_escape,   /* 402B90 */
 };
 static const MenuRowInvoke options_invokes[8] = {

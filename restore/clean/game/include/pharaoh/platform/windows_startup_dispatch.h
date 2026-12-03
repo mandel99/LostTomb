@@ -11,6 +11,7 @@
 #include "pharaoh/ui/message_box.h"
 #include "pharaoh/ui/briefing.h"
 #include "pharaoh/runtime/file_list.h"
+#include "pharaoh/ui/load_save_actions.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
 typedef struct PharaohWindowsStartupDispatch {
@@ -41,6 +42,19 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohFileList saved_game_files;
     int32_t saved_game_first_visible, saved_game_selected_row;
     uint8_t saved_game_error_countdown;
+    /* Native cells of the load/save/delete dialog (window 13), used by the
+       File rows 0x00402450/0x00402540/0x00402630 through their own owners. */
+    PharaohFileSelectorState file_selector;
+    PharaohLoadSaveActionsState load_save;
+    int32_t saved_game_count;                 /* 0x006059F8 */
+    uint32_t saved_game_slot_6059ec;          /* 0x006059EC */
+    uint32_t saved_game_slot_e36efc;          /* 0x00E36EFC */
+    uint32_t file_dialog_tool_fallback;       /* stands in for 0x006059E8 out of game */
+    uint8_t file_dialog_mode;                 /* 0x00D3B1C0: 0 save, 1 load, 2 delete */
+    char file_dialog_directory[260];          /* 0x00EADEA4 */
+    uint32_t file_dialog_name[16];            /* 0x00E37100 */
+    uint32_t file_dialog_alternate_name[16];  /* 0x00E37078 */
+    char file_dialog_last_name[64];           /* 0x00E370BC */
     PharaohFileList custom_map_files;
     PharaohCustomMapSelectionState custom_map_selection;
     int32_t entry_results[4];
@@ -83,6 +97,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
 void pharaoh_windows_startup_dispatch_close(
     PharaohWindowsStartupDispatch *dispatch);
 void pharaoh_windows_startup_dispatch_frame(void *user_data);
+/* File rows 3..5 of the in-game menu: enter the saved-game dialog in the
+   native mode (0 save, 1 load, 2 delete) through 0x00402450/40/630. */
+void pharaoh_windows_startup_dispatch_open_file_dialog(
+    PharaohWindowsStartupDispatch *dispatch, int32_t mode);
 void pharaoh_windows_startup_dispatch_mouse(
     PharaohWindowsStartupDispatch *dispatch, UINT message, LPARAM lparam);
 void pharaoh_windows_startup_dispatch_character(

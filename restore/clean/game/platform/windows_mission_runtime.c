@@ -1155,5 +1155,8 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMiss
     return *r->window==1;
 }
 
+int32_t *pharaoh_windows_mission_runtime_tool_cell(PharaohWindowsMissionRuntime *r)
+{return r!=NULL?&r->construction_tool:NULL;}
+
 int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWindowsMissionRuntime *r)
 {return r->diagnostic_frame_status;}
