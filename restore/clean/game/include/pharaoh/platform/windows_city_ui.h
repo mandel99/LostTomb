@@ -67,6 +67,16 @@ struct PharaohWindowDrawOperations;
 int32_t pharaoh_windows_city_ui_bind_window_draw(struct PharaohWindowsStartupHost *host,
     struct PharaohWindowDrawOperations *operations);
 
+/* Shared graph/image/text state for the population advisor's existing C
+ * graph bodies. The caller owns the scene values and the stable number view. */
+struct PharaohAdvisorGraphsLive;
+struct PharaohBitmapTextCenteredNativeContext;
+int32_t pharaoh_windows_city_ui_bind_advisor_graphs(struct PharaohWindowsStartupHost *host,
+    struct PharaohAdvisorGraphsLive *graphs,
+    struct PharaohBitmapTextCenteredNativeContext *number);
+void pharaoh_windows_city_ui_draw_year(struct PharaohWindowsStartupHost *host,
+    int32_t mode,int32_t year,int32_t x,int32_t y,int32_t font_id,uint16_t color);
+
 /* Native 0x004CCC30 and 0x004D6160 over the city UI's text owners. */
 void pharaoh_windows_city_ui_draw_amount(struct PharaohWindowsStartupHost *host,int32_t group,
     int32_t entry,int32_t value,int32_t x,int32_t y,int32_t font_id,uint16_t color);

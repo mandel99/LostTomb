@@ -1,4 +1,6 @@
 #include "pharaoh/platform/windows_city_ui.h"
+
+#include "pharaoh/ui/advisor_graphs_live.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/ui/building_info_live.h"
@@ -1223,6 +1225,34 @@ int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
         .border_rect=window_border_rect,.image_buttons=image_buttons,
         .string=window_string};
     return 1;
+}
+
+/* Population-advisor graph leaves 0x00527360/710/8e0 share the city UI's
+ * exact primitive, image and bitmap state; their live player/calendar inputs
+ * remain owned by the advisor host. */
+int32_t pharaoh_windows_city_ui_bind_advisor_graphs(PharaohWindowsStartupHost *h,
+    PharaohAdvisorGraphsLive *graphs,PharaohBitmapTextCenteredNativeContext *number)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||graphs==NULL||number==NULL||graphs->font_id==NULL)
+        return 0;
+    const PharaohBitmapFont *const f=font(u,*graphs->font_id);
+    if(f==NULL) return 0;
+    *number=(PharaohBitmapTextCenteredNativeContext){f,u->text.drawing,u->text.glyph_map,
+        u->text.center_offset};
+    graphs->graphics=&u->graphics;graphs->drawing=u->images;graphs->number=number;
+    graphs->scratch=u->text.number_text;graphs->text=&u->text;graphs->font=f;
+    return 1;
+}
+
+void pharaoh_windows_city_ui_draw_year(PharaohWindowsStartupHost *h,int32_t mode,
+    int32_t year,int32_t x,int32_t y,int32_t font_id,uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
+    if(f==NULL) return;
+    pharaoh_bitmap_text_draw_year_native(f,u->text.drawing,u->text.selection,
+        u->text.number_text,mode,year,x,y,font_id,color);
 }
 
 /* Native 0x004CCC30 (number, then the singular/plural entry; suffix 7027D4 ""). */
