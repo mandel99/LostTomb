@@ -14,6 +14,8 @@
 #include <mmsystem.h>
 #include "pharaoh/ui/city_chrome_draw.h"
 #include "pharaoh/ui/button_border.h"
+#include "pharaoh/ui/coverage_advisors_live.h"
+#include "pharaoh/ui/panel_and_slider.h"
 #include "pharaoh/ui/city_input_actions.h"
 #include "pharaoh/ui/city_input_program_data.h"
 #include "pharaoh/ui/city_input_action_bindings.h"
@@ -125,6 +127,7 @@ struct PharaohWindowsCityUi {
     PharaohInfoProgramBorrowed info_borrowed;
     PharaohStorageInfoDrawContext info_drawing;
     PharaohInfoLayoutDrawContext info_layout;
+    PharaohBitmapTextCenteredNativeContext coverage_number; /* advisor pages 9/10 */
     PharaohPanelFrameNativeContext info_inner,info_outer;
     PharaohBitmapWrappedNativeContext info_wrapped;
     PharaohBitmapTextCatalogWrappedNativeContext info_catalog;
@@ -1178,6 +1181,49 @@ void pharaoh_windows_city_ui_draw_amount(PharaohWindowsStartupHost *h,int32_t gr
     const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
     if(f==NULL) return;
     pharaoh_info_text_draw_amount(&u->text,f,"",group,entry,value,x,y,font_id,color);
+}
+static const PharaohBitmapFont *coverage_font(void *data,int32_t id)
+{return font(data,id);}
+/* Fill the city UI owners of PharaohCoverageAdvisorLive (0x00528360/0x00528950):
+   rect 0x004CD680, panel 0x00536820, image 0x0053E590, text, layout and wrapped text. */
+int32_t pharaoh_windows_city_ui_bind_coverage_advisor(PharaohWindowsStartupHost *h,
+    PharaohCoverageAdvisorLive *c)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||c==NULL||c->small_font==NULL) return 0;
+    u->coverage_number=(PharaohBitmapTextCenteredNativeContext){font(u,*c->small_font),
+        u->text.drawing,u->text.glyph_map,u->text.center_offset};
+    if(u->coverage_number.font==NULL) return 0;
+    c->scratch_text=u->text.number_text;c->graphics=&u->graphics;c->images=u->images;
+    c->panel=&u->info_outer;c->text=&u->text;c->layout=&u->info_layout;
+    c->number=&u->coverage_number;c->wrapped=&u->info_catalog;
+    c->font_by_id=coverage_font;c->user=u;
+    return 1;
+}
+/* Native 0x00536BA0 (strip of group F56844 pieces) over the same tile cells as the
+   panel and border leaves (D3B5E0/DC = clip draw x/y, D3B5C0 = current image). */
+void pharaoh_windows_city_ui_draw_strip(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    int32_t count)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL) return;
+    const PharaohStripDrawBindings b={u->images,&u->images->clip->draw_x,
+        &u->images->clip->draw_y,(int32_t *)(void *)&h->bitmap_current_glyph,
+        (const int32_t *)(const void *)&h->sprite_tags[402].image_index};
+    pharaoh_ui_draw_horizontal_strip(&b,x,y,count);
+}
+/* Native 0x004CCE90 (number centered in width). */
+void pharaoh_windows_city_ui_draw_number_centered(PharaohWindowsStartupHost *h,int32_t value,
+    char prefix,const char *suffix,int32_t x,int32_t y,int32_t width,int32_t font_id,
+    uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
+    if(f==NULL) return;
+    const PharaohBitmapTextCenteredNativeContext c={f,u->text.drawing,u->text.glyph_map,
+        u->text.center_offset};
+    pharaoh_bitmap_text_draw_number_centered_native(&c,u->text.number_text,value,prefix,suffix,
+        x,y,width,font_id,color);
 }
 /* Native 0x004D6160 (wrapped language text) over the info layout owners. */
 void pharaoh_windows_city_ui_draw_multiline(PharaohWindowsStartupHost *h,int32_t group,

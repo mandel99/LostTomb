@@ -864,8 +864,26 @@ caller_no_c). Register/memory indirect calls are not edges; "data" reach is an u
 
 Page 12 (0x0052A250) is bound: `pharaoh_finance_advisor_draw_live` with tax base 784DDC
 (`PHARAOH_SCENE_NATIVE_INTEREST_RATE`, the cell the native reads), 0x004C5120 =
-`pharaoh_building_group_index`, amount 0x004CCC30 and the separator strip 0x00536BA0, now
-translated in `game/ui/separator_strip.c` (pieces of group F56844; the tile scratch cells
-D3B5E0/DC/C0 are not kept, every reader rewrites them). Suffixes 5E03FC "%" and 5F89D8 "db"
+`pharaoh_building_group_index`, amount 0x004CCC30 and the strip 0x00536BA0 = existing
+`pharaoh_ui_draw_horizontal_strip` (city UI helper, tile cells D3B5E0/DC/C0 = clip draw
+x/y and the current image, as for the panel and border leaves). Suffixes 5E03FC "%" and 5F89D8 "db"
 from the pinned image. Verified by screenshot (tab 12, mission 1). The tax arrows are the
 page foreground, not bound yet.
+
+## Health, education and entertainment advisor pages (2026-12-03)
+
+- Page 8 health 0x00527BF0 (`pharaoh_advisor_health_draw_live`): active building counts
+  70573C = `counts->active` (native 0x004677C0 increments 705AF0 always and 70573C only for
+  working buildings, so 705AF0 is `total`), coverage 78D5F0 = scene venue coverage,
+  text height E20774 = text drawing `cursor_y`, number centered 0x004CCE90 via the city UI.
+- Pages 9/10 education 0x00528360 and entertainment 0x00528950
+  (`pharaoh_advisor_*_coverage_live`): text, layout, panel, image and wrapped owners come
+  from `pharaoh_windows_city_ui_bind_coverage_advisor`. The entertainment page's first
+  calls 0x004E9890(0) and 0x004550E0 run in the same order right before it through the
+  simulation (`pharaoh_windows_simulation_update_god_mood`/`_calculate_culture`); the
+  context's own callbacks are then no-ops because its user is the city UI.
+- Fixed: the finance strip 0x00536BA0 reuses `pharaoh_ui_draw_horizontal_strip`; the
+  duplicate `separator_strip.c` from the previous commit is removed.
+- Verified by screenshots (tabs 8, 9, 10, mission 1).
+- Page 11 religion 0x005298E0 needs the god button rects 5C59E8, 7848E2/784DB0, religion
+  mode EADD44 and the festival footer 0x00528F10 (`pharaoh_advisor_festival_status_live`).

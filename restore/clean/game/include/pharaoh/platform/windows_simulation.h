@@ -88,6 +88,9 @@ const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation);
 
 /* Fills every member of the 0x0040A160 context from the live simulation; returns 0 if a member has no owner. */
+/* Native 0x004E9890 and 0x004550E0 for the entertainment advisor page. */
+void pharaoh_windows_simulation_update_god_mood(PharaohWindowsSimulation *simulation, int32_t advance);
+void pharaoh_windows_simulation_calculate_culture(PharaohWindowsSimulation *simulation);
 /* Native 0x00446610 (military advisor); -1 while unbound. */
 int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *simulation);
 int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simulation, PharaohAdvisorInitializeContext *out);
