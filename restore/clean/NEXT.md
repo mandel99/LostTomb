@@ -891,3 +891,16 @@ page foreground, not bound yet.
 ## Request advisor page (4)
 
 Page 4 (0x00523EA0) is bound in windows_advisors.c. Gift costs 0x004E7DB0 write player +0x4574..+0x457C from savings +0x4450. The player name 0x00447840 uses settings player_name (E38E74) and, when title 784F0C (new symbol PLAYER_TITLE) is nonzero, "%s %s" with text 0x98 into a 0x80 cell (785424) while keeping the E20768 selection. Months use 0x0044C9A0/0x0044C100. Next: population 7 (graphs + food supply context), ratings 5, resources 6, religion 11, summary 13, monuments 14, navy 3.
+
+## Population advisor page (7) (2026-12-03)
+
+Page 7 (0x00525CB0) is bound in `windows_advisors.c`. Its three existing C
+graph bodies use the live player bank: history ring `player+0x3c`, sample count
+`+0x25c0`, age histogram `+0x25c4` and social histogram `+0x268c`; the calendar
+uses the saved scenario start year/current year/current month. `windows_city_ui`
+now provides the shared primitive/image/bitmap state and the native year-label
+renderer, rather than a second graph implementation. Food supply is the scene's
+existing `PharaohFoodSupplyQueryContext`; its defined IDIV fault policy remains
+non-returning. Graph selection input (0x005271F0) remains unbound, so the page
+opens in native layout 0. Next: ratings 5, resources 6, religion 11, summary 13,
+monuments 14, navy 3.

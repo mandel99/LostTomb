@@ -26,6 +26,12 @@
 #include "pharaoh/military/transport_boats.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/ui/request_advisor_live.h"
+#include "pharaoh/ui/population_advisor_live.h"
+#include "pharaoh/ui/advisor_graphs_live.h"
+#include "pharaoh/ui/advisor_panels_live.h"
+#include "pharaoh/population/food_supply_query.h"
+#include "pharaoh/ui/building_info_industry_live.h"
+#include "pharaoh/map/house_water.h"
 #include "pharaoh/events/request_due_months.h"
 #include "pharaoh/ui/political_actions.h"
 #include "pharaoh/runtime/text_loading.h"
@@ -96,6 +102,18 @@ struct PharaohWindowsAdvisors {
     PharaohHealthReligionAdvisorLive health;
     PharaohCoverageAdvisorLive coverage;
     PharaohRequestAdvisorLive request;
+    /* Page 7 graph work cells: F53DCC/F53DC8/D3B550 and EA1800..0C. */
+    int32_t graph_scale,graph_shift,graph_clip_bottom;
+    PharaohPopulationGraphDates graph_dates;
+    PharaohPopulationGraphContext graph_calendar;
+    PharaohAdvisorGraphsLive graphs;
+    PharaohBitmapTextCenteredNativeContext graph_number;
+    const PharaohPopulationHistory *population_histories[2];
+    PharaohHistoryGraphLive population_history;
+    PharaohFoodSupplyQueryContext population_food;
+    PharaohPopulationAdvisorLive population;
+    int32_t population_mode;
+    int32_t population_bound;
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
@@ -233,6 +251,47 @@ static void draw_entertainment(void *data)
     pharaoh_windows_simulation_update_god_mood(a->simulation,0);
     pharaoh_windows_simulation_calculate_culture(a->simulation);
     pharaoh_advisor_entertainment_coverage_live(&a->coverage);
+}
+/* Population advisor (page 7, 0x00525CB0). */
+static void population_graph_history(void *data,int32_t large,int32_t x,int32_t y)
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_advisor_population_history_live(&a->population_history,large,x,y);
+}
+static void population_graph_age(void *data,int32_t large,int32_t x,int32_t y)
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_advisor_draw_population_age_graph(&a->graphs,large,x,y);
+}
+static void population_graph_census(void *data,int32_t large,int32_t x,int32_t y)
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_advisor_draw_population_age_group_graph(&a->graphs,large,x,y);
+}
+static void population_year(void *data,int32_t mode,int32_t year,int32_t x,int32_t y,
+    int32_t font,uint16_t color)
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_windows_city_ui_draw_year(a->host,mode,year,x,y,font,color);
+}
+static _Noreturn void population_divide_fault(void *data)
+{
+    volatile int32_t zero=0,one=1;
+    (void)data;
+    one=one/zero;
+    abort();
+}
+static int32_t population_food_supply(void *data)
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohFoodSupplyQueryResult r=pharaoh_city_food_supply_query(&a->population_food);
+    if(r.status!=PHARAOH_PERCENTAGE_SCALE_VALUE) population_divide_fault(a);
+    return r.value;
+}
+static void draw_population(void *data)
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(a->population_bound) pharaoh_population_advisor_draw_live(&a->population);
 }
 /* Request (kingdom) advisor (page 4, 0x00523EA0). */
 static void request_gift_costs(void *data) /* 0x004E7DB0 */
@@ -443,6 +502,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[8]=draw_health;
     a->frame.draw_advisor[9]=draw_education;
     a->frame.draw_advisor[10]=draw_entertainment;
+    a->frame.draw_advisor[7]=draw_population;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -483,6 +543,45 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .players=a->health.players,.suffix=suffix_space,
         .update_entertainment=coverage_done,.calculate_culture=coverage_culture_done};
     a->coverage_bound=pharaoh_windows_city_ui_bind_coverage_advisor(h,&a->coverage);
+    {
+        PharaohInfoIndustryLiveContext ignored_industry;
+        PharaohMapHouseWaterContext ignored_water;
+        const uint8_t *const players=(const uint8_t *)(const void *)saved->view.players;
+        pharaoh_mission_scene_bind_info_industry_world(a->scene,&ignored_industry,
+            &a->population_food,&ignored_water);
+        /* EA3E30, EA3E34 and EA3EFC are all fields in the live 49D8 player
+           bank. The separate history ring starts at player+3C. */
+        a->graphs=(PharaohAdvisorGraphsLive){.players=players,
+            .player=(const int32_t *)(const void *)saved->view.current_player,
+            .scale=&a->graph_scale,.shift=&a->graph_shift,.clip_bottom=&a->graph_clip_bottom,
+            .screen_height=a->globals.screen_height,.origin_x=a->globals.origin_x,
+            .origin_y=a->globals.origin_y,.image_base=GROUP(0x00f56904u),
+            .font_id=a->globals.fonts-2}; /* F56F84 */
+        a->population_histories[0]=(const PharaohPopulationHistory *)(const void *)(players+0x3c);
+        a->population_histories[1]=(const PharaohPopulationHistory *)(const void *)(players+0x49d8u+0x3c);
+        a->graph_calendar=(PharaohPopulationGraphContext){
+            (const PharaohPopulationLeafPlayer *)(const void *)(players+0x25c0),
+            (const uint32_t *)(const void *)saved->view.current_player,
+            pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR,2),
+            pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_YEAR,4),
+            pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_MONTH,4),
+            &a->graph_dates};
+        a->population_history=(PharaohHistoryGraphLive){.graph=&a->graphs,
+            .calendar=&a->graph_calendar,
+            .histories=a->population_histories,.text_width=a->globals.text_width,
+            .user=a,.year=population_year};
+        a->population=(PharaohPopulationAdvisorLive){.g=&a->globals,.draw=&a->draw,
+            .mode=&a->population_mode,.portrait=GROUP(0x00f5681cu),
+            .graph_background=GROUP(0x00f55c5cu),.bullet=GROUP(0x00f5690cu),
+            .current_player=(const int32_t *)(const void *)saved->view.current_player,
+            .players=players,.scenario_no_food=pharaoh_saved_scene_native_symbol(saved,
+                PHARAOH_SCENE_NATIVE_FOOD_EDITOR,4),.suffix=suffix_space,
+            .graph_age=population_graph_history,.graph_census=population_graph_age,
+            .graph_history=population_graph_census,.food_supply=population_food_supply,
+            .amount=military_amount,.multiline=military_multiline,.divide_fault=population_divide_fault};
+        a->population_bound=a->population.scenario_no_food!=NULL&&
+            pharaoh_windows_city_ui_bind_advisor_graphs(h,&a->graphs,&a->graph_number);
+    }
     a->requests=(PharaohRequestListOperations){.user_data=a,.next=request_next,
         .is_enabled=request_enabled};
     {
