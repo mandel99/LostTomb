@@ -1,6 +1,7 @@
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/ui/focus_buttons_live.h"
 #include "pharaoh/ui/unit_panel_live.h"
+#include "pharaoh/ui/help_panel_live.h"
 
 #include "pharaoh/ui/advisor_graphs_live.h"
 #include "pharaoh/ui/ratings_advisor_live.h"
@@ -1534,6 +1535,24 @@ int32_t pharaoh_windows_city_ui_bind_festival(PharaohWindowsStartupHost *h,
     festival->amount=resource_amount;festival->multiline=festival_multiline;
     festival->festival_tail=festival_tail;
     return 1;
+}
+
+void pharaoh_windows_city_ui_draw_god_help(PharaohWindowsStartupHost *h,
+    const int32_t *button_parameter,const int32_t *panel_x,const int32_t *panel_y)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL) return;
+    const int32_t *const font_id=(const int32_t *)(const void *)&h->sprite_tags[635].image_index; /* F56F8C */
+    const PharaohBitmapFont *const f=font(u,*font_id);
+    if(f==NULL) return;
+    const uint32_t format=h->graphics.surface_context.pixel_format==1?0x565u:0x555u;
+    const PharaohUnitPanelLiveContext unit={.pixels=target(u),.pixel_format=&format,
+        .pixel_read_scratch=&u->pixel_read_scratch};
+    const PharaohHelpPanelLive c={.button_parameter=button_parameter,.panel_x=panel_x,
+        .panel_y=panel_y,.origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+        .font_id=font_id,.font=f,.unit_panel=&unit,.frame=&u->info_outer,.layout=&u->info_layout,
+        .wrapped=&u->info_catalog,.text=&u->text};
+    pharaoh_help_panel_draw_live(&c);
 }
 
 /* Advisor page 13 (0x0052C570): number in a rect 0x004CD290 and the IDIV fault. */

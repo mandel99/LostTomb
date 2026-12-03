@@ -946,7 +946,7 @@ Window 7 foreground case 12 (0x004D7D14) draws 0x004256A0 over the 5C8D38 record
 Input follows the 0x004D8310 window 7 branch (C reference `input_dispatch_partial.c`, counts 2:20, 3:20, 4:8, 5:4, 7:2, 11:1, 13:12, 14:8; page 11 then 5C59E8 x5; page 6 rows 6032E8, min(F53E6C,15)+3, then scroll click 0x0055BB90). Records are dumped from the pinned exe (28 bytes: rect, left, right, flags, parameters). Bound actions:
 - 0x0040A8A0 graph selection (saved cell 605A40, new symbol `PHARAOH_SCENE_NATIVE_GRAPH_MODE`; reuses `pharaoh_economy_trade_direction`), foreground case 7 0x005271F0 (`pharaoh_windows_city_ui_two_button_focus`, previous focus 5F825C). Verified: click on the lower small graph switches History -> Society.
 - 0x00559860 price/trade toggle (player +0x49CC) and scroll click 0x0055BB90. Verified: "Show prices" switches the list to prices.
-Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x00559820 (window 40), 0x0040AA50 (festival), 0x0040D1A0 (window 80), 0x0040D130 (window 0x4F), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
+Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x00559820 (window 40), 0x0040D130 (window 0x4F), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
 Fixed: page 7 crashed on open: the population context passed draw user data (the city UI) to advisor callbacks (new `user` field), and the graph number suffix 57C048 was NULL.
 
 ## Navy advisor page (3), blocked
@@ -973,7 +973,15 @@ Order (C body availability first); tick when pushed:
        returns to page 11 with "Preparing festival". 0x52 (bg 0x00516080, fg 0x00516210, C in
        festival_window.c, buttons 5C7C58 at 30,30) opens from the festival square info only.
 5. [ ] 0x4C burial provisions: bg 0x00537940 (C), fg 0x00537A50 (no C); opened by 0x0040CD70.
-6. [ ] 0x50 god help: bg 0x00538850 (C help_panel_live.c); opened by 0x0040D1A0; right click -> 7.
+       Blocked: send 0x0040B1F0 needs the host storage withdrawal 0x0045B4D0 and the monument
+       completion 0x004EA930/0x00545740 owners; the opener's popups 0x1E/0x20 need window 0x3F.
+       Mission 1 has no monument rows, so the opener is unreachable there. Other members:
+       0x0040CD30/0x0040CC40 (provision_kinds.c), amount 0x0040B3B0, back 0x0040B380, arrows
+       5C5768 at panel+0x130,+0xE9 with 0x0040B420/0x0040B4B0.
+6. [x] 0x50 god help: 0x00538850 alone over the page (no 0x00520F40, no foreground);
+       `pharaoh_windows_city_ui_draw_god_help`; opened by 0x0040D1A0 from the religion god rows
+       5C59E8; right click -> 7. Verified (Ra text, back to page 11). The mission runtime no
+       longer lets begin_frame draw the city sidebar background on advisor-owned windows.
 7. [ ] 0x4F summary advice: bg 0x00538050 (no C); opened by 0x0040D130.
 8. [ ] 0x28 resource settings: bg 0x00559E10/0x0055A0E0 + 0x0055AD30(1), fg 0x0055AD30(0) (no C);
        opened by 0x00559820.
