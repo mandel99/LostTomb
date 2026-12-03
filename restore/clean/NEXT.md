@@ -962,8 +962,16 @@ Order (C body availability first); tick when pushed:
 1. [x] 0x2C salary: bg+fg 0x00524E20 (C in panel_extensions.c); opened by request row 0x0040AD30.
 2. [x] 0x2D donate: bg 0x005250F0, fg 0x005253C0 + arrows (C); opened by 0x0040AD00.
 3. [x] 0x2E gift: bg 0x005255A0 (C), fg 0x00525720 (no C); opened by 0x0040AD90.
-4. [ ] 0x2B festival dialog: bg 0x00529320 (no C), fg 0x00529530; 0x52 hold festival: bg 0x00516080,
-       fg 0x00516210 (C festival_window.c); opened by 0x0040AA50.
+4. [x] 0x2B festival dialog: bg 0x00520F40 + 0x00529320 (`pharaoh_advisor_festival_dialog_live`),
+       fg 0x00529530 + image buttons 5C7BC8 (help 0x0040AAC0 logged: message 0x1D has no owner;
+       back 0x0040AAE0; hold 0x0040AB00 `pharaoh_festival_hold`), rows 5C51A8 (god 0x0040AC50,
+       size 0x0040AC80 with the 0x00775678 cell from the simulation lifecycle). Opener 0x0040AA50
+       in the host; its popups 0x58/0x60 (0x004264D0, window 0x3F) are logged (no host window).
+       Grand-festival beer withdrawal 0x0045B4D0 has no host storage context: logged, skipped.
+       Image tip 0x00425BC0 not hosted. LOSTTOMB_DIAGNOSTIC_FESTIVAL=1 bypasses the
+       festival-square gate (mission 1 has none) for screenshots; verified: dialog drawn, hold
+       returns to page 11 with "Preparing festival". 0x52 (bg 0x00516080, fg 0x00516210, C in
+       festival_window.c, buttons 5C7C58 at 30,30) opens from the festival square info only.
 5. [ ] 0x4C burial provisions: bg 0x00537940 (C), fg 0x00537A50 (no C); opened by 0x0040CD70.
 6. [ ] 0x50 god help: bg 0x00538850 (C help_panel_live.c); opened by 0x0040D1A0; right click -> 7.
 7. [ ] 0x4F summary advice: bg 0x00538050 (no C); opened by 0x0040D130.

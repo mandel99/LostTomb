@@ -215,4 +215,23 @@ void pharaoh_request_send_gift(const PharaohRequestDialogContext *);     /* 0x00
 void pharaoh_request_apply_gift(const PharaohRequestDialogContext *);    /* 0x0046EDD0 */
 void pharaoh_request_dialog_back(const PharaohRequestDialogContext *);   /* 0x00559E00 */
 
+/* Festival dialog 0x2B/0x52 actions over the live player record. */
+typedef struct PharaohFestivalDialogContext {
+    uint8_t *player;             /* EA1870 + current*0x49D8 */
+    int32_t current_player;      /* EAAC28 */
+    const int16_t *gods_enabled; /* 7848E2, 5 WORDs */
+    int32_t *festival_cost_step; /* 775678 */
+    uint8_t *current_window;     /* E38DDA */
+    uint8_t *redraw_requested;   /* E38DCA */
+    int32_t button_parameter;    /* D3B198 */
+    int32_t secondary_parameter; /* D3B194 */
+    void *user_data;
+    /* 0x0045B4D0 (player, resource, amount); NULL skips the beer withdrawal. */
+    void (*withdraw_city)(void *, int32_t player, int32_t resource, int32_t amount);
+} PharaohFestivalDialogContext;
+void pharaoh_festival_select_god(const PharaohFestivalDialogContext *);  /* 0x0040AC50 */
+void pharaoh_festival_select_size(const PharaohFestivalDialogContext *); /* 0x0040AC80 */
+void pharaoh_festival_hold(const PharaohFestivalDialogContext *);        /* 0x0040AB00 */
+void pharaoh_festival_back(const PharaohFestivalDialogContext *);        /* 0x0040AAE0 */
+
 #endif

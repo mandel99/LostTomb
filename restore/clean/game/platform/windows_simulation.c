@@ -3693,6 +3693,12 @@ void pharaoh_windows_simulation_kingdom_explanation(PharaohWindowsSimulation *si
     if (simulation != NULL) ratings_kingdom_explanation(simulation);
 }
 
+/* The single 0x00775678 cell (lifecycle obelisk state, festival dialog cost step). */
+int32_t *pharaoh_windows_simulation_cell_775678(PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? simulation->lifecycle.obelisk_state : NULL;
+}
+
 int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL ? ratings_wage_bonus(simulation) : 0;
