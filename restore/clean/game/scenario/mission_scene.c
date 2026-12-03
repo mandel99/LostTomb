@@ -686,6 +686,8 @@ struct PharaohFloodWorld *pharaoh_mission_scene_flood_world(PharaohMissionScene 
 {return &r->flood_world;}
 const int16_t *pharaoh_mission_scene_gods_enabled(const PharaohMissionScene *r)
 {return r->ui.god_status;}
+const int32_t *pharaoh_mission_scene_export_keep(const PharaohMissionScene *r)
+{return r->export_amounts;}
 const int32_t *pharaoh_mission_scene_venue_coverage(const PharaohMissionScene *r)
 {return r->coverage.entertainment;}
 const PharaohRoadAccessMap *pharaoh_mission_scene_access_map(const PharaohMissionScene *r)

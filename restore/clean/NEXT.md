@@ -946,7 +946,7 @@ Window 7 foreground case 12 (0x004D7D14) draws 0x004256A0 over the 5C8D38 record
 Input follows the 0x004D8310 window 7 branch (C reference `input_dispatch_partial.c`, counts 2:20, 3:20, 4:8, 5:4, 7:2, 11:1, 13:12, 14:8; page 11 then 5C59E8 x5; page 6 rows 6032E8, min(F53E6C,15)+3, then scroll click 0x0055BB90). Records are dumped from the pinned exe (28 bytes: rect, left, right, flags, parameters). Bound actions:
 - 0x0040A8A0 graph selection (saved cell 605A40, new symbol `PHARAOH_SCENE_NATIVE_GRAPH_MODE`; reuses `pharaoh_economy_trade_direction`), foreground case 7 0x005271F0 (`pharaoh_windows_city_ui_two_button_focus`, previous focus 5F825C). Verified: click on the lower small graph switches History -> Society.
 - 0x00559860 price/trade toggle (player +0x49CC) and scroll click 0x0055BB90. Verified: "Show prices" switches the list to prices.
-Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x00559820 (window 40), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
+Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
 Fixed: page 7 crashed on open: the population context passed draw user data (the city UI) to advisor callbacks (new `user` field), and the graph number suffix 57C048 was NULL.
 
 ## Navy advisor page (3), blocked
@@ -988,8 +988,14 @@ Order (C body availability first); tick when pushed:
        summary rows 5C5878; right click -> 7; advisor button table 5F78F0 (0x0040A0E0 opens the
        advisor; record 0's message help 0x004E2360 is logged) gated by 6FDC88; image tip
        0x00425BC0 not hosted. Verified (Employment advice).
-8. [ ] 0x28 resource settings: bg 0x00559E10/0x0055A0E0 + 0x0055AD30(1), fg 0x0055AD30(0) (no C);
-       opened by 0x00559820.
+8. [x] 0x28 resource settings: bg 0x00520EA0 + 0x0055A0E0 + 0x0055AD30 (C resource_settings_live.c,
+       no parameter is read), fg 0x0055AD30 + image buttons 6035E0 (help 0x00559DE0 logged, back
+       0x00559E00) + arrows 6035B0/603580 by trade mode; rows 6034E0/603520/603540/603560
+       (0x005598A0, 0x00559A60, 0x00559B50, 0x00559D70; arrows 0x00559CD0 with 0x00559C60) in
+       window_state_actions.c. Opener 0x00559820 with 0x005599C0. New cells: 60598C, focus
+       7056C4/7056C0; industry 78D6DC/78D64C via saved symbols; 775810 = scene export_keep with
+       init step 0x00443330. The 0x00538CD0 warnings (no sellers/buyers) are logged (no host
+       message box). Verified: Game meat dialog over the list, stockpile toggle.
 9. [ ] 0x15 empire map: bg 0x0052D4E0 (no C), large; opened by 0x00559890 (0x00409FA0).
 10. [ ] Military orders: 0x0040A2F0 (camera 0x00430CD0, window 1), 0x0040A350 (0x004B6C20, no C),
         0x0040A390, 0x0040A450 (no C), 0x0040A0E0 p3 -> navy.
