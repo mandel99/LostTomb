@@ -763,3 +763,25 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
 - The building ghost (0x0043B630) is bound for the same tools, green when valid and
   red when blocked. Waterfront, fort, temple, entertainment (30/31/33/209) and monument
   previews still lack their C providers and are skipped.
+
+## Overseers menu and the advisor window (2026-12-03)
+
+- Overseers rows 1-13 call 0x0040A0E0 through `windows_advisors.c` (hook
+  `pharaoh_windows_city_ui_bind_advisor_hook`). The initialize step 0x0040A160
+  runs on `pharaoh_windows_simulation_bind_advisors`; formation totals
+  D05630..D0563C are four separate saved chunks, so the context now holds four
+  pointers.
+- Window 7 runs in the mission frame: background 0x00520EA0 (on a redraw
+  request and on the first window 7 frame), foreground 0x00521060, the help
+  button, the labor category rows, tab input 0x0040B4E0 (parameter 0 returns to
+  the city) and the right-button release E38DF8 close.
+- Only the labor page (advisor 1) has its draw bound; the other 13 pages show
+  the frame and tabs. Labor input (category rows, priority popup), grey rect,
+  label 4D6480 and help 0x00407290 (show_help, the message dialog owner) are
+  not bound.
+- Mission 1 has every advisor locked (6FDC88 flags all zero), so the menu only
+  posts warning 13, as the original does. `LOSTTOMB_DIAGNOSTIC_ADVISORS=1`
+  unlocks the open check for diagnostics.
+- Fixed: the shared external-image buffer E92E1C (0x00414420, max(screen
+  bytes, 1200000)) was never allocated; any external (.555) image crashed.
+- Still inert in the menu: File 2-5 (replay, load, save, delete) and Help 1/4.

@@ -3,6 +3,7 @@
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/runtime/game_tick_gate.h"
+#include "pharaoh/platform/windows_advisors.h"
 #include <mmsystem.h>
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/scenario/mission_scene_program.h"
@@ -50,6 +51,7 @@ struct PharaohWindowsMissionRuntime {
     /* Opt-in (LOSTTOMB_SIMULATION=1) city simulation tick binding. */
     PharaohWindowsSimulation *simulation;
     PharaohWindowsCityConstruction *construction; /* map construction owners */
+    PharaohWindowsAdvisors *advisors; /* advisor window 7 */
     uint8_t ghost_skipped,ghost_skip_reported;
     uint8_t simulation_checked,simulation_enabled;
     uint64_t simulation_reported,simulation_logged;
@@ -552,6 +554,7 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 {
     if(r==NULL) return;
     pharaoh_windows_city_construction_destroy(r->construction);
+    pharaoh_windows_advisors_destroy(r->advisors);
     pharaoh_windows_simulation_destroy(r->simulation);
     pharaoh_mission_scene_destroy(r->scene);pharaoh_mission_scene_program_destroy(r->program);
     free(r->image_pixels);free(r->image_group_first);
@@ -673,6 +676,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
                     "LostTomb: city construction host unavailable (no message channel)\n");
             }
         }
+        r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
         r->simulation_ticks_per_frame=0;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
             const long ticks=strtol(flag,NULL,10);
@@ -759,10 +763,21 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     const PharaohWindowsCityUiScene ui_scene={saved,view,
         pharaoh_mission_scene_build_menu(r->scene),pharaoh_mission_scene_current_overlay(r->scene),
         messages->messages_used,messages->count_problem,&r->tint,r->scene,&r->renderer.text};
+    /* Native 4D71C0 draws the window 7 background on a redraw request. */
+    const uint8_t redraw_at_entry=h->graphics.redraw_requested;
     if(pharaoh_windows_city_ui_begin_frame(h,&r->image_draw,&ui_scene,
         r->window,r->image_group_first)==0) {
         pharaoh_windows_startup_host_end_game_frame(h);
         return 0;
+    }
+    pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
+    if(entry_window==7) {
+        /* Native window 7: advisor background, foreground and input only. */
+        h->graphics.redraw_requested=redraw_at_entry;
+        const int32_t drawn=pharaoh_windows_advisors_frame(r->advisors,mouse_x,mouse_y);
+        pharaoh_windows_startup_host_end_game_frame(h);
+        r->diagnostic_frame_status=drawn?1:-11;
+        return drawn;
     }
     if(entry_window==9) {
         if(!pharaoh_windows_city_ui_empty_info_input(h)) {

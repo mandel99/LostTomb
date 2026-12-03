@@ -135,6 +135,10 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_FOOD_UPDATE_EDITOR:return 0x00ea624au;
     case PHARAOH_SCENE_NATIVE_FERRY_QUEUES:return 0x00eaaf68u;
     case PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE:return 0x00eadcd4u;
+    case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_0:return 0x00d05630u;
+    case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_1:return 0x00d05634u;
+    case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2:return 0x00d05638u;
+    case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3:return 0x00d0563cu;
     default:return 0;
     }
 }

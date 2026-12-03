@@ -69,15 +69,15 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
             break;
         }
     }
-    c->totals[3]=0;c->totals[2]=0;c->totals[1]=0;c->totals[0]=0;
+    *c->totals[3]=0;*c->totals[2]=0;*c->totals[1]=0;*c->totals[0]=0;
     int32_t removed_count=0;
     for(int32_t id=1;id<50;++id){
         PharaohFormationCountRecord *const formation=&c->formations[id];
         if(formation->fields.state!=1 || formation->fields.skip_69!=0) continue;
         if(formation->fields.flag_42==0){
             if(formation->fields.member_count!=0){
-                ++c->totals[3];
-                c->totals[2]+=formation->fields.member_count;
+                ++*c->totals[3];
+                *c->totals[2]+=formation->fields.member_count;
             }else{
                 const int32_t event=formation->fields.event_id;
                 int32_t i=0;
@@ -100,12 +100,12 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
                 if(walker!=0 && c->walkers[walker].direction!=8)
                     formation->fields.ready=0;
             }
-            ++c->totals[1];
-            c->totals[0]+=formation->fields.member_count;
+            ++*c->totals[1];
+            *c->totals[0]+=formation->fields.member_count;
             if(formation->fields.type==13){
                 if(previous_ready==0 && formation->fields.ready==1)
                     (void)pharaoh_native_return_zero_0047d350();
-                c->totals[0]+=formation->fields.member_count>>1;
+                *c->totals[0]+=formation->fields.member_count>>1;
             }
         }
     }

@@ -9,6 +9,7 @@
 #include "pharaoh/scenario/tutorial_complete.h"
 #include "pharaoh/scenario/tutorial_messages.h"
 #include "pharaoh/building/construction_commit.h"
+#include "pharaoh/ui/advisor_initialize.h"
 
 /* Host binding of the city simulation tick (0x00451C50) and day tick
    (0x00452370) to a loaded mission scene. Saved globals are resolved into
@@ -82,7 +83,11 @@ typedef struct PharaohWindowsSimulationConstruction {
 } PharaohWindowsSimulationConstruction;
 void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *simulation,
     PharaohWindowsSimulationConstruction *out);
+int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulation);
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation);
+
+/* Fills every member of the 0x0040A160 context from the live simulation; returns 0 if a member has no owner. */
+int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simulation, PharaohAdvisorInitializeContext *out);
 
 #endif

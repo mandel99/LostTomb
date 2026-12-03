@@ -30,7 +30,7 @@ typedef struct PharaohFormationCountContext {
     PharaohFormationCountRecord *formations; /* 50 recordsBCB9C8, stride144 */
     PharaohWalkerQueryRecord *walkers; /* 2000 recordsBCD5F8, stride388 */
     const PharaohFormationUnitModel *models; /* 7090D0, stride56 */
-    uint32_t *totals; /* four DWORDsD05630..D0563C */
+    uint32_t *totals[4]; /* separate DWORDs D05630, D05634, D05638, D0563C */
     int32_t *event_ids; /* scratchBCA45C, capacity49 */
     uint8_t *event_flags; /* scratchBCA428, capacity49 */
     uint8_t *player_counters; /* actualEA5ED5 + current player*49D8 */

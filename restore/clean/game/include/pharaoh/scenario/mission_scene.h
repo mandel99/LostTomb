@@ -138,6 +138,8 @@ const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *scene
 const int32_t *pharaoh_mission_scene_food_ids(const PharaohMissionScene *scene);
 const PharaohCityBuildingCounts *pharaoh_mission_scene_counts(const PharaohMissionScene *scene);
 const PharaohBuildMenuContext *pharaoh_mission_scene_build_menu(const PharaohMissionScene *scene);
+/* The scene-owned 0x00468170 context; its coverage rows are 0x0078D5F0..0x0078D61C. */
+struct PharaohSceneUi *pharaoh_mission_scene_ui(PharaohMissionScene *scene);
 void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *scene,
     PharaohBriefingHintContext *hint,PharaohTextSelection *selection);
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *scene);

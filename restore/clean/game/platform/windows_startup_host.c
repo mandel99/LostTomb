@@ -2361,6 +2361,17 @@ int32_t pharaoh_windows_startup_host_load_assets(
     host->sprite_pixels.memory_operations = &host->sprite_memory_operations;
     host->sprite_pixels.pixel_mode = host->graphics.surface_context.pixel_format == 1 ?
         PHARAOH_SPRITE_PIXEL_MODE_RGB565 : 0;
+    /* Native 0x00414420: the shared external-image buffer E92E1C holds one
+       screen (E38DAC * E38DB0 * 2 bytes), at least 1200000 bytes. It lives
+       for the process, as natively; 0x00414BD0 reallocates it on a mode
+       change, which this host does not perform. */
+    {
+        uint32_t size = (uint32_t)host->graphics.screen_height *
+            (uint32_t)host->graphics.screen_width * 2u;
+        if ((int32_t)size < 0x124f81) size = 1200000u;
+        host->sprite_pixels.shared_pixel_buffer = malloc(size);
+        if (host->sprite_pixels.shared_pixel_buffer == NULL) return 0;
+    }
     host->sprite_reader.game_data = &host->game_data;
     host->sprite_reader.pixels = &host->sprite_pixels;
     host->sprite_reader.pixel_cursor = &host->loaded_libraries->pixel_bytes;
