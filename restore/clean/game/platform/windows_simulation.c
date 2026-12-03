@@ -1360,6 +1360,42 @@ static int invasions_step(PharaohWindowsSimulation *s)
     return 1;
 }
 
+#include "pharaoh/events/event_queries.h"
+#include "pharaoh/ui/message_tokens.h"
+
+/* ---- invasion running 0x00446610 (military advisor) ---- */
+
+static const void *advisor_next_invasion(void *data, const void *previous)
+{
+    PharaohWindowsSimulation *s = data;
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4);
+    int32_t count;
+    memcpy(&count, manager, sizeof count);
+    return pharaoh_scenario_invasion_next((PharaohScenarioEvent *)(void *)(manager + 4), count,
+        previous, false, &s->g.invasion_search_flag, &s->g.current_event_index);
+}
+
+static bool advisor_event_running(void *data, const void *event)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohEventCalendarView calendar = {
+        .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .current_year = s->day.year, .current_month = s->day.month};
+    return pharaoh_event_is_running(event, &calendar) != 0;
+}
+
+/* 0x00446610 over the native 0x0044BB90 walk (search flag 78A634, index
+   5D9A40) and 0x0044D700. Returns -1 while the owners are unbound. */
+int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *s)
+{
+    if (s == NULL || native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4) == NULL ||
+        s->day.year == NULL || s->day.month == NULL ||
+        native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL) return -1;
+    const PharaohMessageTokenContext c = {.next_invasion = advisor_next_invasion,
+        .event_is_running = advisor_event_running, .user_data = s};
+    return pharaoh_message_invasion_running(&c);
+}
+
 /* ---- kingdom bailout 0x004460B0 ---- */
 
 static PharaohAdvisorFinanceContext bailout_finance(PharaohWindowsSimulation *s)

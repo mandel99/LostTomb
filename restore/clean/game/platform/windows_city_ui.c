@@ -1111,19 +1111,84 @@ static void window_centered_rect(void *p,int32_t group,int32_t entry,const int16
     pharaoh_ui_text_draw_centered_in_rect(&u->text,font(u,id),group,entry,rect,id,color,px,py,ox,oy);
 }
 
-/* Members without a C owner here (label 4D6480, grey rect 4CF090, text rect
-   4D6200, border rect 4CD1A0, string 4CC770, display clear/clip) stay NULL. */
+/* Native 0x004D6200: 0x004D62F0 at rect left/top + E38DA8/E38DA4 + (dx, dy). */
+static void window_text_rect(void *p,int32_t group,int32_t index,const int16_t *rect,
+    int32_t id,int32_t color,int32_t dx,int32_t dy,int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *u=p;
+    const PharaohWindowsStartupHost *const h=u->host;
+    window_text(p,group,index,rect[0]+h->graphics.ui_origin_x+dx,
+        rect[1]+h->graphics.ui_origin_y+dy,id,(uint16_t)color,ox,oy);
+}
+/* Native 0x004CD1A0: 0x00536C30(style, left + E38DA8 + dx, top + E38DA4 + dy,
+   right - left, bottom - top, selected). */
+static void window_border_rect(void *p,int32_t style,const int16_t *rect,int32_t selected,
+    int32_t dx,int32_t dy)
+{
+    struct PharaohWindowsCityUi *u=p;
+    const PharaohWindowsStartupHost *const h=u->host;
+    pharaoh_button_border_draw(&u->highlight_drawing.border,style,
+        rect[0]+h->graphics.ui_origin_x+dx,rect[1]+h->graphics.ui_origin_y+dy,
+        (int32_t)rect[2]-rect[0],(int32_t)rect[3]-rect[1],(uint32_t)selected);
+}
+/* Native 0x004CC770: the font id argument is stored in E20784 before drawing. */
+static void window_string(void *p,const uint8_t *text,int32_t x,int32_t y,int32_t id,
+    uint16_t color)
+{
+    struct PharaohWindowsCityUi *u=p;
+    const PharaohBitmapFont *const f=font(u,id);
+    if(f==NULL||text==NULL) return;
+    u->text.drawing->font_id=(uint32_t)id;
+    pharaoh_bitmap_text_draw_native(f,u->text.drawing,text,x,y,color);
+}
+/* Native 0x004D6480 over the build popup's layout context (the same native
+   layout, highlight and label strip globals). */
+static void window_label(void *p,int32_t id,int32_t x,int32_t y,int32_t width_blocks,
+    int32_t force,int32_t type,int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *u=p;
+    if(u->build_popup.text==NULL||u->build_popup.labels==NULL) return;
+    pharaoh_city_label_draw_animated_ui(&u->build_popup,id,x,y,width_blocks,force,type,ox,oy);
+}
+
+/* Members without a host owner here stay NULL: grey rect 4CF090 (needs the
+   E3914C pixel-format cell, only a startup-dispatch copy exists), display
+   clear 4CF1C0, clip reset 5370D0 and text cursor reset 4CC540. */
 int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
     PharaohWindowDrawOperations *o)
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u==NULL||u->images==NULL||o==NULL) return 0;
     *o=(PharaohWindowDrawOperations){.user_data=u,.panel=window_panel,
+        .label=window_label,
         .centered=window_centered,.text=window_text,.number=window_number,
         .border=window_border,.inner_panel=window_inner,.sprite=sprite,
         .fill_rect=window_fill,.line=window_line,.rect=window_rect,
-        .centered_rect=window_centered_rect,.image_buttons=image_buttons};
+        .text_rect=window_text_rect,.centered_rect=window_centered_rect,
+        .border_rect=window_border_rect,.image_buttons=image_buttons,
+        .string=window_string};
     return 1;
+}
+
+/* Native 0x004CCC30 (number, then the singular/plural entry; suffix 7027D4 ""). */
+void pharaoh_windows_city_ui_draw_amount(PharaohWindowsStartupHost *h,int32_t group,
+    int32_t entry,int32_t value,int32_t x,int32_t y,int32_t font_id,uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
+    if(f==NULL) return;
+    pharaoh_info_text_draw_amount(&u->text,f,"",group,entry,value,x,y,font_id,color);
+}
+/* Native 0x004D6160 (wrapped language text) over the info layout owners. */
+void pharaoh_windows_city_ui_draw_multiline(PharaohWindowsStartupHost *h,int32_t group,
+    int32_t entry,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color,
+    int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
+    if(f==NULL) return;
+    pharaoh_info_ui_draw_multiline(&u->info_layout,&u->info_catalog,f,group,entry,x,y,width,
+        font_id,color,ox,oy);
 }
 
 void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,

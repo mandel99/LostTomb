@@ -71,6 +71,7 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_1,
     PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2,
     PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3,
+    PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES, /* 776FB0, 50 x 0x144; route kind BYTE at +0x140 (7770F0) */
 } PharaohSavedSceneNativeSymbol;
 
 /* Runtime-only globals are not serialized and must be owned by the host. */

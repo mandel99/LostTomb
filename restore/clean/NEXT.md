@@ -785,3 +785,46 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
 - Fixed: the shared external-image buffer E92E1C (0x00414420, max(screen
   bytes, 1200000)) was never allocated; any external (.555) image crashed.
 - Still inert in the menu: File 2-5 (replay, load, save, delete) and Help 1/4.
+
+## UI dispatcher gap table and the military advisor page (2026-12-03)
+
+Gap table: `evidence/ui-dispatch-gap-20261203.csv`, made by `tools/ui_dispatch_gap.py`
+from the saved typed Ghidra pseudocode (REA had no open target). Columns: dispatcher
+(background 0x004D71C0, foreground 0x004D75D0, input 0x004D8310, advisor page switch
+0x00520EA0), native callee, window cases, the clean C file citing the address, host
+files citing the address or the C name declared next to it, and that C name.
+Static only: pointer calls and inlined owners are not listed, and "NONE" means no C
+file cites the address (0x0051E990, the city draw, is composed differently by the host).
+Rows: background 51 (13 without C), foreground 101 (32), input 96 (18), advisor pages 16 (0).
+
+Advisor pages (window 7, 0x00520EA0 switch):
+- 1 labor 0x00521080: bound (earlier).
+- 2 military 0x00521B50 and its foreground 0x00522A60: bound now. Owners: requests
+  0x0044BAF0 = `pharaoh_scenario_request_next_active`, 0x0044D4C0 =
+  `pharaoh_event_record_is_enabled_0044d4c0`, formations BCB9C8 (records 1..49 for
+  0x004B78F0, 0x004B78B0), 0x0040B5E0 = `pharaoh_formation_legion_is_on_ship` (walkers
+  +8 of the record), 0x00446610 = `pharaoh_windows_simulation_invasion_running`
+  (simulation cells 78A634/5D9A40), amount 0x004CCC30 and multiline 0x004D6160 through
+  the city UI text owners, cities 7770F0 = new symbol `PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES`
+  (776FB0) + 0x140, footer rects 5C4EC8/5C4EE4 from the pinned image.
+  Verified on mission 1 (screenshot: no companies text, threat and request lines).
+- 3 navy 0x00522E10: blocked. Its ship rows need crew 0x0050FC70 / hull 0x0050FC10
+  (`pharaoh_unit_panel_crew_text`/`hull_text`, need a `PharaohUnitPanelLiveContext`),
+  0x004BC620 nth ship, and 0x004806C0 `pharaoh_map_water_tile_next_to`, which needs
+  `PharaohFerryMapContext` (no host owner) and the D3B4E4/E0 result cells.
+- 4-14 (0x00523EA0 kingdom, 0x004F6AF0 ratings, 0x00559E10 resources, 0x00525CB0
+  population, 0x00527BF0/0x00528360/0x00528950 services, 0x005298E0 religion,
+  0x0052A250 finance, 0x0052C570 chief, 0x0052B520 monuments): no clean C page yet.
+  `build/coverage/best.csv` lists only legacy frame translations in
+  `restore/tooltip-dispatch-checkpoint/restore/runtime/*_advisor_render.c` (and
+  `PH Local Decompile/work/native-c/ph_0052c570.c`); each needs a typed translation first.
+
+Window draw operations (`pharaoh_windows_city_ui_bind_window_draw`): label 0x004D6480
+(`pharaoh_city_label_draw_animated_ui` over the build popup layout), text rect 0x004D6200,
+border rect 0x004CD1A0 (0x00536C30 at rect + E38DA8/E38DA4 + dx/dy) and string 0x004CC770
+are bound. Still NULL: grey rect 0x004CF090 (needs the E3914C pixel-format cell; only a
+startup-dispatch copy exists), display clear 0x004CF1C0, clip reset 0x005370D0, text
+cursor reset 0x004CC540.
+
+`LOSTTOMB_DIAGNOSTIC_ADVISORS=1` now also enables every tab (frame availability),
+so the pages can be opened in mission 1. Without it the native locks apply.
