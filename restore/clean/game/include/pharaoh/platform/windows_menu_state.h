@@ -38,6 +38,10 @@ typedef struct PharaohWindowsMenuState {
     /* Overseers 0x0040A0E0: the advisor window owner, bound by the runtime. */
     void (*open_advisor)(void *user_data);
     void *open_advisor_user;
+    /* File rows 3..5 (0x00402450 load, 0x00402540 save, 0x00402630 delete):
+       the dialog owner, bound by the host that owns the saved-game list. */
+    void (*open_file_dialog)(void *user_data, int32_t mode);
+    void *open_file_dialog_user;
 } PharaohWindowsMenuState;
 
 /* Binds the stable owners: the settings file, the saved defaults, the sound

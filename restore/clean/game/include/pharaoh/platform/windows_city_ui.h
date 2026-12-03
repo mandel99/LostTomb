@@ -100,6 +100,10 @@ void pharaoh_windows_city_ui_draw_multiline(struct PharaohWindowsStartupHost *ho
 /* Overseers rows (0x0040A0E0) call this hook with the button parameter set. */
 void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
     void (*open_advisor)(void *user_data),void *user_data);
+/* File rows 3..5 (0x00402450/0x00402540/0x00402630) call this hook with the
+   native dialog mode: 0 save, 1 load, 2 delete. */
+void pharaoh_windows_city_ui_bind_file_dialog_hook(struct PharaohWindowsStartupHost *host,
+    void (*open_file_dialog)(void *user_data,int32_t mode),void *user_data);
 
 /* Advisor page 6: header 0x00559E10 owners and the resource list 0x0055A0E0 adapters
    (square buttons 0x00425E80/0x00425C40/0x004256A0, scroll action 0x0040C760,

@@ -1371,6 +1371,15 @@ void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
     u->menu_state.open_advisor=open_advisor;
     u->menu_state.open_advisor_user=user_data;
 }
+
+void pharaoh_windows_city_ui_bind_file_dialog_hook(PharaohWindowsStartupHost *h,
+    void (*open_file_dialog)(void *user_data,int32_t mode),void *user_data)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL) return;
+    u->menu_state.open_file_dialog=open_file_dialog;
+    u->menu_state.open_file_dialog_user=user_data;
+}
 /* Advisor page 6 (background 0x00559E10, foreground 0x0055A0E0). */
 static const PharaohBitmapFont *extension_font(void *data,int32_t id)
 {return font(data,id);}

@@ -949,6 +949,30 @@ Input follows the 0x004D8310 window 7 branch (C reference `input_dispatch_partia
 Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
 Fixed: page 7 crashed on open: the population context passed draw user data (the city UI) to advisor callbacks (new `user` field), and the graph number suffix 57C048 was NULL.
 
+## Top menu, File rows (2026-12-03)
+
+File rows 3..5 (0x00402450 load, 0x00402540 save, 0x00402630 delete) now reach
+their own owners `pharaoh_load_save_enter_load/_save/_delete`. The city UI hook
+`pharaoh_windows_city_ui_bind_file_dialog_hook` carries the native mode byte to
+`pharaoh_windows_startup_dispatch_open_file_dialog`, which owns the dialog's
+native cells: list 6057C8 (saved_game_files), count 6059F8, scroll 6059F4,
+selection 6059F0, notice D3B1B3, mode D3B1C0, return window D3B1BC, name
+buffers E37100/E37078, family directory EADEA4. 0x006059E8 is the mission
+runtime's construction tool cell, reached through
+`pharaoh_windows_mission_runtime_tool_cell`; out of a game a dispatch cell
+stands in for it. Text field 2 (00540B50) is bound to the E37100 buffer; its
+font is the small tag 634, not yet confirmed as the native secondary format.
+Verified: File > Load and File > Save over mission 0 open window 13 with the
+list and the Proceed buttons.
+Not hosted: the dialog's OK 0x00402720 (its load 0x004D5100, save 0x004D4E20
+and delete 0x004D4D80 live owners have no host binding), so the open is logged
+once. The window 13 draw is the main-menu one, so the title stays "Loading
+saved game" in every mode and the city is not kept behind the panel. Leaving
+the dialog (right click, Cancel) runs on the dispatch's Win32 press
+bookkeeping, which the scripted diagnostic mouse does not feed, so it is
+unverified here. File row 2 (0x00418510 replay) and Help rows 1/4 (0x004033F0,
+0x00403400) still have no owner.
+
 ## Navy advisor page (3), blocked
 
 Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `pharaoh_walker_nth_active_player_type_78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.

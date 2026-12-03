@@ -659,6 +659,32 @@ static void main_menu_open_saved_game_dialog(void *user_data)
     dispatch->host->graphics.redraw_requested = 1;
 }
 
+void pharaoh_windows_startup_dispatch_open_file_dialog(
+    PharaohWindowsStartupDispatch *dispatch, int32_t mode)
+{
+    /* 0x00402450 clears the native 0x006059E8 tool cell; the mission runtime
+       owns it while a game is loaded. */
+    int32_t *const tool =
+        pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
+    dispatch->load_save.load_latch = (uint32_t *)(void *)(tool != NULL ?
+        tool : (int32_t *)(void *)&dispatch->file_dialog_tool_fallback);
+    switch (mode) {
+    case 1: pharaoh_load_save_enter_load(&dispatch->load_save); break;
+    case 2: pharaoh_load_save_enter_delete(&dispatch->load_save); break;
+    default: pharaoh_load_save_enter_save(&dispatch->load_save); break;
+    }
+    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+    /* The dialog's own OK is 0x00402720, whose save and load file owners have
+       no host binding yet; only selecting a row and leaving are hosted. */
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: saved-game dialog opened (OK unhosted, see NEXT.md)\n");
+}
+
+static void open_file_dialog_hook(void *user_data, int32_t mode)
+{
+    pharaoh_windows_startup_dispatch_open_file_dialog(user_data, mode);
+}
+
 static void dispatch_main_menu_action(
     PharaohWindowsStartupDispatch *dispatch, int32_t action)
 {
@@ -749,8 +775,39 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     pharaoh_text_input_field_initialize(&host->text_input, 1,
         dispatch->player_selection.player_name, 31, 104, 1,
         host->sprite_tags[634].image_index);
+    /* Native 00540B50 field 2: the saved-game dialog name buffer 00E37100,
+       32 characters wide 280, which 0x00402450/40/630 activate. */
+    pharaoh_text_input_field_initialize(&host->text_input, 2,
+        (char *)(void *)dispatch->file_dialog_name, 32, 280, 1,
+        host->sprite_tags[634].image_index);
     pharaoh_file_list_initialize(&dispatch->player_profile_files);
     pharaoh_file_list_initialize(&dispatch->saved_game_files);
+    /* One cell per native global of the saved-game dialog: the list 6057C8,
+       the count 6059F8, the scroll 6059F4, the selection 6059F0 and the
+       notice byte D3B1B3 are the cells the window 13 owner already uses. */
+    dispatch->file_selector.files = &dispatch->saved_game_files;
+    dispatch->file_selector.file_count = &dispatch->saved_game_count;
+    dispatch->file_selector.first_visible =
+        (uint32_t *)(void *)&dispatch->saved_game_first_visible;
+    dispatch->file_selector.selected_file =
+        (uint32_t *)(void *)&dispatch->saved_game_selected_row;
+    dispatch->file_selector.selection_active =
+        &dispatch->saved_game_error_countdown;
+    dispatch->file_selector.slot_6059ec = &dispatch->saved_game_slot_6059ec;
+    dispatch->file_selector.slot_e36efc = &dispatch->saved_game_slot_e36efc;
+    dispatch->file_selector.family_directory = dispatch->file_dialog_directory;
+    dispatch->file_selector.player_name = dispatch->player_selection.player_name;
+    dispatch->load_save.current_screen = &dispatch->refresh.current_window_id;
+    dispatch->load_save.redraw_requested = &host->graphics.redraw_requested;
+    dispatch->load_save.dialog_mode = &dispatch->file_dialog_mode;
+    dispatch->load_save.return_screen = &dispatch->menu_load_return_window;
+    dispatch->load_save.button_parameter =
+        (const uint32_t *)(const void *)&host->button_parameter;
+    dispatch->load_save.load_name = dispatch->file_dialog_name;
+    dispatch->load_save.alternate_name = dispatch->file_dialog_alternate_name;
+    dispatch->load_save.default_name = dispatch->file_dialog_last_name;
+    dispatch->load_save.selector = &dispatch->file_selector;
+    dispatch->load_save.text_input = &host->text_input;
     dispatch->player_selection.profiles = &dispatch->player_profile_files;
     dispatch->player_selection.selected_profile = 0;
     pharaoh_file_list_initialize(&dispatch->custom_map_files);
@@ -986,6 +1043,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->refresh.current_window_id == 9 ||
         pharaoh_windows_advisors_owns_window(dispatch->refresh.current_window_id)) &&
         dispatch->mission_runtime != NULL) {
+        /* The File rows reach the saved-game dialog through this host; the
+           city UI exists only once the first game frame has run. */
+        pharaoh_windows_city_ui_bind_file_dialog_hook(dispatch->host,
+            open_file_dialog_hook, dispatch);
         if(pharaoh_windows_mission_runtime_game_frame(dispatch->mission_runtime,
             dispatch->input.mouse_x,dispatch->input.mouse_y,
             dispatch->game_input.mouse.left_button_pressed,dispatch->game_input.mouse.right_button_pressed)!=0) {
@@ -1007,6 +1068,9 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 &dispatch->refresh.current_window_id);
         }
         if (dispatch->mission_runtime != NULL) {
+            /* The File rows reach the saved-game dialog through this host. */
+            pharaoh_windows_city_ui_bind_file_dialog_hook(dispatch->host,
+                open_file_dialog_hook, dispatch);
             pharaoh_windows_mission_runtime_briefing(dispatch->mission_runtime,
                 dispatch->input.mouse_x, dispatch->input.mouse_y,
                 dispatch->left_press_window == 0x35 ? dispatch->left_pressed_this_frame : 0,
