@@ -710,6 +710,12 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
         c->editor_headers : c->game_headers;
     *c->menu_focus = pharaoh_menu_bar_focus(headers, 4,
         *c->frame->mouse_x, *c->frame->mouse_y);
+    /* 0x00425F20 normally publishes the hovered header to 705730 while the
+       menu chrome is drawn.  The Windows host draws that chrome separately,
+       so retain the same live selection before 0x00426030 derives its active
+       header pointer.  Without this, the first click indexes header -1. */
+    if (*c->menu_focus != 0)
+        *c->menu_bar->selected_header = (uint32_t)*c->menu_focus;
     if (pharaoh_menu_bar_select(c->menu_bar, headers))
         return input_result(PHARAOH_CITY_INPUT_HANDLED);
     if (*c->editor_active == 0 && c->tutorial != NULL)
