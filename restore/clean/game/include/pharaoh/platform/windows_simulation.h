@@ -87,6 +87,8 @@ typedef struct PharaohWindowsSimulationConstruction {
 void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *simulation,
     PharaohWindowsSimulationConstruction *out);
 int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulation);
+/* Native 0x0046EC70 for the current player. */
+void pharaoh_windows_simulation_kingdom_explanation(PharaohWindowsSimulation *simulation);
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation);
 

@@ -952,3 +952,33 @@ Fixed: page 7 crashed on open: the population context passed draw user data (the
 ## Navy advisor page (3), blocked
 
 Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `pharaoh_walker_nth_active_player_type_78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.
+
+## Plan: everything still missing behind the advisor window (2026-12-03)
+
+Each dialog is drawn over the advisor page: background = 0x00520F40 (page redraw) + its own
+background, foreground every frame (REDRAW=1) from `foreground_dispatch_live.c`, input from
+`input_dispatch_partial.c` (C references for the native 0x004D71C0 / foreground / 0x004D8310).
+Order (C body availability first); tick when pushed:
+1. [x] 0x2C salary: bg+fg 0x00524E20 (C in panel_extensions.c); opened by request row 0x0040AD30.
+2. [x] 0x2D donate: bg 0x005250F0, fg 0x005253C0 + arrows (C); opened by 0x0040AD00.
+3. [x] 0x2E gift: bg 0x005255A0 (C), fg 0x00525720 (no C); opened by 0x0040AD90.
+4. [ ] 0x2B festival dialog: bg 0x00529320 (no C), fg 0x00529530; 0x52 hold festival: bg 0x00516080,
+       fg 0x00516210 (C festival_window.c); opened by 0x0040AA50.
+5. [ ] 0x4C burial provisions: bg 0x00537940 (C), fg 0x00537A50 (no C); opened by 0x0040CD70.
+6. [ ] 0x50 god help: bg 0x00538850 (C help_panel_live.c); opened by 0x0040D1A0; right click -> 7.
+7. [ ] 0x4F summary advice: bg 0x00538050 (no C); opened by 0x0040D130.
+8. [ ] 0x28 resource settings: bg 0x00559E10/0x0055A0E0 + 0x0055AD30(1), fg 0x0055AD30(0) (no C);
+       opened by 0x00559820.
+9. [ ] 0x15 empire map: bg 0x0052D4E0 (no C), large; opened by 0x00559890 (0x00409FA0).
+10. [ ] Military orders: 0x0040A2F0 (camera 0x00430CD0, window 1), 0x0040A350 (0x004B6C20, no C),
+        0x0040A390, 0x0040A450 (no C), 0x0040A0E0 p3 -> navy.
+11. [ ] Navy page 3: ferry map context for 0x004806C0 (blocked).
+12. [ ] Monument go-to 0x0040CF20 (progress owners per monument kind, camera).
+
+Steps 1-3 done: request rows 0x0040AD00/0x0040AD30/0x0040AD90 open the dialogs; actions are
+complete translations in `window_state_actions.c` (`pharaoh_request_*`, including gift
+0x0046EDD0 with 0x004E96C0), gift foreground 0x00525720 is `pharaoh_ui_finance_gift_buttons`.
+`pharaoh_windows_advisors_owns_window` routes 7/0x2A/0x2C/0x2D/0x2E. Verified: donate
+dialog (amount clamps to savings 0), gift dialog (no savings text). Salary: mission 1
+has the gate +0x499C clear, so the row does not open it (native behaviour); not seen.
+Request rows 3-7 (0x0040AE10 over 0x0044D520) remain logged.

@@ -771,7 +771,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         return 0;
     }
     pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
-    if(entry_window==7||entry_window==0x2a) {
+    if(pharaoh_windows_advisors_owns_window(entry_window)) {
         /* Native window 7 and its labor priority popup 0x2A: advisor background, foreground and input only. */
         h->graphics.redraw_requested=redraw_at_entry;
         const int32_t drawn=pharaoh_windows_advisors_frame(r->advisors,mouse_x,mouse_y);

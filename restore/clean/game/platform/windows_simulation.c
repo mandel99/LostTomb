@@ -3688,6 +3688,11 @@ int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simul
 }
 
 /* Native 0x004C38F0 for the labor advisor page. */
+void pharaoh_windows_simulation_kingdom_explanation(PharaohWindowsSimulation *simulation)
+{
+    if (simulation != NULL) ratings_kingdom_explanation(simulation);
+}
+
 int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL ? ratings_wage_bonus(simulation) : 0;

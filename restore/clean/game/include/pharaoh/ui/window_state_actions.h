@@ -186,4 +186,33 @@ void pharaoh_popup_window_open_context(PharaohPopupWindowState *,uint32_t key,
     void (*callback)(const void *),const void *context,uint32_t mode);
 void pharaoh_popup_window_invoke_callback(const PharaohPopupWindowState *);
 
+/* Request page dialogs (windows 0x2C salary, 0x2D donate, 0x2E gift). Offsets are
+   into the current player's 0x49D8 record (native EA1870 bank). */
+typedef struct PharaohRequestDialogContext {
+    uint8_t *player;           /* EA1870 + current*0x49D8 */
+    int32_t *kingdom_rating;   /* 0x004E96C0 target */
+    uint8_t *current_window;   /* E38DDA */
+    uint8_t *redraw_requested; /* E38DCA */
+    int32_t button_parameter;  /* D3B198 */
+    const int32_t *rate_values; /* 5D0320, 11 DWORDs */
+    void *user_data;
+    void (*finance_totals)(void *);   /* 0x0045A990 */
+    void (*finance_tribute)(void *);  /* 0x0045A7B0 */
+    void (*estimate_salary)(void *);  /* 0x0045A970 */
+    void (*kingdom_explanation)(void *); /* 0x0046EC70 */
+    void (*title_panel)(void *);      /* 0x004CF1F0 with F53F0C/08 = E38DA8/A4; NULL skips */
+} PharaohRequestDialogContext;
+void pharaoh_request_open_donate(const PharaohRequestDialogContext *);   /* 0x0040AD00 */
+void pharaoh_request_open_salary(const PharaohRequestDialogContext *);   /* 0x0040AD30 */
+void pharaoh_request_open_gift(const PharaohRequestDialogContext *);     /* 0x0040AD90 */
+void pharaoh_request_salary_back(const PharaohRequestDialogContext *);   /* 0x0040AF00 */
+void pharaoh_request_set_salary(const PharaohRequestDialogContext *);    /* 0x0040AF30 */
+void pharaoh_request_donate(const PharaohRequestDialogContext *);        /* 0x0040AF90 */
+void pharaoh_request_donation_amount(const PharaohRequestDialogContext *); /* 0x0040AFF0 */
+void pharaoh_request_donation_step(const PharaohRequestDialogContext *); /* 0x0040B0B0 */
+void pharaoh_request_select_gift(const PharaohRequestDialogContext *);   /* 0x0040B140 */
+void pharaoh_request_send_gift(const PharaohRequestDialogContext *);     /* 0x0040B1C0 */
+void pharaoh_request_apply_gift(const PharaohRequestDialogContext *);    /* 0x0046EDD0 */
+void pharaoh_request_dialog_back(const PharaohRequestDialogContext *);   /* 0x00559E00 */
+
 #endif

@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_startup_dispatch.h"
+#include "pharaoh/platform/windows_advisors.h"
 #include "pharaoh/ui/campaign_menu.h"
 #include "pharaoh/ui/front_menu_action.h"
 #include "pharaoh/ui/main_menu.h"
@@ -983,7 +984,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->refresh.current_window_id == 6 ||
         dispatch->refresh.current_window_id == 7 ||
         dispatch->refresh.current_window_id == 9 ||
-        dispatch->refresh.current_window_id == 0x2a) &&
+        pharaoh_windows_advisors_owns_window(dispatch->refresh.current_window_id)) &&
         dispatch->mission_runtime != NULL) {
         if(pharaoh_windows_mission_runtime_game_frame(dispatch->mission_runtime,
             dispatch->input.mouse_x,dispatch->input.mouse_y,
