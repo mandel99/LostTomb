@@ -996,10 +996,19 @@ Order (C body availability first); tick when pushed:
        7056C4/7056C0; industry 78D6DC/78D64C via saved symbols; 775810 = scene export_keep with
        init step 0x00443330. The 0x00538CD0 warnings (no sellers/buyers) are logged (no host
        message box). Verified: Game meat dialog over the list, stockpile toggle.
-9. [ ] 0x15 empire map: bg 0x0052D4E0 (no C), large; opened by 0x00559890 (0x00409FA0).
+9. [ ] World map: 0x00559890 calls 0x00409FA0, which in a game (605A3C != 1) opens window
+       0x14 (world map, EmpireMapLive 0x0052F8B0 with scroll/pick input), not 0x15; 0x15 with
+       0x0052D4E0 (0x0052D630 + editor labels 0x0052E6F0 + info 0x0052EC50) is the editor branch.
+       Before window 0x14: if E38EBC == 0 and 78D828 != 0 it posts warning 0xD (0x004E2970) and
+       stays; the tutorial path (7027C6, E38EA8 vs 579638) calls 0x00417AE0(0xE) and sets
+       D3B17C = 0x14 with window 1. Large: needs its own session.
 10. [ ] Military orders: 0x0040A2F0 (camera 0x00430CD0, window 1), 0x0040A350 (0x004B6C20, no C),
         0x0040A390, 0x0040A450 (no C), 0x0040A0E0 p3 -> navy.
 11. [ ] Navy page 3: ferry map context for 0x004806C0 (blocked).
+12. [ ] Monument go-to 0x0040CF20: switch over building type (0x799A08 + id*0x108, -0xB7, table
+        40D0F0/40D0B8) with 0x004F1310, 0x00542AD0 and more; unreachable in mission 1.
+13. [ ] Request rows 3..7 0x0040AE10: 0x0044D520 (dispatch result, -6 -> popup 0x62 via
+        0x004264D0), clears player+0x466D; popups need window 0x3F.
 12. [ ] Monument go-to 0x0040CF20 (progress owners per monument kind, camera).
 
 Steps 1-3 done: request rows 0x0040AD00/0x0040AD30/0x0040AD90 open the dialogs; actions are
