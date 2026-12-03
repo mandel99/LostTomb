@@ -16,6 +16,9 @@
 #include "pharaoh/ui/advisor_windows.h"
 #include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/ui/military_advisor.h"
+#include "pharaoh/ui/finance_advisor_live.h"
+#include "pharaoh/ui/separator_strip.h"
+#include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/military/transport_boats.h"
@@ -47,6 +50,8 @@ enum { TAB_ACTION = 0x0040b4e0, HELP_ACTION = 0x00407290 };
 
 /* Number suffixes: 0x0057C048 " ", 0x005F89D4 "%)", 0x005F89D0 " )", 0x005E03EC " Db". */
 static const char suffix_space[]=" ",suffix_percent[]="%)",suffix_paren[]=" )",suffix_debens[]=" Db";
+/* 0x005E03FC "%", 0x005F89D8 "db" (finance advisor). */
+static const char suffix_5e03fc[]="%",suffix_5f89d8[]="db";
 
 /* Pinned rectangles (left, top, right, bottom) of the military footer buttons
    0x005C4EC8 (return) and 0x005C4EE4 (recall). */
@@ -81,6 +86,7 @@ struct PharaohWindowsAdvisors {
     uint8_t recall_shown;
     PharaohRequestListOperations requests;
     PharaohMilitaryAdvisorContext military;
+    PharaohFinanceAdvisorLive finance;
     PharaohImageButtonInputState input;
     uint32_t reported;
     uint32_t shown; /* window 7 was drawn last frame */
@@ -159,6 +165,31 @@ static void military_multiline(void *data,int32_t group,int32_t entry,int32_t x,
 {
     const PharaohWindowsAdvisors *a=data;
     pharaoh_windows_city_ui_draw_multiline(a->host,group,entry,x,y,width,font,color,ox,oy);
+}
+/* Finance advisor (page 12, 0x0052A250). */
+static int32_t finance_group_index(void *data,int32_t building) /* 0x004C5120 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    return pharaoh_building_group_index(pharaoh_mission_scene_storage(a->scene)->view.buildings,
+        building);
+}
+static void finance_separator(void *data,int32_t x,int32_t y,int32_t width) /* 0x00536BA0 */
+{
+    const PharaohWindowsAdvisors *a=data;
+    const int32_t *const groups=(const int32_t *)(const void *)&a->host->sprite_tags[0].image_index;
+    pharaoh_ui_separator_strip_draw(&a->draw,groups[(0x00f56844u-0x00f55bb4u)/4u],x,y,width);
+}
+static void draw_finance(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(a->finance.tax_rate==NULL) {
+        if((a->reported&8u)==0) {
+            a->reported|=8u;
+            pharaoh_windows_diagnostic_log("LostTomb: finance advisor skipped (784DDC unbound)\n");
+        }
+        return;
+    }
+    pharaoh_finance_advisor_draw_live(&a->finance);
 }
 static void draw_military(void *data)
 {
@@ -286,6 +317,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .current_advisor=(const int32_t *)(const void *)&a->current_advisor,.user_data=a};
     a->frame.draw_advisor[1]=draw_labor;
     a->frame.draw_advisor[2]=draw_military;
+    a->frame.draw_advisor[12]=draw_finance;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -294,6 +326,14 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .priority_limit=&a->priority_limit,.suffix_57c048=suffix_space,
         .suffix_5f89d4=suffix_percent,.suffix_5f89d0=suffix_paren,.suffix_5e03ec=suffix_debens,
         .wage_bonus=labor_wage_bonus,.user_data=a};
+    a->finance=(PharaohFinanceAdvisorLive){.g=a->globals,.draw=&a->draw,
+        .players=(const PharaohFinancePlayerRecord *)(const void *)saved->view.players,
+        .current_player=saved->view.current_player,
+        .tax_rate=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_INTEREST_RATE,4),
+        .advisor_image_base=GROUP(0x00f5681cu),.suffix_5e03fc=suffix_5e03fc,
+        .suffix_5f89d8=suffix_5f89d8,.suffix_57c048=suffix_space,.user_data=a,
+        .building_group_index=finance_group_index,.amount=military_amount,
+        .separator=finance_separator};
     a->requests=(PharaohRequestListOperations){.user_data=a,.next=request_next,
         .is_enabled=request_enabled};
     {

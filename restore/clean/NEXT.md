@@ -859,3 +859,13 @@ caller_no_c). Register/memory indirect calls are not edges; "data" reach is an u
   binding work list (advisor pages 3-14, message list 0x004E1870, empire window 20/21,
   mission speech 4, victory 51, notice 58, file dialogs 0x00402720, display confirmation
   0x00402DE0, ...).
+
+## Finance advisor page (2026-12-03)
+
+Page 12 (0x0052A250) is bound: `pharaoh_finance_advisor_draw_live` with tax base 784DDC
+(`PHARAOH_SCENE_NATIVE_INTEREST_RATE`, the cell the native reads), 0x004C5120 =
+`pharaoh_building_group_index`, amount 0x004CCC30 and the separator strip 0x00536BA0, now
+translated in `game/ui/separator_strip.c` (pieces of group F56844; the tile scratch cells
+D3B5E0/DC/C0 are not kept, every reader rewrites them). Suffixes 5E03FC "%" and 5F89D8 "db"
+from the pinned image. Verified by screenshot (tab 12, mission 1). The tax arrows are the
+page foreground, not bound yet.
