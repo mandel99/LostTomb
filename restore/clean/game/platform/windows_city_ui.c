@@ -106,6 +106,9 @@ static const PharaohMenuRect build_popup_rects[30]={
     {0,696,256,716},
 };
 
+static uint32_t pending_problem_clock(void *user_data)
+{(void)user_data;return timeGetTime();}
+
 struct PharaohWindowsCityUi {
     PharaohUiLayoutState layout;
     PharaohBuildingInfoLiveState info_state;
@@ -161,6 +164,9 @@ struct PharaohWindowsCityUi {
     PharaohImageButtonInputState city_image_input;
     PharaohGenericButtonInputState city_generic_input;
     PharaohCitySidebarActionContext sidebar_action;
+    /* Native 406020/406030 sidebar message actions borrow these live owners. */
+    PharaohCityPendingMessageContext pending_messages;
+    PharaohGameTickGateOperations pending_clock;
     /* Build-category action (native 403D70). The construction input keeps only
        the window and redraw owners; its other members are unbound, so the
        owner runs for categories that need no construction state. */
@@ -195,6 +201,7 @@ struct PharaohWindowsCityUi {
     PharaohMinimapWalkers minimap_walkers;
     PharaohWalkerOverlayContext walker_overlay;
     PharaohWindowsStartupHost *host;
+    PharaohMissionScene *scene;
     PharaohImageDrawContext *images;
     const PharaohCityViewContext *view;
     int32_t collapsed,caption,previous_caption,minimap_dirty,editor_dirty,editor_view;
@@ -329,7 +336,7 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
         .previous_month=&u->previous_month,.redraw_mode=&u->redraw_mode,
         .treasury_x=&u->treasury_x,.population_x=&u->population_x,.date_x=&u->date_x};
     pharaoh_city_topbar_bind_drawing(&u->topbar,&u->chrome);
-    u->host=h;u->images=images;u->current_window=window;
+    u->host=h;u->images=images;u->scene=scene->scene;u->current_window=window;
     u->sidebar_view=*scene->view;u->view=&u->sidebar_view;
     return u;
 }
@@ -850,6 +857,51 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     /* Map construction owners (selection/begin/drag/finish) come from the
        construction host; set_type in the build popup uses the same cells. */
     pharaoh_windows_city_construction_bind_selection(construction,&u->build_selection);
+    {
+        const PharaohCityMessageQueueContext *const queue=
+            pharaoh_windows_simulation_message_queue(simulation);
+        PharaohWindowsCityMessages *const message_ui=
+            pharaoh_windows_simulation_city_messages((PharaohWindowsSimulation *)simulation);
+        const PharaohCityMessageScenarioReset *const message_state=u->scene!=NULL?
+            pharaoh_mission_scene_messages(u->scene):NULL;
+        const PharaohSavedSceneStorage *const saved=u->scene!=NULL?
+            pharaoh_mission_scene_storage(u->scene):NULL;
+        const PharaohSavedGameGeometry *const geometry=u->scene!=NULL?
+            pharaoh_mission_scene_geometry(u->scene):NULL;
+        PharaohMenuMessageRecord *const message_swap=u->scene!=NULL?
+            pharaoh_mission_scene_message_swap(u->scene):NULL;
+        const int32_t *const year=pharaoh_windows_simulation_current_year(simulation);
+        const int complete=queue!=NULL&&message_ui!=NULL&&message_state!=NULL&&
+            saved!=NULL&&geometry!=NULL&&year!=NULL&&message_state->messages!=NULL&&
+            message_state->current_id!=NULL&&message_state->messages_used!=NULL&&
+            message_swap!=NULL&&queue->layouts!=NULL&&saved->destinations[24]!=NULL;
+        if(complete) {
+            u->pending_clock=(PharaohGameTickGateOperations){NULL,pending_problem_clock};
+            u->pending_messages=(PharaohCityPendingMessageContext){
+                .messages=message_state->messages,.swap=message_swap,
+                .selected_message=message_state->current_id,
+                .message_count=message_state->messages_used,
+                .scroll_limit=message_state->scroll_position,
+                .scroll_index=message_state->list_scroll,.layouts=queue->layouts,
+                .formations=(const PharaohCityProblemFormation *)(const void *)saved->destinations[24],
+                .grid_origin=&geometry->grid_start,.current_year=year,
+                .problem_index=&message_ui->problem_index,
+                .problem_count=&message_ui->special_present,
+                .last_problem_clock=&message_ui->problem_last_clock,
+                .button_parameter=(const uint32_t *)(const void *)&h->button_parameter,
+                .clock=&u->pending_clock,.view=&u->sidebar_view,
+                .focus_x=&u->navigation_x,.focus_y=&u->navigation_y,
+                .current_window=u->current_window,.redraw=&h->graphics.redraw_requested};
+        }
+        const PharaohCityInputActionProviders providers={.sidebar=&u->sidebar_action,
+            .build=&u->build_selection,.pending_messages=complete?&u->pending_messages:NULL,
+            .message_help=complete?queue:NULL,
+            .button_parameter=(uint32_t *)(void *)&h->button_parameter,
+            .button_secondary_parameter=(uint32_t *)(void *)&h->button_secondary_parameter,
+            .image_input=&u->city_image_input,.generic_input=&u->city_generic_input};
+        if(pharaoh_city_input_action_bindings_bind(&u->input_actions,&providers)!=
+            PHARAOH_CITY_INPUT_ACTION_READY)return 0;
+    }
     PharaohCityIngameDispatchContext context={.frame=&frame,
         .current_window=u->current_window,.redraw=&h->graphics.redraw_requested,
         .ui_redraw=&u->ui_redraw,.keyboard_field=&u->keyboard_field,

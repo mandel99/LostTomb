@@ -56,6 +56,9 @@ const PharaohTutorialMissionMessagesContext *pharaoh_windows_simulation_tutorial
     const PharaohWindowsSimulation *simulation);
 const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
     const PharaohWindowsSimulation *simulation);
+/* Live Native78D7BC owner used by the sidebar problem locator. */
+const int32_t *pharaoh_windows_simulation_current_year(
+    const PharaohWindowsSimulation *simulation);
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation);
 /* Runtime-only cells and owners the construction host shares with the simulation. */

@@ -725,6 +725,9 @@ void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *r,
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *r)
 {return &r->messages;}
 
+PharaohMenuMessageRecord *pharaoh_mission_scene_message_swap(PharaohMissionScene *r)
+{return r!=NULL?&r->message_swap:NULL;}
+
 void pharaoh_mission_scene_sort_messages(PharaohMissionScene *r)
 {
     const PharaohCityPendingMessageContext c={
