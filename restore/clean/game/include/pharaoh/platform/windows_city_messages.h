@@ -40,7 +40,11 @@ typedef struct PharaohWindowsCityMessages {
     uint32_t category, first, second, month; /* message dialog selection */
     int32_t year, current_message;
     uint8_t modal_reset, button_alert;    /* 0x005C755F */
-    uint32_t popup, show_video, special_present; /* event54 popup, 0x00E951D8 */
+    /* Native E951D8 serves both the special-message flag and 4E23E0's
+       transient eligible-problem count; retain the shared owner. */
+    uint32_t popup, show_video, special_present;
+    /* Sidebar problem locator state: native E951D0/D4. */
+    uint32_t problem_last_clock, problem_index;
     int32_t tooltip_id, tooltip_tick;
     uint8_t has_phrases;
     uint16_t phrase_count;

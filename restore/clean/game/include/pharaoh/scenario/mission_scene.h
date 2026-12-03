@@ -143,6 +143,8 @@ struct PharaohSceneUi *pharaoh_mission_scene_ui(PharaohMissionScene *scene);
 void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *scene,
     PharaohBriefingHintContext *hint,PharaohTextSelection *selection);
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *scene);
+/* Runtime scratch used by native 4E1640 while sorting the saved message bank. */
+PharaohMenuMessageRecord *pharaoh_mission_scene_message_swap(PharaohMissionScene *scene);
 void pharaoh_mission_scene_sort_messages(PharaohMissionScene *scene);
 /* Actual initialized702900 record bank; camera uses its702984 view. */
 struct PharaohCameraScrollContext;
