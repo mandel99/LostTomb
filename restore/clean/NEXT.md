@@ -941,6 +941,14 @@ Diagnostic note: the end-of-run capture (LOSTTOMB_DIAGNOSTIC_CAPTURE) can show a
 
 Window 7 foreground case 12 (0x004D7D14) draws 0x004256A0 over the 5C8D38 records at F53F0C/F53F08; input 0x004DC459 runs square tip 0x00425E80 (first 10) and square input 0x00425C40 on the same records. 5C8D38 is one cell shared with the building info panel (`pharaoh_windows_city_ui_tax_arrows`). Action 0x0040A260 is `pharaoh_finance_advisor_change_tax` (player +0x08, parameter 1 lowers, 0 raises, clamp 0..25, then 0x00459D20 `pharaoh_city_taxes_estimate`, 0x0045A990, 0x0045A7B0). Verified by screenshot: 9% -> 10% with one up click, 9% -> 7% with two down clicks.
 
+## Window 7 page inputs (4, 6, 7, 11, 13, 14)
+
+Input follows the 0x004D8310 window 7 branch (C reference `input_dispatch_partial.c`, counts 2:20, 3:20, 4:8, 5:4, 7:2, 11:1, 13:12, 14:8; page 11 then 5C59E8 x5; page 6 rows 6032E8, min(F53E6C,15)+3, then scroll click 0x0055BB90). Records are dumped from the pinned exe (28 bytes: rect, left, right, flags, parameters). Bound actions:
+- 0x0040A8A0 graph selection (saved cell 605A40, new symbol `PHARAOH_SCENE_NATIVE_GRAPH_MODE`; reuses `pharaoh_economy_trade_direction`), foreground case 7 0x005271F0 (`pharaoh_windows_city_ui_two_button_focus`, previous focus 5F825C). Verified: click on the lower small graph switches History -> Society.
+- 0x00559860 price/trade toggle (player +0x49CC) and scroll click 0x0055BB90. Verified: "Show prices" switches the list to prices.
+Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x00559820 (window 40), 0x0040AA50 (festival), 0x0040D1A0 (window 80), 0x0040D130 (window 0x4F), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Not bound: military 2 (0x0040A2F0/350/390/0E0/450), ratings 5 records (pushed by register), navy 3.
+Fixed: page 7 crashed on open: the population context passed draw user data (the city UI) to advisor callbacks (new `user` field), and the graph number suffix 57C048 was NULL.
+
 ## Navy advisor page (3), blocked
 
 Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `pharaoh_walker_nth_active_player_type_78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.

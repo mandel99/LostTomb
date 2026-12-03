@@ -20,10 +20,10 @@ static void number(const PharaohPopulationAdvisorLive *c,int32_t value,int32_t d
     o->number(o->user_data,value,0x40,c->suffix,x(c,dx),y(c,dy),font,0,*g->origin_x,*g->origin_y);
 }
 static void amount(const PharaohPopulationAdvisorLive *c,int32_t entry,int32_t value,int32_t dx,int32_t dy){
-    c->amount(c->draw->user_data,8,entry,value,x(c,dx),y(c,dy),c->g->fonts[PHARAOH_FONT_HEADING],0);
+    c->amount(c->user,8,entry,value,x(c,dx),y(c,dy),c->g->fonts[PHARAOH_FONT_HEADING],0);
 }
 static void graph(const PharaohPopulationAdvisorLive *c,int32_t kind,int32_t large,int32_t dx,int32_t dy){
-    void *u=c->draw->user_data;
+    void *u=c->user;
     if(kind==0)c->graph_age(u,large,x(c,dx),y(c,dy));
     else if(kind==1)c->graph_census(u,large,x(c,dx),y(c,dy));
     else c->graph_history(u,large,x(c,dx),y(c,dy));
@@ -60,11 +60,11 @@ void pharaoh_population_advisor_draw_live(const PharaohPopulationAdvisorLive *c)
     for(unsigned i=0;i<sizeof bullet_y/sizeof bullet_y[0];i++)o->sprite(u,*c->bullet,x(c,56),y(c,bullet_y[i]));
     int32_t ratio=0;
     if(field(c,0x24)!=0){
-        int32_t numerator=(int32_t)((uint32_t)c->food_supply(u)*100u),denominator=field(c,0x24);
-        if(denominator==0||(numerator==INT32_MIN&&denominator==-1)){c->divide_fault(u);return;}
+        int32_t numerator=(int32_t)((uint32_t)c->food_supply(c->user)*100u),denominator=field(c,0x24);
+        if(denominator==0||(numerator==INT32_MIN&&denominator==-1)){c->divide_fault(c->user);return;}
         ratio=numerator/denominator;
     }
-    int32_t supply=c->food_supply(u),font=g->fonts[PHARAOH_FONT_F94],entry;
+    int32_t supply=c->food_supply(c->user),font=g->fonts[PHARAOH_FONT_F94],entry;
     if(ratio>150)entry=0x33;else if(ratio>110)entry=0x30;else if(ratio>95)entry=0x2d;
     else if(ratio>85)entry=0x2a;else if(ratio>70){entry=0x27;font=g->fonts[PHARAOH_FONT_HEADING];}
     else{entry=0x24;font=g->fonts[PHARAOH_FONT_HIGHLIGHT];}
@@ -93,5 +93,5 @@ void pharaoh_population_advisor_draw_live(const PharaohPopulationAdvisorLive *c)
         if(field(c,0x272c)>79){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;number(c,field(c,0x273c),75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);text(c,0x37,field(c,0x273c)==1?0x13:0x12,add(75,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
         text(c,0x37,0x1a,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;migration_detail(c);
     }else if(migration==1){text(c,0x37,0x1a,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);migration_detail(c);}
-    else c->multiline(u,0x37,migration==2?0x1e:0x1f,x(c,75),y(c,0x17a),496,g->fonts[PHARAOH_FONT_HEADING],0,*g->origin_x,*g->origin_y);
+    else c->multiline(c->user,0x37,migration==2?0x1e:0x1f,x(c,75),y(c,0x17a),496,g->fonts[PHARAOH_FONT_HEADING],0,*g->origin_x,*g->origin_y);
 }
