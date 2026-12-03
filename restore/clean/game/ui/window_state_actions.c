@@ -431,6 +431,21 @@ void pharaoh_labor_advisor_open_priority(const int32_t *category_records,
     *redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0040A260. */
+void pharaoh_finance_advisor_change_tax(int32_t button_parameter, int32_t *tax_rate,
+    void (*estimate_taxes)(void *), const PharaohLaborActionOperations *operations,
+    uint8_t *redraw_requested)
+{
+    if (button_parameter == 1) --*tax_rate;
+    else if (button_parameter == 0) ++*tax_rate;
+    if (*tax_rate < 0) *tax_rate = 0;
+    else if (*tax_rate > 25) *tax_rate = 25;
+    estimate_taxes(operations->user_data);
+    operations->finance_totals(operations->user_data);
+    operations->finance_tribute(operations->user_data);
+    *redraw_requested = 1;
+}
+
 /* Complete C translation of Pharaoh.exe 0x0040A1D0. */
 void pharaoh_labor_advisor_change_wages(int32_t button_parameter, int32_t *wage_rate,
     const PharaohLaborActionOperations *operations, uint8_t *redraw_requested)

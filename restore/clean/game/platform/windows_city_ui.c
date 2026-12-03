@@ -280,7 +280,7 @@ static struct PharaohWindowsCityUi *open_ui(PharaohWindowsStartupHost *h)
     if(u==NULL) return NULL;
     memcpy(u->game_menu,native_game_menu,sizeof(u->game_menu));
     memcpy(u->editor_menu,native_editor_menu,sizeof(u->editor_menu));
-    /* Pinned5C8D38 two mutable tax-arrow rows; tokens are never executed
+    /* Pinned5C8D38 two mutable tax-arrow rows (also finance page 12); tokens are never executed
      * as process addresses.40A260 is an explicit pending input binding. */
     const PharaohSquareButtonRecord tax[2]={{180,70,18,24,0x0040a260,0,0,0,4,1,0},
         {204,70,16,24,0x0040a260,0,0,0,4,0,0}};
@@ -1063,7 +1063,7 @@ int32_t pharaoh_windows_city_ui_empty_info_input(PharaohWindowsStartupHost *h)
     i->right_pressed=m->right_button_pressed;i->left_down=m->left_button_down;
     PharaohSquareButtonInputState *const s=&u->info_square_input;
     s->cursor_x=m->logical_x;s->cursor_y=m->logical_y;s->current_window_id=*u->info.current_window;
-    s->left_went_down=m->left_button_pressed;s->left_clicked=m->left_button_released;s->left_down=m->left_button_down;
+    s->left_went_down=m->left_button_pressed;s->left_clicked=0; /* E38E02 double-click latch: no CS_DBLCLKS */s->left_down=m->left_button_down;
     i->redraw_requested=0;
     u->info_image_focus.focused_id=u->info_focus_building;
     u->info_button_layout.window_key=*u->info.current_window;
@@ -1447,6 +1447,10 @@ void pharaoh_windows_city_ui_square_input(PharaohWindowsStartupHost *h,int32_t x
     if(u==NULL||h->game_input==NULL) return;
     u->square_action=action;u->square_action_data=user_data;
     resource_square_input(u,x,y,buttons,count);
+}
+PharaohSquareButtonRecord *pharaoh_windows_city_ui_tax_arrows(PharaohWindowsStartupHost *h)
+{
+    return h!=NULL&&h->city_ui!=NULL?h->city_ui->info_tax_arrows:NULL;
 }
 void pharaoh_windows_city_ui_square_draw(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
     const PharaohSquareButtonRecord *buttons,int32_t count)
