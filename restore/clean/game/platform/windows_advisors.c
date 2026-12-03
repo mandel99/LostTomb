@@ -29,12 +29,14 @@
 #include "pharaoh/ui/population_advisor_live.h"
 #include "pharaoh/ui/advisor_graphs_live.h"
 #include "pharaoh/ui/advisor_panels_live.h"
+#include "pharaoh/ui/ratings_advisor_live.h"
 #include "pharaoh/population/food_supply_query.h"
 #include "pharaoh/ui/building_info_industry_live.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/events/request_due_months.h"
 #include "pharaoh/ui/political_actions.h"
 #include "pharaoh/runtime/text_loading.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -114,6 +116,10 @@ struct PharaohWindowsAdvisors {
     PharaohPopulationAdvisorLive population;
     int32_t population_mode;
     int32_t population_bound;
+    PharaohRatingsAdvisorLive ratings;
+    PharaohTabStripContext rating_tabs;
+    PharaohSpriteColumnContext rating_columns;
+    int32_t ratings_bound;
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
@@ -292,6 +298,11 @@ static void draw_population(void *data)
 {
     PharaohWindowsAdvisors *const a=data;
     if(a->population_bound) pharaoh_population_advisor_draw_live(&a->population);
+}
+static void draw_ratings(void *data)
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(a->ratings_bound) pharaoh_ratings_advisor_draw_live(&a->ratings);
 }
 /* Request (kingdom) advisor (page 4, 0x00523EA0). */
 static void request_gift_costs(void *data) /* 0x004E7DB0 */
@@ -503,6 +514,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[9]=draw_education;
     a->frame.draw_advisor[10]=draw_entertainment;
     a->frame.draw_advisor[7]=draw_population;
+    a->frame.draw_advisor[5]=draw_ratings;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -543,6 +555,26 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .players=a->health.players,.suffix=suffix_space,
         .update_entertainment=coverage_done,.calculate_culture=coverage_culture_done};
     a->coverage_bound=pharaoh_windows_city_ui_bind_coverage_advisor(h,&a->coverage);
+    {
+        const PharaohScenarioMetadata *const scenario=(const PharaohScenarioMetadata *)(const void *)saved->view.metadata;
+        a->ratings=(PharaohRatingsAdvisorLive){.g=&a->globals,.o=&a->draw,
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .current_player=(const int32_t *)(const void *)saved->view.current_player,
+            .portrait_image=GROUP(0x00f5681cu),.background_image=GROUP(0x00f55bc4u),
+            .goals=scenario->rating_goals,.goal_enabled=scenario->rating_goal_enabled,
+            .population_enabled=&scenario->population_goal_enabled,
+            .population_goal=&scenario->population_goal,.scenario_mode=&scenario->kingdom_fixed,
+            .year_goal=&scenario->year_goal,.year_type=&scenario->year_type,
+            .year=pharaoh_windows_simulation_current_year(a->simulation),
+            .suffix_general=suffix_space,.suffix_centered=suffix_space,.suffix_goal="",
+            .sprite_groups=(const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags,
+            .stored_amounts=scenario->monument_stored_amounts,
+            .required_amounts=scenario->monument_required_amounts,
+            .number_centered=advisor_number_centered,.multiline=military_multiline};
+        a->ratings_bound=a->ratings.year!=NULL&&
+            pharaoh_windows_city_ui_bind_ratings_advisor(h,&a->ratings,&a->rating_tabs,
+                &a->rating_columns);
+    }
     {
         PharaohInfoIndustryLiveContext ignored_industry;
         PharaohMapHouseWaterContext ignored_water;

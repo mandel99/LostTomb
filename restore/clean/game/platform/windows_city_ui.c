@@ -1,6 +1,7 @@
 #include "pharaoh/platform/windows_city_ui.h"
 
 #include "pharaoh/ui/advisor_graphs_live.h"
+#include "pharaoh/ui/ratings_advisor_live.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/ui/building_info_live.h"
@@ -1253,6 +1254,22 @@ void pharaoh_windows_city_ui_draw_year(PharaohWindowsStartupHost *h,int32_t mode
     if(f==NULL) return;
     pharaoh_bitmap_text_draw_year_native(f,u->text.drawing,u->text.selection,
         u->text.number_text,mode,year,x,y,font_id,color);
+}
+
+int32_t pharaoh_windows_city_ui_bind_ratings_advisor(PharaohWindowsStartupHost *h,
+    PharaohRatingsAdvisorLive *ratings,PharaohTabStripContext *tabs,
+    PharaohSpriteColumnContext *columns)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||ratings==NULL||tabs==NULL||columns==NULL||ratings->g==NULL)
+        return 0;
+    const PharaohWindowGlobals *const g=ratings->g;
+    *tabs=(PharaohTabStripContext){&u->info_layout,g->focus,g->panel_x,g->panel_y,
+        g->open_ticks,g->origin_x,g->origin_y};
+    *columns=(PharaohSpriteColumnContext){u->images,
+        (const int32_t *)(const void *)&h->sprite_tags[458].image_index}; /* F56A04 */
+    ratings->tabs=tabs;ratings->columns=columns;
+    return 1;
 }
 
 /* Native 0x004CCC30 (number, then the singular/plural entry; suffix 7027D4 ""). */

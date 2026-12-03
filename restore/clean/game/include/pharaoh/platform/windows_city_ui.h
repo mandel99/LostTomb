@@ -76,6 +76,12 @@ int32_t pharaoh_windows_city_ui_bind_advisor_graphs(struct PharaohWindowsStartup
     struct PharaohBitmapTextCenteredNativeContext *number);
 void pharaoh_windows_city_ui_draw_year(struct PharaohWindowsStartupHost *host,
     int32_t mode,int32_t year,int32_t x,int32_t y,int32_t font_id,uint16_t color);
+struct PharaohRatingsAdvisorLive;
+struct PharaohTabStripContext;
+struct PharaohSpriteColumnContext;
+int32_t pharaoh_windows_city_ui_bind_ratings_advisor(struct PharaohWindowsStartupHost *host,
+    struct PharaohRatingsAdvisorLive *ratings,struct PharaohTabStripContext *tabs,
+    struct PharaohSpriteColumnContext *columns);
 
 /* Native 0x004CCC30 and 0x004D6160 over the city UI's text owners. */
 void pharaoh_windows_city_ui_draw_amount(struct PharaohWindowsStartupHost *host,int32_t group,
