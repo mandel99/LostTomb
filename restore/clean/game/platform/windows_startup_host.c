@@ -2750,6 +2750,40 @@ static int32_t briefing_draw_rich_text(void *data,const char *text,int32_t x,int
     host->sprite_clip_right=previous[2];host->sprite_clip_bottom=previous[3];
     return rich->line_count;
 }
+int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *host,
+    PharaohRichTextState *rich,const uint8_t *text,int32_t x,int32_t y,int32_t width,
+    int32_t calculate,int32_t flags,int32_t normal_font,int32_t link_font,
+    int32_t scroll,int32_t viewport_lines,const int32_t clip[4])
+{
+    /* Native 0x004C8070 over the shared metrics: the same leaves the briefing
+       uses, with the caller's own fonts, scroll window and clip rectangle. */
+    if(host==NULL||rich==NULL||text==NULL) return 0;
+    rich->borrowed_line_buffer=(uint8_t *)(void *)(host->bitmap_text_buffers+356);
+    rich->images=host->sprite_images;
+    rich->image_count=host->loaded_libraries->next_image;
+    rich->normal_font=(uint32_t)normal_font;
+    rich->link_font=(uint32_t)link_font;
+    rich->large_font=menu_group_image(host,634); /* native F56F84 */
+    rich->inline_image_first=menu_group_image(host,10); /* native F55C04 */
+    rich->scroll_position=scroll;rich->viewport_lines=viewport_lines;
+    rich->color=0;
+    rich->color_variant=host->sprite_pixels.pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?2:1;
+    const PharaohRichTextOperations draw={host,draw_loading_sprite,draw_font_glyph};
+    const uint8_t previous_clip=host->sprite_clip_enabled;
+    const int32_t previous[4]={host->sprite_clip_left,host->sprite_clip_top,
+        host->sprite_clip_right,host->sprite_clip_bottom};
+    if(calculate==0&&clip!=NULL) {
+        host->sprite_clip_left=clip[0];host->sprite_clip_top=clip[1];
+        host->sprite_clip_right=clip[2];host->sprite_clip_bottom=clip[3];
+        host->sprite_clip_enabled=1;
+    }
+    pharaoh_rich_text_draw(rich,&draw,text,x,y,width,calculate,flags);
+    host->sprite_clip_enabled=previous_clip;
+    host->sprite_clip_left=previous[0];host->sprite_clip_top=previous[1];
+    host->sprite_clip_right=previous[2];host->sprite_clip_bottom=previous[3];
+    return rich->line_count;
+}
+
 void pharaoh_windows_startup_host_bind_briefing_renderer(
     PharaohWindowsBriefingRenderer *r,PharaohWindowsStartupHost *host,
     PharaohBriefingState *state,const uint32_t *campaign_mode,

@@ -57,6 +57,9 @@
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/ui/generic_button_input.h"
 #include "pharaoh/ui/generic_button_focus.h"
+#include "pharaoh/ui/message_dialog_draw_live.h"
+#include "pharaoh/ui/message_dialog_live.h"
+#include "pharaoh/ui/rich_text.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -191,6 +194,24 @@ struct PharaohWindowsAdvisors {
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
+    /* Window 5 message dialog: background 0x004C5E60, close 0x004C7F30.
+       Native cells: D3B160/D3B15C x/y, D3B144 padding, D3B154/D3B150 body,
+       D3B158 subtitle width, D3B138/13C/148/14C/134 body metrics,
+       D3B164/D3B168 active fonts, D3B140 background suppression,
+       0x00978D7C special image mode, D3B55C/558/554/550 clip and the
+       0x005C7E10/0x005C7E38 scroll-button enables. */
+    PharaohMessageDialogDrawLive dialog;
+    PharaohMessageDialogDrawOperations dialog_ops;
+    PharaohMessageDialogLiveCloseContext dialog_close;
+    int32_t dialog_x,dialog_y,dialog_padding,dialog_body_x,dialog_body_y;
+    int32_t dialog_subtitle_width,dialog_line_count,dialog_visible_lines;
+    int32_t dialog_body_height,dialog_body_width,dialog_scroll;
+    int32_t dialog_font_a,dialog_font_b,dialog_suppress,dialog_special_mode;
+    int32_t dialog_clip_left,dialog_clip_right,dialog_clip_top,dialog_clip_bottom;
+    int32_t dialog_resource,dialog_month,dialog_year_value;
+    uint8_t dialog_scroll_up,dialog_scroll_down;
+    uint32_t dialog_reported;
+    int32_t dialog_bound;
     PharaohImageButtonInputState input;
     uint32_t reported;
     uint32_t shown; /* window 7 was drawn last frame */
@@ -1403,7 +1424,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==PHARAOH_WINDOW_ID_ADVISORS||w==PHARAOH_WINDOW_ID_RESOURCE_SETTINGS||w==PHARAOH_WINDOW_ID_LABOR_PRIORITY||w==PHARAOH_WINDOW_ID_FESTIVAL||w==PHARAOH_WINDOW_ID_SALARY||w==PHARAOH_WINDOW_ID_DONATE||w==PHARAOH_WINDOW_ID_GIFT||w==PHARAOH_WINDOW_ID_SUMMARY_ADVICE||w==PHARAOH_WINDOW_ID_GOD_HELP;
+    return w==PHARAOH_WINDOW_ID_ADVISORS||w==PHARAOH_WINDOW_ID_RESOURCE_SETTINGS||w==PHARAOH_WINDOW_ID_LABOR_PRIORITY||w==PHARAOH_WINDOW_ID_FESTIVAL||w==PHARAOH_WINDOW_ID_SALARY||w==PHARAOH_WINDOW_ID_DONATE||w==PHARAOH_WINDOW_ID_GIFT||w==PHARAOH_WINDOW_ID_SUMMARY_ADVICE||w==PHARAOH_WINDOW_ID_GOD_HELP||w==PHARAOH_WINDOW_ID_MESSAGE_DIALOG;
 }
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
    foreground (REDRAW=1 every frame) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
@@ -1525,6 +1546,235 @@ static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     (void)generic_to(a,&a->stockpile_focus,&a->trade_rows[3],1);
     return 1;
 }
+
+/* ---- Window 5, the message dialog (0x004C5E60 over the city) ---------- */
+enum { DIALOG_MISSING_FORMAT=1, DIALOG_MISSING_PATTERN=2,
+       DIALOG_MISSING_REQUEST_BUTTONS=4, DIALOG_MISSING_FINISH=8,
+       DIALOG_MISSING_VIDEO=16, DIALOG_MISSING_CITY=32 };
+static void dialog_report(PharaohWindowsAdvisors *a,uint32_t bit,const char *line)
+{
+    if((a->dialog_reported&bit)!=0) return;
+    a->dialog_reported|=bit;
+    pharaoh_windows_diagnostic_log(line);
+}
+static void dialog_format(void *data,int32_t id,char *out,int32_t size)
+{
+    (void)id;
+    dialog_report(data,DIALOG_MISSING_FORMAT,
+        "LostTomb: message dialog phrase format 0x00448330 unbound\n");
+    if(out!=NULL&&size>0) out[0]=0;
+}
+static void dialog_city(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    const PharaohSidebarBackgroundState *state;
+    const PharaohSidebarBackgroundOperations *ops;
+    if(!pharaoh_windows_city_ui_sidebar(a->host,&state,&ops)) return;
+    /* 0x004DDDC0 repaints the city behind the panel; the city UI leaves it
+       unbound, so whatever was on screen (a closed dropdown) stays there. */
+    if(ops->draw_city==NULL) {
+        dialog_report(a,DIALOG_MISSING_CITY,
+            "LostTomb: message dialog city repaint 0x004DDDC0 unbound\n");
+        return;
+    }
+    ops->draw_city(ops->user_data);
+}
+static void dialog_sidebar(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    const PharaohSidebarBackgroundState *state;
+    const PharaohSidebarBackgroundOperations *ops;
+    if(!pharaoh_windows_city_ui_sidebar(a->host,&state,&ops)) return;
+    pharaoh_sidebar_draw_background(state,ops);
+}
+static void dialog_panel(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
+{PharaohWindowsAdvisors *a=data;a->draw.panel(a->draw.user_data,x,y,w,h);}
+static void dialog_centered(void *data,const uint8_t *text,int32_t x,int32_t y,
+    int32_t width,int32_t font,uint16_t color)
+{pharaoh_windows_city_ui_draw_centered_string(((PharaohWindowsAdvisors *)data)->host,
+    text,x,y,width,font,color);}
+static void dialog_raw(void *data,const uint8_t *text,int32_t x,int32_t y,
+    int32_t font,uint16_t color)
+{PharaohWindowsAdvisors *a=data;a->draw.string(a->draw.user_data,text,x,y,font,color);}
+static void dialog_image(void *data,int32_t image,int32_t x,int32_t y)
+{PharaohWindowsAdvisors *a=data;a->draw.sprite(a->draw.user_data,image,x,y);}
+static void dialog_pattern(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
+{
+    (void)x;(void)y;(void)w;(void)h;
+    dialog_report(data,DIALOG_MISSING_PATTERN,
+        "LostTomb: message dialog texture 0x00536990 unbound\n");
+}
+static void dialog_wrapped(void *data,const uint8_t *text,int32_t x,int32_t y,
+    int32_t width,int32_t font,uint16_t color)
+{pharaoh_windows_city_ui_draw_wrapped_string(((PharaohWindowsAdvisors *)data)->host,
+    text,x,y,width,font,color);}
+static void dialog_rich(void *data,const uint8_t *text,int32_t x,int32_t y,
+    int32_t width,int32_t calculate,int32_t flags)
+{
+    PharaohWindowsAdvisors *a=data;
+    struct PharaohRichTextState *const rich=pharaoh_windows_city_ui_rich_text(a->host);
+    const int32_t clip[4]={a->dialog_clip_left,a->dialog_clip_top,
+        a->dialog_clip_right,a->dialog_clip_bottom};
+    if(rich==NULL) return;
+    a->dialog_line_count=pharaoh_windows_startup_host_draw_rich_text(a->host,rich,text,
+        x,y,width,calculate,flags,a->dialog_font_a,a->dialog_font_b,
+        a->dialog_scroll,a->dialog_visible_lines,clip);
+}
+static void dialog_inner(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
+{PharaohWindowsAdvisors *a=data;a->draw.inner_panel(a->draw.user_data,x,y,w,h,0,0);}
+static void dialog_fill(void *data,int32_t x,int32_t y,int32_t w,int32_t h,uint16_t color)
+{PharaohWindowsAdvisors *a=data;a->draw.fill_rect(a->draw.user_data,x,y,w,h,color);}
+static void dialog_reset_links(void *data)
+{
+    struct PharaohRichTextState *const rich=
+        pharaoh_windows_city_ui_rich_text(((PharaohWindowsAdvisors *)data)->host);
+    if(rich!=NULL) pharaoh_rich_text_reset_links(rich);
+}
+static void dialog_text(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t font,uint16_t color)
+{PharaohWindowsAdvisors *a=data;a->draw.text(a->draw.user_data,group,entry,x,y,font,color,0,0);}
+static void dialog_year(void *data,int32_t mode,int32_t year,int32_t x,int32_t y,
+    int32_t font,uint16_t color)
+{pharaoh_windows_city_ui_draw_year(((PharaohWindowsAdvisors *)data)->host,mode,year,x,y,font,color);}
+static void dialog_amount(void *data,int32_t group,int32_t entry,int32_t value,
+    int32_t x,int32_t y,int32_t font,uint16_t color)
+{pharaoh_windows_city_ui_draw_amount(((PharaohWindowsAdvisors *)data)->host,group,entry,
+    value,x,y,font,color);}
+static void dialog_number(void *data,int32_t value,char prefix,const char *suffix,
+    int32_t x,int32_t y,int32_t font,uint16_t color)
+{PharaohWindowsAdvisors *a=data;a->draw.number(a->draw.user_data,value,prefix,suffix,x,y,
+    font,color,0,0);}
+static void dialog_request_buttons(void *data)
+{
+    dialog_report(data,DIALOG_MISSING_REQUEST_BUTTONS,
+        "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
+}
+static void dialog_finish(void *data)
+{
+    dialog_report(data,DIALOG_MISSING_FINISH,
+        "LostTomb: message dialog scroll thumb 0x004C72B0 unbound\n");
+}
+
+/* Bind the window 5 draw on the live message channel; 0 when the channel or
+   the scene message records are not available yet. */
+static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsCityMessages *const m=
+        pharaoh_windows_simulation_city_messages(a->simulation);
+    const PharaohCityMessageQueueContext *const queue=
+        pharaoh_windows_simulation_message_queue(a->simulation);
+    const PharaohCityMessageScenarioReset *const records=
+        pharaoh_mission_scene_messages(a->scene);
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    int16_t *const image_height=pharaoh_windows_city_ui_image_height_cell(h);
+    /* Sprite groups: base F55BB4, stride 8 bytes (two DWORDs). */
+    const int32_t *const groups=(const int32_t *)(const void *)&h->sprite_tags[0].image_index;
+#define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
+    if(m==NULL||queue==NULL||records==NULL||records->messages==NULL||
+        records->current_id==NULL||saved==NULL||image_height==NULL||
+        h->text_catalog.media_text==NULL) return 0;
+    a->dialog_ops=(PharaohMessageDialogDrawOperations){.user=a,
+        .format=dialog_format,.city=dialog_city,.sidebar=dialog_sidebar,
+        .panel=dialog_panel,.centered=dialog_centered,.raw=dialog_raw,
+        .image=dialog_image,.pattern=dialog_pattern,.wrapped=dialog_wrapped,
+        .rich=dialog_rich,.inner=dialog_inner,.fill=dialog_fill,
+        .reset_links=dialog_reset_links,.text=dialog_text,.year=dialog_year,
+        .amount=dialog_amount,.player_name=request_player_name,
+        .number=dialog_number,.request_buttons=dialog_request_buttons,
+        .finish=dialog_finish};
+    a->dialog=(PharaohMessageDialogDrawLive){
+        /* Native MM index E209A0: a record's type is 0x00E209B8 and its body
+           offset 0x00E20A04, so the 0x50 layouts start 0x18 bytes into it. */
+        .layouts=(PharaohDialogLayoutRecord *)(void *)(h->text_catalog.media_index+0x18),
+        .language_data=(const uint8_t *)h->text_catalog.media_text,
+        .messages=records->messages,.selected_message=records->current_id,
+        .layout_id=&m->dialog_message,.has_phrases=&m->has_phrases,
+        .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,
+        .screen_width=a->globals.screen_width,.screen_height=a->globals.screen_height,
+        .font_a=a->globals.fonts+PHARAOH_FONT_FAC,
+        .font_b=a->globals.fonts+PHARAOH_FONT_HEADING,
+        .font_title=a->globals.fonts+PHARAOH_FONT_TITLE,
+        .font_subtitle=a->globals.fonts,
+        .active_font_a=&a->dialog_font_a,.active_font_b=&a->dialog_font_b,
+        .suppress_background=&a->dialog_suppress,.redraw=a->globals.redraw_request,
+        .x=&a->dialog_x,.y=&a->dialog_y,.padding=&a->dialog_padding,
+        .body_x=&a->dialog_body_x,.body_y=&a->dialog_body_y,
+        .subtitle_width=&a->dialog_subtitle_width,
+        .special_image_mode=&a->dialog_special_mode,
+        .special_image=GROUP(0x00f55c7cu),.special_image_alt=GROUP(0x00f5690cu),
+        .image_base=GROUP(0x00f55c04u),.image_base_alt=GROUP(0x00f5731cu),
+        .resource_base=GROUP(0x00f571fcu),.last_image_height=image_height,
+        .text_height=&h->text_input.drawing.cursor_y, /* E20774 */
+        .text_width=a->globals.text_width,
+        .line_count=&a->dialog_line_count,.visible_lines=&a->dialog_visible_lines,
+        .body_height=&a->dialog_body_height,.body_width=&a->dialog_body_width,
+        .scroll=&a->dialog_scroll,.scroll_up_visible=&a->dialog_scroll_up,
+        .scroll_down_visible=&a->dialog_scroll_down,
+        .show_video=(const int32_t *)(const void *)&m->show_video,
+        .clip_left=&a->dialog_clip_left,.clip_right=&a->dialog_clip_right,
+        .clip_top=&a->dialog_clip_top,.clip_bottom=&a->dialog_clip_bottom,
+        .month=&a->dialog_month,.year=&a->dialog_year_value,
+        .parameter=(const int32_t *)(const void *)&m->dialog_parameter,
+        .resource=&a->dialog_resource,
+        .current_player=saved->view.current_player,
+        .players=(const uint8_t *)(const void *)saved->view.players,
+        .alternate_names=&h->settings.classical_names,
+        .cities=(const PharaohEmpireCityRecord *)(const void *)saved->view.empire_cities,
+        .event_count=NULL,.events=NULL,
+        .suffix_general=suffix_space,.suffix_quantity=suffix_5e03fc,
+        .ops=&a->dialog_ops};
+#undef GROUP
+    a->dialog_month=(int32_t)m->month;a->dialog_year_value=m->year;
+    a->dialog_close=(PharaohMessageDialogLiveCloseContext){
+        .show_video=(int32_t *)(void *)&m->show_video,
+        .previous_window=(const uint8_t *)(const void *)&m->previous_window,
+        .current_window=a->current_window,
+        .message_category=(int32_t *)(void *)&m->category,
+        .redraw=a->globals.redraw_request,.video=NULL,.video_stop=NULL};
+    return 1;
+}
+
+/* 4D71C0 case 5: 0x004C5E60 on a redraw request; input: a click or a right
+   click closes through 0x004C7F30 back to the window the dialog came from. */
+static int32_t message_dialog_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    if(!bind_message_dialog(a)) return 0;
+    const int32_t fresh=a->dialog_bound==0;
+    /* The dropdown the row came from still paints over the opening frame, so
+       the dialog repeats its draw on the frame after it opened. */
+    if(fresh||a->dialog_bound==1||h->graphics.redraw_requested!=0) {
+        a->dialog_bound=1;
+        if(fresh) a->dialog_line_count=0; /* native D3B138 measure pass */
+        pharaoh_message_dialog_draw_live(&a->dialog);
+        h->graphics.redraw_requested=0;
+    }
+    /* The release of the click that opened the dialog still belongs to the menu
+       row, and the host keeps the flag set until the next event: the window
+       takes the mouse only once a frame without a pending release has run. */
+    const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
+    if(a->dialog_bound==1) {
+        if(fresh||mouse->right_button_released!=0||mouse->left_button_released!=0)
+            return 1;
+        a->dialog_bound=2;
+        return 1;
+    }
+    if(mouse->right_button_released!=0||mouse->left_button_released!=0) {
+        if(*a->dialog_close.show_video!=0) {
+            dialog_report(a,DIALOG_MISSING_VIDEO,
+                "LostTomb: message dialog video stop unbound; closing anyway\n");
+            *a->dialog_close.show_video=0;
+        }
+        pharaoh_message_dialog_close_live(&a->dialog_close);
+        /* The host keeps a second copy of the native window byte; the dialog
+           closes on the city frame's cell, so the copy follows it. */
+        h->current_window_id=*a->current_window;
+        a->dialog_bound=0;
+    }
+    return 1;
+}
+
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
 {
     if(a==NULL) return 0;
@@ -1534,6 +1784,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     bind_draw(a);
     if(*a->current_window==PHARAOH_WINDOW_ID_SALARY||*a->current_window==PHARAOH_WINDOW_ID_DONATE||*a->current_window==PHARAOH_WINDOW_ID_GIFT)
         return request_dialog_frame(a);
+    if(*a->current_window==PHARAOH_WINDOW_ID_MESSAGE_DIALOG) return message_dialog_frame(a);
     if(*a->current_window==PHARAOH_WINDOW_ID_FESTIVAL) return festival_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==PHARAOH_WINDOW_ID_RESOURCE_SETTINGS) return resource_settings_frame(a,mouse_x,mouse_y);
     if(*a->current_window==PHARAOH_WINDOW_ID_SUMMARY_ADVICE) {

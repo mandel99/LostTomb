@@ -50,7 +50,16 @@ static void show_help(void *user_data, int32_t id, int32_t arg2, int32_t arg3)
     PharaohWindowsMenuState *const state = user_data;
     (void)arg2; (void)arg3;
     if (state->messages == NULL) return;
+    /* 0x004C5BF0 saves the window it is called from as the dialog's return
+       window.  The dropdown has already restored the city window in the cell
+       the city frame runs on (0x00D3B17C), so the host copy is refreshed from
+       it first; otherwise the dialog would return to the menu window 3. */
+    state->host->current_window_id = *state->current_window;
     pharaoh_city_message_dialog_show(state->messages, id, 0);
+    /* 0x004C5BF0 leaves window 5 in the live byte. Refresh the settings copy,
+       the way the main-menu hook does, so sync_out does not put the menu's
+       own window back. */
+    state->settings.current_window = state->host->current_window_id;
     state->host->graphics.redraw_requested = 1;
 }
 

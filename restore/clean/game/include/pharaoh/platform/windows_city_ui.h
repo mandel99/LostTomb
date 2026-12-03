@@ -100,6 +100,18 @@ void pharaoh_windows_city_ui_draw_multiline(struct PharaohWindowsStartupHost *ho
 /* Overseers rows (0x0040A0E0) call this hook with the button parameter set. */
 void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
     void (*open_advisor)(void *user_data),void *user_data);
+/* The shared rich-text metrics (native E207xx) of the live city frame, the
+   native D3B5BC image-height cell, and the 0x004CC720/0x004CD010 string
+   leaves over the city UI's fonts. NULL before the city UI exists. */
+struct PharaohRichTextState;
+struct PharaohRichTextState *pharaoh_windows_city_ui_rich_text(
+    struct PharaohWindowsStartupHost *host);
+int16_t *pharaoh_windows_city_ui_image_height_cell(
+    struct PharaohWindowsStartupHost *host);
+void pharaoh_windows_city_ui_draw_centered_string(struct PharaohWindowsStartupHost *host,
+    const uint8_t *text,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color);
+void pharaoh_windows_city_ui_draw_wrapped_string(struct PharaohWindowsStartupHost *host,
+    const uint8_t *text,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color);
 /* File rows 3..5 (0x00402450/0x00402540/0x00402630) call this hook with the
    native dialog mode: 0 save, 1 load, 2 delete. */
 void pharaoh_windows_city_ui_bind_file_dialog_hook(struct PharaohWindowsStartupHost *host,

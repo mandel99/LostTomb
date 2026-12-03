@@ -262,6 +262,7 @@ struct PharaohWindowsCityUi {
     PharaohMenuDropdownFocusContext menu_focus_context;
     PharaohMenuDropdownInputContext menu_dropdown;
     int16_t menu_scratch_height,menu_scratch_width; /* D3B5BC/D3B5BE */
+    struct PharaohRichTextState *text_metrics; /* shared E207xx metrics */
     PharaohWindowsMenuState menu_state; /* File/Options/Help/Overseers owners */
     PharaohOptionsWindowState options;
     int32_t options_focus;
@@ -464,6 +465,7 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
         &u->window_seven_key,&u->highlight,&u->highlight_drawing.border,&u->info_inner,&u->info_outer};
     /* These are actual SG3 globals, also required when a diagnostic or a
      * previous zero-line briefing did not invoke rich-text drawing. */
+    u->text_metrics=scene->text_metrics;
     scene->text_metrics->images=h->sprite_images;
     scene->text_metrics->image_count=h->loaded_libraries->next_image;
     scene->text_metrics->large_font=(uint32_t)groups[634]; /* nativeF56F84 */
@@ -1417,6 +1419,37 @@ void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
     if(u==NULL) return;
     u->menu_state.open_advisor=open_advisor;
     u->menu_state.open_advisor_user=user_data;
+}
+
+struct PharaohRichTextState *pharaoh_windows_city_ui_rich_text(
+    PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?u->text_metrics:NULL;
+}
+
+int16_t *pharaoh_windows_city_ui_image_height_cell(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?&u->menu_scratch_height:NULL;
+}
+
+void pharaoh_windows_city_ui_draw_centered_string(PharaohWindowsStartupHost *h,
+    const uint8_t *text,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
+    if(f==NULL||text==NULL) return;
+    pharaoh_bitmap_text_draw_centered(f,text,x,y,width,color);
+}
+
+void pharaoh_windows_city_ui_draw_wrapped_string(PharaohWindowsStartupHost *h,
+    const uint8_t *text,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
+    if(f==NULL||text==NULL) return;
+    pharaoh_bitmap_text_draw_wrapped(f,text,x,y,width,color);
 }
 
 void pharaoh_windows_city_ui_bind_file_dialog_hook(PharaohWindowsStartupHost *h,
