@@ -103,4 +103,9 @@ struct PharaohLuxuryGoodsContext;
 int32_t pharaoh_windows_simulation_bind_luxury(PharaohWindowsSimulation *simulation,
     struct PharaohLuxuryGoodsContext *context);
 
+struct PharaohMessageTokenContext;
+/* Invasion-running inputs (0x00446610) for advisor pages; 0 while unbound. */
+int32_t pharaoh_windows_simulation_bind_invasion_tokens(PharaohWindowsSimulation *simulation,
+    struct PharaohMessageTokenContext *context);
+
 #endif

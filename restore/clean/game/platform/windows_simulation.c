@@ -3718,3 +3718,16 @@ int32_t pharaoh_windows_simulation_bind_luxury(PharaohWindowsSimulation *s,
         .user_data = s};
     return 1;
 }
+
+/* 0x00446610 inputs for advisor pages: next invasion 0x0044BB90 and running 0x0044D700.
+   Returns 0 while the event manager, calendar or start year cells are unbound. */
+int32_t pharaoh_windows_simulation_bind_invasion_tokens(PharaohWindowsSimulation *s,
+    PharaohMessageTokenContext *c)
+{
+    if (s == NULL || c == NULL || native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4) == NULL ||
+        s->day.year == NULL || s->day.month == NULL ||
+        native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL) return 0;
+    *c = (PharaohMessageTokenContext){.next_invasion = advisor_next_invasion,
+        .event_is_running = advisor_event_running, .user_data = s};
+    return 1;
+}

@@ -922,3 +922,7 @@ Page 6 binds 0x00559E10 (header, availability 0x005596D0 over the scene context,
 ## Religion advisor page (11)
 
 Page 11 (0x005298E0) reuses the health context: god flags 7848E2 and temple complex flags 784DB0 from the scene metadata (+0x0A, +0x4CE), pinned god button rects 5C59E8, totals 705AF0, mode cell EADD44, select-angriest 0x004E9F50 (writes player +0x4408). Footer 0x00528F10 and border 0x005292B0 (background tail and window 7 foreground case 11) are bound through the city UI. Input (god rows, festival button) is not bound.
+
+## City summary page (13)
+
+Page 13 (0x0052C570): pinned row rects 5C5878, the population page food query context, events 785D70, invasion tokens from the simulation (`pharaoh_windows_simulation_bind_invasion_tokens`), flood settings D38360 and the flood world `season_month` (D386D0, world base D05720), Osiris complex id/count player +0x472C/+0x4478. Number rect 0x004CD290 and the IDIV fault adapter (logs once, stops the page) are city UI adapters. Row clicks are not bound.

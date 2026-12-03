@@ -43,6 +43,7 @@
 #include "pharaoh/ui/advisor_festival_live.h"
 #include "pharaoh/ui/additional_draw_leaves.h"
 #include "pharaoh/religion/building_types.h"
+#include "pharaoh/ui/city_summary_live.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -71,7 +72,7 @@ enum { TAB_ACTION = 0x0040b4e0, HELP_ACTION = 0x00407290 };
 /* Number suffixes: 0x0057C048 " ", 0x005F89D4 "%)", 0x005F89D0 " )", 0x005E03EC " Db". */
 static const char suffix_space[]=" ",suffix_percent[]="%)",suffix_paren[]=" )",suffix_debens[]=" Db";
 /* 0x005E03FC "%", 0x005F89D8 "db" (finance advisor). */
-static const char suffix_5e03fc[]="%",suffix_5f89d8[]="db";
+static const char suffix_5e03fc[]="%",suffix_5f89d8[]="db",suffix_5f89cc[]="Db";
 
 /* Pinned rectangles (left, top, right, bottom) of the military footer buttons
    0x005C4EC8 (return) and 0x005C4EE4 (recall). */
@@ -84,6 +85,8 @@ static const uint8_t native_resource_up[24]={24,0,0,0,16,0,24,0,96,199,64,0,0,0,
 static const uint8_t native_resource_down[24]={0,0,0,0,18,0,24,0,96,199,64,0,0,0,0,4,1,0,0,0,1,0,0,0};
 /* Pinned 0x005C59E8: five 28-byte god name button rects (religion page). */
 static const uint8_t native_god_buttons[140]={40,0,67,0,56,2,106,0,160,209,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,40,0,107,0,56,2,146,0,160,209,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,40,0,147,0,56,2,186,0,160,209,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0,40,0,187,0,56,2,226,0,160,209,64,0,128,247,81,0,0,0,0,1,3,0,0,0,0,0,0,0,40,0,227,0,56,2,10,1,160,209,64,0,128,247,81,0,0,0,0,1,4,0,0,0,0,0,0,0};
+/* Pinned 0x005C5878: thirteen 28-byte city summary row rects. */
+static const uint8_t native_summary_rows[364]={60,0,66,0,76,2,86,0,48,209,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,60,0,86,0,76,2,106,0,48,209,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,60,0,106,0,76,2,126,0,48,209,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0,60,0,126,0,76,2,146,0,48,209,64,0,128,247,81,0,0,0,0,1,3,0,0,0,0,0,0,0,60,0,146,0,76,2,166,0,48,209,64,0,128,247,81,0,0,0,0,1,4,0,0,0,0,0,0,0,60,0,166,0,76,2,186,0,48,209,64,0,128,247,81,0,0,0,0,1,5,0,0,0,0,0,0,0,60,0,186,0,76,2,206,0,48,209,64,0,128,247,81,0,0,0,0,1,6,0,0,0,0,0,0,0,60,0,206,0,76,2,226,0,48,209,64,0,128,247,81,0,0,0,0,1,7,0,0,0,0,0,0,0,60,0,226,0,76,2,246,0,48,209,64,0,128,247,81,0,0,0,0,1,8,0,0,0,0,0,0,0,60,0,246,0,76,2,10,1,48,209,64,0,128,247,81,0,0,0,0,1,9,0,0,0,0,0,0,0,60,0,10,1,76,2,30,1,48,209,64,0,128,247,81,0,0,0,0,1,10,0,0,0,0,0,0,0,60,0,30,1,76,2,50,1,48,209,64,0,128,247,81,0,0,0,0,1,11,0,0,0,0,0,0,0,60,0,50,1,76,2,70,1,48,209,64,0,128,247,81,0,0,0,0,1,11,0,0,0,0,0,0,0};
 static const uint8_t diagnostic_available[15]={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
 
 struct PharaohWindowsAdvisors {
@@ -145,6 +148,10 @@ struct PharaohWindowsAdvisors {
     PharaohAdvisorFestivalLive festival;
     PharaohAdditionalBorderBindings festival_border;
     int32_t religion_bound;
+    /* Page 13 (0x0052C570). */
+    PharaohCitySummaryLive summary;
+    PharaohMessageTokenContext summary_messages;
+    int32_t summary_bound;
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
@@ -449,6 +456,19 @@ static void draw_religion(void *data)
     }
     pharaoh_advisor_religion_draw_live(&a->health);
 }
+/* Chief advisor city summary, page 13 (0x0052C570). */
+static void draw_summary(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(!a->summary_bound||!a->population_bound) {
+        if((a->reported&128u)==0) {
+            a->reported|=128u;
+            pharaoh_windows_diagnostic_log("LostTomb: city summary advisor skipped (owners unbound)\n");
+        }
+        return;
+    }
+    pharaoh_city_summary_draw_live(&a->summary);
+}
 static void draw_military(void *data)
 {
     PharaohWindowsAdvisors *a=data;
@@ -586,6 +606,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[5]=draw_ratings;
     a->frame.draw_advisor[6]=draw_resources;
     a->frame.draw_advisor[11]=draw_religion;
+    a->frame.draw_advisor[13]=draw_summary;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -778,6 +799,31 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             pharaoh_windows_simulation_bind_luxury(a->simulation,&a->luxury)&&
             pharaoh_windows_city_ui_bind_panel_extensions(h,&a->resource_panel,&a->resource_page)&&
             pharaoh_windows_city_ui_bind_resource_list(h,&a->resource_list,&a->resource_scroll);
+    }
+    {
+        uint8_t *const manager=event_manager(a);
+        const uint8_t *const player=(const uint8_t *)(const void *)saved->view.players+
+            (uint32_t)*saved->view.current_player*0x49d8u;
+        a->summary=(PharaohCitySummaryLive){.g=&a->globals,.draw=&a->draw,
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .current_player=saved->view.current_player,.portrait_image=GROUP(0x00f5681cu),
+            .row_image=GROUP(0x00f5690cu),
+            .rows=(const PharaohCitySummaryButton *)(const void *)native_summary_rows,
+            .scenario_flag=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_FOOD_EDITOR,4),
+            .food=&a->population_food,
+            .events=manager!=NULL?(PharaohScenarioEvent *)(void *)(manager+4):NULL,
+            .event_count=(const int32_t *)(const void *)manager, /* 785D70 */
+            .messages=&a->summary_messages,.flood=saved->view.floodplain_settings,
+            .flood_month=(const int32_t *)(const void *)saved->view.floodplain_settings, /* D38360 */
+            .flood_phase=&pharaoh_mission_scene_flood_world(a->scene)->season_month, /* D386D0 */
+            .buildings=saved->view.buildings,
+            .osiris_complex_id=(const int32_t *)(const void *)(player+0x472c), /* EA5F9C */
+            .osiris_complex_count=(const int16_t *)(const void *)(player+0x4478), /* EA5CE8 */
+            .number_suffix=suffix_space,.percent_suffix=suffix_5e03fc,.money_suffix=suffix_5f89cc};
+        a->summary_bound=manager!=NULL&&a->summary.scenario_flag!=NULL&&
+            saved->view.floodplain_settings!=NULL&&
+            pharaoh_windows_simulation_bind_invasion_tokens(a->simulation,&a->summary_messages)&&
+            pharaoh_windows_city_ui_bind_summary(h,&a->summary);
     }
 #undef GROUP
 }
