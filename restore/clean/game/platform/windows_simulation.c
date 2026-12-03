@@ -2,6 +2,7 @@
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_game_input.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -67,6 +68,7 @@
 #include "pharaoh/scenario/scene_ui.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/city/advisor_finance.h"
+#include "pharaoh/ui/advisor_initialize.h"
 #include "pharaoh/commerce/luxury_goods.h"
 #include "pharaoh/commerce/trader_spawn.h"
 #include "pharaoh/simulation/debt_bailout.h"
@@ -196,6 +198,9 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t candidate_tiles[4000];  /* 0x0096E6B4 search scratch */
     int32_t route_source, route_tail, route_head; /* 0x00EAE004/008/00C search scratch */
     uint8_t deferred_visits[PHARAOH_ANIMAL_ROUTING_QUEUE_LENGTH]; /* 0x00EAE010 */
+    int32_t formation_event_ids[49]; /* 0x00BCA45C scratch of 0x004B7C80 */
+    uint8_t formation_event_flags[49]; /* 0x00BCA428 scratch of 0x004B7C80 */
+    int32_t win_house_count;        /* 0x00EADB28, stored by 0x004F6AD0, not saved */
 } PharaohSimulationRuntimeGlobals;
 
 struct PharaohWindowsSimulation {
@@ -318,6 +323,15 @@ struct PharaohWindowsSimulation {
     int32_t house_count, house_index;
     uint64_t unbound_tick, unbound_day;
     uint32_t unbound_callbacks;
+    /* Contexts of 0x0040A160, rebuilt by pharaoh_windows_simulation_bind_advisors. */
+    PharaohCityTaxContext advisor_taxes;
+    PharaohAdvisorFinanceContext advisor_finance;
+    PharaohAdvisorReasonState advisor_reasons;
+    PharaohFormationCountContext advisor_formations;
+    PharaohCompletedMonumentContext advisor_monuments;
+    PharaohCultureRatingContext advisor_culture;
+    PharaohProsperityExplanationContext advisor_prosperity;
+    PharaohKingdomExplanationContext advisor_kingdom;
 };
 
 static void *native(PharaohWindowsSimulation *s, PharaohSavedSceneNativeSymbol symbol,
@@ -1085,16 +1099,17 @@ static void population_history_step(PharaohWindowsSimulation *s)
         (PharaohPopulationHistory *)(void *)(city+0x3c),(int32_t)finance_read(city,0x24));
 }
 
-static void taxes_step(PharaohWindowsSimulation *s)
+static const int32_t tax_difficulty_scales[5]={50,50,50,50,50};
+
+static PharaohCityTaxContext taxes_context(PharaohWindowsSimulation *s)
 {
-    static const int32_t difficulty_scales[5]={50,50,50,50,50};
     uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
-    PharaohCityTaxContext taxes={
+    return (PharaohCityTaxContext){
         .buildings=s->saved->view.buildings,.highest_building_id=s->lifecycle.highest_building_id,
         .metrics=(const PharaohHouseTaxMetric *)(const void *)((const uint8_t *)s->host->house_models+
             offsetof(PharaohHouseModel,tax_multiplier)),.tax_rate=(const int32_t *)(const void *)(city+0x08),
         .difficulty=(const uint32_t *)(const void *)&s->host->settings.difficulty,
-        .month=(const uint32_t *)(const void *)s->day.month,.difficulty_scales=difficulty_scales,
+        .month=(const uint32_t *)(const void *)s->day.month,.difficulty_scales=tax_difficulty_scales,
         .population_collected=(uint32_t *)(void *)(city+0x2c20),
         .population_uncollected=(uint32_t *)(void *)(city+0x2c28),
         .weighted=(PharaohTaxWeightedBand *)(void *)(city+0x2c54),
@@ -1103,6 +1118,11 @@ static void taxes_step(PharaohWindowsSimulation *s)
         .year_uncollected=(uint32_t *)(void *)(city+0x2c44),
         .coverage=(uint32_t *)(void *)(city+0x2c30),.treasury=(uint32_t *)(void *)(city+0x0c),
         .taxes_this_year=(uint32_t *)(void *)(city+0x2c4c),.forecast=(uint32_t *)(void *)(city+0x45ec)};
+}
+
+static void taxes_step(PharaohWindowsSimulation *s)
+{
+    const PharaohCityTaxContext taxes=taxes_context(s);
     (void)pharaoh_city_taxes_collect_month(&taxes);
 }
 
@@ -1141,14 +1161,18 @@ static const void *metadata(const PharaohWindowsSimulation *s, uint32_t address)
     return s->saved->view.metadata + (address - 0x007848d8u);
 }
 
-static void ratings_culture(void *data)
+static PharaohCultureRatingContext culture_context(PharaohWindowsSimulation *s)
 {
-    PharaohWindowsSimulation *s = data;
-    const PharaohCultureRatingContext c = {
+    return (PharaohCultureRatingContext){
         .records = culture_records, .coverage = pharaoh_mission_scene_venue_coverage(s->scene),
         .lowest_points = &s->g.culture_lowest, .lowest_index = &s->g.culture_lowest_index,
         .bonus = &s->g.culture_bonus,
         .city_rating = player_cell(s, 0xea5b3cu), .city_explanation = player_cell(s, 0xea5ca4u)};
+}
+
+static void ratings_culture(void *data)
+{
+    const PharaohCultureRatingContext c = culture_context(data);
     pharaoh_city_ratings_update_culture_thunk(&c);
 }
 
@@ -1179,11 +1203,10 @@ static uint8_t ratings_completed_monument(void *data)
     return pharaoh_city_has_completed_monument(&c);
 }
 
-static void ratings_prosperity_explanation(void *data)
+static PharaohProsperityExplanationContext prosperity_context(PharaohWindowsSimulation *s,
+    const PharaohCompletedMonumentContext *monuments)
 {
-    PharaohWindowsSimulation *s = data;
-    const PharaohCompletedMonumentContext monuments = ratings_monuments(s);
-    const PharaohProsperityExplanationContext c = {
+    return (PharaohProsperityExplanationContext){
         .income = {player_cell(s, 0xea601cu), player_cell(s, 0xea5cc4u),
             player_cell(s, 0xea44c0u), player_cell(s, 0xea44d8u)},
         .expense = {player_cell(s, 0xea44f8u), player_cell(s, 0xea4500u),
@@ -1197,7 +1220,14 @@ static void ratings_prosperity_explanation(void *data)
         .cap = player_cell(s, 0xea5f18u), .trend = player_cell(s, 0xea5b54u),
         .explanation = player_cell(s, 0xea5ca8u), .current_year = s->day.year,
         .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
-        .temple = &s->food_selected_city, .monuments = &monuments};
+        .temple = &s->food_selected_city, .monuments = monuments};
+}
+
+static void ratings_prosperity_explanation(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohCompletedMonumentContext monuments = ratings_monuments(s);
+    const PharaohProsperityExplanationContext c = prosperity_context(s, &monuments);
     /* A percentage fault stops before the stores, like the native IDIV fault. */
     (void)pharaoh_city_ratings_prosperity_explanation(&c);
 }
@@ -1210,10 +1240,9 @@ static void ratings_kingdom_clear(void *data)
         player_cell(s, 0xea5dbcu), player_cell(s, 0xea5dc0u), player_cell(s, 0xea5dc4u));
 }
 
-static void ratings_kingdom_explanation(void *data)
+static PharaohKingdomExplanationContext kingdom_context(PharaohWindowsSimulation *s)
 {
-    PharaohWindowsSimulation *s = data;
-    const PharaohKingdomExplanationContext c = {
+    return (PharaohKingdomExplanationContext){
         .value_ea450c = player_cell(s, 0xea450cu), .value_ea5cbc = player_cell(s, 0xea5cbcu),
         .value_ea5df0 = player_cell(s, 0xea5df0u), .value_ea5d5c = player_cell(s, 0xea5d5cu),
         .value_ea5df8 = player_cell(s, 0xea5df8u), .value_ea5d58 = player_cell(s, 0xea5d58u),
@@ -1223,6 +1252,11 @@ static void ratings_kingdom_explanation(void *data)
         .peace_condition_7 = player_cell(s, 0xea5eb4u),
         .peace_condition_6 = player_cell(s, 0xea5c9cu), .peace_rating = player_cell(s, 0xea5b4cu),
         .peace_explanation = player_cell(s, 0xea5cb4u)};
+}
+
+static void ratings_kingdom_explanation(void *data)
+{
+    const PharaohKingdomExplanationContext c = kingdom_context(data);
     pharaoh_city_ratings_kingdom_explanation(&c);
 }
 
@@ -1331,8 +1365,16 @@ static int invasions_step(PharaohWindowsSimulation *s)
 static PharaohAdvisorFinanceContext bailout_finance(PharaohWindowsSimulation *s)
 {
 #define CELL(address) ((uint32_t *)(void *)player_cell(s, (address)))
-    /* Only the members of 0x0045A990 and 0x0045A7B0. */
+    /* Every member: 0x0045A8C0/0x0045A930/0x0045A970/0x0045A990/0x0045A7B0. */
     return (PharaohAdvisorFinanceContext){
+        .month = (const uint32_t *)(const void *)s->day.month,
+        .employed = CELL(0xea4464u), .wage_rate = CELL(0xea4478u),
+        .wages_actual = CELL(0xea4484u), .wages_copy = CELL(0xea4488u),
+        .wages_forecast = CELL(0xea5f10u), .interest_actual = CELL(0xea44e4u),
+        .salary_source = CELL(0xea4510u), .interest_copy = CELL(0xea44ecu),
+        .salary_copy = CELL(0xea4504u),
+        .temple_count = (const uint16_t *)(const void *)player_cell(s, 0xea5ce8u),
+        .temple_building = player_cell(s, 0xea5f9cu), .buildings = s->saved->view.buildings,
         .income = {CELL(0xea6020u), CELL(0xea5cc8u), CELL(0xea44bcu), CELL(0xea44d4u)},
         .expense = {CELL(0xea5fc8u), CELL(0xea44f4u), CELL(0xea4504u), CELL(0xea44ecu),
             CELL(0xea44fcu), CELL(0xea4488u), CELL(0xea44dcu)},
@@ -3503,4 +3545,108 @@ void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *s,
         .month = (const int32_t *)(const void *)s->day.month,
         .events = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6),
         .farm_draw = &s->farm_growth.draw};
+}
+
+/* Fills every member of the 0x0040A160 context from the live simulation; returns 0 if a member has no owner. */
+int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simulation,
+    PharaohAdvisorInitializeContext *out)
+{
+    PharaohWindowsSimulation *s = simulation;
+    if (out == NULL) return 0;
+    memset(out, 0, sizeof *out);
+    if (s == NULL || s->saved == NULL || s->tick.current_player == NULL || s->day.month == NULL
+            || s->labor.categories == NULL || s->food_update.enabled == NULL) {
+        if (s != NULL) {
+            char line[96];
+            (void)snprintf(line, sizeof line, "LostTomb: advisor initialize base owners %d%d%d%d%d\n",
+                s->saved != NULL, s->tick.current_player != NULL, s->day.month != NULL,
+                s->labor.categories != NULL, s->food_update.enabled != NULL);
+            pharaoh_windows_diagnostic_log(line);
+        }
+        return 0;
+    }
+    uint8_t *const manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6);
+    PharaohSceneUi *const ui = pharaoh_mission_scene_ui(s->scene);
+    s->advisor_taxes = taxes_context(s);
+    s->advisor_finance = bailout_finance(s);
+    /* 0x004E9500: input EA5DB0; courthouse EA5B98/EA5FBC, dentist EA5B94, health
+       EA5BAC; education EA5B80/EA5B84, entertainment EA5B7C/EA5BF8, religion
+       EA5BC0/EA5BC4/EA5BC8; outputs EA5C80/EA5C8C/EA5C94/EA5C98/EA5C90. */
+    s->advisor_reasons = (PharaohAdvisorReasonState){
+        .sentiment_low_mood_cause = player_cell(s, 0xea5db0u),
+        .no_immigration_cause = player_cell(s, 0xea5c80u),
+        .health_demand = player_cell(s, 0xea5c8cu),
+        .education_demand = player_cell(s, 0xea5c94u),
+        .entertainment_demand = player_cell(s, 0xea5c98u),
+        .religion_demand = player_cell(s, 0xea5c90u),
+        .houses_missing_courthouse = player_cell(s, 0xea5b98u),
+        .houses_missing_any_courthouse = player_cell(s, 0xea5fbcu),
+        .houses_missing_dentist = player_cell(s, 0xea5b94u),
+        .houses_missing_health = player_cell(s, 0xea5bacu),
+        .houses_missing_more_education = player_cell(s, 0xea5b80u),
+        .houses_missing_education = player_cell(s, 0xea5b84u),
+        .houses_missing_more_entertainment = player_cell(s, 0xea5b7cu),
+        .houses_missing_entertainment = player_cell(s, 0xea5bf8u),
+        .houses_missing_religion = player_cell(s, 0xea5bc0u),
+        .houses_missing_second_religion = player_cell(s, 0xea5bc4u),
+        .houses_missing_third_religion = player_cell(s, 0xea5bc8u)};
+    /* 0x004B7C80. The totals D05630..D0563C are four separate saved DWORD chunks. */
+    s->advisor_formations = (PharaohFormationCountContext){
+        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+        .walkers = s->saved->view.walkers,
+        .models = (const PharaohFormationUnitModel *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090CC + 4 */
+        .totals = {native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_0, 4),
+            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_1, 4),
+            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2, 4),
+            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3, 4)},
+        .event_ids = s->g.formation_event_ids, .event_flags = s->g.formation_event_flags,
+        .player_counters = (uint8_t *)(void *)player_cell(s, 0xea5ed5u),
+        .events = manager != NULL ? (PharaohScenarioEvent *)(void *)(manager + 4) : NULL,
+        .event_count = (const int32_t *)(const void *)manager};
+    s->advisor_monuments = ratings_monuments(s);
+    s->advisor_culture = culture_context(s);
+    s->advisor_prosperity = prosperity_context(s, &s->advisor_monuments);
+    s->advisor_kingdom = kingdom_context(s);
+    *out = (PharaohAdvisorInitializeContext){
+        .labor = &s->labor, .ferry = &s->ferry, .taxes = &s->advisor_taxes,
+        .finance = &s->advisor_finance, .reasons = &s->advisor_reasons, .coverage = ui,
+        .food = &s->food_update, .formations = NULL, .walkers = s->saved->view.walkers,
+        .current_player = s->tick.current_player,
+        .naval_77 = (uint8_t *)(void *)player_cell(s, 0xea5ed4u),
+        .naval_78 = (uint8_t *)(void *)player_cell(s, 0xea5ed8u),
+        .naval_flagged_78 = (uint8_t *)(void *)player_cell(s, 0xea5ed9u),
+        .culture = &s->advisor_culture, .prosperity = &s->advisor_prosperity,
+        .kingdom = &s->advisor_kingdom, .buildings = s->saved->view.buildings,
+        .win_house_threshold = (const int32_t *)metadata(s, 0x00784c38u),
+        .win_house_count = &s->g.win_house_count};
+    if (s->advisor_formations.totals[0] != NULL && s->advisor_formations.totals[1] != NULL
+            && s->advisor_formations.totals[2] != NULL && s->advisor_formations.totals[3] != NULL && s->advisor_formations.formations != NULL
+            && manager != NULL && s->host->figure_models != NULL)
+        out->formations = &s->advisor_formations;
+    {
+        /* Diagnostic: which owner is missing, logged once per distinct mask. */
+        static uint32_t reported = 0;
+        const uint32_t missing = (ui == NULL ? 1u : 0u) | (s->ferry.buildings == NULL ? 2u : 0u)
+            | (labor_reaches_ferry(s) ? 4u : 0u) | (manager == NULL ? 8u : 0u)
+            | (out->formations == NULL ? 16u : 0u)
+            | (s->advisor_prosperity.scenario_start_year == NULL ? 32u : 0u);
+        if (missing != 0 && missing != reported) {
+            char line[96];
+            reported = missing;
+            (void)snprintf(line, sizeof line, "LostTomb: advisor initialize owners missing %08x\n",
+                (unsigned)missing);
+            pharaoh_windows_diagnostic_log(line);
+        }
+    }
+    /* 0x00459670 reaches ferry landings through the ferry map. */
+    return ui != NULL && s->ferry.buildings != NULL && !labor_reaches_ferry(s)
+        && manager != NULL && out->formations != NULL
+        && s->advisor_prosperity.scenario_start_year != NULL;
+}
+
+/* Native 0x004C38F0 for the labor advisor page. */
+int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? ratings_wage_bonus(simulation) : 0;
 }

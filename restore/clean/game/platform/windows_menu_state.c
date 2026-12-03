@@ -113,9 +113,16 @@ static const MenuRowInvoke help_invokes[4] = {
     invoke_toggle_warnings,  /* 403490 */
     NULL,                    /* 403400 about: show_help unbound (calls 4C5BF0) */
 };
+/* 40A0E0 for every Overseers row; the row parameter is in D3B198. */
+static void invoke_advisor(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    if (state->open_advisor != NULL) state->open_advisor(state->open_advisor_user);
+}
 static const MenuRowInvoke overseers_invokes[13] = {
-    NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-    NULL, NULL, NULL, NULL, NULL, NULL,  /* 40A0E0 advisor: its own state */
+    invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor,
+    invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor,
+    invoke_advisor, invoke_advisor, invoke_advisor,
 };
 
 void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,

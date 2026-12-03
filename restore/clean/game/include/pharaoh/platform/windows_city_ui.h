@@ -61,4 +61,14 @@ int32_t pharaoh_windows_city_ui_open_empty_terrain(struct PharaohWindowsStartupH
 int32_t pharaoh_windows_city_ui_empty_info_input(struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_draw_empty_info(struct PharaohWindowsStartupHost *,
     struct PharaohCityRenderContext *);
+/* Fill the shared window draw operations (advisor and dialog pages) with the
+   city UI's live owners. Returns 0 before the city UI exists. */
+struct PharaohWindowDrawOperations;
+int32_t pharaoh_windows_city_ui_bind_window_draw(struct PharaohWindowsStartupHost *host,
+    struct PharaohWindowDrawOperations *operations);
+
+/* Overseers rows (0x0040A0E0) call this hook with the button parameter set. */
+void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
+    void (*open_advisor)(void *user_data),void *user_data);
+
 #endif

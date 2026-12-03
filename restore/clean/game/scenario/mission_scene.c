@@ -705,6 +705,8 @@ const PharaohCityBuildingCounts *pharaoh_mission_scene_counts(const PharaohMissi
 {return &r->counts;}
 const PharaohBuildMenuContext *pharaoh_mission_scene_build_menu(const PharaohMissionScene *r)
 {return &r->menu;}
+PharaohSceneUi *pharaoh_mission_scene_ui(PharaohMissionScene *r)
+{return r!=NULL?&r->ui:NULL;}
 
 void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *r,
     PharaohBriefingHintContext *hint,PharaohTextSelection *selection)

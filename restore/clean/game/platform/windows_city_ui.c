@@ -25,6 +25,7 @@
 #include "pharaoh/rendering/walker_overlay.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
 #include "pharaoh/ui/menu_dropdown_draw.h"
+#include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -1070,4 +1071,66 @@ int32_t pharaoh_windows_city_ui_navigation(PharaohWindowsStartupHost *h,
         1,*table->trailing_trigger,input);
     if(input->redraw_requested!=0)u->ui_redraw=1;
     return handled;
+}
+
+/* Shared window draw leaves (0x00536820, 0x004D6250/62F0/6860, 0x004D63D0/65B0,
+   0x0053E590, 0x004CD9D0/D510/D680, 0x004D6380, 0x00425730) over the city UI's
+   live text, layout, panel and image-button owners. */
+static void window_panel(void *p,int32_t x,int32_t y,int32_t w,int32_t h)
+{pharaoh_panel_frame_draw_native(&((struct PharaohWindowsCityUi *)p)->info_outer,x,y,w,h);}
+static void window_centered(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t id,uint16_t color,int32_t ox,int32_t oy)
+{centered(p,group,entry,x,y,width,id,color,ox,oy);}
+static void window_text(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t id,uint16_t color,int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *u=p;
+    pharaoh_ui_text_draw_language(&u->text,font(u,id),group,entry,x,y,id,color,ox,oy);
+}
+static void window_number(void *p,int32_t value,char prefix,const char *suffix,
+    int32_t x,int32_t y,int32_t id,uint16_t color,int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *u=p;
+    pharaoh_ui_text_draw_number(&u->text,font(u,id),value,prefix,suffix,x,y,id,color,ox,oy);
+}
+static void window_border(void *p,int32_t style,int32_t x,int32_t y,int32_t w,int32_t h,
+    int32_t flags,int32_t ox,int32_t oy)
+{pharaoh_info_layout_draw_border(&((struct PharaohWindowsCityUi *)p)->info_layout,style,x,y,w,h,flags,ox,oy);}
+static void window_inner(void *p,int32_t x,int32_t y,int32_t w,int32_t h,int32_t ox,int32_t oy)
+{pharaoh_info_layout_draw_inner_panel(&((struct PharaohWindowsCityUi *)p)->info_layout,x,y,w,h,ox,oy);}
+static void window_fill(void *p,int32_t x,int32_t y,int32_t w,int32_t h,uint16_t color)
+{fill(p,x,y,w,h,color);}
+static void window_line(void *p,int32_t x,int32_t y,int32_t x1,int32_t y1,uint16_t color)
+{line(p,x,y,x1,y1,color);}
+static void window_rect(void *p,int32_t x,int32_t y,int32_t w,int32_t h,int32_t color)
+{view_rect(p,x,y,w,h,(uint32_t)color);}
+static void window_centered_rect(void *p,int32_t group,int32_t entry,const int16_t *rect,
+    int32_t id,uint16_t color,int32_t px,int32_t py,int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *u=p;
+    pharaoh_ui_text_draw_centered_in_rect(&u->text,font(u,id),group,entry,rect,id,color,px,py,ox,oy);
+}
+
+/* Members without a C owner here (label 4D6480, grey rect 4CF090, text rect
+   4D6200, border rect 4CD1A0, string 4CC770, display clear/clip) stay NULL. */
+int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
+    PharaohWindowDrawOperations *o)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||o==NULL) return 0;
+    *o=(PharaohWindowDrawOperations){.user_data=u,.panel=window_panel,
+        .centered=window_centered,.text=window_text,.number=window_number,
+        .border=window_border,.inner_panel=window_inner,.sprite=sprite,
+        .fill_rect=window_fill,.line=window_line,.rect=window_rect,
+        .centered_rect=window_centered_rect,.image_buttons=image_buttons};
+    return 1;
+}
+
+void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
+    void (*open_advisor)(void *user_data),void *user_data)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL) return;
+    u->menu_state.open_advisor=open_advisor;
+    u->menu_state.open_advisor_user=user_data;
 }

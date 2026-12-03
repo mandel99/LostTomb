@@ -964,6 +964,7 @@ if(WIN32)
         game/platform/windows_city_messages.c
         game/platform/windows_city_ui.c
         game/platform/windows_city_construction.c
+        game/platform/windows_advisors.c
         game/platform/windows_menu_state.c
         game/platform/windows_game_input.c
         game/platform/windows_startup_dispatch.c

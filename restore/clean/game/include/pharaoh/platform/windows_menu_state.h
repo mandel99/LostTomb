@@ -35,6 +35,9 @@ typedef struct PharaohWindowsMenuState {
     PharaohMenuSystemState menu;
     /* Native 5C9062 is not resolved; the secondary tooltip label stays here. */
     uint16_t tooltips_secondary_storage;
+    /* Overseers 0x0040A0E0: the advisor window owner, bound by the runtime. */
+    void (*open_advisor)(void *user_data);
+    void *open_advisor_user;
 } PharaohWindowsMenuState;
 
 /* Binds the stable owners: the settings file, the saved defaults, the sound
