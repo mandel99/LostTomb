@@ -220,7 +220,7 @@ void pharaoh_settings_return_to_city(PharaohSettingsActionState *state)
 /* Complete hot-C owner of native 0x00402BC0. */
 void pharaoh_settings_sound_open(PharaohSettingsActionState *state)
 {
-    state->current_window = 10;
+    state->current_window = 0x0b;
     state->dropdown_latch = 0;
     state->redraw_requested = 1;
 }
@@ -238,7 +238,7 @@ void pharaoh_settings_options_open(PharaohSettingsActionState *state)
 /* Complete hot-C owner of native 0x00402E30. */
 void pharaoh_settings_speed_open(PharaohSettingsActionState *state)
 {
-    state->current_window = 0x45;
+    state->current_window = 0x0c;
     state->dropdown_latch = 0;
     state->redraw_requested = 1;
 }

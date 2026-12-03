@@ -6,6 +6,7 @@
 #include "pharaoh/ui/menu_dropdown_input.h"
 #include "pharaoh/ui/menu_system_actions.h"
 #include "pharaoh/ui/settings_actions.h"
+#include "pharaoh/ui/city_message_queue.h"
 
 struct PharaohWindowsStartupHost;
 
@@ -42,6 +43,7 @@ typedef struct PharaohWindowsMenuState {
        the dialog owner, bound by the host that owns the saved-game list. */
     void (*open_file_dialog)(void *user_data, int32_t mode);
     void *open_file_dialog_user;
+    const PharaohCityMessageQueueContext *messages;
 } PharaohWindowsMenuState;
 
 /* Binds the stable owners: the settings file, the saved defaults, the sound
@@ -53,6 +55,8 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
 /* Binds the per-frame owners: the live window byte and the keep-open word. */
 void pharaoh_windows_menu_state_bind_frame(PharaohWindowsMenuState *state,
     uint8_t *current_window, uint32_t *keep_open);
+void pharaoh_windows_menu_state_bind_messages(PharaohWindowsMenuState *state,
+    const PharaohCityMessageQueueContext *messages);
 
 /* Writes the NULL-safe invoke and the state pointer for each game row of
    header 0 (File), 1 (Options), 2 (Help) or 3 (Overseers). Rows without a

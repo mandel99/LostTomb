@@ -34,6 +34,7 @@
 #include "pharaoh/ui/city_ingame_dispatch.h"
 #include "pharaoh/ui/menu_dropdown_draw.h"
 #include "pharaoh/ui/window_draw_operations.h"
+#include "pharaoh/ui/options_windows.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/ui/window_extensions_live.h"
 #include "pharaoh/ui/resource_list_live.h"
@@ -262,6 +263,9 @@ struct PharaohWindowsCityUi {
     PharaohMenuDropdownInputContext menu_dropdown;
     int16_t menu_scratch_height,menu_scratch_width; /* D3B5BC/D3B5BE */
     PharaohWindowsMenuState menu_state; /* File/Options/Help/Overseers owners */
+    PharaohOptionsWindowState options;
+    int32_t options_focus;
+    PharaohSquareButtonRecord options_difficulty_arrows[2];
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -548,6 +552,25 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     const PharaohSavedSceneStorage *const saved=scene->saved;
     const int32_t *const editor=&scene->view->event_54_suppress_flood;
     u->editor_flag=editor;
+    u->options=(PharaohOptionsWindowState){
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+        .focus=&u->options_focus,
+        .font_title=(const int32_t *)(const void *)&h->sprite_tags[637].image_index,
+        .font_normal=(const int32_t *)(const void *)&h->sprite_tags[635].image_index,
+        .font_highlight=(const int32_t *)(const void *)&h->sprite_tags[638].image_index,
+        .fullscreen=&h->settings.fullscreen,
+        .game_option_flags=&u->menu_state.settings.option_flags,
+        .game_speed=&h->settings.game_speed,.scroll_speed=&h->settings.scroll_speed,
+        .music_on=&h->settings.sound_music_enabled,.speech_on=&h->settings.sound_speech_enabled,
+        .effects_on=&h->settings.sound_effects_enabled,.city_sounds_on=&h->settings.sound_city_enabled,
+        .music_volume=&h->settings.sound_music_volume,.speech_volume=&h->settings.sound_speech_volume,
+        .effects_volume=&h->settings.sound_effects_volume,.city_volume=&h->settings.sound_city_volume,
+        .difficulty=&h->settings.difficulty,.percent_suffix=" %",
+        .difficulty_arrows=u->options_difficulty_arrows,
+        .display_redraw=(int32_t *)(void *)&h->graphics.redraw_requested,
+        .game_redraw=(int32_t *)(void *)&h->graphics.redraw_requested,
+        .speed_redraw=(int32_t *)(void *)&h->graphics.redraw_requested,
+        .sound_redraw=(int32_t *)(void *)&h->graphics.redraw_requested};
     u->info.window=&u->info_state;
     pharaoh_mission_scene_bind_building_info_world(scene->scene,&u->info,&u->info_initialize);
     pharaoh_mission_scene_bind_info_industry_world(scene->scene,&u->industry,&u->info_food,&u->info_water);
@@ -705,6 +728,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     return 1;
 }
 
+static void draw_options_window(struct PharaohWindowsCityUi *u);
+
 void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
@@ -741,6 +766,7 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
             u->build_logged_reasons|=fresh;
         }
     }
+    if(u->current_window!=NULL) draw_options_window(u);
     /* Native 425430 for window 3; items and count are the active header's +8/+12. */
     if(u->current_window!=NULL&&*u->current_window==3&&u->menu_active_header>=u->game_menu&&
        u->menu_active_header<u->game_menu+4) {
@@ -897,6 +923,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             saved!=NULL&&geometry!=NULL&&year!=NULL&&message_state->messages!=NULL&&
             message_state->current_id!=NULL&&message_state->messages_used!=NULL&&
             message_swap!=NULL&&queue->layouts!=NULL&&saved->destinations[24]!=NULL;
+        pharaoh_windows_menu_state_bind_messages(&u->menu_state, queue);
         if(complete) {
             u->pending_clock=(PharaohGameTickGateOperations){NULL,pending_problem_clock};
             u->pending_messages=(PharaohCityPendingMessageContext){
@@ -1236,6 +1263,26 @@ static void window_label(void *p,int32_t id,int32_t x,int32_t y,int32_t width_bl
     struct PharaohWindowsCityUi *u=p;
     if(u->build_popup.text==NULL||u->build_popup.labels==NULL) return;
     pharaoh_city_label_draw_animated_ui(&u->build_popup,id,x,y,width_blocks,force,type,ox,oy);
+}
+
+static void options_square_buttons(void *p,int32_t x,int32_t y,
+    PharaohSquareButtonRecord *buttons,int32_t count)
+{ struct PharaohWindowsCityUi *u=p; pharaoh_info_square_buttons_draw(&u->info_square_drawing,x,y,buttons,count); }
+static void options_reset_clip(void *p) {(void)p;}
+
+static void draw_options_window(struct PharaohWindowsCityUi *u)
+{
+    const PharaohOptionsWindowOperations o={
+        .user_data=u,.panel=window_panel,.label=window_label,.centered=window_centered,
+        .text=window_text,.number=window_number,.square_buttons=options_square_buttons,
+        .reset_clip=options_reset_clip};
+    switch(*u->current_window) {
+    case 0x56: pharaoh_game_options_draw(&u->options,&o); break;
+    case 0x45: pharaoh_difficulty_options_draw(&u->options,&o); break;
+    case 0x0b: pharaoh_sound_options_draw(&u->options,&o); break;
+    case 0x0c: pharaoh_speed_options_draw(&u->options,&o); break;
+    default: break;
+    }
 }
 
 /* Members without a host owner here stay NULL: display clear 4CF1C0, clip reset 5370D0 and text cursor reset 4CC540. */
