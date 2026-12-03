@@ -914,3 +914,7 @@ goals and monument resource totals; the city UI provides the existing tab-strip
 layout and rating-column sprite state. Current year is the simulation's live
 calendar owner. Remaining advisor pages: resources 6, religion 11, summary 13,
 monuments 14 and navy 3.
+
+## Resources advisor page (6)
+
+Page 6 binds 0x00559E10 (header, availability 0x005596D0 over the scene context, new accessor `pharaoh_mission_scene_resource_availability`) and the list 0x0055A0E0 in the window 7 foreground. City UI adapters: square buttons 0x00425E80 (hit cells shared with the tooltip E38E2C/28, focus 7056B0), 0x00425C40 with action 0x0040C760 (scroll, player +0x4834), 0x004256A0, scroll bar 0x0055A060. Pinned records 5C5B90/5C5B78, prices 5D2C48 (symbol RESOURCE_PRICES), luxury context from the simulation. Not bound: the page input (row click, world map/prices buttons, scroll bar click 0x0055BB90). Ratings page 5 still lacks its foreground tab strip (0x004D7xxx case 5 `tab_strip_draw_all`).

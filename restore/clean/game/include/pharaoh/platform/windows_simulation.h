@@ -98,4 +98,9 @@ void pharaoh_windows_simulation_calculate_culture(PharaohWindowsSimulation *simu
 int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *simulation);
 int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simulation, PharaohAdvisorInitializeContext *out);
 
+struct PharaohLuxuryGoodsContext;
+/* Luxury goods context (0x004B0A40 inputs) of the current player. */
+int32_t pharaoh_windows_simulation_bind_luxury(PharaohWindowsSimulation *simulation,
+    struct PharaohLuxuryGoodsContext *context);
+
 #endif

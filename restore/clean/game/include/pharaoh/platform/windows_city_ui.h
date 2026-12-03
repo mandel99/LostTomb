@@ -101,4 +101,16 @@ void pharaoh_windows_city_ui_draw_multiline(struct PharaohWindowsStartupHost *ho
 void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
     void (*open_advisor)(void *user_data),void *user_data);
 
+/* Advisor page 6: header 0x00559E10 owners and the resource list 0x0055A0E0 adapters
+   (square buttons 0x00425E80/0x00425C40/0x004256A0, scroll action 0x0040C760,
+   scroll bar 0x0055A060). */
+struct PharaohPanelExtensions;
+struct PharaohWindowExtensionsLive;
+struct PharaohResourceListLive;
+struct PharaohPlayerListScroll;
+int32_t pharaoh_windows_city_ui_bind_panel_extensions(struct PharaohWindowsStartupHost *host,
+    struct PharaohPanelExtensions *panel,struct PharaohWindowExtensionsLive *page);
+int32_t pharaoh_windows_city_ui_bind_resource_list(struct PharaohWindowsStartupHost *host,
+    struct PharaohResourceListLive *list,struct PharaohPlayerListScroll *scroll);
+
 #endif

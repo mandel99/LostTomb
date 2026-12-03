@@ -697,6 +697,10 @@ int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *r)
 {return r->flood_world.state;}
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *r)
 {pharaoh_city_resource_determine_available(&r->resources);}
+/* 0x005596D0 context: F53E6C/F53E70 resource list and F53E74.. food list. */
+const PharaohResourceAvailabilityContext *pharaoh_mission_scene_resource_availability(
+    const PharaohMissionScene *r)
+{return &r->resources;}
 const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *r)
 {return &r->food_count;}
 const int32_t *pharaoh_mission_scene_food_ids(const PharaohMissionScene *r)

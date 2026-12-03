@@ -11,6 +11,7 @@
 #include "pharaoh/map/road_access.h"
 #include "pharaoh/ui/briefing_hint.h"
 #include "pharaoh/core/crt_random.h"
+#include "pharaoh/commerce/resource_supply.h"
 #include "pharaoh/map/native_leaf_queries.h"
 #include "pharaoh/simulation/industry_queries.h"
 
@@ -134,6 +135,8 @@ const PharaohBuildingImageProperty *pharaoh_mission_scene_building_properties(
 PharaohCrtRandom *pharaoh_mission_scene_random(PharaohMissionScene *scene);
 int32_t pharaoh_mission_scene_flood_state(const PharaohMissionScene *scene);
 void pharaoh_mission_scene_determine_available_foods(PharaohMissionScene *scene);
+const PharaohResourceAvailabilityContext *pharaoh_mission_scene_resource_availability(
+    const PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_food_ids(const PharaohMissionScene *scene);
 const PharaohCityBuildingCounts *pharaoh_mission_scene_counts(const PharaohMissionScene *scene);

@@ -32,6 +32,9 @@
 #include "pharaoh/ui/menu_dropdown_draw.h"
 #include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/platform/windows_menu_state.h"
+#include "pharaoh/ui/window_extensions_live.h"
+#include "pharaoh/ui/resource_list_live.h"
+#include "pharaoh/ui/list_scroll_live.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -134,6 +137,10 @@ struct PharaohWindowsCityUi {
     PharaohStorageInfoDrawContext info_drawing;
     PharaohInfoLayoutDrawContext info_layout;
     PharaohBitmapTextCenteredNativeContext coverage_number; /* advisor pages 9/10 */
+    /* Advisor page 6: scroll bar owner, square button input and focus 7056B0. */
+    const PharaohPlayerListScroll *resource_scroll;
+    PharaohSquareButtonInputState resource_square_input;
+    int32_t square_focus;
     PharaohPanelFrameNativeContext info_inner,info_outer;
     PharaohBitmapWrappedNativeContext info_wrapped;
     PharaohBitmapTextCatalogWrappedNativeContext info_catalog;
@@ -1343,4 +1350,92 @@ void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
     if(u==NULL) return;
     u->menu_state.open_advisor=open_advisor;
     u->menu_state.open_advisor_user=user_data;
+}
+/* Advisor page 6 (background 0x00559E10, foreground 0x0055A0E0). */
+static const PharaohBitmapFont *extension_font(void *data,int32_t id)
+{return font(data,id);}
+int32_t pharaoh_windows_city_ui_bind_panel_extensions(PharaohWindowsStartupHost *h,
+    PharaohPanelExtensions *p,PharaohWindowExtensionsLive *c)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||p==NULL||c==NULL) return 0;
+    p->layout=&u->info_layout;p->text=&u->text;p->panel=&u->info_outer;
+    p->wrapped=&u->info_catalog;p->image=u->images;p->resolve_font=extension_font;
+    p->font_context=u;c->panel=p;c->graphics=&u->graphics;
+    return 1;
+}
+static void resource_square_focus(void *data,int32_t x,int32_t y,
+    const PharaohSquareButtonRecord *buttons,int32_t count,int32_t first) /* 0x00425E80 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohMouseUpdateState *const m=&u->host->game_input->mouse;
+    /* E38E2C/E38E28 are shared with the image tooltip; the id cell is 7056B0. */
+    PharaohButtonHitState hit={u->city_tooltip.hit_mouse_x,u->city_tooltip.hit_mouse_y,
+        u->square_focus};
+    pharaoh_square_buttons_get_focus(x,y,buttons,count,first,m->logical_x,m->logical_y,&hit);
+    u->city_tooltip.hit_mouse_x=hit.hit_mouse_x;u->city_tooltip.hit_mouse_y=hit.hit_mouse_y;
+    u->square_focus=hit.focused_id;
+}
+static void resource_square_dispatch(void *data,uint32_t token)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohSquareButtonInputState *const s=&u->resource_square_input;
+    h->button_parameter=(int32_t)s->primary_parameter; /* D3B198 */
+    if(token!=0x0040c760u||u->resource_scroll==NULL) return;
+    const PharaohPlayerListScroll *const r=u->resource_scroll;
+    int32_t first;
+    uint8_t *const field=(uint8_t *)(void *)r->players+(uint32_t)*r->current_player*0x49d8u+0x4834u;
+    memcpy(&first,field,sizeof first); /* EA60A4 */
+    pharaoh_trade_advisor_scroll(s->primary_parameter,*r->input.count,&first,
+        &h->graphics.redraw_requested);
+    memcpy(field,&first,sizeof first);
+}
+static void resource_square_input(void *data,int32_t x,int32_t y,
+    PharaohSquareButtonRecord *buttons,int32_t count) /* 0x00425C40 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohMouseUpdateState *const m=&u->host->game_input->mouse;
+    PharaohSquareButtonInputState *const s=&u->resource_square_input;
+    s->cursor_x=m->logical_x;s->cursor_y=m->logical_y;s->current_window_id=*u->info.current_window;
+    s->left_went_down=m->left_button_pressed;s->left_clicked=m->left_button_released;
+    s->left_down=m->left_button_down;
+    if(s->clock==NULL) s->clock=info_clock;
+    s->repeat_schedule=info_repeat_schedule;s->dispatch=resource_square_dispatch;s->user_data=u;
+    (void)pharaoh_square_buttons_handle_mouse(x,y,buttons,count,s);
+}
+static void resource_square_draw(void *data,int32_t x,int32_t y,
+    const PharaohSquareButtonRecord *buttons,int32_t count) /* 0x004256A0 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    pharaoh_info_square_buttons_draw(&u->info_square_drawing,x,y,buttons,count);
+}
+static void resource_number_centered(void *data,int32_t value,char prefix,const char *suffix,
+    int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color) /* 0x004CCE90 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    pharaoh_windows_city_ui_draw_number_centered(u->host,value,prefix,suffix,x,y,width,font_id,
+        color);
+}
+static void resource_amount(void *data,int32_t group,int32_t entry,int32_t value,int32_t x,
+    int32_t y,int32_t font_id,uint16_t color) /* 0x004CCC30 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    pharaoh_windows_city_ui_draw_amount(u->host,group,entry,value,x,y,font_id,color);
+}
+static void resource_scroll_draw(void *data) /* 0x0055A060 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    if(u->resource_scroll!=NULL) pharaoh_ui_player_list_scroll_draw(u->resource_scroll);
+}
+int32_t pharaoh_windows_city_ui_bind_resource_list(PharaohWindowsStartupHost *h,
+    PharaohResourceListLive *c,PharaohPlayerListScroll *scroll)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||h->game_input==NULL||c==NULL||scroll==NULL) return 0;
+    scroll->drawing=u->images;u->resource_scroll=scroll;
+    c->square_focus=resource_square_focus;c->square_input=resource_square_input;
+    c->square_draw=resource_square_draw;c->number_centered=resource_number_centered;
+    c->amount=resource_amount;c->finish=resource_scroll_draw;
+    return 1;
 }

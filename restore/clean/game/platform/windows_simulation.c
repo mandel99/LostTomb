@@ -3704,3 +3704,17 @@ void pharaoh_windows_simulation_calculate_culture(PharaohWindowsSimulation *s)
 {
     if (s != NULL) entertainment_step(s);
 }
+
+/* The luxury goods context of 0x004B0A40 for the trade advisor list (0x0055A0E0). */
+int32_t pharaoh_windows_simulation_bind_luxury(PharaohWindowsSimulation *s,
+    PharaohLuxuryGoodsContext *c)
+{
+    if (s == NULL || c == NULL || s->saved == NULL || s->tick.current_player == NULL) return 0;
+    *c = (PharaohLuxuryGoodsContext){
+        .cities = (const PharaohLuxuryTradeCity *)(const void *)s->saved->view.empire_cities,
+        .city_count = 61,
+        .trade_mode = (const int16_t *)(const void *)player_cell(s, 0xea40bcu),
+        .luxury_resource_by_culture = luxury_by_culture, .city_has_trade_limit = trade_limit,
+        .user_data = s};
+    return 1;
+}
