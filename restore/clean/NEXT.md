@@ -930,3 +930,13 @@ Page 13 (0x0052C570): pinned row rects 5C5878, the population page food query co
 ## Monuments advisor page (14)
 
 Page 14: background 0x0052B520 (fonts F56FB4/F56F8C/F56F9C via the city UI) and provision rows 0x0052B6D0 in the window 7 foreground. New symbols MONUMENT_GOALS 784DE0, MONUMENT_REQUIRED 784DE8, MONUMENT_DELIVERED 784E78; pinned rows 5C5798 (8 x 28). Progress receivers come from the scene build requirements; the four tomb methods ignore their receiver (0x00546790). Pre-existing gap: the scene never sets `parts` (receiver DWORD+4) of the library/Caesareum/lighthouse progress objects (native 6FD5D8/6FD368/6DE548), so their costs are wrong once such monuments exist.
+
+## Labor advisor inputs (page 1, window 0x2A)
+
+Window 7 advisor 1 input follows 0x004D8310: right click first, then generic rows 5C4AB8 (9 x 28 bytes, left 0x0040A6C0 with parameter 0..8, right 0x0051F780) through focus 0x00426450, layout 0x004D6740 (7056C8) and 0x004261D0, then square tip 0x00425E80 (first 10) and square input 0x00425C40 on the wage arrows 5C8D08 (action 0x0040A1D0, parameters 1 lower / 0 raise); the foreground draws the arrows (0x004256A0) before the categories. Window 0x2A (priority popup): background 520F40, 521080, 5215D0, 521800; foreground 5219C0; input right click back to window 7, else generic rows 5C4BB8 (605984+1 records, action 0x0040A730 with parameter 0..9). The actions are C translations in `window_state_actions.c`; the order scratch 605768 is an advisor cell; allocation runs over the simulation's labor and finance contexts (an allocation IDIV fault logs once and skips the rest). The startup dispatcher and mission frame now route 0x2A. The city UI binds grey rect 0x004CF090 (E3914C derived from the surface format, read scratch 605B70). Square input 0x00425C40 reads E38E03 and the E38E02 double-click latch; the host window has no CS_DBLCLKS, so the resource/labor adapter keeps the latch clear. The older info-panel square input (`empty_info_input`) still maps the latch to the left release, so tax arrows there fire twice per click. Not bound: the finance page 12 arrows 5C8D38.
+
+Diagnostic note: the end-of-run capture (LOSTTOMB_DIAGNOSTIC_CAPTURE) can show a stale back buffer after a window change; a capture taken right after the refresh shows the real frame.
+
+## Navy advisor page (3), blocked
+
+Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `pharaoh_walker_nth_active_player_type_78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.

@@ -414,3 +414,74 @@ void pharaoh_popup_window_invoke_callback(const PharaohPopupWindowState *state)
         state->context_callback(state->callback_context);
     else state->callback();
 }
+
+/* Complete C translation of Pharaoh.exe 0x0040A6C0. */
+void pharaoh_labor_advisor_open_priority(const int32_t *category_records,
+    int32_t button_parameter, int32_t *selected_category, int32_t *priority_limit,
+    uint8_t *current_window, uint8_t *redraw_requested)
+{
+    int32_t used = 0;
+    *selected_category = button_parameter;
+    for (int32_t i = 0; i < PHARAOH_LABOR_CATEGORIES; ++i)
+        if (category_records[i * PHARAOH_LABOR_CATEGORY_STRIDE] > 0) ++used;
+    *priority_limit = used;
+    if (used < 9 && category_records[button_parameter * PHARAOH_LABOR_CATEGORY_STRIDE] == 0)
+        *priority_limit = used + 1;
+    *current_window = 0x2a;
+    *redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040A1D0. */
+void pharaoh_labor_advisor_change_wages(int32_t button_parameter, int32_t *wage_rate,
+    const PharaohLaborActionOperations *operations, uint8_t *redraw_requested)
+{
+    if (button_parameter == 1) --*wage_rate;
+    else if (button_parameter == 0) ++*wage_rate;
+    if (*wage_rate < 0) *wage_rate = 0;
+    else if (*wage_rate > 100) *wage_rate = 100;
+    operations->estimate_wages(operations->user_data);
+    operations->finance_totals(operations->user_data);
+    operations->finance_tribute(operations->user_data);
+    *redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040A730. */
+void pharaoh_labor_advisor_set_priority(int32_t *category_records,
+    int32_t button_parameter, int32_t selected_category, int32_t order[9],
+    const PharaohLaborActionOperations *operations, uint8_t *current_window,
+    uint8_t *redraw_requested)
+{
+#define PRIORITY(i) category_records[(i) * PHARAOH_LABOR_CATEGORY_STRIDE]
+    int32_t direction;
+    const int32_t old = PRIORITY(selected_category);
+    *current_window = 7;
+    *redraw_requested = 1;
+    if (old == button_parameter) return;
+    if (old == 0 && button_parameter != 0) direction = 1;
+    else if (old != 0 && button_parameter == 0) direction = -1;
+    else direction = old >= button_parameter ? 1 : -1;
+    PRIORITY(selected_category) = button_parameter;
+    for (int32_t i = 0; i < 9; ++i) order[i] = i;
+    for (int32_t pass = 0; pass < 9; ++pass) {
+        for (int32_t i = 1; i < 9; ++i) {
+            const int32_t current = order[i], previous = order[i - 1];
+            const int32_t current_priority = PRIORITY(current);
+            if (current_priority == 0) continue;
+            const int32_t previous_priority = PRIORITY(previous);
+            int32_t swap = previous_priority == 0 || previous_priority > current_priority;
+            if (previous_priority == current_priority)
+                swap = (selected_category == current && direction == 1) ||
+                    (selected_category == previous && direction == -1);
+            if (swap) {
+                order[i - 1] = current;
+                order[i] = previous;
+            }
+        }
+    }
+    for (int32_t i = 0; i < 9; ++i)
+        if (PRIORITY(order[i]) != 0) PRIORITY(order[i]) = i + 1;
+#undef PRIORITY
+    operations->allocate_categories(operations->user_data);
+    operations->rebuild_shares(operations->user_data);
+    operations->assign_buildings(operations->user_data);
+}

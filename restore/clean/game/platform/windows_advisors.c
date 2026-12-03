@@ -46,6 +46,9 @@
 #include "pharaoh/ui/city_summary_live.h"
 #include "pharaoh/ui/monument_provision_live.h"
 #include "pharaoh/monuments/build_requirements.h"
+#include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/ui/generic_button_input.h"
+#include "pharaoh/ui/generic_button_focus.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -166,6 +169,14 @@ struct PharaohWindowsAdvisors {
     PharaohImageButtonInputState input;
     uint32_t reported;
     uint32_t shown; /* window 7 was drawn last frame */
+    /* Labor page inputs: rows 5C4AB8, priority popup 5C4BB8, wage arrows 5C8D08,
+       priority order scratch 605768. */
+    PharaohGenericButton labor_rows[9],priority_buttons[10];
+    PharaohSquareButtonRecord wage_arrows[2];
+    PharaohGenericButtonInputState generic_input;
+    PharaohLaborActionOperations labor_actions;
+    int32_t labor_order[9];
+    uint8_t labor_fault;
     uint32_t diagnostic_override; /* LOSTTOMB_DIAGNOSTIC_ADVISORS=1 unlocks every tab */
 };
 
@@ -503,6 +514,111 @@ static void draw_military(void *data)
     pharaoh_military_advisor_draw(&a->military);
 }
 
+static uint8_t *labor_player(PharaohWindowsAdvisors *a)
+{
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    return (uint8_t *)(void *)saved->view.players+(uint32_t)*saved->view.current_player*0x49d8u;
+}
+static void labor_estimate_wages(void *data) /* 0x0045A8C0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_city_finance_estimate_wages(a->initialize.finance);
+}
+static void labor_finance_totals(void *data) /* 0x0045A990 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_city_finance_calculate_totals(a->initialize.finance);
+}
+static void labor_finance_tribute(void *data) /* 0x0045A7B0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_city_finance_calculate_tribute(a->initialize.finance);
+}
+/* A native IDIV fault would end the process; the C status stops the chain. */
+static void labor_allocate(void *data) /* 0x00459400 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    a->labor_fault=(uint8_t)(pharaoh_city_labor_allocate_categories(a->initialize.labor)!=
+        PHARAOH_PERCENTAGE_SCALE_VALUE);
+    if(a->labor_fault&&(a->reported&512u)==0) {
+        a->reported|=512u;
+        pharaoh_windows_diagnostic_log("LostTomb: labor allocation divide fault (0x00459400)\n");
+    }
+}
+static void labor_rebuild(void *data) /* 0x004595A0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(!a->labor_fault) pharaoh_city_labor_rebuild_building_shares(a->initialize.labor);
+}
+static void labor_assign(void *data) /* 0x00459670 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(!a->labor_fault) pharaoh_city_labor_assign_buildings(a->initialize.labor,a->initialize.ferry);
+}
+static void labor_row_action(void *data) /* 0x0040A6C0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    PharaohWindowsStartupHost *const h=a->host;
+    h->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    pharaoh_labor_advisor_open_priority((const int32_t *)(const void *)(labor_player(a)+0x2b3c),
+        h->button_parameter,&a->labor_category,&a->priority_limit,a->current_window,
+        &h->graphics.redraw_requested);
+}
+static void labor_priority_action(void *data) /* 0x0040A730 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    PharaohWindowsStartupHost *const h=a->host;
+    h->button_parameter=a->generic_input.selected_primary_parameter;
+    pharaoh_labor_advisor_set_priority((int32_t *)(void *)(labor_player(a)+0x2b3c),
+        h->button_parameter,a->labor_category,a->labor_order,&a->labor_actions,
+        a->current_window,&h->graphics.redraw_requested);
+}
+static void labor_no_action(void *data) /* 0x0051F780 is a RET */
+{
+    (void)data;
+}
+static void labor_wage_action(void *data,uint32_t token) /* 0x0040A1D0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(token!=0x0040a1d0u) return;
+    pharaoh_labor_advisor_change_wages(a->host->button_parameter,
+        (int32_t *)(void *)(labor_player(a)+0x2c08),&a->labor_actions,
+        &a->host->graphics.redraw_requested);
+}
+/* Generic rows 0x00426450, 0x004D6740 (7056C8) and 0x004261D0 at the panel origin. */
+static int32_t labor_generic(PharaohWindowsAdvisors *a,PharaohGenericButton *buttons,int32_t count)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    a->focus=pharaoh_windows_city_ui_generic_focus(h,a->panel_x,a->panel_y,buttons,count,
+        *a->current_window);
+    PharaohGenericButtonInputState *const g=&a->generic_input;
+    g->origin_x=a->panel_x;g->origin_y=a->panel_y;
+    g->cursor_x=m->logical_x;g->cursor_y=m->logical_y;
+    g->left_down=m->left_button_down;g->left_pressed=m->left_button_pressed;
+    g->left_released=m->left_button_released;g->right_down=m->right_button_down;
+    g->right_pressed=m->right_button_pressed;g->right_released=m->right_button_released;
+    g->action_context=a;
+    return pharaoh_generic_buttons_handle_mouse(g,buttons,count);
+}
+static void labor_bind_inputs(PharaohWindowsAdvisors *a)
+{
+    for(int32_t i=0;i<9;++i) /* 0x005C4AB8: x 40..600, y 77+25i, press, parameter i */
+        a->labor_rows[i]=(PharaohGenericButton){{40,(int16_t)(77+25*i),600,(int16_t)(99+25*i)},
+            labor_row_action,labor_no_action,0,PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,i,0};
+    a->priority_buttons[0]=(PharaohGenericButton){{180,256,460,281},labor_priority_action,
+        labor_no_action,0,PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,0,0}; /* 0x005C4BB8 */
+    for(int32_t i=1;i<10;++i)
+        a->priority_buttons[i]=(PharaohGenericButton){{(int16_t)(146+32*i),221,
+            (int16_t)(173+32*i),248},labor_priority_action,labor_no_action,0,
+            PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,i,0};
+    const PharaohSquareButtonRecord wage[2]={ /* 0x005C8D08 */
+        {158,354,18,24,0x0040a1d0u,0,0,0,4,1,0},{182,354,16,24,0x0040a1d0u,0,0,0,4,0,0}};
+    memcpy(a->wage_arrows,wage,sizeof wage);
+    a->labor_actions=(PharaohLaborActionOperations){a,labor_estimate_wages,labor_finance_totals,
+        labor_finance_tribute,labor_allocate,labor_rebuild,labor_assign};
+}
+
 PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHost *h,
     PharaohMissionScene *scene,PharaohWindowsSimulation *simulation,uint8_t *current_window)
 {
@@ -517,6 +633,7 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     memcpy(a->help,native_help,sizeof a->help);
     memcpy(&a->resource_up,native_resource_up,sizeof a->resource_up);
     memcpy(&a->resource_down,native_resource_down,sizeof a->resource_down);
+    labor_bind_inputs(a);
     a->initialize_bound=pharaoh_windows_simulation_bind_advisors(simulation,&a->initialize);
     {
         char flag[4];
@@ -895,7 +1012,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
 {
     if(a==NULL) return 0;
-    if(*a->current_window!=7) {a->shown=0;return 0;}
+    if(*a->current_window!=7&&*a->current_window!=0x2a) {a->shown=0;return 0;}
     PharaohWindowsStartupHost *const h=a->host;
     if(!pharaoh_windows_city_ui_bind_window_draw(h,&a->draw)) return 0;
     bind_draw(a);
@@ -903,6 +1020,25 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
        does), then the foreground 0x00521060, the help button and the page rows. */
     /* The opening frame's request is consumed by the city frame that ran the
        action, so the first window 7 frame also draws the background. */
+    if(*a->current_window==0x2a) {
+        /* 4D71C0 case 0x2A: 520F40, 521080, 5215D0, 521800; foreground 5219C0;
+           input: right click back to window 7, else the 5C4BB8 rows. */
+        if(h->graphics.redraw_requested!=0||a->shown==0) {
+            a->shown=1;
+            pharaoh_advisor_frame_draw(&a->frame);
+            pharaoh_labor_advisor_draw(&a->labor);
+            pharaoh_labor_advisor_draw_categories(&a->labor);
+            pharaoh_labor_priority_popup_draw(&a->labor);
+            h->graphics.redraw_requested=0;
+        }
+        pharaoh_labor_priority_popup_draw_focus(&a->labor);
+        if(h->game_input->mouse.right_button_released!=0) {
+            *a->current_window=7;h->graphics.redraw_requested=1;
+            return 1;
+        }
+        if(a->initialize_bound) (void)labor_generic(a,a->priority_buttons,a->priority_limit+1);
+        return 1;
+    }
     if(h->graphics.redraw_requested!=0||a->shown==0) {
         a->shown=1;
         pharaoh_advisor_window_draw(&a->frame);
@@ -910,7 +1046,10 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     }
     pharaoh_window_advisors_draw_foreground(&a->open_ticks,&h->graphics.redraw_requested);
     a->draw.image_buttons(a->draw.user_data,a->panel_x,(a->panel_height-2)*16+a->panel_y,a->help,1);
-    if(a->current_advisor==1) pharaoh_labor_advisor_draw_categories(&a->labor);
+    if(a->current_advisor==1) {
+        pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->wage_arrows,2); /* 0x004256A0 */
+        pharaoh_labor_advisor_draw_categories(&a->labor);
+    }
     else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_military_advisor_draw_foreground(&a->military);
     else if(a->current_advisor==11&&a->religion_bound)
@@ -932,9 +1071,15 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     if(pharaoh_image_buttons_handle_mouse(a->panel_x,(a->panel_height-2)*16+a->panel_y,
         a->help,1,4,&a->input)!=0) return 1;
     if(mouse->right_button_released!=0) { /* E38DF8 */
-        const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
         *a->current_window=1;h->graphics.redraw_requested=1;
-        ((uint8_t *)(void *)saved->view.players)[(uint32_t)*saved->view.current_player*0x49d8u+0x49ccu]=0;
+        labor_player(a)[0x49ccu]=0;
+        return 1;
+    }
+    if(a->current_advisor==1&&a->initialize_bound) {
+        if(labor_generic(a,a->labor_rows,9)!=0) return 1;
+        pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,a->wage_arrows,2,10);
+        pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,a->wage_arrows,2,
+            labor_wage_action,a);
     }
     return 1;
 }
