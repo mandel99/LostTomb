@@ -302,9 +302,11 @@ static void read_state(void *data,int32_t file)
         r->saved.view.buildings[i].state==3) {
         r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
     }
-    const int16_t *planned=(const int16_t *)(const void *)(r->saved.view.metadata+0x508);
+    /* A mission's planned monuments (three WORDs at metadata+0x508) are admitted while
+     * none is placed: only the advisors read them, and the construction host keeps the
+     * monument tools unbound. A placed monument still needs its unbound providers. */
     const PharaohScenarioPlayerRuntime *player=&r->saved.view.players[*r->saved.view.current_player];
-    for(int32_t i=0;i<3;++i) if(planned[i]!=0 || player->monument_building_ids[i]!=0 || player->monument_definition_ids[i]!=0) {
+    for(int32_t i=0;i<3;++i) if(player->monument_building_ids[i]!=0 || player->monument_definition_ids[i]!=0) {
         r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
     }
     bind_live(r);
