@@ -121,5 +121,9 @@ int32_t pharaoh_windows_city_ui_bind_festival(struct PharaohWindowsStartupHost *
 struct PharaohCitySummaryLive;
 int32_t pharaoh_windows_city_ui_bind_summary(struct PharaohWindowsStartupHost *host,
     struct PharaohCitySummaryLive *summary);
+/* Advisor page 14 background (0x0052B520) owners. */
+struct PharaohAdvisorPanelLive;
+int32_t pharaoh_windows_city_ui_bind_advisor_panel(struct PharaohWindowsStartupHost *host,
+    struct PharaohAdvisorPanelLive *panel);
 
 #endif
