@@ -141,6 +141,9 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3:return 0x00d0563cu;
     case PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES:return 0x00776fb0u;
     case PHARAOH_SCENE_NATIVE_RESOURCE_PRICES:return 0x005d2c48u;
+    case PHARAOH_SCENE_NATIVE_MONUMENT_GOALS:return 0x00784de0u;
+    case PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED:return 0x00784de8u;
+    case PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED:return 0x00784e78u;
     case PHARAOH_SCENE_NATIVE_PLAYER_TITLE:return 0x00784f0cu;
     default:return 0;
     }

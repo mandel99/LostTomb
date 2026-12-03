@@ -44,6 +44,8 @@
 #include "pharaoh/ui/additional_draw_leaves.h"
 #include "pharaoh/religion/building_types.h"
 #include "pharaoh/ui/city_summary_live.h"
+#include "pharaoh/ui/monument_provision_live.h"
+#include "pharaoh/monuments/build_requirements.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -87,6 +89,8 @@ static const uint8_t native_resource_down[24]={0,0,0,0,18,0,24,0,96,199,64,0,0,0
 static const uint8_t native_god_buttons[140]={40,0,67,0,56,2,106,0,160,209,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,40,0,107,0,56,2,146,0,160,209,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,40,0,147,0,56,2,186,0,160,209,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0,40,0,187,0,56,2,226,0,160,209,64,0,128,247,81,0,0,0,0,1,3,0,0,0,0,0,0,0,40,0,227,0,56,2,10,1,160,209,64,0,128,247,81,0,0,0,0,1,4,0,0,0,0,0,0,0};
 /* Pinned 0x005C5878: thirteen 28-byte city summary row rects. */
 static const uint8_t native_summary_rows[364]={60,0,66,0,76,2,86,0,48,209,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,60,0,86,0,76,2,106,0,48,209,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,60,0,106,0,76,2,126,0,48,209,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0,60,0,126,0,76,2,146,0,48,209,64,0,128,247,81,0,0,0,0,1,3,0,0,0,0,0,0,0,60,0,146,0,76,2,166,0,48,209,64,0,128,247,81,0,0,0,0,1,4,0,0,0,0,0,0,0,60,0,166,0,76,2,186,0,48,209,64,0,128,247,81,0,0,0,0,1,5,0,0,0,0,0,0,0,60,0,186,0,76,2,206,0,48,209,64,0,128,247,81,0,0,0,0,1,6,0,0,0,0,0,0,0,60,0,206,0,76,2,226,0,48,209,64,0,128,247,81,0,0,0,0,1,7,0,0,0,0,0,0,0,60,0,226,0,76,2,246,0,48,209,64,0,128,247,81,0,0,0,0,1,8,0,0,0,0,0,0,0,60,0,246,0,76,2,10,1,48,209,64,0,128,247,81,0,0,0,0,1,9,0,0,0,0,0,0,0,60,0,10,1,76,2,30,1,48,209,64,0,128,247,81,0,0,0,0,1,10,0,0,0,0,0,0,0,60,0,30,1,76,2,50,1,48,209,64,0,128,247,81,0,0,0,0,1,11,0,0,0,0,0,0,0,60,0,50,1,76,2,70,1,48,209,64,0,128,247,81,0,0,0,0,1,11,0,0,0,0,0,0,0};
+/* Pinned 0x005C5798: eight 28-byte monument provision row rects. */
+static const uint8_t native_provision_buttons[224]={38,0,58,0,86,2,100,0,112,205,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,38,0,100,0,86,2,142,0,112,205,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,38,0,142,0,86,2,184,0,112,205,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0,38,0,184,0,86,2,226,0,112,205,64,0,128,247,81,0,0,0,0,1,3,0,0,0,0,0,0,0,38,0,226,0,86,2,12,1,112,205,64,0,128,247,81,0,0,0,0,1,4,0,0,0,0,0,0,0,38,0,22,1,86,2,64,1,32,207,64,0,128,247,81,0,0,0,0,1,0,0,0,0,0,0,0,0,38,0,64,1,86,2,106,1,32,207,64,0,128,247,81,0,0,0,0,1,1,0,0,0,0,0,0,0,38,0,106,1,86,2,148,1,32,207,64,0,128,247,81,0,0,0,0,1,2,0,0,0,0,0,0,0};
 static const uint8_t diagnostic_available[15]={1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
 
 struct PharaohWindowsAdvisors {
@@ -152,6 +156,10 @@ struct PharaohWindowsAdvisors {
     PharaohCitySummaryLive summary;
     PharaohMessageTokenContext summary_messages;
     int32_t summary_bound;
+    /* Page 14: background 0x0052B520 and the provision rows 0x0052B6D0. */
+    PharaohAdvisorPanelLive monuments_panel;
+    PharaohMonumentProvisionLive provisions;
+    int32_t monuments_bound;
     /* 785424: 0x80 bytes up to the next global 7854A4, "%s %s" of the name and title. */
     char player_title_name[0x80];
     int32_t coverage_bound;
@@ -469,6 +477,19 @@ static void draw_summary(void *data)
     }
     pharaoh_city_summary_draw_live(&a->summary);
 }
+/* Monuments advisor, page 14 (0x0052B520). */
+static void draw_monuments(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(!a->monuments_bound) {
+        if((a->reported&256u)==0) {
+            a->reported|=256u;
+            pharaoh_windows_diagnostic_log("LostTomb: monuments advisor skipped (owners unbound)\n");
+        }
+        return;
+    }
+    pharaoh_advisor_draw_provision_panel(&a->monuments_panel);
+}
 static void draw_military(void *data)
 {
     PharaohWindowsAdvisors *a=data;
@@ -607,6 +628,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     a->frame.draw_advisor[6]=draw_resources;
     a->frame.draw_advisor[11]=draw_religion;
     a->frame.draw_advisor[13]=draw_summary;
+    a->frame.draw_advisor[14]=draw_monuments;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
@@ -825,6 +847,48 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             pharaoh_windows_simulation_bind_invasion_tokens(a->simulation,&a->summary_messages)&&
             pharaoh_windows_city_ui_bind_summary(h,&a->summary);
     }
+    {
+        /* The scene's 0x0040CC40-family receivers; the four tomb progress
+           methods ignore their receiver (0x00546790 with buildings/walkers). */
+        PharaohMonumentBuildRequirements *const req=
+            pharaoh_mission_scene_build_menu_live(a->scene)->monuments;
+        const int32_t *const required=pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u);
+        a->monuments_panel=(PharaohAdvisorPanelLive){
+            .players=(uint8_t *)(void *)saved->view.players,
+            .player=saved->view.current_player,.origin_x=a->globals.origin_x,
+            .origin_y=a->globals.origin_y,.x=&a->panel_x,.y=&a->panel_y,
+            .width=&a->panel_width,.height=&a->panel_height,.animation=&a->open_ticks,
+            .title_image=GROUP(0x00f5681cu),
+            .font_title_id=a->globals.fonts+PHARAOH_FONT_TITLE, /* F56FB4 */
+            .font_small_id=a->globals.fonts, /* F56F8C */
+            .font_body_id=a->globals.fonts+PHARAOH_FONT_HEADING, /* F56F9C */
+            .text_width=a->globals.text_width,.provision_amounts=required};
+        a->provisions=(PharaohMonumentProvisionLive){.g=&a->globals,.draw=&a->draw,
+            .required=required,
+            .delivered=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,
+                36u*4u),
+            .resource_images=GROUP(0x00f571fcu),.current_player=saved->view.current_player,
+            .players=(const uint8_t *)(const void *)saved->view.players,
+            .goal_definitions=pharaoh_saved_scene_native_symbol(saved,
+                PHARAOH_SCENE_NATIVE_MONUMENT_GOALS,6),
+            .definitions=pharaoh_monument_definitions,
+            .buttons=(const PharaohProvisionButtonRecord *)(const void *)native_provision_buttons,
+            .buildings=saved->view.buildings,.text_height=&h->text_input.drawing.cursor_y,
+            .number_suffix=suffix_space,.percent_suffix=suffix_5e03fc};
+        if(req!=NULL&&req->demand!=NULL) {
+            a->provisions.pyramid=req->demand->pyramid;a->provisions.complex=req->demand->complex;
+            a->provisions.library=req->library;a->provisions.caesareum=req->caesareum;
+            a->provisions.lighthouse=req->lighthouse;a->provisions.small_tomb=req->royal_tombs;
+            a->provisions.medium_tomb=req->royal_tombs;a->provisions.large_tomb=req->royal_tombs;
+            a->provisions.grand_tomb=req->royal_tombs;
+        }
+        a->monuments_bound=req!=NULL&&req->demand!=NULL&&required!=NULL&&
+            a->provisions.delivered!=NULL&&a->provisions.goal_definitions!=NULL&&
+            pharaoh_windows_city_ui_bind_advisor_panel(h,&a->monuments_panel)&&
+            pharaoh_windows_city_ui_bind_summary(h,&a->summary);
+        a->provisions.number_rect=a->summary.number_rect; /* 0x004CD290 */
+    }
 #undef GROUP
 }
 
@@ -851,6 +915,8 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         pharaoh_military_advisor_draw_foreground(&a->military);
     else if(a->current_advisor==11&&a->religion_bound)
         pharaoh_info_draw_secondary_border(&a->festival_border); /* 0x005292B0 */
+    else if(a->current_advisor==14&&a->monuments_bound)
+        pharaoh_monument_provision_draw_live(&a->provisions); /* 0x0052B6D0 */
     else if(a->current_advisor==6&&a->resources_bound)
         pharaoh_resource_list_draw_live(&a->resource_list);
     /* Input, window 7 branch of 0x004D8310: tabs, help, right click. */

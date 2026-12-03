@@ -926,3 +926,7 @@ Page 11 (0x005298E0) reuses the health context: god flags 7848E2 and temple comp
 ## City summary page (13)
 
 Page 13 (0x0052C570): pinned row rects 5C5878, the population page food query context, events 785D70, invasion tokens from the simulation (`pharaoh_windows_simulation_bind_invasion_tokens`), flood settings D38360 and the flood world `season_month` (D386D0, world base D05720), Osiris complex id/count player +0x472C/+0x4478. Number rect 0x004CD290 and the IDIV fault adapter (logs once, stops the page) are city UI adapters. Row clicks are not bound.
+
+## Monuments advisor page (14)
+
+Page 14: background 0x0052B520 (fonts F56FB4/F56F8C/F56F9C via the city UI) and provision rows 0x0052B6D0 in the window 7 foreground. New symbols MONUMENT_GOALS 784DE0, MONUMENT_REQUIRED 784DE8, MONUMENT_DELIVERED 784E78; pinned rows 5C5798 (8 x 28). Progress receivers come from the scene build requirements; the four tomb methods ignore their receiver (0x00546790). Pre-existing gap: the scene never sets `parts` (receiver DWORD+4) of the library/Caesareum/lighthouse progress objects (native 6FD5D8/6FD368/6DE548), so their costs are wrong once such monuments exist.

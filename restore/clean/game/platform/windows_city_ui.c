@@ -38,6 +38,7 @@
 #include "pharaoh/ui/advisor_festival_live.h"
 #include "pharaoh/ui/additional_draw_leaves.h"
 #include "pharaoh/ui/city_summary_live.h"
+#include "pharaoh/ui/advisor_graphs_live.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1493,5 +1494,20 @@ int32_t pharaoh_windows_city_ui_bind_summary(PharaohWindowsStartupHost *h,
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u==NULL||u->images==NULL||summary==NULL) return 0;
     summary->number_rect=summary_number_rect;summary->divide_fault=summary_divide_fault;
+    return 1;
+}
+
+/* Advisor page 14 background 0x0052B520: panel, layout, text and its three fonts. */
+int32_t pharaoh_windows_city_ui_bind_advisor_panel(PharaohWindowsStartupHost *h,
+    PharaohAdvisorPanelLive *c)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||c==NULL||c->font_title_id==NULL||c->font_small_id==NULL||
+        c->font_body_id==NULL) return 0;
+    c->font_title=font(u,*c->font_title_id);c->font_small=font(u,*c->font_small_id);
+    c->font_body=font(u,*c->font_body_id);
+    if(c->font_title==NULL||c->font_small==NULL||c->font_body==NULL) return 0;
+    c->graphics=&u->graphics;c->drawing=u->images;c->panel=&u->info_outer;
+    c->layout=&u->info_layout;c->text=&u->text;
     return 1;
 }
