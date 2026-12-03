@@ -135,6 +135,10 @@ void pharaoh_windows_city_ui_square_input(struct PharaohWindowsStartupHost *host
     void (*action)(void *user_data,uint32_t token),void *user_data);
 void pharaoh_windows_city_ui_square_draw(struct PharaohWindowsStartupHost *host,int32_t x,
     int32_t y,const struct PharaohSquareButtonRecord *buttons,int32_t count);
+/* Native 0x005271F0 (window 7 foreground case 7) over the info layout border owner;
+   focus 7056C8, previous 5F825C. */
+void pharaoh_windows_city_ui_two_button_focus(struct PharaohWindowsStartupHost *host,
+    const int32_t *focus,int32_t *previous_focus,const int32_t *panel_x,const int32_t *panel_y);
 /* The single 0x005C8D38 tax-arrow cell shared by the info panel and finance page 12;
    NULL before the city UI exists. */
 struct PharaohSquareButtonRecord *pharaoh_windows_city_ui_tax_arrows(struct PharaohWindowsStartupHost *host);

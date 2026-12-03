@@ -77,6 +77,7 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED, /* 784DE8, 36 DWORD provisions required */
     PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED, /* 784E78, 36 DWORD provisions delivered */
     PHARAOH_SCENE_NATIVE_PLAYER_TITLE, /* 784F0C, DWORD text 0x98 entry of the player title */
+    PHARAOH_SCENE_NATIVE_GRAPH_MODE, /* 605A40, DWORD population advisor graph layout 0..5 */
 } PharaohSavedSceneNativeSymbol;
 
 /* Runtime-only globals are not serialized and must be owned by the host. */

@@ -145,6 +145,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED:return 0x00784de8u;
     case PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED:return 0x00784e78u;
     case PHARAOH_SCENE_NATIVE_PLAYER_TITLE:return 0x00784f0cu;
+    case PHARAOH_SCENE_NATIVE_GRAPH_MODE:return 0x00605a40u;
     default:return 0;
     }
 }

@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/ui/focus_buttons_live.h"
 #include "pharaoh/ui/unit_panel_live.h"
 
 #include "pharaoh/ui/advisor_graphs_live.h"
@@ -1458,6 +1459,15 @@ void pharaoh_windows_city_ui_square_draw(PharaohWindowsStartupHost *h,int32_t x,
     if(h!=NULL&&h->city_ui!=NULL) resource_square_draw(h->city_ui,x,y,buttons,count);
 }
 /* 0x00426450 then 0x004D6740 over the shared focus and layout cells. */
+void pharaoh_windows_city_ui_two_button_focus(PharaohWindowsStartupHost *h,const int32_t *focus,
+    int32_t *previous_focus,const int32_t *panel_x,const int32_t *panel_y) /* 0x005271F0 */
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL) return;
+    const PharaohLiveTwoButtonFocus c={focus,previous_focus,panel_x,panel_y,
+        &h->graphics.ui_origin_x,&h->graphics.ui_origin_y,&u->info_layout};
+    pharaoh_ui_two_button_focus_refresh(&c);
+}
 int32_t pharaoh_windows_city_ui_generic_focus(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
     PharaohGenericButton *buttons,int32_t count,uint8_t window_key)
 {

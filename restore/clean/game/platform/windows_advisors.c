@@ -40,6 +40,7 @@
 #include "pharaoh/ui/window_extensions_live.h"
 #include "pharaoh/ui/resource_list_live.h"
 #include "pharaoh/ui/list_scroll_live.h"
+#include "pharaoh/ui/economy_actions.h"
 #include "pharaoh/ui/advisor_festival_live.h"
 #include "pharaoh/ui/additional_draw_leaves.h"
 #include "pharaoh/religion/building_types.h"
@@ -135,7 +136,6 @@ struct PharaohWindowsAdvisors {
     PharaohHistoryGraphLive population_history;
     PharaohFoodSupplyQueryContext population_food;
     PharaohPopulationAdvisorLive population;
-    int32_t population_mode;
     int32_t population_bound;
     PharaohRatingsAdvisorLive ratings;
     PharaohTabStripContext rating_tabs;
@@ -173,6 +173,11 @@ struct PharaohWindowsAdvisors {
        priority order scratch 605768. */
     PharaohGenericButton labor_rows[9],priority_buttons[10];
     PharaohSquareButtonRecord wage_arrows[2];
+    PharaohGenericButton page_buttons[15][20]; /* window 7 rows per advisor (0x004D8310 counts) */
+    PharaohGenericButton religion_gods[5]; /* 0x005C59E8 */
+    PharaohGenericButton resource_rows[18]; /* 0x006032E8 */
+    int32_t graph_previous_focus; /* 0x005F825C */
+    uint32_t unhosted_logged; /* one-time log bits per unhosted action */
     PharaohGenericButtonInputState generic_input;
     PharaohLaborActionOperations labor_actions;
     int32_t labor_order[9];
@@ -598,6 +603,43 @@ static void finance_tax_action(void *data,uint32_t token) /* 0x0040A260 */
         (int32_t *)(void *)(labor_player(a)+0x08),finance_estimate_taxes,&a->labor_actions,
         &a->host->graphics.redraw_requested);
 }
+/* Actions whose target window the host does not draw yet: log once and skip. */
+static void advisor_unhosted(PharaohWindowsAdvisors *a,uint32_t bit,const char *what)
+{
+    if(a->unhosted_logged&bit) return;
+    a->unhosted_logged|=bit;
+    char line[160];
+    snprintf(line,sizeof line,"LostTomb: advisor action %s not hosted (see NEXT.md)\n",what);
+    pharaoh_windows_diagnostic_log(line);
+}
+static void population_graph_action(void *data) /* 0x0040A8A0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    int32_t *const mode=(int32_t *)(void *)a->population.mode;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    PharaohEconomyState e={0};
+    e.trade_direction=(uint32_t)*mode;e.button_parameter=(uint32_t)a->host->button_parameter;
+    e.selection_marker=(uint32_t)a->graph_previous_focus;
+    pharaoh_economy_trade_direction(&e);
+    *mode=(int32_t)e.trade_direction;a->graph_previous_focus=(int32_t)e.selection_marker;
+    if(e.redraw_requested) a->host->graphics.redraw_requested=1;
+}
+static void resource_filter_action(void *data) /* 0x00559860 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    a->host->graphics.redraw_requested=1;
+    uint8_t *const flag=labor_player(a)+0x49cc;
+    *flag=(uint8_t)(*flag==0);
+}
+static void resource_back_action(void *d){advisor_unhosted(d,1u,"0x00559890 (empire map 0x00409FA0)");}
+static void resource_select_action(void *d){advisor_unhosted(d,2u,"0x00559820 (window 40)");}
+static void religion_festival_action(void *d){advisor_unhosted(d,4u,"0x0040AA50 (festival window)");}
+static void religion_god_action(void *d){advisor_unhosted(d,8u,"0x0040D1A0 (window 80)");}
+static void summary_row_action(void *d){advisor_unhosted(d,16u,"0x0040D130 (window 0x4F)");}
+static void monument_send_action(void *d){advisor_unhosted(d,32u,"0x0040CD70 (resource dialog)");}
+static void monument_goto_action(void *d){advisor_unhosted(d,64u,"0x0040CF20 (monument go-to)");}
+static void request_action(void *d){advisor_unhosted(d,128u,"0x0040AD00..0x0040AE10 (request dialogs)");}
 /* Generic rows 0x00426450, 0x004D6740 (7056C8) and 0x004261D0 at the panel origin. */
 static int32_t labor_generic(PharaohWindowsAdvisors *a,PharaohGenericButton *buttons,int32_t count)
 {
@@ -628,6 +670,29 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     const PharaohSquareButtonRecord wage[2]={ /* 0x005C8D08 */
         {158,354,18,24,0x0040a1d0u,0,0,0,4,1,0},{182,354,16,24,0x0040a1d0u,0,0,0,4,0,0}};
     memcpy(a->wage_arrows,wage,sizeof wage);
+#define ROW(x1,y1,x2,y2,act,p) (PharaohGenericButton){{x1,y1,x2,y2},act,labor_no_action,0,    PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,p,0}
+    PharaohGenericButton *const pop=a->page_buttons[7]; /* 0x005C5130 */
+    pop[0]=ROW(503,61,607,116,population_graph_action,0);
+    pop[1]=ROW(503,161,607,216,population_graph_action,1);
+    PharaohGenericButton *const req=a->page_buttons[4]; /* 0x005C5368 */
+    req[0]=ROW(320,353,570,373,request_action,0);req[1]=ROW(70,393,570,413,request_action,0);
+    req[2]=ROW(320,332,570,352,request_action,0);
+    for(int16_t i=0;i<5;++i) req[3+i]=ROW(38,(int16_t)(96+42*i),598,(int16_t)(136+42*i),request_action,i);
+    a->page_buttons[11][0]=ROW(102,348,402,368,religion_festival_action,0); /* 0x005C5168 */
+    for(int16_t i=0;i<5;++i) /* 0x005C59E8 */
+        a->religion_gods[i]=ROW(40,(int16_t)(67+40*i),568,(int16_t)(106+40*i),religion_god_action,i);
+    for(int16_t i=0;i<12;++i) /* 0x005C5878 */
+        a->page_buttons[13][i]=ROW(60,(int16_t)(66+20*i),588,(int16_t)(86+20*i),summary_row_action,i);
+    for(int16_t i=0;i<5;++i) /* 0x005C5798 */
+        a->page_buttons[14][i]=ROW(38,(int16_t)(58+42*i),598,(int16_t)(100+42*i),monument_send_action,i);
+    for(int16_t i=0;i<3;++i)
+        a->page_buttons[14][5+i]=ROW(38,(int16_t)(278+42*i),598,(int16_t)(320+42*i),monument_goto_action,i);
+    a->resource_rows[0]=ROW(400,398,600,421,resource_filter_action,1); /* 0x006032E8 */
+    a->resource_rows[1]=ROW(150,398,350,421,resource_back_action,1);
+    a->resource_rows[2]=ROW(506,0,606,0,labor_no_action,0);
+    for(int16_t i=0;i<15;++i)
+        a->resource_rows[3+i]=ROW(26,(int16_t)(56+22*i),506,(int16_t)(76+22*i),resource_select_action,i);
+#undef ROW
     a->labor_actions=(PharaohLaborActionOperations){a,labor_estimate_wages,labor_finance_totals,
         labor_finance_tribute,labor_allocate,labor_rebuild,labor_assign};
 }
@@ -852,7 +917,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .scale=&a->graph_scale,.shift=&a->graph_shift,.clip_bottom=&a->graph_clip_bottom,
             .screen_height=a->globals.screen_height,.origin_x=a->globals.origin_x,
             .origin_y=a->globals.origin_y,.image_base=GROUP(0x00f56904u),
-            .font_id=a->globals.fonts-2}; /* F56F84 */
+            .font_id=a->globals.fonts-2,.suffix=suffix_space}; /* F56F84, suffix 57C048 */
         a->population_histories[0]=(const PharaohPopulationHistory *)(const void *)(players+0x3c);
         a->population_histories[1]=(const PharaohPopulationHistory *)(const void *)(players+0x49d8u+0x3c);
         a->graph_calendar=(PharaohPopulationGraphContext){
@@ -867,15 +932,15 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .histories=a->population_histories,.text_width=a->globals.text_width,
             .user=a,.year=population_year};
         a->population=(PharaohPopulationAdvisorLive){.g=&a->globals,.draw=&a->draw,
-            .mode=&a->population_mode,.portrait=GROUP(0x00f5681cu),
+            .mode=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_GRAPH_MODE,4),.portrait=GROUP(0x00f5681cu),
             .graph_background=GROUP(0x00f55c5cu),.bullet=GROUP(0x00f5690cu),
             .current_player=(const int32_t *)(const void *)saved->view.current_player,
             .players=players,.scenario_no_food=pharaoh_saved_scene_native_symbol(saved,
                 PHARAOH_SCENE_NATIVE_FOOD_EDITOR,4),.suffix=suffix_space,
             .graph_age=population_graph_history,.graph_census=population_graph_age,
             .graph_history=population_graph_census,.food_supply=population_food_supply,
-            .amount=military_amount,.multiline=military_multiline,.divide_fault=population_divide_fault};
-        a->population_bound=a->population.scenario_no_food!=NULL&&
+            .amount=military_amount,.multiline=military_multiline,.divide_fault=population_divide_fault,.user=a};
+        a->population_bound=a->population.scenario_no_food!=NULL&&a->population.mode!=NULL&&
             pharaoh_windows_city_ui_bind_advisor_graphs(h,&a->graphs,&a->graph_number);
     }
     a->requests=(PharaohRequestListOperations){.user_data=a,.next=request_next,
@@ -1065,6 +1130,9 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     }
     else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_military_advisor_draw_foreground(&a->military);
+    else if(a->current_advisor==7&&a->population_bound)
+        pharaoh_windows_city_ui_two_button_focus(h,&a->focus,&a->graph_previous_focus,
+            &a->panel_x,&a->panel_y); /* 0x005271F0 */
     else if(a->current_advisor==12&&pharaoh_windows_city_ui_tax_arrows(h)!=NULL)
         pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,
             pharaoh_windows_city_ui_tax_arrows(h),2); /* 0x004D7D14 */
@@ -1096,6 +1164,25 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,a->wage_arrows,2,10);
         pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,a->wage_arrows,2,
             labor_wage_action,a);
+    }
+    else if(a->current_advisor==6&&a->resources_bound) { /* 0x004DC24D */
+        const int32_t rows=*a->resource_list.resource_count;
+        const int32_t n=(rows>15?15:rows)+3;
+        if(labor_generic(a,a->resource_rows,n)==0) {
+            a->resource_scroll.input.mouse_x=&h->game_input->mouse.logical_x;
+            a->resource_scroll.input.mouse_y=&h->game_input->mouse.logical_y;
+            a->resource_scroll.input.mouse_active=&h->game_input->mouse.left_button_down;
+            a->resource_scroll.input.redraw=&h->graphics.redraw_requested;
+            (void)pharaoh_ui_player_list_scroll_click(&a->resource_scroll); /* 0x0055BB90 */
+        }
+    }
+    else if((a->current_advisor==7&&a->population_bound)||a->current_advisor==4||
+        (a->current_advisor==11&&a->religion_bound)||(a->current_advisor==13&&a->summary_bound)||
+        (a->current_advisor==14&&a->monuments_bound)) {
+        static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};
+        if(labor_generic(a,a->page_buttons[a->current_advisor],counts[a->current_advisor])!=0)
+            return 1;
+        if(a->current_advisor==11) (void)labor_generic(a,a->religion_gods,5);
     }
     else if(a->current_advisor==12&&a->initialize_bound&&
         pharaoh_windows_city_ui_tax_arrows(h)!=NULL) { /* 0x004DC459 */

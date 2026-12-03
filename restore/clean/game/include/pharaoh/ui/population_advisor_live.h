@@ -19,6 +19,7 @@ typedef struct PharaohPopulationAdvisorLive {
     void (*multiline)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 004D6160 */
     /* Native IDIV faults for invalid divisor/overflow. This adapter must not return normally. */
     void (*divide_fault)(void *);
+    void *user; /* user data of the callbacks above; draw operations keep their own */
 } PharaohPopulationAdvisorLive;
 void pharaoh_population_advisor_draw_live(const PharaohPopulationAdvisorLive *c); /* 00525CB0 */
 #endif
