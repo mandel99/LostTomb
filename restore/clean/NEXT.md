@@ -1407,3 +1407,36 @@ diagnostic mouse does not drive window 0x30, so its buttons cannot be pressed
 in the harness. The main-menu draw is skipped once the window is 13, and the
 refresh never clears the back buffer, so the menu frame should stay behind the
 panel the same way the city does, but that is reasoning, not a measurement.
+
+## Top-menu row sweep (2026-12-04)
+
+Every row of all four headers was driven with the scripted diagnostic mouse
+over mission 0 and reaches its native owner:
+
+- File: New game (`pharaoh_menu_restart`, 1 -> 48 -> 47 -> 0), Replay mission,
+  Load (1 -> 13), Save (1 -> 13), Delete (1 -> 13), Exit game.
+- Options: the display and sound rows, `pharaoh_settings_speed_open`
+  (1 -> 12), and the four toggles `pharaoh_menu_toggle_classical_names`,
+  `pharaoh_menu_toggle_autosave`, `pharaoh_menu_toggle_pyramid_speedup` and
+  the tooltip cycle, which keep the dropdown open (keep 1) as the native rows
+  do.
+- Help: `pharaoh_menu_cycle_tooltips`, `pharaoh_menu_toggle_warnings`, the
+  help contents and `pharaoh_menu_about` (1 -> 5).
+- Overseers: all twelve rows dispatch 0x0040A0E0 and open window 7, with no
+  advisor reporting unbound owners.
+
+What is left is inside the subsystems the rows lead to, not in the menu:
+- the saved-game I/O, 0x004D5100 and 0x004D4E20. Their contexts
+  (`PharaohSaveLoadLive`, `PharaohScenarioSaveLive`) need the saved-game read
+  and initialize contexts, the lowio and compression state, the heap
+  allocator, the grid reset, the undo maintenance and the city warning
+  context, none of which has a host binding yet. This is the save-format
+  subsystem, not menu work, and the replay row's two load branches wait on
+  the same owner;
+- the campaign profile write 0x0041B8A0;
+- the request buttons 0x004C5CE0. 0x004C5BF0 sets their mask 0x00D3B186 from
+  the current city message record at 0x00E9524E + 0x30 * 0x00E951E4, and only
+  when it opens as a message; the Help path passes zero, so the arm belongs
+  to a city request event, not to the top menu;
+- the phrase formatter 0x00448330, which needs the catalogue 0x00784F20 that
+  nothing loads.
