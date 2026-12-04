@@ -21,6 +21,12 @@ const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(
 int32_t *pharaoh_windows_mission_runtime_tool_cell(
     struct PharaohWindowsMissionRuntime *runtime);
 
+/* The live native 0x007027B4 byte (game is a replay) of the loaded scene,
+   which 0x00418510 reads and its custom-map branch clears. NULL without a
+   runtime or a scene. */
+uint8_t *pharaoh_windows_mission_runtime_replay_cell(
+    struct PharaohWindowsMissionRuntime *runtime);
+
 int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWindowsMissionRuntime *runtime);
 int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMissionRuntime *);
 #endif

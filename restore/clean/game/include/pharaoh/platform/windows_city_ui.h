@@ -116,6 +116,10 @@ void pharaoh_windows_city_ui_draw_wrapped_string(struct PharaohWindowsStartupHos
    native dialog mode: 0 save, 1 load, 2 delete. */
 void pharaoh_windows_city_ui_bind_file_dialog_hook(struct PharaohWindowsStartupHost *host,
     void (*open_file_dialog)(void *user_data,int32_t mode),void *user_data);
+/* File row 2 (0x00418510): the campaign replay owner, bound by the host that
+   owns the campaign state. */
+void pharaoh_windows_city_ui_bind_replay_hook(struct PharaohWindowsStartupHost *host,
+    void (*mission_replay)(void *user_data),void *user_data);
 
 /* Advisor page 6: header 0x00559E10 owners and the resource list 0x0055A0E0 adapters
    (square buttons 0x00425E80/0x00425C40/0x004256A0, scroll action 0x0040C760,

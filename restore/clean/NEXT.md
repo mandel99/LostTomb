@@ -1146,3 +1146,50 @@ Checked with the same per-row log, from the city in mission 0:
 So every top-menu row except File 2 now reaches its owner. File 2 and the dialog's OK
 both wait on the same missing piece: a host owner for 0x004D5100 (`PharaohSaveLoadLive`)
 and 0x004D4E20 (`PharaohScenarioSaveLive`).
+
+## File row 2 hosted: the campaign replay 0x00418510 (2026-12-04)
+
+Every top-menu row now reaches its owner. The globals of 0x00418510 were read out
+of the pinned image (Pharaoh.exe sha256 fde7cd65..., bytes 0x00418510..0x00418632)
+and each one mapped to a live host cell:
+
+| native | meaning | host cell |
+| --- | --- | --- |
+| 0x00E38EBC | scenario mode | `host->settings.is_custom_scenario` |
+| 0x006059E8 | pending load | the mission runtime's construction tool cell |
+| 0x007027B4 | game is replay | the scene's `view.game_is_replay` |
+| 0x006FDCB4 | briefing flag | `dispatch->mission_briefing_flag_6fdcb4` (new, no other owner) |
+| 0x00605A3C | selection flag | `dispatch->menu_selection_flag_605a3c` |
+| 0x006DE515 | selection byte | `dispatch->menu_selection_flag_6de515` |
+| 0x00E37078 | custom-map name | `dispatch->file_dialog_alternate_name` |
+| 0x00E38DDA / 0x00E38DCA | window / redraw | the refresh cell and the graphics byte |
+| 0x005169C0 | save path | `pharaoh_player_directory_path` |
+
+Operations: the file open/close are the dispatch's own, `show_main_menu` is the
+host hook and `begin_briefing` is `campaign_menu_begin_briefing`. The two load
+owners stay unbound and are logged once each: 0x004D5100 (replay save) and the
+custom-map load; their branches leave the running game in place.
+
+Fixed while wiring it: `campaign_menu_begin_briefing` destroyed the mission runtime
+in place. The replay row reaches it from inside the mission frame, whose city UI
+still holds the scene, so that was a use-after-free (0xC0000005 a few frames later).
+The runtime is now released at the top of the next dispatch frame
+(`mission_runtime_release_pending`).
+
+Added diagnostics: one line per window change, written at the top of the dispatch
+frame because several window branches return before its end; one line when the
+briefing runtime is created, when its load fails, and when the briefing is first
+drawn.
+
+Verified in mission 0 with one scripted run, reading only the log: Options > sound
+settings (0x0b, volume arrow, OK back to 1), Help > Help (window 5, right click
+back), Overseers (window 7, right click back), then File > Replay mission:
+window 1 -> 4 (the 1000 ms transition) -> 53, the briefing runtime is created, the
+mission reloads and the briefing is drawn. That is the native path for a campaign
+mission that is not a replay.
+
+Left for the save/load subsystem, not for the menu: 0x004D5100 (`PharaohSaveLoadLive`)
+and 0x004D4E20 (`PharaohScenarioSaveLive`) have no host owner, so the dialog's OK
+(0x00402720) and the replay row's two load branches do nothing. The mission scene
+factory also still accepts only mission 0, so an arbitrary save could not be read
+even with those owners bound.

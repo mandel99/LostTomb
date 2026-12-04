@@ -43,6 +43,10 @@ typedef struct PharaohWindowsMenuState {
        the dialog owner, bound by the host that owns the saved-game list. */
     void (*open_file_dialog)(void *user_data, int32_t mode);
     void *open_file_dialog_user;
+    /* File row 2 (0x00418510 campaign continue/replay): the owner bound by
+       the host that holds the campaign and scene state. */
+    void (*mission_replay)(void *user_data);
+    void *mission_replay_user;
     const PharaohCityMessageQueueContext *messages;
 } PharaohWindowsMenuState;
 
