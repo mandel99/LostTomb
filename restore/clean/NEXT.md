@@ -1617,3 +1617,47 @@ Rows are at y = 36 + (row - 1) * 20 in logical coordinates; the dialog's own
 controls are at the 640x480 origin (192,144), so its rows start at screen
 (352,272) with a 16-pixel pitch and its cancel and accept sit at (536,479)
 and (584,479).
+
+## The three remaining dialog owners are not top-menu rows (2026-12-04)
+
+The record above claimed the phrase formatter 0x00448330 "needs the catalogue
+0x00784F20 that nothing loads". That is wrong, and the pinned executable says
+what does load it.
+
+0x004482C0 jumps to 0x004482D0, which stores the token table pointer
+0x005D2EC8 into the static object 0x00784F34 that 0x00448370 already shares.
+0x004482E0 calls 0x004482F0, which constructs the second static object
+0x00784F20 with 0x004CBA60 over "EVENTMSG.TXT" (0x005D9A2C) and the id/name
+table 0x005D3010, then falls into 0x00448310, which registers the destructor
+stub 0x00448320 (0x004CBD70 on 0x00784F20) with the CRT exit list 0x00561953.
+0x005D3010 is a table of {id, name} pairs: 0x005D965C is
+"PHRASE_egyptian_city_attacked_last_reminder_C" and 0x005D968C its _P twin.
+The shipped eventmsg.txt opens with ";REQUESTS,   _P=Pharaoh is requestor,
+_C=city itself is requestor", so the catalogue holds the request phrases and
+the CRT static initializer, not any menu row, fills it.
+
+0x00448330 itself is now complete C, `pharaoh_event_phrase_format`: it clears
+the destination, looks the id up with 0x004CBDB0
+(`pharaoh_text_pointer_table_get`) over 0x00784F20 and expands the phrase with
+0x004CB980 (`pharaoh_token_expand`) over 0x00784F34. Both callees were already
+translated; only the composition was missing. The host still reports once
+instead of calling it, because the EVENTMSG.TXT parser 0x004CBA60 has no C
+owner and an empty table would format every id to an empty string. The report
+now names that parser rather than the formatter.
+
+Its seven native callers are 0x004C5EC8, 0x004C5EFC, 0x004C5F2C, 0x004C6CE1,
+0x004C6D11, 0x004C6D41 and 0x004E1C36 - the city request-event dialogs, the
+same arm as the request buttons 0x004C5CE0, whose mask 0x00D3B186 the Help
+path leaves zero. Verified on the current build: mission 0, Help > Table of
+Contents dispatches pharaoh_menu_help, window 1 -> 5 opens and neither the
+phrase-table nor the request-button diagnostic is logged.
+
+The short save 0x004D5520 has exactly one native caller, 0x00409A97 inside
+0x004099B0, which is gated on 0x00D3B198 == 1 and builds "maps\<name>" from
+the prefix 0x0057626C and the editor name buffer 0x00E37078 before choosing
+0x004DE600 or 0x004D5520. That is the mission editor's save-map dialog, not
+the city top menu; the File menu's Save reaches 0x004D4E20 only.
+
+So all three owners the top-menu goal still listed as open belong to the city
+request events and to the map editor. No top-menu row reaches any of them, and
+0x004D5520 and 0x00448330 are both complete C waiting for their own hosts.

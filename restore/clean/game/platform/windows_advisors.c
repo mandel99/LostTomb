@@ -1583,11 +1583,19 @@ static void dialog_report(PharaohWindowsAdvisors *a,uint32_t bit,const char *lin
     a->dialog_reported|=bit;
     pharaoh_windows_diagnostic_log(line);
 }
+/* 0x00448330 is complete C (`pharaoh_event_phrase_format`), but its phrase
+   table is the static object 0x00784F20 that the CRT initializer 0x004482E0
+   fills from EVENTMSG.TXT through 0x004CBA60, and that parser has no C owner
+   yet. Without the table every id would format to an empty string anyway, so
+   the host reports once instead of calling the formatter with an empty table.
+   Only the city request events 0x004C5EC8/0x004C6CE1/0x004E1C36 reach it; no
+   top-menu row does. */
 static void dialog_format(void *data,int32_t id,char *out,int32_t size)
 {
     (void)id;
     dialog_report(data,DIALOG_MISSING_FORMAT,
-        "LostTomb: message dialog phrase format 0x00448330 unbound\n");
+        "LostTomb: request phrase table 0x00784F20 has no EVENTMSG.TXT loader "
+        "0x004CBA60\n");
     if(out!=NULL&&size>0) out[0]=0;
 }
 static void dialog_city(void *data)
