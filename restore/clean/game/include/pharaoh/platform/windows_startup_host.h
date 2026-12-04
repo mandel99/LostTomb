@@ -295,8 +295,8 @@ int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *h
    notice_countdown the 0x00D3B1B3 byte the draw decrements. */
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
-    int32_t first_visible, int32_t selected_row, int32_t dialog_mode,
-    uint8_t *notice_countdown);
+    int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
+    uint8_t *notice_countdown, const char *name_field);
 int32_t pharaoh_windows_startup_host_draw_message_box(
     PharaohWindowsStartupHost *host, PharaohMessageBoxState *state,
     const char *title, const char *body, uint32_t type);

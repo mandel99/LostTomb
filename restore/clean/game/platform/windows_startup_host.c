@@ -1641,13 +1641,12 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
 
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
-    int32_t first_visible, int32_t selected_row, int32_t dialog_mode,
-    uint8_t *notice_countdown)
+    int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
+    uint8_t *notice_countdown, const char *name_field)
 {
     enum { VISIBLE_ROWS = 12 };
     const int32_t origin_x = (host->graphics.render_width - 640) / 2;
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
-    const uint32_t background = menu_group_image(host, 31);
     const PharaohPanelFrameOperations panel = {
         host, draw_menu_image,
         (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_OUTER_PANEL), 0
@@ -1657,9 +1656,9 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
         (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_INNER_PANEL)
     };
 
-    (void)host->graphics_operations.fill_surface(host,
-        host->graphics.back_buffer_surface, DDBLT_COLORFILL | DDBLT_WAIT, 0);
-    draw_menu_image(host, (int32_t)background, origin_x, origin_y);
+    /* Native 0x00532340 clears nothing and draws no group 31 background: it
+       raises the ui redraw 0x00E38DC9 and starts straight at the outer panel,
+       so whatever the previous frame left behind stays visible. */
     pharaoh_panel_frame_draw(&panel, origin_x + 128, origin_y + 40, 24, 21);
     pharaoh_inner_panel_frame_draw(&inner, origin_x + 144,
         origin_y + 80, 20, 2);
@@ -1681,6 +1680,8 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
         draw_menu_language(host, 43, entry, origin_x + 160, origin_y + 50,
             304, 640, color);
     }
+    (void)high_score_draw_language(host, 43, 5, origin_x + 224,
+        origin_y + 342, 635, 0xf800);
     for (int32_t row = 0; row < VISIBLE_ROWS; ++row) {
         const int32_t index = first_visible + row;
         const char *const name = pharaoh_file_list_name(files, index);
@@ -1693,30 +1694,13 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
             if (extension != NULL && _stricmp(extension, ".sav") == 0) {
                 *extension = '\0';
             }
+            /* Native 0x00532340 highlights the hovered row 0x007056C8,
+               not the selected file. */
             high_score_draw_text(host, display_name, origin_x + 160,
                 origin_y + 130 + row * 16,
-                index == selected_row ? 637 : 635, 0);
+                row + 1 == hovered_row ? 637 : 635, 0);
         }
     }
-    {
-        const char *selected = selected_row >= 0 ?
-            pharaoh_file_list_name(files, selected_row) :
-            host->default_name_2;
-        if (selected != NULL) {
-            char display_name[260];
-            char *extension;
-            (void)strncpy_s(display_name, sizeof(display_name), selected,
-                _TRUNCATE);
-            extension = strrchr(display_name, '.');
-            if (extension != NULL && _stricmp(extension, ".sav") == 0) {
-                *extension = '\0';
-            }
-            high_score_draw_text(host, display_name, origin_x + 160,
-                origin_y + 90, 637, 0);
-        }
-    }
-    (void)high_score_draw_language(host, 43, 5, origin_x + 224,
-        origin_y + 342, 635, 0xf800);
     draw_menu_image(host, (int32_t)menu_group_image(host, 365) + 4,
         origin_x + 344, origin_y + 335);
     draw_menu_image(host, (int32_t)menu_group_image(host, 365),
@@ -1725,6 +1709,12 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
         origin_x + 464, origin_y + 120);
     draw_menu_image(host, (int32_t)menu_group_image(host, 365) + 12,
         origin_x + 464, origin_y + 300);
+    /* Native 0x00532340 draws the live name field 0x00E37100 here, after the
+       buttons, not the selected list entry. */
+    if (name_field != NULL) {
+        high_score_draw_text(host, name_field, origin_x + 160,
+            origin_y + 90, 637, 0);
+    }
     if (files->count > VISIBLE_ROWS) {
         int32_t thumb_x;
         int32_t thumb_y;

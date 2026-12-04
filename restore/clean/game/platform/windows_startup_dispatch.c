@@ -1529,13 +1529,17 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             origin_x, origin_y, saved_game_row_rects, 12,
             dispatch->input.mouse_x, dispatch->input.mouse_y, &focus_state);
 
-        if (dispatch->host->graphics.redraw_requested != 0) {
+        /* 0x007056C8 is the hovered row the draw highlights, so a new hover
+           redraws just as a requested repaint does. */
+        if (focused != dispatch->file_dialog_focus_7056c8 ||
+            dispatch->host->graphics.redraw_requested != 0) {
+            dispatch->file_dialog_focus_7056c8 = focused;
             pharaoh_windows_startup_host_draw_saved_game_list(dispatch->host,
                 &dispatch->saved_game_files,
-                dispatch->saved_game_first_visible,
-                dispatch->saved_game_selected_row,
+                dispatch->saved_game_first_visible, focused,
                 (int32_t)dispatch->file_dialog_mode,
-                &dispatch->saved_game_error_countdown);
+                &dispatch->saved_game_error_countdown,
+                (const char *)(const void *)dispatch->file_dialog_name);
         }
         if (dispatch->input.mouse_right_went_up != 0 &&
             dispatch->right_press_window == 0x0d) {
@@ -1547,15 +1551,12 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         } else if (dispatch->left_pressed_this_frame != 0 &&
             dispatch->left_press_window == 0x0d) {
             if (focused > 0) {
-                const int32_t selected =
-                    pharaoh_load_dialog_select_visible(
-                        &dispatch->saved_game_files,
-                        dispatch->saved_game_first_visible, focused - 1);
-                if (selected >= 0) {
-                    dispatch->saved_game_selected_row = selected;
-                    dispatch->saved_game_error_countdown = 0;
-                    dispatch->host->graphics.redraw_requested = 1;
-                }
+                /* The row callback 0x00402A80 copies the name into the field
+                   0x00E37100 and puts the caret at its end, which is what the
+                   OK 0x00402720 then reads. */
+                dispatch->host->button_parameter = focused - 1;
+                pharaoh_load_save_select_row(&dispatch->load_save);
+                dispatch->host->graphics.redraw_requested = 1;
             } else if (dispatch->input.mouse_x >= origin_x + 464 &&
                 dispatch->input.mouse_x < origin_x + 498 &&
                 dispatch->saved_game_files.count > 12) {
