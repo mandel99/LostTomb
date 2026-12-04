@@ -186,3 +186,9 @@ static void *native_at_address(const PharaohSavedSceneStorage *storage, uint32_t
     }
     return NULL;
 }
+
+void *pharaoh_saved_scene_native_address(const PharaohSavedSceneStorage *storage,
+    uint32_t address, uint32_t bytes)
+{
+    return native_at_address(storage, address, bytes);
+}

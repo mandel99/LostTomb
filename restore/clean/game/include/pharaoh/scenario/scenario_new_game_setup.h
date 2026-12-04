@@ -25,16 +25,21 @@ typedef struct PharaohScenarioInvasionResetContext {
     /* Native globals: 0x0078A634 and 0x005D9A40. */
     uint8_t *invasion_search_flag;
     int32_t *current_event_index;
-    /* Five contiguous native DWORDs beginning at 0x00D0562C. */
-    uint32_t *invasion_amounts;
+    /* 0x00D0562C, 0x00D05630, 0x00D05634, 0x00D05638 and 0x00D0563C. The
+       original keeps them contiguous; this reconstruction stores each in its
+       own saved chunk, so each cell is held on its own. */
+    uint32_t *invasion_amounts[5];
 } PharaohScenarioInvasionResetContext;
 
 void pharaoh_scenario_invasion_amounts_clear(
     PharaohScenarioInvasionResetContext *context);
 
 typedef struct PharaohScenarioWalkerNameInitContext {
-    /* Native DWORD range 0x00D05640–0x00D056E0, written high to low. */
-    uint32_t (*name_ids)[41];
+    /* Native DWORD range 0x00D05640–0x00D056E0, written high to low. Each
+       DWORD is its own saved chunk here, and the chunks run in the opposite
+       order to the native addresses, so the cells are held one by one and
+       index 0 is 0x00D05640. */
+    uint32_t *name_ids[41];
     /* Native CRT seed at 0x00604950. */
     PharaohCrtRandom *random;
 } PharaohScenarioWalkerNameInitContext;
@@ -43,11 +48,15 @@ void pharaoh_scenario_walker_name_init(
     PharaohScenarioWalkerNameInitContext *context);
 
 typedef struct PharaohScenarioRuntimeStateResetContext {
-    uint32_t (*words_78d7a0)[17];
-    uint32_t (*words_78d5c0)[12];
+    /* 0x0078D7A0 and 0x0078D5C0 are native address ranges that this
+       reconstruction splits over separate saved chunks - 0x0078D7BC, the
+       current year, is one of them - so every cell the reset writes is held
+       on its own. A NULL cell is one the storage does not carry. */
+    uint32_t *words_78d7a0[17];
+    uint32_t *words_78d5c0[12];
     uint32_t *word_78d78c;
-    uint32_t (*words_78d3ec)[51];
-    uint32_t (*words_78d4b8)[51];
+    uint32_t *words_78d3ec[51];
+    uint32_t *words_78d4b8[51];
 } PharaohScenarioRuntimeStateResetContext;
 
 void pharaoh_scenario_runtime_state_reset(

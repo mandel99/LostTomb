@@ -89,7 +89,8 @@ void pharaoh_scenario_invasion_amounts_clear(
     } while (event != NULL);
 
     for (index = 0; index < 5; ++index)
-        context->invasion_amounts[index] = 0;
+        if (context->invasion_amounts[index] != NULL)
+            *context->invasion_amounts[index] = 0;
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004B58D0. */
@@ -99,8 +100,10 @@ void pharaoh_scenario_walker_name_init(
     uint32_t index;
 
     for (index = 0; index < 41; ++index) {
-        (*context->name_ids)[40 - index] =
+        const uint32_t value =
             pharaoh_crt_random_next(context->random) & UINT32_C(0x0f);
+        if (context->name_ids[40 - index] != NULL)
+            *context->name_ids[40 - index] = value;
     }
 }
 
@@ -113,6 +116,11 @@ static uint32_t terminated_size(const char *text)
     return size;
 }
 
+static void store(uint32_t *cell, uint32_t value)
+{
+    if (cell != NULL) *cell = value;
+}
+
 /* Complete typed C translation of Pharaoh.exe 0x00451BE0.
  * Global dword widths and array bounds are taken from the native stores. */
 void pharaoh_scenario_runtime_state_reset(
@@ -120,26 +128,28 @@ void pharaoh_scenario_runtime_state_reset(
 {
     uint32_t index;
 
-    (*state->words_78d7a0)[16] = 0; /* 0x0078d7e0 */
-    (*state->words_78d7a0)[11] = 0; /* 0x0078d7cc: gameTimeTick */
-    (*state->words_78d7a0)[10] = 0; /* 0x0078d7c8 */
-    (*state->words_78d7a0)[9] = 0;  /* 0x0078d7c4: gameTimeDay */
-    (*state->words_78d7a0)[8] = 0;  /* 0x0078d7c0: currentMonth */
-    (*state->words_78d7a0)[7] = UINT32_C(0x832); /* currentYear */
-    (*state->words_78d7a0)[4] = 0;  /* 0x0078d7b0: mapSweepCountdown */
-    (*state->words_78d7a0)[2] = 0;  /* 0x0078d7a8 */
-    (*state->words_78d7a0)[1] = 0;  /* 0x0078d7a4 */
-    (*state->words_78d7a0)[0] = 0;  /* 0x0078d7a0 */
-    (*state->words_78d5c0)[1] = 0;  /* 0x0078d5c4 */
-    (*state->words_78d5c0)[0] = 0;  /* 0x0078d5c0 */
-    *state->word_78d78c = 0;
-    pharaoh_native_ten_dwords_clear_0046a080(
-        &(*state->words_78d5c0)[2]);
+    store(state->words_78d7a0[16], 0); /* 0x0078d7e0 */
+    store(state->words_78d7a0[11], 0); /* 0x0078d7cc: gameTimeTick */
+    store(state->words_78d7a0[10], 0); /* 0x0078d7c8 */
+    store(state->words_78d7a0[9], 0);  /* 0x0078d7c4: gameTimeDay */
+    store(state->words_78d7a0[8], 0);  /* 0x0078d7c0: currentMonth */
+    store(state->words_78d7a0[7], UINT32_C(0x832)); /* currentYear */
+    store(state->words_78d7a0[4], 0);  /* 0x0078d7b0: mapSweepCountdown */
+    store(state->words_78d7a0[2], 0);  /* 0x0078d7a8 */
+    store(state->words_78d7a0[1], 0);  /* 0x0078d7a4 */
+    store(state->words_78d7a0[0], 0);  /* 0x0078d7a0 */
+    store(state->words_78d5c0[1], 0);  /* 0x0078d5c4 */
+    store(state->words_78d5c0[0], 0);  /* 0x0078d5c0 */
+    store(state->word_78d78c, 0);
+    /* 0x0046A080 clears the ten DWORDs from 0x0078D5C8; each is its own cell
+       here, so the loop stands in for the native block clear. */
+    for (index = 2; index < 12; ++index)
+        store(state->words_78d5c0[index], 0);
 
     for (index = 0; index < 0x33; ++index)
-        (*state->words_78d3ec)[index] = 0;
+        store(state->words_78d3ec[index], 0);
     for (index = 0; index < 0x33; ++index)
-        (*state->words_78d4b8)[index] = 0;
+        store(state->words_78d4b8[index], 0);
 }
 
 /* Complete typed translation of Pharaoh.exe 0x00540A10. */
