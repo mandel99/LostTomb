@@ -1878,3 +1878,38 @@ host. Three cells have no owner anywhere yet: 0x00E38DD7 (the cheated-victory
 flag), 0x00EA624B (the third player flag) and 0x00EA186D (the name-initialized
 flag). Each needs storage justified from the executable before it can be
 bound; none may be invented.
+
+### Where the 0x00540A10 binding belongs, and why not in the scene
+
+Tracing the cells settled the question of who should host it, and the answer
+is not the mission scene. The simulation runtime already owns several of the
+globals 0x00540A10 and its callees touch: 0x00E38DD9 and 0x00E38DD8 are its
+`outcome` and `force_win`, 0x006059E8 its `outcome_tool`, 0x0078A634 its
+`invasion_search_flag` and 0x005D9A40 its `current_event_index`. Giving the
+scene its own cells for those would create a second cell for one native
+global, which is exactly what this project forbids. 0x00EA1820 is already
+owned too: `scene_records` passes `derived_flag` to
+`pharaoh_native_flag_from_byte_004e7e20` with `players[1].native_value_0003`,
+the same operation 0x004E7D10 performs.
+
+So the setup context has to be assembled where the simulation globals are
+reachable, in `windows_simulation.c`, with the scene's player, building,
+walker, formation and ferry views handed to it, and the remaining unowned
+cells (0x00E38DD7, 0x00EA624B, 0x00EA186D, 0x00EA186C, the invasion amounts
+at 0x00D0562C, the walker-name ids at 0x00D05640 and the four runtime-reset
+tables at 0x0078D7A0, 0x0078D5C0, 0x0078D78C, 0x0078D3EC and 0x0078D4B8)
+given one cell each there. The players array base is 0x00EA1870, solved from
+`ECX*0x49D8 + 0xEA3FE8` for the exit-x field at offset 0x2778 and confirmed
+by the treasury at 0x00EA187C.
+
+### On comparing the menu against the original executable
+
+A behavioural comparison of the open dropdowns against the pinned original
+cannot be produced under this project's own rules. Driving the original's
+menu needs mouse input, and the only mouse injection available here is the
+reconstruction's own `LOSTTOMB_DIAGNOSTIC_MOUSE`; computer-control automation
+is not allowed. What can be compared is the closed menu bar and anything the
+original reaches without input. The row data itself is compared differently
+and more strictly: every one of the 31 rows is read back from the original's
+own table at 0x005C8F28, which is the executable's own definition of what
+each row does.
