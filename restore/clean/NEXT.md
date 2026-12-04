@@ -1869,3 +1869,12 @@ four levels, not a menu repair. Nothing in it may be guessed: every cell has
 to come out of the executable, and an owner that cannot be resolved stays
 NULL. Custom maps are present for the test (`Maps\*.map` in the pinned
 install), so the work is verifiable once it is done.
+
+The cells do not all belong to one module, which is the other reason this is
+not a menu repair. 0x00E38DD9 and 0x00E38DD8 are `outcome` and `force_win` in
+`PharaohSimulationRuntimeGlobals`, and 0x006059E8 is its `outcome_tool`, so
+the setup context has to reach the simulation as well as the scene and the
+host. Three cells have no owner anywhere yet: 0x00E38DD7 (the cheated-victory
+flag), 0x00EA624B (the third player flag) and 0x00EA186D (the name-initialized
+flag). Each needs storage justified from the executable before it can be
+bound; none may be invented.
