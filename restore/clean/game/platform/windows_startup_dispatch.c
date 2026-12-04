@@ -1150,6 +1150,30 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         }
         dispatch->input.mouse_x=dispatch->game_input.mouse.logical_x;
         dispatch->input.mouse_y=dispatch->game_input.mouse.logical_y;
+        /* Diagnostic-only: the scripted mouse writes the native cells, never
+           Win32 messages, so the dispatch's own press latches would never move
+           and the startup windows (0x0d among them) could not be driven. Take
+           the same edges from the native cells the script does write. */
+        if(pharaoh_windows_game_input_diagnostic_mouse_active()!=0) {
+            const PharaohMouseUpdateState *const m=&dispatch->game_input.mouse;
+            if(m->left_button_pressed!=0) {
+                dispatch->left_press_active=1;
+                dispatch->left_press_window=dispatch->refresh.current_window_id;
+                dispatch->left_pressed_this_frame=1;
+            }
+            if(m->right_button_pressed!=0) {
+                dispatch->right_press_active=1;
+                dispatch->right_press_window=dispatch->refresh.current_window_id;
+            }
+            if(m->left_button_released!=0) {
+                if(dispatch->left_press_active!=0) dispatch->input.mouse_left_went_up=1;
+                dispatch->left_press_active=0;
+            }
+            if(m->right_button_released!=0) {
+                if(dispatch->right_press_active!=0) dispatch->input.mouse_right_went_up=1;
+                dispatch->right_press_active=0;
+            }
+        }
     }
     /* Windows 3 (menu dropdown), 6 (build panel), 7 (advisors) and 0x2A (labor priority) run the
        same mission frame so their own branches receive input. */
@@ -1353,7 +1377,9 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             pharaoh_windows_startup_host_draw_saved_game_list(dispatch->host,
                 &dispatch->saved_game_files,
                 dispatch->saved_game_first_visible,
-                dispatch->saved_game_selected_row);
+                dispatch->saved_game_selected_row,
+                (int32_t)dispatch->file_dialog_mode,
+                &dispatch->saved_game_error_countdown);
         }
         if (dispatch->input.mouse_right_went_up != 0 &&
             dispatch->right_press_window == 0x0d) {

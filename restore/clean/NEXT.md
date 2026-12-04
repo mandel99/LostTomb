@@ -1311,3 +1311,36 @@ the contents at its saved scroll; dismiss reports `window 5 -> 1`.
 Still unbound there: the phrase formatter 0x00448330, and the category 8 arm
 (0x004C5CE0 with the rect tables 0x005E02C0/0x005E02DC/0x005E02F8), which cannot
 be reached while 0x00D3B186 has no writer. Both report once.
+
+## The saved-game dialog title and its scripted mouse (2026-12-04)
+
+The window 13 title is now the native one. 0x00532340 draws group 43 at the
+dialog mode 0x00D3B1C0, except delete (mode 2), which is entry 6; while the
+notice byte 0x00D3B1B3 is non-zero it draws entry 2 in red (0xF800) instead and
+decrements the byte one frame at a time.
+`pharaoh_windows_startup_host_draw_saved_game_list` takes the mode and the
+notice byte and reproduces both arms.
+
+0x00D3B1B3 is not a selection flag, despite the field name in
+`pharaoh/ui/file_selector.h`. The only native writer that sets it is the OK
+handler 0x004099B0, which stores 100 when the chosen file cannot be opened in
+load mode (0x004CE3F0 returns 0); 0x00402980 (scroll), 0x004CDFF0 (list
+refresh), 0x0041F870 and 0x00516BB0 (dialog openers) only clear it. The host
+has no writer that sets it yet, because the OK 0x00402720 is still unhosted, so
+the red notice arm is unreachable for now.
+
+`pharaoh_windows_game_input_diagnostic_mouse_active` lets the startup dispatch
+move its own press latches from the native mouse cells when the scripted
+diagnostic mouse drives the frame; the Win32 messages the dispatch normally
+latches never arrive in that mode. It is diagnostic-only and changes nothing on
+the real input path.
+
+Verified over mission 0: File > Load, File > Save and File > Delete each open
+window 13 with a different title ("Loading saved game", "Saving your city",
+"Delete a file"), and a right click leaves it (`window 13 -> 1`).
+
+Still a difference: 0x00532340 performs no surface clear and draws no group 31
+background, so over a game the city should stay behind the panel. The host
+draw still paints the main-menu background. Removing it needs the back buffer
+to be proven to hold the city frame on the main-menu path too, which is not
+established yet.
