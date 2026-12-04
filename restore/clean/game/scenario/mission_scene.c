@@ -291,6 +291,17 @@ static void bind_live(PharaohMissionScene *r)
     r->start_bindings.scene=&r->saved;
 }
 
+/* 0x005409D0 over the host's file-name state. The native builds
+ * "maps\<name>", strips any extension, writes the three bytes of
+ * 0x00576274 ("map") into 0x00E38AEC and probes with 0x004CE3F0. The scene
+ * owns no file system, so the host supplies that context. */
+static bool scene_map_exists(void *data,char *path)
+{
+    PharaohMissionScene *r=data;
+    if(r->inputs.custom_map_exists==NULL) return false;
+    return pharaoh_scenario_map_exists(r->inputs.custom_map_exists,path);
+}
+
 static void read_state(void *data,int32_t file)
 {
     PharaohMissionScene *r=data;
@@ -470,7 +481,10 @@ static void configure(PharaohMissionScene *r)
     r->record_operations=(PharaohMissionRecordApplyOperations){.user_data=r,.select_text=select_record_text,.finalize_records=finalize_records};
     r->profile=(PharaohWalkerActionProfileState){.entries=r->profiles,.query_counter=in->query_counter,.get_tick_count=in->get_tick,.clock_user_data=in->clock_user_data};
     r->start_bindings=(PharaohScenarioStartBindings){&r->saved,&r->menu,&r->messages,&r->record_apply,&r->record_operations,&r->profile,in->query_frequency};
-    r->start=(PharaohScenarioStartMissionContext){.path_prefix="",.settings=in->settings,
+    r->start=(PharaohScenarioStartMissionContext){.user_data=r,
+        /* 0x0057626C is "maps\\", the prefix 0x005405B0 puts in front of the
+         * scenario name before the custom-map branch reads it. */
+        .path_prefix="maps\\",.map_exists=scene_map_exists,.settings=in->settings,
         .tutorial_legions_message_posted=&r->tutorial_legions,.current_window_id=in->window_id,.window_redraw_requested=in->redraw_requested,
         .player_name_destination=r->player_name,.difficulty_percentages=p->difficulty_percentages,
         .starting_favor_by_difficulty=p->starting_favor,.salary_by_rank=p->salary_by_rank,.campaign_index=p->campaign_index,

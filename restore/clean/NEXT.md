@@ -1825,3 +1825,47 @@ complete C - `pharaoh_scenario_map_exists` and
 player init, invasion reset, walker names, the runtime state reset, the
 empire city init and the editor steps. That is a subsystem, not a menu fix,
 and the factory keeps rejecting `is_custom_scenario` until it is hosted.
+
+## The custom-scenario arm: the map check is bound, the setup is not (2026-12-04)
+
+Two parts of the custom arm of 0x005405B0 were wrong or missing and are now
+right.
+
+The path prefix was empty. 0x005405B0 builds its path from 0x0057626C, whose
+bytes are `6d 61 70 73 5c 00` - "maps\\" - and appends the scenario name, so
+`PharaohScenarioStartMissionContext.path_prefix` is "maps\\", not "".
+
+`map_exists` is bound. 0x005409D0 is four calls: 0x004CE3A0 strips any
+extension, 0x004CBEA0 copies the three bytes at 0x00576274 (`6d 61 70 00`,
+"map") into the persistent extension cell 0x00E38AEC, 0x004CE3C0 appends it,
+and 0x004CE3F0 probes the file with the media-root fallback. All four have
+complete C, and the host already owns the state each needs
+(`host->file_path`, `host->file_size`, `host->media_root`,
+`host->directory_reset`), so the mission scene now takes a
+`PharaohMapFileExistsContext` through its inputs and calls
+`pharaoh_scenario_map_exists`. Where that context is NULL the arm stays
+rejected exactly as before.
+
+`setup_new_game` is still not bound, and the reason is its size, not a
+missing translation. The chain under 0x00540A10 is four levels deep and every
+level already has complete C with no live cells bound:
+
+- 0x00540A10 itself: the three victory cells 0x00E38DD9/0x00E38DD8/0x00E38DD7,
+  the editor tool 0x006059E8, the player flags 0x00EA624A/0x00EA624B, the name
+  cells 0x00E38E74/0x00EA184C/0x00EA186D, then 0x004E7D10, 0x004E7E10 and the
+  seventeen reset steps 0x004E1770, 0x00540B50, 0x0040F250, 0x0041D730,
+  0x0041DF60, 0x00404330, 0x0046A230, 0x0046B0E0, 0x0046EFB0, 0x0046F120,
+  0x0046A260, 0x004B4760, 0x004B8C90, 0x004B58D0, 0x004B8290, 0x004B32A0 and
+  0x00451BE0, plus the editor-only arm 0x004DE430, 0x00443EA0, 0x00444720,
+  0x00444B10, 0x004BB090 behind 0x00605A3C.
+- 0x004DE820 (`pharaoh_scenario_init_custom`): about thirty cells, the empire
+  city init and the river, exit and quake coordinates.
+- 0x004DE600 (`pharaoh_scenario_load_map`): the directory capture and restore,
+  the filename selection, the .map file read itself, twelve final steps, the
+  map-point validation, the text draw and the editor centring.
+
+So this is a subsystem binding of roughly sixty to eighty live cells over
+four levels, not a menu repair. Nothing in it may be guessed: every cell has
+to come out of the executable, and an owner that cannot be resolved stays
+NULL. Custom maps are present for the test (`Maps\*.map` in the pinned
+install), so the work is verifiable once it is done.

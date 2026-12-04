@@ -1,6 +1,7 @@
 #ifndef PHARAOH_SCENARIO_MISSION_SCENE_H
 #define PHARAOH_SCENARIO_MISSION_SCENE_H
 
+#include "pharaoh/scenario/map_file_exists.h"
 #include "pharaoh/scenario/campaign_mission_load.h"
 #include "pharaoh/scenario/saved_scene_reader.h"
 #include "pharaoh/scenario/scene_initialize_bindings.h"
@@ -62,6 +63,12 @@ typedef struct PharaohMissionSceneInputs {
     PharaohProfileQueryCounter query_counter,query_frequency;
     uint32_t random_seed;
     int32_t screen_width;
+    /* The custom-scenario arm of 0x005405B0 asks 0x005409D0 whether
+       "maps\<name>.map" exists. 0x005409D0 works on the host's own
+       file-name state (the extension cell 0x00E38AEC, filled from
+       0x00576274 "map") and the 0x004CE3F0 probe, which the scene cannot
+       reach; NULL leaves that arm rejected. */
+    const PharaohMapFileExistsContext *custom_map_exists;
 } PharaohMissionSceneInputs;
 
 typedef struct PharaohMissionScene PharaohMissionScene;
