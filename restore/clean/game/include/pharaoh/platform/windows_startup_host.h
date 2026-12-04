@@ -28,6 +28,7 @@
 #include "pharaoh/ui/generic_button_focus.h"
 #include "pharaoh/runtime/file_media_root.h"
 #include "pharaoh/runtime/file_directory_reset.h"
+#include "pharaoh/platform/windows_crt_runtime.h"
 #include "pharaoh/ui/briefing_hint.h"
 #include "pharaoh/ui/rich_text.h"
 #include "pharaoh/runtime/text_input_state.h"
@@ -158,6 +159,9 @@ typedef struct PharaohWindowsStartupHost {
        dispatch and the mission runtime, which borrows these. */
     PharaohFilePathState file_path;
     PharaohCrtErrorState crt_error;
+    /* The CRT descriptor table and heap globals the saved-game write runs
+       on. One process owner, bound over the errno cells above. */
+    PharaohWindowsCrtRuntime crt;
     PharaohFileMediaRootContext media_root;
     PharaohFileDirectoryResetContext directory_reset;
     char startup_directory[260];

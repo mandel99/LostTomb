@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/saved_game_schema.h"
+#include "pharaoh/scenario/scenario_save_live.h"
 #include <stddef.h>
 
 /* Native saved schema after CRT004D1350. Destinations are explicit caller
@@ -199,5 +200,18 @@ void pharaoh_saved_game_schema_bind(PharaohChunkDescriptor descriptors[181],
         descriptors[i].element_count = shapes[i].count;
         descriptors[i].migrations = i == 77 ? message_migrations :
             i == 136 ? event_migrations : NULL;
+    }
+}
+
+void pharaoh_saved_game_schema_bind_write(
+    struct PharaohScenarioWriteChunkLive *chunks,
+    void *const destinations[181])
+{
+    for (uint32_t i = 0; i < 181; ++i) {
+        chunks[i].compressed = shapes[i].codec;
+        chunks[i].data = destinations[i];
+        chunks[i].size = (uint32_t)shapes[i].size;
+        chunks[i].count = (uint32_t)shapes[i].count;
+        chunks[i].unresolved_10 = 0;
     }
 }

@@ -962,6 +962,7 @@ if(WIN32)
         game/platform/windows_mission_runtime.c
         game/platform/windows_simulation.c
         game/platform/windows_city_messages.c
+        game/platform/windows_crt_runtime.c
         game/platform/windows_city_ui.c
         game/platform/windows_city_construction.c
         game/platform/windows_advisors.c

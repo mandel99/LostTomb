@@ -2312,6 +2312,9 @@ PharaohApplicationConfigurationResult pharaoh_windows_startup_host_load(
         (void)GetCurrentDirectoryA((DWORD)sizeof host->startup_directory,
             host->startup_directory);
         memcpy(host->media_root_path, "C:\\", 4);
+        /* The saved-game write opens through the CRT descriptor table; it
+           reports through the same errno cells as the dialogs. */
+        (void)pharaoh_windows_crt_runtime_bind(&host->crt, &host->crt_error);
         host->media_root = (PharaohFileMediaRootContext){
             &host->file_path, (char)host->detected_drive_letter,
             &host->crt_error };

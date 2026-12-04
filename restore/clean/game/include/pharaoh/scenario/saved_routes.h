@@ -30,4 +30,7 @@ uint8_t pharaoh_saved_route_rebuild(PharaohEditorRoute *route,
     const PharaohSavedRouteBindings *bindings);
 void pharaoh_saved_game_bind_route_samples(PharaohSavedGameReadOperations *ops,
     PharaohSavedRouteBindings *bindings);
+/* Native 00407F90, also reached from the saved-game write 004D4E20. */
+void pharaoh_saved_route_bind_cities(PharaohEditorRoute *route,
+    const PharaohSavedRouteBindings *bindings);
 #endif
