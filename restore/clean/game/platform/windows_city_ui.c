@@ -1492,6 +1492,26 @@ void pharaoh_windows_city_ui_draw_panel_pattern(PharaohWindowsStartupHost *h,
     pharaoh_panel_pattern_fill_native(&u->info_outer,x,y,width,height);
 }
 
+/* Live leaves the window 5 controls need: the UI redraw byte 0x00E38DC9, the
+   shared image-button draw state and a font by its native id. */
+uint8_t *pharaoh_windows_city_ui_redraw_cell(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?&u->ui_redraw:NULL;
+}
+PharaohImageButtonDrawState *pharaoh_windows_city_ui_image_button_draw(
+    PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?&u->button_draw:NULL;
+}
+const PharaohBitmapFont *pharaoh_windows_city_ui_font(PharaohWindowsStartupHost *h,
+    int32_t font_id)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?font(u,font_id):NULL;
+}
+
 void pharaoh_windows_city_ui_draw_wrapped_string(PharaohWindowsStartupHost *h,
     const uint8_t *text,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color)
 {

@@ -1260,3 +1260,54 @@ catalogue 0x00784F20 and a token context) and the request buttons 0x004C5CE0.
 transcribed, so the buttons would never draw even if the owner were called. The
 whole control layer 0x004C7340 (category buttons, back/dismiss, scroll buttons,
 the thumb drag and the link hits) is the real pending piece.
+
+## The message-dialog control layer: 0x004C7340 and 0x004C7770 (2026-12-04)
+
+The dialog the Help rows open drew its page and nothing else: no dismiss button,
+no scroll arrows, no category row, and its links did nothing. Both owners were
+already complete C (`pharaoh_message_dialog_draw_controls_live` and
+`..._handle_controls_live`); the host had never bound them.
+
+Transcribed from the pinned image, 40 bytes a record, every right callback the
+empty native RET 0x0051F780:
+
+| native | button | action |
+| --- | --- | --- |
+| 0x005C7DA8 | back | 0x004C7EE0 |
+| 0x005C7DD0 | dismiss | 0x004C7F30 |
+| 0x005C7DF8 / 0x005C7E20 | scroll up / down | 0x004C7E90, parameter 0 / 1 |
+| 0x005C7E48 | category 0 | 0x004E2360 |
+| 0x005C7E70 | extra | 0x004E2380 |
+| 0x005C7EC0, EE8, F38, F88, FB0, FD8, 0x005C8050 | categories 1..7 | 0x0040A0E0 |
+
+Native 0x00425990 reads the trigger of the storage after the counted record; for
+these one-record tables that is the next table's own trigger, 6 for dismiss and
+up and 4 for the rest.
+
+New cells: 0x00D3A6E8 category, 0x00D3B186 request mask, 0x00D3AAE0 history
+count with 0x00D3AE04 and 0x00D3AAE4, its 199 pages and scroll positions.
+0x00D3B138 is one cell, not two: the draw writes the line count into it and the
+link jump and the back button clear it, which is what `drag` names in
+`dialog_controls_live.h`.
+
+Bound owners: the dismiss through the hosted close, the scroll arrows over the
+same 0x004C7E90 the briefing uses, the scrollbar drag through 0x004C7DB0 on the
+live rich text, the links through 0x004C7F70 (the rich text holds them in the
+native order, so the rows are a field rename), the category buttons through
+0x0040A0E0, which may now run from window 5 because `close_dialog` is bound. The
+back button 0x004C7EE0 had no C owner and was recovered from the image
+(0x004C7EE0..0x004C7F29): it pops 0x00D3AE04/0x00D3AAE4, clears 0x00D3B138 and
+0x00D3B12C and asks for a redraw.
+
+Fixed while wiring it: the body was drawn with 0x00D3B134, the scroll maximum,
+as its scrolled-to line. The thumb 0x004C72B0 proves 0x00D3B130 is the position,
+so the text had been showing the end of every page.
+
+Verified in mission 0, Help > Table of Contents, reading the log and four
+captures: the arrows, thumb and dismiss draw; the down arrow advances the text a
+line at a time; a link opens its page and raises the Back button; Back returns to
+the contents at its saved scroll; dismiss reports `window 5 -> 1`.
+
+Still unbound there: the phrase formatter 0x00448330, and the category 8 arm
+(0x004C5CE0 with the rect tables 0x005E02C0/0x005E02DC/0x005E02F8), which cannot
+be reached while 0x00D3B186 has no writer. Both report once.
