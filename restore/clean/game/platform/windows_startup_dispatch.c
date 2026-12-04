@@ -683,17 +683,13 @@ static PharaohCampaignMenuState campaign_menu_state(
 static void main_menu_open_saved_game_dialog(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    char pattern[260];
-    (void)snprintf(pattern, sizeof(pattern), "save\\%s\\*.sav",
-        dispatch->player_selection.player_name);
-    (void)pharaoh_file_list_load(&dispatch->saved_game_files, pattern, 0);
-    pharaoh_file_list_sort(&dispatch->saved_game_files);
+    /* The main-menu row 0x004CB910 calls the same dialog entry the File rows
+       use, 0x00402450, which carries ebx = 1: load mode in 0x00D3B1C0 and
+       return window 1 in 0x00D3B1BC. The caller then overwrites the return
+       window with 0x30, so only the mode is set here. */
     dispatch->saved_game_first_visible = 0;
     dispatch->saved_game_selected_row = -1;
-    dispatch->menu_load_return_window = 0x30;
-    dispatch->refresh.current_window_id = 0x0d;
-    dispatch->host->current_window_id = 0x0d;
-    dispatch->host->graphics.redraw_requested = 1;
+    pharaoh_windows_startup_dispatch_open_file_dialog(dispatch, 1);
 }
 
 void pharaoh_windows_startup_dispatch_open_file_dialog(
