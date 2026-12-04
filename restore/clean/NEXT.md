@@ -1593,3 +1593,27 @@ scene guard, so that branch is unreachable here and binding it means custom
 scenario support, not menu work. Driven in the running game, the Replay row
 takes the native briefing branch (1 -> 4 -> 53) because the replay byte
 0x007027B4 is zero on a fresh mission.
+
+## Top-menu row sweep, re-run after the save/load work (2026-12-04)
+
+All 31 rows were driven again with the scripted diagnostic mouse over mission
+0, on the build that carries the saved-game write and load, the single player
+name cell and the soldier-strength grid. Every row reaches its native owner
+and no row reports an unbound member.
+
+- File (header x 20): pharaoh_menu_restart 1 -> 48, 418510 replay 1 -> 4,
+  402450 load 1 -> 13, 402540 save 1 -> 13, 402630 delete 1 -> 13,
+  pharaoh_menu_request_escape 1 -> 1.
+- Options (x 80): pharaoh_settings_sound_open 1 -> 11,
+  pharaoh_settings_sound_apply 1 -> 11, pharaoh_settings_speed_apply 1 -> 12,
+  pharaoh_settings_options_open 1 -> 86, pharaoh_settings_speed_open 1 -> 12,
+  and the three toggles classical names, autosave and pyramid speedup, which
+  keep the dropdown open (keep 1) as the native rows do.
+- Help (x 135): pharaoh_menu_help 1 -> 5, pharaoh_menu_cycle_tooltips and
+  pharaoh_menu_toggle_warnings with keep 1, pharaoh_menu_about 1 -> 5.
+- Overseers (x 200): all thirteen rows dispatch 0x0040A0E0 and open window 7.
+
+Rows are at y = 36 + (row - 1) * 20 in logical coordinates; the dialog's own
+controls are at the 640x480 origin (192,144), so its rows start at screen
+(352,272) with a 16-pixel pitch and its cancel and accept sit at (536,479)
+and (584,479).
