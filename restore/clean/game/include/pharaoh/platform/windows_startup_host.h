@@ -278,9 +278,12 @@ int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *h
     int32_t width,int32_t calculate,int32_t flags,int32_t normal_font,
     int32_t link_font,int32_t scroll,int32_t viewport_lines,const int32_t clip[4]);
 
+/* dialog_mode is the native 0x00D3B1C0 cell (0 save, 1 load, 2 delete) and
+   notice_countdown the 0x00D3B1B3 byte the draw decrements. */
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
-    int32_t first_visible, int32_t selected_row);
+    int32_t first_visible, int32_t selected_row, int32_t dialog_mode,
+    uint8_t *notice_countdown);
 int32_t pharaoh_windows_startup_host_draw_message_box(
     PharaohWindowsStartupHost *host, PharaohMessageBoxState *state,
     const char *title, const char *body, uint32_t type);

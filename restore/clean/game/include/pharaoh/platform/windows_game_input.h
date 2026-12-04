@@ -34,5 +34,7 @@ void pharaoh_windows_game_input_close(PharaohWindowsGameInput *,
 /* Diagnostic log line: OutputDebugString, and appended to the file named by
    LOSTTOMB_DIAGNOSTIC_LOG when that variable is set. */
 void pharaoh_windows_diagnostic_log(const char *line);
+/* Diagnostic-only: nonzero while LOSTTOMB_DIAGNOSTIC_MOUSE drives the mouse. */
+int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void);
 
 #endif

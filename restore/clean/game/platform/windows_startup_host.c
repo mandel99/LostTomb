@@ -1641,7 +1641,8 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
 
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
-    int32_t first_visible, int32_t selected_row)
+    int32_t first_visible, int32_t selected_row, int32_t dialog_mode,
+    uint8_t *notice_countdown)
 {
     enum { VISIBLE_ROWS = 12 };
     const int32_t origin_x = (host->graphics.render_width - 640) / 2;
@@ -1666,8 +1667,20 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
         origin_y + 120, 20, 13);
     pharaoh_inner_panel_frame_draw(&inner, origin_x + 467,
         origin_y + 144, 2, 10);
-    draw_menu_language(host, 43, 1, origin_x + 160, origin_y + 50,
-        304, 640, 0xffff);
+    /* Native 0x00532340: the title is group 43 at the dialog mode 0x00D3B1C0,
+       except delete, which is entry 6. While the notice byte 0x00D3B1B3 counts
+       down it shows entry 2 in red instead, one frame at a time. */
+    {
+        int32_t entry = dialog_mode == 2 ? 6 : dialog_mode;
+        uint16_t color = 0xffff;
+        if (notice_countdown != NULL && *notice_countdown != 0) {
+            --*notice_countdown;
+            entry = 2;
+            color = 0xf800;
+        }
+        draw_menu_language(host, 43, entry, origin_x + 160, origin_y + 50,
+            304, 640, color);
+    }
     for (int32_t row = 0; row < VISIBLE_ROWS; ++row) {
         const int32_t index = first_visible + row;
         const char *const name = pharaoh_file_list_name(files, index);

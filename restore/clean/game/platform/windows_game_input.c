@@ -195,6 +195,15 @@ static void apply_diagnostic_mouse(PharaohMouseUpdateState *mouse)
     mouse->raw_button_bits = diagnostic_current.buttons;
 }
 
+/* Diagnostic-only: tells the startup dispatch that the mouse is scripted, so
+   it can move its own press latches from the native cells the script writes
+   instead of the Win32 messages it never receives. */
+int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void)
+{
+    if(diagnostic_loaded==0) load_diagnostic_mouse();
+    return diagnostic_active;
+}
+
 PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
     PharaohWindowsGameInput *input,PharaohWindowsStartupHost *host)
 {
