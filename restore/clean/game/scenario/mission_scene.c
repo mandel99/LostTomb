@@ -648,6 +648,26 @@ const int32_t *pharaoh_mission_scene_row_start_offset(const PharaohMissionScene 
 {return r->row_start;}
 int32_t pharaoh_mission_scene_row_count(const PharaohMissionScene *r)
 {(void)r;return SCENE_ROWS;}
+/* The saved-game load 004D5100 clears every map grid through 0046FA40 and
+   runs the same initializer the mission start runs, so it needs this scene's
+   image tables, its two road-region grids (00A76AEC and 00A69FDC) and the
+   initializer and storage owners. */
+PharaohSavedGameInitializeContext *pharaoh_mission_scene_initialize(PharaohMissionScene *r)
+{return &r->initialize;}
+PharaohSurfaceImageTables *pharaoh_mission_scene_image_tables(PharaohMissionScene *r)
+{return &r->image_tables;}
+uint8_t *pharaoh_mission_scene_road_regions(PharaohMissionScene *r)
+{return r->regions;}
+uint8_t *pharaoh_mission_scene_road_shades(PharaohMissionScene *r)
+{return r->shades;}
+PharaohConstructionSupportContext *pharaoh_mission_scene_construction_support(
+    PharaohMissionScene *r)
+{return &r->construction_support;}
+PharaohFloodListsContext *pharaoh_mission_scene_flood_lists(PharaohMissionScene *r)
+{return &r->flood_lists;}
+const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
+    const PharaohMissionScene *r)
+{return &r->grid;}
 int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *r,int32_t step)
 {
     const PharaohSavedGameStepBinding *b;

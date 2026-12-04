@@ -3556,6 +3556,20 @@ PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
     return messages != NULL ? &messages->warnings : NULL;
 }
 
+/* The saved-game load 0x004D5100 clears the music cell 0x00F55B94 and
+   rebuilds the repair queue through the allocation owner 0x0045B3E0. */
+int32_t *pharaoh_windows_simulation_sound_playing(
+    PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? &simulation->g.sound_playing : NULL;
+}
+
+PharaohBuildingAllocationContext *pharaoh_windows_simulation_building_allocation(
+    PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? &simulation->allocation : NULL;
+}
+
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation)
 {

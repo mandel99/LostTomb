@@ -1040,7 +1040,7 @@ uint32_t pharaoh_editor_tile_deep_water_edge(
 static void map_random_generate_next(PharaohMapRandomState *random)
 {
     int32_t shift;
-    random->pool[random->pool_index++] = (uint8_t)random->random17bit;
+    random->pool[random->pool_index++] = random->random17bit;
     if (random->pool_index >= 100) random->pool_index = 0;
     for (shift = 0; shift < 31; ++shift) {
         const uint32_t feedback1 = ((random->iv1 >> 4) ^ random->iv1) & 1u;

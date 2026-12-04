@@ -12,6 +12,10 @@
 #include "pharaoh/scenario/scenario_save_live.h"
 #include "pharaoh/scenario/saved_game_schema.h"
 #include "pharaoh/scenario/saved_routes.h"
+#include "pharaoh/scenario/load_extensions.h"
+#include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/map/image_context.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/ui/image_button_input.h"
@@ -74,6 +78,16 @@ struct PharaohWindowsMissionRuntime {
     uint8_t save_format_name[8];          /* 0x005E17C4 */
     uint8_t save_filename[260];           /* 0x00EA184C */
     int32_t save_row_count;
+    /* Saved-game load 0x004D5100: the grid reset 0x0046FA40 context and the
+       undo link owners, plus the cells this host has no other owner for. */
+    PharaohMapGridResetContext load_grids;
+    PharaohCityUndoMaintenanceContext load_maintenance;
+    PharaohMapRandomState load_map_random;
+    /* The native stream close 0x0055D1E0 is a no-op while the device is off,
+       which is the state a failed sound startup leaves behind. */
+    PharaohDigitalSoundDeviceState load_sound_off;
+    uint8_t load_complete;        /* 0x00D3B1B8 */
+    uint8_t load_reported;
     PharaohFileReadPartOperations file_operations;
     PharaohFileReadPartContext files;
     PharaohBriefingOperations draw;
@@ -1309,4 +1323,172 @@ int32_t pharaoh_windows_mission_runtime_save_file(
     result = pharaoh_scenario_save_full_live(&live, path);
     save_route_runtime = NULL;
     return result;
+}
+
+/* ---- Saved-game load 0x004D5100 -------------------------------------- */
+
+/* The 18 grids 0x0046FA40 clears, in its own order. Fifteen are saved chunks
+   and are resolved through the native descriptor table 0x005E09A0; the road
+   region grids 0x00A76AEC and 0x00A69FDC are scene-owned, and the combat
+   strength grid 0x00A835FC has no producer in this host. */
+static const uint32_t load_grid_addresses[PHARAOH_MAP_RESET_GRID_COUNT] = {
+    0x00B7482Cu, 0x00B67D1Cu, 0x00B4E6FCu, 0x00AF598Cu, 0x00A5D4CCu,
+    0x00AE8E7Cu, 0x00B350DCu, 0x00B285CCu, 0x00ADC36Cu, 0x00ACF85Cu,
+    0x00AC2D4Cu, 0x00AB623Cu, 0x00A9CC1Cu, 0x00A9010Cu, 0x00A835FCu,
+    0x00A76AECu, 0x00A69FDCu, 0x00A509BCu
+};
+
+static void *load_grid_chunk(const PharaohSavedSceneStorage *storage,
+    uint32_t address)
+{
+    uint32_t index;
+    for (index = 0; index < PHARAOH_SAVED_SCENE_CHUNKS; ++index) {
+        if (pharaoh_saved_scene_native_addresses[index] == address) {
+            return storage->destinations[index];
+        }
+    }
+    return NULL;
+}
+
+/* 0x004D5100 opens the file through the CRT 0x00568EC2, so 0x004D4360 reads
+   its chunks with the CRT 0x005660ED. The scene's own reader is bound to the
+   startup host's handle table, which knows nothing of that descriptor, so the
+   external reader is swapped for the duration of the load. */
+static int32_t load_read_chunk(void *user_data, int32_t file, void *out,
+    uint32_t byte_count)
+{
+    PharaohWindowsMissionRuntime *const r = user_data;
+    return pharaoh_crt_read_descriptor_live(&r->host->crt.read,
+        (uint32_t)file, out, byte_count);
+}
+
+static void load_floods_reset(void *user_data)
+{
+    PharaohWindowsMissionRuntime *const r = user_data;
+    pharaoh_floods_reset(pharaoh_mission_scene_flood_lists(r->scene));
+}
+
+static void load_image_context_reset(void *user_data, void *table,
+    int32_t count)
+{
+    (void)user_data;
+    pharaoh_map_image_context_reset(table, count);
+}
+
+static void load_terrain_outside(void *user_data)
+{
+    PharaohWindowsMissionRuntime *const r = user_data;
+    pharaoh_map_terrain_initialize_outside(
+        pharaoh_mission_scene_grid_geometry(r->scene),
+        pharaoh_mission_scene_storage(r->scene)->view.terrain);
+}
+
+static void load_random_init(void *user_data)
+{
+    PharaohWindowsMissionRuntime *const r = user_data;
+    pharaoh_map_random_init(
+        pharaoh_mission_scene_storage(r->scene)->view.random,
+        &r->load_map_random);
+}
+
+/* 0x00475B80 takes its grass base from 0x00F56B54, the cached first image of
+   sprite group 500. */
+static void load_alternate_terrain(void *user_data)
+{
+    PharaohWindowsMissionRuntime *const r = user_data;
+    const PharaohSavedSceneViews *const v =
+        &pharaoh_mission_scene_storage(r->scene)->view;
+    pharaoh_map_property_init_alternate_terrain(v->random, v->properties,
+        v->images, pharaoh_mission_scene_row_count(r->scene),
+        pharaoh_mission_scene_row_x_start(r->scene),
+        pharaoh_mission_scene_row_x_end(r->scene),
+        pharaoh_mission_scene_row_start_offset(r->scene),
+        (int32_t)r->host->sprite_tags[500].image_index);
+}
+
+int32_t pharaoh_windows_mission_runtime_load_file(
+    PharaohWindowsMissionRuntime *r, const char *path)
+{
+    const PharaohSavedSceneStorage *storage;
+    PharaohSavedSceneReader *reader;
+    PharaohSurfaceImageTables *tables;
+    PharaohBuildingAllocationContext *allocation;
+    PharaohSaveLoadLive live;
+    uint32_t index;
+
+    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
+    allocation = pharaoh_windows_simulation_building_allocation(r->simulation);
+    if (allocation == NULL || allocation->highest_id == NULL) {
+        /* The three undo link passes 0x0045B4F0/0x0045B610/0x0045B6F0 rebuild
+           the storage, ferry and repair queues of the loaded city, which this
+           host only owns while the city simulation is bound. */
+        if (r->load_reported == 0) {
+            r->load_reported = 1;
+            pharaoh_windows_diagnostic_log(
+                "LostTomb: saved-game load needs the city simulation\n");
+        }
+        return 1;
+    }
+    storage = pharaoh_mission_scene_storage(r->scene);
+    reader = pharaoh_mission_scene_reader(r->scene);
+    tables = pharaoh_mission_scene_image_tables(r->scene);
+    for (index = 0; index < PHARAOH_MAP_RESET_GRID_COUNT; ++index) {
+        r->load_grids.grids[index] =
+            load_grid_chunk(storage, load_grid_addresses[index]);
+    }
+    r->load_grids.grids[15] = pharaoh_mission_scene_road_regions(r->scene);
+    r->load_grids.grids[16] = pharaoh_mission_scene_road_shades(r->scene);
+    r->load_grids.distance_grid = (uint32_t *)storage->view.variation_tag;
+    /* 0x00484EE0 is called over the 11 tables in the native clear order
+       0x005CA658, 0x005CA958, 0x005CAC58, 0x005CB9D8, 0x005CBCD8, 0x005CBDC8,
+       0x005CBEA8, 0x005CC158, 0x005CC268, 0x005CC378, 0x005CC678. */
+    r->load_grids.image_tables[0] = tables->water;
+    r->load_grids.image_tables[1] = tables->water_auxiliary;
+    r->load_grids.image_tables[2] = tables->bank;
+    r->load_grids.image_tables[3] = tables->terrain_4000;
+    r->load_grids.image_tables[4] = tables->terrain_4000_flood;
+    r->load_grids.image_tables[5] = tables->elevation_auxiliary;
+    r->load_grids.image_tables[6] = tables->fault;
+    r->load_grids.image_tables[7] = tables->floodplain;
+    r->load_grids.image_tables[8] = tables->dirt_road;
+    r->load_grids.image_tables[9] = tables->paved_road;
+    r->load_grids.image_tables[10] = tables->channel;
+    r->load_grids.user = r;
+    r->load_grids.floods_reset = load_floods_reset;
+    r->load_grids.image_context_reset = load_image_context_reset;
+    r->load_grids.terrain_initialize_outside = load_terrain_outside;
+    r->load_grids.random_init = load_random_init;
+    r->load_grids.alternate_terrain_init = load_alternate_terrain;
+    r->load_maintenance.support =
+        pharaoh_mission_scene_construction_support(r->scene);
+    r->load_maintenance.allocation = allocation;
+    r->load_maintenance.highest_building_id =
+        (const int32_t *)allocation->highest_id;
+    r->load_sound_off.sound_disabled = 1;
+    memset(&live, 0, sizeof live);
+    live.flood = storage->view.floodplain_settings;
+    live.grids = &r->load_grids;
+    live.directory = &r->host->directory_reset;
+    live.loading_complete = &r->load_complete;
+    live.open_shared = pharaoh_windows_crt_runtime_open_shared;
+    live.sound = r->host->sound.ready != 0 ? &r->host->sound.state :
+        &r->load_sound_off;
+    live.sound_ops = &r->host->sound.stream_operations;
+    live.music_flag = pharaoh_windows_simulation_sound_playing(r->simulation);
+    live.read = &reader->read;
+    live.lowio = &r->host->crt.lowio;
+    live.initialize = pharaoh_mission_scene_initialize(r->scene);
+    live.maintenance = &r->load_maintenance;
+    live.input_name = r->host->settings.player_name;
+    live.saved_name = (char *)r->save_filename;
+    /* The difficulty and treasury cells belong to the mission load
+       0x004D51B0; the saved-game load 0x004D5100 never reads them. */
+    {
+        const PharaohChunkRead host_read = reader->io.external.read_raw;
+        int32_t result;
+        reader->io.external.read_raw = load_read_chunk;
+        result = pharaoh_saved_game_load_file(&live, path);
+        reader->io.external.read_raw = host_read;
+        return result;
+    }
 }
