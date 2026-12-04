@@ -215,6 +215,10 @@ struct PharaohWindowsCityUi {
     PharaohSidebarContent content;
     PharaohSidebarBackgroundState sidebar;
     PharaohSidebarBackgroundOperations sidebar_ops;
+    /* 0x004DDDC0, the city repaint. Its context lives in the mission runtime,
+       so the runtime binds it on the frame it owns; NULL outside a mission. */
+    void (*city_render)(void *user_data);
+    void *city_render_user;
     PharaohImageButtonDrawState button_draw;
     PharaohGraphicsPrimitives graphics;
     uint32_t pixel_read_scratch; /* 605B70, written by each masked pixel read */
@@ -407,6 +411,15 @@ static void fill(void *p,int32_t x,int32_t y,int32_t w,int32_t h,int32_t color)
 {pharaoh_graphics_fill_rect(target(p),x,y,w,h,color);}
 static void mask(void *p,int32_t x,int32_t y,int32_t w,int32_t h,int32_t color)
 {pharaoh_graphics_and_rect(target(p),x,y,w,h,(uint16_t)color);}
+/* 0x004DDDC0 as the sidebar/dialog background sees it. The renderer's context
+   belongs to the mission runtime, so the call is forwarded to whatever the
+   runtime bound for this mission; outside a mission there is nothing to repaint. */
+static void sidebar_city_render(void *p)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    if(u==NULL||u->city_render==NULL) return;
+    u->city_render(u->city_render_user);
+}
 static void line(void *p,int32_t x,int32_t y,int32_t x1,int32_t y1,int32_t color)
 {pharaoh_graphics_draw_line(target(p),x,y,x1,y1,color);}
 static void view_rect(void *p,int32_t x,int32_t y,int32_t w,int32_t h,uint32_t color)
@@ -669,8 +682,9 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .hit_height=&h->graphics.hit_height,.sidebar_x=u->content.sidebar_x,.collapsed_x=u->content.collapsed_x,
         .collapsed=&u->collapsed,.editor_active=editor,.game_image_base=&groups[390],.editor_image_base=&groups[22],
         .body_font=u->topbar.body_font,.origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,.ui_redraw=&u->ui_redraw};
-    /* The unsupported editor arm has no fabricated draw-city/editor callbacks. */
-    u->sidebar_ops=(PharaohSidebarBackgroundOperations){.user_data=u,.draw_sprite=sprite,.fill_bottom=fill,.fill_editor=mask};
+    /* The unsupported editor arm has no fabricated draw-editor callbacks. */
+    u->sidebar_ops=(PharaohSidebarBackgroundOperations){.user_data=u,.draw_sprite=sprite,
+        .fill_bottom=fill,.fill_editor=mask,.draw_city=sidebar_city_render};
     pharaoh_sidebar_bind_content(&u->sidebar_ops,&u->content);
     pharaoh_sidebar_bind_topbar(&u->sidebar_ops,&u->topbar);
     pharaoh_windows_game_input_bind_sound(h->game_input,h,&u->sidebar_sound,
@@ -1492,6 +1506,14 @@ void pharaoh_windows_city_ui_bind_replay_hook(PharaohWindowsStartupHost *h,
     if(u==NULL) return;
     u->menu_state.mission_replay=mission_replay;
     u->menu_state.mission_replay_user=user_data;
+}
+void pharaoh_windows_city_ui_bind_city_render(PharaohWindowsStartupHost *h,
+    void (*city_render)(void *user_data),void *user_data)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL) return;
+    u->city_render=city_render;
+    u->city_render_user=user_data;
 }
 /* Advisor page 6 (background 0x00559E10, foreground 0x0055A0E0). */
 static const PharaohBitmapFont *extension_font(void *data,int32_t id)

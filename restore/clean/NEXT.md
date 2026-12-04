@@ -1193,3 +1193,31 @@ and 0x004D4E20 (`PharaohScenarioSaveLive`) have no host owner, so the dialog's O
 (0x00402720) and the replay row's two load branches do nothing. The mission scene
 factory also still accepts only mission 0, so an arbitrary save could not be read
 even with those owners bound.
+
+## The city repaint behind a dialog: 0x004DDDC0 (2026-12-04)
+
+Opening a window over the city (the message dialog 0x004C5E60 that Help and the
+message rows use) left whatever was on screen underneath it, so the dropdown the
+row was picked from stayed painted beside the panel. Native 0x004C5E60 repaints
+the city first; the host had no owner for it.
+
+0x004DDDC0 is `pharaoh_city_render_current_view`, and its context belongs to the
+mission runtime, not to the city UI that holds the sidebar operations. The city
+UI now carries the repaint as a bound hook (`..._bind_city_render`), the mission
+runtime binds it to its own `city_render` context on the frame it owns and clears
+it in `_destroy`, and `sidebar_ops.draw_city` forwards to it. The editor arm of
+`pharaoh_sidebar_draw_background`, the other 0x004DDDC0 call site, is bound by the
+same hook; its draw-editor owners are still missing.
+
+The advisor-owned windows return from the mission frame before the city branch
+rebuilds the render context, so the dialog repaints from the context the last city
+frame left. That is the same data native reads: 0x004DDDC0 snapshots the camera and
+the grid origin, which the dialog does not change. Before any city frame has run
+the context is unbound; that case draws nothing and is logged once.
+
+Verified with one scripted run in mission 0, Help > Table of Contents: the row
+reports `window 1 -> 5`, the dialog draws, no repaint diagnostic is logged, and the
+capture shows the city behind the panel with no dropdown left beside it.
+
+Still unbound in that dialog: the scroll thumb 0x004C72B0, the texture 0x00536990,
+the phrase formatter 0x00448330 and the request buttons 0x004C5CE0.
