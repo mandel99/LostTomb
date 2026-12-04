@@ -1377,3 +1377,33 @@ Verified over mission 0: File > Save then accept reaches the write owner and
 returns to window 1; File > Load then accept on a name with no file sets the
 error notice and keeps the dialog; cancel returns to the previous window.
 Delete was not exercised in the harness, because it removes a real save.
+
+## Window 13 draws over the frame behind it (2026-12-04)
+
+0x00532340 clears no surface and draws no group 31 background: it raises the
+ui redraw 0x00E38DC9 and starts at the outer panel, so the dialog sits on top
+of whatever the previous frame left. The host did both, which is why the city
+disappeared behind it. Removed. Verified over mission 0: the city and the
+open File menu stay behind the panel.
+
+Two more differences the same decompile showed:
+- the row highlight is the hovered row 0x007056C8, not the selected file, so
+  the draw takes the hover and a new hover repaints like a requested redraw;
+- the line above the list is the live name field 0x00E37100, drawn after the
+  four buttons, not the selected list entry.
+
+The row click now runs the native row callback through
+`pharaoh_load_save_select_row`, which copies the name into 0x00E37100 and puts
+the caret at its end. Without it the field stayed empty and the OK always
+built "save\.sav".
+
+Verified over mission 0: selecting the one saved game shows its name in the
+field; Delete then accept removes exactly that file (checked on a throwaway
+save, with the real one left in place); Load then accept reaches 0x004D5100,
+which reports unbound, and returns to the city.
+
+Not verified: the same dialog opened from the main menu. The scripted
+diagnostic mouse does not drive window 0x30, so its buttons cannot be pressed
+in the harness. The main-menu draw is skipped once the window is 13, and the
+refresh never clears the back buffer, so the menu frame should stay behind the
+panel the same way the city does, but that is reasoning, not a measurement.
