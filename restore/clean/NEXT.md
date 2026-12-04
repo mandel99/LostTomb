@@ -1072,3 +1072,56 @@ complete translations in `window_state_actions.c` (`pharaoh_request_*`, includin
 dialog (amount clamps to savings 0), gift dialog (no savings text). Salary: mission 1
 has the gate +0x499C clear, so the row does not open it (native behaviour); not seen.
 Request rows 3-7 (0x0040AE10 over 0x0044D520) remain logged.
+
+## Options menu and the option windows 0x56/0x0b/0x0c (2026-12-04)
+
+The Options rows opened their windows and the game then froze: `windows_startup_dispatch.c`
+ran the mission frame only for windows 1, 2, 3, 6, 7, 9 and the advisor windows, so
+0x56 (game options), 0x0b (sound) and 0x0c (speed) got no frame and no input at all.
+The gate now also accepts `pharaoh_windows_city_ui_owns_option_window`.
+
+Hosted in `windows_city_ui.c` (`pharaoh_windows_city_ui_options_input`), following the
+0x004D8310 branches already translated in `game/ui/input_dispatch_partial.c`: the right
+release 0x00E38DF8 returns to window 1; otherwise the generic rows run (0x00426450 then
+0x004D6740 for the focus word 0x007056C8, then 0x004261D0), and for 0x0b/0x0c the arrow
+squares 0x00425C40 at origin + (208, 60) and origin + (128, 40).
+
+Tables transcribed from the pinned data (Pharaoh.exe sha256 fde7cd65...):
+- 0x005C2EB0, 14 rows: twelve at y 116 + 24*i, row 13 at 428, accept at 452; x 144..336,
+  parameter i + 1; left callbacks 0x00402CC0 and 0x004EA760.
+- 0x005C3070, 6 rows: four channels at y 162 + 30*i (x 64..288, 0x00403060), accept
+  0x004EA760, cancel 0x00402F70.
+- 0x005C3038, 2 rows: accept 0x004EA760, cancel 0x004032F0.
+- 0x005C8DF8, 8 squares: per value a down arrow (x 112, image 18, parameter 1) and an up
+  arrow (x 136, image 16, parameter 0) at y 100 + 30*i; 0x00403130/0x004031A0/0x00403210/
+  0x00403270.
+- 0x005C8D98, 4 squares: 0x00403320 at y 100, 0x00403390 at y 136.
+- 0x005C8EE8, 2 squares: 0x00402E50; drawn by 0x00531BE0 but window 0x45 has no host
+  input (it is not reachable from the top menu).
+
+Every callback runs through `pharaoh_windows_menu_state_invoke_option`, which uses the
+same sync_in/sync_out pair as the dropdown rows, so the window byte, the redraw request
+and the keep-open latch stay on the live cells. An unmapped token is logged once.
+
+Fixed on the way: the option draws wrote 0x32 (REDRAW_TICKS) through four aliases of the
+window redraw byte 0x00E38DCA. Those are the foreground counters 0x00F53F18/0x00F53F4C/
+0x00F53F20/0x00F53F1C and now have one host cell each, so the option windows no longer
+force a redraw every frame.
+
+Also added: `0x004256A0` over the arrow squares after the 0x0b and 0x0c draws (0x00531EF0
+and 0x00531CC0 draw no arrows; the native foreground case does), and a per-row diagnostic
+"menu row <owner> window A -> B redraw R keep K" on every invoked menu row and option
+control, which is how this was verified without screenshots.
+
+Verified in mission 0 (scripted mouse, LOSTTOMB_DIAGNOSTIC_LOG): all eight Options rows
+run (sound 0x0b, sound apply 0x0b, speed apply 0x0c, options 0x56, classical names,
+speed 0x0c, autosave, pyramid speedup); in 0x0b the music down arrow lowers the volume
+80 -> 78, the speech up arrow raises it, the channel row toggles and OK returns to
+window 1; in 0x56 an option row toggles and OK returns; in 0x0c both arrows and OK work.
+Help > Help (window 5) and an Overseers row still work after the change.
+
+Still open in the top menu: File row 2 (0x00418510 replay) has no owner, because
+`pharaoh_mission_replay` needs a host load-game owner (0x004D5100) that does not exist
+yet; File > Quit posts the escape key with no in-game confirmation host; the saved-game
+dialog's OK (0x00402720) is still unhosted; and the dropdown stays painted behind an
+opened dialog because the city repaint 0x004DDDC0 has no owner.

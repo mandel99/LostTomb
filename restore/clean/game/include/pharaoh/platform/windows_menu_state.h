@@ -65,4 +65,15 @@ int32_t pharaoh_windows_menu_state_fill_row_actions(
     PharaohWindowsMenuState *state, int32_t header,
     PharaohMenuDropdownAction *actions, int32_t count);
 
+/* Runs the owner of one option-window control on the same synced state the
+   dropdown rows use. token is the native left callback of the control's row
+   or arrow (0x00402CC0, 0x004EA760, 0x00403060, 0x00402F70, 0x004032F0,
+   0x00403130, 0x004031A0, 0x00403210, 0x00403270, 0x00403320, 0x00403390);
+   parameter is the record's own button parameter, which native 0x00425C40
+   and 0x004261D0 publish in 0x00D3B198 before the call. editor_mode is the
+   live 0x00605A3C word, read only by 0x00403320. Returns 0 for a token
+   without a bound owner, which is logged once. */
+int32_t pharaoh_windows_menu_state_invoke_option(PharaohWindowsMenuState *state,
+    uint32_t token, uint32_t parameter, uint32_t editor_mode);
+
 #endif

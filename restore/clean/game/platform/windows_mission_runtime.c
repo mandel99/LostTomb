@@ -782,6 +782,14 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->diagnostic_frame_status=drawn?1:-11;
         return drawn;
     }
+    /* 0x004D8310 cases 0x56/0x0b/0x0c: the option windows opened from the
+       Options menu rows. They run their own input over the frozen city. */
+    if(pharaoh_windows_city_ui_options_input(h,mouse_x,mouse_y)) {
+        pharaoh_windows_city_ui_draw_foreground(h);
+        pharaoh_windows_startup_host_end_game_frame(h);
+        r->diagnostic_frame_status=1;
+        return 1;
+    }
     if(entry_window==9) {
         if(!pharaoh_windows_city_ui_empty_info_input(h)) {
             r->diagnostic_frame_status=-7;pharaoh_windows_startup_host_end_game_frame(h);return 0;

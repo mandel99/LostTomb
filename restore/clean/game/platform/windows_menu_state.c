@@ -42,6 +42,21 @@ static void sync_out(PharaohWindowsMenuState *state)
     *state->keep_open = state->menu.menu_refresh_requested;
 }
 
+/* One diagnostic line per invoked row: what the owner did to the live window,
+   the redraw request and the keep-open latch.  This is the in-process probe
+   the row audit reads instead of screenshots. */
+static void report_row(PharaohWindowsMenuState *state, const char *owner,
+    uint8_t before)
+{
+    char line[160];
+    (void)snprintf(line, sizeof(line),
+        "LostTomb: menu row %s window %u -> %u redraw %u keep %u\n", owner,
+        (unsigned)before, (unsigned)*state->current_window,
+        (unsigned)state->host->graphics.redraw_requested,
+        (unsigned)*state->keep_open);
+    pharaoh_windows_diagnostic_log(line);
+}
+
 /* Native 0x004C5BF0 is already hosted by the mission message channel.  Keep
    this adapter on the menu state so Help/About use the same live dialog
    buffers as city messages instead of inventing a second owner. */
@@ -78,18 +93,22 @@ static void show_main_menu_hook(void *user_data)
     static void name(void *user_data) \
     { \
         PharaohWindowsMenuState *const state = user_data; \
+        const uint8_t before = *state->current_window; \
         sync_in(state); \
         owner(&state->settings); \
         sync_out(state); \
+        report_row(state, #owner, before); \
     }
 
 #define MENU_ACTION(name, owner) \
     static void name(void *user_data) \
     { \
         PharaohWindowsMenuState *const state = user_data; \
+        const uint8_t before = *state->current_window; \
         sync_in(state); \
         owner(&state->menu); \
         sync_out(state); \
+        report_row(state, #owner, before); \
     }
 
 MENU_ACTION(invoke_restart, pharaoh_menu_restart)
@@ -120,8 +139,12 @@ enum { FILE_DIALOG_MODE_SAVE = 0, FILE_DIALOG_MODE_LOAD = 1,
 static void open_file_dialog(void *user_data, int32_t mode)
 {
     PharaohWindowsMenuState *const state = user_data;
+    const uint8_t before = *state->current_window;
     if (state->open_file_dialog == NULL) return;
     state->open_file_dialog(state->open_file_dialog_user, mode);
+    report_row(state, mode == FILE_DIALOG_MODE_LOAD ? "402450 load" :
+        mode == FILE_DIALOG_MODE_DELETE ? "402630 delete" : "402540 save",
+        before);
 }
 static void invoke_enter_load(void *user_data)
 { open_file_dialog(user_data, FILE_DIALOG_MODE_LOAD); }
@@ -158,13 +181,65 @@ static const MenuRowInvoke help_invokes[4] = {
 static void invoke_advisor(void *user_data)
 {
     PharaohWindowsMenuState *const state = user_data;
+    const uint8_t before = *state->current_window;
     if (state->open_advisor != NULL) state->open_advisor(state->open_advisor_user);
+    report_row(state, "40A0E0 advisor", before);
 }
 static const MenuRowInvoke overseers_invokes[13] = {
     invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor,
     invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor, invoke_advisor,
     invoke_advisor, invoke_advisor, invoke_advisor,
 };
+
+int32_t pharaoh_windows_menu_state_invoke_option(PharaohWindowsMenuState *state,
+    uint32_t token, uint32_t parameter, uint32_t editor_mode)
+{
+    const uint8_t before = *state->current_window;
+    sync_in(state);
+    /* 0x00425C40 and 0x004261D0 publish the record's parameter in 0x00D3B198
+       before the callback; the owners read it from the synced state. */
+    state->host->button_parameter = (int32_t)parameter;
+    state->settings.button_parameter = parameter;
+    switch (token) {
+    case 0x00402cc0u: pharaoh_settings_option_toggle(&state->settings); break;
+    case 0x004ea760u: pharaoh_settings_return_to_city(&state->settings); break;
+    case 0x00403060u: pharaoh_settings_sound_toggle(&state->settings); break;
+    case 0x00402f70u: pharaoh_settings_sound_cancel(&state->settings); break;
+    case 0x004032f0u: pharaoh_settings_speed_cancel(&state->settings); break;
+    case 0x00403130u:
+        pharaoh_settings_music_volume_adjust(&state->settings); break;
+    case 0x004031a0u:
+        pharaoh_settings_speech_volume_adjust(&state->settings); break;
+    case 0x00403210u:
+        pharaoh_settings_effects_volume_adjust(&state->settings); break;
+    case 0x00403270u:
+        pharaoh_settings_city_volume_adjust(&state->settings); break;
+    case 0x00403390u:
+        pharaoh_settings_scroll_speed_adjust(&state->settings); break;
+    case 0x00403320u:
+        /* 0x00403320 takes the live cells, not the settings action state. */
+        pharaoh_settings_change_game_speed(parameter, editor_mode,
+            &state->settings.settings->game_speed,
+            &state->settings.redraw_requested);
+        break;
+    default: {
+        char line[120];
+        (void)snprintf(line, sizeof(line),
+            "LostTomb: option control 0x%08lx has no bound owner\n",
+            (unsigned long)token);
+        pharaoh_windows_diagnostic_log(line);
+        sync_out(state);
+        return 0;
+    }
+    }
+    sync_out(state);
+    {
+        char owner[24];
+        (void)snprintf(owner, sizeof(owner), "0x%08lx", (unsigned long)token);
+        report_row(state, owner, before);
+    }
+    return 1;
+}
 
 void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     PharaohWindowsStartupHost *host, const PharaohWindowsMenuLabels *labels)
