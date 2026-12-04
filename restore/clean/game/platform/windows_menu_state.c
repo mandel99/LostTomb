@@ -126,9 +126,7 @@ SETTINGS_ACTION(invoke_speed_apply, pharaoh_settings_speed_apply)
 SETTINGS_ACTION(invoke_options_open, pharaoh_settings_options_open)
 SETTINGS_ACTION(invoke_speed_open, pharaoh_settings_speed_open)
 
-/* Row owners per header, in native row order.  The only remaining NULL is
-   File > Continue/Replay (0x00418510), which needs the campaign replay state
-   owned by the startup dispatcher rather than the city UI. */
+/* Row owners per header, in native row order. Every row now has an owner. */
 typedef void (*MenuRowInvoke)(void *user_data);
 
 /* 402450/402540/402630 enter the saved-game dialog in load, save or delete
@@ -153,9 +151,20 @@ static void invoke_enter_save(void *user_data)
 static void invoke_enter_delete(void *user_data)
 { open_file_dialog(user_data, FILE_DIALOG_MODE_DELETE); }
 
+/* File row 2: 0x00418510 runs on the campaign and scene state the startup
+   dispatch owns; see pharaoh_windows_startup_dispatch_mission_replay. */
+static void invoke_mission_replay(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const uint8_t before = *state->current_window;
+    if (state->mission_replay == NULL) return;
+    state->mission_replay(state->mission_replay_user);
+    report_row(state, "418510 replay", before);
+}
+
 static const MenuRowInvoke file_invokes[6] = {
     invoke_restart,          /* 4023A0 restart */
-    NULL,                    /* 418510 campaign continue: not this state */
+    invoke_mission_replay,   /* 418510 campaign continue */
     invoke_enter_load,       /* 402450 */
     invoke_enter_save,       /* 402540 */
     invoke_enter_delete,     /* 402630 */

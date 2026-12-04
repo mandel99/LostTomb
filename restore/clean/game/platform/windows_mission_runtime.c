@@ -39,6 +39,7 @@
 #include "pharaoh/religion/building_types.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/map/farm_tiles.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -52,7 +53,7 @@ struct PharaohWindowsMissionRuntime {
     PharaohWindowsSimulation *simulation;
     PharaohWindowsCityConstruction *construction; /* map construction owners */
     PharaohWindowsAdvisors *advisors; /* advisor window 7 */
-    uint8_t ghost_skipped,ghost_skip_reported;
+    uint8_t ghost_skipped,ghost_skip_reported,briefing_load_reported,briefing_draw_reported;
     uint8_t simulation_checked,simulation_enabled;
     uint64_t simulation_reported,simulation_logged;
     int32_t simulation_ticks_per_frame; /* diagnostic override; 0 uses the native gate */
@@ -582,13 +583,27 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
         b->redraw_requested=h->graphics.redraw_requested;
         if(b->current_window_id==1) return;
     }
-    if(r->io_failed || pharaoh_mission_scene_status(r->scene)<0) return;
+    if(r->io_failed || pharaoh_mission_scene_status(r->scene)<0) {
+        /* One report: a briefing that cannot load leaves the screen frozen. */
+        if(r->briefing_load_reported==0) {
+            char line[120];r->briefing_load_reported=1;
+            (void)snprintf(line,sizeof(line),
+                "LostTomb: briefing load failed io %u scene status %d\n",
+                (unsigned)r->io_failed,(int)pharaoh_mission_scene_status(r->scene));
+            pharaoh_windows_diagnostic_log(line);
+        }
+        return;
+    }
     const uint8_t *m=pharaoh_mission_scene_storage(r->scene)->view.metadata;
     PharaohBriefingScenario goals;
     memcpy(&goals.population_enabled,m+0x380,4);memcpy(&goals.population,m+0x384,4);
     memcpy(&goals.houses,m+0x35c,4);memcpy(&goals.houses_level,m+0x360,4);
     memcpy(goals.rating_values,m+0x34c,16);memcpy(goals.rating_enabled,m+0x364,4);
     pharaoh_briefing_draw(b,&goals,&r->draw);
+    if(r->briefing_draw_reported==0) {
+        r->briefing_draw_reported=1;
+        pharaoh_windows_diagnostic_log("LostTomb: briefing drawn\n");
+    }
     r->input.cursor_x=mouse_x;r->input.cursor_y=mouse_y;r->input.left_pressed=left_pressed;
     r->input.right_pressed=right_pressed;r->input.left_down=left_down;
     const PharaohBriefingWindowInputOperations input={r,handle_buttons,has_choices,handle_scroll};
@@ -1165,6 +1180,13 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMiss
 
 int32_t *pharaoh_windows_mission_runtime_tool_cell(PharaohWindowsMissionRuntime *r)
 {return r!=NULL?&r->construction_tool:NULL;}
+
+uint8_t *pharaoh_windows_mission_runtime_replay_cell(PharaohWindowsMissionRuntime *r)
+{
+    const PharaohSavedSceneStorage *const s=r!=NULL&&r->scene!=NULL?
+        pharaoh_mission_scene_storage(r->scene):NULL;
+    return s!=NULL?s->view.game_is_replay:NULL;
+}
 
 int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWindowsMissionRuntime *r)
 {return r->diagnostic_frame_status;}

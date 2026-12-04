@@ -71,6 +71,15 @@ typedef struct PharaohWindowsStartupDispatch {
     uint32_t menu_campaign_mode_e38ebc, menu_map_mode_704dac;
     uint32_t menu_map_changed_704db0, menu_load_return_window;
     uint8_t menu_selection_flag_6de515;
+    /* 0x006FDCB4: the briefing flag 0x00418510 clears before 0x004181E0.
+       No other owner was found for it, so the dispatch holds the one cell. */
+    uint8_t mission_briefing_flag_6fdcb4;
+    /* One report each for the replay row's unbound load owners. */
+    uint8_t replay_load_reported, replay_map_reported;
+    /* Set when a briefing starts from inside the mission frame; the runtime
+       is released at the top of the next dispatch frame. */
+    uint8_t mission_runtime_release_pending;
+    uint8_t traced_window; /* diagnostic: last window written to the log */
     uint32_t message_box_display_unavailable, message_box_display_ready;
     uint32_t campaign_flow_mode;
     uint32_t timed_transition_value;
@@ -101,6 +110,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data);
    native mode (0 save, 1 load, 2 delete) through 0x00402450/40/630. */
 void pharaoh_windows_startup_dispatch_open_file_dialog(
     PharaohWindowsStartupDispatch *dispatch, int32_t mode);
+/* File row 2 of the in-game menu: native 0x00418510 over the campaign and
+   scene cells this dispatch owns. */
+void pharaoh_windows_startup_dispatch_mission_replay(
+    PharaohWindowsStartupDispatch *dispatch);
 void pharaoh_windows_startup_dispatch_mouse(
     PharaohWindowsStartupDispatch *dispatch, UINT message, LPARAM lparam);
 void pharaoh_windows_startup_dispatch_character(

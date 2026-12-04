@@ -5,6 +5,8 @@
 #include "pharaoh/ui/main_menu.h"
 #include "pharaoh/ui/map_selection_invasions.h"
 #include "pharaoh/ui/load_save_dialog.h"
+#include "pharaoh/scenario/campaign_continue.h"
+#include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/runtime/file_extension_operations.h"
@@ -616,8 +618,9 @@ static void campaign_menu_begin_briefing(void *user_data)
         transition,
         &dispatch->briefing
     };
-    pharaoh_windows_mission_runtime_destroy(dispatch->mission_runtime);
-    dispatch->mission_runtime = NULL;
+    /* File row 2 reaches this from inside the mission frame, whose city UI
+       still holds the scene. Release the runtime at the next frame instead. */
+    dispatch->mission_runtime_release_pending = 1;
     pharaoh_campaign_begin_briefing(&context);
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
@@ -683,6 +686,105 @@ void pharaoh_windows_startup_dispatch_open_file_dialog(
 static void open_file_dialog_hook(void *user_data, int32_t mode)
 {
     pharaoh_windows_startup_dispatch_open_file_dialog(user_data, mode);
+}
+
+/* 0x004D5100 and the custom-map load have no host owner yet; each is logged
+   once and its branch leaves the running game in place. */
+static void replay_load_saved_game(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    (void)path;
+    if (dispatch->replay_load_reported != 0) return;
+    dispatch->replay_load_reported = 1;
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: replay load 0x004D5100 unbound; the game stays loaded\n");
+}
+
+static void replay_load_custom_map(void *user_data, const char *filename,
+    int32_t mode)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    (void)filename; (void)mode;
+    if (dispatch->replay_map_reported != 0) return;
+    dispatch->replay_map_reported = 1;
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: replay custom-map load unbound; the game stays loaded\n");
+}
+
+static void replay_begin_briefing(void *user_data)
+{
+    campaign_menu_begin_briefing(user_data);
+}
+
+static void replay_show_main_menu(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    if (host->open_main_menu == NULL) return;
+    host->open_main_menu(host->open_main_menu_user);
+    dispatch->refresh.current_window_id = host->current_window_id;
+}
+
+static void *replay_open_file(void *user_data, const char *path,
+    const char *mode)
+{
+    return main_menu_open_file(user_data, path, mode);
+}
+
+static void replay_close_file(void *user_data, void *file)
+{
+    (void)main_menu_close_file(user_data, file);
+}
+
+/* File row 2 (native 0x00418510). Its globals: 0x00E38EBC scenario mode,
+   0x006059E8 pending load, 0x007027B4 game-is-replay, 0x006FDCB4 briefing,
+   0x00605A3C and 0x006DE515 selection, 0x00E37078 custom-map name,
+   0x00E38DDA window and 0x00E38DCA redraw; the save path comes from
+   0x005169C0. */
+void pharaoh_windows_startup_dispatch_mission_replay(
+    PharaohWindowsStartupDispatch *dispatch)
+{
+    int32_t *const tool =
+        pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
+    uint8_t *const replay =
+        pharaoh_windows_mission_runtime_replay_cell(dispatch->mission_runtime);
+    if (replay == NULL) {
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: replay row has no loaded scene for 0x007027B4\n");
+        return;
+    }
+    PharaohMissionReplayState state = {
+        .scenario_mode = dispatch->host->settings.is_custom_scenario,
+        .game_is_replay = replay,
+        .scenario_filename = (const char *)(const void *)
+            dispatch->file_dialog_alternate_name,
+        .player_save_path = pharaoh_player_directory_path(
+            dispatch->file_dialog_directory,
+            dispatch->player_selection.player_name),
+        .pending_load = (uint32_t *)(void *)(tool != NULL ? tool :
+            (int32_t *)(void *)&dispatch->file_dialog_tool_fallback),
+        .briefing_flag = &dispatch->mission_briefing_flag_6fdcb4,
+        .selection_flag = &dispatch->menu_selection_flag_605a3c,
+        .selection_byte = &dispatch->menu_selection_flag_6de515,
+        .current_window_id = &dispatch->refresh.current_window_id,
+        .redraw_requested = &dispatch->host->graphics.redraw_requested
+    };
+    const PharaohMissionReplayOperations operations = {
+        .user_data = dispatch,
+        .open_file = replay_open_file,
+        .close_file = replay_close_file,
+        .load_saved_game = replay_load_saved_game,
+        .show_main_menu = replay_show_main_menu,
+        .begin_briefing = replay_begin_briefing,
+        .load_custom_map = replay_load_custom_map
+    };
+    pharaoh_mission_replay(&state, &operations);
+    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+}
+
+static void mission_replay_hook(void *user_data)
+{
+    pharaoh_windows_startup_dispatch_mission_replay(user_data);
 }
 
 static void dispatch_main_menu_action(
@@ -1021,6 +1123,22 @@ void pharaoh_windows_startup_dispatch_escape(
 void pharaoh_windows_startup_dispatch_frame(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
+    /* One line per window change, so a scripted run reads as a window trace
+       instead of a sequence of screenshots. Logged at the top of the frame
+       because several window branches return before its end. */
+    if (dispatch->traced_window != dispatch->refresh.current_window_id) {
+        char line[96];
+        (void)snprintf(line, sizeof(line), "LostTomb: window %u -> %u\n",
+            (unsigned)dispatch->traced_window,
+            (unsigned)dispatch->refresh.current_window_id);
+        dispatch->traced_window = dispatch->refresh.current_window_id;
+        pharaoh_windows_diagnostic_log(line);
+    }
+    if (dispatch->mission_runtime_release_pending != 0) {
+        dispatch->mission_runtime_release_pending = 0;
+        pharaoh_windows_mission_runtime_destroy(dispatch->mission_runtime);
+        dispatch->mission_runtime = NULL;
+    }
     PharaohSmackerWindowVideoState *const video = dispatch->transition.video;
     const uint8_t previous_window = dispatch->refresh.current_window_id;
     const int32_t previous_video_target = video->return_window_id;
@@ -1049,6 +1167,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
            city UI exists only once the first game frame has run. */
         pharaoh_windows_city_ui_bind_file_dialog_hook(dispatch->host,
             open_file_dialog_hook, dispatch);
+        pharaoh_windows_city_ui_bind_replay_hook(dispatch->host,
+            mission_replay_hook, dispatch);
         if(pharaoh_windows_mission_runtime_game_frame(dispatch->mission_runtime,
             dispatch->input.mouse_x,dispatch->input.mouse_y,
             dispatch->game_input.mouse.left_button_pressed,dispatch->game_input.mouse.right_button_pressed)!=0) {
@@ -1065,14 +1185,23 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
        separate owner and is not replaced with invented campaign behavior. */
     if (dispatch->refresh.current_window_id == 0x35) {
         if (dispatch->mission_runtime == NULL) {
+            static int32_t create_reported;
             dispatch->mission_runtime = pharaoh_windows_mission_runtime_create(
                 dispatch->host, &dispatch->briefing,
                 &dispatch->refresh.current_window_id);
+            if (create_reported == 0) {
+                create_reported = 1;
+                pharaoh_windows_diagnostic_log(dispatch->mission_runtime != NULL ?
+                    "LostTomb: briefing runtime created\n" :
+                    "LostTomb: briefing runtime create failed\n");
+            }
         }
         if (dispatch->mission_runtime != NULL) {
             /* The File rows reach the saved-game dialog through this host. */
             pharaoh_windows_city_ui_bind_file_dialog_hook(dispatch->host,
                 open_file_dialog_hook, dispatch);
+            pharaoh_windows_city_ui_bind_replay_hook(dispatch->host,
+                mission_replay_hook, dispatch);
             pharaoh_windows_mission_runtime_briefing(dispatch->mission_runtime,
                 dispatch->input.mouse_x, dispatch->input.mouse_y,
                 dispatch->left_press_window == 0x35 ? dispatch->left_pressed_this_frame : 0,
