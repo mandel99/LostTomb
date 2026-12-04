@@ -1491,6 +1491,10 @@ int32_t pharaoh_windows_mission_runtime_load_file(
         reader->io.external.read_raw = load_read_chunk;
         result = pharaoh_saved_game_load_file(&live, path);
         reader->io.external.read_raw = host_read;
+        /* 0x0041861D closes its load by setting both redraw cells
+           0x00E38DDA and 0x00E38DCA, so a load asks for the full repaint.
+           It does not by itself fix the sidebar minimap; see NEXT.md. */
+        if (result == 0) r->host->graphics.redraw_requested = 1;
         return result;
     }
 }
