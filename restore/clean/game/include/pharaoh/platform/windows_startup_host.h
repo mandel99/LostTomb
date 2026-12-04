@@ -26,6 +26,8 @@
 #include "pharaoh/platform/windows_sound.h"
 #include "pharaoh/ui/briefing.h"
 #include "pharaoh/ui/generic_button_focus.h"
+#include "pharaoh/runtime/file_media_root.h"
+#include "pharaoh/runtime/file_directory_reset.h"
 #include "pharaoh/ui/briefing_hint.h"
 #include "pharaoh/ui/rich_text.h"
 #include "pharaoh/runtime/text_input_state.h"
@@ -150,6 +152,17 @@ typedef struct PharaohWindowsStartupHost {
     uint8_t campaign_status;
     uint8_t startup_finalization_flag;
     uint8_t detected_drive_letter;
+    /* The native file-path scratch is one set of globals: the stored extension
+       and the 40-byte fallback path 0x004CE100 reads, the CRT error cell and
+       the startup directory the reset restores. One owner serves the startup
+       dispatch and the mission runtime, which borrows these. */
+    PharaohFilePathState file_path;
+    PharaohCrtErrorState crt_error;
+    PharaohFileMediaRootContext media_root;
+    PharaohFileDirectoryResetContext directory_reset;
+    char startup_directory[260];
+    char startup_directory_detail[260];
+    char media_root_path[263];
 } PharaohWindowsStartupHost;
 
 typedef struct PharaohWindowsBriefingRenderer {

@@ -55,6 +55,16 @@ typedef struct PharaohWindowsStartupDispatch {
     uint32_t file_dialog_name[16];            /* 0x00E37100 */
     uint32_t file_dialog_alternate_name[16];  /* 0x00E37078 */
     char file_dialog_last_name[64];           /* 0x00E370BC */
+    /* Window 13 OK 0x00402720. The focus cells it clears have no other host
+       owner yet, except 0x007056B8, which the city tooltip owns while a game
+       is up; 0x007027B4 lives on the loaded scene, so a dispatch cell stands
+       in for it out of game. */
+    int32_t file_dialog_focus_7056c4, file_dialog_focus_7056c8;
+    int32_t file_dialog_focus_7056b8, file_dialog_focus_7056c0;
+    char file_dialog_replay_path[260];        /* 0x00700998 */
+    uint8_t file_dialog_replay_fallback;      /* stands in for 0x007027B4 */
+    uint8_t file_dialog_save_reported, file_dialog_profile_reported;
+    const char *file_dialog_secondary_text; /* 0x00E20764 */
     PharaohFileList custom_map_files;
     PharaohCustomMapSelectionState custom_map_selection;
     int32_t entry_results[4];
