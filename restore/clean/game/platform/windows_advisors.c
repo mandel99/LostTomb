@@ -9,6 +9,7 @@
 #include <windows.h>
 
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/ui/panel_and_slider.h"
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/scenario/saved_scene_native.h"
@@ -208,6 +209,14 @@ struct PharaohWindowsAdvisors {
     int32_t dialog_body_height,dialog_body_width,dialog_scroll;
     int32_t dialog_font_a,dialog_font_b,dialog_suppress,dialog_special_mode;
     int32_t dialog_clip_left,dialog_clip_right,dialog_clip_top,dialog_clip_bottom;
+    /* The scroll thumb 0x004C72B0 reads three more cells. Their writer is the
+       dialog controls 0x004C7340, which the host does not run yet, so they keep
+       the value native leaves on a freshly opened dialog: position at the top
+       and no dragged override. */
+    int32_t dialog_scroll_position; /* D3B130 */
+    int32_t dialog_thumb_override;  /* D3B12C */
+    int32_t dialog_thumb_offset;    /* D3B128 */
+    PharaohSliderDrawBindings dialog_thumb;
     int32_t dialog_resource,dialog_month,dialog_year_value;
     uint8_t dialog_scroll_up,dialog_scroll_down;
     uint32_t dialog_reported;
@@ -1548,7 +1557,7 @@ static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
 }
 
 /* ---- Window 5, the message dialog (0x004C5E60 over the city) ---------- */
-enum { DIALOG_MISSING_FORMAT=1, DIALOG_MISSING_PATTERN=2,
+enum { DIALOG_MISSING_FORMAT=1,
        DIALOG_MISSING_REQUEST_BUTTONS=4, DIALOG_MISSING_FINISH=8,
        DIALOG_MISSING_VIDEO=16, DIALOG_MISSING_CITY=32 };
 static void dialog_report(PharaohWindowsAdvisors *a,uint32_t bit,const char *line)
@@ -1599,11 +1608,7 @@ static void dialog_raw(void *data,const uint8_t *text,int32_t x,int32_t y,
 static void dialog_image(void *data,int32_t image,int32_t x,int32_t y)
 {PharaohWindowsAdvisors *a=data;a->draw.sprite(a->draw.user_data,image,x,y);}
 static void dialog_pattern(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
-{
-    (void)x;(void)y;(void)w;(void)h;
-    dialog_report(data,DIALOG_MISSING_PATTERN,
-        "LostTomb: message dialog texture 0x00536990 unbound\n");
-}
+{pharaoh_windows_city_ui_draw_panel_pattern(((PharaohWindowsAdvisors *)data)->host,x,y,w,h);}
 static void dialog_wrapped(void *data,const uint8_t *text,int32_t x,int32_t y,
     int32_t width,int32_t font,uint16_t color)
 {pharaoh_windows_city_ui_draw_wrapped_string(((PharaohWindowsAdvisors *)data)->host,
@@ -1649,10 +1654,18 @@ static void dialog_request_buttons(void *data)
     dialog_report(data,DIALOG_MISSING_REQUEST_BUTTONS,
         "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
 }
+/* 0x004C72B0 closes every dialog draw with the scroll thumb. It needs the live
+   image draw of the frame, which only exists inside a mission frame. */
 static void dialog_finish(void *data)
 {
-    dialog_report(data,DIALOG_MISSING_FINISH,
-        "LostTomb: message dialog scroll thumb 0x004C72B0 unbound\n");
+    PharaohWindowsAdvisors *const a=data;
+    a->dialog_thumb.drawing=a->host->game_image_draw;
+    if(a->dialog_thumb.drawing==NULL||a->dialog_thumb.base==NULL) {
+        dialog_report(a,DIALOG_MISSING_FINISH,
+            "LostTomb: message dialog scroll thumb 0x004C72B0 has no frame to draw on\n");
+        return;
+    }
+    pharaoh_ui_draw_slider_thumb(&a->dialog_thumb);
 }
 
 /* Bind the window 5 draw on the live message channel; 0 when the channel or
@@ -1724,6 +1737,14 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .event_count=NULL,.events=NULL,
         .suffix_general=suffix_space,.suffix_quantity=suffix_5e03fc,
         .ops=&a->dialog_ops};
+    /* 0x004C72B0: maximum D3B134 and the body metrics are the dialog's own
+       cells; the position and the drag override belong to the controls. */
+    a->dialog_thumb=(PharaohSliderDrawBindings){.drawing=h->game_image_draw,
+        .maximum=&a->dialog_scroll,.value=&a->dialog_scroll_position,
+        .height_blocks=&a->dialog_body_height,.width_blocks=&a->dialog_body_width,
+        .override_enabled=&a->dialog_thumb_override,.override_offset=&a->dialog_thumb_offset,
+        .origin_x=&a->dialog_body_x,.origin_y=&a->dialog_body_y,
+        .base=GROUP(0x00f56494u)};
 #undef GROUP
     a->dialog_month=(int32_t)m->month;a->dialog_year_value=m->year;
     a->dialog_close=(PharaohMessageDialogLiveCloseContext){

@@ -1482,6 +1482,16 @@ void pharaoh_windows_city_ui_draw_centered_string(PharaohWindowsStartupHost *h,
     pharaoh_bitmap_text_draw_centered(f,text,x,y,width,color);
 }
 
+/* 0x00536990, the panel interior texture. Native reads its first image from
+   0x00F5683C, the outer panel group, which is this context's image base. */
+void pharaoh_windows_city_ui_draw_panel_pattern(PharaohWindowsStartupHost *h,
+    int32_t x,int32_t y,int32_t width,int32_t height)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->info_outer.drawing==NULL||u->info_outer.image_base==NULL) return;
+    pharaoh_panel_pattern_fill_native(&u->info_outer,x,y,width,height);
+}
+
 void pharaoh_windows_city_ui_draw_wrapped_string(PharaohWindowsStartupHost *h,
     const uint8_t *text,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color)
 {

@@ -1221,3 +1221,42 @@ capture shows the city behind the panel with no dropdown left beside it.
 
 Still unbound in that dialog: the scroll thumb 0x004C72B0, the texture 0x00536990,
 the phrase formatter 0x00448330 and the request buttons 0x004C5CE0.
+
+## Two more message-dialog owners: 0x00536990 and 0x004C72B0 (2026-12-04)
+
+The dialog the Help rows open reported two unbound leaves. Both already had
+complete C owners in the tree; only the host binding was missing.
+
+0x00536990, the panel interior texture, is `pharaoh_panel_pattern_fill_native`.
+Native reads its first image from 0x00F5683C, the outer panel group, which is the
+city UI's `info_outer` context (group 401), so the fill goes through a new city UI
+leaf `..._draw_panel_pattern`. Only the alternate special-image layout calls it, so
+this run did not exercise it; it no longer reports.
+
+0x004C72B0, the scroll thumb that closes every dialog draw, is
+`pharaoh_ui_draw_slider_thumb`. Its cells:
+
+| native | meaning | host cell |
+| --- | --- | --- |
+| 0x00D3B134 | scroll maximum | `dialog_scroll` (the dialog's own) |
+| 0x00D3B148 / 0x00D3B14C | body height / width blocks | `dialog_body_height` / `_width` |
+| 0x00D3B154 / 0x00D3B150 | body origin | `dialog_body_x` / `_y` |
+| 0x00F56494 | scrollbar image group | `GROUP(0x00f56494)` |
+| 0x00D3B130 | scroll position | `dialog_scroll_position` (new) |
+| 0x00D3B12C / 0x00D3B128 | drag override / offset | `dialog_thumb_override` / `_offset` (new) |
+
+The last three are written by the dialog controls 0x004C7340, which the host does
+not run, so they hold what native leaves on a freshly opened dialog: position at
+the top, no drag. The thumb needs the frame's image draw; without one it reports
+once instead of drawing.
+
+Verified in mission 0, Help > Table of Contents: no dialog diagnostic is logged
+and the capture shows the thumb at the top of the scrollbar track.
+
+Still unbound in that dialog: the phrase formatter 0x00448330 (needs the phrase
+catalogue 0x00784F20 and a token context) and the request buttons 0x004C5CE0.
+0x004C5CE0 reads the request mask 0x00D3B186 and the three rect tables 0x005E02C0,
+0x005E02DC and 0x005E02F8; the mask has no host writer and the tables are not
+transcribed, so the buttons would never draw even if the owner were called. The
+whole control layer 0x004C7340 (category buttons, back/dismiss, scroll buttons,
+the thumb drag and the link hits) is the real pending piece.
