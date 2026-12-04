@@ -1715,3 +1715,58 @@ the three before it, 4/4/3/6 rows) are transcribed as well and remain
 deliberately actionless. So all 31 game rows match the original's own data,
 row for row, including the two swapped text entries in File and the skipped
 advisor parameter.
+
+## The post-load minimap, measured (2026-12-04)
+
+The city terrain after a saved-game load is not wrong after all. The two
+pictures that looked like different maps came from the same file: a probe
+inside `pharaoh_windows_mission_runtime_load_file` logged the path, the
+terrain words, the image ids and the grass base in mission 0 and in mission
+20 and every value was identical (`save\Khensthoth\autosave.sav`, terrain
+0x04000004 / 0x00080005, grass 14454, grid 226x226, climate 2). The camera
+sits at a different tile in each mission, so the two captures show two parts
+of one map. Only the minimap is actually wrong.
+
+What the probe did find, at the moment the load returns:
+
+- mission start: visible 95,186..134,268, camera 114,218
+- after the load: visible 84,116..153,308, camera 113,214
+
+Those are `PharaohCityViewState.visible_minimum_x/y` and
+`visible_maximum_x/y`, which `pharaoh_minimap_draw` tests before drawing a
+tile and which `pharaoh_city_view_calculate_map_bounds` writes. For a
+226x226 map in a 457x231 projection both rectangles are far too small, so
+the rectangle is suspect in both paths, not only after a load; at a mission
+start nothing shows it because the minimap happens to fall inside.
+
+Three owners on that path were re-read and are not the defect:
+
+- `pharaoh_city_view_calculate_map_bounds` matches native 0x004DDF90 exactly.
+  The native scans a row for x (base 0x00741B84, step +1 DWORD, 230 cells)
+  and a column for y (base 0x0070E660, step +0x1CE DWORDs, 228 cells);
+  solving the two bases gives projection base 0x0070E494, centre row 228 and
+  centre column 115, which is what `PHARAOH_CITY_PROJECTION_CENTER_X/Y` hold.
+  The four cells it writes are 0x00E94DD0, 0x00E94DCC, 0x00E94DC8, 0x00E94DC4,
+  in the order the C assigns them.
+- `pharaoh_city_view_calculate_lookup` has the same shape as the reference
+  re-implementation: a lookup entry stays empty where the image grid is below
+  the first drawable image, which is `PHARAOH_CITY_VALID_IMAGE_GRID_MINIMUM`.
+- the step order inside `pharaoh_saved_game_initialize` already runs
+  `PHARAOH_INIT_MAP_TILES` before `calculate_lookup` and the bounds steps.
+
+One host cell is wrong and is recorded here rather than guessed at: the
+minimap's `show_all` is `PharaohWindowsCityUi::show_all`, a host byte that
+nothing ever writes. Native 0x00775680 is a toggle - 0x004158F7 reads it,
+inverts it with SETE and writes it back at 0x00415901, and 0x0043E9ED is the
+minimap read - so it is a debug "show everything" switch that starts at zero.
+Binding it to a cell the host never sets is not 1:1, but setting it to one
+would only hide the rectangle defect, so it stays as it is until the
+rectangle itself is understood.
+
+The load now also sets the redraw request, which is what 0x0041861D does with
+0x00E38DDA and 0x00E38DCA after its own load. That alone does not repaint the
+minimap correctly, which is further evidence that the defect is the
+rectangle, not a missing repaint.
+
+Reference used for the comparison: the open re-implementation
+`reference/reference`, read only, nothing copied into this tree.
