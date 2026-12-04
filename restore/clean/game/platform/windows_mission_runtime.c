@@ -53,7 +53,8 @@ struct PharaohWindowsMissionRuntime {
     PharaohWindowsSimulation *simulation;
     PharaohWindowsCityConstruction *construction; /* map construction owners */
     PharaohWindowsAdvisors *advisors; /* advisor window 7 */
-    uint8_t ghost_skipped,ghost_skip_reported,briefing_load_reported,briefing_draw_reported;
+    uint8_t ghost_skipped,ghost_skip_reported,briefing_load_reported,briefing_draw_reported,
+        render_city_reported;
     uint8_t simulation_checked,simulation_enabled;
     uint64_t simulation_reported,simulation_logged;
     int32_t simulation_ticks_per_frame; /* diagnostic override; 0 uses the native gate */
@@ -554,6 +555,9 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
 void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 {
     if(r==NULL) return;
+    /* The city UI outlives the mission; drop the repaint owner with the context
+       it draws from. */
+    pharaoh_windows_city_ui_bind_city_render(r->host,NULL,NULL);
     pharaoh_windows_city_construction_destroy(r->construction);
     pharaoh_windows_advisors_destroy(r->advisors);
     pharaoh_windows_simulation_destroy(r->simulation);
@@ -741,6 +745,26 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
     }
 }
 
+/* 0x004DDDC0 for the windows that draw over the city (the message dialog's
+   background case, and the editor sidebar). The renderer context is this
+   runtime's, rebuilt by the city branch of the frame below; the dialog windows
+   return before that, so they repaint from the context the last city frame
+   left. Nothing is drawn until one city frame has built it. */
+static void runtime_render_city(void *data)
+{
+    PharaohWindowsMissionRuntime *const r=data;
+    if(r==NULL) return;
+    if(!pharaoh_city_render_bound_for_current_mode(&r->city_render)) {
+        if(r->render_city_reported==0) {
+            r->render_city_reported=1;
+            pharaoh_windows_diagnostic_log(
+                "LostTomb: city repaint 0x004DDDC0 asked for before the city frame bound it\n");
+        }
+        return;
+    }
+    pharaoh_city_render_current_view(&r->city_render);
+}
+
 int32_t pharaoh_windows_mission_runtime_game_frame(
     PharaohWindowsMissionRuntime *r,int32_t mouse_x,int32_t mouse_y,
     uint8_t left_down,uint8_t right_went_down)
@@ -789,6 +813,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         return 0;
     }
     pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
+    pharaoh_windows_city_ui_bind_city_render(h,runtime_render_city,r);
     if(pharaoh_windows_advisors_owns_window(entry_window)) {
         /* Native window 7 and its labor priority popup 0x2A: advisor background, foreground and input only. */
         h->graphics.redraw_requested=redraw_at_entry;
