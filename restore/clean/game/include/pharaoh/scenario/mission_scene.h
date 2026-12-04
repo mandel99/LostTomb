@@ -105,6 +105,8 @@ PharaohSavedGameInitializeContext *pharaoh_mission_scene_initialize(PharaohMissi
 PharaohSurfaceImageTables *pharaoh_mission_scene_image_tables(PharaohMissionScene *scene);
 uint8_t *pharaoh_mission_scene_road_regions(PharaohMissionScene *scene);
 uint8_t *pharaoh_mission_scene_road_shades(PharaohMissionScene *scene);
+/* 0x00A835FC: the soldier-strength grid 0x004BA090 writes. */
+uint8_t *pharaoh_mission_scene_soldier_strength(PharaohMissionScene *scene);
 struct PharaohConstructionSupportContext;
 PharaohConstructionSupportContext *pharaoh_mission_scene_construction_support(
     PharaohMissionScene *scene);

@@ -1575,3 +1575,21 @@ the overwrite prompt and the file still parses to the exact byte.
 Still open: a save from another mission renders with wrong terrain and
 minimap, because this host supports only mission 0 scenes; the custom-map
 load and the short save 0x004D5520 remain unbound.
+
+## The soldier-strength grid 0x00A835FC has its cell (2026-12-04)
+
+0x0046FA40 clears eighteen grids and the host had no cell for 0x00A835FC, so
+that one was passed as NULL and skipped. Its producer is 0x004BA090, which
+the host already translates as pharaoh_update_soldier_strength; only the grid
+was missing. It is not a saved chunk, so the scene now owns it next to the
+road regions, the reset clears all eighteen as the original does without a
+NULL check, and the debug grid values carry it instead of NULL, which is what
+debug selector 23 reads. Binding it to the military subsystem needs an enemy
+query context, which this host does not build at all.
+
+The replay row's custom-map branch runs only when 0x00E38E58 + 0x60
+(is_custom_scenario) is non-zero. This host rejects custom scenes in the
+scene guard, so that branch is unreachable here and binding it means custom
+scenario support, not menu work. Driven in the running game, the Replay row
+takes the native briefing branch (1 -> 4 -> 53) because the replay byte
+0x007027B4 is zero on a fresh mission.

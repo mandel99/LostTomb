@@ -76,6 +76,9 @@ struct PharaohMissionScene {
     PharaohCityMessageProblemState message_problem;
     PharaohSceneRouting routing;
     uint8_t routing_cells[4][SCENE_TILES],regions[SCENE_TILES],shades[SCENE_TILES];
+    /* 0x00A835FC, written by the soldier-strength pass 0x004BA090 and cleared
+       with the other map grids by 0x0046FA40. It is not a saved chunk. */
+    uint8_t soldier_strength[SCENE_TILES];
     uint32_t buildings_without_id;
     PharaohRoutingSearchState route_search;
     int32_t route_distance[SCENE_TILES],route_queue[SCENE_TILES];
@@ -568,8 +571,8 @@ void pharaoh_mission_scene_bind_building_info_world(PharaohMissionScene *r,
     init->neighbours=neighbours;init->sentry_request=r->saved.destinations[116];
 }
 
-/* Actual saved and routing owners; A835FC combat-strength producer remains
- * unbound, so debug selector23 cannot enter the renderer through this host. */
+/* Actual saved and routing owners; the A835FC combat-strength grid is this
+ * scene's own cell, written by the soldier-strength pass 0x004BA090. */
 void pharaoh_mission_scene_bind_debug_grid_values(PharaohMissionScene *r,
     PharaohCityDebugGridValues *g)
 {
@@ -582,7 +585,8 @@ void pharaoh_mission_scene_bind_debug_grid_values(PharaohMissionScene *r,
         .bitfields=v->properties,.edges=v->edges,.canals=v->canal_water,
         .random=v->random,.sprites=r->saved.destinations[14],
         .elevation=r->saved.destinations[17],.desirability=r->saved.destinations[16],
-        .old_types=r->saved.destinations[168],.soldier_strength=NULL,
+        .soldier_strength=r->soldier_strength,
+        .old_types=r->saved.destinations[168],
         .land_citizen=(const int8_t *)(const void *)r->routing_cells[0],
         .land_noncitizen=(const int8_t *)(const void *)r->routing_cells[1],
         .water=(const int8_t *)(const void *)r->routing_cells[2],
@@ -660,6 +664,8 @@ uint8_t *pharaoh_mission_scene_road_regions(PharaohMissionScene *r)
 {return r->regions;}
 uint8_t *pharaoh_mission_scene_road_shades(PharaohMissionScene *r)
 {return r->shades;}
+uint8_t *pharaoh_mission_scene_soldier_strength(PharaohMissionScene *r)
+{return r->soldier_strength;}
 PharaohConstructionSupportContext *pharaoh_mission_scene_construction_support(
     PharaohMissionScene *r)
 {return &r->construction_support;}
