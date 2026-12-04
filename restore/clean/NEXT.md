@@ -1786,3 +1786,42 @@ native-order tile refresh. This is a host alias repair, not a replacement for
 `0x004DDF90` or the minimap's `show_all` toggle. Release bootstrap and the
 clean/window-geometry tests pass. A saved-game visual replay remains required
 when the local `save\\Khensthoth\\autosave.sav` fixture is available.
+
+## The minimap repair verified, and all 31 rows swept again (2026-12-04)
+
+The surface-geometry alias repair was measured before it was written, not
+guessed. A probe inside `pharaoh_city_view_calculate_lookup` and
+`pharaoh_city_view_calculate_map_bounds` recorded, for mission 0 and for the
+same saved game loaded over it:
+
+- mission start, an 84x84 map: image grid valid 3703 cells, projected x
+  184..272, y 94..137, visible rectangle 95,186..134,268;
+- after the load, a 226x226 map, before the repair: valid 5399, the centre
+  tile image id 0, visible rectangle 84,116..153,308;
+- after the repair: valid 25814, centre image id 14593, projected x 113..343,
+  y 58..172, visible rectangle 59,116..170,338.
+
+25814 is the diamond inscribed in the 226 square (2 * 115^2), the same shape
+the 84 map gives at 3703 (2 * 42^2), so the rebuilt area is now the whole
+loaded map rather than the previous mission's rectangle. An earlier note in
+this file read the small rectangle as a defect in
+`pharaoh_city_view_calculate_map_bounds`; that was wrong. The scan matches
+native 0x004DDF90 exactly, and a mission map really is a diamond much smaller
+than the 228 grid. The capture after the fix shows the sidebar minimap filled
+with the loaded city's desert, rock and Nile, with the camera rectangle on it.
+
+The whole top menu was then swept once more on this build, all four headers,
+31 rows, one process launch each. Every row dispatches to its own window with
+no unbound or skipped report: File to 48, 4, 13, 13, 13 and the escape
+request; Options to 11, 11, 12, 86, 12 and the three toggles that keep the
+menu open; Help to 5 and 5 with the two toggles; all 13 Overseers rows to 7.
+
+What is still not 1:1 is one branch of one row. File row 2, replay
+(0x00418510), reaches the custom-scenario arm of 0x005405B0, which needs
+0x005409D0 (map exists) and 0x00540A10 (new-game setup). Both already have
+complete C - `pharaoh_scenario_map_exists` and
+`pharaoh_scenario_new_game_setup` - but neither is bound, and
+`PharaohScenarioNewGameSetupContext` wants the whole custom-scenario startup:
+player init, invasion reset, walker names, the runtime state reset, the
+empire city init and the editor steps. That is a subsystem, not a menu fix,
+and the factory keeps rejecting `is_custom_scenario` until it is hosted.
