@@ -120,6 +120,9 @@ void pharaoh_windows_city_ui_bind_file_dialog_hook(struct PharaohWindowsStartupH
    owns the campaign state. */
 void pharaoh_windows_city_ui_bind_replay_hook(struct PharaohWindowsStartupHost *host,
     void (*mission_replay)(void *user_data),void *user_data);
+/* 0x00536990, the panel interior texture over the outer panel group 0x00F5683C. */
+void pharaoh_windows_city_ui_draw_panel_pattern(struct PharaohWindowsStartupHost *host,
+    int32_t x,int32_t y,int32_t width,int32_t height);
 /* 0x004DDDC0, the city repaint behind a dialog or the editor sidebar. Its
    renderer context belongs to the mission runtime, which binds this for the
    frames it owns and clears it when the mission is released. */
