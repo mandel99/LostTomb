@@ -1913,3 +1913,37 @@ original reaches without input. The row data itself is compared differently
 and more strictly: every one of the 31 rows is read back from the original's
 own table at 0x005C8F28, which is the executable's own definition of what
 each row does.
+
+### The structural obstacle under 0x00540A10
+
+Most of the cells that looked unowned are owned after all - they are saved
+chunks, and `pharaoh_saved_scene_native_addresses` lists them. 0x00EA186C is
+chunk 29, 0x00D0562C chunk 109, 0x0078D78C chunk 39, 0x0078D7A0 chunk 46,
+0x0078D5C0 chunk 125, and the players array 0x00EA1870 is chunk 28. There is
+even an address resolver, `native_at_address`, that maps any native address
+onto the chunk that contains it.
+
+The obstacle is not ownership, it is shape. Three of the callees take a
+native address range as one C array, and our storage splits that range across
+separate chunks:
+
+- `pharaoh_scenario_walker_name_init` takes `uint32_t (*name_ids)[41]` for
+  0x00D05640..0x00D056E0, but that range is 41 one-DWORD chunks, listed in
+  the address table in descending order (chunk 54 is 0x00D056E0, chunk 74 is
+  0x00D05690), so our memory order is the reverse of the native one.
+- `pharaoh_scenario_runtime_state_reset` takes `words_78d7a0[17]` for
+  0x0078D7A0..0x0078D7E0, which is chunks 46, 103, 104, 129, 37, 36, 35, 38
+  and 34 - its `[7]` is 0x0078D7BC, the current year, chunk 37.
+- `PharaohScenarioInvasionResetContext.invasion_amounts` wants five
+  contiguous DWORDs from 0x00D0562C, which are chunks 109, 108, 107, 106 and
+  105.
+
+Binding these needs the contexts to hold one pointer per cell, the way
+`PharaohScenarioStartMissionContext.tutorial_ready_flags[7]` already does,
+rather than a pointer to an array. That is a change to three translated
+headers and their call sites, and it has to be done from the address table,
+not by assuming the chunks are laid out contiguously - they are not.
+
+That is the real remaining work for the custom-scenario arm, and it is a
+structural change in the saved-scene bindings rather than anything about the
+menu.
