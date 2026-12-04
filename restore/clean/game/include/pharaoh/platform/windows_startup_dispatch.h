@@ -63,7 +63,8 @@ typedef struct PharaohWindowsStartupDispatch {
     int32_t file_dialog_focus_7056b8, file_dialog_focus_7056c0;
     char file_dialog_replay_path[260];        /* 0x00700998 */
     uint8_t file_dialog_replay_fallback;      /* stands in for 0x007027B4 */
-    uint8_t file_dialog_save_reported, file_dialog_profile_reported;
+    char file_dialog_record_path[260];        /* 0x00EADDA0 */
+    uint8_t file_dialog_save_reported;
     const char *file_dialog_secondary_text; /* 0x00E20764 */
     PharaohFileList custom_map_files;
     PharaohCustomMapSelectionState custom_map_selection;

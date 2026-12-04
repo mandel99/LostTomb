@@ -1440,3 +1440,25 @@ What is left is inside the subsystems the rows lead to, not in the menu:
   to a city request event, not to the top menu;
 - the phrase formatter 0x00448330, which needs the catalogue 0x00784F20 that
   nothing loads.
+
+## The overwrite prompt and the profile write (2026-12-04)
+
+The saved-game dialog's OK 0x00402720 reached two arms that had never run.
+Native 0x00516A20 builds "save\<player name>.dat" into 0x00EADDA0 from the
+name cell 0x00E38E74; it is the campaign-profile path, not the replay path
+0x00700998 the caller fills immediately before it, so `confirm_record_path`
+now builds that path and `confirm_save_profile` runs the complete
+0x0041B8A0 translation `pharaoh_campaign_profile_save` over the campaign
+0x006FDD08 and its 12-word tail. Only 0x004D4E20 is still unbound there:
+the live record it needs carries the whole CRT lowio write table, which no
+host owner provides.
+
+Selecting a row and accepting in save mode now reaches the native overwrite
+prompt (5:0x6E "Overwrite existing file?", 5:0x6F, type 4). The nested modal
+loop of 0x00538CD0 never runs the game input update, so the scripted
+diagnostic mouse could not reach its buttons; `exit_box_run_frame` now takes
+the same scripted edges the dispatch frame takes, diagnostics only, and real
+input still arrives as the Win32 messages the loop dispatches. Verified in
+the running game: Yes writes (0x004D4E20 reports, window 13 -> 1), No keeps
+the dialog and writes nothing. The capture hook still lives in the main
+frame, so a modal cannot be screenshot.
