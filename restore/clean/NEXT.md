@@ -1950,26 +1950,42 @@ menu.
 
 ### Where the custom-scenario chain actually bottoms out
 
-Walking the chain to its end found the real blocker, and it is not binding.
-0x004DE600 was read instruction by instruction: its file read is 0x004D5820,
-which `pharaoh_map_file_load` already translates, and all its other callees
-have C - 0x0046FA40, 0x00444A80, 0x0046F7B0, 0x0046F930, 0x004BBC10,
-0x004BB3F0, 0x004D5980, 0x004DEA50, 0x0046D480, 0x004DDF90, 0x004DE080,
-0x00517A20, 0x00430530 and 0x004BBD40.
+Correction to an earlier entry in this file. I reported that six natives under
+the custom-scenario chain had no translation and that the .map format reader
+had to be reconstructed before the branch could be finished. That was wrong,
+and it was wrong because I stopped at the first grep hit - `map_file_load.h`
+declares those addresses as callbacks, so the search found the header and I
+treated the declaration as the only thing that existed.
 
-Six natives under it have no translation at all, only a declared callback in
-`map_file_load.h`:
+Re-checked against the tree, address by address:
 
-- 0x004D4AE0, the .map chunk parser. It reads 23 chunks through 0x004D0E10
-  against its own schema, resets the empire routes at 0x00776FB4, then runs
-  the version-gated upgrades 0x004D17E0, 0x004BD330, 0x004D32D0, 0x004D3D80,
-  0x004D40C0, 0x004D19E0, 0x004D4080, 0x004D40A0 and 0x004D1A70 against the
-  stored version in 0x00E945C0. This is the map file format itself.
-- 0x004BD330, the scenario settings load.
-- 0x004F4520, 0x0053D970 and 0x004BC720, the map asset initialization.
-- 0x004CC560, the text draw the loader uses for its title and description.
+- 0x004D4AE0, the .map chunk parser, **is** fully translated, as
+  `pharaoh_scenario_state_read` in `game/scenario/scenario_state_read.c`. The
+  body carries the comment "Complete typed translation of Pharaoh.exe
+  0x004D4AE0" and matches the native step for step: the descriptor-zero read,
+  the `validate_header` error trio, `file_version = 0xa0`, the route-sample
+  free, the chunk loop from PHARAOH_SCENARIO_CHUNK_FIRST, the route rebuild,
+  and the version gates below 0x75, 0x97, 0x76, 0x7d, 0x7f, 0x90, 0x98, 0x99,
+  0x9b, 0x9c, 0x9d and 0x9e.
+- 0x004BD330, the scenario settings load, is translated in
+  `game/simulation/flood_settings.c`.
+- 0x004CE2D0 is `pharaoh_file_directory_reset`.
+- 0x004F4520, 0x0053D970 and 0x004BC720, the map asset initialization, are
+  translated and already bound: they are the steps
+  PHARAOH_INIT_MONUMENT_SCRIPTS, PHARAOH_INIT_EXTRA_SCRIPTS and
+  PHARAOH_INIT_ENEMY_PROPERTIES, filled in by
+  `pharaoh_saved_game_bind_asset_steps` in `game/scenario/scene_asset_bindings.c`
+  from `pharaoh_scene_load_extra_library` and
+  `pharaoh_scene_initialize_enemy_properties`.
 
-So the custom-scenario arm of the replay row cannot be finished by wiring
-what exists. The .map format reader has to be reconstructed first, and that
-is its own piece of work with its own evidence and its own verification
-against the maps in the pinned install.
+One address in that list really has no owner: 0x004CC560, the text draw the
+loader uses to install the map's title and description. It is a leaf of the
+UI, not of the format, and the loader works without it.
+
+So the remaining work on the custom-scenario arm is binding, not
+reconstruction. The pieces to connect, outermost first, are 0x00540A10
+(`setup_new_game`), 0x004DE820 (`init_custom`), 0x004DE600 (`load_map`) and
+0x004D5820 (`pharaoh_map_file_load`), after which `replay_load_custom_map` in
+`windows_startup_dispatch.c` stops logging "replay custom-map load unbound".
+The per-cell pointer conversion recorded in the previous section was the real
+obstacle under 0x00540A10, and that is done.
