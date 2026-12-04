@@ -1661,3 +1661,57 @@ the city top menu; the File menu's Save reaches 0x004D4E20 only.
 So all three owners the top-menu goal still listed as open belong to the city
 request events and to the map editor. No top-menu row reaches any of them, and
 0x004D5520 and 0x00448330 are both complete C waiting for their own hosts.
+
+## Every campaign mission starts, and the top-menu tables re-verified (2026-12-04)
+
+`read_state` and `pharaoh_mission_scene_load_nubt` both rejected
+`settings->mission_id != 0`, with the note that the factory "currently owns
+the empty mission 0 path". That guard was wider than the evidence. The
+campaign branch of 0x005405B0 never uses the scenario name: 0x004D58B0 reads
+`mission1.pak`, seeks to the offset its header holds at
+`mission_id * 4` and reads the mission's state from there, so every campaign
+mission comes out of the same package the mission 0 path already used. The
+name reaches only the custom-map branch, which needs `map_exists` and
+`setup_new_game` and stays rejected, as does a scene whose buildings are
+already placed.
+
+Both guards now admit any campaign mission. Verified with
+LOSTTOMB_DIAGNOSTIC_MISSION on the current build: missions 0, 1, 2, 5, 10 and
+20 all reach window 1, and the captures show each mission's own terrain and
+its own minimap - mission 5 opens on desert at Db 6000, Jan 2850 BC, mission
+20 on the green delta at Db 7500, Jan 2465 BC.
+
+Still open in the saved-game load, isolated while testing this: after
+0x004D5100 the minimap draws as noise and the city draws the loaded map with
+the host mission's terrain images. Loading the same save in mission 0 and in
+mission 20 gives two different pictures of one file, so the defect is the
+climate-dependent image state, not the chunk read. `pharaoh_saved_game_initialize`
+does set `*current_climate = *scenario_climate` and does call
+`calculate_lookup`, so what is missing is downstream of that: the terrain
+image tables and the minimap's group first-image cells are not rebuilt for
+the loaded climate. That is the next piece, and it is load-path work, not a
+menu row.
+
+### The row tables read back from the pinned executable
+
+`windows_city_ui_menu_rows.inc` was generated from the executable; its records
+were read again here, independently, at 0x005C8F28 with a 20-byte stride
+({WORD relative_y, WORD text_entry, DWORD action, DWORD, DWORD parameter}),
+and every row matches:
+
+- File, 6 rows: 0x004023A0 restart, 0x00418510 replay, 0x00402450 load,
+  0x00402540 save, 0x00402630 delete (text entry 6), 0x00402B90 escape
+  (text entry 5).
+- Options, 8 rows: 0x00402BC0, 0x00402EE0, 0x004032C0, 0x00402BE0 (entry 11),
+  0x0040C7D0, 0x00402E30, 0x00403500, 0x00403540 (entry 15).
+- Help, 4 rows: 0x004033F0, 0x00403410, 0x00403490 (entry 5), 0x00403400
+  (entry 7).
+- Overseers, 13 rows: all 0x0040A0E0, with parameters 1, 2, 4, 5, 6, 7, 8, 9,
+  10, 11, 12, 13, 14 - the native table skips parameter 3.
+
+Relative y is 0, 20, 40, ... in every table, which is the 20-pixel pitch the
+host draws and the sweep clicks. The editor's own four tables (0x005C91A4 and
+the three before it, 4/4/3/6 rows) are transcribed as well and remain
+deliberately actionless. So all 31 game rows match the original's own data,
+row for row, including the two swapped text entries in File and the skipped
+advisor parameter.

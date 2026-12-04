@@ -295,9 +295,13 @@ static void read_state(void *data,int32_t file)
 {
     PharaohMissionScene *r=data;
     pharaoh_saved_game_state_read(&r->reader.read,file);
-    /* This factory currently owns the empty mission0 path. Reject another
-     * scene before invoking a direct provider with unbound deeper children. */
-    if(r->inputs.settings->mission_id!=0 || r->inputs.settings->is_custom_scenario!=0 ||
+    /* 0x004D58B0 indexes mission1.pak by settings->mission_id, so every
+     * campaign mission reads from the same package the mission0 path uses and
+     * the scenario name only reaches the custom-map branch of 0x005405B0.
+     * What this factory cannot host is a custom scenario, whose branch needs
+     * map_exists and setup_new_game, and a scene whose buildings are already
+     * placed; those stay rejected. */
+    if(r->inputs.settings->is_custom_scenario!=0 ||
         *r->saved.view.current_player<0 || *r->saved.view.current_player>1) {
         r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
     }
@@ -531,7 +535,10 @@ void pharaoh_mission_scene_destroy(PharaohMissionScene *r)
 int32_t pharaoh_mission_scene_load_nubt(PharaohMissionScene *r)
 {
     if(r==NULL) return PHARAOH_MISSION_SCENE_IO_FAILED;
-    if(r->inputs.settings->mission_id!=0 || r->inputs.settings->is_custom_scenario!=0 ||
+    /* The name reaches only the custom-map branch of 0x005405B0, which this
+     * factory still rejects; the campaign branch takes its mission from
+     * settings->mission_id, so any campaign mission is admitted here. */
+    if(r->inputs.settings->is_custom_scenario!=0 ||
         r->status!=PHARAOH_MISSION_SCENE_READY) return PHARAOH_MISSION_SCENE_UNSUPPORTED;
     pharaoh_scenario_start_mission(&r->start,"Nubt",0);
     if(r->status==PHARAOH_MISSION_SCENE_INITIALIZED) r->status=PHARAOH_MISSION_SCENE_LOADED;
