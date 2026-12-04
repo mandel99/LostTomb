@@ -1344,3 +1344,36 @@ background, so over a game the city should stay behind the panel. The host
 draw still paints the main-menu background. Removing it needs the back buffer
 to be proven to hold the city frame on the main-menu path too, which is not
 established yet.
+
+## The saved-game dialog's OK: 0x00402720 (2026-12-04)
+
+Window 13's buttons come from the pinned image-button table 0x005C79F0, four
+36-byte records: cancel (344,335) with parameter 0 and accept (392,335) with
+parameter 1, both calling 0x00402720, and the two scroll arrows (464,120) and
+(464,300) calling 0x00402980. The host's own rects already matched the two
+arrows and the cancel; the accept was missing. 0x004D8310 also runs the
+confirm with the parameter forced to 1 when the name field reports Return on
+the shared cell 0x00E20998, which is `text_input.return_pressed`.
+
+`pharaoh_file_dialog_confirm` (the complete C of 0x00402720) is now bound on
+the startup dispatch. Resolved owners: 0x004CE3A0/0x004CE3C0 (extension),
+0x005169C0 (player directory), 0x004CE3F0 (exists, with the media fallback),
+0x0055F561 (close sound), 0x004D4D80 (delete, through
+`pharaoh_save_delete_refresh`), 0x004CC110/0x004CC160 (text selection) and
+0x00538CD0 (the modal the exit box already owns). Still unbound, each
+reporting once: the save write 0x004D4E20, the load 0x004D5100 (the replay
+row's report is reused) and the campaign profile write 0x0041B8A0.
+
+The native file-path scratch moved to the startup host: `file_path`,
+`crt_error`, `media_root`, `directory_reset` and their buffers. These are
+single native globals and the mission runtime had the only copy, so the menu
+dispatch could not probe a file. The runtime now borrows the host's.
+0x007056B8 is the city tooltip's focused id while a game is up, reached
+through `pharaoh_windows_city_ui_tooltip_focus_cell`; 0x007056C4, 0x007056C8
+and 0x007056C0 have no other host owner yet, so the dispatch holds them, and
+so does 0x00E20764, the secondary text cell.
+
+Verified over mission 0: File > Save then accept reaches the write owner and
+returns to window 1; File > Load then accept on a name with no file sets the
+error notice and keeps the dialog; cancel returns to the previous window.
+Delete was not exercised in the harness, because it removes a real save.

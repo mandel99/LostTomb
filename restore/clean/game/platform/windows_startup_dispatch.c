@@ -10,6 +10,9 @@
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/runtime/file_extension_operations.h"
+#include "pharaoh/runtime/file_exists_media_fallback.h"
+#include "pharaoh/ui/file_dialog_confirm.h"
+#include "pharaoh/scenario/load_extensions.h"
 
 #include <windowsx.h>
 #include <shellapi.h>
@@ -677,10 +680,9 @@ void pharaoh_windows_startup_dispatch_open_file_dialog(
     default: pharaoh_load_save_enter_save(&dispatch->load_save); break;
     }
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
-    /* The dialog's own OK is 0x00402720, whose save and load file owners have
-       no host binding yet; only selecting a row and leaving are hosted. */
-    pharaoh_windows_diagnostic_log(
-        "LostTomb: saved-game dialog opened (OK unhosted, see NEXT.md)\n");
+    /* The dialog's OK 0x00402720 is hosted; its save 0x004D4E20 and load
+       0x004D5100 file owners are not, and each reports once. */
+    pharaoh_windows_diagnostic_log("LostTomb: saved-game dialog opened\n");
 }
 
 static void open_file_dialog_hook(void *user_data, int32_t mode)
@@ -709,6 +711,160 @@ static void replay_load_custom_map(void *user_data, const char *filename,
     dispatch->replay_map_reported = 1;
     pharaoh_windows_diagnostic_log(
         "LostTomb: replay custom-map load unbound; the game stays loaded\n");
+}
+
+/* ---- Window 13 OK 0x00402720 -----------------------------------------
+   The pinned image-button table 0x005C79F0 holds four records: cancel at
+   (344,335) with parameter 0, accept at (392,335) with parameter 1, both
+   calling 0x00402720, and the two scroll arrows calling 0x00402980. The
+   confirm is also reached when the name field reports Return, which is what
+   0x004D8310 does with the shared 0x00E20998 cell. */
+static void confirm_remove_extension(void *user_data, char *name)
+{
+    (void)user_data;
+    pharaoh_file_remove_extension(name);
+}
+
+static void confirm_append_extension(void *user_data, char *name)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    pharaoh_file_append_extension(&dispatch->host->file_path, name);
+}
+
+static const char *confirm_player_directory(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    return pharaoh_player_directory_path(dispatch->file_dialog_directory,
+        dispatch->player_selection.player_name);
+}
+
+static int32_t confirm_file_exists(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const PharaohFileExistsMediaFallbackContext files = {
+        &dispatch->host->file_size, &dispatch->host->media_root,
+        &dispatch->host->directory_reset
+    };
+    return pharaoh_file_exists_with_media_fallback(&files, path);
+}
+
+static void confirm_close_sound(void *user_data, int32_t channel)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    pharaoh_digital_sound_stream_close(&dispatch->host->sound.state,
+        (uint32_t)channel, &dispatch->host->sound.stream_operations);
+}
+
+static void confirm_delete_save(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const PharaohSaveDeleteLive live = {
+        &dispatch->host->crt_error, &dispatch->file_selector,
+        dispatch->file_dialog_directory,
+        dispatch->player_selection.player_name, "\\*.sav"
+    };
+    (void)pharaoh_save_delete_refresh(&live, path);
+}
+
+/* 0x00561A0A with "r" and 0x00561994: non-zero when the file opened. */
+static int32_t confirm_file_opens(void *user_data, const char *path)
+{
+    FILE *handle = NULL;
+    (void)user_data;
+    if (fopen_s(&handle, path, "r") != 0 || handle == NULL) return 0;
+    (void)fclose(handle);
+    return 1;
+}
+
+static void confirm_select_text(void *user_data, int32_t group, int32_t entry)
+{
+    (void)exit_box_select_text(user_data, group, entry);
+}
+
+static void confirm_select_text_secondary(void *user_data, int32_t group,
+    int32_t entry)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    dispatch->file_dialog_secondary_text =
+        exit_box_select_text(user_data, group, entry);
+}
+
+static int32_t confirm_message_box(void *user_data, const char *title,
+    const char *body, uint32_t type)
+{
+    return front_menu_show_exit_box(user_data, title, body, type);
+}
+
+/* 0x004D4E20 and the campaign-profile write 0x0041B8A0 have no host owner
+   yet; each reports once and leaves the saved game untouched. */
+static void confirm_save_game(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    (void)path;
+    if (dispatch->file_dialog_save_reported != 0) return;
+    dispatch->file_dialog_save_reported = 1;
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: saved-game write 0x004D4E20 unbound; nothing was written\n");
+}
+
+static const char *confirm_record_path(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    return dispatch->file_dialog_replay_path;
+}
+
+static void confirm_save_profile(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    (void)path;
+    if (dispatch->file_dialog_profile_reported != 0) return;
+    dispatch->file_dialog_profile_reported = 1;
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: campaign profile write 0x0041B8A0 unbound\n");
+}
+
+static void file_dialog_confirm(PharaohWindowsStartupDispatch *dispatch,
+    int32_t parameter)
+{
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    /* 0x007056B8 belongs to the city tooltip while a game is up. */
+    int32_t *const tooltip_focus =
+        pharaoh_windows_city_ui_tooltip_focus_cell(host);
+    uint8_t *const replay =
+        pharaoh_windows_mission_runtime_replay_cell(dispatch->mission_runtime);
+    const PharaohFileDialogConfirmOperations operations = {
+        dispatch, confirm_remove_extension, confirm_append_extension,
+        confirm_player_directory, confirm_file_exists, confirm_close_sound,
+        replay_load_saved_game, confirm_delete_save, confirm_file_opens,
+        confirm_select_text, confirm_select_text_secondary,
+        confirm_message_box, confirm_save_game, confirm_record_path,
+        confirm_save_profile
+    };
+    PharaohFileDialogConfirmContext context;
+
+    host->button_parameter = parameter;
+    context.button = &host->button_parameter;
+    context.focus_a = &dispatch->file_dialog_focus_7056c4;
+    context.focus_b = &dispatch->file_dialog_focus_7056c8;
+    context.focus_c = tooltip_focus != NULL ? tooltip_focus :
+        &dispatch->file_dialog_focus_7056b8;
+    context.focus_d = &dispatch->file_dialog_focus_7056c0;
+    context.last_window = &dispatch->refresh.current_window_id;
+    context.previous_window = (const uint8_t *)(const void *)
+        &dispatch->menu_load_return_window;
+    context.redraw = &host->graphics.redraw_requested;
+    context.file_name = (char *)(void *)dispatch->file_dialog_name;
+    context.extension = host->file_path.extension;
+    context.mode = &dispatch->file_dialog_mode;
+    context.error = &dispatch->saved_game_error_countdown;
+    context.current_text = &host->text_selection.current;
+    context.secondary_text = &dispatch->file_dialog_secondary_text;
+    context.campaign_replay = replay != NULL ? replay :
+        &dispatch->file_dialog_replay_fallback;
+    context.replay_path = dispatch->file_dialog_replay_path;
+    context.last_file = dispatch->file_dialog_last_name;
+    pharaoh_file_dialog_confirm(&context, &operations);
+    host->current_window_id = dispatch->refresh.current_window_id;
 }
 
 static void replay_begin_briefing(void *user_data)
@@ -1418,16 +1574,25 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                         &dispatch->saved_game_error_countdown) != 0) {
                     dispatch->host->graphics.redraw_requested = 1;
                 }
-            } else if (dispatch->input.mouse_x >= origin_x + 344 &&
-                dispatch->input.mouse_x < origin_x + 378 &&
-                dispatch->input.mouse_y >= origin_y + 335 &&
-                dispatch->input.mouse_y < origin_y + 369) {
-                dispatch->refresh.current_window_id =
-                    (uint8_t)dispatch->menu_load_return_window;
-                dispatch->host->current_window_id =
-                    dispatch->refresh.current_window_id;
-                dispatch->host->graphics.redraw_requested = 1;
+            } else if (dispatch->input.mouse_y >= origin_y + 335 &&
+                dispatch->input.mouse_y < origin_y + 369 &&
+                dispatch->input.mouse_x >= origin_x + 344 &&
+                dispatch->input.mouse_x < origin_x + 378) {
+                /* 0x005C79F0 record 0: cancel, parameter 0. */
+                file_dialog_confirm(dispatch, 0);
+            } else if (dispatch->input.mouse_y >= origin_y + 335 &&
+                dispatch->input.mouse_y < origin_y + 369 &&
+                dispatch->input.mouse_x >= origin_x + 392 &&
+                dispatch->input.mouse_x < origin_x + 426) {
+                /* 0x005C79F0 record 1: accept, parameter 1. */
+                file_dialog_confirm(dispatch, 1);
             }
+        }
+        /* 0x004D8310 also confirms when the name field reports Return on the
+           shared 0x00E20998 cell, with the parameter forced to 1. */
+        if (dispatch->host->text_input.return_pressed != 0) {
+            dispatch->host->text_input.return_pressed = 0;
+            file_dialog_confirm(dispatch, 1);
         }
         if (dispatch->left_press_window == 0x0d &&
             pharaoh_load_dialog_drag_scrollbar(

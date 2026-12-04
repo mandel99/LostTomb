@@ -2313,7 +2313,24 @@ PharaohApplicationConfigurationResult pharaoh_windows_startup_host_load(
     host->configuration.default_names = &host->default_names;
     host->configuration.primary_text_filename = "Pharaoh_Text.eng";
     host->configuration.media_text_filename = "Pharaoh_MM.eng";
-    return pharaoh_application_load_configuration(&host->configuration);
+    {
+        const PharaohApplicationConfigurationResult result =
+            pharaoh_application_load_configuration(&host->configuration);
+        /* One owner for the native file-path scratch: the media root 0x004CE100,
+           the directory reset and the CRT error cell the dialogs and the
+           mission runtime share. The drive letter is known only now. */
+        (void)GetCurrentDirectoryA((DWORD)sizeof host->startup_directory,
+            host->startup_directory);
+        memcpy(host->media_root_path, "C:\\", 4);
+        host->media_root = (PharaohFileMediaRootContext){
+            &host->file_path, (char)host->detected_drive_letter,
+            &host->crt_error };
+        host->directory_reset = (PharaohFileDirectoryResetContext){
+            host->startup_directory, &host->crt_error,
+            host->startup_directory_detail, &host->log_format_state,
+            &host->log_format_operations };
+        return result;
+    }
 }
 
 int32_t pharaoh_windows_startup_host_open_window(

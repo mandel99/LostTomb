@@ -125,6 +125,10 @@ void pharaoh_windows_city_ui_bind_replay_hook(struct PharaohWindowsStartupHost *
 /* Live leaves for the window 5 controls 0x004C7340: the UI redraw byte
    0x00E38DC9, the shared image-button draw state and a font by native id. */
 uint8_t *pharaoh_windows_city_ui_redraw_cell(struct PharaohWindowsStartupHost *host);
+/* 0x007056B8, the hovered image-button id of the live city tooltip. NULL
+   without a city UI, so the caller keeps its own cell for the menu path. */
+int32_t *pharaoh_windows_city_ui_tooltip_focus_cell(
+    struct PharaohWindowsStartupHost *host);
 PharaohImageButtonDrawState *pharaoh_windows_city_ui_image_button_draw(
     struct PharaohWindowsStartupHost *host);
 const PharaohBitmapFont *pharaoh_windows_city_ui_font(

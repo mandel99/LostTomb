@@ -1499,6 +1499,13 @@ uint8_t *pharaoh_windows_city_ui_redraw_cell(PharaohWindowsStartupHost *h)
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     return u!=NULL?&u->ui_redraw:NULL;
 }
+/* 0x007056B8, the hovered image-button id. The city tooltip owns it while a
+   game is up; without a city UI the caller keeps its own cell. */
+int32_t *pharaoh_windows_city_ui_tooltip_focus_cell(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?&u->city_tooltip.focused_id:NULL;
+}
 PharaohImageButtonDrawState *pharaoh_windows_city_ui_image_button_draw(
     PharaohWindowsStartupHost *h)
 {

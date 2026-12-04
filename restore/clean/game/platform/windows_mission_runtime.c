@@ -63,11 +63,6 @@ struct PharaohWindowsMissionRuntime {
     int32_t image_count;
     PharaohFileReadPartOperations file_operations;
     PharaohFileReadPartContext files;
-    PharaohFilePathState path;
-    PharaohFileMediaRootContext media;
-    PharaohCrtErrorState crt;
-    PharaohFileDirectoryResetContext directory;
-    char startup_directory[MAX_PATH],directory_detail[MAX_PATH],media_path[263];
     PharaohBriefingOperations draw;
     PharaohWindowsBriefingRenderer renderer;
     PharaohBriefingHintContext hint;
@@ -512,14 +507,12 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
         r->route_images[i].width=host->sprite_images[i].width;
         r->route_images[i].height=host->sprite_images[i].height;
     }
-    (void)GetCurrentDirectoryA(MAX_PATH,r->startup_directory);
-    memcpy(r->media_path,"C:\\",4);
-    r->media=(PharaohFileMediaRootContext){&r->path,host->detected_drive_letter,&r->crt};
-    r->directory=(PharaohFileDirectoryResetContext){r->startup_directory,&r->crt,r->directory_detail,
-        &host->log_format_state,&host->log_format_operations};
+    /* The file-path scratch, the media root and the directory reset are single
+       native globals; the host owns them, so the runtime borrows. */
     r->file_operations=(PharaohFileReadPartOperations){seek_file,read_file};
-    r->files=(PharaohFileReadPartContext){&host->file_size,&r->file_operations,r,&r->media,
-        &r->directory,&host->text_selection,r->media_path};
+    r->files=(PharaohFileReadPartContext){&host->file_size,&r->file_operations,r,
+        &host->media_root,&host->directory_reset,&host->text_selection,
+        host->media_root_path};
     PharaohMissionSceneInputs inputs={.program=pharaoh_mission_scene_program_data(r->program),
         .settings=&host->settings,.briefing=briefing,.window_id=window,
         .redraw_requested=&host->graphics.redraw_requested,.text=&host->text_catalog,
@@ -542,7 +535,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     pharaoh_campaign_mission_bind_entry(pharaoh_mission_scene_entry(r->scene),&r->draw);
     pharaoh_windows_startup_host_bind_briefing_renderer(&r->renderer,host,briefing,
         (const uint32_t *)(const void *)&host->settings.is_custom_scenario,&r->hint,
-        (const uint8_t *)r->media_path,&r->draw);
+        (const uint8_t *)host->media_root_path,&r->draw);
     button(r->accept,0,27,27,4,461,0,UINT32_C(0x00418220),1);
     button(&r->difficulty[0],0,17,17,4,481,0,UINT32_C(0x00402e50),0);
     button(&r->difficulty[1],17,17,17,4,285,0,UINT32_C(0x00402e50),1);
@@ -673,7 +666,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
         r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
         if(r->simulation!=NULL)
         {
-            (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->media,&r->directory,
+            (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->host->media_root,&r->host->directory_reset,
                 &r->renderer.text);
             pharaoh_windows_simulation_bind_farm_draw(r->simulation,&r->farm_tiles);
             {
