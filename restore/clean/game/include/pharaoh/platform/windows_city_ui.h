@@ -161,6 +161,13 @@ void pharaoh_windows_city_ui_two_button_focus(struct PharaohWindowsStartupHost *
 /* The single 0x005C8D38 tax-arrow cell shared by the info panel and finance page 12;
    NULL before the city UI exists. */
 struct PharaohSquareButtonRecord *pharaoh_windows_city_ui_tax_arrows(struct PharaohWindowsStartupHost *host);
+/* Native 0x004D8310 input for the option windows 0x56 (game), 0x0b (sound)
+   and 0x0c (speed): the pinned row and arrow tables over the C owners of
+   their callbacks. Returns 1 when the window is one of the three. */
+int32_t pharaoh_windows_city_ui_options_input(struct PharaohWindowsStartupHost *host,
+    int32_t mouse_x,int32_t mouse_y);
+int32_t pharaoh_windows_city_ui_owns_option_window(uint8_t window);
+
 /* Generic focus 0x00426450 and layout 0x004D6740; returns the 7056C8 value. */
 struct PharaohGenericButton;
 int32_t pharaoh_windows_city_ui_generic_focus(struct PharaohWindowsStartupHost *host,int32_t x,

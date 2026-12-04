@@ -1041,6 +1041,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->refresh.current_window_id == 6 ||
         dispatch->refresh.current_window_id == 7 ||
         dispatch->refresh.current_window_id == 9 ||
+        pharaoh_windows_city_ui_owns_option_window(
+            dispatch->refresh.current_window_id) ||
         pharaoh_windows_advisors_owns_window(dispatch->refresh.current_window_id)) &&
         dispatch->mission_runtime != NULL) {
         /* The File rows reach the saved-game dialog through this host; the
