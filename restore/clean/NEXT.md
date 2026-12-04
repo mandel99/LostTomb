@@ -1555,3 +1555,23 @@ click fills the name field, the tick reads the file (rc 0) and the city
 redraws with the loaded map; the File menu opens again afterwards. Tested
 both with an original 302,701-byte save and with a 308,088-byte save this
 host had just written in the same session.
+
+## The player name 0x00E38E74 is one cell (2026-12-04)
+
+The saved-game dialog listed the root save\ while the write went to the
+player's own folder. 0x005169C0 builds "save\<name>" into 0x00EADEA4 and
+0x00516A20 builds "save\<name>.dat" into 0x00EADDA0; both read the prefix
+0x005E0494 and append the name at 0x00E38E74, which is the settings record
+0x00E38E58 + 0x1C. This host had a second copy of that name in the
+player-selection state, left empty whenever the selection screen was not
+used, so every dialog path built "save\" and listed the root.
+
+The selection state now points at that one cell instead of owning a copy.
+Verified in the running game: Load Saved Game lists the player's own saves
+(autosave, autosave replay), loading autosave brings up its city with its own
+treasury and date, Save writes 308,082 bytes into the player's folder through
+the overwrite prompt and the file still parses to the exact byte.
+
+Still open: a save from another mission renders with wrong terrain and
+minimap, because this host supports only mission 0 scenes; the custom-map
+load and the short save 0x004D5520 remain unbound.

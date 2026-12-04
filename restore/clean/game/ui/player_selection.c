@@ -65,11 +65,11 @@ static void set_player_name(PharaohPlayerSelectionState *state,
     const char *name = pharaoh_file_list_name(state->profiles, profile_index);
     size_t length;
 
-    memset(state->player_name, 0, sizeof(state->player_name));
+    memset(state->player_name, 0, PHARAOH_PLAYER_NAME_CAPACITY);
     if (name == NULL) return;
     length = strlen(name);
-    if (length >= sizeof(state->player_name)) {
-        length = sizeof(state->player_name) - 1;
+    if (length >= PHARAOH_PLAYER_NAME_CAPACITY) {
+        length = PHARAOH_PLAYER_NAME_CAPACITY - 1;
     }
     memcpy(state->player_name, name, length);
 }
@@ -79,7 +79,7 @@ int32_t pharaoh_player_selection_load_profiles(
 {
     PharaohFileList *const profiles = state->profiles;
 
-    memset(state->player_name, 0, sizeof(state->player_name));
+    memset(state->player_name, 0, PHARAOH_PLAYER_NAME_CAPACITY);
     state->selected_profile = -1;
     state->first_visible_profile = 0;
     (void)pharaoh_player_selection_load_profile_list(state);

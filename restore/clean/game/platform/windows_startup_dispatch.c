@@ -480,7 +480,7 @@ static void reload_family_registry(PharaohWindowsStartupDispatch *dispatch,
 static void begin_new_family(PharaohWindowsStartupDispatch *dispatch)
 {
     memset(dispatch->player_selection.player_name, 0,
-        sizeof(dispatch->player_selection.player_name));
+        PHARAOH_PLAYER_NAME_CAPACITY);
     dispatch->refresh.current_window_id = 0x36;
     dispatch->host->current_window_id = 0x36;
     dispatch->host->graphics.redraw_requested = 1;
@@ -1091,7 +1091,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->file_selector.slot_6059ec = &dispatch->saved_game_slot_6059ec;
     dispatch->file_selector.slot_e36efc = &dispatch->saved_game_slot_e36efc;
     dispatch->file_selector.family_directory = dispatch->file_dialog_directory;
-    dispatch->file_selector.player_name = dispatch->player_selection.player_name;
+    dispatch->file_selector.player_name = host->settings.player_name;
     dispatch->load_save.current_screen = &dispatch->refresh.current_window_id;
     dispatch->load_save.redraw_requested = &host->graphics.redraw_requested;
     dispatch->load_save.dialog_mode = &dispatch->file_dialog_mode;
@@ -1104,6 +1104,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->load_save.selector = &dispatch->file_selector;
     dispatch->load_save.text_input = &host->text_input;
     dispatch->player_selection.profiles = &dispatch->player_profile_files;
+    /* 0x00E38E74 is one cell: the player-selection editor and the save
+       paths 0x005169C0/0x00516A20 read and write the settings record's own
+       name, so this state holds no second copy. */
+    dispatch->player_selection.player_name = dispatch->host->settings.player_name;
     dispatch->player_selection.selected_profile = 0;
     pharaoh_file_list_initialize(&dispatch->custom_map_files);
     dispatch->custom_map_selection.files = &dispatch->custom_map_files;
@@ -1295,7 +1299,7 @@ void pharaoh_windows_startup_dispatch_character(
     if (character == '\b') {
         if (length != 0) name[length - 1] = '\0';
     } else if (character >= 0x20 && character <= 0x7e &&
-            length + 1 < sizeof(dispatch->player_selection.player_name)) {
+            length + 1 < PHARAOH_PLAYER_NAME_CAPACITY) {
         name[length] = (char)character;
         name[length + 1] = '\0';
     } else {
@@ -1880,7 +1884,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 if (name != NULL) {
                     (void)strncpy_s(
                         dispatch->player_selection.player_name,
-                        sizeof(dispatch->player_selection.player_name),
+                        PHARAOH_PLAYER_NAME_CAPACITY,
                         name, _TRUNCATE);
                     dispatch->player_selection.selected_name_choice = choice;
                     dispatch->host->graphics.redraw_requested = 1;

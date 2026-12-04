@@ -274,7 +274,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                 if (window_id == 0x36) {
                     (void)GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_NAME",
                         startup_dispatch.player_selection.player_name,
-                        sizeof(startup_dispatch.player_selection.player_name));
+                        PHARAOH_PLAYER_NAME_CAPACITY);
                 }
                 if (capture_length > 0 &&
                     capture_length < sizeof(diagnostic_capture_path)) {
