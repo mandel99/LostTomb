@@ -291,6 +291,15 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     m->basic=(PharaohConstructionBasicWarnings){.editor_active=(const uint32_t *)(const void *)cells->editor_active,
         .warnings=&messages->warnings,.models=h->building_models,.players=v->players,
         .current_player=v->current_player,.map=&m->map_view,
+        /* These are the live 705AF0 per-type counters consumed by the
+         * pre-commit warning sequence (4E3100..4E3200).  The warnings run
+         * before construction_load(), so they cannot be recovered from the
+         * newly allocated building. */
+        .granary_count=(const int32_t *)(const void *)&counts->total[71],
+        .booth_count=(const int32_t *)(const void *)&counts->total[31],
+        .bandstand_count=(const int32_t *)(const void *)&counts->total[30],
+        .pavilion_count=(const int32_t *)(const void *)&counts->total[33],
+        .fort_count=(const int32_t *)(const void *)&counts->total[40],
         .native_mode_784bbc=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_FOOD_EDITOR,sizeof(uint32_t)),
         .food_supply=&m->food_supply};
