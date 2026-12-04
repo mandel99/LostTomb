@@ -1989,3 +1989,106 @@ reconstruction. The pieces to connect, outermost first, are 0x00540A10
 `windows_startup_dispatch.c` stops logging "replay custom-map load unbound".
 The per-cell pointer conversion recorded in the previous section was the real
 obstacle under 0x00540A10, and that is done.
+
+### The custom-scenario chain, address by address
+
+All four levels are translated. What is missing is the host binding, and the
+evidence for it is now complete, so the wiring is mechanical. Read from the
+pinned executable, not inferred.
+
+0x004D5820, `pharaoh_map_file_load`. Four cells and five callees:
+
+- selected_environment  WORD 0x007848DC (read with MOVSX)
+- current_map_environment DWORD 0x00784F10
+- rating_update_enabled  0x00605A3C, the editor flag
+- stored_monument_rating DWORD 0x00784C2C
+- restore_application_directory 0x004CE2D0 = `pharaoh_file_directory_reset`
+- load_scenario_settings 0x004BD330 over ECX = 0x00D38360, the floodplain
+  settings, which the scene already holds as `view.floodplain_settings`
+- parse_map_file 0x004D4AE0 = `pharaoh_scenario_state_read`
+- initialize_map_assets 0x004F4520, 0x0053D970, 0x004BC720 = the bound steps
+  PHARAOH_INIT_MONUMENT_SCRIPTS, PHARAOH_INIT_EXTRA_SCRIPTS,
+  PHARAOH_INIT_ENEMY_PROPERTIES
+- calculate_monument_rating 0x004F78A0(1) through the CRT cast 0x0056133C,
+  which is `monument_rating_value` in `rating_updates.h`
+
+0x004DE600, `pharaoh_scenario_load_map`. Every field resolved:
+
+- reset_before_load 0x0046FA40 = `pharaoh_map_grids_clear_all`
+- directory_buffer 0x00E37078; directory_capture 0x004CE3A0;
+  select_filename 0x004CBEA0 with filename_source 0x00576274 ("map") and
+  selected_filename 0x00E38AEC; directory_restore 0x004CE3C0
+- path_prefix 0x0057626C = "maps\\"
+- load_map_file 0x004D5820 with mode 0
+- after_file_load 0x00444A80
+- scenario_coordinates 0x00784904, four DWORDs; active_coordinates
+  0x00BCA2D0, four DWORDs
+- initialize_map_position 0x0046F7B0 = PHARAOH_INIT_MAP_GRID
+- the point loop runs ESI from 0x00784BE0 to 0x00784C00 in steps of two, so
+  point_count is 16, point_y is 0x00784BE0 and point_x is 0x00784BC0;
+  map_origin_x 0x00BCA2E8, map_origin_y 0x00BCA2EC;
+  valid_map_point 0x0046F930, translated in `game/map/terrain_queries.c`
+- draw_text 0x004CC560 with title 0x00784914 at (24,280) in group 5 and
+  description 0x00784954 at (500,400) in group 6, colour from 0x00F56F84.
+  0x004CC560 is the one address in this chain with no C owner
+- set_scenario_id 0x00430530 with scenario_id 0x00E94E04
+- editor_mode 0x00605A3C; editor_prepare 0x004BB090; editor_bounds the four
+  WORDs at 0x00784C8C; editor_center 0x004BBD40 = `set_river_entry`
+- final_steps, in order: 0x004BBC10 `pharaoh_flood_spawn_walkers`,
+  0x004BB3F0 `pharaoh_herds_initialize_live`, 0x004D5980
+  `pharaoh_map_load_reset_live`, 0x004DEA50 PHARAOH_INIT_MAP_TILES,
+  0x0046D480 `pharaoh_native_settlements_build`, 0x004DDF90
+  PHARAOH_INIT_MAP_BOUNDS, 0x004DE080 PHARAOH_INIT_CAMERA_BOUNDS, 0x00517A20
+  PHARAOH_INIT_ROUTE_RESET, 0x005178B0 PHARAOH_INIT_WATER_ROUTES, 0x00517370
+  PHARAOH_INIT_CITIZEN_ROUTES, 0x00517660 PHARAOH_INIT_NONCITIZEN_ROUTES,
+  0x005178E0 PHARAOH_INIT_WALL_ROUTES
+
+Nine of those twelve are PHARAOH_INIT_* steps the scene already runs through
+`pharaoh_mission_scene_run_init_step`. Four are translated functions with no
+call site yet, so each needs its own context built first:
+`pharaoh_flood_spawn_walkers`, `pharaoh_herds_initialize_live`,
+`pharaoh_map_load_reset_live` and `pharaoh_native_settlements_build`.
+
+### Why this is not wired yet, and the guard that stands in
+
+`pharaoh_scenario_load_map` dereferences every field of its context without a
+NULL check, as the native does, and so do the two levels above it. Binding
+one level and leaving the next unbound is not a smaller version of the work:
+0x00540A10 would run its seventeen resets and the invasion and walker-name
+clears, and then not load the map, leaving the city half reset. That is worse
+than refusing to enter.
+
+So the whole chain binds at once or not at all, and the remaining work is:
+
+- four contexts for the call sites above
+- `PharaohScenarioInitCustomContext`, about thirty fields, including the
+  player array at 0x00EA1870 (stride 0x49D8) and `empire_city_init`
+- `PharaohScenarioNewGameSetupContext`, seventeen step slots and four
+  sub-contexts, whose 178 cells the per-cell pointer conversion recorded above
+  now resolves through `pharaoh_saved_scene_native_address`
+- the split across host modules: the victory cells 0x00E38DD9, 0x00E38DD8 and
+  0x00E38DD7, the editor tool 0x006059E8, 0x0078A634 and 0x005D9A40 belong to
+  `windows_simulation.c`, while `load_map` needs the scene geometry and file
+  IO that `windows_mission_runtime.c` owns. One native function spans both, so
+  the simulation needs to call into the runtime for its last step.
+
+Until that lands, `pharaoh_scenario_start_mission` guards the call. An unbound
+`setup_new_game` was a NULL call waiting for the first custom scenario; it now
+takes the same exit as a missing map file - window 1 and a redraw - so the
+replay row leaves the loaded game standing instead of crashing. The campaign
+arm, which is what every shipped mission uses, is bound and verified.
+
+### What sits between the replay row and that chain
+
+Worth knowing before anyone picks the chain up: the replay row does not reach
+0x005405B0 directly. It calls 0x00418510, which opens window 4, the replay
+confirm, and 0x005405B0 runs only from that dialog's accept. Searching the
+host for a window 4 handler found none - `victory_dialog.c` is translated but
+has no call site in `game/platform` - so in this build the dialog opens and
+its accept is not hosted either.
+
+The row itself is right, and re-verified after the guard went in: File rows 1
+to 6 still report 48, 4, 13, 13, 13 and the escape request, unchanged from the
+full 31-row sweep. The custom-scenario chain is therefore two unbound surfaces
+away from anything the menu can reach, which is the order the work should take:
+window 4 first, then 0x00540A10 and below.
