@@ -1328,9 +1328,9 @@ int32_t pharaoh_windows_mission_runtime_save_file(
 /* ---- Saved-game load 0x004D5100 -------------------------------------- */
 
 /* The 18 grids 0x0046FA40 clears, in its own order. Fifteen are saved chunks
-   and are resolved through the native descriptor table 0x005E09A0; the road
-   region grids 0x00A76AEC and 0x00A69FDC are scene-owned, and the combat
-   strength grid 0x00A835FC has no producer in this host. */
+   and are resolved through the native descriptor table 0x005E09A0; the
+   soldier-strength grid 0x00A835FC and the road region grids 0x00A76AEC and
+   0x00A69FDC are not saved, and the scene owns those three cells. */
 static const uint32_t load_grid_addresses[PHARAOH_MAP_RESET_GRID_COUNT] = {
     0x00B7482Cu, 0x00B67D1Cu, 0x00B4E6FCu, 0x00AF598Cu, 0x00A5D4CCu,
     0x00AE8E7Cu, 0x00B350DCu, 0x00B285CCu, 0x00ADC36Cu, 0x00ACF85Cu,
@@ -1436,6 +1436,8 @@ int32_t pharaoh_windows_mission_runtime_load_file(
         r->load_grids.grids[index] =
             load_grid_chunk(storage, load_grid_addresses[index]);
     }
+    r->load_grids.grids[14] =
+        pharaoh_mission_scene_soldier_strength(r->scene);
     r->load_grids.grids[15] = pharaoh_mission_scene_road_regions(r->scene);
     r->load_grids.grids[16] = pharaoh_mission_scene_road_shades(r->scene);
     r->load_grids.distance_grid = (uint32_t *)storage->view.variation_tag;
