@@ -127,6 +127,17 @@ void pharaoh_scenario_start_mission(
             *context->window_redraw_requested = 1;
             return;
         }
+        /* 0x00540A10. The native always has this owner; here the four nested
+           contexts under it (0x00540A10, 0x004DE820, 0x004DE600, 0x004D5820)
+           are translated but not yet bound, so the call would be NULL. A
+           half-bound chain would run the seventeen resets without loading the
+           map, which is worse than not entering, so an unbound owner takes
+           the same exit as a missing map file. NEXT.md records the wiring. */
+        if (context->setup_new_game == NULL) {
+            *context->current_window_id = 1;
+            *context->window_redraw_requested = 1;
+            return;
+        }
         context->setup_new_game(context->user_data,path);
     } else {
         copy_terminated(context->player_name_destination,
