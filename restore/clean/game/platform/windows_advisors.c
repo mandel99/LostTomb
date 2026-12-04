@@ -10,6 +10,9 @@
 
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/ui/panel_and_slider.h"
+#include "pharaoh/ui/dialog_controls_live.h"
+#include "pharaoh/ui/image_button_input.h"
+#include "pharaoh/ui/message_actions.h"
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/scenario/saved_scene_native.h"
@@ -217,6 +220,20 @@ struct PharaohWindowsAdvisors {
     int32_t dialog_thumb_override;  /* D3B12C */
     int32_t dialog_thumb_offset;    /* D3B128 */
     PharaohSliderDrawBindings dialog_thumb;
+    /* The controls 0x004C7340 (draw) and 0x004C7770 (input): the back, dismiss
+       and scroll buttons, the category row and the scrollbar drag. Tables
+       transcribed from the pinned image at 0x005C7DA8..0x005C8050. */
+    PharaohDialogControlsLive dialog_controls;
+    PharaohImageButtonRecord dialog_back[1],dialog_dismiss[1],dialog_up[1];
+    PharaohImageButtonRecord dialog_down[1],dialog_extra[1],dialog_category[8][1];
+    int32_t dialog_category_id;        /* D3A6E8 */
+    uint16_t dialog_request_mask;      /* D3B186 */
+    int32_t dialog_history_count;      /* D3AAE0 */
+    int32_t dialog_history_page[199];  /* D3AE04 */
+    int32_t dialog_history_scroll[199];/* D3AAE4 */
+    PharaohButtonHitState dialog_hit;
+    PharaohImageButtonInputState dialog_input;
+    uint32_t dialog_controls_reported;
     int32_t dialog_resource,dialog_month,dialog_year_value;
     uint8_t dialog_scroll_up,dialog_scroll_down;
     uint32_t dialog_reported;
@@ -1623,7 +1640,9 @@ static void dialog_rich(void *data,const uint8_t *text,int32_t x,int32_t y,
     if(rich==NULL) return;
     a->dialog_line_count=pharaoh_windows_startup_host_draw_rich_text(a->host,rich,text,
         x,y,width,calculate,flags,a->dialog_font_a,a->dialog_font_b,
-        a->dialog_scroll,a->dialog_visible_lines,clip);
+        /* The scrolled-to line is 0x00D3B130, the position the thumb 0x004C72B0
+           reads; 0x00D3B134 is its maximum, not the offset the text draws at. */
+        a->dialog_scroll_position,a->dialog_visible_lines,clip);
 }
 static void dialog_inner(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
 {PharaohWindowsAdvisors *a=data;a->draw.inner_panel(a->draw.user_data,x,y,w,h,0,0);}
@@ -1666,6 +1685,167 @@ static void dialog_finish(void *data)
         return;
     }
     pharaoh_ui_draw_slider_thumb(&a->dialog_thumb);
+}
+
+/* ---- Window 5 controls: draw 0x004C7340, input 0x004C7770 ------------ */
+enum { CONTROLS_MISSING_SPECIAL=2,
+       CONTROLS_MISSING_CATEGORY_ZERO=4, CONTROLS_MISSING_EXTRA=8 };
+static void controls_report(PharaohWindowsAdvisors *a,uint32_t bit,const char *line)
+{
+    if((a->dialog_controls_reported&bit)!=0) return;
+    a->dialog_controls_reported|=bit;
+    pharaoh_windows_diagnostic_log(line);
+}
+/* The pinned tables 0x005C7DA8..0x005C8050, 40 bytes each. Every right
+   callback is 0x0051F780, the proven empty native RET. */
+static void controls_button(PharaohImageButtonRecord *b,int16_t width,int16_t height,
+    int16_t trigger,int16_t group,int16_t offset,uint32_t action,uint32_t parameter)
+{
+    memset(b,0,sizeof(*b));b->width=width;b->height=height;b->trigger=trigger;
+    b->image_group=group;b->image_offset=offset;b->enabled=1;
+    const uint32_t right=UINT32_C(0x0051f780);
+    memcpy((uint8_t *)b+16,&action,4);memcpy((uint8_t *)b+20,&right,4);
+    memcpy((uint8_t *)b+28,&parameter,4);
+}
+static void controls_tables(PharaohWindowsAdvisors *a)
+{
+    controls_button(a->dialog_back,31,20,4,359,8,UINT32_C(0x004c7ee0),0);     /* 5C7DA8 */
+    controls_button(a->dialog_dismiss,24,24,4,403,4,UINT32_C(0x004c7f30),0);  /* 5C7DD0 */
+    controls_button(a->dialog_up,39,26,6,365,8,UINT32_C(0x004c7e90),0);       /* 5C7DF8 */
+    controls_button(a->dialog_down,39,26,6,365,12,UINT32_C(0x004c7e90),1);    /* 5C7E20 */
+    controls_button(a->dialog_category[0],18,27,4,403,0,UINT32_C(0x004e2360),1);/* 5C7E48 */
+    controls_button(a->dialog_extra,27,27,4,462,0,UINT32_C(0x004e2380),1);    /* 5C7E70 */
+    controls_button(a->dialog_category[1],27,27,4,375,0,UINT32_C(0x0040a0e0),1);/* 5C7EC0 */
+    controls_button(a->dialog_category[5],27,27,4,375,3,UINT32_C(0x0040a0e0),2);/* 5C7EE8 */
+    controls_button(a->dialog_category[4],27,27,4,375,6,UINT32_C(0x0040a0e0),4);/* 5C7F38 */
+    controls_button(a->dialog_category[2],27,27,4,375,12,UINT32_C(0x0040a0e0),6);/* 5C7F88 */
+    controls_button(a->dialog_category[3],27,27,4,375,15,UINT32_C(0x0040a0e0),7);/* 5C7FB0 */
+    controls_button(a->dialog_category[6],27,27,4,375,18,UINT32_C(0x0040a0e0),8);/* 5C7FD8 */
+    controls_button(a->dialog_category[7],27,27,4,375,27,UINT32_C(0x0040a0e0),11);/* 5C8050 */
+}
+/* Native 0x00425990 reads the trigger of the storage after the counted record.
+   For these one-record tables that is the next table's own trigger. */
+static int16_t controls_trailing(const PharaohWindowsAdvisors *a,
+    const PharaohImageButtonRecord *b)
+{return (b==a->dialog_dismiss||b==a->dialog_up)?(int16_t)6:(int16_t)4;}
+static void controls_dispatch(void *data,uint32_t action)
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(action==UINT32_C(0x0051f780)) return;
+    if(action==UINT32_C(0x004c7f30)) { /* dismiss */
+        pharaoh_message_dialog_close_live(&a->dialog_close);
+        a->host->current_window_id=*a->current_window;
+        a->dialog_bound=0;
+        return;
+    }
+    if(action==UINT32_C(0x004c7e90)) { /* scroll one line, parameter 0 up 1 down */
+        const uint32_t parameter=a->dialog_input.primary_parameter;
+        if(parameter==0) {if(a->dialog_scroll_position>0) --a->dialog_scroll_position;}
+        else if(a->dialog_scroll_position<a->dialog_scroll) ++a->dialog_scroll_position;
+        struct PharaohRichTextState *const rich=
+            pharaoh_windows_city_ui_rich_text(a->host);
+        if(rich!=NULL) pharaoh_rich_text_reset_links(rich);
+        a->dialog_line_count=0;
+        a->host->graphics.redraw_requested=2;
+        return;
+    }
+    if(action==UINT32_C(0x0040a0e0)) { /* a category button opens its advisor */
+        a->host->button_parameter=(int32_t)a->dialog_input.primary_parameter;
+        pharaoh_windows_advisors_open(a);
+        return;
+    }
+    if(action==UINT32_C(0x004c7ee0)) { /* back: pop the page history */
+        const int32_t count=a->dialog_history_count;
+        if(count<=0) return;
+        const int32_t top=count-1;
+        *a->dialog_controls.page=a->dialog_history_page[top];
+        a->dialog_history_count=top;
+        a->dialog_scroll_position=a->dialog_history_scroll[top];
+        struct PharaohRichTextState *const rich=
+            pharaoh_windows_city_ui_rich_text(a->host);
+        if(rich!=NULL) pharaoh_rich_text_reset_links(rich);
+        a->dialog_line_count=0;     /* D3B138 */
+        a->dialog_thumb_override=0; /* D3B12C */
+        *a->globals.redraw_request=1;
+        return;
+    }
+    if(action==UINT32_C(0x004e2360)) {
+        controls_report(a,CONTROLS_MISSING_CATEGORY_ZERO,
+            "LostTomb: message dialog category 0 0x004E2360 unbound\n");
+        return;
+    }
+    controls_report(a,CONTROLS_MISSING_EXTRA,
+        "LostTomb: message dialog control action unbound\n");
+}
+static int32_t controls_image_mouse(void *data,int32_t x,int32_t y,
+    PharaohImageButtonRecord *b,int32_t count)
+{
+    PharaohWindowsAdvisors *const a=data;
+    return pharaoh_image_buttons_handle_mouse(x,y,b,count,controls_trailing(a,b),
+        &a->dialog_input);
+}
+static void controls_tooltip(void *data,int32_t x,int32_t y,
+    const PharaohImageButtonRecord *b,int32_t count,int32_t first_id)
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_image_buttons_set_tooltip(x,y,b,count,first_id,a->dialog_input.cursor_x,
+        a->dialog_input.cursor_y,&a->dialog_hit);
+}
+/* The category 8 arm needs the rect tables 0x005E02C0/0x005E02DC/0x005E02F8,
+   which are not transcribed, and the request mask 0x00D3B186, which has no
+   host writer: it cannot be reached and reports once if it ever is. */
+static int32_t controls_special_focus(void *data,int32_t x,int32_t y,int32_t count)
+{
+    (void)x;(void)y;(void)count;
+    controls_report(data,CONTROLS_MISSING_SPECIAL,
+        "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
+    return 0;
+}
+static int32_t controls_special_mouse(void *data,int32_t x,int32_t y,int32_t count)
+{(void)data;(void)x;(void)y;(void)count;return 0;}
+static void controls_special_draw(void *data)
+{
+    controls_report(data,CONTROLS_MISSING_SPECIAL,
+        "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
+}
+/* 0x004C7DB0 over the live rich text, the same snapshot the briefing uses. */
+static int32_t controls_scrollbar(void *data)
+{
+    PharaohWindowsAdvisors *const a=data;
+    struct PharaohRichTextState *const rich=pharaoh_windows_city_ui_rich_text(a->host);
+    if(rich==NULL) return 0;
+    PharaohRichTextScrollbarState scroll={a->dialog_input.cursor_x,
+        a->dialog_input.cursor_y,a->dialog_input.left_down,
+        a->dialog_body_x,a->dialog_body_y,a->dialog_body_width,a->dialog_body_height,
+        a->dialog_scroll,a->dialog_scroll_position,a->dialog_thumb_offset,
+        (uint8_t)a->dialog_thumb_override,0};
+    if(pharaoh_rich_text_handle_scrollbar(&scroll,rich)==0) return 0;
+    a->dialog_scroll_position=scroll.scroll_position;
+    a->dialog_thumb_override=scroll.dragging;
+    a->dialog_thumb_offset=scroll.drag_position;
+    a->host->graphics.redraw_requested=scroll.redraw_requested;
+    return 1;
+}
+/* 0x004C7F70 over the live links: the rich text holds them in the native order
+   (left, right, top, bottom, id), so the rows are a field rename. */
+static int32_t controls_link_hit(void *data)
+{
+    PharaohWindowsAdvisors *const a=data;
+    struct PharaohRichTextState *const rich=pharaoh_windows_city_ui_rich_text(a->host);
+    if(rich==NULL) return -1;
+    const PharaohRichTextLink *const links=rich->links;
+    const int32_t count=rich->link_count;
+    if(count<=0) return -1;
+    PharaohMessageInputRow rows[PHARAOH_RICH_TEXT_LINK_LIMIT];
+    const int32_t used=count<PHARAOH_RICH_TEXT_LINK_LIMIT?count:
+        PHARAOH_RICH_TEXT_LINK_LIMIT;
+    for(int32_t i=0;i<used;++i) {
+        rows[i].top=links[i].top;rows[i].bottom=links[i].bottom;
+        rows[i].left=links[i].left;rows[i].right=links[i].right;
+        rows[i].value=links[i].id;
+    }
+    return pharaoh_message_input_hit_test(a->host->game_input->mouse.left_button_pressed,
+        rows,used,a->dialog_input.cursor_x,a->dialog_input.cursor_y);
 }
 
 /* Bind the window 5 draw on the live message channel; 0 when the channel or
@@ -1746,6 +1926,43 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .origin_x=&a->dialog_body_x,.origin_y=&a->dialog_body_y,
         .base=GROUP(0x00f56494u)};
 #undef GROUP
+    /* 0x004C7340 / 0x004C7770. The pages are the same 0x50 records the draw
+       reads; D3B138 is the line count the draw writes and the link jump clears. */
+    controls_tables(a);
+    a->dialog_input.user_data=a;a->dialog_input.dispatch=controls_dispatch;
+    a->dialog_controls=(PharaohDialogControlsLive){
+        .category=&a->dialog_category_id,.special_flag=&a->dialog_request_mask,
+        .video=(const int32_t *)(const void *)&m->show_video,
+        .draw_active=pharaoh_windows_city_ui_redraw_cell(h),
+        .force_refresh=h->native_force_refresh,
+        .close_requested=&h->game_input->mouse.right_button_released,
+        .redraw=a->globals.redraw_request,.focus=a->globals.focus,
+        .page=(int32_t *)(void *)&m->dialog_message,
+        .history_count=&a->dialog_history_count,
+        .history_page=a->dialog_history_page,.history_scroll=a->dialog_history_scroll,
+        .scroll=&a->dialog_scroll_position,.drag=&a->dialog_line_count,
+        .link_state=&a->dialog_thumb_override,.show_scroll=&a->dialog_scroll,
+        .x=&a->dialog_x,.y=&a->dialog_y,
+        .panel_x=&a->dialog_body_x,.panel_y=&a->dialog_body_y,
+        .panel_w=&a->dialog_body_width,.panel_h=&a->dialog_body_height,
+        .font_id=a->globals.fonts,
+        .pages=(const PharaohDialogPageControls *)(const void *)a->dialog.layouts,
+        .category_buttons={a->dialog_category[0],a->dialog_category[1],
+            a->dialog_category[2],a->dialog_category[3],a->dialog_category[4],
+            a->dialog_category[5],a->dialog_category[6],a->dialog_category[7]},
+        .back=a->dialog_back,.dismiss=a->dialog_dismiss,.up=a->dialog_up,
+        .down=a->dialog_down,.extra=a->dialog_extra,
+        .draw=pharaoh_windows_city_ui_image_button_draw(h),
+        .font=pharaoh_windows_city_ui_font(h,a->globals.fonts[0]),
+        .text=&h->text_input.drawing,.selection=&h->text_selection,
+        .close=&a->dialog_close,
+        .rich=pharaoh_windows_city_ui_rich_text(h),.user=a,
+        .image_mouse=controls_image_mouse,.tooltip=controls_tooltip,
+        .special_focus=controls_special_focus,.special_mouse=controls_special_mouse,
+        .special_draw=controls_special_draw,.scrollbar=controls_scrollbar,
+        .link_hit=controls_link_hit};
+    /* The dialog close is hosted now, so the advisor open may run from window 5. */
+    a->open.close_dialog=&a->dialog_close;
     a->dialog_month=(int32_t)m->month;a->dialog_year_value=m->year;
     a->dialog_close=(PharaohMessageDialogLiveCloseContext){
         .show_video=(int32_t *)(void *)&m->show_video,
@@ -1756,9 +1973,10 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
     return 1;
 }
 
-/* 4D71C0 case 5: 0x004C5E60 on a redraw request; input: a click or a right
-   click closes through 0x004C7F30 back to the window the dialog came from. */
-static int32_t message_dialog_frame(PharaohWindowsAdvisors *a)
+/* 4D71C0 case 5: 0x004C5E60 and the controls 0x004C7340 on a redraw request;
+   input is 0x004C7770, which owns the close, the buttons and the scrollbar. */
+static int32_t message_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,
+    int32_t mouse_y)
 {
     PharaohWindowsStartupHost *const h=a->host;
     if(!bind_message_dialog(a)) return 0;
@@ -1769,6 +1987,7 @@ static int32_t message_dialog_frame(PharaohWindowsAdvisors *a)
         a->dialog_bound=1;
         if(fresh) a->dialog_line_count=0; /* native D3B138 measure pass */
         pharaoh_message_dialog_draw_live(&a->dialog);
+        pharaoh_message_dialog_draw_controls_live(&a->dialog_controls); /* 004C7340 */
         h->graphics.redraw_requested=0;
     }
     /* The release of the click that opened the dialog still belongs to the menu
@@ -1781,13 +2000,17 @@ static int32_t message_dialog_frame(PharaohWindowsAdvisors *a)
         a->dialog_bound=2;
         return 1;
     }
-    if(mouse->right_button_released!=0||mouse->left_button_released!=0) {
-        if(*a->dialog_close.show_video!=0) {
-            dialog_report(a,DIALOG_MISSING_VIDEO,
-                "LostTomb: message dialog video stop unbound; closing anyway\n");
-            *a->dialog_close.show_video=0;
-        }
-        pharaoh_message_dialog_close_live(&a->dialog_close);
+    if(mouse->right_button_released!=0&&*a->dialog_close.show_video!=0) {
+        dialog_report(a,DIALOG_MISSING_VIDEO,
+            "LostTomb: message dialog video stop unbound; closing anyway\n");
+        *a->dialog_close.show_video=0;
+    }
+    a->dialog_input.cursor_x=mouse_x;a->dialog_input.cursor_y=mouse_y;
+    a->dialog_input.left_pressed=mouse->left_button_pressed;
+    a->dialog_input.right_pressed=mouse->right_button_pressed;
+    a->dialog_input.left_down=mouse->left_button_down;
+    pharaoh_message_dialog_handle_controls_live(&a->dialog_controls); /* 004C7770 */
+    if(*a->current_window!=PHARAOH_WINDOW_ID_MESSAGE_DIALOG) {
         /* The host keeps a second copy of the native window byte; the dialog
            closes on the city frame's cell, so the copy follows it. */
         h->current_window_id=*a->current_window;
@@ -1805,7 +2028,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     bind_draw(a);
     if(*a->current_window==PHARAOH_WINDOW_ID_SALARY||*a->current_window==PHARAOH_WINDOW_ID_DONATE||*a->current_window==PHARAOH_WINDOW_ID_GIFT)
         return request_dialog_frame(a);
-    if(*a->current_window==PHARAOH_WINDOW_ID_MESSAGE_DIALOG) return message_dialog_frame(a);
+    if(*a->current_window==PHARAOH_WINDOW_ID_MESSAGE_DIALOG) return message_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==PHARAOH_WINDOW_ID_FESTIVAL) return festival_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==PHARAOH_WINDOW_ID_RESOURCE_SETTINGS) return resource_settings_frame(a,mouse_x,mouse_y);
     if(*a->current_window==PHARAOH_WINDOW_ID_SUMMARY_ADVICE) {

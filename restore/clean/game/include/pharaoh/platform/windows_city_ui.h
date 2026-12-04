@@ -7,6 +7,8 @@
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/ui/sidebar_background.h"
 #include "pharaoh/ui/city_map_input.h"
+#include "pharaoh/ui/generic_button_focus.h"
+#include "pharaoh/ui/bitmap_font.h"
 
 struct PharaohWindowsStartupHost;
 struct PharaohWindowsCityUi;
@@ -120,6 +122,13 @@ void pharaoh_windows_city_ui_bind_file_dialog_hook(struct PharaohWindowsStartupH
    owns the campaign state. */
 void pharaoh_windows_city_ui_bind_replay_hook(struct PharaohWindowsStartupHost *host,
     void (*mission_replay)(void *user_data),void *user_data);
+/* Live leaves for the window 5 controls 0x004C7340: the UI redraw byte
+   0x00E38DC9, the shared image-button draw state and a font by native id. */
+uint8_t *pharaoh_windows_city_ui_redraw_cell(struct PharaohWindowsStartupHost *host);
+PharaohImageButtonDrawState *pharaoh_windows_city_ui_image_button_draw(
+    struct PharaohWindowsStartupHost *host);
+const PharaohBitmapFont *pharaoh_windows_city_ui_font(
+    struct PharaohWindowsStartupHost *host,int32_t font_id);
 /* 0x00536990, the panel interior texture over the outer panel group 0x00F5683C. */
 void pharaoh_windows_city_ui_draw_panel_pattern(struct PharaohWindowsStartupHost *host,
     int32_t x,int32_t y,int32_t width,int32_t height);
