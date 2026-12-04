@@ -1462,3 +1462,20 @@ input still arrives as the Win32 messages the loop dispatches. Verified in
 the running game: Yes writes (0x004D4E20 reports, window 13 -> 1), No keeps
 the dialog and writes nothing. The capture hook still lives in the main
 frame, so a modal cannot be screenshot.
+
+## The main menu opens the dialog in load mode (2026-12-04)
+
+The main-menu row 0x004CB910 clears 0x00605A3C and 0x006DE515, calls the
+dialog entry 0x00402450 and only then writes 0x30 into the return window
+0x00D3B1BC. 0x00402450 carries ebx = 1 (set at 0x004024C6), so it writes
+mode 1 into 0x00D3B1C0 and return window 1 into 0x00D3B1BC: the main-menu
+entry is the same load entry the File row uses, not a separate opener. The
+host had hand-rolled the list scan and left the mode at whatever the last
+dialog used, so the main menu opened in save mode. It now delegates to the
+same host owner, and the caller still overwrites the return window.
+
+Verified in the running game with LOSTTOMB_DIAGNOSTIC_WINDOW=0x30: the third
+button ("Load Saved Game") opens window 13, a row click fills the name field
+and accepting reaches 0x004D5100 (reported unbound) instead of 0x004D4E20.
+The scripted diagnostic mouse does drive window 0x30; the earlier note that
+it could not was wrong.
