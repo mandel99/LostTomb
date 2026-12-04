@@ -88,5 +88,10 @@ void *pharaoh_saved_scene_native_symbol(const PharaohSavedSceneStorage *storage,
 void *pharaoh_saved_scene_native_symbol_element(const PharaohSavedSceneStorage *storage,
     PharaohSavedSceneNativeSymbol symbol, uint32_t element, uint32_t stride,
     uint32_t bytes);
+/* A native address that no symbol names. The chunks carry their own native
+   bases, so a range the original keeps contiguous may be split over several
+   of them, and each cell has to be resolved on its own address. */
+void *pharaoh_saved_scene_native_address(const PharaohSavedSceneStorage *storage,
+    uint32_t address, uint32_t bytes);
 
 #endif
