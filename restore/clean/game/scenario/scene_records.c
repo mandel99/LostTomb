@@ -7,6 +7,14 @@ static void grid(void *user_data)
     PharaohSceneRecords *c = user_data;
     c->grid->width = c->initialize->geometry->width;
     c->grid->height = c->initialize->geometry->height;
+    /* The surface copy of the same native globals. A saved-game load reaches
+       0x004D52A0 with a different scenario geometry, and 0x004DEA50 must
+       rebuild the whole loaded map, not the previous mission's rectangle. */
+    if (c->surface_map != NULL) {
+        c->surface_map->origin = c->initialize->geometry->grid_start;
+        c->surface_map->width = c->initialize->geometry->width;
+        c->surface_map->height = c->initialize->geometry->height;
+    }
     pharaoh_map_grid_initialize(c->grid,
         c->row_x_start, c->row_x_end, c->row_start_offset);
 }
