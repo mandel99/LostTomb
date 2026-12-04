@@ -64,6 +64,13 @@ PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
     PharaohWindowsSimulation *simulation);
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation);
+/* Cells the saved-game load 0x004D5100 needs: the music flag 0x00F55B94
+   and the repair-queue owner the undo link pass rebuilds. */
+int32_t *pharaoh_windows_simulation_sound_playing(
+    PharaohWindowsSimulation *simulation);
+PharaohBuildingAllocationContext *pharaoh_windows_simulation_building_allocation(
+    PharaohWindowsSimulation *simulation);
+
 /* Runtime-only cells and owners the construction host shares with the simulation. */
 typedef struct PharaohWindowsSimulationConstruction {
     uint32_t *placement_cost;                 /* 0x00BC9728 */

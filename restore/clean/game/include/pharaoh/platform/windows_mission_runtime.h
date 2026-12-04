@@ -28,6 +28,11 @@ int32_t *pharaoh_windows_mission_runtime_tool_cell(
    the file was written, 1 when it could not be opened. */
 int32_t pharaoh_windows_mission_runtime_save_file(
     struct PharaohWindowsMissionRuntime *runtime, const char *path);
+/* Native saved-game load 0x004D5100 over the loaded scene. Returns 0 when
+   the file was read, 1 when it could not be opened or the city simulation
+   that owns the undo link queues is not bound. */
+int32_t pharaoh_windows_mission_runtime_load_file(
+    struct PharaohWindowsMissionRuntime *runtime, const char *path);
 uint8_t *pharaoh_windows_mission_runtime_replay_cell(
     struct PharaohWindowsMissionRuntime *runtime);
 

@@ -1508,3 +1508,50 @@ chunks, consuming the whole file -- and so do autosave.sav and
 autosave_replay.sav written by the original game, with the same counts.
 Saving twice in one session works, the second time through the overwrite
 prompt.
+
+## The saved-game load 0x004D5100 is bound (2026-12-04)
+
+The File menu's Load Saved Game and the main menu's row now run 0x004D5100
+over the loaded scene. PharaohSaveLoadLive needed three things this host had
+no owner for.
+
+The grid reset 0x0046FA40 clears 18 grids. Fifteen are saved chunks, so the
+runtime resolves them through the native descriptor table 0x005E09A0 instead
+of repeating their addresses: 0x00B7482C, 0x00B67D1C, 0x00B4E6FC, 0x00AF598C,
+0x00A5D4CC, 0x00AE8E7C, 0x00B350DC, 0x00B285CC, 0x00ADC36C, 0x00ACF85C,
+0x00AC2D4C, 0x00AB623C, 0x00A9CC1C, 0x00A9010C and 0x00A509BC. The road
+region grids 0x00A76AEC and 0x00A69FDC are the scene's own, and the combat
+strength grid 0x00A835FC has no producer in this host, so its cell stays
+NULL and 0x0046FA40 skips it rather than writing to address 0. The distance
+grid is chunk 144, 0x00A43EAC.
+
+0x00484EE0 runs over 11 image tables, in the clear order 0x005CA658 (water,
+48), 0x005CA958 (water auxiliary, 48), 0x005CAC58 (bank, 24), 0x005CB9D8
+(terrain 4000, 48), 0x005CBCD8 (terrain 4000 flood, 15), 0x005CBDC8
+(elevation auxiliary, 14), 0x005CBEA8 (fault, 17), 0x005CC158 (floodplain,
+17), 0x005CC268 (dirt road, 17), 0x005CC378 (paved road, 48) and 0x005CC678
+(channel, 16). 0x00475B80 takes its grass base from 0x00F56B54, the cached
+first image of sprite group 500, and writes the variant grid 0x00ACF85C that
+0x0046FC80 filled. 0x0046FC80's own generator cells are the DWORD ring
+0x00D3B1C8 with its index 0x00D3B1C4, the registers 0x00D3B384 and 0x00D3B380
+(saved chunks 41 and 42) and the six derived cells 0x00D3B378/74/70 and
+0x00D3B36C/68/64; PharaohEventRandomState describes the same cells, so the
+two descriptions should become one owner.
+
+The three undo link passes rebuild the storage, ferry and repair queues, so
+they need the scene's construction support, the simulation's allocation owner
+and 0x0078D790, which is that owner's highest_id. The load reports once and
+does nothing when the simulation is not bound.
+
+0x004D5100 opens through the CRT 0x00568EC2, so 0x004D4360 reads its chunks
+with the CRT 0x005660ED. The scene's reader is bound to the startup host's
+own handle table, which knows nothing of that descriptor, so the external
+chunk reader is swapped for the duration of the load and restored after.
+Without that swap every chunk read short-counts, the reader sets io_failed
+and the city frame stops at status -1.
+
+Verified in the running game: File > Load Saved Game lists the saves, a row
+click fills the name field, the tick reads the file (rc 0) and the city
+redraws with the loaded map; the File menu opens again afterwards. Tested
+both with an original 302,701-byte save and with a 308,088-byte save this
+host had just written in the same session.

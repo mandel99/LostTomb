@@ -717,16 +717,20 @@ static void open_file_dialog_hook(void *user_data, int32_t mode)
     pharaoh_windows_startup_dispatch_open_file_dialog(user_data, mode);
 }
 
-/* 0x004D5100 and the custom-map load have no host owner yet; each is logged
-   once and its branch leaves the running game in place. */
+/* 0x004D5100 over the loaded scene. Without a mission there is no scene to
+   read into, which the native dialog cannot reach either; that reports once. */
 static void replay_load_saved_game(void *user_data, const char *path)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    (void)path;
+    if (dispatch->mission_runtime != NULL) {
+        (void)pharaoh_windows_mission_runtime_load_file(
+            dispatch->mission_runtime, path);
+        return;
+    }
     if (dispatch->replay_load_reported != 0) return;
     dispatch->replay_load_reported = 1;
     pharaoh_windows_diagnostic_log(
-        "LostTomb: replay load 0x004D5100 unbound; the game stays loaded\n");
+        "LostTomb: saved-game load has no loaded scene\n");
 }
 
 static void replay_load_custom_map(void *user_data, const char *filename,

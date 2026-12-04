@@ -6,6 +6,9 @@
 #include "pharaoh/scenario/scene_initialize_bindings.h"
 #include "pharaoh/scenario/scenario_start_bindings.h"
 #include "pharaoh/map/surface_image_tables.h"
+#include "pharaoh/building/construction_support.h"
+#include "pharaoh/simulation/flood_build.h"
+#include "pharaoh/map/scene_grid.h"
 #include "pharaoh/map/surface_tiles.h"
 #include "pharaoh/runtime/text_loading.h"
 #include "pharaoh/map/road_access.h"
@@ -94,6 +97,20 @@ const int32_t *pharaoh_mission_scene_row_x_start(const PharaohMissionScene *scen
 const int32_t *pharaoh_mission_scene_row_x_end(const PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_row_start_offset(const PharaohMissionScene *scene);
 int32_t pharaoh_mission_scene_row_count(const PharaohMissionScene *scene);
+/* Live owners the saved-game load 004D5100 binds: the initializer it reruns,
+   the 11 image tables 0x005CA658..0x005CC678 and the road-region grids
+   0x00A76AEC/0x00A69FDC that 0046FA40 clears, and the storage owner the
+   three undo link passes rebuild. */
+PharaohSavedGameInitializeContext *pharaoh_mission_scene_initialize(PharaohMissionScene *scene);
+PharaohSurfaceImageTables *pharaoh_mission_scene_image_tables(PharaohMissionScene *scene);
+uint8_t *pharaoh_mission_scene_road_regions(PharaohMissionScene *scene);
+uint8_t *pharaoh_mission_scene_road_shades(PharaohMissionScene *scene);
+struct PharaohConstructionSupportContext;
+PharaohConstructionSupportContext *pharaoh_mission_scene_construction_support(
+    PharaohMissionScene *scene);
+PharaohFloodListsContext *pharaoh_mission_scene_flood_lists(PharaohMissionScene *scene);
+const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
+    const PharaohMissionScene *scene);
 /* Run the scene's bound save-load initializer step `step` (PHARAOH_INIT_*), which
    the simulation ticks reuse for the same native owners. 0 when unbound. */
 int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *scene, int32_t step);
