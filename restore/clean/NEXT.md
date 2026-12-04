@@ -1947,3 +1947,29 @@ not by assuming the chunks are laid out contiguously - they are not.
 That is the real remaining work for the custom-scenario arm, and it is a
 structural change in the saved-scene bindings rather than anything about the
 menu.
+
+### Where the custom-scenario chain actually bottoms out
+
+Walking the chain to its end found the real blocker, and it is not binding.
+0x004DE600 was read instruction by instruction: its file read is 0x004D5820,
+which `pharaoh_map_file_load` already translates, and all its other callees
+have C - 0x0046FA40, 0x00444A80, 0x0046F7B0, 0x0046F930, 0x004BBC10,
+0x004BB3F0, 0x004D5980, 0x004DEA50, 0x0046D480, 0x004DDF90, 0x004DE080,
+0x00517A20, 0x00430530 and 0x004BBD40.
+
+Six natives under it have no translation at all, only a declared callback in
+`map_file_load.h`:
+
+- 0x004D4AE0, the .map chunk parser. It reads 23 chunks through 0x004D0E10
+  against its own schema, resets the empire routes at 0x00776FB4, then runs
+  the version-gated upgrades 0x004D17E0, 0x004BD330, 0x004D32D0, 0x004D3D80,
+  0x004D40C0, 0x004D19E0, 0x004D4080, 0x004D40A0 and 0x004D1A70 against the
+  stored version in 0x00E945C0. This is the map file format itself.
+- 0x004BD330, the scenario settings load.
+- 0x004F4520, 0x0053D970 and 0x004BC720, the map asset initialization.
+- 0x004CC560, the text draw the loader uses for its title and description.
+
+So the custom-scenario arm of the replay row cannot be finished by wiring
+what exists. The .map format reader has to be reconstructed first, and that
+is its own piece of work with its own evidence and its own verification
+against the maps in the pinned install.
