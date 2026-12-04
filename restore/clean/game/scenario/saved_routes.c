@@ -58,6 +58,15 @@ uint8_t pharaoh_saved_route_rebuild(PharaohEditorRoute *r,
         used+=emitted;
     }
     r->sample_count=(int32_t)used;
+    pharaoh_saved_route_bind_cities(r,c);
+    return 1;
+}
+
+/* 00407F90, the tail the rebuild 004D4720 shares with the saved-game write
+   004D4E20: the first and last map object each end of the route touches. */
+void pharaoh_saved_route_bind_cities(PharaohEditorRoute *r,
+    const PharaohSavedRouteBindings *c)
+{
     r->first_city=-1;
     r->last_city=-1;
     if(r->point_count!=0) {
@@ -75,7 +84,6 @@ uint8_t pharaoh_saved_route_rebuild(PharaohEditorRoute *r,
                 r->last_city=(int16_t)i;
         }
     }
-    return 1;
 }
 
 static void release_samples(void *data,void *samples)

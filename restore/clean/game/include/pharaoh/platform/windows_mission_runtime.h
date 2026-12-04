@@ -24,6 +24,10 @@ int32_t *pharaoh_windows_mission_runtime_tool_cell(
 /* The live native 0x007027B4 byte (game is a replay) of the loaded scene,
    which 0x00418510 reads and its custom-map branch clears. NULL without a
    runtime or a scene. */
+/* Native saved-game write 0x004D4E20 over the loaded scene. Returns 0 when
+   the file was written, 1 when it could not be opened. */
+int32_t pharaoh_windows_mission_runtime_save_file(
+    struct PharaohWindowsMissionRuntime *runtime, const char *path);
 uint8_t *pharaoh_windows_mission_runtime_replay_cell(
     struct PharaohWindowsMissionRuntime *runtime);
 

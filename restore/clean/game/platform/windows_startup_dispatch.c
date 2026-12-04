@@ -822,17 +822,20 @@ static int32_t confirm_message_box(void *user_data, const char *title,
     return front_menu_show_exit_box(user_data, title, body, type);
 }
 
-/* 0x004D4E20 has no host owner yet: it reports once and leaves the saved
-   game untouched. The whole CRT lowio write table its live record needs is
-   unbound, so nothing short of that subsystem can write the chunks. */
+/* 0x004D4E20 over the loaded scene. Without a mission there is no scene to
+   write, which the native dialog cannot reach either; that reports once. */
 static void confirm_save_game(void *user_data, const char *path)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    (void)path;
+    if (dispatch->mission_runtime != NULL) {
+        (void)pharaoh_windows_mission_runtime_save_file(
+            dispatch->mission_runtime, path);
+        return;
+    }
     if (dispatch->file_dialog_save_reported != 0) return;
     dispatch->file_dialog_save_reported = 1;
     pharaoh_windows_diagnostic_log(
-        "LostTomb: saved-game write 0x004D4E20 unbound; nothing was written\n");
+        "LostTomb: saved-game write has no loaded scene\n");
 }
 
 /* 0x00516A20 builds "save\<player name>.dat" into 0x00EADDA0 from the name

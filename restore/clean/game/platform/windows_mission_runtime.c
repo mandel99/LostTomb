@@ -9,6 +9,9 @@
 #include "pharaoh/scenario/mission_scene_program.h"
 #include "pharaoh/scenario/campaign_continue.h"
 #include "pharaoh/core/pk_explode_data.h"
+#include "pharaoh/scenario/scenario_save_live.h"
+#include "pharaoh/scenario/saved_game_schema.h"
+#include "pharaoh/scenario/saved_routes.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/ui/image_button_input.h"
@@ -61,6 +64,16 @@ struct PharaohWindowsMissionRuntime {
     uint32_t simulation_last_tick; /* E94DB8 */
     PharaohRouteImage *route_images;
     int32_t image_count;
+    /* Saved-game write 0x004D4E20: the 181 live chunk records of the native
+       table 0x005E09A0, the encoder state behind 0x0055BC50, the format
+       name 0x005E17C4 and the stored scenario name 0x00EA184C. */
+    PharaohScenarioWriteChunkLive save_chunks[181];
+    PharaohCompressedChunkState save_compression;
+    uint32_t save_compression_mode;       /* 0x0126519C */
+    uint32_t save_compression_dictionary; /* 0x00603650 */
+    uint8_t save_format_name[8];          /* 0x005E17C4 */
+    uint8_t save_filename[260];           /* 0x00EA184C */
+    int32_t save_row_count;
     PharaohFileReadPartOperations file_operations;
     PharaohFileReadPartContext files;
     PharaohBriefingOperations draw;
@@ -1208,3 +1221,92 @@ uint8_t *pharaoh_windows_mission_runtime_replay_cell(PharaohWindowsMissionRuntim
 
 int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWindowsMissionRuntime *r)
 {return r->diagnostic_frame_status;}
+
+/* ---- Saved-game write 0x004D4E20 ------------------------------------- */
+
+/* 0x00407F90 takes only the route, so the loaded scene's map objects and
+   route images reach it through the one runtime that is saving. */
+static PharaohWindowsMissionRuntime *save_route_runtime;
+
+static void save_bind_route(PharaohEmpireRouteRecord *route)
+{
+    PharaohWindowsMissionRuntime *const r = save_route_runtime;
+    if (r == NULL) return;
+    pharaoh_saved_route_bind_cities((PharaohEditorRoute *)(void *)route,
+        &pharaoh_mission_scene_reader(r->scene)->routes);
+}
+
+static int32_t save_write_bytes(void *user_data, uint32_t file,
+    const void *source, uint32_t byte_count)
+{
+    PharaohWindowsMissionRuntime *const r = user_data;
+    return pharaoh_crt_write_descriptor_live(&r->host->crt.write, file,
+        source, byte_count);
+}
+
+static void save_codec_error(void *user_data, const char *message)
+{
+    (void)user_data;
+    pharaoh_windows_diagnostic_log(message);
+}
+
+int32_t pharaoh_windows_mission_runtime_save_file(
+    PharaohWindowsMissionRuntime *r, const char *path)
+{
+    PharaohSavedSceneReader *reader;
+    const PharaohSavedSceneStorage *storage;
+    PharaohScenarioSaveLive live;
+    int32_t result;
+
+    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
+    storage = pharaoh_mission_scene_storage(r->scene);
+    reader = pharaoh_mission_scene_reader(r->scene);
+    pharaoh_saved_game_schema_bind_write(r->save_chunks, storage->destinations);
+    /* 0x0055BC50 encodes through the same scratch the reader decodes with,
+       in binary mode over a 4096-byte dictionary. */
+    r->save_compression_mode = 0;
+    r->save_compression_dictionary = 0x1000u;
+    r->save_compression = (PharaohCompressedChunkState){
+        .scratch_input = pharaoh_mission_scene_codec_scratch(r->scene),
+        .explode_tables = &pharaoh_pk_explode_tables,
+        .crc_table = pharaoh_compression_crc_table,
+        .report_error = save_codec_error, .error_user_data = r,
+        .write = save_write_bytes, .write_user_data = r,
+        .compression_mode = &r->save_compression_mode,
+        .compression_dictionary = &r->save_compression_dictionary };
+    r->save_row_count = pharaoh_mission_scene_row_count(r->scene);
+    memset(&live, 0, sizeof live);
+    live.version = storage->destinations[4];
+    live.chunk_count = storage->destinations[5];
+    live.format_name = r->save_format_name;
+    live.format_source = (const uint8_t *)"MAPS";
+    live.current_filename = (const uint8_t *)r->host->settings.player_name;
+    live.saved_filename = r->save_filename;
+    live.routes = (PharaohEmpireRouteRecord *)(void *)storage->view.routes;
+    live.full_chunks = r->save_chunks;
+    live.working_chunks = storage->destinations[6];
+    live.histories = reader->histories;
+    live.snapshots = (PharaohSavedHistory *)(void *)
+        storage->view.history_snapshots;
+    live.history_memory = &reader->history_memory;
+    live.directory = &r->host->directory_reset;
+    live.terrain = (uint32_t *)(void *)storage->view.terrain;
+    live.row_count = &r->save_row_count;
+    live.row_x_start = pharaoh_mission_scene_row_x_start(r->scene);
+    live.row_x_end = pharaoh_mission_scene_row_x_end(r->scene);
+    live.row_start_offset = pharaoh_mission_scene_row_start_offset(r->scene);
+    live.heap = &r->host->crt.heap;
+    live.lowio = &r->host->crt.lowio;
+    live.write = &r->host->crt.write;
+    live.compression = &r->save_compression;
+    live.warning = r->simulation != NULL ?
+        pharaoh_windows_simulation_city_warnings(r->simulation) : NULL;
+    live.open_shared = pharaoh_windows_crt_runtime_open_shared;
+    live.bind_route = save_bind_route;
+    /* The short save 0x004D5520 is not reached from the dialog, so its own
+       image and map cells stay unbound. */
+    save_route_runtime = r;
+    result = pharaoh_scenario_save_full_live(&live, path);
+    save_route_runtime = NULL;
+    return result;
+}

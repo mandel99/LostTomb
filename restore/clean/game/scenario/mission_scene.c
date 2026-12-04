@@ -632,6 +632,22 @@ const PharaohSavedSceneStorage *pharaoh_mission_scene_storage(const PharaohMissi
 {return &r->saved;}
 const PharaohSavedGameGeometry *pharaoh_mission_scene_geometry(const PharaohMissionScene *r)
 {return &r->geometry;}
+/* The saved-game write 004D4E20 transfers the ten histories, clears and
+   rebuilds the route samples and compresses through the same scratch the
+   reader uses, so it needs this scene's reader, its row tables and that
+   buffer. */
+PharaohSavedSceneReader *pharaoh_mission_scene_reader(PharaohMissionScene *r)
+{return &r->reader;}
+uint8_t *pharaoh_mission_scene_codec_scratch(PharaohMissionScene *r)
+{return r->codec_scratch;}
+const int32_t *pharaoh_mission_scene_row_x_start(const PharaohMissionScene *r)
+{return r->row_x_start;}
+const int32_t *pharaoh_mission_scene_row_x_end(const PharaohMissionScene *r)
+{return r->row_x_end;}
+const int32_t *pharaoh_mission_scene_row_start_offset(const PharaohMissionScene *r)
+{return r->row_start;}
+int32_t pharaoh_mission_scene_row_count(const PharaohMissionScene *r)
+{(void)r;return SCENE_ROWS;}
 int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *r,int32_t step)
 {
     const PharaohSavedGameStepBinding *b;

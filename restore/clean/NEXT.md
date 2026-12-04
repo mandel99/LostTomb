@@ -1479,3 +1479,32 @@ button ("Load Saved Game") opens window 13, a row click fills the name field
 and accepting reaches 0x004D5100 (reported unbound) instead of 0x004D4E20.
 The scripted diagnostic mouse does drive window 0x30; the earlier note that
 it could not was wrong.
+
+## The saved-game write 0x004D4E20 is bound (2026-12-04)
+
+The File row Save now writes the native format. The pieces were all present
+and only the CRT file layer was missing: a new host owner holds the lowio
+descriptor table 0x01266960 with its capacity 0x01266A60, the heap globals
+0x01266A64..0x01266A7C behind 0x00561B68, and the live records of the
+reconstructed open 0x00568EC2, read 0x005660ED and write 0x005664D5. Two of
+those globals are not zero after the CRT initializes: the small-block
+threshold 0x00604C54 is 0x3F8 in the pinned executable, and the allocator's
+cursor 0x01266A6C starts at the header list, not at zero -- left zero,
+0x005657BB walks from address 0 and the first open faults.
+
+The 181 write records of the native table 0x005E09A0 are the shapes already
+in saved_game_schema.c over the loaded scene's destinations: the table's own
+records read {0,0xE38EA8,1,1}, {0,0xE945C0,4,1} and {1,0xB7482C,4,51984},
+which match shapes[0], [4] and [7]. Chunk 4 is the version, 5 the chunk
+count and 6 the 300-record directory, which the reader binds. The encoder
+0x0055BC50 implodes in mode 0x0126519C = 0 over the dictionary 0x00603650 =
+0x1000 through the same scratch the reader decodes with. 0x00407F90 was the
+tail of the route rebuild 0x004D4720 and is now its own owner.
+
+Verified in the running game: File > Save writes 308,088 bytes to
+save\<player>\<name>.sav, version 0xA0, 181 chunks, and the dialog returns
+to the city. The file parses to the exact byte -- 147 raw and 34 compressed
+chunks, consuming the whole file -- and so do autosave.sav and
+autosave_replay.sav written by the original game, with the same counts.
+Saving twice in one session works, the second time through the overwrite
+prompt.

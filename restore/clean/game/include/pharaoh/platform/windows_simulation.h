@@ -59,6 +59,9 @@ const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
 /* Live Native78D7BC owner used by the sidebar problem locator. */
 const int32_t *pharaoh_windows_simulation_current_year(
     const PharaohWindowsSimulation *simulation);
+/* The city warning poster 0x004E2970 the saved-game write 0x004D4E20 ends on. */
+PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
+    PharaohWindowsSimulation *simulation);
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation);
 /* Runtime-only cells and owners the construction host shares with the simulation. */

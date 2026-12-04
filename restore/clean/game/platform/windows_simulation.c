@@ -3548,6 +3548,14 @@ const int32_t *pharaoh_windows_simulation_current_year(
     return simulation != NULL ? simulation->day.year : NULL;
 }
 
+PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
+    PharaohWindowsSimulation *simulation)
+{
+    PharaohWindowsCityMessages *const messages =
+        pharaoh_windows_simulation_city_messages(simulation);
+    return messages != NULL ? &messages->warnings : NULL;
+}
+
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation)
 {

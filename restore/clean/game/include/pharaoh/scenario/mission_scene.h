@@ -85,6 +85,15 @@ int32_t pharaoh_mission_scene_status(const PharaohMissionScene *scene);
 PharaohCampaignMissionEntry *pharaoh_mission_scene_entry(PharaohMissionScene *scene);
 const PharaohSavedSceneStorage *pharaoh_mission_scene_storage(const PharaohMissionScene *scene);
 const PharaohSavedGameGeometry *pharaoh_mission_scene_geometry(const PharaohMissionScene *scene);
+/* Live owners the saved-game write 004D4E20 binds: the reader holding the
+   ten histories and their allocator, the codec scratch and the row tables
+   the terrain pass walks. */
+PharaohSavedSceneReader *pharaoh_mission_scene_reader(PharaohMissionScene *scene);
+uint8_t *pharaoh_mission_scene_codec_scratch(PharaohMissionScene *scene);
+const int32_t *pharaoh_mission_scene_row_x_start(const PharaohMissionScene *scene);
+const int32_t *pharaoh_mission_scene_row_x_end(const PharaohMissionScene *scene);
+const int32_t *pharaoh_mission_scene_row_start_offset(const PharaohMissionScene *scene);
+int32_t pharaoh_mission_scene_row_count(const PharaohMissionScene *scene);
 /* Run the scene's bound save-load initializer step `step` (PHARAOH_INIT_*), which
    the simulation ticks reuse for the same native owners. 0 when unbound. */
 int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *scene, int32_t step);
