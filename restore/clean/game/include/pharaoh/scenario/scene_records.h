@@ -3,6 +3,7 @@
 
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/map/scene_grid.h"
+#include "pharaoh/map/tile_adjacency.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/ui/city_message_text.h"
@@ -31,6 +32,12 @@ typedef struct PharaohSceneRecords {
     PharaohCityMessageGetTime get_tick; /* native timeGetTime */
     void *clock_user_data;
     PharaohCityViewContext *view;
+    /* Native 0x004D52A0 writes the map width, height and grid start as
+       globals that both the grid step 0x004DE1C0 and the surface refresh
+       0x004DEA50 read, so a load that changes the scenario geometry moves
+       both. This reconstruction keeps the surface copy in its own record,
+       so the grid step refreshes it from the live geometry. */
+    PharaohMapTerrainView *surface_map;
     const int32_t *extra_camera_bounds_enabled, *event_54_suppress_flood;
 } PharaohSceneRecords;
 

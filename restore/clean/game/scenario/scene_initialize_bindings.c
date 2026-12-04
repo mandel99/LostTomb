@@ -146,6 +146,7 @@ void pharaoh_saved_game_bind_scene_storage(
     surface->map->width = init->scenario_geometry->width;
     surface->map->height = init->scenario_geometry->height;
     surface->geometry = c->records->grid;
+    c->records->surface_map = surface->map;
     surface->border_size = &init->geometry->grid_border;
     surface->row_x_start = c->records->row_x_start;
     surface->row_x_end = c->records->row_x_end;

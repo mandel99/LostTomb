@@ -1770,3 +1770,19 @@ rectangle, not a missing repaint.
 
 Reference used for the comparison: the open re-implementation
 `reference/reference`, read only, nothing copied into this tree.
+
+## Load geometry now reaches the surface refresh (2026-12-04)
+
+The missing alias was the host's `PharaohMapTerrainView`: the saved-state
+binder initialized its origin/width/height from the incoming chunk, but
+`pharaoh_saved_game_initialize` then updated only the separate live geometry
+and `PHARAOH_INIT_MAP_GRID`. `PHARAOH_INIT_MAP_TILES` (`0x004DEA50`) therefore
+could still regenerate image IDs for the previous mission's rectangle before
+`calculate_lookup` and the minimap consumed them.
+
+`PharaohSceneRecords` now retains that surface-map view and its grid step
+refreshes origin, width and height from the same live geometry before the
+native-order tile refresh. This is a host alias repair, not a replacement for
+`0x004DDF90` or the minimap's `show_all` toggle. Release bootstrap and the
+clean/window-geometry tests pass. A saved-game visual replay remains required
+when the local `save\\Khensthoth\\autosave.sav` fixture is available.
