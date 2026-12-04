@@ -1125,3 +1125,24 @@ Still open in the top menu: File row 2 (0x00418510 replay) has no owner, because
 yet; File > Quit posts the escape key with no in-game confirmation host; the saved-game
 dialog's OK (0x00402720) is still unhosted; and the dropdown stays painted behind an
 opened dialog because the city repaint 0x004DDDC0 has no owner.
+
+## File row audit (2026-12-04)
+
+Checked with the same per-row log, from the city in mission 0:
+- Row 1 Restart (0x004023A0): reaches window 0x30. That is native for entry mode 0
+  (0x004CB6A0); the restart slots 0x0078D7B0/A8/A4/A0, 0x006059E8, 0x00BC9694,
+  0x00E94E0C/10 are still written to the menu state's own storage, not to the live
+  globals, and `reset_mission_records` (0x004D3C40) is still NULL.
+- Row 2 Continue/Replay (0x00418510): still the only menu row without an owner.
+- Rows 3-5 open the saved-game dialog (window 0x0d) and set the return window to 1.
+  Leaving it and selecting a row run on the dispatch's Win32 press latches
+  (WM_RBUTTONDOWN/WM_RBUTTONUP), not on the native byte 0x00E38DF8, so the scripted
+  diagnostic mouse cannot drive them; this is also why the row scan stops at the first
+  of the three. The dialog's OK (0x00402720) is still unhosted.
+- Row 6 Quit (0x00402B90) is hosted end to end: it posts WM_KEYDOWN(0x1B), the bootstrap
+  routes it to `pharaoh_windows_startup_dispatch_escape` and the group 5 quit
+  confirmation opens. The older note that no in-game escape host exists is stale.
+
+So every top-menu row except File 2 now reaches its owner. File 2 and the dialog's OK
+both wait on the same missing piece: a host owner for 0x004D5100 (`PharaohSaveLoadLive`)
+and 0x004D4E20 (`PharaohScenarioSaveLive`).
