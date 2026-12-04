@@ -249,6 +249,36 @@ static void exit_box_wait_message(void *user_data)
     (void)WaitMessage();
 }
 
+/* Diagnostic-only: the scripted mouse is advanced by the game input update,
+   which the nested modal loop of 0x00538CD0 never runs, so a scripted press
+   could never reach the box's buttons. Take the same edges here that the
+   dispatch frame takes from the native cells the script writes. Real input
+   arrives as Win32 messages the modal loop dispatches, and is untouched. */
+static void diagnostic_pump_modal_input(
+    PharaohWindowsStartupDispatch *dispatch)
+{
+    const PharaohMouseUpdateState *mouse;
+    if (pharaoh_windows_game_input_diagnostic_mouse_active() == 0) return;
+    if (pharaoh_windows_game_input_update(&dispatch->game_input,
+            dispatch->host) != PHARAOH_MOUSE_UPDATE_COMPLETE) {
+        return;
+    }
+    mouse = &dispatch->game_input.mouse;
+    dispatch->input.mouse_x = mouse->logical_x;
+    dispatch->input.mouse_y = mouse->logical_y;
+    if (mouse->left_button_pressed != 0) {
+        dispatch->left_press_active = 1;
+        dispatch->left_press_window = dispatch->refresh.current_window_id;
+        dispatch->left_pressed_this_frame = 1;
+    }
+    if (mouse->left_button_released != 0) {
+        if (dispatch->left_press_active != 0) {
+            dispatch->input.mouse_left_went_up = 1;
+        }
+        dispatch->left_press_active = 0;
+    }
+}
+
 static int32_t exit_box_run_frame(void *user_data, const char *title,
     const char *body, uint32_t type)
 {
@@ -258,6 +288,7 @@ static int32_t exit_box_run_frame(void *user_data, const char *title,
     PharaohGenericButtonFocusState focus_state = { 0 };
     int32_t index;
 
+    diagnostic_pump_modal_input(dispatch);
     box->focused_button = 0;
     (void)pharaoh_windows_startup_host_draw_message_box(dispatch->host, box,
         title, body, type);
@@ -795,8 +826,9 @@ static int32_t confirm_message_box(void *user_data, const char *title,
     return front_menu_show_exit_box(user_data, title, body, type);
 }
 
-/* 0x004D4E20 and the campaign-profile write 0x0041B8A0 have no host owner
-   yet; each reports once and leaves the saved game untouched. */
+/* 0x004D4E20 has no host owner yet: it reports once and leaves the saved
+   game untouched. The whole CRT lowio write table its live record needs is
+   unbound, so nothing short of that subsystem can write the chunks. */
 static void confirm_save_game(void *user_data, const char *path)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
@@ -807,20 +839,22 @@ static void confirm_save_game(void *user_data, const char *path)
         "LostTomb: saved-game write 0x004D4E20 unbound; nothing was written\n");
 }
 
+/* 0x00516A20 builds "save\<player name>.dat" into 0x00EADDA0 from the name
+   cell 0x00E38E74 and returns that buffer; it is the profile path, not the
+   replay path 0x00700998 the caller filled just before. */
 static const char *confirm_record_path(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    return dispatch->file_dialog_replay_path;
+    return pharaoh_player_record_path(dispatch->file_dialog_record_path,
+        dispatch->player_selection.player_name);
 }
 
+/* 0x0041B8A0 over the campaign 0x006FDD08 and its 12-word tail. */
 static void confirm_save_profile(void *user_data, const char *path)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    (void)path;
-    if (dispatch->file_dialog_profile_reported != 0) return;
-    dispatch->file_dialog_profile_reported = 1;
-    pharaoh_windows_diagnostic_log(
-        "LostTomb: campaign profile write 0x0041B8A0 unbound\n");
+    (void)pharaoh_campaign_profile_save(&dispatch->host->campaign,
+        dispatch->host->campaign_profile_suffix, path);
 }
 
 static void file_dialog_confirm(PharaohWindowsStartupDispatch *dispatch,
