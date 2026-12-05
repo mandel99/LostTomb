@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_message_policy.h"
+#include "pharaoh/ui/warning_ids.h"
 
 uint32_t pharaoh_city_message_should_popup(
     const PharaohCityMessagePolicyContext *c,int32_t message,
@@ -12,19 +13,19 @@ uint32_t pharaoh_city_message_should_popup(
   }
   if (message == 0x15d) {
     if (((*c->message_options) & 2) != 0) {
-      pharaoh_city_warning_post(c->warnings,0xdb);
+      pharaoh_city_warning_post(c->warnings,WarningFloodPerfect);
       return 0;
     }
   }
   else if (message == 0x15c) {
     if (((*c->message_options) & 2) != 0) {
-      pharaoh_city_warning_post(c->warnings,0xdc);
+      pharaoh_city_warning_post(c->warnings,WarningFloodExcellent);
       return 0;
     }
   }
   else if (message == 0x15b) {
     if (((*c->message_options) & 2) != 0) {
-      pharaoh_city_warning_post(c->warnings,0xdd);
+      pharaoh_city_warning_post(c->warnings,WarningFloodGood);
       return 0;
     }
   }
@@ -37,49 +38,49 @@ uint32_t pharaoh_city_message_should_popup(
               if (((*c->message_options) & 2) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe0);
+              pharaoh_city_warning_post(c->warnings,WarningFloodFailed);
               return 0;
             }
             if (message == 0x115) {
               if (((*c->message_options) & 0x80) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe1);
+              pharaoh_city_warning_post(c->warnings,WarningPriceIncrease);
               return 0;
             }
             if (message == 0x116) {
               if (((*c->message_options) & 0x80) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe2);
+              pharaoh_city_warning_post(c->warnings,WarningPriceDecrease);
               return 0;
             }
             if (message == 0x10c) {
               if (((*c->message_options) & 0x200) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe3);
+              pharaoh_city_warning_post(c->warnings,WarningWagesLowered);
               return 0;
             }
             if (message == 0x10b) {
               if (((*c->message_options) & 0x200) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe4);
+              pharaoh_city_warning_post(c->warnings,WarningWagesRaised);
               return 0;
             }
             if (message == 0x112) {
               if (((*c->message_options) & 0x100) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe5);
+              pharaoh_city_warning_post(c->warnings,WarningTradeDecreases);
               return 0;
             }
             if (message == 0x111) {
               if (((*c->message_options) & 0x100) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe6);
+              pharaoh_city_warning_post(c->warnings,WarningTradeIncreases);
               return 0;
             }
             if (message == 0x83) {
@@ -89,20 +90,20 @@ uint32_t pharaoh_city_message_should_popup(
               if (((*c->message_options) & 0x10) == 0) {
                 return 1;
               }
-              pharaoh_city_warning_post(c->warnings,0xe7);
+              pharaoh_city_warning_post(c->warnings,WarningKingdomStandingRises);
               return 0;
             }
             if (((99 < message) && (message < 0x6e)) && (((*c->message_options) & 4) != 0)) {
-              pharaoh_city_warning_post(c->warnings,0xe8);
+              pharaoh_city_warning_post(c->warnings,WarningPopulationMilestone);
               return 0;
             }
             if ((((0x140 < message) && (message < 0x146)) || (message == 0x14b)) &&
                (((*c->message_options) & 0x40) != 0)) {
-              pharaoh_city_warning_post(c->warnings,0xe9);
+              pharaoh_city_warning_post(c->warnings,WarningMinorGodBlessing);
               return 0;
             }
             if (((0x88 < message) && (message < 0x8c)) && (((*c->message_options) & 0x20) != 0)) {
-              pharaoh_city_warning_post(c->warnings,0xea);
+              pharaoh_city_warning_post(c->warnings,WarningFestivalStarting);
               return 0;
             }
             if (message != 0x135) {
@@ -111,14 +112,14 @@ uint32_t pharaoh_city_message_should_popup(
                   if (((*c->message_options) & 0x400) == 0) {
                     return 1;
                   }
-                  pharaoh_city_warning_post(c->warnings,0xf6);
+                  pharaoh_city_warning_post(c->warnings,WarningDiseaseStrikes);
                   return 0;
                 }
                 if (message == 0x148) {
                   if (((*c->message_options) & 0x800) == 0) {
                     return 1;
                   }
-                  pharaoh_city_warning_post(c->warnings,0xf7);
+                  pharaoh_city_warning_post(c->warnings,WarningMalariaStrikes);
                   return 0;
                 }
                 if (message != 0x88) {
@@ -127,14 +128,14 @@ uint32_t pharaoh_city_message_should_popup(
                 if (((*c->message_options) & 0x1000) == 0) {
                   return 1;
                 }
-                pharaoh_city_warning_post(c->warnings,0x10f);
+                pharaoh_city_warning_post(c->warnings,WarningEmployeesNeeded);
                 return 0;
               }
               if (((*c->message_options) & 8) == 0) {
                 return result;
               }
             }
-            pharaoh_city_warning_post(c->warnings,0xeb);
+            pharaoh_city_warning_post(c->warnings,WarningGoodsAutoDispatched);
             pharaoh_scenario_request_dispatch(c->requests,(*c->current_request));
             return 0;
           }
@@ -142,14 +143,14 @@ uint32_t pharaoh_city_message_should_popup(
             return result;
           }
         }
-        pharaoh_city_warning_post(c->warnings,0xdf);
+        pharaoh_city_warning_post(c->warnings,WarningFloodPoor);
         return 0;
       }
       if (((*c->message_options) & 2) == 0) {
         return result;
       }
     }
-    pharaoh_city_warning_post(c->warnings,0xde);
+    pharaoh_city_warning_post(c->warnings,WarningFloodMediocre);
     result = 0;
   }
   return result;

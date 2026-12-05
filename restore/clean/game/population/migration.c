@@ -6,6 +6,7 @@
 #include "pharaoh/population/culture_metrics.h"
 #include "pharaoh/runtime/native_leaf_queries.h"
 #include "pharaoh/population/age_counts.h"
+#include "pharaoh/ui/message_ids.h"
 
 _Static_assert(sizeof(PharaohMigrationHouse) == sizeof(PharaohBuildingTypeRecord),
     "migration view covers the shared building record");
@@ -490,7 +491,6 @@ void pharaoh_migration_update(PharaohMigrationContext *context)
 {
     static const int32_t milestones[9] = {
         500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000 };
-    enum { FIRST_MILESTONE_MESSAGE = 0x65 };
     PharaohMigrationCity *city;
 
     pharaoh_migration_calculate_demand(context, (int32_t)*context->current_player);
@@ -538,7 +538,7 @@ void pharaoh_migration_update(PharaohMigrationContext *context)
         if (current_city(context)->population >= milestones[index] &&
             context->population_milestones[index] == 0) {
             *context->messages->ui->popup = 1;
-            pharaoh_city_message_post(context->messages, FIRST_MILESTONE_MESSAGE + index,
+            pharaoh_city_message_post(context->messages, MessagePopulation500 + index,
                 0, 0, NULL, 0);
             context->population_milestones[index] = 1;
         }

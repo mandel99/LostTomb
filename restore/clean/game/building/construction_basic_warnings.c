@@ -1,5 +1,6 @@
 #include "pharaoh/building/construction_basic_warnings.h"
 #include <string.h>
+#include "pharaoh/ui/warning_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingModelRecord)==40 &&
     offsetof(PharaohBuildingModelRecord,laborers)==20 &&
@@ -26,7 +27,7 @@ void pharaoh_construction_warning_workers(const PharaohConstructionBasicWarnings
     if(tool==92||*c->warnings->redraw)return;
     if(c->models[tool].laborers<=0)return;
     if(player_i32(c,0x2c04)<10)return;
-    pharaoh_city_warning_post(c->warnings,17);
+    pharaoh_city_warning_post(c->warnings,WarningCityNeedsMoreWorkers);
 }
 void pharaoh_construction_warning_granary(const PharaohConstructionBasicWarnings *c,int32_t tool)
 {missing_building(c,tool,71,c->granary_count,19);}
@@ -40,14 +41,14 @@ void pharaoh_construction_warning_fort(const PharaohConstructionBasicWarnings *c
 {
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if((tool==40||tool==44||tool==45)&&*c->fort_count<=0)
-        pharaoh_city_warning_post(c->warnings,42);
+        pharaoh_city_warning_post(c->warnings,WarningNeedsRecruiterToConscript);
 }
 void pharaoh_construction_warning_recruiter(const PharaohConstructionBasicWarnings *c,int32_t tool)
 {
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if(tool!=95)return;
     /* Native signed weapons stock, player48F0+resource10*4. */
-    if(player_i32(c,0x4918)<=0)pharaoh_city_warning_post(c->warnings,43);
+    if(player_i32(c,0x4918)<=0)pharaoh_city_warning_post(c->warnings,WarningSoldiersNeedSuppliesOfWeapons);
 }
 void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c,
     int32_t tool,int32_t x,int32_t y)
@@ -55,7 +56,7 @@ void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if(tool!=92)return;
     uint32_t tile=(uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x;
-    if(!(c->map->terrain[tile]&0x80u))pharaoh_city_warning_post(c->warnings,38);
+    if(!(c->map->terrain[tile]&0x80u))pharaoh_city_warning_post(c->warnings,WarningNeedsAccessToWaterLift);
 }
 
 /* Whole native004E3330: invoke the real447530 graph before the actual
@@ -74,7 +75,7 @@ PharaohPercentageScaleStatus pharaoh_construction_warning_food_supply(
     if(supply.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return supply.status;
     const PharaohPercentageScaleResult percent=pharaoh_scale_value_to_percent(supply.value,maximum);
     if(percent.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return percent.status;
-    if(percent.value<=95)pharaoh_city_warning_post(c->warnings,94);
+    if(percent.value<=95)pharaoh_city_warning_post(c->warnings,WarningPeopleEatingMoreThanProduced);
     return PHARAOH_PERCENTAGE_SCALE_VALUE;
 }
 

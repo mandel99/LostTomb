@@ -4,6 +4,7 @@
 #include "pharaoh/map/scene_grid.h"
 #include <string.h>
 #include <stddef.h>
+#include "pharaoh/ui/warning_ids.h"
 _Static_assert(sizeof(PharaohEmpireRouteRecord)==0x144,"route stride");
 _Static_assert(offsetof(PharaohEmpireRouteRecord,point_count)==0x141,"route point count");
 /* Forward native REP MOVSD, then MOVSB. Source and destination can overlap. */
@@ -57,7 +58,7 @@ int32_t pharaoh_scenario_save_full_live(const PharaohScenarioSaveLive *c,const c
     uint32_t fd=pharaoh_crt_open_default_sharing(c->open_shared,path,0x8301,0x180);
     if(fd==UINT32_MAX)return 1;
     write_chunks(c,fd,c->full_chunks,181);
-    (void)pharaoh_crt_close_descriptor(c->lowio,fd);pharaoh_city_warning_post(c->warning,0xd4);
+    (void)pharaoh_crt_close_descriptor(c->lowio,fd);pharaoh_city_warning_post(c->warning,WarningGameSaved);
     rebuild_routes(c);return 0;
 }
 /* 004D5520: short save opens before the terrain updates and closes after rebuilding. */

@@ -1,10 +1,10 @@
 #include "pharaoh/city/labor_unemployment.h"
+#include "pharaoh/ui/message_ids.h"
 
 enum {
     SENATE_INCREASE_LIMIT = 5,
     PERCENT_SCALE = 100,
-    WORKERS_MESSAGE_DELAY = 6,
-    MESSAGE_WORKERS_NEEDED = 0x88
+    WORKERS_MESSAGE_DELAY = 6
 };
 
 /* 0x00459350: allocate labor, smooth the senate unemployment figure and
@@ -31,6 +31,6 @@ void pharaoh_city_labor_update_unemployment(const PharaohUnemploymentContext *co
         (int32_t)*context->scenario_start_year <= *context->current_year &&
         *context->workers_message_delay < 1) {
         *context->workers_message_delay = WORKERS_MESSAGE_DELAY;
-        pharaoh_city_message_post(context->messages, MESSAGE_WORKERS_NEEDED, 0, 0, NULL, 0);
+        pharaoh_city_message_post(context->messages, MessageWorkersNeeded, 0, 0, NULL, 0);
     }
 }

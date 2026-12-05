@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/ui/message_ids.h"
 
 static int32_t get32(const uint8_t *p, size_t o)
 {
@@ -49,12 +50,12 @@ void pharaoh_city_debt_bailout_tick(const PharaohDebtBailoutState *s,
                 o->post(o->user_data, 0x73);
                 o->reduce_prosperity(o->user_data);
             } else {
-                message = 0x75;
+                message = MessageOutOfMoneyAgain;
             }
         }
     } else if (get32(p, 0x449c) == 0) {
         put32(p, 0x449c, 1);
-        message = 0x74;
+        message = MessageDebtAgain;
     }
     if (message >= 0) {
         *s->event_popup = 1;

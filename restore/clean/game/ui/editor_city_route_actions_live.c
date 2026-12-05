@@ -2,6 +2,7 @@
 #include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
+#include "pharaoh/ui/warning_ids.h"
 
 /* The callback is the real442800 child of40A090. Both it and409FA0 use the
  * same actual scroll DWORDs through the shared complete C algorithm. */
@@ -49,7 +50,7 @@ void pharaoh_editor_city_enter(const PharaohEditorCityRouteLiveContext *c)
     }
     const int32_t custom=*c->custom_scenario;
     if(custom==0 && *c->native_78d828!=0u) {
-        pharaoh_city_warning_post(c->warnings,13);
+        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInThisAssignment);
         return;
     }
     *c->current_window=WindowWorldMap;
@@ -67,7 +68,7 @@ void pharaoh_editor_city_return(const PharaohEditorCityRouteLiveContext *c)
 {
     if(*c->editor_active!=1u && *c->custom_scenario==0 &&
         *c->native_78d828!=0u) {
-        pharaoh_city_warning_post(c->warnings,13);
+        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInThisAssignment);
         return;
     }
     if(*c->current_window==WindowCity)pharaoh_editor_city_enter(c);

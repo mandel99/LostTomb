@@ -3,6 +3,7 @@
 
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/simulation/flood_simulation.h"
+#include "pharaoh/ui/message_ids.h"
 
 enum {
     TERRAIN_WATER_BLOCK = 0x4,
@@ -153,12 +154,12 @@ void pharaoh_floods_post_prediction_message(PharaohFloodCanalContext *c)
     switch ((pharaoh_floodplain_current_quality(
                 (const PharaohFloodplainSettings *)(const void *)w->reserved_32c40,
                 c->buildings, p->osiris_complex_building, p->osiris_complex_count) + 0x13) / 0x14) {
-    case 0: message = 0x158; break;
-    case 1: message = c->gods_enabled[0] == 0 ? 0x157 : 0x159; break;
-    case 2: message = c->gods_enabled[0] == 0 ? 0x156 : 0x15a; break;
-    case 3: message = 0x15b; break;
-    case 4: message = 0x15c; break;
-    case 5: message = 0x15d; break;
+    case 0: message = MessageNoInundation; break;
+    case 1: message = c->gods_enabled[0] == 0 ? MessagePoorInundationSeers : MessagePoorInundation; break;
+    case 2: message = c->gods_enabled[0] == 0 ? MessageMediocreInundationSeers : MessageMediocreInundation; break;
+    case 3: message = MessageGoodInundation; break;
+    case 4: message = MessageExcellentInundation; break;
+    case 5: message = MessagePerfectInundation; break;
     default: return;
     }
     pharaoh_city_message_post(c->messages, message, 0, 0, NULL, 0);

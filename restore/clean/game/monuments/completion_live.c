@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/completion_live.h"
+#include "pharaoh/ui/message_ids.h"
 /* 0x0046F200 */
 void pharaoh_monument_check_completion_live(const PharaohMonumentCompletionContext *c)
 {
@@ -52,7 +53,7 @@ set_phrases:
         phrases[0]=phrase;phrases[1]=(int16_t)(phrase-1);
 post:
         *c->event54_popup=1;
-        pharaoh_city_message_post(c->message,0x92,UINT32_MAX,0,phrases,0);
+        pharaoh_city_message_post(c->message,MessageMonumentCompleted,UINT32_MAX,0,phrases,0);
         return;
     }
 }

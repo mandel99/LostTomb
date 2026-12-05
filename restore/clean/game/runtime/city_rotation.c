@@ -2,6 +2,7 @@
 #include "pharaoh/map/terrain_queries.h"
 
 #include <stddef.h>
+#include "pharaoh/ui/warning_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==388 &&
     PHARAOH_WALKER_RECORD_COUNT==2000 &&
@@ -128,7 +129,7 @@ static void finish_rotation(PharaohCityRotationContext *c)
 {
     pharaoh_city_rotation_rebuild(c);
     pharaoh_city_view_check_camera_boundaries(c->view);
-    pharaoh_city_warning_post(c->warning,1);
+    pharaoh_city_warning_post(c->warning,WarningOrientation);
     *c->redraw_requested=1;
 }
 

@@ -3,6 +3,7 @@
 #include "pharaoh/scenario/scene_industry.h"
 #include "pharaoh/simulation/industry_queries.h"
 #include <stddef.h>
+#include "pharaoh/ui/warning_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 && offsetof(PharaohBuildingTypeRecord,allocation_native_56)==0x56 && offsetof(PharaohBuildingTypeRecord,native_c2)==0xc2 && offsetof(PharaohBuildingTypeRecord,native_e4)==0xe4 && offsetof(PharaohBuildingTypeRecord,house_malaria_risk)==0xe8 && offsetof(PharaohBuildingTypeRecord,health_distance_4)==0xf4 && offsetof(PharaohBuildingTypeRecord,health_distance_40000)==0xf8,"native allocation/health fields");
 _Static_assert(offsetof(PharaohScenarioPlayerRuntime,allocation_reserved_id)==0x5 && offsetof(PharaohScenarioPlayerRuntime,health_rating)==0x18,"native player fields");
 static int32_t undo_contains(PharaohBuildingAllocationContext *c,int32_t id)
@@ -99,5 +100,5 @@ next:
  if(type==115||type==108||type==177||type==178||type==179||type==231||type==195||floodplain_farm(c,(int32_t)id)||b->building_type==199)b->runtime_value_a6=0;
  if((int32_t)(*c->highest_id)<=(int32_t)id)(*c->highest_id)=id;
  return (int32_t)id;
-failure:pharaoh_city_warning_post(c->warnings,65);return 0;
+failure:pharaoh_city_warning_post(c->warnings,WarningDataLimitReached);return 0;
 }

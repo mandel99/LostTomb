@@ -2,6 +2,7 @@
 #include "pharaoh/ui/window_ids.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/ui/message_ids.h"
 static uint8_t *player(const PharaohMissionOutcomeLive *c){return c->players+(ptrdiff_t)*c->current_player*0x49d8;}
 static int32_t load(const uint8_t *p,size_t off){int32_t v;memcpy(&v,p+off,4);return v;}
 static void save(uint8_t *p,size_t off,int32_t v){memcpy(p+off,&v,4);}
@@ -57,7 +58,7 @@ void pharaoh_mission_evaluate_outcome_live(const PharaohMissionOutcomeLive *c){
     if(result<1){
         if(!load(p,0x4714) && (*c->population_failure || !survival || load(p,0x47a8)<=0)){
             save(p,0x4714,1);*c->popup=1;
-            pharaoh_city_message_post(c->messages,0x137,0,0,0,0);
+            pharaoh_city_message_post(c->messages,MessageMissionDefeat,0,0,0,0);
         }else{
             c->lose_prepare(c->user);c->timed_transition(c->user,1,WindowMissionEnd,1000);
         }

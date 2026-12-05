@@ -1,6 +1,7 @@
 #include "pharaoh/building/housing_construction.h"
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/map/surface_queries.h"
+#include "pharaoh/ui/warning_ids.h"
 
 static int housing_cell_allowed(const PharaohHousingConstructionContext *c,
     uint32_t cell)
@@ -90,7 +91,7 @@ PharaohPercentageScaleStatus pharaoh_construction_build_housing_rectangle(
         pharaoh_housing_warning_labor_need(c->housing_warnings);
         pharaoh_housing_migration_post_message(c->housing_warnings,10);
         if (failed==1)
-            pharaoh_city_warning_post(c->housing_warnings->warnings,62);
+            pharaoh_city_warning_post(c->housing_warnings->warnings,WarningPlotsTooFarFromRoad);
         pharaoh_map_routing_update_citizen_rect(c->routing,x1,y1,x2,y2,1);
         pharaoh_map_routing_update_land_noncitizen_rect(c->routing->terrain,
             c->routing->building_ids,c->routing->buildings,c->routing->noncitizen,

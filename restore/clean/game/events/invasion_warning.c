@@ -2,6 +2,7 @@
 #include "pharaoh/events/invasion_warning.h"
 
 #include <stddef.h>
+#include "pharaoh/ui/message_ids.h"
 
 void pharaoh_invasion_warning_post(const PharaohInvasionWarningContext *c, int32_t event_id,
     uint32_t argument)
@@ -45,6 +46,6 @@ void pharaoh_invasion_warning_post(const PharaohInvasionWarningContext *c, int32
     default: return;
     }
     *c->event_popup = 1;
-    pharaoh_city_message_post(c->messages, 0x85, (uint32_t)(int32_t)*c->warning_argument, argument,
+    pharaoh_city_message_post(c->messages, MessageAttackAlert, (uint32_t)(int32_t)*c->warning_argument, argument,
         (const int16_t *)(const void *)&payload, 0);
 }

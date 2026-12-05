@@ -1,4 +1,5 @@
 #include "pharaoh/building/housing_warnings.h"
+#include "pharaoh/ui/warning_ids.h"
 
 static void actual_warning_post(void *user, int32_t message,
     int32_t unused_value, int32_t unused_extra)
@@ -48,25 +49,25 @@ void pharaoh_housing_migration_post_message(
     uint32_t message;
     if (city->native_2740==0) {
         if ((int32_t)(city->native_4644+city->native_4634)>3) {
-            pharaoh_city_warning_post(c->warnings,216); return;
+            pharaoh_city_warning_post(c->warnings,WarningNoImmigrationWithEnemies); return;
         }
         if (city->native_273c>=5) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,122);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningImmigrationPeopleComing);
             return;
         }
         if (city->native_2728!=0 || city->native_0038<=0) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,123);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningImmigrationNoHousing);
             return;
         }
         if (city->native_272c>=80) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,122);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningImmigrationPeopleComing);
             return;
         }
         message=city->migration_reason+124u;
     } else {
         if (city->native_2740!=1) return;
         if (city->native_2728!=0 || city->native_0038<=0) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,130);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningEmigrationNoHousing);
             return;
         }
         message=city->migration_reason+131u;

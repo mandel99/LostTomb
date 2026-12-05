@@ -4,6 +4,7 @@
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/ui/message_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -12,8 +13,7 @@ enum {
     PYRAMID = 0xb7,
     NO_LIMIT = 999999,
     CELEBRANT_GROUPS = 4,
-    GODS = 5,
-    MSG_PYRAMID_HURRY = 0x83
+    GODS = 5
 };
 
 static PharaohBuildingTypeRecord *records(PharaohGodEffectContext *c)
@@ -301,9 +301,9 @@ void pharaoh_festival_month_tick(PharaohGodEffectContext *c)
     p->god_status_changed = 1;
     p->months_since_festival[p->festival_god] = 0;
     switch (p->festival_size) {
-    case 1: message = 0x89; break;
-    case 2: message = 0x8a; break;
-    case 3: message = 0x8b; break;
+    case 1: message = MessageCommonFestival; break;
+    case 2: message = MessageLavishFestival; break;
+    case 3: message = MessageGrandFestival; break;
     default: break;
     }
     if (message != 0) {
@@ -325,7 +325,7 @@ static void post_pyramid_hurry(PharaohGodEffectContext *c, int32_t god, int16_t 
     parameters[1] = 0x251;
     parameters[8] = god_names[god];
     *c->event54_popup = 1;
-    pharaoh_city_message_post(c->messages, MSG_PYRAMID_HURRY, 0, 0, parameters, 0);
+    pharaoh_city_message_post(c->messages, MessageTemplateGeneral, 0, 0, parameters, 0);
 }
 
 static void major_blessing(PharaohGodEffectContext *c, int32_t god)
@@ -335,31 +335,31 @@ static void major_blessing(PharaohGodEffectContext *c, int32_t god)
     switch (god) {
     case 0:
         if (!coin(c)) {
-            post(c, 0x154);
+            post(c, MessageBlessingInundationFromOsiris);
             pharaoh_int32_add_clamped_0_100(c->flood_quality, ((crt_rand(c) % 3) * 5 + 10) * 2);
             return;
         }
-        post(c, 0x127);
+        post(c, MessageBlessingFromOsiris);
         p->effect_4994 = 1;
         return;
     case 1:
         if (!coin(c)) {
-            post(c, 0x149);
+            post(c, MessageBlessingReputationFromRa);
             pharaoh_city_ratings_change_kingdom(&p->kingdom, 15);
             return;
         }
-        post(c, 0x128);
+        post(c, MessageBlessingTradeFromRa);
         p->effect_45cc = 12;
         return;
     case 2:
-        post(c, pharaoh_seth_storage_curse(c) == 0 ? 0x91 : 0x129);
+        post(c, pharaoh_seth_storage_curse(c) == 0 ? MessageBlessingFromPtah : MessageBlessingTradeFromPtah);
         return;
     case 3:
-        post(c, 0x12a);
+        post(c, MessageBlessingTradeFromSeth);
         p->effect_45d0 = 10;
         return;
     default:
-        post(c, 299);
+        post(c, MessageBlessingFromBast);
         pharaoh_bast_major_blessing(c->bast);
         return;
     }
@@ -371,29 +371,29 @@ static void minor_blessing(PharaohGodEffectContext *c, int32_t god)
 
     switch (god) {
     case 0:
-        post(c, 0x141);
+        post(c, MessageSmallBlessingFromOsiris);
         pharaoh_int32_add_clamped_0_100(c->flood_quality, (crt_rand(c) % 4) * 5 + 5);
         return;
     case 1:
         if (!coin(c)) {
-            post(c, 0x142);
+            post(c, MessageMinorBlessingFromRa);
             pharaoh_city_ratings_change_kingdom(&p->kingdom, 5);
             return;
         }
-        post(c, 0x14b);
+        post(c, MessageMinorBlessingTradingFromRa);
         p->effect_4984 = 12;
         return;
     case 2:
-        post(c, 0x143);
+        post(c, MessageMinorBlessingFromPtah);
         (void)pharaoh_ptah_minor_blessing(records(c), c->building_count_total,
             c->industry_active_count, c->crt_random, c->workshop_state);
         return;
     case 3:
-        post(c, 0x144);
+        post(c, MessageMinorBlessingFromSeth);
         p->effect_498c = 10;
         return;
     default:
-        post(c, 0x145);
+        post(c, MessageSmallBlessingFromBast);
         p->festival_size = 4;
         p->festival_months_left = 1;
         p->festival_wait_a = 1;
@@ -414,46 +414,46 @@ static void major_curse(PharaohGodEffectContext *c, int32_t god)
     switch (god) {
     case 0:
         if (!coin(c)) {
-            post(c, 0x93);
+            post(c, MessageWrathOfOsiris2);
             pharaoh_city_locusts_start(records(c), c->locust_countdown);
             return;
         }
-        post(c, 0x8c);
+        post(c, MessageWrathOfOsiris);
         pharaoh_int32_add_clamped_0_100(c->flood_quality, (-2 - crt_rand(c) % 3) * 10);
         return;
     case 1:
         if (crt_rand(c) % 3 == 0) {
-            post(c, 0x14c);
+            post(c, MessageWrathOfRa2);
             p->effect_4986 = 12;
             return;
         }
         if (crt_rand(c) % 3 != 1) {
-            post(c, 0x14d);
+            post(c, MessageWrathOfRa3);
             p->effect_47b4 = 12;
             return;
         }
-        post(c, 0x118);
+        post(c, MessageWrathOfRa);
         pharaoh_city_ratings_change_kingdom(&p->kingdom, -15);
         return;
     case 2:
         if (!coin(c)) {
-            post(c, 0x94);
+            post(c, MessageWrathOfPtah4);
             pharaoh_frog_plague(c, 6);
             return;
         }
-        post(c, pharaoh_ptah_major_curse(c) != 0 ? 0x8e : 0x8d);
+        post(c, pharaoh_ptah_major_curse(c) != 0 ? MessageWrathOfPtah2 : MessageWrathOfPtah);
         return;
     case 3:
         if (!coin(c)) {
-            post(c, 0x95);
+            post(c, MessageHailstormWrathOfSeth);
             pharaoh_hailstorm(c);
             return;
         }
-        post(c, 0x119);
+        post(c, MessageWrathOfSeth2);
         pharaoh_walker_sink_all_ships((PharaohWalkerQueryRecord *)(void *)c->walkers, records(c));
         return;
     default:
-        post(c, 0x90);
+        post(c, MessageWrathOfBast);
         pharaoh_destroy_best_houses(c);
         return;
     }
@@ -466,36 +466,36 @@ static void minor_curse(PharaohGodEffectContext *c, int32_t god)
     switch (god) {
     case 0:
         if (!coin(c)) {
-            post(c, 0x155);
+            post(c, MessageWrathOfOsiris4);
             pharaoh_int32_add_clamped_0_100(c->flood_quality, (-1 - crt_rand(c) % 4) * 5);
             return;
         }
-        post(c, 0x122);
+        post(c, MessageOsirisIsUpset);
         p->effect_4998 = 1;
         return;
     case 1:
         if (!coin(c)) {
-            post(c, 0x123);
+            post(c, MessageRaIsUpset2);
             pharaoh_city_ratings_change_kingdom(&p->kingdom, -5);
             return;
         }
-        post(c, 0x14e);
+        post(c, MessageRaIsUpset);
         p->effect_4988 = 12;
         return;
     case 2:
         /* Storage yards (types 0x48 and 0xC1). */
         if (c->building_count_total[0xc1] + c->building_count_total[0x48] != 0) {
-            post(c, 0x124);
+            post(c, MessagePtahIsUpset);
             pharaoh_ptah_minor_curse(c, 1);
             return;
         }
-        post(c, 0x8d);
+        post(c, MessageWrathOfPtah);
         return;
     case 3:
-        post(c, pharaoh_seth_destroy_strongest_fort(c) == 0 ? 0x8f : 0x125);
+        post(c, pharaoh_seth_destroy_strongest_fort(c) == 0 ? MessageWrathOfSethNoeffect : MessageSethIsUpset);
         return;
     default:
-        post(c, 0x126);
+        post(c, MessageBastIsUpset);
         (void)pharaoh_city_start_plague(c, 1);
         return;
     }

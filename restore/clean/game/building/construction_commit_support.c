@@ -1,5 +1,6 @@
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/core/memory_fill.h"
+#include "pharaoh/ui/warning_ids.h"
 
 /* Complete MapCommitResourceGate C reuse, native004E2B10. */
 void pharaoh_construction_warning_road_access(const PharaohConstructionAccessWarnings *c,
@@ -17,7 +18,7 @@ void pharaoh_construction_warning_road_access(const PharaohConstructionAccessWar
     if(tool>=65&&tool<=69)return;
     if(tool>=140&&tool<=149&&pharaoh_map_has_road_access_nearby(c->roads,x,y))return;
     if(*c->problem_messages>=3)return;
-    pharaoh_city_warning_post(c->warnings,tool>=140&&tool<=149?207:11);
+    pharaoh_city_warning_post(c->warnings,tool>=140&&tool<=149?WarningShrinesNearRoadRequired:WarningNeedsRoadAccess);
 }
 
 /* Complete MapCommitWarnings C reuse, native004E3280. */
@@ -28,7 +29,7 @@ void pharaoh_construction_warning_tower(const PharaohConstructionAccessWarnings 
     if(*c->warning_shown)return;
     if((tool==59||tool==172||tool==173)&&
         !pharaoh_map_pattern_has_mask_4000(c->map->terrain,c->map->origin,x,y,c->patterns,layout))
-        pharaoh_city_warning_post(c->warnings,41);
+        pharaoh_city_warning_post(c->warnings,WarningMustBeNextToWallForPatrol);
 }
 
 /* Complete MapCommitState C reuse, native00485830. End-X is exclusive;
@@ -57,7 +58,7 @@ void pharaoh_construction_ferry_landing_placed(uint32_t *ferry_state,
     const int32_t *building,PharaohCityWarningContext *warnings,PharaohMapBuildingUndo *undo)
 {
     uint32_t mode=*ferry_state;
-    if(!mode){*ferry_state=1;pharaoh_city_warning_post(warnings,67);}
+    if(!mode){*ferry_state=1;pharaoh_city_warning_post(warnings,WarningPlaceOtherFerryLanding);}
     else{*ferry_state=0;if(mode==3)(void)pharaoh_map_building_undo_capture(undo,*building);}
 }
 

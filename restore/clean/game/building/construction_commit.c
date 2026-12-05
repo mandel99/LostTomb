@@ -5,6 +5,7 @@
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/monuments/obelisk_queries.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
+#include "pharaoh/ui/warning_ids.h"
 
 static int32_t commit_add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -155,7 +156,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
     cityAtDispatch=(*c->allocation->current_player);
     if((int32_t)c->cities[cityAtDispatch].treasury<=-5000) {
         clear_preview(c);
-        pharaoh_city_warning_post(c->basic->warnings,3);
+        pharaoh_city_warning_post(c->basic->warnings,WarningOutOfCredit);
         return PHARAOH_PERCENTAGE_SCALE_VALUE;
     }
     if(tool!=9&&pharaoh_walker_enemy_near_building_site(c->walkers,firstX,firstY,lastX,lastY)!=0) {
@@ -173,7 +174,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
         case 0x52:case 0x53:c->bridge->state->length=0;break;
         default:clear_preview(c);break;
         }
-        pharaoh_city_warning_post(c->basic->warnings,0x32);
+        pharaoh_city_warning_post(c->basic->warnings,WarningTooCloseToEnemyTroops);
         return PHARAOH_PERCENTAGE_SCALE_VALUE;
     }
     if(tool!=9)cityAtDispatch=(*c->allocation->current_player);
@@ -205,7 +206,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
         goto multiplyCount;
     case 0x1f:case 0x1e:case 0x21:case 0xd1:
         if(tool==0xd1&&c->cities[cityAtDispatch].festival_placed!=0) {
-            pharaoh_city_warning_post(c->basic->warnings,4);
+            pharaoh_city_warning_post(c->basic->warnings,WarningOnlyOneBuildingOfThisType);
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         footprint=tool==0x1f?1:tool==0x1e?2:tool==0x21?3:4;
@@ -216,7 +217,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
         else queryResult=pharaoh_entertainment_build_festival_square(c->entertainment,0,lastX,lastY);
         if(queryResult==0) {
             if(tool==0x1f)clear_preview(c);
-            pharaoh_city_warning_post(c->basic->warnings,tool==0xd1?0xd7:0x4d);
+            pharaoh_city_warning_post(c->basic->warnings,tool==0xd1?WarningFestivalSquareOnIntersection:WarningEntertainmentVenueAtIntersection);
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         if(tool!=0xd1)pharaoh_construction_warning_venue_schools(c->resources,tool);
@@ -230,7 +231,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
     case 0x52:case 0x53:
         pharaoh_map_place_bridge(c->bridge,lastX,lastY,tool==0x53);
         if((int32_t)c->bridge->state->length<2) {
-            pharaoh_city_warning_post(c->basic->warnings,0x19);
+            pharaoh_city_warning_post(c->basic->warnings,WarningScoutAlongRiverForSite);
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         (*c->cost)=c->bridge->state->length*(*c->cost);
@@ -269,7 +270,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
     switch(tool) {
     case 0x4c:case 0xb5:
         if(pharaoh_map_water_determine_orientation_size2(c->footprint,lastX,lastY,0,0)) {
-            pharaoh_city_warning_post(c->basic->warnings,0x19);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,WarningScoutAlongRiverForSite);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         goto extraChecks;
     case 7:
@@ -292,24 +293,24 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
         goto allocate;
     case 0xab:case 0xca:
         if(!(uint8_t)pharaoh_gatehouse_site_fits(c->allocation->surface,c->gatehouse_parts,lastX,lastY,(int32_t)(*c->allocation->rotation))) {
-            clear_preview(c);pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            clear_preview(c);pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         goto extraChecks;
     case 0xb6:case 0x4a:case 0x4b:case 0xc0:
         if((tool==0x4b||tool==0xc0)&&(int32_t)(*c->native_705c1c)>=10) {
-            pharaoh_city_warning_post(c->basic->warnings,0xce);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,WarningMaxDocksReached);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
-        if(pharaoh_map_water_determine_orientation_size3(c->water_orientation,lastX,lastY,0)) {pharaoh_city_warning_post(c->basic->warnings,0x19);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
-        if(!pharaoh_dock_is_connected_to_open_water(c->dock,lastX,lastY)) {pharaoh_city_warning_post(c->basic->warnings,0x38);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(pharaoh_map_water_determine_orientation_size3(c->water_orientation,lastX,lastY,0)) {pharaoh_city_warning_post(c->basic->warnings,WarningScoutAlongRiverForSite);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(!pharaoh_dock_is_connected_to_open_water(c->dock,lastX,lastY)) {pharaoh_city_warning_post(c->basic->warnings,WarningInlandLakeHasNoSeaAccess);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         if(tool!=0xb6)goto extraChecks;
-        if((int32_t)(*c->native_bcb9b0)>=6) {pharaoh_city_warning_post(c->basic->warnings,0x54);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if((int32_t)(*c->native_bcb9b0)>=6) {pharaoh_city_warning_post(c->basic->warnings,WarningFullComplementOfWarshipWharves);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         goto allocate;
     case 0x88:
         if(!(*c->native_bca314)) {
-            if(!(*c->native_bca315))pharaoh_city_warning_post(c->basic->warnings,0x44);
+            if(!(*c->native_bca315))pharaoh_city_warning_post(c->basic->warnings,WarningNoValidSpotForFerryLanding);
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
-        if(pharaoh_map_water_determine_orientation_size2(c->footprint,lastX,lastY,0,0)) {pharaoh_city_warning_post(c->basic->warnings,0x19);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(pharaoh_map_water_determine_orientation_size2(c->footprint,lastX,lastY,0,0)) {pharaoh_city_warning_post(c->basic->warnings,WarningScoutAlongRiverForSite);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         goto allocate;
     case 0xe5:
         queryResult=pharaoh_small_royal_tomb_can_place(c->monument_site,c->small_tomb.placement,(*c->selected_cell));
@@ -333,7 +334,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
         goto existingLargeComplex;
     case 0xe4:
         queryResult=pharaoh_lighthouse_can_place(c->monument_site,c->lighthouse.placement,(*c->selected_cell));
-        if(!(uint8_t)queryResult) {warning=0xf9;goto invalidComplexMessage;}
+        if(!(uint8_t)queryResult) {warning=WarningMustBeOverRocks;goto invalidComplexMessage;}
         queryResult=pharaoh_lighthouse_has_incomplete(c->lighthouse.progress_object,c->allocation->surface->buildings,c->lighthouse.progress);
         goto existingSmallComplex;
     case 0xe6:
@@ -366,51 +367,51 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
     if(tool==0xa1) {
         rule=(*c->terrain_rule);
         if(rule&&!region_rule(c,lastX,lastY,2,1,rule)) {
-            pharaoh_city_warning_post(c->basic->warnings,0x16);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,WarningBuildNextToRockyAreas);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
-        if(!(uint8_t)pharaoh_city_buildings_has_treasury(c->allocation->surface->buildings,(int32_t)*c->allocation->highest_id))pharaoh_city_warning_post(c->basic->warnings,0x3c);
+        if(!(uint8_t)pharaoh_city_buildings_has_treasury(c->allocation->surface->buildings,(int32_t)*c->allocation->highest_id))pharaoh_city_warning_post(c->basic->warnings,WarningPalaceRequiredForGoldConversion);
         goto allocate;
     }
     /* Exactly one requirement branch runs; the order is the native priority. */
     warning=0;
     if(c->requirements->terrain_10800) {
-        if(!area_exists(c,lastX,lastY,3,1,0x10800u))warning=0x14;
+        if(!area_exists(c,lastX,lastY,3,1,0x10800u))warning=WarningBuildFarmsOnMeadow;
     } else if((rule=(*c->terrain_rule))!=0) {
-        if(!region_rule(c,lastX,lastY,2,1,rule))warning=0x16;
+        if(!region_rule(c,lastX,lastY,2,1,rule))warning=WarningBuildNextToRockyAreas;
     } else if(c->requirements->forest) {
-        if(!area_exists(c,lastX,lastY,2,1,1))warning=0x17;
+        if(!area_exists(c,lastX,lastY,2,1,1))warning=WarningBuildWoodCuttersNextToTrees;
     } else if(c->requirements->water_40000) {
-        if(!area_exists(c,lastX,lastY,2,1,0x40000u))warning=0x3a;
+        if(!area_exists(c,lastX,lastY,2,1,0x40000u))warning=WarningBuildReedGatherersNearMarsh;
     } else if(c->requirements->water_10004) {
-        if(!area_exists(c,lastX,lastY,2,3,0x10004u))warning=0x15;
+        if(!area_exists(c,lastX,lastY,2,3,0x10004u))warning=WarningBuildClayPitsCloseToWater;
     } else if(c->requirements->wall) {
-        if(!area_all(c,lastX,lastY,2,0,0x4000u))warning=0x31;
+        if(!area_all(c,lastX,lastY,2,0,0x4000u))warning=WarningBuildTowersOnThickWalls;
     } else if(c->requirements->road) {
         /* Cache the cell before the callback, as EBX does in the original. */
         cell=c->allocation->surface->map->origin+(uint32_t)lastY*228u+(uint32_t)lastX;
-        if(!area_all(c,lastX,lastY,1,0,0x40u))warning=0x42;
-        else if(c->bridge->tile_direction[cell])warning=2;
+        if(!area_all(c,lastX,lastY,1,0,0x40u))warning=WarningOnlyBuildRoadblocksOnRoads;
+        else if(c->bridge->tile_direction[cell])warning=WarningMustBuildOnClearedLand;
     } else if((required=c->requirements->floodplain_count)!=0) {
         int32_t size=(int32_t)(uint32_t)c->allocation->definitions[tool].size;
-        if(!pharaoh_map_region_terrain_count_reached(c->allocation->surface->map,lastX,lastY,size,0,0x80u,(int32_t)required,c->allocation->surface->area_x,c->allocation->surface->area_y))warning=0x4c;
+        if(!pharaoh_map_region_terrain_count_reached(c->allocation->surface->map,lastX,lastY,size,0,0x80u,(int32_t)required,c->allocation->surface->area_x,c->allocation->surface->area_y))warning=WarningNeedsGroundwater;
     }
     if(warning) {pharaoh_city_warning_post(c->basic->warnings,warning);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
 
 extraChecks:
     if(tool==0x28||tool==0x2c||tool==0x2d) {
         if(!pharaoh_map_empty_rectangle_fits(c->allocation->surface,commit_add(lastX,3),commit_add(lastY,-1),4,4,(int32_t)terrainMask,0,allowFloodplain)) {
-            pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
-        if((int32_t)(*c->native_bcb9b4)>=6) {pharaoh_city_warning_post(c->basic->warnings,0x34);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if((int32_t)(*c->native_bcb9b4)>=6) {pharaoh_city_warning_post(c->basic->warnings,WarningArmyHasFullComplementOfForts);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
     }
     switch(tool) {
     case 0xd2:
-        if(c->cities[(*c->allocation->current_player)].sphinx_stage) {pharaoh_city_warning_post(c->basic->warnings,4);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(c->cities[(*c->allocation->current_player)].sphinx_stage) {pharaoh_city_warning_post(c->basic->warnings,WarningOnlyOneBuildingOfThisType);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         if(!pharaoh_map_empty_rectangle_fits(c->allocation->surface,commit_add(lastX,6),lastY,6,6,(int32_t)terrainMask,0,allowFloodplain)) {
-            pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         if(!pharaoh_map_empty_rectangle_fits(c->allocation->surface,commit_add(lastX,12),lastY,6,6,(int32_t)terrainMask,0,allowFloodplain)) {
-            pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
         if((uint8_t)pharaoh_construction_area_has_entry_point(c->entry_points,commit_add(lastX,6),lastY,commit_add(lastX,11),commit_add(firstY,5)))
             goto protectedRegion;
@@ -419,28 +420,28 @@ extraChecks:
         goto allocate;
     case 0xd5:
         queryResult=pharaoh_sun_temple_can_place(c->monument_site,c->sun_parts,(*c->selected_cell));
-        if(!(uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(!(uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         queryResult=pharaoh_sun_temple_has_completed(c->sun_progress);
-        if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,0x5b);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningOnlyOneSunTempleAtATime);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         amount=22000;
-        warning=0x5a;
+        warning=WarningNeed220BlocksOfSandstoneForSunTemple;
         goto specialResource;
     case 0xe1:
         queryResult=pharaoh_library_can_place(c->monument_site,c->library.placement,(*c->selected_cell));
-        if(!(uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(!(uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         queryResult=pharaoh_library_has_incomplete(c->library.progress_object,c->allocation->surface->buildings,c->library.progress);
-        if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,0xf3);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningOneLibraryOnly);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         goto allocate;
     case 0xe3:
         queryResult=pharaoh_caesareum_can_place(c->monument_site,c->caesareum.placement,(*c->selected_cell));
-        if(!(uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(!(uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         queryResult=pharaoh_caesareum_has_incomplete(c->caesareum.progress_object,c->allocation->surface->buildings,c->caesareum.progress);
         goto existingLargeComplex;
     case 0xde:
         cell=c->allocation->surface->map->origin+(uint32_t)firstY*228u+(uint32_t)firstX;
-        if(!pharaoh_mausoleum_can_place(c->monument_site,c->mausoleum,c->allocation->surface->orientation,(int32_t)cell)) {pharaoh_city_warning_post(c->basic->warnings,2);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+        if(!pharaoh_mausoleum_can_place(c->monument_site,c->mausoleum,c->allocation->surface->orientation,(int32_t)cell)) {pharaoh_city_warning_post(c->basic->warnings,WarningMustBuildOnClearedLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
         amount=24000;
-        warning=0xbe;
+        warning=WarningBuildPapyrusMakerOrImport;
         goto specialResource;
     default:break;
     }
@@ -476,7 +477,7 @@ extraChecks:
         uint32_t failureReason=(uint32_t)firstX;
         cell=c->allocation->surface->map->origin+(uint32_t)lastY*228u+(uint32_t)lastX;
         if(!(uint8_t)pharaoh_pyramid_preview_is_allowed(c->pyramid_preview,(int32_t)cell,(int32_t)(*c->pyramid_tool),&failureReason)) {
-            pharaoh_city_warning_post(c->basic->warnings,failureReason==2?0xd6:0xd5);return PHARAOH_PERCENTAGE_SCALE_VALUE;
+            pharaoh_city_warning_post(c->basic->warnings,failureReason==2?WarningCausewayNeedsWater:WarningMustBeOnClearLand);return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
     }
     goto allocate;
@@ -493,16 +494,16 @@ specialResource:
     goto allocate;
 
 existingLargeComplex:
-    if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,0xf5);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+    if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningOneCaesareumOnly);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
     goto allocate;
 existingSmallComplex:
-    if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,0xf4);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+    if((uint8_t)queryResult) {pharaoh_city_warning_post(c->basic->warnings,WarningOnePharosOnly);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
     goto allocate;
 invalidComplex:
-    warning=0x110;
+    warning=WarningMustBeOverCliffs;
 invalidComplexMessage:
     pharaoh_city_warning_post(c->basic->warnings,warning);
-    pharaoh_city_warning_post(c->basic->warnings,0x111);
+    pharaoh_city_warning_post(c->basic->warnings,WarningEntranceOnClearLand);
     return PHARAOH_PERCENTAGE_SCALE_VALUE;
 existingUnique:
     reject(c,4);

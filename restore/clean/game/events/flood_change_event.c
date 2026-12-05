@@ -1,5 +1,6 @@
 /* Scenario flood quality change event. */
 #include "pharaoh/events/flood_change_event.h"
+#include "pharaoh/ui/message_ids.h"
 
 void pharaoh_event_apply_flood_change(const PharaohFloodChangeState *s,
     const PharaohFloodChangeOperations *o, PharaohScenarioEvent *event, int32_t increase)
@@ -16,13 +17,13 @@ void pharaoh_event_apply_flood_change(const PharaohFloodChangeState *s,
         payload.caller_phrases[1] = 0xf7;
         payload.caller_phrases[0] = 0xf8;
         payload.caller_message_kind = (uint16_t)o->announcement_text(o->user_data, event);
-        message = 0x158;
+        message = MessageNoInundation;
     } else {
         o->increase_flood(o->user_data);
         payload.caller_phrases[1] = 0xfb;
         payload.caller_phrases[0] = 0xfc;
         payload.caller_message_kind = (uint16_t)o->announcement_text(o->user_data, event);
-        message = 0x15d;
+        message = MessagePerfectInundation;
     }
     o->build_payload(o->user_data, event, &payload);
     *s->event_popup = 1;

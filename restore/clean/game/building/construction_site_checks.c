@@ -1,5 +1,6 @@
 #include "pharaoh/building/construction_site_checks.h"
 #include <stddef.h>
+#include "pharaoh/ui/warning_ids.h"
 
 _Static_assert(sizeof(PharaohGatehouseImagePart)==16 &&
     offsetof(PharaohGatehouseImagePart,size)==4 &&
@@ -155,5 +156,5 @@ void pharaoh_construction_warning_military(const PharaohConstructionMilitaryWarn
     if(*c->invasion_warning_shown)return;
     const uint8_t *player=(const uint8_t *)&c->players[*c->current_player];
     if(player[0x4668])return;
-    pharaoh_city_warning_post(c->warnings,104);
+    pharaoh_city_warning_post(c->warnings,WarningNoTroopsForDefense);
 }
