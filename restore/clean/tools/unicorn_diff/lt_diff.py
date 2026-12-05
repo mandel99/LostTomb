@@ -772,8 +772,10 @@ def run(args):
                 mask = (1 << (8 * rec['ret'])) - 1
                 if rec['ret'] and (n['eax'] & mask) != (c['eax'] & mask):
                     problems.append('ret native=0x%X c=0x%X' % (n['eax'] & mask, c['eax'] & mask)); stats['ret'] += 1
+                # The TEB holds runtime state (the C runtime's SEH chain at
+                # fs:[0]), not game state, so it is not compared.
                 diff = [a for a in sorted(n['written'] | c['written'])
-                        if nat.mem_read(a, 1) != cee.mem_read(a, 1)]
+                        if not TEB <= a < TEB + 0x2000 and nat.mem_read(a, 1) != cee.mem_read(a, 1)]
                 if diff:
                     problems.append('mem %d bytes, first 0x%08X native=%s c=%s; %s' % (len(diff), diff[0],
                                     nat.mem_read(diff[0], 1).hex(), cee.mem_read(diff[0], 1).hex(),

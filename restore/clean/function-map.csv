@@ -857,7 +857,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00448D10,pharaoh_editor_event_append,game/editor/event_list.c,,translated,,,,,
 0x00448E30,pharaoh_editor_event_erase,game/editor/event_list.c,,translated,,,,,
 0x00448F20,pharaoh_editor_event_type_name,game/editor/event_list.c,,translated,,,,,
-0x00448F60,pharaoh_event_summary_text,game/editor/event_summary.c,game/include/pharaoh/editor/event_summary.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/13 (27 both fault),2026-12-05,"mem 4 bytes, first 0x35000000 native=ff c=f4; 35000000:ff/f4 35000001:ff/e3 35000002:ff..."
+0x00448F60,pharaoh_event_summary_text,game/editor/event_summary.c,game/include/pharaoh/editor/event_summary.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,11/13 (27 both fault),2026-12-05,native strlen faults on a NULL resource name when the random current text pointer (0x00E20768) is NULL; the game always sets it. 11 of 13 non-faulting cases equal
 0x00449370,pharaoh_event_type_uses_city,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,,,,
 0x00449380,pharaoh_event_type_is_invasion,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,,,,
 0x00449390,pharaoh_event_uses_trade_city,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,,,,

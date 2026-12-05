@@ -6,5 +6,6 @@
   "0x00443EA0": "editor only; one file_size callback models fopen, filelength and close",
   "0x00444270": "editor only; empire file slot load, stubbed reads leave the route buffers differing",
   "0x0044AAF0": "editor only; event edit window draws in a different stubbed call order",
-  "0x0043D720": "faults on both sides in every random case (no coverage)"
+  "0x0043D720": "faults on both sides in every random case (no coverage)",
+  "0x00448F60": "native strlen faults on a NULL resource name when the random current text pointer (0x00E20768) is NULL; the game always sets it. 11 of 13 non-faulting cases equal"
 }
