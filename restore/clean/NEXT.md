@@ -2294,3 +2294,9 @@ clears: 0x0041BB96, 0x00418810, 0x004CB81B and 0x004CB91C. The host now owns
 `editor_flag_605a3c`; the dispatch, the messages, the simulation and the
 scene inputs point at it, and `PharaohCityViewContext.event_54_suppress_flood`
 is a pointer (the two camera-bound reads in city_view.c dereference it).
+- Runtime: mission 12 reached its first monthly update (month 1, -2600) and
+  0x004F78A0 returned 0.5 for the current progress, so the rating stores 0.
+- Unicorn: 0x004E1770 matches 200/200 with its context annotated, and the
+  library, caesareum and lighthouse progress match every completed case with
+  the receiver vtables 0x0056F48C/0x0056F4DC/0x0056F6E8 preset from spec.json
+  (the rest fault identically on both sides on random walker indexes).
