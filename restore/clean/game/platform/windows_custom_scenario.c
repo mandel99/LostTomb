@@ -26,6 +26,14 @@
 #include "pharaoh/scenario/scenario_init_custom.h"
 #include "pharaoh/scenario/campaign_mission_load.h"
 #include "pharaoh/editor/map_reset.h"
+#include "pharaoh/scenario/scenario_new_game_setup.h"
+#include "pharaoh/runtime/game_state_initialization.h"
+#include "pharaoh/core/static_objects.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/walker/record_queries.h"
+#include "pharaoh/ui/city_message_text.h"
+#include "pharaoh/platform/windows_city_ui.h"
 
 enum {
     MAP_DESCRIPTORS = 24,
@@ -80,7 +88,7 @@ struct PharaohWindowsCustomScenario {
     const PharaohSavedSceneStorage *storage;
     int32_t bound;
     int32_t rating_reported;
-    int32_t step_reported[15];
+    int32_t step_reported[17];
     int32_t editor_reported;
 
     /* 0x005E17C4 and 0x005E17CC: the name the file's first chunk is read
@@ -109,10 +117,51 @@ struct PharaohWindowsCustomScenario {
     PharaohEmpireCityInitContext city_init;
     PharaohEmpireScrollBorrowedBounds scroll_bounds;
     int32_t river_reported;
+
+    /* 0x00540A10 and 0x00540B50. */
+    PharaohScenarioNewGameSetupContext setup;
+    PharaohScenarioPlayerInitContext player_init;
+    PharaohScenarioInvasionResetContext invasion_reset;
+    PharaohScenarioWalkerNameInitContext walker_names;
+    PharaohScenarioRuntimeStateResetContext runtime_reset;
+    PharaohGameStateInitState game_state_cells;
+    PharaohGameStateInitTextBuffers text_buffers;
+    PharaohCityWarningClearContext warning_clear;
+    PharaohMapRingInitContext rings;
+    PharaohGameStateInitContext game_state;
+    int32_t editor_setup_reported;
+    /* Cells no other owner in this host carries; only these resets write
+       them. */
+    uint8_t victory_cheated;                 /* 0x00E38DD7 */
+    uint32_t table_605a6c[51];               /* 0x00605A6C */
+    uint8_t table_605b38[51];                /* 0x00605B38 */
+    uint32_t table_70a8dc[1140];             /* 0x0070A8DC */
+    PharaohShipPlayerResetRecord ships[10];  /* 0x009783D8 */
+    int32_t walker_sequence_bcd5f4;          /* 0x00BCD5F4 */
+    char cheat_text[256];                    /* 0x007027EC */
+    /* 0x005E44A8: the five warning positions, {300, 30 + 25 * i} in the
+       pinned EXE; 0x004E2AB0 rewrites the x of each. */
+    PharaohCityWarningPositions warning_positions;
 };
 
 static void *cell(const PharaohWindowsCustomScenario *c, uint32_t address,
     uint32_t bytes)
+{
+    void *const p = pharaoh_saved_scene_native_address(c->storage, address,
+        bytes);
+    if (p == NULL) {
+        char text[80];
+        snprintf(text, sizeof text,
+            "LostTomb: custom-scenario cell 0x%08X (%u bytes) unresolved\n",
+            (unsigned)address, (unsigned)bytes);
+        pharaoh_windows_diagnostic_log(text);
+    }
+    return p;
+}
+
+/* A cell the host may not own: the reset skips NULL, so a miss is silent. */
+static void *optional_cell(const PharaohWindowsCustomScenario *c,
+    uint32_t address, uint32_t bytes)
 {
     return pharaoh_saved_scene_native_address(c->storage, address, bytes);
 }
@@ -670,6 +719,236 @@ static int32_t bind_init_custom(PharaohWindowsCustomScenario *c)
         cell(c, 0x0077af00u, 0x2260) != NULL && cell(c, 0x0077aefcu, 4) != NULL;
 }
 
+/* ---- 0x00540A10 ---- */
+
+static PharaohWindowsCustomScenario *self(void *user_data) { return user_data; }
+
+static void message_reset(void *u)
+{
+    pharaoh_city_message_initialize_scenario( /* 0x004E1770 */
+        pharaoh_mission_scene_messages(self(u)->inputs.scene));
+}
+static void game_state_init(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    const int32_t *const collapsed =
+        pharaoh_windows_city_ui_collapsed_cell(c->inputs.host);
+    /* 0x00540B50 reads 0x00F53F78 when it runs. */
+    c->game_state.viewport_mode = collapsed != NULL ? *collapsed : 0;
+    /* 0x004E2AB0 reads 0x00E38DB0 when it runs. */
+    c->warning_clear.screen_width = c->inputs.host->graphics.screen_width;
+    pharaoh_game_state_initialize(&c->game_state);
+}
+static void tables_clear(void *u)
+{
+    pharaoh_native_tables_clear_0040f250(self(u)->table_605a6c, self(u)->table_605b38);
+}
+static void city_sound(void *u) { scene_step(u, 15, PHARAOH_INIT_CITY_SOUND, 0x0041D730u); }
+static void state_pair(void *u) { scene_step(u, 16, PHARAOH_INIT_STATE_PAIR, 0x0041DF60u); }
+static void fill_ones(void *u) { pharaoh_native_fill_ones_00404330(self(u)->table_70a8dc); }
+static void buildings_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_building_clear_all(c->storage->view.buildings, /* 0x0046A230 */
+        cell(c, 0x0078d78cu, 4), cell(c, 0x0078d7b4u, 4));
+}
+static void storages_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_building_storage_clear_all(cell(c, 0x007900b8u, /* 0x0046B0E0 */
+        PHARAOH_BUILDING_STORAGE_COUNT * sizeof(PharaohBuildingStorageRecord)));
+}
+static void ferry_queues_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_ferry_queues_clear_all(cell(c, 0x00eaaf68u, /* 0x0046EFB0 */
+        PHARAOH_FERRY_QUEUE_COUNT * sizeof(PharaohFerryQueueRecord)));
+}
+static void ferry_paths_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_ferry_paths_clear_all(cell(c, 0x009784d8u, /* 0x0046F120 */
+        PHARAOH_FERRY_QUEUE_COUNT * sizeof(PharaohFerryPathRecord)));
+}
+static void ships_reset(void *u) { pharaoh_native_ship_records_reset_0046a260(self(u)->ships); }
+static void walkers_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    PharaohWindowsSimulationNewGameCells cells;
+    pharaoh_windows_simulation_new_game_cells(c->inputs.simulation, &cells);
+    pharaoh_walker_init_scenario(c->storage->view.walkers, /* 0x004B4760 */
+        cells.highest_walker, &c->walker_sequence_bcd5f4);
+}
+static void formations_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_formation_clear_all(cell(c, 0x00bcb9c8u, /* 0x004B8290 */
+        50 * sizeof(PharaohFormationTotalsRecord)), cell(c, 0x00bcb9bcu, 4),
+        cell(c, 0x00bcb9b8u, 4), cell(c, 0x00bcb9b4u, 4));
+}
+static void large_tables_clear(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_native_large_tables_clear_004b32a0( /* 0x004B32A0 */
+        cell(c, 0x00c8ad38u, 125000u * 4u), cell(c, 0x00d04e58u, 500u * 4u));
+}
+static void initialize_custom(void *u) { pharaoh_windows_custom_scenario_init(u); }
+static void editor_step(void *u) { (void)u; }
+
+static int32_t bind_setup(PharaohWindowsCustomScenario *c)
+{
+    PharaohSavedGameInitializeContext *const init =
+        pharaoh_mission_scene_initialize(c->inputs.scene);
+    const PharaohSavedSceneViews *const v = &c->storage->view;
+    PharaohWindowsStartupHost *const host = c->inputs.host;
+    PharaohCampaignMissionEntry *const entry =
+        pharaoh_mission_scene_entry(c->inputs.scene);
+    PharaohWindowsCityMessages *const messages =
+        pharaoh_windows_simulation_city_messages(c->inputs.simulation);
+    const PharaohMissionSceneProgram *const program =
+        pharaoh_mission_scene_program(c->inputs.scene);
+    PharaohWindowsSimulationNewGameCells sim;
+    uint8_t *const player_one = (uint8_t *)(void *)v->players + 0x49d8;
+    uint32_t i;
+
+    pharaoh_windows_simulation_new_game_cells(c->inputs.simulation, &sim);
+    if (sim.outcome == NULL || messages == NULL || program == NULL ||
+        program->surface_tables == NULL || c->inputs.construction_tool == NULL ||
+        entry->start->player_name_destination == NULL)
+        return 0;
+    for (i = 0; i < 5; ++i) {
+        c->warning_positions[i][0] = 300;
+        c->warning_positions[i][1] = (int32_t)(30 + 25 * i);
+    }
+    c->player_init = (PharaohScenarioPlayerInitContext){
+        .player_records = (uint8_t *)(void *)v->players,     /* 0x00EA1870 */
+        .word_00ea186c = cell(c, 0x00ea186cu, 2),
+        .flag_00ea1820 = pharaoh_mission_scene_derived_flag(c->inputs.scene)};
+    c->invasion_reset = (PharaohScenarioInvasionResetContext){
+        .event_count = cell(c, 0x00785d70u, 4),
+        .invasion_search_flag = sim.invasion_search_flag,
+        .current_event_index = sim.current_event_index};
+    c->invasion_reset.events = c->invasion_reset.event_count != NULL ?
+        (PharaohScenarioEvent *)(void *)((uint8_t *)(void *)
+            c->invasion_reset.event_count + 4) : NULL;
+    for (i = 0; i < 5; ++i)
+        c->invasion_reset.invasion_amounts[i] = cell(c, 0x00d0562cu + 4u * i, 4);
+    for (i = 0; i < 41; ++i)
+        c->walker_names.name_ids[i] = cell(c, 0x00d05640u + 4u * i, 4);
+    c->walker_names.random = pharaoh_mission_scene_random(c->inputs.scene); /* 0x00604950 */
+    for (i = 0; i < 17; ++i)
+        c->runtime_reset.words_78d7a0[i] =
+            optional_cell(c, 0x0078d7a0u + 4u * i, 4);
+    for (i = 0; i < 12; ++i)
+        c->runtime_reset.words_78d5c0[i] =
+            optional_cell(c, 0x0078d5c0u + 4u * i, 4);
+    /* 0x0078D5C8/5CC/5DC/5E0 are the simulation's tick-47 counters. */
+    c->runtime_reset.words_78d5c0[2] = sim.tick47[0];
+    c->runtime_reset.words_78d5c0[3] = sim.tick47[1];
+    c->runtime_reset.words_78d5c0[7] = sim.tick47[2];
+    c->runtime_reset.words_78d5c0[8] = sim.tick47[3];
+    c->runtime_reset.word_78d78c = cell(c, 0x0078d78cu, 4);
+    /* 0x0078D3EC and 0x0078D4B8 have no cell in this host; the reset skips
+       a NULL cell. */
+    for (i = 0; i < 51; ++i) {
+        c->runtime_reset.words_78d3ec[i] =
+            optional_cell(c, 0x0078d3ecu + 4u * i, 4);
+        c->runtime_reset.words_78d4b8[i] =
+            optional_cell(c, 0x0078d4b8u + 4u * i, 4);
+    }
+    c->game_state_cells = (PharaohGameStateInitState){
+        .victory_state = sim.outcome,
+        .debug_cell_78d7dc = (int32_t *)(void *)c->inputs.debug_78d7dc,
+        .debug_cell_78d7d8 = (int32_t *)(void *)c->inputs.debug_78d7d8,
+        .debug_cell_78d7d4 = (int32_t *)(void *)c->inputs.debug_78d7d4,
+        .city_view_orientation = init->city_view_orientation,
+        .map_view_orientation = init->map_view_orientation};
+    c->text_buffers = (PharaohGameStateInitTextBuffers){
+        /* 0x00E38E74, the settings record's player name: the cell field 1
+           edits once the dispatch binds it. */
+        .field_1_buffer = host->settings.player_name,
+        /* 0x00E37100 belongs to the dispatch, which binds field 2 to it
+           after this unit is made; setup reads it then. */
+        .file_dialog_name = NULL,
+        .scenario_map_name = c->load_map.directory_buffer,          /* 0x00E37078 */
+        .field_5_buffer = (char *)(uintptr_t)c->load_map.title,     /* 0x00784914 */
+        .field_6_buffer = (char *)(uintptr_t)c->load_map.description, /* 0x00784954 */
+        .cheat_input_text = c->cheat_text};
+    c->warning_clear = (PharaohCityWarningClearContext){
+        .screen_width = host->graphics.screen_width,       /* 0x00E38DB0 */
+        .warning_state = (int32_t *)(void *)messages->warning_state, /* 0x00F53F34 */
+        .warning_positions = &c->warning_positions,
+        .warnings = &messages->warning_slots};              /* 0x00E94E28 */
+    c->rings = (PharaohMapRingInitContext){
+        .ring_offsets = (PharaohRingOffsetTables *)(uintptr_t)program->surface_tables->rings,
+        .distance_grid_offsets = (int16_t *)(uintptr_t)program->surface_tables->distance_offsets};
+    c->game_state = (PharaohGameStateInitContext){
+        .state = &c->game_state_cells, .text_buffers = &c->text_buffers,
+        .text_input_state = &host->text_input, .city_warning_clear = &c->warning_clear,
+        .map_ring = &c->rings,
+        .city_view = (PharaohCityViewContext *)(uintptr_t)pharaoh_mission_scene_view(c->inputs.scene),
+        .random_generator = &host->game_random_generator,
+        .text_format_primary = host->sprite_tags[634].image_index,    /* 0x00F56F84 */
+        .text_format_secondary = host->sprite_tags[637].image_index}; /* 0x00F56F9C */
+    c->setup = (PharaohScenarioNewGameSetupContext){
+        .user_data = c,
+        .victory_state = sim.outcome, .victory_forced = sim.force_win,
+        .victory_cheated = &c->victory_cheated,
+        .editor_construction_tool = (uint32_t *)(void *)c->inputs.construction_tool,
+        .player_init = &c->player_init,
+        .current_player = v->current_player,
+        .player_flag_2 = player_one + 2,                    /* 0x00EA624A */
+        .player_flag_3 = player_one + 3,                    /* 0x00EA624B */
+        .reset_steps_before_invasion = {message_reset, game_state_init,
+            tables_clear, city_sound, state_pair, fill_ones, buildings_clear,
+            storages_clear, ferry_queues_clear, ferry_paths_clear, ships_reset,
+            walkers_clear},
+        .invasion_reset = &c->invasion_reset,               /* 0x004B8C90 */
+        .walker_name_init = &c->walker_names,               /* 0x004B58D0 */
+        .reset_steps_after_walker_names = {formations_clear, large_tables_clear},
+        .runtime_reset = &c->runtime_reset,                 /* 0x00451BE0 */
+        .editor_mode = c->inputs.editor_mode,
+        .current_climate = init->current_climate,
+        .editor_steps_before_city_init = {editor_step, editor_step},
+        .empire_city_init = &c->city_init,
+        .editor_step_after_city_init = editor_step,
+        .walker_reserved_init = NULL,
+        .initialize_custom_scenario = initialize_custom,    /* 0x004DE820 */
+        .current_player_name = host->settings.player_name,  /* 0x00E38E74 */
+        .player_name = entry->start->player_name_destination, /* 0x00EA184C */
+        .player_name_initialized = cell(c, 0x00ea186du, 1),
+        .difficulty_index = (const uint32_t *)(const void *)&host->settings.difficulty,
+        .difficulty_percentages = entry->start->difficulty_percentages,
+        .player_treasury = (int32_t *)(void *)(player_one + 0xc)}; /* 0x00EA6254 */
+    if (c->player_init.word_00ea186c == NULL || c->invasion_reset.event_count == NULL ||
+        c->walker_names.random == NULL || c->setup.player_name_initialized == NULL ||
+        cell(c, 0x0078d78cu, 4) == NULL || cell(c, 0x0078d7b4u, 4) == NULL ||
+        cell(c, 0x007900b8u, PHARAOH_BUILDING_STORAGE_COUNT *
+            sizeof(PharaohBuildingStorageRecord)) == NULL ||
+        cell(c, 0x00eaaf68u, PHARAOH_FERRY_QUEUE_COUNT *
+            sizeof(PharaohFerryQueueRecord)) == NULL ||
+        cell(c, 0x009784d8u, PHARAOH_FERRY_QUEUE_COUNT *
+            sizeof(PharaohFerryPathRecord)) == NULL ||
+        cell(c, 0x00bcb9c8u, 50 * sizeof(PharaohFormationTotalsRecord)) == NULL ||
+        cell(c, 0x00bcb9bcu, 4) == NULL || cell(c, 0x00bcb9b8u, 4) == NULL ||
+        cell(c, 0x00bcb9b4u, 4) == NULL || cell(c, 0x00c8ad38u, 125000u * 4u) == NULL ||
+        cell(c, 0x00d04e58u, 500u * 4u) == NULL)
+        return 0;
+    return 1;
+}
+
+/* Logs the owner whose context left a cell or callback unresolved. */
+static int32_t bind_stage(int32_t bound, const char *owner)
+{
+    if (bound == 0) {
+        char text[80];
+        snprintf(text, sizeof text,
+            "LostTomb: custom-scenario %s context unbound\n", owner);
+        pharaoh_windows_diagnostic_log(text);
+    }
+    return bound;
+}
+
 static int32_t bind(PharaohWindowsCustomScenario *c)
 {
     const PharaohSavedSceneStorage *const st = c->storage;
@@ -746,8 +1025,10 @@ static int32_t bind(PharaohWindowsCustomScenario *c)
     return c->map_file.selected_environment != NULL &&
         c->map_file.current_map_environment != NULL &&
         c->map_file.rating_update_enabled != NULL &&
-        c->map_file.stored_monument_rating != NULL && bind_load_map(c) &&
-        bind_init_custom(c);
+        c->map_file.stored_monument_rating != NULL &&
+        bind_stage(bind_load_map(c), "0x004DE600") &&
+        bind_stage(bind_init_custom(c), "0x004DE820") &&
+        bind_stage(bind_setup(c), "0x00540A10");
 }
 
 PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
@@ -780,6 +1061,34 @@ void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *c)
 {
     if (c == NULL || c->bound == 0) return;
     pharaoh_scenario_init_custom(&c->init_custom);
+}
+
+int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *c)
+{
+    if (c == NULL || c->bound == 0) return 0;
+    /* The editor arm (0x004DE430, 0x00443EA0, 0x004BB090) has no host
+       owner, and 0x00605A3C is never 1 in the game. */
+    if (*c->inputs.editor_mode == 1) {
+        if (c->editor_setup_reported == 0) {
+            c->editor_setup_reported = 1;
+            pharaoh_windows_diagnostic_log(
+                "LostTomb: custom setup editor arm unbound\n");
+        }
+        return 0;
+    }
+    c->text_buffers.file_dialog_name = c->inputs.host->text_input.fields[2].text_buffer;
+    if (c->text_buffers.file_dialog_name == NULL) {
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: custom setup needs the dialog name 0x00E37100\n");
+        return 0;
+    }
+    pharaoh_scenario_new_game_setup(&c->setup);
+    return 1;
+}
+
+int32_t pharaoh_windows_custom_scenario_bound(const PharaohWindowsCustomScenario *c)
+{
+    return c != NULL && c->bound != 0;
 }
 
 void pharaoh_windows_custom_scenario_destroy(PharaohWindowsCustomScenario *c)

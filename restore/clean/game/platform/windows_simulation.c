@@ -3999,3 +3999,16 @@ int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *s,
     names_store(s);
     return 1;
 }
+
+void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *s,
+    PharaohWindowsSimulationNewGameCells *out)
+{
+    *out = (PharaohWindowsSimulationNewGameCells){0};
+    if (s == NULL) return;
+    out->outcome = (uint8_t *)(void *)&s->g.outcome;
+    out->force_win = &s->g.force_win;
+    out->highest_walker = &s->g.highest_walker;
+    out->invasion_search_flag = &s->g.invasion_search_flag;
+    out->current_event_index = &s->g.current_event_index;
+    for (uint32_t i = 0; i < 4; ++i) out->tick47[i] = &s->g.tick47[i];
+}

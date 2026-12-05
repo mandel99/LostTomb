@@ -42,6 +42,9 @@ int32_t pharaoh_windows_city_ui_sidebar(struct PharaohWindowsStartupHost *,
     const PharaohSidebarBackgroundState **state,
     const PharaohSidebarBackgroundOperations **operations);
 void pharaoh_windows_city_ui_release(struct PharaohWindowsStartupHost *);
+/* 0x00F53F78, the sidebar-collapsed cell; NULL before the city UI exists,
+   whose zero start it then still has. */
+const int32_t *pharaoh_windows_city_ui_collapsed_cell(struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down);
 /* Native 4D8310 owner for windows 1,3,6. Returns 1 only when the dispatcher

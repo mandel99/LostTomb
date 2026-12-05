@@ -134,6 +134,19 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *simul
 /* 0x004BBD40, which 0x004DE820 runs for a custom map outside the editor:
    the river walkers at 0x00784B74/0x00784B84 and, when generate is set, the
    entry walkers at (x, y). 0 while an owner is unbound. */
+/* The cells of the new-game setup 0x00540A10 this simulation owns. */
+typedef struct PharaohWindowsSimulationNewGameCells {
+    uint8_t *outcome;              /* 0x00E38DD9 */
+    uint8_t *force_win;            /* 0x00E38DD8 */
+    int32_t *highest_walker;       /* 0x00BCD5F0 */
+    uint8_t *invasion_search_flag; /* 0x0078A634 */
+    int32_t *current_event_index;  /* 0x005D9A40 */
+    /* 0x0078D5C8, 0x0078D5CC, 0x0078D5DC and 0x0078D5E0: the four of the
+       ten DWORDs 0x0046A080 clears that the tick-47 counters own. */
+    uint32_t *tick47[4];
+} PharaohWindowsSimulationNewGameCells;
+void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *simulation,
+    PharaohWindowsSimulationNewGameCells *out);
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *simulation,
     int32_t x, int32_t y, int32_t generate);
 

@@ -3,6 +3,8 @@
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_city_construction.h"
+#include "pharaoh/platform/windows_custom_scenario.h"
+#include "pharaoh/scenario/scenario_start_mission.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/runtime/game_tick_gate.h"
 #include "pharaoh/platform/windows_advisors.h"
@@ -93,6 +95,10 @@ struct PharaohWindowsMissionRuntime {
     PharaohFileReadPartOperations file_operations;
     PharaohFileReadPartContext files;
     PharaohMapFileExistsContext custom_map_exists;
+    /* The custom-scenario chain 0x00540A10 -> 0x004DE820 -> 0x004DE600, made
+       once the city simulation and construction hosts exist. */
+    PharaohWindowsCustomScenario *custom;
+    uint8_t custom_reported,custom_diagnostic_done;
     PharaohBriefingOperations draw;
     PharaohWindowsBriefingRenderer renderer;
     PharaohBriefingHintContext hint;
@@ -616,6 +622,7 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
     /* The city UI outlives the mission; drop the repaint owner with the context
        it draws from. */
     pharaoh_windows_city_ui_bind_city_render(r->host,NULL,NULL);
+    pharaoh_windows_custom_scenario_destroy(r->custom);
     pharaoh_windows_city_construction_destroy(r->construction);
     pharaoh_windows_advisors_destroy(r->advisors);
     pharaoh_windows_simulation_destroy(r->simulation);
@@ -715,6 +722,8 @@ static int32_t simulation_due(PharaohWindowsMissionRuntime *r)
     return due!=0;
 }
 
+static void diagnostic_custom_map(PharaohWindowsMissionRuntime *r);
+
 /* Initialize the shared city owners on the first city frame, then run the
    simulation at the native game speed. LOSTTOMB_SIMULATION=0 disables it;
    LOSTTOMB_SIMULATION_TICKS_PER_FRAME forces ticks for diagnostics. */
@@ -760,6 +769,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
             if(ticks>0&&ticks<=10000) r->simulation_ticks_per_frame=(int32_t)ticks;
         }
     }
+    if(r->custom_diagnostic_done==0) diagnostic_custom_map(r);
     if(r->simulation==NULL||r->simulation_enabled==0) return;
     const int32_t ticks=r->simulation_ticks_per_frame>0?r->simulation_ticks_per_frame:
         simulation_due(r);
@@ -1444,31 +1454,15 @@ static void load_alternate_terrain(void *user_data)
         (int32_t)r->host->sprite_tags[500].image_index);
 }
 
-int32_t pharaoh_windows_mission_runtime_load_file(
-    PharaohWindowsMissionRuntime *r, const char *path)
+/* The 0x0046FA40 context over this scene's grids, image tables and map
+   callbacks; the saved-game load and the custom map load 0x004DE600 both
+   clear the grids through it. */
+static void prepare_load_grids(PharaohWindowsMissionRuntime *r)
 {
     const PharaohSavedSceneStorage *storage;
-    PharaohSavedSceneReader *reader;
     PharaohSurfaceImageTables *tables;
-    PharaohBuildingAllocationContext *allocation;
-    PharaohSaveLoadLive live;
     uint32_t index;
-
-    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
-    allocation = pharaoh_windows_simulation_building_allocation(r->simulation);
-    if (allocation == NULL || allocation->highest_id == NULL) {
-        /* The three undo link passes 0x0045B4F0/0x0045B610/0x0045B6F0 rebuild
-           the storage, ferry and repair queues of the loaded city, which this
-           host only owns while the city simulation is bound. */
-        if (r->load_reported == 0) {
-            r->load_reported = 1;
-            pharaoh_windows_diagnostic_log(
-                "LostTomb: saved-game load needs the city simulation\n");
-        }
-        return 1;
-    }
     storage = pharaoh_mission_scene_storage(r->scene);
-    reader = pharaoh_mission_scene_reader(r->scene);
     tables = pharaoh_mission_scene_image_tables(r->scene);
     for (index = 0; index < PHARAOH_MAP_RESET_GRID_COUNT; ++index) {
         r->load_grids.grids[index] =
@@ -1499,6 +1493,39 @@ int32_t pharaoh_windows_mission_runtime_load_file(
     r->load_grids.terrain_initialize_outside = load_terrain_outside;
     r->load_grids.random_init = load_random_init;
     r->load_grids.alternate_terrain_init = load_alternate_terrain;
+}
+
+static void reset_custom_grids(void *runtime)
+{
+    PharaohWindowsMissionRuntime *const r = runtime;
+    prepare_load_grids(r);
+    pharaoh_map_grids_clear_all(&r->load_grids);
+}
+
+int32_t pharaoh_windows_mission_runtime_load_file(
+    PharaohWindowsMissionRuntime *r, const char *path)
+{
+    const PharaohSavedSceneStorage *storage;
+    PharaohSavedSceneReader *reader;
+    PharaohBuildingAllocationContext *allocation;
+    PharaohSaveLoadLive live;
+
+    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
+    allocation = pharaoh_windows_simulation_building_allocation(r->simulation);
+    if (allocation == NULL || allocation->highest_id == NULL) {
+        /* The three undo link passes 0x0045B4F0/0x0045B610/0x0045B6F0 rebuild
+           the storage, ferry and repair queues of the loaded city, which this
+           host only owns while the city simulation is bound. */
+        if (r->load_reported == 0) {
+            r->load_reported = 1;
+            pharaoh_windows_diagnostic_log(
+                "LostTomb: saved-game load needs the city simulation\n");
+        }
+        return 1;
+    }
+    prepare_load_grids(r);
+    storage = pharaoh_mission_scene_storage(r->scene);
+    reader = pharaoh_mission_scene_reader(r->scene);
     r->load_maintenance.support =
         pharaoh_mission_scene_construction_support(r->scene);
     r->load_maintenance.allocation = allocation;
@@ -1535,4 +1562,100 @@ int32_t pharaoh_windows_mission_runtime_load_file(
         if (result == 0) r->host->graphics.redraw_requested = 1;
         return result;
     }
+}
+
+static int32_t run_custom_setup(void *user)
+{
+    return pharaoh_windows_custom_scenario_setup(
+        ((PharaohWindowsMissionRuntime *)user)->custom);
+}
+
+static void bind_custom_scenario(PharaohWindowsMissionRuntime *r)
+{
+    const PharaohCityViewContext *view;
+    PharaohWindowsCustomScenarioInputs inputs;
+    if (r->custom != NULL) return;
+    if (r->simulation == NULL || r->construction == NULL) {
+        if (r->custom_reported == 0) {
+            r->custom_reported = 1;
+            pharaoh_windows_diagnostic_log(
+                "LostTomb: custom scenario needs the city simulation\n");
+        }
+        return;
+    }
+    view = pharaoh_mission_scene_view(r->scene);
+    inputs = (PharaohWindowsCustomScenarioInputs){
+        .host = r->host, .scene = r->scene,
+        /* 0x00605A3C, the editor DWORD the construction host reads too. */
+        .editor_mode = (const uint32_t *)(const void *)&view->event_54_suppress_flood,
+        .simulation = r->simulation, .construction = r->construction,
+        .runtime = r, .reset_grids = reset_custom_grids,
+        .construction_tool = &r->construction_tool,
+        .debug_78d7d4 = &r->debug_walker_info,
+        .debug_78d7d8 = &r->debug_building_info,
+        .debug_78d7dc = &r->debug_evolve_info};
+    r->custom = pharaoh_windows_custom_scenario_create(&inputs);
+    if (pharaoh_windows_custom_scenario_bound(r->custom))
+        pharaoh_mission_scene_bind_custom_setup(r->scene, r, run_custom_setup);
+}
+
+char *pharaoh_windows_mission_runtime_map_name_cell(PharaohWindowsMissionRuntime *r)
+{
+    if (r == NULL || r->scene == NULL) return NULL;
+    return pharaoh_saved_scene_native_address(
+        pharaoh_mission_scene_storage(r->scene), 0x00E37078u, 64u);
+}
+
+void pharaoh_windows_mission_runtime_start_custom_map(
+    PharaohWindowsMissionRuntime *r, const char *name, int32_t mode)
+{
+    PharaohCampaignMissionEntry *entry;
+    if (r == NULL || r->scene == NULL || name == NULL) return;
+    bind_custom_scenario(r);
+    entry = pharaoh_mission_scene_entry(r->scene);
+    if (entry == NULL || entry->start == NULL) return;
+    pharaoh_scenario_start_mission(entry->start, name, (char)mode);
+    r->host->graphics.redraw_requested = 1;
+}
+
+/* Process-launch diagnostic: LOSTTOMB_DIAGNOSTIC_CUSTOM_MAP=<name> runs the
+   custom arm of 0x00418510 once on the first city frame, with 0x00E38EBC set
+   for the call, and logs the state 0x004DE820 leaves. */
+static void diagnostic_custom_map(PharaohWindowsMissionRuntime *r)
+{
+    char name[64],line[256];
+    char *cell;
+    const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CUSTOM_MAP",name,sizeof name);
+    const PharaohSavedSceneStorage *storage;
+    PharaohSavedGameInitializeContext *init;
+    int32_t previous,treasury,year,funds;
+    uint8_t *replay;
+    r->custom_diagnostic_done=1;
+    if(n==0||n>=sizeof name) return;
+    cell=pharaoh_windows_mission_runtime_map_name_cell(r);
+    replay=pharaoh_windows_mission_runtime_replay_cell(r);
+    if(cell==NULL||replay==NULL) {
+        pharaoh_windows_diagnostic_log("LostTomb: custom map diagnostic has no scene\n");
+        return;
+    }
+    memset(cell,0,64);memcpy(cell,name,n);
+    previous=r->host->settings.is_custom_scenario;
+    r->host->settings.is_custom_scenario=1;
+    *replay=0; /* 0x00418610 */
+    pharaoh_windows_mission_runtime_start_custom_map(r,cell,0);
+    r->host->settings.is_custom_scenario=previous;
+    storage=pharaoh_mission_scene_storage(r->scene);
+    init=pharaoh_mission_scene_initialize(r->scene);
+    memcpy(&treasury,(const uint8_t *)(const void *)storage->view.players+0x49d8+0xc,4);
+    memcpy(&year,pharaoh_saved_scene_native_address(storage,0x0078D7BCu,4u),4);
+    memcpy(&funds,pharaoh_saved_scene_native_address(storage,0x007848F8u,4u),4);
+    snprintf(line,sizeof line,
+        "LostTomb: custom map %s: bound %d map %dx%d start %d border %d climate %d "
+        "funds %d treasury %d year %d title \"%.40s\" window %u\n",
+        cell,pharaoh_windows_custom_scenario_bound(r->custom),
+        init->geometry->width,init->geometry->height,init->geometry->grid_start,
+        init->geometry->grid_border,*init->current_climate,funds,treasury,year,
+        (const char *)pharaoh_saved_scene_native_address(storage,0x00784914u,64u),
+        (unsigned)*r->window);
+    pharaoh_windows_diagnostic_log(line);
 }

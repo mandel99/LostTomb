@@ -2219,3 +2219,40 @@ three new owners:
   does; the saved chunk with that address is the loaded game's copy.
 - Fixed in passing: 0x004E7D10 stores a WORD at 0x00EA186C (0x004E7D30);
   `PharaohScenarioPlayerInitContext.word_00ea186c` was a DWORD.
+
+### Fourth and fifth batches: the setup 0x00540A10, wired and run (2026-12-05)
+
+`pharaoh_windows_custom_scenario_setup` runs `pharaoh_scenario_new_game_setup`
+over the live cells, and the replay row's custom arm now reaches it:
+`replay_load_custom_map` calls
+`pharaoh_windows_mission_runtime_start_custom_map`, which binds
+`setup_new_game` and enters `pharaoh_scenario_start_mission` (0x005405B0).
+
+- Cells the custom-scenario unit owns because nothing else did: the
+  cheated-victory flag 0x00E38DD7, the tables 0x00605A6C and 0x00605B38 (51
+  DWORDs each) and 0x0070A8DC (1140), the ten ship records 0x009783D8, the
+  walker sequence 0x00BCD5F4, the cheat text 0x007027EC and the warning
+  positions 0x005E44A8 ({300, 30 + 25 * i}).
+- 0x00E37078 is one cell: the replay row reads the storage chunk through
+  `pharaoh_windows_mission_runtime_map_name_cell` and falls back to the
+  dispatch's copy only when the runtime has no scene.
+- 0x00605A3C has three host names; the scene view's `event_54_suppress_flood`
+  is the live one and is the editor flag this chain reads.
+- Text field 1 of 0x00540B50 is 0x00E38E74, the settings record's
+  `player_name`, bound directly; field 2 is 0x00E37100, the dispatch's dialog
+  name, read when setup runs because the dispatch binds it after this unit.
+- 0x0078D5C8/5CC/5DC/5E0 are the simulation's tick-47 counters; the other six
+  DWORDs 0x0046A080 clears, 0x0078D7E0 and the tables 0x0078D3EC/0x0078D4B8
+  still have no owner, and the reset skips them.
+- Fixed: `city_warning_clear` stored x/y/in_use at the wrong offsets (the
+  native writes 0x00E94E2A/2C/2E of slot 0x00E94E28).
+- Fixed: the 0x004D5980 route cell asked for 60 * 0x6A bytes from 0x0077DE6F,
+  past the end of the 61-record city chunk (0x0077F73A); the native's last
+  store is 0x0077F6DD, so the cell is 59 * 0x6A + 1 bytes.
+- `LOSTTOMB_DIAGNOSTIC_CUSTOM_MAP=<name>` loads a map from `Maps\` after the
+  diagnostic mission. Alexandria: map 226x226, start 229, border 2, funds
+  12000, year -400, title "An Alexandrian Affair"; the city view shows the
+  coast with Db 12000, Jan 400 BC, and no step or cell is reported unbound.
+- Still logged, never reached in play: the editor arms 0x004BB090,
+  0x004DE430 and 0x00443EA0 (0x00605A3C is never 1) and the monument rating
+  0x004F78A0.

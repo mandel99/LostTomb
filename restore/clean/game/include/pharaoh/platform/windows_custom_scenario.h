@@ -27,10 +27,16 @@ typedef struct PharaohWindowsCustomScenarioInputs {
     /* 0x0046FA40 over the grids the mission runtime owns. */
     void *runtime;
     void (*reset_grids)(void *runtime);
+    /* The runtime's cells: the construction tool 0x006059E8 and the debug
+       toggles 0x0078D7D4, 0x0078D7D8 and 0x0078D7DC. */
+    int32_t *construction_tool;
+    uint32_t *debug_78d7d4, *debug_78d7d8, *debug_78d7dc;
 } PharaohWindowsCustomScenarioInputs;
 
 PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
     const PharaohWindowsCustomScenarioInputs *inputs);
+/* 1 when every cell and owner of the chain resolved. */
+int32_t pharaoh_windows_custom_scenario_bound(const PharaohWindowsCustomScenario *custom);
 void pharaoh_windows_custom_scenario_destroy(
     PharaohWindowsCustomScenario *custom);
 
@@ -47,5 +53,10 @@ void pharaoh_windows_custom_scenario_load_map(PharaohWindowsCustomScenario *cust
 /* 0x004DE820, the custom-scenario init: 0x004DE600, then the exit, quake,
    funds, years, climate, empire cities and scroll of the new city. */
 void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *custom);
+
+/* 0x00540A10, the new-game setup 0x005405B0 calls for a custom scenario:
+   reset the city, then 0x004DE820. Returns 0, and does nothing, when the
+   chain is not bound or the editor flag 0x00605A3C is set. */
+int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *custom);
 
 #endif

@@ -53,6 +53,8 @@ struct PharaohMissionScene {
     int32_t scan_x,scan_y,area_x,area_y,preview_count;
     int32_t preview_offsets[1][2]; /*count remains0 for this mission-only owner*/
     int32_t row_x_start[SCENE_ROWS],row_x_end[SCENE_ROWS],row_start[SCENE_ROWS];
+    void *custom_setup_user;
+    int32_t (*custom_setup)(void *user);
     int32_t map_orientation,current_climate,scenario_rank,scenario_mode,extra_camera_bounds,suppress_flood;
     SceneDword removal_undo;
     uint32_t editor_active,force_paved,event_popup,health_pending;
@@ -736,7 +738,10 @@ int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *r,
     c.assets=&r->monument_assets;c.players=(uint8_t *)(void *)v->players;
     c.player=v->current_player;c.empire=&r->empire_images;
     c.hit_objects=(PharaohEmpireHitObject *)(void *)v->empire_objects;
-    c.route_views=pharaoh_saved_scene_native_address(&r->saved,0x0077DE6Fu,60u*0x6au);
+    /* 0x004D5980 clears byte 0x0077DE6F + 0x6A * i for i < 60: the last
+       store is 0x0077F6DD, inside the 61-record city chunk at 0x0077DE00
+       that ends at 0x0077F73A, so the cell spans 59 strides plus a byte. */
+    c.route_views=pharaoh_saved_scene_native_address(&r->saved,0x0077DE6Fu,59u*0x6au+1u);
     c.view=&r->view;c.buildings=v->buildings;c.highest_id=r->records.highest_building;
     c.type_b6_count=r->initialize.warship_wharf_count;
     c.user=user;c.update_map=update_map;
@@ -747,6 +752,22 @@ int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *r,
        c.type_b6_count==NULL) return 0;
     pharaoh_map_load_reset_live(&c);
     return 1;
+}
+uint32_t *pharaoh_mission_scene_derived_flag(PharaohMissionScene *r)
+{return &r->derived_flag;}
+/* 0x00540A10 reaches its map through 0x00E37078, not through the path
+   0x005405B0 passes it. */
+static void scene_setup_new_game(void *data,char *path)
+{
+    PharaohMissionScene *r=data;
+    (void)path;
+    (void)r->custom_setup(r->custom_setup_user);
+}
+void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *r,
+    void *user, int32_t (*setup)(void *user))
+{
+    r->custom_setup_user=user;r->custom_setup=setup;
+    r->start.setup_new_game=setup!=NULL?scene_setup_new_game:NULL;
 }
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *r)
 {return &r->view;}

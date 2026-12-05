@@ -128,6 +128,12 @@ int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *scene, int32_t 
    0x00D3B1C4..0x00D3B384 that the event reset 0x00448A90 draws from;
    update_map is 0x004860D0. 0 when a cell is unresolved. */
 struct PharaohEventRandomState;
+/* 0x00EA1820, the flag 0x004E7E20 derives and 0x004E7E10 clears. */
+uint32_t *pharaoh_mission_scene_derived_flag(PharaohMissionScene *scene);
+/* Bind 0x00540A10, the new-game setup 0x005405B0 calls for a custom map;
+   until then that call stays NULL and 0x005405B0 keeps the loaded game. */
+void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *scene,
+    void *user, int32_t (*setup)(void *user));
 int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
     struct PharaohEventRandomState *event_random, void *user,
     void (*update_map)(void *user));

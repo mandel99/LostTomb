@@ -18,6 +18,14 @@ const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(
 /* Process-launch diagnostic: same briefing load and actual continue owner. */
 /* The live native 0x006059E8 cell (construction tool), which the load row
    0x00402450 clears before it opens the dialog. NULL without a runtime. */
+/* The loaded scene's 0x00E37078, the custom map name a saved game carries
+   (64 bytes). NULL without a runtime or a scene. */
+char *pharaoh_windows_mission_runtime_map_name_cell(
+    struct PharaohWindowsMissionRuntime *runtime);
+/* 0x00418510's custom arm: 0x005405B0(name, mode) over the loaded scene,
+   binding the custom-scenario chain on first use. */
+void pharaoh_windows_mission_runtime_start_custom_map(
+    struct PharaohWindowsMissionRuntime *runtime, const char *name, int32_t mode);
 int32_t *pharaoh_windows_mission_runtime_tool_cell(
     struct PharaohWindowsMissionRuntime *runtime);
 

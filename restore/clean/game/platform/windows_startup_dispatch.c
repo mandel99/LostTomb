@@ -737,11 +737,9 @@ static void replay_load_custom_map(void *user_data, const char *filename,
     int32_t mode)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    (void)filename; (void)mode;
-    if (dispatch->replay_map_reported != 0) return;
-    dispatch->replay_map_reported = 1;
-    pharaoh_windows_diagnostic_log(
-        "LostTomb: replay custom-map load unbound; the game stays loaded\n");
+    /* 0x00418618: CALL 0x005405B0(0x00E37078, 0). */
+    pharaoh_windows_mission_runtime_start_custom_map(dispatch->mission_runtime,
+        filename, mode);
 }
 
 /* ---- Window 13 OK 0x00402720 -----------------------------------------
@@ -941,6 +939,8 @@ void pharaoh_windows_startup_dispatch_mission_replay(
         pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
     uint8_t *const replay =
         pharaoh_windows_mission_runtime_replay_cell(dispatch->mission_runtime);
+    const char *const map_name =
+        pharaoh_windows_mission_runtime_map_name_cell(dispatch->mission_runtime);
     if (replay == NULL) {
         pharaoh_windows_diagnostic_log(
             "LostTomb: replay row has no loaded scene for 0x007027B4\n");
@@ -949,8 +949,10 @@ void pharaoh_windows_startup_dispatch_mission_replay(
     PharaohMissionReplayState state = {
         .scenario_mode = dispatch->host->settings.is_custom_scenario,
         .game_is_replay = replay,
-        .scenario_filename = (const char *)(const void *)
-            dispatch->file_dialog_alternate_name,
+        /* 0x00E37078: the loaded game's map name, which a saved game
+           restores; the dialog copy stands in only before a scene loads. */
+        .scenario_filename = map_name != NULL ? map_name :
+            (const char *)(const void *)dispatch->file_dialog_alternate_name,
         .player_save_path = pharaoh_player_directory_path(
             dispatch->file_dialog_directory,
             dispatch->player_selection.player_name),
