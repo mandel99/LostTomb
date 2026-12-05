@@ -2173,3 +2173,31 @@ unbound and logs once; it only runs in the editor (0x00605A3C == 1).
 Nothing creates the unit yet: the chain stays behind the guard in
 `scenario_start_mission.c` until 0x004DE600, 0x004DE820 and 0x00540A10 are
 bound too.
+
+### Second batch: the custom map load 0x004DE600 (2026-12-05)
+
+`pharaoh_windows_custom_scenario_load_map` binds 0x004DE600. Its twelve
+final steps run through their owners: the scene runs 0x004D5980
+(`pharaoh_mission_scene_map_load_reset`) and the nine init steps
+(0x004DEA50, 0x004DDF90, 0x004DE080, 0x00517A20, 0x005178B0, 0x00517370,
+0x00517660, 0x005178E0, plus 0x0046F7B0 before the point checks); the
+simulation runs 0x004BBC10, 0x004BB3F0, 0x0046D480 and 0x004860D0
+(`pharaoh_windows_simulation_map_load_step`). An unbound step logs its
+address once and is skipped.
+
+- 0x00784F10 is the scene's `current_climate`; the first batch's private
+  copy is gone.
+- The herd rules 0x005E4C20/0x005E4CB0 and offsets 0x005CD978 were read from
+  the pinned EXE; 0x005CDB78 is the simulation's `animal_spots`.
+- 0x00482A90/0x00482B50 (flag and unflag the square in grid 0x00B67D1C) are
+  translated in the simulation, over its scan cells 0x00D3B4E0/E4, 0x00BC9768.
+- The distance scratch 0x00D3B4FC/F8 stays with the construction unit and is
+  lent to 0x0046D480.
+- The event reset 0x00448A90 is written against `PharaohEventRandomState`;
+  the host generator is copied into it after 0x004860D0 and back after
+  0x004D5980.
+- 0x00444A80 runs over the empire objects through the existing 0x00444A00,
+  0x00443000, 0x00443040 and 0x00444A40 translations.
+- Still not created: the runtime must supply `reset_grids` (its 0x0046FA40
+  context) and 0x00E37078 has two cells (storage chunk 129, dispatch
+  `file_dialog_alternate_name`); both are batch five.

@@ -13,6 +13,11 @@
 #include "pharaoh/city/labor.h"
 #include "pharaoh/city/labor_unemployment.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/walker/walker_more_actions.h"
+#include "pharaoh/walker/record_queries.h"
+#include "pharaoh/military/herd_initialize_live.h"
+#include "pharaoh/population/native_settlements.h"
+#include "pharaoh/editor/validation.h"
 #include "pharaoh/building/allocation.h"
 #include "pharaoh/building/house_health.h"
 #include "pharaoh/building/house_merge.h"
@@ -3763,4 +3768,212 @@ int32_t pharaoh_windows_simulation_bind_invasion_tokens(PharaohWindowsSimulation
     *c = (PharaohMessageTokenContext){.next_invasion = advisor_next_invasion,
         .event_is_running = advisor_event_running, .user_data = s};
     return 1;
+}
+
+/* ---- map-load steps of the custom map load 0x004DE600 ---- */
+
+/* 0x005E4C20 (three rows by 0x00784CB0) and 0x005E4CB0 (six rows by
+   0x00784B94 + 0x00784CB0 * 2), 48 bytes each, read from the pinned EXE.
+   0x004BB3F0 reads only the walker type (+0), count (+8) and mode (+0x2C). */
+static const PharaohHerdSpawnRule herd_wide_rules[3] = {
+    {.walker_type = 68, .member_count = 7, .allocation_mode = 9},
+    {.walker_type = 70, .member_count = 7, .allocation_mode = 9},
+    {.walker_type = 69, .member_count = 7, .allocation_mode = 9}};
+static const PharaohHerdSpawnRule herd_short_rules[6] = {
+    {.walker_type = 84, .member_count = 3, .allocation_mode = 9},
+    {.walker_type = 102, .member_count = 6, .allocation_mode = 9},
+    {.walker_type = 82, .member_count = 1, .allocation_mode = 9},
+    {.walker_type = 103, .member_count = 4, .allocation_mode = 9},
+    {.walker_type = 83, .member_count = 7, .allocation_mode = 9},
+    {.walker_type = 104, .member_count = 2, .allocation_mode = 9}};
+/* 0x005CD978, the sixteen member offsets around a short-range herd point. */
+static const PharaohHerdSpawnOffset herd_short_offsets[16] = {
+    {0, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1},
+    {-1, -1}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}, {1, 0}, {-1, 0}, {0, 0}};
+
+static int walker_create_ready(const PharaohWindowsSimulation *s)
+{
+    return s->names_ok && s->walker_create.walkers != NULL &&
+        s->walker_create.ferry_queues != NULL &&
+        s->walker_create.group_children != NULL &&
+        s->walker_create.formations != NULL &&
+        s->walker_create.name_counters != NULL &&
+        s->walker_create.random != NULL && s->walker_create.tile_chain != NULL &&
+        s->walker_create.created_sequence != NULL &&
+        s->walker_create.highest_walker_id != NULL &&
+        s->host->game_random_generator.values != NULL &&
+        s->host->game_random_generator.pool != NULL &&
+        s->host->game_random_generator.pool_index != NULL;
+}
+
+static int32_t herd_allocate(void *data, int32_t type, int32_t mode,
+    int32_t orientation, int32_t x, int32_t y)
+{
+    PharaohWindowsSimulation *const s = data;
+    PharaohFormationTotalsRecord *formations =
+        native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    return pharaoh_formation_allocate_group(formations, (uint16_t)type, mode,
+        orientation, (uint16_t)x, (uint16_t)y);
+}
+
+static uint32_t herd_terrain_allowed(void *data, uint32_t terrain, int8_t mode)
+{
+    return pharaoh_editor_terrain_kind_result(
+        &((PharaohWindowsSimulation *)data)->animal_terrain, terrain, mode);
+}
+
+static int32_t herd_create(void *data, uint8_t owner, int32_t type, int32_t x,
+    int32_t y, int8_t direction)
+{
+    return pharaoh_walker_create(&((PharaohWindowsSimulation *)data)->walker_create,
+        owner, type, x, y, direction);
+}
+
+/* Complete C translation of Pharaoh.exe 0x00482A90 (set, ORs 0x80) and
+   0x00482B50 (clear, ANDs 0x7F); the two differ only in that operation.
+   They flag the square around (x, y) in the byte grid 0x00B67D1C and leave
+   the scan cells 0x00D3B4E0 (row), 0x00D3B4E4 (column) and 0x00BC9768
+   (offset) as the native does. */
+static void native_land_flag(PharaohWindowsSimulation *s, int32_t x, int32_t y,
+    int32_t size, int32_t radius, int set)
+{
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    uint8_t *grid = pharaoh_saved_scene_native_address(s->saved, 0x00B67D1Cu,
+        228u * 228u);
+    int32_t x0 = x - radius, y0 = y - radius;
+    int32_t x1 = x + size + radius - 1, y1 = y + size + radius - 1;
+    uint32_t offset;
+    if (grid == NULL) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 >= g->width) x1 = g->width - 1;
+    if (y1 >= g->height) y1 = g->height - 1;
+    offset = (uint32_t)(g->grid_start + y0 * 228 + x0);
+    s->g.service_row = (uint32_t)y0;
+    s->g.service_cursor = offset;
+    if (y0 > y1) return;
+    s->g.service_row = (uint32_t)(y1 + 1);
+    for (int32_t row = y0; row <= y1; ++row) {
+        s->g.service_column = (uint32_t)x0;
+        if (x0 <= x1) {
+            for (int32_t column = x0; column <= x1; ++column, ++offset)
+                grid[offset] = set ? (uint8_t)(grid[offset] | 0x80u) :
+                    (uint8_t)(grid[offset] & 0x7fu);
+            s->g.service_column = (uint32_t)(x1 + 1);
+        }
+        offset += (uint32_t)(x0 - x1 + 227);
+    }
+    s->g.service_cursor = offset;
+}
+
+static void native_land_mark(void *data, int32_t x, int32_t y, int32_t size,
+    int32_t radius)
+{ native_land_flag(data, x, y, size, radius, 1); }
+
+static void native_land_unmark(void *data, int32_t x, int32_t y, int32_t size,
+    int32_t radius)
+{ native_land_flag(data, x, y, size, radius, 0); }
+
+static void *cell(const PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes)
+{
+    return pharaoh_saved_scene_native_address(s->saved, address, bytes);
+}
+
+int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *s,
+    uint32_t native_address, const PharaohWindowsSimulationMapLoadCells *cells)
+{
+    PharaohRandomGeneratorContext *random;
+    const PharaohSavedSceneViews *v;
+    const PharaohSavedGameGeometry *geometry;
+    if (s == NULL || s->saved == NULL || s->scene == NULL) return 0;
+    random = &s->host->game_random_generator;
+    v = &s->saved->view;
+    geometry = pharaoh_mission_scene_geometry(s->scene);
+    switch (native_address) {
+    case 0x004860D0u:
+        if (s->vegetation.land_base == NULL || s->land_routing.search_count == NULL)
+            return 0;
+        pharaoh_map_vegetation_grow_live(&s->vegetation);
+        return 1;
+    case 0x004BBC10u: {
+        const PharaohFloodWalkerSpawnContext c = {
+            .suppressed = (const int32_t *)(const void *)&s->messages.editor_active,
+            .spawn_x = cell(s, 0x00784B74u, 16u), .spawn_y = cell(s, 0x00784B84u, 16u),
+            .pool_index = random->pool_index, .pool = random->pool,
+            .iv1 = random->values != NULL ? &random->values->seed_1 : NULL,
+            .iv2 = random->values != NULL ? &random->values->seed_2 : NULL,
+            .random1_15 = random->values != NULL ? &random->values->random_1_15_bit : NULL,
+            .random1_7 = random->values != NULL ? &random->values->random_1_7_bit : NULL,
+            .random1_3 = random->values != NULL ? &random->values->random_1_3_bit : NULL,
+            .random2_15 = random->values != NULL ? &random->values->random_2_15_bit : NULL,
+            .random2_7 = random->values != NULL ? &random->values->random_2_7_bit : NULL,
+            .random2_3 = random->values != NULL ? &random->values->random_2_3_bit : NULL,
+            .create = &s->walker_create, .crt_random = s->random, .walkers = v->walkers};
+        if (!walker_create_ready(s) || c.spawn_x == NULL || c.spawn_y == NULL ||
+            s->random == NULL) return 0;
+        names_load(s);
+        pharaoh_flood_spawn_walkers(&c);
+        names_store(s);
+        return 1;
+    }
+    case 0x004BB3F0u: {
+        const PharaohHerdInitializeLive c = {
+            .difficulty = cell(s, 0x00784CB0u, 4u), .variant = cell(s, 0x00784B94u, 2u),
+            .suppress = (const int32_t *)(const void *)&s->messages.editor_active,
+            .wide_rules = herd_wide_rules, .short_rules = herd_short_rules,
+            .short_x = cell(s, 0x00784B64u, 8u), .short_y = cell(s, 0x00784B6Cu, 8u),
+            .wide_x = cell(s, 0x00784CC0u, 16u), .wide_y = cell(s, 0x00784CD0u, 16u),
+            .short_offsets = herd_short_offsets,
+            .wide_offsets = (const PharaohHerdSpawnOffset *)(const void *)animal_spots,
+            .terrain = v->terrain, .grid_origin = &geometry->grid_start,
+            .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+            .walkers = v->walkers, .random = random, .user_data = s,
+            .allocate = herd_allocate, .terrain_allowed = herd_terrain_allowed,
+            .create = herd_create};
+        if (!walker_create_ready(s) || c.difficulty == NULL || c.variant == NULL ||
+            c.short_x == NULL || c.short_y == NULL || c.wide_x == NULL ||
+            c.wide_y == NULL || c.formations == NULL ||
+            s->animal_terrain.mode_allowed == NULL) return 0;
+        names_load(s);
+        pharaoh_herds_initialize_live(&c);
+        names_store(s);
+        return 1;
+    }
+    case 0x0046D480u: {
+        PharaohNativeSettlementContext c = {
+            .buildings = (uint8_t *)(void *)v->buildings,
+            .highest_building = s->lifecycle.highest_building_id,
+            .terrain = v->terrain, .building_ids = v->building_ids,
+            .images = (int32_t *)(void *)v->images,
+            .tile_variant = native(s, PHARAOH_SCENE_NATIVE_RANDOM_GRID, 228u * 228u),
+            .map_width = &geometry->width, .map_height = &geometry->height,
+            .grid_start = &geometry->grid_start, .grid_row_skip = &geometry->grid_border,
+            .map_editor_mode = (const int32_t *)(const void *)&s->messages.editor_active,
+            .hut_image = cell(s, 0x00784CA4u, 4u), .meeting_image = cell(s, 0x00784CA8u, 4u),
+            .crops_image = cell(s, 0x00784CACu, 4u),
+            .native_group = (const int32_t *)(const void *)
+                &s->host->sprite_tags[452].image_index, /* 0x00F569D4 */
+            .crops_group = (const int32_t *)(const void *)
+                &s->host->sprite_tags[325].image_index, /* 0x00F565DC */
+            .players = (uint8_t *)(void *)v->players,
+            .current_player = (const uint32_t *)(const void *)v->current_player,
+            .meeting_count = s->lifecycle.well_count,     /* 0x0078D7F0 */
+            .meeting_scan_count = s->lifecycle.well_index, /* 0x0078D7F4 */
+            .meeting_ids = cell(s, 0x0078D9A8u, 1000u),
+            .distance_x = cells != NULL ? (int32_t *)(void *)cells->distance_x : NULL,
+            .distance_y = cells != NULL ? (int32_t *)(void *)cells->distance_y : NULL,
+            .user = s, .clear_tiles = merge_clear, .allocate = merge_allocate,
+            .land_mark = native_land_mark, .land_unmark = native_land_unmark};
+        if (c.highest_building == NULL || c.tile_variant == NULL || c.hut_image == NULL ||
+            c.meeting_image == NULL || c.crops_image == NULL || c.current_player == NULL ||
+            c.meeting_count == NULL || c.meeting_scan_count == NULL ||
+            c.meeting_ids == NULL || c.distance_x == NULL || c.distance_y == NULL ||
+            s->tiles.surface == NULL || s->allocation.surface == NULL ||
+            s->host->sprite_tags == NULL) return 0;
+        pharaoh_native_settlements_build(&c);
+        return 1;
+    }
+    default:
+        return 0;
+    }
 }

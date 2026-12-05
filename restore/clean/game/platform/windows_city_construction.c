@@ -501,6 +501,13 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     return m;
 }
 
+void pharaoh_windows_city_construction_distance_cells(
+    PharaohWindowsCityConstruction *m, uint32_t **x, uint32_t **y)
+{
+    *x = m != NULL ? &m->distance_x : NULL;
+    *y = m != NULL ? &m->distance_y : NULL;
+}
+
 void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *m)
 {
     if(m==NULL) return;

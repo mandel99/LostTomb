@@ -36,6 +36,10 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     PharaohWindowsSimulation *simulation,
     const PharaohWindowsCityConstructionCells *cells);
 void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *construction);
+/* The DWORD scratch cells 0x00D3B4FC (x) and 0x00D3B4F8 (y), which the
+   native-settlement pass 0x0046D480 shares with the construction alerts. */
+void pharaoh_windows_city_construction_distance_cells(
+    PharaohWindowsCityConstruction *construction, uint32_t **x, uint32_t **y);
 
 /* Fill the construction members shared by the build popup and sidebar. */
 void pharaoh_windows_city_construction_bind_selection(

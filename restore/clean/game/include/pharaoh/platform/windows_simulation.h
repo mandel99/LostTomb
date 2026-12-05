@@ -121,4 +121,15 @@ struct PharaohMessageTokenContext;
 int32_t pharaoh_windows_simulation_bind_invasion_tokens(PharaohWindowsSimulation *simulation,
     struct PharaohMessageTokenContext *context);
 
+/* The four map-load steps the custom map load 0x004DE600 runs with the
+   simulation's own owners: 0x004BBC10 (flood walkers), 0x004BB3F0 (herds),
+   0x0046D480 (native settlements) and 0x004860D0 (vegetation). distance_x/y
+   are the scratch cells 0x00D3B4FC/0x00D3B4F8 the construction unit holds.
+   Returns 0, and runs nothing, while an owner of the step is unbound. */
+typedef struct PharaohWindowsSimulationMapLoadCells {
+    uint32_t *distance_x, *distance_y;
+} PharaohWindowsSimulationMapLoadCells;
+int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *simulation,
+    uint32_t native_address, const PharaohWindowsSimulationMapLoadCells *cells);
+
 #endif

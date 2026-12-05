@@ -10,6 +10,7 @@
 #include "pharaoh/core/crt_random.h"
 #include "pharaoh/map/routing_search.h"
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/scenario/map_load_reset_live.h"
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/population/health_coverage.h"
 #include "pharaoh/ui/city_pending_actions.h"
@@ -702,6 +703,49 @@ int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *r,int32_t step)
     b=&r->initialize_operations.step[step];
     if(b->apply==NULL) return 0;
     b->apply(b->user_data);
+    return 1;
+}
+/* 0x004D5980. Every cell is the one the saved-game load 0x004D52A0 writes:
+   the version 0x00E945C0, the revalidation flag 0x00BCA30C and the type-0xB6
+   count 0x00BCB9B0 come from the initializer, the rest from storage. */
+int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *r,
+    struct PharaohEventRandomState *event_random, void *user,
+    void (*update_map)(void *user))
+{
+    static const int32_t rows=SCENE_ROWS;
+    const PharaohSavedSceneViews *v;
+    uint8_t *manager;
+    PharaohMapLoadResetContext c;
+    if(r==NULL||event_random==NULL||update_map==NULL) return 0;
+    v=&r->saved.view;
+    manager=pharaoh_saved_scene_native_address(&r->saved,0x00785D70u,4u+150u*0x7cu);
+    memset(&c,0,sizeof c);
+    c.images=v->images;c.terrain=v->terrain;
+    c.scratch=(uint32_t *)(void *)v->variation_tag; /* 0x00A43EAC */
+    c.row_count=&rows;c.row_x_start=r->row_x_start;c.row_x_end=r->row_x_end;
+    c.row_start_offset=r->row_start;c.flood_settings=v->floodplain_settings;
+    c.version=r->initialize.file_version;
+    c.pending=r->initialize.flood_revalidation_pending;
+    c.surface=&r->surface;c.width=&r->geometry.width;c.height=&r->geometry.height;
+    c.flood_build=&r->flood_build;
+    c.event_count=(const int32_t *)(const void *)manager;
+    c.events=manager!=NULL?(PharaohScenarioEvent *)(void *)(manager+4):NULL;
+    c.event_random=event_random;
+    c.entry_x=pharaoh_saved_scene_native_address(&r->saved,0x00784C60u,2u);
+    c.entry_y=pharaoh_saved_scene_native_address(&r->saved,0x00784C62u,2u);
+    c.assets=&r->monument_assets;c.players=(uint8_t *)(void *)v->players;
+    c.player=v->current_player;c.empire=&r->empire_images;
+    c.hit_objects=(PharaohEmpireHitObject *)(void *)v->empire_objects;
+    c.route_views=pharaoh_saved_scene_native_address(&r->saved,0x0077DE6Fu,60u*0x6au);
+    c.view=&r->view;c.buildings=v->buildings;c.highest_id=r->records.highest_building;
+    c.type_b6_count=r->initialize.warship_wharf_count;
+    c.user=user;c.update_map=update_map;
+    if(c.images==NULL||c.terrain==NULL||c.scratch==NULL||c.flood_settings==NULL||
+       c.version==NULL||c.pending==NULL||manager==NULL||c.entry_x==NULL||
+       c.entry_y==NULL||c.players==NULL||c.player==NULL||c.hit_objects==NULL||
+       c.route_views==NULL||c.buildings==NULL||c.highest_id==NULL||
+       c.type_b6_count==NULL) return 0;
+    pharaoh_map_load_reset_live(&c);
     return 1;
 }
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *r)
