@@ -1,4 +1,5 @@
 #include "pharaoh/ui/settings_actions.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 
@@ -27,7 +28,7 @@ void pharaoh_settings_post_fullscreen(PharaohSettingsActionState *state)
 {
     (void)state->post_message(state->platform_context,
         state->window_handle, 0x100, 0x75, 0);
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->redraw_requested = 1;
 }
 
@@ -38,7 +39,7 @@ void pharaoh_settings_post_display_mode(PharaohSettingsActionState *state)
     if (selection >= 1 && selection <= 3)
         (void)state->post_message(state->platform_context,
             state->window_handle, 0x100, 0x75u + selection, 0);
-    state->current_window = 1;
+    state->current_window = WindowCity;
 }
 
 /* Complete hot-C owner of native 0x00402CC0, all thirteen jump-table cases. */
@@ -51,7 +52,7 @@ void pharaoh_settings_option_toggle(PharaohSettingsActionState *state)
         return;
     }
     const uint32_t flags = state->option_flags;
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->redraw_requested = 1;
     state->saved_option_flags = flags;
 }
@@ -90,7 +91,7 @@ void pharaoh_settings_sound_cancel(PharaohSettingsActionState *state)
         settings->sound_speech_volume, ops);
     pharaoh_digital_sound_set_speech_volume(sound,
         settings->sound_speech_volume, ops);
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->redraw_requested = 1;
 }
 
@@ -198,7 +199,7 @@ void pharaoh_settings_speed_cancel(PharaohSettingsActionState *state)
     const int32_t scroll = state->defaults->scroll_speed;
     state->settings->game_speed = speed;
     state->settings->scroll_speed = scroll;
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->redraw_requested = 1;
 }
 
@@ -213,14 +214,14 @@ void pharaoh_settings_scroll_speed_adjust(PharaohSettingsActionState *state)
 /* Complete hot-C owner of native 0x004EA760. */
 void pharaoh_settings_return_to_city(PharaohSettingsActionState *state)
 {
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->redraw_requested = 1;
 }
 
 /* Complete hot-C owner of native 0x00402BC0. */
 void pharaoh_settings_sound_open(PharaohSettingsActionState *state)
 {
-    state->current_window = 0x0b;
+    state->current_window = WindowSoundOptions;
     state->dropdown_latch = 0;
     state->redraw_requested = 1;
 }
@@ -229,7 +230,7 @@ void pharaoh_settings_sound_open(PharaohSettingsActionState *state)
 void pharaoh_settings_options_open(PharaohSettingsActionState *state)
 {
     const uint32_t flags = state->saved_option_flags;
-    state->current_window = 0x56;
+    state->current_window = WindowGameOptions;
     state->option_flags = flags;
     state->display_latch = 0;
     state->redraw_requested = 1;
@@ -238,7 +239,7 @@ void pharaoh_settings_options_open(PharaohSettingsActionState *state)
 /* Complete hot-C owner of native 0x00402E30. */
 void pharaoh_settings_speed_open(PharaohSettingsActionState *state)
 {
-    state->current_window = 0x0c;
+    state->current_window = WindowSpeedOptions;
     state->dropdown_latch = 0;
     state->redraw_requested = 1;
 }
@@ -259,7 +260,7 @@ void pharaoh_settings_sound_apply(PharaohSettingsActionState *state)
     defaults->effects_volume = settings->sound_effects_volume;
     defaults->city_enabled = settings->sound_city_enabled;
     defaults->city_volume = settings->sound_city_volume;
-    state->current_window = 11;
+    state->current_window = WindowSoundOptions;
     state->sound_latch = 0;
     state->redraw_requested = 1;
 }
@@ -271,7 +272,7 @@ void pharaoh_settings_speed_apply(PharaohSettingsActionState *state)
     const int32_t scroll = state->settings->scroll_speed;
     state->defaults->game_speed = speed;
     state->defaults->scroll_speed = scroll;
-    state->current_window = 12;
+    state->current_window = WindowSpeedOptions;
     state->speed_latch = 0;
     state->redraw_requested = 1;
 }

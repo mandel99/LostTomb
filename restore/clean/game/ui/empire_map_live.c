@@ -1,4 +1,5 @@
 #include "pharaoh/ui/empire_map_live.h"
+#include "pharaoh/ui/window_ids.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
@@ -46,7 +47,7 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
         PharaohEmpireObjectRecord *o=&c->objects[i];if(!o->in_use)break;if(o->kind>=4)continue;
         int32_t x=word(o,4),y=word(o,6),id=o->image_id;
         if(o->kind==2){centered(c,o->name_id,sx(c,x),sy(c,y),0);centered(c,o->name_id,sub(sx(c,x),1),sub(sy(c,y),1),shadow);continue;}
-        if(o->kind==3){if(*c->window==0x14)continue;
+        if(o->kind==3){if(*c->window==WindowWorldMap)continue;
             number(c,o->invasion_path_id,sub(sx(c,x),8),sub(sy(c,y),10),0);
             number(c,o->invasion_path_id,sub(sx(c,x),9),sub(sy(c,y),9),0xffff);
             number(c,o->invasion_years,add(sx(c,x),16),sub(sy(c,y),10),0);
@@ -68,12 +69,12 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
             int32_t bid=add(base,frame);sprite(c,bid,bx,sub(by,img(c,bid)->height));
         }
     }
-    if(*c->window==0x15){
+    if(*c->window==WindowEditorEmpireMap){
         PharaohEmpireObjectRecord *o=&c->objects[*c->selected_object];
         int32_t x=word(o,*c->expanded?0x14:4),y=word(o,*c->expanded?0x16:6);
         if(o->in_use){int32_t w=o->kind==2?90:add(img(c,o->image_id)->width,8),h=o->kind==2?20:add(img(c,o->image_id)->height,8);c->dashed_rect(u,sub(sx(c,x),4),sub(sy(c,y),4),w,h);}
     }
-    if(*c->window==0x15){
+    if(*c->window==WindowEditorEmpireMap){
         for(int32_t i=0;i<50;i++){
             PharaohEmpireRouteRecord *r=&c->routes[i];if(r->point_count<2)r->in_use=0;if(!r->in_use)continue;
             if(i==*c->selected_route&&(*c->editor_mode==14||*c->editor_mode==15)){

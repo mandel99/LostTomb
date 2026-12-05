@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/core/static_objects.h"
@@ -150,8 +151,8 @@ static void resize_popup(const PharaohCityBuildSelectionContext *c)
 void pharaoh_city_sidebar_build_click(const PharaohCityBuildSelectionContext *c)
 {
     const PharaohConstructionInputContext *input = c->construction;
-    if (*input->current_window == 6 && *c->menu->editor_active == 1) return;
-    *input->current_window = 6;
+    if (*input->current_window == WindowCityBuildMenu && *c->menu->editor_active == 1) return;
+    *input->current_window = WindowCityBuildMenu;
     *c->menu->selected_category = signed_bits(*c->button_parameter);
     if (*c->button_parameter == 1 && *c->scenario_mode == 1)
         *c->menu->selected_category = 13;
@@ -195,12 +196,12 @@ void pharaoh_city_build_menu_set_type(const PharaohCityBuildSelectionContext *c)
 
     switch (category) {
         case 0x0e:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             *c->editor_brush_size = add(selection, -1);
             reset_drag(c);
             return;
         case 0x25:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             *c->editor_animal = (int16_t)((uint32_t)selection - 1u);
             reset_drag(c);
             return;
@@ -211,24 +212,24 @@ void pharaoh_city_build_menu_set_type(const PharaohCityBuildSelectionContext *c)
                 case 3: select_editor_pair(c, 0x1d, 0xc5); break;
                 case 4: select_editor_pair(c, 0x1b, 8); break;
             }
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             reset_drag(c);
             return;
         case 0x0f:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             *c->editor_entry_point = selection;
             if (selection == 1) select_editor_pair(c, 0x0f, 0x7f);
             else if (selection == 2) select_editor_pair(c, 0x10, 0x80);
             reset_drag(c);
             return;
         case 0x12:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             if (selection == 1) select_editor_pair(c, 0x12, 0x82);
             else if (selection == 2) select_editor_pair(c, 0x13, 0x83);
             reset_drag(c);
             return;
         case 0x13:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             if (selection == 1) select_editor_pair(c, 0x15, 0x58);
             else if (selection == 2) select_editor_pair(c, 0x16, 0x59);
             else if (selection == 3) select_editor_pair(c, 0x17, 0x5d);
@@ -248,24 +249,24 @@ void pharaoh_city_build_menu_set_type(const PharaohCityBuildSelectionContext *c)
                 select_editor_pair(c, 0x1f, 0xd6);
                 *c->editor_other_point = add(selection, -16);
             }
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             reset_drag(c);
             return;
         case 0x11:
             select_editor_pair(c, 0x0d, 0x7e);
             *c->editor_invasion_point = selection;
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             reset_drag(c);
             return;
         case 0x10:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             if (selection == 1) select_editor_pair(c, 0x0b, 0x7b);
             else if (selection == 2) select_editor_pair(c, 0x0c, 0x7c);
             else if (selection == 3) select_editor_pair(c, 9, 0x81);
             reset_drag(c);
             return;
         case 0:
-            *input->current_window = 1;
+            *input->current_window = WindowCity;
             tool = c->menu->types[(uint32_t)selection - 1u];
             *input->tool = tool;
             *c->editor_category = tool == 0xc6 ? 0x1e : tool == 0xdf ? 0x21 : 5;
@@ -397,7 +398,7 @@ ordinary_flags:
             break;
     }
 selected:
-    *input->current_window = 1;
+    *input->current_window = WindowCity;
     reset_drag(c);
 }
 
@@ -443,7 +444,7 @@ uint32_t pharaoh_city_build_menu_handle_input(
 void pharaoh_city_sidebar_collapse(const PharaohCitySidebarActionContext *c)
 {
     *c->slide_step = 0;
-    *c->current_window = 2;
+    *c->current_window = WindowCitySidebarSlide;
     pharaoh_city_view_set_viewport_without_sidebar(c->view);
     pharaoh_city_view_check_camera_boundaries(c->view);
     (void)pharaoh_native_return_zero_0047d350();
@@ -452,7 +453,7 @@ void pharaoh_city_sidebar_collapse(const PharaohCitySidebarActionContext *c)
 
 void pharaoh_city_overlay_menu_open(const PharaohCitySidebarActionContext *c)
 {
-    *c->current_window = 8;
+    *c->current_window = WindowCityOverlayMenu;
     *c->popup_count = 20;
     *c->popup_y_offset = 40;
     *c->popup_width = 12;
@@ -492,11 +493,11 @@ void pharaoh_city_hotkey_toggle_overlay(const PharaohCityHotkeyContext *c,
     int32_t overlay)
 {
     const uint8_t window = *c->current_window;
-    if (window == 30 || window == 73 || window == 31 || window == 32)
-        *c->current_window = 1;
-    else if (window == 18 || window == 35) {
-        if (*c->message_return_window != 1) return;
-    } else if (window != 1) return;
+    if (window == WindowLegionCommand || window == WindowFortLegionCommand || window == WindowTransportCommand || window == WindowWarshipCommand)
+        *c->current_window = WindowCity;
+    else if (window == 18 || window == WindowTooltip) {
+        if (*c->message_return_window != WindowCity) return;
+    } else if (window != WindowCity) return;
 
     if (*c->overlay == overlay) {
         *c->previous_overlay = overlay;
@@ -513,17 +514,17 @@ PharaohPercentageScaleStatus pharaoh_city_hotkey_show_advisor(
     const PharaohCityHotkeyContext *c, uint32_t advisor)
 {
     const uint8_t window = *c->current_window;
-    if (window == 30 || window == 73 || window == 31 || window == 32)
-        *c->current_window = 1;
-    else if (window == 7) {
+    if (window == WindowLegionCommand || window == WindowFortLegionCommand || window == WindowTransportCommand || window == WindowWarshipCommand)
+        *c->current_window = WindowCity;
+    else if (window == WindowAdvisors) {
         if (*c->advisors->active_advisor == advisor) {
-            *c->current_window = 1;
+            *c->current_window = WindowCity;
             *c->redraw = 1;
             c->advisors->gift_notification_banks[
                 *c->advisors->initialize->current_player * UINT32_C(0x49D8)] = 0;
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
-    } else if (window != 1) return PHARAOH_PERCENTAGE_SCALE_VALUE;
+    } else if (window != WindowCity) return PHARAOH_PERCENTAGE_SCALE_VALUE;
     *c->button_parameter = advisor;
     return pharaoh_advisors_show_checked(c->advisors);
 }
@@ -532,8 +533,8 @@ void pharaoh_city_hotkey_go_to_bookmark(const PharaohCityHotkeyContext *c,
     int32_t bookmark)
 {
     const uint8_t window = *c->current_window;
-    if (window == 30 || window == 73) *c->current_window = 1;
-    else if (window != 1) return;
+    if (window == WindowLegionCommand || window == WindowFortLegionCommand) *c->current_window = WindowCity;
+    else if (window != WindowCity) return;
     if (bookmark >= 0 && bookmark < 5 && c->bookmarks[bookmark * 2] >= 0) {
         pharaoh_city_view_focus_tile(c->view, c->bookmarks[bookmark * 2],
             c->focus_x, c->focus_y);
@@ -659,12 +660,12 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
     const PharaohCityIngameDispatchContext *c)
 {
     const uint8_t window = *c->current_window;
-    if (window != 1 && window != 3 && window != 6 && window != 18)
+    if (window != WindowCity && window != WindowCityTopMenu && window != WindowCityBuildMenu && window != 18)
         return input_result(PHARAOH_CITY_INPUT_OTHER_WINDOW);
     dispatcher_prefix(c);
     prepare_image_input(c);
 
-    if (window == 3) {
+    if (window == WindowCityTopMenu) {
         const PharaohMenuBarFocusRecord *headers = *c->editor_active == 1 ?
             c->editor_headers : c->game_headers;
         if (pharaoh_menu_dropdown_handle_input(c->dropdown, headers, 4) == 0 &&
@@ -676,9 +677,9 @@ PharaohCityIngameResult pharaoh_city_ingame_dispatch(
             (void)problem_mouse(c, *c->expanded_x, 24);
         return input_result(PHARAOH_CITY_INPUT_HANDLED);
     }
-    if (window == 6) {
+    if (window == WindowCityBuildMenu) {
         if (*c->frame->right_released != 0) {
-            *c->current_window = 1;
+            *c->current_window = WindowCity;
             *c->redraw = 1;
             return input_result(PHARAOH_CITY_INPUT_HANDLED);
         }

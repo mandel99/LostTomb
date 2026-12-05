@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_live.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -485,7 +486,7 @@ int32_t pharaoh_building_info_live_initialize(const PharaohBuildingInfoLiveInitC
     ui->window->tile_y=*c->cursor_tile_y;ui->window->tile_x=*c->cursor_tile_x;
     *ui->focus_secondary=0;*ui->focus_primary=0;*ui->focus_building=0;
     ui->window->first_draw=1;ui->window->orders_shown=0;
-    *ui->current_window=9;*ui->redraw_requested=1;
+    *ui->current_window=WindowBuildingInfo;*ui->redraw_requested=1;
     const int32_t grid=add32(add32(*c->cursor_tile_x,mul32(*c->cursor_tile_y,228)),*c->grid_start);
     ui->window->building_id=c->building_ids[grid];
     ui->window->details.rubble_type=c->rubble_types[grid];
@@ -495,7 +496,7 @@ int32_t pharaoh_building_info_live_initialize(const PharaohBuildingInfoLiveInitC
     if(info_building(ui)->building_type==215)
         ui->window->building_id=pharaoh_building_subtype(ui->buildings,ui->window->building_id);
     ui->window->details.canal=c->canals[grid];ui->window->details.groundwater=(int32_t)(c->terrain[grid]&0x80u);
-    if(ui->window->building_id&&info_building(ui)->state==0){*ui->current_window=1;return 0;}
+    if(ui->window->building_id&&info_building(ui)->state==0){*ui->current_window=WindowCity;return 0;}
     ops->rebuild_resources(ops->user_data);progress_report(c);
     ui->window->mode=1;ui->window->selection=0;
     const int32_t kind=terrain_kind(c,grid);
@@ -568,7 +569,7 @@ static void right_click(PharaohBuildingInfoLiveContext *c)
         const PharaohNativeLegionRecord *f=&c->formations[c->window->formation_id];
         if(f->member_count) {
             if(f->strength_class==13&&f->movement_mode==0) {
-                *c->current_window=73;*c->redraw_requested=1;return;
+                *c->current_window=WindowFortLegionCommand;*c->redraw_requested=1;return;
             }
             if(f->movement_mode!=6) {
                 switch(f->movement_mode) {
@@ -578,11 +579,11 @@ static void right_click(PharaohBuildingInfoLiveContext *c)
                 default:break;
                 }
                 c->operations->legion_order(c->operations->user_data);
-                *c->current_window=30;*c->redraw_requested=1;return;
+                *c->current_window=WindowLegionCommand;*c->redraw_requested=1;return;
             }
         }
     }
-    *c->current_window=1;*c->redraw_requested=1;
+    *c->current_window=WindowCity;*c->redraw_requested=1;
 }
 static void walker_list_input(PharaohBuildingInfoLiveContext *c)
 {

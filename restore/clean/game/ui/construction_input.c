@@ -1,4 +1,5 @@
 #include "pharaoh/ui/construction_input.h"
+#include "pharaoh/ui/window_ids.h"
 
 void pharaoh_construction_begin(const PharaohConstructionInputContext *c)
 {
@@ -25,10 +26,10 @@ void pharaoh_construction_begin(const PharaohConstructionInputContext *c)
 
 uint32_t pharaoh_construction_cancel_live(const PharaohConstructionInputContext *c)
 {
-    uint32_t changed=*c->current_window!=1;
+    uint32_t changed=*c->current_window!=WindowCity;
     if(*c->tool!=0) changed=1;
     const int32_t ferry=*c->ferry_state;
-    *c->current_window=1;*c->tool=0;*c->drag_started=0;
+    *c->current_window=WindowCity;*c->tool=0;*c->drag_started=0;
     *c->start_x=0;*c->end_x=0;*c->start_y=0;*c->end_y=0;
     if(ferry==1)
         pharaoh_construction_ferry_cancel(c->ferry_state,c->buildings,*c->ferry_first_building);

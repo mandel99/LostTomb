@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_pending_actions.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/ui/window_layout_key.h"
@@ -80,7 +81,7 @@ void pharaoh_city_messages_sort(const PharaohCityPendingMessageContext *c)
 void pharaoh_city_message_list_open(const PharaohCityPendingMessageContext *c)
 {
     pharaoh_city_messages_sort(c);
-    *c->current_window = 17;
+    *c->current_window = WindowMessageList;
     *c->redraw = 1;
 }
 
@@ -133,7 +134,7 @@ void pharaoh_city_problem_locate(const PharaohCityPendingMessageContext *c)
         }
         pharaoh_city_view_focus_tile(c->view, signed_bits(tile),
             c->focus_x, c->focus_y);
-        *c->current_window = 1;
+        *c->current_window = WindowCity;
         *c->redraw = 1;
         return;
     }
@@ -352,10 +353,10 @@ uint8_t pharaoh_city_pending_draw_background(
     else if (*c->redraw == 0) return 1;
     const uint32_t window = *c->modal_active != 0 ?
         *c->modal_return_window : *c->current_window;
-    if (window == 1)
+    if (window == WindowCity)
         pharaoh_sidebar_draw_background(c->sidebar, c->sidebar_operations);
-    else if (window == 6) pharaoh_city_build_popup_draw_background(c);
-    else if (window != 2 && window != 18) return 0;
+    else if (window == WindowCityBuildMenu) pharaoh_city_build_popup_draw_background(c);
+    else if (window != WindowCitySidebarSlide && window != 18) return 0;
     *c->redraw = 0;
     return 1;
 }
@@ -388,7 +389,7 @@ uint8_t pharaoh_city_sidebar_slide(const PharaohCitySidebarSlideContext *c)
             pharaoh_city_view_set_viewport_with_sidebar(c->view);
             *c->collapsed = 0;
         }
-        *c->current_window = 1;
+        *c->current_window = WindowCity;
         pharaoh_city_view_check_camera_boundaries(c->view);
         return pharaoh_city_pending_draw_background(c->background, 1);
     }
@@ -430,7 +431,7 @@ uint8_t pharaoh_city_sidebar_slide(const PharaohCitySidebarSlideContext *c)
 
 void pharaoh_city_sidebar_slide_input(const PharaohCityIngameDispatchContext *c)
 {
-    if (*c->current_window != 2) return;
+    if (*c->current_window != WindowCitySidebarSlide) return;
     *c->keyboard_field = 0;
     *c->image_focus = 0;
     *c->arrow_focus = 0;

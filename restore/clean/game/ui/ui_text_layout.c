@@ -1,4 +1,5 @@
 #include "pharaoh/ui/ui_text_layout.h"
+#include "pharaoh/ui/window_ids.h"
 #include <stddef.h>
 
 static int32_t add(int32_t a, int32_t b)
@@ -18,7 +19,7 @@ static void prepare(const PharaohUiTextLayoutContext *context,
     *relative_y = sub(y, origin_y);
     const int32_t window = *context->window_id;
     const int32_t key = pharaoh_ui_layout_window_key(window,
-        window == 7 ? *context->window_seven_layout_base : 0);
+        window == WindowAdvisors ? *context->window_seven_layout_base : 0);
     PharaohUiLayoutNode *const node = pharaoh_ui_layout_find(
         context->layout->state->entries, 1, key, *relative_x, *relative_y);
     if (node != NULL) {

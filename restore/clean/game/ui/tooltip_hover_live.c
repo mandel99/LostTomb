@@ -1,4 +1,5 @@
 #include "pharaoh/ui/tooltip_hover_live.h"
+#include "pharaoh/ui/window_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184, "walker stride");
@@ -151,13 +152,13 @@ int32_t pharaoh_tooltip_handle_hover_live(PharaohTooltipHoverLive *c) {
     case 0x0d: case 0x10: return 0;
     case 0x14: case 0x15: {
         uint8_t flag=0; /* output-only in the existing trade tooltip owners */
-        v=window==0x14?c->empire_resource(c->user,&flag):c->editor_resource(c->user,&flag);
+        v=window==WindowWorldMap?c->empire_resource(c->user,&flag):c->editor_resource(c->user,&flag);
         if (v) v=add32(v,0x85);
         else {
             image=*c->image_focus;
             if (image==12) v=0x46;
             else if (between(image,10,29)) v=sub32(image,9);
-            else if (window==0x15) {
+            else if (window==WindowEditorEmpireMap) {
                 focus=*c->focus;
                 if (between(focus,1,8)) v=add32(focus,0x9d);
                 else if (focus==10) v=0xa6;

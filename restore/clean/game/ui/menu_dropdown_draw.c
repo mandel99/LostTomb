@@ -1,4 +1,5 @@
 #include "pharaoh/ui/menu_dropdown_draw.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/static_objects.h"
 
 static int16_t word(uint32_t bits)
@@ -16,7 +17,7 @@ static int32_t add(int32_t a,int32_t b)
 /* Complete old mixed Unit00397 algorithm with explicit observed cells. */
 void pharaoh_menu_dropdown_draw(const PharaohMenuDropdownDrawContext *c)
 {
-    if(*c->menu->current_window!=3 || *c->menu->selected_header==0) return;
+    if(*c->menu->current_window!=WindowCityTopMenu || *c->menu->selected_header==0) return;
     const PharaohMenuBarFocusRecord *const header=*c->menu->active_header;
     *c->current_item=*c->header_items;
     const int16_t count=*c->header_count;

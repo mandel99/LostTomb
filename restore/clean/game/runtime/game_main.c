@@ -1,5 +1,6 @@
 /* Game entry point and message loop. */
 #include "pharaoh/runtime/game_main.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <string.h>
 
@@ -53,7 +54,7 @@ static void initialise(const PharaohGameMainContext *c, const PharaohGameMainOpe
     }
     *c->g_6fdcb8 = 0;
     o->step(o->user_data, PHARAOH_MAIN_MAIN_MENU);
-    *c->window_id = 0x44;
+    *c->window_id = WindowLogoVideo;
     *c->redraw = 1;
     o->step(o->user_data, PHARAOH_MAIN_SHOW_WINDOW);
     *c->game_running = 1;

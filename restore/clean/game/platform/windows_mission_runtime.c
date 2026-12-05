@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/file_exists_media_fallback.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_simulation.h"
@@ -650,7 +651,7 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
         r->image_count=(int32_t)h->loaded_libraries->next_image;
         b->current_window_id=*r->window;
         b->redraw_requested=h->graphics.redraw_requested;
-        if(b->current_window_id==1) return;
+        if(b->current_window_id==WindowCity) return;
     }
     if(r->io_failed || pharaoh_mission_scene_status(r->scene)<0) {
         /* One report: a briefing that cannot load leaves the screen frozen. */
@@ -677,7 +678,7 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
     r->input.right_pressed=right_pressed;r->input.left_down=left_down;
     const PharaohBriefingWindowInputOperations input={r,handle_buttons,has_choices,handle_scroll};
     pharaoh_briefing_window_input(*r->window,b->panel_x,b->panel_y,&input);
-    if(*r->window!=0x35) return;
+    if(*r->window!=WindowMissionBriefing) return;
     pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+564,b->panel_y+410,r->accept,1);
     pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+110,b->panel_y+416,r->difficulty,2);
     if(has_choices(r)) pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+10,b->panel_y+412,r->back,1);
@@ -898,17 +899,17 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->diagnostic_frame_status=1;
         return 1;
     }
-    if(entry_window==9) {
+    if(entry_window==WindowBuildingInfo) {
         if(!pharaoh_windows_city_ui_empty_info_input(h)) {
             r->diagnostic_frame_status=-7;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
     }
     /* Native city branch orders camera scrolling before sidebar navigation.
        Full menu/construction dispatch is a separate pending owner. */
-    if(entry_window==1 || entry_window==2 || entry_window==6) {
+    if(entry_window==WindowCity || entry_window==WindowCitySidebarSlide || entry_window==WindowCityBuildMenu) {
         run_simulation(r);
     }
-    if(entry_window==1 || entry_window==2 || entry_window==3 || entry_window==6) {
+    if(entry_window==WindowCity || entry_window==WindowCitySidebarSlide || entry_window==WindowCityTopMenu || entry_window==WindowCityBuildMenu) {
         const PharaohGameTickGateOperations clock={r,navigation_clock};
         const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
             &h->graphics.render_height,&h->city_scroll_requested,&r->navigation_west,
@@ -934,14 +935,14 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         }
         /* Native 4D8310 for windows 1,3,6. It is skipped (returns 0) while the
            host lacks a real owner for any dispatcher member. */
-        const int32_t dispatched=(entry_window==1||entry_window==3||entry_window==6)?
+        const int32_t dispatched=(entry_window==WindowCity||entry_window==WindowCityTopMenu||entry_window==WindowCityBuildMenu)?
             pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera,
                 &r->map_input,&r->construction_place_ok,r->simulation,r->construction):0;
-        if(entry_window==2)
+        if(entry_window==WindowCitySidebarSlide)
             pharaoh_windows_city_ui_sidebar_slide_input(h,mouse_x,mouse_y,&scroll,&camera);
-        else if(entry_window==1&&dispatched==0)
+        else if(entry_window==WindowCity&&dispatched==0)
             pharaoh_camera_scroll_apply(&camera,pharaoh_camera_scroll_direction(&scroll));
-        const int32_t navigation=entry_window==1?
+        const int32_t navigation=entry_window==WindowCity?
             (dispatched!=0||pharaoh_windows_city_ui_navigation(h,mouse_x,mouse_y,left_down,right_went_down)!=0):1;
         if(!navigation&&r->construction_tool==0) {
             /*430790 uses last-rendered70E474/478, not the independently
@@ -1235,13 +1236,13 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             pharaoh_windows_startup_host_end_game_frame(h);
             return 0;
         }
-        if(*r->window==1)pharaoh_city_render_current_view(&r->city_render);
+        if(*r->window==WindowCity)pharaoh_city_render_current_view(&r->city_render);
     }
-    if(*r->window==9) {
+    if(*r->window==WindowBuildingInfo) {
         if(!pharaoh_windows_city_ui_draw_empty_info(h,&r->city_render)) {
             r->diagnostic_frame_status=-8;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
-    } else if(*r->window==2) {
+    } else if(*r->window==WindowCitySidebarSlide) {
         if(!pharaoh_windows_city_ui_sidebar_slide(h,&r->city_render)) {
             r->diagnostic_frame_status=-10;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
@@ -1268,7 +1269,7 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMiss
     }
     if(r->io_failed||pharaoh_mission_scene_status(r->scene)<0)return 0;
     dispatch_button(r,UINT32_C(0x00418220));
-    return *r->window==1;
+    return *r->window==WindowCity;
 }
 
 int32_t *pharaoh_windows_mission_runtime_tool_cell(PharaohWindowsMissionRuntime *r)

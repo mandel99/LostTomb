@@ -1,4 +1,5 @@
 #include "pharaoh/ui/small_button_callbacks.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/settings_ini.h"
 
 #include <stddef.h>
@@ -66,7 +67,7 @@ void pharaoh_small_button_commit_map_view_borrowed(
         state->map_points[index].y=y;
         state->refresh_map_point(state->user_data);
     }
-    *state->current_window=1;
+    *state->current_window=WindowCity;
     *state->redraw_requested=1;
 }
 

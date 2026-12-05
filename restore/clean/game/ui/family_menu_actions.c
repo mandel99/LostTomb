@@ -1,4 +1,5 @@
 #include "pharaoh/ui/family_menu_actions.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <string.h>
 
@@ -36,7 +37,7 @@ void pharaoh_family_begin_new(PharaohFamilyMenuState *state)
     state->prepare_text_editor(state->user_data, 1);
     state->prepare_text_cursor(state->user_data);
     state->prepare_text_selection(state->user_data);
-    state->input_window = 0x2f;
+    state->input_window = WindowPlayerSelection;
     state->redraw_requested = 1;
 }
 

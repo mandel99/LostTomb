@@ -1,4 +1,5 @@
 #include "pharaoh/editor/map_dialog_action.h"
+#include "pharaoh/ui/window_ids.h"
 
 static void copy_and_append(char *destination, const char *first,
     const char *second)
@@ -15,7 +16,7 @@ void pharaoh_editor_map_dialog_action(PharaohEditorMapDialogContext *context)
 
     if (*context->button_parameter == 0) {
         *context->window_redraw_requested = 1;
-        *context->current_window_id = 1;
+        *context->current_window_id = WindowCity;
         return;
     }
     if (*context->button_parameter != 1) return;
@@ -40,6 +41,6 @@ void pharaoh_editor_map_dialog_action(PharaohEditorMapDialogContext *context)
 
 finish:
     context->normalize_name(context->user_data, context->map_name);
-    *context->current_window_id = 1;
+    *context->current_window_id = WindowCity;
     *context->window_redraw_requested = 1;
 }

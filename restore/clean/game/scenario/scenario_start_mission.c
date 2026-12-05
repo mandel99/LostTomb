@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/scenario_start_mission.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/percentage_adjust.h"
 
 #include <string.h>
@@ -123,7 +124,7 @@ void pharaoh_scenario_start_mission(
 
     if (settings->is_custom_scenario != 0 && force_campaign == 0) {
         if (!context->map_exists(context->user_data, path)) {
-            *context->current_window_id = 1;
+            *context->current_window_id = WindowCity;
             *context->window_redraw_requested = 1;
             return;
         }
@@ -134,7 +135,7 @@ void pharaoh_scenario_start_mission(
            map, which is worse than not entering, so an unbound owner takes
            the same exit as a missing map file. NEXT.md records the wiring. */
         if (context->setup_new_game == NULL) {
-            *context->current_window_id = 1;
+            *context->current_window_id = WindowCity;
             *context->window_redraw_requested = 1;
             return;
         }

@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/mission_outcome_live.h"
+#include "pharaoh/ui/window_ids.h"
 #include <stddef.h>
 #include <string.h>
 static uint8_t *player(const PharaohMissionOutcomeLive *c){return c->players+(ptrdiff_t)*c->current_player*0x49d8;}
@@ -58,14 +59,14 @@ void pharaoh_mission_evaluate_outcome_live(const PharaohMissionOutcomeLive *c){
             save(p,0x4714,1);*c->popup=1;
             pharaoh_city_message_post(c->messages,0x137,0,0,0,0);
         }else{
-            c->lose_prepare(c->user);c->timed_transition(c->user,1,0x33,1000);
+            c->lose_prepare(c->user);c->timed_transition(c->user,1,WindowMissionEnd,1000);
         }
         *c->force_win=0;return;
     }
     /* 0051F780 is a single RET; no observable action. */
     p=player(c);
     if(!load(p,0x4718)){
-        save(p,0x4718,1);*c->popup=1;*c->window_id=0x43;*c->redraw=1;return;
+        save(p,0x4718,1);*c->popup=1;*c->window_id=WindowMissionWon;*c->redraw=1;return;
     }
     *c->video_flag_a=0;*c->video_flag_b=0;*c->video_flag_c=0;*c->video_mode=2;
     c->clear_video(c->user);

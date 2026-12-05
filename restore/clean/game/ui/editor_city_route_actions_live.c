@@ -1,4 +1,5 @@
 #include "pharaoh/ui/editor_city_route_actions_live.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 
@@ -39,7 +40,7 @@ void pharaoh_editor_city_enter(const PharaohEditorCityRouteLiveContext *c)
             *c->redraw=1;
             return;
         }
-        *c->current_window=21;
+        *c->current_window=WindowEditorEmpireMap;
         *c->city_map_kind=4;
         *c->city_map_active=1;
         pharaoh_empire_check_scroll_boundaries_borrowed(c->scroll);
@@ -51,12 +52,12 @@ void pharaoh_editor_city_enter(const PharaohEditorCityRouteLiveContext *c)
         pharaoh_city_warning_post(c->warnings,13);
         return;
     }
-    *c->current_window=20;
+    *c->current_window=WindowWorldMap;
     if(custom==0 && c->tutorial_flags[14]==0 &&
         (int32_t)*c->selected_mission==c->tutorial_rules[14].mission_threshold) {
-        *c->current_window=1;
+        *c->current_window=WindowCity;
         pharaoh_tutorial_set_flag(c->tutorial,14);
-        *c->next_window=20;
+        *c->next_window=WindowWorldMap;
     }
     *c->redraw=1;
 }
@@ -69,6 +70,6 @@ void pharaoh_editor_city_return(const PharaohEditorCityRouteLiveContext *c)
         pharaoh_city_warning_post(c->warnings,13);
         return;
     }
-    if(*c->current_window==1u)pharaoh_editor_city_enter(c);
+    if(*c->current_window==WindowCity)pharaoh_editor_city_enter(c);
     else commit_map_view(c);
 }

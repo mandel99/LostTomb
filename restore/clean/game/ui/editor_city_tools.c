@@ -1,4 +1,5 @@
 #include "pharaoh/ui/editor_city_tools.h"
+#include "pharaoh/ui/window_ids.h"
 #include <limits.h>
 
 static uint32_t submenu_for(uint32_t action)
@@ -35,7 +36,7 @@ void pharaoh_editor_city_tool_select(const PharaohEditorCityToolsContext *c)
     }else action=8;
     const uint32_t submenu=submenu_for(action);
     if(submenu!=UINT32_MAX){
-        *c->construction->current_window=6;
+        *c->construction->current_window=WindowCityBuildMenu;
         *c->menu->selected_category=(int32_t)submenu;
         const int32_t count=pharaoh_build_menu_count_items(c->menu);
         *c->popup_count=count;

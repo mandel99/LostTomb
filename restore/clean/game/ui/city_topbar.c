@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_topbar.h"
+#include "pharaoh/ui/window_ids.h"
 
 static int32_t add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -11,7 +12,7 @@ static const PharaohScenarioPlayerRuntime *player(const PharaohCityTopbar *c)
 void pharaoh_city_draw_topbar(PharaohCityTopbar *c,int32_t force)
 {
     const int32_t font=*c->body_font;
-    if(*c->editor_active==1 && *c->window_id==1)
+    if(*c->editor_active==1 && *c->window_id==WindowCity)
         c->draw_text(c->user_data,c->scenario_name,260,4,*c->heading_font,0);
     switch(*c->window_id) {
     case 0:case 4:case 5:case 7:case 13:case 14:case 15:case 16:case 17:

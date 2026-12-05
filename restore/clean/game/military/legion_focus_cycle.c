@@ -1,5 +1,6 @@
 /* City-view focus on the next legion. */
 #include "pharaoh/military/legion_focus_cycle.h"
+#include "pharaoh/ui/window_ids.h"
 
 _Static_assert(sizeof(PharaohNativeLegionRecord) == 0x90, "native legion stride");
 
@@ -7,7 +8,7 @@ void pharaoh_legion_focus_next(PharaohLegionFocusCycleContext *c)
 {
     int32_t found = 0;
 
-    if (*c->current_window != 1) {
+    if (*c->current_window != WindowCity) {
         return;
     }
     for (int32_t step = 0; step < 6; ++step) {

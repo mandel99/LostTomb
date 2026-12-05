@@ -1,4 +1,5 @@
 #include "pharaoh/ui/message_actions.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/ui/rich_text.h"
 
@@ -37,7 +38,7 @@ void pharaoh_message_dialog_show(PharaohMessageDialogOpenState *state,
     pharaoh_rich_text_reset_links(state->rich_text);
     *state->redraw_requested = 1;
     *state->previous_window_id = *state->current_window_id;
-    *state->current_window_id = 5;
+    *state->current_window_id = WindowMessageDialog;
 }
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B3320. */

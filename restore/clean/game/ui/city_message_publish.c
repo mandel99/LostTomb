@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_message_publish.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
@@ -25,8 +26,8 @@ void pharaoh_city_message_post(const PharaohCityMessagePublishContext *c,
     *q->popup=force_popup!=0?1:
         pharaoh_city_message_should_popup(c->policy,message,parameters);
     const uint8_t window=*c->window_id;
-    if(window==30 || window==73 || window==31 || window==32)
-        *c->window_id=1;
+    if(window==WindowLegionCommand || window==WindowFortLegionCommand || window==WindowTransportCommand || window==WindowWarshipCommand)
+        *c->window_id=WindowCity;
     int32_t index=pharaoh_city_message_new_id(q->messages);
     if(index==-1) return;
     pharaoh_sound_effect_request(c->sound,c->sound_operations,9);
@@ -66,7 +67,7 @@ void pharaoh_city_message_post(const PharaohCityMessagePublishContext *c,
         memcpy(packet+28,&last,2);
         templated=*parameters>=0;
     }
-    if(*c->window_id==1){
+    if(*c->window_id==WindowCity){
         pharaoh_city_message_set_category((uint32_t)message,q->category);
         index=*c->newest_index;
     }
@@ -76,7 +77,7 @@ void pharaoh_city_message_post(const PharaohCityMessagePublishContext *c,
         *c->special_message_flag=1;
     }
     if(*q->popup!=0){
-        if(*c->window_id==1){
+        if(*c->window_id==WindowCity){
             event=&q->messages[index];
             *q->shown_index=index;
             *q->category=5;

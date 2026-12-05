@@ -1,5 +1,6 @@
 /* Load / save dialog confirmation. */
 #include "pharaoh/ui/file_dialog_confirm.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -57,7 +58,7 @@ void pharaoh_file_dialog_confirm(const PharaohFileDialogConfirmContext *c,
     o->remove_extension(o->user_data, c->file_name);
     memcpy(c->last_file, c->file_name, strlen(c->file_name) + 1);
     if (*c->mode < 2) {
-        *c->last_window = 1;
+        *c->last_window = WindowCity;
     }
     *c->redraw = 1;
 }

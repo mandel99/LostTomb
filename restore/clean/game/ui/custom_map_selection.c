@@ -1,4 +1,5 @@
 #include "pharaoh/ui/custom_map_selection.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -85,7 +86,7 @@ void pharaoh_map_selection_show(
     const PharaohMapSelectionOperations *operations,
     uint8_t *current_window_id, uint8_t *redraw_requested)
 {
-    *current_window_id = 0x3d;
+    *current_window_id = WindowMapSelection;
     if (state->campaign_mode != 0) {
         (void)pharaoh_campaign_mission_selection_load(state, campaign);
     } else {
@@ -231,7 +232,7 @@ int32_t pharaoh_map_selection_start(
     if (*state->game_is_replay == 3) {
         operations->enter_campaign(operations->user_data);
     } else {
-        *state->current_window_id = 1;
+        *state->current_window_id = WindowCity;
         *state->transition_mode = 2;
     }
     *state->redraw_requested = 1;
@@ -244,7 +245,7 @@ void pharaoh_map_selection_back(
     const PharaohMapSelectionBackOperations *operations)
 {
     if (returns_to_front_menu != 0) {
-        *current_window_id = 0;
+        *current_window_id = WindowFrontMenu;
         *redraw_requested = 1;
         return;
     }
@@ -273,7 +274,7 @@ void pharaoh_map_selection_adjust_difficulty(
     operations->refresh_difficulty_b(operations->user_data);
     operations->refresh_difficulty_c(operations->user_data);
     operations->reload_map_assets(operations->user_data);
-    if (current_window_id == 0x35) {
+    if (current_window_id == WindowMissionBriefing) {
         *player_value = operations->adjust_value(operations->user_data,
             scenario_value, difficulty_values[next]);
     }

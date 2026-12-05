@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_input_actions.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/military/transport_boats.h"
 #include <stddef.h>
@@ -92,7 +93,7 @@ void pharaoh_city_top_menu_help(const int32_t *hovered,
 
 static int selection_blocked(const PharaohCitySelectionContext *c)
 {
-    return (*c->current_window==1 && *c->construction_tool!=0) ||
+    return (*c->current_window==WindowCity && *c->construction_tool!=0) ||
         *c->selected_grid==0;
 }
 static int32_t selected_tile(const PharaohCitySelectionContext *c)
@@ -109,7 +110,7 @@ uint32_t pharaoh_city_select_legion(const PharaohCitySelectionContext *c)
     if(id<=0 || c->formations[id].fields.native_82>=0) return 0;
     if(pharaoh_formation_legion_is_on_ship(c->formations[id].fields.members,
         c->walkers)!=0) return 0;
-    *c->selected_legion=id;*c->current_window=0x1e;*c->redraw=1;
+    *c->selected_legion=id;*c->current_window=WindowLegionCommand;*c->redraw=1;
     return 1;
 }
 

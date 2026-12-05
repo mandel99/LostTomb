@@ -1,5 +1,6 @@
 /* Empire window frame and selected city title. */
 #include "pharaoh/ui/empire_window_draw.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -98,7 +99,7 @@ void pharaoh_empire_window_draw_route_info(const PharaohEmpireWindowState *s,
     const uint8_t *event;
     int16_t kind;
 
-    if (*s->window_id != 0x14) {
+    if (*s->window_id != WindowWorldMap) {
         return;
     }
     id = s->markers[*s->selected_route].event_id;

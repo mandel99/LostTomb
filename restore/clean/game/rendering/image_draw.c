@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/image_draw.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/bitmap_font.h"
 #include "pharaoh/assets/sprite_pixel_conversion.h"
 #include "pharaoh/rendering/sprite_raw_blit.h"
@@ -183,7 +184,7 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
         s->source_row_skip=0;s->destination_row_skip=0;opaque(c,*c->external_pixels);
         return s->visible_width;
     }
-    if((*c->window_id==20 || *c->window_id==21) && image_id==*c->special_image) {
+    if((*c->window_id==WindowWorldMap || *c->window_id==WindowEditorEmpireMap) && image_id==*c->special_image) {
         s->visible_height=d->crop_height;
         s->destination_row_skip=(int32_t)(((uint32_t)s->window_width-(uint32_t)d->crop_width)*2u);
         s->source_row_skip=(int32_t)(((uint32_t)s->image_width-(uint32_t)d->crop_width)*2u);

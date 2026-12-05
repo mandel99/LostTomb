@@ -1,4 +1,5 @@
 #include "pharaoh/ui/menu_system_actions.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 
@@ -55,7 +56,7 @@ void pharaoh_menu_restart(PharaohMenuSystemState *state)
     state->restart.slot_e94e0c = 0;
     state->restart.slot_e94e10 = 0;
     if (editor == 1) {
-        ui->current_window = 0;
+        ui->current_window = WindowFrontMenu;
         ui->redraw_requested = 1;
     } else {
         switch (state->entry_mode) {
@@ -82,7 +83,7 @@ void pharaoh_menu_custom_maps_open(PharaohMenuSystemState *state)
 {
     state->initialize_file_selector(state->user_data, 1);
     state->file_selection_state = 0;
-    state->ui->current_window = 16;
+    state->ui->current_window = WindowMapFileDialog;
     state->map_selection_active = 1;
     state->file_dialog_latch = 0;
     state->ui->redraw_requested = 1;

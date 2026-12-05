@@ -1,9 +1,10 @@
 #include "pharaoh/ui/warning_draw_live.h"
+#include "pharaoh/ui/window_ids.h"
 void pharaoh_warning_draw_live(const PharaohWarningDrawLive *c)
 {
     const PharaohWindowDrawOperations *d=c->draw; void *u=d->user_data;
     PharaohCityWarning *w=*c->warnings;
-    if(*c->window_id!=1 && *c->window_id!=0x12)c->clear(u);
+    if(*c->window_id!=WindowCity && *c->window_id!=0x12)c->clear(u);
     int32_t offset=*c->extra_offset?70:0;
     uint8_t state=*c->window_id;
     if((state==1||state==0x12||state==6)&&c->select_hint(u)){

@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/map_selection_rating.h"
 #include "pharaoh/platform/windows_application_window.h"
 #include "pharaoh/platform/windows_graphics.h"
@@ -1063,7 +1064,7 @@ void pharaoh_windows_startup_host_draw_player_selection(
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
     PharaohPlayerSelectionDrawOperations operations = { 0 };
 
-    pharaoh_windows_startup_host_draw_boot_background(host, 0x2f);
+    pharaoh_windows_startup_host_draw_boot_background(host, WindowPlayerSelection);
     operations.user_data = host;
     operations.draw_language = draw_menu_language;
     operations.draw_text = high_score_draw_text;
@@ -1093,7 +1094,7 @@ void pharaoh_windows_startup_host_draw_player_name_input(
     PharaohPlayerSelectionDrawOperations operations = { 0 };
 
     /* 0x00520B60 uses the state-zero background image (group 14). */
-    pharaoh_windows_startup_host_draw_boot_background(host, 0);
+    pharaoh_windows_startup_host_draw_boot_background(host, WindowFrontMenu);
     operations.user_data = host;
     operations.draw_language = draw_menu_language;
     operations.draw_text = high_score_draw_text;
@@ -1119,7 +1120,7 @@ void pharaoh_windows_startup_host_draw_player_name_choices(
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
     PharaohPlayerSelectionDrawOperations operations = { 0 };
 
-    pharaoh_windows_startup_host_draw_boot_background(host, 0);
+    pharaoh_windows_startup_host_draw_boot_background(host, WindowFrontMenu);
     operations.user_data = host;
     operations.draw_language = draw_menu_language;
     operations.draw_text = high_score_draw_text;
@@ -1838,12 +1839,12 @@ void pharaoh_windows_startup_host_draw_boot_foreground(
 {
     const int32_t origin_x = (host->graphics.render_width - 640) / 2;
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
-    if (host->current_window_id == 0x3c) {
+    if (host->current_window_id == WindowLogoScreen) {
         /* LogoWindowDraw: language 13/7, centered width 320 at UI y+462. */
         draw_menu_language(host, 13, 7,
             (host->graphics.render_width - 320) / 2,
             origin_y + 462, 320, 634, 0xffff);
-    } else if (host->current_window_id == 0) {
+    } else if (host->current_window_id == WindowFrontMenu) {
         /* Native loading writes 100 to F53F28, the label slot consumed here. */
         int32_t animations[7] = { 0 };
         animations[6] = host->asset_state.loading_progress_percent;
@@ -2227,8 +2228,8 @@ void pharaoh_windows_startup_host_draw_boot_background(
         LOGO_IMAGE_GROUP = 7,
         FRONT_MENU_IMAGE_GROUP = 14
     };
-    const uint32_t group = window_id == 0x3c ? LOGO_IMAGE_GROUP :
-        window_id == 0x2f ? PHARAOH_IMAGE_GROUP_PLAYER_BACKGROUND :
+    const uint32_t group = window_id == WindowLogoScreen ? LOGO_IMAGE_GROUP :
+        window_id == WindowPlayerSelection ? PHARAOH_IMAGE_GROUP_PLAYER_BACKGROUND :
         FRONT_MENU_IMAGE_GROUP;
     (void)host->graphics_operations.fill_surface(host,
         host->graphics.back_buffer_surface, DDBLT_COLORFILL | DDBLT_WAIT, 0);
@@ -2599,7 +2600,7 @@ static int32_t play_movie(PharaohWindowsStartupHost *host,
     host->video_open.sound_operations = &host->sound.stream_operations;
 
     if (startup_intro != 0) {
-        host->current_window_id = 0x44;
+        host->current_window_id = WindowLogoVideo;
         host->startup_video_started = 1;
     }
     host->video_runtime.display_mode = &host->current_window_id;

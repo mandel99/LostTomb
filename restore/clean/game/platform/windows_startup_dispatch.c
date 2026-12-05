@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_startup_dispatch.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_advisors.h"
 #include "pharaoh/ui/campaign_menu.h"
 #include "pharaoh/ui/front_menu_action.h"
@@ -161,7 +162,7 @@ static void front_menu_open_player_selection(void *user_data)
         pharaoh_text_input_activate(input, 1);
         pharaoh_keyboard_home(input);
         pharaoh_keyboard_end(input);
-        dispatch->player_selection_return_window = 0x2f;
+        dispatch->player_selection_return_window = WindowPlayerSelection;
     }
     dispatch->host->graphics.redraw_requested = 1;
 }
@@ -181,7 +182,7 @@ static void front_menu_open_custom_maps(void *user_data)
     (void)pharaoh_custom_map_selection_load(&dispatch->custom_map_selection);
     (void)map_selection_activate_row(dispatch,
         dispatch->custom_map_selection.selected_file);
-    dispatch->refresh.current_window_id = 0x3d;
+    dispatch->refresh.current_window_id = WindowMapSelection;
     dispatch->host->graphics.redraw_requested = 1;
 }
 
@@ -445,8 +446,8 @@ static void show_family_message(PharaohWindowsStartupDispatch *dispatch,
     dispatch->family_message_focused_button = 0;
     dispatch->family_message_previous_profile =
         dispatch->player_selection.selected_profile;
-    dispatch->refresh.current_window_id = 0x3f;
-    dispatch->host->current_window_id = 0x3f;
+    dispatch->refresh.current_window_id = WindowPopup;
+    dispatch->host->current_window_id = WindowPopup;
     dispatch->host->graphics.redraw_requested = 1;
 }
 
@@ -471,8 +472,8 @@ static void reload_family_registry(PharaohWindowsStartupDispatch *dispatch,
     if (dispatch->player_selection.selected_profile >= 0) {
         load_selected_family(dispatch);
     }
-    dispatch->refresh.current_window_id = 0x2f;
-    dispatch->host->current_window_id = 0x2f;
+    dispatch->refresh.current_window_id = WindowPlayerSelection;
+    dispatch->host->current_window_id = WindowPlayerSelection;
     dispatch->host->graphics.redraw_requested = 1;
     dispatch->player_selection_focused_button = 0;
 }
@@ -481,8 +482,8 @@ static void begin_new_family(PharaohWindowsStartupDispatch *dispatch)
 {
     memset(dispatch->player_selection.player_name, 0,
         PHARAOH_PLAYER_NAME_CAPACITY);
-    dispatch->refresh.current_window_id = 0x36;
-    dispatch->host->current_window_id = 0x36;
+    dispatch->refresh.current_window_id = WindowNameInput;
+    dispatch->host->current_window_id = WindowNameInput;
     dispatch->host->graphics.redraw_requested = 1;
     dispatch->player_selection_focused_button = 0;
 }
@@ -594,8 +595,8 @@ static void main_menu_open_map_selection(void *user_data)
     }
     (void)map_selection_activate_row(dispatch,
         dispatch->custom_map_selection.selected_file);
-    dispatch->refresh.current_window_id = 0x3d;
-    dispatch->host->current_window_id = 0x3d;
+    dispatch->refresh.current_window_id = WindowMapSelection;
+    dispatch->host->current_window_id = WindowMapSelection;
     dispatch->map_selection_focused_button = 0;
     dispatch->map_selection_hovered_row = -1;
     dispatch->host->graphics.redraw_requested = 1;
@@ -1015,7 +1016,7 @@ static void dispatch_main_menu_action(
     state.load_dialog_return_window = &dispatch->menu_load_return_window;
     pharaoh_main_menu_dispatch_action(&context, action);
     if (action == 4 && dispatch->player_profile_files.count == 0) {
-        dispatch->refresh.current_window_id = 0x36;
+        dispatch->refresh.current_window_id = WindowNameInput;
     }
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
@@ -1275,10 +1276,10 @@ void pharaoh_windows_startup_dispatch_mouse(
         }
         dispatch->right_press_active = 0;
         dispatch->mouse_button_state = 0xf0;
-        if (dispatch->right_press_window == 0x2f &&
-            dispatch->refresh.current_window_id == 0x2f) {
-            dispatch->refresh.current_window_id = 0;
-            dispatch->host->current_window_id = 0;
+        if (dispatch->right_press_window == WindowPlayerSelection &&
+            dispatch->refresh.current_window_id == WindowPlayerSelection) {
+            dispatch->refresh.current_window_id = WindowFrontMenu;
+            dispatch->host->current_window_id = WindowFrontMenu;
             dispatch->host->graphics.redraw_requested = 1;
             dispatch->menu_focused_button = 0;
             dispatch->input.mouse_right_went_up = 0;
@@ -1293,7 +1294,7 @@ void pharaoh_windows_startup_dispatch_character(
     char *const name = dispatch->player_selection.player_name;
     size_t length;
 
-    if (dispatch->refresh.current_window_id != 0x36) return;
+    if (dispatch->refresh.current_window_id != WindowNameInput) return;
     if (character == '\r') {
         accept_new_family(dispatch);
         return;
@@ -1377,12 +1378,12 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
     }
     /* Windows 3 (menu dropdown), 6 (build panel), 7 (advisors) and 0x2A (labor priority) run the
        same mission frame so their own branches receive input. */
-    if ((dispatch->refresh.current_window_id == 1 ||
-        dispatch->refresh.current_window_id == 2 ||
-        dispatch->refresh.current_window_id == 3 ||
-        dispatch->refresh.current_window_id == 6 ||
-        dispatch->refresh.current_window_id == 7 ||
-        dispatch->refresh.current_window_id == 9 ||
+    if ((dispatch->refresh.current_window_id == WindowCity ||
+        dispatch->refresh.current_window_id == WindowCitySidebarSlide ||
+        dispatch->refresh.current_window_id == WindowCityTopMenu ||
+        dispatch->refresh.current_window_id == WindowCityBuildMenu ||
+        dispatch->refresh.current_window_id == WindowAdvisors ||
+        dispatch->refresh.current_window_id == WindowBuildingInfo ||
         pharaoh_windows_city_ui_owns_option_window(
             dispatch->refresh.current_window_id) ||
         pharaoh_windows_advisors_owns_window(dispatch->refresh.current_window_id)) &&
@@ -1407,7 +1408,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
     }
     /* Window-zero drawing and hover; the full menu action chain remains a
        separate owner and is not replaced with invented campaign behavior. */
-    if (dispatch->refresh.current_window_id == 0x35) {
+    if (dispatch->refresh.current_window_id == WindowMissionBriefing) {
         if (dispatch->mission_runtime == NULL) {
             static int32_t create_reported;
             dispatch->mission_runtime = pharaoh_windows_mission_runtime_create(
@@ -1428,7 +1429,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 mission_replay_hook, dispatch);
             pharaoh_windows_mission_runtime_briefing(dispatch->mission_runtime,
                 dispatch->input.mouse_x, dispatch->input.mouse_y,
-                dispatch->left_press_window == 0x35 ? dispatch->left_pressed_this_frame : 0,
+                dispatch->left_press_window == WindowMissionBriefing ? dispatch->left_pressed_this_frame : 0,
                 dispatch->mouse_button_state == 0xf3,
                 dispatch->left_press_active);
         }
@@ -1438,13 +1439,13 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.mouse_right_went_up = 0;
         dispatch->input.video_input_flag_a = 0;
         dispatch->input.video_input_flag_b = 0;
-        if (dispatch->refresh.current_window_id == 0x35) {
+        if (dispatch->refresh.current_window_id == WindowMissionBriefing) {
             pharaoh_graphics_refresh_screen(&dispatch->refresh,
                 &dispatch->refresh_operations, 0);
         }
         return;
     }
-    if (dispatch->refresh.current_window_id == 0) {
+    if (dispatch->refresh.current_window_id == WindowFrontMenu) {
         pharaoh_windows_sound_menu_music(&dispatch->host->sound,
             dispatch->host->settings.sound_music_enabled,
             dispatch->host->settings.sound_music_volume);
@@ -1461,7 +1462,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->menu_focused_button = focused;
         }
         if (focused > 0 && dispatch->left_pressed_this_frame != 0 &&
-                dispatch->left_press_window == 0) {
+                dispatch->left_press_window == WindowFrontMenu) {
             dispatch_front_menu_action(dispatch, focused - 1);
         }
         dispatch->left_pressed_this_frame = 0;
@@ -1473,7 +1474,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x3f) {
+    if (dispatch->refresh.current_window_id == WindowPopup) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
@@ -1497,7 +1498,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->family_message_text_entry,
             dispatch->family_message_button_count, focused);
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3f && focused != 0) {
+            dispatch->left_press_window == WindowPopup && focused != 0) {
             const uint8_t action = dispatch->family_message_action;
             accepted = focused == 1;
             dispatch->refresh.current_window_id =
@@ -1523,14 +1524,14 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x30) {
+    if (dispatch->refresh.current_window_id == WindowMainMenu) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
             (dispatch->host->graphics.render_height - 480) / 2;
         PharaohGenericButtonFocusState focus_state = { 0 };
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x30) {
+            dispatch->right_press_window == WindowMainMenu) {
             front_menu_open_player_selection(dispatch);
             dispatch->input.mouse_right_went_up = 0;
             dispatch->input.video_input_flag_b = 0;
@@ -1549,7 +1550,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->main_menu_focused_button = focused;
         }
         if (focused > 0 && dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x30) {
+            dispatch->left_press_window == WindowMainMenu) {
             dispatch_main_menu_action(dispatch, focused - 1);
         }
         dispatch->left_pressed_this_frame = 0;
@@ -1557,13 +1558,13 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.mouse_right_went_up = 0;
         dispatch->input.video_input_flag_a = 0;
         dispatch->input.video_input_flag_b = 0;
-        if (dispatch->refresh.current_window_id == 0x30) {
+        if (dispatch->refresh.current_window_id == WindowMainMenu) {
             pharaoh_graphics_refresh_screen(&dispatch->refresh,
                 &dispatch->refresh_operations, 0);
             return;
         }
     }
-    if (dispatch->refresh.current_window_id == 0x0d) {
+    if (dispatch->refresh.current_window_id == WindowFileDialog) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
@@ -1586,14 +1587,14 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 (const char *)(const void *)dispatch->file_dialog_name);
         }
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x0d) {
+            dispatch->right_press_window == WindowFileDialog) {
             dispatch->refresh.current_window_id =
                 (uint8_t)dispatch->menu_load_return_window;
             dispatch->host->current_window_id =
                 dispatch->refresh.current_window_id;
             dispatch->host->graphics.redraw_requested = 1;
         } else if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x0d) {
+            dispatch->left_press_window == WindowFileDialog) {
             if (focused > 0) {
                 /* The row callback 0x00402A80 copies the name into the field
                    0x00E37100 and puts the caret at its end, which is what the
@@ -1639,7 +1640,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->text_input.return_pressed = 0;
             file_dialog_confirm(dispatch, 1);
         }
-        if (dispatch->left_press_window == 0x0d &&
+        if (dispatch->left_press_window == WindowFileDialog &&
             pharaoh_load_dialog_drag_scrollbar(
                 dispatch->left_press_active, dispatch->input.mouse_x,
                 dispatch->input.mouse_y, origin_x, origin_y,
@@ -1652,13 +1653,13 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.mouse_right_went_up = 0;
         dispatch->input.video_input_flag_a = 0;
         dispatch->input.video_input_flag_b = 0;
-        if (dispatch->refresh.current_window_id == 0x0d) {
+        if (dispatch->refresh.current_window_id == WindowFileDialog) {
             pharaoh_graphics_refresh_screen(&dispatch->refresh,
                 &dispatch->refresh_operations, 0);
             return;
         }
     }
-    if (dispatch->refresh.current_window_id == 0x36) {
+    if (dispatch->refresh.current_window_id == WindowNameInput) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
@@ -1677,10 +1678,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             accept_button_focused != 0 ? 2 : 0;
 
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x36) {
+            dispatch->right_press_window == WindowNameInput) {
             front_menu_open_player_selection(dispatch);
         } else if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x36) {
+            dispatch->left_press_window == WindowNameInput) {
             if (list_button_focused != 0) {
                 pharaoh_player_name_choices_open(
                     &dispatch->refresh.current_window_id,
@@ -1692,7 +1693,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             }
         }
 
-        if (dispatch->refresh.current_window_id != 0x36) {
+        if (dispatch->refresh.current_window_id != WindowNameInput) {
             dispatch->left_pressed_this_frame = 0;
             dispatch->input.mouse_left_went_up = 0;
             dispatch->input.mouse_right_went_up = 0;
@@ -1714,7 +1715,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x17) {
+    if (dispatch->refresh.current_window_id == WindowCampaignMenu) {
         static const int16_t period_buttons[9][4] = {
             { 20, 291, 164, 316 }, { 20, 321, 164, 346 },
             { 172, 261, 316, 286 }, { 172, 291, 316, 316 },
@@ -1776,12 +1777,12 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->graphics.redraw_requested = 1;
         }
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x17 &&
+            dispatch->right_press_window == WindowCampaignMenu &&
             (mode == 1 || latest == 0)) {
             open_selected_player_menu(dispatch);
             dispatch->host->graphics.redraw_requested = 1;
         } else if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x17) {
+            dispatch->left_press_window == WindowCampaignMenu) {
             if (focused >= 1 && focused <= 9) {
                 PharaohCampaignMenuState state =
                     campaign_menu_state(dispatch);
@@ -1813,7 +1814,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 map_selection_back(dispatch);
             }
         }
-        if (dispatch->refresh.current_window_id == 0x17 &&
+        if (dispatch->refresh.current_window_id == WindowCampaignMenu &&
             dispatch->host->graphics.redraw_requested != 0) {
             pharaoh_windows_startup_host_draw_campaign_menu(dispatch->host,
                 dispatch->player_selection.player_name,
@@ -1833,7 +1834,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x51) {
+    if (dispatch->refresh.current_window_id == WindowNameList) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
@@ -1861,7 +1862,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             focused = 43;
         }
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x51) {
+            dispatch->right_press_window == WindowNameList) {
             pharaoh_player_name_choices_close(
                 &dispatch->front_menu_action_reset,
                 &dispatch->refresh.current_window_id,
@@ -1869,7 +1870,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->current_window_id =
                 dispatch->refresh.current_window_id;
         } else if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x51) {
+            dispatch->left_press_window == WindowNameList) {
             if (focused == 43) {
                 pharaoh_player_name_choices_close(
                     &dispatch->front_menu_action_reset,
@@ -1894,7 +1895,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 }
             }
         }
-        if (dispatch->refresh.current_window_id == 0x51) {
+        if (dispatch->refresh.current_window_id == WindowNameList) {
             pharaoh_windows_startup_host_draw_player_name_choices(
                 dispatch->host, &dispatch->player_selection, focused);
             pharaoh_graphics_refresh_screen(&dispatch->refresh,
@@ -1908,7 +1909,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.video_input_flag_b = 0;
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x2f) {
+    if (dispatch->refresh.current_window_id == WindowPlayerSelection) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
@@ -1918,9 +1919,9 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             origin_x, origin_y, player_selection_rects, 16,
             dispatch->input.mouse_x, dispatch->input.mouse_y, &focus_state);
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x2f) {
-            dispatch->refresh.current_window_id = 0;
-            dispatch->host->current_window_id = 0;
+            dispatch->right_press_window == WindowPlayerSelection) {
+            dispatch->refresh.current_window_id = WindowFrontMenu;
+            dispatch->host->current_window_id = WindowFrontMenu;
             dispatch->host->graphics.redraw_requested = 1;
             dispatch->menu_focused_button = 0;
         }
@@ -1931,7 +1932,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->player_selection_focused_button = focused;
         }
         if (dispatch->left_press_active != 0 &&
-            dispatch->left_press_window == 0x2f &&
+            dispatch->left_press_window == WindowPlayerSelection &&
             dispatch->input.mouse_x >= origin_x + 0x1d0 &&
             dispatch->input.mouse_x <= origin_x + 0x1f0 &&
             dispatch->input.mouse_y >= origin_y + 0x91 &&
@@ -1942,7 +1943,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->graphics.redraw_requested = 1;
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x2f) {
+            dispatch->left_press_window == WindowPlayerSelection) {
             if (dispatch->input.mouse_x >= origin_x + 464 &&
                 dispatch->input.mouse_x < origin_x + 498 &&
                 dispatch->input.mouse_y >= origin_y + 120 &&
@@ -1977,8 +1978,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 }
             } else if (focused == 16) {
                 /* Native 0x00402BB0 returns to window zero. */
-                dispatch->refresh.current_window_id = 0;
-                dispatch->host->current_window_id = 0;
+                dispatch->refresh.current_window_id = WindowFrontMenu;
+                dispatch->host->current_window_id = WindowFrontMenu;
                 dispatch->host->graphics.redraw_requested = 1;
                 dispatch->menu_focused_button = 0;
             }
@@ -1992,7 +1993,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x3d) {
+    if (dispatch->refresh.current_window_id == WindowMapSelection) {
         const int32_t origin_x =
             (dispatch->host->graphics.render_width - 640) / 2;
         const int32_t origin_y =
@@ -2069,11 +2070,11 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->graphics.redraw_requested = 1;
         }
         if (dispatch->input.mouse_right_went_up != 0 &&
-            dispatch->right_press_window == 0x3d) {
+            dispatch->right_press_window == WindowMapSelection) {
             map_selection_back(dispatch);
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             dispatch->input.mouse_x >= origin_x + 24 &&
             dispatch->input.mouse_x < origin_x + 280 &&
             dispatch->input.mouse_y >= list_top &&
@@ -2084,7 +2085,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->graphics.redraw_requested = 1;
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             dispatch->input.mouse_x >= origin_x + 282 &&
             dispatch->input.mouse_x < origin_x + 316) {
             if (dispatch->input.mouse_y >= up_y &&
@@ -2102,20 +2103,20 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             }
         }
         if (dispatch->left_press_active != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             pharaoh_custom_map_selection_drag_scrollbar(
                 &dispatch->custom_map_selection, dispatch->input.mouse_x,
                 dispatch->input.mouse_y, origin_x, origin_y) != 0) {
             dispatch->host->graphics.redraw_requested = 1;
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             (focused_button == 5 || focused_button == 6)) {
             map_selection_adjust_difficulty_ui(dispatch,
                 focused_button == 5);
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             dispatch->menu_map_changed_704db0 == 1 &&
             dispatch->input.mouse_x >= origin_x + 350 &&
             dispatch->input.mouse_x < origin_x + 600 &&
@@ -2126,22 +2127,22 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 &dispatch->host->graphics.redraw_requested);
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             focused_button == 8) {
             PharaohCampaignMenuState state = campaign_menu_state(dispatch);
             (void)pharaoh_campaign_menu_open_campaigns(&state);
-            dispatch->host->current_window_id = 0x17;
+            dispatch->host->current_window_id = WindowCampaignMenu;
             dispatch->campaign_menu_focused_button = 0;
         }
         if (dispatch->left_pressed_this_frame != 0 &&
-            dispatch->left_press_window == 0x3d &&
+            dispatch->left_press_window == WindowMapSelection &&
             dispatch->input.mouse_x >= origin_x + 335 &&
             dispatch->input.mouse_x < origin_x + 362 &&
             dispatch->input.mouse_y >= origin_y + 440 &&
             dispatch->input.mouse_y < origin_y + 467) {
             map_selection_back(dispatch);
         }
-        if (dispatch->refresh.current_window_id == 0x3d &&
+        if (dispatch->refresh.current_window_id == WindowMapSelection &&
             dispatch->host->graphics.redraw_requested != 0) {
             pharaoh_windows_startup_host_draw_custom_map_list(dispatch->host,
                 &dispatch->custom_map_selection,
@@ -2165,7 +2166,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x53) {
+    if (dispatch->refresh.current_window_id == WindowHighScores) {
         const PharaohHighScoresInput input = {
             dispatch->input.mouse_x,
             dispatch->input.mouse_y,
@@ -2188,17 +2189,17 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             &dispatch->refresh_operations, 0);
         return;
     }
-    if (dispatch->refresh.current_window_id == 0x3c &&
+    if (dispatch->refresh.current_window_id == WindowLogoScreen &&
         dispatch->host->graphics.redraw_requested != 0) {
         pharaoh_windows_sound_menu_music(&dispatch->host->sound,
             dispatch->host->settings.sound_music_enabled,
             dispatch->host->settings.sound_music_volume);
-        pharaoh_windows_startup_host_draw_boot_background(dispatch->host, 0x3c);
+        pharaoh_windows_startup_host_draw_boot_background(dispatch->host, WindowLogoScreen);
         pharaoh_windows_startup_host_draw_boot_foreground(dispatch->host, 0);
     }
     /* Draw before input, as at 004D6C62/004D6C67. A natural end may select
        the next video, which the input dispatcher starts in this same frame. */
-    if (dispatch->refresh.current_window_id == 0x13) {
+    if (dispatch->refresh.current_window_id == WindowVideo) {
         (void)pharaoh_smacker_video_draw(video, &dispatch->movie_draw);
     }
     if (previous_window != dispatch->refresh.current_window_id) {
@@ -2218,7 +2219,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->left_press_active = 0;
         dispatch->right_press_active = 0;
     }
-    if (dispatch->refresh.current_window_id == 0) {
+    if (dispatch->refresh.current_window_id == WindowFrontMenu) {
         pharaoh_windows_startup_host_draw_boot_background(dispatch->host, 0);
         pharaoh_windows_startup_host_draw_boot_foreground(dispatch->host, 0);
     }
@@ -2233,7 +2234,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
 
 int32_t pharaoh_windows_startup_dispatch_diagnostic_begin_period(PharaohWindowsStartupDispatch *d)
 {
-    d->refresh.current_window_id=0x17;d->host->current_window_id=0x17;
+    d->refresh.current_window_id=WindowCampaignMenu;d->host->current_window_id=WindowCampaignMenu;
     d->menu_field_7027ac=0;d->menu_field_7027b0=0;d->menu_campaign_mode_6fdc98=0;
     pharaoh_windows_startup_dispatch_frame(d); /* Real period menu before movie. */
     PharaohCampaignMenuState state=campaign_menu_state(d);

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/active_tooltip_live.h"
+#include "pharaoh/ui/window_ids.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static void rich_draw(const PharaohActiveTooltipLive *c,int32_t dy,int32_t calc){
     const PharaohTooltipGoodsDrawing *d=c->drawing;
@@ -29,12 +30,12 @@ void pharaoh_tooltip_draw_active_live(const PharaohActiveTooltipLive *c){
     int32_t w=*d->box_width,mx=*d->mouse_x,my=*d->mouse_y;
     int left=mx<add(add(*c->origin_x,w),100),above=my<add(*c->origin_y,200);
     uint8_t window=*c->window;int32_t x,y;
-    x=left?add(mx,window==7?50:20):(int32_t)((uint32_t)mx-(uint32_t)w-20u);*d->box_x=x;
-    if(window==7){y=add(*c->origin_y,432);if(my<y){int32_t mode=*c->empire_mode;y=add(my,mode==1?-74:mode==6?-54:mode==7?-58:-64);}}
-    else if(window==0x2d)y=add(my,-52);
-    else if(window==0x2a){y=add(my,above?40:-72);*d->box_y=y;x=(int32_t)((uint32_t)mx-(uint32_t)(w/2)-10u);*d->box_x=x;}
+    x=left?add(mx,window==WindowAdvisors?50:20):(int32_t)((uint32_t)mx-(uint32_t)w-20u);*d->box_x=x;
+    if(window==WindowAdvisors){y=add(*c->origin_y,432);if(my<y){int32_t mode=*c->empire_mode;y=add(my,mode==1?-74:mode==6?-54:mode==7?-58:-64);}}
+    else if(window==WindowDonate)y=add(my,-52);
+    else if(window==WindowLaborPriority){y=add(my,above?40:-72);*d->box_y=y;x=(int32_t)((uint32_t)mx-(uint32_t)(w/2)-10u);*d->box_x=x;}
     else y=add(my,above?40:-62);
-    if(window!=0x2a)*d->box_y=y;
+    if(window!=WindowLaborPriority)*d->box_y=y;
     int32_t mode=*d->display_mode,fill=mode==2?0xbb88:0x5dc8;
     pharaoh_graphics_draw_rect(d->graphics,x,y,add(w,20),h,mode==2?0x58a0:0x2c40);
     pharaoh_graphics_fill_rect(d->graphics,add(*d->box_x,1),add(*d->box_y,1),add(*d->box_width,18),add(*d->box_height,-2),fill);

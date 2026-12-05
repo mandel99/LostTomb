@@ -1,4 +1,5 @@
 #include "pharaoh/ui/family_options.h"
+#include "pharaoh/ui/window_ids.h"
 
 void pharaoh_family_action_cb800(PharaohFamilyOptionsState *state)
 {
@@ -45,7 +46,7 @@ void pharaoh_family_action_cb910(PharaohFamilyOptionsState *state)
     state->selected_family = 0;
     state->game_loaded = 0;
     state->prepare_editor_map_name(state->user_data);
-    state->editor_next_window = 0x30;
+    state->editor_next_window = WindowMainMenu;
 }
 
 void pharaoh_family_action_cb940(PharaohFamilyOptionsState *state)

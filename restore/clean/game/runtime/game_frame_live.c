@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/game_frame_live.h"
+#include "pharaoh/ui/window_ids.h"
 
 static void select_cursor(const PharaohGameFrameLive *c,uint32_t selector)
 {
@@ -112,7 +113,7 @@ void pharaoh_game_frame_live(const PharaohGameFrameLive *c)
     o->update_004e2720(u);
     if(*c->pending!=0) {
         o->pending_prepare(u);
-        if(*c->pending_window==0x23) o->city_mouse_select(u);
+        if(*c->pending_window==WindowTooltip) o->city_mouse_select(u);
         o->pending_commit(u);
     }
     o->update_00536620(u);
@@ -132,14 +133,14 @@ void pharaoh_game_frame_live(const PharaohGameFrameLive *c)
         }
         if(pharaoh_digital_sound_stream_is_playing(c->sound,0,c->sound_operations)==0 &&
             *c->music_blocked==0) {
-            if(*c->window_id!=1) goto ambient;
+            if(*c->window_id!=WindowCity) goto ambient;
             o->music_update(u);
         }
     } else if(*c->battle_enabled!=0 && *c->battle_active==0 && *c->sound_enabled!=0) {
         (void)pharaoh_digital_sound_stream_play(c->sound,c->battle_music_path,0,0,c->sound_operations);
         *c->battle_active=1;
     }
-    if(*c->window_id==1 && pharaoh_crt_random_next(c->random)*50u/32768u==1u)
+    if(*c->window_id==WindowCity && pharaoh_crt_random_next(c->random)*50u/32768u==1u)
         o->random_ambient(u);
 ambient:
     if(*c->locusts==0 && *c->event_78d7a0==0 && *c->event_78d7a8==0) {

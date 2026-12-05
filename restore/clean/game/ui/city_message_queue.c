@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_message_queue.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include <stddef.h>
@@ -23,7 +24,7 @@ void pharaoh_city_message_dialog_show(const PharaohCityMessageQueueContext *c,
 
 void pharaoh_city_message_queue_process(const PharaohCityMessageQueueContext *c)
 {
-    if (*c->window_id != 1) return;
+    if (*c->window_id != WindowCity) return;
     if (*c->delay > 0) { --*c->delay; return; }
     uint32_t slot = 0;
     while (slot < 20 && c->queue[slot] == 0) ++slot;

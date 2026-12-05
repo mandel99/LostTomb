@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/focus_buttons_live.h"
 #include "pharaoh/ui/unit_panel_live.h"
 #include "pharaoh/ui/help_panel_live.h"
@@ -768,7 +769,7 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
     pharaoh_sidebar_draw_caption(&u->content,0,*u->content.sidebar_x+11);
     pharaoh_sidebar_draw_minimap(&u->content,0);
     u->ui_redraw=0; /* native004D75D0 finish, after the selected foreground children */
-    if(u->current_window!=NULL&&*u->current_window==6) {
+    if(u->current_window!=NULL&&*u->current_window==WindowCityBuildMenu) {
         const int32_t rows=pharaoh_city_build_popup_draw_foreground(&u->build_popup);
         static int32_t rows_reported=0;
         if(rows_reported==0||(rows>0&&rows_reported==1)) {
@@ -799,7 +800,7 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
     }
     if(u->current_window!=NULL) draw_options_window(u);
     /* Native 425430 for window 3; items and count are the active header's +8/+12. */
-    if(u->current_window!=NULL&&*u->current_window==3&&u->menu_active_header>=u->game_menu&&
+    if(u->current_window!=NULL&&*u->current_window==WindowCityTopMenu&&u->menu_active_header>=u->game_menu&&
        u->menu_active_header<u->game_menu+4) {
         const PharaohMenuDropdownHeaderData *const header=
             &game_header_data[u->menu_active_header-u->game_menu];
@@ -881,7 +882,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     if(u==NULL||u->current_window==NULL||u->editor_flag==NULL||h->game_input==NULL)
         return 0;
     const uint8_t window=*u->current_window;
-    if(window!=1&&window!=3&&window!=6) return 0;
+    if(window!=WindowCity&&window!=WindowCityTopMenu&&window!=WindowCityBuildMenu) return 0;
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     const PharaohCityIngameFrame frame={&mouse_x,&mouse_y,
         &mouse->left_button_pressed,&mouse->left_button_down,
@@ -1060,7 +1061,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         pharaoh_windows_diagnostic_log(line);
     }
     const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
-    if(window==6) {
+    if(window==WindowCityBuildMenu) {
         /* The popup stores the chosen item in the button parameter (native D3B198). */
         static int32_t last_item=0;
         if(h->button_parameter!=last_item) {
@@ -1775,9 +1776,9 @@ int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
     else return 0;
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
     if(m->right_button_released!=0) { /* E38DF8 */
-        *u->current_window=1;
+        *u->current_window=WindowCity;
         /* The host keeps a second copy of the native window byte. */
-        h->current_window_id=1;
+        h->current_window_id=WindowCity;
         h->graphics.redraw_requested=1;
         return 1;
     }

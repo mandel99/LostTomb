@@ -1,5 +1,6 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_game_input.h"
 
 #include <stdio.h>
@@ -2336,9 +2337,9 @@ static void native_outcome(void *data)
 {
     PharaohWindowsSimulation *s = data;
     if (!tutorial_ready(s)) return;
-    s->g.outcome_window = 0;
+    s->g.outcome_window = WindowFrontMenu;
     pharaoh_mission_evaluate_outcome_live(&s->outcome);
-    if (s->g.outcome_window != 0) {
+    if (s->g.outcome_window != WindowFrontMenu) {
         /* The victory window 0x43 has no host screen: keep it unshown. */
         const int32_t unshown = 0;
         memcpy((uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player] + 0x4718,

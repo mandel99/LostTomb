@@ -1,4 +1,5 @@
 #include "pharaoh/editor/validation.h"
+#include "pharaoh/ui/window_ids.h"
 
 enum {
     MAP_ROW_STRIDE = 228,
@@ -151,7 +152,7 @@ bool pharaoh_editor_validate_and_commit(PharaohEditorValidationState *state)
     state->commit_valid_map(state->user_data, 1);
     state->input_pending = 0;
     state->current_window = WINDOW_EDITOR_VALID;
-    state->return_window = 0;
+    state->return_window = WindowFrontMenu;
     state->final_state = 0;
     state->redraw_requested = 1;
     return true;

@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/campaign_continue.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
 enum {
@@ -138,7 +139,7 @@ void pharaoh_mission_replay(PharaohMissionReplayState *state,
             state->scenario_filename, 0);
     }
 
-    *state->current_window_id = 1;
+    *state->current_window_id = WindowCity;
     *state->redraw_requested = 1;
 }
 
@@ -198,7 +199,7 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
     if (next >= 0 && *state->game_is_replay != 3) {
         if (choice_pending != 0) {
             *state->selected_choice = 0;
-            *state->current_window_id = 0x34;
+            *state->current_window_id = WindowMissionChoice;
         } else {
             operations->begin_briefing(operations->user_data);
         }
@@ -218,7 +219,7 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
         } else if (chapter < 9) {
             *state->selected_period = (uint32_t)chapter;
             *state->campaign_menu_mode = 0;
-            *state->current_window_id = 0x17;
+            *state->current_window_id = WindowCampaignMenu;
             goto done;
         }
     }

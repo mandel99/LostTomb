@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include "pharaoh/platform/windows_mission_runtime.h"
+#include "pharaoh/ui/window_ids.h"
 #include <stdio.h>
 #include <windows.h>
 #include "pharaoh/platform/windows_startup_host.h"
@@ -51,7 +52,7 @@ static void report_paused(void *user_data)
 static void dispatch_boot_frame(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    if(diagnostic_game_navigation!=0&&dispatch->refresh.current_window_id==1){
+    if(diagnostic_game_navigation!=0&&dispatch->refresh.current_window_id==WindowCity){
         ++diagnostic_game_frames;
         dispatch->input.mouse_x=diagnostic_game_navigation==2?0:
             diagnostic_game_navigation==3?startup_host.graphics.render_width-100:startup_host.graphics.render_width/2;
@@ -66,11 +67,11 @@ static void dispatch_boot_frame(void *user_data)
             char path[MAX_PATH];DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_TRANSITIONS",path,sizeof(path));
             if(n>0&&n<sizeof(path)){FILE *out=fopen(path,"ab");if(out!=NULL){fprintf(out,"%u\n",(unsigned)window);fclose(out);}}
         }
-        if(window==0x35&&dispatch->mission_runtime!=NULL){
+        if(window==WindowMissionBriefing&&dispatch->mission_runtime!=NULL){
             char briefing[MAX_PATH];DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_BRIEFING_CAPTURE",briefing,sizeof(briefing));
             if(n>0&&n<sizeof(briefing))(void)pharaoh_windows_startup_host_capture_frame(&startup_host,briefing);
             if(pharaoh_windows_mission_runtime_diagnostic_begin_game(dispatch->mission_runtime)){
-                diagnostic_period_path=0;diagnostic_game_navigation=1;startup_host.current_window_id=1;
+                diagnostic_period_path=0;diagnostic_game_navigation=1;startup_host.current_window_id=WindowCity;
                 if(diagnostic_capture_path[0]!=0)diagnostic_capture_countdown=diagnostic_capture_delay();
             }
         }
@@ -161,8 +162,8 @@ static LRESULT CALLBACK bootstrap_window_proc(HWND window, UINT message,
         if (startup_host.startup_video_started == 0) {
             pharaoh_windows_startup_host_present_loading(&startup_host);
         } else if (dispatcher_bound != 0 &&
-            (startup_host.current_window_id == 0 ||
-             startup_host.current_window_id == 0x3c)) {
+            (startup_host.current_window_id == WindowFrontMenu ||
+             startup_host.current_window_id == WindowLogoScreen)) {
             pharaoh_windows_startup_host_present_frame(&startup_host);
         }
         (void)EndPaint(window, &paint);
@@ -204,7 +205,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
     if (pharaoh_windows_startup_host_load_pre_intro_data(&startup_host) == 0) {
         return 0;
     }
-    startup_host.current_window_id = 0x44;
+    startup_host.current_window_id = WindowLogoVideo;
     (void)pharaoh_windows_sound_open(&startup_host.sound);
     pharaoh_windows_startup_host_finish_loading(&startup_host);
     {
@@ -237,13 +238,13 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
         if (window_length > 0 && window_length < sizeof(diagnostic_window)) {
             const unsigned long window_id = strtoul(diagnostic_window,
                 NULL, 0);
-            if(window_id==0x17){
+            if(window_id==WindowCampaignMenu){
                 if(pharaoh_windows_startup_dispatch_diagnostic_begin_period(&startup_dispatch))
                     diagnostic_period_path=1;
             }
-            if(window_id==1){
-                startup_dispatch.refresh.current_window_id=0x35;
-                startup_host.current_window_id=0x35;
+            if(window_id==WindowCity){
+                startup_dispatch.refresh.current_window_id=WindowMissionBriefing;
+                startup_host.current_window_id=WindowMissionBriefing;
                 startup_dispatch.mission_runtime=pharaoh_windows_mission_runtime_create(&startup_host,
                     &startup_dispatch.briefing,&startup_dispatch.refresh.current_window_id);
                 if(startup_dispatch.mission_runtime!=NULL&&
@@ -251,17 +252,17 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                     char navigation[16];
                     const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_NAVIGATION",navigation,sizeof(navigation));
                     diagnostic_game_navigation=n>0&&strcmp(navigation,"west")==0?2:n>0&&strcmp(navigation,"minimap")==0?3:1;
-                    startup_host.current_window_id=1;
+                    startup_host.current_window_id=WindowCity;
                     if(capture_length>0&&capture_length<sizeof(diagnostic_capture_path))diagnostic_capture_countdown=diagnostic_capture_delay();
                 }
             }
-            if (window_id == 0x2f || window_id == 0x30 ||
-                window_id == 0x36) {
-                if (window_id == 0x2f) {
+            if (window_id == WindowPlayerSelection || window_id == WindowMainMenu ||
+                window_id == WindowNameInput) {
+                if (window_id == WindowPlayerSelection) {
                     (void)pharaoh_player_selection_load_profiles(
                         &startup_dispatch.player_selection,
                         startup_dispatch.player_selection.selected_profile);
-                } else if (window_id == 0x30) {
+                } else if (window_id == WindowMainMenu) {
                     startup_dispatch.main_menu_window.menu_active = 1;
                     startup_dispatch.main_menu_window.campaign_period_open = 1;
                     startup_dispatch.main_menu_window.save_directory_has_files = 1;
@@ -271,7 +272,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                     (uint8_t)window_id;
                 startup_host.current_window_id = (uint8_t)window_id;
                 startup_host.graphics.redraw_requested = 1;
-                if (window_id == 0x36) {
+                if (window_id == WindowNameInput) {
                     (void)GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_NAME",
                         startup_dispatch.player_selection.player_name,
                         PHARAOH_PLAYER_NAME_CAPACITY);

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/display_confirmation.h"
+#include "pharaoh/ui/window_ids.h"
 
 /* Complete C translation of Pharaoh.exe 0x00402DA0. */
 void pharaoh_display_confirmation_open(
@@ -10,7 +11,7 @@ void pharaoh_display_confirmation_open(
         state->current_display_mode > 1) {
         state->opened_tick = clock(clock_user_data);
         state->previous_window = state->current_window;
-        state->current_window = 0x3e;
+        state->current_window = WindowDisplayConfirm;
         state->redraw_requested = 1;
     }
 }

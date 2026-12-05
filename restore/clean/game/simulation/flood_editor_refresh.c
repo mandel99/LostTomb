@@ -1,10 +1,11 @@
 /* Editor floodplain refresh. */
 #include "pharaoh/simulation/flood_editor_refresh.h"
+#include "pharaoh/ui/window_ids.h"
 
 void pharaoh_flood_editor_refresh(const PharaohFloodEditorRefreshState *s,
     const PharaohFloodEditorRefreshOperations *o)
 {
-    if (*s->current_window != 1 || *s->editor_active != 1) {
+    if (*s->current_window != WindowCity || *s->editor_active != 1) {
         return;
     }
     o->normalize_floodplain(o->user_data);

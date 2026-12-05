@@ -791,7 +791,7 @@ static void resource_select_action(void *data) /* 0x00559820 */
         .current_player=saved->view.current_player,.cities=a->trade_supply->cities,
         .route_limits=a->trade_supply->route_limits};
     (void)pharaoh_trade_disable_unavailable_mode(&t,a->settings_resource); /* 0x005599C0 */
-    *a->current_window=PHARAOH_WINDOW_ID_RESOURCE_SETTINGS;a->host->graphics.redraw_requested=1;
+    *a->current_window=WindowResourceSettings;a->host->graphics.redraw_requested=1;
 }
 /* 0x0040AA50, as pharaoh_building_info_actions_modal_40aa50; its 0x004264D0 popups
    (0x58 no festival square, 0x60 debt) have no host window and are logged. */
@@ -808,7 +808,7 @@ static void religion_festival_action(void *data)
     }
     if(treasury<=-5000) {advisor_unhosted(a,2048u,"0x004264D0 popup 0x60 (debt)");return;}
     a->host->graphics.redraw_requested=1;
-    *a->current_window=(uint8_t)(a->host->button_parameter!=0?PHARAOH_WINDOW_ID_HOLD_FESTIVAL:PHARAOH_WINDOW_ID_FESTIVAL);
+    *a->current_window=(uint8_t)(a->host->button_parameter!=0?WindowHoldFestival:WindowFestival);
 }
 static PharaohFestivalDialogContext festival_context(PharaohWindowsAdvisors *a)
 {
@@ -843,7 +843,7 @@ static void religion_god_action(void *data) /* 0x0040D1A0 */
 {
     PharaohWindowsAdvisors *const a=data;
     a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
-    *a->current_window=PHARAOH_WINDOW_ID_GOD_HELP;a->host->graphics.redraw_requested=1;
+    *a->current_window=WindowGodHelp;a->host->graphics.redraw_requested=1;
 }
 static void summary_row_action(void *data) /* 0x0040D130 */
 {
@@ -861,7 +861,7 @@ static void summary_row_action(void *data) /* 0x0040D130 */
         memcpy(&v,p+PHARAOH_PLAYER_CITY_SENTIMENT,4);
         if(v==100) return;
     }
-    *a->current_window=PHARAOH_WINDOW_ID_SUMMARY_ADVICE;a->host->graphics.redraw_requested=1;
+    *a->current_window=WindowSummaryAdvice;a->host->graphics.redraw_requested=1;
 }
 static void monument_send_action(void *d){advisor_unhosted(d,32u,"0x0040CD70 (resource dialog)");}
 static void monument_goto_action(void *d){advisor_unhosted(d,64u,"0x0040CF20 (monument go-to)");}
@@ -1068,9 +1068,9 @@ void pharaoh_windows_advisors_open(void *data)
         return;
     }
     /* The message-dialog close branch (window 5) has no owner in this host. */
-    if(*a->current_window==PHARAOH_WINDOW_ID_MESSAGE_DIALOG) return;
+    if(*a->current_window==WindowMessageDialog) return;
     (void)pharaoh_advisors_show_checked(&a->open);
-    if(*a->current_window!=PHARAOH_WINDOW_ID_ADVISORS) {
+    if(*a->current_window!=WindowAdvisors) {
         char line[160];
         (void)snprintf(line,sizeof line,"LostTomb: advisor %d not available (menu flags",
             (int)a->host->button_parameter);
@@ -1088,7 +1088,7 @@ static void tab_action(PharaohWindowsAdvisors *a,uint32_t advisor)
 {
     PharaohWindowsStartupHost *const h=a->host;
     if(advisor==0) {
-        *a->current_window=PHARAOH_WINDOW_ID_CITY;h->graphics.redraw_requested=1;
+        *a->current_window=WindowCity;h->graphics.redraw_requested=1;
         return;
     }
     if(*a->open.tutorial_override!=0||a->open.tutorial_advisors[advisor]!=0) {
@@ -1114,7 +1114,7 @@ static void dispatch(void *data,uint32_t action)
             pharaoh_festival_hold(&c);
         }
     } else if(action==SETTINGS_BACK) {
-        *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;a->host->graphics.redraw_requested=1; /* 0x00559E00 */
+        *a->current_window=WindowAdvisors;a->host->graphics.redraw_requested=1; /* 0x00559E00 */
     } else if(action==SETTINGS_HELP) {
         advisor_unhosted(a,131072u,"0x00559DE0 (message 0x2E, 0x004C5BF0)");
     } else if(action==ADVICE_OPEN) {
@@ -1450,7 +1450,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==PHARAOH_WINDOW_ID_ADVISORS||w==PHARAOH_WINDOW_ID_RESOURCE_SETTINGS||w==PHARAOH_WINDOW_ID_LABOR_PRIORITY||w==PHARAOH_WINDOW_ID_FESTIVAL||w==PHARAOH_WINDOW_ID_SALARY||w==PHARAOH_WINDOW_ID_DONATE||w==PHARAOH_WINDOW_ID_GIFT||w==PHARAOH_WINDOW_ID_SUMMARY_ADVICE||w==PHARAOH_WINDOW_ID_GOD_HELP||w==PHARAOH_WINDOW_ID_MESSAGE_DIALOG;
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog;
 }
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
    foreground (REDRAW=1 every frame) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
@@ -1465,24 +1465,24 @@ static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
     if(h->graphics.redraw_requested!=0||a->shown==0) {
         a->shown=1;
         pharaoh_advisor_frame_draw(&a->frame);
-        if(w==PHARAOH_WINDOW_ID_SALARY) pharaoh_ui_finance_rates_panel(p);
-        else if(w==PHARAOH_WINDOW_ID_DONATE) pharaoh_ui_finance_amount_panel(p);
+        if(w==WindowSalary) pharaoh_ui_finance_rates_panel(p);
+        else if(w==WindowDonate) pharaoh_ui_finance_amount_panel(p);
         else pharaoh_ui_finance_value_panel(p);
         h->graphics.redraw_requested=0;
     }
     h->graphics.redraw_requested=1;
-    if(w==PHARAOH_WINDOW_ID_SALARY) pharaoh_ui_finance_rates_panel(p);
-    else if(w==PHARAOH_WINDOW_ID_DONATE) {
+    if(w==WindowSalary) pharaoh_ui_finance_rates_panel(p);
+    else if(w==WindowDonate) {
         pharaoh_ui_finance_amount_buttons(p);
         pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->donate_arrows,2);
     }
     else pharaoh_ui_finance_gift_buttons(p);
     if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
-        *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;h->graphics.redraw_requested=1;
+        *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
     }
-    if(w==PHARAOH_WINDOW_ID_SALARY) (void)labor_generic(a,a->salary_buttons,12);
-    else if(w==PHARAOH_WINDOW_ID_GIFT) (void)labor_generic(a,a->gift_buttons,5);
+    if(w==WindowSalary) (void)labor_generic(a,a->salary_buttons,12);
+    else if(w==WindowGift) (void)labor_generic(a,a->gift_buttons,5);
     else if(labor_generic(a,a->donate_buttons,7)==0) {
         pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,a->donate_arrows,2,10);
         pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,a->donate_arrows,2,
@@ -1509,7 +1509,7 @@ static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,i
     a->draw.image_buttons(a->draw.user_data,a->panel_x,a->panel_y,a->festival_buttons,4);
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     if(mouse->right_button_released!=0) { /* E38DF8 */
-        *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;h->graphics.redraw_requested=1;
+        *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
     }
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
@@ -1547,7 +1547,7 @@ static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     a->focus=0;a->trade_focus=0;a->stockpile_focus=0;
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     if(mouse->right_button_released!=0) {
-        *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;h->graphics.redraw_requested=1;
+        *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
     }
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
@@ -2018,7 +2018,7 @@ static int32_t message_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,
     a->dialog_input.right_pressed=mouse->right_button_pressed;
     a->dialog_input.left_down=mouse->left_button_down;
     pharaoh_message_dialog_handle_controls_live(&a->dialog_controls); /* 004C7770 */
-    if(*a->current_window!=PHARAOH_WINDOW_ID_MESSAGE_DIALOG) {
+    if(*a->current_window!=WindowMessageDialog) {
         /* The host keeps a second copy of the native window byte; the dialog
            closes on the city frame's cell, so the copy follows it. */
         h->current_window_id=*a->current_window;
@@ -2034,12 +2034,12 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     PharaohWindowsStartupHost *const h=a->host;
     if(!pharaoh_windows_city_ui_bind_window_draw(h,&a->draw)) return 0;
     bind_draw(a);
-    if(*a->current_window==PHARAOH_WINDOW_ID_SALARY||*a->current_window==PHARAOH_WINDOW_ID_DONATE||*a->current_window==PHARAOH_WINDOW_ID_GIFT)
+    if(*a->current_window==WindowSalary||*a->current_window==WindowDonate||*a->current_window==WindowGift)
         return request_dialog_frame(a);
-    if(*a->current_window==PHARAOH_WINDOW_ID_MESSAGE_DIALOG) return message_dialog_frame(a,mouse_x,mouse_y);
-    if(*a->current_window==PHARAOH_WINDOW_ID_FESTIVAL) return festival_dialog_frame(a,mouse_x,mouse_y);
-    if(*a->current_window==PHARAOH_WINDOW_ID_RESOURCE_SETTINGS) return resource_settings_frame(a,mouse_x,mouse_y);
-    if(*a->current_window==PHARAOH_WINDOW_ID_SUMMARY_ADVICE) {
+    if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==WindowResourceSettings) return resource_settings_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==WindowSummaryAdvice) {
         /* 4D71C0 case 0x4F: 0x00538050 alone over the page; no foreground; input:
            right click -> 7, else the advisor button of player+0x4768 when 6FDC88 enables it
            (its image tip 0x00425BC0 has no host owner). */
@@ -2055,7 +2055,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         }
         const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
         if(mouse->right_button_released!=0) {
-            *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;h->graphics.redraw_requested=1;
+            *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
             return 1;
         }
         int32_t i;memcpy(&i,p+PHARAOH_PLAYER_ADVICE_ADVISOR,4);
@@ -2070,7 +2070,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         }
         return 1;
     }
-    if(*a->current_window==PHARAOH_WINDOW_ID_GOD_HELP) {
+    if(*a->current_window==WindowGodHelp) {
         /* 4D71C0 case 0x50: 0x00538850 alone over the page on screen; no foreground;
            input: right click -> 7. */
         if(h->graphics.redraw_requested!=0||a->shown==0) {
@@ -2079,7 +2079,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
             h->graphics.redraw_requested=0;
         }
         if(h->game_input->mouse.right_button_released!=0) {
-            *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;h->graphics.redraw_requested=1;
+            *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         }
         return 1;
     }
@@ -2087,7 +2087,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
        does), then the foreground 0x00521060, the help button and the page rows. */
     /* The opening frame's request is consumed by the city frame that ran the
        action, so the first window 7 frame also draws the background. */
-    if(*a->current_window==PHARAOH_WINDOW_ID_LABOR_PRIORITY) {
+    if(*a->current_window==WindowLaborPriority) {
         /* 4D71C0 case 0x2A: 520F40, 521080, 5215D0, 521800; foreground 5219C0;
            input: right click back to window 7, else the 5C4BB8 rows. */
         if(h->graphics.redraw_requested!=0||a->shown==0) {
@@ -2100,7 +2100,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         }
         pharaoh_labor_priority_popup_draw_focus(&a->labor);
         if(h->game_input->mouse.right_button_released!=0) {
-            *a->current_window=PHARAOH_WINDOW_ID_ADVISORS;h->graphics.redraw_requested=1;
+            *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
             return 1;
         }
         if(a->initialize_bound) (void)labor_generic(a,a->priority_buttons,a->priority_limit+1);
@@ -2142,11 +2142,11 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     a->input.user_data=a;a->input.dispatch=dispatch;
     if(pharaoh_image_buttons_handle_mouse(h->graphics.ui_origin_x,a->panel_y+0x1b0,
         a->tabs,ADVISOR_TABS,0,&a->input)!=0) return 1;
-    if(*a->current_window!=PHARAOH_WINDOW_ID_ADVISORS) return 1;
+    if(*a->current_window!=WindowAdvisors) return 1;
     if(pharaoh_image_buttons_handle_mouse(a->panel_x,(a->panel_height-2)*16+a->panel_y,
         a->help,1,4,&a->input)!=0) return 1;
     if(mouse->right_button_released!=0) { /* E38DF8 */
-        *a->current_window=PHARAOH_WINDOW_ID_CITY;h->graphics.redraw_requested=1;
+        *a->current_window=WindowCity;h->graphics.redraw_requested=1;
         labor_player(a)[0x49ccu]=0;
         return 1;
     }

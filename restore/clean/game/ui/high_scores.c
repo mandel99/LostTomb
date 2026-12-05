@@ -1,4 +1,5 @@
 #include "pharaoh/ui/high_scores.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 
@@ -251,7 +252,7 @@ int32_t pharaoh_high_scores_handle_input(PharaohHighScoresState *state,
         *state->redraw_request = 2;
     }
     if (input->right_released != 0) {
-        *state->current_window_id = 0;
+        *state->current_window_id = WindowFrontMenu;
         *state->redraw_request = 1;
         return 1;
     }

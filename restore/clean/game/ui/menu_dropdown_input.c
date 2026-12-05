@@ -1,4 +1,5 @@
 #include "pharaoh/ui/menu_dropdown_input.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -50,7 +51,7 @@ int32_t pharaoh_menu_dropdown_handle_input(
         }
         *menu->redraw_requested = 1;
         *menu->refresh_mode = 1;
-        *menu->current_window = 3;
+        *menu->current_window = WindowCityTopMenu;
         return 1;
     }
 

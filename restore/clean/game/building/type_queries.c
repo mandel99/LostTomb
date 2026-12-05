@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/memory_fill.h"
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0046A230. */
@@ -613,10 +614,10 @@ void pharaoh_construction_ferry_cancel(int32_t *construction_state,
 bool pharaoh_construction_cancel(PharaohConstructionCancelState *state,
     PharaohBuildingTypeRecord *buildings)
 {
-    const bool changed = state->current_window != 1u ||
+    const bool changed = state->current_window != WindowCity ||
         state->editor_construction_tool != 0;
 
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->editor_construction_tool = 0;
     state->canal_connector_drag_started = 0;
     state->field_6059dc = 0;

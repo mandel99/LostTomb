@@ -1,4 +1,5 @@
 #include "pharaoh/ui/warning_input_live.h"
+#include "pharaoh/ui/window_ids.h"
 static void coordinates(const PharaohWarningInputLive *c,int32_t n,int32_t *x,int32_t *y){
     const PharaohWarningScrollLive *s=c->scroll;
     if(n==0){*x=*c->outer_x+16;*y=*c->outer_y+*c->outer_height*16-42;}
@@ -13,5 +14,5 @@ void pharaoh_warning_window_input_live(const PharaohWarningInputLive *c){
     *c->close_focus=c->focus(c->user,*c->outer_x+(*c->outer_width*16)/2-140,*c->outer_y+*c->outer_height*16-40,c->close_button,1);
     if(c->generic_mouse(c->user,*c->outer_x+(*c->outer_width*16)/2-140,*c->outer_y+*c->outer_height*16-40,c->close_button,1))return;
     if(pharaoh_warning_scroll_drag_live(c->scroll))return;
-    if(*c->escape_pressed){*c->window=1;*c->redraw=1;}
+    if(*c->escape_pressed){*c->window=WindowCity;*c->redraw=1;}
 }

@@ -1,11 +1,12 @@
 #include "pharaoh/ui/scenario_panels_live.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 #include "pharaoh/scenario/definition_counts.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static void reject(const PharaohScenarioPermissionPanelLive *c,int32_t id,uint32_t key){
     c->allowed[id]=0;pharaoh_popup_window_open(c->popup,key,pharaoh_actor_walking_no_operation,1);
 }
-#define ACTIVE(id) (c->allowed[id]!=0 && *c->window!=0x3f)
+#define ACTIVE(id) (c->allowed[id]!=0 && *c->window!=WindowPopup)
 #define CHECK(id) c->prerequisite(d->user,id)
 #define O *d->origin_x,*d->origin_y
 void pharaoh_scenario_permission_panel_live(const PharaohScenarioPermissionPanelLive *c){

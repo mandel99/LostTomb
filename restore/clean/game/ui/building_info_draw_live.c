@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_draw_live.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -22,7 +23,7 @@ static PharaohUiLayoutNode *layout_node(const PharaohInfoLayoutDrawContext *c,
     *relative_x=sub32(x,origin_x);*relative_y=sub32(y,origin_y);
     const uint8_t window=*c->window_id;
     const int32_t key=pharaoh_ui_layout_window_key(window,
-        window==7?*c->window_seven_layout_base:0);
+        window==WindowAdvisors?*c->window_seven_layout_base:0);
     return pharaoh_ui_layout_find(c->layout->state->entries,kind,key,*relative_x,*relative_y);
 }
 

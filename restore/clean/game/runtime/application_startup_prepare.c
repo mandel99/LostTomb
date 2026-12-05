@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/application_startup_prepare.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/format_unbounded.h"
 
 static const char startup_campaign_filename[] = "campaign.txt";
@@ -74,7 +75,7 @@ static void initialize_native_runtime_state(
     pharaoh_sidebar_init_positions(geometry->logical_screen_width,
         geometry->sidebar_positions);
 
-    *runtime->current_window_id = 0x44;
+    *runtime->current_window_id = WindowLogoVideo;
     *runtime->redraw_requested = 1;
     pharaoh_platform_measure_speed(runtime->platform_measurement,
         runtime->platform_measurement_operations);

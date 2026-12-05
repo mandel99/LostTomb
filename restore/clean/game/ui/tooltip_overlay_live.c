@@ -1,4 +1,5 @@
 #include "pharaoh/ui/tooltip_overlay_live.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/runtime/status_log_format.h"
 #include <stddef.h>
@@ -26,7 +27,7 @@ static void activate(const PharaohTooltipOverlayLive *c){
 }
 /* 004C9750 */
 int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
-    if(!*c->mode||*c->right_down||*c->window!=1||*c->suppress_flood==1)return 0;
+    if(!*c->mode||*c->right_down||*c->window!=WindowCity||*c->suppress_flood==1)return 0;
     int32_t tile=*c->selected_tile;if(!tile)return 0;
     int32_t overlay=*c->overlay;
     if(overlay==0||overlay==1||overlay==2||overlay==3||overlay==5||overlay==6||overlay==7)return 0;

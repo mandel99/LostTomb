@@ -1,4 +1,5 @@
 #include "pharaoh/ui/sidebar_content.h"
+#include "pharaoh/ui/window_ids.h"
 
 static int32_t add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -65,7 +66,7 @@ void pharaoh_sidebar_draw_minimap(PharaohSidebarContent *c,int32_t force)
  * changes to problem_count alone do not cause this function to redraw. */
 void pharaoh_sidebar_draw_message_count(PharaohSidebarContent *c,int32_t force)
 {
-    if(*c->editor_active==1 || *c->window_id!=1 || *c->collapsed!=0 ||
+    if(*c->editor_active==1 || *c->window_id!=WindowCity || *c->collapsed!=0 ||
        (*c->message_count==*c->previous_message_count && force==0)) return;
     *c->previous_message_count=*c->message_count;
     c->command_button->enabled=(uint8_t)(*c->command_a!=0 && *c->command_b!=0);

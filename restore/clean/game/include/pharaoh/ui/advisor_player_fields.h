@@ -1,26 +1,7 @@
 #ifndef PHARAOH_UI_ADVISOR_PLAYER_FIELDS_H
 #define PHARAOH_UI_ADVISOR_PLAYER_FIELDS_H
 
-/* Native window ids (E38DDA) used by the advisor dialogs. */
-enum PharaohWindowId {
-    PHARAOH_WINDOW_ID_CITY = 0x01,
-    PHARAOH_WINDOW_ID_MESSAGE_DIALOG = 0x05,
-    PHARAOH_WINDOW_ID_ADVISORS = 0x07,
-    PHARAOH_WINDOW_ID_BUILDING_INFO = 0x09,
-    PHARAOH_WINDOW_ID_WORLD_MAP = 0x14,
-    PHARAOH_WINDOW_ID_RESOURCE_SETTINGS = 0x28,
-    PHARAOH_WINDOW_ID_LABOR_PRIORITY = 0x2a,
-    PHARAOH_WINDOW_ID_FESTIVAL = 0x2b,
-    PHARAOH_WINDOW_ID_SALARY = 0x2c,
-    PHARAOH_WINDOW_ID_DONATE = 0x2d,
-    PHARAOH_WINDOW_ID_GIFT = 0x2e,
-    PHARAOH_WINDOW_ID_POPUP = 0x3f,
-    PHARAOH_WINDOW_ID_SALARY_FROM_INFO = 0x4d,
-    PHARAOH_WINDOW_ID_BURIAL_PROVISIONS = 0x4c,
-    PHARAOH_WINDOW_ID_SUMMARY_ADVICE = 0x4f,
-    PHARAOH_WINDOW_ID_GOD_HELP = 0x50,
-    PHARAOH_WINDOW_ID_HOLD_FESTIVAL = 0x52
-};
+#include "pharaoh/ui/window_ids.h"
 
 /* Byte offsets in the player record (EA1870 + player * 0x49D8). Names come from
    existing typed views where one exists; otherwise from the advisor code that reads

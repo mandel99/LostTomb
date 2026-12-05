@@ -1,4 +1,5 @@
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/advisor_player_fields.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/ui/generic_button_focus.h"
@@ -11,7 +12,7 @@
 void pharaoh_editor_menu_exit(
     uint8_t *current_window, uint8_t *redraw_requested)
 {
-    *current_window = 0;
+    *current_window = WindowFrontMenu;
     *redraw_requested = 1;
 }
 
@@ -29,7 +30,7 @@ void pharaoh_window_cheat_input_show(int32_t *return_pressed,
 {
     *return_pressed = 0;
     *return_window = *current_window;
-    *current_window = 0x55;
+    *current_window = WindowCheatInput;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00426B00. */
@@ -113,7 +114,7 @@ void pharaoh_hotkey_change_game_speed(uint32_t down,
     uint8_t current_window, uint32_t editor_mode, int32_t *game_speed,
     uint8_t *redraw_requested)
 {
-    if (current_window == 1u) {
+    if (current_window == WindowCity) {
         pharaoh_settings_change_game_speed(down, editor_mode, game_speed,
             redraw_requested);
     }
@@ -125,7 +126,7 @@ static uint32_t select_warship(PharaohCityShipSelectionState *state,
     state->selected_warship_id = walker_id;
     state->selected_warship_active = 1;
     state->redraw_requested = 1;
-    state->current_window = 0x20;
+    state->current_window = WindowWarshipCommand;
     return 1;
 }
 
@@ -136,7 +137,7 @@ uint32_t pharaoh_city_select_warship(
     int32_t head_index;
     int32_t walker_id;
 
-    if ((state->current_window == 1u &&
+    if ((state->current_window == WindowCity &&
          state->editor_construction_tool != 0) ||
         state->selected_grid == 0) {
         return 0;
@@ -165,7 +166,7 @@ static uint32_t select_transport(PharaohCityShipSelectionState *state,
     state->selected_transport_id = walker_id;
     state->selected_transport_active = 1;
     state->redraw_requested = 1;
-    state->current_window = 0x1f;
+    state->current_window = WindowTransportCommand;
     return 1;
 }
 
@@ -176,7 +177,7 @@ uint32_t pharaoh_city_select_transport(
     int32_t head_index;
     int32_t walker_id;
 
-    if ((state->current_window == 1u &&
+    if ((state->current_window == WindowCity &&
          state->editor_construction_tool != 0) ||
         state->selected_grid == 0) {
         return 0;
@@ -238,7 +239,7 @@ void pharaoh_transport_ship_button(PharaohTransportShipButtonState *state)
         case 0:
             walker->action_state = 20;
             state->selected_transport_active = 1;
-            state->current_window = 31;
+            state->current_window = WindowTransportCommand;
             state->redraw_requested = 1;
             break;
         case 1:
@@ -246,21 +247,21 @@ void pharaoh_transport_ship_button(PharaohTransportShipButtonState *state)
             walker->wait_ticks = 75;
             walker->transport_order_15c = 16;
             state->selected_transport_active = 0;
-            state->current_window = 1;
+            state->current_window = WindowCity;
             state->redraw_requested = 1;
             break;
         case 2:
             walker->action_state = (uint8_t)(12u +
                 (walker->transport_state_130 != 0u));
             state->selected_transport_active = 1;
-            state->current_window = 31;
+            state->current_window = WindowTransportCommand;
             state->redraw_requested = 1;
             break;
         case 3:
             state->selected_transport_active = 0;
             state->assign_building(state->callback_context,
                 state->transport_id);
-            state->current_window = 31;
+            state->current_window = WindowTransportCommand;
             state->redraw_requested = 1;
             break;
         default:
@@ -307,7 +308,7 @@ void pharaoh_transport_ship_return_button(
                 selected_walker_id);
         }
     }
-    state->current_window = 1;
+    state->current_window = WindowCity;
     state->redraw_requested = 1;
 }
 
@@ -342,10 +343,10 @@ void pharaoh_trade_advisor_scroll(uint32_t button_parameter,
 void pharaoh_window_sample_map_value(
     PharaohMapSampleState *state, int32_t sample_index)
 {
-    if (state->current_window == 0x1e || state->current_window == 0x49 ||
-        state->current_window == 0x1f || state->current_window == 0x20)
-        state->current_window = 1;
-    else if (state->current_window != 1) return;
+    if (state->current_window == WindowLegionCommand || state->current_window == WindowFortLegionCommand ||
+        state->current_window == WindowTransportCommand || state->current_window == WindowWarshipCommand)
+        state->current_window = WindowCity;
+    else if (state->current_window != WindowCity) return;
     if (sample_index >= 0 && sample_index < 5) {
         const int32_t offset = state->view_y / 2 +
             (state->view_x / 2 + state->map_base_y) * 231 +
@@ -374,7 +375,7 @@ int32_t pharaoh_menu_bar_select(const PharaohMenuBarState *c,
     if(*c->left_pressed==0 || *c->hovered_header<1) return 0;
     *c->hovered_item=0;
     *c->return_window=*c->current_window;
-    *c->current_window=3;
+    *c->current_window=WindowCityTopMenu;
     const uint32_t offset_bits=(*c->selected_header-1u)*16u;
     const int64_t offset=offset_bits<=INT32_MAX?(int64_t)offset_bits:
         (int64_t)offset_bits-INT64_C(0x100000000);
@@ -391,7 +392,7 @@ void pharaoh_popup_window_open(PharaohPopupWindowState *state,
     state->previous_window = state->current_window;
     state->popup_y = state->mouse_y + 0x50;
     state->popup_x = state->mouse_x + 0x50;
-    state->current_window = 0x3f;
+    state->current_window = WindowPopup;
     state->popup_flag = 0;
     state->callback = callback;
     state->callback_uses_context = 0;
@@ -429,7 +430,7 @@ void pharaoh_labor_advisor_open_priority(const int32_t *category_records,
     *priority_limit = used;
     if (used < 9 && category_records[button_parameter * PHARAOH_LABOR_CATEGORY_STRIDE] == 0)
         *priority_limit = used + 1;
-    *current_window = 0x2a;
+    *current_window = WindowLaborPriority;
     *redraw_requested = 1;
 }
 
@@ -471,7 +472,7 @@ void pharaoh_labor_advisor_set_priority(int32_t *category_records,
 #define PRIORITY(i) category_records[(i) * PHARAOH_LABOR_CATEGORY_STRIDE]
     int32_t direction;
     const int32_t old = PRIORITY(selected_category);
-    *current_window = 7;
+    *current_window = WindowAdvisors;
     *redraw_requested = 1;
     if (old == button_parameter) return;
     if (old == 0 && button_parameter != 0) direction = 1;
@@ -514,29 +515,29 @@ enum { REQ_TREASURY = 0x0c, REQ_SALARY_AMOUNT = 0x2c98, REQ_SALARY_RANK = 0x2c9c
 static int32_t req_add(int32_t a, int32_t b) { return (int32_t)((uint32_t)a + (uint32_t)b); }
 void pharaoh_request_open_donate(const PharaohRequestDialogContext *c)
 {
-    *c->current_window = PHARAOH_WINDOW_ID_DONATE;
+    *c->current_window = WindowDonate;
     if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
     *c->redraw_requested = 1;
 }
 void pharaoh_request_open_salary(const PharaohRequestDialogContext *c)
 {
     if (P(REQ_SALARY_GATE) == 0) return;
-    if (c->button_parameter == 0) { *c->current_window = PHARAOH_WINDOW_ID_SALARY; *c->redraw_requested = 1; return; }
+    if (c->button_parameter == 0) { *c->current_window = WindowSalary; *c->redraw_requested = 1; return; }
     if (c->title_panel != NULL) c->title_panel(c->user_data);
-    *c->current_window = PHARAOH_WINDOW_ID_SALARY_FROM_INFO;
+    *c->current_window = WindowSalaryFromInfo;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_open_gift(const PharaohRequestDialogContext *c)
 {
-    *c->current_window = PHARAOH_WINDOW_ID_GIFT;
+    *c->current_window = WindowGift;
     if (P(REQ_GIFT) == 2 && P(REQ_GIFT_COST + 8) > P(REQ_SAVINGS)) P(REQ_GIFT) = 1;
     if (P(REQ_GIFT) == 1 && P(REQ_GIFT_COST + 4) > P(REQ_SAVINGS)) P(REQ_GIFT) = 0;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_salary_back(const PharaohRequestDialogContext *c)
 {
-    if (*c->current_window == PHARAOH_WINDOW_ID_SALARY) *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
-    else if (*c->current_window == PHARAOH_WINDOW_ID_SALARY_FROM_INFO) *c->current_window = PHARAOH_WINDOW_ID_BUILDING_INFO;
+    if (*c->current_window == WindowSalary) *c->current_window = WindowAdvisors;
+    else if (*c->current_window == WindowSalaryFromInfo) *c->current_window = WindowBuildingInfo;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
@@ -547,7 +548,7 @@ void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
     c->estimate_salary(c->user_data);
     c->kingdom_explanation(c->user_data);
     *c->redraw_requested = 1;
-    *c->current_window = *c->current_window == PHARAOH_WINDOW_ID_SALARY ? 7 : 9;
+    *c->current_window = *c->current_window == WindowSalary ? 7 : 9;
 }
 void pharaoh_request_donate(const PharaohRequestDialogContext *c)
 {
@@ -556,7 +557,7 @@ void pharaoh_request_donate(const PharaohRequestDialogContext *c)
     P(REQ_SAVINGS) = (int32_t)((uint32_t)P(REQ_SAVINGS) - (uint32_t)P(REQ_DONATION));
     c->finance_totals(c->user_data);
     c->finance_tribute(c->user_data);
-    *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
+    *c->current_window = WindowAdvisors;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_donation_amount(const PharaohRequestDialogContext *c)
@@ -587,7 +588,7 @@ void pharaoh_request_send_gift(const PharaohRequestDialogContext *c)
 {
     if (P(REQ_GIFT_COST) > P(REQ_SAVINGS)) return;
     pharaoh_request_apply_gift(c);
-    *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
+    *c->current_window = WindowAdvisors;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_apply_gift(const PharaohRequestDialogContext *c)
@@ -611,7 +612,7 @@ void pharaoh_request_apply_gift(const PharaohRequestDialogContext *c)
 }
 void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
 {
-    *c->current_window = PHARAOH_WINDOW_ID_ADVISORS;
+    *c->current_window = WindowAdvisors;
     *c->redraw_requested = 1;
 }
 
@@ -644,13 +645,13 @@ void pharaoh_festival_hold(const PharaohFestivalDialogContext *c)
     P(PHARAOH_PLAYER_FESTIVAL_SPENT) += cost;
     if (size == 3 && c->withdraw_city != NULL)
         c->withdraw_city(c->user_data, c->current_player, 0x0f, P(PHARAOH_PLAYER_FESTIVAL_GRAND_BEER));
-    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? PHARAOH_WINDOW_ID_BUILDING_INFO : PHARAOH_WINDOW_ID_ADVISORS);
+    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? WindowBuildingInfo : WindowAdvisors);
     *c->redraw_requested = 1;
 }
 void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
 {
     *c->redraw_requested = 1;
-    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? PHARAOH_WINDOW_ID_BUILDING_INFO : PHARAOH_WINDOW_ID_ADVISORS);
+    *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? WindowBuildingInfo : WindowAdvisors);
 }
 
 #define W(o) (*(int16_t *)(void *)(c->player + (o) + 2u * (uint32_t)c->resource))
