@@ -2367,14 +2367,13 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
 
 ## Message and warning ids have names
 
-- `game/include/pharaoh/ui/message_ids.h` (`PharaohMessageId`, 86 ids) uses
-  the Pharaoh: A reference notification keys (`Religion/#Wrath_Minor_Ra_Trade`,
-  `Events/#Notif_Debt`, ...) where one exists. Every id is checked against its
-  title and text in the original Pharaoh_MM.eng; "Major"/"Minor" follow the
-  native god dispatch that posts it.
-- `warning_ids.h` (`PharaohWarningId`, 147 ids): reference has no names for
-  these, so each is the PascalCase of the original Pharaoh_Text.eng group 19
-  line (id - 2), quoted next to it.
+- `game/include/pharaoh/ui/message_ids.h` (`PharaohMessageId`, 86 ids): each
+  name is the record title in the original Pharaoh_MM.eng, with words from its
+  text where titles repeat; untitled event records take the event name from
+  Pharaoh_Text.eng. The source is quoted next to every id. reference locale keys
+  are not used for ids.
+- `warning_ids.h` (`PharaohWarningId`, 147 ids): each is the PascalCase of the
+  original Pharaoh_Text.eng group 19 line (id - 2), quoted next to it.
 - Still numeric: message ids reached through tables.
 
 ## Function names follow reference

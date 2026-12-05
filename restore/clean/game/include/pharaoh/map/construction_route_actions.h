@@ -10,9 +10,9 @@ typedef struct PharaohConstructionRouteActionsContext {
     const PharaohLandRouteFillContext *fill;
     const PharaohRouteWalkContext *walk;
     const PharaohConstructionUndoContext *backup;
-    uint8_t *cleared; /* Actual mutable AE8E7C grid, backup saved_bytes[0]. */
+    uint8_t *cleared; /* Actual mutable 0x00AE8E7C grid, backup saved_bytes[0]. */
     PharaohSceneRouting *routing;
-    uint8_t *map_changed; /* E38DCA. */
+    uint8_t *map_changed; /* 0x00E38DCA. */
 } PharaohConstructionRouteActionsContext;
 
 /* Whole00474F50/00475090, physical cdecl(preview,x1,y1,x2,y2), logical void.

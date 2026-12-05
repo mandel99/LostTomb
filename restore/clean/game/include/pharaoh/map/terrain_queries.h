@@ -64,14 +64,14 @@ int32_t pharaoh_map_spiral_callback_search(
     int32_t *found_x, int32_t *found_y, int32_t remaining_rings,
     uint32_t callback_context, PharaohMapRingTileCallback callback);
 
-typedef struct PharaohMapWaterSearch {
-    const int8_t *water;
-    const int16_t *walker_ids;
-    int32_t origin;
-    int32_t minimum_x;
-    int32_t minimum_y;
-    int32_t maximum_x;
-    int32_t maximum_y;
+typedef struct PharaohMapWaterSearch { /* as 0x004467A0 reads it */
+    const int8_t *water;        /* 0x00ED4140 water routing grid */
+    const int16_t *walker_ids;  /* 0x00B350DC */
+    int32_t origin;             /* 0x00BCA2D8 */
+    int32_t minimum_x;          /* 0x00BCA2E8 */
+    int32_t minimum_y;          /* 0x00BCA2EC */
+    int32_t maximum_x;          /* 0x00BCA2F0 */
+    int32_t maximum_y;          /* 0x00BCA2F4 */
 } PharaohMapWaterSearch;
 
 typedef uint32_t (*PharaohMapRingVisitor)(

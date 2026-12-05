@@ -286,7 +286,8 @@ void pharaoh_buildings_decay_houses_covered(
 void pharaoh_bazaar_update_supply(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t highest_id, const PharaohHouseModel *house_models,
-    int32_t bazaar_id, int32_t radius);
+    int32_t bazaar_id, int32_t radius,
+    int32_t *distance_x, int32_t *distance_y); /* 0x00D3B4FC/0x00D3B4F8 */
 void pharaoh_city_ratings_prosperity_cap(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t highest_id, const PharaohHouseModel *house_models,
@@ -357,7 +358,7 @@ bool pharaoh_temple_upgrade_present(
 bool pharaoh_farm_has_water_access(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id);
 int32_t pharaoh_quarry_image_group(int32_t resource);
-int32_t pharaoh_building_type_is_monument(int32_t building_type);
+uint8_t pharaoh_building_type_is_monument(int32_t building_type);
 int32_t pharaoh_building_subtype(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id);
 void pharaoh_mausoleum_entry_tile(
@@ -502,7 +503,8 @@ int32_t pharaoh_formation_legion_at_building(
 void pharaoh_game_tick_update_tomb_material_requests(
     const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    uint8_t request_flags[4]);
+    uint8_t *small_royal_tomb_request, uint8_t *medium_royal_tomb_request,
+    uint8_t *large_royal_tomb_request, uint8_t *grand_royal_tomb_request);
 int32_t pharaoh_building_market_max_food_stock(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     const int32_t *resource_ids, int32_t resource_count);
@@ -520,7 +522,8 @@ void pharaoh_building_refresh_money_values(
     void *user_data);
 int32_t pharaoh_house_population_closest_with_room(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
-    int32_t x, int32_t y);
+    int32_t x, int32_t y,
+    int32_t *distance_x, int32_t *distance_y); /* 0x00D3B4FC/0x00D3B4F8 */
 int32_t pharaoh_house_population_add(
     PharaohBuildingTypeRecord *buildings,
     const PharaohHouseModel *house_models,

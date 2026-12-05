@@ -1087,8 +1087,9 @@ void pharaoh_walker_kill_tower_sentries_at(
 
 /* Concrete borrowed type WORDs; the stride is2 for the old API or264 for
  * the actual building pool. Both adapters execute the same query bodies. */
-static int16_t monument_type_field(const int16_t *first,size_t stride,uint32_t id)
-{ return *(const int16_t *)((const uint8_t *)first+(size_t)id*stride); }
+/* The native indexes the pool with the sign-extended grid WORD (movsx). */
+static int16_t monument_type_field(const int16_t *first,size_t stride,int32_t id)
+{ return *(const int16_t *)((const uint8_t *)first+(ptrdiff_t)id*(ptrdiff_t)stride); }
 
 /* Complete C translation of Pharaoh.exe 0x00420500. */
 uint8_t pharaoh_sphinx_walker_is_working_on_borrowed(
@@ -1099,7 +1100,7 @@ uint8_t pharaoh_sphinx_walker_is_working_on_borrowed(
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         if (walker->state == 1u && walker->type == walker_type &&
-            monument_type_field(building_types,building_type_stride,(uint16_t)building_id_grid[
+            monument_type_field(building_types,building_type_stride,building_id_grid[
                 walker->destination_grid_offset]) == 0xd2) {
             return 1;
         }
@@ -1114,15 +1115,18 @@ uint8_t pharaoh_obelisk_walker_is_working_on_borrowed(
     int32_t building_id)
 {
     int32_t walker_id;
-    if (monument_type_field(building_types,building_type_stride,(uint32_t)building_id) != 0xcf &&
-        monument_type_field(building_types,building_type_stride,(uint32_t)building_id) != 0xd0) {
-        return 0;
-    }
+    /* As 0x004E60F0: per matching walker, read its destination's building id,
+       then test the obelisk's own type, then compare the ids. */
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 1u && walker->type == walker_type &&
-            building_id_grid[walker->destination_grid_offset] == building_id) {
-            return 1;
+        if (walker->state == 1u && walker->type == walker_type) {
+            /* volatile: the native reads the grid before the type test. */
+            const int32_t destination =
+                *(const volatile int16_t *)&building_id_grid[walker->destination_grid_offset];
+            const int16_t type = monument_type_field(building_types,
+                building_type_stride, building_id);
+            if ((type == 0xcf || type == 0xd0) && building_id == destination)
+                return 1;
         }
     }
     return 0;

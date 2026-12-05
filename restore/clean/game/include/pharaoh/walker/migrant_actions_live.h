@@ -14,6 +14,7 @@ typedef struct PharaohMigrantActionContext {
     const int32_t *current_walker;                /* 0x00D056F8 */
     PharaohBuildingTypeRecord *buildings;         /* 0x007999D8 */
     const int32_t *highest_building;              /* 0x0078D790 */
+    int32_t *distance_x, *distance_y;             /* 0x00D3B4FC/0x00D3B4F8 */
     const uint32_t *terrain;                      /* 0x00AF598C */
     const uint8_t *water_tile_byte;               /* 0x00ADC36C */
     const PharaohWalkerTypeProperties *properties;/* 0x007090CC, speed at +0x20 */

@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 typedef struct PharaohBridgeRemovalContext {
-    uint32_t *terrain; /* AF598C, DWORD grid. */
-    uint8_t *pieces; /* ADC36C, BYTE grid. */
-    uint8_t *property_flags; /* B285CC, BYTE grid. */
-    const int16_t *actor_ids; /* B350DC, WORD grid; nonzero test only. */
+    uint32_t *terrain; /* 0x00AF598C, DWORD grid. */
+    uint8_t *pieces; /* 0x00ADC36C, BYTE grid. */
+    uint8_t *property_flags; /* 0x00B285CC, BYTE grid. */
+    const int16_t *actor_ids; /* 0x00B350DC, WORD grid; nonzero test only. */
 } PharaohBridgeRemovalContext;
 
 /* Complete native0047F810: every nonzero mark previews, zero removes the

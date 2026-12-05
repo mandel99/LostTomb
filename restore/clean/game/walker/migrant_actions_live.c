@@ -383,7 +383,7 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
         w->wait_ticks = (int16_t)(w->wait_ticks + 1);
         if (w->wait_ticks <= 51) break;
         house = pharaoh_house_population_closest_with_room(c->buildings, *c->highest_building,
-            w->x, w->y);
+            w->x, w->y, c->distance_x, c->distance_y);
         if (house == 0) {
             int16_t point[2];
             player_point(c, 0x2780, point); /* 0x00EA3FF0 */
@@ -422,7 +422,7 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
         if (w->wait_ticks > 30) {
             w->wait_ticks = 0;
             house = pharaoh_house_population_closest_with_room(c->buildings, *c->highest_building,
-                w->x, w->y);
+                w->x, w->y, c->distance_x, c->distance_y);
             if (house > 0 && house_road(c, house) != 0) {
                 go_to_house(c, id, house);
                 pharaoh_walker_detach_slot_link(c->walkers, c->slot_walkers, id);

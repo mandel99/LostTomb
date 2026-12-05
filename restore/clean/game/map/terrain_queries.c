@@ -950,10 +950,11 @@ void pharaoh_map_water_supply_clear_canals(
         int32_t x;
         for (x = 0; x < grid_width; ++x, ++tile) {
             const uint32_t flags = terrain[tile];
-            const int32_t building_id = building_ids[tile];
-            if ((flags & 4u) == 0 && (flags & 0x100u) != 0 &&
-                (building_id == 0 ||
-                 buildings[building_id].building_type == 138)) {
+            int32_t building_id;
+            if ((flags & 4u) != 0 || (flags & 0x100u) == 0) continue;
+            building_id = building_ids[tile];
+            if (building_id == 0 ||
+                buildings[building_id].building_type == 138) {
                 canal_water[tile] = 0;
                 if ((property_flags[tile] & 0x80u) == 0 &&
                     building_id == 0 &&

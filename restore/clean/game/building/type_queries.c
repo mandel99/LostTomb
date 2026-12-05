@@ -531,8 +531,9 @@ int32_t pharaoh_quarry_image_group(int32_t resource)
     return resource == 25 ? 0x1b7 : 0x133;
 }
 
-/* Complete C translation of Pharaoh.exe 0x00474380. */
-int32_t pharaoh_building_type_is_monument(int32_t type)
+/* Complete C translation of Pharaoh.exe 0x00474380. The result is AL: every
+   native caller tests only AL, and EAX above it still holds the type. */
+uint8_t pharaoh_building_type_is_monument(int32_t type)
 {
     switch (type) {
         case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5:
@@ -1059,19 +1060,36 @@ int32_t pharaoh_formation_legion_at_building(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00452200. */
+/* Pharaoh.exe 0x00452200. Each royal tomb job object keeps a material-request
+   flag at +0x4C. The native scan marks the tombs that a tomb walker is still
+   serving, but it writes those marks into the same array that holds the
+   requested flags and tests a second array that is never set. Every flag that
+   was requested or is still served is therefore cleared: in effect all four. */
 void pharaoh_game_tick_update_tomb_material_requests(
     const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    uint8_t request_flags[4])
+    uint8_t *small_royal_tomb_request, uint8_t *medium_royal_tomb_request,
+    uint8_t *large_royal_tomb_request, uint8_t *grand_royal_tomb_request)
 {
-    static const int16_t building_types[4] = { 0xe5, 0xea, 0xeb, 0xec };
-    uint8_t found[4] = { 0, 0, 0, 0 };
-    uint8_t previous[4];
+    enum {
+        WalkerTombWorker = 85,
+        SmallRoyalTomb = 229, MediumRoyalTomb = 234,
+        LargeRoyalTomb = 235, GrandRoyalTomb = 236
+    };
+    static const int16_t building_types[4] = {
+        SmallRoyalTomb, MediumRoyalTomb, LargeRoyalTomb, GrandRoyalTomb
+    };
+    uint8_t *const request[4] = {
+        small_royal_tomb_request, medium_royal_tomb_request,
+        large_royal_tomb_request, grand_royal_tomb_request
+    };
+    uint8_t marked[4] = { 0, 0, 0, 0 };
+    const uint8_t unmarked[4] = { 0, 0, 0, 0 }; /* native [esp+0..3], never set */
 
-    for (int32_t i = 0; i < 4; ++i) previous[i] = request_flags[i] != 0;
+    for (int32_t i = 0; i < 4; ++i) if (*request[i] != 0) marked[i] = 1;
     for (int32_t i = 0; i < PHARAOH_WALKER_RECORD_COUNT; ++i) {
         const PharaohWalkerQueryRecord *const walker = &walkers[i];
-        if (walker->type != 0x55 ||
+        if (walker->type != WalkerTombWorker ||
             (walker->action_state != 15 && walker->action_state != 16 &&
              walker->action_state != 36)) {
             continue;
@@ -1082,13 +1100,13 @@ void pharaoh_game_tick_update_tomb_material_requests(
         };
         for (int32_t reference = 0; reference < 2; ++reference) {
             const int16_t type = buildings[references[reference]].building_type;
-            for (int32_t material = 0; material < 4; ++material) {
-                if (type == building_types[material]) found[material] = 1;
+            for (int32_t tomb = 0; tomb < 4; ++tomb) {
+                if (type == building_types[tomb]) marked[tomb] = 1;
             }
         }
     }
     for (int32_t i = 0; i < 4; ++i)
-        if (previous[i] != 0 && found[i] == 0) request_flags[i] = 0;
+        if (marked[i] != 0 && unmarked[i] == 0) *request[i] = 0;
 }
 
 static int32_t market_food_slot(int32_t resource)
@@ -1169,7 +1187,7 @@ void pharaoh_house_population_rebuild_list(
 /* Complete C translation of Pharaoh.exe 0x00458C30. */
 int32_t pharaoh_house_population_closest_with_room(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
-    int32_t x, int32_t y)
+    int32_t x, int32_t y, int32_t *distance_x, int32_t *distance_y)
 {
     int32_t closest_id = 0;
     int32_t closest_distance = 1000;
@@ -1183,7 +1201,9 @@ int32_t pharaoh_house_population_closest_with_room(
             building->house_population_room <= 0 ||
             building->immigrant_walker_id != 0) continue;
         dx = building->x < x ? x - building->x : building->x - x;
+        *distance_x = dx;
         dy = building->y < y ? y - building->y : building->y - y;
+        *distance_y = dy;
         distance = dx < dy ? dy : dx;
         if (distance < closest_distance) {
             closest_distance = distance;
@@ -1297,10 +1317,8 @@ void pharaoh_buildings_decay_houses_covered(
 void pharaoh_bazaar_update_supply(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t highest_id, const PharaohHouseModel *house_models,
-    int32_t bazaar_id, int32_t radius)
+    int32_t bazaar_id, int32_t radius, int32_t *distance_x, int32_t *distance_y)
 {
-    const int32_t bazaar_x = buildings[bazaar_id].x;
-    const int32_t bazaar_y = buildings[bazaar_id].y;
     int32_t id;
 
     for (id = 1; id <= highest_id; ++id) {
@@ -1312,10 +1330,14 @@ void pharaoh_bazaar_update_supply(
 
         if (house->state != 1u || house->house_size == 0u ||
             house->house_population == 0) continue;
-        dx = house->x - bazaar_x;
+        /* The native reads the bazaar's position for each house it measures
+           and leaves both distances in the shared scratch cells. */
+        dx = house->x - buildings[bazaar_id].x;
         if (dx < 0) dx = -dx;
-        dy = house->y - bazaar_y;
+        *distance_x = dx;
+        dy = house->y - buildings[bazaar_id].y;
         if (dy < 0) dy = -dy;
+        *distance_y = dy;
         if ((dx > dy ? dx : dy) > radius) continue;
 
         level = house->subtype;

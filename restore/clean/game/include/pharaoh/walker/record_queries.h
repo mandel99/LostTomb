@@ -508,10 +508,10 @@ void pharaoh_walker_name_set(
 /* The same420500/4E60F0 algorithms accept concrete borrowed type WORDs.
  * Native actual first=&buildings[0].building_type, stride264; old API stride2. */
 uint8_t pharaoh_sphinx_walker_is_working_on_borrowed(
-    const PharaohWalkerQueryRecord *,const int16_t *building_id_grid,
+    const PharaohWalkerQueryRecord *walkers,const int16_t *building_id_grid,
     const int16_t *building_type_first,size_t building_type_stride,uint32_t walker_type);
 uint8_t pharaoh_obelisk_walker_is_working_on_borrowed(
-    const PharaohWalkerQueryRecord *,const int16_t *building_id_grid,
+    const PharaohWalkerQueryRecord *walkers,const int16_t *building_id_grid,
     const int16_t *building_type_first,size_t building_type_stride,uint32_t walker_type,int32_t building_id);
 
 #endif

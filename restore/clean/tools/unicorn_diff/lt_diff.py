@@ -36,6 +36,14 @@ DLL_BASE = 0x10000000
 SCALAR = re.compile(r'^(?:unsigned |signed )?(?:u?int(?:8|16|32)_t|size_t|int|char|short|long)$')
 SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spec.json')
 SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
+# The native record pools: a `buildings` or `walkers` table parameter is the pool
+# itself unless spec.json binds it to something else.
+POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
+               ('buildings', 'PharaohHouseExpansionRecord'): 0x007999D8,
+               ('walkers', 'PharaohWalkerQueryRecord'): 0x00BCD5F8,
+               ('house_models', 'PharaohHouseModel'): 0x0070CDCC,
+               ('orders', 'PharaohShipwrightOrderRecord'): 0x009783B0}
+
 
 # Field-name defaults for pointers whose comment carries no address.
 NAME_DEFAULTS = {
@@ -48,7 +56,7 @@ NAME_DEFAULTS = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress|Routing|Search)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -371,14 +379,42 @@ def prepare(args):
         spec_ctx = SPEC.get('0x%08X' % addr, {}).get('context')
         # spec "params": {"name": "0xADDRESS"} - a parameter the native reads from
         # a global: a pointer gets the address, a scalar the value stored there.
-        spec_params = {k: int(v, 16) for k, v in SPEC.get('0x%08X' % addr, {}).get('params', {}).items()}
+        # "0xBASE+0xSTRIDE*": the native takes a record index where the C takes the
+        # record pointer (a player id for the player record, for example).
+        # "0xBASE+0xSTRIDE*[0xGLOBAL]": the record of the index stored at GLOBAL
+        # (the current player's record, for example).
+        # "=VALUE": a constant the native has built in (a record stride).
+        spec_params = {k: v if v.endswith(('*', ']')) or v.startswith('=') else int(v, 16)
+                       for k, v in SPEC.get('0x%08X' % addr, {}).get('params', {}).items()}
         for p in split_top(params):
             if p == 'void':
                 continue
             t = type_of(p)
             bt = t.replace('const ', '').replace('*', '').strip()
+            if '(*' in p:
+                g.unbound.append('callback parameter ' + ' '.join(p.split()))
+                call_args.append('0')
+                continue
+            if param_name(p) not in spec_params and t.count('*') == 1 and \
+                    (param_name(p), bt) in POOL_PARAMS:
+                spec_params[param_name(p)] = POOL_PARAMS[(param_name(p), bt)]
             if param_name(p) in spec_params:
                 at = spec_params[param_name(p)]
+                if isinstance(at, str) and at.startswith('='):
+                    call_args.append('(%s)(%s)' % (t, at[1:]))
+                    continue
+                if isinstance(at, str) and at.endswith(']'):
+                    base, rest = at.split('+')
+                    stride, glob_at = rest[:-1].split('*[')
+                    call_args.append('(%s)(uintptr_t)(0x%08Xu + 0x%Xu * *(volatile uint32_t *)(uintptr_t)0x%08Xu)'
+                                     % (t, int(base, 16), int(stride, 16), int(glob_at, 16)))
+                    continue
+                if isinstance(at, str):
+                    base, stride = (int(x, 16) for x in at[:-1].split('+'))
+                    idx = len(native)
+                    native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'index': True})
+                    call_args.append('(%s)(uintptr_t)(0x%08Xu + 0x%Xu * (uint32_t)a[%d])' % (t, base, stride, idx))
+                    continue
                 call_args.append('(%s)(uintptr_t)0x%08X' % (t, at) if '*' in t else
                                  '*(volatile %s *)(uintptr_t)0x%08X' % (t, at))
                 continue
@@ -657,6 +693,8 @@ def run(args):
             for p in rec['native']:
                 if p['pointer']:
                     vals.append(SCRATCH + 0x400 * len(vals))
+                elif p.get('index'):
+                    vals.append(r.randrange(0, 8))
                 else:
                     v = r.choice([0, 1, 2, 3, r.randrange(0, 16), r.randrange(0, 256), r.randrange(0, 4000), -1])
                     vals.append(v & 0xffffffff)

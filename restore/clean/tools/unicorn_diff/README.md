@@ -80,6 +80,15 @@ behaviour (stubbed) or whole-game state.
   native reads from a global: a pointer parameter gets the address, a scalar
   the value stored there. Records arrays passed as parameters (buildings at
   0x007999D8, walkers at 0x00BCD5F8, ...) are bound this way.
+- Other `"params"` forms: `"0xBASE+0xSTRIDE*"` gives the native a record
+  index (0-7) and the C the record at BASE + STRIDE * index (a player id for
+  the player record); `"0xBASE+0xSTRIDE*[0xGLOBAL]"` is the record of the index
+  stored at GLOBAL (the current player); `"=EXPRESSION"` is a C constant or
+  expression the native has built in (a record stride of 264, an image group
+  plus 48).
+- Without a spec entry, `buildings`, `walkers`, `house_models` and `orders`
+  table parameters of the matching record type are the native pools.
+- Structs whose names end in Routing or Search are bound like contexts.
 - `"context": "StructName"` turns a `void *` parameter into a bound instance of
   that struct (the house evolve table functions take their context as `void *`).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.

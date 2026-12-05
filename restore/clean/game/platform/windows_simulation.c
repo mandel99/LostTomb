@@ -187,6 +187,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t maximum_crime, maximum_tax; /* 0x009AB9DC/0x009AB9E8 */
     uint32_t roam_choices[8];       /* 0x00BC97C0 */
     int32_t animal_result_y;        /* 0x00D3B4E0 search scratch */
+    int32_t distance_x, distance_y; /* 0x00D3B4FC/0x00D3B4F8 distance scratch */
     int32_t walker_direction, walker_cart_direction; /* 0x00E94E00/0x00BCB9A0 */
     uint8_t reverse_path[500];      /* 0x00F533C8 */
     uint32_t adjacent_tile, adjacent_flags[8]; /* 0x00BC9768/0x00BC97C0 flood scratch */
@@ -1718,7 +1719,9 @@ static void day_step(void *data, PharaohDayTickStep step)
         break;
     case DayStepTombMaterials:
         pharaoh_game_tick_update_tomb_material_requests(
-            s->saved->view.walkers,s->saved->view.buildings,s->g.tomb_material_requests);
+            s->saved->view.walkers,s->saved->view.buildings,&s->g.tomb_material_requests[0],
+            &s->g.tomb_material_requests[1],&s->g.tomb_material_requests[2],
+            &s->g.tomb_material_requests[3]);
         return;
     case DayStepTaxes:
         taxes_step(s);
@@ -2816,7 +2819,8 @@ static void bind_walkers(PharaohWindowsSimulation *s)
     s->walker_speed = (PharaohSpeedScheduleContext){v->walkers, s, walker_advance};
     s->migrants = (PharaohMigrantActionContext){.walkers = v->walkers,
         .current_walker = s->walker_cycle.current_walker, .buildings = v->buildings,
-        .highest_building = s->lifecycle.highest_building_id, .terrain = v->terrain,
+        .highest_building = s->lifecycle.highest_building_id,
+        .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y, .terrain = v->terrain,
         .water_tile_byte = v->building_damage_grid, .properties = s->walker_contact.properties,
         .house_models = s->host->house_models,
         .players = (const uint8_t *)(const void *)v->players,

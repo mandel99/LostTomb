@@ -24,9 +24,9 @@ _Static_assert(sizeof(PharaohBridgePlacementState) == 16 &&
     "native bridge state and routing geometry DWORD layout");
 
 typedef struct PharaohBridgePlacementContext {
-    PharaohBridgePlacementState *state;
+    PharaohBridgePlacementState *state; /* 0x00BC96F4 */
     PharaohSceneRouting *routing;
-    uint8_t *tile_direction; /* Mutable BYTE grid ADC36C. */
+    uint8_t *tile_direction; /* Mutable BYTE grid 0x00ADC36C. */
 } PharaohBridgePlacementContext;
 
 /* Whole native0047F530, cdecl(x,y,mode), logical void. Mode0 selects a low
