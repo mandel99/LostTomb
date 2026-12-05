@@ -2156,3 +2156,20 @@ it as chunk 129, and the dispatch keeps its own 64-byte
 `file_dialog_alternate_name` for the same address, used by the load dialog
 and the replay row. While a mission is loaded only the chunk is the native
 cell; the binding has to use it.
+
+### First batch: the `.map` reader over the live scene (2026-12-05)
+
+`game/platform/windows_custom_scenario.c` binds 0x004D5820 (map file) and
+0x004D4AE0 (state read) over the scene's own storage and saved-game reader,
+so every chunk lands in the cell the saved-game load writes. The descriptor
+table 0x005E17D8 maps the 24 `.map` entries onto saved chunks 4..144; the
+upgrades are the reader's own (0x004D17E0, 0x004BD330, 0x004D32D0,
+0x004D3D80, 0x004D40C0, 0x004D19E0, 0x004D4080, 0x004D40A0, 0x004D1A70).
+The file goes through the CRT `_open` 0x00568EAB / `_close` 0x005647EB and
+the live descriptor read, not CreateFileA. 0x00784F10 (current climate) is
+not a saved cell, so this unit owns it. The monument rating 0x004F78A0 is
+unbound and logs once; it only runs in the editor (0x00605A3C == 1).
+
+Nothing creates the unit yet: the chain stays behind the guard in
+`scenario_start_mission.c` until 0x004DE600, 0x004DE820 and 0x00540A10 are
+bound too.
