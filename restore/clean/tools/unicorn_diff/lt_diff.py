@@ -84,8 +84,13 @@ def find_semicolon(body, pos):
 
 
 def addresses(comment):
-    """Full addresses plus shorthand tails such as 0x00784C50/54/48/4C."""
+    """Full addresses plus shorthand tails such as 0x00784C50/54/48/4C, and
+    strided runs such as 0x0078D3EC+4x51 (51 cells, 4 bytes apart)."""
     out = []
+    run = re.search(r'0x([0-9A-Fa-f]{8})\+(0x[0-9A-Fa-f]+|\d+)x(\d+)', comment)
+    if run:
+        base, stride = int(run.group(1), 16), int(run.group(2), 0)
+        return [base + stride * i for i in range(int(run.group(3)))]
     for m in re.finditer(r'0x([0-9A-Fa-f]{8})((?:/[0-9A-Fa-f]{2,6})*)', comment):
         full = m.group(1)
         out.append(int(full, 16))
@@ -699,8 +704,10 @@ def run(args):
                 diff = [a for a in sorted(n['written'] | c['written'])
                         if nat.mem_read(a, 1) != cee.mem_read(a, 1)]
                 if diff:
-                    problems.append('mem %d bytes, first 0x%08X native=%s c=%s' % (len(diff), diff[0],
-                                    nat.mem_read(diff[0], 1).hex(), cee.mem_read(diff[0], 1).hex())); stats['mem'] += 1
+                    problems.append('mem %d bytes, first 0x%08X native=%s c=%s; %s' % (len(diff), diff[0],
+                                    nat.mem_read(diff[0], 1).hex(), cee.mem_read(diff[0], 1).hex(),
+                                    ' '.join('%08X:%s/%s' % (a, nat.mem_read(a, 1).hex(), cee.mem_read(a, 1).hex())
+                                             for a in diff[:8]))); stats['mem'] += 1
                 if [x[0] for x in n['calls']] != [x[0] for x in c['calls']]:
                     problems.append('calls native=%s c=%s' % ([hex(x[0]) for x in n['calls'][:6]],
                                                              [hex(x[0] or 0) for x in c['calls'][:6]])); stats['calls'] += 1

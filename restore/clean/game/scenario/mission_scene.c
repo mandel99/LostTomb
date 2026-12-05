@@ -260,6 +260,11 @@ static void bind_live(PharaohMissionScene *r)
     for(int32_t i=0;i<4;++i) {
         r->base_progress[i].buildings=v->buildings;r->base_progress[i].walkers=v->walkers;
     }
+    /* DWORD +4 of the native receivers, set by their constructors: the
+       library 0x006FD5D8 (0x0040D280) and the caesareum 0x006FD368
+       (0x00416C20) store 2, the lighthouse 0x006DE548 (0x004E6400) 3. The
+       royal-tomb progress never reads it. */
+    r->base_progress[0].parts=2;r->base_progress[1].parts=2;r->base_progress[2].parts=3;
     r->granary.buildings=v->buildings;
     r->granary.storages=(const PharaohBuildingStorageRecord *)(const void *)v->storages;
     r->granary.highest_building=r->records.highest_building;

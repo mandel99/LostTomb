@@ -10,9 +10,9 @@
 typedef void (*PharaohScenarioSetupStep)(void *user_data);
 
 typedef struct PharaohScenarioPlayerInitContext {
-    uint8_t *player_records;
-    uint16_t *word_00ea186c; /* native WORD store at 0x004E7D30 */
-    uint32_t *flag_00ea1820;
+    uint8_t *player_records; /* 0x00EA1870 */
+    uint16_t *word_00ea186c; /* 0x00EA186C, the WORD store at 0x004E7D30 */
+    uint32_t *flag_00ea1820; /* 0x00EA1820 */
 } PharaohScenarioPlayerInitContext;
 
 void pharaoh_scenario_player_custom_init(
@@ -52,11 +52,11 @@ typedef struct PharaohScenarioRuntimeStateResetContext {
        reconstruction splits over separate saved chunks - 0x0078D7BC, the
        current year, is one of them - so every cell the reset writes is held
        on its own. A NULL cell is one the storage does not carry. */
-    uint32_t *words_78d7a0[17];
-    uint32_t *words_78d5c0[12];
-    uint32_t *word_78d78c;
-    uint32_t *words_78d3ec[51];
-    uint32_t *words_78d4b8[51];
+    uint32_t *words_78d7a0[17];   /* 0x0078D7A0+4x17 */
+    uint32_t *words_78d5c0[12];   /* 0x0078D5C0+4x12 */
+    uint32_t *word_78d78c;        /* 0x0078D78C */
+    uint32_t *words_78d3ec[51];   /* 0x0078D3EC+4x51 */
+    uint32_t *words_78d4b8[51];   /* 0x0078D4B8+4x51 */
 } PharaohScenarioRuntimeStateResetContext;
 
 void pharaoh_scenario_runtime_state_reset(

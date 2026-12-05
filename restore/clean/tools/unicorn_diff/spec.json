@@ -1,4 +1,11 @@
 {
   "0x0044BA90": {"ecx": "0x00785D70"},
-  "0x004E2AB0": {"header": "game/include/pharaoh/runtime/city_warning_clear.h"}
+  "0x004E2AB0": {"header": "game/include/pharaoh/runtime/city_warning_clear.h"},
+  "0x00451BE0": {"header": "game/include/pharaoh/scenario/scenario_new_game_setup.h"},
+  "0x004E7D10": {"header": "game/include/pharaoh/scenario/scenario_new_game_setup.h"},
+  "0x004E1770": {"header": "game/include/pharaoh/ui/city_message_text.h"},
+  "0x00540A10": {"header": "game/include/pharaoh/scenario/scenario_new_game_setup.h"},
+  "0x004DE820": {"header": "game/include/pharaoh/scenario/scenario_init_custom.h"},
+  "0x004DE600": {"header": "game/include/pharaoh/scenario/scenario_load_map.h"},
+  "0x00444720": {"header": "game/include/pharaoh/commerce/empire_city_init.h"}
 }

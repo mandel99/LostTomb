@@ -41,14 +41,15 @@ void pharaoh_empire_objects_init_cities(
             city->buys[resource] = 0;
             if (city->kind == 0 || city->kind == 1 || city->kind == 3 ||
                 city->kind == 5) {
-                city->sells[resource] = (uint8_t)
-                    pharaoh_empire_object_city_sells_resource(
+                /* 0x004447DD/0x004447F4 test EAX and store 1. */
+                if (pharaoh_empire_object_city_sells_resource(
                         context->objects, object_index,
-                        (uint32_t)resource);
-                city->buys[resource] = (uint8_t)
-                    pharaoh_empire_object_city_buys_resource(
+                        (uint32_t)resource) != 0)
+                    city->sells[resource] = 1;
+                if (pharaoh_empire_object_city_buys_resource(
                         context->objects, object_index,
-                        (uint32_t)resource);
+                        (uint32_t)resource) != 0)
+                    city->buys[resource] = 1;
             }
 
             amount = pharaoh_empire_object_trade_amount(
@@ -63,6 +64,11 @@ void pharaoh_empire_objects_init_cities(
         city->unread_default = 10;
         city->trader_entry_delay = 4;
         city->trader_blocked = 0;
+        /* 0x004448A1-0x004448A9: three trader slots cleared again after the
+           block clear 0x0040F8F0. */
+        city->trader_walkers[0] = 0;
+        city->trader_walkers[1] = 0;
+        city->trader_walkers[2] = 0;
         city->map_object = (int16_t)object_index;
     }
 }
