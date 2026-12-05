@@ -42,7 +42,7 @@ static int coin(PharaohGodEffectContext *c)
     return crt_rand(c) % 2 == 0;
 }
 
-static void mood_add(PharaohGodEffectCity *p, int32_t god, int32_t delta)
+static void ReligionManagerUpdateDeityMood(PharaohGodEffectCity *p, int32_t god, int32_t delta)
 {
     p->god_mood[god] = (int8_t)(uint8_t)((uint8_t)p->god_mood[god] + (uint8_t)delta);
 }
@@ -68,7 +68,7 @@ static void sequence_next(PharaohGodEffectContext *c, PharaohGodEffectWalker *w,
 }
 
 /* 0x00461B20: spawn one festival celebrant from a building with road access. */
-void pharaoh_festival_spawn_celebrant(PharaohGodEffectContext *c, int32_t building_id)
+void UniqueBuildingSpawnCelebrant(PharaohGodEffectContext *c, int32_t building_id)
 {
     PharaohGodEffectBuilding *b = &c->buildings[building_id];
     PharaohGodEffectWalker *w;
@@ -128,7 +128,7 @@ void pharaoh_festival_spawn_celebrant(PharaohGodEffectContext *c, int32_t buildi
 }
 
 /* 0x00461950: distribute `total` celebrants over four building groups. */
-void pharaoh_festival_spawn_celebrants(PharaohGodEffectContext *c, int32_t total)
+void UniqueBuildingSpawnCelebrants(PharaohGodEffectContext *c, int32_t total)
 {
     int32_t quota[CELEBRANT_GROUPS] = {0};
     int32_t pending[CELEBRANT_GROUPS];
@@ -172,7 +172,7 @@ void pharaoh_festival_spawn_celebrants(PharaohGodEffectContext *c, int32_t total
             for (const int32_t *t = c->celebrant_types[g]; *t != 0; ++t) {
                 if (b->type == *t) {
                     --pending[g];
-                    pharaoh_festival_spawn_celebrant(c, id);
+                    UniqueBuildingSpawnCelebrant(c, id);
                 }
                 if (pending[g] == 0) {
                     break;
@@ -186,7 +186,7 @@ void pharaoh_festival_spawn_celebrants(PharaohGodEffectContext *c, int32_t total
 }
 
 /* 0x004F3AA0: hurry pyramid construction; records the smallest remaining work. */
-void pharaoh_pyramid_hurry_work(PharaohGodEffectContext *c, int32_t months)
+void MonumentHurryWork(PharaohGodEffectContext *c, int32_t months)
 {
     int32_t best = NO_LIMIT;
 
@@ -243,7 +243,7 @@ void pharaoh_pyramid_hurry_work(PharaohGodEffectContext *c, int32_t months)
 }
 
 /* 0x004EA000: monthly festival countdown; holds the festival when it expires. */
-void pharaoh_festival_month_tick(PharaohGodEffectContext *c)
+void ReligionManagerFestivalMonthlyUpdate(PharaohGodEffectContext *c)
 {
     PharaohGodEffectCity *p = city(c);
     int32_t message = 0;
@@ -264,21 +264,21 @@ void pharaoh_festival_month_tick(PharaohGodEffectContext *c)
         switch (p->festival_size) {
         case 1:
             pharaoh_building_adjust_active_rating_004e8e80(records(c), 6);
-            mood_add(p, p->festival_god, 1);
+            ReligionManagerUpdateDeityMood(p, p->festival_god, 1);
             break;
         case 2:
             pharaoh_building_adjust_active_rating_004e8e80(records(c), 10);
-            mood_add(p, p->festival_god, 2);
+            ReligionManagerUpdateDeityMood(p, p->festival_god, 2);
             break;
         case 3:
             pharaoh_building_adjust_active_rating_004e8e80(records(c), 15);
-            mood_add(p, p->festival_god, 3);
+            ReligionManagerUpdateDeityMood(p, p->festival_god, 3);
             break;
         case 4:
             pharaoh_building_adjust_active_rating_004e8e80(records(c), 15);
             for (int32_t god = 0; god < GODS; ++god) {
                 if (god != 4) {
-                    mood_add(p, god, 3);
+                    ReligionManagerUpdateDeityMood(p, god, 3);
                 }
             }
             break;
@@ -288,9 +288,9 @@ void pharaoh_festival_month_tick(PharaohGodEffectContext *c)
     } else if (p->festival_wait_b < 1) {
         int32_t delta;
         switch (p->festival_size) {
-        case 1: delta = 2; mood_add(p, p->festival_god, 1); break;
-        case 2: delta = 3; mood_add(p, p->festival_god, 2); break;
-        case 3: delta = 5; mood_add(p, p->festival_god, 5); break;
+        case 1: delta = 2; ReligionManagerUpdateDeityMood(p, p->festival_god, 1); break;
+        case 2: delta = 3; ReligionManagerUpdateDeityMood(p, p->festival_god, 2); break;
+        case 3: delta = 5; ReligionManagerUpdateDeityMood(p, p->festival_god, 5); break;
         default: delta = 0; break;
         }
         if (delta != 0) {
@@ -309,14 +309,14 @@ void pharaoh_festival_month_tick(PharaohGodEffectContext *c)
     if (message != 0) {
         post(c, message);
     }
-    pharaoh_festival_spawn_celebrants(c, p->festival_size * 10);
+    UniqueBuildingSpawnCelebrants(c, p->festival_size * 10);
     p->festival_size = 0;
     p->festival_months_left = 0;
 }
 
 /* Pyramid-hurry message: native passes a 15-WORD block of which only words
    0, 1 and 8 are written; the remaining stack words are unobserved (zero here). */
-static void post_pyramid_hurry(PharaohGodEffectContext *c, int32_t god, int16_t kind)
+static void ReligionManagerPostMonumentHurry(PharaohGodEffectContext *c, int32_t god, int16_t kind)
 {
     static const int16_t god_names[GODS] = {0x254, 0x255, 0x256, 0x257, 0x258};
     int16_t parameters[15] = {0};
@@ -328,7 +328,7 @@ static void post_pyramid_hurry(PharaohGodEffectContext *c, int32_t god, int16_t 
     pharaoh_city_message_post(c->messages, MessageTextTemplate, 0, 0, parameters, 0);
 }
 
-static void major_blessing(PharaohGodEffectContext *c, int32_t god)
+static void ReligionManagerMajorBlessing(PharaohGodEffectContext *c, int32_t god)
 {
     PharaohGodEffectCity *p = city(c);
 
@@ -365,7 +365,7 @@ static void major_blessing(PharaohGodEffectContext *c, int32_t god)
     }
 }
 
-static void minor_blessing(PharaohGodEffectContext *c, int32_t god)
+static void ReligionManagerMinorBlessing(PharaohGodEffectContext *c, int32_t god)
 {
     PharaohGodEffectCity *p = city(c);
 
@@ -398,7 +398,7 @@ static void minor_blessing(PharaohGodEffectContext *c, int32_t god)
         p->festival_months_left = 1;
         p->festival_wait_a = 1;
         p->festival_god = 0;
-        pharaoh_festival_month_tick(c);
+        ReligionManagerFestivalMonthlyUpdate(c);
         p = city(c);
         p->months_since_festival[1] = 0;
         p->months_since_festival[2] = 0;
@@ -407,7 +407,7 @@ static void minor_blessing(PharaohGodEffectContext *c, int32_t god)
     }
 }
 
-static void major_curse(PharaohGodEffectContext *c, int32_t god)
+static void ReligionManagerMajorWrath(PharaohGodEffectContext *c, int32_t god)
 {
     PharaohGodEffectCity *p = city(c);
 
@@ -459,7 +459,7 @@ static void major_curse(PharaohGodEffectContext *c, int32_t god)
     }
 }
 
-static void minor_curse(PharaohGodEffectContext *c, int32_t god)
+static void ReligionManagerMinorWrath(PharaohGodEffectContext *c, int32_t god)
 {
     PharaohGodEffectCity *p = city(c);
 
@@ -504,7 +504,7 @@ static void minor_curse(PharaohGodEffectContext *c, int32_t god)
 /* 0x004C47A0: apply a god's blessing or curse. `forced` -1 evaluates the
    god's state; 1..4 force major blessing, minor blessing, major curse,
    minor curse. The native third stack argument is unused. */
-void pharaoh_god_effect_apply(PharaohGodEffectContext *c, int32_t god, int32_t forced)
+void ReligionManagerCheckBlessingWrathTrigger(PharaohGodEffectContext *c, int32_t god, int32_t forced)
 {
     PharaohGodEffectCity *p;
     int8_t blessing;
@@ -519,38 +519,38 @@ void pharaoh_god_effect_apply(PharaohGodEffectContext *c, int32_t god, int32_t f
     if ((blessing == 50 && months < 15 && forced == -1) || forced == 1) {
         p->god_blessing[god] = 0;
         *c->event54_popup = 1;
-        mood_add(p, god, -30);
+        ReligionManagerUpdateDeityMood(p, god, -30);
         if (pharaoh_pyramid_progress_band(c) != 0 && coin(c)) {
-            post_pyramid_hurry(c, god, 0x252);
-            pharaoh_pyramid_hurry_work(c, pharaoh_pyramid_progress_band(c) != 2 ? 1 : 2);
+            ReligionManagerPostMonumentHurry(c, god, 0x252);
+            MonumentHurryWork(c, pharaoh_pyramid_progress_band(c) != 2 ? 1 : 2);
             return;
         }
-        major_blessing(c, god);
+        ReligionManagerMajorBlessing(c, god);
         return;
     }
     if ((blessing >= 20 && months <= 14 && forced == -1) || forced == 2) {
         p->god_blessing[god] = 0;
         *c->event54_popup = 1;
-        mood_add(p, god, -12);
+        ReligionManagerUpdateDeityMood(p, god, -12);
         if (pharaoh_pyramid_progress_band(c) == 2 && coin(c)) {
-            post_pyramid_hurry(c, god, 0x253);
-            pharaoh_pyramid_hurry_work(c, 1);
+            ReligionManagerPostMonumentHurry(c, god, 0x253);
+            MonumentHurryWork(c, 1);
             return;
         }
-        minor_blessing(c, god);
+        ReligionManagerMinorBlessing(c, god);
         return;
     }
     if ((p->god_wrath[god] == 50 && months > 3 && forced == -1) || forced == 3) {
         p->god_wrath[god] = 0;
-        mood_add(p, god, 30);
+        ReligionManagerUpdateDeityMood(p, god, 30);
         *c->event54_popup = 1;
-        major_curse(c, god);
+        ReligionManagerMajorWrath(c, god);
         return;
     }
     if ((p->god_wrath[god] > 19 && months > 3 && forced == -1) || forced == 4) {
         p->god_wrath[god] = 0;
         *c->event54_popup = 1;
-        mood_add(p, god, 12);
-        minor_curse(c, god);
+        ReligionManagerUpdateDeityMood(p, god, 12);
+        ReligionManagerMinorWrath(c, god);
     }
 }

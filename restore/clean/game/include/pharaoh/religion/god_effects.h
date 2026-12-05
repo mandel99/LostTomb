@@ -303,10 +303,10 @@ void pharaoh_frog_plague(PharaohGodEffectContext *c, int32_t strength);         
 uint32_t pharaoh_ptah_major_curse(PharaohGodEffectContext *c);                              /* 0x004C3ED0 */
 void pharaoh_ptah_minor_curse(PharaohGodEffectContext *c, int32_t destroy);                 /* 0x004C4020 */
 void pharaoh_storage_remove_loads(PharaohGodEffectContext *c, int32_t building_id, int32_t loads); /* 0x0045B700 */
-void pharaoh_festival_spawn_celebrants(PharaohGodEffectContext *c, int32_t total);         /* 0x00461950 */
-void pharaoh_festival_spawn_celebrant(PharaohGodEffectContext *c, int32_t building_id);    /* 0x00461B20 */
-void pharaoh_pyramid_hurry_work(PharaohGodEffectContext *c, int32_t months);               /* 0x004F3AA0 */
-void pharaoh_festival_month_tick(PharaohGodEffectContext *c);                               /* 0x004EA000 */
-void pharaoh_god_effect_apply(PharaohGodEffectContext *c, int32_t god, int32_t forced);     /* 0x004C47A0 */
+void UniqueBuildingSpawnCelebrants(PharaohGodEffectContext *c, int32_t total);         /* 0x00461950 */
+void UniqueBuildingSpawnCelebrant(PharaohGodEffectContext *c, int32_t building_id);    /* 0x00461B20 */
+void MonumentHurryWork(PharaohGodEffectContext *c, int32_t months);               /* 0x004F3AA0 */
+void ReligionManagerFestivalMonthlyUpdate(PharaohGodEffectContext *c);                               /* 0x004EA000 */
+void ReligionManagerCheckBlessingWrathTrigger(PharaohGodEffectContext *c, int32_t god, int32_t forced);     /* 0x004C47A0 */
 
 #endif

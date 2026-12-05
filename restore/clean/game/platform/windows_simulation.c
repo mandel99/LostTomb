@@ -1008,7 +1008,7 @@ static int festival_month_step(PharaohWindowsSimulation *s)
         .active_building_counts=active_counts,.celebrant_percent=festival_percent,
         .celebrant_types=festival_types,.celebrant_counters=counters};
     names_load(s);
-    pharaoh_festival_month_tick(&c);
+    ReligionManagerFestivalMonthlyUpdate(&c);
     names_store(s);
     for(int32_t i=0;i<18;i++)*counter_slots[i]=counters[i];
     return 1;
