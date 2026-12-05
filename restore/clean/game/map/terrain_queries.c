@@ -517,7 +517,7 @@ static int select_free_water_tile(const PharaohMapWaterSearch *map,
 
 
 int32_t pharaoh_map_ferry_landing_at(
-    const PharaohFerryLandingMap *map, int32_t x, int32_t y)
+    const PharaohFerryLandingQueries *map, int32_t x, int32_t y)
 {
     int32_t tile;
     int32_t building_id;
@@ -541,7 +541,7 @@ int32_t pharaoh_map_ferry_landing_at(
 
 /* Complete full-EAX translation of Pharaoh.exe 0x00486CF0. */
 int32_t pharaoh_map_is_ferry_landing_at_offset(
-    const PharaohFerryLandingMap *map, int32_t grid_offset)
+    const PharaohFerryLandingQueries *map, int32_t grid_offset)
 {
     const int32_t relative = grid_offset - map->origin;
     return pharaoh_map_ferry_landing_at(

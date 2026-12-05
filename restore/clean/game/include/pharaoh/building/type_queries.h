@@ -445,9 +445,9 @@ int32_t pharaoh_building_main_part_id(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
 uint8_t pharaoh_city_buildings_has_treasury(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id);
-int32_t pharaoh_building_type_is_00489880_group(
+uint8_t BuildingIsFoodFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
-int32_t pharaoh_building_type_is_00488080_group(
+uint8_t BuildingIsCropFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
 int32_t pharaoh_building_type_is_00487f80_group(int32_t type);
 int32_t pharaoh_building_is_farm(

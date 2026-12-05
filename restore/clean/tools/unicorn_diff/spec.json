@@ -140,5 +140,14 @@
   "0x00461720": {"real": ["0x004CDE60"]},
   "0x00480060": {"real": ["0x004800B0"], "params": {"marks": "0x00EBAB20", "origin": "0x00BCA2D8", "width": "0x00BCA2D0", "height": "0x00BCA2D4", "result_tile": "0x00BC9768", "result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0"}},
   "0x004800B0": {"params": {"marks": "0x00EBAB20", "origin": "0x00BCA2D8", "width": "0x00BCA2D0", "height": "0x00BCA2D4", "result_tile": "0x00BC9768", "result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0"}},
-  "0x0046E180": {"real": ["0x0046E970", "0x0046EF50", "0x0046E1E0"]}
+  "0x0046E180": {"real": ["0x0046E970", "0x0046EF50", "0x0046E1E0"]},
+  "0x00486CF0": {"real": ["0x00486BF0"]},
+  "0x004B1DA0": {"real": ["0x004B3250"]},
+  "0x004AD880": {"params": {"geometry": "=&(PharaohMapGridGeometry){.width = *(volatile int32_t *)(uintptr_t)0x00BCA2D0u, .height = *(volatile int32_t *)(uintptr_t)0x00BCA2D4u, .diamond_x_min = *(volatile int32_t *)(uintptr_t)0x00BCA2E8u, .diamond_y_min = *(volatile int32_t *)(uintptr_t)0x00BCA2ECu, .diamond_x_max = *(volatile int32_t *)(uintptr_t)0x00BCA2F0u, .diamond_y_max = *(volatile int32_t *)(uintptr_t)0x00BCA2F4u}", "map_origin": "=*(volatile int32_t *)(uintptr_t)0x00BCA2D8u", "land_routing": "0x00EE0C50"}},
+  "0x00485080": {"params": {"undo": "=&(PharaohMapBuildingUndo){.live = (const PharaohBuildingTypeRecord *)(uintptr_t)0x007999D8u, .backup = (PharaohBuildingTypeRecord *)(uintptr_t)0x00BA7888u, .ids = (int16_t *)(uintptr_t)0x00BA746Cu, .count = (uint32_t *)(uintptr_t)0x00BC95F0u}", "live": "0x007999D8"}},
+  "0x00485200": {"params": {"placement_cursor": "=*(volatile uint32_t *)(uintptr_t)0x00BC9728u", "undo_cursor": "0x00BC9684", "undo_ticks": "0x00BC9688", "undo_ready": "0x00BC968C", "redraw_requested": "0x00E38DCA"}},
+  "0x004818A0": {"ranges": {"distance": [1, 6], "size": [0, 7], "x": [-2, 162], "y": [-2, 162]}, "memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A"}},
+  "0x00481540": {"real": ["0x0056133C"], "ranges": {"rings": [0, 6], "x": [-2, 162], "y": [-2, 162]}, "memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A"}},
+  "0x00481690": {"real": ["0x00481540", "0x0056133C"], "ranges": {"rings": [0, 6], "x": [-2, 162], "y": [-2, 162]}, "memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A"}},
+  "0x004883D0": {"real": ["0x004CDE60"], "params": {"maximum_progress": "=*(volatile int32_t *)(uintptr_t)0x00BCA34Cu"}}
 }

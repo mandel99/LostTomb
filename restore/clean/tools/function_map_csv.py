@@ -75,6 +75,9 @@ def main():
         row.update(newer.get(address, {}))
         if address in triage and row['Unicorn']:
             row['UnicornNote'] = triage[address]
+        # An unchanged verdict keeps the date it was first recorded.
+        if all(row[k] == old.get(k) for k in ('Unicorn', 'UnicornCases', 'UnicornNote')) and old.get('UnicornDate'):
+            row['UnicornDate'] = old['UnicornDate']
         if address in rows:
             # One native entry with several C owners: keep every name.
             for key in ('Name', 'Source', 'Header'):

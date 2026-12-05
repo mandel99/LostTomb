@@ -93,12 +93,15 @@ int32_t pharaoh_overlay_labor_height(const PharaohOverlayBuilding *b)
         300).value / 10;
 }
 
-/* Complete typed translation of Pharaoh.exe 0x004883D0. */
+/* Complete typed translation of Pharaoh.exe 0x004883D0 (stdcall, one
+ * argument). The native scales the farm's signed WORD +0x54 against the
+ * maximum farm progress DWORD 0x00BCA34C, passed here as maximum_progress. */
 int32_t pharaoh_overlay_farm_progress_percent(
-    int16_t progress, int32_t maximum_progress)
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    int32_t maximum_progress)
 {
     return pharaoh_scale_value_to_percent(
-        progress, maximum_progress).value;
+        buildings[building_id].farm_progress, maximum_progress).value;
 }
 
 int32_t pharaoh_overlay_religion_height(const PharaohOverlayMetricContext *c,

@@ -77,7 +77,7 @@ static int32_t progress(const PharaohInfoIndustryLiveContext *c,int32_t maximum)
 {
     /* SignedWORD*100 lies in[-3276800,3276700]. Even denominator-1 cannot
      * reach the Native IDIV overflow boundary; the status is always VALUE. */
-    return pharaoh_overlay_farm_progress_percent(building(c)->farm_progress,maximum);
+    return pharaoh_scale_value_to_percent(building(c)->farm_progress,maximum).value;
 }
 static void production(const PharaohInfoIndustryLiveContext *c,int32_t group,int32_t value,int32_t dy)
 {
@@ -161,7 +161,7 @@ void pharaoh_info_industry_draw_farm_crop(const PharaohInfoIndustryLiveContext *
         line(c,group,entry,u->window->height_blocks*16-158);
         line(c,160,month,u->window->height_blocks*16-158);
     }
-    if((uint8_t)pharaoh_building_type_is_00488080_group(u->buildings,u->window->building_id)) {
+    if((uint8_t)BuildingIsCropFarm(u->buildings,u->window->building_id)) {
         *u->text_width=0;
         const int32_t entry=pharaoh_farm_has_water_access(u->buildings,u->window->building_id)?0:1;
         line(c,177,entry,u->window->height_blocks*16-143);
@@ -169,7 +169,7 @@ void pharaoh_info_industry_draw_farm_crop(const PharaohInfoIndustryLiveContext *
 }
 void pharaoh_info_industry_draw_farm(const PharaohInfoIndustryLiveContext *c,int32_t help,int32_t resource,int32_t group)
 {
-    title(c,help,group,resource);production(c,group,progress(c,*c->farm_progress_max),44);
+    title(c,help,group,resource);production(c,group,pharaoh_overlay_farm_progress_percent(ui(c)->buildings,ui(c)->window->building_id,*c->farm_progress_max),44);
     line(c,112,12,44);
     const int32_t fertility=pharaoh_food_supply_farm_quality(c->food,ui(c)->window->building_id);
     number(c,fertility,c->percent_suffix,44);line(c,112,13,44);

@@ -72,11 +72,13 @@ void pharaoh_map_desirability_add_terrain(const PharaohDesirabilityRebuildContex
 }
 
 /* __ftol 0x0056133C: NaN and out-of-range values give 0x80000000. */
+/* __ftol 0x0056133C: FISTP QWORD under truncation, the low DWORD in EAX.
+   NaN (rings == 0) and values beyond int64 store 0x8000000000000000: EAX 0. */
 static int32_t truncate_ftol(double v)
 {
-    if (!(v > -2147483649.0 && v < 2147483648.0))
-        return INT32_MIN;
-    return (int32_t)v;
+    if (!(v > -9223372036854775808.0 && v < 9223372036854775808.0))
+        return 0;
+    return (int32_t)(uint32_t)(uint64_t)(int64_t)v;
 }
 
 int32_t pharaoh_map_ring_terrain_score(const PharaohDesirabilityRingContext *c,

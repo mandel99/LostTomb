@@ -46,7 +46,8 @@ int32_t pharaoh_overlay_food_stock_height(
     int32_t food_supply_available);
 int32_t pharaoh_overlay_labor_height(const PharaohOverlayBuilding *building);
 int32_t pharaoh_overlay_farm_progress_percent(
-    int16_t progress, int32_t maximum_progress);
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    int32_t maximum_progress);
 int32_t pharaoh_overlay_religion_height(
     const PharaohOverlayMetricContext *context,
     const PharaohOverlayBuilding *building);

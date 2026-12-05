@@ -41,6 +41,7 @@ SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
                ('buildings', 'PharaohHouseExpansionRecord'): 0x007999D8,
                ('walkers', 'PharaohWalkerQueryRecord'): 0x00BCD5F8,
+               ('slot_walkers', 'int16_t'): 0x00D04E58,
                ('house_models', 'PharaohHouseModel'): 0x0070CDCC,
                ('orders', 'PharaohShipwrightOrderRecord'): 0x009783B0,
                ('settings', 'PharaohSettingsFile'): 0x00E38E58,
@@ -59,12 +60,12 @@ NAME_DEFAULTS = {
     'terrain': 0xAF598C, 'building_ids': 0xB4E6FC, 'walker_ids': 0xB350DC,
     'highest_building': 0x78D790, 'map_grid_start': 0xBCA2D8, 'storage_policies': 0x7900C2,
     'model_workers': 0x705EB8, 'road_x': 0xD3B4E4, 'road_y': 0xD3B4E0, 'events': 0x785D74,
-    'event_count': 0x785D70,
+    'event_count': 0x785D70, 'slot_walkers': 0xD04E58,
 }
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -439,7 +440,8 @@ def prepare(args):
                 if bt.startswith('Pharaoh') and '*' not in t:
                     g.unbound.append('by-value struct parameter ' + p)
                 idx = len(native)
-                native.append({'type': t, 'pointer': '*' in t, 'width': 1 if re.search(r'u?int8_t|bool|char$', t) else 2 if 'int16_t' in t else 4})
+                native.append({'type': t, 'pointer': '*' in t, 'width': 1 if re.search(r'u?int8_t|bool|char$', t) else 2 if 'int16_t' in t else 4,
+                               'name': param_name(p)})
                 call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
@@ -715,6 +717,10 @@ def run(args):
                     vals.append(SCRATCH + 0x400 * len(vals))
                 elif p.get('index'):
                     vals.append(r.randrange(0, 8))
+                elif p.get('name') in spec.get('ranges', {}):
+                    # spec "ranges": the inclusive domain the native callers pass.
+                    lo, hi = spec['ranges'][p['name']]
+                    vals.append(r.randrange(lo, hi + 1) & 0xffffffff)
                 else:
                     v = r.choice([0, 1, 2, 3, r.randrange(0, 16), r.randrange(0, 256), r.randrange(0, 4000), -1])
                     vals.append(v & 0xffffffff)

@@ -127,14 +127,14 @@ typedef struct PharaohWaterOrientationMap {
     int32_t *adjusted_orientation;
 } PharaohWaterOrientationMap;
 
-typedef struct PharaohFerryLandingMap {
-    const int16_t *building_ids;
-    const PharaohBuildingTypeRecord *buildings;
-    int32_t origin;
-    int32_t width;
-    int32_t height;
-    int32_t view_orientation;
-} PharaohFerryLandingMap;
+typedef struct PharaohFerryLandingQueries {
+    const int16_t *building_ids; /* 0x00B4E6FC */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    int32_t origin; /* 0x00BCA2D8 */
+    int32_t width; /* 0x00BCA2D0 */
+    int32_t height; /* 0x00BCA2D4 */
+    int32_t view_orientation; /* 0x00BCA2E0 */
+} PharaohFerryLandingQueries;
 
 
 
@@ -196,9 +196,9 @@ void pharaoh_map_grid_initialize(PharaohMapGridGeometry *geometry,
 void pharaoh_map_terrain_initialize_outside(
     const PharaohMapGridGeometry *geometry, uint32_t *terrain);
 int32_t pharaoh_map_ferry_landing_at(
-    const PharaohFerryLandingMap *map, int32_t x, int32_t y);
+    const PharaohFerryLandingQueries *map, int32_t x, int32_t y);
 int32_t pharaoh_map_is_ferry_landing_at_offset(
-    const PharaohFerryLandingMap *map, int32_t grid_offset);
+    const PharaohFerryLandingQueries *map, int32_t grid_offset);
 int32_t pharaoh_map_find_unmarked_tile(
     const uint8_t *marks, int32_t origin, int32_t width, int32_t height,
     int32_t x, int32_t y, int32_t size, int32_t radius,

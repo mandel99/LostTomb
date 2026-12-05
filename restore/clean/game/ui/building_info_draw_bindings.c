@@ -612,7 +612,7 @@ static enum PharaohBuildingInfoDrawSupport industry_ready(const PharaohBuildingI
             return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
         if(food->buildings!=u->buildings)return PHARAOH_INFO_DRAW_STATE_MISMATCH;
         if(selected->farm_water_access!=0&&
-           (uint8_t)pharaoh_building_type_is_00488080_group(u->buildings,u->window->building_id)&&food->occupancy!=o)
+           (uint8_t)BuildingIsCropFarm(u->buildings,u->window->building_id)&&food->occupancy!=o)
             return PHARAOH_INFO_DRAW_STATE_MISMATCH;
         if(active) {
             /*4FC4F0 draws its actual occupant branch instead of employment. */

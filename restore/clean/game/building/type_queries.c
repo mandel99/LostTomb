@@ -599,8 +599,9 @@ bool pharaoh_ship_is_docked(const PharaohWalkerQueryRecord *walkers,
     const PharaohBuildingTypeRecord *buildings, int32_t walker_id)
 {
     const int32_t building_id = walkers[walker_id].building_id;
+    /* Native 0x004A431F reads the dock's WORD +0xB4 (the docked ship). */
     return building_id != 0 &&
-        buildings[building_id].fishing_boat_id == walker_id;
+        buildings[building_id].runtime_value_b4 == walker_id;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00486060. */
@@ -903,8 +904,10 @@ uint32_t pharaoh_building_resource_is_permitted(
     return resource_permissions[buildings[building_id].resource_id] != 0;
 }
 
-/* Complete C translations of Pharaoh.exe 0x00489880 and 0x00488080. */
-int32_t pharaoh_building_type_is_00489880_group(
+/* Complete C translations of Pharaoh.exe 0x00489880 (the food farms: grain,
+   lettuce, pomegranates, chickpeas, figs) and 0x00488080 (all eight farm
+   types). The native results are AL. */
+uint8_t BuildingIsFoodFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].building_type) {
@@ -913,7 +916,7 @@ int32_t pharaoh_building_type_is_00489880_group(
     }
 }
 
-int32_t pharaoh_building_type_is_00488080_group(
+uint8_t BuildingIsCropFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].building_type) {

@@ -101,7 +101,7 @@ int32_t pharaoh_food_supply_farm_quality(const PharaohFoodSupplyQueryContext *c,
     uint32_t score = (uint32_t)pharaoh_food_supply_area_quality(c,
         b->x, b->y, 3, 3);
     if (pharaoh_farm_has_water_access(c->buildings, building) &&
-        (uint8_t)pharaoh_building_type_is_00488080_group(c->buildings, building))
+        (uint8_t)BuildingIsCropFarm(c->buildings, building))
         score += has_active_occupant(c, building) != 0 ? 20u : 40u;
     return (int32_t)score > 99 ? 99 : (int32_t)score;
 }
@@ -197,7 +197,7 @@ PharaohFoodSupplyQueryResult pharaoh_city_food_supply_query(
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, id) == 0 &&
             b->building_type != 194) continue;
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, id) != 0 &&
-            (uint8_t)pharaoh_building_type_is_00489880_group(c->buildings, id) == 0)
+            (uint8_t)BuildingIsFoodFarm(c->buildings, id) == 0)
             continue;
         if (is_floodplain_farm(c, id) != 0) {
             first += (uint32_t)pharaoh_food_supply_farm_capacity(c, id, 1);

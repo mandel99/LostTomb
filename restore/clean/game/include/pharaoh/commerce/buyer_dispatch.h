@@ -3,7 +3,7 @@
 #include "pharaoh/walker/record_queries.h"
 typedef struct PharaohBuyerDispatchContext {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
-    int16_t *slot_walkers; /* native slot table, passed to 0x00495D30 */
+    int16_t *slot_walkers; /* 0x00D04E58, via 0x00495D30 -> 0x004B3250 */
     const int32_t *current_walker; /* 0x00D056F8 */
     void *user_data;
     uint32_t (*load_food)(void *, int32_t walker, int32_t bazaar, int32_t source,

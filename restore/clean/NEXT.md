@@ -1,5 +1,32 @@
 # Next work queue (read this instead of PROGRESS.md)
 
+## City view native layout (2026-12-05, Unicorn batch 14)
+
+18 batch-14 functions are skipped because `PharaohCityViewContext` is a C view.
+Native layout found in the pinned EXE:
+
+- Projection header 0x0070E40C: map width, height, origin x, origin y,
+  orientation, then min x/y 0x0070E420/24 (reset to 456/230) and max x/y
+  0x0070E428/2C. The cells start at 0x0070E494 (457 x 231). The C order matches
+  the header; the C struct lacks the 0x64-byte gap 0x0070E430-0x0070E493.
+- That gap is the viewport geometry written by 0x004303A0: screen_bottom 430,
+  screen_y 434, screen_right 438, screen_x 43C, tile double/and-half/height/half
+  height 440-44C, the same four for the width 450-45C, height_tiles 460,
+  width_tiles 464, maximum_camera_x 468, map_height 46C, map_width 470, then
+  map_height/2-style centre 474/478, unknown 47C-484, current cell 488 and copies
+  of screen_y/screen_x at 48C/490.
+- The camera that 0x004DE080 clamps is 0x00BCA2BC (x) / 0x00BCA2C0 (y), not
+  0x0070E474/78, which the C `camera_x/y` currently merges.
+- Visible bounds written by 0x004DDF90: min x 0x00E94DD0, max x 0x00E94DCC,
+  min y 0x00E94DC8, max y 0x00E94DC4. 0x004DE080 also reads 0x006FDC50 and the
+  editor flag 0x00605A3C and sets the redraw byte 0x00E38DCA.
+- The C writes `state->redraw_requested` (city_view.c, kingdom_access.c), which
+  nothing reads: the native redraw byte 0x00E38DCA is not set there.
+
+Next: give `PharaohCityViewState` the 0x0070E430 layout, move the camera and
+visible bounds to their own globals, and point the context's redraw flag at
+0x00E38DCA; then bind the context and rerun the skipped functions.
+
 ## Windows city input dispatcher (native 4D8310): wiring status
 
 Wired: `pharaoh_windows_city_ui_ingame_dispatch` (`game/platform/windows_city_ui.c`)
