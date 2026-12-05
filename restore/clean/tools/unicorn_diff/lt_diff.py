@@ -42,7 +42,9 @@ POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
                ('buildings', 'PharaohHouseExpansionRecord'): 0x007999D8,
                ('walkers', 'PharaohWalkerQueryRecord'): 0x00BCD5F8,
                ('house_models', 'PharaohHouseModel'): 0x0070CDCC,
-               ('orders', 'PharaohShipwrightOrderRecord'): 0x009783B0}
+               ('orders', 'PharaohShipwrightOrderRecord'): 0x009783B0,
+               ('settings', 'PharaohSettingsFile'): 0x00E38E58,
+               ('index', 'PharaohCampaignIndex'): 0x006FDD08}
 
 
 # Field-name defaults for pointers whose comment carries no address.

@@ -5,13 +5,13 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00401400,pharaoh_abu_simbel_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
 0x00401420,pharaoh_abu_simbel_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,"unbound: PharaohMonumentObjectOperations.void (*construct_base)(void *user_data, Pharao..."
 0x00401430,pharaoh_abu_simbel_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x00401440,pharaoh_abu_simbel_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,DIFF,7/40,2026-12-05,fault native=None c=Invalid memory read at 0x100019D5 addr 0x0001100A
+0x00401440,pharaoh_abu_simbel_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,DIFF,7/40,2026-12-05,"native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet"
 0x00401480,pharaoh_abu_simbel_remove_tiles,game/monuments/tile_removal.c,,translated,,,,,
 0x00401540,pharaoh_abu_simbel_progress,game/monuments/base_progress.c,,translated,,,,,
 0x004015A0,pharaoh_abu_simbel_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBuildingAllocationContext.PharaohBuildingRepairDebugOutput output_debug...
 0x004017A0,pharaoh_monument_update_image_parts,game/monuments/image_updates.c,,translated,,,,,
 0x00401800,pharaoh_abu_simbel_query_image,game/monuments/image_queries.c,,translated,,,,,
-0x00401AF0,pharaoh_monument_entrance_offset_6_minus_8,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,DIFF,0/21 (19 both fault),2026-12-05,fault native=Invalid memory read at 0x00401AFB addr 0x807999EA c=None
+0x00401AF0,pharaoh_monument_entrance_offset_6_minus_8,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,DIFF,0/21 (19 both fault),2026-12-05,"native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet"
 0x00401BE0,pharaoh_abu_simbel_advance_stage,game/monuments/stages.c,,translated,,,,,
 0x00401D30,pharaoh_native_noop_00401d30,game/core/static_objects.c,,translated,,,,,
 0x00401D40,pharaoh_abu_simbel_check_worker_assignment,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohGameDataLoadContext.PharaohTextSelection *text_selection (pointer text_...
@@ -27,7 +27,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004022D0,pharaoh_editor_confirm_city_payment,game/editor/popup_actions.c,,translated,,,,,
 0x00402340,pharaoh_political_answer_request,game/ui/political_actions.c,,translated,,,,,
 0x00402370,pharaoh_file_list_construct,game/runtime/file_list.c,,translated,,,,,
-0x00402380,pharaoh_static_exit_00402380,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,fault native=Invalid memory read at 0x0056547D addr 0xF000000C c=None
+0x00402380,pharaoh_static_exit_00402380,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
 0x004023A0,pharaoh_menu_restart,game/ui/menu_system_actions.c,,translated,,,,,
 0x00402450,pharaoh_load_save_enter_load,game/ui/load_save_actions.c,game/include/pharaoh/ui/load_save_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
 0x00402540,pharaoh_load_save_enter_save,game/ui/load_save_actions.c,game/include/pharaoh/ui/load_save_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
@@ -67,7 +67,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00403500,pharaoh_menu_toggle_autosave,game/ui/menu_system_actions.c,,translated,,,,,
 0x00403540,pharaoh_menu_toggle_pyramid_speedup,game/ui/menu_system_actions.c,,translated,,,,,
 0x004035A0,pharaoh_editor_numeric_digit,game/editor/numeric_dialog.c,,translated,,,,,
-0x004035F0,pharaoh_editor_numeric_confirm,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"mem 4 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 30000028:00/01 30000029:fa..."
+0x004035F0,pharaoh_editor_numeric_confirm,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,the C PharaohEditorNumericDialog gathers the dialog globals (0x0060595C..0x0060597C) and callbacks into one struct whose layout is not the native one - not bindable yet
 0x00403770,pharaoh_editor_numeric_cancel,game/editor/numeric_dialog.c,,translated,,,,,
 0x00403790,pharaoh_editor_numeric_show,game/editor/numeric_dialog.c,,translated,,,,,
 0x00403870,pharaoh_editor_numeric_show_int16,game/editor/numeric_dialog.c,,translated,,,,,
@@ -96,15 +96,15 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00406030,pharaoh_city_sidebar_problem,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
 0x00406070,pharaoh_dropdown_reset_four_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,skipped,,2026-12-05,prototype not found
 0x00406090,pharaoh_flood_editor_refresh,game/simulation/flood_editor_refresh.c,game/include/pharaoh/simulation/flood_editor_refresh.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x004060E0,pharaoh_dropdown_reset_two_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,DIFF,0/40,2026-12-05,"mem 32 bytes, first 0x00784B64 native=ff c=03; 00784B64:ff/03 00784B65:ff/00 00784B66:f..."
+0x004060E0,pharaoh_dropdown_reset_two_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,100/100,2026-12-05,
 0x00406100,pharaoh_dropdown_reset_four_pairs,game/ui/settings_actions.c,,translated,,,,,
 0x00406140,pharaoh_dropdown_reset_three_pairs,game/ui/settings_actions.c,,translated,,,,,
 0x00406170,pharaoh_dropdown_reset_sixteen_word_pairs,game/ui/settings_actions.c,,translated,,,,,
-0x00406190,pharaoh_build_sidebar_hover_update,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,5/40,2026-12-05,"mem 1 bytes, first 0x30001802 native=02 c=00; 30001802:02/00"
+0x00406190,pharaoh_build_sidebar_hover_update,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,100/100,2026-12-05,
 0x004061E0,pharaoh_minimap_sidebar_click,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewContext.PharaohCityProjectionLookup *projection (pointer projec...
 0x00406250,pharaoh_top_menu_hover_index,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,3/40,2026-12-05,"Harness binding: the native reads the three top-info left edges from 0x00F53DC4, 0x00F53DC0 and 0x00F53DBC (descending); the C takes them as one ascending array, which a single pointer cannot bind. The C logic matches the disassembly."
 0x004062D0,pharaoh_selection_toggle_borrowed,game/ui/selection_button_actions.c,game/include/pharaoh/ui/selection_button_actions.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohSelectionButtonBorrowedState.const uint32_t *offsets (pointer offsets w...
-0x004062F0,pharaoh_building_info_show_orders,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C-algorithm,,DIFF,0/40,2026-12-05,"mem 3 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 30000000:00/01 30000400:00/01"
+0x004062F0,pharaoh_building_info_show_orders,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C-algorithm,,equal,100/100,2026-12-05,
 0x00406300,pharaoh_building_info_live_toggle_resource,game/ui/building_info_live.c,game/include/pharaoh/ui/building_info_live.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohBuildingInfoLiveButtonRow.PharaohGenericButton *buttons (pointer button...
 0x00406460,pharaoh_storage_orders_adjust_limit,game/commerce/storage_queries.c,game/include/pharaoh/commerce/storage_queries.h,complete-C,,skipped,,2026-12-05,unbound: PharaohStorageLimitState.const int32_t *food_resources (pointer food_resources...
 0x00406620,pharaoh_selection_mark_primary_borrowed,game/ui/selection_button_actions.c,game/include/pharaoh/ui/selection_button_actions.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohSelectionButtonBorrowedState.const uint32_t *offsets (pointer offsets w...
@@ -229,10 +229,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040DA90,pharaoh_library_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBuildingAllocationContext.PharaohBuildingRepairDebugOutput output_debug...
 0x0040DCA0,pharaoh_library_update_map,game/monuments/image_updates.c,,translated,,,,,
 0x0040DE80,pharaoh_library_query_image,game/monuments/image_queries.c,,translated,,,,,
-0x0040EB90,pharaoh_library_work_tile,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,DIFF,0/31 (9 both fault),2026-12-05,fault native=Invalid memory read at 0x0040EB9F addr 0x807DBA30 c=None
+0x0040EB90,pharaoh_library_work_tile,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,DIFF,0/31 (9 both fault),2026-12-05,"native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet"
 0x0040EC20,pharaoh_library_monument_worker_active,game/monuments/base_progress.c,,translated,,,,,
 0x0040ECF0,pharaoh_library_advance_stage,game/monuments/stages.c,,translated,,,,,
-0x0040ED70,pharaoh_library_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/17 (23 both fault),2026-12-05,fault native=None c=Invalid memory read at 0x1000178E addr 0x00000000
+0x0040ED70,pharaoh_library_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/17 (23 both fault),2026-12-05,"native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet"
 0x0040F070,pharaoh_library_find_building_for_walker,game/monuments/stages.c,,translated,,,,,
 0x0040F0D0,pharaoh_library_walker_work_tick,game/monuments/stages.c,,translated,,,,,
 0x0040F250,pharaoh_native_tables_clear_0040f250,game/core/static_objects.c,,translated,,,,,
@@ -242,23 +242,23 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040F860,pharaoh_memory_copy_forward_words64,game/core/memory_strings.c,,translated,,,,,
 0x0040F8F0,pharaoh_memory_fill_bytes,game/core/memory_fill.c,game/include/pharaoh/core/memory_fill.h,translated,,skipped,,2026-12-05,prototype not found
 0x0040F920,pharaoh_graphics_and_bytes,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-05,
-0x0040F9A0,pharaoh_graphics_draw_from_buffer,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,5/19 (21 both fault),2026-12-05,fault native=None c=Invalid memory write at 0x100025B0 addr 0x0600FB00
-0x0040F9F0,pharaoh_graphics_save_to_buffer,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,1/24 (16 both fault),2026-12-05,fault native=None c=Invalid memory read at 0x100025B0 addr 0xDE05EB00
-0x0040FA40,pharaoh_graphics_set_pixel_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/5 (35 both fault),2026-12-05,fault native=Invalid memory write at 0x0040FA62 addr 0x60F70200 c=None
-0x0040FA70,pharaoh_graphics_and_pixel_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/3 (37 both fault),2026-12-05,fault native=Invalid memory read at 0x0040FA93 addr 0x6001EB00 c=None
+0x0040F9A0,pharaoh_graphics_draw_from_buffer,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,5/19 (21 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
+0x0040F9F0,pharaoh_graphics_save_to_buffer,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,1/24 (16 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
+0x0040FA40,pharaoh_graphics_set_pixel_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/5 (35 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
+0x0040FA70,pharaoh_graphics_and_pixel_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/3 (37 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
 0x0040FAA0,pharaoh_graphics_read_pixel_masked,game/rendering/primitives.c,,complete-C,,,,,
 0x0040FAE0,pharaoh_graphics_or_pixel_raw,game/rendering/primitives.c,,complete-C,,,,,
 0x0040FB10,pharaoh_graphics_draw_dash_pixel,game/rendering/primitives.c,,translated,,,,,
-0x0040FB60,pharaoh_sprite_raw_blit_clipped,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,3/15 (25 both fault),2026-12-05,fault native=None c=Invalid memory write at 0x10001C4B addr 0xFB00EB00
-0x0040FBE0,pharaoh_graphics_copy_pixel_pair_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/9 (31 both fault),2026-12-05,fault native=Invalid memory write at 0x0040FC08 addr 0xE4E704FA c=None
-0x0040FC10,pharaoh_graphics_set_pixel_pair_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/9 (31 both fault),2026-12-05,fault native=Invalid memory write at 0x0040FC36 addr 0xCCF90003 c=None
+0x0040FB60,pharaoh_sprite_raw_blit_clipped,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,3/15 (25 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
+0x0040FBE0,pharaoh_graphics_copy_pixel_pair_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/9 (31 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
+0x0040FC10,pharaoh_graphics_set_pixel_pair_raw,game/rendering/primitives.c,game/include/pharaoh/rendering/primitives.h,translated,,DIFF,0/9 (31 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
 0x0040FC40,pharaoh_image_blit_compressed_mirrored,game/rendering/sprite_rle_blit.c,,translated,,,,,
 0x0040FCF0,pharaoh_image_blit_compressed_mirrored_right,game/rendering/sprite_rle_blit.c,,translated,,,,,
 0x0040FDD0,pharaoh_image_blit_compressed_mirrored_left,game/rendering/sprite_rle_blit.c,,translated,,,,,
 0x0040FED0,pharaoh_sprite_raw_blit_mirrored,game/rendering/sprite_raw_blit.c,,translated,,,,,
 0x0040FF50,pharaoh_sprite_raw_blit_mirrored_clipped,game/rendering/sprite_raw_blit.c,,translated,,,,,
-0x0040FFD0,pharaoh_sprite_raw_blit_keyed,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,0/2 (38 both fault),2026-12-05,fault native=None c=Invalid memory write at 0x10001CA9 addr 0xE2100104
-0x00410090,pharaoh_sprite_raw_blit_keyed_clipped,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,0/1 (39 both fault),2026-12-05,fault native=None c=Invalid memory write at 0x10001D4B addr 0xE2060200
+0x0040FFD0,pharaoh_sprite_raw_blit_keyed,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,0/2 (38 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
+0x00410090,pharaoh_sprite_raw_blit_keyed_clipped,game/rendering/sprite_raw_blit.c,game/include/pharaoh/rendering/sprite_raw_blit.h,translated,,DIFF,0/1 (39 both fault),2026-12-05,the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet
 0x004100F0,pharaoh_sprite_raw_mask,game/rendering/sprite_raw_blit.c,,translated,,,,,
 0x004101C0,pharaoh_sprite_raw_mask_clipped,game/rendering/sprite_raw_blit.c,,translated,,,,,
 0x00410230,pharaoh_image_blit_compressed,game/rendering/sprite_rle_blit.c,,translated,,,,,
@@ -282,22 +282,22 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00413580,pharaoh_video_player_play,game/runtime/video_player.c,,translated,,,,,
 0x00413690,pharaoh_video_player_play_loop,game/runtime/video_player.c,game/include/pharaoh/runtime/video_player.h,translated,,skipped,,2026-12-05,unbound: PharaohVideoLoopOperations.const PharaohVideoPlayerBackend *player_backend (po...
 0x004138D0,pharaoh_scenario_settings_draw,game/editor/scenario_settings_window.c,game/include/pharaoh/editor/scenario_settings_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x00413C80,pharaoh_static_init_library,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,fault native=None c=Invalid memory fetch at 0x000000F0 addr 0x000000F0
-0x00413C90,pharaoh_static_exit_00413c90,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/3 (37 both fault),2026-12-05,fault native=Invalid memory fetch at 0x00174F1C addr 0x00174F1C c=None
-0x00413CC0,pharaoh_static_init_caesareum,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413CD0,pharaoh_static_exit_00413cd0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413D00,pharaoh_static_init_small_royal_tomb,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413D10,pharaoh_static_exit_00413d10,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413D40,pharaoh_static_init_monument_5567d0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413D50,pharaoh_static_exit_00413d50,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413D80,pharaoh_static_init_monument_5480e0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413D90,pharaoh_static_exit_00413d90,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413DC0,pharaoh_static_init_monument_54fef0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413DD0,pharaoh_static_exit_00413dd0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413E00,pharaoh_static_init_abu_simbel,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413E10,pharaoh_static_exit_00413e10,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413E40,pharaoh_static_init_lighthouse,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00413E50,pharaoh_static_exit_00413e50,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x00413C80,pharaoh_static_init_library,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413C90,pharaoh_static_exit_00413c90,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/3 (37 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413CC0,pharaoh_static_init_caesareum,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413CD0,pharaoh_static_exit_00413cd0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413D00,pharaoh_static_init_small_royal_tomb,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413D10,pharaoh_static_exit_00413d10,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (40 both fault),2026-12-05,
+0x00413D40,pharaoh_static_init_monument_5567d0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413D50,pharaoh_static_exit_00413d50,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413D80,pharaoh_static_init_monument_5480e0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413D90,pharaoh_static_exit_00413d90,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (40 both fault),2026-12-05,
+0x00413DC0,pharaoh_static_init_monument_54fef0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413DD0,pharaoh_static_exit_00413dd0,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413E00,pharaoh_static_init_abu_simbel,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413E10,pharaoh_static_exit_00413e10,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413E40,pharaoh_static_init_lighthouse,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
+0x00413E50,pharaoh_static_exit_00413e50,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/1 (39 both fault),2026-12-05,"CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here"
 0x00413E80,pharaoh_screen_fade_initialize,game/core/static_objects.c,,translated,,,,,
 0x00413ED0,pharaoh_game_main,game/runtime/game_main.c,game/include/pharaoh/runtime/game_main.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,"unbound: PharaohGameMainContext.uint32_t *g_605a0c, *g_605a08, *g_605a04, *g_605a00 (po..."
 0x004143C0,pharaoh_frame_gate_run,game/runtime/frame_gate.c,,translated,,,,,
@@ -307,48 +307,48 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004147F0,pharaoh_settings_load,game/runtime/settings_load.c,,translated,,,,,
 0x004149D0,pharaoh_settings_load_default_names,game/runtime/settings_default_names.c,,translated,,,,,
 0x00414A90,pharaoh_settings_read_ini,game/runtime/settings_ini.c,,translated,,,,,
-0x00414BD0,pharaoh_graphics_screen_resize,game/runtime/graphics_screen_resize.c,game/include/pharaoh/runtime/graphics_screen_resize.h,translated,,,,,
+0x00414BD0,pharaoh_graphics_screen_resize,game/runtime/graphics_screen_resize.c,game/include/pharaoh/runtime/graphics_screen_resize.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewContext.PharaohCityProjectionLookup *projection (pointer projec...
 0x00414C40,pharaoh_fast_forward_note_draw,game/runtime/fast_forward_note.c,,translated,,,,,
-0x004168E0,pharaoh_city_hotkey_toggle_overlay,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,,,,
-0x00416990,pharaoh_city_hotkey_show_advisor,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,,,,
-0x00416A20,pharaoh_legion_focus_next,game/military/legion_focus_cycle.c,game/include/pharaoh/military/legion_focus_cycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00416AC0,pharaoh_city_hotkey_go_to_bookmark,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,,,,
+0x004168E0,pharaoh_city_hotkey_toggle_overlay,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohAdvisorFinanceContext.const int32_t *temple_building (pointer temple_bu...
+0x00416990,pharaoh_city_hotkey_show_advisor,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohAdvisorFinanceContext.const int32_t *temple_building (pointer temple_bu...
+0x00416A20,pharaoh_legion_focus_next,game/military/legion_focus_cycle.c,game/include/pharaoh/military/legion_focus_cycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohCityViewContext.PharaohCityProjectionLookup *projection (pointer projec...
+0x00416AC0,pharaoh_city_hotkey_go_to_bookmark,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohAdvisorFinanceContext.const int32_t *temple_building (pointer temple_bu...
 0x00416B10,pharaoh_window_sample_map_value,game/ui/window_state_actions.c,,translated,,,,,
 0x00416BA0,pharaoh_hotkey_change_game_speed,game/ui/window_state_actions.c,,translated,,,,,
-0x00416BC0,pharaoh_input_capture_close,game/runtime/input_capture_close.c,game/include/pharaoh/runtime/input_capture_close.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00416C20,pharaoh_caesareum_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x00416BC0,pharaoh_input_capture_close,game/runtime/input_capture_close.c,game/include/pharaoh/runtime/input_capture_close.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohInputCaptureCloseContext.PharaohQuickTimeGlue *quicktime (pointer quick...
+0x00416C20,pharaoh_caesareum_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,"unbound: PharaohMonumentObjectOperations.void (*construct_base)(void *user_data, Pharao..."
 0x00416F00,pharaoh_placement_destroy_00416f00,game/runtime/placement_destructors.c,,translated,,,,,
 0x00416F60,pharaoh_caesareum_part_geometry_initialize,game/monuments/startup_geometry.c,,translated,,,,,
-0x00416F70,pharaoh_caesareum_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,,,,
-0x00416F90,pharaoh_caesareum_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00416FA0,pharaoh_caesareum_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,,,,
+0x00416F70,pharaoh_caesareum_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
+0x00416F90,pharaoh_caesareum_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,"unbound: PharaohMonumentObjectOperations.void (*construct_base)(void *user_data, Pharao..."
+0x00416FA0,pharaoh_caesareum_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
 0x00416FB0,pharaoh_caesareum_remove_tiles,game/monuments/tile_removal.c,,translated,,,,,
 0x00417050,pharaoh_caesareum_progress,game/monuments/base_progress.c,,translated,,,,,
-0x00417180,pharaoh_caesareum_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x00417180,pharaoh_caesareum_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBuildingAllocationContext.PharaohBuildingRepairDebugOutput output_debug...
 0x00417310,pharaoh_caesareum_query_image,game/monuments/image_queries.c,,translated,,,,,
-0x00417490,pharaoh_caesareum_work_tile,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00417490,pharaoh_caesareum_work_tile,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,DIFF,0/33 (7 both fault),2026-12-05,"native thiscall object method (ECX = monument object); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet"
 0x00417590,pharaoh_caesareum_monument_worker_active,game/monuments/base_progress.c,,translated,,,,,
 0x00417640,pharaoh_caesareum_advance_stage,game/monuments/stages.c,,translated,,,,,
-0x004176A0,pharaoh_caesareum_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x004176A0,pharaoh_caesareum_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/17 (23 both fault),2026-12-05,"native thiscall object method (ECX = monument object); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet"
 0x004178E0,pharaoh_caesareum_find_building_for_walker,game/monuments/stages.c,,translated,,,,,
 0x00417940,pharaoh_caesareum_walker_work_tick,game/monuments/stages.c,,translated,,,,,
-0x004179A0,pharaoh_tutorial_find_available_advisor,game/scenario/tutorial_advisors.c,game/include/pharaoh/scenario/tutorial_advisors.h,translated,,,,,
-0x004179F0,pharaoh_tutorial_mission_menu_flags,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/tutorial_rules.h,translated,,,,,
-0x00417A70,pharaoh_tutorial_menu_counts_store,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,,,,
-0x00417AA0,pharaoh_tutorial_menu_counts_compare,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,,,,
-0x00417AE0,pharaoh_tutorial_set_flag,game/scenario/tutorial_complete.c,game/include/pharaoh/scenario/tutorial_complete.h,translated,,,,,
-0x00417B40,pharaoh_tutorial_update_mission_messages,game/scenario/tutorial_messages.c,game/include/pharaoh/scenario/tutorial_messages.h,translated,,,,,
+0x004179A0,pharaoh_tutorial_find_available_advisor,game/scenario/tutorial_advisors.c,game/include/pharaoh/scenario/tutorial_advisors.h,translated,,skipped,,2026-12-05,prototype not found
+0x004179F0,pharaoh_tutorial_mission_menu_flags,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/tutorial_rules.h,translated,,equal,60/60,2026-12-05,
+0x00417A70,pharaoh_tutorial_menu_counts_store,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,skipped,,2026-12-05,unbound: PharaohBuildMenuContext.PharaohMonumentBuildRequirements *monuments (pointer m...
+0x00417AA0,pharaoh_tutorial_menu_counts_compare,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,skipped,,2026-12-05,unbound: PharaohBuildMenuContext.PharaohMonumentBuildRequirements *monuments (pointer m...
+0x00417AE0,pharaoh_tutorial_set_flag,game/scenario/tutorial_complete.c,game/include/pharaoh/scenario/tutorial_complete.h,translated,,skipped,,2026-12-05,unbound: PharaohBuildMenuContext.PharaohMonumentBuildRequirements *monuments (pointer m...
+0x00417B40,pharaoh_tutorial_update_mission_messages,game/scenario/tutorial_messages.c,game/include/pharaoh/scenario/tutorial_messages.h,translated,,skipped,,2026-12-05,unbound: PharaohBuildMenuContext.PharaohMonumentBuildRequirements *monuments (pointer m...
 0x00417DD0,pharaoh_settings_start_campaign,game/scenario/campaign_start.c,,translated,,,,,
 0x00417E70,pharaoh_mission_briefing_set_started,game/ui/briefing.c,,translated,,,,,
-0x00417E80,pharaoh_fullscreen_image_e4_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00417EB0,pharaoh_fullscreen_image_dc_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00417EE0,pharaoh_fullscreen_image_d4_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00417F10,pharaoh_notice_screen_draw,game/ui/notice_screen.c,game/include/pharaoh/ui/notice_screen.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x00417E80,pharaoh_fullscreen_image_e4_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x00417EB0,pharaoh_fullscreen_image_dc_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x00417EE0,pharaoh_fullscreen_image_d4_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x00417F10,pharaoh_notice_screen_draw,game/ui/notice_screen.c,game/include/pharaoh/ui/notice_screen.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00417FF0,pharaoh_front_menu_dispatch_action,game/ui/front_menu_action.c,,translated,,,,,
 0x004180C0,pharaoh_front_menu_draw,game/ui/main_menu.c,,translated,,,,,
-0x00418140,pharaoh_campaign_briefing_message_id,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x004181A0,pharaoh_mission_transition_text_id,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,,,,
-0x004181E0,pharaoh_campaign_begin_briefing,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
+0x00418140,pharaoh_campaign_briefing_message_id,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,60/60,2026-12-05,
+0x004181A0,pharaoh_mission_transition_text_id,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,equal,60/60,2026-12-05,
+0x004181E0,pharaoh_campaign_begin_briefing,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,"unbound: PharaohBriefingState.int32_t clip_x_min, clip_x_max, clip_y_min, clip_y_max (s..."
 0x00418220,pharaoh_campaign_continue,game/scenario/campaign_continue.c,,translated,,,,,
 0x00418350,pharaoh_campaign_briefing_back,game/scenario/campaign_continue.c,,translated,,,,,
 0x00418390,pharaoh_small_button_start_timer,game/ui/small_button_callbacks.c,,translated,,,,,
@@ -359,7 +359,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00418F70,pharaoh_mission_briefing_draw_scroll,game/ui/mission_views.c,,translated,,,,,
 0x00418FE0,pharaoh_briefing_handle_input,game/ui/briefing.c,,translated,,,,,
 0x00419090,pharaoh_icon_row_pick,game/ui/icon_row_pick.c,game/include/pharaoh/ui/icon_row_pick.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,33/40,2026-12-05,native dereferences NULL for an out-of-range row; the C returns (unreachable in play)
-0x00419140,pharaoh_mission_choice_draw_markers,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,,,,
+0x00419140,pharaoh_mission_choice_draw_markers,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohMissionChoiceRenderOperations.int32_t (*mouse_inside)(void *user_data, ..."
 0x004191F0,pharaoh_victory_dialog_draw_background,game/ui/victory_dialog.c,,translated,,,,,
 0x004192B0,pharaoh_victory_count_finished_monuments,game/ui/victory_dialog.c,,translated,,,,,
 0x004194C0,pharaoh_victory_screen_draw,game/ui/victory_dialog.c,,translated,,,,,
@@ -368,7 +368,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041A850,pharaoh_mission_speech_screen_draw,game/ui/mission_speech_screen.c,game/include/pharaoh/ui/mission_speech_screen.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041AA20,pharaoh_timed_window_transition_start,game/runtime/timed_window_transition.c,,translated,,,,,
 0x0041AA60,pharaoh_timed_window_transition_dispatch,game/runtime/timed_window_transition.c,,translated,,,,,
-0x0041AAA0,pharaoh_mission_choice_draw,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,,,,
+0x0041AAA0,pharaoh_mission_choice_draw,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohMissionChoiceRenderOperations.int32_t (*mouse_inside)(void *user_data, ..."
 0x0041AC00,pharaoh_campaign_link_initialize,game/scenario/campaign_file.c,,translated,,,,,
 0x0041AC50,pharaoh_campaign_initialize,game/scenario/campaign_file.c,,translated,,,,,
 0x0041AC90,pharaoh_campaign_add_link,game/scenario/campaign_file.c,,translated,,,,,
@@ -383,19 +383,19 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041B8F0,pharaoh_campaign_has_choices,game/scenario/campaign_availability.c,,translated,,,,,
 0x0041B920,pharaoh_campaign_find_mission,game/scenario/campaign_start.c,,translated,,,,,
 0x0041B9D0,pharaoh_campaign_link_of_mission,game/scenario/campaign_start.c,,translated,,,,,
-0x0041BA00,pharaoh_campaign_menu_period_valid,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
+0x0041BA00,pharaoh_campaign_menu_period_valid,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,40/40,2026-12-05,
 0x0041BA20,pharaoh_campaign_period_open,game/scenario/campaign_availability.c,,translated,,,,,
 0x0041BA80,pharaoh_campaign_any_mission_played,game/scenario/campaign_availability.c,,translated,,,,,
 0x0041BAB0,pharaoh_campaign_any_period_open,game/scenario/campaign_availability.c,,translated,,,,,
-0x0041BAD0,pharaoh_campaign_menu_period_lock_mask,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
+0x0041BAD0,pharaoh_campaign_menu_period_lock_mask,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,40/40,2026-12-05,
 0x0041BAE0,pharaoh_campaign_unlock_all,game/scenario/campaign_availability.c,,translated,,,,,
-0x0041BB10,pharaoh_campaign_menu_select_period,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x0041BB30,pharaoh_campaign_menu_image_button_count,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x0041BB70,pharaoh_campaign_menu_start_selected,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x0041BE10,pharaoh_campaign_menu_draw,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x0041C2D0,pharaoh_campaign_menu_draw_background,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x0041C310,pharaoh_campaign_menu_open_individual_missions,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
-0x0041C350,pharaoh_campaign_menu_open_campaigns,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,,,,
+0x0041BB10,pharaoh_campaign_menu_select_period,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,unbound: PharaohCampaignMenuState.int8_t *mission_id (pointer mission_id without addres...
+0x0041BB30,pharaoh_campaign_menu_image_button_count,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,60/60,2026-12-05,
+0x0041BB70,pharaoh_campaign_menu_start_selected,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,unbound: PharaohCampaignMenuOperations.void (*begin_briefing)(void *user_data) (callbac...
+0x0041BE10,pharaoh_campaign_menu_draw,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
+0x0041C2D0,pharaoh_campaign_menu_draw_background,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,unbound: PharaohCrtErrorState.int32_t errno_value (scalar errno_value); PharaohCrtError...
+0x0041C310,pharaoh_campaign_menu_open_individual_missions,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,unbound: PharaohCampaignMenuOperations.void (*begin_briefing)(void *user_data) (callbac...
+0x0041C350,pharaoh_campaign_menu_open_campaigns,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,,2026-12-05,unbound: PharaohCampaignMenuState.int8_t *mission_id (pointer mission_id without addres...
 0x0041C380,pharaoh_city_score,game/scenario/city_score.c,game/include/pharaoh/scenario/city_score.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,3/4 (36 both fault),2026-12-05,native faults in a CRT routine (0x00546842) on random state where the C does not; 36 of 40 cases fault on both sides
 0x0041C600,pharaoh_mission_result_record,game/scenario/mission_result_record.c,game/include/pharaoh/scenario/mission_result_record.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,3/11 (29 both fault),2026-12-05,native faults in a CRT routine (0x00564A55) on random state where the C does not; 29 of 40 cases fault on both sides
 0x0041C6D0,pharaoh_file_list_initialize,game/runtime/file_list.c,,translated,,,,,
@@ -414,13 +414,13 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041D210,pharaoh_cheat_window_draw,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041D310,pharaoh_cheat_window_handle_input,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041D3D0,pharaoh_window_cheat_input_show,game/ui/window_state_actions.c,,translated,,,,,
-0x0041D3F0,pharaoh_cheat_submit,game/ui/cheat_submit.c,game/include/pharaoh/ui/cheat_submit.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x0041D3F0,pharaoh_cheat_submit,game/ui/cheat_submit.c,game/include/pharaoh/ui/cheat_submit.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohCheatSubmitContext.const PharaohCheatRecord *records (pointer records w...
 0x0041D410,pharaoh_sound_city_mark_building_view,game/runtime/city_sound.c,,translated,,,,,
 0x0041D560,pharaoh_sound_city_play,game/runtime/city_sound.c,,translated,,,,,
-0x0041D6F0,pharaoh_native_service_records_decay_0041d6f0,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,,,,
+0x0041D6F0,pharaoh_native_service_records_decay_0041d6f0,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-05,
 0x0041D730,pharaoh_sound_city_initialize,game/runtime/city_sound.c,,translated,,,,,
 0x0041DF60,pharaoh_native_state_pair_reset_0041df60,game/core/static_objects.c,,translated,,,,,
-0x0041DF70,pharaoh_file_list_load_or_index,game/runtime/file_list_index.c,game/include/pharaoh/runtime/file_list_index.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x0041DF70,pharaoh_file_list_load_or_index,game/runtime/file_list_index.c,game/include/pharaoh/runtime/file_list_index.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,32/32 (8 both fault),2026-12-05,
 0x0041DFC0,pharaoh_map_selection_entry_mission,game/ui/custom_map_selection.c,,translated,,,,,
 0x0041DFE0,pharaoh_map_selection_entry_kind,game/ui/custom_map_selection.c,,translated,,,,,
 0x0041E010,pharaoh_map_selection_entry_name,game/ui/custom_map_selection.c,,translated,,,,,
@@ -450,12 +450,12 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041F670,pharaoh_map_selection_activate,game/ui/custom_map_selection.c,,translated,,,,,
 0x0041F810,pharaoh_custom_map_selection_load / pharaoh_campaign_mission_selection_load,game/ui/custom_map_selection.c,,translated,,,,,
 0x0041F870,pharaoh_map_selection_show,game/ui/custom_map_selection.c,,translated,,,,,
-0x0041F8B0,pharaoh_library_spot_table_variant,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,,,,
-0x0041F8C0,pharaoh_library_spot_table_set_variant,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,,,,
-0x0041F910,pharaoh_monument_spot_get_draw_info,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,,,,
-0x0041FAD0,pharaoh_monument_spot_get_draw_info_for_direction,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,,,,
+0x0041F8B0,pharaoh_library_spot_table_variant,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,60/60,2026-12-05,
+0x0041F8C0,pharaoh_library_spot_table_set_variant,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,60/60,2026-12-05,
+0x0041F910,pharaoh_monument_spot_get_draw_info,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,skipped,,2026-12-05,unbound: PharaohMonumentSpotDrawContext.const PharaohMonumentAnimScript *scripts (point...
+0x0041FAD0,pharaoh_monument_spot_get_draw_info_for_direction,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,skipped,,2026-12-05,unbound: PharaohMonumentSpotDrawContext.const PharaohMonumentAnimScript *scripts (point...
 0x0041FCA0,pharaoh_monument_spot_start,game/rendering/monument_spot_animation.c,,translated,,,,,
-0x0041FD80,pharaoh_monument_spot_attach_figure,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x0041FD80,pharaoh_monument_spot_attach_figure,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,40/40,2026-12-05,
 0x0041FDB0,pharaoh_monument_spot_animate,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x0041FF20,pharaoh_sphinx_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x0041FF40,pharaoh_sun_temple_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
@@ -468,47 +468,47 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004200F0,pharaoh_sun_temple_check_stage_done,game/monuments/monument_work_spots.c,,translated,,,,,
 0x00420130,pharaoh_sphinx_walker_work_tick,game/monuments/sphinx_work.c,,translated,,,,,
 0x00420240,pharaoh_sun_temple_walker_work_tick_spot,game/monuments/monument_work_spots.c,,translated,,,,,
-0x00420350,pharaoh_sphinx_find_work_for_walker,game/monuments/laborer_jobs.c,game/include/pharaoh/monuments/laborer_jobs.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",,,,
-0x00420430,pharaoh_sun_temple_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00420350,pharaoh_sphinx_find_work_for_walker,game/monuments/laborer_jobs.c,game/include/pharaoh/monuments/laborer_jobs.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,30/30 (70 both fault),2026-12-05,
+0x00420430,pharaoh_sun_temple_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,no-coverage,0/0 (40 both fault),2026-12-05,
 0x004204A0,pharaoh_native_reference_count_004204a0,game/monuments/complex_progress.c,,translated,,,,,
-0x004204D0,pharaoh_sphinx_count_assigned,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x004204D0,pharaoh_sphinx_count_assigned,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,no-coverage,0/0 (40 both fault),2026-12-05,
 0x00420500,pharaoh_sphinx_walker_is_working_on_borrowed,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,complete-C-algorithm,,equal,18/18 (22 both fault),2026-12-05,
-0x00420550,pharaoh_sphinx_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
-0x004205B0,pharaoh_sun_temple_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00420550,pharaoh_sphinx_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,17/17 (43 both fault),2026-12-05,
+0x004205B0,pharaoh_sun_temple_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x00420600,pharaoh_sphinx_get_work_percentages,game/building/sphinx_queries.c,game/include/pharaoh/building/sphinx_queries.h,complete-C-algorithm,,no-coverage,0/0 (40 both fault),2026-12-05,
 0x004206A0,pharaoh_library_reset_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x004206D0,pharaoh_library_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x004206F0,pharaoh_library_draw_work_spots,game/rendering/monument_spot_draw.c,,translated,,,,,
 0x00420770,pharaoh_library_check_stage_done,game/monuments/monument_work_spots.c,,translated,,,,,
 0x004207E0,pharaoh_library_walker_work_tick_spot,game/monuments/monument_work_spots.c,,translated,,,,,
-0x00420910,pharaoh_library_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
-0x00420990,pharaoh_library_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00420910,pharaoh_library_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,no-coverage,0/0 (40 both fault),2026-12-05,
+0x00420990,pharaoh_library_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x004209E0,pharaoh_abu_simbel_reset_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00420A10,pharaoh_abu_simbel_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00420A30,pharaoh_abu_simbel_draw_work_spots,game/rendering/monument_spot_draw.c,,translated,,,,,
 0x00420A90,pharaoh_abu_simbel_check_stage_done,game/monuments/abu_simbel_work.c,,translated,,,,,
 0x00420B10,pharaoh_abu_simbel_walker_work_tick_spot,game/monuments/abu_simbel_work.c,,translated,,,,,
-0x00420C40,pharaoh_abu_simbel_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
-0x00420CC0,pharaoh_abu_simbel_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00420C40,pharaoh_abu_simbel_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,no-coverage,0/0 (40 both fault),2026-12-05,
+0x00420CC0,pharaoh_abu_simbel_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x00420D10,pharaoh_caesareum_reset_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00420D40,pharaoh_caesareum_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00420D60,pharaoh_caesareum_draw_work_spots,game/rendering/monument_spot_draw.c,,translated,,,,,
 0x00420DC0,pharaoh_caesareum_check_stage_done,game/monuments/monument_work_spots.c,,translated,,,,,
 0x00420E20,pharaoh_caesareum_walker_work_tick_spot,game/monuments/monument_work_spots.c,,translated,,,,,
-0x00420F50,pharaoh_caesareum_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
-0x00420FC0,pharaoh_caesareum_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00420F50,pharaoh_caesareum_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,no-coverage,0/0 (40 both fault),2026-12-05,
+0x00420FC0,pharaoh_caesareum_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x00421010,pharaoh_lighthouse_reset_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00421040,pharaoh_lighthouse_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00421060,pharaoh_lighthouse_draw_work_spots,game/rendering/monument_spot_draw.c,,translated,,,,,
 0x004210C0,pharaoh_lighthouse_check_stage_done,game/monuments/monument_work_spots.c,,translated,,,,,
 0x00421120,pharaoh_lighthouse_walker_work_tick_spot,game/monuments/monument_work_spots.c,,translated,,,,,
-0x00421230,pharaoh_lighthouse_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
-0x004212A0,pharaoh_lighthouse_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,,,,
+0x00421230,pharaoh_lighthouse_find_work_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,no-coverage,0/0 (40 both fault),2026-12-05,
+0x004212A0,pharaoh_lighthouse_has_free_spot_for_type,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x004212F0,pharaoh_royal_tomb_reset_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x004216D0,pharaoh_royal_tomb_animate_work_spots,game/rendering/monument_spot_animation.c,,translated,,,,,
 0x00421920,pharaoh_royal_tomb_draw_work_spots,game/rendering/monument_spot_draw.c,,translated,,,,,
 0x004223F0,pharaoh_royal_tomb_part_check_stage_done,game/monuments/stages.c,,translated,,,,,
-0x00422A90,pharaoh_royal_tomb_part_find_spot,game/monuments/laborer_jobs.c,game/include/pharaoh/monuments/laborer_jobs.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",,,,
+0x00422A90,pharaoh_royal_tomb_part_find_spot,game/monuments/laborer_jobs.c,game/include/pharaoh/monuments/laborer_jobs.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",DIFF,0/30 (10 both fault),2026-12-05,the native selects one of 30 per-part work tables (0x005BE508..0x005BE9B8) through a switch; the C takes one entries table parameter - not bindable with one address
 0x004233F0,pharaoh_royal_tomb_work_table_00_tick,game/monuments/stages.c,,translated,,,,,
 0x00423530,pharaoh_royal_tomb_work_table_01_tick,game/monuments/stages.c,,translated,,,,,
 0x00423670,pharaoh_royal_tomb_work_table_02_tick,game/monuments/stages.c,,translated,,,,,
@@ -534,44 +534,44 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00424F70,pharaoh_royal_tomb_work_table_22_tick,game/monuments/stages.c,,translated,,,,,
 0x004250B0,pharaoh_royal_tomb_work_table_23_tick,game/monuments/stages.c,,translated,,,,,
 0x004251F0,pharaoh_royal_tomb_work_table_24_tick,game/monuments/stages.c,,translated,,,,,
-0x00425330,pharaoh_city_menu_bar_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,,,,
-0x00425430,pharaoh_menu_dropdown_draw,game/ui/menu_dropdown_draw.c,game/include/pharaoh/ui/menu_dropdown_draw.h,translated,,,,,
-0x00425570,pharaoh_popup_message_draw_background,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00425640,pharaoh_popup_message_draw_foreground,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x004256A0,pharaoh_info_square_buttons_draw,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,,,,
-0x00425730,pharaoh_image_buttons_draw,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,,,,
-0x00425840,pharaoh_city_rotate_button_input,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,,,,
-0x00425900,pharaoh_city_menu_button_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,,,,
+0x00425330,pharaoh_city_menu_bar_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
+0x00425430,pharaoh_menu_dropdown_draw,game/ui/menu_dropdown_draw.c,game/include/pharaoh/ui/menu_dropdown_draw.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
+0x00425570,pharaoh_popup_message_draw_background,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohPopupMessageState.void (**on_close)(void) (unparsed)
+0x00425640,pharaoh_popup_message_draw_foreground,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohPopupMessageState.void (**on_close)(void) (unparsed)
+0x004256A0,pharaoh_info_square_buttons_draw,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohCrtErrorState.int32_t errno_value (scalar errno_value); PharaohCrtError...
+0x00425730,pharaoh_image_buttons_draw,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,skipped,,2026-12-05,unbound: PharaohImageButtonDrawState.const int32_t *sprite_group_bases (pointer sprite_...
+0x00425840,pharaoh_city_rotate_button_input,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
+0x00425900,pharaoh_city_menu_button_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
 0x00425990,pharaoh_image_buttons_handle_mouse,game/ui/image_button_input.c,,translated,,,,,
 0x00425B50,pharaoh_image_buttons_clear_radio,game/ui/generic_button_focus.c,,translated,,,,,
 0x00425B80,pharaoh_image_buttons_decay,game/ui/generic_button_focus.c,,translated,,,,,
 0x00425BC0,pharaoh_image_buttons_set_tooltip,game/ui/generic_button_focus.c,,translated,,,,,
 0x00425C40,pharaoh_square_buttons_handle_mouse,game/ui/generic_button_focus.c,,translated,,,,,
 0x00425E80,pharaoh_square_buttons_get_focus,game/ui/generic_button_focus.c,,translated,,,,,
-0x00425F20,pharaoh_menu_dropdown_handle_input,game/ui/menu_dropdown_input.c,game/include/pharaoh/ui/menu_dropdown_input.h,translated,,,,,
-0x00426030,pharaoh_menu_bar_select,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
-0x00426090,pharaoh_menu_bar_close,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
-0x004260D0,pharaoh_menu_bar_clear,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
-0x00426100,pharaoh_menu_bar_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,,,,
-0x00426150,pharaoh_menu_dropdown_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,,,,
+0x00425F20,pharaoh_menu_dropdown_handle_input,game/ui/menu_dropdown_input.c,game/include/pharaoh/ui/menu_dropdown_input.h,translated,,skipped,,2026-12-05,unbound: PharaohMenuBarState.const int32_t *hovered_header (pointer hovered_header with...
+0x00426030,pharaoh_menu_bar_select,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohMenuBarState.const int32_t *hovered_header (pointer hovered_header with...
+0x00426090,pharaoh_menu_bar_close,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohMenuBarState.const int32_t *hovered_header (pointer hovered_header with...
+0x004260D0,pharaoh_menu_bar_clear,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,skipped,,2026-12-05,unbound: PharaohMenuBarState.const int32_t *hovered_header (pointer hovered_header with...
+0x00426100,pharaoh_menu_bar_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,equal,60/60,2026-12-05,
+0x00426150,pharaoh_menu_dropdown_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,skipped,,2026-12-05,unbound: PharaohMenuDropdownFocusContext.const int32_t *column_widths (pointer column_w...
 0x004261D0,pharaoh_generic_buttons_handle_mouse,game/ui/generic_button_input.c,,translated,,,,,
 0x00426450,pharaoh_generic_buttons_get_focus,game/ui/generic_button_focus.c,,translated,,,,,
-0x004264D0,pharaoh_popup_window_open,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C,pinned-Ghidra-static-and-Release; runtime popup input binding pending,,,,
-0x00426530,pharaoh_popup_message_handle_input,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x004264D0,pharaoh_popup_window_open,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C,pinned-Ghidra-static-and-Release; runtime popup input binding pending,skipped,,2026-12-05,unbound: PharaohPopupWindowState.const void *callback_context (pointer callback_context...
+0x00426530,pharaoh_popup_message_handle_input,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohPopupMessageState.void (**on_close)(void) (unparsed)
 0x00426590,pharaoh_menu_dialog_accept,game/ui/menu_dialog.c,,translated,,,,,
 0x004265B0,pharaoh_menu_dialog_reject,game/ui/menu_dialog.c,,translated,,,,,
 0x004265D0,pharaoh_startup_media_check_file,game/runtime/application_media_probe.c,,translated,,,,,
 0x00426810,pharaoh_startup_media_find_drive,game/runtime/application_media_probe.c,,translated,,,,,
 0x004268C0,pharaoh_application_probe_media_drive,game/runtime/application_media_probe.c,,translated,,,,,
-0x004269B0,pharaoh_city_ratings_update_culture,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,,,,
-0x00426A00,pharaoh_city_ratings_culture_lowest,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,,,,
-0x00426A80,pharaoh_city_ratings_culture_bonus,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,,,,
-0x00426B00,pharaoh_city_ratings_store_culture_lowest,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
+0x004269B0,pharaoh_city_ratings_update_culture,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,skipped,,2026-12-05,unbound: PharaohCultureRatingContext.const PharaohCultureRatingRecord *records (pointer...
+0x00426A00,pharaoh_city_ratings_culture_lowest,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,60/60,2026-12-05,
+0x00426A80,pharaoh_city_ratings_culture_bonus,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,60/60,2026-12-05,
+0x00426B00,pharaoh_city_ratings_store_culture_lowest,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,18/18 (42 both fault),2026-12-05,
 0x00426B20,pharaoh_scenario_allowed_building_count,game/scenario/definition_counts.c,,translated,,,,,
 0x00426B30,pharaoh_monument_definition_count,game/scenario/definition_counts.c,,translated,,,,,
 0x00426B40,pharaoh_graphics_enable_direct_draw,game/runtime/graphics_directdraw_enable.c,,translated,,,,,
 0x00426EE0,pharaoh_graphics_resources_release,game/runtime/graphics_startup.c,,translated,,,,,
-0x00426F60,pharaoh_graphics_surfaces_clear,game/runtime/graphics_surfaces_clear.c,game/include/pharaoh/runtime/graphics_startup.h,translated,,,,,
+0x00426F60,pharaoh_graphics_surfaces_clear,game/runtime/graphics_surfaces_clear.c,game/include/pharaoh/runtime/graphics_startup.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewContext.PharaohCityProjectionLookup *projection (pointer projec...
 0x00426FF0,pharaoh_graphics_surfaces_create,game/runtime/graphics_surfaces.c,,translated,,,,,
 0x00427480,pharaoh_graphics_offscreen_surface_create,game/runtime/graphics_surfaces.c,,translated,,,,,
 0x00427510,pharaoh_graphics_hresult_error_character,game/runtime/graphics_surfaces.c,,translated,,,,,
@@ -586,20 +586,20 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0042CEE0,pharaoh_terrain_footprint_draw4,game/rendering/terrain_diamond.c,,translated,,,,,
 0x0042D810,pharaoh_terrain_footprint_draw5,game/rendering/terrain_diamond.c,,translated,,,,,
 0x0042E680,pharaoh_terrain_footprint_draw6,game/rendering/terrain_diamond.c,,translated,,,,,
-0x0042FB30,pharaoh_house_plague_clear,game/religion/god_effects.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x0042FB30,pharaoh_house_plague_clear,game/religion/god_effects.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBastBlessingState.const PharaohBastHouseModel *house_models (pointer ho...
 0x0042FBB0,pharaoh_random_generator_roll_disease,game/runtime/random_generator.c,,translated,,,,,
 0x0042FCA0,pharaoh_city_health_find_plague_house,game/simulation/disease.c,,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x0042FCF0,pharaoh_city_start_plague,game/religion/god_curses.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x0042FE90,pharaoh_house_plague_spawn,game/religion/god_effects.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
+0x0042FCF0,pharaoh_city_start_plague,game/religion/god_curses.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBastBlessingState.const PharaohBastHouseModel *house_models (pointer ho...
+0x0042FE90,pharaoh_house_plague_spawn,game/religion/god_effects.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBastBlessingState.const PharaohBastHouseModel *house_models (pointer ho...
 0x0042FF20,pharaoh_city_health_plague_spread,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,35/35 (5 both fault),2026-12-05,
 0x00430040,HouseSpreadMalaria,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00430060,pharaoh_city_health_spread_plague,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,13/13 (27 both fault),2026-12-05,
 0x00430250,pharaoh_city_health_decrease_plague_distance,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,15/15 (25 both fault),2026-12-05,
 0x004302B0,pharaoh_city_health_post_disease_messages,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,8/8 (32 both fault),2026-12-05,
-0x004303A0,pharaoh_city_view_set_viewport,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,,,,
-0x00430480,pharaoh_city_view_projection_reset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,,,,
+0x004303A0,pharaoh_city_view_set_viewport,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewState.int32_t camera_x (scalar camera_x); PharaohCityViewState....
+0x00430480,pharaoh_city_view_projection_reset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewContext.PharaohCityProjectionLookup *projection (pointer projec...
 0x004304C0,pharaoh_city_view_grid_offset_to_xy_view,game/runtime/city_view.c,,translated,,,,,
-0x00430530,pharaoh_city_view_calculate_lookup,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,,,,
+0x00430530,pharaoh_city_view_calculate_lookup,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewContext.PharaohCityProjectionLookup *projection (pointer projec...
 0x00430790,pharaoh_city_view_mouse_to_grid_offset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,,,,
 0x00430960,pharaoh_city_view_pixels_to_grid_offset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,,,,
 0x00430B20,pharaoh_city_view_rotate_left,game/runtime/city_rotation.c,game/include/pharaoh/runtime/city_rotation.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,,,,
