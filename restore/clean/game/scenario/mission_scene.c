@@ -1,4 +1,7 @@
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/monuments/goal_score_live.h"
+#include "pharaoh/monuments/scenario_slots.h"
+#include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/city_debug_grid.h"
 #include "pharaoh/ui/building_info_industry_live.h"
@@ -45,6 +48,7 @@ struct PharaohMissionScene {
     PharaohSurfaceImageTables image_tables;
     PharaohMapImageSelection image_selection;
     PharaohPyramidTilePlacement pyramid_placement;
+    PharaohGodEffectContext pyramid_completion; /* the inputs of 0x004F53D0 */
     PharaohMapBuildingUndo undo;
     PharaohBuildingTypeRecord undo_buildings[4000];
     int16_t undo_ids[525];
@@ -776,6 +780,32 @@ void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *r,
 }
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *r)
 {return &r->view;}
+/* The monument-progress owners 0x004F78A0 dispatches to. 0x004F53D0 reads
+   the style 0x005E4EF4, the part counts 0x0056F7D8 (style 5: 0x0056F7EC),
+   the frontier 0x00EAAC44/0x00EAAF58, the complex-temple offsets 0x005F5D08,
+   the grid start 0x00BCA2D8 and the placement result 0x00EAAE90, which is
+   `missing_type` of the placement block 0x00EAAE84. The library, caesareum,
+   lighthouse and royal-tomb receivers are the scene's base progress. */
+void pharaoh_mission_scene_monument_goal_owners(PharaohMissionScene *r,
+    struct PharaohMonumentGoalScoreLive *score)
+{
+    PharaohGodEffectContext *const g=&r->pyramid_completion;
+    g->buildings=(PharaohGodEffectBuilding *)(void *)r->saved.view.buildings;
+    g->pyramid_style=(uint32_t)r->pyramid_style;
+    g->regular_part_counts=(const int32_t *)(const void *)pharaoh_pyramid_part_counts;
+    g->style_five_part_counts=(const int32_t *)(const void *)pharaoh_mastaba_part_counts;
+    g->frontier_parts=r->frontier;g->frontier_count=&r->frontier_count;
+    g->complex_temple_by_variant=pharaoh_pyramid_complex_temple_offsets;
+    g->variant_entry_offsets=pharaoh_pyramid_complex_temple_offsets;
+    g->grid_start=&r->geometry.grid_start;g->surface=&r->surface;
+    g->segment_blocked=(const int32_t *)(const void *)&r->pyramid_placement.missing_type;
+    score->buildings=(const PharaohBuildingTypeRecord *)(const void *)r->saved.view.buildings;
+    score->pyramid=&r->pyramid;score->pyramid_completion=g;score->complex=&r->complex;
+    score->library=&r->base_progress[0];score->caesareum=&r->base_progress[1];
+    score->lighthouse=&r->base_progress[2];score->small_tomb=&r->base_progress[3];
+    score->medium_tomb=&r->base_progress[3];score->large_tomb=&r->base_progress[3];
+    score->grand_tomb=&r->base_progress[3];
+}
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *r)
 {return &r->pyramid_style;}
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *r)

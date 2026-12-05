@@ -68,6 +68,8 @@
 #include "pharaoh/city/health_rating_live.h"
 #include "pharaoh/city/rating_updates.h"
 #include "pharaoh/monuments/goal_score_live.h"
+#include <math.h>
+#include "pharaoh/monuments/definitions.h"
 #include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/scenario/definition_counts.h"
 #include "pharaoh/scenario/scene_ui.h"
@@ -1265,24 +1267,38 @@ static void ratings_kingdom_explanation(void *data)
     pharaoh_city_ratings_kingdom_explanation(&c);
 }
 
-/* 0x004F78A0 returns 0.5 (sqrt(0) * 6.32 + 0.5) without monument goals; the
-   caller leaves missions with goals unbound. */
-static double ratings_monument_value(void *data, int32_t maximum)
-{
-    (void)data; (void)maximum;
-    return 0.5;
-}
-
 static const int16_t *monument_goal_ids(const PharaohWindowsSimulation *s)
 {
     return metadata(s, 0x00784de0u);
 }
 
+/* The native FSQRT at 0x004F7D02. */
+static long double monument_sqrt(long double value) { return sqrtl(value); }
+
+/* 0x004F78A0: the goal ids 0x00784DE0, the resource goals 0x00784DE8 and
+   deliveries 0x00784E78 of the metadata chunk, the player goal slots
+   0x00EA5FA0 and population 0x00EA5BAA (players 0x00EA1870, stride 0x49D8),
+   the goal definitions 0x005D19C8 and the scene's progress owners. */
+static double ratings_monument_value(void *data, int32_t maximum)
+{
+    PharaohWindowsSimulation *const s = data;
+    const uint8_t *const players = (const uint8_t *)(const void *)s->saved->view.players;
+    PharaohMonumentGoalScoreLive c = {
+        .goal_text_ids = monument_goal_ids(s),
+        .resource_goals = metadata(s, 0x00784de8u),
+        .resource_delivered = metadata(s, 0x00784e78u),
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .slots = (const PharaohPlayerGoalSlotsLive *)(const void *)(players + (0x00ea5fa0u - 0x00ea1870u)),
+        .population = (const PharaohPlayerGoalPopulationLive *)(const void *)(players + (0x00ea5baau - 0x00ea1870u)),
+        .definitions = (const PharaohGoalDefinitionLive *)(const void *)pharaoh_monument_definitions,
+        .sqrt_extended = monument_sqrt};
+    pharaoh_mission_scene_monument_goal_owners(s->scene, &c);
+    return (double)pharaoh_monument_goal_score_live(&c, (uint8_t)maximum);
+}
+
 static int ratings_step(PharaohWindowsSimulation *s, int32_t yearly)
 {
-    /* Monument goals need the pyramid, complex and tomb progress owners. */
-    if (pharaoh_scenario_goal_text_count(monument_goal_ids(s)) != 0
-            || native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL) return 0;
+    if (native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL) return 0;
     PharaohCityRatingContext c = {
         .players = (uint8_t *)(void *)s->saved->view.players,
         .current_player = s->tick.current_player,

@@ -141,6 +141,11 @@ const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionSce
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *scene);
+struct PharaohMonumentGoalScoreLive;
+/* Fill the progress owners 0x004F78A0 uses (pyramid, 0x004F53D0, complex,
+   library, caesareum, lighthouse and royal tombs) from this scene. */
+void pharaoh_mission_scene_monument_goal_owners(PharaohMissionScene *scene,
+    struct PharaohMonumentGoalScoreLive *score);
 /* Borrowed Native5E6970 cell; bind city-input obelisk_size and preview tool to this same pointer. */
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *scene);
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *scene);

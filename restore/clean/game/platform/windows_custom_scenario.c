@@ -311,8 +311,8 @@ static void initialize_map_assets(void *user_data)
 }
 
 /* 0x004F78A0(1) through 0x0056133C runs only when 0x00605A3C is 1, the
-   editor, which this host does not run; the simulation's own 0x004F78A0 is
-   not bound for monument goals either. Report once and keep the cell. */
+   editor, which this host does not run. The ratings bind 0x004F78A0 in the
+   simulation; this editor arm reports once and keeps the cell. */
 static int32_t calculate_monument_rating(void *user_data, int32_t factor)
 {
     PharaohWindowsCustomScenario *const c = user_data;

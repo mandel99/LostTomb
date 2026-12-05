@@ -2256,3 +2256,28 @@ over the live cells, and the replay row's custom arm now reaches it:
 - Still logged, never reached in play: the editor arms 0x004BB090,
   0x004DE430 and 0x00443EA0 (0x00605A3C is never 1) and the monument rating
   0x004F78A0.
+
+### Monument goals rate, and the chain checked in Unicorn (2026-12-05)
+
+- 0x004F78A0 is bound in the ratings (`ratings_monument_value`), so
+  missions with monument goals no longer skip the rating step. The scene
+  fills the progress owners (`pharaoh_mission_scene_monument_goal_owners`),
+  including the 0x004F53D0 context: style 0x005E4EF4, part counts 0x0056F7D8
+  and, for style 5, 0x0056F7EC, frontier 0x00EAAC44/0x00EAAF58, complex
+  offsets 0x005F5D08, grid start 0x00BCA2D8 and the placement result
+  0x00EAAE90 (`missing_type` of the block at 0x00EAAE84). Missions 12/16/20
+  give a maximum of 39.97/9.44/13.14 and 0.5 with nothing built. The
+  formula and branches match reference's `city_ratings_calculate_monument`.
+  Its case 2 is the sphinx stage (0x00EA5BAA of the player, x100/16), which
+  the C context still calls `population`.
+- The library, caesareum and lighthouse receivers 0x006FD5D8, 0x006FD368 and
+  0x006DE548 carry `parts` 2, 2 and 3 (their constructors 0x0040D280,
+  0x00416C20 and 0x004E6400); the scene had 0.
+- Unicorn: 0x004E2AB0, 0x00451BE0 and 0x004E7D10 match 200/200. 0x00444720
+  matches 300/300 after two fixes (store 1 on a nonzero 0x00443000/0x00443040,
+  clear trader slots 0..2). 0x004E1770 has no coverage (both sides fault on
+  the unannotated context), and the orchestrators 0x004DE600, 0x004DE820 and
+  0x00540A10 take step structs the tool cannot model; they are checked by
+  the Alexandria run.
+- The camera after a custom load is the game-state default 109,218 clamped
+  by 0x004DE080, as in reference's `scenario_load_map`; nothing recentres.
