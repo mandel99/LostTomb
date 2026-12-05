@@ -1971,7 +1971,7 @@ static void tick_step(void *data, PharaohTickStep step)
         if (s->displaced.random_pool == NULL || s->displaced.random_pool_index == NULL
                 || s->displaced.map_origin == NULL || s->walker_create.walkers == NULL) break;
         names_load(s);
-        pharaoh_housing_displace_overcrowding(&s->migration);
+        PopulationManagerHandleHouseOverpopulation(&s->migration);
         names_store(s);
         return;
     case TickStepMigration:
@@ -1983,7 +1983,7 @@ static void tick_step(void *data, PharaohTickStep step)
                 || s->migration_warnings.scenario_mode == NULL
                 || s->migration_warnings.warnings == NULL) break;
         names_load(s);
-        pharaoh_migration_update(&s->migration);
+        PopulationManagerMonthlyUpdate(&s->migration);
         names_store(s);
         return;
     case TickStepWaterAccess:
@@ -2037,13 +2037,13 @@ static void tick_step(void *data, PharaohTickStep step)
     case TickStepFireDamage:
         if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
-        pharaoh_city_update_fire_and_damage(&s->lifecycle);
+        BuildingUpdateRisks(&s->lifecycle);
         names_store(s);
         return;
     case TickStepBurningRuins:
         if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
-        pharaoh_city_update_burning_ruins(&s->lifecycle);
+        FireManagerProcessBurningBuildings(&s->lifecycle);
         names_store(s);
         return;
     case TickStepHouseEvolve:

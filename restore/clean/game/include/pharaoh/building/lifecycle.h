@@ -451,7 +451,7 @@ void pharaoh_building_destroy_by_fire(PharaohLifecycleContext *c, int32_t buildi
 void pharaoh_building_destroy_linked_parts(PharaohLifecycleContext *c, int32_t building_id, int32_t burn); /* 0x004695D0 */
 void pharaoh_building_burn_complex(PharaohLifecycleContext *c, int32_t building_id);           /* 0x00468B20 */
 void pharaoh_building_spawn_dust(PharaohLifecycleContext *c, int32_t x, int32_t y, int32_t size, uint8_t collapse); /* 0x0048C0E0 */
-void pharaoh_city_update_fire_and_damage(PharaohLifecycleContext *c);                          /* 0x00468B70 */
-void pharaoh_city_update_burning_ruins(PharaohLifecycleContext *c);                            /* 0x00469730 */
+void BuildingUpdateRisks(PharaohLifecycleContext *c);                          /* 0x00468B70 */
+void FireManagerProcessBurningBuildings(PharaohLifecycleContext *c);                            /* 0x00469730 */
 
 #endif

@@ -166,22 +166,22 @@ typedef struct PharaohMigrationContext {
 
 /* Complete typed C translations of Pharaoh.exe entries. */
 void pharaoh_housing_rebuild_capacity(PharaohMigrationContext *context);       /* 0x00458440 */
-void pharaoh_migration_allocate_immigrants(
+void PopulationManagerProcessImmigration(
     PharaohMigrationContext *context, int32_t requested);                       /* 0x00458950 */
-void pharaoh_migration_allocate_emigrants(
+void PopulationManagerProcessEmigration(
     PharaohMigrationContext *context, int32_t requested);                       /* 0x00458B60 */
 void pharaoh_migration_create_immigrants(
     PharaohMigrationContext *context, int32_t building_id, uint8_t people);     /* 0x00458D00 */
-void pharaoh_migration_calculate_demand(
+void PopulationManagerUpdateMigration(
     PharaohMigrationContext *context, int32_t player_id);                       /* 0x004E8F80 */
 void pharaoh_migration_create_emigrants(
     PharaohMigrationContext *context, int32_t building_id, int32_t people);     /* 0x00458D80 */
 void pharaoh_city_population_change(
     PharaohMigrationContext *context, int32_t player_id, int32_t change);       /* 0x004E90F0 */
-void pharaoh_housing_displace_overcrowding(PharaohMigrationContext *context);  /* 0x00459070 */
-void pharaoh_population_age_deaths(PharaohMigrationContext *context);          /* 0x004E8650 */
-void pharaoh_population_age_births(PharaohMigrationContext *context);          /* 0x004E8720 */
+void PopulationManagerHandleHouseOverpopulation(PharaohMigrationContext *context);  /* 0x00459070 */
+void PopulationManagerPopulationAgeing(PharaohMigrationContext *context);          /* 0x004E8650 */
+void PopulationManagerPopulationBirths(PharaohMigrationContext *context);          /* 0x004E8720 */
 void pharaoh_population_update_workforce(PharaohMigrationContext *context);    /* 0x00458880 */
-void pharaoh_migration_update(PharaohMigrationContext *context);               /* 0x00458540 */
+void PopulationManagerMonthlyUpdate(PharaohMigrationContext *context);               /* 0x00458540 */
 
 #endif

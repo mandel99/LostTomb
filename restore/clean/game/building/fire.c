@@ -323,7 +323,7 @@ static int can_damage(const PharaohLifecycleContext *c, int32_t id, const Pharao
 }
 
 /* 0x00468B70: accumulate fire/damage risk; start fires and collapses. */
-void pharaoh_city_update_fire_and_damage(PharaohLifecycleContext *c)
+void BuildingUpdateRisks(PharaohLifecycleContext *c)
 {
     enum { MESSAGE_GAP = 0x3a99, MESSAGE_FIRE = 0x6f, MESSAGE_COLLAPSE = 0x70 };
     PharaohLifecycleCity *city = current_city(c);
@@ -448,7 +448,7 @@ static int32_t flammable_neighbour(const PharaohLifecycleContext *c, int32_t gri
 }
 
 /* 0x00469730: age burning ruins and let fire spread to neighbours. */
-void pharaoh_city_update_burning_ruins(PharaohLifecycleContext *c)
+void FireManagerProcessBurningBuildings(PharaohLifecycleContext *c)
 {
     int routing = 0;
 

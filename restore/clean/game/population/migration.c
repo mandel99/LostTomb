@@ -89,7 +89,7 @@ void pharaoh_migration_create_immigrants(
 }
 
 /* 0x00458950 */
-void pharaoh_migration_allocate_immigrants(
+void PopulationManagerProcessImmigration(
     PharaohMigrationContext *context, int32_t requested)
 {
     uint32_t count = (uint32_t)*context->house_count;
@@ -178,7 +178,7 @@ void pharaoh_migration_allocate_immigrants(
 }
 
 /* 0x00458B60 */
-void pharaoh_migration_allocate_emigrants(
+void PopulationManagerProcessEmigration(
     PharaohMigrationContext *context, int32_t requested)
 {
     uint32_t remaining = (uint32_t)requested;
@@ -274,7 +274,7 @@ void pharaoh_migration_create_emigrants(
 }
 
 /* 0x00459070: houses with negative room push the excess out as displaced people. */
-void pharaoh_housing_displace_overcrowding(PharaohMigrationContext *context)
+void PopulationManagerHandleHouseOverpopulation(PharaohMigrationContext *context)
 {
     int32_t index = 0;
 
@@ -300,7 +300,7 @@ void pharaoh_housing_displace_overcrowding(PharaohMigrationContext *context)
 }
 
 /* 0x004E8F80: monthly migration percentage and batch sizes from sentiment. */
-void pharaoh_migration_calculate_demand(
+void PopulationManagerUpdateMigration(
     PharaohMigrationContext *context, int32_t player_id)
 {
     enum {
@@ -390,7 +390,7 @@ _Static_assert(offsetof(PharaohPopulationLeafPlayer, people_at_age) == 4 &&
     "leaf player view shares the city stride");
 
 /* 0x004E8650: age everybody one year, then remove deaths per decade. */
-void pharaoh_population_age_deaths(PharaohMigrationContext *context)
+void PopulationManagerPopulationAgeing(PharaohMigrationContext *context)
 {
     PharaohMigrationCity *city = current_city(context);
     int32_t carry = city->people_at_age[99];
@@ -417,7 +417,7 @@ void pharaoh_population_age_deaths(PharaohMigrationContext *context)
 }
 
 /* 0x004E8720: add births per decade to the newborn age slot. */
-void pharaoh_population_age_births(PharaohMigrationContext *context)
+void PopulationManagerPopulationBirths(PharaohMigrationContext *context)
 {
     current_city(context)->births_this_year = 0;
     for (int32_t group = 9; group >= 0; --group) {
@@ -487,29 +487,29 @@ static void run_batch(PharaohMigrationContext *context, int32_t *queue, int32_t 
 }
 
 /* 0x00458540: monthly migration tick, yearly aging and population milestones. */
-void pharaoh_migration_update(PharaohMigrationContext *context)
+void PopulationManagerMonthlyUpdate(PharaohMigrationContext *context)
 {
     static const int32_t milestones[9] = {
         500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000 };
     PharaohMigrationCity *city;
 
-    pharaoh_migration_calculate_demand(context, (int32_t)*context->current_player);
+    PopulationManagerUpdateMigration(context, (int32_t)*context->current_player);
     city = current_city(context);
     city->immigrated_today = 0;
     city->emigrated_today = 0;
     city->refused_immigrants_today = 0;
     run_batch(context, &city->immigration_queue, city->immigration_amount_per_batch,
-        pharaoh_migration_allocate_immigrants);
+        PopulationManagerProcessImmigration);
     city = current_city(context);
     run_batch(context, &city->emigration_queue, city->emigration_amount_per_batch,
-        pharaoh_migration_allocate_emigrants);
+        PopulationManagerProcessEmigration);
     city = current_city(context);
     city->immigration_amount_per_batch = 0;
     city->emigration_amount_per_batch = 0;
     if (city->yearly_update_requested != 0) {
         PharaohPopulationYearlyState yearly;
-        pharaoh_population_age_deaths(context);
-        pharaoh_population_age_births(context);
+        PopulationManagerPopulationAgeing(context);
+        PopulationManagerPopulationBirths(context);
         /* The normalized yearly owner works on a marshalled copy of its fields. */
         city = current_city(context);
         yearly.population = city->population;
