@@ -11,7 +11,7 @@ typedef void (*PharaohScenarioSetupStep)(void *user_data);
 
 typedef struct PharaohScenarioPlayerInitContext {
     uint8_t *player_records;
-    uint32_t *word_00ea186c;
+    uint16_t *word_00ea186c; /* native WORD store at 0x004E7D30 */
     uint32_t *flag_00ea1820;
 } PharaohScenarioPlayerInitContext;
 

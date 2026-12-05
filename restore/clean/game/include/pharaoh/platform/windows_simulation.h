@@ -131,5 +131,10 @@ typedef struct PharaohWindowsSimulationMapLoadCells {
 } PharaohWindowsSimulationMapLoadCells;
 int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *simulation,
     uint32_t native_address, const PharaohWindowsSimulationMapLoadCells *cells);
+/* 0x004BBD40, which 0x004DE820 runs for a custom map outside the editor:
+   the river walkers at 0x00784B74/0x00784B84 and, when generate is set, the
+   entry walkers at (x, y). 0 while an owner is unbound. */
+int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *simulation,
+    int32_t x, int32_t y, int32_t generate);
 
 #endif

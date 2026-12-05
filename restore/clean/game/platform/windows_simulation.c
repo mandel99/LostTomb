@@ -3977,3 +3977,25 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *s,
         return 0;
     }
 }
+
+int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *s,
+    int32_t x, int32_t y, int32_t generate)
+{
+    PharaohFloodEffectsContext c;
+    if (s == NULL || s->saved == NULL || s->random == NULL ||
+        s->walker_cycle.current_walker == NULL || !walker_create_ready(s) ||
+        !lifecycle_bound_ok(s)) return 0;
+    c = (PharaohFloodEffectsContext){
+        .suppressed = (const int32_t *)(const void *)&s->messages.editor_active,
+        .current_walker = (const int32_t *)(const void *)s->walker_cycle.current_walker, /* 0x00D056F8 */
+        .scenario_flag = cell(s, 0x00784CB1u, 1u),
+        .spawn_x = cell(s, 0x00784B74u, 16u), .spawn_y = cell(s, 0x00784B84u, 16u),
+        .random = s->host->game_random_generator, .crt_random = s->random,
+        .create = &s->walker_create, .lifecycle = &s->lifecycle,
+        .walkers = s->saved->view.walkers};
+    if (c.scenario_flag == NULL || c.spawn_x == NULL || c.spawn_y == NULL) return 0;
+    names_load(s);
+    pharaoh_flood_spawn_effects_live(&c, x, y, generate);
+    names_store(s);
+    return 1;
+}

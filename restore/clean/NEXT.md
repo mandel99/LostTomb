@@ -2201,3 +2201,21 @@ address once and is skipped.
 - Still not created: the runtime must supply `reset_grids` (its 0x0046FA40
   context) and 0x00E37078 has two cells (storage chunk 129, dispatch
   `file_dialog_alternate_name`); both are batch five.
+
+### Third batch: the custom-scenario init 0x004DE820 (2026-12-05)
+
+`pharaoh_windows_custom_scenario_init` binds 0x004DE820 over storage cells,
+the scene's start context (0x005D1960 percentages, 0x00EAAC28 player) and
+three new owners:
+
+- 0x004BBD40 runs for every custom map outside the editor (the first-batch
+  note that it is editor-only was wrong: only 0x004DE600's call is). It is
+  `pharaoh_windows_simulation_set_river_entry`, with the current walker
+  0x00D056F8 and scenario flag 0x00784CB1.
+- 0x00442800 gets its constants 0x005D2A10..0x005D2A20 = {1200, 1600, 16,
+  16, 130} from the pinned EXE and the window size 0x00E38D9C/0x00E38D98
+  from the host graphics.
+- The difficulty 0x00E39080 is read from the host settings, as 0x005405B0
+  does; the saved chunk with that address is the loaded game's copy.
+- Fixed in passing: 0x004E7D10 stores a WORD at 0x00EA186C (0x004E7D30);
+  `PharaohScenarioPlayerInitContext.word_00ea186c` was a DWORD.

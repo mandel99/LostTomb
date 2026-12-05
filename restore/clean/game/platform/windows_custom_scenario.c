@@ -23,6 +23,9 @@
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/scenario/scenario_load_map.h"
+#include "pharaoh/scenario/scenario_init_custom.h"
+#include "pharaoh/scenario/campaign_mission_load.h"
+#include "pharaoh/editor/map_reset.h"
 
 enum {
     MAP_DESCRIPTORS = 24,
@@ -77,7 +80,7 @@ struct PharaohWindowsCustomScenario {
     const PharaohSavedSceneStorage *storage;
     int32_t bound;
     int32_t rating_reported;
-    int32_t step_reported[13];
+    int32_t step_reported[15];
     int32_t editor_reported;
 
     /* 0x005E17C4 and 0x005E17CC: the name the file's first chunk is read
@@ -101,6 +104,11 @@ struct PharaohWindowsCustomScenario {
        host generator around it. */
     PharaohEventRandomState event_random;
     PharaohWindowsSimulationMapLoadCells distance;
+
+    PharaohScenarioInitCustomContext init_custom;
+    PharaohEmpireCityInitContext city_init;
+    PharaohEmpireScrollBorrowedBounds scroll_bounds;
+    int32_t river_reported;
 };
 
 static void *cell(const PharaohWindowsCustomScenario *c, uint32_t address,
@@ -371,8 +379,9 @@ static void calculate_lookup(void *user_data, uint32_t orientation)
     ops->calculate_lookup(ops->user_data, (int32_t)orientation, 1); /* 0x00430530 */
 }
 
-/* 0x004BB090 and 0x004BBD40 run only when 0x00605A3C is 1, which no path of
-   the game sets; they have no host owner. */
+/* The editor arm of 0x004DE600 (0x004BB090, then 0x004BBD40 on the editor
+   bounds) runs only when 0x00605A3C is 1, which no path of the game sets.
+   0x004BB090 has no host owner. */
 static void editor_unbound(PharaohWindowsCustomScenario *c)
 {
     if (c->editor_reported) return;
@@ -540,6 +549,127 @@ static int32_t bind_load_map(PharaohWindowsCustomScenario *c)
         c->distance.distance_x != NULL;
 }
 
+/* ---- 0x004DE820 ---- */
+
+static void load_map_step(void *user_data)
+{
+    pharaoh_windows_custom_scenario_load_map(user_data); /* 0x004DE600 */
+}
+
+static void copy_scenario_data(void *user_data, const void *source,
+    void *destination, uint32_t count)
+{
+    (void)user_data;
+    pharaoh_memory_copy_forward_words64(source, destination, (int)count); /* 0x0040F860 */
+}
+
+static void set_river_entry(void *user_data, int16_t x, int16_t y, int32_t enabled)
+{
+    PharaohWindowsCustomScenario *const c = user_data;
+    if (pharaoh_windows_simulation_set_river_entry(c->inputs.simulation, x, y,
+            enabled) || c->river_reported) return;
+    c->river_reported = 1;
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: custom map load step 0x004BBD40 unbound\n");
+}
+
+static void reset_scenario_records(void *user_data)
+{
+    PharaohWindowsCustomScenario *const c = user_data;
+    pharaoh_editor_record_pool_clear(cell(c, 0x0077af00u, 0x2260), /* 0x00444B10 */
+        cell(c, 0x0077aefcu, 4));
+}
+
+static void empire_scroll_bounds(void *user_data)
+{
+    PharaohWindowsCustomScenario *const c = user_data;
+    pharaoh_empire_check_scroll_boundaries_borrowed(&c->scroll_bounds); /* 0x00442800 */
+}
+
+static void building_menu(void *u) { scene_step(u, 13, PHARAOH_INIT_BUILDING_MENU, 0x00404350u); }
+static void sidebar(void *u) { scene_step(u, 14, PHARAOH_INIT_SIDEBAR, 0x004051A0u); }
+
+/* 0x005D2A10..0x005D2A20: the empire map's content size and insets. */
+static const int32_t empire_bounds[5] = {1200, 1600, 16, 16, 130};
+
+static int32_t bind_init_custom(PharaohWindowsCustomScenario *c)
+{
+    PharaohSavedGameInitializeContext *const init =
+        pharaoh_mission_scene_initialize(c->inputs.scene);
+    const PharaohSavedSceneViews *const v = &c->storage->view;
+    PharaohCampaignMissionEntry *const entry =
+        pharaoh_mission_scene_entry(c->inputs.scene);
+    PharaohWindowsStartupHost *const host = c->inputs.host;
+    PharaohScenarioInitCustomContext *const m = &c->init_custom;
+    if (entry == NULL || entry->start == NULL ||
+        entry->start->difficulty_percentages == NULL ||
+        v->current_player == NULL || v->players == NULL ||
+        v->empire_cities == NULL || v->routes == NULL)
+        return 0;
+    c->city_init = (PharaohEmpireCityInitContext){
+        .objects = (PharaohEmpireObjectRecord *)(void *)v->empire_objects,
+        .cities = (PharaohEmpireCityRecord *)(void *)v->empire_cities, /* 0x0077DE00 */
+        .routes = (const PharaohEmpireRouteRecord *)(const void *)v->routes, /* 0x00776FB0 */
+        .trade_amounts = cell(c, 0x0077592cu, 20 * sizeof(PharaohEmpireTradeAmounts)),
+        .trade_amount_defaults = cell(c, 0x0077646cu, 20 * sizeof(PharaohEmpireTradeAmounts))};
+    c->scroll_bounds = (PharaohEmpireScrollBorrowedBounds){
+        .x = cell(c, 0x00775910u, 4), .y = cell(c, 0x0077590cu, 4),
+        .content_width = &empire_bounds[0], .content_height = &empire_bounds[1],
+        .horizontal_inset = &empire_bounds[2], .top_inset = &empire_bounds[3],
+        .bottom_inset = &empire_bounds[4],
+        .window_width = &host->graphics.render_width,   /* 0x00E38D9C */
+        .window_height = &host->graphics.render_height}; /* 0x00E38D98 */
+    *m = (PharaohScenarioInitCustomContext){
+        .user_data = c,
+        .current_player = v->current_player,         /* 0x00EAAC28 */
+        .load_map = load_map_step,
+        .normalize_scenario_data = copy_scenario_data,
+        .scenario_data = cell(c, 0x007848d8u, 0x638),
+        .editor_mode = c->inputs.editor_mode,
+        .river_entry_exit = cell(c, 0x00784c8cu, 8),
+        .set_river_entry = set_river_entry,          /* 0x004BBD40 */
+        .post_load_steps = {water_routes, citizen_routes, noncitizen_routes,
+            wall_routes},
+        .exit_coordinates = cell(c, 0x00784c64u, 4),
+        .quake_coordinates = cell(c, 0x00784c68u, 4),
+        .map_width = (const uint32_t *)(const void *)&init->geometry->width,
+        .map_height = (const uint32_t *)(const void *)&init->geometry->height,
+        .map_grid_start = (const uint32_t *)(const void *)&init->geometry->grid_start,
+        .players = v->players,                       /* 0x00EA1870 */
+        .empire_city_init = &c->city_init,           /* 0x00444720 */
+        /* 0x00E39080. The difficulty the player chose is the settings
+           cell, which 0x005405B0 also reads; the saved chunk holding the
+           same address is the loaded game's copy. */
+        .difficulty_index = (const uint32_t *)(const void *)&host->settings.difficulty,
+        .difficulty_percentages = entry->start->difficulty_percentages, /* 0x005D1960 */
+        .initial_funds = cell(c, 0x007848f8u, 4),
+        .scenario_start_year = cell(c, 0x007848d8u, 2),
+        .scenario_climate = cell(c, 0x007848dcu, 2),
+        .housing_goal_enabled = cell(c, 0x00784c48u, 4),
+        .housing_goal_years = cell(c, 0x00784c4cu, 4),
+        .monument_goal_enabled = cell(c, 0x00784c50u, 4),
+        .monument_goal_years = cell(c, 0x00784c54u, 4),
+        .current_year = cell(c, 0x0078d7bcu, 4),
+        .maximum_year = cell(c, 0x0078d7b8u, 4),
+        .current_climate = init->current_climate,     /* 0x00784F10 */
+        .reset_scenario_records = reset_scenario_records,
+        .scroll_by_climate = cell(c, 0x007843d8u, 3 * 32),
+        .scroll_climate_stride = 32,
+        .scroll_x = c->scroll_bounds.x, .scroll_y = c->scroll_bounds.y,
+        .final_steps = {empire_scroll_bounds, building_menu, sidebar}};
+    return c->city_init.trade_amounts != NULL &&
+        c->city_init.trade_amount_defaults != NULL &&
+        c->scroll_bounds.x != NULL && c->scroll_bounds.y != NULL &&
+        m->scenario_data != NULL && m->river_entry_exit != NULL &&
+        m->exit_coordinates != NULL && m->quake_coordinates != NULL &&
+        m->initial_funds != NULL && m->scenario_start_year != NULL &&
+        m->scenario_climate != NULL && m->housing_goal_enabled != NULL &&
+        m->housing_goal_years != NULL && m->monument_goal_enabled != NULL &&
+        m->monument_goal_years != NULL && m->current_year != NULL &&
+        m->maximum_year != NULL && m->scroll_by_climate != NULL &&
+        cell(c, 0x0077af00u, 0x2260) != NULL && cell(c, 0x0077aefcu, 4) != NULL;
+}
+
 static int32_t bind(PharaohWindowsCustomScenario *c)
 {
     const PharaohSavedSceneStorage *const st = c->storage;
@@ -616,7 +746,8 @@ static int32_t bind(PharaohWindowsCustomScenario *c)
     return c->map_file.selected_environment != NULL &&
         c->map_file.current_map_environment != NULL &&
         c->map_file.rating_update_enabled != NULL &&
-        c->map_file.stored_monument_rating != NULL && bind_load_map(c);
+        c->map_file.stored_monument_rating != NULL && bind_load_map(c) &&
+        bind_init_custom(c);
 }
 
 PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
@@ -643,6 +774,12 @@ void pharaoh_windows_custom_scenario_load_map(PharaohWindowsCustomScenario *c)
 {
     if (c == NULL || c->bound == 0) return;
     pharaoh_scenario_load_map(&c->load_map);
+}
+
+void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *c)
+{
+    if (c == NULL || c->bound == 0) return;
+    pharaoh_scenario_init_custom(&c->init_custom);
 }
 
 void pharaoh_windows_custom_scenario_destroy(PharaohWindowsCustomScenario *c)

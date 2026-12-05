@@ -44,4 +44,8 @@ int32_t pharaoh_windows_custom_scenario_load_map_file(
    0x00E37078 and rebuild the map state around it. */
 void pharaoh_windows_custom_scenario_load_map(PharaohWindowsCustomScenario *custom);
 
+/* 0x004DE820, the custom-scenario init: 0x004DE600, then the exit, quake,
+   funds, years, climate, empire cities and scroll of the new city. */
+void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *custom);
+
 #endif
