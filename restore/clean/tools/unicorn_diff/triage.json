@@ -7,5 +7,13 @@
   "0x00444270": "editor only; empire file slot load, stubbed reads leave the route buffers differing",
   "0x0044AAF0": "editor only; event edit window draws in a different stubbed call order",
   "0x0043D720": "faults on both sides in every random case (no coverage)",
-  "0x00448F60": "native strlen faults on a NULL resource name when the random current text pointer (0x00E20768) is NULL; the game always sets it. 11 of 13 non-faulting cases equal"
+  "0x00448F60": "native strlen faults on a NULL resource name when the random current text pointer (0x00E20768) is NULL; the game always sets it. 11 of 13 non-faulting cases equal",
+  "0x0041E070": "CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state",
+  "0x004424D0": "CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state",
+  "0x00448310": "CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state",
+  "0x00451AE0": "CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state",
+  "0x004482F0": "CRT static table constructor; the C passes its operations context to the stubbed 0x004CBA60 where the native passes the table",
+  "0x00451A70": "static buffer constructor; the 5x0x1C buffer arrays (0x009783C0...) are not bound as parameters yet",
+  "0x0040C6B0": "the C takes the scroll cell and counts as parameters; the native reads the selected building (0x00EADD6C) record +0xE0, 0x00D3B198 and 0x00F53E6C - not bindable yet",
+  "0x00442800": "the bounds struct parameter spans several native globals (0x0077590C, 0x00E38D98, 0x005D2A10) - not bindable yet"
 }

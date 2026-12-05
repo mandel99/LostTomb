@@ -73,3 +73,14 @@ formatting through the native CRT versus the C library, callbacks that model
 several native calls, and inlined helpers that are separate native calls are
 reported as differences and need review. Results do not cover callee
 behaviour (stubbed) or whole-game state.
+
+## Binding parameters and void contexts
+
+- `spec.json` `"params": {"name": "0xADDRESS"}` binds a C parameter that the
+  native reads from a global: a pointer parameter gets the address, a scalar
+  the value stored there. Records arrays passed as parameters (buildings at
+  0x007999D8, walkers at 0x00BCD5F8, ...) are bound this way.
+- `"context": "StructName"` turns a `void *` parameter into a bound instance of
+  that struct (the house evolve table functions take their context as `void *`).
+- The TEB (fs:[0], the C runtime's SEH chain) is not compared.
+- Prototypes are found for `pharaoh_*` and reference ClassMethod names.

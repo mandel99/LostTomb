@@ -76,7 +76,8 @@ class Headers:
                     self.steps.setdefault(m.group(1), [c[0] for c in cells])
             flat = strip_comments(text)
             # The lookbehind keeps a prototype's ';' available to the next one.
-            for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b(pharaoh_\w+)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
+            # Names are pharaoh_* or reference ClassMethod names.
+            for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
                 self.protos.setdefault(m.group(2), (m.group(1), rel))
 
 
@@ -150,7 +151,7 @@ def split_top(text, sep=','):
 
 
 def param_name(param):
-    p = re.sub(r'\[[^\]]*\]$', '', param).strip()
+    p = re.sub(r'(\[[^\]]*\])+$', '', param).strip()
     if p.endswith('*') or p.endswith(')'):
         return None
     words = re.findall(r'\w+', p)
@@ -164,6 +165,8 @@ def param_name(param):
 
 def type_of(param):
     name = param_name(param)
+    if re.search(r'(\[[^\]]*\]){2,}$', param):
+        return 'void *'  # a multi-dimensional array parameter decays to a row pointer
     p = re.sub(r'\[[^\]]*\]$', '*', param).strip() if re.search(r'\[[^\]]*\]$', param) else param
     if name:
         p = re.sub(r'\b%s\b(?!.*\b%s\b)' % (name, name), '', p)
@@ -275,7 +278,8 @@ class Generator:
                 count = int(m.group(5), 0) if m.group(4) and m.group(5) and m.group(5).isdigit() else None
                 if m.group(2) is not None:
                     count = None  # pointer to an array
-                btype = base.replace('const ', '').replace('volatile ', '').strip()
+                btype = base.replace('const ', '').replace('volatile ', '')
+                btype = re.sub(r'^struct\s+', '', btype.strip())
                 if is_ptr and count:
                     vals = []
                     for _ in range(count):
@@ -362,11 +366,26 @@ def prepare(args):
         g = Generator(headers, SPEC.get('0x%08X' % addr, {}).get('fields'),
                       SPEC.get('0x%08X' % addr, {}).get('scratch'))
         call_args, native = [], []
+        # spec "context": a struct name for a `void *` parameter that is really
+        # that bound context (table entries such as the house evolve functions).
+        spec_ctx = SPEC.get('0x%08X' % addr, {}).get('context')
+        # spec "params": {"name": "0xADDRESS"} - a parameter the native reads from
+        # a global: a pointer gets the address, a scalar the value stored there.
+        spec_params = {k: int(v, 16) for k, v in SPEC.get('0x%08X' % addr, {}).get('params', {}).items()}
         for p in split_top(params):
             if p == 'void':
                 continue
             t = type_of(p)
             bt = t.replace('const ', '').replace('*', '').strip()
+            if param_name(p) in spec_params:
+                at = spec_params[param_name(p)]
+                call_args.append('(%s)(uintptr_t)0x%08X' % (t, at) if '*' in t else
+                                 '*(volatile %s *)(uintptr_t)0x%08X' % (t, at))
+                continue
+            if spec_ctx and t == 'void *':
+                call_args.append('&' + g.instance(spec_ctx))
+                spec_ctx = None
+                continue
             if bt in headers.structs and BINDING_SUFFIX.search(bt) and t.count('*') == 1:
                 call_args.append('&' + g.instance(bt))
             else:
