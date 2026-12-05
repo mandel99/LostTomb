@@ -2376,3 +2376,15 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
   these, so each is the PascalCase of the original Pharaoh_Text.eng group 19
   line (id - 2), quoted next to it.
 - Still numeric: message ids reached through tables.
+
+## Function names follow reference
+
+- Functions are renamed to Pharaoh: A reference class+method names in
+  PascalCase (`ReligionManagerCheckBlessingWrathTrigger`,
+  `FloodManagerComputeNextFloodQuality`, `BuildingUpdateRisks`,
+  `PopulationManagerProcessImmigration`), matched by behaviour; the native
+  address stays in the comment. Renamed so far: god effects and festival,
+  flood quality, fire risk and burning ruins, migration. Each rename also
+  updates `evidence/function-map.json` and `function-map.csv`.
+- Unsure matches keep their old name until the native behaviour is checked
+  (fire destruction, dust, workforce, unemployment, canal fill).
