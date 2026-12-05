@@ -50,7 +50,7 @@ void pharaoh_editor_city_enter(const PharaohEditorCityRouteLiveContext *c)
     }
     const int32_t custom=*c->custom_scenario;
     if(custom==0 && *c->native_78d828!=0u) {
-        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInThisAssignment);
+        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInAssignment);
         return;
     }
     *c->current_window=WindowWorldMap;
@@ -68,7 +68,7 @@ void pharaoh_editor_city_return(const PharaohEditorCityRouteLiveContext *c)
 {
     if(*c->editor_active!=1u && *c->custom_scenario==0 &&
         *c->native_78d828!=0u) {
-        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInThisAssignment);
+        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInAssignment);
         return;
     }
     if(*c->current_window==WindowCity)pharaoh_editor_city_enter(c);

@@ -538,7 +538,7 @@ void pharaoh_migration_update(PharaohMigrationContext *context)
         if (current_city(context)->population >= milestones[index] &&
             context->population_milestones[index] == 0) {
             *context->messages->ui->popup = 1;
-            pharaoh_city_message_post(context->messages, MessagePopulation500 + index,
+            pharaoh_city_message_post(context->messages, MessagePopulationMilestone500 + index,
                 0, 0, NULL, 0);
             context->population_milestones[index] = 1;
         }

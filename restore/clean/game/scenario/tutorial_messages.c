@@ -39,7 +39,7 @@ void pharaoh_tutorial_update_mission_messages(
         memcpy(parameters.bytes+sizeof body,&title,sizeof title);
         memcpy(parameters.bytes+8*sizeof(int16_t),&legion_body,sizeof legion_body);
         *t->messages->ui->popup=1;
-        pharaoh_city_message_post(t->messages,MessageTemplateGeneral,0,0,
+        pharaoh_city_message_post(t->messages,MessageTextTemplate,0,0,
             parameters.words,0);
     }
     t->menu_flags[44]=1;

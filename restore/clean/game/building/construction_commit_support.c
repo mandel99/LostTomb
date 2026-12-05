@@ -18,7 +18,7 @@ void pharaoh_construction_warning_road_access(const PharaohConstructionAccessWar
     if(tool>=65&&tool<=69)return;
     if(tool>=140&&tool<=149&&pharaoh_map_has_road_access_nearby(c->roads,x,y))return;
     if(*c->problem_messages>=3)return;
-    pharaoh_city_warning_post(c->warnings,tool>=140&&tool<=149?WarningShrinesNearRoadRequired:WarningNeedsRoadAccess);
+    pharaoh_city_warning_post(c->warnings,tool>=140&&tool<=149?WarningShrinesMustWithinTwoSpacesRoadAffect:WarningBuildingNeedsRoadAccess);
 }
 
 /* Complete MapCommitWarnings C reuse, native004E3280. */
@@ -29,7 +29,7 @@ void pharaoh_construction_warning_tower(const PharaohConstructionAccessWarnings 
     if(*c->warning_shown)return;
     if((tool==59||tool==172||tool==173)&&
         !pharaoh_map_pattern_has_mask_4000(c->map->terrain,c->map->origin,x,y,c->patterns,layout))
-        pharaoh_city_warning_post(c->warnings,WarningMustBeNextToWallForPatrol);
+        pharaoh_city_warning_post(c->warnings,WarningMustNextWallSendOutPatrol);
 }
 
 /* Complete MapCommitState C reuse, native00485830. End-X is exclusive;

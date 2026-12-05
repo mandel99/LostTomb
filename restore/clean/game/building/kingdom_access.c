@@ -45,7 +45,7 @@ void pharaoh_building_remove_highest_serial(PharaohBuildingAccessContext *c)
     chosen=pharaoh_building_follow_link(c->buildings,chosen);
     PharaohBuildingTypeRecord *const b=&c->buildings[chosen];
     *c->event_popup=1;
-    ops->post_message(ops->user_data,MessageLastBuildingDestroyed,0,b->grid_offset,0,0);
+    ops->post_message(ops->user_data,MessageKingdomRoadBlocked,0,b->grid_offset,0,0);
     b->state=4;
     *c->removal_undo=0;
     if (b->building_type==202) ops->remove_special(ops->user_data,chosen);
@@ -252,7 +252,7 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
             player(c)->kingdom_entry_y,-2,-2);
         if (c->access->routing_distance[player(c)->kingdom_exit_tile]!=0) {
             *c->event_popup=1;
-            ops->post_message(ops->user_data,MessageRoadToKingdomRestored,0,0,0,0);
+            ops->post_message(ops->user_data,MessageKingdomRoadCleared,0,0,0,0);
             *c->removal_undo=0;
             return;
         }

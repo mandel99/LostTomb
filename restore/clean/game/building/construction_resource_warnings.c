@@ -174,9 +174,9 @@ static void WarnGenericInput(const PharaohConstructionResourceWarnings *c,const 
         pharaoh_empire_can_produce_resource(c->supply,input->locallyProducedResource)) {
         ShowConstructionWarning(c,input->localProducerMessage);
     } else if (!can_import(c,input->importedResource)) {
-        ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+        ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
     } else if (!ResourceImportEnabled(player, input->importedResource)) {
-        ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+        ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
     }
 }
 
@@ -235,8 +235,8 @@ void pharaoh_construction_warning_brewery(const PharaohConstructionResourceWarni
 {
     static const ResourceProductionWarning rule = {
         BuildingBrewery, BuildingBrewery, ResourceBarley, ResourceBeer, ResourceBarley,
-        ResourceBarley, ResourceBarley, WarningNeedsBarley, WarningBuildBarleyFarm,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        ResourceBarley, ResourceBarley, WarningBuildingNeedsBarley, WarningBuildBarleyFarm,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -247,7 +247,7 @@ void pharaoh_construction_warning_weaver(const PharaohConstructionResourceWarnin
     static const ResourceProductionWarning rule = {
         BuildingWeaver, BuildingWeaver, ResourceFlax, ResourceLinen, ResourceFlax,
         ResourceFlax, ResourceFlax, WarningBuildingNeedsFlax, WarningBuildFlaxFarm,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -257,8 +257,8 @@ void pharaoh_construction_warning_jeweler(const PharaohConstructionResourceWarni
 {
     static const ResourceProductionWarning rule = {
         BuildingJeweler, BuildingJeweler, ResourceGems, ResourceLuxuryGoods, ResourceGems,
-        ResourceGems, ResourceGems, WarningNeedsGems, WarningBuildGemMine,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        ResourceGems, ResourceGems, WarningBuildingNeedsGems, WarningBuildGemMine,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -269,7 +269,7 @@ void pharaoh_construction_warning_potter(const PharaohConstructionResourceWarnin
     static const ResourceProductionWarning rule = {
         BuildingPotter, BuildingPotter, ResourceClay, ResourcePottery, ResourceClay,
         ResourceClay, ResourceClay, WarningBuildingNeedsClay, WarningBuildClayPit,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -280,7 +280,7 @@ void pharaoh_construction_warning_papyrus(const PharaohConstructionResourceWarni
     static const ResourceProductionWarning rule = {
         BuildingPapyrusMaker, BuildingPapyrusMaker, ResourceReeds, ResourcePapyrus, ResourceReeds,
         ResourceReeds, ResourceReeds, WarningBuildingNeedsReeds, WarningBuildReedGatherer,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -290,8 +290,8 @@ void pharaoh_construction_warning_paint(const PharaohConstructionResourceWarning
 {
     static const ResourceProductionWarning rule = {
         BuildingPaintMaker, BuildingPaintMaker, ResourceHenna, ResourcePaint, ResourceHenna,
-        ResourceHenna, ResourceHenna, WarningBuildingNeedsHenna, WarningBuildHennaFarm,
-        WarningImportHennaOverseer, WarningImportHennaTradeRoute,
+        ResourceHenna, ResourceHenna, WarningBuildingNeedsHennaFunction, WarningBuildHennaFarm,
+        WarningInstructOverseerCommerceImportHenna, WarningSetUpTradeRouteImportHenna,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -302,7 +302,7 @@ void pharaoh_construction_warning_cattle(const PharaohConstructionResourceWarnin
     static const ResourceProductionWarning rule = {
         BuildingCattleRanch, BuildingCattleRanch, ResourceGrain, ResourceStraw, ResourceNone,
         ResourceGrain, ResourceStraw, WarningBuildingNeedsStraw, WarningBuildGrainFarm,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -312,8 +312,8 @@ void pharaoh_construction_warning_carpenters(const PharaohConstructionResourceWa
 {
     static const ResourceProductionWarning rule = {
         BuildingCarpentersGuild, BuildingCarpentersGuild, ResourceTimber, ResourceTimber, ResourceNone,
-        ResourceTimber, ResourceTimber, WarningBuildingNeedsWood, WarningBuildWoodCutter,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        ResourceTimber, ResourceTimber, WarningBuildingNeedsWoodFunction, WarningBuildWoodCutter,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -324,7 +324,7 @@ void pharaoh_construction_warning_sandstone(const PharaohConstructionResourceWar
     static const ResourceProductionWarning rule = {
         BuildingSunTemple, BuildingMausoleum, ResourceSandstone, ResourceSandstone, ResourceNone,
         ResourceSandstone, ResourceSandstone, WarningMonumentNeedsSandstone, WarningBuildSandstoneQuarry,
-        WarningOverseerOfCommerceToImport, WarningSetupTradeRouteToImport,
+        WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
 }
@@ -335,12 +335,12 @@ void pharaoh_construction_warning_bricks(const PharaohConstructionResourceWarnin
     static const RequiredInputWarning clay = {
         ResourceClay, ResourceClay, ResourceClay, ResourceClay,
         WarningBuildingNeedsClay, WarningBuildClayPit,
-        WarningImportClayTradeRoute, WarningImportClayOverseer,
+        WarningSetUpTradeRouteImportClay, WarningInstructOverseerCommerceImportClay,
     };
     static const RequiredInputWarning straw = {
         ResourceGrain, ResourceStraw, ResourceGrain, ResourceStraw,
         WarningBuildingNeedsStraw, WarningBuildGrainFarm,
-        WarningImportStrawTradeRoute, WarningImportStrawOverseer,
+        WarningSetUpTradeRouteImportStraw, WarningInstructOverseerCommerceImportStraw,
     };
     const PharaohScenarioPlayerRuntime *player;
 
@@ -351,7 +351,7 @@ void pharaoh_construction_warning_bricks(const PharaohConstructionResourceWarnin
     if (stored(player,ResourceBricks) > 0) {
         return;
     }
-    CheckTwoRequiredInputs(c,player, &clay, &straw, WarningBuildingNeedsClayAndStraw);
+    CheckTwoRequiredInputs(c,player, &clay, &straw, WarningBuildingNeedsClayStraw);
 }
 
 /* Complete typed reuse, native004E3AA0. */
@@ -359,12 +359,12 @@ void pharaoh_construction_warning_lamps(const PharaohConstructionResourceWarning
 {
     static const RequiredInputWarning oil = {
         ResourceOil, ResourceOil, ResourceNone, ResourceOil,
-        WarningBuildingNeedsOil, 0,
+        WarningBuildingNeedsOilFunction, 0,
         LampWarningOilRouteUnavailable, LampWarningOilImportDisabled,
     };
     static const RequiredInputWarning pottery = {
         ResourcePottery, ResourcePottery, ResourcePottery, ResourcePottery,
-        WarningBuildingNeedsPottery, WarningBuildPotter,
+        WarningBuildingNeedsPotteryFunction, WarningBuildPotter,
         LampWarningPotteryRouteUnavailable, LampWarningPotteryImportDisabled,
     };
     const PharaohScenarioPlayerRuntime *player;
@@ -376,7 +376,7 @@ void pharaoh_construction_warning_lamps(const PharaohConstructionResourceWarning
     if (stored(player,ResourceLamps) > 0) {
         return;
     }
-    CheckTwoRequiredInputs(c,player, &oil, &pottery, WarningBuildingNeedsOilAndPottery);
+    CheckTwoRequiredInputs(c,player, &oil, &pottery, WarningBuildingNeedsOilPotteryFunction);
 }
 
 /* Complete typed reuse, native004E3DA0. */
@@ -392,7 +392,7 @@ void pharaoh_construction_warning_senet(const PharaohConstructionResourceWarning
     if (stored(player,ResourceBeer) > 0) {
         return;
     }
-    ShowConstructionWarning(c,WarningBuildingNeedsBeer);
+    ShowConstructionWarning(c,WarningBuildingNeedsBeerFunction);
     if (c->industry_total[ResourceBarley] > 0) {
         return;
     }
@@ -404,15 +404,15 @@ void pharaoh_construction_warning_senet(const PharaohConstructionResourceWarning
         if (!barleyPotential || c->industry_total[ResourceBeer] == 0) {
             if (can_import_potentially(c,ResourceBeer)) {
                 if (!can_import(c,ResourceBeer)) {
-                    ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+                    ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
                 } else if (!ResourceImportEnabled(player, ResourceBeer)) {
-                    ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+                    ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
                 }
             }
         } else if (!can_import(c,ResourceBarley)) {
-            ShowConstructionWarning(c,WarningImportBarleyTradeRoute);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImportBarley);
         } else if (!ResourceImportEnabled(player, ResourceBarley)) {
-            ShowConstructionWarning(c,WarningImportBarleyOverseer);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImportBarley);
         }
         return;
     }
@@ -439,7 +439,7 @@ void pharaoh_construction_warning_zoo(const PharaohConstructionResourceWarnings 
     if (stored(player,ResourceGamemeat) > 0) {
         return;
     }
-    ShowConstructionWarning(c,WarningBuildingNeedsGameMeat);
+    ShowConstructionWarning(c,WarningBuildingNeedsGameMeatFunction);
     if (c->industry_total[ResourceGamemeat] > 0) {
         return;
     }
@@ -448,20 +448,20 @@ void pharaoh_construction_warning_zoo(const PharaohConstructionResourceWarnings 
         c->industry_total[ResourceGamemeat] != 0) {
         if (can_import_potentially(c,ResourceGamemeat) &&
             !can_import(c,ResourceGamemeat)) {
-            ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
         } else if (can_import_potentially(c,ResourceGamemeat) &&
                    !ResourceImportEnabled(player, ResourceGamemeat)) {
-            ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
         }
     } else if (!can_import_potentially(c,ResourceGamemeat)) {
         ShowConstructionWarning(c,WarningBuildHuntingLodge);
     } else if (!can_import(c,ResourceGamemeat)) {
-        ShowConstructionWarning(c,WarningGameMeatImportTradeRoute);
+        ShowConstructionWarning(c,WarningBuildHuntingLodgeOrImportGameMeat);
     } else {
         /* The original checks the meat slot here, not game meat. */
         int16_t status = trade_status(player,ResourceMeat);
         if (status != TradeStatusImport && status != TradeStatusImportAsNeeded) {
-            ShowConstructionWarning(c,WarningBuildHuntingLodgeOrImport);
+            ShowConstructionWarning(c,WarningBuildHuntingLodgeOrOrderThatGame);
         }
     }
 
@@ -471,9 +471,9 @@ void pharaoh_construction_warning_zoo(const PharaohConstructionResourceWarnings 
         if (pharaoh_empire_can_produce_resource(c->supply,ResourceGrain)) {
             ShowConstructionWarning(c,WarningBuildGrainFarm);
         } else if (!can_import(c,ResourceStraw)) {
-            ShowConstructionWarning(c,WarningImportStrawTradeRoute);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImportStraw);
         } else if (!ResourceImportEnabled(player, ResourceStraw)) {
-            ShowConstructionWarning(c,WarningImportStrawOverseer);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImportStraw);
         }
     }
 }
@@ -491,7 +491,7 @@ void pharaoh_construction_warning_papyrus_users(const PharaohConstructionResourc
     if (stored(player,ResourcePapyrus) > 0) {
         return;
     }
-    ShowConstructionWarning(c,WarningNeedsPapyrus);
+    ShowConstructionWarning(c,WarningBuildingNeedsPapyrusFunction);
     if (c->industry_total[ResourceReeds] >= 1) {
         return;
     }
@@ -515,15 +515,15 @@ void pharaoh_construction_warning_papyrus_users(const PharaohConstructionResourc
     if (!reedsPotential || c->industry_total[ResourcePapyrus] == 0) {
         if (can_import_potentially(c,ResourcePapyrus)) {
             if (!can_import(c,ResourcePapyrus)) {
-                ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+                ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
             } else if (!ResourceImportEnabled(player, ResourcePapyrus)) {
-                ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+                ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
             }
         }
     } else if (!can_import(c,ResourceReeds)) {
-        ShowConstructionWarning(c,WarningImportReedsTradeRoute);
+        ShowConstructionWarning(c,WarningSetUpTradeRouteImportReeds);
     } else if (!ResourceImportEnabled(player, ResourceReeds)) {
-        ShowConstructionWarning(c,WarningImportReedsOverseer);
+        ShowConstructionWarning(c,WarningInstructOverseerCommerceImportReeds);
     }
 }
 
@@ -540,7 +540,7 @@ void pharaoh_construction_warning_mortuary(const PharaohConstructionResourceWarn
     if (stored(player,ResourceLinen) > 0) {
         return;
     }
-    ShowConstructionWarning(c,WarningBuildingNeedsLinen);
+    ShowConstructionWarning(c,WarningBuildingNeedsLinenFunction);
     if (c->industry_total[ResourceFlax] > 0) {
         return;
     }
@@ -552,15 +552,15 @@ void pharaoh_construction_warning_mortuary(const PharaohConstructionResourceWarn
         if (!flaxPotential || c->industry_total[ResourceLinen] == 0) {
             if (can_import_potentially(c,ResourceLinen)) {
                 if (!can_import(c,ResourceLinen)) {
-                    ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+                    ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
                 } else if (!ResourceImportEnabled(player, ResourceLinen)) {
-                    ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+                    ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
                 }
             }
         } else if (!can_import(c,ResourceFlax)) {
-            ShowConstructionWarning(c,WarningImportFlaxTradeRoute);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImportFlax);
         } else if (!ResourceImportEnabled(player, ResourceFlax)) {
-            ShowConstructionWarning(c,WarningImportFlaxOverseer);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImportFlax);
         }
         return;
     }
@@ -568,9 +568,9 @@ void pharaoh_construction_warning_mortuary(const PharaohConstructionResourceWarn
     if (!can_import_potentially(c,ResourceLinen)) {
         ShowConstructionWarning(c,WarningBuildWeaver);
     } else if (!can_import(c,ResourceLinen)) {
-        ShowConstructionWarning(c,WarningLinenImportTradeRoute);
+        ShowConstructionWarning(c,WarningBuildWeaverOrSetUpTradeRoute);
     } else if (!ResourceImportEnabled(player, ResourceLinen)) {
-        ShowConstructionWarning(c,WarningLinenImportOverseer);
+        ShowConstructionWarning(c,WarningBuildWeaverOrOrderThatLinenImported);
     }
 }
 
@@ -591,15 +591,15 @@ void pharaoh_construction_warning_artisans(const PharaohConstructionResourceWarn
         return;
     }
 
-    ShowConstructionWarning(c,WarningBuildingNeedsClayAndPaint);
+    ShowConstructionWarning(c,WarningBuildingNeedsClayPaintFunction);
     if (c->industry_active[ResourceClay] == 0 &&
         stored(player,ResourceClay) == 0) {
         if (pharaoh_empire_can_produce_resource(c->supply,ResourceClay)) {
             ShowConstructionWarning(c,WarningBuildClayPit);
         } else if (!can_import(c,ResourceClay)) {
-            ShowConstructionWarning(c,WarningImportClayTradeRoute);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImportClay);
         } else if (!ResourceImportEnabled(player, ResourceClay)) {
-            ShowConstructionWarning(c,WarningImportClayOverseer);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImportClay);
         }
     }
 
@@ -614,15 +614,15 @@ void pharaoh_construction_warning_artisans(const PharaohConstructionResourceWarn
         if (!hennaPotential || c->industry_total[ResourcePaint] == 0) {
             if (can_import_potentially(c,ResourcePaint)) {
                 if (!can_import(c,ResourcePaint)) {
-                    ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+                    ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
                 } else if (!ResourceImportEnabled(player, ResourcePaint)) {
-                    ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+                    ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
                 }
             }
         } else if (!can_import(c,ResourceHenna)) {
-            ShowConstructionWarning(c,WarningImportHennaTradeRoute);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImportHenna);
         } else if (!ResourceImportEnabled(player, ResourceHenna)) {
-            ShowConstructionWarning(c,WarningImportHennaOverseer);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImportHenna);
         }
         return;
     }
@@ -630,9 +630,9 @@ void pharaoh_construction_warning_artisans(const PharaohConstructionResourceWarn
     if (!can_import_potentially(c,ResourcePaint)) {
         ShowConstructionWarning(c,WarningBuildPaintMaker);
     } else if (!can_import(c,ResourcePaint)) {
-        ShowConstructionWarning(c,WarningBuildPaintMakerOrImport);
+        ShowConstructionWarning(c,WarningBuildPaintMakerOrSetUpTrade);
     } else if (!ResourceImportEnabled(player, ResourcePaint)) {
-        ShowConstructionWarning(c,WarningPaintImportOverseer);
+        ShowConstructionWarning(c,WarningBuildPaintMakerOrOrderOverseerCommerce);
     }
 }
 
@@ -641,18 +641,18 @@ void pharaoh_construction_warning_pyramid(const PharaohConstructionResourceWarni
 {
     static const RequiredInputWarning stone = {
         ResourceStone, ResourceStone, ResourceStone, ResourceStone,
-        WarningMonumentNeedsPlainStone, WarningBuildStoneQuarry,
-        WarningImportStoneTradeRoute, WarningImportStoneOverseer,
+        WarningMonumentNeedsPlainStone, WarningBuildPlainStoneQuarry,
+        WarningSetUpTradeRouteImportPlainStone, WarningInstructOverseerCommerceImportPlainStone,
     };
     static const RequiredInputWarning limestone = {
         ResourceLimestone, ResourceLimestone, ResourceLimestone, ResourceLimestone,
         WarningMonumentNeedsLimestone, WarningBuildLimestoneQuarry,
-        WarningImportLimestoneTradeRoute, WarningImportLimestoneOverseer,
+        WarningSetUpTradeRouteImportLimestone, WarningInstructOverseerCommerceImportLimestone,
     };
     static const RequiredInputWarning bricks = {
         ResourceBricks, ResourceBricks, ResourceBricks, ResourceBricks,
         WarningMonumentNeedsBricks, WarningBuildBrickworks,
-        WarningImportBricksTradeRoute, WarningImportBricksOverseer,
+        WarningSetUpTradeRouteImportBricks, WarningInstructOverseerCommerceImportBricks,
     };
     const PharaohScenarioPlayerRuntime *player;
 
@@ -664,11 +664,11 @@ void pharaoh_construction_warning_pyramid(const PharaohConstructionResourceWarni
     case 1:
     case 4:
         CheckTwoRequiredInputs(c,player, &stone, &limestone,
-                               WarningMonumentNeedsStoneAndLimestone);
+                               WarningMonumentNeedsPlainStoneLimestone);
         break;
     case 2:
         CheckTwoRequiredInputs(c,player, &bricks, &limestone,
-                               WarningMonumentNeedsBricksAndLimestone);
+                               WarningMonumentNeedsBricksLimestone);
         break;
     case 3:
         if (!RequiredInputAvailable(c,player, &stone)) {
@@ -699,9 +699,9 @@ void pharaoh_construction_warning_ptolemaic(const PharaohConstructionResourceWar
     if (stored(player,ResourceMarble) == 0) {
         ShowConstructionWarning(c,WarningMonumentNeedsMarble);
         if (!can_import(c,ResourceMarble)) {
-            ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+            ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
         } else if (!ResourceImportEnabled(player, ResourceMarble)) {
-            ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+            ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
         }
     }
 
@@ -713,7 +713,7 @@ void pharaoh_construction_warning_ptolemaic(const PharaohConstructionResourceWar
         ShowConstructionWarning(c,WarningMonumentNeedsCopper);
         if (can_import(c,ResourceCopper)) {
             if (!ResourceImportEnabled(player, ResourceCopper)) {
-                ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+                ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
             }
             return;
         }
@@ -728,12 +728,12 @@ void pharaoh_construction_warning_ptolemaic(const PharaohConstructionResourceWar
         ShowConstructionWarning(c,WarningMonumentNeedsGranite);
         if (can_import(c,ResourceGranite)) {
             if (!ResourceImportEnabled(player, ResourceGranite)) {
-                ShowConstructionWarning(c,WarningOverseerOfCommerceToImport);
+                ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
             }
             return;
         }
     }
-    ShowConstructionWarning(c,WarningSetupTradeRouteToImport);
+    ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
 }
 
 /* Native entries in order: 004E33A0, 004E3460, 004E3520, 004E35E0,
@@ -748,7 +748,7 @@ void pharaoh_construction_warning_venue_schools(
 {
     if(*c->editor_active==1)return;
     if(tool!=31&&tool!=30&&tool!=33)return;
-    if(c->building_totals[36]<1)pharaoh_city_warning_post(c->warnings,WarningBuildJugglersSchool);
-    if(tool!=31&&c->building_totals[34]<1)pharaoh_city_warning_post(c->warnings,WarningVenueBuildConservatory);
-    if(tool==33&&c->building_totals[35]<1)pharaoh_city_warning_post(c->warnings,WarningVenueBuildDanceSchool);
+    if(c->building_totals[36]<1)pharaoh_city_warning_post(c->warnings,WarningBuildJugglerSchoolProvidePerformersVenue);
+    if(tool!=31&&c->building_totals[34]<1)pharaoh_city_warning_post(c->warnings,WarningBuildConservatorySupplyMusiciansVenue);
+    if(tool==33&&c->building_totals[35]<1)pharaoh_city_warning_post(c->warnings,WarningBuildDanceSchoolTrainDancersVenue);
 }

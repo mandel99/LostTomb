@@ -41,14 +41,14 @@ void pharaoh_construction_warning_fort(const PharaohConstructionBasicWarnings *c
 {
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if((tool==40||tool==44||tool==45)&&*c->fort_count<=0)
-        pharaoh_city_warning_post(c->warnings,WarningNeedsRecruiterToConscript);
+        pharaoh_city_warning_post(c->warnings,WarningNeedsWorkingRecruiterConscriptSoldiers);
 }
 void pharaoh_construction_warning_recruiter(const PharaohConstructionBasicWarnings *c,int32_t tool)
 {
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if(tool!=95)return;
     /* Native signed weapons stock, player48F0+resource10*4. */
-    if(player_i32(c,0x4918)<=0)pharaoh_city_warning_post(c->warnings,WarningSoldiersNeedSuppliesOfWeapons);
+    if(player_i32(c,0x4918)<=0)pharaoh_city_warning_post(c->warnings,WarningSoldiersNeedSuppliesWeapons);
 }
 void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c,
     int32_t tool,int32_t x,int32_t y)
@@ -56,7 +56,7 @@ void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if(tool!=92)return;
     uint32_t tile=(uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x;
-    if(!(c->map->terrain[tile]&0x80u))pharaoh_city_warning_post(c->warnings,WarningNeedsAccessToWaterLift);
+    if(!(c->map->terrain[tile]&0x80u))pharaoh_city_warning_post(c->warnings,WarningNeedsAccessFullWaterLiftOperate);
 }
 
 /* Whole native004E3330: invoke the real447530 graph before the actual
@@ -75,7 +75,7 @@ PharaohPercentageScaleStatus pharaoh_construction_warning_food_supply(
     if(supply.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return supply.status;
     const PharaohPercentageScaleResult percent=pharaoh_scale_value_to_percent(supply.value,maximum);
     if(percent.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return percent.status;
-    if(percent.value<=95)pharaoh_city_warning_post(c->warnings,WarningPeopleEatingMoreThanProduced);
+    if(percent.value<=95)pharaoh_city_warning_post(c->warnings,WarningPeopleAlreadyEatMoreFoodThanThey);
     return PHARAOH_PERCENTAGE_SCALE_VALUE;
 }
 

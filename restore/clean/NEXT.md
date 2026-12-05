@@ -2350,3 +2350,30 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
   pointer typedefs the harness does not trap yet), the day/tick phase steps,
   the game main loop, event-manager construction, map list draw (its button
   layout lives inside 0x00704C00), the city-view ghosts and month events.
+
+## function-map.csv and the step traps
+
+- `function-map.csv` lists every mapped native function (3390 addresses) with
+  its C source, translation and verification status and the latest Unicorn
+  verdict. Regenerate it with `python -I tools/function_map_csv.py` after a
+  Unicorn run; earlier verdicts are kept for functions a run does not cover.
+- The harness now models step callbacks (day tick, tick phases): the day tick
+  0x00452370 and the tick phase 0x00451C50 match. The water lift, three-tile
+  water and editor tool ghosts match with their draw receiver 0x00F55BB0; the
+  ferry and triple ghosts match once the stubbed 0x004F0BA0 writes its pixel
+  outputs.
+- Ferry ghost 0x0043D300 loads the landing tile's building before
+  0x00486CF0, as the native does (the second landing still reads it after).
+
+## Message and warning ids have names
+
+- `game/include/pharaoh/ui/message_ids.h` (`PharaohMessageId`, 55 ids) uses
+  the Pharaoh: A reference notification keys (`Religion/#Wrath_Minor_Ra_Trade`,
+  `Events/#Notif_Debt`, ...) where one exists. Every id is checked against its
+  title and text in the original Pharaoh_MM.eng; "Major"/"Minor" follow the
+  native god dispatch that posts it.
+- `warning_ids.h` (`PharaohWarningId`, 147 ids): reference has no names for
+  these, so each is the PascalCase of the original Pharaoh_Text.eng group 19
+  line (id - 2), quoted next to it.
+- Still numeric: the `MSG_*` enum in `event_actions.c` and message ids reached
+  through tables.

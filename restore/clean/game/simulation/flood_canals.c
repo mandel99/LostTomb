@@ -154,12 +154,12 @@ void pharaoh_floods_post_prediction_message(PharaohFloodCanalContext *c)
     switch ((pharaoh_floodplain_current_quality(
                 (const PharaohFloodplainSettings *)(const void *)w->reserved_32c40,
                 c->buildings, p->osiris_complex_building, p->osiris_complex_count) + 0x13) / 0x14) {
-    case 0: message = MessageNoInundation; break;
-    case 1: message = c->gods_enabled[0] == 0 ? MessagePoorInundationSeers : MessagePoorInundation; break;
-    case 2: message = c->gods_enabled[0] == 0 ? MessageMediocreInundationSeers : MessageMediocreInundation; break;
-    case 3: message = MessageGoodInundation; break;
-    case 4: message = MessageExcellentInundation; break;
-    case 5: message = MessagePerfectInundation; break;
+    case 0: message = MessageFloodQualityNone; break;
+    case 1: message = c->gods_enabled[0] == 0 ? MessageFloodQualityPoor : MessageFloodQualityPoorOsiris; break;
+    case 2: message = c->gods_enabled[0] == 0 ? MessageFloodQualityMediocre : MessageFloodQualityMediocreOsiris; break;
+    case 3: message = MessageFloodQualityGood; break;
+    case 4: message = MessageFloodQualityExcellent; break;
+    case 5: message = MessageFloodQualityPerfect; break;
     default: return;
     }
     pharaoh_city_message_post(c->messages, message, 0, 0, NULL, 0);

@@ -100,5 +100,5 @@ next:
  if(type==115||type==108||type==177||type==178||type==179||type==231||type==195||floodplain_farm(c,(int32_t)id)||b->building_type==199)b->runtime_value_a6=0;
  if((int32_t)(*c->highest_id)<=(int32_t)id)(*c->highest_id)=id;
  return (int32_t)id;
-failure:pharaoh_city_warning_post(c->warnings,WarningDataLimitReached);return 0;
+failure:pharaoh_city_warning_post(c->warnings,WarningDataLimitReachedSeeReadme);return 0;
 }

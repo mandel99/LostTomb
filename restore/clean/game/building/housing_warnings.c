@@ -49,25 +49,25 @@ void pharaoh_housing_migration_post_message(
     uint32_t message;
     if (city->native_2740==0) {
         if ((int32_t)(city->native_4644+city->native_4634)>3) {
-            pharaoh_city_warning_post(c->warnings,WarningNoImmigrationWithEnemies); return;
+            pharaoh_city_warning_post(c->warnings,WarningNoOneImmigrateWhileEnemiesPolluteOur); return;
         }
         if (city->native_273c>=5) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningImmigrationPeopleComing);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningPeopleImmigratingCity);
             return;
         }
         if (city->native_2728!=0 || city->native_0038<=0) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningImmigrationNoHousing);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningLackHousingPreventsImmigration);
             return;
         }
         if (city->native_272c>=80) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningImmigrationPeopleComing);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningPeopleImmigratingCity);
             return;
         }
         message=city->migration_reason+124u;
     } else {
         if (city->native_2740!=1) return;
         if (city->native_2728!=0 || city->native_0038<=0) {
-            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningEmigrationNoHousing);
+            if (tool==0) pharaoh_city_warning_post(c->warnings,WarningLackHousingDrivesPeopleFromCity);
             return;
         }
         message=city->migration_reason+131u;

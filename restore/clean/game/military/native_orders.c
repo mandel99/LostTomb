@@ -252,7 +252,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
     if(*formation_dword(f,132u)!=0){from_y=f->y;from_x=f->x;}
     else{from_y=c->walkers[leader].y;from_x=c->walkers[leader].x;}
     if(!pharaoh_legion_citizen_route_no_ferry(&c->route,from_x,from_y,x,y)){
-        pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachDestination);return 0;
+        pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachIntendedDestination);return 0;
     }
     const uint32_t tile=(uint32_t)c->route.search->grid_start+(uint32_t)y*228u+(uint32_t)x;
     if(c->route.search->distance[tile]<=0)return 0;
@@ -260,7 +260,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
     if(f->cursed_by_seth!=0)return 0;
     f->order_x=(int16_t)x;f->order_y=(int16_t)y;f->deployment_blocked=0;
     if(quiet)return 1;
-    if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLow);
+    if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
     if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==19 &&
         *c->button_parameter!=1){
         for(uint32_t i=0;i<16;++i){
@@ -303,14 +303,14 @@ uint32_t pharaoh_formation_legion_attack_near_native(
         const int32_t ay=c->walkers[leader].y,ax=c->walkers[leader].x;
         if(pharaoh_legion_citizen_route_no_ferry(&c->route,ax,ay,cx,cy))break;
     }
-    if(index==9){pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachDestination);return 0;}
+    if(index==9){pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachIntendedDestination);return 0;}
     const uint32_t tile=(uint32_t)c->route.search->grid_start+(uint32_t)cy*228u+(uint32_t)cx;
     if(c->route.search->distance[tile]<=0)return 0;
     const int16_t old_x=f->x;
     if(cx==old_x && cy==f->y)return 0;
     if(f->cursed_by_seth!=0)return 0;
     f->order_x=old_x;f->order_y=f->y;f->deployment_blocked=0;*formation_dword(f,140u)=task;
-    if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLow);
+    if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
     if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==19 &&
         *c->button_parameter!=1){
         for(uint32_t i=0;i<16;++i){
@@ -346,7 +346,7 @@ uint32_t pharaoh_formation_legion_return_to_fort_native(
     order_route_from_formation(c,f);
     const int32_t ay=c->walkers[leader].y,ax=c->walkers[leader].x;
     if(!pharaoh_legion_citizen_route_no_ferry(&c->route,ax,ay,x,y)){
-        pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachDestination);return 0;
+        pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachIntendedDestination);return 0;
     }
     const uint32_t tile=(uint32_t)c->route.search->grid_start+(uint32_t)y*228u+(uint32_t)x;
     if(c->route.search->distance[tile]<=0)return 0;
@@ -354,7 +354,7 @@ uint32_t pharaoh_formation_legion_return_to_fort_native(
     if(f->cursed_by_seth!=0)return 0;
     f->order_x=(int16_t)x;f->order_y=(int16_t)y;
     *formation_word(f,126u)=1;*formation_word(f,128u)=0;f->deployment_blocked=0;
-    if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLow);
+    if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
     f->movement_mode=0;
     for(uint32_t i=0;i<16;++i){
         const int32_t id=f->member_ids[i];if(id==0)break;
@@ -391,7 +391,7 @@ void pharaoh_formation_legion_to_standard_native(
     const uint32_t tile=(uint32_t)c->route.search->grid_start+(uint32_t)y*228u+(uint32_t)x;
     const int32_t ay=c->walkers[leader].y,ax=c->walkers[leader].x;
     if(!pharaoh_legion_citizen_route_no_ferry(&c->route,ax,ay,x,y)){
-        pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachDestination);return;
+        pharaoh_city_warning_post(c->warnings,WarningCompanyCannotReachIntendedDestination);return;
     }
     if(c->route.search->distance[tile]<=0 || f->cursed_by_seth!=0)return;
     f->deployment_blocked=1;

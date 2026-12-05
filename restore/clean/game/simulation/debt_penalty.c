@@ -41,5 +41,5 @@ void pharaoh_city_debt_month_tick(PharaohDebtPenaltyContext *c)
     pharaoh_city_ratings_change_kingdom(c->kingdom_rating,
         c->penalties[years + *c->difficulty * 10]);
     *c->event_popup = 1;
-    pharaoh_city_message_post(c->messages, MessageCityInDebt, 0, 0, NULL, 0);
+    pharaoh_city_message_post(c->messages, MessageDebtAnniversary, 0, 0, NULL, 0);
 }

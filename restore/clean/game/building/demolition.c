@@ -93,7 +93,7 @@ void pharaoh_construction_demolish(const PharaohDemolitionContext *c,
             } else if(masked&4u) {
                 if(!preview) {
                     if((int32_t)pharaoh_map_bridge_count_occupants(c->bridge,cell)>=1) {
-                        pharaoh_city_warning_post(c->warnings,WarningCannotDemolishBridgeWithPeople);goto reload_next;
+                        pharaoh_city_warning_post(c->warnings,WarningCannotDemolishBridgeWithPeopleOn);goto reload_next;
                     }
                     cell=*s->current_tile;
                 }

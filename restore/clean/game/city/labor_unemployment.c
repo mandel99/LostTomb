@@ -31,6 +31,6 @@ void pharaoh_city_labor_update_unemployment(const PharaohUnemploymentContext *co
         (int32_t)*context->scenario_start_year <= *context->current_year &&
         *context->workers_message_delay < 1) {
         *context->workers_message_delay = WORKERS_MESSAGE_DELAY;
-        pharaoh_city_message_post(context->messages, MessageWorkersNeeded, 0, 0, NULL, 0);
+        pharaoh_city_message_post(context->messages, MessageInsufficientWorkforce, 0, 0, NULL, 0);
     }
 }

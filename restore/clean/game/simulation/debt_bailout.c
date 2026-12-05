@@ -50,12 +50,12 @@ void pharaoh_city_debt_bailout_tick(const PharaohDebtBailoutState *s,
                 o->post(o->user_data, 0x73);
                 o->reduce_prosperity(o->user_data);
             } else {
-                message = MessageOutOfMoneyAgain;
+                message = MessageOutOfMoney;
             }
         }
     } else if (get32(p, 0x449c) == 0) {
         put32(p, 0x449c, 1);
-        message = MessageDebtAgain;
+        message = MessageDebt;
     }
     if (message >= 0) {
         *s->event_popup = 1;

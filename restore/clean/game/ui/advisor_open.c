@@ -13,7 +13,7 @@ PharaohPercentageScaleStatus pharaoh_advisors_show_checked(
             pharaoh_message_dialog_close_live(c->close_dialog);
             *c->current_window=WindowCity;
         }
-        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInThisAssignment);
+        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInAssignment);
         return PHARAOH_PERCENTAGE_SCALE_VALUE;
     }
     const uint32_t player=*c->initialize->current_player;
@@ -36,7 +36,7 @@ PharaohPercentageScaleStatus pharaoh_advisors_show_last(
     if(*c->tutorial_override==0 &&
         pharaoh_tutorial_find_available_advisor(c->tutorial_advisors,
             c->saved_advisor)==0){
-        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInThisAssignment);
+        pharaoh_city_warning_post(c->warnings,WarningNotAvailableInAssignment);
         return PHARAOH_PERCENTAGE_SCALE_VALUE;
     }
     const uint32_t player=*c->initialize->current_player;

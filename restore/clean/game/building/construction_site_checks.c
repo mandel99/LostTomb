@@ -156,5 +156,5 @@ void pharaoh_construction_warning_military(const PharaohConstructionMilitaryWarn
     if(*c->invasion_warning_shown)return;
     const uint8_t *player=(const uint8_t *)&c->players[*c->current_player];
     if(player[0x4668])return;
-    pharaoh_city_warning_post(c->warnings,WarningNoTroopsForDefense);
+    pharaoh_city_warning_post(c->warnings,WarningWeNoTroopsDefendAgainstImpendingAttack);
 }

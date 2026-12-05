@@ -58,7 +58,7 @@ void pharaoh_mission_evaluate_outcome_live(const PharaohMissionOutcomeLive *c){
     if(result<1){
         if(!load(p,0x4714) && (*c->population_failure || !survival || load(p,0x47a8)<=0)){
             save(p,0x4714,1);*c->popup=1;
-            pharaoh_city_message_post(c->messages,MessageMissionDefeat,0,0,0,0);
+            pharaoh_city_message_post(c->messages,MessageDefeat,0,0,0,0);
         }else{
             c->lose_prepare(c->user);c->timed_transition(c->user,1,WindowMissionEnd,1000);
         }
