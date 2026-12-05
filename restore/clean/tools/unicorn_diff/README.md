@@ -89,13 +89,18 @@ behaviour (stubbed) or whole-game state.
 - Without a spec entry, `buildings`, `walkers`, `house_models`, `orders`,
   `settings`, `index`, `objects`, `cities`, `storages` (0x007900B8) and
   `routes` (0x00776FB0) table parameters of the matching record type are the
-  native pools.
+  native pools, `terrain` (`uint32_t *`) is 0x00AF598C and `building_ids`
+  (`int16_t *`) 0x00B4E6FC.
 - `"real": ["0xADDRESS", ...]` lists native callees that the C inlines or
   calls inside its own translation unit; they run for real on the native side
   instead of being stubbed (the overlay paint forwarders 0x00433980 and
   0x004339A0).
 - Structs whose names end in Context, Operations, Ops, State, Live, View,
-  Bindings, Reset, Progress, Routing, Search or Filter are bound like contexts.
+  Bindings, Reset, Progress, Routing, Search, Filter, Queries or EntryPoints
+  are bound like contexts.
+- A callback returning `float` or `double` returns the stub value in ST(0) on
+  the native side (through a `fild qword; ret` thunk), as the C shim converts
+  it.
 - `"context": "StructName"` turns a `void *` parameter into a bound instance of
   that struct (the house evolve table functions take their context as `void *`).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.

@@ -140,7 +140,7 @@ PharaohPercentageScaleStatus pharaoh_construction_commit(
     const PharaohConstructionCommitContext *c,uint32_t player,int32_t orientation,int32_t firstX,
                         int32_t firstY,int32_t lastX,int32_t lastY,int32_t tool)
 {
-    uint8_t allowFloodplain=(uint8_t)pharaoh_building_type_is_0046fde0_group((uint32_t)tool);
+    uint8_t allowFloodplain=(uint8_t)BuildingTypeAllowedOnFloodplain((uint32_t)tool);
     uint32_t cityAtDispatch,terrainMask=UINT32_MAX,queryResult,city_index;
     uint32_t amount,resource,required,cell;
     uint32_t *spent;

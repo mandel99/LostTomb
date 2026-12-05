@@ -48,7 +48,9 @@ POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
                ('objects', 'PharaohEmpireObjectRecord'): 0x0077F748,
                ('cities', 'PharaohEmpireCityRecord'): 0x0077DE00,
                ('storages', 'PharaohBuildingStorageRecord'): 0x007900B8,
-               ('routes', 'PharaohEmpireRouteRecord'): 0x00776FB0}
+               ('routes', 'PharaohEmpireRouteRecord'): 0x00776FB0,
+               ('terrain', 'uint32_t'): 0x00AF598C,
+               ('building_ids', 'int16_t'): 0x00B4E6FC}
 
 
 # Field-name defaults for pointers whose comment carries no address.
@@ -62,7 +64,7 @@ NAME_DEFAULTS = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress|Routing|Search|Filter)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -239,7 +241,8 @@ class Generator:
             enum = type_of(plist[-1]).replace('const ', '').strip()
             steps = self.h.steps.get(enum)
         self.traps.append({'id': tid, 'native': addr, 'args': len(args), 'ret': width, 'where': where,
-                           'ptr': '*' in ret, 'steps': steps})
+                           'ptr': '*' in ret, 'steps': steps,
+                           'float': bool(re.fullmatch(r'(float|double)', ret))})
         if addr is None and steps is None:
             self.unbound.append(where + ' (callback without native address)')
         return fn
@@ -605,6 +608,7 @@ def run(args):
     cleanup_cache, results = {}, []
 
     TEB, IMPORTS = 0x35000000, 0x36000000
+    FLOAT_THUNK = IMPORTS + 0xF000
     csym = {}
     for line in open(os.path.join(OUT, 'shims.map'), encoding='mbcs', errors='replace'):
         m = re.match(r'\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8}\s+_(\w+)\s+([0-9a-fA-F]{8})\s', line)
@@ -670,6 +674,9 @@ def run(args):
                 traps.setdefault(na, {'id': None, 'native': na, 'args': 0, 'ret': 0})
         direct = {}
         ptr_ret = {t['native'] for t in rec['traps'] if t.get('ptr')}
+        # A callback returning float/double returns in ST(0) natively; the C shim
+        # converts the same unsigned model value.
+        float_ret = {t['native'] for t in rec['traps'] if t.get('float')}
         for c in rec.get('direct', []):
             na = int(c['native'], 16); cn = cname_of.get(na)
             if cn and cn in csym:
@@ -747,8 +754,17 @@ def run(args):
                         calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
                         write_outs(u, a, 'native', stack)
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
-                        u.reg_write(UC_X86_REG_EAX, model(a))
-                        u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
+                        value = model(a)
+                        u.reg_write(UC_X86_REG_EAX, value)
+                        sp_after = sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache)
+                        if a in float_ret:
+                            # fild qword [FLOAT_THUNK + 8]; ret: the value lands in ST(0).
+                            u.mem_write(FLOAT_THUNK, b'\xdf\x2d' + struct.pack('<I', FLOAT_THUNK + 8) + b'\xc3\x90' +
+                                        struct.pack('<Q', value))
+                            sp_after -= 4
+                            u.mem_write(sp_after, struct.pack('<I', ret))
+                            ret = FLOAT_THUNK
+                        u.reg_write(UC_X86_REG_ESP, sp_after)
                         u.reg_write(UC_X86_REG_EIP, ret)
 
                     def on_import(u, a, size, user, calls=calls):

@@ -124,5 +124,21 @@
   "0x00441040": {"params": {"occupancy": "0x00775614"}},
   "0x00447430": {"params": {"routes": "0x00776FB0"}},
   "0x00460FB0": {"params": {"walkers": "0x00BCD5F8"}},
-  "0x00433760": {"real": ["0x00433980", "0x004339A0"]}
+  "0x00433760": {"real": ["0x00433980", "0x004339A0"]},
+  "0x0046E880": {"params": {"condition_8": "=*(volatile int32_t *)(uintptr_t)(0x00EA5EA4u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)", "condition_7": "=*(volatile int32_t *)(uintptr_t)(0x00EA5EB4u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)", "condition_6": "=*(volatile int32_t *)(uintptr_t)(0x00EA5C9Cu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)", "peace_rating": "=*(volatile int32_t *)(uintptr_t)(0x00EA5B4Cu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)", "explanation": "0x00EA5CB4+0x49D8*[0x00EAAC28]"}},
+  "0x0046E930": {"params": {"value_0": "0x00EA5B6C+0x49D8*[0x00EAAC28]", "value_1": "0x00EA5B70+0x49D8*[0x00EAAC28]", "value_2": "0x00EA5EC8+0x49D8*[0x00EAAC28]", "value_3": "0x00EA5DB8+0x49D8*[0x00EAAC28]", "value_4": "0x00EA5DBC+0x49D8*[0x00EAAC28]", "value_5": "0x00EA5DC0+0x49D8*[0x00EAAC28]", "value_6": "0x00EA5DC4+0x49D8*[0x00EAAC28]"}},
+  "0x00480860": {"params": {"dock_count": "0x00705C1C", "dock_ids": "0x00EA5CD0+0x49D8*[0x00EAAC28]"}},
+  "0x0047E230": {"params": {"grid": "0x00978D9C"}},
+  "0x0047E250": {"params": {"grid": "0x00978D9C"}},
+  "0x0047F190": {"params": {"footprint_offsets": "=(const int32_t[4]){*(volatile int32_t *)(uintptr_t)0x005CC8C0u, *(volatile int32_t *)(uintptr_t)0x005CC8C8u, *(volatile int32_t *)(uintptr_t)0x005CC8F0u, *(volatile int32_t *)(uintptr_t)0x005CC8F8u}"}},
+  "0x0047B8E0": {"params": {"height_values": "0x00AC2D4C"}},
+  "0x00480770": {"params": {"map_origin": "0x00BCA2D8", "pattern_offsets": "0x005CC9E0"}},
+  "0x0046E840": {"params": {"prosperity": "0x00EA5B40+0x49D8*[0x00EAAC28]", "explanation": "0x00EA5CA8+0x49D8*[0x00EAAC28]"}},
+  "0x004612C0": {"real": ["0x004CDE60"]},
+  "0x00461490": {"real": ["0x004CDE60"]},
+  "0x004615D0": {"real": ["0x004CDE60"]},
+  "0x00461720": {"real": ["0x004CDE60"]},
+  "0x00480060": {"real": ["0x004800B0"], "params": {"marks": "0x00EBAB20", "origin": "0x00BCA2D8", "width": "0x00BCA2D0", "height": "0x00BCA2D4", "result_tile": "0x00BC9768", "result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0"}},
+  "0x004800B0": {"params": {"marks": "0x00EBAB20", "origin": "0x00BCA2D8", "width": "0x00BCA2D0", "height": "0x00BCA2D4", "result_tile": "0x00BC9768", "result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0"}},
+  "0x0046E180": {"real": ["0x0046E970", "0x0046EF50", "0x0046E1E0"]}
 }

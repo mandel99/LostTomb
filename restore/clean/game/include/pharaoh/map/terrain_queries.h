@@ -105,8 +105,10 @@ typedef struct PharaohMapRandomState {
 
 /* Four primary and four secondary scenario entry points. */
 typedef struct PharaohConstructionEntryPoints {
-    const int16_t *primary_x, *primary_y;
-    const int32_t *secondary_x, *secondary_y;
+    const int16_t *primary_x; /* 0x00784B64 */
+    const int16_t *primary_y; /* 0x00784B6C */
+    const int32_t *secondary_x; /* 0x00784CC0 */
+    const int32_t *secondary_y; /* 0x00784CD0 */
 } PharaohConstructionEntryPoints;
 
 

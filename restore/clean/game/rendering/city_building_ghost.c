@@ -237,7 +237,7 @@ static void Building(const PharaohCityBuildingGhostContext *c)
     }
     if(!skipScenario&&ScenarioForbids(c))allInvalid=anyInvalid=1;
     project(c,*c->tile_x,*c->tile_y,&x,&y);baseY=PvAdd(y,*c->half_height);
-    count=c->footprint_counts[size];orientation=*c->orientation/2;canRaise=(uint8_t)pharaoh_building_type_is_0046fde0_group(*c->tool);offsetBase=c->footprint_offsets[orientation];
+    count=c->footprint_counts[size];orientation=*c->orientation/2;canRaise=(uint8_t)BuildingTypeAllowedOnFloodplain(*c->tool);offsetBase=c->footprint_offsets[orientation];
     for(n=0;n<count;n=PvAdd(n,1)) {
         int32_t cell=PvAdd(offsetBase[n],tile);uint32_t bits,blocked;uint8_t test=1;
         if(LiveObject(c,cell)){allInvalid=anyInvalid=1;continue;}

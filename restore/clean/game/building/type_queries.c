@@ -877,9 +877,16 @@ TYPE_IN_CASES(pharaoh_building_type_is_004ea9c0_group,
     case 0x52: case 0x53: case 0x54: case 0x66: case 0x67: case 0x68:)
 TYPE_IN_CASES(pharaoh_building_type_is_004eada0_group,
     case 0x19: case 0x4d: case 0x4e: case 0x5c: case 0x5d: case 100: case 0x65:)
-TYPE_IN_CASES(pharaoh_building_type_is_0046fde0_group,
+/* Complete C translation of Pharaoh.exe 0x0046FDE0: the tools and building
+   types that may be placed on the floodplain. The native result is AL. */
+uint8_t BuildingTypeAllowedOnFloodplain(int32_t type)
+{
+    switch (type) {
     case 5: case 8: case 9: case 0x5a: case 100: case 101: case 102:
-    case 103: case 104: case 105: case 196: case 224:)
+    case 103: case 104: case 105: case 196: case 224: return 1;
+    default: return 0;
+    }
+}
 
 
 

@@ -4,17 +4,22 @@
 #include "pharaoh/simulation/flood_simulation.h"
 
 typedef struct PharaohConstructionRouteQueries {
-    const uint32_t *terrain;
-    const int32_t *image_ids,*orientation;
-    const int16_t *building_ids;
-    const PharaohBuildingTypeRecord *buildings;
-    PharaohFloodTile *const *flood_tiles;
-    const int8_t *height_values; /*AC2D4C*/
-    const uint8_t *property_flags; /*B285CC*/
-    const uint32_t *distances; /*same EED760 storage as distance builder*/
-    uint32_t *road_flags; /*BC97C0,eight DWORDs; only cardinal slots changed*/
-    const int32_t *group_f56b84,*group_f56c34,*group_f56cd4;
-    const int32_t *group_f5695c,*group_f56c44,*group_f56c94;
+    const uint32_t *terrain; /* 0x00AF598C */
+    const int32_t *image_ids; /* 0x00B7482C */
+    const int32_t *orientation; /* 0x00BCA2E0 */
+    const int16_t *building_ids; /* 0x00B4E6FC */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    PharaohFloodTile *const *flood_tiles; /* 0x00D05720 */
+    const int8_t *height_values; /* 0x00AC2D4C */
+    const uint8_t *property_flags; /* 0x00B285CC */
+    const uint32_t *distances; /* 0x00EED760, the distance builder's storage */
+    uint32_t *road_flags; /* 0x00BC97C0, eight DWORDs; only cardinal slots change */
+    const int32_t *group_f56b84; /* 0x00F56B84 */
+    const int32_t *group_f56c34; /* 0x00F56C34 */
+    const int32_t *group_f56cd4; /* 0x00F56CD4 */
+    const int32_t *group_f5695c; /* 0x00F5695C */
+    const int32_t *group_f56c44; /* 0x00F56C44 */
+    const int32_t *group_f56c94; /* 0x00F56C94 */
 } PharaohConstructionRouteQueries;
 
 typedef struct PharaohConstructionRouteContext {

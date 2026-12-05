@@ -564,16 +564,22 @@ int32_t pharaoh_map_find_unmarked_tile(
     if (minimum_y < 0) minimum_y = 0;
     if (maximum_x >= width) maximum_x = width - 1;
     if (maximum_y >= height) maximum_y = height - 1;
+    /* Native stores the cells as it steps: past the end they hold the
+       maximum plus one. */
+    *result_y = minimum_y;
     *result_tile = origin + minimum_y * PHARAOH_MAP_GRID_WIDTH + minimum_x;
-    for (row = minimum_y; row <= maximum_y; ++row) {
-        int32_t column;
-        *result_y = row;
-        for (column = minimum_x; column <= maximum_x; ++column) {
-            *result_x = column;
+    for (row = minimum_y; row <= maximum_y;) {
+        int32_t column = minimum_x;
+        *result_x = column;
+        while (column <= maximum_x) {
             if (marks[*result_tile] == 0) return 1;
+            ++column;
+            *result_x = column;
             ++*result_tile;
         }
+        ++row;
         *result_tile += minimum_x - maximum_x + PHARAOH_MAP_GRID_WIDTH - 1;
+        *result_y = row;
     }
     return 0;
 }

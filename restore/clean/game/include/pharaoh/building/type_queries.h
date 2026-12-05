@@ -457,7 +457,7 @@ uint32_t pharaoh_building_resource_is_permitted(
     const int16_t *resource_permissions);
 int32_t pharaoh_building_type_is_004ea9c0_group(int32_t type);
 int32_t pharaoh_building_type_is_004eada0_group(int32_t type);
-int32_t pharaoh_building_type_is_0046fde0_group(int32_t type);
+uint8_t BuildingTypeAllowedOnFloodplain(int32_t type);
 int32_t pharaoh_building_service_status_00434060(
     const PharaohBuildingTypeRecord *buildings, int32_t id,
     int32_t first_enabled, int32_t second_enabled);

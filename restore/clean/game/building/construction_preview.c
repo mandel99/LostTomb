@@ -146,7 +146,7 @@ PharaohPercentageScaleStatus pharaoh_construction_preview(
     case 210:(void)pharaoh_construction_footprint_is_free(p->footprint,6,x2,y2,UINT32_MAX,1);break;
     case 213:case 222:case 225:case 227:case 228:case 229:case 230:case 234:case 235:case 236:break;
     default: {
-        allow=(uint8_t)pharaoh_building_type_is_0046fde0_group((uint32_t)tool);
+        allow=(uint8_t)BuildingTypeAllowedOnFloodplain((uint32_t)tool);
         if(!allow && area_query(c,x2,y2,(int32_t)*p->size,0,0x10000,1))
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         if(p->requirements->terrain_10800) {
