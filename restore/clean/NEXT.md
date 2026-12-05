@@ -2281,3 +2281,16 @@ over the live cells, and the replay row's custom arm now reaches it:
   the Alexandria run.
 - The camera after a custom load is the game-state default 109,218 clamped
   by 0x004DE080, as in reference's `scenario_load_map`; nothing recentres.
+
+### 0x00605A3C is one cell (2026-12-05)
+
+The DWORD had four copies: the dispatch's `menu_selection_flag_605a3c`, the
+city messages' `editor_active`, the scene's `suppress_flood` and the city
+view's `event_54_suppress_flood`, which `camera_bounds` refreshed from the
+scene's. It is not write-once: the front menu's custom-map arm 0x00418051
+stores 1 (ECX=1 at 0x00417FF8), and the replay row clears it at 0x004185DE
+before 0x005405B0, so the editor arms of the custom chain see 0 there. Other
+clears: 0x0041BB96, 0x00418810, 0x004CB81B and 0x004CB91C. The host now owns
+`editor_flag_605a3c`; the dispatch, the messages, the simulation and the
+scene inputs point at it, and `PharaohCityViewContext.event_54_suppress_flood`
+is a pointer (the two camera-bound reads in city_view.c dereference it).

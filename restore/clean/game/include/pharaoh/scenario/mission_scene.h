@@ -44,6 +44,7 @@ typedef struct PharaohMissionSceneProgram {
 typedef struct PharaohMissionSceneInputs {
     const PharaohMissionSceneProgram *program;
     PharaohSettingsFile *settings;
+    const int32_t *editor_flag; /* the host's 0x00605A3C */
     PharaohBriefingState *briefing;
     uint8_t *window_id,*redraw_requested;
     const PharaohTextCatalog *text;

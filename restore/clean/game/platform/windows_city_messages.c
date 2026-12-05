@@ -35,6 +35,7 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
     }
     memset(m, 0, sizeof *m);
     m->host = host;
+    m->editor_active = &host->editor_flag_605a3c;
     pharaoh_windows_game_input_bind_sound(host->game_input, host, &m->sound, &player);
     m->sound.request = &m->sound_request;
     m->sound_operations = (PharaohSoundEffectRequestOperations){host, play_effect};
@@ -64,7 +65,7 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
         .files = &m->files, .dialog = &m->dialog};
     m->warnings = (PharaohCityWarningContext){
         .enabled = &host->settings.warnings, .construction_enabled = &host->current_window_id,
-        .editor_active = &m->editor_active,
+        .editor_active = m->editor_active,
         .orientation = (const uint32_t *)(const void *)surface->orientation,
         .time = &host->game_input->mouse.current_time, .state = m->warning_state,
         .redraw = &m->warning_redraw, .warnings = m->warning_slots,

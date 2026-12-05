@@ -584,7 +584,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
         &host->media_root,&host->directory_reset,&host->text_selection,
         host->media_root_path};
     PharaohMissionSceneInputs inputs={.program=pharaoh_mission_scene_program_data(r->program),
-        .settings=&host->settings,.briefing=briefing,.window_id=window,
+        .settings=&host->settings,.editor_flag=(const int32_t *)(const void *)&host->editor_flag_605a3c,.briefing=briefing,.window_id=window,
         .redraw_requested=&host->graphics.redraw_requested,.text=&host->text_catalog,
         .package_files=&r->files,.building_models=&host->building_model_context,
         .figure_models=&host->figure_model_context,.tax_model=&host->tax_model_context,
@@ -753,7 +753,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
                     .start_x=&r->construction_start_x,.end_x=&r->construction_end_x,
                     .start_y=&r->construction_start_y,.end_y=&r->construction_end_y,
                     .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
-                    .editor_active=&view->event_54_suppress_flood,
+                    .editor_active=view->event_54_suppress_flood,
                     .current_window=r->window};
                 r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
                     r->simulation,&cells);
@@ -1178,7 +1178,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->building_ghost=(PharaohCityBuildingGhostContext){
             .tool=&r->construction_tool,.native_605994=&r->construction_place_ok,
             .native_e38dcc=(const int32_t *)(const void *)&h->city_scroll_requested,
-            .editor=&view->event_54_suppress_flood,.placement_byte=&r->selection_locked,
+            .editor=view->event_54_suppress_flood,.placement_byte=&r->selection_locked,
             .special_tool=&r->construction_royal_tomb,.selected_tile=&r->anchor_tile,
             .tile_x=&r->anchor_x,.tile_y=&r->anchor_y};
         pharaoh_mission_scene_bind_debug_grid_values(r->scene,&r->debug_grids);
@@ -1587,7 +1587,7 @@ static void bind_custom_scenario(PharaohWindowsMissionRuntime *r)
     inputs = (PharaohWindowsCustomScenarioInputs){
         .host = r->host, .scene = r->scene,
         /* 0x00605A3C, the editor DWORD the construction host reads too. */
-        .editor_mode = (const uint32_t *)(const void *)&view->event_54_suppress_flood,
+        .editor_mode = (const uint32_t *)(const void *)view->event_54_suppress_flood,
         .simulation = r->simulation, .construction = r->construction,
         .runtime = r, .reset_grids = reset_custom_grids,
         .construction_tool = &r->construction_tool,

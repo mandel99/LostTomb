@@ -59,7 +59,7 @@ struct PharaohMissionScene {
     int32_t row_x_start[SCENE_ROWS],row_x_end[SCENE_ROWS],row_start[SCENE_ROWS];
     void *custom_setup_user;
     int32_t (*custom_setup)(void *user);
-    int32_t map_orientation,current_climate,scenario_rank,scenario_mode,extra_camera_bounds,suppress_flood;
+    int32_t map_orientation,current_climate,scenario_rank,scenario_mode,extra_camera_bounds;
     SceneDword removal_undo;
     uint32_t editor_active,force_paved,event_popup,health_pending;
     uint8_t water_revalidation,ui_flag;
@@ -406,7 +406,8 @@ static void configure(PharaohMissionScene *r)
     pharaoh_map_surface_bind_image_tables(&r->surface,&r->image_tables);
     r->undo=(PharaohMapBuildingUndo){v->buildings,r->undo_buildings,r->undo_ids,&r->undo_count,&r->undo_available};
     r->view=(PharaohCityViewContext){.state=&r->view_state,.projection=&r->projection,
-        .map_image_grid=(const int32_t *)v->images,.map_bounds=&r->grid.bounds,.screen_width=in->screen_width};
+        .map_image_grid=(const int32_t *)v->images,.map_bounds=&r->grid.bounds,.screen_width=in->screen_width,
+        .event_54_suppress_flood=in->editor_flag};
     pharaoh_city_view_set_viewport_with_sidebar(&r->view);
     r->initialize=(PharaohSavedGameInitializeContext){
         .geometry=&r->geometry,.current_climate=&r->current_climate,
@@ -427,7 +428,7 @@ static void configure(PharaohMissionScene *r)
         .building_properties=(const int32_t *)(const void *)p->building_properties,.construction_size=&r->construction_size,
         .add_building_to_map=construction,.construction_user_data=r,.message_problems=&r->message_problem,
         .get_tick=in->get_time,.clock_user_data=in->clock_user_data,.view=&r->view,
-        .extra_camera_bounds_enabled=&r->extra_camera_bounds,.event_54_suppress_flood=&r->suppress_flood};
+        .extra_camera_bounds_enabled=&r->extra_camera_bounds};
     r->routing=(PharaohSceneRouting){.geometry=&r->geometry,.citizen=r->routing_cells[0],.noncitizen=r->routing_cells[1],
         .water=r->routing_cells[2],.walls=r->routing_cells[3],.cleared_building_image=&in->groups[0].first_image,
         .flood_image_base=&in->groups[528].first_image,.buildings_without_id_cleared=&r->buildings_without_id};

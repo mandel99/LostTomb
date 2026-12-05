@@ -35,7 +35,7 @@ typedef struct PharaohWindowsCityMessages {
     PharaohCityWarning warning_slots[5];  /* 0x00E94E28, stride 0x78 */
     uint32_t warning_state[5];            /* 0x00F53F34 */
     uint32_t warning_redraw;              /* 0x00E94E20 */
-    uint32_t editor_active;               /* 0x00605A3C, 0 in a mission */
+    uint32_t *editor_active;              /* the host's 0x00605A3C */
     int32_t current_request;              /* 0x006057E4 */
     uint32_t category, first, second, month; /* message dialog selection */
     int32_t year, current_message;

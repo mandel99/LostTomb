@@ -1067,7 +1067,9 @@ int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *c)
 {
     if (c == NULL || c->bound == 0) return 0;
     /* The editor arm (0x004DE430, 0x00443EA0, 0x004BB090) has no host
-       owner, and 0x00605A3C is never 1 in the game. */
+       owner. 0x00605A3C is 1 only between the front menu's custom-map arm
+       0x00418051 and the replay row's clear at 0x004185DE, so play never
+       reaches this setup with it set. */
     if (*c->inputs.editor_mode == 1) {
         if (c->editor_setup_reported == 0) {
             c->editor_setup_reported = 1;

@@ -116,7 +116,6 @@ static void camera_bounds(void *user_data)
 {
     PharaohSceneRecords *c = user_data;
     c->view->debug_extra_camera_bounds_enabled = *c->extra_camera_bounds_enabled;
-    c->view->event_54_suppress_flood = *c->event_54_suppress_flood;
     pharaoh_city_view_check_camera_boundaries(c->view);
 }
 

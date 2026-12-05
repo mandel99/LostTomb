@@ -340,7 +340,7 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
     uint8_t *window,const int32_t *groups)
 {
     const PharaohSavedSceneStorage *const saved=scene->saved;
-    const int32_t *const editor_active=&scene->view->event_54_suppress_flood;
+    const int32_t *const editor_active=scene->view->event_54_suppress_flood;
     if(h->game_frame_locked==0 || h->native_force_refresh==NULL || *scene->overlay!=0 || *editor_active!=0) return NULL;
     struct PharaohWindowsCityUi *const u=open_ui(h);
     if(u==NULL || scene->text_metrics==NULL) return NULL;
@@ -580,7 +580,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     if(u!=NULL)u->view=scene->view;
     if(u==NULL) return 0;
     const PharaohSavedSceneStorage *const saved=scene->saved;
-    const int32_t *const editor=&scene->view->event_54_suppress_flood;
+    const int32_t *const editor=scene->view->event_54_suppress_flood;
     u->editor_flag=editor;
     u->options=(PharaohOptionsWindowState){
         .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,

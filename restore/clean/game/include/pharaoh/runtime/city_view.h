@@ -70,7 +70,7 @@ typedef struct PharaohCityViewContext {
     int32_t invalid_tile_offset_seed;
     int32_t screen_width;
     int32_t debug_extra_camera_bounds_enabled;
-    int32_t event_54_suppress_flood; /* historic name: native editor DWORD605A3C */
+    const int32_t *event_54_suppress_flood; /* historic name: the editor DWORD 0x00605A3C */
 } PharaohCityViewContext;
 
 typedef struct PharaohCityPixelHit {

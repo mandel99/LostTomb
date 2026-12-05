@@ -1373,7 +1373,7 @@ static int invasions_step(PharaohWindowsSimulation *s)
     if (manager == NULL || !s->messages_bound) return 0;
     PharaohEventScanContext c = {.events = (PharaohScenarioEvent *)(void *)(manager + 4),
         .event_count = (const int32_t *)(const void *)manager, .manager = manager,
-        .editor_active = &s->messages.editor_active,
+        .editor_active = &s->host->editor_flag_605a3c,
         .invasion_search_flag = &s->g.invasion_search_flag,
         .current_event_index = &s->g.current_event_index, .user_data = s,
         .process_invasion = invasion_unbound};
@@ -2298,7 +2298,7 @@ static void native_earthquakes(void *data)
     if (manager == NULL) return;
     PharaohEventScanContext c = {.events = (PharaohScenarioEvent *)(void *)(manager + 4),
         .event_count = (const int32_t *)(const void *)manager, .manager = manager,
-        .editor_active = &s->messages.editor_active, .entry_point_x = entry,
+        .editor_active = &s->host->editor_flag_605a3c, .entry_point_x = entry,
         .entry_point_y = entry + 1, .user_data = s, .earthquake_due = earthquake_unbound};
     pharaoh_events_check_earthquakes(&c);
 }
@@ -2707,7 +2707,7 @@ static void bind_services(PharaohWindowsSimulation *s)
         if (climate != NULL && predator != NULL && formations != NULL) {
             s->animal_terrain = (PharaohEditorTerrainKindContext){.mode_allowed = prey_terrain,
                 .default_allowed = predator_terrain, .scene = *climate,
-                .alternate_index = *predator, .rule_mode = s->messages.editor_active};
+                .alternate_index = *predator, .rule_mode = s->host->editor_flag_605a3c};
             s->land_routing.terrain_kind = &s->animal_terrain;
             s->animal_candidate = (PharaohAnimalCandidateContext){&s->land_routing, animal_spots,
                 v->walker_ids, climate, predator,
@@ -2778,7 +2778,7 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         .routes = (uint8_t (*)[500])(void *)route_bytes};
     s->route_destination = (PharaohRouteDestinationLive){.walkers = v->walkers,
         .route_owners = s->ferry.slot_walkers,
-        .suppress_flood = (const int32_t *)(const void *)&s->messages.editor_active,
+        .suppress_flood = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
         .flood_x = river, .flood_y = river != NULL ? river + 1 : NULL,
         .animal = &s->land_routing, .water = &s->water_routing, .user = s,
         .citizen = reach_citizen, .secondary_road = reach_secondary, .land_road = reach_road,
@@ -2922,7 +2922,7 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
         .advisor_override = &s->host->settings.is_custom_scenario,
         .tutorial_mission = &outcome_tutorial_mission,
         .tutorial_required = s->tutorial.flags + 10, .tutorial_completed = s->tutorial.flags + 11,
-        .suppress_outcome = (const int32_t *)(const void *)&s->messages.editor_active,
+        .suppress_outcome = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
         .force_win = &s->g.force_win, .game_speed_flag = &s->g.autosave_done,
         .window_id = &s->g.outcome_window, .redraw = &s->host->graphics.redraw_requested,
         .construction_tool = &s->g.outcome_tool, .popup = (int32_t *)(void *)&s->g.event_popup,
@@ -2942,7 +2942,7 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
     s->native_tick = (PharaohSimulationTickContext){
         .random_generator = &s->host->game_random_generator,
         .animation_counters = &s->g.animation,
-        .suppress_flood_event = (const int32_t *)(const void *)&s->messages.editor_active,
+        .suppress_flood_event = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
         .flood_state = &world->state,
         .osiris_flood_destroys_farms = player_cell(s, 0xea6208u),
         .city_player_one_countdown = (int16_t *)(void *)(players + 0x716c), /* 0x00EA89DC */
@@ -3913,7 +3913,7 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *s,
         return 1;
     case 0x004BBC10u: {
         const PharaohFloodWalkerSpawnContext c = {
-            .suppressed = (const int32_t *)(const void *)&s->messages.editor_active,
+            .suppressed = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
             .spawn_x = cell(s, 0x00784B74u, 16u), .spawn_y = cell(s, 0x00784B84u, 16u),
             .pool_index = random->pool_index, .pool = random->pool,
             .iv1 = random->values != NULL ? &random->values->seed_1 : NULL,
@@ -3935,7 +3935,7 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *s,
     case 0x004BB3F0u: {
         const PharaohHerdInitializeLive c = {
             .difficulty = cell(s, 0x00784CB0u, 4u), .variant = cell(s, 0x00784B94u, 2u),
-            .suppress = (const int32_t *)(const void *)&s->messages.editor_active,
+            .suppress = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
             .wide_rules = herd_wide_rules, .short_rules = herd_short_rules,
             .short_x = cell(s, 0x00784B64u, 8u), .short_y = cell(s, 0x00784B6Cu, 8u),
             .wide_x = cell(s, 0x00784CC0u, 16u), .wide_y = cell(s, 0x00784CD0u, 16u),
@@ -3964,7 +3964,7 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *s,
             .tile_variant = native(s, PHARAOH_SCENE_NATIVE_RANDOM_GRID, 228u * 228u),
             .map_width = &geometry->width, .map_height = &geometry->height,
             .grid_start = &geometry->grid_start, .grid_row_skip = &geometry->grid_border,
-            .map_editor_mode = (const int32_t *)(const void *)&s->messages.editor_active,
+            .map_editor_mode = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
             .hut_image = cell(s, 0x00784CA4u, 4u), .meeting_image = cell(s, 0x00784CA8u, 4u),
             .crops_image = cell(s, 0x00784CACu, 4u),
             .native_group = (const int32_t *)(const void *)
@@ -4002,7 +4002,7 @@ int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *s,
         s->walker_cycle.current_walker == NULL || !walker_create_ready(s) ||
         !lifecycle_bound_ok(s)) return 0;
     c = (PharaohFloodEffectsContext){
-        .suppressed = (const int32_t *)(const void *)&s->messages.editor_active,
+        .suppressed = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
         .current_walker = (const int32_t *)(const void *)s->walker_cycle.current_walker, /* 0x00D056F8 */
         .scenario_flag = cell(s, 0x00784CB1u, 1u),
         .spawn_x = cell(s, 0x00784B74u, 16u), .spawn_y = cell(s, 0x00784B84u, 16u),

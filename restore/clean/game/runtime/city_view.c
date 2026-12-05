@@ -518,7 +518,7 @@ void pharaoh_city_view_check_camera_boundaries(PharaohCityViewContext *context)
 
     /* Historic member name; native reads the editor flag605A3C. */
     if (context->debug_extra_camera_bounds_enabled != 0 &&
-        context->event_54_suppress_flood == 1) {
+        *context->event_54_suppress_flood == 1) {
         minimum_x = wrapped_add_i32(minimum_x, -2);
         minimum_y = wrapped_add_i32(minimum_y, -5);
         maximum_x = wrapped_add_i32(maximum_x, 3);
@@ -545,7 +545,7 @@ void pharaoh_city_view_check_camera_boundaries(PharaohCityViewContext *context)
             pharaoh_city_view_get_viewport_height_tiles(state));
         changed = 1;
     }
-    if (changed && context->event_54_suppress_flood == 1) {
+    if (changed && *context->event_54_suppress_flood == 1) {
         state->redraw_requested = 1; /* native BYTE E38DCA */
     }
     state->camera_y = (int32_t)((uint32_t)camera_y & UINT32_C(0xFFFE));

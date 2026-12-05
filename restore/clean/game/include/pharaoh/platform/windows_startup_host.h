@@ -131,6 +131,10 @@ typedef struct PharaohWindowsStartupHost {
     PharaohCampaignIndex campaign_index;
     uint32_t city_state_words[PHARAOH_CAMPAIGN_CITY_STATE_STRIDE_WORDS];
     PharaohSettingsFile settings;
+    /* 0x00605A3C, the one cell of this DWORD: the front menu's custom-map
+       arm 0x00418051 sets it to 1 and the replay row 0x004185DE clears it;
+       the map and city code read 1 as the editor. */
+    uint32_t editor_flag_605a3c;
     PharaohSettingsMenuIndexes menu_indexes;
     PharaohTextCatalog text_catalog;
     PharaohTextSelection text_selection;

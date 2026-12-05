@@ -17,8 +17,9 @@ typedef struct PharaohWindowsCustomScenario PharaohWindowsCustomScenario;
 typedef struct PharaohWindowsCustomScenarioInputs {
     PharaohWindowsStartupHost *host;
     PharaohMissionScene *scene;
-    /* 0x00605A3C, the editor flag. The game never sets it; the chain reads
-       it at five places and takes the editor arm only when it is 1. */
+    /* 0x00605A3C, the editor flag (the host's one cell). The replay row
+       clears it before this chain, which reads it at five places and takes
+       the editor arm only when it is 1. */
     const uint32_t *editor_mode;
     /* The owners of 0x004BBC10, 0x004BB3F0, 0x0046D480 and 0x004860D0, and
        of the scratch cells 0x00D3B4FC/0x00D3B4F8. */

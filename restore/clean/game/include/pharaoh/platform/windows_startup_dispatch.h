@@ -77,7 +77,8 @@ typedef struct PharaohWindowsStartupDispatch {
     uint8_t exit_message_box_active, exit_post_close_requested;
     uint8_t front_menu_action_active, save_selection_mode;
     uint32_t front_menu_action_reset, continue_campaign_pending;
-    uint32_t menu_selection_flag_605a3c, menu_field_7027ac;
+    uint32_t *menu_selection_flag_605a3c; /* the host's 0x00605A3C */
+    uint32_t menu_field_7027ac;
     uint32_t menu_field_7027b0, menu_campaign_mode_6fdc98;
     uint32_t menu_campaign_mode_e38ebc, menu_map_mode_704dac;
     uint32_t menu_map_changed_704db0, menu_load_return_window;

@@ -38,7 +38,7 @@ typedef struct PharaohSceneRecords {
        both. This reconstruction keeps the surface copy in its own record,
        so the grid step refreshes it from the live geometry. */
     PharaohMapTerrainView *surface_map;
-    const int32_t *extra_camera_bounds_enabled, *event_54_suppress_flood;
+    const int32_t *extra_camera_bounds_enabled;
 } PharaohSceneRecords;
 
 /* Contexts and buffers remain caller-owned. Grid, invasion and city bounds

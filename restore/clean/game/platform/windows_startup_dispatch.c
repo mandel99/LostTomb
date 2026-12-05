@@ -606,7 +606,7 @@ static void map_selection_back(PharaohWindowsStartupDispatch *dispatch)
     const PharaohMapSelectionBackOperations operations = {
         dispatch, open_selected_player_menu
     };
-    pharaoh_map_selection_back(dispatch->menu_selection_flag_605a3c,
+    pharaoh_map_selection_back(*dispatch->menu_selection_flag_605a3c,
         &dispatch->refresh.current_window_id,
         &dispatch->host->graphics.redraw_requested, &operations);
     dispatch->host->current_window_id =
@@ -669,7 +669,7 @@ static PharaohCampaignMenuState campaign_menu_state(
         &dispatch->menu_field_7027b0,
         &dispatch->menu_campaign_mode_6fdc98,
         &dispatch->menu_map_changed_704db0,
-        &dispatch->menu_selection_flag_605a3c,
+        dispatch->menu_selection_flag_605a3c,
         &dispatch->menu_selection_flag_6de515,
         &dispatch->menu_map_mode_704dac,
         &dispatch->campaign_started,
@@ -959,7 +959,7 @@ void pharaoh_windows_startup_dispatch_mission_replay(
         .pending_load = (uint32_t *)(void *)(tool != NULL ? tool :
             (int32_t *)(void *)&dispatch->file_dialog_tool_fallback),
         .briefing_flag = &dispatch->mission_briefing_flag_6fdcb4,
-        .selection_flag = &dispatch->menu_selection_flag_605a3c,
+        .selection_flag = dispatch->menu_selection_flag_605a3c,
         .selection_byte = &dispatch->menu_selection_flag_6de515,
         .current_window_id = &dispatch->refresh.current_window_id,
         .redraw_requested = &dispatch->host->graphics.redraw_requested
@@ -1004,7 +1004,7 @@ static void dispatch_main_menu_action(
     state.window_state = &dispatch->main_menu_window;
     state.current_window_id = &dispatch->refresh.current_window_id;
     state.redraw_requested = &dispatch->host->graphics.redraw_requested;
-    state.selection_flag_605a3c = &dispatch->menu_selection_flag_605a3c;
+    state.selection_flag_605a3c = dispatch->menu_selection_flag_605a3c;
     state.selection_flag_6de515 = &dispatch->menu_selection_flag_6de515;
     state.main_menu_field_7027ac = &dispatch->menu_field_7027ac;
     state.main_menu_field_7027b0 = &dispatch->menu_field_7027b0;
@@ -1042,7 +1042,7 @@ static void dispatch_front_menu_action(
     state.continue_campaign_pending = &dispatch->continue_campaign_pending;
     state.campaign_flow_mode = &dispatch->campaign_flow_mode;
     state.map_selection_returns_to_front_menu =
-        &dispatch->menu_selection_flag_605a3c;
+        dispatch->menu_selection_flag_605a3c;
     state.save_selection_mode = &dispatch->save_selection_mode;
     state.map_selection_campaign_mode = &dispatch->menu_map_changed_704db0;
     state.map_selection_mode = &dispatch->menu_map_mode_704dac;
@@ -1064,6 +1064,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
 {
     memset(dispatch, 0, sizeof(*dispatch));
     dispatch->host = host;
+    dispatch->menu_selection_flag_605a3c = &host->editor_flag_605a3c;
     host->open_main_menu = open_main_menu_hook;
     host->open_main_menu_user = dispatch;
     host->native_force_refresh = &dispatch->refresh.force_refresh;
@@ -2004,7 +2005,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             (dispatch->custom_map_selection.visible_rows == 13 ? 247 : 215);
         const int32_t difficulty_visible =
             pharaoh_map_selection_difficulty_buttons_visible(
-                dispatch->menu_selection_flag_605a3c,
+                *dispatch->menu_selection_flag_605a3c,
                 dispatch->menu_map_changed_704db0,
                 dispatch->menu_map_mode_704dac);
         if (dispatch->input.mouse_x >= origin_x + 24 &&
@@ -2145,7 +2146,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             pharaoh_windows_startup_host_draw_custom_map_list(dispatch->host,
                 &dispatch->custom_map_selection,
                 dispatch->menu_map_changed_704db0 == 1,
-                dispatch->menu_selection_flag_605a3c,
+                *dispatch->menu_selection_flag_605a3c,
                 dispatch->menu_map_mode_704dac,
                 dispatch->map_selection_focused_button,
                 dispatch->map_selection_hovered_row);
