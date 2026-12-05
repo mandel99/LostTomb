@@ -8,6 +8,10 @@ void pharaoh_text_input_bind_drawing(PharaohTextInputState *state)
     state->drawing.cursor_limits = state->cursor_positions;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004CC560. Its stack order is
+   (field, buffer, max_length, width, restrict_punctuation, font): the
+   cells are 0x00E2079C, 0x00E208F0, 0x00E20850, 0x00E2083C and 0x00E20940,
+   and it clears 0x00E208A0, 0x00E207EC, 0x00E20994 and 0x00E20794. */
 void pharaoh_text_input_field_initialize(PharaohTextInputState *state,
     int32_t field_id, char *text_buffer, int32_t max_length, int32_t width,
     uint8_t restrict_punctuation, uint32_t font_id)

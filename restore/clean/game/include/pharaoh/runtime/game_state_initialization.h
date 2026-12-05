@@ -18,15 +18,19 @@ enum {
     PHARAOH_STARTUP_TEXT_FIELD_CHEAT = 7
 };
 
+/* The eight globals 0x00540B50 clears live at eight native addresses that
+   belong to different owners here (the simulation, the saved scene, the
+   city view), so each is held as its own cell rather than copied into one
+   record. A NULL cell is one the caller does not carry. */
 typedef struct PharaohGameStateInitState {
-    uint8_t startup_state_byte;
-    int32_t startup_state_word;
-    int32_t scenario_climate;
-    int32_t debug_evolve_info_enabled;
-    int32_t debug_state_word;
-    int32_t debug_walker_info_enabled;
-    int32_t city_view_orientation;
-    int32_t map_view_orientation;
+    uint8_t *victory_state;          /* BYTE 0x00E38DD9 */
+    int32_t *cell_e38e50;            /* 0x00E38E50 */
+    int32_t *cell_e38e54;            /* 0x00E38E54 */
+    int32_t *debug_cell_78d7dc;      /* 0x0078D7DC */
+    int32_t *debug_cell_78d7d8;      /* 0x0078D7D8 */
+    int32_t *debug_cell_78d7d4;      /* 0x0078D7D4 */
+    int32_t *city_view_orientation;  /* 0x00E94E04, then 0x00430530(0, 1) */
+    int32_t *map_view_orientation;   /* 0x00BCA2E0 */
 } PharaohGameStateInitState;
 
 typedef struct PharaohGameStateInitTextBuffers {
@@ -39,7 +43,7 @@ typedef struct PharaohGameStateInitTextBuffers {
 } PharaohGameStateInitTextBuffers;
 
 typedef struct PharaohGameStateInitContext {
-    PharaohGameStateInitState *state;
+    const PharaohGameStateInitState *state;
     const PharaohGameStateInitTextBuffers *text_buffers;
     PharaohTextInputState *text_input_state;
     const PharaohCityWarningClearContext *city_warning_clear;

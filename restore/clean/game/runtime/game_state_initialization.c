@@ -13,18 +13,24 @@ enum {
     PHARAOH_STARTUP_CHEAT_WIDTH = 280
 };
 
+/* Complete C translation of Pharaoh.exe 0x00540B50. Its children are
+   0x00481F20 (map ring offsets), 0x00430530, 0x004DDEC0 or 0x004DDF20 by
+   0x00F53F78 (viewport without or with the sidebar), 0x004DDF90, 0x004DE080,
+   0x004CDD60 (random pool), six 0x004CC560 text fields and 0x004E2AB0
+   (city warnings). Startup 0x00413ED0 and the new-game setup 0x00540A10
+   both call it. */
 void pharaoh_game_state_initialize(const PharaohGameStateInitContext *c)
 {
-    PharaohGameStateInitState *const state = c->state;
+    const PharaohGameStateInitState *const state = c->state;
 
-    state->startup_state_byte = 0;
-    state->startup_state_word = 0;
-    state->scenario_climate = 0;
-    state->debug_evolve_info_enabled = 0;
-    state->debug_state_word = 0;
-    state->debug_walker_info_enabled = 0;
+    if (state->victory_state != NULL) *state->victory_state = 0;
+    if (state->cell_e38e50 != NULL) *state->cell_e38e50 = 0;
+    if (state->cell_e38e54 != NULL) *state->cell_e38e54 = 0;
+    if (state->debug_cell_78d7dc != NULL) *state->debug_cell_78d7dc = 0;
+    if (state->debug_cell_78d7d8 != NULL) *state->debug_cell_78d7d8 = 0;
+    if (state->debug_cell_78d7d4 != NULL) *state->debug_cell_78d7d4 = 0;
     pharaoh_map_ring_initialize(c->map_ring);
-    state->city_view_orientation = 0;
+    if (state->city_view_orientation != NULL) *state->city_view_orientation = 0;
     pharaoh_city_view_calculate_lookup(c->city_view, 0);
 
     if (c->viewport_mode == 1) {
@@ -35,7 +41,7 @@ void pharaoh_game_state_initialize(const PharaohGameStateInitContext *c)
 
     c->city_view->state->camera_x = 109;
     c->city_view->state->camera_y = 218;
-    state->map_view_orientation = 0;
+    if (state->map_view_orientation != NULL) *state->map_view_orientation = 0;
     pharaoh_city_view_calculate_map_bounds(c->city_view);
     pharaoh_city_view_check_camera_boundaries(c->city_view);
     pharaoh_random_generator_fill_pool(c->random_generator);

@@ -2080,15 +2080,79 @@ arm, which is what every shipped mission uses, is bound and verified.
 
 ### What sits between the replay row and that chain
 
-Worth knowing before anyone picks the chain up: the replay row does not reach
-0x005405B0 directly. It calls 0x00418510, which opens window 4, the replay
-confirm, and 0x005405B0 runs only from that dialog's accept. Searching the
-host for a window 4 handler found none - `victory_dialog.c` is translated but
-has no call site in `game/platform` - so in this build the dialog opens and
-its accept is not hosted either.
+Correction to the note that stood here. I wrote that the replay row reaches
+0x005405B0 only through window 4, a "replay confirm" dialog that the host does
+not handle. Both halves were wrong.
 
-The row itself is right, and re-verified after the guard went in: File rows 1
-to 6 still report 48, 4, 13, 13, 13 and the escape request, unchanged from the
-full 31-row sweep. The custom-scenario chain is therefore two unbound surfaces
-away from anything the menu can reach, which is the order the work should take:
-window 4 first, then 0x00540A10 and below.
+Window 4 is not a dialog. 0x00418510 (`pharaoh_mission_replay` in
+`game/scenario/campaign_continue.c`) has three arms:
+
+- campaign, not a replay: clear 0x006FDCB4 and call 0x004181E0
+  (`pharaoh_campaign_begin_briefing`), which starts the timed transition -
+  `pharaoh_timed_window_transition_start` writes window 4 and stores 0x35, the
+  briefing, as the next window. That is the "window 1 -> 4" the sweep logs,
+  and it is the native behaviour.
+- campaign replay (0x007027B4 == 1): open autosave_replay.sav from the player
+  directory and load it, or fall back to the main menu.
+- custom scenario (0x00E38EBC != 0): clear the replay flag and call the
+  custom-map load directly with mode 0, then window 1 and a redraw.
+
+So the custom arm is not behind any dialog. It reaches the host as
+`replay_load_custom_map` in `windows_startup_dispatch.c` as soon as a custom
+scenario is the loaded game, and that is the call that still logs "replay
+custom-map load unbound". The binding work recorded above is the whole of
+what is missing; nothing has to be hosted in front of it.
+
+File rows 1 to 6 still report 48, 4, 13, 13, 13 and the escape request after
+the guard went in, unchanged from the full 31-row sweep.
+
+### Every native under the custom-scenario chain has an owner
+
+Two more corrections, both from grepping for an address that the translation
+does not carry in its comment:
+
+- 0x004CC560 is `pharaoh_text_input_field_initialize` in
+  `game/runtime/text_input_state.c`. Its stack order is (field, buffer,
+  max_length, width, restrict_punctuation, font), and the C writes the same
+  cells as the native. The load_map context calls its arguments "x" and "y";
+  they are the field's maximum length and width.
+- 0x00540B50 is `pharaoh_game_state_initialize` in
+  `game/runtime/game_state_initialization.c`. Its children are 0x00481F20
+  (`pharaoh_map_ring_initialize`), 0x00430530 (the orientation lookup),
+  0x004DDEC0 or 0x004DDF20 by 0x00F53F78 (viewport without or with the
+  sidebar), 0x004DDF90, 0x004DE080, 0x004CDD60, six 0x004CC560 fields and
+  0x004E2AB0 (`pharaoh_city_warning_clear_all`). Nothing in the host calls it:
+  startup binds 0x004CDD60 and two of the text fields by hand
+  (`windows_startup_host.c` and `windows_startup_dispatch.c` say so), and
+  0x00540A10 runs it as its second reset step.
+
+Both files now carry their native address. `pharaoh_game_state_initialize`
+also had the structural problem recorded for 0x00540A10: it took the eight
+globals it clears (0x00E38DD9, 0x00E38E50, 0x00E38E54, 0x0078D7DC, 0x0078D7D8,
+0x0078D7D4, 0x00E94E04, 0x00BCA2E0) as values in one record, although they
+belong to different owners here. They are now one pointer per cell. It had no
+callers, so nothing else changed.
+
+So the chain is binding all the way down. A storage probe run against the
+live scene (63 native globals of the chain, each passed to
+`pharaoh_saved_scene_native_address` with its native width) found 46 of them
+in saved chunks. The 17 that are not, and where each one lives:
+
+- 0x00E38DD9, 0x00E38DD8, 0x00E38DD7, 0x006059E8, 0x0078A634, 0x005D9A40:
+  `PharaohSimulationRuntimeGlobals` in `windows_simulation.c`
+- 0x00EA1820: `derived_flag` in the scene records
+- 0x00BCA2D0 (four DWORDs), 0x00BCA2E8, 0x00BCA2EC: the scene geometry
+- 0x00E38AEC: `host->file_path.extension`
+- 0x00F56F84: the font id of sprite group 634
+- 0x00604950: the CRT seed, `pharaoh_mission_scene_random`
+- 0x00605A3C: the editor flag
+- 0x00784F10: the current climate, which follows chunk 75 (0x007848D8, 0x638
+  bytes) and is not saved; 0x004D5820 and 0x004DE820 both write it from the
+  WORD at 0x007848DC
+- 0x0078D3EC and 0x0078D4B8, the two 51-DWORD tables 0x00451BE0 clears
+
+The probe also showed a second cell for 0x00E37078. The saved scene carries
+it as chunk 129, and the dispatch keeps its own 64-byte
+`file_dialog_alternate_name` for the same address, used by the load dialog
+and the replay row. While a mission is loaded only the chunk is the native
+cell; the binding has to use it.
