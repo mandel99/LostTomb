@@ -48,7 +48,17 @@ Further spec keys: `fields` (field name -> native address, e.g. the current
 player's cell with `memory` presetting 0x00EAAC28 to 0), `memory` (DWORDs
 written before both runs, e.g. a receiver's vtable), `scratch` (context
 pointers that only a stubbed direct callee receives point at zeroed memory)
-and `limit` (instruction budget, default 3,000,000).
+and `limit` (instruction budget, default 3,000,000), `out` (a stubbed callee
+writes the same DWORDs through the listed pointer arguments on both sides,
+e.g. the pixel outputs of 0x004F0BA0).
+
+A callback taking one step enum whose members each name their native callee
+(`DayStepTaxes, /* 0x004599D0 */`) is a step trap: the C call is recorded
+as that member's callee and every step callee is stubbed on the native side.
+
+`python -I tools/function_map_csv.py [results.json]` writes the verdicts into
+`function-map.csv`; `triage.json` explains differences that are not
+translation errors.
 
 Compared per case: the return value in the C return type's width, every byte
 written outside the stack and DLL, the ordered stubbed calls and the callback

@@ -1,0 +1,10 @@
+{
+  "0x00419090": "native dereferences NULL for an out-of-range row; the C returns (unreachable in play)",
+  "0x00402720": "native faults in the CRT (0x0056199D) on a random file handle; the C goes through its file callback",
+  "0x0041C380": "native faults in a CRT routine (0x00546842) on random state where the C does not; 36 of 40 cases fault on both sides",
+  "0x0041C600": "native faults in a CRT routine (0x00564A55) on random state where the C does not; 29 of 40 cases fault on both sides",
+  "0x00443EA0": "editor only; one file_size callback models fopen, filelength and close",
+  "0x00444270": "editor only; empire file slot load, stubbed reads leave the route buffers differing",
+  "0x0044AAF0": "editor only; event edit window draws in a different stubbed call order",
+  "0x0043D720": "faults on both sides in every random case (no coverage)"
+}

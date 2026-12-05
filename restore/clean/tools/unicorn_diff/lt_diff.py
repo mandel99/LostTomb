@@ -33,7 +33,7 @@ EXPORT = os.path.join(CLEAN, 'evidence', 'ghidra-typed-pseudocode-20261116-after
 DLL_BASE = 0x10000000
 # Per-function overrides: {"0xADDR": {"ecx": "0xRECEIVER"}} for thiscall entries
 # whose fixed receiver is not a C parameter.
-SCALAR = re.compile(r'^(?:unsigned |signed )?(?:u?int(?:8|16|32)_t|int|char|short|long)$')
+SCALAR = re.compile(r'^(?:unsigned |signed )?(?:u?int(?:8|16|32)_t|size_t|int|char|short|long)$')
 SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spec.json')
 SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 
@@ -62,11 +62,18 @@ class Headers:
     def __init__(self):
         self.structs = {}      # name -> (body, header)
         self.protos = {}       # function name -> (prototype text, header)
+        self.steps = {}        # step enum name -> native address per member
         for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
             text = open(path, encoding='utf-8', errors='replace').read()
             rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
             for m in re.finditer(r'typedef struct (\w+) \{(.*?)\n\} \1;', text, re.S):
                 self.structs.setdefault(m.group(1), (m.group(2), rel))
+            for m in re.finditer(r'typedef enum (\w+) \{(.*?)\n\} \1;', text, re.S):
+                members = [ln for ln in m.group(2).split('\n') if re.match(r'\s*[A-Z]\w*\s*,?\s*(/\*|$)', ln)
+                           and re.match(r'\s*[A-Z]', ln)]
+                cells = [addresses(ln) for ln in members]
+                if members and all(cells) and '=' not in m.group(2):
+                    self.steps.setdefault(m.group(1), [c[0] for c in cells])
             flat = strip_comments(text)
             # The lookbehind keeps a prototype's ';' available to the next one.
             for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b(pharaoh_\w+)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
@@ -208,9 +215,13 @@ class Generator:
         self.statics.append('static %s %s(%s) { %s }' % (ret, fn, ', '.join(named) or 'void', body))
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t|bool|char$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t', ret) and '*' not in ret else 4)
+        steps = None
+        if addr is None and len(args) == 1:
+            enum = type_of(plist[-1]).replace('const ', '').strip()
+            steps = self.h.steps.get(enum)
         self.traps.append({'id': tid, 'native': addr, 'args': len(args), 'ret': width, 'where': where,
-                           'ptr': '*' in ret})
-        if addr is None:
+                           'ptr': '*' in ret, 'steps': steps})
+        if addr is None and steps is None:
             self.unbound.append(where + ' (callback without native address)')
         return fn
 
@@ -296,6 +307,8 @@ class Generator:
                     # A scalar the native reads from a global: load it from
                     # the same address at call time, after the case state.
                     self._pending.append((field, btype, addrs[k])); k += 1
+                elif field in self.scratch:
+                    inits.append('.%s = 0' % field)
                 else:
                     self.unbound.append(where + ' (scalar %s)' % field)
         return inits
@@ -500,6 +513,10 @@ def callee_cleanup(md, data, secs, starts, addr, cache):
     return cache[addr]
 
 
+def spec_of(rec):
+    return SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
+
+
 def run(args):
     sys.path.insert(0, DEPS)
     from unicorn import (Uc, UcError, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_PROT_ALL,
@@ -579,7 +596,10 @@ def run(args):
             continue
         addr = int(rec['address'], 16)
         ret_imm, uses_ecx, uses_edx = native_abi(md, exe[0], exe[4], starts, addr)
-        traps = {t['native']: t for t in rec['traps']}
+        traps = {t['native']: t for t in rec['traps'] if t['native'] is not None}
+        for t in rec['traps']:
+            for na in t.get('steps') or []:
+                traps.setdefault(na, {'id': None, 'native': na, 'args': 0, 'ret': 0})
         direct = {}
         ptr_ret = {t['native'] for t in rec['traps'] if t.get('ptr')}
         for c in rec.get('direct', []):
@@ -588,6 +608,19 @@ def run(args):
                 direct[na] = csym[cn]
                 if c['ptr']:
                     ptr_ret.add(na)
+        # spec "out": {"0xCALLEE": {"native": [i, ...], "c": [j, ...]}} - the stub
+        # writes the same DWORD to each listed pointer argument on both sides.
+        outs = {int(k, 16): v for k, v in spec_of(rec).get('out', {}).items()}
+
+        def write_outs(u, na, side, argv):
+            for n, idx in enumerate(outs.get(na, {}).get(side, [])):
+                if idx < len(argv):
+                    try:
+                        u.mem_write(argv[idx], (0x10 + 0x10 * n).to_bytes(4, 'little'))
+                    except Exception:
+                        pass
+        for na in [a for a, t in traps.items() if t.get('id') is None and a in direct]:
+            del traps[na]  # a step callee already stubbed as a direct callee
         spec = SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
         traps_now.clear(); traps_now.update(t for t in traps if t in stub_of)
         shim = dll[5].get(rec['shim']); trap_addr = dll[5].get('lt_trap')
@@ -642,6 +675,7 @@ def run(args):
                         sp = u.reg_read(UC_X86_REG_ESP)
                         stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(max(t['args'], NATIVE_ARGS))]
                         calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
+                        write_outs(u, a, 'native', stack)
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(a))
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
@@ -684,6 +718,11 @@ def run(args):
                         tid, n = (int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(2))
                         argv = [int.from_bytes(u.mem_read(sp + 12 + 4 * i, 4), 'little') for i in range(n)]
                         native_addr = rec['traps'][tid]['native']
+                        st = rec['traps'][tid].get('steps')
+                        if st:
+                            native_addr = st[argv[0]] if argv and argv[0] < len(st) else None
+                            argv = []
+                        write_outs(u, native_addr, 'c', argv)
                         calls.append((native_addr, argv, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(native_addr))

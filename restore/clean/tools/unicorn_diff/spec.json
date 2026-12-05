@@ -11,10 +11,13 @@
   "0x0040D940": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006FD5D8", "fields": {"parts": "0x006FD5DC"}, "memory": {"0x006FD5D8": "0x0056F48C"}},
   "0x00417050": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006FD368", "fields": {"parts": "0x006FD36C"}, "memory": {"0x006FD368": "0x0056F4DC"}},
   "0x004E6710": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006DE548", "fields": {"parts": "0x006DE54C"}, "memory": {"0x006DE548": "0x0056F6E8"}},
-  "0x0043DD70": {"fields": {"treasury": "0x00EA187C"}, "memory": {"0x00EAAC28": "0x00000000"}},
-  "0x0043DF10": {"fields": {"treasury": "0x00EA187C"}, "memory": {"0x00EAAC28": "0x00000000"}},
+  "0x0043DD70": {"scratch": ["view"], "fields": {"treasury": "0x00EA187C", "images": "0x00F55BB0", "upper": "0x00F55BB0"}, "memory": {"0x00EAAC28": "0x00000000"}},
+  "0x0043DF10": {"scratch": ["view"], "fields": {"treasury": "0x00EA187C", "images": "0x00F55BB0", "upper": "0x00F55BB0"}, "memory": {"0x00EAAC28": "0x00000000"}},
   "0x0044BCA0": {"ecx": "0x00785D70"},
   "0x0043D030": {"limit": 40000000},
-  "0x004463C0": {"scratch": ["messages"]},
-  "0x00452160": {"scratch": ["messages"], "fields": {"kingdom_rating": "0x00EA5B48"}, "memory": {"0x00EAAC28": "0x00000000"}}
+  "0x004463C0": {"scratch": ["messages", "event_message_text", "phrase_variant", "gift_resource_allowed", "resource_min", "resource_max", "type_properties", "type_texts", "request_rules", "reason_phrases"]},
+  "0x00452160": {"scratch": ["messages"], "fields": {"kingdom_rating": "0x00EA5B48"}, "memory": {"0x00EAAC28": "0x00000000"}},
+  "0x0043E090": {"scratch": ["view"], "fields": {"images": "0x00F55BB0", "upper": "0x00F55BB0"}},
+  "0x0043D300": {"out": {"0x004F0BA0": {"native": [2, 3], "c": [2, 3]}}},
+  "0x00441490": {"out": {"0x004F0BA0": {"native": [2, 3], "c": [2, 3]}}}
 }

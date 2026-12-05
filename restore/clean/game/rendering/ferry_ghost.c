@@ -102,8 +102,11 @@ static void draw_blocked(const PharaohFerryGhostContext *c, const PharaohFerryGh
 static int free_landing(const PharaohFerryGhostContext *c, const PharaohFerryGhostOperations *o,
     int32_t tile)
 {
+    /* The native loads the tile's building (0x00B4E6FC) before 0x00486CF0. */
+    const int32_t building = c->building_ids[tile];
+
     return o->is_landing(o->user_data, tile) != 0
-        && building_dword(c, c->building_ids[tile], 0xc4) == -1;
+        && building_dword(c, building, 0xc4) == -1;
 }
 
 void pharaoh_ferry_ghost_draw(const PharaohFerryGhostContext *c,
