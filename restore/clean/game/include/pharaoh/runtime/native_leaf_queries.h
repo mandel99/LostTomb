@@ -22,9 +22,9 @@ uint8_t pharaoh_building_overlay_allows(const PharaohBuildingTypeRecord *buildin
     const volatile uint32_t *mode,const int32_t *const *type_lists,int32_t id);
 
 typedef struct PharaohDeferredEventFilter {
-    const volatile int32_t *minimum_index,*event_count;
-    const volatile PharaohScenarioEvent *events;
-    const volatile uint8_t *phase;
+    const volatile int32_t *minimum_index,*event_count; /* 0x005D9A40 0x00785D70 */
+    const volatile PharaohScenarioEvent *events; /* 0x00785D74 */
+    const volatile uint8_t *phase; /* 0x0078A634 invasion search flag */
 } PharaohDeferredEventFilter;
 
 uint8_t pharaoh_event_deferred_allows(const PharaohDeferredEventFilter *context,int32_t index);

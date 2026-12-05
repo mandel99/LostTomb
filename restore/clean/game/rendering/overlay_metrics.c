@@ -50,24 +50,27 @@ int32_t pharaoh_overlay_crime_height(const PharaohOverlayMetricContext *c,
 
 /* Complete typed translation of Pharaoh.exe 0x004342C0. */
 int32_t pharaoh_overlay_food_stock_height(
-    const PharaohOverlayFoodBuilding *b,
-    const int32_t *model_food_type_counts, int32_t food_supply_available)
+    const PharaohBuildingTypeRecord *buildings,
+    const PharaohHouseModel *house_models, int32_t building_id,
+    int32_t food_supply_available)
 {
+    const PharaohBuildingTypeRecord *const b = &buildings[building_id];
     int32_t population = 0;
     int32_t stored = 0;
     int32_t percentage;
     int32_t index;
 
-    if (b->type == 0x46 || b->type == 0xbe || b->type == 0x4c ||
-        b->type == 0x47 || b->type == 0xbf || b->house_size == 0u ||
+    if (b->building_type == 0x46 || b->building_type == 0xbe ||
+        b->building_type == 0x4c || b->building_type == 0x47 ||
+        b->building_type == 0xbf || b->house_size == 0u ||
         food_supply_available == 0) {
         return 0;
     }
-    if (model_food_type_counts[b->house_level] != 0) {
-        population = b->population;
+    if (house_models[b->subtype].food_types != 0) {
+        population = b->house_population;
     }
     for (index = 0; index < 8; ++index) {
-        stored += b->stored_food[index];
+        stored += b->house_food_54[index];
     }
     if (population == 0) {
         return 0;

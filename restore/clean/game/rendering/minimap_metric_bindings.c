@@ -45,7 +45,7 @@ ONE(service45,45,pharaoh_building_service_need_004343a0)
 ONE(service50,50,pharaoh_building_service_need_00434750)
 static int32_t tax(void*d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_tax_income_height(c->native,id);}
 static int32_t food(void*data,int32_t id)
-{PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];PharaohOverlayFoodBuilding f={0};f.type=b->building_type;f.house_size=b->house_size;f.house_level=b->subtype;f.population=b->house_population;memcpy(f.stored_food,(const uint8_t*)b+0x54,sizeof(f.stored_food));return pharaoh_overlay_food_stock_height(&f,c->house_model_food_type_counts,*c->food_supply_available);}
+{PharaohMinimapMetricBindings*c=data;return pharaoh_overlay_food_stock_height(c->native->buildings,c->house_models,id,*c->food_supply_available);}
 static int32_t fertility(void*d,int32_t tile){PharaohMinimapMetricBindings*c=d;return pharaoh_overlay_fertility_height(c->tile_metrics,tile);}
 static int32_t desirability(void*d,int32_t tile){PharaohMinimapMetricBindings*c=d;return pharaoh_overlay_desirability_height(c->tile_metrics,tile);}
 static int32_t labor(void*data,int32_t id){PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];if(b->house_size!=0)return 0;return pharaoh_scale_value_to_percent(b->houses_covered,300).value/10;}

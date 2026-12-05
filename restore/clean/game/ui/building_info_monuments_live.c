@@ -151,11 +151,7 @@ static int32_t has_road(const PharaohInfoMonumentsLiveContext *c,int32_t id)
 }
 static int32_t boat_needed(const PharaohInfoMonumentsLiveContext *c,int32_t *type)
 {
-    const PharaohShipwrightDemandBorrowedFields fields={(uint8_t *)ui(c)->buildings,
-        sizeof(PharaohBuildingTypeRecord),offsetof(PharaohBuildingTypeRecord,state),
-        offsetof(PharaohBuildingTypeRecord,building_type),offsetof(PharaohBuildingTypeRecord,num_workers),
-        offsetof(PharaohBuildingTypeRecord,shipwright_boat_id),offsetof(PharaohBuildingTypeRecord,runtime_value_b4)};
-    return pharaoh_shipwright_boat_needed_borrowed(&fields,PHARAOH_BUILDING_RECORD_COUNT,ui(c)->walkers,type);
+    return pharaoh_shipwright_boat_needed((PharaohBuildingTypeRecord *)ui(c)->buildings,ui(c)->walkers,type);
 }
 static int32_t shipwright_state(const PharaohInfoMonumentsLiveContext *c)
 {

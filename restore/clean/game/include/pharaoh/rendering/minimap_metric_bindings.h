@@ -9,7 +9,7 @@ typedef struct PharaohMinimapMetricBindings {
     PharaohMinimapNativeMetrics *native;
     const PharaohOverlayMetricContext *tile_metrics;
     const int16_t *damage_terrain;
-    const int32_t *house_model_food_type_counts;
+    const PharaohHouseModel *house_models; /* 0x0070CDCC */
     const int32_t *food_supply_available;
     const int32_t *oracle_total;
     const int32_t *temple_counts; /* 15 native active-building counters */

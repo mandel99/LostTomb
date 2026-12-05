@@ -23,7 +23,6 @@ typedef struct PharaohOverlayTileOperations {
     void (*update_evolve_text)(void *user_data, int32_t building);         /* 0x00454190 */
     /* 0x00460FB0 receives the address of the caller's building argument. */
     uint8_t (*wharf_needs_boat)(void *user_data, int32_t *building);       /* AL */
-    int32_t (*follow_link)(void *user_data, int32_t building);             /* 0x00475B50 */
     int32_t (*storage_amount)(void *user_data, int32_t building, int32_t resource); /* 0x0045D510 */
     void (*draw_storage_goods)(void *user_data, int32_t building, int32_t tile,
         int32_t x, int32_t y);                                               /* 0x00442280 */

@@ -86,10 +86,18 @@ behaviour (stubbed) or whole-game state.
   stored at GLOBAL (the current player); `"=EXPRESSION"` is a C constant or
   expression the native has built in (a record stride of 264, an image group
   plus 48).
-- Without a spec entry, `buildings`, `walkers`, `house_models` and `orders`
-  table parameters of the matching record type are the native pools.
-- Structs whose names end in Routing or Search are bound like contexts.
+- Without a spec entry, `buildings`, `walkers`, `house_models`, `orders`,
+  `settings`, `index`, `objects`, `cities`, `storages` (0x007900B8) and
+  `routes` (0x00776FB0) table parameters of the matching record type are the
+  native pools.
+- `"real": ["0xADDRESS", ...]` lists native callees that the C inlines or
+  calls inside its own translation unit; they run for real on the native side
+  instead of being stubbed (the overlay paint forwarders 0x00433980 and
+  0x004339A0).
+- Structs whose names end in Context, Operations, Ops, State, Live, View,
+  Bindings, Reset, Progress, Routing, Search or Filter are bound like contexts.
 - `"context": "StructName"` turns a `void *` parameter into a bound instance of
   that struct (the house evolve table functions take their context as `void *`).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.
-- Prototypes are found for `pharaoh_*` and reference ClassMethod names.
+- Prototypes are found for `pharaoh_*` and reference ClassMethod names, also
+  when only `#include` lines precede them.

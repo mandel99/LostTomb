@@ -443,7 +443,7 @@ int32_t pharaoh_building_follow_link(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
 int32_t pharaoh_building_main_part_id(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
-int32_t pharaoh_city_buildings_has_treasury(
+uint8_t pharaoh_city_buildings_has_treasury(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id);
 int32_t pharaoh_building_type_is_00489880_group(
     const PharaohBuildingTypeRecord *buildings, int32_t id);

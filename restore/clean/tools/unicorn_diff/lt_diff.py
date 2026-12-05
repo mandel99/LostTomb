@@ -44,7 +44,11 @@ POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
                ('house_models', 'PharaohHouseModel'): 0x0070CDCC,
                ('orders', 'PharaohShipwrightOrderRecord'): 0x009783B0,
                ('settings', 'PharaohSettingsFile'): 0x00E38E58,
-               ('index', 'PharaohCampaignIndex'): 0x006FDD08}
+               ('index', 'PharaohCampaignIndex'): 0x006FDD08,
+               ('objects', 'PharaohEmpireObjectRecord'): 0x0077F748,
+               ('cities', 'PharaohEmpireCityRecord'): 0x0077DE00,
+               ('storages', 'PharaohBuildingStorageRecord'): 0x007900B8,
+               ('routes', 'PharaohEmpireRouteRecord'): 0x00776FB0}
 
 
 # Field-name defaults for pointers whose comment carries no address.
@@ -58,7 +62,7 @@ NAME_DEFAULTS = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress|Routing|Search)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress|Routing|Search|Filter)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -84,7 +88,9 @@ class Headers:
                 cells = [addresses(ln) for ln in members]
                 if members and all(cells) and '=' not in m.group(2):
                     self.steps.setdefault(m.group(1), [c[0] for c in cells])
-            flat = strip_comments(text)
+            # A preprocessor line ends a declaration like ';' does (a prototype
+            # right after the #include lines).
+            flat = re.sub(r'(?m)^[ \t]*#.*$', ';', strip_comments(text))
             # The lookbehind keeps a prototype's ';' available to the next one.
             # Names are pharaoh_* or reference ClassMethod names.
             for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
@@ -436,8 +442,13 @@ def prepare(args):
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
         trap_addrs = {tr['native'] for tr in g.traps}
         direct = []
+        # spec "real": native leaf callees the C inlines; they run for real on the
+        # native side instead of being stubbed.
+        real = {int(x, 16) for x in SPEC.get('0x%08X' % addr, {}).get('real', [])}
         for c in e.get('native_callees', []):
             ca = int(c, 16)
+            if ca in real:
+                continue
             if ca == addr or ca in trap_addrs or 0x00560000 <= ca < 0x00570000:
                 continue  # self, callbacks, native CRT (runs for real on both sides)
             cn = cname_of.get(ca, '')

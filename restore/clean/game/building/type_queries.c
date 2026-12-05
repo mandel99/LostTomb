@@ -474,7 +474,7 @@ int32_t pharaoh_building_workshop_add_input(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00459FA0. */
-int32_t pharaoh_city_buildings_has_treasury(
+uint8_t pharaoh_city_buildings_has_treasury(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id)
 {
     int32_t id;

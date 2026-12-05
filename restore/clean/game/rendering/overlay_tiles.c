@@ -537,8 +537,10 @@ void pharaoh_overlay_draw_desirability(PharaohOverlayTileContext *c, int32_t x, 
 {
     uint32_t terrain = c->terrain[cell(c)];
     int32_t value = c->desirability[cell(c)];
-    void (*paint)(const PharaohOverlayTileContext *, int32_t, int32_t, int32_t) =
-        top != 0 ? draw_top : draw;
+    /* Native selects the forwarder 0x004339A0 or 0x00433980. */
+    void (*paint)(PharaohOverlayTileContext *, int32_t, int32_t, int32_t) =
+        top != 0 ? pharaoh_overlay_draw_top_forward
+                 : pharaoh_overlay_draw_image_forward;
 
     if ((terrain & 0x26341777u) == 0 || (terrain & 8u) != 0) {
         int32_t group = GROUP_DESIRABILITY, level = 0, id;
@@ -621,7 +623,7 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
         break;
     case 0x49:
         amount = (double)c->ops->storage_amount(c->ops->user_data,
-            c->ops->follow_link(c->ops->user_data, id), resource);
+            pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings, id), resource);
         break;
     default:
         if (b[5] == 0) {
@@ -682,7 +684,7 @@ void pharaoh_overlay_draw_fertility_top(PharaohOverlayTileContext *c, int32_t x,
 void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int32_t building,
     int32_t x, int32_t y)
 {
-    const int32_t linked = c->ops->follow_link(c->ops->user_data, building);
+    const int32_t linked = pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings, building);
     const uint8_t *b = bld(c, building);
     int32_t footprint, owner = building, icon_x, icon_y;
 
