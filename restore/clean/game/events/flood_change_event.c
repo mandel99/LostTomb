@@ -17,13 +17,13 @@ void FloodManagerOverrideNextFloodQuality(const PharaohFloodChangeState *s,
         payload.caller_phrases[1] = 0xf7;
         payload.caller_phrases[0] = 0xf8;
         payload.caller_message_kind = (uint16_t)o->announcement_text(o->user_data, event);
-        message = MessageFloodQualityNone;
+        message = MessageNilometerPredictionNoInundation;
     } else {
         o->increase_flood(o->user_data);
         payload.caller_phrases[1] = 0xfb;
         payload.caller_phrases[0] = 0xfc;
         payload.caller_message_kind = (uint16_t)o->announcement_text(o->user_data, event);
-        message = MessageFloodQualityPerfect;
+        message = MessageNilometerPredictionPerfect;
     }
     o->build_payload(o->user_data, event, &payload);
     *s->event_popup = 1;

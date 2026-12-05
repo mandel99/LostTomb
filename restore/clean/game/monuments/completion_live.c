@@ -53,7 +53,7 @@ set_phrases:
         phrases[0]=phrase;phrases[1]=(int16_t)(phrase-1);
 post:
         *c->event54_popup=1;
-        pharaoh_city_message_post(c->message,MessageMonumentFinished,UINT32_MAX,0,phrases,0);
+        pharaoh_city_message_post(c->message,MessageMonumentComplete,UINT32_MAX,0,phrases,0);
         return;
     }
 }

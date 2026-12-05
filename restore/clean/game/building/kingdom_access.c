@@ -252,7 +252,7 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
             player(c)->kingdom_entry_y,-2,-2);
         if (c->access->routing_distance[player(c)->kingdom_exit_tile]!=0) {
             *c->event_popup=1;
-            ops->post_message(ops->user_data,MessageKingdomRoadCleared,0,0,0,0);
+            ops->post_message(ops->user_data,MessageKingdomRoadObstructed,0,0,0,0);
             *c->removal_undo=0;
             return;
         }

@@ -50,7 +50,7 @@ static int32_t request_message(const PharaohScenarioEvent *e)
 {
     if (e->subtype == PHARAOH_REQUEST_FESTIVAL) return MessageFestivalRequest;
     if (e->subtype == PHARAOH_REQUEST_CONSTRUCTION) return MessageConstructionRequest;
-    if (e->subtype == PHARAOH_REQUEST_FAMINE) return MessageFamineRequest;
+    if (e->subtype == PHARAOH_REQUEST_FAMINE) return MessageFamine;
     return MessageRequest;
 }
 
@@ -95,7 +95,7 @@ static void check_compliance(PharaohEventActionContext *c,
         p[P_MONTHS] = e->months_left;
         c->current_request = e->id;
         p[P_NONE] = p[P_SECOND] = p[P_FIRST] = -1;
-        c->post_message(c->user_data, MessageCompliancePossibleResources, e->id, 0, p, trouble);
+        c->post_message(c->user_data, MessageCompliancePossibleStorageYards, e->id, 0, p, trouble);
     }
 }
 
@@ -165,7 +165,7 @@ static void troops_returning(PharaohEventActionContext *c,
     int32_t type;
     if (--e->months_left >= 1) return;
     type = e->state == PHARAOH_REQUEST_TROOPS_RETURN ?
-        MessageTroopsReturnVictorious : MessageTroopsReturnDefeated;
+        MessageHeroesReturn : MessageCompanyReturns;
     popup(c, type, 0, c->player->exit_point_grid_offset, NULL);
     c->effect(c->user_data, PHARAOH_EFFECT_LEGIONS_RETURN, e->id);
     e->state = PHARAOH_REQUEST_FINISHED;
@@ -280,7 +280,7 @@ void pharaoh_event_process_troops_request(PharaohEventActionContext *c,
         (city_asks ? 0 : REQUEST_BLOCK) :
         (city_asks ? 1 : REQUEST_BLOCK + 1));
     p[P_TEXT] = (int16_t)c->message_text(c->user_data, e);
-    type = city_asks ? MessageCityUnderSiege : MessageMilitaryRequest;
+    type = city_asks ? MessageTradeCityUnderSiege : MessageMilitaryRequest;
     c->fill_phrases(c->user_data, e, p);
     months = c->months_left(c->user_data, e);
     if (months == 0) { troops_months_up(c, e); return; }
@@ -336,7 +336,7 @@ void pharaoh_event_process_demand_increase(PharaohEventActionContext *c,
         *limit = raised_limit(*limit);
         if (c->trade_route_open(c->user_data, e->route_value)) {
             c->init_phrases(c->user_data, e, p);
-            popup(c, MessageTradeIncreases,
+            popup(c, MessageTradeIncreasesWithCity,
                 c->city_for_trade_route(c->user_data, e->route_value),
                 e->item_value, p);
         }
@@ -358,7 +358,7 @@ void pharaoh_event_process_demand_decrease(PharaohEventActionContext *c,
         c->trade_status_update(c->user_data, e->item_value);
         if (c->trade_route_open(c->user_data, e->route_value)) {
             c->init_phrases(c->user_data, e, p);
-            popup(c, MessageTradeDecreases,
+            popup(c, MessageTradeDecreasesWithCity,
                 c->city_for_trade_route(c->user_data, e->route_value),
                 e->item_value, p);
         }
@@ -412,7 +412,7 @@ static void trade_problem(PharaohEventActionContext *c, PharaohScenarioEvent *e,
         else c->player->land_trade_problem_duration = TRADE_PROBLEM_MONTHS;
         c->message_use_popup = true;
         c->init_phrases(c->user_data, e, p);
-        c->post_message(c->user_data, sea ? MessageTradeSeaProblem : MessageTradeLandProblem,
+        c->post_message(c->user_data, sea ? MessageSeaTradeProblem : MessageLandTradeProblem,
             0, 0, p, 0);
     }
     chain_done(c, e);
@@ -436,7 +436,7 @@ static void wage_change(PharaohEventActionContext *c, PharaohScenarioEvent *e,
         (!increase && c->temple_wage_bonus + wages >= WAGES_MIN)) {
         c->player->wages_kingdom = wages;
         c->init_phrases(c->user_data, e, p);
-        popup(c, increase ? MessageWagesRaised : MessageWagesLowered, 0, 0, p);
+        popup(c, increase ? MessagePharaohRaisesWages : MessagePharaohLowersWages, 0, 0, p);
     }
     chain_done(c, e);
 }
@@ -506,7 +506,7 @@ void pharaoh_event_process_crime_wave(PharaohEventActionContext *c,
 { plague_effect(c, e, PHARAOH_EFFECT_CRIME_WAVE, MessageCrimeWave, e->amount_value); }
 void pharaoh_event_process_mummies(PharaohEventActionContext *c,
     PharaohScenarioEvent *e)
-{ plague_effect(c, e, PHARAOH_EFFECT_MUMMIES, MessageMummyAttack, e->amount_value); }
+{ plague_effect(c, e, PHARAOH_EFFECT_MUMMIES, MessageMummyAttacks, e->amount_value); }
 
 static int32_t new_city_type(int32_t subtype, int32_t type)
 {
@@ -560,8 +560,8 @@ static void set_city_type(PharaohEventActionContext *c, int32_t city_id,
 
 static int32_t city_status_message(int32_t subtype)
 {
-    if (subtype == STATUS_FELL) return MessageCityFellToEnemy;
-    if (subtype == STATUS_CONQUERED) return MessageCityConquered;
+    if (subtype == STATUS_FELL) return MessageEgyptianCityFalls;
+    if (subtype == STATUS_CONQUERED) return MessageForeignCityConquered;
     return MessageTextTemplate;
 }
 
