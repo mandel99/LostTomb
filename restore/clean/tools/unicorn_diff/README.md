@@ -23,8 +23,10 @@ Requirements: the GOG `Pharaoh.exe` (SHA-256 checked), the Release
 from `game/include`. Context pointers take the native address written in the
 field comment (`/* 0x007999D8 */`, also shorthand `0x00784C50/54/48`), a small
 field-name default table, or a nested generated instance for embedded
-context/operation types. Every operation callback becomes a trap carrying the
-native callee address from its comment. Functions with unbound fields (scalar
+context/operation types. A data field ignores addresses inside `.text`
+(0x00401000-0x0056E24D): those name the code that reads it. Every operation
+callback becomes a trap carrying the native callee address from its comment;
+an import is trapped at its IAT slot (`IAT 0x0056F1E4`). Functions with unbound fields (scalar
 configuration, pointers without an address, struct returns) are skipped and
 the reason is recorded. Generated shims are linked with the Release library
 into a fixed-base DLL (`/MD` imports are satisfied from the static CRT).

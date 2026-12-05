@@ -4,7 +4,7 @@
 
 enum { WM_KEYDOWN_ID = 0x100, WM_SYSKEYDOWN_ID = 0x104, VK_ALT = 0x12 };
 
-int32_t pharaoh_city_hotkey(const PharaohCityHotkeyState *s,
+uint8_t pharaoh_city_hotkey(const PharaohCityHotkeyState *s,
     const PharaohCityHotkeyOperations *o, int32_t message, int32_t key)
 {
     const uint16_t alt = (uint16_t)o->async_key_state(o->user_data, VK_ALT);

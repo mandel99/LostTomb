@@ -10,5 +10,9 @@
   "0x00444720": {"header": "game/include/pharaoh/commerce/empire_city_init.h"},
   "0x0040D940": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006FD5D8", "fields": {"parts": "0x006FD5DC"}, "memory": {"0x006FD5D8": "0x0056F48C"}},
   "0x00417050": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006FD368", "fields": {"parts": "0x006FD36C"}, "memory": {"0x006FD368": "0x0056F4DC"}},
-  "0x004E6710": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006DE548", "fields": {"parts": "0x006DE54C"}, "memory": {"0x006DE548": "0x0056F6E8"}}
+  "0x004E6710": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006DE548", "fields": {"parts": "0x006DE54C"}, "memory": {"0x006DE548": "0x0056F6E8"}},
+  "0x0043DD70": {"fields": {"treasury": "0x00EA187C"}, "memory": {"0x00EAAC28": "0x00000000"}},
+  "0x0043DF10": {"fields": {"treasury": "0x00EA187C"}, "memory": {"0x00EAAC28": "0x00000000"}},
+  "0x0044BCA0": {"ecx": "0x00785D70"},
+  "0x0043D030": {"limit": 40000000}
 }

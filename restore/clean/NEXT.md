@@ -2300,3 +2300,42 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
   library, caesareum and lighthouse progress match every completed case with
   the receiver vtables 0x0056F48C/0x0056F4DC/0x0056F6E8 preset from spec.json
   (the rest fault identically on both sides on random walker indexes).
+
+## Window ids have names (PascalCase)
+
+- `game/include/pharaoh/ui/window_ids.h` names the window byte 0x00E38DDA
+  (`WindowCity`, `WindowMainMenu`, `WindowLegionCommand`, ...). Each name
+  comes from what the draw/input dispatchers and the native writers do with
+  that id. 290 assignments and comparisons and the dispatcher cases use them.
+  Ids no code writes (0x04, 0x12, 0x37-0x3A, 0x47, 0x54 ...) stay numeric
+  until their native meaning is read.
+- New constants use PascalCase names that say what the value is in the game.
+  Message ids, resource ids and player-record offsets are next.
+
+## Bulk Unicorn run with the harness fixes
+
+- Harness fixes: the shorthand address regex held a literal backspace, so
+  `0x00784C50/54/48` bound only its first cell; a data field now ignores
+  `.text` addresses (they name the reading code, e.g. `import` of ship buy
+  was bound to code bytes); `xor ecx, ecx` no longer makes a function an ECX
+  receiver (resource availability got its argument in ECX); 8 native stack
+  slots are kept per trapped call, so a C callback that drops the constant
+  arguments is matched as a subsequence; spec `limit` raises the instruction
+  budget; results examples now carry the first 8 calls of each side.
+- Annotated contexts: calendar view, random generator (0x00D3B364 values,
+  pool 0x00D3B1C8/0x00D3B1C4), debt bailout events, request status/travel
+  empire tables, ship sell cities, venue ghost layouts, map list draw, the
+  GetAsyncKeyState IAT slot of the city hotkey.
+- City hotkey 0x0041D110 returns AL (its only caller 0x00414DC9 ignores it),
+  so the C returns `uint8_t`.
+- Result: 49 equal (earthquakes, ferry scan and hotkey after the reruns),
+  21 skipped. The 10 left differ for known reasons:
+  - native faults the C guards against: icon row pick 0x00419090 (row out of
+    range dereferences NULL), file dialog 0x00402720, city score 0x0041C380
+    and mission result 0x0041C600 (CRT faults on random state);
+  - stubs that do not write out-parameters: ferry and triple ghost draws
+    0x0043D300/0x00441490 draw at the uninitialised Y the native keeps;
+  - editor-only, unreachable in play: empire file open/load slot
+    0x00443EA0/0x00444270 (one callback models fopen+length+close), event
+    edit window 0x0044AAF0;
+  - 0x0043D720 paired ghost faults on both sides in every case.

@@ -84,6 +84,12 @@ def find_semicolon(body, pos):
         pos = close + 2
 
 
+TEXT_START, TEXT_END = 0x00401000, 0x0056E24D
+# Native stack slots captured per trapped call: a C callback may drop the
+# constant arguments, so its arguments are matched as a subsequence.
+NATIVE_ARGS = 8
+
+
 def addresses(comment):
     """Full addresses plus shorthand tails such as 0x00784C50/54/48/4C, and
     strided runs such as 0x0078D3EC+4x51 (51 cells, 4 bytes apart)."""
@@ -92,7 +98,7 @@ def addresses(comment):
     if run:
         base, stride = int(run.group(1), 16), int(run.group(2), 0)
         return [base + stride * i for i in range(int(run.group(3)))]
-    for m in re.finditer(r'0x([0-9A-Fa-f]{8})((?:/[0-9A-Fa-f]{2,6})*)', comment):
+    for m in re.finditer(r'0x([0-9A-Fa-f]{8})((?:/[0-9A-Fa-f]{2,6}\b)*)', comment):
         full = m.group(1)
         out.append(int(full, 16))
         for tail in re.findall(r'/([0-9A-Fa-f]{2,6})', m.group(2)):
@@ -227,6 +233,10 @@ class Generator:
             if over and over.group(1) in self.overrides:
                 addrs = [int(self.overrides[over.group(1)], 16)]
             fp = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', decl)
+            if not fp:
+                # A data field never lives in .text (0x00401000-0x0056E24D):
+                # an address there names the code that reads the field.
+                addrs = [a for a in addrs if not TEXT_START <= a < TEXT_END]
             if fp:
                 inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
                 continue
@@ -459,6 +469,13 @@ def native_abi(md, data, secs, starts, addr):
             ret_imm = int(ins.op_str, 0) if ins.op_str else 0
         if ins.mnemonic == 'push' and ins.op_str in ('ecx', 'edx'):
             continue  # stack reservation, not a register argument
+        ops = [o.strip() for o in ins.op_str.split(',')]
+        if ins.mnemonic in ('xor', 'sub') and len(ops) == 2 and ops[0] == ops[1]:
+            # Zeroing idiom: Capstone reports a read, but no input is used.
+            for r in ('c', 'd'):
+                if ops[0] in ('e%sx' % r, '%sx' % r, '%sl' % r):
+                    first.setdefault(r, 'w')
+            continue
         try:
             rd, wr = ins.regs_access()
         except Exception:
@@ -616,7 +633,7 @@ def run(args):
                     def on_callee(u, a, size, user, calls=calls):
                         t = traps[a]
                         sp = u.reg_read(UC_X86_REG_ESP)
-                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(t['args'])]
+                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(max(t['args'], NATIVE_ARGS))]
                         calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(a))
@@ -626,7 +643,7 @@ def run(args):
                     def on_import(u, a, size, user, calls=calls):
                         slot = slot_of[a]; t = traps[slot]
                         sp = u.reg_read(UC_X86_REG_ESP)
-                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(t['args'])]
+                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(max(t['args'], NATIVE_ARGS))]
                         calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(slot))
@@ -688,7 +705,7 @@ def run(args):
                 uc.reg_write(UC_X86_REG_ESP, sp)
                 fault = None
                 try:
-                    uc.emu_start(entry, SENTINEL, count=3_000_000)
+                    uc.emu_start(entry, SENTINEL, count=int(spec.get('limit', 3_000_000)))
                     if uc.reg_read(UC_X86_REG_EIP) != SENTINEL:
                         fault = 'instruction limit'
                 except UcError as err:
@@ -732,7 +749,9 @@ def run(args):
                                                                          [hex(v) for v in cargs])); stats['args'] += 1
                             break
             if problems:
-                example = example or {'case_seed': seed, 'args': [hex(v) for v in vals], 'problems': problems}
+                example = example or {'case_seed': seed, 'args': [hex(v) for v in vals], 'problems': problems,
+                                        'calls': {k: [[hex(a or 0)] + [hex(v) for v in (s or [])[:6]]
+                                                      for a, s, _ in r['calls'][:8]] for k, r in (('native', n), ('c', c))}}
             else:
                 stats['equal'] += 1
         compared = stats['cases'] - stats['both_fault']

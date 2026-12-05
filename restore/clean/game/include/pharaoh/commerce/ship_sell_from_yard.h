@@ -17,7 +17,7 @@ typedef struct PharaohShipSellOperations {
 typedef struct PharaohShipSellContext {
     const PharaohBuildingTypeRecord *buildings;
     PharaohWalkerQueryRecord *walkers;
-    const PharaohEmpireCityRecord *cities;    /* route_id BYTE +4 */
+    const PharaohEmpireCityRecord *cities;    /* 0x0077DE00, route_id BYTE +4 */
     int32_t *route_traded;                    /* 0x0077592C, [route * 36 + resource] */
     const int32_t *export_limits;             /* 0x00775810 */
     const int32_t *trade_prices;              /* 0x005D2C48, {buy, sell} rows */

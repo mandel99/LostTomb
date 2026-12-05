@@ -240,9 +240,9 @@ typedef struct PharaohEventQueryContext {
 } PharaohEventQueryContext;
 
 typedef struct PharaohEventCalendarView {
-    const int16_t *scenario_start_year;
-    const int32_t *current_year;
-    const int32_t *current_month;
+    const int16_t *scenario_start_year;   /* 0x007848D8 */
+    const int32_t *current_year;          /* 0x0078D7BC */
+    const int32_t *current_month;         /* 0x0078D7C0 */
 } PharaohEventCalendarView;
 
 typedef struct PharaohEventMessagePayload {

@@ -22,10 +22,10 @@ typedef struct PharaohDebtBailoutState {
     const int32_t *difficulty;              /* 0x00E39080 */
     const int32_t *bailout_percent;         /* 0x005D1960, by difficulty */
     uint32_t *event_popup;                  /* 0x00E950DC */
-    PharaohScenarioEvent *events;           /* 0x0044BB90 inputs */
-    const int32_t *event_count;
-    uint8_t *invasion_search_flag;
-    int32_t *current_event_index;
+    PharaohScenarioEvent *events;           /* 0x00785D74, searched by 0x0044BB90 */
+    const int32_t *event_count;             /* 0x00785D70 */
+    uint8_t *invasion_search_flag;          /* 0x0078A634 */
+    int32_t *current_event_index;           /* 0x005D9A40 */
 } PharaohDebtBailoutState;
 
 /* Complete typed C translation of Pharaoh.exe 0x004460B0: the first time the

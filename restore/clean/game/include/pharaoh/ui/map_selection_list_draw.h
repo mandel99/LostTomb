@@ -18,8 +18,8 @@ typedef struct PharaohMapSelectionListDrawOperations {
 } PharaohMapSelectionListDrawOperations;
 
 typedef struct PharaohMapSelectionListDrawContext {
-    const PharaohCustomMapSelectionState *state;   /* 0x00704C00: count +8, mode 0x00704DB0,
-                                                      first 0x00704DB8, selected 0x00704DBC */
+    /* count +8, mode 0x00704DB0, first 0x00704DB8, selected 0x00704DBC */
+    const PharaohCustomMapSelectionState *state;   /* 0x00704C00 */
     const PharaohMapSelectionNativeButtonLayout *layout;
     const int32_t *focus_row;                      /* 0x007056C8, 1-based, 0 none */
     const int32_t *toggle_focus;                   /* 0x007056C4 */

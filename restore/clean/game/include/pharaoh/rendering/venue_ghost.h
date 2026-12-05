@@ -28,7 +28,10 @@ typedef struct PharaohVenueGhostContext {
     const int32_t *base_1f, *base_1e, *base_21, *base_d1; /* 0x00F5679C/0x00F565EC/0x00F565AC/0x00F565A4 */
     /* Per-orientation (0, 2, 4, 6) cell offsets: 0x005D2078 (2x2), 0x005D20B8 (3x3),
        0x005D2148 (4x4), 0x005D2248 (5x5) and the following tables. */
-    const int32_t *layout_1f[4], *layout_1e[4], *layout_21[4], *layout_d1[4];
+    const int32_t *layout_1f[4]; /* 0x005D2078/88/98/A8 */
+    const int32_t *layout_1e[4]; /* 0x005D20B8/DC/2100/2124 */
+    const int32_t *layout_21[4]; /* 0x005D2148/88/C8/2208 */
+    const int32_t *layout_d1[4]; /* 0x005D2248/AC/2310/2374 */
 } PharaohVenueGhostContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x0043F5B0: ghost of an

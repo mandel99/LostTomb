@@ -13,9 +13,9 @@ typedef struct PharaohRequestStatusContext {
     const uint8_t *players;                       /* 0x00EA1870, stride 0x49D8 */
     const uint32_t *current_player;               /* 0x00EAAC28 */
     const uint8_t *route_kinds;                   /* 0x007770F0, BYTE per 0x144-byte route */
-    const PharaohEmpireObjectRecord *objects;     /* 0x00447430 inputs */
-    const PharaohEmpireCityRecord *cities;
-    PharaohEmpireRouteRecord *routes;
+    const PharaohEmpireObjectRecord *objects;     /* 0x0077F748 */
+    const PharaohEmpireCityRecord *cities;        /* 0x0077DE00 */
+    PharaohEmpireRouteRecord *routes;             /* 0x00776FB0 */
     const PharaohRequestTravelContext *travel;    /* 0x0044C110 */
 } PharaohRequestStatusContext;
 

@@ -18,9 +18,9 @@ typedef struct PharaohRandomGeneratorValues {
 } PharaohRandomGeneratorValues;
 
 typedef struct PharaohRandomGeneratorContext {
-    PharaohRandomGeneratorValues *values;
-    uint32_t *pool;
-    int32_t *pool_index;
+    PharaohRandomGeneratorValues *values;    /* 0x00D3B364, seeds at +0x1C/+0x20 */
+    uint32_t *pool;                          /* 0x00D3B1C8, 100 DWORDs */
+    int32_t *pool_index;                     /* 0x00D3B1C4 */
 } PharaohRandomGeneratorContext;
 
 /* One generator advance is inlined in native 0x004D7090. */
