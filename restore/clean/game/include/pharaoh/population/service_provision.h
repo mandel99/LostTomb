@@ -31,14 +31,14 @@ typedef struct PharaohHouseServiceModel {
 } PharaohHouseServiceModel;
 
 typedef struct PharaohHouseServiceContext {
-    volatile PharaohNativeHouseServiceRecord *buildings;
-    const volatile int16_t *building_grid;
-    const volatile PharaohHouseServiceModel *models;
-    const volatile int32_t *map_width,*map_height;
-    const volatile uint32_t *grid_base;
-    volatile uint32_t *row,*column,*cursor;
-    const volatile int32_t *water_service_blocked;
-    volatile int32_t *maximum_crime,*maximum_tax_metric;
+    volatile PharaohNativeHouseServiceRecord *buildings;   /* 0x007999D8 */
+    const volatile int16_t *building_grid;                 /* 0x00B4E6FC */
+    const volatile PharaohHouseServiceModel *models;       /* 0x0070CE0C */
+    const volatile int32_t *map_width,*map_height;         /* 0x00BCA2D0/D4 */
+    const volatile uint32_t *grid_base;                    /* 0x00BCA2D8 */
+    volatile uint32_t *row,*column,*cursor;                /* 0x00D3B4E0/E4, 0x00BC9768 */
+    const volatile int32_t *water_service_blocked;         /* 0x0078D7B0 */
+    volatile int32_t *maximum_crime,*maximum_tax_metric;   /* 0x009AB9DC/E8 */
     const struct PharaohHouseEconomyContext *market_context;
 } PharaohHouseServiceContext;
 

@@ -42,12 +42,12 @@ typedef struct PharaohHouseDemandBank { uint32_t words[0x49d8/4]; }
     PharaohHouseDemandBank;
 
 typedef struct PharaohHouseEconomyContext {
-    volatile PharaohHouseEconomyRecord *buildings;
-    const volatile PharaohHouseModel *models; /*70CDCC*/
-    volatile PharaohHouseDemandBank *players;
-    const volatile uint32_t *current_player; /*EAAC28*/
-    const volatile int32_t *food_count,*foods; /*F53DD8/DC*/
-    const volatile uint32_t *negative_influence; /*EADCD4*/
+    volatile PharaohHouseEconomyRecord *buildings;    /* 0x007999D8 */
+    const volatile PharaohHouseModel *models;         /* 0x0070CDCC */
+    volatile PharaohHouseDemandBank *players;         /* 0x00EA5B74 */
+    const volatile uint32_t *current_player;          /* 0x00EAAC28 */
+    const volatile int32_t *food_count,*foods;        /* 0x00F53DD8/DC */
+    const volatile uint32_t *negative_influence;      /* 0x00EADCD4 */
 } PharaohHouseEconomyContext;
 
 uint32_t pharaoh_house_check_requirements(const PharaohHouseEconomyContext *,
