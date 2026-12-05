@@ -4,8 +4,8 @@
 #include "pharaoh/monuments/progress_reports.h"
 
 typedef struct PharaohBaseMonumentProgress {
-    PharaohBuildingTypeRecord *buildings;
-    const PharaohWalkerQueryRecord *walkers;
+    PharaohBuildingTypeRecord *buildings;       /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
     uint32_t parts; /*real receiver DWORD+4*/
 } PharaohBaseMonumentProgress;
 

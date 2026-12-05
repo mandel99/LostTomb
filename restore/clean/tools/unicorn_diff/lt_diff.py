@@ -48,7 +48,7 @@ NAME_DEFAULTS = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live|View|Bindings|Reset|Progress)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -68,7 +68,8 @@ class Headers:
             for m in re.finditer(r'typedef struct (\w+) \{(.*?)\n\} \1;', text, re.S):
                 self.structs.setdefault(m.group(1), (m.group(2), rel))
             flat = strip_comments(text)
-            for m in re.finditer(r'(?:^|;|\})\s*([A-Za-z_][\w \*]*?\b(pharaoh_\w+)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
+            # The lookbehind keeps a prototype's ';' available to the next one.
+            for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b(pharaoh_\w+)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
                 self.protos.setdefault(m.group(2), (m.group(1), rel))
 
 
@@ -160,8 +161,9 @@ class Generator:
     counter = 0
     fn_counter = 0
 
-    def __init__(self, headers):
+    def __init__(self, headers, overrides=None):
         self.h = headers
+        self.overrides = overrides or {}  # spec "fields": field name -> native address
         self.statics = []        # C definitions
         self.loads = []          # call-time scalar loads: C lvalue, type, native address
         self._pending = []       # scalar loads of the fields being generated
@@ -221,6 +223,9 @@ class Generator:
         for decl, trailing, leading in statements(body):
             where = struct_name + '.' + decl[:60]
             addrs = addresses(trailing) or addresses(leading)
+            over = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*$', decl)
+            if over and over.group(1) in self.overrides:
+                addrs = [int(self.overrides[over.group(1)], 16)]
             fp = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', decl)
             if fp:
                 inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
@@ -258,7 +263,7 @@ class Generator:
                 elif is_ptr:
                     if k < len(addrs):
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, addrs[k])); k += 1
-                    elif field in ('user_data', 'user', 'data') and btype == 'void':
+                    elif (field in ('user_data', 'user', 'data') or field.endswith('_user_data')) and btype == 'void':
                         inits.append('.%s = NULL' % field)
                     elif field in NAME_DEFAULTS:
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, NAME_DEFAULTS[field]))
@@ -326,7 +331,7 @@ def prepare(args):
         text = ' '.join(proto[0].split())
         m = re.match(r'^(.*?)\b%s\s*\((.*)\)$' % name, text)
         ret, params = m.group(1).strip(), m.group(2)
-        g = Generator(headers)
+        g = Generator(headers, SPEC.get('0x%08X' % addr, {}).get('fields'))
         call_args, native = [], []
         for p in split_top(params):
             if p == 'void':
@@ -585,6 +590,9 @@ def run(args):
                 for va, n in bss:
                     uc.mem_write(va, state[o:o + n]); o += n
                 uc.mem_write(SCRATCH, scratch)
+                # spec "memory": DWORDs a constructor leaves, such as a vtable.
+                for ma, mv in spec.get('memory', {}).items():
+                    uc.mem_write(int(ma, 16), struct.pack('<I', int(mv, 16)))
                 written, calls, counters = set(), [], {}
 
                 def on_write(u, access, a, size, value, user, written=written):
