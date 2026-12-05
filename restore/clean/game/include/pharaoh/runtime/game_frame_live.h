@@ -115,4 +115,9 @@ typedef struct PharaohGameFrameLive {
     const PharaohGameFrameOperationsLive *operations;
 } PharaohGameFrameLive;
 void pharaoh_game_frame_live(const PharaohGameFrameLive *c); /* 0x004D6B60 */
+/* Its cursor selection per window (sword and bow over a legion, boats,
+   clear land). Reads window_id, editor_tool, window and cursor_operations,
+   plus the selection, formation and walker cells in the command windows
+   0x1E, 0x1F and 0x20. */
+void GameFrameUpdateCursor(const PharaohGameFrameLive *c);
 #endif

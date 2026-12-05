@@ -19,7 +19,8 @@ static int32_t fighter(const PharaohGameFrameLive *c)
 {
     return pharaoh_fighter_at_grid_offset(c->transport_grid,*c->selected_tile);
 }
-static void update_cursor(const PharaohGameFrameLive *c)
+/* The cursor block of native 0x004D6B60 (its 0x004CF460 calls). */
+void GameFrameUpdateCursor(const PharaohGameFrameLive *c)
 {
     uint32_t selector=0;
     int32_t id;
@@ -124,7 +125,7 @@ void pharaoh_game_frame_live(const PharaohGameFrameLive *c)
     }
     if(*c->capture_active==0) o->refresh(u,0);
     o->city_sound(u);
-    update_cursor(c);
+    GameFrameUpdateCursor(c);
     const PharaohFramePlayerLive *p=c->players+*c->current_player;
     if(p->enemies<=15 && p->boats_out<=4) {
         if(*c->battle_active==1) {

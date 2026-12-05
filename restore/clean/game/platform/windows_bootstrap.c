@@ -9,6 +9,7 @@
 #include "pharaoh/runtime/application_message_loop.h"
 #include "pharaoh/runtime/status_log_format.h"
 #include "pharaoh/runtime/cursor_selection.h"
+#include "pharaoh/runtime/game_frame_live.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -49,6 +50,71 @@ static void report_paused(void *user_data)
         &host->log_format_state, &host->log_format_operations);
 }
 
+/* The cursor selection of the native frame 0x004D6B60, run after every
+   frame: clear land with the clear-land tool (9) in the city, the bow
+   for a fort's legion. The host loads no legion, transport or warship
+   selection yet (0x00BCB9C0, 0x00D05700/04/08/0C), so those command windows
+   keep the default cursor. */
+/* Diagnostic: LOSTTOMB_DIAGNOSTIC_CURSOR_TOOL sets the construction tool once
+   the city shows, and each cursor change is logged with its cursor index. */
+static int32_t diagnostic_cursor_tool = -2;
+static void *diagnostic_cursor;
+static void diagnose_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohApplicationWindowState *const state =
+        &startup_host.window_startup.window;
+    if (diagnostic_cursor_tool == -2) {
+        char text[16];
+        const DWORD n = GetEnvironmentVariableA(
+            "LOSTTOMB_DIAGNOSTIC_CURSOR_TOOL", text, sizeof(text));
+        diagnostic_cursor_tool = n > 0 && n < sizeof(text) ?
+            (int32_t)strtol(text, NULL, 10) : -1;
+    }
+    if (diagnostic_cursor_tool < 0) return;
+    if (dispatch->refresh.current_window_id == WindowCity) {
+        int32_t *const tool =
+            pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
+        if (tool != NULL && diagnostic_cursor_tool < 0x10000) {
+            *tool = diagnostic_cursor_tool;
+            diagnostic_cursor_tool |= 0x10000;
+        }
+    }
+    if (state->current_cursor != diagnostic_cursor) {
+        int32_t index;
+        diagnostic_cursor = state->current_cursor;
+        for (index = 0; index < PHARAOH_APPLICATION_WINDOW_CURSOR_COUNT &&
+             state->cursors[index] != diagnostic_cursor; ++index) {}
+        /* The log prints value - 1: 0xWWII is window WW, cursor II. */
+        pharaoh_status_log_format("OK: Cursor ", "window/index",
+            (index | (int32_t)dispatch->refresh.current_window_id << 8) + 1,
+            &startup_host.log_format_state, &startup_host.log_format_operations);
+    }
+}
+
+static void select_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
+{
+    static const int32_t no_tool = 0;
+    const PharaohCursorSelectionOperations cursor_operations = {
+        NULL, set_game_cursor };
+    const uint8_t window = dispatch->refresh.current_window_id;
+    const int32_t *const tool =
+        pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
+    PharaohGameFrameLive frame;
+
+    if (window == WindowLegionCommand || window == WindowTransportCommand ||
+        window == WindowWarshipCommand) {
+        pharaoh_cursor_select(&startup_host.window_startup.window,
+            &cursor_operations, PHARAOH_CURSOR_SELECTOR_SLOT_00);
+        return;
+    }
+    memset(&frame, 0, sizeof(frame));
+    frame.window_id = &window;
+    frame.editor_tool = tool != NULL ? tool : &no_tool;
+    frame.window = &startup_host.window_startup.window;
+    frame.cursor_operations = &cursor_operations;
+    GameFrameUpdateCursor(&frame);
+}
+
 static void dispatch_boot_frame(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
@@ -60,6 +126,8 @@ static void dispatch_boot_frame(void *user_data)
         if(diagnostic_game_navigation==3) dispatch->left_press_active=(uint8_t)(diagnostic_game_frames==10);
     }
     pharaoh_windows_startup_dispatch_frame(dispatch);
+    select_frame_cursor(dispatch);
+    diagnose_frame_cursor(dispatch);
     if(diagnostic_period_path!=0){
         const uint8_t window=dispatch->refresh.current_window_id;
         if(window!=diagnostic_previous_window){
@@ -107,11 +175,20 @@ static void dispatch_boot_frame(void *user_data)
 static LRESULT CALLBACK bootstrap_window_proc(HWND window, UINT message,
     WPARAM wparam, LPARAM lparam)
 {
+    /* The native class has no cursor and keeps the handle the frame last
+       selected; the host restores it over the client area (the default
+       before the first frame). */
     if (message == WM_SETCURSOR && LOWORD(lparam) == HTCLIENT) {
-        const PharaohCursorSelectionOperations cursor_operations = {
-            NULL, set_game_cursor };
-        pharaoh_cursor_select(&startup_host.window_startup.window,
-            &cursor_operations, PHARAOH_CURSOR_SELECTOR_SLOT_00);
+        PharaohApplicationWindowState *const state =
+            &startup_host.window_startup.window;
+        if (state->current_cursor != NULL) {
+            (void)SetCursor((HCURSOR)state->current_cursor);
+        } else {
+            const PharaohCursorSelectionOperations cursor_operations = {
+                NULL, set_game_cursor };
+            pharaoh_cursor_select(state, &cursor_operations,
+                PHARAOH_CURSOR_SELECTOR_SLOT_00);
+        }
         return TRUE;
     }
     if (dispatcher_bound != 0) {
