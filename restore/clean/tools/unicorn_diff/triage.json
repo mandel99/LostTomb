@@ -15,5 +15,6 @@
   "0x004482F0": "CRT static table constructor; the C passes its operations context to the stubbed 0x004CBA60 where the native passes the table",
   "0x00451A70": "static buffer constructor; the 5x0x1C buffer arrays (0x009783C0...) are not bound as parameters yet",
   "0x0040C6B0": "the C takes the scroll cell and counts as parameters; the native reads the selected building (0x00EADD6C) record +0xE0, 0x00D3B198 and 0x00F53E6C - not bindable yet",
-  "0x00442800": "the bounds struct parameter spans several native globals (0x0077590C, 0x00E38D98, 0x005D2A10) - not bindable yet"
+  "0x00442800": "the bounds struct parameter spans several native globals (0x0077590C, 0x00E38D98, 0x005D2A10) - not bindable yet",
+  "0x00406250": "Harness binding: the native reads the three top-info left edges from 0x00F53DC4, 0x00F53DC0 and 0x00F53DBC (descending); the C takes them as one ascending array, which a single pointer cannot bind. The C logic matches the disassembly."
 }

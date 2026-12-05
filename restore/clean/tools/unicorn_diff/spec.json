@@ -83,5 +83,6 @@
   "0x00477BD0": {"params": {"terrain": "0x00AF598C", "blocked_tiles": "0x00AB623C", "map_origin": "0x00BCA2D8", "last_tile": "0x00BC9768", "terrain_changed": "0x00BC972C"}},
   "0x00477D40": {"params": {"terrain": "0x00AF598C", "grid_start": "0x00BCA2D8"}},
   "0x00468790": {"params": {"terrain": "0x00AF598C", "property_flags": "0x00B285CC", "canal_water": "0x00AE8E7C", "image_ids": "0x00B7482C", "building_ids": "0x00B4E6FC", "grid_start": "0x00BCA2D8", "grid_width": "0x00BCA2D0", "grid_height": "0x00BCA2D4", "grid_border_size": "0x00BCA2DC", "first_dry_canal_image": "=*(volatile int32_t *)(uintptr_t)0x00F56B84 + 0x30"}},
-  "0x00475B80": {"params": {"random_values": "0x00ACF85C", "property_flags": "0x00B285CC", "image_ids": "0x00B7482C", "row_count": "0x00BCA2D4", "row_x_start": "0x00BC9F24", "row_x_end": "0x00BC9B94", "row_start_offset": "0x00BC9804", "first_grass_image": "0x00F56B54"}}
+  "0x00475B80": {"params": {"random_values": "0x00ACF85C", "property_flags": "0x00B285CC", "image_ids": "0x00B7482C", "row_count": "0x00BCA2D4", "row_x_start": "0x00BC9F24", "row_x_end": "0x00BC9B94", "row_start_offset": "0x00BC9804", "first_grass_image": "0x00F56B54"}},
+  "0x0040CC40": {"params": {"amounts": "0x00784DE8"}}
 }
