@@ -14,8 +14,8 @@ typedef struct PharaohFloodSeasonContext {
 } PharaohFloodSeasonContext;
 void pharaoh_floodplain_settings_begin_season(const PharaohFloodSeasonContext *c); /* 0x004BD550 */
 void pharaoh_floods_begin_season(const PharaohFloodSeasonContext *c); /* 0x004BE490 */
-void pharaoh_floods_reduce_next_quality(const PharaohFloodSeasonContext *c); /* 0x004BED00 */
-void pharaoh_floods_increase_next_quality(const PharaohFloodSeasonContext *c); /* 0x004BED40 */
+void FloodManagerDecreaseNextFloodQuality(const PharaohFloodSeasonContext *c); /* 0x004BED00 */
+void FloodManagerIncreaseNextFloodQuality(const PharaohFloodSeasonContext *c); /* 0x004BED40 */
 
 typedef struct PharaohFloodListAdvanceOperations {
     void *user_data;

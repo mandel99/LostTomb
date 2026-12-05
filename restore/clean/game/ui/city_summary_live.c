@@ -87,7 +87,7 @@ void pharaoh_city_summary_draw_live(const PharaohCitySummaryLive*c){
     for(PharaohScenarioEvent*t=pharaoh_scenario_request_next_active(c->events,*c->event_count,0);t;t=pharaoh_scenario_request_next_active(c->events,*c->event_count,t)){
         if(pharaoh_event_record_is_enabled_0044d4c0((const uint8_t*)t)){if(a>=5)break;if(t->item_runtime_value!=0)a++;}}
     f=font(c,GOOD);heading(c,11);msg(c,11,a==0?0xbb:a<=2?0xba:a<=4?0xb9:0xb8,f);
-    heading(c,12);v=add(pharaoh_floodplain_current_quality(c->flood,c->buildings,*c->osiris_complex_id,*c->osiris_complex_count),19)/20;
+    heading(c,12);v=add(FloodManagerGetFloodQuality(c->flood,c->buildings,*c->osiris_complex_id,*c->osiris_complex_count),19)/20;
     msg(c,12,add(v,0xc0),font(c,v==0?BAD:v==1?NORMAL:GOOD));
     if(v!=0)msg(c,13,add(add((*c->flood_month%30)/15,0xc2),mul(*c->flood_phase,2)),font(c,GOOD));
 }
@@ -209,7 +209,7 @@ int32_t pharaoh_city_summary_advice_live(const PharaohCitySummaryLive *c,
         break;}
     case 11:
         adv=7;
-        e=add(add(pharaoh_floodplain_current_quality(c->flood,c->buildings,
+        e=add(add(FloodManagerGetFloodQuality(c->flood,c->buildings,
             *c->osiris_complex_id,*c->osiris_complex_count),0x13)/0x14,0xc6);
         break;
     default:break;

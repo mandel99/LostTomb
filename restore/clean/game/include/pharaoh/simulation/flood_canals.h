@@ -54,6 +54,6 @@ typedef struct PharaohFloodCanalContext {
 void pharaoh_canal_flood_fill(PharaohFloodCanalContext *c, int32_t tile);            /* 0x00468590 */
 void pharaoh_fill_canal_at(PharaohFloodCanalContext *c, const PharaohFloodTile *t);  /* 0x004BECC0 */
 void pharaoh_floods_fill_canals(PharaohFloodCanalContext *c);                        /* 0x004BEB90 */
-void pharaoh_floods_post_prediction_message(PharaohFloodCanalContext *c);            /* 0x004BE640 */
+void FloodManagerFloodPredictionNotification(PharaohFloodCanalContext *c);            /* 0x004BE640 */
 
 #endif

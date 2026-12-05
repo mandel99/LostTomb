@@ -37,10 +37,10 @@ typedef struct PharaohFloodTile {
 /* Complete typed translation of native initializer 0x004BD310. */
 void pharaoh_flood_simulation_initialize_scale(double *simulation_scale);
 void pharaoh_flood_list_construct(PharaohFloodList *list);
-void pharaoh_floodplain_settings_roll_quality(
+void FloodManagerComputeNextFloodQuality(
     PharaohFloodplainSettings *settings,
     const PharaohRandomGeneratorContext *random);
-int32_t pharaoh_floodplain_current_quality(
+int32_t FloodManagerGetFloodQuality(
     const PharaohFloodplainSettings *settings,
     const PharaohBuildingTypeRecord *buildings,
     int32_t osiris_complex_building_id,

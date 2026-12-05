@@ -17,9 +17,9 @@ void pharaoh_floodplain_settings_begin_season(const PharaohFloodSeasonContext *c
     s->season = season;
     s->next_quality = quality;
     p = &c->players[*c->current_player];
-    s->last_quality = pharaoh_floodplain_current_quality(s, c->buildings,
+    s->last_quality = FloodManagerGetFloodQuality(s, c->buildings,
         p->osiris_complex_building, p->osiris_complex_count);
-    pharaoh_floodplain_settings_roll_quality(s, c->random);
+    FloodManagerComputeNextFloodQuality(s, c->random);
 }
 /* 0x004BE490: native this += 0x32C40; settings pointer is bound to this subobject. */
 void pharaoh_floods_begin_season(const PharaohFloodSeasonContext *c)
@@ -27,13 +27,13 @@ void pharaoh_floods_begin_season(const PharaohFloodSeasonContext *c)
     pharaoh_floodplain_settings_begin_season(c);
 }
 /* 0x004BED00 */
-void pharaoh_floods_reduce_next_quality(const PharaohFloodSeasonContext *c)
+void FloodManagerDecreaseNextFloodQuality(const PharaohFloodSeasonContext *c)
 {
     int32_t remainder = (int32_t)pharaoh_crt_random_next(c->crt_random) % 8;
     pharaoh_int32_add_clamped_0_100(&c->settings->next_quality, (-3 - remainder) * 10);
 }
 /* 0x004BED40 */
-void pharaoh_floods_increase_next_quality(const PharaohFloodSeasonContext *c)
+void FloodManagerIncreaseNextFloodQuality(const PharaohFloodSeasonContext *c)
 {
     int32_t remainder = (int32_t)pharaoh_crt_random_next(c->crt_random) % 8;
     pharaoh_int32_add_clamped_0_100(&c->settings->next_quality, (remainder + 3) * 10);

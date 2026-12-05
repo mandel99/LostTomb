@@ -26,7 +26,7 @@ typedef struct PharaohFloodChangeState {
 /* Complete typed C translation of Pharaoh.exe 0x0044E7B0 (thiscall on the
    event, ret 4): a due flood event lowers (increase == 0) or raises the next
    flood, announces it (0x158/0x15D) and schedules its completion follow-up. */
-void pharaoh_event_apply_flood_change(const PharaohFloodChangeState *s,
+void FloodManagerOverrideNextFloodQuality(const PharaohFloodChangeState *s,
     const PharaohFloodChangeOperations *o, PharaohScenarioEvent *event, int32_t increase);
 
 #endif

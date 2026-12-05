@@ -2,7 +2,7 @@
 #include "pharaoh/events/flood_change_event.h"
 #include "pharaoh/ui/message_ids.h"
 
-void pharaoh_event_apply_flood_change(const PharaohFloodChangeState *s,
+void FloodManagerOverrideNextFloodQuality(const PharaohFloodChangeState *s,
     const PharaohFloodChangeOperations *o, PharaohScenarioEvent *event, int32_t increase)
 {
     PharaohEventMessagePayload payload = {0};

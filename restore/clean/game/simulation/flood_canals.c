@@ -141,7 +141,7 @@ void pharaoh_floods_fill_canals(PharaohFloodCanalContext *c)
 }
 
 /* 0x004BE640: announce the predicted flood quality when the flood state is 5. */
-void pharaoh_floods_post_prediction_message(PharaohFloodCanalContext *c)
+void FloodManagerFloodPredictionNotification(PharaohFloodCanalContext *c)
 {
     const PharaohFloodWorld *w = c->world;
     const PharaohFloodPlayer *p = &c->players[*c->current_player];
@@ -151,7 +151,7 @@ void pharaoh_floods_post_prediction_message(PharaohFloodCanalContext *c)
         return;
     }
     *c->event54_popup = 1;
-    switch ((pharaoh_floodplain_current_quality(
+    switch ((FloodManagerGetFloodQuality(
                 (const PharaohFloodplainSettings *)(const void *)w->reserved_32c40,
                 c->buildings, p->osiris_complex_building, p->osiris_complex_count) + 0x13) / 0x14) {
     case 0: message = MessageFloodQualityNone; break;

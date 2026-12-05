@@ -1757,7 +1757,7 @@ static void day_step(void *data, PharaohDayTickStep step)
             .gods_enabled=pharaoh_mission_scene_gods_enabled(s->scene),
             .players=(const PharaohFloodPlayer *)(const void *)s->saved->view.players,
             .current_player=s->tick.current_player};
-        pharaoh_floods_post_prediction_message(&flood);
+        FloodManagerFloodPredictionNotification(&flood);
         return;
     }
     case DayStepHouseFood: {

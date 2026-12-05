@@ -35,7 +35,7 @@ void pharaoh_flood_simulation_initialize_scale(double *simulation_scale)
 
 /* Complete zero-callee native behavior of Pharaoh.exe 0x004BD380. The native
  * body inlines the same generator advance exposed by random_generator.c. */
-void pharaoh_floodplain_settings_roll_quality(
+void FloodManagerComputeNextFloodQuality(
     PharaohFloodplainSettings *settings,
     const PharaohRandomGeneratorContext *random)
 {
@@ -68,7 +68,7 @@ void pharaoh_floodplain_settings_roll_quality(
 
 /* Complete C translation of Pharaoh.exe 0x004BD590. Native global player
    reads are explicit inputs here; the flood settings object is native ECX. */
-int32_t pharaoh_floodplain_current_quality(
+int32_t FloodManagerGetFloodQuality(
     const PharaohFloodplainSettings *settings,
     const PharaohBuildingTypeRecord *buildings,
     int32_t osiris_complex_building_id, int16_t osiris_complex_count)
