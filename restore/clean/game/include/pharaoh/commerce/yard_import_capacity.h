@@ -7,7 +7,7 @@
 
 typedef struct PharaohYardImportContext {
     const PharaohBuildingTypeRecord *buildings;
-    const PharaohBuildingStorageRecord *storages;   /* 0x0045B230 input */
+    const PharaohBuildingStorageRecord *storages;   /* 0x007900B8, read by 0x0045B230 */
     const uint8_t *players;                         /* 0x00EA1870, stride 0x49D8 */
     const uint32_t *current_player;                 /* 0x00EAAC28 */
     const int32_t *import_limits;                   /* 0x00775810, by resource */

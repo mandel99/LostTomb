@@ -7,8 +7,8 @@
 #include "pharaoh/ui/city_message_publish.h"
 
 typedef struct PharaohInvasionWarningContext {
-    const PharaohEventQueryContext *query;       /* events 0x00785D74, count 0x00785D70 */
-    const PharaohEmpireCityRecord *cities;       /* 0x0044E6F0 input */
+    const PharaohEventQueryContext *query;       /* the event manager view */
+    const PharaohEmpireCityRecord *cities;       /* 0x0077DE00, read by 0x004449D0 */
     const PharaohEventCalendarView *calendar;
     const int16_t *warning_argument;             /* 0x00775900 */
     uint32_t *event_popup;                       /* 0x00E950DC */

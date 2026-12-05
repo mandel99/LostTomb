@@ -684,11 +684,12 @@ void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int3
 {
     const int32_t linked = c->ops->follow_link(c->ops->user_data, building);
     const uint8_t *b = bld(c, building);
-    const int32_t footprint = (int32_t)(c->footprints[cell(c)] & 0xfu);
-    int32_t owner = building, icon_x, icon_y;
+    int32_t footprint, owner = building, icon_x, icon_y;
 
     if (rd32(bld(c, linked), 0x100) == 0)
         return;
+    /* The native reads the footprint (0x00B285CC) only past this check. */
+    footprint = (int32_t)(c->footprints[cell(c)] & 0xfu);
     draw_map_image(c, x, y, 1, 0);
     if (b[5] == 0) {
         if (rd16(b, 0x10) == 0x47) {

@@ -11,8 +11,8 @@
    receiver 0x00F55BB0. */
 typedef struct PharaohOverlayTileOperations {
     void *user_data;
-    void (*draw_image)(void *user_data, int32_t image, int32_t x, int32_t y);
-    void (*draw_top)(void *user_data, int32_t image, int32_t x, int32_t y);
+    void (*draw_image)(void *user_data, int32_t image, int32_t x, int32_t y); /* 0x0053E590, receiver 0x00F55BB0 */
+    void (*draw_top)(void *user_data, int32_t image, int32_t x, int32_t y);   /* 0x0053F250, receiver 0x00F55BB0 */
     uint8_t (*shows_building)(void *user_data, int32_t building);          /* 0x00431690 AL */
     void (*tile_to_pixel)(void *user_data, int32_t x, int32_t y,
         int32_t *pixel_x, int32_t *pixel_y);                                 /* 0x004F0BA0 */

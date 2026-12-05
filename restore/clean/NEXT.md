@@ -2339,3 +2339,14 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
     0x00443EA0/0x00444270 (one callback models fopen+length+close), event
     edit window 0x0044AAF0;
   - 0x0043D720 paired ghost faults on both sides in every case.
+- Second pass: spec `scratch` lets a function run whose message context only
+  the stubbed 0x004E0CF0 receives. Storage records are 0x007900B8 (stride
+  0xC4). Seven more match: yard import 0x004454D0, ship buy 0x00445980, the
+  goods/fertility/building-status overlays 0x00434AA0/0x00434E10/0x00435050/
+  0x00435E70 and city debt 0x00452160 (56 equal, 13 skipped).
+- Building-status overlay 0x00435E70 now reads the tile footprint
+  (0x00B285CC) only after the building's status check, as the native does.
+- Still skipped: invasion warning 0x004463C0 (its event query holds function
+  pointer typedefs the harness does not trap yet), the day/tick phase steps,
+  the game main loop, event-manager construction, map list draw (its button
+  layout lives inside 0x00704C00), the city-view ghosts and month events.

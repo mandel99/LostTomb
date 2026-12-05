@@ -14,5 +14,7 @@
   "0x0043DD70": {"fields": {"treasury": "0x00EA187C"}, "memory": {"0x00EAAC28": "0x00000000"}},
   "0x0043DF10": {"fields": {"treasury": "0x00EA187C"}, "memory": {"0x00EAAC28": "0x00000000"}},
   "0x0044BCA0": {"ecx": "0x00785D70"},
-  "0x0043D030": {"limit": 40000000}
+  "0x0043D030": {"limit": 40000000},
+  "0x004463C0": {"scratch": ["messages"]},
+  "0x00452160": {"scratch": ["messages"], "fields": {"kingdom_rating": "0x00EA5B48"}, "memory": {"0x00EAAC28": "0x00000000"}}
 }

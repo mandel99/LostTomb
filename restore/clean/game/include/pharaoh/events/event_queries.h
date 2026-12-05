@@ -225,8 +225,8 @@ typedef int32_t (*PharaohResourceBoundFunction)(
 typedef bool (*PharaohResourceAllowedFunction)(void *user_data, int32_t resource);
 
 typedef struct PharaohEventQueryContext {
-    const PharaohScenarioEvent *events;
-    size_t event_count;
+    const PharaohScenarioEvent *events;   /* 0x00785D74 */
+    size_t event_count;                   /* 0x00785D70 */
     const PharaohRequestMessageRule *request_rules;
     const PharaohEventTypeText *type_texts;
     const PharaohEventTypeProperty *type_properties;

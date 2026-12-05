@@ -44,6 +44,11 @@ native CRT, x87 helpers and no-op routines run for real. The native ABI
 function-map entry that has none. A scalar context field with an address
 comment (`int32_t screen_width; /* 0x00E38DB0 */`) is loaded from that global
 at call time, after the case state is written, as the native reads it.
+Further spec keys: `fields` (field name -> native address, e.g. the current
+player's cell with `memory` presetting 0x00EAAC28 to 0), `memory` (DWORDs
+written before both runs, e.g. a receiver's vtable), `scratch` (context
+pointers that only a stubbed direct callee receives point at zeroed memory)
+and `limit` (instruction budget, default 3,000,000).
 
 Compared per case: the return value in the C return type's width, every byte
 written outside the stack and DLL, the ordered stubbed calls and the callback
