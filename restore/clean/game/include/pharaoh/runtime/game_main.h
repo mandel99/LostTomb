@@ -5,25 +5,25 @@
 
 /* Argument-free native steps of the startup and shutdown, in call order. */
 typedef enum PharaohGameMainStep {
-    PHARAOH_MAIN_LOAD_SETTINGS_TEXT,   /* 0x004149D0 */
-    PHARAOH_MAIN_SOUND,                /* 0x005394F0 */
-    PHARAOH_MAIN_CLEAR_MESSAGES,       /* 0x00540B50 */
-    PHARAOH_MAIN_ABU_SIMBEL,           /* 0x004013F0 on 0x006DE650 */
-    PHARAOH_MAIN_LIBRARY,              /* 0x0040D7E0 on 0x006FD5D8 */
-    PHARAOH_MAIN_CAESAREUM,            /* 0x00416F60 on 0x006FD368 */
-    PHARAOH_MAIN_LIGHTHOUSE,           /* 0x004E6590 on 0x006DE548 */
-    PHARAOH_MAIN_SMALL_TOMB,           /* 0x005456A0 on 0x006F9320 */
-    PHARAOH_MAIN_MEDIUM_TOMB,          /* 0x00558B40 on 0x006F5648 */
-    PHARAOH_MAIN_LARGE_TOMB,           /* 0x00555DE0 on 0x006DE9E0 */
-    PHARAOH_MAIN_GRAND_TOMB,           /* 0x0054F3D0 on 0x006E9188 */
-    PHARAOH_MAIN_SUN_TEMPLE,           /* 0x00541D50 */
-    PHARAOH_MAIN_MAUSOLEUM,            /* 0x004DEE10 */
-    PHARAOH_MAIN_MAIN_MENU,            /* 0x0051E930 */
-    PHARAOH_MAIN_SHOW_WINDOW,          /* 0x004CF8E0 */
-    PHARAOH_MAIN_FRAME,                /* 0x004143C0 */
-    PHARAOH_MAIN_SHUTDOWN_SOUND,       /* 0x004E63B0 */
-    PHARAOH_MAIN_SHUTDOWN_GAME,        /* 0x00414750 */
-    PHARAOH_MAIN_SHUTDOWN_DRAW         /* 0x004CFF50 */
+    MainStepLoadSettingsText,   /* 0x004149D0 */
+    MainStepSound,                /* 0x005394F0 */
+    MainStepClearMessages,       /* 0x00540B50 */
+    MainStepAbuSimbel,           /* 0x004013F0 on 0x006DE650 */
+    MainStepLibrary,              /* 0x0040D7E0 on 0x006FD5D8 */
+    MainStepCaesareum,            /* 0x00416F60 on 0x006FD368 */
+    MainStepLighthouse,           /* 0x004E6590 on 0x006DE548 */
+    MainStepSmallTomb,           /* 0x005456A0 on 0x006F9320 */
+    MainStepMediumTomb,          /* 0x00558B40 on 0x006F5648 */
+    MainStepLargeTomb,           /* 0x00555DE0 on 0x006DE9E0 */
+    MainStepGrandTomb,           /* 0x0054F3D0 on 0x006E9188 */
+    MainStepSunTemple,           /* 0x00541D50 */
+    MainStepMausoleum,            /* 0x004DEE10 */
+    MainStepMainMenu,            /* 0x0051E930 */
+    MainStepShowWindow,          /* 0x004CF8E0 */
+    MainStepFrame,                /* 0x004143C0 */
+    MainStepShutdownSound,       /* 0x004E63B0 */
+    MainStepShutdownGame,        /* 0x00414750 */
+    MainStepShutdownDraw         /* 0x004CFF50 */
 } PharaohGameMainStep;
 
 typedef struct PharaohGameMainMessage {

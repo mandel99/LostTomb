@@ -23,14 +23,14 @@ static void run_phase(const PharaohTickPhaseContext *c, const PharaohTickPhaseOp
 
     switch (*c->tick) {
     case 1: o->gods_mood(o->user_data, 1); break;
-    case 2: step(o, PHARAOH_TICK_EXPORT_KEEP); break;
+    case 2: step(o, TickStepExportKeep); break;
     case 3: *c->phase_flag = 1; break;
-    case 4: step(o, PHARAOH_TICK_DEBT_BAILOUT); break;
+    case 4: step(o, TickStepDebtBailout); break;
     case 5: o->armies(o->user_data, 0); break;
-    case 7: step(o, PHARAOH_TICK_ROAD_NETWORKS); break;
-    case 8: step(o, PHARAOH_TICK_GRANARY_SUPPLY); break;
-    case 9: step(o, PHARAOH_TICK_FLAG_RESET); break;
-    case 10: step(o, PHARAOH_TICK_HIGHEST_IDS); break;
+    case 7: step(o, TickStepRoadNetworks); break;
+    case 8: step(o, TickStepGranarySupply); break;
+    case 9: step(o, TickStepFlagReset); break;
+    case 10: step(o, TickStepHighestIds); break;
     case 11:
         p = player(c);
         put32(p, 0x24, 0);
@@ -43,55 +43,55 @@ static void run_phase(const PharaohTickPhaseContext *c, const PharaohTickPhaseOp
             put32(p, 0x469c, get32(p, 0x24));
         }
         break;
-    case 12: step(o, PHARAOH_TICK_HOUSES_COVERED); break;
-    case 16: step(o, PHARAOH_TICK_WAREHOUSE_STOCK); break;
-    case 17: step(o, PHARAOH_TICK_FOOD); break;
-    case 18: step(o, PHARAOH_TICK_WORKSHOP_STOCK); break;
-    case 19: step(o, PHARAOH_TICK_DOCK_WATER); break;
-    case 20: step(o, PHARAOH_TICK_PRODUCTION); step(o, PHARAOH_TICK_VEGETATION); break;
-    case 21: step(o, PHARAOH_TICK_KINGDOM_ACCESS); break;
-    case 22: step(o, PHARAOH_TICK_HOUSING_CAPACITY); break;
-    case 23: step(o, PHARAOH_TICK_MIGRATION); break;
-    case 24: step(o, PHARAOH_TICK_OVERCROWDING); break;
+    case 12: step(o, TickStepHousesCovered); break;
+    case 16: step(o, TickStepWarehouseStock); break;
+    case 17: step(o, TickStepFood); break;
+    case 18: step(o, TickStepWorkshopStock); break;
+    case 19: step(o, TickStepDockWater); break;
+    case 20: step(o, TickStepProduction); step(o, TickStepVegetation); break;
+    case 21: step(o, TickStepKingdomAccess); break;
+    case 22: step(o, TickStepHousingCapacity); break;
+    case 23: step(o, TickStepMigration); break;
+    case 24: step(o, TickStepOvercrowding); break;
     case 25:
-        step(o, PHARAOH_TICK_LABOR_DEMAND);
-        step(o, PHARAOH_TICK_UNEMPLOYMENT);
-        step(o, PHARAOH_TICK_LABOR_SHARES);
-        step(o, PHARAOH_TICK_LABOR_ASSIGN);
+        step(o, TickStepLaborDemand);
+        step(o, TickStepUnemployment);
+        step(o, TickStepLaborShares);
+        step(o, TickStepLaborAssign);
         break;
-    case 27: step(o, PHARAOH_TICK_WATER_LIFTS); break;
-    case 28: step(o, PHARAOH_TICK_WATER_ACCESS); break;
+    case 27: step(o, TickStepWaterLifts); break;
+    case 28: step(o, TickStepWaterAccess); break;
     case 29: o->armies(o->user_data, 1); break;
     case 30: *c->phase_flag = 1; break;
-    case 31: step(o, PHARAOH_TICK_WALKER_GENERATION); break;
-    case 32: step(o, PHARAOH_TICK_TRADERS); step(o, PHARAOH_TICK_MONUMENTS); break;
-    case 33: step(o, PHARAOH_TICK_BUILDING_COUNTS); step(o, PHARAOH_TICK_SERVICE_COVERAGE); break;
-    case 34: step(o, PHARAOH_TICK_MONEY_VALUES); break;
+    case 31: step(o, TickStepWalkerGeneration); break;
+    case 32: step(o, TickStepTraders); step(o, TickStepMonuments); break;
+    case 33: step(o, TickStepBuildingCounts); step(o, TickStepServiceCoverage); break;
+    case 34: step(o, TickStepMoneyValues); break;
     case 35: {
         int16_t festival;
         p = player(c);
         memcpy(&festival, p + 0x4478, 2);
         if (festival == 0 || o->building_group(o->user_data, get32(p, 0x472c)) != 4) {
-            step(o, PHARAOH_TICK_CULTURE_DECAY);
+            step(o, TickStepCultureDecay);
         } else if (get32(player(c), 0x4990) == 0) {
-            step(o, PHARAOH_TICK_CULTURE_DECAY);
+            step(o, TickStepCultureDecay);
             put32(player(c), 0x4990, 10);
         } else {
             put32(player(c), 0x4990, 0);
         }
         break;
     }
-    case 36: step(o, PHARAOH_TICK_HOUSE_CULTURE); break;
-    case 37: step(o, PHARAOH_TICK_DESIRABILITY_BUILDINGS); step(o, PHARAOH_TICK_DESIRABILITY_TERRAIN); break;
-    case 38: step(o, PHARAOH_TICK_BUILDING_DESIRABILITY); break;
-    case 39: step(o, PHARAOH_TICK_HOUSE_EVOLVE); break;
-    case 40: step(o, PHARAOH_TICK_LIFECYCLE); break;
-    case 43: step(o, PHARAOH_TICK_BURNING_RUINS); break;
-    case 44: step(o, PHARAOH_TICK_FIRE_DAMAGE); break;
-    case 45: step(o, PHARAOH_TICK_CRIMINALS); step(o, PHARAOH_TICK_SERVICE_DECAY); break;
-    case 47: step(o, PHARAOH_TICK_RESET_COUNTERS); break;
-    case 48: step(o, PHARAOH_TICK_TAX_COLLECTOR_DECAY); break;
-    case 49: step(o, PHARAOH_TICK_ENTERTAINMENT); break;
+    case 36: step(o, TickStepHouseCulture); break;
+    case 37: step(o, TickStepDesirabilityBuildings); step(o, TickStepDesirabilityTerrain); break;
+    case 38: step(o, TickStepBuildingDesirability); break;
+    case 39: step(o, TickStepHouseEvolve); break;
+    case 40: step(o, TickStepLifecycle); break;
+    case 43: step(o, TickStepBurningRuins); break;
+    case 44: step(o, TickStepFireDamage); break;
+    case 45: step(o, TickStepCriminals); step(o, TickStepServiceDecay); break;
+    case 47: step(o, TickStepResetCounters); break;
+    case 48: step(o, TickStepTaxCollectorDecay); break;
+    case 49: step(o, TickStepEntertainment); break;
     default: break;
     }
 }
@@ -117,7 +117,7 @@ void pharaoh_city_tick_phase(const PharaohTickPhaseContext *c, const PharaohTick
         if (--*c->sweep_countdown == 0) {
             o->refresh_water(o->user_data, 0, 0, *c->map_height - 1, *c->map_width - 1, 1);
             o->refresh_marshland(o->user_data, 0, 0, *c->map_height - 1, *c->map_width - 1);
-            step(o, PHARAOH_TICK_ROTATED_IMAGES);
+            step(o, TickStepRotatedImages);
             for (int32_t w = 1; w < 2000; ++w) {
                 const uint8_t *r = c->walkers + (size_t)w * 0x184u;
                 if (r[0x0e] != 0 && r[0x0a] == 0x5f) {
@@ -129,7 +129,7 @@ void pharaoh_city_tick_phase(const PharaohTickPhaseContext *c, const PharaohTick
             if (column < 0xe4) {
                 o->refresh_water(o->user_data, 0xe5 - column, 0, 0xe6 - column, *c->map_height - 1, 1);
                 o->refresh_marshland(o->user_data, 0xe5 - column, 0, 0xe6 - column, *c->map_height - 1);
-                step(o, PHARAOH_TICK_ROTATED_IMAGES);
+                step(o, TickStepRotatedImages);
             }
         }
         *c->redraw = 1;
@@ -139,9 +139,9 @@ void pharaoh_city_tick_phase(const PharaohTickPhaseContext *c, const PharaohTick
     }
     if (++*c->tick > 0x32) {
         *c->tick = 0;
-        step(o, PHARAOH_TICK_DAY);
+        step(o, TickStepDay);
     }
     if (*c->pyramid_active != 0) {
-        step(o, PHARAOH_TICK_PYRAMIDS);
+        step(o, TickStepPyramids);
     }
 }

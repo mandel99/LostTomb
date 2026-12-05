@@ -41,11 +41,11 @@ void pharaoh_game_day_tick(const PharaohDayTickContext *c, const PharaohDayTickO
         put32(p, 0x4760, 0);
         put32(p, 0x4764, 0);
         put32(p, 0x438c, get32(p, 0x438c) + 1);
-        run(o, PHARAOH_DAY_STEP_4E81D0, PHARAOH_DAY_STEP_ROADS);
+        run(o, DayStepHealthRating, DayStepRoads);
         o->refresh_water(o->user_data, 0, 0, *c->map_width - 1, *c->map_height - 1, 0);
-        run(o, PHARAOH_DAY_STEP_517370, PHARAOH_DAY_STEP_4E1640);
+        run(o, DayStepLandRoutes, DayStepSortMessages);
         ++*c->month;
-        run(o, PHARAOH_DAY_STEP_4E7700, PHARAOH_DAY_STEP_TOMB_MATERIALS);
+        run(o, DayStepLocusts, DayStepTombMaterials);
         if (*c->month <= 0x0b) {
             o->update_ratings(o->user_data, 0);
         } else {
@@ -53,25 +53,25 @@ void pharaoh_game_day_tick(const PharaohDayTickContext *c, const PharaohDayTickO
             *c->autosave_done = 0;
             ++*c->year;
             *c->yearly_counter = 0;
-            run(o, PHARAOH_DAY_STEP_4E8630, PHARAOH_DAY_STEP_FIRE_DIRECTION);
+            run(o, DayStepYearHousePopulation, DayStepFireDirection);
             o->update_ratings(o->user_data, 1);
-            o->step(o->user_data, PHARAOH_DAY_STEP_4C5300);
+            o->step(o->user_data, DayStepKingdomGroup);
         }
         if (*c->month == 0 || *c->month == 6) {
             put32(player(c), 0x471c, 2);
         }
-        run(o, PHARAOH_DAY_STEP_4E9700, PHARAOH_DAY_STEP_4EA000);
+        run(o, DayStepPopulationHistory, DayStepFestivals);
         if (*c->autosave_done == 0 && *c->autosave_enabled == 1) {
             o->autosave(o->user_data, c->autosave_file);
         }
     }
     if (*c->day == 0 || *c->day == 8) {
-        o->step(o->user_data, PHARAOH_DAY_STEP_4E8840);
+        o->step(o->user_data, DayStepSentiment);
         if (*c->day == 8) {
-            o->step(o->user_data, PHARAOH_DAY_STEP_FLOOD_PREDICTION);
+            o->step(o->user_data, DayStepFloodPrediction);
         }
     }
-    o->step(o->user_data, PHARAOH_DAY_STEP_4E8DB0);
+    o->step(o->user_data, DayStepHousePopulation);
     p = player(c);
     if (*c->tutorial_a != 0 && get32(p, 0x4720) == 0) {
         put32(p, 0x4720, 1);

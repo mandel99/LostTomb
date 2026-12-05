@@ -6,9 +6,9 @@
 
 static void shutdown_all(const PharaohGameMainOperations *o)
 {
-    o->step(o->user_data, PHARAOH_MAIN_SHUTDOWN_SOUND);
-    o->step(o->user_data, PHARAOH_MAIN_SHUTDOWN_GAME);
-    o->step(o->user_data, PHARAOH_MAIN_SHUTDOWN_DRAW);
+    o->step(o->user_data, MainStepShutdownSound);
+    o->step(o->user_data, MainStepShutdownGame);
+    o->step(o->user_data, MainStepShutdownDraw);
 }
 
 static const char *load_data(const PharaohGameMainOperations *o)
@@ -36,7 +36,7 @@ static const char *load_data(const PharaohGameMainOperations *o)
 
 static void initialise(const PharaohGameMainContext *c, const PharaohGameMainOperations *o)
 {
-    o->step(o->user_data, PHARAOH_MAIN_SOUND);
+    o->step(o->user_data, MainStepSound);
     o->log(o->user_data, "OK :Direct sound initialised.");
     *c->editor_active = 0;
     *c->g_605a38 = 0;
@@ -49,14 +49,14 @@ static void initialise(const PharaohGameMainContext *c, const PharaohGameMainOpe
     *c->g_605a04 = 1;
     *c->g_605a00 = 0;
     *c->g_6059fc = -1;
-    for (int32_t s = PHARAOH_MAIN_CLEAR_MESSAGES; s <= PHARAOH_MAIN_MAUSOLEUM; ++s) {
+    for (int32_t s = MainStepClearMessages; s <= MainStepMausoleum; ++s) {
         o->step(o->user_data, (PharaohGameMainStep)s);
     }
     *c->g_6fdcb8 = 0;
-    o->step(o->user_data, PHARAOH_MAIN_MAIN_MENU);
+    o->step(o->user_data, MainStepMainMenu);
     *c->window_id = WindowLogoVideo;
     *c->redraw = 1;
-    o->step(o->user_data, PHARAOH_MAIN_SHOW_WINDOW);
+    o->step(o->user_data, MainStepShowWindow);
     *c->game_running = 1;
     o->log(o->user_data, "OK :Launching game loop.");
 }
@@ -83,7 +83,7 @@ int32_t pharaoh_game_main(const PharaohGameMainContext *c, const PharaohGameMain
     }
     o->read_options(o->user_data, options);
     *c->option_byte = options[0];
-    o->step(o->user_data, PHARAOH_MAIN_LOAD_SETTINGS_TEXT);
+    o->step(o->user_data, MainStepLoadSettingsText);
     o->log(o->user_data, "OK :Game text loaded.");
     if (o->start_draw(o->user_data, instance) == 0) {
         o->log(o->user_data, "ERR:Exited Pharaoh, couldn't start direct draw.");
@@ -118,7 +118,7 @@ int32_t pharaoh_game_main(const PharaohGameMainContext *c, const PharaohGameMain
     for (;;) {
         if (o->peek_message(o->user_data, &message) == 0) {
             if (*c->paused == 0 && *c->active != 0) {
-                o->step(o->user_data, PHARAOH_MAIN_FRAME);
+                o->step(o->user_data, MainStepFrame);
             } else {
                 o->wait_message(o->user_data);
             }

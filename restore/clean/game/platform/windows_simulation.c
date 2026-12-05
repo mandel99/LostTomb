@@ -844,19 +844,19 @@ static void finance_step(PharaohWindowsSimulation *s, PharaohDayTickStep step)
     const uint8_t *city=(const uint8_t *)(const void *)&s->saved->view.players[*s->tick.current_player];
     finance_load(s,&f);
     switch(step) {
-    case PHARAOH_DAY_STEP_WAGES: pharaoh_finance_pay_monthly_wages(&f); break;
-    case PHARAOH_DAY_STEP_INTEREST:
+    case DayStepWages: pharaoh_finance_pay_monthly_wages(&f); break;
+    case DayStepInterest:
         pharaoh_finance_pay_monthly_interest(&f,s->saved->view.buildings,
             finance_read16(city,0x4478),(int32_t)finance_read(city,0x472c),*s->interest_rate);
         break;
-    case PHARAOH_DAY_STEP_SALARY: pharaoh_finance_pay_monthly_salary(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_WAGES: pharaoh_finance_rollover_wages(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_TRADE: pharaoh_finance_rollover_trade(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_CONSTRUCTION: pharaoh_finance_rollover_construction(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_INTEREST: pharaoh_finance_rollover_interest(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_SALARY: pharaoh_finance_rollover_salary(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_SUNDRIES: pharaoh_finance_rollover_sundries(&f); break;
-    case PHARAOH_DAY_STEP_ROLL_REQUESTS: pharaoh_finance_rollover_requests_festivals(&f); break;
+    case DayStepSalary: pharaoh_finance_pay_monthly_salary(&f); break;
+    case DayStepRollWages: pharaoh_finance_rollover_wages(&f); break;
+    case DayStepRollTrade: pharaoh_finance_rollover_trade(&f); break;
+    case DayStepRollConstruction: pharaoh_finance_rollover_construction(&f); break;
+    case DayStepRollInterest: pharaoh_finance_rollover_interest(&f); break;
+    case DayStepRollSalary: pharaoh_finance_rollover_salary(&f); break;
+    case DayStepRollSundries: pharaoh_finance_rollover_sundries(&f); break;
+    case DayStepRollRequests: pharaoh_finance_rollover_requests_festivals(&f); break;
     default: return;
     }
     finance_store(s,&f);
@@ -1634,44 +1634,44 @@ static void day_step(void *data, PharaohDayTickStep step)
 {
     PharaohWindowsSimulation *s = data;
     switch (step) {
-    case PHARAOH_DAY_STEP_4E81D0:
+    case DayStepHealthRating:
         if (health_step(s)) return;
         break;
-    case PHARAOH_DAY_STEP_INVASIONS:
+    case DayStepInvasions:
         if (invasions_step(s)) return;
         break;
-    case PHARAOH_DAY_STEP_EVENTS:
+    case DayStepEvents:
         if (events_step(s)) return;
         break;
-    case PHARAOH_DAY_STEP_517370:
+    case DayStepLandRoutes:
         if (init_step(s, PHARAOH_INIT_CITIZEN_ROUTES)) return;
         break;
-    case PHARAOH_DAY_STEP_DESTINATIONS:
+    case DayStepDestinations:
         if (init_step(s, PHARAOH_INIT_DESTINATIONS)) return;
         break;
-    case PHARAOH_DAY_STEP_WAGES: case PHARAOH_DAY_STEP_INTEREST: case PHARAOH_DAY_STEP_SALARY:
-    case PHARAOH_DAY_STEP_ROLL_WAGES: case PHARAOH_DAY_STEP_ROLL_TRADE:
-    case PHARAOH_DAY_STEP_ROLL_CONSTRUCTION: case PHARAOH_DAY_STEP_ROLL_INTEREST:
-    case PHARAOH_DAY_STEP_ROLL_SALARY: case PHARAOH_DAY_STEP_ROLL_SUNDRIES:
-    case PHARAOH_DAY_STEP_ROLL_REQUESTS:
+    case DayStepWages: case DayStepInterest: case DayStepSalary:
+    case DayStepRollWages: case DayStepRollTrade:
+    case DayStepRollConstruction: case DayStepRollInterest:
+    case DayStepRollSalary: case DayStepRollSundries:
+    case DayStepRollRequests:
         finance_step(s,step);
         return;
-    case PHARAOH_DAY_STEP_YEARLY_TRADE:
+    case DayStepYearlyTrade:
         yearly_trade_step(s);
         return;
-    case PHARAOH_DAY_STEP_TRADE_STATS:
+    case DayStepTradeStats:
         trade_stats_step(s);
         return;
-    case PHARAOH_DAY_STEP_YEAR_FINANCE:
+    case DayStepYearFinance:
         yearly_tax_step(s);
         return;
-    case PHARAOH_DAY_STEP_4E8630:
+    case DayStepYearHousePopulation:
         pharaoh_city_population_request_yearly_update(
             &s->migration.cities[1].yearly_update_requested,
             s->saved->view.buildings,highest_building(s),
             (PharaohHousePopulationPlayerMetrics *)(void *)&s->saved->view.players[*s->tick.current_player]);
         return;
-    case PHARAOH_DAY_STEP_4E8840: {
+    case DayStepSentiment: {
         if (!s->messages_bound) break;
         int32_t *tax_mood=s->host->tax_model.by_tax_percentage[0];
         const int32_t *difficulty=native(s,PHARAOH_SCENE_NATIVE_RUNTIME_DIFFICULTY,4);
@@ -1693,7 +1693,7 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_city_sentiment_update_live(&sentiment);
         return;
     }
-    case PHARAOH_DAY_STEP_4E8DB0: {
+    case DayStepHousePopulation: {
         PharaohPlayerCensusLive census={
             .players=(PharaohUpgradePlayerRecord *)(void *)s->saved->view.players,
             .current_player=(const int32_t *)(const void *)s->saved->view.current_player,
@@ -1701,29 +1701,29 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_population_update_house_native_e4(&census);
         return;
     }
-    case PHARAOH_DAY_STEP_4E1850:
+    case DayStepMessageDelays:
         pharaoh_native_positive_counters_decrement_004e1850(s->g.event_counters);
         return;
-    case PHARAOH_DAY_STEP_4EA740:
+    case DayStepSurvivalCountdown:
         active_counter_step(s);
         return;
-    case PHARAOH_DAY_STEP_4E9700:
+    case DayStepPopulationHistory:
         population_history_step(s);
         return;
-    case PHARAOH_DAY_STEP_4E7700:
+    case DayStepLocusts:
         if(locust_event_step(s))return;
         break;
-    case PHARAOH_DAY_STEP_4EA000:
+    case DayStepFestivals:
         if(festival_month_step(s))return;
         break;
-    case PHARAOH_DAY_STEP_TOMB_MATERIALS:
+    case DayStepTombMaterials:
         pharaoh_game_tick_update_tomb_material_requests(
             s->saved->view.walkers,s->saved->view.buildings,s->g.tomb_material_requests);
         return;
-    case PHARAOH_DAY_STEP_TAXES:
+    case DayStepTaxes:
         taxes_step(s);
         return;
-    case PHARAOH_DAY_STEP_DEBT: {
+    case DayStepDebt: {
         if (!s->messages_bound) break;
         PharaohDebtPenaltyContext debt={
             .players=(uint8_t *)(void *)s->saved->view.players,
@@ -1736,10 +1736,10 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_city_debt_month_tick(&debt);
         return;
     }
-    case PHARAOH_DAY_STEP_TRIBUTE:
+    case DayStepTribute:
         tribute_step(s);
         return;
-    case PHARAOH_DAY_STEP_4C5300: {
+    case DayStepKingdomGroup: {
         const PharaohBuildingKingdomBindings bindings={
             .players=s->saved->view.players,
             .current_player=(const int32_t *)(const void *)s->tick.current_player,
@@ -1748,7 +1748,7 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_building_update_kingdom_group(&bindings);
         return;
     }
-    case PHARAOH_DAY_STEP_FLOOD_PREDICTION: {
+    case DayStepFloodPrediction: {
         if (!s->messages_bound) break;
         PharaohFloodCanalContext flood={
             .world=pharaoh_mission_scene_flood_world(s->scene),
@@ -1760,7 +1760,7 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_floods_post_prediction_message(&flood);
         return;
     }
-    case PHARAOH_DAY_STEP_45E420: {
+    case DayStepHouseFood: {
         if (!tutorial_ready(s)) break;
         const PharaohHouseFoodContext food={
             .buildings=(uint8_t *)(void *)s->saved->view.buildings,
@@ -1775,17 +1775,17 @@ static void day_step(void *data, PharaohDayTickStep step)
         pharaoh_house_food_consumption(&food,&operations);
         return;
     }
-    case PHARAOH_DAY_STEP_MORALE:
+    case DayStepMorale:
         pharaoh_formation_update_morale_live(
             (PharaohNativeLegionRecord *)(void *)s->saved->destinations[24]);
         return;
-    case PHARAOH_DAY_STEP_ROADS:
+    case DayStepRoads:
         pharaoh_map_refresh_roads(pharaoh_mission_scene_surface(s->scene));
         return;
-    case PHARAOH_DAY_STEP_4E1640:
+    case DayStepSortMessages:
         pharaoh_mission_scene_sort_messages(s->scene);
         return;
-    case PHARAOH_DAY_STEP_FIRE_DIRECTION:
+    case DayStepFireDirection:
         pharaoh_building_maintenance_update_fire_direction(s->random,s->fire_spread_direction);
         return;
     default:
@@ -1931,50 +1931,50 @@ static void tick_step(void *data, PharaohTickStep step)
     PharaohBuildingTypeRecord *buildings = s->saved->view.buildings;
 
     switch (step) {
-    case PHARAOH_TICK_EXPORT_KEEP:
+    case TickStepExportKeep:
         if (init_step(s, PHARAOH_INIT_EXPORT_KEEP)) return;
         break;
-    case PHARAOH_TICK_ROAD_NETWORKS:
+    case TickStepRoadNetworks:
         if (init_step(s, PHARAOH_INIT_ROAD_NETWORK)) return;
         break;
-    case PHARAOH_TICK_GRANARY_SUPPLY:
+    case TickStepGranarySupply:
         if (init_step(s, PHARAOH_INIT_GRANARY_STOCKS)) return;
         break;
-    case PHARAOH_TICK_HIGHEST_IDS:
+    case TickStepHighestIds:
         if (init_step(s, PHARAOH_INIT_HIGHEST_BUILDING)) return;
         break;
-    case PHARAOH_TICK_KINGDOM_ACCESS:
+    case TickStepKingdomAccess:
         if (init_step(s, PHARAOH_INIT_KINGDOM_ACCESS)) return;
         break;
-    case PHARAOH_TICK_BUILDING_COUNTS:
+    case TickStepBuildingCounts:
         if (init_step(s, PHARAOH_INIT_BUILDING_COUNTS)) return;
         break;
-    case PHARAOH_TICK_SERVICE_COVERAGE:
+    case TickStepServiceCoverage:
         if (init_step(s, PHARAOH_INIT_CULTURE_COVERAGE)) return;
         break;
-    case PHARAOH_TICK_ROTATED_IMAGES:
+    case TickStepRotatedImages:
         if (init_step(s, PHARAOH_INIT_ROTATED_BUILDINGS)) return;
         break;
-    case PHARAOH_TICK_FLAG_RESET:
+    case TickStepFlagReset:
         pharaoh_native_flag_reset_00452150(&s->g.flag_78d784);
         return;
-    case PHARAOH_TICK_HOUSES_COVERED:
+    case TickStepHousesCovered:
         pharaoh_buildings_decay_houses_covered(buildings, highest_building(s));
         return;
-    case PHARAOH_TICK_WORKSHOP_STOCK:
+    case TickStepWorkshopStock:
         pharaoh_city_workshop_stock_update(&s->lifecycle);
         return;
-    case PHARAOH_TICK_HOUSING_CAPACITY:
+    case TickStepHousingCapacity:
         pharaoh_housing_rebuild_capacity(&s->migration);
         return;
-    case PHARAOH_TICK_OVERCROWDING:
+    case TickStepOvercrowding:
         if (s->displaced.random_pool == NULL || s->displaced.random_pool_index == NULL
                 || s->displaced.map_origin == NULL || s->walker_create.walkers == NULL) break;
         names_load(s);
         pharaoh_housing_displace_overcrowding(&s->migration);
         names_store(s);
         return;
-    case PHARAOH_TICK_MIGRATION:
+    case TickStepMigration:
         if (!s->messages_bound || s->migration.population_milestones == NULL
                 || s->migration.random_pool == NULL || s->migration.random_pool_index == NULL
                 || s->migration.warnings == NULL || s->migration.messages == NULL
@@ -1986,124 +1986,124 @@ static void tick_step(void *data, PharaohTickStep step)
         pharaoh_migration_update(&s->migration);
         names_store(s);
         return;
-    case PHARAOH_TICK_WATER_ACCESS:
+    case TickStepWaterAccess:
         pharaoh_city_update_water_access(&s->lifecycle);
         return;
-    case PHARAOH_TICK_DESIRABILITY_BUILDINGS:
+    case TickStepDesirabilityBuildings:
         pharaoh_map_desirability_rebuild_buildings(&s->desirability);
         return;
-    case PHARAOH_TICK_DESIRABILITY_TERRAIN:
+    case TickStepDesirabilityTerrain:
         pharaoh_map_desirability_add_terrain(&s->desirability);
         return;
-    case PHARAOH_TICK_LABOR_DEMAND:
+    case TickStepLaborDemand:
         pharaoh_city_labor_rebuild_demand(&s->labor);
         return;
-    case PHARAOH_TICK_PRODUCTION:
+    case TickStepProduction:
         if (s->farm_growth.draw == NULL || s->farm_growth.draw->surface == NULL) break;
         pharaoh_industry_production_update(&s->production, &s->production_ops);
         return;
-    case PHARAOH_TICK_MONEY_VALUES:
+    case TickStepMoneyValues:
         pharaoh_building_refresh_money_values(buildings, s->lifecycle.highest_building_id,
             money_value, s);
         return;
-    case PHARAOH_TICK_CULTURE_DECAY:
+    case TickStepCultureDecay:
         services_load(s);
         pharaoh_house_decay_culture(s->service_view, (size_t)highest_building(s) + 1u);
         services_store(s);
         return;
-    case PHARAOH_TICK_HOUSE_CULTURE:
+    case TickStepHouseCulture:
         services_load(s);
         pharaoh_house_calculate_culture(s->service_view, (size_t)highest_building(s) + 1u,
             pharaoh_mission_scene_venue_coverage(s->scene));
         services_store(s);
         return;
-    case PHARAOH_TICK_ENTERTAINMENT:
+    case TickStepEntertainment:
         entertainment_step(s);
         return;
-    case PHARAOH_TICK_BUILDING_DESIRABILITY:
+    case TickStepBuildingDesirability:
         building_desirability_step(s);
         return;
-    case PHARAOH_TICK_WAREHOUSE_STOCK:
+    case TickStepWarehouseStock:
         /* 0x0045AAA0 only rebuilds player 1's storage totals; the trade
            export/withdraw members are not reached from this step. */
         pharaoh_warehouse_update_stock(&s->warehouse);
         return;
-    case PHARAOH_TICK_LIFECYCLE:
+    case TickStepLifecycle:
         if (!tutorial_ready(s) || !lifecycle_bound_ok(s) || lifecycle_removes_monument(s)) break;
         names_load(s);
         pharaoh_building_update_lifecycle(&s->lifecycle);
         names_store(s);
         return;
-    case PHARAOH_TICK_FIRE_DAMAGE:
+    case TickStepFireDamage:
         if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
         pharaoh_city_update_fire_and_damage(&s->lifecycle);
         names_store(s);
         return;
-    case PHARAOH_TICK_BURNING_RUINS:
+    case TickStepBurningRuins:
         if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
         pharaoh_city_update_burning_ruins(&s->lifecycle);
         names_store(s);
         return;
-    case PHARAOH_TICK_HOUSE_EVOLVE:
+    case TickStepHouseEvolve:
         if (!tutorial_ready(s) || !house_bound_ok(s)) break;
         pharaoh_house_tick_evolve(&s->lifecycle);
         return;
-    case PHARAOH_TICK_FOOD:
+    case TickStepFood:
         if (!tutorial_ready(s)) break;
         pharaoh_city_update_food(&s->food_update);
         return;
-    case PHARAOH_TICK_CRIMINALS:
+    case TickStepCriminals:
         pharaoh_criminals_update(&s->criminals);
         return;
-    case PHARAOH_TICK_UNEMPLOYMENT:
+    case TickStepUnemployment:
         if (!s->messages_bound) break;
         pharaoh_city_labor_update_unemployment(&s->unemployment);
         return;
-    case PHARAOH_TICK_DEBT_BAILOUT:
+    case TickStepDebtBailout:
         if (bailout_step(s)) return;
         break;
-    case PHARAOH_TICK_TRADERS:
+    case TickStepTraders:
         if (traders_step(s)) return;
         break;
-    case PHARAOH_TICK_MONUMENTS:
+    case TickStepMonuments:
         if (monuments_step(s)) return;
         break;
-    case PHARAOH_TICK_LABOR_ASSIGN:
+    case TickStepLaborAssign:
         if (s->ferry.buildings == NULL || labor_reaches_ferry(s)) break;
         pharaoh_city_labor_assign_buildings(&s->labor, &s->ferry);
         return;
-    case PHARAOH_TICK_DOCK_WATER:
+    case TickStepDockWater:
         if (s->dock_access.river_entry_x == NULL) break;
         pharaoh_docks_refresh_water_access(&s->dock_access);
         return;
-    case PHARAOH_TICK_WATER_LIFTS:
+    case TickStepWaterLifts:
         if (s->lifts.work_list == NULL || s->lifts.lifts_disabled == NULL
                 || s->lifts.desirability == NULL || s->canals.world == NULL) break;
         pharaoh_water_lift_propagation_rebuild(&s->lifts, &s->lift_ops);
         return;
-    case PHARAOH_TICK_VEGETATION:
+    case TickStepVegetation:
         if (s->vegetation.land_base == NULL || s->land_routing.search_count == NULL) break;
         pharaoh_map_vegetation_grow_live(&s->vegetation);
         return;
-    case PHARAOH_TICK_LABOR_SHARES:
+    case TickStepLaborShares:
         pharaoh_city_labor_rebuild_building_shares(&s->labor);
         return;
-    case PHARAOH_TICK_SERVICE_DECAY:
+    case TickStepServiceDecay:
         pharaoh_map_service_visit_decay(&s->service_decay);
         return;
-    case PHARAOH_TICK_TAX_COLLECTOR_DECAY:
+    case TickStepTaxCollectorDecay:
         pharaoh_house_service_decay_tax_collector(buildings, highest_building(s));
         return;
-    case PHARAOH_TICK_RESET_COUNTERS: {
+    case TickStepResetCounters: {
         PharaohBuildingTick47Counters counters;
         memcpy(&counters, s->g.tick47, sizeof counters);
         pharaoh_building_reset_tick47_counters(&counters);
         memcpy(s->g.tick47, &counters, sizeof counters);
         return;
     }
-    case PHARAOH_TICK_DAY:
+    case TickStepDay:
         pharaoh_game_day_tick(&s->day, &s->day_ops);
         return;
     default:
