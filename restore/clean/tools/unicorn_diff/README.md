@@ -38,7 +38,10 @@ function map's `native_callees`) are stubbed on both sides with identical
 deterministic return values (valid scratch pointers for pointer returns);
 native CRT, x87 helpers and no-op routines run for real. The native ABI
 (callee stack cleanup, `ecx`/`edx` receivers) is detected with Capstone;
-`spec.json` overrides fixed thiscall receivers.
+`spec.json` overrides fixed thiscall receivers and may name the `header` of a
+function-map entry that has none. A scalar context field with an address
+comment (`int32_t screen_width; /* 0x00E38DB0 */`) is loaded from that global
+at call time, after the case state is written, as the native reads it.
 
 Compared per case: the return value in the C return type's width, every byte
 written outside the stack and DLL, the ordered stubbed calls and the callback
