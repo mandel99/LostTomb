@@ -6,7 +6,8 @@ _Static_assert(offsetof(PharaohHouseEconomyRecord,level)==0x12,"house level WORD
 _Static_assert(offsetof(PharaohHouseEconomyRecord,population)==0x1c,"population WORD");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,primary_input)==0x3c,"primary input WORD");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,well)==0x3f,"well BYTE");
-_Static_assert(offsetof(PharaohHouseEconomyRecord,dentist)==0x4d,"dentist BYTE");
+_Static_assert(offsetof(PharaohHouseEconomyRecord,dentist)==0x75,"dentist BYTE");
+_Static_assert(offsetof(PharaohHouseEconomyRecord,courthouse)==0x70,"courthouse BYTE");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,food)==0x54,"food WORDs");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,beer)==0x64,"beer WORD");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,entertainment)==0x80,"signed coverage BYTEs");

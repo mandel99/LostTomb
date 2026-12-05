@@ -169,7 +169,7 @@ typedef struct PharaohBuildingTypeRecord {
     };
     int32_t orders_view;
     union { uint8_t reserved_e0[0xfc - 0xe0];
-        struct { int32_t native_e0,native_e4,house_malaria_risk,native_ec,native_f0,health_distance_4,health_distance_40000; };
+        struct { int32_t native_e0,native_e4,house_malaria_risk,house_plague_distance,native_f0,health_distance_4,health_distance_40000; };
     };
     int32_t house_plague_risk;
     uint8_t reserved_100[4];

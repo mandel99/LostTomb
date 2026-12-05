@@ -90,7 +90,7 @@ static void evolve(PharaohHouseEvolveContext *c, int merge, Devolve down, int32_
     }
 }
 
-void pharaoh_house_evolve_10(void *context)
+void HouseCheckEvolutions10(void *context)
 {
     PharaohHouseEvolveContext *c = context;
     if (population(c) <= 0) return;
@@ -99,33 +99,33 @@ void pharaoh_house_evolve_10(void *context)
     if (evaluate(c, 1) != 0 && *c->status != -1) c->change_type(c->user, *c->house_id, 11);
 }
 
-void pharaoh_house_evolve_11(void *context)
+void HouseCheckEvolutions11(void *context)
 {
     PharaohHouseEvolveContext *c = context;
     if (population(c) <= 0) return;
     evolve(c, 1, DEVOLVE_TYPE, 10, EVOLVE_TYPE, 12);
 }
 
-void pharaoh_house_evolve_12(void *c) { evolve(c, 1, DEVOLVE_TYPE, 11, EVOLVE_TYPE, 13); }
-void pharaoh_house_evolve_13(void *c) { evolve(c, 1, DEVOLVE_TYPE, 12, EVOLVE_TYPE, 14); }
-void pharaoh_house_evolve_14(void *c) { evolve(c, 1, DEVOLVE_TYPE, 13, EVOLVE_TYPE, 15); }
-void pharaoh_house_evolve_15(void *c) { evolve(c, 1, DEVOLVE_TYPE, 14, EVOLVE_TYPE, 16); }
-void pharaoh_house_evolve_16(void *c) { evolve(c, 1, DEVOLVE_TYPE, 15, EVOLVE_TYPE, 17); }
-void pharaoh_house_evolve_17(void *c) { evolve(c, 1, DEVOLVE_TYPE, 16, EVOLVE_TYPE, 18); }
-void pharaoh_house_evolve_18(void *c) { evolve(c, 1, DEVOLVE_TYPE, 17, EVOLVE_TYPE, 19); }
-void pharaoh_house_evolve_19(void *c) { evolve(c, 1, DEVOLVE_TYPE, 18, EVOLVE_2X2, 0); }
-void pharaoh_house_evolve_20(void *c) { evolve(c, 0, DEVOLVE_SPLIT_2X2, 0, EVOLVE_TYPE, 21); }
-void pharaoh_house_evolve_21(void *c) { evolve(c, 0, DEVOLVE_TYPE, 20, EVOLVE_TYPE, 22); }
-void pharaoh_house_evolve_22(void *c) { evolve(c, 0, DEVOLVE_TYPE, 21, EVOLVE_TYPE, 23); }
-void pharaoh_house_evolve_23(void *c) { evolve(c, 0, DEVOLVE_TYPE, 22, EVOLVE_3X3, 0); }
-void pharaoh_house_evolve_24(void *c) { evolve(c, 0, DEVOLVE_SHRINK_3X3, 0, EVOLVE_TYPE, 25); }
-void pharaoh_house_evolve_25(void *c) { evolve(c, 0, DEVOLVE_TYPE, 24, EVOLVE_TYPE, 26); }
-void pharaoh_house_evolve_26(void *c) { evolve(c, 0, DEVOLVE_TYPE, 25, EVOLVE_TYPE, 27); }
-void pharaoh_house_evolve_27(void *c) { evolve(c, 0, DEVOLVE_TYPE, 26, EVOLVE_4X4, 0); }
-void pharaoh_house_evolve_28(void *c) { evolve(c, 0, DEVOLVE_SHRINK_4X4, 0, EVOLVE_TYPE, 29); }
+void HouseCheckEvolutions12(void *c) { evolve(c, 1, DEVOLVE_TYPE, 11, EVOLVE_TYPE, 13); }
+void HouseCheckEvolutions13(void *c) { evolve(c, 1, DEVOLVE_TYPE, 12, EVOLVE_TYPE, 14); }
+void HouseCheckEvolutions14(void *c) { evolve(c, 1, DEVOLVE_TYPE, 13, EVOLVE_TYPE, 15); }
+void HouseCheckEvolutions15(void *c) { evolve(c, 1, DEVOLVE_TYPE, 14, EVOLVE_TYPE, 16); }
+void HouseCheckEvolutions16(void *c) { evolve(c, 1, DEVOLVE_TYPE, 15, EVOLVE_TYPE, 17); }
+void HouseCheckEvolutions17(void *c) { evolve(c, 1, DEVOLVE_TYPE, 16, EVOLVE_TYPE, 18); }
+void HouseCheckEvolutions18(void *c) { evolve(c, 1, DEVOLVE_TYPE, 17, EVOLVE_TYPE, 19); }
+void HouseCheckEvolutions19(void *c) { evolve(c, 1, DEVOLVE_TYPE, 18, EVOLVE_2X2, 0); }
+void HouseCheckEvolutions20(void *c) { evolve(c, 0, DEVOLVE_SPLIT_2X2, 0, EVOLVE_TYPE, 21); }
+void HouseCheckEvolutions21(void *c) { evolve(c, 0, DEVOLVE_TYPE, 20, EVOLVE_TYPE, 22); }
+void HouseCheckEvolutions22(void *c) { evolve(c, 0, DEVOLVE_TYPE, 21, EVOLVE_TYPE, 23); }
+void HouseCheckEvolutions23(void *c) { evolve(c, 0, DEVOLVE_TYPE, 22, EVOLVE_3X3, 0); }
+void HouseCheckEvolutions24(void *c) { evolve(c, 0, DEVOLVE_SHRINK_3X3, 0, EVOLVE_TYPE, 25); }
+void HouseCheckEvolutions25(void *c) { evolve(c, 0, DEVOLVE_TYPE, 24, EVOLVE_TYPE, 26); }
+void HouseCheckEvolutions26(void *c) { evolve(c, 0, DEVOLVE_TYPE, 25, EVOLVE_TYPE, 27); }
+void HouseCheckEvolutions27(void *c) { evolve(c, 0, DEVOLVE_TYPE, 26, EVOLVE_4X4, 0); }
+void HouseCheckEvolutions28(void *c) { evolve(c, 0, DEVOLVE_SHRINK_4X4, 0, EVOLVE_TYPE, 29); }
 
 /* Top level: no next-level re-check; both outcomes select type 28. */
-void pharaoh_house_evolve_29(void *context)
+void HouseCheckEvolutions29(void *context)
 {
     PharaohHouseEvolveContext *c = context;
     if (c->refresh_image(c->user) != 0) return;
@@ -139,10 +139,10 @@ void pharaoh_house_evolve_29(void *context)
 
 void (*const pharaoh_house_evolve_by_type[30])(void *context) = {
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-    pharaoh_house_evolve_10, pharaoh_house_evolve_11, pharaoh_house_evolve_12,
-    pharaoh_house_evolve_13, pharaoh_house_evolve_14, pharaoh_house_evolve_15,
-    pharaoh_house_evolve_16, pharaoh_house_evolve_17, pharaoh_house_evolve_18,
-    pharaoh_house_evolve_19, pharaoh_house_evolve_20, pharaoh_house_evolve_21,
-    pharaoh_house_evolve_22, pharaoh_house_evolve_23, pharaoh_house_evolve_24,
-    pharaoh_house_evolve_25, pharaoh_house_evolve_26, pharaoh_house_evolve_27,
-    pharaoh_house_evolve_28, pharaoh_house_evolve_29};
+    HouseCheckEvolutions10, HouseCheckEvolutions11, HouseCheckEvolutions12,
+    HouseCheckEvolutions13, HouseCheckEvolutions14, HouseCheckEvolutions15,
+    HouseCheckEvolutions16, HouseCheckEvolutions17, HouseCheckEvolutions18,
+    HouseCheckEvolutions19, HouseCheckEvolutions20, HouseCheckEvolutions21,
+    HouseCheckEvolutions22, HouseCheckEvolutions23, HouseCheckEvolutions24,
+    HouseCheckEvolutions25, HouseCheckEvolutions26, HouseCheckEvolutions27,
+    HouseCheckEvolutions28, HouseCheckEvolutions29};

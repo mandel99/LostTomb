@@ -15,16 +15,16 @@ typedef struct PharaohHouseEconomyRecord {
     uint8_t reserved_036[6];
     int16_t primary_input;
     uint8_t reserved_03e,well;
-    uint8_t reserved_040[6],physician,reserved_047;
-    uint8_t courthouse,reserved_049,school,library,reserved_04c,dentist;
-    uint8_t reserved_04e[4];
+    uint8_t reserved_040[0x52-0x40];
     uint16_t unsupported_food;
     union {
         struct { int16_t food[8],beer,pottery,linen,jewelry;
             uint8_t juggler,musician; };
         int16_t market_stock[13]; /* [0] is native market index-1. */
     };
-    uint8_t reserved_06e[0x7e-0x6e],merge_state,reserved_07f;
+    /* Service coverage, as 0x00453B40 and 0x00454190 read it (0x6E..0x75). */
+    uint8_t physician,dancer,courthouse,senet,school,library,reserved_074,dentist;
+    uint8_t reserved_076[0x7e-0x76],merge_state,reserved_07f;
     int8_t entertainment,education,health,religion;
     uint8_t reserved_084,evolve_text,reserved_086[0x9e-0x86];
     int16_t pottery_demand,jewelry_demand,linen_demand,beer_demand;
@@ -60,10 +60,10 @@ uint32_t pharaoh_house_market_supply(const PharaohHouseEconomyContext *,int32_t 
 /* OriginEA60AC; actual DWORD resource totals, one49D8 bank per player. */
 typedef struct PharaohGranaryResourceBank { uint32_t words[0x49d8/4]; }
     PharaohGranaryResourceBank;
-int32_t pharaoh_granary_remove_resource(volatile PharaohHouseEconomyRecord *,
-    volatile PharaohGranaryResourceBank *,int32_t player,int32_t building,
+int32_t pharaoh_granary_remove_resource(volatile PharaohHouseEconomyRecord *buildings,
+    volatile PharaohGranaryResourceBank *banks,int32_t player,int32_t building,
     int32_t resource,int32_t amount);
-int32_t pharaoh_building_recruiter_add_input(volatile PharaohHouseEconomyRecord *,
+int32_t pharaoh_building_recruiter_add_input(volatile PharaohHouseEconomyRecord *buildings,
     int32_t building,int32_t amount,int32_t resource);
 
 #endif

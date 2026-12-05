@@ -30,9 +30,9 @@ typedef struct PharaohDiseaseUpdateContext {
 
 void pharaoh_city_health_plague_spread(PharaohDiseaseUpdateContext *context,
     int32_t x, int32_t y);
-void pharaoh_city_health_malaria(PharaohDiseaseUpdateContext *context,
+void HouseSpreadMalaria(PharaohDiseaseUpdateContext *context,
     int32_t building_id);
-uint32_t pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *context,
+void pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *context,
     int32_t building_id);
 void pharaoh_city_health_decrease_plague_distance(PharaohDiseaseUpdateContext *context);
 void pharaoh_city_health_post_disease_messages(PharaohDiseaseUpdateContext *context);

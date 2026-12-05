@@ -62,28 +62,29 @@ void pharaoh_city_health_plague_spread(PharaohDiseaseUpdateContext *c,
     }while(row<=bottom);
 }
 
-void pharaoh_city_health_malaria(PharaohDiseaseUpdateContext *c,int32_t building_id)
+void HouseSpreadMalaria(PharaohDiseaseUpdateContext *c,int32_t building_id)
 {
     c->infect_house(c->user_data,building_id);
     *c->malaria_house=building_id;*c->malaria_pending=1;
 }
 
-uint32_t pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *c,
+/* The native returns AL (0 or 1); its only caller, 0x004E826D, ignores it. */
+void pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *c,
     int32_t building_id)
 {
     PharaohBuildingTypeRecord *source=&c->buildings[building_id],*b;
-    int32_t radius,left,right,top,bottom,row,column,tile,gap,id,dx,dy,result;
+    int32_t radius,left,right,top,bottom,row,column,tile,gap,id,dx,dy;
     uint32_t month;
     c->infect_house(c->user_data,building_id);*c->disease_pending=1;*c->disease_house=building_id;
     radius=(100-*(const int32_t *)((const uint8_t *)c->city_health+*c->current_player*PLAYER_STRIDE))/20;
     month=*c->current_month;
     if(month==9u||month==10u||month==11u)++radius;
-    if(radius<1)return month&UINT32_C(0xffffff00);if(radius>4)radius=4;
+    if(radius<1)return;if(radius>4)radius=4;
     left=source->x-radius;right=source->x+radius;top=source->y-radius;bottom=source->y+radius;
     if(left<0)left=0;if(top<0)top=0;
     if(right>=*c->map_width)right=*c->map_width-1;
     if(bottom>=*c->map_height)bottom=*c->map_height-1;
-    tile=*c->map_origin+top*228+left;gap=227+left-right;result=top;
+    tile=*c->map_origin+top*228+left;gap=227+left-right;
     for(row=top;row<=bottom;++row){
         for(column=left;column<=right;++column,++tile){
             id=c->building_grid[tile];b=&c->buildings[id];
@@ -92,9 +93,8 @@ uint32_t pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *c,
                 b->native_f0=dx>dy?dx:dy;
             }
         }
-        tile+=gap;result=row;
+        tile+=gap;
     }
-    return ((uint32_t)result&UINT32_C(0xffffff00))|1u;
 }
 
 void pharaoh_city_health_decrease_plague_distance(PharaohDiseaseUpdateContext *c)
@@ -103,9 +103,10 @@ void pharaoh_city_health_decrease_plague_distance(PharaohDiseaseUpdateContext *c
     if(*c->highest_building_id<1)return;
     do{
         b=&c->buildings[id];
-        if((uint8_t)b->building_type!=0u&&b->native_15!=0u&&b->walker_id2!=0){
-            value=(uint32_t)b->house_plague_risk;
-            if(value!=0u){b->house_plague_risk=(int32_t)--value;if(value==0u)c->infect_house(c->user_data,id);}
+        /* 0x00430265: state, house size and population gate the countdown at +0xEC. */
+        if(b->state!=0u&&b->house_size!=0u&&b->house_population!=0){
+            value=(uint32_t)b->house_plague_distance;
+            if(value!=0u){b->house_plague_distance=(int32_t)--value;if(value==0u)c->infect_house(c->user_data,id);}
         }
         ++id;
     }while(id<=*c->highest_building_id);

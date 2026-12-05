@@ -20,7 +20,7 @@ void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
             if(b->house_malaria_risk==1000) {
                 pharaoh_city_health_spread_plague(c->disease,id);
                 p=player(c);p->plague_house_count=add32(p->plague_house_count,1);
-            } else if(b->house_plague_risk==1000) pharaoh_city_health_malaria(c->disease,id);
+            } else if(b->house_plague_risk==1000) HouseSpreadMalaria(c->disease,id);
             uint8_t *v=raw(b);
             int32_t score=(v[0x78]?25:0)+(v[0x6e]?15:0)+(v[0x7f]?10:0)+(v[0x7f]>1?5:0)+(v[0x7f]>2?5:0)+(v[0x7f]&&v[0x6e]?40:0);
             /* 0056F7D4 holds binary32 0x3c23d70a; exact promotion to double. */
