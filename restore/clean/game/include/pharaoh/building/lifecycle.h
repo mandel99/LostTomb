@@ -428,7 +428,7 @@ typedef struct PharaohLifecycleContext {
 } PharaohLifecycleContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
-int32_t pharaoh_dynamic_queue_remove_value(PharaohDynamicQueueHeader *queue, int32_t value); /* 0x004F6950 */
+uint8_t pharaoh_dynamic_queue_remove_value(PharaohDynamicQueueHeader *queue, int32_t value); /* 0x004F6950 */
 uint8_t pharaoh_walker_leave_dock_queue(PharaohLifecycleContext *c, int32_t walker_id);       /* 0x004A43A0 */
 void pharaoh_walker_delete(PharaohLifecycleContext *c, int32_t walker_id);                    /* 0x004B4980 */
 void pharaoh_monument_unlink(PharaohLifecycleContext *c, int32_t building_id);                /* 0x004F4AE0 */

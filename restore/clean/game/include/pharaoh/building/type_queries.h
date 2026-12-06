@@ -484,9 +484,10 @@ void pharaoh_building_clear_all(
 void pharaoh_city_locusts_start(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t *countdown);
-void pharaoh_city_victory_update_win_houses(
+void VictoryUpdateWinHouseCount(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t threshold, int32_t *win_house_count);
+    const int32_t *win_house_level /* 0x00784C38 */,
+    int32_t *win_house_count /* 0x00EADB28 */);
 int32_t pharaoh_building_lift_has_water(
     const PharaohBuildingTypeRecord *buildings, int32_t id,
     const uint32_t *terrain, const int32_t first_offsets[4],

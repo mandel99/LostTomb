@@ -29,7 +29,7 @@ PharaohPercentageScaleStatus pharaoh_advisors_initialize(
     status=pharaoh_city_ratings_prosperity_explanation(c->prosperity);
     if(status!=PHARAOH_PERCENTAGE_SCALE_VALUE) return status;
     pharaoh_city_ratings_kingdom_explanation(c->kingdom);
-    pharaoh_city_victory_update_win_houses(c->buildings,
-        *c->win_house_threshold,c->win_house_count);
+    VictoryUpdateWinHouseCount(c->buildings,
+        c->win_house_threshold,c->win_house_count);
     return PHARAOH_PERCENTAGE_SCALE_VALUE;
 }

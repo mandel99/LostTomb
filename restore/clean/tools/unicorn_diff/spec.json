@@ -214,5 +214,17 @@
   "0x004E3280": {"scratch": ["selection", "font", "glyph_map", "current_glyph", "problem_messages", "roads"]},
   "0x004E6070": {"params": {"small_spots": "0x00586B08", "large_spots": "0x0058FE48"}},
   "0x004E9680": {"params": {"editor_active": "0x00605A3C"}},
+  "0x004F6AD0": {"params": {"win_house_level": "0x00784C38", "win_house_count": "0x00EADB28"}, "real": ["0x004EA280"]},
+  "0x004F6620": {"real": ["0x004F65F0"]},
+  "0x004F4A80": {"params": {"monument_building_ids": "0x00EA5FAC+0x49D8*[0x00EAAC28]"}, "ranges": {"slot": [0, 2]}},
+  "0x004F5770": {"params": {"available_amounts": "0x00EA6160+0x49D8*[0x00EAAC28]", "blocked_resources": "0x00EA42F8+0x49D8*[0x00EAAC28]"}, "ranges": {"resource": [0, 36]}},
+  "0x004FA8C0": {"params": {"climate_prey": "0x005E4C20", "scenario_climate": "0x00784CB0", "images": "=&(PharaohWalkerPortraitImages){*(int32_t *)0x00F55C7C, *(int32_t *)0x00F55C84, *(int32_t *)0x00F55C8C, *(int32_t *)0x00F571EC}"}, "ranges": {"walker_id": [1, 1999]}},
+  "0x004F2720": {"params": {"pyramid_style": "=*(uint32_t *)0x005E4EF4", "regular_pairs": "0x005F5F38", "style_five_pairs": "0x005F5D58"}},
+  "0x004F2190": {"params": {"segments": "0x005F5CA8"}},
+  "0x004F27B0": {"params": {"pyramid_style": "=*(uint32_t *)0x005E4EF4", "regular_pairs": "0x005F5F38", "style_five_pairs": "0x005F5D58", "frontier_parts": "0x00EAAC44", "frontier_count": "=*(int32_t *)0x00EAAF58"}},
+  "0x004F28B0": {"params": {"pyramid_style": "=*(uint32_t *)0x005E4EF4", "regular_pairs": "0x005F5F38", "style_five_pairs": "0x005F5D58", "frontier_parts": "0x00EAAC44", "frontier_count": "=*(int32_t *)0x00EAAF58"}},
+  "0x004F3000": {"params": {"pyramid_style": "=*(int32_t *)0x005E4EF4", "mastaba_first_part_by_size": "0x005F5498", "pyramid_first_part_by_size": "0x005F3878"}},
+  "0x004F0AB0": {"params": {"orientation": "0x00BCA2E0", "map_origin_x": "0x0070E414", "map_origin_y": "0x0070E418"}},
+  "0x004F08C0": {"params": {"pyramid_style": "=*(int32_t *)0x005E4EF4", "tile_pixel_width": "=*(int32_t *)0x0070E45C", "tile_pixel_height": "=*(int32_t *)0x0070E44C", "view_orientation": "=*(int32_t *)0x00BCA2E0", "tables": "=&(PharaohMonumentCoordinateTables){(const int32_t *)0x005E68F8, (const int32_t *)0x005E4EF8, (const int32_t *)0x005E6578, (const int32_t *)0x005F5618, (const int32_t *)0x005F57C8, (const int32_t *)0x005F5BF8}"}},
   "0x004883D0": {"real": ["0x004CDE60"], "params": {"maximum_progress": "=*(volatile int32_t *)(uintptr_t)0x00BCA34Cu"}}
 }

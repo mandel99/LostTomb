@@ -127,8 +127,10 @@ void pharaoh_minimap_calculate_projection_origin(
     int32_t width, int32_t height,
     int32_t *origin_x, int32_t *origin_y);
 void pharaoh_city_view_tile_from_screen(
-    const PharaohCityProjectionLookup *projection,int32_t x,int32_t y,
-    int32_t *row,int32_t *column); /* 004F0AB0 */
+    const int32_t *orientation /* 0x00BCA2E0 */,
+    const int32_t *map_origin_x /* 0x0070E414 */,
+    const int32_t *map_origin_y /* 0x0070E418 */,
+    int32_t x,int32_t y,int32_t *row,int32_t *column); /* 004F0AB0 */
 void pharaoh_city_view_tile_to_pixel(
     const PharaohCityViewState *state,
     const PharaohCityProjectionLookup *projection,

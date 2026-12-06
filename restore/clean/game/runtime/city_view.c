@@ -197,15 +197,16 @@ void pharaoh_city_view_calculate_lookup(PharaohCityViewContext *context,
 /* Complete native 004F0AB0 view-grid inverse. The original map starts are
  * reset to zero by 004F0400 before this helper can be used. */
 void pharaoh_city_view_tile_from_screen(
-    const PharaohCityProjectionLookup *p,int32_t x,int32_t y,
+    const int32_t *orientation,const int32_t *map_origin_x,
+    const int32_t *map_origin_y,int32_t x,int32_t y,
     int32_t *row,int32_t *column)
 {
     int32_t cx,cy,a,b,d,e;
-    switch(p->orientation){
-    case 0:cy=230;cx=p->map_origin_y*2+1;a=-1;b=1;d=1;e=1;break;
-    case 2:cx=230;cy=p->map_origin_x*2+1;a=1;b=-1;d=1;e=1;break;
-    case 4:cy=230;cx=455-p->map_origin_y*2;a=1;b=-1;d=-1;e=-1;break;
-    default:cx=230;cy=455-p->map_origin_y*2;a=-1;b=1;d=-1;e=-1;break;
+    switch(*orientation){
+    case 0:cy=230;cx=*map_origin_y*2+1;a=-1;b=1;d=1;e=1;break;
+    case 2:cx=230;cy=*map_origin_x*2+1;a=1;b=-1;d=1;e=1;break;
+    case 4:cy=230;cx=455-*map_origin_y*2;a=1;b=-1;d=-1;e=-1;break;
+    default:cx=230;cy=455-*map_origin_y*2;a=-1;b=1;d=-1;e=-1;break;
     }
     const int32_t c=((y-cy)*d-(x-cx)*a)/(e*d-a*b);
     *column=c;*row=(x-c*b-cx)/d;
@@ -219,7 +220,8 @@ void pharaoh_city_view_tile_to_pixel(const PharaohCityViewState *s,
     int32_t value=p->cells[(size_t)s->camera_y*PHARAOH_CITY_PROJECTION_HEIGHT+
         (size_t)s->camera_x],row,column;
     if(value<INT32_C(0x0fff0000)){column=value%PHARAOH_CITY_MAP_WIDTH;row=value/PHARAOH_CITY_MAP_WIDTH;}
-    else pharaoh_city_view_tile_from_screen(p,s->camera_y,s->camera_x*2+1,&row,&column);
+    else pharaoh_city_view_tile_from_screen(&p->orientation,&p->map_origin_x,
+        &p->map_origin_y,s->camera_y,s->camera_x*2+1,&row,&column);
     y=bounds->minimum_y-row+y;x=bounds->minimum_x-column+x;
     const int32_t half_width=s->viewport.tile_half_width+1;
     switch(p->orientation){

@@ -473,7 +473,7 @@ void pharaoh_info_draw_walker(const PharaohInfoWalkerContentContext *c,int32_t w
     if(type==91)type=f->resource_id;
     u->window->help_id=42;
     int32_t image=pharaoh_building_info_walker_big_image(u->walkers,u->buildings,
-        c->portrait_scripts,c->portrait_images,(uint8_t)*c->portrait_codes->selected_scenario,walker);
+        c->portrait_scripts,c->portrait_images,c->portrait_codes->selected_scenario,walker);
     pharaoh_info_layout_draw_border(c->content->drawing->layout,0,w->x+24,w->y+102,
         (w->width_blocks-3)*16,122,0,w->x,w->y);
     const int32_t own_type=f->type;

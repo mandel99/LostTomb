@@ -14,7 +14,7 @@ typedef struct PharaohLaborerJobContext {
     PharaohWalkerQueryRecord *walkers;
     const int32_t *ramp_counts;                /* 0x00570070 */
     const PharaohPyramidRampEntry (*ramps)[48]; /* 0x005F3878 */
-    const int32_t *mastaba_first_part_by_size, *pyramid_first_part_by_size; /* 0x004F3000 tables */
+    const int32_t *mastaba_first_part_by_size, *pyramid_first_part_by_size; /* 0x005F5498, 0x005F3878 */
     const PharaohScenarioPlayerRuntime *players;
     const int32_t *current_player;
     const PharaohAbuSimbelWorkEntry *obelisk_single_entries; /* 0x00586B08, 10 rows, type 0xCF */

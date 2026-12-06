@@ -100,11 +100,13 @@ enum {
 
 /* Complete C translation of Pharaoh.exe 0x004F08C0. */
 void pharaoh_monument_part_coordinates(
-    const PharaohBuildingTypeRecord *building, int32_t step,
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
+    int32_t step,
     int32_t pyramid_style, int32_t tile_pixel_width,
     int32_t tile_pixel_height, int32_t view_orientation,
     const PharaohMonumentCoordinateTables *tables, int32_t *x, int32_t *y)
 {
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
     const uint8_t *record = (const uint8_t *)building;
     int32_t tier, height, index, orientation, rotation, slot;
     if (step < 1) {

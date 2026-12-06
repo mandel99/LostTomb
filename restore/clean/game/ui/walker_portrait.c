@@ -26,7 +26,7 @@ int32_t pharaoh_building_info_walker_big_image(
     const PharaohBuildingTypeRecord *buildings,
     const PharaohClimatePreyRecord climate_prey[3],
     const PharaohWalkerPortraitImages *images,
-    int32_t scenario_climate, int32_t walker_id)
+    const uint32_t *scenario_climate, int32_t walker_id)
 {
     const PharaohWalkerQueryRecord *const walker = &walkers[walker_id];
     const int32_t type = walker->type;
@@ -37,7 +37,7 @@ int32_t pharaoh_building_info_walker_big_image(
         return priest_portrait(buildings, walker->building_id, type, images);
     case 0x1e: return images->big_people + 0x1d;
     case 0x49:
-        switch (climate_prey[(uint8_t)scenario_climate].walker_type) {
+        switch (climate_prey[(uint8_t)*scenario_climate].walker_type) {
         case 0x44: return images->big_people_3;
         case 0x45: return images->big_people_2;
         case 0x46: return images->big_people + type;

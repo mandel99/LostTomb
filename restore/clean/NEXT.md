@@ -42,6 +42,33 @@ reference/reference (now reference), `src/input/scroll.cpp`, read only:
 - no side: 8
 West wins over east when both are set, in both.
 
+## Batch 20 against reference (2026-12-06, Unicorn batch 20)
+
+Fix found by Unicorn: pharaoh_laborer_pyramid_set_layout_target (0x004F3000)
+indexed the first-part tables one DWORD per size. The native tables hold one
+layout row per size: 0x80 bytes for the mastaba (0x005F5498, style 5) and
+0x3C0 bytes for the pyramid (0x005F3878). Fixed. The function now matches
+the native in 55 of 55 cases.
+
+Now bound to native globals:
+- The pyramid pair and segment tables 0x005F5F38, 0x005F5D58 and 0x005F5CA8,
+  and the frontier parts 0x00EAAC44 with their count 0x00EAAF58.
+- The pyramid style 0x005E4EF4.
+- The walker portrait images 0x00F55C7C, 0x00F55C84, 0x00F55C8C and
+  0x00F571EC, the climate 0x00784CB0, and the prey table 0x005E4C20.
+- The map origin 0x0070E414/18 and the orientation 0x00BCA2E0.
+
+Compared with reference/reference (now reference), read only:
+- VictoryUpdateWinHouseCount (0x004F6AD0) caches the house count for the win
+  level (0x00784C38) in 0x00EADB28 when the advisors open. reference
+  computes it on demand in `victory_state_t::is_housing_condition_met`
+  (`src/city/victory.cpp`) and has no cached copy.
+- pharaoh_city_view_tile_from_screen (0x004F0AB0) inverts the isometric
+  projection with fixed constants per orientation: centre 230, and
+  455 - 2 * origin for the turned views. reference's `screen_to_tile`
+  (`src/graphics/view/lookup.cpp`) reads a precomputed table
+  (SCREENTILE_TO_MAPPOINT_LOOKUP) and has no inverse formula.
+
 ## Batch 19 against reference (2026-12-06, Unicorn batch 19)
 
 Compared with reference/reference (now reference), read only:

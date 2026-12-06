@@ -23,12 +23,12 @@ void pharaoh_city_locusts_start(
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004F6AD0. */
-void pharaoh_city_victory_update_win_houses(
+void VictoryUpdateWinHouseCount(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    int32_t threshold, int32_t *win_house_count)
+    const int32_t *win_house_level, int32_t *win_house_count)
 {
     *win_house_count =
-        LevelMapGetHouseCountForLevel(buildings, threshold);
+        LevelMapGetHouseCountForLevel(buildings, *win_house_level);
 }
 
 
@@ -1628,8 +1628,11 @@ int32_t pharaoh_laborer_pyramid_set_layout_target(
 {
     const int32_t root_id = building_id - buildings[building_id].subtype;
     const uint8_t size = buildings[root_id].pyramid_size_variant;
+    /* The tables hold one layout row per size: 0x80 bytes for the mastaba
+       (style 5), 0x3C0 bytes for the pyramid. The first DWORD is the part. */
     const int32_t part = pyramid_style == 5 ?
-        mastaba_first_part_by_size[size] : pyramid_first_part_by_size[size];
+        mastaba_first_part_by_size[size * (0x80 / 4)] :
+        pyramid_first_part_by_size[size * (0x3c0 / 4)];
     const int32_t target_id = root_id + part;
     PharaohWalkerQueryRecord *walker = &walkers[walker_id];
     const PharaohBuildingTypeRecord *target = &buildings[target_id];

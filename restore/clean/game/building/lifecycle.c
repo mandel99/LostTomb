@@ -27,8 +27,9 @@ static PharaohLifecycleCity *current_city(const PharaohLifecycleContext *c)
     return &c->cities[*c->current_player];
 }
 
-/* 0x004F6950 (__thiscall): remove the first occurrence of value. */
-int32_t pharaoh_dynamic_queue_remove_value(PharaohDynamicQueueHeader *queue, int32_t value)
+/* 0x004F6950 (__thiscall): remove the first occurrence of value. The
+   native returns its result in AL only. */
+uint8_t pharaoh_dynamic_queue_remove_value(PharaohDynamicQueueHeader *queue, int32_t value)
 {
     int32_t index = queue->head;
     int32_t scanned = 0;
