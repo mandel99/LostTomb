@@ -1240,8 +1240,10 @@ Order (C body availability first); tick when pushed:
        each royal tomb (types 229/234/235/236, progress 0x00545740/0x00558BE0/0x00555E80/
        0x0054F470 = 0x00546790 with 9/10/21/31 parts) at 100 percent as stage 1, redraws it
        (0x005468D0; parts with subtype != 0 only redraw) and refreshes the map (0x004DEA50,
-       no C yet). Still open: the host of window 0x4C, and whether 0x00537940/0x00537A50 (C named
-       player_portrait_panel / objective_panel) are this dialog's background/foreground.
+       no C yet). Still open: the host of window 0x4C and a mission that reaches it. The background 0x00537940
+       (panel 30x15, resource image F571FC + resource, title 0xC7:10) is now
+       MonumentsOverseerBurialGoodsDrawBackground; it was named player_portrait_panel.
+       The foreground 0x00537A50 is still pharaoh_objective_panel_draw_live.
 6. [x] 0x50 god help: 0x00538850 alone over the page (no 0x00520F40, no foreground);
        `pharaoh_windows_city_ui_draw_god_help`; opened by 0x0040D1A0 from the religion god rows
        5C59E8; right click -> 7. Verified (Ra text, back to page 11). The mission runtime no

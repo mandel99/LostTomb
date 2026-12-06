@@ -9,13 +9,13 @@
 #include "pharaoh/rendering/image_draw.h"
 _Static_assert(sizeof(PharaohEmpireCityRecord)==106,"city stride");
 _Static_assert(offsetof(PharaohEmpireCityRecord,is_sea_trade)==0x58,"route kind offset");
-typedef struct PharaohLivePanelPlayer {
+typedef struct PharaohBurialGoodsPlayer {
     uint8_t reserved[0x297c];
-    int32_t portrait_index;
+    int32_t burial_resource;
     uint8_t tail[0x49d8-0x2980];
-} PharaohLivePanelPlayer;
-_Static_assert(offsetof(PharaohLivePanelPlayer,portrait_index)==0x297c,"portrait offset");
-_Static_assert(sizeof(PharaohLivePanelPlayer)==0x49d8,"player stride");
+} PharaohBurialGoodsPlayer;
+_Static_assert(offsetof(PharaohBurialGoodsPlayer,burial_resource)==0x297c,"burial resource offset");
+_Static_assert(sizeof(PharaohBurialGoodsPlayer)==0x49d8,"player stride");
 typedef struct PharaohLiveMenuRect {
     union { PharaohMenuRect bounds; int16_t rect[4]; };
     uint8_t reserved[20];
@@ -30,14 +30,14 @@ typedef struct PharaohLiveMenuPanels {
     const PharaohInfoLayoutDrawContext *layout;
     const PharaohBitmapTextCatalogWrappedNativeContext *wrapped;
 } PharaohLiveMenuPanels;
-typedef struct PharaohLivePlayerPanel {
+typedef struct PharaohBurialGoodsPanel {
     PharaohLiveMenuPanels ui;
-    const PharaohLivePanelPlayer *players; /* 0x00EA1870 */
+    const PharaohBurialGoodsPlayer *players; /* 0x00EA1870 */
     const int32_t *current_player; /* 0x00EAAC28 */
     const int32_t *panel_x,*panel_y; /* 0x00F53F0C, 0x00F53F08 */
-    const int32_t *portrait_base; /* 0x00F571FC */
+    const int32_t *resource_image_base; /* 0x00F571FC */
     PharaohImageDrawContext *drawing;
-} PharaohLivePlayerPanel;
+} PharaohBurialGoodsPanel;
 typedef struct PharaohLiveMenuList {
     PharaohLiveMenuPanels ui;
     const int32_t *display_mode; /* 0x00E38E68 */
@@ -47,7 +47,7 @@ typedef struct PharaohLiveMenuList {
     const PharaohLabelRenderer *labels;
     const PharaohMenuRenderer *menu;
 } PharaohLiveMenuList;
-void pharaoh_ui_player_portrait_panel_draw(const PharaohLivePlayerPanel *c); /* 0x00537940 */
+void MonumentsOverseerBurialGoodsDrawBackground(const PharaohBurialGoodsPanel *c); /* 0x00537940 */
 void pharaoh_ui_menu_list_draw(const PharaohLiveMenuList *c); /* 0x00520D00 */
 void pharaoh_ui_trade_route_panel_draw(const PharaohLiveMenuPanels *c,const PharaohEmpireCityRecord *cities,const int32_t *city_index); /* 0x00525B90; cities 0x0077DE00, index 0x00784F18 */
 #endif
