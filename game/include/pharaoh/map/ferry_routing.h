@@ -30,10 +30,10 @@ typedef struct PharaohFerryMapContext {
 } PharaohFerryMapContext;
 
 typedef struct PharaohFerryContext {
-    PharaohBuildingTypeRecord *buildings;
-    PharaohWalkerQueryRecord *walkers;
-    int16_t *slot_walkers;
-    PharaohFerryQueueRecord *queues;
+    PharaohBuildingTypeRecord *buildings;  /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers;     /* 0x00BCD5F8 */
+    int16_t *slot_walkers;                 /* 0x00D04E58 */
+    PharaohFerryQueueRecord *queues;       /* 0x00EAAF68 */
     PharaohFerryMapContext *map;
 } PharaohFerryContext;
 
