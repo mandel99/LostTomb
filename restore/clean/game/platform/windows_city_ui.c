@@ -1171,7 +1171,15 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
         .industry=&u->industry,.services=&u->services};
     pharaoh_building_info_draw_bindings_initialize(&u->info_draw_bindings,&p);
     if(pharaoh_building_info_draw_bindings_background(&u->info_draw_bindings).support!=PHARAOH_INFO_DRAW_READY)return 0;
-    return pharaoh_building_info_draw_bindings_foreground(&u->info_draw_bindings).support==PHARAOH_INFO_DRAW_READY;
+    if(pharaoh_building_info_draw_bindings_foreground(&u->info_draw_bindings).support!=PHARAOH_INFO_DRAW_READY)
+        return 0;
+    /* 0x004D75D0 case 9 without the orders: the help and close buttons
+       0x005C7B10 at EADD90, EADD8C+EADD84*16-40. Kind 2 (advisor buttons)
+       never reaches this empty-land path. */
+    const PharaohBuildingInfoLiveState *const w=u->info.window;
+    if(w!=NULL&&u->info.help_close.buttons!=NULL&&w->orders_shown==0)
+        image_buttons(u,w->x,w->y+w->height_blocks*16-40,u->info.help_close.buttons,2);
+    return 1;
 }
 
 int32_t pharaoh_windows_city_ui_sidebar(PharaohWindowsStartupHost *h,
@@ -1812,8 +1820,11 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
     static const uint16_t no_gods[5]={0};
     *zero=0;
     /* The hover reads only the cells of the current window. The building info
-       case (window 9) needs the info panel cells and is not hosted here. */
-    if(*u->current_window==9) return;
+       (window 9) reads the panel's own focus cells 7056C8/7056B8 and its
+       kind EADD50 and building EADD6C. */
+    const int info=*u->current_window==WindowBuildingInfo;
+    if(info&&(u->info.window==NULL||u->info.focus_primary==NULL||
+        u->info.focus_building==NULL||o->buildings==NULL)) return;
     if(*u->current_window==WindowCity&&(o->hover_tile==NULL||o->overlay==NULL||
         o->walker_grid==NULL||o->building_grid==NULL||o->terrain_grid==NULL||
         o->walkers==NULL||o->buildings==NULL)) return;
@@ -1823,8 +1834,10 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
         .text_id=&u->tip_text,.panel_kind=&u->tip_kind,.panel_window=&u->tip_window,
         .panel_x=&u->tip_x,.panel_y=&u->tip_y,.panel_aux=&u->tip_aux,
         .panel_reset=&u->tip_reset,.anchor_x=&u->tip_anchor_x,.anchor_y=&u->tip_anchor_y,
-        .anchor_aux=&u->tip_anchor_aux,.focus=o->focus!=NULL?o->focus:zero,
-        .image_focus=&u->city_tooltip.focused_id,.arrow_focus=&u->square_focus,
+        .anchor_aux=&u->tip_anchor_aux,
+        .focus=info?u->info.focus_primary:o->focus!=NULL?o->focus:zero,
+        .image_focus=info?u->info.focus_building:&u->city_tooltip.focused_id,
+        .arrow_focus=&u->square_focus,
         .submenu_focus=(const int32_t *)(const void *)&u->rotate_selected_mode, /* 705698 */
         .focus_a0=&u->navigation_hover,.focus_a8=&u->menu_focus,.focus_9c=&u->top_info_focus,
         .flood_suppressed=o->editor_active!=NULL?o->editor_active:zero,
@@ -1838,7 +1851,9 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
         .advisor=o->advisor!=NULL?o->advisor:zero,
         .current_player=o->current_player!=NULL?o->current_player:zero,
         .player_records=o->players,.festival_counts=o->gods!=NULL?o->gods:no_gods,
-        .building_info_kind=zero,.building_info_id=zero,.message_first=zero,
+        .building_info_kind=info?&u->info.window->mode:zero,
+        .building_info_id=info?&u->info.window->building_id:zero,
+        .building_button_text=pharaoh_tooltip_building_button_text,.message_first=zero,
         .message_selected=zero,.message_count=zero,.menu_record_id=zero,
         .empire_resource=o->trade!=NULL?tip_empire_resource:tip_no_resource,
         .editor_resource=tip_no_resource,.briefing_resource=tip_no_briefing,

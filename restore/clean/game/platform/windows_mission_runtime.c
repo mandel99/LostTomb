@@ -1257,7 +1257,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             r->diagnostic_frame_status=-10;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
     } else pharaoh_windows_city_ui_draw_foreground(h);
-    if(*r->window==WindowCity) {
+    if(*r->window==WindowCity||*r->window==WindowBuildingInfo) {
         /* Mouse help after the city input, as 0x004D6B60 orders it. The surface's
            current tile is the host's 0x00BCA2C4, as the pyramid preview uses it. */
         PharaohMapSurfaceContext *const tip_surface=pharaoh_mission_scene_surface(r->scene);

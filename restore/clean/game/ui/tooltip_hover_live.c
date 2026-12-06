@@ -2,6 +2,10 @@
 #include "pharaoh/ui/window_ids.h"
 #include <stddef.h>
 
+const int32_t pharaoh_tooltip_building_button_text[55]={
+    [40]=71,71,72,72,73,74,70,76,77,78,79,80,81,82,83,
+};
+
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184, "walker stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,type)==0xa, "walker type");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,next_walker_id_on_same_tile)==8, "walker link");

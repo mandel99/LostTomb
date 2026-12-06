@@ -56,5 +56,8 @@ typedef struct PharaohTooltipHoverLive {
     int32_t (*briefing_resource)(void *); /* 0x004C92A0 */
     void *user;
 } PharaohTooltipHoverLive;
+/* Native 0x005E0274: tooltip text of the building info image buttons, read
+   for the focus 40..54; the entries below 40 are zero. */
+extern const int32_t pharaoh_tooltip_building_button_text[55];
 int32_t pharaoh_tooltip_handle_hover_live(PharaohTooltipHoverLive *c); /* 0x004C8750 */
 #endif
