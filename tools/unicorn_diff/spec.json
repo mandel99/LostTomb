@@ -32,6 +32,7 @@
   "0x00435D00": {"direct_args": {"0x004361A0": [4, 1], "0x00436180": [4, 1]}},
   "0x00435D60": {"direct_args": {"0x004361A0": [4, 1], "0x00436180": [4, 1], "0x00435DE0": [3, 1]}},
   "0x00432820": {"direct_args": {"0x0053F250": [3, 1]}},
+  "0x00406070": {"params": {"first": "0x00784CC0", "second": "0x00784CD0"}},
   "0x004179A0": {"params": {"flags": "0x006FDC88"}},
   "0x004829B0": {"params": {"result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0"}},
   "0x004EBC90": {"params": {"global_result_y": "0x00D3B4E0"}, "limit": 20000000,

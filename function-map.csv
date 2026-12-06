@@ -94,9 +94,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00406010,pharaoh_city_sidebar_undo,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohBuildingAllocationContext.PharaohBuildingRepairDebugOutput output_debug...
 0x00406020,pharaoh_city_sidebar_messages,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
 0x00406030,pharaoh_city_sidebar_problem,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
-0x00406070,pharaoh_dropdown_reset_four_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,DIFF,0/60,2026-12-06,"mem 63 bytes, first 0x00784CC0 native=ff c=00; 00784CC0:ff/00 00784CC1:ff/00 00784CC2:f..."
+0x00406070,pharaoh_dropdown_reset_four_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,
 0x00406090,pharaoh_flood_editor_refresh,game/simulation/flood_editor_refresh.c,game/include/pharaoh/simulation/flood_editor_refresh.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x004060E0,pharaoh_dropdown_reset_two_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,100/100,2026-12-05,
+0x004060E0,pharaoh_dropdown_reset_two_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,
 0x00406100,pharaoh_dropdown_reset_four_pairs,game/ui/settings_actions.c,,translated,,,,,
 0x00406140,pharaoh_dropdown_reset_three_pairs,game/ui/settings_actions.c,,translated,,,,,
 0x00406170,pharaoh_dropdown_reset_sixteen_word_pairs,game/ui/settings_actions.c,,translated,,,,,
