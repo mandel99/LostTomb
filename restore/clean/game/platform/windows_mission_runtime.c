@@ -1271,7 +1271,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .overlay=pharaoh_mission_scene_current_overlay(r->scene),
             .walker_grid=saved->view.walker_ids,.building_grid=saved->view.building_ids,
             .terrain_grid=saved->view.terrain,.walkers=saved->view.walkers,
-            .buildings=saved->view.buildings};
+            .buildings=saved->view.buildings,
+            .fertility=pharaoh_saved_scene_native_address(saved,0x00A5D4CCu,1),
+            .desirability=pharaoh_saved_scene_native_address(saved,0x00AC2D4Cu,1),
+            .supply=pharaoh_mission_scene_resource_availability(r->scene)!=NULL?
+                pharaoh_mission_scene_resource_availability(r->scene)->supply:NULL};
         pharaoh_windows_city_ui_tooltip_frame(h,&owner);
     }
     pharaoh_windows_startup_host_end_game_frame(h);

@@ -35,5 +35,7 @@ typedef struct PharaohTooltipOverlayLive {
     void (*malaria)(void *,int32_t building); /* 4CA600 */
     uint8_t (*problems)(void *,int32_t building); /* 4CA770 */
 } PharaohTooltipOverlayLive;
+/* Native 0x005E0350: one rule per overlay 0..51. */
+extern const PharaohTooltipOverlayRule pharaoh_tooltip_overlay_rules[52];
 int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c); /* 004C9750 */
 #endif

@@ -251,6 +251,11 @@ typedef struct PharaohWindowsTooltipOwner {
     const uint32_t *terrain_grid; /* 0x00AF598C */
     const struct PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const struct PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    /* The overlay help 0x004C9750: fertility, desirability and the trade
+       context the food overlay tests imports with. */
+    const uint8_t *fertility; /* 0x00A5D4CC */
+    const int8_t *desirability; /* 0x00AC2D4C */
+    const struct PharaohEmpireSupplyContext *supply;
 } PharaohWindowsTooltipOwner;
 /* The tail of the frame 0x004D6B60: the hover 0x004C8750, then, with a text
    in D3A6E4, the active tooltip 0x004CABD0 and the commit 0x004CA930. */

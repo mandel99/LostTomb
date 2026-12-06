@@ -39,6 +39,12 @@
 #include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/ui/options_windows.h"
 #include "pharaoh/ui/tooltip_hover_live.h"
+#include "pharaoh/ui/tooltip_overlay_live.h"
+#include "pharaoh/ui/tooltip_text_panels.h"
+#include "pharaoh/ui/resource_quantity_live.h"
+#include "pharaoh/ui/building_warning_live.h"
+#include "pharaoh/building/record_leaf_queries.h"
+#include "pharaoh/building/percentage_caption.h"
 #include "pharaoh/ui/active_tooltip_live.h"
 #include "pharaoh/runtime/pending_ui_state.h"
 #include "pharaoh/platform/windows_menu_state.h"
@@ -256,8 +262,10 @@ struct PharaohWindowsCityUi {
        with the dialog scroll cells; the host keeps the tooltip copy apart. */
     int32_t tip_last_ms,tip_text,tip_kind,tip_window,tip_x,tip_y,tip_aux,tip_reset;
     int32_t tip_anchor_x,tip_anchor_y,tip_anchor_aux,tip_box_x,tip_box_y,tip_box_width,
-        tip_box_height,tip_zero_cell;
+        tip_box_height,tip_zero_cell,tip_tile; /* tip_tile: D3A6DC */
     uint16_t tip_color;
+    char tip_integer_text[256]; /* E34238 */
+    char tip_composed[512]; /* D3A4C0, up to the panel cells at D3A6B4 */
     int32_t keyboard_field,arrow_focus,menu_focus;
     int32_t mouse_drag_state;
     int32_t city_transient,top_info_focus; /* native E94E14 and 70569C */
@@ -1809,6 +1817,32 @@ static int32_t tip_empire_resource(void *data,uint8_t *bought) /* 0x004C9340 */
 }
 static int32_t tip_no_resource(void *data,uint8_t *bought) {(void)data;(void)bought;return 0;}
 static int32_t tip_no_briefing(void *data) {(void)data;return 0;}
+/* The overlay help callbacks over the owner's buildings and the shared text. */
+typedef struct TipOverlayUser { PharaohWindowsStartupHost *h; const PharaohWindowsTooltipOwner *o; } TipOverlayUser;
+static void tip_goods(void *data,int32_t building,int32_t resource,int32_t index,int32_t *len) /* 0x004CA3D0 */
+{
+    const TipOverlayUser *const t=data;struct PharaohWindowsCityUi *const u=t->h->city_ui;
+    PharaohResourceQuantityLive q={t->o->buildings,u->tip_integer_text,u->tip_composed,&t->h->text_selection};
+    pharaoh_ui_resource_quantity_text(&q,building,resource,index,len);
+}
+static void tip_disease(void *data,int32_t building) /* 0x004CA6D0 */
+{
+    const TipOverlayUser *const t=data;
+    const PharaohBuildingCaptionBindings c={(const uint8_t *)(const void *)t->o->buildings,&t->h->text_selection};
+    pharaoh_building_select_value_caption(&c,building);
+}
+static void tip_malaria(void *data,int32_t building) /* 0x004CA600 */
+{
+    const TipOverlayUser *const t=data;
+    const PharaohBuildingCaptionBindings c={(const uint8_t *)(const void *)t->o->buildings,&t->h->text_selection};
+    pharaoh_building_select_percentage_caption(&c,building);
+}
+static uint8_t tip_problems(void *data,int32_t building) /* 0x004CA770 */
+{
+    const TipOverlayUser *const t=data;
+    const PharaohBuildingWarningContext c={t->o->buildings,&t->h->text_selection,t->h->city_ui->tip_composed};
+    return (uint8_t)pharaoh_building_warning_live(&c,building);
+}
 void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
     const PharaohWindowsTooltipOwner *o)
 {
@@ -1859,7 +1893,26 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
         .editor_resource=tip_no_resource,.briefing_resource=tip_no_briefing,
         .user=(void *)(uintptr_t)o};
     (void)pharaoh_tooltip_handle_hover_live(&hover); /* 0x004C8750 */
-    /* 0x004C9750 acts on window 1 only. */
+    /* 0x004C9750 acts on window 1 only; it reads the cells only there. */
+    if(*u->current_window==WindowCity&&o->fertility!=NULL&&o->desirability!=NULL&&o->supply!=NULL) {
+        TipOverlayUser user={h,o};
+        const PharaohTooltipOverlayLive overlay={.mode=&h->settings.tooltips,
+            .suppress_flood=o->editor_active,.selected_tile=o->hover_tile,.overlay=o->overlay,
+            .right_down=&m->right_button_down,.window=u->current_window,.terrain=o->terrain_grid,
+            .building_grid=o->building_grid,.buildings=o->buildings,
+            .rules=pharaoh_tooltip_overlay_rules,.fertility=o->fertility,
+            .desirability=o->desirability,.house_models=h->house_models,.supply=o->supply,
+            .cities=o->supply->cities,.limits=o->supply->route_limits,.players=o->players,
+            .current_player=o->current_player!=NULL?o->current_player:zero,
+            .selection=&h->text_selection,.integer_text=u->tip_integer_text,
+            .composed=u->tip_composed,.anchor_x=&u->tip_anchor_x,.anchor_y=&u->tip_anchor_y,
+            .anchor_aux=&u->tip_anchor_aux,.panel_x=&u->tip_x,.panel_y=&u->tip_y,
+            .panel_aux=&u->tip_aux,.panel_reset=&u->tip_reset,.panel_tile=&u->tip_tile,
+            .panel_window=&u->tip_window,.text_id=&u->tip_text,.panel_kind=&u->tip_kind,
+            .redraw=&h->graphics.redraw_requested,.user_data=&user,.goods=tip_goods,
+            .disease=tip_disease,.malaria=tip_malaria,.problems=tip_problems};
+        (void)pharaoh_tooltip_handle_overlay_live(&overlay); /* 0x004C9750 */
+    }
     if(u->tip_text!=0) {
         const uint32_t small_font=h->sprite_tags[634].image_index; /* F56F84 */
         PharaohRichTextOperations rich_ops;
@@ -1869,8 +1922,12 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .display_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
             .mouse_x=&m->logical_x,.mouse_y=&m->logical_y,.box_x=&u->tip_box_x,
             .box_y=&u->tip_box_y,.box_width=&u->tip_box_width,.box_height=&u->tip_box_height,
-            .draw_color=&u->tip_color};
+            .draw_color=&u->tip_color,
+            .font_id=(const int32_t *)(const void *)&small_font}; /* 0x004CAF10 reads F56F84 */
+        const PharaohComposedTooltipContext composed={&drawing,u->text_metrics,&rich_ops,
+            (const uint8_t *)u->tip_composed};
         const PharaohActiveTooltipLive active={.drawing=&drawing,.rich=u->text_metrics,
+            .composed=&composed,
             .rich_ops=&rich_ops,.trade=o->trade,
             .hit_objects=(const PharaohEmpireHitObject *)o->empire_objects,
             .resource_text=pharaoh_empire_luxury_goods_text,.kind=&u->tip_kind,
@@ -1878,9 +1935,9 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .editor_object=zero,.small_font=&small_font,.window=u->current_window,
             .origin_x=o->origin_x!=NULL?o->origin_x:zero,.origin_y=o->origin_y!=NULL?o->origin_y:zero,
             .empire_mode=o->advisor!=NULL?o->advisor:zero};
-        /* The panels 1-4 (composed text, senate, luxury goods, walker goods)
-           have no host contexts yet; their kinds are skipped. */
-        if(u->tip_kind==0) pharaoh_tooltip_draw_active_live(&active); /* 0x004CABD0 */
+        /* The panels 2-4 (senate, luxury goods, walker goods) have no host
+           contexts yet; their kinds are skipped. */
+        if(u->tip_kind==0||u->tip_kind==1) pharaoh_tooltip_draw_active_live(&active); /* 0x004CABD0 */
         /* Kind 0x23 also calls 0x00405F80, which no hover case here produces. */
         const PharaohPendingUiState commit={&u->tip_text,&u->tip_aux,&u->tip_x,&u->tip_y,
             &u->tip_anchor_aux,&u->tip_anchor_x,&u->tip_anchor_y,&h->graphics.redraw_requested};

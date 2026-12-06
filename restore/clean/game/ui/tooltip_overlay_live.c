@@ -3,6 +3,18 @@
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/runtime/status_log_format.h"
 #include <stddef.h>
+
+const PharaohTooltipOverlayRule pharaoh_tooltip_overlay_rules[52]={
+    {1,1,0}, {1,1,0}, {0,0,0}, {1,1,0}, {1,1,0}, {1,1,0},
+    {1,1,0}, {1,1,0}, {0,1,0}, {0,1,0}, {1,1,0}, {1,1,0},
+    {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0},
+    {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0},
+    {1,1,0}, {1,1,0}, {1,1,0}, {0,0,0}, {0,0,1}, {2,1,0},
+    {1,1,0}, {0,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0},
+    {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0}, {1,1,0},
+    {1,1,0}, {1,1,0}, {1,1,0}, {0,0,0}, {1,1,0}, {0,0,0},
+    {1,1,0}, {0,1,0}, {1,1,0}, {0,0,0},
+};
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108,"native building stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,house_food_54)==0x54,"food offset");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,house_population)==0x1c,"population offset");
