@@ -1802,9 +1802,12 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
     int32_t *const zero=&u->tip_zero_cell;
     static const uint16_t no_gods[5]={0};
     *zero=0;
-    /* The hover reads only the cells of the current window; the city (window 1)
-       and building info (9) cases need the grids and are not hosted here. */
-    if(*u->current_window==WindowCity||*u->current_window==9) return;
+    /* The hover reads only the cells of the current window. The building info
+       case (window 9) needs the info panel cells and is not hosted here. */
+    if(*u->current_window==9) return;
+    if(*u->current_window==WindowCity&&(o->hover_tile==NULL||o->overlay==NULL||
+        o->walker_grid==NULL||o->building_grid==NULL||o->terrain_grid==NULL||
+        o->walkers==NULL||o->buildings==NULL)) return;
     PharaohTooltipHoverLive hover={.redraw=&h->graphics.redraw_requested,
         .window=u->current_window,.mode=&h->settings.tooltips,
         .clock_ms=(int32_t *)(void *)&m->current_time,.last_ms=&u->tip_last_ms,
@@ -1813,9 +1816,16 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
         .panel_reset=&u->tip_reset,.anchor_x=&u->tip_anchor_x,.anchor_y=&u->tip_anchor_y,
         .anchor_aux=&u->tip_anchor_aux,.focus=o->focus!=NULL?o->focus:zero,
         .image_focus=&u->city_tooltip.focused_id,.arrow_focus=&u->square_focus,
-        .submenu_focus=zero,.focus_a0=zero,.focus_a8=zero,.focus_9c=zero,
-        .flood_suppressed=zero,.flood_focus_available=zero,.city_panel_mode=zero,
-        .suppress_image_45=zero,.hover_tile=zero,.overlay=zero,
+        .submenu_focus=(const int32_t *)(const void *)&u->rotate_selected_mode, /* 705698 */
+        .focus_a0=&u->navigation_hover,.focus_a8=&u->menu_focus,.focus_9c=&u->top_info_focus,
+        .flood_suppressed=o->editor_active!=NULL?o->editor_active:zero,
+        .flood_focus_available=o->editor_preview!=NULL?o->editor_preview:zero,
+        .city_panel_mode=&u->collapsed, /* F53F78 */
+        .suppress_image_45=o->scenario_mode!=NULL?o->scenario_mode:zero,
+        .hover_tile=o->hover_tile!=NULL?o->hover_tile:zero,
+        .overlay=o->overlay!=NULL?o->overlay:zero,.walker_grid=o->walker_grid,
+        .building_grid=o->building_grid,.terrain_grid=o->terrain_grid,.walkers=o->walkers,
+        .buildings=o->buildings,
         .advisor=o->advisor!=NULL?o->advisor:zero,
         .current_player=o->current_player!=NULL?o->current_player:zero,
         .player_records=o->players,.festival_counts=o->gods!=NULL?o->gods:no_gods,

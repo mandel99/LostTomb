@@ -243,6 +243,14 @@ typedef struct PharaohWindowsTooltipOwner {
     const uint16_t *gods;       /* 0x007848E2, five words (festival rows) */
     const uint8_t *players;     /* 0x00EA1870, stride 0x49D8 */
     const int32_t *current_player; /* 0x00EAAC28 */
+    /* Window 1: the editor cells, the tile under the cursor and the city grids. */
+    const int32_t *editor_active,*editor_preview; /* 0x00605A3C, 0x00605A38 */
+    const int32_t *scenario_mode; /* 0x00E38EBC */
+    const int32_t *hover_tile,*overlay; /* 0x00BCA2C4, 0x00E94E0C */
+    const int16_t *walker_grid,*building_grid; /* 0x00B350DC, 0x00B4E6FC */
+    const uint32_t *terrain_grid; /* 0x00AF598C */
+    const struct PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const struct PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
 } PharaohWindowsTooltipOwner;
 /* The tail of the frame 0x004D6B60: the hover 0x004C8750, then, with a text
    in D3A6E4, the active tooltip 0x004CABD0 and the commit 0x004CA930. */

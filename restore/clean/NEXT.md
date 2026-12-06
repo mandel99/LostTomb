@@ -1291,7 +1291,8 @@ Order (C body availability first); tick when pushed:
        the commit 0x004CA930 run after the input. Verified in mission 10: "Display the
        relevant help page for this panel", "Grain" over Abu's sell row, "Visit your Overseer
        of the Workers" on a tab. The map no longer forces E38DCA every frame (4D7AD2 sets only
-       E38DC9). Not hosted: the city (window 1) and building info (9) hovers, the overlay
+       E38DC9). The city (window 1) hover runs after its foreground ("Build Housing" on the
+       sidebar). Not hosted: the building info (9) hover, the overlay
        0x004C9750 and the panels 1-4. Missing: the window 5 background over the map.
        Mission 20 (LOSTTOMB_DIAGNOSTIC_MISSION=20) loads; all 12 advisor pages draw there.
        Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
