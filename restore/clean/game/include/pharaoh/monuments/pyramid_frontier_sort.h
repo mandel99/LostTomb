@@ -27,14 +27,14 @@ typedef void (*PharaohPyramidFrontierSortOperation)(
 
 typedef struct PharaohPyramidFrontierSortState {
     PharaohPyramidBuildingRecord *buildings;
-    int32_t *frontier_parts;
-    int32_t frontier_count;
-    int32_t pyramid_style;
-    const PharaohPyramidLayoutEntry *regular_layouts;
-    const PharaohPyramidLayoutEntry *mastaba_layouts;
-    int32_t sort_origin_x;
-    int32_t sort_origin_y;
-    PharaohPyramidFrontierSortOperation sort;
+    int32_t *frontier_parts;                          /* 0x00EAAC44 */
+    int32_t frontier_count;                           /* 0x00EAAF58 */
+    int32_t pyramid_style;                            /* 0x005E4EF4 */
+    const PharaohPyramidLayoutEntry *regular_layouts; /* 0x005F4B38 */
+    const PharaohPyramidLayoutEntry *mastaba_layouts; /* 0x005F5498 */
+    int32_t sort_origin_x;                            /* 0x00EAAC40 */
+    int32_t sort_origin_y;                            /* 0x00EAAC3C */
+    PharaohPyramidFrontierSortOperation sort;         /* CRT qsort 0x00562069, compare 0x004F24B0 */
     void *sort_user_data;
 } PharaohPyramidFrontierSortState;
 

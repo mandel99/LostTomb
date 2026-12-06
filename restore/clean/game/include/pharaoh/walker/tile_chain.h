@@ -5,7 +5,7 @@
 
 typedef struct PharaohWalkerTileChainContext {
     PharaohWalkerQueryRecord *walkers;
-    int16_t *grid_heads;
+    int16_t *grid_heads; /* 0x00B350DC */
 } PharaohWalkerTileChainContext;
 
 void pharaoh_walker_attach_to_tile(PharaohWalkerTileChainContext *context,

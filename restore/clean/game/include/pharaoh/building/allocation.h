@@ -16,13 +16,13 @@ typedef struct PharaohBuildingAllocationUndo {
 typedef struct PharaohBuildingAllocationContext {
     PharaohMapSurfaceContext *surface;
     const PharaohScenarioPlayerRuntime *players;
-    const PharaohHouseModel *house_models;
+    const PharaohHouseModel *house_models; /* 0x0070CDCC */
     const PharaohBuildingAllocationDefinition *definitions;
     const int32_t (*water_patterns)[24];
     const uint32_t *current_player,*rotation;
     uint32_t *next_serial,*highest_id,*ferry_state,*first_ferry;
     PharaohBuildingAllocationUndo undo;
-    PharaohBuildingRepairQueueEntry *repair_queue;
+    PharaohBuildingRepairQueueEntry *repair_queue; /* 0x009783C0 */
     PharaohBuildingRepairDebugOutput output_debug;
     void *debug_user;
     PharaohHouseHealthContext *health;

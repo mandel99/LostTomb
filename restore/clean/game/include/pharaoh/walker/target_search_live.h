@@ -7,7 +7,7 @@ typedef struct PharaohWalkerTargetSearchContext {
     const uint32_t *scenario_mode; /* 0x00784CB0 */
     const uint8_t *range_table; /* 0x005E4CD4, stride 0x30 */
     const PharaohMapRingActorSearch *search;
-    PharaohMapRingTileCallback target_predicate; /* 0x004EAE20 */
+    int32_t (*target_predicate)(uint32_t tile, uint32_t context); /* 0x004EAE20 */
     void (*fallback)(int32_t walker); /* 0x004EC7C0 */
 } PharaohWalkerTargetSearchContext;
 void pharaoh_walker_search_target(const PharaohWalkerTargetSearchContext *, int32_t); /* 0x004EC990 */

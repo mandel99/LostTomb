@@ -276,7 +276,13 @@ class Generator:
             addrs = addresses(trailing) or addresses(leading)
             over = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*$', decl)
             if over and over.group(1) in self.overrides:
-                addrs = [int(self.overrides[over.group(1)], 16)]
+                value = self.overrides[over.group(1)]
+                if value.startswith('='):
+                    # spec "fields": "=EXPR" binds a C expression, such as a
+                    # normalized C table that has no native overlay.
+                    inits.append('.%s = %s' % (over.group(1), value[1:]))
+                    continue
+                addrs = [int(value, 16)]
             fp = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', decl)
             if not fp:
                 # A data field never lives in .text (0x00401000-0x0056E24D):
@@ -469,7 +475,13 @@ def prepare(args):
                 continue
             cp = headers.protos.get(cn)
             ret_ptr = bool(cp and re.match(r'^[^(]*\*\s*\w+\s*\(', ' '.join(cp[0].split())))
-            direct.append({'native': c, 'ptr': ret_ptr})
+            # A C callee returning a {PharaohPercentageScaleStatus status; value}
+            # struct gets it in EDX:EAX (cl.exe, 8 bytes): the stub reports a
+            # plain value (status 0) with the stub value in EDX.
+            rm = cp and re.match(r'^\s*(?:const\s+)?(Pharaoh\w+)\s+\w+\s*\(', ' '.join(cp[0].split()))
+            body = headers.structs.get(rm.group(1)) if rm else None
+            pair = bool(body and re.match(r'^\s*PharaohPercentageScaleStatus\s+status\s*;', body[0]))
+            direct.append({'native': c, 'ptr': ret_ptr, 'status_pair': pair})
         record.update({'ret': width, 'native': native, 'traps': g.traps, 'unbound': g.unbound,
                        'header': e['header'], 'shim': 'lt_shim_%08X' % addr, 'direct': direct})
         if ret.startswith('Pharaoh') and '*' not in ret:
@@ -695,10 +707,13 @@ def run(args):
         # A callback returning float/double returns in ST(0) natively; the C shim
         # converts the same unsigned model value.
         float_ret = {t['native'] for t in rec['traps'] if t.get('float')}
+        status_pair = set()
         for c in rec.get('direct', []):
             na = int(c['native'], 16); cn = cname_of.get(na)
             if cn and cn in csym:
                 direct[na] = csym[cn]
+                if c.get('status_pair'):
+                    status_pair.add(na)
                 if c['ptr']:
                     ptr_ret.add(na)
         # spec "out": {"0xCALLEE": {"native": [i, ...], "c": [j, ...]}} - the stub
@@ -845,7 +860,10 @@ def run(args):
                         sp = u.reg_read(UC_X86_REG_ESP)
                         calls.append((na, None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
-                        u.reg_write(UC_X86_REG_EAX, model(na)); u.reg_write(UC_X86_REG_EDX_, 0)
+                        if na in status_pair:
+                            u.reg_write(UC_X86_REG_EAX, 0); u.reg_write(UC_X86_REG_EDX_, model(na))
+                        else:
+                            u.reg_write(UC_X86_REG_EAX, model(na)); u.reg_write(UC_X86_REG_EDX_, 0)
                         u.reg_write(UC_X86_REG_ESP, sp + 4)
                         u.reg_write(UC_X86_REG_EIP, ret)
                     native_of_c = {ca: na for na, ca in direct.items()}

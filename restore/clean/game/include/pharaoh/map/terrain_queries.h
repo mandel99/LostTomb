@@ -36,13 +36,13 @@ int32_t pharaoh_map_general_direction(
 
 
 typedef struct PharaohMapRingActorSearch {
-    const uint32_t *tile_flags;
-    const int16_t *tile_actor_ids;
+    const uint32_t *tile_flags;     /* 0x00AF598C */
+    const int16_t *tile_actor_ids;  /* 0x00B350DC */
     const PharaohWalkerQueryRecord *walkers; /* Full388-byte records: next WORD+8, type BYTE+0xA. */
-    uint32_t *search_tile;
-    int32_t grid_start;
-    int32_t width;
-    int32_t height;
+    uint32_t *search_tile;          /* 0x00BC9768 */
+    int32_t grid_start;             /* 0x00BCA2D8 */
+    int32_t width;                  /* 0x00BCA2D0 */
+    int32_t height;                 /* 0x00BCA2D4 */
 } PharaohMapRingActorSearch;
 
 typedef int32_t (*PharaohMapRingTileCallback)(

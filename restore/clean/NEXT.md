@@ -69,6 +69,39 @@ Compared with reference/reference (now reference), read only:
   (`src/graphics/view/lookup.cpp`) reads a precomputed table
   (SCREENTILE_TO_MAPPOINT_LOOKUP) and has no inverse formula.
 
+### Batch 20, second pass: more contexts bound
+
+- The pyramid worker and selection contexts are now annotated with their
+  native tables. This covers the summary layers and totals (0x0056F7D8 to
+  0x0056F82C, 0x005F5C40 to 0x005F5C9C) and the work descriptors (0x005F3878,
+  48 per size). It also covers the image layouts (0x005E4EF8, 0x005E6578),
+  the bent half-layer bytes (0x005E68D8) and the pair tables.
+- The frontier sort reads its layouts from 0x005F4B38 and 0x005F5498. Its
+  origin is stored at 0x00EAAC40/3C, and it calls the CRT qsort (0x00562069)
+  with comparator 0x004F24B0.
+- The ring actor search reads the tile flags 0x00AF598C, the actors
+  0x00B350DC and the search tile 0x00BC9768.
+- Harness: a stubbed C callee that returns a {status, value} pair now gets
+  status 0 in EAX and the stub value in EDX, as cl.exe returns 8-byte
+  structs. A spec "fields" value "=EXPR" binds a C expression, such as a
+  normalized C table.
+- As a result, nine pyramid worker functions and three walker destination
+  searches now match the native.
+
+Crocodile movement against reference (`src/figuretype/animal_crocodile.cpp`,
+read only). pharaoh_walker_water_destination_live (0x004EC4A0) sets the next
+step for each action:
+- Action 18 (eating) waits 250 + rnd % 100 ticks.
+- Action 19 (idle) tries the eight neighbours from a random direction. It
+  takes the first water tile (flag 4) without flag 0x80000. If there is none,
+  it searches rings up to 5.
+- Action 26 waits 20 ticks.
+- Any other action delegates to 0x004EC990 and waits 200 ticks.
+
+reference uses the same action numbers, but `random_around_point` replaces
+the neighbour scan and the ring search, and the waits differ: 30 + rnd % 20
+before an attack, and no fixed 250-tick eating wait.
+
 ## Batch 19 against reference (2026-12-06, Unicorn batch 19)
 
 Compared with reference/reference (now reference), read only:

@@ -46,21 +46,21 @@ typedef struct PharaohPyramidProgressReport {
 typedef struct PharaohPyramidSummaryContext {
     PharaohBuildingTypeRecord *buildings;
     const PharaohWalkerQueryRecord *walkers;
-    const int16_t *tile_building_ids;
-    const int32_t *style;
-    int32_t *frontier_count, *frontier_parts; /*144 entries*/
-    const int32_t *part_counts, *mastaba_part_counts;
-    const int32_t *layer_counts, *bent_layer_counts, *mastaba_layer_counts;
-    const int32_t *bent_casing_totals;
-    const int32_t *block_totals, *stepped_block_totals;
-    const int32_t *bent_block_totals, *mastaba_block_totals;
-    const int32_t *prep_totals, *mastaba_prep_totals;
-    const PharaohPyramidPartLayoutEntry (*pyramid_layout)[144];
-    const PharaohPyramidPartLayoutEntry (*mastaba_layout)[36];
+    const int16_t *tile_building_ids;               /* 0x00B4E6FC */
+    const int32_t *style;                           /* 0x005E4EF4 */
+    int32_t *frontier_count, *frontier_parts; /*144 entries*/ /* 0x00EAAF58, 0x00EAAC44 */
+    const int32_t *part_counts, *mastaba_part_counts; /* 0x0056F7D8, 0x0056F7EC */
+    const int32_t *layer_counts, *bent_layer_counts, *mastaba_layer_counts; /* 0x0056F7F8, 0x0056F80C, 0x0056F820 */
+    const int32_t *bent_casing_totals;              /* 0x0056F82C */
+    const int32_t *block_totals, *stepped_block_totals; /* 0x005F5C40, 0x005F5C54 */
+    const int32_t *bent_block_totals, *mastaba_block_totals; /* 0x005F5C68, 0x005F5C7C */
+    const int32_t *prep_totals, *mastaba_prep_totals; /* 0x005F5C88, 0x005F5C9C */
+    const PharaohPyramidPartLayoutEntry (*pyramid_layout)[144]; /* 0x005E4EF8 */
+    const PharaohPyramidPartLayoutEntry (*mastaba_layout)[36];  /* 0x005E6578 */
     /* Native BYTE layer index may reach following layout bytes through255. */
-    const uint8_t *bent_half_layer_bytes;
-    const int32_t *descriptor_counts;
-    const PharaohPyramidWorkDescriptor *descriptors;
+    const uint8_t *bent_half_layer_bytes;           /* 0x005E68D8 */
+    const int32_t *descriptor_counts;               /* 0x00570070 */
+    const PharaohPyramidWorkDescriptor *descriptors; /* 0x005F3878, 48 per size */
 } PharaohPyramidSummaryContext;
 
 uint8_t pharaoh_pyramid_worker_claim_active(PharaohPyramidSummaryContext *c,

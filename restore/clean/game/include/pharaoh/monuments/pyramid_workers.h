@@ -13,12 +13,12 @@
 typedef struct PharaohMonumentWorkerMotionContext {
     PharaohWalkerQueryRecord *walkers;
     PharaohBuildingTypeRecord *buildings;
-    const int32_t *current_walker_id;
+    const int32_t *current_walker_id;    /* 0x00D056F8 */
     PharaohWalkerTileChainContext *tile_chains;
-    const uint32_t *map_origin;
-    const uint32_t *view_orientation;
-    const uint32_t *pyramid_style;
-    const int16_t *building_id_grid;
+    const uint32_t *map_origin;          /* 0x00BCA2D8 */
+    const uint32_t *view_orientation;    /* 0x00BCA2E0 */
+    const uint32_t *pyramid_style;       /* 0x005E4EF4 */
+    const int16_t *building_id_grid;     /* 0x00B4E6FC */
     const int32_t *neighbor_offsets;     /* 0x005700F4, four rows of three DWORDs */
     const uint32_t *pyramid_part_counts; /* 0x0056F7D8 */
     const uint32_t *mastaba_part_counts; /* 0x0056F7EC */
@@ -37,8 +37,8 @@ typedef struct PharaohPyramidWorkerSelectionContext {
     PharaohMonumentWorkerMotionContext *motion;
     PharaohPyramidSummaryContext *summary;
     PharaohPyramidFrontierSortState *frontier_sort;
-    const PharaohMonumentLayoutPair *pyramid_pairs;
-    const PharaohMonumentLayoutPair *mastaba_pairs;
+    const PharaohMonumentLayoutPair *pyramid_pairs; /* 0x005F5F38, 78 per size */
+    const PharaohMonumentLayoutPair *mastaba_pairs; /* 0x005F5D58, 20 per size */
     const PharaohPyramidWorkSegment *work_segments; /* 0x005F6AE8, six entries */
     const PharaohPyramidWorkSelectionEntry *pyramid_selection; /* 0x005F4B38 */
     const PharaohPyramidWorkSelectionEntry *mastaba_selection; /* 0x005F5498 */
