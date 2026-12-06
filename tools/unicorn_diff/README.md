@@ -130,6 +130,10 @@ behaviour (stubbed) or whole-game state.
   its name has no binding suffix (PharaohListScrollInput); `"fields"` then
   names the members shared by several native owners (the list count and
   origin cells).
+- A `"fields"` key may be a member path such as `"library.parts"`: the
+  longest matching suffix of the path from the bound root wins over the bare
+  member name, so instances of one struct behind different pointers (the
+  library and caesareum receivers) read their own native cells.
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

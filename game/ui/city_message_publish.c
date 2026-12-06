@@ -80,7 +80,7 @@ void pharaoh_city_message_post(const PharaohCityMessagePublishContext *c,
         if(*c->window_id==WindowCity){
             event=&q->messages[index];
             *q->shown_index=index;
-            *q->category=5;
+            *q->delay=5;
             event->read=1;
             const uint32_t month=event->source;
             *q->year=event->kind;

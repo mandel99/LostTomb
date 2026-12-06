@@ -9,14 +9,16 @@ typedef struct PharaohCityMessagePublishContext {
     const PharaohCityMessagePolicyContext *policy;
     PharaohSoundEffectRequestState *sound;
     const PharaohSoundEffectRequestOperations *sound_operations;
-    const int32_t *current_year;
-    const uint32_t *current_month;
-    uint32_t *messages_used,*next_sequence,*posted_once;
-    int32_t *newest_index; /* E951E8 */
-    uint8_t *window_id; /* same live slot as ui->window_id/dialog */
-    uint8_t *message_button_alert; /*5C755F*/
-    uint32_t *special_message_present; /*E951D8*/
-    uint8_t *special_message_flag; /*E38DCA*/
+    const int32_t *current_year;           /* 0x0078D7BC, WORD read */
+    const uint32_t *current_month;         /* 0x0078D7C0, BYTE read */
+    uint32_t *messages_used;               /* 0x00E951EC */
+    uint32_t *next_sequence;               /* 0x00E951F0 */
+    uint32_t *posted_once;                 /* 0x00E950E0 */
+    int32_t *newest_index;                 /* 0x00E951E8 */
+    uint8_t *window_id;                    /* 0x00E38DDA, same slot as ui->window_id */
+    uint8_t *message_button_alert;         /* 0x005C755F */
+    uint32_t *special_message_present;     /* 0x00E951D8 */
+    uint8_t *special_message_flag;         /* 0x00E38DCA */
 } PharaohCityMessagePublishContext;
 
 /* Complete004E0CF0. UI, dialog, policy and media contexts borrow actual

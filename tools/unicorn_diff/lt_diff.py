@@ -243,6 +243,7 @@ class Generator:
         # with no native call; they return the scratch area and are not compared.
         self.host = set(host or [])
         self.overrides = overrides or {}  # spec "fields": field name -> native address
+        self._path = []          # member names from the bound root to the struct being generated
         # spec "scratch": unbound context pointers that only a stubbed direct
         # callee receives; they point at zeroed memory instead of skipping.
         self.scratch = set(scratch or [])
@@ -307,6 +308,15 @@ class Generator:
         del self._pending[mark:]
         return name
 
+    def okey(self, name):
+        """Override key of a member: the longest path suffix named in spec
+        "fields" ("library.parts"), else the bare member name."""
+        for i in range(len(self._path)):
+            key = '.'.join(self._path[i:] + [name])
+            if key in self.overrides:
+                return key
+        return name
+
     def fields(self, struct_name, body, depth):
         inits = []
         for decl, trailing, leading in statements(body):
@@ -321,11 +331,12 @@ class Generator:
             several = len(split_top(decl)) > 1 and '(' not in decl and '{' not in decl
             # A "=EXPR" override names a scalar member; a pointer member of the
             # same name with its own address comment keeps that address.
-            constant_over = over and isinstance(self.overrides.get(over.group(1)), str) \
-                and self.overrides[over.group(1)].startswith('=') and addrs \
+            okey = self.okey(over.group(1)) if over else None
+            constant_over = over and isinstance(self.overrides.get(okey), str) \
+                and self.overrides[okey].startswith('=') and addrs \
                 and re.search(r'\*\s*%s\s*$' % re.escape(over.group(1)), decl)
-            if over and over.group(1) in self.overrides and not several and not constant_over:
-                value = self.overrides[over.group(1)]
+            if over and okey in self.overrides and not several and not constant_over:
+                value = self.overrides[okey]
                 if isinstance(value, dict):
                     # spec "fields": {"member": "0xADDR[:type]"} binds a C-only
                     # copy of a struct whose members live in separate native
@@ -389,8 +400,8 @@ class Generator:
                     continue
                 field = m.group(2) or m.group(3)
                 is_ptr = bool(m.group(1)) or m.group(2) is not None
-                if several and isinstance(self.overrides.get(field), str):
-                    value = self.overrides[field]
+                if several and isinstance(self.overrides.get(self.okey(field)), str):
+                    value = self.overrides[self.okey(field)]
                     inits.append('.%s = %s' % (field, value[1:] if value.startswith('=')
                         else '(void *)(uintptr_t)0x%08X' % int(value, 16)))
                     k += 1
@@ -418,12 +429,16 @@ class Generator:
                     elif field in NAME_DEFAULTS:
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, NAME_DEFAULTS[field]))
                     elif btype in self.h.structs and (BINDING_SUFFIX.search(btype) or btype in self.bind) and depth < 4 and m.group(1) == '*':
+                        self._path.append(field)
                         inits.append('.%s = &%s' % (field, self.instance(btype, depth + 1)))
+                        self._path.pop()
                     else:
                         self.unbound.append(where + ' (pointer %s without address)' % field)
                 elif btype in self.h.structs and not count:
                     mark = len(self._pending)
+                    self._path.append(field)
                     inner = self.fields(btype, self.h.structs[btype][0], depth + 1)
+                    self._path.pop()
                     self._pending[mark:] = [('%s.%s' % (field, p), t, a)
                                             for p, t, a in self._pending[mark:]]
                     inits.append('.%s = {%s}' % (field, ', '.join(inner)))

@@ -2180,9 +2180,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E0C50,pharaoh_mausoleum_get_work_tile,game/monuments/mausoleum_projection.c,,translated,,,,,
 0x004E0C80,pharaoh_city_undo_mausoleum_images,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohFileReadContext.const PharaohFileReadOperations *operations (pointer op...
 0x004E0CC0,pharaoh_mausoleum_entry_tile,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
-0x004E0CF0,pharaoh_city_message_post,game/ui/city_message_publish.c,game/include/pharaoh/ui/city_message_publish.h,translated,,skipped,,2026-12-06,unbound: PharaohCityMessagePublishContext.const int32_t *current_year (pointer current_...
+0x004E0CF0,pharaoh_city_message_post,game/ui/city_message_publish.c,game/include/pharaoh/ui/city_message_publish.h,translated,,equal,60/60,2026-12-06,
 0x004E0F90,pharaoh_city_message_should_popup,game/ui/city_message_policy.c,game/include/pharaoh/ui/city_message_policy.h,translated,,equal,60/60,2026-12-06,
-0x004E1320,pharaoh_city_message_queue_process,game/ui/city_message_queue.c,game/include/pharaoh/ui/city_message_queue.h,translated,,skipped,,2026-12-06,unbound: PharaohCityMessageQueueContext.PharaohMenuMessageRecord *messages (pointer mes...
+0x004E1320,pharaoh_city_message_queue_process,game/ui/city_message_queue.c,game/include/pharaoh/ui/city_message_queue.h,translated,,equal,60/60,2026-12-06,
 0x004E14B0,pharaoh_city_message_set_category,game/ui/city_message_text.c,,translated,,,,,
 0x004E1600,pharaoh_city_message_text_id,game/ui/city_message_text.c,,translated,,,,,
 0x004E1620,pharaoh_city_message_list_open,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-06,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
