@@ -952,7 +952,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .image_count=&r->image_pixel_count,.libraries=h->loaded_libraries->items,
         .state=&r->image_draw_state,.clip=&r->image_clip,
         .surface_pixels=surface,.pitch_bytes=pitch,.tint=&r->tint,
-        .solid_color=&h->text_input.drawing.color,.screen_width=&h->graphics.render_width,
+        .solid_color=h->text_input.drawing.color,.screen_width=&h->graphics.render_width,
         .screen_height=&h->graphics.render_height,
         .special_image=(const int32_t *)(const void *)&h->sprite_tags[0].image_index+
             (0x00f56db4u-0x00f55bb4u)/4u, /* the world map background 0x00F56DB4 */

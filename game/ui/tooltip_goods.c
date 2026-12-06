@@ -111,11 +111,11 @@ void pharaoh_tooltip_draw_walker_goods(
         drawing->glyph_map, drawing->current_glyph), TOOLTIP_MOUSE_GAP);
     saved_color = *drawing->draw_color;
     draw_small_box(drawing, width);
-    drawing->text_state->cursor_x = 0;
+    *drawing->text_state->cursor_x = 0;
     pharaoh_bitmap_text_draw_native(drawing->font, drawing->text_state, text,
         add32(*drawing->box_x, TOOLTIP_SMALL_PADDING),
         add32(*drawing->box_y, TOOLTIP_SMALL_PADDING),
-        *drawing->draw_color);
+        *drawing->font_id, *drawing->draw_color);
     *drawing->draw_color = saved_color;
 }
 
@@ -133,20 +133,20 @@ void pharaoh_tooltip_draw_luxury_goods(
     int32_t kind;
 
     draw_small_box(drawing, width);
-    drawing->text_state->cursor_x = 0;
+    *drawing->text_state->cursor_x = 0;
     for (kind = 0; kind < PHARAOH_LUXURY_KIND_COUNT; ++kind) {
         int32_t x;
         int32_t y;
         if (kinds[kind] == 0)
             continue;
-        x = add32(add32(drawing->text_state->cursor_x,
+        x = add32(add32(*drawing->text_state->cursor_x,
             *drawing->box_x), TOOLTIP_SMALL_PADDING);
         y = add32(*drawing->box_y, TOOLTIP_SMALL_PADDING);
         if (drawn != 0) {
             pharaoh_bitmap_text_draw_native(drawing->font,
                 drawing->text_state, context->comma_text, x, y,
-                *drawing->draw_color);
-            x = add32(add32(drawing->text_state->cursor_x,
+                *drawing->font_id, *drawing->draw_color);
+            x = add32(add32(*drawing->text_state->cursor_x,
                 *drawing->box_x), TOOLTIP_SMALL_PADDING);
         }
         pharaoh_bitmap_text_draw_selection_native(drawing->font,

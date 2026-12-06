@@ -96,7 +96,7 @@ void pharaoh_message_list_draw_messages(PharaohMessageListForegroundState *s)
 
         const int32_t font_id = *s->focus_primary == row + 1 ?
             *s->font_red : *s->font_white;
-        s->text_drawing->cursor_x = 0;
+        *s->text_drawing->cursor_x = 0;
         pharaoh_bitmap_text_draw_selection_native(s->font, s->text_drawing,
             s->text_selection, 25, message->month, l->inner_x + 42,
             row_y + l->inner_y + 8, font_id, 0);
@@ -114,9 +114,8 @@ void pharaoh_message_list_draw_messages(PharaohMessageListForegroundState *s)
             *s->shown_index = saved_index;
             title = (const uint8_t *)event_title;
         }
-        s->text_drawing->font_id = (uint32_t)font_id;
         pharaoh_bitmap_text_draw_native(s->font, s->text_drawing, title,
-            l->inner_x + 200, row_y + l->inner_y + 8, 0);
+            l->inner_x + 200, row_y + l->inner_y + 8, font_id, 0);
     }
 
     pharaoh_button_border_draw(s->button_border, 0,

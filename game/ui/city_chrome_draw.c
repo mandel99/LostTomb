@@ -19,13 +19,13 @@ void pharaoh_city_menu_bar_draw(PharaohCityChromeDrawContext *c,
     PharaohTextSelection *const selection=c->text->selection;
     *c->menu_flag_de1=1;
     *c->menu_flag_de0=1;
-    state->cursor_x=record->left;
+    *state->cursor_x=record->left;
     if(count<1) return;
     uint32_t index=1;
     do {
         const int32_t group=record->reserved_06;
         const int32_t y=record->top;
-        record->left=(int16_t)state->cursor_x;
+        record->left=(int16_t)*state->cursor_x;
         const int32_t x=record->left;
         pharaoh_text_select(selection,group,0);
         /* Native fonts F56F84/F56F8C are tags634/635. The views retain
@@ -33,16 +33,16 @@ void pharaoh_city_menu_bar_draw(PharaohCityChromeDrawContext *c,
         const PharaohBitmapFont *const small=&c->fonts[0];
         const PharaohBitmapFont *const normal=&c->fonts[1];
         if(index==*c->selected_menu) {
-            state->outline=1;
+            *state->outline=1;
             (void)pharaoh_bitmap_text_width_native(small,
                 (const uint8_t *)selection->current,c->text->glyph_map,state->current_glyph);
             pharaoh_bitmap_text_draw_selection_native(normal,state,selection,
                 group,0,x,y,(int32_t)normal->first_image,0xfac1);
-            state->outline=0;
+            *state->outline=0;
         } else pharaoh_bitmap_text_draw_selection_native(normal,state,selection,
             group,0,x,y,(int32_t)normal->first_image,0);
-        record->right=(int16_t)state->cursor_x;
-        state->cursor_x=add(state->cursor_x,10);
+        record->right=(int16_t)*state->cursor_x;
+        *state->cursor_x=add(*state->cursor_x,10);
         ++record;++index;
     } while((int32_t)index<=count);
 }
@@ -79,9 +79,8 @@ void pharaoh_city_header_background_draw(PharaohCityChromeDrawContext *c)
 static void text(void *p,const char *s,int32_t x,int32_t y,int32_t id,int32_t color)
 {
     PharaohCityChromeDrawContext *c=p;
-    c->text->drawing->font_id=(uint32_t)id;
     pharaoh_bitmap_text_draw_native(font(c,id),c->text->drawing,
-        (const uint8_t *)s,x,y,(uint16_t)color);
+        (const uint8_t *)s,x,y,id,(uint16_t)color);
 }
 static void background(void *p,int32_t x,int32_t width)
 {(void)x;(void)width;pharaoh_city_header_background_draw(p);}
@@ -114,7 +113,7 @@ static void menu_button(void *p) {pharaoh_city_menu_button_draw(p);}
 void pharaoh_city_topbar_bind_drawing(PharaohCityTopbar *bar,PharaohCityChromeDrawContext *c)
 {
     bar->menu_button_x=&c->menu_button->x;
-    bar->text_advance=&c->text->drawing->cursor_x;
+    bar->text_advance=c->text->drawing->cursor_x;
     bar->screen_width=c->screen_width;
     bar->user_data=c;bar->draw_text=text;bar->draw_background=background;
     bar->draw_buttons=buttons;bar->draw_language=language;bar->draw_number=number;

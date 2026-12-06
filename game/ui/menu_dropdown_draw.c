@@ -33,13 +33,13 @@ void pharaoh_menu_dropdown_draw(const PharaohMenuDropdownDrawContext *c)
         const int32_t row_y=add(add((*c->current_item)->relative_y,y),30);
         const int32_t entry=(*c->current_item)->text_entry;
         if((uint32_t)index==*c->menu->hovered_item) {
-            c->drawing->outline=1;
+            *c->drawing->outline=1;
             *c->scratch_height=16;
             *c->scratch_width=width;
             pharaoh_bitmap_text_draw_selection_native(c->highlight_font,c->drawing,
                 c->selection,group,entry,add(x,8),row_y,
                 (int32_t)c->highlight_font->first_image,0xfac1);
-            c->drawing->outline=0;
+            *c->drawing->outline=0;
         } else pharaoh_bitmap_text_draw_selection_native(c->normal_font,c->drawing,
             c->selection,group,entry,add(x,8),row_y,
             (int32_t)c->normal_font->first_image,0);

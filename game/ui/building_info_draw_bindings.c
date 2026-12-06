@@ -481,7 +481,7 @@ static enum PharaohBuildingInfoDrawSupport common(const PharaohBuildingInfoDrawB
        p->square_buttons->drawing!=images||
        d->text->layout!=d->layout->layout||d->text->highlight!=d->layout->highlight||
        d->text->window_id!=d->layout->window_id||d->text->window_seven_layout_base!=d->layout->window_seven_layout_base||
-       u->text_width!=&d->text->drawing->cursor_x||d->wrapped->drawing->draw_state!=d->text->drawing||
+       u->text_width!=d->text->drawing->cursor_x||d->wrapped->drawing->draw_state!=d->text->drawing||
        p->image_buttons->draw_x!=&images->clip->draw_x||p->image_buttons->draw_y!=&images->clip->draw_y)
         return PHARAOH_INFO_DRAW_STATE_MISMATCH;
     return PHARAOH_INFO_DRAW_READY;
@@ -731,7 +731,7 @@ static enum PharaohBuildingInfoDrawSupport monuments_ready(const PharaohBuilding
     if(c->services&&(c->services!=b->providers.services||c->services->drawing!=b->providers.storage))return PHARAOH_INFO_DRAW_STATE_MISMATCH;
     if(c->current_player&&c->industry&&c->industry->current_player!=c->current_player)return PHARAOH_INFO_DRAW_STATE_MISMATCH;
     if(c->current_player&&c->services&&c->services->current_player!=c->current_player)return PHARAOH_INFO_DRAW_STATE_MISMATCH;
-    if(c->draw_y_accum&&c->draw_y_accum!=&c->drawing->text->drawing->cursor_y)return PHARAOH_INFO_DRAW_STATE_MISMATCH;
+    if(c->draw_y_accum&&c->draw_y_accum!=c->drawing->text->drawing->cursor_y)return PHARAOH_INFO_DRAW_STATE_MISMATCH;
     return PHARAOH_INFO_DRAW_READY;
 }
 

@@ -1078,7 +1078,7 @@ int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *c)
         }
         return 0;
     }
-    c->text_buffers.file_dialog_name = c->inputs.host->text_input.fields[2].text_buffer;
+    c->text_buffers.file_dialog_name = c->inputs.host->text_input.text_buffers[2];
     if (c->text_buffers.file_dialog_name == NULL) {
         pharaoh_windows_diagnostic_log(
             "LostTomb: custom setup needs the dialog name 0x00E37100\n");

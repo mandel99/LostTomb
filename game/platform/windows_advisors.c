@@ -1683,7 +1683,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .screen_height=&h->graphics.screen_height,.focus=&a->focus,
         .panel_x=&a->panel_x,.panel_y=&a->panel_y,.panel_width=&a->panel_width,
         .panel_height=&a->panel_height,.open_ticks=&a->open_ticks,
-        .text_width=&h->text_input.drawing.cursor_x,
+        .text_width=h->text_input.drawing.cursor_x,
         .fonts=(const int32_t *)(const void *)&h->sprite_tags[635].image_index, /* F56F8C */
         .redraw_request=&h->graphics.redraw_requested};
     /* Sprite groups: base F55BB4, stride 8 bytes (two DWORDs). */
@@ -1734,7 +1734,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .coverage=pharaoh_mission_scene_venue_coverage(a->scene), /* 78D5F0 */
             .current_player=(const uint32_t *)(const void *)saved->view.current_player,
             .players=(const uint8_t *)(const void *)saved->view.players,
-            .text_height=&h->text_input.drawing.cursor_y, /* E20774 */
+            .text_height=h->text_input.drawing.cursor_y, /* E20774 */
             .suffix=suffix_space,.user=a,.number_centered=advisor_number_centered,
             .multiline=military_multiline};
         /* 7848E2 god flags (metadata+0x0A) and 784DB0 temple complex flags (+0x4CE). */
@@ -1981,7 +1981,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
                 PHARAOH_SCENE_NATIVE_MONUMENT_GOALS,6),
             .definitions=pharaoh_monument_definitions,
             .buttons=(const PharaohProvisionButtonRecord *)(const void *)native_provision_buttons,
-            .buildings=saved->view.buildings,.text_height=&h->text_input.drawing.cursor_y,
+            .buildings=saved->view.buildings,.text_height=h->text_input.drawing.cursor_y,
             .number_suffix=suffix_space,.percent_suffix=suffix_5e03fc};
         if(req!=NULL&&req->demand!=NULL) {
             a->provisions.pyramid=req->demand->pyramid;a->provisions.complex=req->demand->complex;
@@ -2500,7 +2500,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .special_image=GROUP(0x00f55c7cu),.special_image_alt=GROUP(0x00f5690cu),
         .image_base=GROUP(0x00f55c04u),.image_base_alt=GROUP(0x00f5731cu),
         .resource_base=GROUP(0x00f571fcu),.last_image_height=image_height,
-        .text_height=&h->text_input.drawing.cursor_y, /* E20774 */
+        .text_height=h->text_input.drawing.cursor_y, /* E20774 */
         .text_width=a->globals.text_width,
         .line_count=&a->dialog_line_count,.visible_lines=&a->dialog_visible_lines,
         .body_height=&a->dialog_body_height,.body_width=&a->dialog_body_width,

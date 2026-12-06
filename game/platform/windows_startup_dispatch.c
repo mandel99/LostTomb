@@ -152,13 +152,12 @@ static void front_menu_open_player_selection(void *user_data)
     } else if (profile_count == 0) {
         PharaohTextInputState *const input =
             &dispatch->host->text_input;
-        PharaohTextInputField *const field = &input->fields[1];
 
         /* Native 0x00516BB0 enters the new-family editor with field 1
            bound to the 31-byte player-name buffer. */
-        field->text_buffer = dispatch->player_selection.player_name;
-        field->max_length = 0x1f;
-        input->return_pressed = 0;
+        input->text_buffers[1] = dispatch->player_selection.player_name;
+        input->max_lengths[1] = 0x1f;
+        *input->return_pressed = 0;
         pharaoh_text_input_activate(input, 1);
         pharaoh_keyboard_home(input);
         pharaoh_keyboard_end(input);
@@ -1637,8 +1636,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         }
         /* 0x004D8310 also confirms when the name field reports Return on the
            shared 0x00E20998 cell, with the parameter forced to 1. */
-        if (dispatch->host->text_input.return_pressed != 0) {
-            dispatch->host->text_input.return_pressed = 0;
+        if (*dispatch->host->text_input.return_pressed != 0) {
+            *dispatch->host->text_input.return_pressed = 0;
             file_dialog_confirm(dispatch, 1);
         }
         if (dispatch->left_press_window == WindowFileDialog &&
