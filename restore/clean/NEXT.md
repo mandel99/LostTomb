@@ -1224,26 +1224,23 @@ Order (C body availability first); tick when pushed:
        festival-square gate (mission 1 has none) for screenshots; verified: dialog drawn, hold
        returns to page 11 with "Preparing festival". 0x52 (bg 0x00516080, fg 0x00516210, C in
        festival_window.c, buttons 5C7C58 at 30,30) opens from the festival square info only.
-5. [ ] 0x4C burial provisions: bg 0x00537940 (C), fg 0x00537A50 (no C); opened by 0x0040CD70.
-       Blocked: send 0x0040B1F0 needs the host storage withdrawal 0x0045B4D0 and the monument
-       completion 0x004EA930/0x00545740 owners. Its popups 0x1E/0x20 can use the advisor popup
-       host (advisor_popup_open) now.
-       Mission 1 has no monument rows, so the opener is unreachable there.
-       Translated in burial_goods.c (MonumentsOverseerBurialGoods*, reference names), all
-       equal in Unicorn 60/60: opener 0x0040CD70, row resource 0x0040CD30 (over
-       0x0040CC40), show 0x0040AE00, back 0x0040B380, all 0x0040B3B0, arrows 0x0040B420/
-       0x0040B4B0 (5C5768 at panel+0x130,+0xE9). Player fields +0x297C resource, +0x2980
-       delivered at open, +0x2984 amount. Resources 10, 24-26, 28, 30, 35 and 36 need one
-       stored unit, the others a load of 100. Send 0x0040B1F0 is
-       MonumentsOverseerBurialGoodsConsumeGoods (equal 60/60): it adds the amount, withdraws
-       amount*100 (0x0045B4D0) and, once 0x004EA930 reports every provision delivered, marks
-       each royal tomb (types 229/234/235/236, progress 0x00545740/0x00558BE0/0x00555E80/
-       0x0054F470 = 0x00546790 with 9/10/21/31 parts) at 100 percent as stage 1, redraws it
-       (0x005468D0; parts with subtype != 0 only redraw) and refreshes the map (0x004DEA50,
-       no C yet). Still open: the host of window 0x4C and a mission that reaches it. The background 0x00537940
-       (panel 30x15, resource image F571FC + resource, title 0xC7:10) is now
-       MonumentsOverseerBurialGoodsDrawBackground; it was named player_portrait_panel.
-       The foreground 0x00537A50 is still pharaoh_objective_panel_draw_live.
+5. [x] 0x4C burial provisions (hosted in windows_advisors.c, burial_dialog_frame):
+       4D71C0 case 0x4C draws 0x00520F40 then 0x00537940; the foreground 0x00537A50 runs every
+       frame; input: right click -> 7, rows 5C5710 x3 (all 0x0040B3B0, send 0x0040B1F0, back
+       0x0040B380), then the arrows 5C5768 at panel +(304,233) (tokens 0x0040B420/0x0040B4B0).
+       The monuments rows (5C5798) set D3B198 and open it through 0x0040CD70. Both draws now
+       use the window draw operations (panel, sprite, centered, inner panel / text, number,
+       border) and are equal in Unicorn 60/60 (contexts MonumentsOverseerBurialGoods
+       {Background,Foreground}Context; harness binds *Globals). Send binds the city storage
+       withdrawal 0x0045B4D0 (player +0x4860/+0x48F0, cursor +0x2752, pile groups F566BC/
+       F57204/F566B4), 0x004EA930, the four tomb progress methods (scene royal_tombs) and
+       0x004DEA50 = pharaoh_map_refresh_all_tiles. Still logged: the royal tomb map image
+       0x005468D0 (no PharaohMonumentImageContext host binding yet).
+       Verified with the diagnostic mouse in mission 10 (stepped pyramid, Overseers row 13 at
+       200,276 after a hover; first row at 492,222): 0 stored opens popup 0x1E "Not Enough
+       Goods!"; LOSTTOMB_DIAGNOSTIC_STORED=500 stores 500 of every resource first, then the row
+       opens window 0x4C ("Dispatch Burial Provisions"), two increase clicks show 200 and
+       "Click to Dispatch" returns to 7 with Pottery 1000 -> 800.
 6. [x] 0x50 god help: 0x00538850 alone over the page (no 0x00520F40, no foreground);
        `pharaoh_windows_city_ui_draw_god_help`; opened by 0x0040D1A0 from the religion god rows
        5C59E8; right click -> 7. Verified (Ra text, back to page 11). The mission runtime no

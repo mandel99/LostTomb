@@ -60,6 +60,11 @@
 #include "pharaoh/ui/city_summary_live.h"
 #include "pharaoh/ui/monument_provision_live.h"
 #include "pharaoh/monuments/build_requirements.h"
+#include "pharaoh/monuments/burial_goods.h"
+#include "pharaoh/monuments/base_progress.h"
+#include "pharaoh/monuments/stages.h"
+#include "pharaoh/commerce/storage_withdraw.h"
+#include "pharaoh/ui/objective_panel_live.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/ui/advisor_player_fields.h"
 #include "pharaoh/ui/resource_settings_live.h"
@@ -284,6 +289,10 @@ struct PharaohWindowsAdvisors {
     const PharaohEmpireSupplyContext *trade_supply;
     int32_t settings_bound;
     PharaohSquareButtonRecord donate_arrows[2]; /* 0x005C8D68 */
+    /* Burial provisions dialog (window 0x4C). */
+    PharaohGenericButton burial_buttons[3]; /* 0x005C5710 */
+    PharaohSquareButtonRecord burial_arrows[2]; /* 0x005C5768 */
+    int32_t *burial_required,*burial_delivered; /* 0x00784DE8, 0x00784E78 */
     int32_t graph_previous_focus; /* 0x005F825C */
     uint32_t unhosted_logged; /* one-time log bits per unhosted action */
     PharaohGenericButtonInputState generic_input;
@@ -1088,7 +1097,123 @@ static void summary_row_action(void *data) /* 0x0040D130 */
     }
     *a->current_window=WindowSummaryAdvice;a->host->graphics.redraw_requested=1;
 }
-static void monument_send_action(void *d){advisor_unhosted(d,32u,"0x0040CD70 (resource dialog)");}
+/* Burial provisions dialog (window 0x4C), opened from the monuments page. */
+static MonumentsOverseerBurialGoodsContext burial_context(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    return (MonumentsOverseerBurialGoodsContext){.player=labor_player(a),
+        .required=a->burial_required,.delivered=a->burial_delivered,
+        .current_window=a->current_window,.redraw_requested=&h->graphics.redraw_requested,
+        .left_pressed=&h->game_input->mouse.left_button_pressed, /* E38E03 */
+        .button_parameter=h->button_parameter,.user_data=a,.popup_open=military_popup};
+}
+static void monument_send_action(void *d) /* 0x0040CD70 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    if(a->burial_required==NULL||a->burial_delivered==NULL) {
+        advisor_unhosted(a,32u,"0x0040CD70 (provisions unbound)");
+        return;
+    }
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    const MonumentsOverseerBurialGoodsContext c=burial_context(a);
+    {
+        /* LOSTTOMB_DIAGNOSTIC_STORED=n stores n units of every resource first
+           (diagnostics only), so the dialog opens without a saved city. */
+        char text[16];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_STORED",text,sizeof text);
+        if(n>0&&n<sizeof text) {
+            const int32_t amount=(int32_t)strtol(text,NULL,10);
+            for(int32_t r=0;r<BURIAL_GOODS_KIND_COUNT;++r)
+                memcpy(c.player+BURIAL_GOODS_PLAYER_STORED+r*4,&amount,4);
+        }
+    }
+    MonumentsOverseerBurialGoodsOpen(&c);
+}
+static void burial_back_action(void *d) /* 0x0040B380 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    const MonumentsOverseerBurialGoodsContext c=burial_context(d);
+    MonumentsOverseerBurialGoodsBack(&c);
+}
+static void burial_all_action(void *d) /* 0x0040B3B0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    const MonumentsOverseerBurialGoodsContext c=burial_context(d);
+    MonumentsOverseerBurialGoodsSelectAll(&c);
+}
+static void burial_arrow_action(void *d,uint32_t token) /* 0x0040B420 / 0x0040B4B0 */
+{
+    const MonumentsOverseerBurialGoodsContext c=burial_context(d);
+    if(token==0x0040b420u) MonumentsOverseerBurialGoodsIncrease(&c);
+    else if(token==0x0040b4b0u) MonumentsOverseerBurialGoodsDecrease(&c);
+}
+static int32_t burial_withdraw(void *d,int32_t player,int32_t resource,int32_t amount) /* 0x0045B4D0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
+    const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
+    uint8_t *const p=(uint8_t *)(void *)saved->view.players+(uint32_t)player*0x49d8u;
+    if(surface==NULL) {advisor_unhosted(a,1u<<20,"0x0045B4D0 (storage unbound)");return 0;}
+#define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
+    PharaohStorageWithdrawContext c={.buildings=saved->view.buildings,
+        .withdrawn=(uint32_t *)(void *)(p+0x4860),.stored=(uint32_t *)(void *)(p+0x48f0), /* EA60D0, EA6160 */
+        .tile_images=surface->image_ids,.pile_image_first=GROUP(0x00f566bcu),
+        .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
+        .city_cursor=(int16_t *)(void *)(p+0x2752)}; /* EA3FC2 */
+#undef GROUP
+    return pharaoh_storage_withdraw_city(&c,resource,amount);
+}
+static uint8_t burial_resources_complete(void *d) /* 0x004EA930 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    return pharaoh_monument_resources_complete(a->burial_delivered,a->burial_required);
+}
+static PharaohBaseMonumentProgress *burial_tombs(PharaohWindowsAdvisors *a)
+{
+    PharaohMonumentBuildRequirements *const req=pharaoh_mission_scene_build_menu_live(a->scene)->monuments;
+    return req!=NULL?req->royal_tombs:NULL;
+}
+static int32_t burial_small_progress(void *d,int32_t b,int32_t *out) /* 0x00545740 */
+{return pharaoh_small_royal_tomb_progress(burial_tombs(d),b,out);}
+static int32_t burial_medium_progress(void *d,int32_t b,int32_t *out) /* 0x00558BE0 */
+{return pharaoh_medium_royal_tomb_progress(burial_tombs(d),b,out);}
+static int32_t burial_large_progress(void *d,int32_t b,int32_t *out) /* 0x00555E80 */
+{return pharaoh_large_royal_tomb_progress(burial_tombs(d),b,out);}
+static int32_t burial_grand_progress(void *d,int32_t b,int32_t *out) /* 0x0054F470 */
+{return pharaoh_grand_royal_tomb_progress(burial_tombs(d),b,out);}
+static void burial_tomb_update_map(void *d,int32_t building) /* 0x005468D0 */
+{
+    (void)building;
+    advisor_unhosted(d,1u<<21,"0x005468D0 (royal tomb map image context)");
+}
+static void burial_map_refresh(void *d) /* 0x004DEA50 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
+    if(surface!=NULL) pharaoh_map_refresh_all_tiles(surface);
+}
+static void burial_send_action(void *d) /* 0x0040B1F0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohBuildingAllocationContext *const allocation=pharaoh_windows_simulation_building_allocation(a->simulation);
+    if(burial_tombs(a)==NULL||allocation==NULL||allocation->highest_id==NULL) {
+        advisor_unhosted(a,1u<<22,"0x0040B1F0 (royal tombs unbound)");
+        return;
+    }
+    const MonumentsOverseerBurialGoodsSendContext c={.dialog=burial_context(a),
+        .player_id=*saved->view.current_player,.buildings=saved->view.buildings,
+        .building_count=(const int32_t *)(const void *)allocation->highest_id,.user_data=a,.withdraw=burial_withdraw,
+        .resources_complete=burial_resources_complete,.small_tomb_progress=burial_small_progress,
+        .medium_tomb_progress=burial_medium_progress,.large_tomb_progress=burial_large_progress,
+        .grand_tomb_progress=burial_grand_progress,.tomb_update_map=burial_tomb_update_map,
+        .map_refresh=burial_map_refresh};
+    MonumentsOverseerBurialGoodsConsumeGoods(&c);
+}
 static void monument_goto_action(void *d){advisor_unhosted(d,64u,"0x0040CF20 (monument go-to)");}
 static void request_action(void *d){advisor_unhosted(d,128u,"0x0040AE10 (request rows, 0x0044D520)");}
 static const int32_t salary_rates[11]={0,2,5,8,12,20,30,40,60,80,100}; /* pinned 0x005D0320 */
@@ -1209,6 +1334,12 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     const PharaohSquareButtonRecord donate_sq[2]={ /* 0x005C8D68 */
         {240,242,18,24,0x0040b0b0u,0,0,0,4,1,0},{264,242,16,24,0x0040b0b0u,0,0,0,4,0,0}};
     memcpy(a->donate_arrows,donate_sq,sizeof donate_sq);
+    a->burial_buttons[0]=ROW(328,213,528,233,burial_all_action,1); /* 0x005C5710 */
+    a->burial_buttons[1]=ROW(128,336,368,356,burial_send_action,0);
+    a->burial_buttons[2]=ROW(400,336,560,356,burial_back_action,0);
+    const PharaohSquareButtonRecord burial_sq[2]={ /* 0x005C5768: more, less */
+        {0,0,16,24,0x0040b420u,0,0,0,4,0,1},{0,24,18,24,0x0040b4b0u,0,0,0,4,1,1}};
+    memcpy(a->burial_arrows,burial_sq,sizeof burial_sq);
     for(int16_t i=0;i<3;++i) /* 0x005C5680 */
         a->gift_buttons[i]=ROW(208,(int16_t)(213+20*i),528,(int16_t)(233+20*i),gift_select_action,i+1);
     a->gift_buttons[3]=ROW(128,336,368,356,gift_send_action,0);
@@ -1662,6 +1793,8 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .font_small_id=a->globals.fonts, /* F56F8C */
             .font_body_id=a->globals.fonts+PHARAOH_FONT_HEADING, /* F56F9C */
             .text_width=a->globals.text_width,.provision_amounts=required};
+        a->burial_required=(int32_t *)(void *)(uintptr_t)required;
+        a->burial_delivered=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u);
         a->provisions=(PharaohMonumentProvisionLive){.g=&a->globals,.draw=&a->draw,
             .required=required,
             .delivered=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,
@@ -1692,7 +1825,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||
         (w==WindowPopup&&advisor_popup_active);
 }
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
@@ -1731,6 +1864,43 @@ static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
         pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,a->donate_arrows,2,
             donate_step_action,a);
     }
+    return 1;
+}
+/* 4D71C0 case 0x4C: 0x00520F40 then 0x00537940; foreground (REDRAW=1 every frame)
+   0x00537A50; input right click -> 7, else the rows 5C5710 x3 at the panel origin,
+   then the arrows 5C5768 at panel +(304,233): tip, input and draw. */
+static int32_t burial_dialog_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    const int32_t *const square_focus=pharaoh_windows_city_ui_square_focus_id(h);
+    if(!a->monuments_bound||a->burial_required==NULL||a->burial_delivered==NULL||square_focus==NULL)
+        return 0;
+    const uint8_t *const p=labor_player(a);
+    const int32_t *const groups=(const int32_t *)(const void *)&h->sprite_tags[0].image_index;
+    const MonumentsOverseerBurialGoodsBackgroundContext back={.window=&a->globals,
+        .resource=(const int32_t *)(const void *)(p+BURIAL_GOODS_PLAYER_RESOURCE),
+        .resource_image_base=groups+(0x00f571fcu-0x00f55bb4u)/4u,.draw=&a->draw};
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_advisor_frame_draw(&a->frame);
+        MonumentsOverseerBurialGoodsDrawBackground(&back);
+        h->graphics.redraw_requested=0;
+    }
+    h->graphics.redraw_requested=1;
+    const MonumentsOverseerBurialGoodsForegroundContext fore={.window=&a->globals,
+        .resource=back.resource,
+        .amount=(const int32_t *)(const void *)(p+BURIAL_GOODS_PLAYER_AMOUNT),
+        .secondary_focus=square_focus,.suffix="",.draw=&a->draw}; /* 7027D4 */
+    MonumentsOverseerBurialGoodsDrawForeground(&fore);
+    if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
+        *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
+        return 1;
+    }
+    if(labor_generic(a,a->burial_buttons,3)!=0) return 1;
+    const int32_t x=a->panel_x+304,y=a->panel_y+233;
+    pharaoh_windows_city_ui_square_focus(h,x,y,a->burial_arrows,2,10);
+    (void)pharaoh_windows_city_ui_square_input(h,x,y,a->burial_arrows,2,burial_arrow_action,a);
+    pharaoh_windows_city_ui_square_draw(h,x,y,a->burial_arrows,2);
     return 1;
 }
 /* 4D71C0 case 0x2B: 0x00520F40 then 0x00529320; foreground (REDRAW=1 every frame)
@@ -2343,6 +2513,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     if(*a->current_window==WindowSalary||*a->current_window==WindowDonate||*a->current_window==WindowGift)
         return request_dialog_frame(a);
     if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==WindowBurialProvisions) return burial_dialog_frame(a);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowPopup) return popup_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowResourceSettings) return resource_settings_frame(a,mouse_x,mouse_y);

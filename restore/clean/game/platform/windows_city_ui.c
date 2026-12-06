@@ -1671,6 +1671,10 @@ void pharaoh_windows_city_ui_square_focus(PharaohWindowsStartupHost *h,int32_t x
     if(h!=NULL&&h->city_ui!=NULL&&h->game_input!=NULL)
         resource_square_focus(h->city_ui,x,y,buttons,count,first);
 }
+const int32_t *pharaoh_windows_city_ui_square_focus_id(const PharaohWindowsStartupHost *h)
+{
+    return h!=NULL&&h->city_ui!=NULL?&h->city_ui->square_focus:NULL;
+}
 int32_t pharaoh_windows_city_ui_square_input(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
     PharaohSquareButtonRecord *buttons,int32_t count,void (*action)(void *,uint32_t),void *user_data)
 {

@@ -183,6 +183,8 @@ struct PharaohSquareButtonRecord;
    the button parameter, then calls action with the record's token. */
 void pharaoh_windows_city_ui_square_focus(struct PharaohWindowsStartupHost *host,int32_t x,
     int32_t y,const struct PharaohSquareButtonRecord *buttons,int32_t count,int32_t first);
+/* The focused square button id (0x007056B0), or NULL without the city UI. */
+const int32_t *pharaoh_windows_city_ui_square_focus_id(const struct PharaohWindowsStartupHost *host);
 int32_t pharaoh_windows_city_ui_square_input(struct PharaohWindowsStartupHost *host,int32_t x,
     int32_t y,struct PharaohSquareButtonRecord *buttons,int32_t count,
     void (*action)(void *user_data,uint32_t token),void *user_data);

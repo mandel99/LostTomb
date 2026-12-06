@@ -1,16 +1,5 @@
 #include "pharaoh/ui/menu_panels_live.h"
 static int32_t add(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
-/* 0x00537940 */
-void MonumentsOverseerBurialGoodsDrawBackground(const PharaohBurialGoodsPanel *c)
-{
-    const PharaohLiveMenuPanels *u=&c->ui;
-    int32_t resource=c->players[*c->current_player].burial_resource;
-    pharaoh_panel_frame_draw_native(u->frame,add(*c->panel_x,96),add(*c->panel_y,144),30,15);
-    (void)pharaoh_image_draw(c->drawing,add(*c->resource_image_base,resource),add(*c->panel_x,128),add(*c->panel_y,160));
-    pharaoh_ui_text_draw_centered_language(u->text,u->title_font_view,199,10,add(*c->panel_x,128),add(*c->panel_y,160),432,*u->title_font,0,*u->origin_x,*u->origin_y);
-    pharaoh_info_layout_draw_inner_panel(u->layout,add(*c->panel_x,112),add(*c->panel_y,208),28,5,*u->origin_x,*u->origin_y);
-    pharaoh_ui_text_draw_centered_language(u->text,u->normal_font_view,13,4,add(*c->panel_x,400),add(*c->panel_y,341),160,*u->normal_font,0,*u->origin_x,*u->origin_y);
-}
 /* 0x00520D00 */
 void pharaoh_ui_menu_list_draw(const PharaohLiveMenuList *c)
 {
