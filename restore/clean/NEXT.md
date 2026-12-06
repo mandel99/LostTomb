@@ -1308,9 +1308,11 @@ Order (C body availability first); tick when pushed:
        caption 0x0051ED30 reads E94E0C and the city UI frame no longer rejects a nonzero
        overlay. Desirability draws, captions "Desirability" and shows its help ("People
        have no strong feelings about this area's desirability"); Normal returns to
-       "Overlays". Not hosted: the service/risk columns 0x00435290.. (PharaohOverlayBuilding
-       adapter) and the open tomb top 0x00432820, so the overlays that reach them (4,
-       8..19, 21..26, 29, 31, 43..45, 48, 50, 51) log and skip the frame.
+       "Overlays". The building columns 0x00435290..0x00435DE0 are complete C over the
+       native record 0x007999D8 (overlay_columns.c, dispatcher of 0x0043A64D; Unicorn
+       equal 24/24, column draws 0x004361A0/0x00436180 stubbed by call order); Water
+       renders in mission 10. Not hosted: the open tomb top 0x00432820, so overlay 51
+       and the alternate overlay log and skip the frame.
        Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third

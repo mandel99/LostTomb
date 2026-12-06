@@ -30,6 +30,8 @@
 #include "pharaoh/rendering/city_top.h"
 #include "pharaoh/rendering/overlay_tiles.h"
 #include "pharaoh/rendering/overlay_top.h"
+#include "pharaoh/rendering/house_status_overlay.h"
+#include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/runtime/native_leaf_queries.h"
 #include "pharaoh/rendering/city_object_layers.h"
 #include "pharaoh/rendering/city_building_ghost.h"
@@ -134,6 +136,9 @@ struct PharaohWindowsMissionRuntime {
     PharaohOverlayTileContext overlay_tiles;
     PharaohOverlayTopOperations overlay_top_operations;
     PharaohOverlayTopContext overlay_top;
+    PharaohOverlayColumnDrawContext overlay_column_draw;
+    PharaohOverlayColumnContext overlay_columns;
+    PharaohHouseStatusOverlayContext house_status;
     uint32_t overlay_reported;
     PharaohCityObjectLayerOperations high_walker_operations;
     PharaohCityObjectLayerContext high_walkers;
@@ -235,18 +240,44 @@ static void overlay_top_desirability(void *data,int32_t x,int32_t y) /* 0x004339
 {pharaoh_overlay_draw_desirability_top(&((PharaohWindowsMissionRuntime *)data)->overlay_tiles,x,y);}
 static void overlay_top_fertility(void *data,int32_t x,int32_t y) /* 0x00435050 */
 {pharaoh_overlay_draw_fertility_top(&((PharaohWindowsMissionRuntime *)data)->overlay_tiles,x,y);}
-/* The overlay modes the host draws: the top pass reaches the service and risk
-   columns (0x00435290..) and the open tomb top 0x00432820, which have no host
-   owner yet, for the other modes. */
+static void overlay_top_column(void *data,uint32_t overlay,int32_t building,int32_t x,int32_t y)
+{pharaoh_overlay_draw_building_column(&((PharaohWindowsMissionRuntime *)data)->overlay_columns,
+    overlay,building,x,y);}
+static uint32_t overlay_can_produce(void *data,int32_t resource) /* 0x00443B90 */
+{
+    PharaohWindowsMissionRuntime *const r=data;
+    return pharaoh_empire_can_produce_resource(
+        pharaoh_mission_scene_resource_availability(r->scene)->supply,resource);
+}
+static uint32_t overlay_can_import(void *data,int32_t resource) /* 0x004439C0 */
+{
+    PharaohWindowsMissionRuntime *const r=data;
+    const PharaohEmpireSupplyContext *const supply=
+        pharaoh_mission_scene_resource_availability(r->scene)->supply;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    int16_t ra[3]; /* the player's Ra modifiers +0x4984 */
+    memcpy(ra,(const uint8_t *)(const void *)saved->view.players+
+        (uint32_t)*saved->view.current_player*0x49d8u+0x4984u,sizeof ra);
+    return pharaoh_empire_can_import_resource_potentially(supply->cities,supply->route_limits,
+        resource,ra[0],ra[1],ra[2]);
+}
+static int32_t overlay_tax_income(void *data,int32_t building) /* 0x0046F1C0 */
+{
+    PharaohWindowsMissionRuntime *const r=data;
+    return pharaoh_building_house_tax_income(
+        pharaoh_mission_scene_storage(r->scene)->view.buildings,building);
+}
+static void overlay_status_top(void *data,int32_t building,int32_t x,int32_t y) /* 0x00435E70 */
+{pharaoh_overlay_draw_building_status_top(&((PharaohWindowsMissionRuntime *)data)->overlay_tiles,
+    building,x,y);}
+static void overlay_house_status(void *data,int32_t building,int32_t x,int32_t y) /* 0x004360A0 */
+{pharaoh_house_status_overlay_draw(&((PharaohWindowsMissionRuntime *)data)->house_status,
+    building,x,y);}
+/* The overlay modes the host draws: the open tomb top 0x00432820 (overlay 51
+   and the alternate overlay) has no host owner yet. */
 static int overlay_mode_hosted(uint32_t mode,uint8_t alternate)
 {
-    if(alternate!=0||mode==51) return 0;
-    switch(mode) {
-    case 4:case 8:case 9:case 10:case 11:case 12:case 13:case 14:case 15:case 16:
-    case 17:case 18:case 19:case 21:case 22:case 23:case 24:case 25:case 26:
-    case 29:case 31:case 43:case 44:case 45:case 48:case 50: return 0;
-    default: return 1;
-    }
+    return alternate==0&&mode!=51;
 }
 static uint8_t top_is_farm(void *data,int32_t building)
 {
@@ -1334,6 +1365,33 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .shows_building=overlay_shows_building,.draw_water_top=overlay_top_water,
             .draw_desirability_top=overlay_top_desirability,
             .draw_fertility_top=overlay_top_fertility,.draw_resource=overlay_goods};
+        r->overlay_top_operations.draw_column=overlay_top_column;
+        r->overlay_column_draw=(PharaohOverlayColumnDrawContext){.images=&r->image_draw,
+            .column_image_base=(const int32_t *)(const void *)&h->sprite_tags[372].image_index, /* 0x00F56754 */
+            .image_count=&r->image_pixel_count,
+            .image_records=(const uint8_t *)(const void *)h->sprite_images,
+            .active_image=(int32_t *)(void *)&h->bitmap_current_glyph,
+            .buildings=saved->view.buildings};
+        r->overlay_columns=(PharaohOverlayColumnContext){.column=&r->overlay_column_draw,
+            .buildings=(const uint8_t *)(const void *)saved->view.buildings,
+            .images=saved->view.images,.edges=saved->view.edges,.tile=&r->ground_scan.tile,
+            .active_image=(int32_t *)(void *)&h->bitmap_current_glyph,
+            .orientation=(const int32_t *)(const void *)saved->view.city_orientation,
+            .part_offsets=pharaoh_overlay_part_offsets,
+            /* 0x0070CDF4 = house model table 0x0070CDCC + 0x28. */
+            .house_food_types=(const uint8_t *)(const void *)h->house_models+0x28,
+            .coin_image_base=(const int32_t *)(const void *)&h->sprite_tags[464].image_index, /* 0x00F56A34 */
+            .user_data=r,.is_farm=top_is_farm,.tile_to_pixel=top_project_tile,
+            .can_produce=overlay_can_produce,.can_import_potentially=overlay_can_import,
+            .house_tax_income=overlay_tax_income,.status_top=overlay_status_top,
+            .house_status=overlay_house_status};
+        r->house_status=(PharaohHouseStatusOverlayContext){.buildings=saved->view.buildings,
+            .images=&r->image_draw,.tile_images=saved->view.images,
+            .current_cell=(const int32_t *)(const void *)&r->ground_scan.tile,
+            .active_image=(int32_t *)(void *)&h->bitmap_current_glyph,
+            .tile_width=(const int32_t *)(const void *)&r->ground_scan.tile_x[3], /* 0x0070E45C */
+            .sickness_image=(const int32_t *)(const void *)&h->sprite_tags[366].image_index, /* 0x00F56724 */
+            .frog_image=(const int32_t *)(const void *)&h->sprite_tags[742].image_index}; /* 0x00F572E4 */
         r->overlay_top=(PharaohOverlayTopContext){&r->top,&r->overlay_top_operations};
         pharaoh_city_render_bind_overlay_top(&r->city_render_operations,&r->overlay_top);
         pharaoh_city_render_bind_object_layers(&r->city_render_operations,&r->high_walkers);
@@ -1354,7 +1412,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
                     char line[120];
                     r->overlay_reported=mode+1u;
                     (void)snprintf(line,sizeof(line),
-                        "LostTomb: overlay %u needs the unhosted column or tomb top owners\n",
+                        "LostTomb: overlay %u needs the unhosted open tomb top 0x00432820\n",
                         (unsigned)mode);
                     pharaoh_windows_diagnostic_log(line);
                 }

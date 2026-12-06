@@ -635,174 +635,30 @@
     {"address":"0x00433E80","name":"pharaoh_overlay_crime_height","source":"game/rendering/overlay_metrics.c","origin":"typed migration of confirmed Source/Rendering/MapRenderer/OverlayHeights.c","mapping_evidence":"metadata/GameCurrentReferenceBindings.json"},
 
     {"address":"0x00434400","name":"pharaoh_overlay_religion_height","source":"game/rendering/overlay_metrics.c","origin":"typed migration of confirmed Source/Rendering/MapRenderer/OverlayHeights.c","mapping_evidence":"metadata/GameCurrentReferenceBindings.json"},
-    {
-      "address": "0x00435290",
-      "name": "pharaoh_overlay_draw_fire_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x004353A0",
-      "name": "pharaoh_overlay_draw_damage_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x004354B0",
-      "name": "pharaoh_overlay_draw_malaria_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435510",
-      "name": "pharaoh_overlay_draw_disease_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435570",
-      "name": "pharaoh_overlay_draw_crime_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x004355D0",
-      "name": "pharaoh_overlay_draw_entertainment_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435630",
-      "name": "pharaoh_overlay_draw_education_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x004356A0",
-      "name": "pharaoh_overlay_draw_booth_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435700",
-      "name": "pharaoh_overlay_draw_bandstand_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435760",
-      "name": "pharaoh_overlay_draw_pavilion_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x004357C0",
-      "name": "pharaoh_overlay_draw_senet_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435820",
-      "name": "pharaoh_overlay_draw_zoo_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435880",
-      "name": "pharaoh_overlay_draw_labor_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435A10",
-      "name": "pharaoh_overlay_draw_water_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435A70",
-      "name": "pharaoh_overlay_draw_religion_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435AC0",
-      "name": "pharaoh_overlay_draw_school_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435B20",
-      "name": "pharaoh_overlay_draw_library_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435B80",
-      "name": "pharaoh_overlay_draw_physician_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435BE0",
-      "name": "pharaoh_overlay_draw_dentist_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435C40",
-      "name": "pharaoh_overlay_draw_apothecary_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435CA0",
-      "name": "pharaoh_overlay_draw_mortuary_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435D00",
-      "name": "pharaoh_overlay_draw_courthouse_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435D60",
-      "name": "pharaoh_overlay_draw_tax_income_column",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
-    {
-      "address": "0x00435DE0",
-      "name": "pharaoh_overlay_draw_tax_coins",
-      "source": "game/rendering/overlay_columns.c",
-      "origin": "typed migration of confirmed Source/Rendering/MapRenderer/OverlayColumns.c",
-      "mapping_evidence": "metadata/GameCurrentReferenceBindings.json"
-    },
+    {"address":"0x00435290","name":"pharaoh_overlay_draw_fire_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_fire_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x00488030","0x004F0BA0","0x00436180"]},
+    {"address":"0x004353A0","name":"pharaoh_overlay_draw_damage_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_damage_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x00488030","0x004F0BA0","0x00436180"]},
+    {"address":"0x004354B0","name":"pharaoh_overlay_draw_malaria_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_malaria_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x00436180"]},
+    {"address":"0x00435510","name":"pharaoh_overlay_draw_disease_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_disease_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x00436180"]},
+    {"address":"0x00435570","name":"pharaoh_overlay_draw_crime_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_crime_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x004355D0","name":"pharaoh_overlay_draw_entertainment_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_entertainment_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435630","name":"pharaoh_overlay_draw_education_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_education_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x004356A0","name":"pharaoh_overlay_draw_booth_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_booth_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435700","name":"pharaoh_overlay_draw_bandstand_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_bandstand_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435760","name":"pharaoh_overlay_draw_pavilion_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_pavilion_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x004357C0","name":"pharaoh_overlay_draw_senet_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_senet_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435820","name":"pharaoh_overlay_draw_zoo_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_zoo_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435880","name":"pharaoh_overlay_draw_bazaar_access_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation, which drew house coverage instead of the food stocks).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_labor_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x00443B90","0x004439C0","0x004CDE60","0x004361A0"]},
+    {"address":"0x00435A10","name":"pharaoh_overlay_draw_water_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_water_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435A70","name":"pharaoh_overlay_draw_religion_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_religion_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435AC0","name":"pharaoh_overlay_draw_school_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_school_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435B20","name":"pharaoh_overlay_draw_library_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_library_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435B80","name":"pharaoh_overlay_draw_physician_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_physician_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435BE0","name":"pharaoh_overlay_draw_dentist_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_dentist_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435C40","name":"pharaoh_overlay_draw_apothecary_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_apothecary_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435CA0","name":"pharaoh_overlay_draw_mortuary_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_mortuary_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435D00","name":"pharaoh_overlay_draw_courthouse_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_courthouse_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0"]},
+    {"address":"0x00435D60","name":"pharaoh_overlay_draw_tax_income_column","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_tax_income_column","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x004361A0","0x0046F1C0","0x00435DE0"]},
+    {"address":"0x00435DE0","name":"pharaoh_overlay_draw_tax_coins","source":"game/rendering/overlay_columns.c","header":"game/include/pharaoh/rendering/overlay_columns.h","origin":"Complete C translation from the pinned EXE over the native building record 0x007999D8 (replaces the earlier normalized PharaohOverlayBuilding translation).","translation_status":"complete-C","verification_status":"pinned-EXE disassembly, strict Release, in-game overlay passes in mission 10; Unicorn equal (60 cases, column draws stubbed by call order)","known_limitations":"Unicorn compares the calls to 0x004361A0/0x00436180/0x00435DE0 by order, not their arguments.","prior_name":"pharaoh_overlay_draw_tax_coins","prior_mapping_evidence":"metadata/GameCurrentReferenceBindings.json","native_callees":["0x0053E590"]},
     {
       "address": "0x00426590",
       "name": "pharaoh_menu_dialog_accept",
