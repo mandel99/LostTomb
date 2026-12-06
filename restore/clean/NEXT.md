@@ -1302,9 +1302,15 @@ Order (C body availability first); tick when pushed:
        actions 0x00409DA0/0x00409E00 are complete C (city_ingame_dispatch.c); their tail
        0x00547A60 is skipped (no tomb contexts). Verified in mission 10: the ten rows, the
        Administration submenu (Tax income .. Magistrate) and the Desirability pick (overlay
-       27, window 8 -> 1). Next: after a nonzero overlay the frame stops at
-       pharaoh_city_render_bound_for_current_mode, because the overlay top pass 0x00439F10
-       (rendering/overlay_top.c, operations in overlay_tiles.h) is not bound in the host.
+       27, window 8 -> 1). The overlay passes are bound: the ground cases of 0x004316F0
+       and the top pass 0x00439F10 run over PharaohOverlayTileContext with the tables
+       0x005D0050, 0x005D267C, 0x005D1FF8 and 0x005D25AC (overlay_tiles.c); the sidebar
+       caption 0x0051ED30 reads E94E0C and the city UI frame no longer rejects a nonzero
+       overlay. Desirability draws, captions "Desirability" and shows its help ("People
+       have no strong feelings about this area's desirability"); Normal returns to
+       "Overlays". Not hosted: the service/risk columns 0x00435290.. (PharaohOverlayBuilding
+       adapter) and the open tomb top 0x00432820, so the overlays that reach them (4,
+       8..19, 21..26, 29, 31, 43..45, 48, 50, 51) log and skip the frame.
        Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third

@@ -254,7 +254,7 @@ struct PharaohWindowsCityUi {
     PharaohMissionScene *scene;
     PharaohImageDrawContext *images;
     const PharaohCityViewContext *view;
-    int32_t collapsed,caption,previous_caption,minimap_dirty,editor_dirty,editor_view;
+    int32_t collapsed,previous_caption,minimap_dirty,editor_dirty,editor_view;
     int32_t command_a,command_b,previous_message_count;
     uint8_t ui_redraw,show_all;
     /* These process globals have pinned initial value0; no saved copies. */
@@ -375,7 +375,7 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
 {
     const PharaohSavedSceneStorage *const saved=scene->saved;
     const int32_t *const editor_active=scene->view->event_54_suppress_flood;
-    if(h->game_frame_locked==0 || h->native_force_refresh==NULL || *scene->overlay!=0 || *editor_active!=0) return NULL;
+    if(h->game_frame_locked==0 || h->native_force_refresh==NULL || *editor_active!=0) return NULL;
     struct PharaohWindowsCityUi *const u=open_ui(h);
     if(u==NULL || scene->text_metrics==NULL) return NULL;
     for(int32_t i=0;i<8;++i) {
@@ -661,7 +661,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .collapsed=&u->collapsed,.sidebar_x=(const int32_t *)(const void *)&u->sidebar_positions.selector_other_right_edge,
         .collapsed_x=(const int32_t *)(const void *)&u->sidebar_positions.selector_one_right_edge,
         .category=scene->build_menu->selected_category,.category_image_base=&groups[386],
-        .caption=&u->caption,.body_font=u->topbar.body_font,.origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,
+        /* 0x0051ED30 captions the current overlay E94E0C (0 is "Overlays"). */
+        .caption=scene->overlay,.body_font=u->topbar.body_font,.origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,
         .previous_caption=&u->previous_caption,.ui_redraw=&u->ui_redraw,
         .command_a=&u->command_a,.command_b=&u->command_b,.command_button=&u->input_program.expanded_build[12],
         .expanded_controls=u->input_program.expanded_extra,.expanded_buildings=u->input_program.expanded_build,

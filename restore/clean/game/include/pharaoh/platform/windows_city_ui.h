@@ -25,7 +25,7 @@ typedef struct PharaohWindowsCityUiScene {
     struct PharaohRichTextState *text_metrics; /* shared briefing/UI E207xx */
 } PharaohWindowsCityUiScene;
 /* Actual locked frame and live scene inputs. The current scene adapter
- * supports the normal initial mission with overlay0; unsupported modes fail. */
+ * supports the normal mission view and its overlays; the editor fails. */
 int32_t pharaoh_windows_city_ui_begin_frame(struct PharaohWindowsStartupHost *,
     PharaohImageDrawContext *,const PharaohWindowsCityUiScene *,
     uint8_t *window_id,const int32_t *image_group_first);

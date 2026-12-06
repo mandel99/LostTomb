@@ -3,6 +3,61 @@
 #include <stddef.h>
 #include <string.h>
 
+/* Native 0x005D0050: the part offsets of footprints 2..6 (4, 9, 16, 25 and 36). */
+const PharaohTileOffset pharaoh_overlay_tile_offsets[90]={
+    {30,-15},{0,0},{60,0},{30,15},{60,-30},{30,-15},{90,-15},{0,0},{60,0},
+    {120,0},{30,15},{90,15},{60,30},{90,-45},{60,-30},{120,-30},{30,-15},{90,-15},
+    {150,-15},{0,0},{60,0},{120,0},{180,0},{30,15},{90,15},{150,15},{60,30},
+    {120,30},{90,45},{120,-60},{90,-45},{150,-45},{60,-30},{120,-30},{180,-30},{30,-15},
+    {90,-15},{150,-15},{210,-15},{0,0},{60,0},{120,0},{180,0},{240,0},{30,15},
+    {90,15},{150,15},{210,15},{60,30},{120,30},{180,30},{90,45},{150,45},{120,60},
+    {150,-75},{120,-60},{180,-60},{90,-45},{150,-45},{210,-45},{60,-30},{120,-30},{180,-30},
+    {240,-30},{30,-15},{90,-15},{150,-15},{210,-15},{270,-15},{0,0},{60,0},{120,0},
+    {180,0},{240,0},{300,0},{30,15},{90,15},{150,15},{210,15},{270,15},{60,30},
+    {120,30},{180,30},{240,30},{90,45},{150,45},{210,45},{120,60},{180,60},{150,75}};
+/* Native 0x005D267C: the edge kind of each of those parts. */
+const int32_t pharaoh_overlay_edge_kinds[90]={
+    0,1,2,3,0,1,2,1,3,2,3,3,3,0,1,2,1,3,2,1,3,3,2,3,3,3,3,3,3,0,
+    1,2,1,3,2,1,3,3,2,1,3,3,3,2,3,3,3,3,3,3,3,3,3,3,0,1,2,1,3,2,
+    1,3,3,2,1,3,3,3,2,1,3,3,3,3,2,1,3,3,3,2,3,3,3,3,3,3,3,3,3,3};
+/* Native 0x005D1FF8: the part origin offset by view orientation / 2. */
+const int32_t pharaoh_overlay_part_offsets[4][2]={{0,-2},{4,2},{2,4},{-2,0}};
+/* Native 0x005D25AC: per overlay the zero-terminated building types shown. */
+static const int32_t overlay_types_4[]={150,209,98,140,141,142,143,144,60,61,62,63,64,65,66,67,68,69,210,0};
+static const int32_t overlay_types_8[]={167,0};
+static const int32_t overlay_types_9[]={81,0};
+static const int32_t overlay_types_10[]={55,184,40,44,45,57,0};
+static const int32_t overlay_types_11[]={31,36,30,34,33,35,32,209,226,0};
+static const int32_t overlay_types_12[]={31,36,0};
+static const int32_t overlay_types_13[]={30,34,0};
+static const int32_t overlay_types_14[]={33,35,0};
+static const int32_t overlay_types_15[]={32,0};
+static const int32_t overlay_types_16[]={226,0};
+static const int32_t overlay_types_17[]={51,53,0};
+static const int32_t overlay_types_18[]={51,0};
+static const int32_t overlay_types_19[]={53,0};
+static const int32_t overlay_types_21[]={49,0};
+static const int32_t overlay_types_22[]={206,0};
+static const int32_t overlay_types_23[]={46,0};
+static const int32_t overlay_types_24[]={47,0};
+static const int32_t overlay_types_25[]={86,87,187,188,189,0};
+static const int32_t overlay_types_26[]={70,190,71,191,72,193,73,0};
+static const int32_t overlay_types_43[]={206,0};
+static const int32_t overlay_types_45[]={92,180,0};
+static const int32_t overlay_types_48[]={46,0};
+static const int32_t overlay_types_49[]={40,44,45,54,55,56,57,58,59,172,173,168,169,170,171,200,201,202,94,185,186,95,181,182,0};
+static const int32_t overlay_types_50[]={184,0};
+const int32_t *const pharaoh_overlay_building_types[52]={
+    NULL,NULL,NULL,NULL,overlay_types_4,NULL,
+    NULL,NULL,overlay_types_8,overlay_types_9,overlay_types_10,overlay_types_11,
+    overlay_types_12,overlay_types_13,overlay_types_14,overlay_types_15,overlay_types_16,overlay_types_17,
+    overlay_types_18,overlay_types_19,NULL,overlay_types_21,overlay_types_22,overlay_types_23,
+    overlay_types_24,overlay_types_25,overlay_types_26,NULL,NULL,NULL,
+    NULL,NULL,NULL,NULL,NULL,NULL,
+    NULL,NULL,NULL,NULL,NULL,NULL,
+    NULL,overlay_types_43,NULL,overlay_types_45,NULL,NULL,
+    overlay_types_48,overlay_types_49,overlay_types_50,NULL};
+
 enum {
     BUILDING_STRIDE = 0x108,
     WALKER_STRIDE = 0x184,

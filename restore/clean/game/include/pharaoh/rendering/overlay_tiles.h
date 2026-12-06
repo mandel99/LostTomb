@@ -53,6 +53,11 @@ typedef struct PharaohOverlayTileContext {
     const PharaohOverlayTileOperations *ops;
 } PharaohOverlayTileContext;
 
+extern const PharaohTileOffset pharaoh_overlay_tile_offsets[90]; /* 0x005D0050 */
+extern const int32_t pharaoh_overlay_edge_kinds[90]; /* 0x005D267C */
+extern const int32_t pharaoh_overlay_part_offsets[4][2]; /* 0x005D1FF8 */
+extern const int32_t *const pharaoh_overlay_building_types[52]; /* 0x005D25AC */
+
 void pharaoh_overlay_draw_water_ground(PharaohOverlayTileContext *c, int32_t x, int32_t y); /* 0x00431CE0 */
 void pharaoh_overlay_draw_water_building(PharaohOverlayTileContext *c, int32_t x, int32_t y,
     uint32_t water_bits, uint8_t top);                                            /* 0x004321A0 */
