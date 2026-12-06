@@ -576,5 +576,11 @@
   "0x0046E1D0": {"memory": {"0x00EAAC28": "0x00000000"}, "real": ["0x0046E1C0", "0x004269B0", "0x00426A00", "0x00426A80"]},
   "0x004E8DB0": {"memory": {"0x00EAAC28": [0, 1]}},
   "0x004E8EC0": {"memory": {"0x00EAAC28": [0, 1]}},
-  "0x004E91E0": {"memory": {"0x00EAAC28": [0, 1]}}
+  "0x004E91E0": {"memory": {"0x00EAAC28": [0, 1]}},
+  "0x005208F0": {"bind": ["PharaohPanelExtensions"]},
+  "0x00524E20": {"bind": ["PharaohPanelExtensions"]},
+  "0x005250F0": {"bind": ["PharaohPanelExtensions"]},
+  "0x005305E0": {"bind": ["PharaohPanelExtensions"]},
+  "0x00530780": {"bind": ["PharaohPanelExtensions"]},
+  "0x00534320": {"bind": ["PharaohPanelExtensions"]}
 }
