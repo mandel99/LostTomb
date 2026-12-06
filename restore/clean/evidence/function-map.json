@@ -9152,6 +9152,7 @@
       "address": "0x004767D0",
       "name": "pharaoh_map_refresh_empty_region",
       "source": "game/map/surface_tiles.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native widths, shared scan state and x87 behavior qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-surface-entry-20261122.json"
     },
@@ -9159,6 +9160,7 @@
       "address": "0x00475BF0",
       "name": "pharaoh_map_refresh_trees",
       "source": "game/map/vegetation_tiles.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native widths, shared scan state and x87 behavior qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-surface-entry-20261122.json"
     },
@@ -9166,6 +9168,7 @@
       "address": "0x00477500",
       "name": "pharaoh_map_refresh_meadow",
       "source": "game/map/vegetation_tiles.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native widths, shared scan state and x87 behavior qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-surface-entry-20261122.json"
     },
@@ -9243,6 +9246,7 @@
       "address": "0x00476530",
       "name": "pharaoh_map_refresh_gardens",
       "source": "game/map/surface_packing.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9250,6 +9254,7 @@
       "address": "0x00475DC0",
       "name": "pharaoh_map_refresh_rocks",
       "source": "game/map/surface_packing.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9257,6 +9262,7 @@
       "address": "0x00477210",
       "name": "pharaoh_map_refresh_dunes",
       "source": "game/map/surface_packing.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9264,6 +9270,7 @@
       "address": "0x00475720",
       "name": "pharaoh_map_refresh_paved_region",
       "source": "game/map/surface_regions.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9278,6 +9285,7 @@
       "address": "0x004770F0",
       "name": "pharaoh_map_refresh_faults",
       "source": "game/map/surface_regions.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9292,6 +9300,7 @@
       "address": "0x00477890",
       "name": "pharaoh_map_refresh_rubble",
       "source": "game/map/surface_regions.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9299,6 +9308,7 @@
       "address": "0x0047B1A0",
       "name": "pharaoh_map_refresh_canals",
       "source": "game/map/channel_images.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9306,6 +9316,7 @@
       "address": "0x0047BAE0",
       "name": "pharaoh_map_refresh_channel_region",
       "source": "game/map/channel_images.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed reuse of prior C; native storage/call contracts qualified in pinned Ghidra and joint original/compiled-C replay of full real child graph.",
       "mapping_evidence": "evidence/surface-refresh-20261122.json"
     },
@@ -9334,6 +9345,7 @@
       "address": "0x0047D870",
       "name": "pharaoh_map_update_entry_exit_flags",
       "source": "game/map/entry_exit_flags.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Prior marker algorithm corrected to exact native removal mask DFCFFFFD; no invented search-failure fallback.",
       "mapping_evidence": "evidence/map-water-initialization-20261122.json"
     },
@@ -9341,6 +9353,7 @@
       "address": "0x004777C0",
       "name": "pharaoh_map_refresh_floodplain",
       "source": "game/map/floodplain_images.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed C with actual child graph; reuse of prior algorithms qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-water-initialization-20261122.json"
     },
@@ -9355,6 +9368,7 @@
       "address": "0x004776F0",
       "name": "pharaoh_map_refresh_marshland",
       "source": "game/map/floodplain_images.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed C with actual child graph; reuse of prior algorithms qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-water-initialization-20261122.json"
     },
@@ -9369,6 +9383,7 @@
       "address": "0x00475CC0",
       "name": "pharaoh_map_refresh_water",
       "source": "game/map/water_images.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed C with actual child graph; reuse of prior algorithms qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-water-initialization-20261122.json"
     },
@@ -9397,6 +9412,7 @@
       "address": "0x0047B570",
       "name": "pharaoh_map_refresh_roads",
       "source": "game/map/road_images.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed C with actual child graph; reuse of prior algorithms qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-water-initialization-20261122.json"
     },
@@ -9418,6 +9434,7 @@
       "address": "0x004DEA50",
       "name": "pharaoh_map_refresh_all_tiles",
       "source": "game/map/surface_refresh_all.c",
+      "header": "game/include/pharaoh/map/surface_tiles.h",
       "origin": "Complete typed C with actual child graph; reuse of prior algorithms qualified by pinned Ghidra and joint original/compiled-C replay.",
       "mapping_evidence": "evidence/map-water-initialization-20261122.json"
     },

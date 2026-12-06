@@ -37,52 +37,52 @@ typedef struct PharaohMapSurfaceRenderOperations {
 
 typedef struct PharaohMapSurfaceContext {
     PharaohMapTerrainView *map;
-    const PharaohMapGridGeometry *geometry;
-    const int32_t *border_size;
-    int32_t *orientation;
-    const uint32_t *building_orientation;
-    const uint32_t *editor_active, *force_paved_roads;
-    const int16_t *scenario_entry_x, *scenario_entry_y, *scenario_exit_x, *scenario_exit_y;
-    int32_t *entry_x, *entry_y, *exit_x, *exit_y, *entry_tile, *exit_tile;
-    PharaohMapImageContextRecord *water_context; /*48 rows */
-    PharaohMapImageContextRecord *bank_context; /*8 groups of24 rows */
-    PharaohMapImageContextRecord *paved_road_context; /*48 rows */
-    PharaohMapImageContextRecord *dirt_road_context; /*17 rows */
-    const int32_t *row_x_start, *row_x_end, *row_start_offset;
-    const int8_t *height_values;
-    int32_t *area_x, *area_y;
-    uint32_t *channels_refresh_pending;
-    PharaohMapImageContextRecord *fault_context; /*17 rows */
+    const PharaohMapGridGeometry *geometry; /* C copy: size BCA2D0/BCA2D4, diamond BCA2E8..BCA2FC */
+    const int32_t *border_size; /* 0x00BCA2DC */
+    int32_t *orientation; /* 0x00BCA2E0 */
+    const uint32_t *building_orientation; /* 0x00E94E04 */
+    const uint32_t *editor_active, *force_paved_roads; /* 0x00605A3C 0x00978D74 */
+    const int16_t *scenario_entry_x, *scenario_entry_y, *scenario_exit_x, *scenario_exit_y;  /* 0x00784C64 0x00784C66 0x00784C68 0x00784C6A */
+    int32_t *entry_x, *entry_y, *exit_x, *exit_y, *entry_tile, *exit_tile; /* 0x00BCA318 0x00BCA31C 0x00BCA320 0x00BCA324 0x00BC96C4 0x00BC96C0 */
+    PharaohMapImageContextRecord *water_context; /* 0x005CA658, 48 rows */
+    PharaohMapImageContextRecord *bank_context; /* 0x005CAC58, 8 groups of 24 rows */
+    PharaohMapImageContextRecord *paved_road_context; /* 0x005CC378, 48 rows */
+    PharaohMapImageContextRecord *dirt_road_context; /* 0x005CC268, 17 rows */
+    const int32_t *row_x_start, *row_x_end, *row_start_offset; /* 0x00BC9F24 0x00BC9B94 0x00BC9804 */
+    const int8_t *height_values; /* 0x00AC2D4C */
+    int32_t *area_x, *area_y; /* 0x00D3B4E4 0x00D3B4E0 */
+    uint32_t *channels_refresh_pending; /* 0x00BCA328 */
+    PharaohMapImageContextRecord *fault_context; /* 0x005CBEA8, 17 rows */
     /* Native terrain0x4000 wall tables; retain the earlier field aliases. */
-    union { PharaohMapImageContextRecord *canal_context, *wall_context; }; /*48 rows */
-    union { PharaohMapImageContextRecord *flood_canal_context, *wall_gatehouse_context; }; /*15 rows */
-    PharaohMapImageContextRecord *channel_context; /*16 rows */
-    uint32_t *current_tile, *adjacent;
-    int32_t *scan_x, *scan_y;
-    uint32_t *image_ids;
-    uint8_t *property_flags, *edge_flags, *canal_water;
-    uint8_t *fertility;
-    const uint8_t *variation_tag, *meadow_value, *random;
+    union { PharaohMapImageContextRecord *canal_context, *wall_context; }; /* 0x005CB9D8, 48 rows */
+    union { PharaohMapImageContextRecord *flood_canal_context, *wall_gatehouse_context; }; /* 0x005CBCD8, 15 rows */
+    PharaohMapImageContextRecord *channel_context; /* 0x005CC678, 16 rows */
+    uint32_t *current_tile, *adjacent; /* 0x00BC9768 0x00BC97C0 */
+    int32_t *scan_x, *scan_y; /* 0x00BC9764 0x00BC9760 */
+    uint32_t *image_ids; /* 0x00B7482C */
+    uint8_t *property_flags, *edge_flags, *canal_water; /* 0x00B285CC 0x00B67D1C 0x00AE8E7C */
+    uint8_t *fertility; /* 0x00A509BC */
+    const uint8_t *variation_tag, *meadow_value, *random; /* 0x00A43EAC 0x00A5D4CC 0x00ACF85C */
     const int16_t *climate;
     uint8_t *water_revalidation_pending;
-    int16_t *building_ids;
-    const int16_t *blocked_grid; /*native WORD grid B350DC, zero test only */
-    PharaohBuildingTypeRecord *buildings;
-    PharaohFloodTile *const *flood_tiles;
-    const PharaohSpriteGroupRecord *groups;
-    const PharaohMapTileAreaOffset (*footprints)[6];
-    uint32_t *placement_failed;
-    PharaohMapImageContextRecord *floodplain_edges; /*26 mutable16-byte records */
-    PharaohMapImageSelection *selection;
-    const PharaohRingOffsetTables *rings;
-    const int16_t *distance_offsets; /*624 native WORD offsets */
-    const int32_t *sweep_countdown, *sweep_start;
-    const uint32_t *pyramid_style;
-    const PharaohPyramidSpecialStageTable *pyramid_regular, *pyramid_style_five;
-    uint32_t *pyramid_queue_count, *pyramid_queue; /*four roots */
-    const uint32_t *pyramid_stage3_offset;
-    const int32_t *pyramid_complex_offsets;
-    PharaohPyramidTilePlacement *pyramid_placement;
+    int16_t *building_ids; /* 0x00B4E6FC */
+    const int16_t *blocked_grid; /* 0x00B350DC native WORD grid, zero test only */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    PharaohFloodTile *const *flood_tiles; /* 0x00D05720 */
+    const PharaohSpriteGroupRecord *groups; /* 0x00F55BB0 */
+    const PharaohMapTileAreaOffset (*footprints)[6]; /* 0x005CC8C0 */
+    uint32_t *placement_failed; /* 0x00BC9734 */
+    PharaohMapImageContextRecord *floodplain_edges; /* 0x005CBFB8, 26 mutable 16-byte records */
+    PharaohMapImageSelection *selection; /* 0x00BC9740 */
+    const PharaohRingOffsetTables *rings; /* 0x0070BAAC */
+    const int16_t *distance_offsets; /* 0x0070C8EC, 624 native WORD offsets */
+    const int32_t *sweep_countdown, *sweep_start; /* 0x0078D7B0 0x0078D7AC */
+    const uint32_t *pyramid_style; /* 0x005E4EF4 */
+    const PharaohPyramidSpecialStageTable *pyramid_regular, *pyramid_style_five; /* 0x005F6CD0 0x005F6D58 */
+    uint32_t *pyramid_queue_count, *pyramid_queue; /* 0x00EAAF64 0x00EAAC30, four roots */
+    const uint32_t *pyramid_stage3_offset; /* 0x00EAAF60 */
+    const int32_t *pyramid_complex_offsets; /* 0x005F5D08 */
+    PharaohPyramidTilePlacement *pyramid_placement; /* 0x00EAAE84 */
     PharaohMapBuildingUndo *undo;
     uint32_t *snapshot_calls;
     const int32_t *preview_count;

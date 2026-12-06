@@ -277,6 +277,19 @@ class Generator:
             over = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*$', decl)
             if over and over.group(1) in self.overrides:
                 value = self.overrides[over.group(1)]
+                if isinstance(value, dict):
+                    # spec "fields": {"member": "0xADDR[:type]"} binds a C-only
+                    # copy of a struct whose members live in separate native
+                    # globals; each member is loaded at call time.
+                    tm = re.match(r'^(?:const\s+)?(\w+)\s*\*\s*\w+$', decl)
+                    copy = 'lt_g%d' % Generator.counter
+                    Generator.counter += 1
+                    self.statics.append('static %s %s;' % (tm.group(1), copy))
+                    for path, at in value.items():
+                        at, _, t = at.partition(':')
+                        self.loads.append(('%s.%s' % (copy, path), t or 'int32_t', int(at, 16)))
+                    inits.append('.%s = &%s' % (over.group(1), copy))
+                    continue
                 if value.startswith('='):
                     # spec "fields": "=EXPR" binds a C expression, such as a
                     # normalized C table that has no native overlay.
@@ -290,6 +303,12 @@ class Generator:
                 addrs = [a for a in addrs if not TEXT_START <= a < TEXT_END]
             if fp:
                 inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
+                continue
+            um = re.match(r'^union\s*\{\s*[\w\s]+?\*\s*(\w+)\s*(?:,[^;{}]*)?(?:;\s*\})?$', decl)
+            if um and addrs:
+                # An anonymous union of pointer aliases: bind the first member
+                # (the field parser ends the union at its inner ';').
+                inits.append('.%s = (void *)(uintptr_t)0x%08X' % (um.group(1), addrs[0]))
                 continue
             if decl.startswith(('union', 'struct ')) and '{' in decl:
                 self.unbound.append(where + ' (nested aggregate)')

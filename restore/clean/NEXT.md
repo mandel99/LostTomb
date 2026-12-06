@@ -2603,3 +2603,15 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
   updates `evidence/function-map.json` and `function-map.csv`.
 - Unsure matches keep their old name until the native behaviour is checked
   (fire destruction, dust, workforce, unemployment, canal fill).
+
+## Batch 22: map surface refresh in Unicorn
+
+- `pharaoh_map_refresh_all_tiles` (0x004DEA50) and its 16 children are equal
+  in Unicorn (17/17). `PharaohMapSurfaceContext` now names the native cell of
+  every field the refresh reaches; the harness binds the geometry copy
+  (BCA2D0/BCA2D4, BCA2E8..BCA2FC) through a spec `fields` object and the
+  canal/wall pointer union through its first member.
+- The root reaches only 2 non-faulting cases out of 60; its children carry the
+  coverage. `refresh_canals` needs a 30M instruction limit in the C build.
+- Naming to check: the field `fertility` is the 0x00A509BC grid and
+  `meadow_value` is 0x00A5D4CC, which other headers call fertility.
