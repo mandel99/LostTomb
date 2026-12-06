@@ -208,6 +208,10 @@ struct PharaohWindowsCityUi {
     PharaohConstructionInputContext build_construction;
     PharaohCityBuildSelectionContext build_selection;
     int32_t build_popup_count,build_popup_y_offset,build_popup_width; /* 7056F0/E8/E4 */
+    /* The overlay menu cells 0x00409D40 sets beside the popup size. */
+    int32_t overlay_7056e0,overlay_submenu_count,overlay_7056d4,overlay_submenu_index,
+        overlay_7056cc; /* 7056E0, 7056D8, 7056D4, 7056D0, 7056CC */
+    const int32_t *overlay_submenu_open; /* 7056DC */
     /* Popup drawing (native 520000). Unbound members stay NULL and are skipped. */
     PharaohCityBuildPopupDrawContext build_popup;
     /* Build popup item input (native 403E00). */
@@ -715,7 +719,11 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     u->sidebar_action=(PharaohCitySidebarActionContext){.current_window=window,
         .redraw=&h->graphics.redraw_requested,.slide_step=&u->sidebar_slide_step,
         .view=&u->sidebar_view,.sound=&u->sidebar_sound,
-        .sound_device=&u->sidebar_sound_device};
+        .sound_device=&u->sidebar_sound_device,.popup_count=&u->build_popup_count,
+        .popup_y_offset=&u->build_popup_y_offset,.popup_width=&u->build_popup_width,
+        .native_7056e0=&u->overlay_7056e0,.overlay_submenu_open=&u->overlay_submenu_open,
+        .overlay_submenu_count=&u->overlay_submenu_count,.native_7056d4=&u->overlay_7056d4,
+        .overlay_submenu_index=&u->overlay_submenu_index,.native_7056cc=&u->overlay_7056cc};
     {
         u->build_menu=(PharaohBuildMenuContext *)(void *)scene->build_menu;
         /* Tags 635/636 are the normal and focused popup fonts (fonts[1], fonts[2]). */
