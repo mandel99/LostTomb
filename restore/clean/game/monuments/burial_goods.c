@@ -3,7 +3,9 @@
 
 #include <string.h>
 
+#include "pharaoh/building/type_queries.h"
 #include "pharaoh/monuments/provision_kinds.h"
+#include "pharaoh/ui/monument_tokens.h"
 #include "pharaoh/ui/window_ids.h"
 
 static int32_t player_get(const uint8_t *player, int32_t offset)
@@ -82,6 +84,39 @@ void MonumentsOverseerBurialGoodsBack(const MonumentsOverseerBurialGoodsContext 
     *c->redraw_requested = 1;
     c->delivered[player_get(c->player, BURIAL_GOODS_PLAYER_RESOURCE)] =
         player_get(c->player, BURIAL_GOODS_PLAYER_DELIVERED);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040B1F0. A tomb part (subtype != 0)
+   only redraws; the tomb itself is marked complete (stage 1) at 100 percent. */
+void MonumentsOverseerBurialGoodsConsumeGoods(const MonumentsOverseerBurialGoodsSendContext *c)
+{
+    uint8_t *const player = c->dialog.player;
+    const int32_t resource = player_get(player, BURIAL_GOODS_PLAYER_RESOURCE);
+    const int32_t amount = player_get(player, BURIAL_GOODS_PLAYER_AMOUNT);
+    c->dialog.delivered[resource] += amount;
+    (void)c->withdraw(c->user_data, c->player_id, resource, amount * 100);
+    if (c->resources_complete(c->user_data) != 0) {
+        for (int32_t id = 1; id <= *c->building_count; ++id) {
+            PharaohBuildingTypeRecord *const b = &c->buildings[id];
+            int32_t (*progress)(void *, int32_t, int32_t *) = NULL;
+            switch (b->building_type) {
+            case PHARAOH_MONUMENT_SMALL_ROYAL_TOMB: progress = c->small_tomb_progress; break;
+            case PHARAOH_MONUMENT_MEDIUM_ROYAL_TOMB: progress = c->medium_tomb_progress; break;
+            case PHARAOH_MONUMENT_LARGE_ROYAL_TOMB: progress = c->large_tomb_progress; break;
+            case PHARAOH_MONUMENT_GRAND_ROYAL_TOMB: progress = c->grand_tomb_progress; break;
+            default: continue;
+            }
+            if (b->subtype != 0) {
+                c->tomb_update_map(c->user_data, id);
+            } else if (progress(c->user_data, id, NULL) == 100) {
+                b->monument_stage = 1;
+                c->tomb_update_map(c->user_data, id);
+            }
+        }
+        c->map_refresh(c->user_data);
+    }
+    *c->dialog.current_window = WindowAdvisors;
+    *c->dialog.redraw_requested = 1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040B3B0. */

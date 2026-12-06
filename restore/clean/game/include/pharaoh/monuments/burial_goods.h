@@ -29,6 +29,35 @@ typedef struct MonumentsOverseerBurialGoodsContext {
     void (*popup_open)(void *user_data, uint32_t key, uint32_t mode); /* 0x004264D0 */
 } MonumentsOverseerBurialGoodsContext;
 
+/* The send button 0x0040B1F0. The four royal tomb progress methods take the
+   building and an optional statistics block; the native receivers are the tomb
+   objects 0x006F9320, 0x006F5648, 0x006DE9E0 and 0x006E9188. */
+struct PharaohBuildingTypeRecord;
+typedef struct MonumentsOverseerBurialGoodsSendContext {
+    MonumentsOverseerBurialGoodsContext dialog;
+    int32_t player_id;                          /* 0x00EAAC28 */
+    struct PharaohBuildingTypeRecord *buildings; /* 0x007999D8, stride 0x108 */
+    const int32_t *building_count;              /* 0x0078D790 */
+    void *user_data;
+    int32_t (*withdraw)(void *user_data, int32_t player, int32_t resource,
+        int32_t amount);                                              /* 0x0045B4D0 */
+    uint8_t (*resources_complete)(void *user_data);                   /* 0x004EA930 */
+    int32_t (*small_tomb_progress)(void *user_data, int32_t building,
+        int32_t *statistics);                                         /* 0x00545740 */
+    int32_t (*medium_tomb_progress)(void *user_data, int32_t building,
+        int32_t *statistics);                                         /* 0x00558BE0 */
+    int32_t (*large_tomb_progress)(void *user_data, int32_t building,
+        int32_t *statistics);                                         /* 0x00555E80 */
+    int32_t (*grand_tomb_progress)(void *user_data, int32_t building,
+        int32_t *statistics);                                         /* 0x0054F470 */
+    void (*tomb_update_map)(void *user_data, int32_t building);       /* 0x005468D0 */
+    void (*map_refresh)(void *user_data);                             /* 0x004DEA50 */
+} MonumentsOverseerBurialGoodsSendContext;
+
+/* 0x0040B1F0: send the chosen amount; once every provision is delivered, mark
+   finished royal tombs complete and redraw their map images. */
+void MonumentsOverseerBurialGoodsConsumeGoods(const MonumentsOverseerBurialGoodsSendContext *c);
+
 /* 0x0040CD30: the resource of the n-th required provision (1-based), else 0. */
 int32_t MonumentsOverseerBurialGoodsResourceAt(const int32_t *required, int32_t n);
 /* 0x0040AE00: show window 0x4C. */

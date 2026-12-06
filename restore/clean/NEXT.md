@@ -1234,9 +1234,13 @@ Order (C body availability first); tick when pushed:
        0x0040CC40), show 0x0040AE00, back 0x0040B380, all 0x0040B3B0, arrows 0x0040B420/
        0x0040B4B0 (5C5768 at panel+0x130,+0xE9). Player fields +0x297C resource, +0x2980
        delivered at open, +0x2984 amount. Resources 10, 24-26, 28, 30, 35 and 36 need one
-       stored unit, the others a load of 100. Still open: send 0x0040B1F0 (callees
-       0x004DEA50, 0x00545740/0x00546790, 0x0054F470, 0x00555E80, 0x00558BE0 have no C),
-       the host of window 0x4C, and whether 0x00537940/0x00537A50 (C named
+       stored unit, the others a load of 100. Send 0x0040B1F0 is
+       MonumentsOverseerBurialGoodsConsumeGoods (equal 60/60): it adds the amount, withdraws
+       amount*100 (0x0045B4D0) and, once 0x004EA930 reports every provision delivered, marks
+       each royal tomb (types 229/234/235/236, progress 0x00545740/0x00558BE0/0x00555E80/
+       0x0054F470 = 0x00546790 with 9/10/21/31 parts) at 100 percent as stage 1, redraws it
+       (0x005468D0; parts with subtype != 0 only redraw) and refreshes the map (0x004DEA50,
+       no C yet). Still open: the host of window 0x4C, and whether 0x00537940/0x00537A50 (C named
        player_portrait_panel / objective_panel) are this dialog's background/foreground.
 6. [x] 0x50 god help: 0x00538850 alone over the page (no 0x00520F40, no foreground);
        `pharaoh_windows_city_ui_draw_god_help`; opened by 0x0040D1A0 from the religion god rows
