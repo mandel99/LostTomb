@@ -132,6 +132,11 @@ behaviour (stubbed) or whole-game state.
 - A callback returning `float` or `double` returns the stub value in ST(0) on
   the native side (through a `fild qword; ret` thunk), as the C shim converts
   it.
+- `"callees": ["0xADDRESS"]` adds tail-jump targets that the evidence does not
+  list as calls (the thunk 0x004CC350 jumps to 0x004CC4C0); they are stubbed.
+- `"host": ["name"]` binds C-only adapter callbacks that have no native call
+  (the font lookup `select_font` of the relative text wrappers): they return
+  the scratch area and their calls are not compared.
 - `"context": "StructName"` turns a `void *` parameter into a bound instance of
   that struct (the house evolve table functions take their context as `void *`).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.
