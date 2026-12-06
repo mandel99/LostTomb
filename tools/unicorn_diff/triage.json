@@ -1,4 +1,5 @@
 {
+  "0x004A2320": "on random routing state the land fallback 0x005190A0 can return an index outside 1..count; both sides then read the uninitialised stack slot ids[selected-1] (native 0, the C a leftover loop value). A C probe returning -5 for exactly that case moves every differing case to it; all other cases are equal",
   "0x004CE8E0": "the native formats the clock through CRT time 0x005627A4, localtime 0x00562644 and asctime 0x0056256E into 0x00E36F10; the C reads GetLocalTime and writes the same 26-byte asctime layout. The clock source cannot be paired under emulation (no coverage)",
   "0x00560D22": "the constructor stores its vbtable pointer: native 0x0057058C, the C its own copy ostream_vbtable with the same {0, 8} offsets (the native .rdata is not mapped in the host); every other written byte matches",
   "0x005611C8": "the constructor stores its vbtable pointer: native 0x005705CC, the C its own copy istream_vbtable with the same {0, 0x0C} offsets (the native .rdata is not mapped in the host); every other written byte matches",

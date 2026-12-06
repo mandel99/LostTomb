@@ -274,7 +274,7 @@
       "address": "0x004EC410",
       "name": "pharaoh_editor_terrain_kind_result",
       "source": "game/editor/validation.c",
-      "body_sha256": "6ec30ad1cfd0f247a6b6db3f79aeb661a9cd162e1e92e6f6c4ed82cb5923aa13",
+      "body_sha256": "32c4462b62760e47bfa9e2fdb0fef50583dd8e4fd2758efe10a39fbfd979492d",
       "native_instructions": 45,
       "native_bytes_sha256": "961b62fc24c5b464e6a48bbebfc83bf9d500f04408940b689b045b13363eeba9",
       "existing_canonical_definition": false,

@@ -38,11 +38,11 @@ typedef struct PharaohEditorValidationState {
 } PharaohEditorValidationState;
 
 typedef struct PharaohEditorTerrainKindContext {
-    const uint32_t *mode_allowed;
-    const uint32_t *default_allowed;
-    uint32_t scene;
-    int16_t alternate_index;
-    uint32_t rule_mode;
+    const uint32_t *mode_allowed;      /* 0x005E4C24, 12 DWORDs per row */
+    const uint32_t *default_allowed;   /* 0x005E4CB4, 12 DWORDs per row */
+    const uint8_t *scene;              /* 0x00784CB0, low byte of the DWORD */
+    const int16_t *alternate_index;    /* 0x00784B94 */
+    const uint32_t *rule_mode;         /* 0x00605A3C */
 } PharaohEditorTerrainKindContext;
 
 bool pharaoh_editor_terrain_allowed(uint32_t terrain);
