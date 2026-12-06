@@ -1748,7 +1748,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B7C40,pharaoh_active_nonherd_formations_without_kind_change_morale,game/military/legion_orders.c,,translated,,,,,
 0x004B7C80,pharaoh_formation_calculate_figures,game/military/formation_counts.c,game/include/pharaoh/military/formation_counts.h,translated,,equal,60/60,2026-12-06,
 0x004B8080,pharaoh_legions_set_max_walkers,game/military/legion_orders.c,,translated,,,,,
-0x004B80B0,pharaoh_city_problem_group_tile,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-06,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
+0x004B80B0,pharaoh_city_problem_group_tile,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,60/60,2026-12-06,
 0x004B8130,pharaoh_formation_update_directions,game/walker/record_queries.c,,translated,,,,,
 0x004B8290,pharaoh_formation_clear_all,game/walker/record_queries.c,,translated,,,,,
 0x004B82E0,pharaoh_formation_clear,game/building/lifecycle.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohBuildMenuContext.PharaohMonumentBuildRequirements *monuments (pointer m...
