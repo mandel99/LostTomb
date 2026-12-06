@@ -558,8 +558,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00426450,pharaoh_generic_buttons_get_focus,game/ui/generic_button_focus.c,,translated,,,,,
 0x004264D0,pharaoh_popup_window_open,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C,pinned-Ghidra-static-and-Release; runtime popup input binding pending,skipped,,2026-12-05,unbound: PharaohPopupWindowState.const void *callback_context (pointer callback_context...
 0x00426530,pharaoh_popup_message_handle_input,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohPopupMessageState.void (**on_close)(void) (unparsed)
-0x00426590,pharaoh_menu_dialog_accept,game/ui/menu_dialog.c,,translated,,,,,
-0x004265B0,pharaoh_menu_dialog_reject,game/ui/menu_dialog.c,,translated,,,,,
+0x00426590,pharaoh_menu_dialog_accept; PopUpValidationConfirm,game/ui/menu_dialog.c; game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
+0x004265B0,pharaoh_menu_dialog_reject; PopUpValidationCancel,game/ui/menu_dialog.c; game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
 0x004265D0,pharaoh_startup_media_check_file,game/runtime/application_media_probe.c,,translated,,,,,
 0x00426810,pharaoh_startup_media_find_drive,game/runtime/application_media_probe.c,,translated,,,,,
 0x004268C0,pharaoh_application_probe_media_drive,game/runtime/application_media_probe.c,,translated,,,,,

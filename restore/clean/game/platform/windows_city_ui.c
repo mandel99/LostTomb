@@ -1,5 +1,6 @@
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/ui/popup_message.h"
 #include "pharaoh/ui/focus_buttons_live.h"
 #include "pharaoh/ui/unit_panel_live.h"
 #include "pharaoh/ui/help_panel_live.h"
@@ -1341,6 +1342,49 @@ int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
         .text_rect=window_text_rect,.centered_rect=window_centered_rect,
         .border_rect=window_border_rect,.image_buttons=image_buttons,
         .string=window_string};
+    return 1;
+}
+
+static void popup_catalog_centered(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t id,uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    const PharaohBitmapFont *const f=font(u,id);
+    if(f==NULL) return;
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohBitmapTextCenteredNativeContext drawing={f,&h->text_input.drawing,
+        u->text.glyph_map,&h->bitmap_center_offset};
+    const PharaohBitmapTextCatalogCenteredNativeContext catalog={&h->text_selection,&drawing,
+        &h->text_selection.current,&h->text_input.drawing.reset_flag};
+    pharaoh_bitmap_text_draw_catalog_centered_native(&catalog,group,entry,x,y,width,id,color);
+}
+static void popup_catalog_wrapped(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t id,uint16_t color)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    const PharaohBitmapFont *const f=font(u,id);
+    if(f==NULL) return;
+    PharaohBitmapWrappedNativeContext drawing=u->info_wrapped;
+    drawing.font=f;drawing.font_id=(uint32_t)id;
+    const PharaohBitmapTextCatalogWrappedNativeContext catalog={&u->host->text_selection,
+        &drawing,&u->host->text_selection.current};
+    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,x,y,width,color);
+}
+static int32_t popup_entry_width(void *p,int32_t group,int32_t entry,int32_t id)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    const PharaohBitmapFont *const f=font(u,id);
+    if(f==NULL) return 0;
+    return pharaoh_bitmap_text_entry_width_native(f,&u->host->text_selection,group,entry,
+        u->text.glyph_map,&u->host->bitmap_current_glyph);
+}
+int32_t pharaoh_windows_city_ui_bind_popup_message(PharaohWindowsStartupHost *h,
+    PharaohPopupMessageOperations *o)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||o==NULL) return 0;
+    o->user_data=u;o->panel=window_panel;o->centered=popup_catalog_centered;o->wrapped=popup_catalog_wrapped;
+    o->text_width=popup_entry_width;o->buttons_draw=image_buttons;
     return 1;
 }
 

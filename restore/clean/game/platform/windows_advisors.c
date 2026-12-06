@@ -1,5 +1,7 @@
 /* Host owner of the advisor window (window 7). */
 #include "pharaoh/platform/windows_advisors.h"
+#include "pharaoh/ui/popup_message.h"
+#include "pharaoh/ui/window_state_actions.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -96,6 +98,14 @@ static const uint32_t native_festival_buttons[36]={
     0x013d0190u,0x00220022u,0x016d0004u,0,0x0040ab00u,0x0051f780u,1,1,0,
     0x013d0166u,0x00220022u,0x016d0004u,4,0x0040aae0u,0x0051f780u,1,0,0};
 enum { FESTIVAL_HELP = 0x0040aac0, FESTIVAL_BACK = 0x0040aae0, FESTIVAL_HOLD = 0x0040ab00 };
+/* Pinned 0x005C8168: popup accept 0x00426590 at 256,100 and cancel 0x004265B0 at
+   192,100; the next record's trigger 4 is the trailing trigger. */
+static const uint32_t native_popup_buttons[18]={
+    0x00640100u,0x00220022u,0x016d0004u,0,0x00426590u,0x0051f780u,1,1,0,
+    0x006400c0u,0x00220022u,0x016d0004u,4,0x004265b0u,0x0051f780u,1,0,0};
+enum { POPUP_ACCEPT = 0x00426590, POPUP_CANCEL = 0x004265b0, POPUP_TRAILING_TRIGGER = 4 };
+/* Set while a popup opened by an advisor page owns window 0x3F. */
+static uint8_t advisor_popup_active;
 /* Window 0x4F advisor buttons (pinned 5F78F0): 0 -> 5C7E48 (message help 0x004E2360),
    1..12 -> 5C7EC0 + 0x28*(i-1) (0x0040A0E0, parameter i); trailing trigger 27. */
 static const uint8_t advice_image_offsets[13]={0,0,3,3,6,9,0xc,0xf,0x12,0x15,0x18,0x1b,0x1e};
@@ -251,6 +261,12 @@ struct PharaohWindowsAdvisors {
     PharaohGenericButton salary_buttons[12],donate_buttons[7],gift_buttons[5]; /* 5C5468, 5C55B8, 5C5680 */
     PharaohGenericButton festival_rows[8];     /* 5C51A8 */
     PharaohImageButtonRecord festival_buttons[4]; /* 5C7BC8 */
+    /* Window 0x3F opened by 0x004264D0 from an advisor page: state 705704..705718,
+       flag D3B439, image buttons 5C8168 (accept 0x00426590, cancel 0x004265B0). */
+    PharaohPopupWindowState popup;
+    PharaohImageButtonRecord popup_buttons[2];
+    PharaohPopupMessageOperations popup_draw;
+    uint8_t popup_mouse_handled; /* E38DC9 */
     PharaohImageButtonRecord advice_buttons[13]; /* table 5F78F0 -> 5C7E48, 5C7EC0..5C8078 */
     /* Window 0x28: resource 60598C, focus cells 7056C4/7056C0, rows 6034E0/603520/
        603540/603560, image buttons 6035E0, arrows 6035B0 (import) / 603580 (export). */
@@ -793,8 +809,22 @@ static void resource_select_action(void *data) /* 0x00559820 */
     (void)pharaoh_trade_disable_unavailable_mode(&t,a->settings_resource); /* 0x005599C0 */
     *a->current_window=WindowResourceSettings;a->host->graphics.redraw_requested=1;
 }
+/* 0x0051F780: the popup callback that does nothing. */
+static void popup_no_operation(void) {}
+/* 0x004264D0 over the host cells: the popup returns to the advisor window. */
+static void advisor_popup_open(PharaohWindowsAdvisors *a,uint32_t key,void (*callback)(void),
+    uint32_t mode)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    a->popup.current_window=*a->current_window;
+    a->popup.origin_x=h->graphics.ui_origin_x;a->popup.origin_y=h->graphics.ui_origin_y;
+    pharaoh_popup_window_open(&a->popup,key,callback,mode);
+    *a->current_window=a->popup.current_window;
+    h->graphics.redraw_requested=1;
+    advisor_popup_active=1;a->shown=0;
+}
 /* 0x0040AA50, as pharaoh_building_info_actions_modal_40aa50; its 0x004264D0 popups
-   (0x58 no festival square, 0x60 debt) have no host window and are logged. */
+   0x58 (no festival square) and 0x60 (debt) open window 0x3F. */
 static void religion_festival_action(void *data)
 {
     PharaohWindowsAdvisors *const a=data;
@@ -804,9 +834,9 @@ static void religion_festival_action(void *data)
     memcpy(&busy,p+PHARAOH_PLAYER_FESTIVAL_SIZE,4);memcpy(&square,p+PHARAOH_PLAYER_FESTIVAL_SQUARE_PLACED,2);memcpy(&treasury,p+PHARAOH_PLAYER_TREASURY,4);
     if(busy!=0) return;
     if(square==0&&GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_FESTIVAL",NULL,0)==0) {
-        advisor_unhosted(a,4u,"0x004264D0 popup 0x58 (no festival square)");return;
+        advisor_popup_open(a,0x58,popup_no_operation,0);return;
     }
-    if(treasury<=-5000) {advisor_unhosted(a,2048u,"0x004264D0 popup 0x60 (debt)");return;}
+    if(treasury<=-5000) {advisor_popup_open(a,0x60,popup_no_operation,0);return;}
     a->host->graphics.redraw_requested=1;
     *a->current_window=(uint8_t)(a->host->button_parameter!=0?WindowHoldFestival:WindowFestival);
 }
@@ -1023,6 +1053,7 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     memcpy(a->tabs,native_tabs,sizeof a->tabs);
     memcpy(a->help,native_help,sizeof a->help);
     memcpy(a->festival_buttons,native_festival_buttons,sizeof a->festival_buttons);
+    memcpy(a->popup_buttons,native_popup_buttons,sizeof a->popup_buttons);
     memcpy(a->trade_images,native_trade_images,sizeof a->trade_images);
     for(int32_t i=0;i<13;++i) {
         const uint32_t r[9]={0,i==0?0x001b0012u:0x001b001bu,i==0?0x01930004u:0x01770004u,
@@ -1450,7 +1481,8 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog;
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||
+        (w==WindowPopup&&advisor_popup_active);
 }
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
    foreground (REDRAW=1 every frame) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
@@ -2027,6 +2059,69 @@ static int32_t message_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,
     return 1;
 }
 
+/* The popup draw owners of the city UI, with the advisor host as user data so the
+   image buttons reach popup_dispatch. */
+static void popup_panel(void *p,int32_t x,int32_t y,int32_t w,int32_t h)
+{const PharaohWindowsAdvisors *a=p;a->popup_draw.panel(a->popup_draw.user_data,x,y,w,h);}
+static void popup_centered(void *p,int32_t g,int32_t e,int32_t x,int32_t y,int32_t w,
+    int32_t font,uint16_t color)
+{const PharaohWindowsAdvisors *a=p;a->popup_draw.centered(a->popup_draw.user_data,g,e,x,y,w,font,color);}
+static void popup_wrapped(void *p,int32_t g,int32_t e,int32_t x,int32_t y,int32_t w,
+    int32_t font,uint16_t color)
+{const PharaohWindowsAdvisors *a=p;a->popup_draw.wrapped(a->popup_draw.user_data,g,e,x,y,w,font,color);}
+static int32_t popup_width(void *p,int32_t g,int32_t e,int32_t font)
+{const PharaohWindowsAdvisors *a=p;return a->popup_draw.text_width(a->popup_draw.user_data,g,e,font);}
+static void popup_buttons_draw(void *p,int32_t x,int32_t y,PharaohImageButtonRecord *b,int32_t n)
+{const PharaohWindowsAdvisors *a=p;a->popup_draw.buttons_draw(a->popup_draw.user_data,x,y,b,n);}
+/* Image buttons 5C8168: accept 0x00426590 and cancel 0x004265B0. */
+static void popup_dispatch(void *data,uint32_t action)
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(action==POPUP_ACCEPT) PopUpValidationConfirm(&a->popup);
+    else if(action==POPUP_CANCEL) PopUpValidationCancel(&a->popup);
+    else return;
+    *a->current_window=a->popup.current_window;
+    a->host->graphics.redraw_requested=1;
+}
+/* 0x00425990 over the popup buttons. */
+static int32_t popup_buttons_mouse(void *p,int32_t x,int32_t y,PharaohImageButtonRecord *b,int32_t n)
+{
+    PharaohWindowsAdvisors *const a=p;
+    a->input.user_data=a;a->input.dispatch=popup_dispatch;
+    return pharaoh_image_buttons_handle_mouse(x,y,b,n,POPUP_TRAILING_TRIGGER,&a->input);
+}
+/* 4D71C0 case 0x3F: 0x00425570 over the frozen page on a redraw, foreground
+   0x00425640 and input 0x00426530. Leaving the popup redraws the return window. */
+static int32_t popup_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    if(!pharaoh_windows_city_ui_bind_popup_message(h,&a->popup_draw)) return 0;
+    const PharaohPopupMessageOperations o={a,popup_panel,popup_centered,popup_wrapped,
+        popup_width,popup_buttons_draw,popup_buttons_mouse};
+    const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
+    const int32_t text_id=(int32_t)a->popup.key,button_count=(int32_t)a->popup.mode;
+    const PharaohPopupMessageState s={&a->popup.popup_x,&a->popup.popup_y,&text_id,
+        &button_count,&a->popup.callback,&a->popup.previous_window,a->popup_buttons,
+        a->globals.fonts+PHARAOH_FONT_TITLE,a->globals.fonts+PHARAOH_FONT_NORMAL,
+        &mouse->right_button_released,&a->popup_mouse_handled,&h->graphics.redraw_requested,
+        a->current_window};
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_popup_message_draw_background(&s,&o);
+        h->graphics.redraw_requested=0;
+    }
+    pharaoh_popup_message_draw_foreground(&s,&o);
+    a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
+    a->input.left_pressed=mouse->left_button_pressed;
+    a->input.right_pressed=mouse->right_button_pressed;
+    a->input.left_down=mouse->left_button_down;
+    pharaoh_popup_message_handle_input(&s,&o);
+    if(*a->current_window!=WindowPopup) {
+        advisor_popup_active=0;a->shown=0;h->graphics.redraw_requested=1;
+    }
+    return 1;
+}
+
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
 {
     if(a==NULL) return 0;
@@ -2038,6 +2133,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         return request_dialog_frame(a);
     if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==WindowPopup) return popup_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowResourceSettings) return resource_settings_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowSummaryAdvice) {
         /* 4D71C0 case 0x4F: 0x00538050 alone over the page; no foreground; input:

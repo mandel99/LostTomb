@@ -160,13 +160,13 @@ void pharaoh_menu_bar_close(const PharaohMenuBarState *);
 void pharaoh_menu_bar_clear(const PharaohMenuBarState *);
 
 typedef struct PharaohPopupWindowState {
-    uint8_t current_window;
-    uint8_t previous_window;
-    int32_t mouse_x;
-    int32_t mouse_y;
-    int32_t popup_x;
-    int32_t popup_y;
-    uint8_t popup_flag;
+    uint8_t current_window;   /* E38DDA */
+    uint8_t previous_window;  /* 70570C */
+    int32_t origin_x;         /* E38DA8, left edge of the 640x480 area */
+    int32_t origin_y;         /* E38DA4 */
+    int32_t popup_x;          /* 705718 */
+    int32_t popup_y;          /* 705714 */
+    uint8_t popup_flag;       /* D3B439, 1 after the accept button */
     union {
         void (*callback)(void);
         void (*context_callback)(const void *);
@@ -185,6 +185,10 @@ void pharaoh_popup_window_open(PharaohPopupWindowState *state,
 void pharaoh_popup_window_open_context(PharaohPopupWindowState *,uint32_t key,
     void (*callback)(const void *),const void *context,uint32_t mode);
 void pharaoh_popup_window_invoke_callback(const PharaohPopupWindowState *);
+/* Popup buttons 0x005C8168: accept 0x00426590 and cancel 0x004265B0 set the
+   flag D3B439, call the callback 705704 and return to the window 70570C. */
+void PopUpValidationConfirm(PharaohPopupWindowState *);
+void PopUpValidationCancel(PharaohPopupWindowState *);
 
 /* Request page dialogs (windows 0x2C salary, 0x2D donate, 0x2E gift). Offsets are
    into the current player's 0x49D8 record (native EA1870 bank). */

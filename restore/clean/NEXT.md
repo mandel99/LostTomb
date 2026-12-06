@@ -42,6 +42,32 @@ reference/reference (now reference), `src/input/scroll.cpp`, read only:
 - no side: 8
 West wins over east when both are set, in both.
 
+## Popup window 0x3F on the advisor pages (2026-12-06)
+
+0x004264D0 opens window 0x3F. It keeps the return window (70570C), the popup
+origin 80 pixels inside the 640x480 area (E38DA8/E38DA4 + 0x50, 705718/705714),
+the text id (705710), the button count (705708) and the callback (705704).
+The fields of PharaohPopupWindowState once called mouse_x/mouse_y are this
+origin and are now named origin_x/origin_y.
+
+Hosted in windows_advisors.c (advisor_popup_open, popup_frame):
+- Background 0x00425570 is drawn over the frozen page on a redraw. The
+  foreground 0x00425640 and input 0x00426530 run every frame.
+- The draw owners come from pharaoh_windows_city_ui_bind_popup_message:
+  panel 0x00536820, catalog text 0x004CCB30/0x004CCFD0, width 0x004CC6C0 and
+  the image buttons 0x00425730.
+- Image buttons 0x005C8168: accept 0x00426590 (PopUpValidationConfirm) at
+  256,100 and cancel 0x004265B0 (PopUpValidationCancel) at 192,100, trailing
+  trigger 4. Both set D3B439, call the callback and return to 70570C. New
+  Era names them after PopUpValidation.Confirm/Cancel.
+- The festival opener 0x0040AA50 now opens popups 0x58 (no festival square)
+  and 0x60 (debt) with the callback 0x0051F780.
+
+Verified with the diagnostic mouse (mission 1, LOSTTOMB_DIAGNOSTIC_ADVISORS=1,
+Overseers row 10 at 200,216, "Hold new festival" at 344,502): window 7 -> 63.
+The capture shows "Festival: No Festival Square." with "Right-click to
+continue". A right click returns 63 -> 7.
+
 ## Batch 21 against reference (2026-12-06, Unicorn batch 21)
 
 Road under a canal (0x0051C390) and the canal-with-road image (0x0051C460):
@@ -1192,7 +1218,7 @@ Order (C body availability first); tick when pushed:
        fg 0x00529530 + image buttons 5C7BC8 (help 0x0040AAC0 logged: message 0x1D has no owner;
        back 0x0040AAE0; hold 0x0040AB00 `pharaoh_festival_hold`), rows 5C51A8 (god 0x0040AC50,
        size 0x0040AC80 with the 0x00775678 cell from the simulation lifecycle). Opener 0x0040AA50
-       in the host; its popups 0x58/0x60 (0x004264D0, window 0x3F) are logged (no host window).
+       in the host; its popups 0x58/0x60 open window 0x3F (hosted, see "Popup window 0x3F").
        Grand-festival beer withdrawal 0x0045B4D0 has no host storage context: logged, skipped.
        Image tip 0x00425BC0 not hosted. LOSTTOMB_DIAGNOSTIC_FESTIVAL=1 bypasses the
        festival-square gate (mission 1 has none) for screenshots; verified: dialog drawn, hold
@@ -1200,7 +1226,8 @@ Order (C body availability first); tick when pushed:
        festival_window.c, buttons 5C7C58 at 30,30) opens from the festival square info only.
 5. [ ] 0x4C burial provisions: bg 0x00537940 (C), fg 0x00537A50 (no C); opened by 0x0040CD70.
        Blocked: send 0x0040B1F0 needs the host storage withdrawal 0x0045B4D0 and the monument
-       completion 0x004EA930/0x00545740 owners; the opener's popups 0x1E/0x20 need window 0x3F.
+       completion 0x004EA930/0x00545740 owners. Its popups 0x1E/0x20 can use the advisor popup
+       host (advisor_popup_open) now.
        Mission 1 has no monument rows, so the opener is unreachable there. Other members:
        0x0040CD30/0x0040CC40 (provision_kinds.c), amount 0x0040B3B0, back 0x0040B380, arrows
        5C5768 at panel+0x130,+0xE9 with 0x0040B420/0x0040B4B0.
@@ -1238,7 +1265,7 @@ Order (C body availability first); tick when pushed:
 12. [ ] Monument go-to 0x0040CF20: switch over building type (0x799A08 + id*0x108, -0xB7, table
         40D0F0/40D0B8) with 0x004F1310, 0x00542AD0 and more; unreachable in mission 1.
 13. [ ] Request rows 3..7 0x0040AE10: 0x0044D520 (dispatch result, -6 -> popup 0x62 via
-        0x004264D0), clears player+0x466D; popups need window 0x3F.
+        0x004264D0), clears player+0x466D; the popup can use advisor_popup_open now.
 12. [ ] Monument go-to 0x0040CF20 (progress owners per monument kind, camera).
 
 Steps 1-3 done: request rows 0x0040AD00/0x0040AD30/0x0040AD90 open the dialogs; actions are

@@ -390,8 +390,8 @@ void pharaoh_popup_window_open(PharaohPopupWindowState *state,
     uint32_t key, void (*callback)(void), uint32_t mode)
 {
     state->previous_window = state->current_window;
-    state->popup_y = state->mouse_y + 0x50;
-    state->popup_x = state->mouse_x + 0x50;
+    state->popup_y = state->origin_y + 0x50;
+    state->popup_x = state->origin_x + 0x50;
     state->current_window = WindowPopup;
     state->popup_flag = 0;
     state->callback = callback;
@@ -416,6 +416,24 @@ void pharaoh_popup_window_invoke_callback(const PharaohPopupWindowState *state)
     if (state->callback_uses_context)
         state->context_callback(state->callback_context);
     else state->callback();
+}
+
+/* Complete C translation of Pharaoh.exe 0x00426590. */
+void PopUpValidationConfirm(PharaohPopupWindowState *state)
+{
+    state->popup_flag = 1;
+    pharaoh_popup_window_invoke_callback(state);
+    state->redraw_requested = 1;
+    state->current_window = state->previous_window;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004265B0. */
+void PopUpValidationCancel(PharaohPopupWindowState *state)
+{
+    state->popup_flag = 0;
+    pharaoh_popup_window_invoke_callback(state);
+    state->redraw_requested = 1;
+    state->current_window = state->previous_window;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040A6C0. */

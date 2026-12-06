@@ -29,8 +29,8 @@ static void show_native_popup(const PharaohBuildingInfoActionsLiveContext *c,
       Its other popup fields remain in the same persistent owner used by the
       real popup renderer/input.51F780 is the genuine original RET callback. */
     c->popup->current_window = *c->current_window;
-    c->popup->mouse_x = *c->mouse_x;
-    c->popup->mouse_y = *c->mouse_y;
+    c->popup->origin_x = *c->mouse_x;
+    c->popup->origin_y = *c->mouse_y;
     pharaoh_popup_window_open(c->popup, key,
         pharaoh_actor_walking_no_operation, 0);
     *c->current_window = c->popup->current_window;
