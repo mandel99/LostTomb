@@ -917,6 +917,7 @@ add_library(pharaoh_game STATIC
     game/core/dynamic_queue_growth.c
     game/ui/advisor_windows.c
     game/ui/military_advisor.c
+    game/ui/military_overseer_actions.c
     game/ui/tab_strip_draw.c
     game/runtime/crt_eh_vector.c
     game/runtime/crt_iostream.c

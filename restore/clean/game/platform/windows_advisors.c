@@ -22,6 +22,8 @@
 #include "pharaoh/ui/advisor_windows.h"
 #include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/ui/military_advisor.h"
+#include "pharaoh/ui/military_overseer_actions.h"
+#include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/ui/finance_advisor_live.h"
 #include "pharaoh/ui/health_religion_advisors_live.h"
 #include "pharaoh/ui/coverage_advisors_live.h"
@@ -162,6 +164,7 @@ struct PharaohWindowsAdvisors {
     /* Runtime cells: F53DD4 formation count, F53DD0 ship count, 5F8518 recall shown. */
     int32_t formation_count,ship_count;
     uint8_t recall_shown;
+    int32_t selected_request; /* 0x006057E4 */
     PharaohRequestListOperations requests;
     PharaohMilitaryAdvisorContext military;
     PharaohFinanceAdvisorLive finance;
@@ -741,10 +744,7 @@ static void ratings_choice_action(void *data) /* 0x0040ACE0 */
     a->host->graphics.redraw_requested=1;
     memcpy(labor_player(a)+0x4430,&a->host->button_parameter,4);
 }
-static void military_legion_action(void *d)
-{advisor_unhosted(d,256u,"0x0040A2F0/0x0040A350/0x0040A390 (legion orders: 0x004B6C20 has no C owner)");}
 static void military_navy_action(void *d){advisor_unhosted(d,512u,"0x0040A0E0 parameter 3 (navy page 3)");}
-static void military_empire_action(void *d){advisor_unhosted(d,1024u,"0x0040A450 (no C owner)");}
 static void resource_back_action(void *d){advisor_unhosted(d,1u,"0x00559890 (empire map 0x00409FA0)");}
 /* Window 0x28 query adapters: 0x00443950/0x004439C0/0x00443B20/0x00443A20 with the
    player's Ra modifiers (+0x4984/+0x4986/+0x4988), 0x00443B90 can produce. */
@@ -822,6 +822,98 @@ static void advisor_popup_open(PharaohWindowsAdvisors *a,uint32_t key,void (*cal
     *a->current_window=a->popup.current_window;
     h->graphics.redraw_requested=1;
     advisor_popup_active=1;a->shown=0;
+}
+/* Military overseer buttons: per company (table 0x005C4CD0) go to 0x0040A2F0,
+   return to fort 0x0040A350 and kingdom service 0x0040A390; footer 0x0040A450. */
+static void military_popup(void *data,uint32_t key,uint32_t mode) /* 0x004264D0 */
+{
+    advisor_popup_open(data,key,popup_no_operation,mode);
+}
+static void military_focus_tile(void *data,int32_t tile) /* 0x00430CD0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    PharaohCityViewContext view=*pharaoh_mission_scene_view(a->scene);
+    int32_t x,y;
+    pharaoh_city_view_focus_tile(&view,tile,&x,&y);
+}
+static void military_legion_command(void *data,int32_t formation,int32_t command) /* 0x004B6C20 */
+{
+    (void)formation;(void)command;
+    advisor_unhosted(data,256u,"0x004B6C20 (legion order routing context unbound)");
+}
+static void military_requests_present(void *data,uint8_t *land,uint8_t *sea) /* 0x00521A60 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_military_requests_present(&a->requests,a->military.cities,land,sea);
+}
+static void military_requests_scan(void *data,int32_t *first_land,int32_t *first_sea,
+    int32_t *land_count,int32_t *sea_count) /* 0x00521AA0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    pharaoh_military_requests_scan(&a->requests,a->military.cities,first_land,first_sea,
+        land_count,sea_count);
+}
+static void military_calculate_figures(void *data) /* 0x004B7C80 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(a->initialize.formations!=NULL) pharaoh_formation_calculate_figures(a->initialize.formations);
+    else advisor_unhosted(a,2048u,"0x004B7C80 (formation count owners unbound)");
+}
+static void military_show_advisor(void *data) /* 0x0040A0E0 */
+{
+    pharaoh_windows_advisors_open(data);
+}
+static int32_t military_request_status(void *data,int32_t row,int32_t *request) /* 0x0044D520 */
+{
+    (void)row;(void)request;
+    advisor_unhosted(data,1024u,"0x0044D520/0x0044C1A0 (request dispatch context unbound)");
+    return 0;
+}
+static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 */
+{
+    (void)data;(void)request;
+}
+static int military_actions(PharaohWindowsAdvisors *a,MilitaryOverseerActionContext *c)
+{
+    if(a->military.formations==NULL||a->military.cities==NULL||event_manager(a)==NULL) {
+        advisor_unhosted(a,4096u,"military overseer buttons (formations or requests unbound)");
+        return 0;
+    }
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    *c=(MilitaryOverseerActionContext){
+        .formations=(PharaohNativeLegionRecord *)(void *)a->military.formations,
+        .button_parameter=&a->host->button_parameter,
+        .map_grid_start=&pharaoh_mission_scene_geometry(a->scene)->grid_start,
+        .current_window=a->current_window,.redraw_requested=&a->host->graphics.redraw_requested,
+        .player=labor_player(a),.dispatch_shown=&a->recall_shown,
+        .selected_request=&a->selected_request,.user_data=a,
+        .nth_active_formation=military_nth_active,.focus_tile=military_focus_tile,
+        .legion_command=military_legion_command,.requests_present=military_requests_present,
+        .requests_scan=military_requests_scan,.formation_on_ship=military_on_ship,
+        .calculate_figures=military_calculate_figures,.popup_open=military_popup,
+        .show_advisor=military_show_advisor,.request_status=military_request_status,
+        .request_dispatch=military_request_dispatch};
+    return 1;
+}
+static void military_goto_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerGoToCompany(&c);
+}
+static void military_return_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerReturnCompanyToFort(&c);
+}
+static void military_service_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerToggleKingdomService(&c);
+}
+static void military_empire_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerDispatchKingdomRequests(&c);
 }
 /* 0x0040AA50, as pharaoh_building_info_actions_modal_40aa50; its 0x004264D0 popups
    0x58 (no festival square) and 0x60 (debt) open window 0x3F. */
@@ -980,10 +1072,12 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
         {158,354,18,24,0x0040a1d0u,0,0,0,4,1,0},{182,354,16,24,0x0040a1d0u,0,0,0,4,0,0}};
     memcpy(a->wage_arrows,wage,sizeof wage);
 #define ROW(x1,y1,x2,y2,act,p) (PharaohGenericButton){{x1,y1,x2,y2},act,labor_no_action,0,    PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,p,0}
-    for(int16_t i=0;i<6;++i) /* 0x005C4CD0: go to, return, empire service per legion */
+    static void (*const company_actions[3])(void *)={military_goto_action,
+        military_return_action,military_service_action};
+    for(int16_t i=0;i<6;++i) /* 0x005C4CD0: go to, return, kingdom service per company */
         for(int16_t k=0;k<3;++k)
             a->page_buttons[2][3*i+k]=ROW((int16_t)(440+60*k),(int16_t)(83+44*i),(int16_t)(470+60*k),
-                (int16_t)(113+44*i),military_legion_action,i+1);
+                (int16_t)(113+44*i),company_actions[k],i+1);
     a->page_buttons[2][18]=ROW(532,347,612,395,military_navy_action,3);
     a->page_buttons[2][19]=ROW(545,35,620,70,military_empire_action,0);
     for(int16_t i=0;i<4;++i) /* 0x005F7650 */

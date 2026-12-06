@@ -1272,8 +1272,12 @@ Order (C body availability first); tick when pushed:
        button does nothing yet. All 12 advisor pages draw there with that mission's data.
        Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
        by the scene factory (another saved mission id, or pre-placed buildings/monuments).
-10. [ ] Military orders: 0x0040A2F0 (camera 0x00430CD0, window 1), 0x0040A350 (0x004B6C20, no C),
-        0x0040A390, 0x0040A450 (no C), 0x0040A0E0 p3 -> navy.
+10. [~] Military orders: 0x0040A2F0/0x0040A350/0x0040A390/0x0040A450 are complete C in
+        `game/ui/military_overseer_actions.c` (MilitaryOverseer*, Unicorn 4/4 equal) and bound
+        per column of table 0x005C4CD0. Hosted: go to (camera, window 1), kingdom service with
+        popups 0x24/0x26/0x28, the footer's choose branch (advisor 4 + popup 0x66). Logged:
+        return to fort (0x004B6C20 needs the legion order routing context) and the footer's
+        dispatch rows (0x0044D520/0x0044C1A0 context). Mission 20 has no companies to try.
 11. [ ] Navy page 3: ferry map context for 0x004806C0 (blocked).
 12. [ ] Monument go-to 0x0040CF20: switch over building type (0x799A08 + id*0x108, -0xB7, table
         40D0F0/40D0B8) with 0x004F1310, 0x00542AD0 and more; unreachable in mission 1.
