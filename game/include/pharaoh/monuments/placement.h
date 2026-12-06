@@ -19,9 +19,11 @@ typedef struct PharaohMonumentPlacementObject {
 typedef struct PharaohMonumentPlacementContext {
     const PharaohMapGridGeometry *geometry;
     const uint32_t *terrain;
-    const int32_t *origin, *world_x, *world_y; /* BCA2D8/E8/EC */
-    uint32_t *current_tile; /* BC9768 */
-    const PharaohMapTileAreaOffset (*footprints)[6]; /* 5CC8C0, stride8 */
+    const int32_t *origin;    /* 0x00BCA2D8 */
+    const int32_t *world_x;   /* 0x00BCA2E8 */
+    const int32_t *world_y;   /* 0x00BCA2EC */
+    uint32_t *current_tile;   /* 0x00BC9768 */
+    const PharaohMapTileAreaOffset (*footprints)[6]; /* 0x005CC8C0, stride 8 */
 } PharaohMonumentPlacementContext;
 
 void pharaoh_monument_placement_bind_surface(PharaohMonumentPlacementContext *c,

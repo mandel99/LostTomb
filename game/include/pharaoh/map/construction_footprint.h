@@ -12,10 +12,12 @@ extern const PharaohConstructionFootprintTables pharaoh_construction_footprint_t
 
 typedef struct PharaohConstructionFootprintContext {
     PharaohMapSurfaceContext *surface;
-    uint32_t *rows, *columns; /* BC9738/BC973C, same live scratch as all callers. */
-    int32_t *placement_ok; /* 605994 */
-    const uint16_t *blocking_objects; /* B350DC WORDs */
-    int32_t *raw_orientation, *adjusted_orientation; /* BC96D8/BC96DC */
+    uint32_t *rows;                  /* 0x00BC9738, same live scratch as all callers */
+    uint32_t *columns;               /* 0x00BC973C */
+    int32_t *placement_ok;           /* 0x00605994 */
+    const uint16_t *blocking_objects; /* 0x00B350DC WORDs */
+    int32_t *raw_orientation;        /* 0x00BC96D8 */
+    int32_t *adjusted_orientation;   /* 0x00BC96DC */
     const PharaohConstructionFootprintTables *tables;
     const PharaohTempleImageTables *temple_tables;
 } PharaohConstructionFootprintContext;

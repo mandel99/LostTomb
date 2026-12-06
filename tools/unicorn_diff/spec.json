@@ -565,5 +565,10 @@
   "0x004E0CF0": {"scratch": ["files", "dialog", "policy", "sound", "sound_operations"]},
   "0x004E1320": {"scratch": ["files", "dialog"]},
   "0x00479340": {"real": ["0x0047BD30"], "limit": 12000000},
-  "0x00477430": {"header": "game/include/pharaoh/map/moisture.h"}
+  "0x00477430": {"header": "game/include/pharaoh/map/moisture.h"},
+  "0x0047CC70": {"fields": {"tables": "=&pharaoh_construction_footprint_tables", "temple_tables": "=&pharaoh_temple_image_tables"}},
+  "0x0047D360": {"real": ["0x0047D4D0"], "fields": {"tables": "=&pharaoh_construction_footprint_tables", "temple_tables": "=&pharaoh_temple_image_tables"}},
+  "0x0047D4D0": {"fields": {"tables": "=&pharaoh_construction_footprint_tables", "temple_tables": "=&pharaoh_temple_image_tables"}},
+  "0x0047D530": {"fields": {"tables": "=&pharaoh_construction_footprint_tables", "temple_tables": "=&pharaoh_temple_image_tables"}},
+  "0x004BFA50": {"ranges": {"layout": [0, 7], "x_in": [0, 227], "y_in": [0, 227]}, "real": ["0x0047D360", "0x0047D4D0"], "fields": {"tables": "=&pharaoh_construction_footprint_tables", "temple_tables": "=&pharaoh_temple_image_tables"}}
 }

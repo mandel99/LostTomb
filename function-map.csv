@@ -2,7 +2,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00401030,pharaoh_abu_simbel_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00401390,pharaoh_placement_destroy_00401390,game/runtime/placement_destructors.c,,translated,,,,,
 0x004013F0,pharaoh_abu_simbel_part_geometry_initialize,game/monuments/startup_geometry.c,,translated,,,,,
-0x00401400,pharaoh_abu_simbel_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
+0x00401400,pharaoh_abu_simbel_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00401420,pharaoh_abu_simbel_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00401430,pharaoh_abu_simbel_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
 0x00401440,pharaoh_abu_simbel_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
@@ -238,7 +238,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040D780,pharaoh_placement_destroy_0040d780,game/runtime/placement_destructors.c,,translated,,,,,
 0x0040D7E0,pharaoh_library_part_geometry_initialize,game/monuments/startup_geometry.c,,translated,,,,,
 0x0040D7F0,pharaoh_library_set_completed,game/monuments/stages.c,,translated,,,,,
-0x0040D850,pharaoh_library_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
+0x0040D850,pharaoh_library_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x0040D870,pharaoh_library_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0040D880,pharaoh_library_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
 0x0040D890,pharaoh_library_remove_tiles,game/monuments/tile_removal.c,,translated,,,,,
@@ -336,7 +336,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00416C20,pharaoh_caesareum_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00416F00,pharaoh_placement_destroy_00416f00,game/runtime/placement_destructors.c,,translated,,,,,
 0x00416F60,pharaoh_caesareum_part_geometry_initialize,game/monuments/startup_geometry.c,,translated,,,,,
-0x00416F70,pharaoh_caesareum_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
+0x00416F70,pharaoh_caesareum_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00416F90,pharaoh_caesareum_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00416FA0,pharaoh_caesareum_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
 0x00416FB0,pharaoh_caesareum_remove_tiles,game/monuments/tile_removal.c,,translated,,,,,
@@ -1366,14 +1366,14 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047CA50,pharaoh_construction_clear_route_footprint,game/map/construction_connections.c,game/include/pharaoh/map/construction_connections.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-05,unbound: PharaohConstructionConnectionContext.const PharaohBuildingModelRecord *models ...
 0x0047CAE0,pharaoh_map_terrain_rectangle_fits,game/map/tile_adjacency.c,,translated,,,,,
 0x0047CBD0,pharaoh_map_shore_pattern,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,60/60,2026-12-06,
-0x0047CC70,pharaoh_map_water_determine_orientation_size2,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,skipped,,2026-12-05,unbound: PharaohConstructionFootprintContext.const PharaohConstructionFootprintTables *...
+0x0047CC70,pharaoh_map_water_determine_orientation_size2,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,43/43 (17 both fault),2026-12-06,
 0x0047CF00,pharaoh_map_building_tiles_add_water_size2,game/map/water_building_images.c,,translated,,,,,
 0x0047D060,pharaoh_map_water_determine_orientation_size3,game/map/terrain_queries.c,,translated,,,,,
 0x0047D1F0,pharaoh_map_building_tiles_add_water_size3,game/map/water_building_images.c,,translated,,,,,
 0x0047D350,pharaoh_native_return_zero_0047d350,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-05,
-0x0047D360,pharaoh_construction_mark_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,skipped,,2026-12-05,unbound: PharaohConstructionFootprintContext.const PharaohConstructionFootprintTables *...
-0x0047D4D0,pharaoh_construction_mark_current_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,skipped,,2026-12-05,unbound: PharaohConstructionFootprintContext.const PharaohConstructionFootprintTables *...
-0x0047D530,pharaoh_construction_footprint_is_free,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,skipped,,2026-12-05,unbound: PharaohConstructionFootprintContext.const PharaohConstructionFootprintTables *...
+0x0047D360,pharaoh_construction_mark_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,60/60,2026-12-06,
+0x0047D4D0,pharaoh_construction_mark_current_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,26/26 (34 both fault),2026-12-06,
+0x0047D530,pharaoh_construction_footprint_is_free,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,58/58 (2 both fault),2026-12-06,
 0x0047D6E0,pharaoh_city_rotation_rebuild,game/runtime/city_rotation.c,game/include/pharaoh/runtime/city_rotation.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,skipped,,2026-12-05,"unbound: PharaohBuildingImageBinding.void (*draw)(void *user_data,int32_t building) (ca..."
 0x0047D720,pharaoh_map_update_orientation_corners,game/map/native_leaf_flags.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",skipped,,2026-12-05,unbound: PharaohNativeMapLeafContext.const volatile int16_t *building_grid (pointer bui...
 0x0047D870,pharaoh_map_update_entry_exit_flags,game/map/entry_exit_flags.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,4/4 (56 both fault),2026-12-06,
@@ -1832,7 +1832,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004BEEB0,pharaoh_laborer_find_work_live,game/walker/laborer_work_live.c,game/include/pharaoh/walker/laborer_work_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohLaborerWorkLive.const int16_t *building_grid (pointer building_grid wit...
 0x004BF920,pharaoh_laborer_arrive_at_farm,game/walker/record_queries.c,,translated,,,,,
 0x004BF9D0,pharaoh_walker_phrase_processing_blocked,game/ui/walker_phrase_live.c,game/include/pharaoh/ui/walker_phrase_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohOccupancyState.const PharaohOccupancyOffset *offsets (pointer offsets w...
-0x004BFA50,pharaoh_gatehouse_mark_construction,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,skipped,,2026-12-06,unbound: PharaohConstructionFootprintContext.const PharaohConstructionFootprintTables *...
+0x004BFA50,pharaoh_gatehouse_mark_construction,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,58/58 (2 both fault),2026-12-06,
 0x004BFB30,pharaoh_gatehouse_update_map,game/building/temple_images.c,,translated,,,,,
 0x004BFCD0,pharaoh_ghost_draw_gatehouse,game/rendering/construction_ghost_parts.c,game/include/pharaoh/rendering/construction_ghost_parts.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohGhostPartsContext.const int16_t *god_statuses (pointer god_statuses wit...
 0x004BFEE0,pharaoh_city_undo_gatehouse_remove,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohCityUndoLiveContext.PharaohConstructionSavedLegion *started_legions (po...
@@ -2243,7 +2243,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E52B0,pharaoh_projection_records_update,game/core/record_geometry.c,,translated,,,,,
 0x004E52D0,pharaoh_monument_no_progress,game/monuments/royal_tomb_queries.c,,translated,,,,,
 0x004E5310,pharaoh_monument_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
-0x004E5330,pharaoh_monument_placement_check,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
+0x004E5330,pharaoh_monument_placement_check,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,50/50 (10 both fault),2026-12-06,
 0x004E5490,pharaoh_monument_preview_parts_live,game/monuments/placement_preview_live.c,game/include/pharaoh/monuments/placement_preview_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohCrtErrorState.int32_t errno_value (scalar errno_value); PharaohCrtError...
 0x004E5790,pharaoh_monument_object_has_incomplete,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
 0x004E57F0,pharaoh_construction_obelisk_create,game/building/construction_support.c,,translated,,,,,
@@ -2269,7 +2269,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E6530,pharaoh_placement_destroy_004e6530,game/runtime/placement_destructors.c,,translated,,,,,
 0x004E6590,pharaoh_lighthouse_part_geometry_initialize,game/monuments/startup_geometry.c,,translated,,,,,
 0x004E65A0,pharaoh_lighthouse_complete_instant,game/monuments/stages.c,,translated,,,,,
-0x004E65F0,pharaoh_lighthouse_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: PharaohMonumentPlacementContext.const PharaohMapGridGeometry *geometry (pointe...
+0x004E65F0,pharaoh_lighthouse_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E6610,pharaoh_projection_update_second,game/building/special_access.c,game/include/pharaoh/building/special_access.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004E6620,pharaoh_lighthouse_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E6650,pharaoh_lighthouse_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
