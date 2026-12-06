@@ -11,7 +11,7 @@ typedef struct PharaohPyramidBlockWorkContext {
     const int32_t *view_orientation; /* 0x00BCA2E0 */
     const uint8_t *style_one_layer_flags; /* 0x005E68D8, six bytes per size */
     const int32_t *pyramid_parts,*mastaba_parts; /* 0x0056F7D8, 0x0056F7EC */
-    const PharaohPyramidWorkSegment *work_segments;
+    const PharaohPyramidWorkSegment *work_segments; /* 0x005F5CA8, six rows read by 0x004F2190 */
     PharaohPyramidSummaryContext *summary;
     PharaohPyramidWorkerSelectionContext *selection;
     PharaohMonumentWorkerMotionContext *motion;

@@ -84,13 +84,17 @@ typedef struct PharaohConstructionMonument {
 typedef struct PharaohConstructionCommitContext {
     PharaohBuildingAllocationContext *allocation;
     PharaohConstructionLoadContext *creation;
-    PharaohConstructionCommitCity *cities;
+    PharaohConstructionCommitCity *cities; /* 0x00EA1870, player records */
     const PharaohBuildingModelRecord *models;
     const PharaohConstructionUndoContext *backup;
     const PharaohConstructionEntryPoints *entry_points;
     const PharaohConstructionRequirements *requirements;
     const PharaohConstructionTerrainRule *terrain_rule;
-    uint32_t *cost,*credit,*count,*size,*native_bc9720;
+    uint32_t *cost; /* 0x00BC9728 */
+    uint32_t *credit; /* 0x00BC9718 */
+    uint32_t *count; /* 0x00BC971C */
+    uint32_t *size; /* 0x00BC96D0 */
+    uint32_t *native_bc9720; /* 0x00BC9720 */
     const uint32_t *editor_mode,*selected_cell; /*605A0C/BCA300. */
     uint32_t *spent_23,*spent_26,*spent_30; /*BC9650/5C/6C. */
     const int32_t *native_705c1c,*native_bcb9b0,*native_bcb9b4;
@@ -114,7 +118,7 @@ typedef struct PharaohConstructionCommitContext {
     PharaohConstructionFootprintContext *footprint;
     PharaohWaterOrientationMap *water_orientation;
     const PharaohDockAccessContext *dock;
-    const PharaohGatehouseImagePart *gatehouse_parts;
+    const PharaohGatehouseImagePart *gatehouse_parts; /* 0x005DF810 */
     const PharaohTempleComplexSiteContext *temple_site;
     const PharaohMonumentPlacementContext *monument_site;
     const PharaohMausoleumProjectionContext *mausoleum;

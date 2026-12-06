@@ -142,19 +142,19 @@ _Static_assert(sizeof(PharaohMigrationCity) == 0x49d8 &&
 
 typedef struct PharaohMigrationContext {
     PharaohMigrationHouse *buildings;
-    const int32_t *highest_building_id;
-    PharaohMigrationCity *cities;
-    const uint32_t *current_player;
-    const PharaohHouseModel *house_models;
+    const int32_t *highest_building_id;     /* 0x0078D790 */
+    PharaohMigrationCity *cities;           /* 0x00EA1870, player records */
+    const uint32_t *current_player;         /* 0x00EAAC28 */
+    const PharaohHouseModel *house_models;  /* 0x0070CDCC */
     /* Native shared large building list, its size and its scan cursor. */
-    int16_t *house_ids;
-    int32_t *house_count;
-    int32_t *house_index;
+    int16_t *house_ids;                     /* 0x0078E178 */
+    int32_t *house_count;                   /* 0x0078D83C */
+    int32_t *house_index;                   /* 0x0078D840 */
     PharaohWalkerCreateContext *walker_create;
     const PharaohHousingWarningContext *warnings;
     /* Census age pool shared with the displaced-population owner. */
-    const uint32_t *random_pool;
-    const int32_t *random_pool_index;
+    const uint32_t *random_pool;            /* 0x00D3B1C8 */
+    const int32_t *random_pool_index;       /* 0x00D3B1C4 */
     PharaohBuildingAllocationContext *allocation;
     PharaohMapBuildingTilesContext *tiles;
     const PharaohDisplacedPopulationContext *displaced;

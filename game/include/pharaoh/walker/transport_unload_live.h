@@ -5,8 +5,8 @@
 typedef struct PharaohTransportUnloadLive {
     PharaohWalkerQueryRecord *walkers;
     const PharaohBuildingTypeRecord *buildings;
-    int32_t (*passengers)[11]; /* 009784DC */
-    const int32_t *grid_origin;
+    int32_t (*passengers)[11]; /* 0x009784DC */
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
     PharaohRoadAccessContext *road;
     PharaohWalkerTileChainContext *tile_chain;
 } PharaohTransportUnloadLive;

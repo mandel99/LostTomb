@@ -21,7 +21,7 @@ typedef struct PharaohPyramidRampEntry {
 _Static_assert(sizeof(PharaohPyramidRampEntry) == 0x14, "native ramp entry");
 
 typedef struct PharaohPyramidConstructionContext {
-    PharaohPyramidSummaryContext *summary;     /* buildings, style 0x005E4EF4, frontier, part counts */
+    PharaohPyramidSummaryContext *summary;     /* buildings, style (5E4EF4), frontier, part counts */
     PharaohPyramidImageContext *images;
     const PharaohPyramidDemolitionContext *demolition;
     PharaohPyramidFrontierSortState *frontier_sort;
@@ -32,10 +32,11 @@ typedef struct PharaohPyramidConstructionContext {
     const uint32_t *current_player;            /* 0x00EAAC28 */
     const int32_t *view_orientation;           /* 0x00BCA2E0 */
     const int32_t *grid_start, *map_width, *map_height; /* 0x00BCA2D8/D0/D4 */
-    uint32_t *terrain, *tile_images;           /* mapTerrainGrid, mapImageGrid */
+    uint32_t *terrain;                         /* 0x00AF598C, mapTerrainGrid */
+    uint32_t *tile_images;                     /* 0x00B7482C, mapImageGrid */
     const uint8_t *tile_random;                /* 0x00ACF85C */
     const int32_t *ground_image_base;          /* 0x00F56B54 */
-    const int32_t *complex_temple_by_variant;
+    const int32_t *complex_temple_by_variant;  /* 0x005F5D08, read by 0x004ECEA0 */
     const int32_t *variant_entry_offsets;      /* 0x005F5D08 */
     const int32_t *segment_blocked, *segment_kind; /* 0x00EAAE90/0x00EAAE8C */
     const int32_t *far_part_offsets;           /* 0x005F6B94 */
@@ -44,7 +45,7 @@ typedef struct PharaohPyramidConstructionContext {
     const int32_t *corner_offsets;             /* 0x005F6BDC, 4 tile offsets */
     const uint8_t *step_flags;                 /* 0x005E68D8, [variant * 6 + row] */
     const int32_t *ramp_counts;                /* 0x00570070 */
-    const PharaohPyramidRampEntry (*ramps)[48];
+    const PharaohPyramidRampEntry (*ramps)[48]; /* 0x005F3878, 960-byte rows read by 0x004EF200 */
 } PharaohPyramidConstructionContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */

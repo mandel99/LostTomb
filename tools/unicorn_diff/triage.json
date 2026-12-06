@@ -83,5 +83,6 @@
   "0x0052E610": "draws through PharaohEmpireWindowOperations callbacks; the operations context is not bound yet",
   "0x00547DE0": "the C models the placement object as (parts, special part pointer, predicate); the native C++ object keeps the special part index at +0x50 - native object layout not bound yet",
   "0x005686F4": "the native calls _exit 0x005646FE, which never returns; the stub returns and the native runs on into the next function - noreturn callee, not translation",
-  "0x00562370": "the native faults on its first read in the locale loop (0x005623D0) in every case; the cause is not resolved yet"
+  "0x00562370": "the native faults on its first read in the locale loop (0x005623D0) in every case; the cause is not resolved yet",
+  "0x004F5E70": "only the cases whose random pyramid_size_variant byte is >= 5 (>= 3 for style 5) differ: the native indexes its .rdata tables 0x005700D4/0x005700E8 past the end into mapped data, the C indexes its own 5/3-entry copies into unmapped host memory and faults; every in-range case is equal"
 }

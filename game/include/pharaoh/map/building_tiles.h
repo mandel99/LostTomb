@@ -5,9 +5,11 @@
 typedef struct PharaohMapBuildingTilesContext {
     PharaohMapSurfaceContext *surface;
     const PharaohSunTemplePartDefinition *sun_parts;
-    uint32_t *rows,*columns; /* native BC9738/BC973C, live after children */
-    uint8_t *native_a9010c,*native_adc36c; /* native byte grids */
-    uint16_t *native_a9cc1c; /* native WORD grid, distinct from pointer units */
+    uint32_t *rows; /* 0x00BC9738, live after children */
+    uint32_t *columns; /* 0x00BC973C, live after children */
+    uint8_t *native_a9010c; /* 0x00A9010C, native byte grid */
+    uint8_t *native_adc36c; /* 0x00ADC36C, native byte grid */
+    uint16_t *native_a9cc1c; /* 0x00A9CC1C, native WORD grid, distinct from pointer units */
 } PharaohMapBuildingTilesContext;
 
 uint32_t pharaoh_map_building_tiles_top_left(PharaohMapBuildingTilesContext *c,
