@@ -5,7 +5,7 @@
 
 typedef struct PharaohCombatTargetScanContext {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, 2000 records */
-    const PharaohNativeLegionRecord *formations; /* native group-status owner view */
+    const PharaohNativeLegionRecord *formations; /* 0x00BCB9C8, group-status owner view */
     const PharaohWalkerTypeProperties *properties; /* 0x007090CC */
     const volatile int32_t *current_walker_id; /* 0x00D056F8 */
     volatile int32_t *best_distance; /* 0x00BCD5EC */

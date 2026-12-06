@@ -31,7 +31,8 @@ uint32_t pharaoh_construction_plan_connection(
 
 typedef struct PharaohFerryRouteQueryContext {
     PharaohFerryMapContext *map;
-    const int32_t *ferry_state,*radius; /* BCA310/BC96E4. */
+    const int32_t *ferry_state; /* 0x00BCA310 */
+    const int32_t *radius; /* 0x00BC96E4 */
 } PharaohFerryRouteQueryContext;
 
 /* Whole00486A30. Count is written only after both genuine shore queries

@@ -5,9 +5,9 @@
 
 typedef struct PharaohWalkerRoadTurnContext {
     PharaohWalkerQueryRecord *walkers; /* BCD5F8, stride 184 */
-    const int32_t *grid_base; /* BCA2D8 */
-    const uint32_t *terrain; /* AF598C */
-    const int32_t *directions; /* 5F80FC */
+    const int32_t *grid_base; /* 0x00BCA2D8 */
+    const uint32_t *terrain; /* 0x00AF598C */
+    const int32_t *directions; /* 0x005F80FC */
 } PharaohWalkerRoadTurnContext;
 void pharaoh_walker_choose_road_turn(const PharaohWalkerRoadTurnContext *,int32_t); /* 004B21D0 */
 

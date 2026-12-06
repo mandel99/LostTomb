@@ -6,13 +6,13 @@
 
 typedef struct PharaohTempleWageBonusContext {
     const PharaohBuildingTypeRecord *buildings;
-    const uint16_t *temple_count;
-    const int32_t *temple_building;
+    const uint16_t *temple_count; /* 0x00EA5CE8 + player*0x49D8 */
+    const int32_t *temple_building; /* 0x00EA5F9C + player*0x49D8 */
 } PharaohTempleWageBonusContext;
 typedef struct PharaohCompletedMonumentContext {
     PharaohMapSurfaceContext *surface;
-    const int32_t *pyramid_anchor_offsets; /* actual5F5D08 table */
-    const int16_t *sphinx_stage; /* EA5BAA + player*49D8 */
+    const int32_t *pyramid_anchor_offsets; /* 0x005F5D08 */
+    const int16_t *sphinx_stage; /* 0x00EA5BAA + player*0x49D8 */
 } PharaohCompletedMonumentContext;
 typedef struct PharaohProsperityExplanationContext {
     /* Actual DWORD cells in native sum order; meanings remain qualified by

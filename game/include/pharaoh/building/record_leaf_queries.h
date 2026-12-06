@@ -9,10 +9,10 @@
 #include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohBuildingKingdomBindings {
-    const PharaohScenarioPlayerRuntime *players;
-    const int32_t *current_player;
-    const PharaohBuildingTypeRecord *types;
-    int32_t *kingdom_rating;
+    const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    const PharaohBuildingTypeRecord *types; /* 0x007999D8 */
+    int32_t *kingdom_rating; /* 0x00EA5B48 + player*0x49D8 */
 } PharaohBuildingKingdomBindings;
 typedef struct PharaohWalkerQueueBindings {
     const PharaohBuildingQueueSelectorRecord *buildings; /* 0x007999D8 */
@@ -22,7 +22,7 @@ typedef struct PharaohWalkerQueueBindings {
 } PharaohWalkerQueueBindings;
 typedef struct PharaohBuildingCaptionBindings {
     const uint8_t *buildings; /* 0x007999D8, stride 0x108 */
-    PharaohTextSelection *text;
+    PharaohTextSelection *text; /* 0x00E20764 */
 } PharaohBuildingCaptionBindings;
 typedef struct PharaohBuildingFileBindings {
     const char *mode; /* 0x0057C280 */
