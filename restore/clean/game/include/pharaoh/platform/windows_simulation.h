@@ -109,6 +109,13 @@ void pharaoh_windows_simulation_update_god_mood(PharaohWindowsSimulation *simula
 void pharaoh_windows_simulation_calculate_culture(PharaohWindowsSimulation *simulation);
 /* Native 0x00446610 (military advisor); -1 while unbound. */
 int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *simulation);
+/* Fill the shared pools of the legion order owners (0x004B6C20 and the other
+   native_orders.h commands): formations, walkers, slot links, the citizen route
+   search with its water line and the warnings. The caller binds the UI cells
+   (command lock, button parameter, selected formation, redraws). */
+struct PharaohNativeLegionOrderContext;
+int32_t pharaoh_windows_simulation_bind_legion_orders(PharaohWindowsSimulation *simulation,
+    struct PharaohNativeLegionOrderContext *out);
 int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simulation, PharaohAdvisorInitializeContext *out);
 
 struct PharaohLuxuryGoodsContext;

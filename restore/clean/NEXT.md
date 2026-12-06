@@ -1275,9 +1275,12 @@ Order (C body availability first); tick when pushed:
 10. [~] Military orders: 0x0040A2F0/0x0040A350/0x0040A390/0x0040A450 are complete C in
         `game/ui/military_overseer_actions.c` (MilitaryOverseer*, Unicorn 4/4 equal) and bound
         per column of table 0x005C4CD0. Hosted: go to (camera, window 1), kingdom service with
-        popups 0x24/0x26/0x28, the footer's choose branch (advisor 4 + popup 0x66). Logged:
-        return to fort (0x004B6C20 needs the legion order routing context) and the footer's
-        dispatch rows (0x0044D520/0x0044C1A0 context). Mission 20 has no companies to try.
+        popups 0x24/0x26/0x28, the footer's choose branch (advisor 4 + popup 0x66), return to
+        fort through 0x004B6C20 with `pharaoh_windows_simulation_bind_legion_orders` (route
+        search, its water line over the search scalars, fighting query, warnings; the binder
+        also sets the search grid start from BCA2D8). Logged: the footer's dispatch rows
+        (0x0044D520/0x0044C1A0 context). Mission 20 has no companies, so nothing of this was
+        seen in game. The building-info legion orders could reuse the same binder.
 11. [ ] Navy page 3: ferry map context for 0x004806C0 (blocked).
 12. [ ] Monument go-to 0x0040CF20: switch over building type (0x799A08 + id*0x108, -0xB7, table
         40D0F0/40D0B8) with 0x004F1310, 0x00542AD0 and more; unreachable in mission 1.

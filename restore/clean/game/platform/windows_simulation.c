@@ -126,6 +126,7 @@
 #include "pharaoh/simulation/day_tick.h"
 #include "pharaoh/simulation/finance_calendar.h"
 #include "pharaoh/simulation/tick_phases.h"
+#include "pharaoh/military/native_orders.h"
 
 enum {
     MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_SOUND = 1u << 3,
@@ -268,6 +269,7 @@ struct PharaohWindowsSimulation {
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
     PharaohWaterRoutingContext water_routing;
+    PharaohWaterRoutingContext legion_water; /* water line over the route search scalars */
     PharaohDockAccessContext dock_access;
     PharaohWaterTargetContext fighting;
     PharaohAnimalRoutingContext land_routing;
@@ -3580,6 +3582,37 @@ PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
     PharaohWindowsCityMessages *const messages =
         pharaoh_windows_simulation_city_messages(simulation);
     return messages != NULL ? &messages->warnings : NULL;
+}
+
+int32_t pharaoh_windows_simulation_bind_legion_orders(PharaohWindowsSimulation *s,
+    PharaohNativeLegionOrderContext *out)
+{
+    if (s == NULL || out == NULL || s->water_routing.routing_tiles == NULL ||
+            s->fighting.walkers == NULL || s->walker_cycle.current_walker == NULL) return 0;
+    PharaohRoutingSearchState *const search = pharaoh_mission_scene_route_search(s->scene);
+    PharaohCityWarningContext *const warnings = pharaoh_windows_simulation_city_warnings(s);
+    void *const formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    int16_t *const slots = native(s, PHARAOH_SCENE_NATIVE_SLOT_WALKERS, 2);
+    if (search == NULL || warnings == NULL || formations == NULL || slots == NULL) return 0;
+    /* The search reads BCA2D8 natively; the line shares its distance, queue
+       and source/head/tail scalars (native_orders.h contract). */
+    search->grid_start = pharaoh_mission_scene_geometry(s->scene)->grid_start;
+    s->legion_water = s->water_routing;
+    s->legion_water.distance = (uint32_t *)(void *)search->distance;
+    s->legion_water.queue = (uint32_t *)(void *)search->queue_items;
+    s->legion_water.start = (uint32_t *)(void *)&search->source_offset;
+    s->legion_water.queue_head = (uint32_t *)(void *)&search->queue_head;
+    s->legion_water.queue_tail = (uint32_t *)(void *)&search->queue_tail;
+    s->legion_water.origin = &search->grid_start;
+    out->formations = (PharaohNativeLegionRecord *)formations;
+    out->walkers = s->saved->view.walkers;
+    out->slot_walkers = slots;
+    out->route = (PharaohNativeOrderRouteContext){search, &s->fighting};
+    out->line = (PharaohNativeOrderLineContext){&s->legion_water,
+        (const volatile uint32_t *)s->saved->view.terrain};
+    out->warnings = warnings;
+    out->current_walker_id = (const volatile uint32_t *)(const void *)s->walker_cycle.current_walker;
+    return 1;
 }
 
 /* The saved-game load 0x004D5100 clears the music cell 0x00F55B94 and

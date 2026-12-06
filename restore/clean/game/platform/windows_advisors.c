@@ -23,6 +23,7 @@
 #include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/ui/military_advisor.h"
 #include "pharaoh/ui/military_overseer_actions.h"
+#include "pharaoh/military/native_orders.h"
 #include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/ui/finance_advisor_live.h"
 #include "pharaoh/ui/health_religion_advisors_live.h"
@@ -838,8 +839,15 @@ static void military_focus_tile(void *data,int32_t tile) /* 0x00430CD0 */
 }
 static void military_legion_command(void *data,int32_t formation,int32_t command) /* 0x004B6C20 */
 {
-    (void)formation;(void)command;
-    advisor_unhosted(data,256u,"0x004B6C20 (legion order routing context unbound)");
+    PharaohWindowsAdvisors *const a=data;
+    PharaohNativeLegionOrderContext orders={0};
+    if(!pharaoh_windows_simulation_bind_legion_orders(a->simulation,&orders)) {
+        advisor_unhosted(a,256u,"0x004B6C20 (legion order pools unbound)");
+        return;
+    }
+    /* 0x004B6C20 reads no UI cell; the lock, parameter and selection stay unbound. */
+    orders.redraw_units=a->current_window;orders.redraw_city=&a->host->graphics.redraw_requested;
+    pharaoh_formation_legion_to_standard_native(&orders,formation,command);
 }
 static void military_requests_present(void *data,uint8_t *land,uint8_t *sea) /* 0x00521A60 */
 {
