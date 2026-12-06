@@ -24,11 +24,11 @@ _Static_assert(sizeof(PharaohUiLayoutEntry) == 0x10,
     "three native layout lists and one DWORD flag");
 
 typedef struct PharaohUiLayoutTextContext {
-    PharaohTextSelection *selection;
+    PharaohTextSelection *selection; /* 0x00E20764 */
     const PharaohBitmapFont *font; /* native font 0x00F56F8C */
-    const uint8_t *glyph_map;
-    uint32_t *current_glyph;
-    const char **current_text_00e20768;
+    const uint8_t *glyph_map; /* 0x005E047C */
+    uint32_t *current_glyph; /* 0x00D3B5C0 */
+    const char **current_text_00e20768; /* 0x00E20768 */
 } PharaohUiLayoutTextContext;
 
 /* Complete native 0x004D5F80, 0x004D5DD0 and 0x004D5E70.

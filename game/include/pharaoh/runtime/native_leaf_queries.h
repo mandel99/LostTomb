@@ -41,11 +41,12 @@ typedef struct PharaohPopulationGraphDates {
 } PharaohPopulationGraphDates;
 
 typedef struct PharaohPopulationGraphContext {
-    const volatile PharaohPopulationLeafPlayer *players;
+    const volatile PharaohPopulationLeafPlayer *players; /* 0x00EA3E30 */
     const volatile uint32_t *current_player;
-    const volatile int16_t *scenario_start_year;
-    const volatile int32_t *current_year,*current_month;
-    volatile PharaohPopulationGraphDates *dates;
+    const volatile int16_t *scenario_start_year; /* 0x007848D8 */
+    const volatile int32_t *current_year;        /* 0x0078D7BC */
+    const volatile int32_t *current_month;       /* 0x0078D7C0 */
+    volatile PharaohPopulationGraphDates *dates; /* 0x00EA1800 */
 } PharaohPopulationGraphContext;
 
 void pharaoh_population_remove_from_decade(volatile PharaohPopulationLeafPlayer *players,
