@@ -1008,7 +1008,7 @@ def run(args):
                         da = spec.get('direct_args', {}).get('0x%08X' % na)
                         if na in outs:
                             write_outs(u, na, 'c', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
-                                                    for i in range(NATIVE_ARGS)])
+                                                    for i in range(max([NATIVE_ARGS - 1] + outs[na].get('c', [])) + 1)])
                         calls.append((na, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                            for i in direct_indexes(da, 'c')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')

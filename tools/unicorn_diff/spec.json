@@ -398,5 +398,19 @@
   "0x00547BA0": {"ecx": "0x006F9320", "memory": {"0x006F9320": "0x00570160"}, "params": {"object": "=(void *)(uintptr_t)0x006F9320u", "buildings": "0x007999D8", "chamber_count": "0x00545F60", "has_worker": "0x005477E0"}},
   "0x004BC670": {"fields": {"ring_offsets": "0x005CC9E0", "ring_xy": "0x005CCE98", "origin": "0x00BCA2D8", "terrain": "0x00AF598C", "current_tile": "0x00BC9768", "adjacent_flags": "0x00BC97C0", "result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0", "formations": "0x00BCB9C8", "walkers": "0x00BCD5F8", "slot_walkers": "0x00D04E58", "buildings": "0x007999D8", "command_locked": "0x00E38E60", "button_parameter": "0x00D3B198", "current_walker_id": "0x00D056F8", "selected_formation_id": "0x00EADCCC", "redraw_units": "0x00E38DDA", "redraw_city": "0x00E38DCA", "no_fighting_friendly": "=0", "source_offset": "=0", "total_routes_calculated": "=0", "coordinate_offsets": "=0"}, "scratch": ["selection", "font", "glyph_map", "current_glyph", "corner_offsets", "direction_offsets", "orientation", "shore_patterns", "random_second_7", "water_cost", "tile_random", "land_routing", "distances", "queue", "active_tile", "queue_head", "queue_tail", "temporary_path", "route_slots", "land_citizen", "distance", "queue_items", "grid_start", "shipwright_orders", "tile_walkers", "building_grid", "cursor_x", "cursor_y", "cursor_enabled", "cursor_image", "embark_image", "land_image", "panel_mode", "panel_warship_id", "active_formation_id", "orders_open", "selected_transport_id", "selected_warship_id", "transport_active", "warship_active", "routing_tiles", "start", "deferred_visits", "perimeter_offsets", "point_x", "point_y", "walker_heads", "dock_count", "height", "width", "difference_x", "difference_y"]},
   "0x00406250": {"params": {"mouse_x": "0x00E38E34", "mouse_y": "0x00E38E30", "left_edges": "0x00F53DBC", "hovered": "0x0070569C"}},
-  "0x004883D0": {"real": ["0x004CDE60"], "params": {"maximum_progress": "=*(volatile int32_t *)(uintptr_t)0x00BCA34Cu"}}
+  "0x004883D0": {"real": ["0x004CDE60"], "params": {"maximum_progress": "=*(volatile int32_t *)(uintptr_t)0x00BCA34Cu"}},
+  "0x004DE080": {"real": ["0x004DDEA0", "0x004DDEB0"], "fields": {"camera_x": "0x00BCA2BC", "camera_y": "0x00BCA2C0"}},
+  "0x00430790": {"params": {"projection": "0x0070E40C", "hit": "0x0070E3F8", "mouse_x": "0x00E38E34", "mouse_y": "0x00E38E30"}},
+  "0x00430960": {"params": {"projection": "0x0070E40C", "hit": "0x0070E3F8"}},
+  "0x0043E670": {"params": {"projection": "0x0070E40C", "origin_x": "0x0070E3DC", "origin_y": "0x0070E3D8"}},
+  "0x004F0BA0": {"real": ["0x004F0AB0"], "params": {"projection": "0x0070E40C", "bounds": "0x00BCA2E8"},
+                 "memory": {"0x0070E474": [0, 400], "0x0070E478": [0, 224], "0x00BCA2E0": [0, 6, 2]}},
+  "0x00403F10": {"scratch": ["monuments"]},
+  "0x00417A70": {"scratch": ["monuments"]},
+  "0x00417AA0": {"scratch": ["monuments"]},
+  "0x00486020": {"scratch": ["font", "glyph_map", "current_glyph"], "params": {"ferry_state": "0x00BCA310", "building": "0x00BC9800"}},
+  "0x004E2FB0": {"scratch": ["font", "glyph_map", "current_glyph"], "memory": {"0x00EAAC28": [0, 7]}},
+  "0x004E0F90": {"scratch": ["requests", "font", "glyph_map", "current_glyph"]},
+  "0x004061E0": {"scratch": ["minimap"]},
+  "0x004F0D30": {"scratch": ["tables"], "out": {"0x004F0BA0": {"native": [2, 3], "c": [5, 6]}, "0x004F08C0": {"native": [2, 3], "c": [8, 9]}}}
 }
