@@ -248,5 +248,17 @@
   "0x004F3C90": {"fields": {"definitions": "=pharaoh_building_allocation_definitions"}, "scratch": ["output_debug"]},
   "0x004F4440": {"fields": {"definitions": "=pharaoh_building_allocation_definitions"}, "scratch": ["output_debug"]},
   "0x004F5F10": {"fields": {"definitions": "=pharaoh_building_allocation_definitions"}, "scratch": ["output_debug"]},
+  "0x00502780": {"params": {"display_mode": "=*(int32_t *)0x00E38E68"}},
+  "0x005169C0": {"params": {"destination": "0x00EADEA4", "name": "0x00E38E74"}},
+  "0x00516A20": {"params": {"destination": "0x00EADDA0", "name": "0x00E38E74"}},
+  "0x0051C390": {"ranges": {"tile": [0, 51983]}, "params": {"terrain": "0x00AF598C", "image_ids": "0x00B7482C", "canal_group_first_image": "=*(int32_t *)0x00F56B84", "view_orientation": "=*(int32_t *)0x00BCA2E0"}},
+  "0x0051C460": {"ranges": {"offset": [0, 51983]}, "params": {"tile_images": "0x00B7482C", "canal_image_base": "0x00F56B84", "terrain": "0x00AF598C", "height_values": "0x00AC2D4C"}},
+  "0x00547DE0": {"thiscall": true},
+  "0x00542F40": {"params": {"buildings": "0x007999D8", "part_definitions": "0x00601DE4"}},
+  "0x00540570": {"native_pad": 1},
+  "0x0056758C": {"eax_arg": true},
+  "0x005675E8": {"native_pad": 1},
+  "0x00568422": {"params": {"error_code": "0x01266430"}},
+  "0x00562370": {"real": ["0x00566682"]},
   "0x004883D0": {"real": ["0x004CDE60"], "params": {"maximum_progress": "=*(volatile int32_t *)(uintptr_t)0x00BCA34Cu"}}
 }

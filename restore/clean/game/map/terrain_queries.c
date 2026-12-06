@@ -81,8 +81,9 @@ uint32_t pharaoh_map_region_terrain_count_reached(
 }
 
 
-/* Complete full-EAX leaf translation of Pharaoh.exe 0x0051CBA0. */
-int32_t pharaoh_map_general_direction(
+/* Complete leaf translation of Pharaoh.exe 0x0051CBA0; the native returns
+   the direction in AL only. */
+uint8_t pharaoh_map_general_direction(
     int32_t from_x, int32_t from_y, int32_t to_x, int32_t to_y)
 {
     if (to_x < from_x) {

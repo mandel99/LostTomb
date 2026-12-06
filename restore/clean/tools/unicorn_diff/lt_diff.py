@@ -453,7 +453,16 @@ def prepare(args):
             else:
                 if bt.startswith('Pharaoh') and '*' not in t:
                     g.unbound.append('by-value struct parameter ' + p)
+                if p.strip() == '...':
+                    g.unbound.append('variadic parameter list')
                 idx = len(native)
+                if re.match(r'^(const\s+)?u?int64_t$', t.strip()):
+                    # A 64-bit scalar takes two stack DWORDs, low first.
+                    for half in ('lo', 'hi'):
+                        native.append({'type': 'uint32_t', 'pointer': False, 'width': 4,
+                                       'name': '%s_%s' % (param_name(p), half)})
+                    call_args.append('(%s)((uint64_t)a[%d] | ((uint64_t)a[%d] << 32))' % (t, idx, idx + 1))
+                    continue
                 native.append({'type': t, 'pointer': '*' in t, 'width': 1 if re.search(r'u?int8_t|bool|char$', t) else 2 if 'int16_t' in t else 4,
                                'name': param_name(p)})
                 call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
@@ -836,6 +845,14 @@ def run(args):
                         uc.reg_write(UC_X86_REG_ECX, stack_vals.pop(0))
                         if uses_edx and stack_vals:
                             uc.reg_write(UC_X86_REG_EDX, stack_vals.pop(0))
+                    # spec "native_pad": leading native stack slots the function never
+                    # reads and the C omits (0x00540570 takes node and minimum in its
+                    # second and third slots).
+                    # spec "eax_arg": the first argument arrives in EAX (0x0056758C
+                    # tests the classification register left by its caller).
+                    if spec.get('eax_arg') and stack_vals:
+                        uc.reg_write(UC_X86_REG_EAX, stack_vals.pop(0))
+                    stack_vals = [0] * spec.get('native_pad', 0) + stack_vals
                     entry = addr
                 else:
                     def on_trap(u, a, size, user, calls=calls):

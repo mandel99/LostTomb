@@ -30,7 +30,7 @@ int32_t pharaoh_map_region_matches_predicate(
     const PharaohMapTerrainView *map, int32_t x, int32_t y,
     int32_t size, int32_t radius, PharaohMapTerrainPredicate predicate,
     void *user_data, int32_t *result_x, int32_t *result_y);
-int32_t pharaoh_map_general_direction(
+uint8_t pharaoh_map_general_direction(
     int32_t from_x, int32_t from_y, int32_t to_x, int32_t to_y);
 
 

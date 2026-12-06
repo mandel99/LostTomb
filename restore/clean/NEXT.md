@@ -42,6 +42,51 @@ reference/reference (now reference), `src/input/scroll.cpp`, read only:
 - no side: 8
 West wins over east when both are set, in both.
 
+## Batch 21 against reference (2026-12-06, Unicorn batch 21)
+
+Road under a canal (0x0051C390) and the canal-with-road image (0x0051C460):
+- The native accepts only canal images 0, 1, 48 and 49 (the second set of 48
+  is the flooded one). Then it checks the two neighbours across the canal for
+  road (terrain bit 0x40). The view orientation (0x00BCA2E0, 2 or 6) swaps
+  which axis is tested.
+- reference grid/road_canal.cpp keeps the image test but has the neighbour test
+  commented out, written against the routing distance grid. Our C follows the
+  native: neighbour terrain at 0x00AF598C -/+228 and -/+1.
+- For the image, the native folds the flooded set onto the dry one (index - 48).
+  It answers 15 or 42 and 16 or 43, choosing by 0x0047B8E0 (floodplain test on
+  terrain bit 0x10000 and height 0x00AC2D4C). Otherwise it answers 36, 16 or 1.
+  reference keeps the Caesar III aqueduct table (8, 9, 23, 24 and "unchanged"
+  ids) and has no floodplain choice.
+- Both functions are now bound to the native globals and are equal in Unicorn.
+
+Storage orders rows (0x00502780): the native shows 10, 15, 21 or 24 resource
+rows by the display mode 0x00E38E68. reference window/building/distribution.cpp
+has 20 fixed row buttons and a scrollbar. Our C keeps the native counts. Equal in
+Unicorn after binding the display mode.
+
+Harness additions:
+- spec "native_pad": leading native stack slots the function never reads and
+  the C omits. Used by 0x00540570 (node and minimum in slots 2 and 3) and
+  0x005675E8 (it reads only the high DWORD of the double).
+- spec "eax_arg": the first argument arrives in EAX (0x0056758C).
+- 64-bit scalars take two stack slots; variadic functions are skipped.
+
+Not translation errors (see tools/unicorn_diff/triage.json):
+- The CRT case and class functions read a stack buffer that the stubbed
+  GetStringTypeA/LCMapStringA paths would fill.
+- The printf output helpers 0x0056533C/0x0056536D receive the FILE in slot 3;
+  the C wraps it in PharaohCrtCharacterOutput.
+- 0x005630E0 calls _exit 0x0056470F through _aexit_rtn (0x00604968), which
+  is a data pointer, not an import; the binding comment now names 0x0056470F.
+  0x005686F4 now calls _exit 0x005646FE like the native; the stub of that
+  noreturn callee returns, so the native runs on into the next function.
+- The royal tomb terrain test 0x00547DE0 reads the special part at +0x50 of
+  the native C++ placement object; the C object layout is a model.
+- 0x0056172C cannot link yet: the PharaohCrtEhHost family has no owner for
+  0x00563844. 0x0052D630 hangs in Unicorn and is left out of the runs.
+- The UI panels 0x005305E0, 0x00530780, 0x00534320, 0x00537940, 0x0055A060
+  and 0x0055BB90 fault on the C side only: their contexts are not bound yet.
+
 ## Batch 20 against reference (2026-12-06, Unicorn batch 20)
 
 Fix found by Unicorn: pharaoh_laborer_pyramid_set_layout_target (0x004F3000)

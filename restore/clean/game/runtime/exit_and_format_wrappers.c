@@ -70,7 +70,7 @@ void pharaoh_crt_abort_runtime(const PharaohCrtFatalBindings *c)
 {
     c->message(10);
     c->signal_raise(0x16);
-    c->exit_core(3,1,0);
+    pharaoh_crt_exit_immediate(c,3);
 }
 
 /* 0x005646ED */

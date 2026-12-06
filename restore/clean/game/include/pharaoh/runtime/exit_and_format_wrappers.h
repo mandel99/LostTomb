@@ -18,7 +18,7 @@ typedef struct PharaohCrtFatalBindings {
     const int32_t *banner_enabled; /* 0x0060496C */
     PharaohCrtInitializer *banner_callback; /* 0x012666A0 */
     void (*message)(int32_t); /* 0x00567E05 */
-    void (*exit_import)(uint32_t); /* 0x00604968 */
+    void (*exit_import)(uint32_t); /* 0x0056470F (_exit, called through _aexit_rtn) */
     void (*exit_process)(uint32_t); /* IAT 0x0056F0A0 */
     void (*signal_raise)(int32_t); /* 0x00569C9A */
     void (*exit_core)(uint32_t,int32_t,int32_t); /* 0x0056470F */

@@ -39,7 +39,7 @@ int32_t pharaoh_crt_collate_multibyte_case_insensitive(const PharaohCrtCollation
 }
 
 /* 0x0056452A */
-char *pharaoh_crt_select_float_format(const PharaohCrtFloatFormatBindings *c,const double *value,char *buffer,int32_t format,int32_t precision,int32_t capitals)
+char *pharaoh_crt_select_float_format(const PharaohCrtFloatFormatSelectBindings *c,const double *value,char *buffer,int32_t format,int32_t precision,int32_t capitals)
 {
     if (format=='e'||format=='E') return c->scientific(value,buffer,precision,capitals);
     if (format=='f') return c->fixed(value,buffer,precision);
