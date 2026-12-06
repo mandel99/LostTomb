@@ -100,6 +100,9 @@ behaviour (stubbed) or whole-game state.
   that inclusive domain instead (the overlay menu row D3B198 below the end of
   the table 0x005CF734); a third element is the step, so one byte of a record
   varies (the walker type 0x24 and goods byte under 0x004CA9A0).
+- `"fill": {"0xSTART": [dwords, low, high, step]}` draws every DWORD of a
+  block like a `"memory"` range (the flood-tile pointers 0x00D05720 around
+  the cursor tile under 0x0043D720).
 - `"imports": {"GetForegroundWindow": 0}` names Win32 imports the C calls
   directly, with their stdcall argument counts. The DLL's IAT slot shares the
   stub of the native slot with the same name, so both sides record the call

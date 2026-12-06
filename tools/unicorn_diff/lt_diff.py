@@ -920,6 +920,11 @@ def run(args):
             # An optional third element is the step (vary one byte of a record).
             mem = {int(ma, 16): (r.randrange(mv[0], mv[1] + 1, *mv[2:]) if isinstance(mv, list) else int(mv, 16))
                    & 0xffffffff for ma, mv in spec.get('memory', {}).items()}
+            # spec "fill": {"0xSTART": [dwords, low, high, step]} draws each DWORD
+            # of a block independently (per-tile pointer arrays around a cursor).
+            for fa, (count, lo, hi, *step) in spec.get('fill', {}).items():
+                for i in range(count):
+                    mem.setdefault(int(fa, 16) + 4 * i, r.randrange(lo, hi + 1, *step) & 0xffffffff)
             outcome = []
             for which, uc in (('native', nat), ('c', cee)):
                 o = 0
