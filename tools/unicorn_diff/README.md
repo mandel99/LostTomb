@@ -135,5 +135,5 @@ behaviour (stubbed) or whole-game state.
 - `"context": "StructName"` turns a `void *` parameter into a bound instance of
   that struct (the house evolve table functions take their context as `void *`).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.
-- Prototypes are found for `pharaoh_*` and reference ClassMethod names, also
+- Prototypes are found for `pharaoh_*` and ClassMethod names, also
   when only `#include` lines precede them.

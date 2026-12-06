@@ -111,7 +111,7 @@ class Headers:
             # right after the #include lines).
             flat = re.sub(r'(?m)^[ \t]*#.*$', ';', strip_comments(text))
             # The lookbehind keeps a prototype's ';' available to the next one.
-            # Names are pharaoh_* or reference ClassMethod names.
+            # Names are pharaoh_* or ClassMethod names.
             for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
                 self.protos.setdefault(m.group(2), (m.group(1), rel))
                 self.proto_by_header.setdefault((m.group(2), rel), m.group(1))

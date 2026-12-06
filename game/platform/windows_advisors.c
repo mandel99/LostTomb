@@ -2685,8 +2685,8 @@ static int32_t popup_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mou
 }
 
 /* ---- World map (window 0x14) ----
-   Opened by the commerce page button 0x00559890 through 0x00409FA0 (reference
-   WorldMap.Show). 4D71C0 case 0x14 draws the frame 0x0052D4D0 on a redraw;
+   Opened by the commerce page button 0x00559890 through 0x00409FA0
+   (WorldMap.Show). 4D71C0 case 0x14 draws the frame 0x0052D4D0 on a redraw;
    the foreground (every frame, E38DC9=1) draws the map 0x0052F8B0, the frame
    again, the city name 0x0052D940 and the image buttons 0x005C7CE8 (help at
    20,h-44), 0x005C7D10 (exit at w-44,h-44) and 0x005C7D38 (commerce overseer

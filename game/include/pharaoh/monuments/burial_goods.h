@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-/* Burial provisions dialog (window 0x4C) of the monuments overseer. reference
-   calls these goods MonumentsOverseerBurialGoods. */
+/* Burial provisions dialog (window 0x4C) of the monuments overseer
+   (MonumentsOverseerBurialGoods). */
 enum {
     BURIAL_GOODS_KIND_COUNT = 36,
     /* Player record offsets (EA1870 + player * 0x49D8). */

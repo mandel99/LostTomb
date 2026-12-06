@@ -57,8 +57,7 @@ Hosted in windows_advisors.c (advisor_popup_open, popup_frame):
   the image buttons 0x00425730.
 - Image buttons 0x005C8168: accept 0x00426590 (PopUpValidationConfirm) at
   256,100 and cancel 0x004265B0 (PopUpValidationCancel) at 192,100, trailing
-  trigger 4. Both set D3B439, call the callback and return to 70570C. New
-  Era names them after PopUpValidation.Confirm/Cancel.
+  trigger 4. Both set D3B439, call the callback and return to 70570C.
 - The festival opener 0x0040AA50 now opens popups 0x58 (no festival square)
   and 0x60 (debt) with the callback 0x0051F780.
 
@@ -171,8 +170,7 @@ Native findings:
 - FinanceProcessConstruction (0x004E9680) subtracts the cost from the
   treasury (player record +0x0C) and adds it to this year's construction
   expense (+0x2C8C). It does this only for an active player (+0x02 == 1)
-  outside the editor (0x00605A3C). reference does it inline in `MapGameplay` (`ChangeTreasury(-cost)`, then
-  `ThisYearTreasuryData.Construction += cost`).
+  outside the editor (0x00605A3C).
 - The construction warning about no troops to defend against an impending
   attack is 0x004E2E20.
 
@@ -2641,16 +2639,15 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
 - `game/include/pharaoh/ui/message_ids.h` (`PharaohMessageId`, 86 ids): each
   name is the record title in the original Pharaoh_MM.eng, with words from its
   text where titles repeat; untitled event records take the event name from
-  Pharaoh_Text.eng. The source is quoted next to every id. reference locale keys
-  are not used for ids.
+  Pharaoh_Text.eng. The source is quoted next to every id. Locale keys are not
+  used for ids.
 - `warning_ids.h` (`PharaohWarningId`, 147 ids): each is the PascalCase of the
   original Pharaoh_Text.eng group 19 line (id - 2), quoted next to it.
 - Still numeric: message ids reached through tables.
 
-## Function names follow reference
+## Function names are ClassMethod PascalCase
 
-- Functions are renamed to Pharaoh: A reference class+method names in
-  PascalCase (`ReligionManagerCheckBlessingWrathTrigger`,
+- Functions are renamed to class+method names in PascalCase (`ReligionManagerCheckBlessingWrathTrigger`,
   `FloodManagerComputeNextFloodQuality`, `BuildingUpdateRisks`,
   `PopulationManagerProcessImmigration`), matched by behaviour; the native
   address stays in the comment. Renamed so far: god effects and festival,

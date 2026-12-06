@@ -80,9 +80,9 @@ ctest --test-dir build/tests -C Release --output-on-failure
 2. **Translation.** The C keeps the native control flow and data widths. State
    is passed in typed context structs instead of absolute addresses. Each
    member comments the native global it reads.
-3. **Naming.** Functions and variables follow the names of the reference
-   decompilation where one exists, otherwise their behaviour. Texts follow the
-   original English game texts.
+3. **Naming.** Functions and variables use ClassMethod PascalCase names where
+   the class and method are known, otherwise names after their behaviour. Texts
+   follow the original English game texts.
 4. **Unicorn comparison.** `tools/unicorn_diff/lt_diff.py` runs the original
    routine and the compiled C side by side under Unicorn on the same random
    memory states. It compares memory writes, return values, callee calls and

@@ -3,8 +3,8 @@
 
 /* City warning ids: pharaoh_city_warning_post shows line id - 2 of text
    group 19 in the original Pharaoh_Text.eng (id 1 is the orientation line of
-   group 17). Pharaoh: A reference has no ids for these warnings, so each name
-   is the PascalCase of the original line, quoted after it. */
+   group 17). Each name is the PascalCase of the original line, quoted after
+   it. */
 typedef enum PharaohWarningId {
     WarningOrientation = 1, /* "Orientation" */
     WarningMustBuildOnClearedLand = 2, /* "Must build on cleared land" */
