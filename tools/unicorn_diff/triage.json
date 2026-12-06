@@ -1,4 +1,7 @@
 {
+  "0x00560D22": "the constructor stores its vbtable pointer: native 0x0057058C, the C its own copy ostream_vbtable with the same {0, 8} offsets (the native .rdata is not mapped in the host); every other written byte matches",
+  "0x005611C8": "the constructor stores its vbtable pointer: native 0x005705CC, the C its own copy istream_vbtable with the same {0, 0x0C} offsets (the native .rdata is not mapped in the host); every other written byte matches",
+  "0x00561278": "the constructor stores its two vbtable pointers: native 0x005705E4/0x005705DC, the C its own copies with the same offsets (the native .rdata is not mapped in the host); every other written byte matches",
   "0x00562D1D": "native enters on the caller's ZF (the CMP in 0x005675E8 for exponent 7FF); the harness enters with ZF unrelated to the EAX classification the C derives it from; the callers 0x00562D00 and 0x0051CAE0 are equal",
   "0x00567517": "CRT math error tail with EAX/ECX/EDX arguments and the caller's frame (saved control word at [ESP]); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
   "0x0056760B": "CRT math exit reached by JMP with ECX/EDX and the caller's frame ([ESP] control word, operand above); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
