@@ -1,6 +1,7 @@
 #include "pharaoh/ui/tooltip_text_panels.h"
 
 #include <stdint.h>
+#include <string.h>
 
 enum {
     TOOLTIP_TEXT_WIDTH = 220,
@@ -26,6 +27,7 @@ enum {
     TOOLTIP_SENATE_BELOW = 10,
     TOOLTIP_SENATE_ABOVE = 32,
     TOOLTIP_SENATE_ROWS = 6,
+    TOOLTIP_CITY_RECORD_SIZE = 0x49D8,
     TOOLTIP_SENATE_ROW_HEIGHT = 14,
     TOOLTIP_SENATE_VALUE_X = 140,
     TOOLTIP_SENATE_TEXT_GROUP = 68,
@@ -125,11 +127,13 @@ void pharaoh_tooltip_draw_senate(
         135, 136, 137, 138, 139, 142
     };
     const PharaohTooltipGoodsDrawing *drawing = context->drawing;
-    const PharaohSenateTooltipValues *values = context->values;
-    const int32_t row_values[TOOLTIP_SENATE_ROWS] = {
-        values->unemployment, values->culture, values->prosperity,
-        values->monument, values->kingdom, values->tax
+    /* Unemployment +0x2BFC, culture..kingdom +0x42CC..+0x42D8, tax +0x8. */
+    static const uint32_t value_offsets[TOOLTIP_SENATE_ROWS] = {
+        0x2BFCu, 0x42CCu, 0x42D0u, 0x42D4u, 0x42D8u, 0x8u
     };
+    const uint8_t *const record = context->city_records +
+        (size_t)(uint32_t)*context->player_index * TOOLTIP_CITY_RECORD_SIZE;
+    int32_t row_values[TOOLTIP_SENATE_ROWS];
     const char *suffixes[TOOLTIP_SENATE_ROWS] = {
         context->percent_suffix, context->empty_suffix,
         context->empty_suffix, context->empty_suffix,
@@ -142,6 +146,8 @@ void pharaoh_tooltip_draw_senate(
     int32_t row;
     int32_t y = 0;
 
+    for (row = 0; row < TOOLTIP_SENATE_ROWS; ++row)
+        memcpy(&row_values[row], record + value_offsets[row], 4);
     *drawing->box_width = TOOLTIP_SENATE_WIDTH;
     *drawing->box_height = TOOLTIP_SENATE_HEIGHT;
     *drawing->box_x = *drawing->mouse_x < TOOLTIP_SENATE_RIGHT_EDGE ?

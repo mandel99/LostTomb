@@ -13,21 +13,15 @@ typedef struct PharaohComposedTooltipContext {
     const uint8_t *text;
 } PharaohComposedTooltipContext;
 
-typedef struct PharaohSenateTooltipValues {
-    int32_t unemployment;
-    int32_t culture;
-    int32_t prosperity;
-    int32_t monument;
-    int32_t kingdom;
-    int32_t tax;
-} PharaohSenateTooltipValues;
-
+/* The senate panel reads the current player's city record: records
+   0x00EA1870 of 0x49D8 bytes indexed by 0x00EAAC28. */
 typedef struct PharaohSenateTooltipContext {
     const PharaohTooltipGoodsDrawing *drawing;
-    const PharaohSenateTooltipValues *values;
+    const uint8_t *city_records;  /* 0x00EA1870 */
+    const int32_t *player_index;  /* 0x00EAAC28 */
     char *number_scratch;
-    const char *percent_suffix;
-    const char *empty_suffix;
+    const char *percent_suffix;   /* 0x005E03FC */
+    const char *empty_suffix;     /* 0x0057C048 */
 } PharaohSenateTooltipContext;
 
 /* Complete typed translations of native 0x004CAF10 and 0x004CB0B0. */

@@ -73,7 +73,7 @@ NAME_DEFAULTS = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Globals|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints|Warnings|Environment)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Globals|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints|Warnings|Environment|Drawing)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -87,6 +87,7 @@ class Headers:
     def __init__(self):
         self.structs = {}      # name -> (body, header)
         self.protos = {}       # function name -> (prototype text, header)
+        self.proto_by_header = {}  # (function name, header) -> prototype text
         self.steps = {}        # step enum name -> native address per member
         self.fn_types = {}     # function-pointer typedef -> (return type, parameters)
         for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
@@ -109,6 +110,14 @@ class Headers:
             # Names are pharaoh_* or reference ClassMethod names.
             for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
                 self.protos.setdefault(m.group(2), (m.group(1), rel))
+                self.proto_by_header.setdefault((m.group(2), rel), m.group(1))
+
+
+def direct_indexes(da, side):
+    """Stack argument indexes a "direct_args" spec compares on one side."""
+    if isinstance(da, dict):
+        return da[side]
+    return range(da[0]) if side == 'native' else range(da[1], da[1] + da[0])
 
 
 def find_semicolon(body, pos):
@@ -423,6 +432,10 @@ def prepare(args):
         addr = int(e['address'], 16)
         name = e['name']
         proto = headers.protos.get(name)
+        # An inactive header may declare the same name: prefer the mapped one.
+        own = (e.get('header') or '').replace('game/include/', '')
+        if (name, own) in headers.proto_by_header:
+            proto = (headers.proto_by_header[(name, own)], own)
         record = {'address': '0x%08X' % addr, 'name': name, 'skip': None}
         meta.append(record)
         if not proto:
@@ -823,7 +836,8 @@ def run(args):
                     vals.append(v & 0xffffffff)
             # spec "memory": a [low, high] value is drawn per case, the inclusive
             # domain of a global index (a menu row below a static table's end).
-            mem = {int(ma, 16): (r.randrange(mv[0], mv[1] + 1) if isinstance(mv, list) else int(mv, 16))
+            # An optional third element is the step (vary one byte of a record).
+            mem = {int(ma, 16): (r.randrange(mv[0], mv[1] + 1, *mv[2:]) if isinstance(mv, list) else int(mv, 16))
                    & 0xffffffff for ma, mv in spec.get('memory', {}).items()}
             outcome = []
             for which, uc in (('native', nat), ('c', cee)):
@@ -891,8 +905,9 @@ def run(args):
                         if a in outs:
                             write_outs(u, a, 'native', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                                         for i in range(NATIVE_ARGS)])
+                        # The dict form {"native": [...], "c": [...]} pairs argument indexes.
                         calls.append((a, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
-                                          for i in range(da[0])] if da else None, None))
+                                          for i in direct_indexes(da, 'native')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(a)); u.reg_write(UC_X86_REG_EDX_, 0)
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
@@ -947,8 +962,8 @@ def run(args):
                         if na in outs:
                             write_outs(u, na, 'c', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                                     for i in range(NATIVE_ARGS)])
-                        calls.append((na, [int.from_bytes(u.mem_read(sp + 4 + 4 * (da[1] + i), 4), 'little')
-                                           for i in range(da[0])] if da else None, None))
+                        calls.append((na, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                                           for i in direct_indexes(da, 'c')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         if na in status_pair:
                             u.reg_write(UC_X86_REG_EAX, 0); u.reg_write(UC_X86_REG_EDX_, model(na))

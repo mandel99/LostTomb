@@ -1318,7 +1318,9 @@ Order (C body availability first); tick when pushed:
        The panels 2-4 are bound: senate 0x004CB0B0 (current player's record
        +0x2BFC, +0x42CC..+0x42D8, +0x8; "%" 0x005E03FC, " " 0x0057C048), luxury goods
        0x004CB300 (the advisors' 0x00559FC0 context, "," 0x005E0400, window 7 only) and
-       walker goods 0x004CA9A0 (walkers on 0x00BCA2C4). Not yet reached in play: mission
+       walker goods 0x004CA9A0 (walkers on 0x00BCA2C4); the senate panel now reads the
+       record through 0x00EA1870/0x00EAAC28 itself. All three are Unicorn equal (60/60,
+       mutations of a label, the comma y and the walker text entry detected). Not yet reached in play: mission
        10 has no palace (0x55/0xBB..0xBD), no population and no editor walker 0x24. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third

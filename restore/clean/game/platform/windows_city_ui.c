@@ -1956,17 +1956,10 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .empire_mode=o->advisor!=NULL?o->advisor:zero};
         /* Panel 2 (0x004CB0B0): the current player's record 0x00EA1870 + 0x49D8 *
            [0x00EAAC28], unemployment +0x2BFC, ratings +0x42CC..+0x42D8, tax +0x8. */
-        PharaohSenateTooltipValues senate_values={0};
-        if(o->players!=NULL&&o->current_player!=NULL) {
-            const uint8_t *const p=o->players+(size_t)*o->current_player*0x49d8u;
-            memcpy(&senate_values.unemployment,p+0x2bfc,4);
-            memcpy(&senate_values.culture,p+0x42cc,4);
-            memcpy(&senate_values.prosperity,p+0x42d0,4);
-            memcpy(&senate_values.monument,p+0x42d4,4);
-            memcpy(&senate_values.kingdom,p+0x42d8,4);
-            memcpy(&senate_values.tax,p+0x8,4);
-        }
-        const PharaohSenateTooltipContext senate={.drawing=&drawing,.values=&senate_values,
+        static const uint8_t no_city_record[0x49d8]={0};
+        const PharaohSenateTooltipContext senate={.drawing=&drawing,
+            .city_records=o->players!=NULL&&o->current_player!=NULL?o->players:no_city_record,
+            .player_index=o->players!=NULL&&o->current_player!=NULL?o->current_player:zero,
             .number_scratch=u->tip_integer_text,
             .percent_suffix="%",.empty_suffix=" "}; /* 0x005E03FC, 0x0057C048 */
         active.senate=&senate;

@@ -98,11 +98,15 @@ behaviour (stubbed) or whole-game state.
 - `"memory": {"0xADDRESS": "0xVALUE"}` stores a DWORD before each case (a
   vtable a constructor leaves); a `[low, high]` value is drawn per case from
   that inclusive domain instead (the overlay menu row D3B198 below the end of
-  the table 0x005CF734).
+  the table 0x005CF734); a third element is the step, so one byte of a record
+  varies (the walker type 0x24 and goods byte under 0x004CA9A0).
 - `"direct_args": {"0xCALLEE": [native_words, c_skip]}` compares the stack
   arguments of a stubbed direct callee: the first native_words on the native
   side against the C words after c_skip leading contexts (the x/y of the
-  isometric top 0x0053F250 under 0x00432820).
+  isometric top 0x0053F250 under 0x00432820). The form
+  `{"native": [i, ...], "c": [j, ...]}` pairs indexes where the C call drops a
+  native argument (the font id of the bitmap text 0x004CC770, which the C
+  font object carries).
 - `"out": {"0xCALLEE": {"native": [i], "c": [j], "bytes": 8}}` makes a stubbed
   callee write its result through the listed pointer argument on both sides
   (8 bytes for a binary64, as the CRT converter 0x00568C8B writes under
