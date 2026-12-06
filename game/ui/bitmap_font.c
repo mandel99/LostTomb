@@ -432,13 +432,13 @@ __declspec(noinline) void pharaoh_bitmap_text_draw_catalog_centered_native(
 __declspec(noinline) void pharaoh_bitmap_text_draw_catalog_wrapped_native(
     const PharaohBitmapTextCatalogWrappedNativeContext *context,
     int32_t group, int32_t entry, int32_t x, int32_t y, int32_t width,
-    uint16_t color)
+    int32_t font_id, uint16_t color)
 {
     pharaoh_text_select(context->selection, group, entry);
     *context->current_text_00e20768 = context->selection->current;
     pharaoh_bitmap_text_draw_wrapped_native(context->drawing,
         (const uint8_t *)*context->current_text_00e20768,
-        x, y, width, color);
+        x, y, width, font_id, color);
 }
 
 __declspec(noinline) int32_t pharaoh_bitmap_wrapped_word_width_native(PharaohRichTextState *metrics,
@@ -468,20 +468,21 @@ __declspec(noinline) int32_t pharaoh_bitmap_wrapped_word_width_native(PharaohRic
 /* Native D3B5C0 is shared by the rich-text measuring record and bitmap
  * drawing. Bridge only this scalar around the real whole word scanner. */
 static int32_t wrapped_word_width_bound_native(
-    const PharaohBitmapWrappedNativeContext *c,const uint8_t *text)
+    const PharaohBitmapWrappedNativeContext *c,const uint8_t *text,
+    int32_t font_id)
 {
     uint32_t *const glyph=c->font->current_glyph!=NULL?
         c->font->current_glyph:c->draw_state->current_glyph;
     if(glyph!=NULL)c->word_metrics->current_glyph=*glyph;
     const int32_t width=pharaoh_bitmap_wrapped_word_width_native(
-        c->word_metrics,text,c->font_id);
+        c->word_metrics,text,(uint32_t)font_id);
     if(glyph!=NULL)*glyph=c->word_metrics->current_glyph;
     return width;
 }
 
 __declspec(noinline) void pharaoh_bitmap_text_draw_wrapped_native(
     const PharaohBitmapWrappedNativeContext *context, const uint8_t *text,
-    int32_t x, int32_t y, int32_t width, uint16_t color)
+    int32_t x, int32_t y, int32_t width, int32_t font_id, uint16_t color)
 {
     PharaohBitmapTextDrawState *const state = context->draw_state;
     int32_t has_more = 1;
@@ -492,7 +493,7 @@ __declspec(noinline) void pharaoh_bitmap_text_draw_wrapped_native(
         if (has_more) {
             for (;;) {
                 if (line_width >= width) break;
-                line_width += wrapped_word_width_bound_native(context,text);
+                line_width += wrapped_word_width_bound_native(context,text,font_id);
                 if (line_width >= width) {
                     if (line_width == 0) has_more = 0;
                     break;
@@ -511,8 +512,7 @@ __declspec(noinline) void pharaoh_bitmap_text_draw_wrapped_native(
         *state->cursor_x = 0;
         *state->duplicate_space = 1;
         pharaoh_bitmap_text_draw_native(context->font, state,
-            context->line_buffer_00e3439c, x, y, (int32_t)context->font_id,
-            color);
+            context->line_buffer_00e3439c, x, y, font_id, color);
         /* E20778 is the same live cursor in both normalized APIs. */
         context->word_metrics->current_line_width=*state->cursor_x;
         uint32_t *const glyph=context->font->current_glyph!=NULL?

@@ -172,12 +172,12 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
     const PharaohBitmapWrappedNativeContext wrapped_period_draw = {
         context->font_00f56f94, context->text_draw_state,
         context->wrapped_word_metrics, context->line_buffer_00e3439c,
-        context->maximum_width_00e2076c, (uint32_t)*context->font_id_00f56f94
+        context->maximum_width_00e2076c
     };
     const PharaohBitmapWrappedNativeContext wrapped_footer_draw = {
         context->font_00f56f8c, context->text_draw_state,
         context->wrapped_word_metrics, context->line_buffer_00e3439c,
-        context->maximum_width_00e2076c, (uint32_t)*context->font_id_00f56f8c
+        context->maximum_width_00e2076c
     };
     const PharaohBitmapTextCatalogWrappedNativeContext wrapped_period = {
         context->text_selection, &wrapped_period_draw,
@@ -245,7 +245,8 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
         }
         pharaoh_bitmap_text_draw_catalog_wrapped_native(&wrapped_period,
             0x126, description_entry + (int32_t)(selected_period * 4u),
-            origin_x + 0x15b, origin_y + 0x74, 0x10d, 0);
+            origin_x + 0x15b, origin_y + 0x74, 0x10d,
+            *context->font_id_00f56f94, 0);
     }
 
     for (int32_t row = 0; row < 9; ++row) {
@@ -283,10 +284,10 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
     if (mode == 0 || mode == 1) {
         pharaoh_bitmap_text_draw_catalog_wrapped_native(&wrapped_footer,
             0x126, 0x29, origin_x + 0x1e, origin_y + 0x10a,
-            0x90, 0);
+            0x90, *context->font_id_00f56f8c, 0);
         pharaoh_bitmap_text_draw_catalog_wrapped_native(&wrapped_footer,
             0x126, 0x2a, origin_x + 0x1e, origin_y + 0x16e,
-            0x90, 0);
+            0x90, *context->font_id_00f56f8c, 0);
     }
 
     if (mode == 1) {

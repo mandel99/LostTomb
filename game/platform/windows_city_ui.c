@@ -534,7 +534,7 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
     scene->text_metrics->borrowed_line_buffer=(uint8_t *)(void *)(h->bitmap_text_buffers+356);
     u->info_wrapped=(PharaohBitmapWrappedNativeContext){&u->fonts[1],&h->text_input.drawing,
         scene->text_metrics,(uint8_t *)(void *)(h->bitmap_text_buffers+356),
-        &scene->text_metrics->maximum_line_width,(uint32_t)*info->font_black};
+        &scene->text_metrics->maximum_line_width};
     u->info_catalog=(PharaohBitmapTextCatalogWrappedNativeContext){&h->text_selection,
         &u->info_wrapped,&h->text_selection.current};
     const PharaohScenarioPlayerRuntime *const player=
@@ -1420,10 +1420,10 @@ static void popup_catalog_wrapped(void *p,int32_t group,int32_t entry,int32_t x,
     const PharaohBitmapFont *const f=font(u,id);
     if(f==NULL) return;
     PharaohBitmapWrappedNativeContext drawing=u->info_wrapped;
-    drawing.font=f;drawing.font_id=(uint32_t)id;
+    drawing.font=f;
     const PharaohBitmapTextCatalogWrappedNativeContext catalog={&u->host->text_selection,
         &drawing,&u->host->text_selection.current};
-    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,x,y,width,color);
+    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,x,y,width,id,color);
 }
 static int32_t popup_entry_width(void *p,int32_t group,int32_t entry,int32_t id)
 {

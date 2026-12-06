@@ -345,8 +345,8 @@ static void mon_native_raw_text(const PharaohInfoMonumentsLiveContext *c,const c
     int32_t width,int32_t font,uint16_t color)
 {
     PharaohBitmapWrappedNativeContext wrapped=*draw(c)->wrapped->drawing;
-    wrapped.font=draw(c)->font_black;wrapped.font_id=(uint32_t)font;
-    pharaoh_bitmap_text_draw_wrapped_native(&wrapped,(const uint8_t *)s,x,y,width,color);
+    wrapped.font=draw(c)->font_black;
+    pharaoh_bitmap_text_draw_wrapped_native(&wrapped,(const uint8_t *)s,x,y,width,font,color);
 }
 static const char *mon_language_string(const PharaohInfoMonumentsLiveContext *c,int32_t group,int32_t entry)
 {

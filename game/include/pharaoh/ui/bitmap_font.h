@@ -79,15 +79,14 @@ typedef struct PharaohBitmapWrappedNativeContext {
     const PharaohBitmapFont *font;
     PharaohBitmapTextDrawState *draw_state;
     PharaohRichTextState *word_metrics;
-    uint8_t *line_buffer_00e3439c; /* 200 bytes; native valid lines must fit. */
-    int32_t *maximum_width_00e2076c;
-    uint32_t font_id;
+    uint8_t *line_buffer_00e3439c; /* 0x00E3439C, 200 bytes; valid lines fit */
+    int32_t *maximum_width_00e2076c;   /* 0x00E2076C */
 } PharaohBitmapWrappedNativeContext;
 
 typedef struct PharaohBitmapTextCatalogWrappedNativeContext {
     PharaohTextSelection *selection;
     const PharaohBitmapWrappedNativeContext *drawing;
-    const char **current_text_00e20768;
+    const char **current_text_00e20768; /* 0x00E20768 */
 } PharaohBitmapTextCatalogWrappedNativeContext;
 
 /* Native raw-byte map, including the 32 bytes preceding printable glyphs. */
@@ -153,14 +152,14 @@ void pharaoh_bitmap_text_draw_catalog_centered_native(
 void pharaoh_bitmap_text_draw_catalog_wrapped_native(
     const PharaohBitmapTextCatalogWrappedNativeContext *context,
     int32_t group, int32_t entry, int32_t x, int32_t y, int32_t width,
-    uint16_t color);
+    int32_t font_id, uint16_t color);
 /* Complete native 0x004CD120 and 0x004CD010. The wrapper bridges the actual
    shared glyph around measuring/drawing; E20778 is published to word metrics. */
 int32_t pharaoh_bitmap_wrapped_word_width_native(PharaohRichTextState *metrics,
     const uint8_t *text, uint32_t font_id);
 void pharaoh_bitmap_text_draw_wrapped_native(
     const PharaohBitmapWrappedNativeContext *context, const uint8_t *text,
-    int32_t x, int32_t y, int32_t width, uint16_t color);
+    int32_t x, int32_t y, int32_t width, int32_t font_id, uint16_t color);
 /* Startup convenience routines; these are not full native entrypoints. */
 int32_t pharaoh_bitmap_wrapped_word_width(const PharaohBitmapFont *font,
     const uint8_t *text, int32_t *byte_count);
