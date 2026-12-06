@@ -30,7 +30,7 @@ static void capture_directory_detail(PharaohCrtErrorState *crt_error_state,
 
     const uint32_t required_bytes = path_length + 1;
     if (required_bytes > NATIVE_DIRECTORY_DETAIL_BYTES) {
-        crt_error_state->errno_value = EINVAL;
+        *crt_error_state->errno_value = EINVAL;
         return;
     }
 

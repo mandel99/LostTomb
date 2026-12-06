@@ -89,7 +89,7 @@ int32_t pharaoh_windows_crt_runtime_bind(PharaohWindowsCrtRuntime *runtime,
     memset(runtime, 0, sizeof *runtime);
     runtime->errors = errors;
     runtime->lowio = (PharaohCrtLowioState){ runtime->blocks, 0, 0,
-        &errors->dos_error, &errors->errno_value };
+        errors->dos_error, errors->errno_value };
     /* 0x00604C54 holds 0x3f8 in the pinned executable: requests up to that
        size take the small-block heap, the rest the process heap. */
     runtime->small_threshold = 0x3f8u;

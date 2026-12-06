@@ -47,6 +47,6 @@ close_error:
     (void)pharaoh_crt_close_descriptor(c->lowio,fd);return UINT32_MAX;
 win_error:
     pharaoh_crt_error_from_win32(c->errors,c->last_error(c->user));
-    *c->lowio->dos_error=c->errors->dos_error;*c->lowio->error_number=c->errors->errno_value;
+    *c->lowio->dos_error=*c->errors->dos_error;*c->lowio->error_number=*c->errors->errno_value;
     return UINT32_MAX;
 }

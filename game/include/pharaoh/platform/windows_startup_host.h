@@ -165,6 +165,8 @@ typedef struct PharaohWindowsStartupHost {
        dispatch and the mission runtime, which borrows these. */
     PharaohFilePathState file_path;
     PharaohCrtErrorState crt_error;
+    uint32_t crt_dos_error;   /* the cells crt_error points at */
+    int32_t crt_errno_value;
     /* The CRT descriptor table and heap globals the saved-game write runs
        on. One process owner, bound over the errno cells above. */
     PharaohWindowsCrtRuntime crt;

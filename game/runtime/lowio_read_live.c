@@ -17,7 +17,7 @@ int32_t pharaoh_crt_read_descriptor_live(const PharaohLowioReadLive *c,uint32_t 
         if(err==5){*s->error_number=9;*s->dos_error=5;return -1;}
         if(err==0x6d)return 0;
         pharaoh_crt_error_from_win32(c->errors,err);
-        *s->dos_error=c->errors->dos_error;*s->error_number=c->errors->errno_value;return -1;
+        *s->dos_error=*c->errors->dos_error;*s->error_number=*c->errors->errno_value;return -1;
     }
     r=record(block,slot);flags=r->flags;
     uint32_t total=prefix+got;

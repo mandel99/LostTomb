@@ -7,9 +7,9 @@
 
 typedef struct PharaohGameDataLoadContext {
     const PharaohFileReadContext *files;
-    const PharaohSettingsFile *settings;
+    const PharaohSettingsFile *settings;      /* 0x00E38E58 */
     PharaohTextSelection *text_selection;
-    struct PharaohGameDataLoadState *state;
+    struct PharaohGameDataLoadState *state;   /* 0x005E05AC */
 } PharaohGameDataLoadContext;
 
 enum {

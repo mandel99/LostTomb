@@ -32,12 +32,13 @@ typedef struct PharaohBastHouseModel {
     int32_t reserved_3c[7];
 } PharaohBastHouseModel;
 
+/* The native walks all PHARAOH_BAST_BUILDING_COUNT records (0x007999D8 up
+   to 0x0089B6D8) and rereads the resource count on every pass. */
 typedef struct PharaohBastBlessingState {
-    PharaohBastBuilding *buildings;
-    int32_t building_count;
-    const int32_t *available_resources;
-    int32_t available_resource_count;
-    const PharaohBastHouseModel *house_models;
+    PharaohBastBuilding *buildings;               /* 0x007999D8 */
+    const int32_t *available_resources;           /* 0x00F53E70 */
+    const int32_t *available_resource_count;      /* 0x00F53E6C */
+    const PharaohBastHouseModel *house_models;    /* 0x0070CDCC */
 } PharaohBastBlessingState;
 
 /* Native entry 0x004C42B0: replenishes occupied houses and bazaars. */

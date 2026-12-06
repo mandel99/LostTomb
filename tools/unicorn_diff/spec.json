@@ -559,5 +559,7 @@
   "0x004F4930": {"fields": {"geometry": {"width": "0x00BCA2D0", "height": "0x00BCA2D4", "diamond_x_min": "0x00BCA2E8", "diamond_y_min": "0x00BCA2EC", "diamond_x_max": "0x00BCA2F0", "diamond_y_max": "0x00BCA2F4", "diamond_x_center": "0x00BCA2F8", "diamond_y_center": "0x00BCA2FC"}}, "bind": ["PharaohMapBuildingUndo"]},
   "0x004F5E70": {"fields": {"geometry": {"width": "0x00BCA2D0", "height": "0x00BCA2D4", "diamond_x_min": "0x00BCA2E8", "diamond_y_min": "0x00BCA2EC", "diamond_x_max": "0x00BCA2F0", "diamond_y_max": "0x00BCA2F4", "diamond_x_center": "0x00BCA2F8", "diamond_y_center": "0x00BCA2FC"}}, "bind": ["PharaohMapBuildingUndo"]},
   "0x00495E10": {"real": ["0x00495DA0"]},
-  "0x00495F00": {"real": ["0x00495DA0"]}
+  "0x00495F00": {"real": ["0x00495DA0"]},
+  "0x004C42B0": {"header": "game/include/pharaoh/religion/bast_blessing.h", "memory": {"0x00799AE0": [1, 50331649, 16777216], "0x00799AF0": [10, 29], "0x00799AFC": [1, 200], "0x00799B34": [65537, 3145776, 65537], "0x00799B38": [65537, 3145776, 65537], "0x00799B3C": [65537, 3145776, 65537], "0x00799B40": [65537, 3145776, 65537], "0x00799B44": [65537, 3145776, 65537], "0x00799B48": [65537, 3145776, 65537], "0x00799BE8": "0x00000001", "0x00799BF8": "0x00000046", "0x00799C3C": [65537, 3145776, 65537], "0x00799C40": [65537, 3145776, 65537], "0x00799C44": [65537, 3145776, 65537], "0x00799C48": [65537, 3145776, 65537], "0x00799C4C": [65537, 3145776, 65537], "0x00799C50": [65537, 3145776, 65537], "0x00F53E6C": [1, 8], "0x00F53E70": [1, 19], "0x00F53E74": [1, 19], "0x00F53E78": [1, 19], "0x00F53E7C": [1, 19], "0x00F53E80": [1, 19], "0x00F53E84": [1, 19], "0x00F53E88": [1, 19], "0x00F53E8C": [1, 19]}},
+  "0x004CE2D0": {"scratch": ["status_log_state", "status_log_operations"]}
 }

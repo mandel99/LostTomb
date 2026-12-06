@@ -28,11 +28,9 @@ uint32_t pharaoh_crt_seek_descriptor(PharaohCrtLowioState *state,
                 ? GetLastError() : 0u;
             if (win32_error != 0u) {
                 PharaohCrtErrorState error_state = {
-                    *state->dos_error, *state->error_number
+                    state->dos_error, state->error_number
                 };
                 pharaoh_crt_error_from_win32(&error_state, win32_error);
-                *state->dos_error = error_state.dos_error;
-                *state->error_number = error_state.errno_value;
                 return UINT32_MAX;
             }
 
@@ -86,11 +84,9 @@ int32_t pharaoh_crt_close_descriptor(PharaohCrtLowioState *state,
     record->flags = 0;
     if (win32_error != 0u) {
         PharaohCrtErrorState error_state = {
-            *state->dos_error, *state->error_number
+            state->dos_error, state->error_number
         };
         pharaoh_crt_error_from_win32(&error_state, win32_error);
-        *state->dos_error = error_state.dos_error;
-        *state->error_number = error_state.errno_value;
         return -1;
     }
     return 0;
