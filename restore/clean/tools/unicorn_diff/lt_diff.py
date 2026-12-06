@@ -73,7 +73,7 @@ NAME_DEFAULTS = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints|Warnings)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
@@ -815,7 +815,9 @@ def run(args):
                     stack_vals = list(vals)
                     if 'ecx' in spec:
                         uc.reg_write(UC_X86_REG_ECX, int(spec['ecx'], 16))
-                    elif uses_ecx and stack_vals:
+                    # spec "thiscall": ECX carries the object even when the native
+                    # never reads it (0x004E5310 tests only its stack arguments).
+                    elif (uses_ecx or spec.get('thiscall')) and stack_vals:
                         uc.reg_write(UC_X86_REG_ECX, stack_vals.pop(0))
                         if uses_edx and stack_vals:
                             uc.reg_write(UC_X86_REG_EDX, stack_vals.pop(0))

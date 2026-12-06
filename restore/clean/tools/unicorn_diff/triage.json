@@ -48,6 +48,7 @@
   "0x00413C90": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",
   "0x00417490": "native thiscall object method (ECX = monument object); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
   "0x004176A0": "native thiscall object method (ECX = monument object); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
+  "0x004E6C10": "native thiscall object method (ECX = monument object: vtable at +0, part kinds at +0x58, stride 0x34); the C takes the PharaohMonumentCheckObject view - not bindable yet",
   "0x00422A90": "the native selects one of 30 per-part work tables (0x005BE508..0x005BE9B8) through a switch; the C takes one entries table parameter - not bindable with one address",
   "0x0043EF10": "PharaohMinimap holds the native scan globals (0x0070E3C8-0x0070E47C) by value and the projection origin in its own fields; the C view is not bindable to the native layout yet",
   "0x004BAA10": "PharaohWalkerServiceDispatch is not bound yet (nested house and disease contexts and an unaddressed service grid); the harness passes a pointer where the native takes the walker id",
@@ -58,5 +59,6 @@
   "0x004D0650": "PharaohFramePixelEffect is not bound to the native effect globals (0x00D3B1C4..0x00D3B384); random sizes drive the native pixel loop past the instruction limit",
   "0x004D6900": "PharaohUiLayoutIo and PharaohUiLayoutFile wrap the native file reads; not bound yet",
   "0x004D8310": "PharaohInputDispatchPartial (96 fields) is not bound to the native input globals yet",
-  "0x004E2B10": "PharaohConstructionAccessWarnings nests the warning, road access and map contexts; not bound yet (native reads 0x00605A3C, calls 0x00480180)"
+  "0x004E2B10": "PharaohConstructionAccessWarnings nests the warning, road access and map contexts; not bound yet (native reads 0x00605A3C, calls 0x00480180)",
+  "0x004EA280": "native also counts id 4000, one record past the building pool (0x0089B5D8); the C stops at 3999, so random memory there can add one house"
 }

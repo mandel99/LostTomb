@@ -681,8 +681,9 @@ void pharaoh_legion_decrease_walker_damage(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004EA9A0. */
-int32_t pharaoh_walker_type_is_herd_animal(int32_t walker_type)
+uint8_t WalkerTypeIsHerdAnimal(int32_t walker_type)
 {
+    /* Native 0x004EA9A0 returns AL: walker types 68..70 (birds to antelope). */
     return walker_type >= 0x44 && walker_type <= 0x46;
 }
 
@@ -694,7 +695,7 @@ int32_t pharaoh_herd_animals_count_active_for_building(
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         const PharaohWalkerQueryRecord *walker = &walkers[id];
         if (walker->state != 0 &&
-            pharaoh_walker_type_is_herd_animal(walker->type) != 0 &&
+            WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herd_target_id_60 == building_id &&
             walker->action_state != 4u && walker->action_state != 12u) {
             ++count;
@@ -712,7 +713,7 @@ int32_t pharaoh_herd_animals_count_action_for_building(
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         const PharaohWalkerQueryRecord *walker = &walkers[id];
         if (walker->state != 0 &&
-            pharaoh_walker_type_is_herd_animal(walker->type) != 0 &&
+            WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herd_target_id_60 == building_id &&
             walker->action_state == action_state) {
             ++count;

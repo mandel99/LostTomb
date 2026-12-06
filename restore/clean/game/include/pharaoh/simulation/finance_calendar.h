@@ -5,6 +5,7 @@
 
 #include "pharaoh/commerce/trader_records.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohFinanceLedger {
     int32_t treasury;
@@ -120,7 +121,8 @@ void pharaoh_finance_handle_year_change(PharaohFinanceTaxYear *taxes,
 void pharaoh_finance_pay_for_import(PharaohFinanceLedger *ledger,
     const PharaohTradePrice *prices, int32_t ignored_building_id,
     int32_t resource);
-void pharaoh_finance_process_construction(PharaohFinanceLedger *ledger,
-    uint8_t player_active, int32_t editor_active, int32_t amount);
+void FinanceProcessConstruction(PharaohScenarioPlayerRuntime *players,
+    const uint32_t *editor_active /* 0x00605A3C */, int32_t player_id,
+    int32_t amount);
 
 #endif

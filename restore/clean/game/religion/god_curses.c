@@ -231,10 +231,10 @@ void pharaoh_hailstorm(PharaohGodEffectContext *c)
         } else if (type == 0x0b || type == 0x0c || type == 0x0d ||
                    (type > 0x2a && type < 0x3a) || type == 99) {
             chance = 0x32;
-        } else if (pharaoh_building_type_is_004ea9c0_group(type) != 0) {
+        } else if (WalkerTypeIsDangerousAnimal(type) != 0) {
             chance = 0x32;
         } else {
-            chance = pharaoh_building_type_is_004eada0_group(type) != 0 ? 0x32 : 0x4b;
+            chance = WalkerTypeIsBoat(type) != 0 ? 0x32 : 0x4b;
         }
         if ((int32_t)roll <= chance) {
             w->action_state = 4;

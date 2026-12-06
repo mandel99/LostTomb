@@ -111,9 +111,13 @@ typedef struct PharaohMonumentSpotAssignment {
     uint8_t action_state;
 } PharaohMonumentSpotAssignment;
 
+/* Native obelisk work spot tables: 0x00586B08 (small, 10 spots) and
+   0x0058FE48 (large, 18 spots), 0x10 bytes per spot. */
 typedef struct PharaohObeliskWorkSpot {
+    int32_t reserved_00;
     int32_t walker_type;
     const PharaohMonumentSpotAssignment *assignment;
+    int32_t initial_work_remaining;
 } PharaohObeliskWorkSpot;
 
 typedef struct PharaohMonumentEntranceBuilding {
@@ -275,7 +279,7 @@ void pharaoh_monument_spot_attach_figure(
     PharaohMonumentSpotAssignment *spot,
     const PharaohWalkerQueryRecord *walkers, int32_t walker_id);
 void pharaoh_obelisk_count_assigned_walkers(int32_t walker_type,
-    int32_t *count, int32_t building_id, const int16_t *building_types,
+    int32_t *count, int32_t building_id, const PharaohBuildingTypeRecord *buildings,
     const PharaohObeliskWorkSpot *small_spots,
     const PharaohObeliskWorkSpot *large_spots);
 uint8_t pharaoh_monument_entrance_offset_6_minus_8(
@@ -286,7 +290,7 @@ uint8_t pharaoh_library_work_tile(
     const PharaohLibraryEntranceDefinition *definitions,
     int32_t building_id, int32_t *x, int32_t *y);
 uint8_t pharaoh_lighthouse_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohBuildingTypeRecord *buildings,
     int32_t building_id, int32_t *x, int32_t *y);
 uint8_t pharaoh_caesareum_work_tile(
     const PharaohMonumentEntranceBuilding *buildings,

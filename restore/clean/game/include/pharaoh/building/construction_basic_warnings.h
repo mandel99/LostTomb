@@ -7,14 +7,15 @@
 #include "pharaoh/population/food_supply_query.h"
 
 typedef struct PharaohConstructionBasicWarnings {
-    const uint32_t *editor_active;
+    const uint32_t *editor_active; /* 0x00605A3C */
     PharaohCityWarningContext *warnings;
-    const PharaohBuildingModelRecord *models;
-    const PharaohScenarioPlayerRuntime *players;
-    const int32_t *current_player;
-    const int32_t *granary_count,*booth_count,*bandstand_count,*pavilion_count,*fort_count;
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4 */
+    const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    /* Building type totals: granary 71, booth 31, bandstand 32, pavilion 33, fort. */
+    const int32_t *granary_count,*booth_count,*bandstand_count,*pavilion_count,*fort_count; /* 0x00705854 0x007057CC 0x007057C4 0x007057C8 0x007058B8 */
     const PharaohMapTerrainView *map;
-    const uint32_t *native_mode_784bbc;
+    const uint32_t *native_mode_784bbc; /* 0x00784BBC */
     const PharaohFoodSupplyQueryContext *food_supply;
 } PharaohConstructionBasicWarnings;
 void pharaoh_construction_warning_workers(const PharaohConstructionBasicWarnings *,int32_t tool);

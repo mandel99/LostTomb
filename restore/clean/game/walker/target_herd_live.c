@@ -31,7 +31,7 @@ static int32_t herd(const PharaohHerdActionLive *c,PharaohWalkerQueryRecord *w,i
 }
 uint8_t pharaoh_walker_herd_action_live(const PharaohHerdActionLive *c,int32_t id){
     PharaohWalkerQueryRecord *w=&c->walkers[id];
-    if(!(uint8_t)pharaoh_walker_type_is_herd_animal(w->type)||!w->state||w->action_state==12||w->action_state==4)return 0;
+    if(!(uint8_t)WalkerTypeIsHerdAnimal(w->type)||!w->state||w->action_state==12||w->action_state==4)return 0;
     if(w->action_state==16||w->action_state==17)return 1;
     pharaoh_crt_random_seed(c->crt_random,c->milliseconds(c->user));
     int32_t other=approach(c,w,id,1,16);

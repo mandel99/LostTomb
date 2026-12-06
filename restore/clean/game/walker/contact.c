@@ -78,8 +78,8 @@ void pharaoh_walker_contact_damage(const PharaohWalkerContactContext *c,int32_t 
     if((int32_t)accumulated<=c->properties[kind].maximum_damage){
         pharaoh_walker_combat_sound(c->sound,id);return;
     }
-    if((uint8_t)pharaoh_building_type_is_004ea9c0_group(kind)==0){
-        if((uint8_t)pharaoh_walker_type_is_herd_animal(t->type)==0&&t->type!=23){
+    if((uint8_t)WalkerTypeIsDangerousAnimal(kind)==0){
+        if((uint8_t)WalkerTypeIsHerdAnimal(t->type)==0&&t->type!=23){
             if((uint32_t)a->owner==(uint32_t)*c->current_player){
                 int32_t value=(int32_t)c->formations[group].strength+1;
                 if(value>=100)value=100;

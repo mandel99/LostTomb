@@ -6,7 +6,7 @@ int32_t pharaoh_herd_find_reachable_target(const PharaohHerdTargetContext *c,int
     int32_t targets[30],ids[30],count=0;
     for(int32_t i=1;i<2000;++i){
         const PharaohWalkerQueryRecord *w=&c->walkers[i];
-        if(w->state!=1 || !(uint8_t)pharaoh_walker_type_is_herd_animal(w->type))continue;
+        if(w->state!=1 || !(uint8_t)WalkerTypeIsHerdAnimal(w->type))continue;
         if(w->action_state==4 || w->action_state==12)continue;
         int32_t reservation;
         memcpy(&reservation,(const uint8_t *)w+0x138,4);

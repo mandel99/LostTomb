@@ -323,7 +323,7 @@ uint8_t pharaoh_monument_worker_route_has_gap(
     const int32_t *style_five_part_counts);
 void pharaoh_legion_decrease_walker_damage(
     PharaohWalkerQueryRecord *walkers);
-int32_t pharaoh_walker_type_is_herd_animal(int32_t walker_type);
+uint8_t WalkerTypeIsHerdAnimal(int32_t walker_type);
 int32_t pharaoh_herd_animals_count_active_for_building(
     const PharaohWalkerQueryRecord *walkers, int32_t building_id);
 int32_t pharaoh_herd_animals_count_action_for_building(

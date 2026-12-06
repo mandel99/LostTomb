@@ -28,7 +28,7 @@ void pharaoh_city_victory_update_win_houses(
     int32_t threshold, int32_t *win_house_count)
 {
     *win_house_count =
-        pharaoh_building_count_qualifying_004ea280(buildings, threshold);
+        LevelMapGetHouseCountForLevel(buildings, threshold);
 }
 
 
@@ -871,13 +871,27 @@ int32_t pharaoh_building_main_part_id(
     return pharaoh_building_follow_link(buildings, id);
 }
 
-#define TYPE_IN_CASES(name, cases) \
-int32_t name(int32_t type) { switch (type) { cases return 1; default: return 0; } }
+/* Complete C translation of Pharaoh.exe 0x004EA9C0: the wild animals that
+   attack (crocodile, hyena, hippo 82..84 and asp, jackal, scorpion
+   102..104). The native result is AL. */
+uint8_t WalkerTypeIsDangerousAnimal(int32_t type)
+{
+    switch (type) {
+    case 0x52: case 0x53: case 0x54: case 0x66: case 0x67: case 0x68: return 1;
+    default: return 0;
+    }
+}
 
-TYPE_IN_CASES(pharaoh_building_type_is_004ea9c0_group,
-    case 0x52: case 0x53: case 0x54: case 0x66: case 0x67: case 0x68:)
-TYPE_IN_CASES(pharaoh_building_type_is_004eada0_group,
-    case 0x19: case 0x4d: case 0x4e: case 0x5c: case 0x5d: case 100: case 0x65:)
+/* Complete C translation of Pharaoh.exe 0x004EADA0: the boats (fishing
+   boat 25, transport 77, warship 78, enemy transport and warship 92/93,
+   Egyptian warship and transport 100/101). The native result is AL. */
+uint8_t WalkerTypeIsBoat(int32_t type)
+{
+    switch (type) {
+    case 0x19: case 0x4d: case 0x4e: case 0x5c: case 0x5d: case 100: case 0x65: return 1;
+    default: return 0;
+    }
+}
 /* Complete C translation of Pharaoh.exe 0x0046FDE0: the tools and building
    types that may be placed on the floodplain. The native result is AL. */
 uint8_t BuildingTypeAllowedOnFloodplain(int32_t type)
@@ -1004,8 +1018,11 @@ void pharaoh_building_adjust_active_rating_004e8e80(
     }
 }
 
-/* Complete C translation of Pharaoh.exe 0x004EA280. */
-int32_t pharaoh_building_count_qualifying_004ea280(
+/* Complete C translation of Pharaoh.exe 0x004EA280: occupied houses whose
+   level (type - 10) is at least the given level. The native loop also
+   reads id 4000, one record past the pool (0x0089B5D8); the C stops at
+   the last record. */
+int32_t LevelMapGetHouseCountForLevel(
     const PharaohBuildingTypeRecord *buildings, int32_t threshold)
 {
     int32_t count=0;

@@ -9,7 +9,8 @@
 #include "pharaoh/map/road_network_types.h"
 
 typedef struct PharaohScenarioPlayerRuntime {
-    uint8_t reserved_0000[3];
+    uint8_t reserved_0000[2];
+    uint8_t player_active;
     uint8_t native_value_0003;
     union { uint8_t reserved_0004[8];
         struct { uint8_t allocation_native_04,allocation_reserved_id,allocation_native_06[6]; };
@@ -153,6 +154,8 @@ _Static_assert(offsetof(PharaohScenarioPlayerRuntime, native_value_0003) == 3 &&
     offsetof(PharaohScenarioPlayerRuntime, wages_previous_year) == 0x2c1c &&
     offsetof(PharaohScenarioPlayerRuntime, trade_income_current_year) == 0x2c64 &&
     offsetof(PharaohScenarioPlayerRuntime, construction_current_year) == 0x2c8c &&
+    offsetof(PharaohScenarioPlayerRuntime, player_active) == 0x2 &&
+    offsetof(PharaohScenarioPlayerRuntime, treasury) == 0xc &&
     offsetof(PharaohScenarioPlayerRuntime, salary_current_year) == 0x2ca0 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_bonus_months) == 0x4984 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_penalty_months) == 0x4986 &&

@@ -13,7 +13,7 @@ void pharaoh_walker_search_target(const PharaohWalkerTargetSearchContext *c, int
     int32_t found_x, found_y = id, target;
     uint32_t distance;
     int32_t index;
-    if ((uint8_t)pharaoh_building_type_is_004ea9c0_group(w->type) == 0 ||
+    if ((uint8_t)WalkerTypeIsDangerousAnimal(w->type) == 0 ||
         w->state == 0 || w->action_state == 12 || w->action_state == 4) return;
     index = *c->scenario_index + (int32_t)(*c->scenario_mode & 0xffu) * 2;
     memcpy(&distance, c->range_table + index * 0x30, sizeof(distance));

@@ -455,8 +455,8 @@ int32_t pharaoh_building_is_farm(
 uint32_t pharaoh_building_resource_is_permitted(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     const int16_t *resource_permissions);
-int32_t pharaoh_building_type_is_004ea9c0_group(int32_t type);
-int32_t pharaoh_building_type_is_004eada0_group(int32_t type);
+uint8_t WalkerTypeIsDangerousAnimal(int32_t type);
+uint8_t WalkerTypeIsBoat(int32_t type);
 uint8_t BuildingTypeAllowedOnFloodplain(int32_t type);
 int32_t pharaoh_building_service_status_00434060(
     const PharaohBuildingTypeRecord *buildings, int32_t id,
@@ -476,7 +476,7 @@ int32_t pharaoh_building_count_workshops_using_resource(
     uint32_t resource);
 void pharaoh_building_adjust_active_rating_004e8e80(
     PharaohBuildingTypeRecord *buildings, int8_t delta);
-int32_t pharaoh_building_count_qualifying_004ea280(
+int32_t LevelMapGetHouseCountForLevel(
     const PharaohBuildingTypeRecord *buildings, int32_t threshold);
 void pharaoh_building_clear_all(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],

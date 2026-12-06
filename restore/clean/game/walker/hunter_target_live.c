@@ -7,7 +7,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,reserved_06b)==0x6b,"delay offs
 uint32_t pharaoh_walker_hunter_target_live(PharaohHunterTargetContext *c,int32_t id){
     PharaohWalkerQueryRecord *w=&c->walkers[id];
     uint32_t upper=((uint32_t)w->type-0x52u)&~255u;
-    if(!(uint8_t)pharaoh_building_type_is_004ea9c0_group(w->type))return upper;
+    if(!(uint8_t)WalkerTypeIsDangerousAnimal(w->type))return upper;
     if(!w->state||w->action_state==12||w->action_state==4||w->action_state==5||w->action_state==21)return upper;
     uint8_t tick=(uint8_t)(w->reserved_06b+1u);w->reserved_06b=tick;
     int32_t rule=(int32_t)*c->difficulty+(int32_t)(*c->mode&255u)*2;

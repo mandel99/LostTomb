@@ -292,12 +292,13 @@ void pharaoh_finance_pay_for_import(PharaohFinanceLedger *ledger,
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E9680. */
-void pharaoh_finance_process_construction(PharaohFinanceLedger *ledger,
-    uint8_t player_active, int32_t editor_active, int32_t amount)
+void FinanceProcessConstruction(PharaohScenarioPlayerRuntime *players,
+    const uint32_t *editor_active, int32_t player_id, int32_t amount)
 {
-    if (player_active == 1u && editor_active != 1) {
-        ledger->treasury =
-            (int32_t)((uint32_t)ledger->treasury - (uint32_t)amount);
-        ledger->construction_current_year += (uint32_t)amount;
+    PharaohScenarioPlayerRuntime *player = &players[player_id];
+    if (player->player_active == 1u && *editor_active != 1u) {
+        player->treasury =
+            (int32_t)((uint32_t)player->treasury - (uint32_t)amount);
+        player->construction_current_year += (uint32_t)amount;
     }
 }

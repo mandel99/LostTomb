@@ -117,8 +117,8 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
     if(damage<0)damage=0;
     total=(uint8_t)(t->damage+(uint8_t)damage);t->damage=total;
     if((int32_t)total<=limit){pharaoh_walker_combat_sound(c->sound,id);return;}
-    if(!(uint8_t)pharaoh_building_type_is_004ea9c0_group(t->type)&&
-       !(uint8_t)pharaoh_walker_type_is_herd_animal(t->type)&&t->type!=23&&
+    if(!(uint8_t)WalkerTypeIsDangerousAnimal(t->type)&&
+       !(uint8_t)WalkerTypeIsHerdAnimal(t->type)&&t->type!=23&&
        (uint32_t)a->owner==(uint32_t)*c->current_player){
         bonus=(int32_t)af->strength+1;if(bonus>=100)bonus=100;af->strength=(int16_t)bonus;
     }

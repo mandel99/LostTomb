@@ -5,10 +5,11 @@
 #include "pharaoh/runtime/city_warning.h"
 
 typedef struct PharaohConstructionResourceWarnings {
-    const uint32_t *editor_active;
-    const int32_t *industry_active,*industry_total,*building_totals;
+    const uint32_t *editor_active; /* 0x00605A3C */
+    /* Per resource active and total industries, per building type totals. */
+    const int32_t *industry_active,*industry_total,*building_totals; /* 0x0078D64C 0x0078D6DC 0x00705AF0 */
     const PharaohEmpireSupplyContext *supply;
-    const PharaohEmpireObjectRecord *objects;
+    const PharaohEmpireObjectRecord *objects; /* 0x0077F748 */
     PharaohCityWarningContext *warnings;
     const PharaohMonumentDefinition *definitions;
     const int16_t *goal_definition_ids;

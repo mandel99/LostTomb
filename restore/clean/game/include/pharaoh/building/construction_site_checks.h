@@ -16,11 +16,11 @@ typedef struct PharaohTempleComplexSiteContext {
 } PharaohTempleComplexSiteContext;
 
 typedef struct PharaohConstructionMilitaryWarnings {
-    const uint32_t *editor_active,*invasion_warning_shown;
-    PharaohScenarioEvent *events;
-    const int32_t *event_count,*current_player;
-    uint8_t *invasion_search_flag;
-    int32_t *current_event_index;
+    const uint32_t *editor_active,*invasion_warning_shown; /* 0x00605A3C, 0x00BCB9B4 */
+    PharaohScenarioEvent *events;                          /* 0x00785D74 */
+    const int32_t *event_count,*current_player;            /* 0x00785D70, 0x00EAAC28 */
+    uint8_t *invasion_search_flag;                         /* 0x0078A634 */
+    int32_t *current_event_index;                          /* 0x005D9A40 */
     const PharaohEventCalendarView *calendar;
     const PharaohScenarioPlayerRuntime *players;
     PharaohCityWarningContext *warnings;

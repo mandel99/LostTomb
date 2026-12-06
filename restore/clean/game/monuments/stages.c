@@ -75,6 +75,10 @@ _Static_assert(sizeof(PharaohPyramidSpecialStageEntry) == 8,
 _Static_assert(offsetof(PharaohMonumentSpotAssignment, walker_id) == 0x12 &&
     offsetof(PharaohMonumentSpotAssignment, action_state) == 0x14,
     "native monument spot assignment layout");
+_Static_assert(offsetof(PharaohObeliskWorkSpot, walker_type) == 4 &&
+    offsetof(PharaohObeliskWorkSpot, assignment) == 8 &&
+    sizeof(PharaohObeliskWorkSpot) == 0x10,
+    "native obelisk work spot layout");
 _Static_assert(sizeof(PharaohMonumentMenuOption) == 16,
     "native monument menu option value layout");
 
@@ -221,7 +225,7 @@ void pharaoh_monument_spot_attach_figure(
         spot->action_state = (uint8_t)walkers[walker_id].action_state;
 }
 
-/* Complete C translation of Pharaoh.exe 0x004E6070. */
+/* Body of Pharaoh.exe 0x004E6070 for a known building type. */
 void pharaoh_obelisk_count_assigned_for_type(int32_t walker_type,
     int32_t *count, int32_t building_type,
     const PharaohObeliskWorkSpot *small_spots,
@@ -242,11 +246,12 @@ void pharaoh_obelisk_count_assigned_for_type(int32_t walker_type,
     }
 }
 
+/* Complete C translation of Pharaoh.exe 0x004E6070. */
 void pharaoh_obelisk_count_assigned_walkers(int32_t walker_type,
-    int32_t *count,int32_t building_id,const int16_t *building_types,
+    int32_t *count,int32_t building_id,const PharaohBuildingTypeRecord *buildings,
     const PharaohObeliskWorkSpot *small_spots,const PharaohObeliskWorkSpot *large_spots)
 {
-    pharaoh_obelisk_count_assigned_for_type(walker_type,count,building_types[building_id],small_spots,large_spots);
+    pharaoh_obelisk_count_assigned_for_type(walker_type,count,buildings[building_id].building_type,small_spots,large_spots);
 }
 
 /* Complete C translation of Pharaoh.exe 0x00401AF0. */
@@ -283,7 +288,7 @@ uint8_t pharaoh_library_work_tile(
 
 /* Complete logical-byte translation of Pharaoh.exe 0x004E6AE0. */
 uint8_t pharaoh_lighthouse_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohBuildingTypeRecord *buildings,
     int32_t building_id, int32_t *x, int32_t *y)
 {
     *x = buildings[building_id].x + 2;

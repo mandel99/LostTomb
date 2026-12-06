@@ -27,12 +27,12 @@ void pharaoh_mission_evaluate_outcome_live(const PharaohMissionOutcomeLive *c){
     }
     if(c->rating_enabled[3]){++goals;if(load(p,0x42d8)<c->rating_threshold[3])*c->outcome=0;}
     if(*c->building_count){
-        ++goals;int32_t n=pharaoh_building_count_qualifying_004ea280(c->buildings,*c->building_kind);
+        ++goals;int32_t n=LevelMapGetHouseCountForLevel(c->buildings,*c->building_kind);
         if(n<*c->building_count)*c->outcome=0;
         p=player(c);
     }
     if(!*c->advisor_override && *c->mission_id==*c->tutorial_mission && !*c->tutorial_completed && *c->tutorial_required){
-        if(pharaoh_building_count_qualifying_004ea280(c->buildings,9)>0)pharaoh_tutorial_set_flag(c->tutorial,11);
+        if(LevelMapGetHouseCountForLevel(c->buildings,9)>0)pharaoh_tutorial_set_flag(c->tutorial,11);
         p=player(c);
     }
     int32_t survival=*c->survival_mode, deadline=*c->deadline_mode;

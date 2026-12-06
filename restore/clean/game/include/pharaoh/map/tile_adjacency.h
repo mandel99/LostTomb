@@ -5,10 +5,10 @@
 #include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohMapTerrainView {
-    uint32_t *terrain;
-    int32_t origin;
-    int32_t width;
-    int32_t height;
+    uint32_t *terrain; /* 0x00AF598C */
+    int32_t origin; /* 0x00BCA2D8 */
+    int32_t width; /* 0x00BCA2D0 */
+    int32_t height; /* 0x00BCA2D4 */
 } PharaohMapTerrainView;
 
 uint8_t pharaoh_map_terrain_count_neighbours_with(

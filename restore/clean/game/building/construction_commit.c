@@ -76,22 +76,9 @@ static int32_t withdraw_city(const PharaohConstructionCommitContext *c,
 static void charge_city(const PharaohConstructionCommitContext *c,
     int32_t player,int32_t amount)
 {
-    PharaohConstructionCommitCity *city=&c->cities[player];
-    const uint8_t active=city->player_active;
-    const int32_t editor=(int32_t)*c->basic->editor_active;
-    /* The existing finance API is normalized. Its complete C body touches
-     * only these two ledger members, has no callbacks, and gates all reads.
-     * Marshal the actual live fields rather than maintaining a second city. */
-    PharaohFinanceLedger ledger;
-    if(active==1 && editor!=1) {
-        ledger.treasury=city->treasury;
-        ledger.construction_current_year=city->construction_current_year;
-    }
-    pharaoh_finance_process_construction(&ledger,active,editor,amount);
-    if(active==1 && editor!=1) {
-        city->treasury=ledger.treasury;
-        city->construction_current_year=ledger.construction_current_year;
-    }
+    /* Both views describe the native 0x49D8-byte player record. */
+    FinanceProcessConstruction((PharaohScenarioPlayerRuntime *)(void *)c->cities,
+        c->basic->editor_active,player,amount);
 }
 
 static PharaohPercentageScaleStatus construction_warnings(

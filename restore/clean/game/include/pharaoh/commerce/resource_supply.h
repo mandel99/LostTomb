@@ -6,11 +6,11 @@
 #include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohEmpireSupplyContext {
-    const PharaohEmpireCityRecord *cities;
-    const PharaohEmpireTradeAmounts *route_limits;
+    const PharaohEmpireCityRecord *cities; /* 0x0077DE00 */
+    const PharaohEmpireTradeAmounts *route_limits; /* 0x0077646C */
     const int16_t *allowed_buildings;
-    PharaohScenarioPlayerRuntime *players;
-    const int32_t *current_player;
+    PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
 } PharaohEmpireSupplyContext;
 
 typedef struct PharaohResourceAvailabilityContext {

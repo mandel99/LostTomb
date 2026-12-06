@@ -6,12 +6,12 @@
 #include "pharaoh/runtime/city_warning.h"
 
 typedef struct PharaohConstructionAccessWarnings {
-    const uint32_t *editor_active,*warning_shown;
+    const uint32_t *editor_active,*warning_shown; /* 0x00605A3C 0x00E94E20 */
     const int32_t *problem_messages;
     PharaohCityWarningContext *warnings;
     PharaohRoadAccessContext *roads;
     const PharaohMapTerrainView *map;
-    const int32_t (*patterns)[24];
+    const int32_t (*patterns)[24]; /* 0x005CC9E0 */
 } PharaohConstructionAccessWarnings;
 void pharaoh_construction_warning_road_access(const PharaohConstructionAccessWarnings *c,
     int32_t tool,int32_t x,int32_t y,int32_t size);

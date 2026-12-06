@@ -33,8 +33,8 @@ static int eligible(const PharaohWalkerQueryRecord *walker)
 {
     uint32_t kind=walker->type;
     if((kind>=11 && kind<=13)||(kind>=43 && kind<=53)||kind==57) return 1;
-    if((uint8_t)pharaoh_walker_type_is_herd_animal((int32_t)kind)!=0) return 1;
-    if((uint8_t)pharaoh_building_type_is_004ea9c0_group(walker->type)!=0)
+    if((uint8_t)WalkerTypeIsHerdAnimal((int32_t)kind)!=0) return 1;
+    if((uint8_t)WalkerTypeIsDangerousAnimal(walker->type)!=0)
         return 1;
     kind=walker->type;
     return kind==99 || kind==54 || kind==55 || kind==56;

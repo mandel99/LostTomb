@@ -42,6 +42,35 @@ reference/reference (now reference), `src/input/scroll.cpp`, read only:
 - no side: 8
 West wins over east when both are set, in both.
 
+## Batch 19 against reference (2026-12-06, Unicorn batch 19)
+
+Compared with reference/reference (now reference), read only:
+- WalkerTypeIsHerdAnimal (0x004EA9A0) accepts walker types 68..70. This
+  matches `figure::is_herd` in `src/figure/figure.cpp`: FIGURE_BIRDS (68) to
+  FIGURE_ANTELOPE (70).
+- WalkerTypeIsBoat (0x004EADA0) is a fixed type list: 25, 77, 78, 92, 93,
+  100 and 101. reference's `figure::is_boat` instead tests the movement type
+  (water or deep water), so it is not a type table there.
+- LevelMapGetHouseCountForLevel (0x004EA280) counts houses at or above the
+  level. reference's `victory_state_t::houses_of_required_level`
+  (`src/city/victory.cpp`) checks `is_valid` instead of population > 0, and
+  it has no counterpart of the native off-by-one at id 4000 (see triage).
+- FinanceProcessConstruction (0x004E9680) subtracts the cost from the
+  treasury (player record +0x0C) and adds it to this year's construction
+  expense (+0x2C8C). It does this only for an active player (+0x02 == 1)
+  outside the editor (0x00605A3C). reference's `efinance_request_construction`
+  (`src/city/city_finance.cpp`) does the same two updates without either gate.
+  reference does it inline in `MapGameplay` (`ChangeTreasury(-cost)`, then
+  `ThisYearTreasuryData.Construction += cost`).
+- The "no troops to defend against an impending attack" construction warning
+  (0x004E2E20) has no counterpart in reference's construction code.
+
+Native layouts adopted this batch:
+- The obelisk work spot tables are 0x00586B08 (small, 10 spots) and
+  0x0058FE48 (large, 18 spots), 0x10 bytes per spot: walker type at +4 and
+  the spot pointer at +8.
+- pharaoh_lighthouse_work_tile reads x/y from the 0x108-byte building record.
+
 ## Windows city input dispatcher (native 4D8310): wiring status
 
 Wired: `pharaoh_windows_city_ui_ingame_dispatch` (`game/platform/windows_city_ui.c`)
