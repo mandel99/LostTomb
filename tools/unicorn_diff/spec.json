@@ -601,5 +601,6 @@
   "0x004E97C0": {"memory": {"0x00EAAC28": "0"}},
   "0x004CDFF0": {"real": ["0x005169C0"], "native_pad": 1},
   "0x00406620": {"memory": {"0x00EADD6C": "0", "0x00799A98": "0", "0x00EAAC28": "0"}, "fill": {"0x00F53E70": [40, 0, 195]}},
-  "0x00405F80": {"direct_args": {"0x00430790": {"native": [], "c": []}}, "real": ["0x00405F60"]}
+  "0x00405F80": {"direct_args": {"0x00430790": {"native": [], "c": []}}, "real": ["0x00405F60"]},
+  "0x004DDD60": {"params": {"last_ready_tick": "0x00E94DB4", "scroll_speed": "0x00E38E70"}}
 }

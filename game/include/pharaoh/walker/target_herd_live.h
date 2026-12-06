@@ -10,7 +10,7 @@ typedef struct PharaohWalkerTargetLive {
     const volatile int32_t *enabled; /* 0x00D0563C */
     const volatile int32_t *distance; /* 0x00BCD5EC */
     void *user;
-    int32_t (*find_target)(void *,int32_t,int32_t); /* 00499B50 */
+    int32_t (*find_target)(void *,int32_t,int32_t); /* 0x00499B50 */
 } PharaohWalkerTargetLive;
 int32_t pharaoh_walker_check_target_live(const PharaohWalkerTargetLive *,int32_t); /* 00497CF0 */
 typedef struct PharaohHerdActionLive {

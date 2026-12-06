@@ -9,11 +9,11 @@ typedef struct PharaohFollowerLive {
     PharaohWalkerQueryRecord *walkers;
     PharaohWalkerTileChainContext *chain;
     PharaohMonumentWorkerMotionContext *monument;
-    const int32_t *map_base; /* BCA2D8 */
-    const uint32_t *terrain; /* AF598C (not AF5988) */
-    const uint8_t *bridge; /* ADC36C */
-    const char *debug_text; /* 5DF72C */
-    void (*debug)(const char *); /* OutputDebugStringA */
+    const int32_t *map_base; /* 0x00BCA2D8 */
+    const uint32_t *terrain; /* 0x00AF598C (not 0x00AF5988) */
+    const uint8_t *bridge; /* 0x00ADC36C */
+    const char *debug_text; /* 0x005DF72C */
+    void (*debug)(const char *); /* OutputDebugStringA, IAT 0x0056F0F8 */
 } PharaohFollowerLive;
 void pharaoh_walker_follow_closely_live(const PharaohFollowerLive *,int32_t,int32_t,int32_t,int32_t); /* 004B23C0 */
 typedef struct PharaohEnemyWarshipAttackLive {

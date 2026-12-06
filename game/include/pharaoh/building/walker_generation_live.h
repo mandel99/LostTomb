@@ -72,7 +72,7 @@ typedef struct PharaohWalkerGenerationLive {
     int32_t (*storage_count)(void *,int32_t,int32_t); /* 0045BB30 */
     void (*storage_choose)(void *,int32_t,int32_t,int32_t,uint8_t *,uint8_t *,uint32_t *); /* 004611D0 */
     void *user;
-    uint32_t (*time_get_time)(void *); /* IAT 0056F22C */
+    uint32_t (*time_get_time)(void *); /* IAT 0x0056F22C */
     /* Existing industry clean owner uses a separate compact view; integration
        adapters bind 00455BF0/00455C30 with native building IDs. */
     int32_t (*produced)(void *,int32_t);

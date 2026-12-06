@@ -5,7 +5,7 @@
 typedef struct PharaohSpeedScheduleContext {
     PharaohWalkerQueryRecord *walkers; /* 00BCD5F8 */
     void *user_data;
-    int32_t (*advance)(void *,int32_t,int32_t); /* 004B27E0 */
+    int32_t (*advance)(void *,int32_t,int32_t); /* 0x004B27E0 */
 } PharaohSpeedScheduleContext;
 int32_t pharaoh_walker_wait_schedule_live(const PharaohSpeedScheduleContext *,int32_t walker,int32_t interval); /* 004A3B00 */
 void pharaoh_walker_speed_schedule_live(const PharaohSpeedScheduleContext *,int32_t walker,uint32_t mode); /* 004A5DA0, side-effect contract */

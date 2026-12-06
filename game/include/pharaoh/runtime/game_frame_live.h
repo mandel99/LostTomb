@@ -42,7 +42,7 @@ _Static_assert(sizeof(PharaohFrameMessageLive)==28,"Win32 MSG");
    the call. They must not be implemented as no-ops in production. */
 typedef struct PharaohGameFrameOperationsLive {
     void *user_data;
-    uint32_t (*time_get_time)(void *); /* timeGetTime */
+    uint32_t (*time_get_time)(void *); /* timeGetTime, IAT 0x0056F22C */
     int32_t (*peek_message)(void *,PharaohFrameMessageLive *,uint32_t hwnd,
                             uint32_t first,uint32_t last,uint32_t remove); /* PeekMessageA */
     void (*mouse_update)(void *); /* 004CF210 */

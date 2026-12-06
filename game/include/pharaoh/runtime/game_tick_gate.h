@@ -26,7 +26,7 @@ typedef struct PharaohGameTickGateState {
 
 typedef struct PharaohGameTickGateOperations {
     void *user_data;
-    uint32_t (*time_get_time)(void *user_data);
+    uint32_t (*time_get_time)(void *user_data); /* timeGetTime, IAT 0x0056F22C */
 } PharaohGameTickGateOperations;
 
 /* Native entry 0x004DDCB0. Returns 10000 when a simulation interval is due,
