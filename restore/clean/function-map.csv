@@ -186,6 +186,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040A350,MilitaryOverseerReturnCompanyToFort,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A390,MilitaryOverseerToggleKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A450,MilitaryOverseerDispatchKingdomRequests,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
+0x0040A560,MilitaryOverseerGoToShip,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
+0x0040A5C0,MilitaryOverseerReturnShipToDock,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
+0x0040A600,MilitaryOverseerToggleShipKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040AA50,pharaoh_building_info_actions_modal_40aa50,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohBuildingInfoActionsLiveContext.const int32_t *mouse_x, *mouse_y (pointe..."
 0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,,translated,,,,,
 0x0040AAE0,pharaoh_small_button_select_secondary_window,game/ui/small_button_callbacks.c,,translated,,,,,

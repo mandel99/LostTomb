@@ -4,12 +4,15 @@
 #include <stdint.h>
 
 #include "pharaoh/military/legion_orders.h"
+#include "pharaoh/walker/record_queries.h"
 
-/* Buttons of the military overseer page (window 7, advisor 2). Each company
-   row of the table 0x005C4CD0 has three buttons whose parameter is the
+/* Buttons of the military overseer pages (window 7). Each company row of the
+   table 0x005C4CD0 (advisor 2) has three buttons whose parameter is the
    company's ordinal 1..6: go to (0x0040A2F0), return to fort (0x0040A350) and
-   kingdom service (0x0040A390). The footer button 0x0040A450 sends companies
-   on kingdom service to the open military requests. */
+   kingdom service (0x0040A390). The navy rows of 0x005C4F00 (advisor 3) do the
+   same for warships: 0x0040A560, 0x0040A5C0 and 0x0040A600. The footer button
+   0x0040A450 (0x0040A550 on the navy page jumps to it) sends the units on
+   kingdom service to the open military requests. */
 enum {
     MILITARY_OVERSEER_RETURN_COMMAND = 0x0e, /* command of 0x004B6C20 */
     MILITARY_OVERSEER_KINGDOM_ADVISOR = 4,   /* advisor shown by 0x0040A0E0 */
@@ -27,6 +30,7 @@ enum {
 
 typedef struct MilitaryOverseerActionContext {
     PharaohNativeLegionRecord *formations; /* 0x00BCB9C8, stride 0x90 */
+    PharaohWalkerQueryRecord *walkers;     /* 0x00BCD5F8, stride 0x184 */
     int32_t *button_parameter;             /* 0x00D3B198 */
     const int32_t *map_grid_start;         /* 0x00BCA2D8 */
     uint8_t *current_window;               /* 0x00E38DDA */
@@ -50,6 +54,9 @@ typedef struct MilitaryOverseerActionContext {
     int32_t (*request_status)(void *user_data, int32_t row,
         int32_t *request);                                              /* 0x0044D520 */
     void (*request_dispatch)(void *user_data, int32_t request);         /* 0x0044C1A0 */
+    int32_t (*nth_active_ship)(void *user_data, int32_t ordinal);       /* 0x004BC620 */
+    void (*ship_return)(void *user_data, int32_t walker);               /* 0x004BC670 */
+    void (*recount_naval)(void *user_data);                             /* 0x004B8AA0 */
 } MilitaryOverseerActionContext;
 
 /* 0x0040A2F0: centre the city view on the company and return to the city. */
@@ -60,5 +67,11 @@ void MilitaryOverseerReturnCompanyToFort(const MilitaryOverseerActionContext *c)
 void MilitaryOverseerToggleKingdomService(const MilitaryOverseerActionContext *c);
 /* 0x0040A450: dispatch the companies on kingdom service. */
 void MilitaryOverseerDispatchKingdomRequests(const MilitaryOverseerActionContext *c);
+/* 0x0040A560: centre the city view on the warship and return to the city. */
+void MilitaryOverseerGoToShip(const MilitaryOverseerActionContext *c);
+/* 0x0040A5C0: send the warship back to its dock. */
+void MilitaryOverseerReturnShipToDock(const MilitaryOverseerActionContext *c);
+/* 0x0040A600: switch the warship's kingdom service, or explain why not. */
+void MilitaryOverseerToggleShipKingdomService(const MilitaryOverseerActionContext *c);
 
 #endif

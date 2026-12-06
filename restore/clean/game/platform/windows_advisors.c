@@ -24,6 +24,8 @@
 #include "pharaoh/ui/military_advisor.h"
 #include "pharaoh/ui/military_overseer_actions.h"
 #include "pharaoh/military/native_orders.h"
+#include "pharaoh/map/ferry_routing.h"
+#include "pharaoh/ui/unit_panel_live.h"
 #include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/ui/finance_advisor_live.h"
 #include "pharaoh/ui/health_religion_advisors_live.h"
@@ -624,6 +626,60 @@ static void draw_military(void *data)
     }
     pharaoh_military_advisor_draw(&a->military);
 }
+/* Navy advisor (page 3, 0x00522E10) owners. */
+static void advisor_unhosted(PharaohWindowsAdvisors *a,uint32_t bit,const char *what);
+static void navy_ship_return(void *data,int32_t walker);
+static void navy_recount(void *data);
+static int32_t navy_nth_ship(void *data,int32_t ordinal) /* 0x004BC620 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    return pharaoh_walker_nth_active_player_type_78(saved->view.walkers,ordinal,
+        (uint8_t)*saved->view.current_player);
+}
+static int32_t navy_crew_text(void *data,int32_t walker) /* 0x0050FC70 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohUnitPanelLiveContext unit={.walkers=pharaoh_mission_scene_storage(a->scene)->view.walkers};
+    return pharaoh_unit_panel_crew_text(&unit,walker);
+}
+static int32_t navy_hull_text(void *data,int32_t walker) /* 0x0050FC10 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohUnitPanelLiveContext unit={.walkers=pharaoh_mission_scene_storage(a->scene)->view.walkers};
+    const PharaohPercentageScaleResult r=pharaoh_unit_panel_hull_text(&unit,walker);
+    if(r.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)
+        advisor_unhosted(a,8192u,"0x0050FC10 hull without maximum hit points (native divide fault)");
+    return r.value;
+}
+static void navy_water_tile_next_to(void *data,int32_t x,int32_t y,int32_t size) /* 0x004806C0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
+    const PharaohRoadAccessContext *const road=pharaoh_mission_scene_road_access(a->scene);
+    /* Only the origin, terrain, ring tables and the tile/adjacent/result
+       scratch cells are read by 0x004806C0. */
+    PharaohFerryMapContext map={
+        .origin=(const uint32_t *)(const void *)&pharaoh_mission_scene_geometry(a->scene)->grid_start,
+        .terrain=saved->view.terrain,.ring_offsets=road->ring_offsets,
+        .ring_xy=(const int32_t (*)[2])(const void *)road->ring_xy,
+        .current_tile=surface->current_tile,.adjacent_flags=surface->adjacent,
+        .result_x=surface->area_x,.result_y=surface->area_y};
+    (void)pharaoh_map_water_tile_next_to(&map,x,y,(uint32_t)size);
+}
+static void draw_navy(void *data)
+{
+    PharaohWindowsAdvisors *a=data;
+    if(a->military.walkers==NULL||a->military.cities==NULL||event_manager(a)==NULL) {
+        if((a->reported&4u)==0) {
+            a->reported|=4u;
+            pharaoh_windows_diagnostic_log("LostTomb: navy advisor skipped (walkers, routes or events unbound)\n");
+        }
+        return;
+    }
+    pharaoh_navy_advisor_draw(&a->military);
+}
 
 static uint8_t *labor_player(PharaohWindowsAdvisors *a)
 {
@@ -745,7 +801,13 @@ static void ratings_choice_action(void *data) /* 0x0040ACE0 */
     a->host->graphics.redraw_requested=1;
     memcpy(labor_player(a)+0x4430,&a->host->button_parameter,4);
 }
-static void military_navy_action(void *d){advisor_unhosted(d,512u,"0x0040A0E0 parameter 3 (navy page 3)");}
+/* 0x0040A0E0 from the footers: parameter 3 opens the navy page, 2 the army page. */
+static void military_page_action(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
+    pharaoh_windows_advisors_open(a);
+}
 static void resource_back_action(void *d){advisor_unhosted(d,1u,"0x00559890 (empire map 0x00409FA0)");}
 /* Window 0x28 query adapters: 0x00443950/0x004439C0/0x00443B20/0x00443A20 with the
    player's Ra modifiers (+0x4984/+0x4986/+0x4988), 0x00443B90 can produce. */
@@ -890,6 +952,7 @@ static int military_actions(PharaohWindowsAdvisors *a,MilitaryOverseerActionCont
     a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
     *c=(MilitaryOverseerActionContext){
         .formations=(PharaohNativeLegionRecord *)(void *)a->military.formations,
+        .walkers=pharaoh_mission_scene_storage(a->scene)->view.walkers,
         .button_parameter=&a->host->button_parameter,
         .map_grid_start=&pharaoh_mission_scene_geometry(a->scene)->grid_start,
         .current_window=a->current_window,.redraw_requested=&a->host->graphics.redraw_requested,
@@ -900,7 +963,8 @@ static int military_actions(PharaohWindowsAdvisors *a,MilitaryOverseerActionCont
         .requests_scan=military_requests_scan,.formation_on_ship=military_on_ship,
         .calculate_figures=military_calculate_figures,.popup_open=military_popup,
         .show_advisor=military_show_advisor,.request_status=military_request_status,
-        .request_dispatch=military_request_dispatch};
+        .request_dispatch=military_request_dispatch,.nth_active_ship=navy_nth_ship,
+        .ship_return=navy_ship_return,.recount_naval=navy_recount};
     return 1;
 }
 static void military_goto_action(void *d)
@@ -922,6 +986,37 @@ static void military_empire_action(void *d)
 {
     MilitaryOverseerActionContext c;
     if(military_actions(d,&c)) MilitaryOverseerDispatchKingdomRequests(&c);
+}
+static void navy_ship_return(void *data,int32_t walker) /* 0x004BC670 */
+{
+    (void)walker;
+    advisor_unhosted(data,16384u,"0x004BC670 (warship shore context unbound)");
+}
+static void navy_recount(void *data) /* 0x004B8AA0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    if(a->initialize.naval_77==NULL||a->initialize.naval_78==NULL||a->initialize.naval_flagged_78==NULL) {
+        advisor_unhosted(a,32768u,"0x004B8AA0 (player naval counters unbound)");
+        return;
+    }
+    pharaoh_walker_recount_player_naval_types(saved->view.walkers,(uint32_t)*saved->view.current_player,
+        a->initialize.naval_77,a->initialize.naval_78,a->initialize.naval_flagged_78);
+}
+static void navy_goto_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerGoToShip(&c);
+}
+static void navy_return_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerReturnShipToDock(&c);
+}
+static void navy_service_action(void *d)
+{
+    MilitaryOverseerActionContext c;
+    if(military_actions(d,&c)) MilitaryOverseerToggleShipKingdomService(&c);
 }
 /* 0x0040AA50, as pharaoh_building_info_actions_modal_40aa50; its 0x004264D0 popups
    0x58 (no festival square) and 0x60 (debt) open window 0x3F. */
@@ -1086,8 +1181,16 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
         for(int16_t k=0;k<3;++k)
             a->page_buttons[2][3*i+k]=ROW((int16_t)(440+60*k),(int16_t)(83+44*i),(int16_t)(470+60*k),
                 (int16_t)(113+44*i),company_actions[k],i+1);
-    a->page_buttons[2][18]=ROW(532,347,612,395,military_navy_action,3);
+    a->page_buttons[2][18]=ROW(532,347,612,395,military_page_action,3);
     a->page_buttons[2][19]=ROW(545,35,620,70,military_empire_action,0);
+    static void (*const ship_actions[3])(void *)={navy_goto_action,navy_return_action,
+        navy_service_action};
+    for(int16_t i=0;i<6;++i) /* 0x005C4F00: go to, return to dock, kingdom service per warship */
+        for(int16_t k=0;k<3;++k)
+            a->page_buttons[3][3*i+k]=ROW((int16_t)(440+60*k),(int16_t)(83+44*i),(int16_t)(470+60*k),
+                (int16_t)(113+44*i),ship_actions[k],i+1);
+    a->page_buttons[3][18]=ROW(532,347,612,395,military_page_action,2); /* 0x005C50F8 */
+    a->page_buttons[3][19]=ROW(545,35,620,70,military_empire_action,0); /* 0x005C5114: 0x0040A550 */
     for(int16_t i=0;i<4;++i) /* 0x005F7650 */
         a->page_buttons[5][i]=ROW((int16_t)(80+120*i),286,(int16_t)(200+120*i),352,ratings_choice_action,i+1);
     PharaohGenericButton *const pop=a->page_buttons[7]; /* 0x005C5130 */
@@ -1287,6 +1390,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .current_advisor=(const int32_t *)(const void *)&a->current_advisor,.user_data=a};
     a->frame.draw_advisor[1]=draw_labor;
     a->frame.draw_advisor[2]=draw_military;
+    a->frame.draw_advisor[3]=draw_navy;
     a->frame.draw_advisor[4]=draw_request;
     a->frame.draw_advisor[12]=draw_finance;
     a->frame.draw_advisor[8]=draw_health;
@@ -1436,7 +1540,12 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .recall_rect=military_recall_rect,.recall_shown=&a->recall_shown,
             .walkers=(uint8_t *)(void *)saved->view.walkers,
             .buildings=(const uint8_t *)(const void *)saved->view.buildings,
-            .ship_count=&a->ship_count,.user_data=a,
+            .ship_count=&a->ship_count,.ship_image=GROUP(0x00f56694u),
+            .water_x=pharaoh_mission_scene_surface(a->scene)->area_x, /* D3B4E4 */
+            .water_y=pharaoh_mission_scene_surface(a->scene)->area_y, /* D3B4E0 */
+            .navy_return_rect=military_return_rect,.navy_recall_rect=military_recall_rect,
+            .nth_ship=navy_nth_ship,.crew_text=navy_crew_text,.hull_text=navy_hull_text,
+            .water_tile_next_to=navy_water_tile_next_to,.user_data=a,
             .active_formation_count=military_active_count,
             .nth_active_formation=military_nth_active,.formation_on_ship=military_on_ship,
             .invasion_running=military_invasion_running,.amount=military_amount,
@@ -2317,6 +2426,8 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     }
     else if(a->current_advisor==2&&a->military.formations!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_military_advisor_draw_foreground(&a->military);
+    else if(a->current_advisor==3&&a->military.walkers!=NULL&&a->draw.border_rect!=NULL)
+        pharaoh_navy_advisor_draw_foreground(&a->military); /* 0x00523BB0 */
     else if(a->current_advisor==5&&a->ratings_bound)
         pharaoh_tab_strip_draw_all(&a->rating_tabs); /* 0x004F7770 */
     else if(a->current_advisor==7&&a->population_bound)
@@ -2368,6 +2479,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     else if((a->current_advisor==7&&a->population_bound)||a->current_advisor==4||
         (a->current_advisor==5&&a->ratings_bound)||
         (a->current_advisor==2&&a->military.formations!=NULL)||
+        (a->current_advisor==3&&a->military.walkers!=NULL)||
         (a->current_advisor==11&&a->religion_bound)||(a->current_advisor==13&&a->summary_bound)||
         (a->current_advisor==14&&a->monuments_bound)) {
         static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};

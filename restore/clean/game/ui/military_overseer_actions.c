@@ -89,3 +89,52 @@ void MilitaryOverseerDispatchKingdomRequests(const MilitaryOverseerActionContext
     }
     *c->redraw_requested = 1;
 }
+
+/* A warship of the navy rows, or 0 while it is busy (request id set). */
+static int32_t warship(const MilitaryOverseerActionContext *c)
+{
+    const int32_t id = c->nth_active_ship(c->user_data, *c->button_parameter);
+    if (id == 0 || c->walkers[id].request_event_id >= 0) return 0;
+    return id;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040A560. */
+void MilitaryOverseerGoToShip(const MilitaryOverseerActionContext *c)
+{
+    const int32_t id = warship(c);
+    if (id == 0) return;
+    const PharaohWalkerQueryRecord *const w = &c->walkers[id];
+    c->focus_tile(c->user_data, *c->map_grid_start + w->y * 228 + w->x);
+    *c->current_window = WindowCity;
+    *c->redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040A5C0. */
+void MilitaryOverseerReturnShipToDock(const MilitaryOverseerActionContext *c)
+{
+    const int32_t id = warship(c);
+    if (id == 0) return;
+    c->ship_return(c->user_data, id);
+    *c->redraw_requested = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0040A600: a warship serves only the
+   sea requests. */
+void MilitaryOverseerToggleShipKingdomService(const MilitaryOverseerActionContext *c)
+{
+    const int32_t id = c->nth_active_ship(c->user_data, *c->button_parameter);
+    uint8_t any_land = 0, any_sea = 0; /* 0x00521A60 always writes both */
+    if (id == 0) return;
+    c->requests_present(c->user_data, &any_land, &any_sea);
+    PharaohWalkerQueryRecord *const w = &c->walkers[id];
+    if (w->request_event_id >= 0) return;
+    if (any_sea != 0) {
+        w->kingdom_service = w->kingdom_service == 0;
+    } else {
+        c->popup_open(c->user_data, any_land != 0 ? MILITARY_OVERSEER_POPUP_REQUEST_NEEDS_LAND
+                                                  : MILITARY_OVERSEER_POPUP_NO_REQUEST, 1);
+        w->kingdom_service = 0;
+    }
+    c->recount_naval(c->user_data);
+    *c->redraw_requested = 1;
+}

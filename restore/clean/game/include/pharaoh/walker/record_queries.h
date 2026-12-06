@@ -19,7 +19,8 @@ enum {
 typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_000;
     uint8_t animation_frame;
-    uint8_t reserved_002[2];
+    uint8_t kingdom_service; /* ship on kingdom service (0x0040A600) */
+    uint8_t reserved_003;
     int32_t image_id;
     int16_t next_walker_id_on_same_tile;
     uint8_t type;

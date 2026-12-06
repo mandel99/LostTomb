@@ -1281,7 +1281,13 @@ Order (C body availability first); tick when pushed:
         also sets the search grid start from BCA2D8). Logged: the footer's dispatch rows
         (0x0044D520/0x0044C1A0 context). Mission 20 has no companies, so nothing of this was
         seen in game. The building-info legion orders could reuse the same binder.
-11. [ ] Navy page 3: ferry map context for 0x004806C0 (blocked).
+11. [~] Navy page 3 (0x00522E10/0x00523BB0) is hosted: the army footer (0x0040A0E0 parameter 3)
+        opens it and its footer (parameter 2) goes back. 0x004806C0 runs over a minimal ferry map
+        (origin, terrain, road ring tables 0x005CC9E0/0x005CCE98, surface scratch BC9768/BC97C0,
+        result D3B4E4/E0). Warship rows of 0x005C4F00: go to 0x0040A560, return 0x0040A5C0,
+        kingdom service 0x0040A600 (C in military_overseer_actions.c, Unicorn equal); walker
+        byte +2 is now `kingdom_service`. Logged: 0x004BC670 (warship shore context). Verified
+        in mission 20: "Navy status" with no warships.
 12. [ ] Monument go-to 0x0040CF20: switch over building type (0x799A08 + id*0x108, -0xB7, table
         40D0F0/40D0B8) with 0x004F1310, 0x00542AD0 and more; unreachable in mission 1.
 13. [ ] Request rows 3..7 0x0040AE10: 0x0044D520 (dispatch result, -6 -> popup 0x62 via
