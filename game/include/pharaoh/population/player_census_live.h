@@ -7,9 +7,10 @@
 typedef struct PharaohPlayerCensusLive {
     PharaohUpgradePlayerRecord *players; /* 0x00EA1870 */
     const int32_t *current_player; /* 0x00EAAC28 */
-    int16_t *people_at_age[2]; /* same live storage as players[i].bytes+0x25c4, 0x00EA3E34 */
-    const uint32_t *random_pool; /* existing census owner's random pool binding */
-    const int32_t *random_pool_index; /* existing census owner's random index binding */
+    /* players[i].bytes+0x25C4 of players 0 and 1 */
+    int16_t *people_at_age[2];      /* 0x00EA3E34 0x00EA880C */
+    const uint32_t *random_pool;    /* 0x00D3B1C8 */
+    const int32_t *random_pool_index; /* 0x00D3B1C4 */
     PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
 } PharaohPlayerCensusLive;
 /* 0x004E91E0 */

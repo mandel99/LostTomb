@@ -33,10 +33,14 @@ void pharaoh_city_ratings_kingdom_clear_yearly(
 void pharaoh_city_ratings_change_kingdom(int32_t *value, int32_t delta);
 
 typedef struct PharaohCultureRatingContext {
-    const PharaohCultureRatingRecord *records; /* eleven56-byte records5C9350 */
-    const int32_t *coverage; /* actual78D5F0 array */
-    int32_t *lowest_points,*lowest_index,*bonus; /* 5C9348/705738/705734 */
-    int32_t *city_rating,*city_explanation; /* EA5B3C/EA5CA4 + player*49D8 */
+    const PharaohCultureRatingRecord *records; /* 0x005C9350, eleven 56-byte records */
+    const int32_t *coverage;           /* 0x0078D5F0 array */
+    int32_t *lowest_points;            /* 0x005C9348 */
+    int32_t *lowest_index;             /* 0x00705738 */
+    int32_t *bonus;                    /* 0x00705734 */
+    /* Player cells at +player*0x49D8; the addresses are those of player 0. */
+    int32_t *city_rating;              /* 0x00EA5B3C */
+    int32_t *city_explanation;         /* 0x00EA5CA4 */
 } PharaohCultureRatingContext;
 
 /* Complete004269B0, its native jump entry0046E1C0 and parent0046E1D0.
