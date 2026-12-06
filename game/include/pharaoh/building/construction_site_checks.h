@@ -12,7 +12,8 @@ typedef struct PharaohTempleComplexSiteContext {
     const PharaohMapTerrainView *map;
     const int16_t *walker_ids;
     const PharaohConstructionEntryPoints *entry_points;
-    const int32_t *orientation,*construction_orientation;
+    const int32_t *orientation;              /* 0x00BCA2E0 */
+    const int32_t *construction_orientation; /* 0x00BC9714 */
 } PharaohTempleComplexSiteContext;
 
 typedef struct PharaohConstructionMilitaryWarnings {

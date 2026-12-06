@@ -10,7 +10,8 @@
 
 typedef struct PharaohInfoPyramidSelectionContext {
     PharaohMapSurfaceContext *surface;
-    const uint32_t *part_counts,*mastaba_part_counts; /* 56F7D8/56F7EC */
+    const uint32_t *part_counts;         /* 0x0056F7D8 */
+    const uint32_t *mastaba_part_counts; /* 0x0056F7EC */
 } PharaohInfoPyramidSelectionContext;
 
 /* Whole4F5D90. Uses the real mode6 surface child and shared EAAE84/88

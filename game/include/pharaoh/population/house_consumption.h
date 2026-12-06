@@ -5,8 +5,8 @@
 
 typedef struct PharaohHouseConsumptionContext {
     volatile PharaohHouseEconomyRecord *buildings;
-    const volatile PharaohHouseModel *models;
-    const volatile int32_t *day; /* 78D7C4 */
+    const volatile PharaohHouseModel *models; /* 0x0070CDCC */
+    const volatile int32_t *day; /* 0x0078D7C4 */
 } PharaohHouseConsumptionContext;
 
 /* 454B40. Actual callers select day 0 or 7. The models may contain signed
