@@ -18,7 +18,8 @@ static int city_is_kind2(const uint8_t *cities, int32_t city)
     return city >= 0 && city < 0x32 && cities[(size_t)city * CITY_BYTES] == 2;
 }
 
-void pharaoh_military_requests_scan(const PharaohRequestListOperations *r,
+/* A separate native procedure that 0x00521A60 calls. */
+__declspec(noinline) void pharaoh_military_requests_scan(const PharaohRequestListOperations *r,
     const uint8_t *cities, int32_t *first_other, int32_t *first_kind2,
     int32_t *count_other, int32_t *count_kind2)
 {

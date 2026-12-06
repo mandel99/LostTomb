@@ -1,4 +1,7 @@
 {
+  "0x00562D1D": "native enters on the caller's ZF (the CMP in 0x005675E8 for exponent 7FF); the harness enters with ZF unrelated to the EAX classification the C derives it from; the callers 0x00562D00 and 0x0051CAE0 are equal",
+  "0x00567517": "CRT math error tail with EAX/ECX/EDX arguments and the caller's frame (saved control word at [ESP]); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
+  "0x0056760B": "CRT math exit reached by JMP with ECX/EDX and the caller's frame ([ESP] control word, operand above); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
   "0x0055D9C0": "native copies the whole DWORD [ESP+8] (index word plus two uninitialised stack bytes) into the output; the C writes the WORD index and mirrored flag, which match in every case",
   "0x00419090": "native dereferences NULL for an out-of-range row; the C returns (unreachable in play)",
   "0x00402720": "native faults in the CRT (0x0056199D) on a random file handle; the C goes through its file callback",

@@ -108,7 +108,7 @@ behaviour (stubbed) or whole-game state.
   0x004818A0), where a value outside it would index past a static table.
 - Structs whose names end in Context, Operations, Ops, State, Live (with an
   optional number), View, Bindings, Reset, Progress, Routing, Search, Filter,
-  Queries or EntryPoints are bound like contexts. Fields named
+  Queries, EntryPoints, Warnings or Environment are bound like contexts. Fields named
   `slot_walkers` default to the slot bank 0x00D04E58.
 - A callback returning `float` or `double` returns the stub value in ST(0) on
   the native side (through a `fild qword; ret` thunk), as the C shim converts
