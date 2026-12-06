@@ -26,8 +26,7 @@
     "frame_position.frame_index": "32-bit current-frame field read from Smack"
   },
   "whole_project_search": {
-    "result": "No clean typed owner was found in reused/restore. generated/mixed/runtime/VideoFrame.c contains this logic but uses U absolute-address macros, raw absolute-pointer casts, and uintptr_t Smack wrappers; it was not copied.",
-    "reference_code_copied": false
+    "result": "No clean typed owner was found in reused/restore. generated/mixed/runtime/VideoFrame.c contains this logic but uses U absolute-address macros, raw absolute-pointer casts, and uintptr_t Smack wrappers; it was not copied."
   },
   "runtime_boundary": "DirectDraw surface calls, SmackWait/ToBuffer/DoFrame/NextFrame/Close, media cleanup, status output and memory query are explicit typed operations. No API result is fabricated.",
   "game_launched": false

@@ -11,7 +11,7 @@
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
       "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
       "mapping_evidence_file": "smacker-window-video-start-evidence-076.json",
-      "mapping_evidence_sha256": "f8a0e5bdedc721c475c3adc11fd9c627e9d967bcb340b08e87d1c21f6eb065f5",
+      "mapping_evidence_sha256": "7b5fb4b89c2838009d643a42ea96768f2d89690f6f3ddf5cb0163babb6c4d514",
       "direct_procedure_inventory": true
     },
     {
@@ -39,10 +39,6 @@
       "direct_procedure_inventory": true
     }
   ],
-  "startup_comparison_evidence": {
-    "file": "startup-to-menu-reference-comparison.json",
-    "sha256": "3e2ff5701218551580c6a381ef4b3eaf529bd3bf83b0ce2ba5fc349a801f61a2"
-  },
   "verification": {
     "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
     "behavioral_tests_run": false,

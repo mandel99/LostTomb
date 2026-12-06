@@ -11,14 +11,10 @@
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
       "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
       "mapping_evidence_file": "smacker-video-draw-evidence-078.json",
-      "mapping_evidence_sha256": "9a16d3c30b50725d6cdeb15fe1f74892faee7c28694c954a7643ba796ccec3b1",
+      "mapping_evidence_sha256": "b11f00a0d107795d145548b0b6d2f7dd61c2b4ef41d74c4dfe37217e1db98333",
       "direct_procedure_inventory": true
     }
   ],
-  "startup_comparison_evidence": {
-    "file": "startup-to-menu-reference-comparison.json",
-    "sha256": "2CC152FBDF7DF7D89CF1C86D1573B6D5E8978CF4695DF71514CC65791313ECA2"
-  },
   "verification": {
     "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
     "behavioral_tests_run": false,

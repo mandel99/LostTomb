@@ -32,8 +32,7 @@
   ],
   "runtime_operation_boundary": "The SmackW32 API, media-path/file helpers, memory/status services, and DirectDraw adapters remain explicit typed operations. The initial VideoDraw call now enters the separate clean 0x00538FA0 C owner.",
   "whole_project_search": {
-    "result": "No clean typed owner for 0x00538E30 was found in reused/restore. generated/mixed/runtime/VideoOpen.c contains a body but uses U/B absolute-address macros and uintptr_t address casts, so it was not accepted or copied.",
-    "reference_code_copied": false
+    "result": "No clean typed owner for 0x00538E30 was found in reused/restore. generated/mixed/runtime/VideoOpen.c contains a body but uses U/B absolute-address macros and uintptr_t address casts, so it was not accepted or copied."
   },
   "game_launched": false
 }

@@ -91,13 +91,7 @@ def main():
             'Native calls listed in lexical order are not a runtime trace; conditionals, indirect calls and external APIs need separate coverage.',
             'Owner presence does not prove behavior, backend integration or that the linker retained the owner in the EXE.',
             'No original or restored host was run; no end-to-end native replay was performed.'
-        ], reference_comparison=dict(
-            commit='a012b1a137b1d5307a2382bfea8efacbbc8dbe43',
-            urls=['a reference implementation',
-                  'a reference implementation'],
-            observations=['Reference corroborates settings/text/assets/model ordering and early game_state_init.',
-                          'Reference app_startup uses a no-display platform setup and adds external config loading; it is not a 1:1 WinMain replacement.'],
-            implementation_copied=False))
+        ])
     path = EVIDENCE / 'application-startup-audit.json'
     path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(dict(status=report['status'], stages=len(rows),

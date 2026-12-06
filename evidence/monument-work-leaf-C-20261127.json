@@ -326,7 +326,7 @@
     },
     {
       "path": "evidence/typed-leaf-imports-20261121-y.json",
-      "sha256": "f9095edf9e7e1aef2d7666c53bd64fe470ce4f5896da9954d4e9f95cad2baef3"
+      "sha256": "dafae851c7ca58142615bd579e6bc4350a7ab78a07b7ec25fdc80df594ac64ca"
     }
   ],
   "old_project_sources_inspected": [
@@ -417,7 +417,7 @@
     "typed-leaf-imports-20261121-n.json": "8049c33333f1232051094703d24c871a04ad99dd3df052c90d5d12260fd0bee1",
     "typed-leaf-imports-20261121-u.json": "9b8af202f57987d0985764f7ec5dec98836df401f6023fb674c7f90ced43ffff",
     "typed-leaf-imports-20261121-w.json": "3d5f20b8ef7813973e7f59dcb3dca88c153299c8dfed3a8717a0a046b19b1627",
-    "typed-leaf-imports-20261121-y.json": "f9095edf9e7e1aef2d7666c53bd64fe470ce4f5896da9954d4e9f95cad2baef3"
+    "typed-leaf-imports-20261121-y.json": "dafae851c7ca58142615bd579e6bc4350a7ab78a07b7ec25fdc80df594ac64ca"
   },
   "remaining": [
     "Continue remaining zero-call Native functions before parent cohorts.",

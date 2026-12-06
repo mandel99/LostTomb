@@ -1,20 +1,6 @@
 {
   "schema": "pharaoh-startup-menu-investigation-v1",
   "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
-  "reference": {
-    "repository": "reference/reference",
-    "commit": "a012b1a137b1d5307a2382bfea8efacbbc8dbe43",
-    "file": "src/app/startup.c",
-    "url": "a reference implementation",
-    "observed_pattern": [
-      "load configuration beside the program and run static initializers",
-      "load settings and text, then initialize language/default names",
-      "initialize platform display state, then game data and models",
-      "initialize sound and runtime state, geometry, sidebar, initial window and redraw",
-      "measure performance after initialization"
-    ],
-    "use": "Sequence and subsystem comparison only; no reference implementation copied."
-  },
   "exe_startup": {
     "entry": "0x00562FEA",
     "application_startup": "0x00413ED0",

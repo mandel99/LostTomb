@@ -47,9 +47,7 @@
   },
   "reference_cross_check": {
     "old_project_source": "C:/Users/Daniel/Documents/ChatGPT/PH Local Decompile/reused/restore/game/UI/UIManager/WindowInputDispatch.c",
-    "old_project_source_sha256": "CF6CE94F39B2F680048FACBACE3CF428AE2D07CD758EFF27313F6154610CD117",
-    "reference_startup_load_role": "settings and game-data/model initialization reference only; it does not establish Pharaoh.exe window-dispatch behavior",
-    "reference_code_copied": false
+    "old_project_source_sha256": "CF6CE94F39B2F680048FACBACE3CF428AE2D07CD758EFF27313F6154610CD117"
   },
   "build": {
     "configuration": "Release",

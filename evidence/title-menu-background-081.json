@@ -54,13 +54,6 @@
     "cmake_listed": true,
     "raw_addresses_or_legacy_bridges": false
   },
-  "reference_comparison": {
-    "repository": "reference/reference",
-    "commit": "a012b1a137b1d5307a2382bfea8efacbbc8dbe43",
-    "source_consulted": "src/app/startup.c, src/app/play.c, src/game/game/run.c, src/game/game/startup_load.c, and src/game/window/main_menu.c",
-    "role": "Architectural comparison only: reference separates startup preparation, host loop/frame, and menu handlers. No reference source or helper implementation was copied; Pharaoh EXE evidence determines behavior.",
-    "code_copied": false
-  },
   "verification": {
     "strict_release_build": "passed after narrowly suppressing MSVC C4200 only around the C flexible-array member declaration in sound_file_table.h",
     "library_sha256": "FC03408360A5679200D0478261FE805104AE1AE1CF702247E109A65EE5AB6572",

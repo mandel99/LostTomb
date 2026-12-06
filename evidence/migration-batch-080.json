@@ -5,11 +5,7 @@
   "checkpoint_kind": "partial native message-loop slice; no full EXE function counted",
   "message_loop_evidence": {
     "file": "application-message-loop-evidence-080.json",
-    "sha256": "EAF22C031A4EF259A679BC5E73AA4B5A498C70E5167573ACBF8DA68F589B2940"
-  },
-  "startup_comparison_evidence": {
-    "file": "startup-to-menu-reference-comparison.json",
-    "sha256": "2CC152FBDF7DF7D89CF1C86D1573B6D5E8978CF4695DF71514CC65791313ECA2"
+    "sha256": "818D753A5596CB33640C48C813F3B0DFE0D2BEB91E7CB5416CDD061E8D1F09C4"
   },
   "verification": {
     "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",

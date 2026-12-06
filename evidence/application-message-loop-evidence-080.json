@@ -33,8 +33,7 @@
     "host_connected": false
   },
   "old_project_search": {
-    "result": "No complete clean application message-loop owner was found. Existing MenuKeyboardModalPlatform.c and VideoPlatformWin32.c only wrap Win32 message operations for other paths.",
-    "reference_code_copied": false
+    "result": "No complete clean application message-loop owner was found. Existing MenuKeyboardModalPlatform.c and VideoPlatformWin32.c only wrap Win32 message operations for other paths."
   },
   "build": {
     "configuration": "Release",

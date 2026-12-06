@@ -1,28 +1,5 @@
 # Startup through the title menu
 
-## Reference boundary
-
-reference at pinned commit `a012b1a` was inspected across
-[`app/startup.c`](a reference implementation),
-[`app/play.c`](a reference implementation),
-[`game/run.c`](a reference implementation),
-[`game/startup_load.c`](a reference implementation),
-and [`window/main_menu.c`](a reference implementation).
-The reference separates preparation, host creation, repeated frame/tick work,
-and menu window handlers. It is an architectural comparison only: no source
-code or helper implementation was copied. Pharaoh's pinned EXE and its REA
-evidence remain authoritative for call order, failure handling, windows, and
-video transitions.
-
-reference's visible flow is split across files: `app_startup()` loads
-configuration/text and game models, initializes runtime state, sets window
-`0x44`, and measures speed; `play_run()` creates the host display, starts its
-video path, and loops over host tick/frame callbacks; `game_run_frame()` updates
-the mouse, dispatches background and foreground drawing around layout refresh,
-dispatches input, and presents. `window/main_menu.c` contains handlers for the
-title/front menu and the in-game menu. These boundaries help locate analogous
-phases; they do not establish Pharaoh EXE behavior.
-
 ## Pinned executable sequence
 
 The authority is `Pharaoh.exe` SHA-256
@@ -86,8 +63,7 @@ message/frame loop then runs the Smacker windows in order:
 `0x44 → 0x40 → 0x41 → 0x3C`. The `0x3C` logo screen draws its localized prompt
 (the visible “Click to start” text) and a left- or right-button release
 advances to title/front menu window `0`. The in-game menu at `0x30` remains a
-separate path. reference's SDL host loop or its menu handlers are not
-substitutes for these EXE-specific stages.
+separate path.
 
 The supplied address map also identifies digital sound initialization at
 `0x0055E6C4`. The clean library now owns it and its three native helpers at

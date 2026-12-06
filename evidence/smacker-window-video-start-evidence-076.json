@@ -21,6 +21,5 @@
     "redraw_requested": "one-byte destination"
   },
   "dependency_boundary": "The clean function directly calls the typed 0x00538E30 owner. SmackW32/media operations remain explicit dependencies of that owner; this translation does not stub them or claim the frame/input dispatcher is complete.",
-  "reference_code_copied": false,
   "game_launched": false
 }

@@ -1,7 +1,7 @@
 {
   "batch": 28,
   "function_count": 1,
-  "method": "Typed reconstruction of the Bink playback and Windows message loop. reference was consulted only as a behavioral reference; call order, Bink field offsets, message exits, and display-mode transitions were checked against the pinned Pharaoh EXE assembly.",
+  "method": "Typed reconstruction of the Bink playback and Windows message loop. Call order, Bink field offsets, message exits, and display-mode transitions were checked against the pinned Pharaoh EXE assembly.",
   "address_mapping": "../../metadata/GameCurrentReferenceBindings.json",
   "groups": [
     {

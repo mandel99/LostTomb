@@ -1,7 +1,7 @@
 {
   "schema": "losttomb.typed-leaf-imports.v1",
   "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
-  "verification": "Live Ghidra reports zero callees for every entry. Complete decompilation and native disassembly were checked for widths, bounds, strides and logical result consumption; prior C supplied names/layout clues only and reference-derived bodies were not reused.",
+  "verification": "Live Ghidra reports zero callees for every entry. Complete decompilation and native disassembly were checked for widths, bounds, strides and logical result consumption; prior C supplied names/layout clues only.",
   "functions": [
     {"address":"0x00404330","name":"pharaoh_native_fill_ones_00404330","source":"game/core/static_objects.c"},
     {"address":"0x00426090","name":"pharaoh_menu_bar_activate","source":"game/ui/window_state_actions.c"},

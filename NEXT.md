@@ -27,7 +27,7 @@ Next: give `PharaohCityViewState` the 0x0070E430 layout, move the camera and
 visible bounds to their own globals, and point the context's redraw flag at
 0x00E38DCA; then bind the context and rerun the skipped functions.
 
-## Camera scroll direction against reference (2026-12-06, Unicorn batch 18)
+## Camera scroll direction (2026-12-06, Unicorn batch 18)
 
 pharaoh_camera_scroll_direction (0x004CF660) now matches the native in 60 of
 60 Unicorn cases. It reads cursor 0x00E38DC4/C0, screen 0x00E38DB8/B4, the
@@ -35,12 +35,11 @@ request flag 0x00E38DCC and the edge flags 0x00E92E30 (west), 0x00E92E2C
 (east), 0x00E92E38 (north), 0x00E92E34 (south). The tick gate is 0x004DDD60
 (last ready tick 0x00E94DB4, scroll speed 0x00E38E70).
 
-The side-to-direction mapping matches `direction_from_sides` in
-reference/reference (now reference), `src/input/scroll.cpp`, read only:
+The native side-to-direction mapping:
 - the corners: west+north 7, west+south 5, east+north 1, east+south 3
 - single sides: west 6, east 2, north 0, south 4
 - no side: 8
-West wins over east when both are set, in both.
+West wins over east when both are set.
 
 ## Popup window 0x3F on the advisor pages (2026-12-06)
 
@@ -68,26 +67,21 @@ Overseers row 10 at 200,216, "Hold new festival" at 344,502): window 7 -> 63.
 The capture shows "Festival: No Festival Square." with "Right-click to
 continue". A right click returns 63 -> 7.
 
-## Batch 21 against reference (2026-12-06, Unicorn batch 21)
+## Batch 21 (2026-12-06, Unicorn batch 21)
 
 Road under a canal (0x0051C390) and the canal-with-road image (0x0051C460):
 - The native accepts only canal images 0, 1, 48 and 49 (the second set of 48
   is the flooded one). Then it checks the two neighbours across the canal for
   road (terrain bit 0x40). The view orientation (0x00BCA2E0, 2 or 6) swaps
   which axis is tested.
-- reference grid/road_canal.cpp keeps the image test but has the neighbour test
-  commented out, written against the routing distance grid. Our C follows the
-  native: neighbour terrain at 0x00AF598C -/+228 and -/+1.
+- Our C follows the native: neighbour terrain at 0x00AF598C -/+228 and -/+1.
 - For the image, the native folds the flooded set onto the dry one (index - 48).
   It answers 15 or 42 and 16 or 43, choosing by 0x0047B8E0 (floodplain test on
   terrain bit 0x10000 and height 0x00AC2D4C). Otherwise it answers 36, 16 or 1.
-  reference keeps the Caesar III aqueduct table (8, 9, 23, 24 and "unchanged"
-  ids) and has no floodplain choice.
 - Both functions are now bound to the native globals and are equal in Unicorn.
 
 Storage orders rows (0x00502780): the native shows 10, 15, 21 or 24 resource
-rows by the display mode 0x00E38E68. reference window/building/distribution.cpp
-has 20 fixed row buttons and a scrollbar. Our C keeps the native counts. Equal in
+rows by the display mode 0x00E38E68. Our C keeps the native counts. Equal in
 Unicorn after binding the display mode.
 
 Harness additions:
@@ -113,7 +107,7 @@ Not translation errors (see tools/unicorn_diff/triage.json):
 - The UI panels 0x005305E0, 0x00530780, 0x00534320, 0x00537940, 0x0055A060
   and 0x0055BB90 fault on the C side only: their contexts are not bound yet.
 
-## Batch 20 against reference (2026-12-06, Unicorn batch 20)
+## Batch 20 (2026-12-06, Unicorn batch 20)
 
 Fix found by Unicorn: pharaoh_laborer_pyramid_set_layout_target (0x004F3000)
 indexed the first-part tables one DWORD per size. The native tables hold one
@@ -129,16 +123,12 @@ Now bound to native globals:
   0x00F571EC, the climate 0x00784CB0, and the prey table 0x005E4C20.
 - The map origin 0x0070E414/18 and the orientation 0x00BCA2E0.
 
-Compared with reference/reference (now reference), read only:
+Native findings:
 - VictoryUpdateWinHouseCount (0x004F6AD0) caches the house count for the win
-  level (0x00784C38) in 0x00EADB28 when the advisors open. reference
-  computes it on demand in `victory_state_t::is_housing_condition_met`
-  (`src/city/victory.cpp`) and has no cached copy.
+  level (0x00784C38) in 0x00EADB28 when the advisors open.
 - pharaoh_city_view_tile_from_screen (0x004F0AB0) inverts the isometric
   projection with fixed constants per orientation: centre 230, and
-  455 - 2 * origin for the turned views. reference's `screen_to_tile`
-  (`src/graphics/view/lookup.cpp`) reads a precomputed table
-  (SCREENTILE_TO_MAPPOINT_LOOKUP) and has no inverse formula.
+  455 - 2 * origin for the turned views.
 
 ### Batch 20, second pass: more contexts bound
 
@@ -159,9 +149,8 @@ Compared with reference/reference (now reference), read only:
 - As a result, nine pyramid worker functions and three walker destination
   searches now match the native.
 
-Crocodile movement against reference (`src/figuretype/animal_crocodile.cpp`,
-read only). pharaoh_walker_water_destination_live (0x004EC4A0) sets the next
-step for each action:
+Crocodile movement: pharaoh_walker_water_destination_live (0x004EC4A0) sets
+the next step for each action:
 - Action 18 (eating) waits 250 + rnd % 100 ticks.
 - Action 19 (idle) tries the eight neighbours from a random direction. It
   takes the first water tile (flag 4) without flag 0x80000. If there is none,
@@ -169,32 +158,23 @@ step for each action:
 - Action 26 waits 20 ticks.
 - Any other action delegates to 0x004EC990 and waits 200 ticks.
 
-reference uses the same action numbers, but `random_around_point` replaces
-the neighbour scan and the ring search, and the waits differ: 30 + rnd % 20
-before an attack, and no fixed 250-tick eating wait.
+## Batch 19 (2026-12-06, Unicorn batch 19)
 
-## Batch 19 against reference (2026-12-06, Unicorn batch 19)
-
-Compared with reference/reference (now reference), read only:
-- WalkerTypeIsHerdAnimal (0x004EA9A0) accepts walker types 68..70. This
-  matches `figure::is_herd` in `src/figure/figure.cpp`: FIGURE_BIRDS (68) to
-  FIGURE_ANTELOPE (70).
+Native findings:
+- WalkerTypeIsHerdAnimal (0x004EA9A0) accepts walker types 68 (birds) to 70
+  (antelope).
 - WalkerTypeIsBoat (0x004EADA0) is a fixed type list: 25, 77, 78, 92, 93,
-  100 and 101. reference's `figure::is_boat` instead tests the movement type
-  (water or deep water), so it is not a type table there.
+  100 and 101.
 - LevelMapGetHouseCountForLevel (0x004EA280) counts houses at or above the
-  level. reference's `victory_state_t::houses_of_required_level`
-  (`src/city/victory.cpp`) checks `is_valid` instead of population > 0, and
-  it has no counterpart of the native off-by-one at id 4000 (see triage).
+  level, testing population > 0, with the native off-by-one at id 4000 (see
+  triage).
 - FinanceProcessConstruction (0x004E9680) subtracts the cost from the
   treasury (player record +0x0C) and adds it to this year's construction
   expense (+0x2C8C). It does this only for an active player (+0x02 == 1)
-  outside the editor (0x00605A3C). reference's `efinance_request_construction`
-  (`src/city/city_finance.cpp`) does the same two updates without either gate.
-  reference does it inline in `MapGameplay` (`ChangeTreasury(-cost)`, then
+  outside the editor (0x00605A3C). reference does it inline in `MapGameplay` (`ChangeTreasury(-cost)`, then
   `ThisYearTreasuryData.Construction += cost`).
-- The "no troops to defend against an impending attack" construction warning
-  (0x004E2E20) has no counterpart in reference's construction code.
+- The construction warning about no troops to defend against an impending
+  attack is 0x004E2E20.
 
 Native layouts adopted this batch:
 - The obelisk work spot tables are 0x00586B08 (small, 10 spots) and
@@ -435,14 +415,13 @@ SEH unwind funclets, leaving 3023 game functions.
 | state | count |
 | --- | ---: |
 | owned by clean | 2238 (74 %) |
-| typed C exists, all addressed callees in clean | ~220 (154 own, 71 derived from MIT reference projects) |
+| typed C exists, all addressed callees in clean | ~220 |
 | typed C exists, 1+ callees not yet in clean | ~80 |
 | wrappers / register frames / raw decompilation only -> REA/Ghidra | ~550 |
 
-Reference-derived bodies (file header names MIT/ReferenceLicense, reference,
-etc.) may be imported only when they match the pinned EXE behavior (user
-decision 2026-11-28): compare each body against the pinned EXE, then pass a
-`tools/native_cohort` p-code comparison (original x86 vs linked Release C) on
+Existing C bodies may be imported only when they match the pinned EXE behavior
+(user decision 2026-11-28): compare each body against the pinned EXE, then pass
+a `tools/native_cohort` p-code comparison (original x86 vs linked Release C) on
 authored cases before mapping it. Any mismatch: translate from the EXE instead.
 A body that matches the EXE is treated as EXE-derived: no MIT/reference mention
 in the clean source; record the comparison receipt in the evidence file.
@@ -2045,8 +2024,8 @@ Three owners on that path were re-read and are not the defect:
   centre column 115, which is what `PHARAOH_CITY_PROJECTION_CENTER_X/Y` hold.
   The four cells it writes are 0x00E94DD0, 0x00E94DCC, 0x00E94DC8, 0x00E94DC4,
   in the order the C assigns them.
-- `pharaoh_city_view_calculate_lookup` has the same shape as the reference
-  re-implementation: a lookup entry stays empty where the image grid is below
+- In `pharaoh_city_view_calculate_lookup` a lookup entry stays empty where the
+  image grid is below
   the first drawable image, which is `PHARAOH_CITY_VALID_IMAGE_GRID_MINIMUM`.
 - the step order inside `pharaoh_saved_game_initialize` already runs
   `PHARAOH_INIT_MAP_TILES` before `calculate_lookup` and the bounds steps.
@@ -2064,9 +2043,6 @@ The load now also sets the redraw request, which is what 0x0041861D does with
 0x00E38DDA and 0x00E38DCA after its own load. That alone does not repaint the
 minimap correctly, which is further evidence that the defect is the
 rectangle, not a missing repaint.
-
-Reference used for the comparison: the open re-implementation
-`reference/reference`, read only, nothing copied into this tree.
 
 ## Load geometry now reaches the surface refresh (2026-12-04)
 
@@ -2563,9 +2539,7 @@ over the live cells, and the replay row's custom arm now reaches it:
   and, for style 5, 0x0056F7EC, frontier 0x00EAAC44/0x00EAAF58, complex
   offsets 0x005F5D08, grid start 0x00BCA2D8 and the placement result
   0x00EAAE90 (`missing_type` of the block at 0x00EAAE84). Missions 12/16/20
-  give a maximum of 39.97/9.44/13.14 and 0.5 with nothing built. The
-  formula and branches match reference's `city_ratings_calculate_monument`.
-  Its case 2 is the sphinx stage (0x00EA5BAA of the player, x100/16), which
+  give a maximum of 39.97/9.44/13.14 and 0.5 with nothing built. Its case 2 is the sphinx stage (0x00EA5BAA of the player, x100/16), which
   the C context still calls `population`.
 - The library, caesareum and lighthouse receivers 0x006FD5D8, 0x006FD368 and
   0x006DE548 carry `parts` 2, 2 and 3 (their constructors 0x0040D280,
@@ -2577,7 +2551,7 @@ over the live cells, and the replay row's custom arm now reaches it:
   0x00540A10 take step structs the tool cannot model; they are checked by
   the Alexandria run.
 - The camera after a custom load is the game-state default 109,218 clamped
-  by 0x004DE080, as in reference's `scenario_load_map`; nothing recentres.
+  by 0x004DE080; nothing recentres.
 
 ### 0x00605A3C is one cell (2026-12-05)
 

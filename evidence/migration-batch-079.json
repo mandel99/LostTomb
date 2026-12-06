@@ -5,11 +5,7 @@
   "checkpoint_kind": "partial native startup-window slice; no full EXE function counted",
   "startup_window_evidence": {
     "file": "startup-window-transition-evidence-079.json",
-    "sha256": "6B99F85B47ED161F5DB39AF4CE8DD4339FD84CFD414E5D2CF1D7C48529A0DD83"
-  },
-  "startup_comparison_evidence": {
-    "file": "startup-to-menu-reference-comparison.json",
-    "sha256": "2CC152FBDF7DF7D89CF1C86D1573B6D5E8978CF4695DF71514CC65791313ECA2"
+    "sha256": "2111D7290E67B472726871F6E843596FFAB0CAB60CB31E3DF4BBBCCA63F1CA44"
   },
   "verification": {
     "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",

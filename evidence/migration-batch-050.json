@@ -1,7 +1,7 @@
 {
   "batch": 50,
   "function_count": 2,
-  "method": "Translated both map-ring owners from cached Ghidra output and pinned-EXE data. Ring coordinates are typed constants generated from retained REA byte Evidence; no reference implementation is used.",
+  "method": "Translated both map-ring owners from cached Ghidra output and pinned-EXE data. Ring coordinates are typed constants generated from retained REA byte Evidence.",
   "groups": [
     {
       "addresses": ["0x0046F8D0"],

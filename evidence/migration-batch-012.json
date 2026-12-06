@@ -8,5 +8,5 @@
     {"previous_source":"Source/UI/PoliticalOverseer/Actions.c","previous_source_sha256":"7c2015c4f102cdfca0c6d679c68992abc79aab028fe9197e78e148f16d5c9cec","new_source":"game/ui/political_actions.c","addresses":["0x00402340","0x0040AE10","0x0040AF30","0x0040B140","0x0040B1C0"]}
   ],
   "verification":{"release_compile":"passed with MSVC /W4 /WX","behavioral_tests_added":0,"behavioral_tests_run":false,"reason":"Existing mapped C migrated to typed records and explicit effect callbacks.","library_sha256":"7653855c9dbbe73cc94ffb35036abb4bc25727ab8605c021814e273bf8edc992"},
-  "source_policy":{"reference_used":false,"audit":"No reference references found in restore/clean, restore/Source, or restore/metadata non-JSON sources."}
+  "source_policy":{"audit":"No external references found in restore/clean, restore/Source, or restore/metadata non-JSON sources."}
 }

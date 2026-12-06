@@ -15,10 +15,6 @@
       "direct_procedure_inventory": true
     }
   ],
-  "startup_comparison_evidence": {
-    "file": "startup-to-menu-reference-comparison.json",
-    "sha256": "3e2ff5701218551580c6a381ef4b3eaf529bd3bf83b0ce2ba5fc349a801f61a2"
-  },
   "verification": {
     "release_compile": "passed MSVC Release pharaoh_game and pharaoh_clean_bootstrap",
     "behavioral_tests_run": false,

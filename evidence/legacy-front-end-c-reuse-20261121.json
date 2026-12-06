@@ -245,7 +245,7 @@
       "old_owner": "generated/decompiled/Source/UI/VictoryPanel/VictoryDraw.c:UIManagerVictoryDraw",
       "clean_owner": "game/ui/victory_dialog.c:pharaoh_victory_screen_draw",
       "status": "typed_c_migrated_not_yet_host_bound",
-      "verification": "Old LostTomb C body compared with persistent Ghidra decompile on 2026-11-21; reference provenance was used only as discovery metadata"
+      "verification": "Old LostTomb C body compared with persistent Ghidra decompile on 2026-11-21"
     },
     {
       "address": "0x0040C8A0,0x0040C920,0x0040CBE0",

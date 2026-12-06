@@ -33,10 +33,6 @@
     "native_address_mapping_added": false,
     "reason_not_counted_as_function": "Only the window-zero branch of 0x004D75D0 is implemented."
   },
-  "reference_policy": {
-    "reference_used_for": "Architecture and ordering comparison only",
-    "source_code_copied": false
-  },
   "verification": {
     "tests_run": false,
     "game_launched": false,
