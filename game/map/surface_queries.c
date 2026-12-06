@@ -42,14 +42,15 @@ static int32_t map_area_test(const PharaohMapTerrainView *map,
 {
     int32_t left, top, right, bottom;
     area_bounds(map, x, y, size, radius, &left, &top, &right, &bottom);
-    cursor->offset = map->origin + top * PHARAOH_MAP_GRID_WIDTH + left;
-    for (cursor->y = top; cursor->y <= bottom; ++cursor->y) {
-        for (cursor->x = left; cursor->x <= right; ++cursor->x) {
-            const int32_t present = (map->terrain[cursor->offset] & mask) != 0;
+    /* The native keeps this offset in a register; 0x00BC9768 is untouched. */
+    int32_t offset = map->origin + top * PHARAOH_MAP_GRID_WIDTH + left;
+    for ((*cursor->y) = top; (*cursor->y) <= bottom; ++(*cursor->y)) {
+        for ((*cursor->x) = left; (*cursor->x) <= right; ++(*cursor->x)) {
+            const int32_t present = (map->terrain[offset] & mask) != 0;
             if (present != require_all) return require_all ? 0 : 1;
-            ++cursor->offset;
+            ++offset;
         }
-        cursor->offset += PHARAOH_MAP_GRID_WIDTH - (right - left + 1);
+        offset += PHARAOH_MAP_GRID_WIDTH - (right - left + 1);
     }
     return require_all ? 1 : 0;
 }
@@ -207,13 +208,13 @@ int32_t pharaoh_map_find_free_terrain(const PharaohMapTerrainView *map,int32_t x
 {
     int32_t left,top,right,bottom;
     area_bounds(map,x,y,size,radius,&left,&top,&right,&bottom);
-    cursor->offset=map->origin+top*228+left;
-    for(cursor->y=top;cursor->y<=bottom;++cursor->y){
-        for(cursor->x=left;cursor->x<=right;++cursor->x){
-            if(cursor->offset!=excluded && !map->terrain[cursor->offset])return 1;
-            ++cursor->offset;
+    int32_t offset=map->origin+top*228+left; /* register; 0x00BC9768 untouched */
+    for((*cursor->y)=top;(*cursor->y)<=bottom;++(*cursor->y)){
+        for((*cursor->x)=left;(*cursor->x)<=right;++(*cursor->x)){
+            if(offset!=excluded && !map->terrain[offset])return 1;
+            ++offset;
         }
-        cursor->offset+=228-(right-left+1);
+        offset+=228-(right-left+1);
     }
     return 0;
 }

@@ -4,10 +4,11 @@
 #include <stdbool.h>
 #include "pharaoh/map/tile_adjacency.h"
 
+/* The native area scans leave their position in three globals. */
 typedef struct PharaohMapAreaCursor {
-    int32_t x;
-    int32_t y;
-    int32_t offset;
+    int32_t *x;      /* 0x00D3B4E4 */
+    int32_t *y;      /* 0x00D3B4E0 */
+    int32_t *offset; /* 0x00BC9768 */
 } PharaohMapAreaCursor;
 uint8_t pharaoh_map_sweep_has_passed(int32_t countdown,int32_t sweep_start,int32_t column);
 int32_t pharaoh_map_road_canal_crossing_image(uint32_t unused_grid_offset,int32_t image_offset);

@@ -18,10 +18,9 @@ static int housing_cell_allowed(const PharaohHousingConstructionContext *c,
 
 static int nearby_road(PharaohMapSurfaceContext *s, int32_t x, int32_t y)
 {
-    PharaohMapAreaCursor cursor={*s->area_x,*s->area_y,0};
+    PharaohMapAreaCursor cursor={s->area_x,s->area_y,s->area_offset};
     const int32_t result=pharaoh_map_terrain_exists_in_area_with(
         s->map,x,y,1,2,0x40,&cursor);
-    *s->area_x=cursor.x; *s->area_y=cursor.y;
     return result!=0;
 }
 

@@ -40,19 +40,17 @@ static int32_t area_exists(const PharaohConstructionCommitContext *c,
     int32_t x,int32_t y,int32_t size,int32_t radius,uint32_t mask)
 {
     PharaohMapSurfaceContext *s=c->allocation->surface;
-    PharaohMapAreaCursor cursor={*s->area_x,*s->area_y,0};
+    PharaohMapAreaCursor cursor={s->area_x,s->area_y,s->area_offset};
     const int32_t result=pharaoh_map_terrain_exists_in_area_with(
-        s->map,x,y,size,radius,mask,&cursor);
-    *s->area_x=cursor.x;*s->area_y=cursor.y;return result;
+        s->map,x,y,size,radius,mask,&cursor);return result;
 }
 static int32_t area_all(const PharaohConstructionCommitContext *c,
     int32_t x,int32_t y,int32_t size,int32_t radius,uint32_t mask)
 {
     PharaohMapSurfaceContext *s=c->allocation->surface;
-    PharaohMapAreaCursor cursor={*s->area_x,*s->area_y,0};
+    PharaohMapAreaCursor cursor={s->area_x,s->area_y,s->area_offset};
     const int32_t result=pharaoh_map_terrain_all_in_area_are(
-        s->map,x,y,size,radius,mask,&cursor);
-    *s->area_x=cursor.x;*s->area_y=cursor.y;return result;
+        s->map,x,y,size,radius,mask,&cursor);return result;
 }
 static uint32_t actual_rule(uint32_t terrain,void *data)
 {return (*(const PharaohConstructionTerrainRule *)data)(terrain);}

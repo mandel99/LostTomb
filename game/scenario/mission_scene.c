@@ -54,7 +54,7 @@ struct PharaohMissionScene {
     int16_t undo_ids[525];
     uint32_t undo_count,undo_available;
     uint32_t current_tile,adjacent[8],channels_pending,placement_failed,snapshot_calls;
-    int32_t scan_x,scan_y,area_x,area_y,preview_count;
+    int32_t scan_x,scan_y,area_x,area_y,area_offset,preview_count;
     int32_t preview_offsets[1][2]; /*count remains0 for this mission-only owner*/
     int32_t row_x_start[SCENE_ROWS],row_x_end[SCENE_ROWS],row_start[SCENE_ROWS];
     void *custom_setup_user;
@@ -390,7 +390,7 @@ static void configure(PharaohMissionScene *r)
         .exit_x=r->saved.destinations[124],.exit_y=r->saved.destinations[125],
         .entry_tile=r->saved.destinations[132],.exit_tile=r->saved.destinations[133],
         .row_x_start=r->row_x_start,.row_x_end=r->row_x_end,.row_start_offset=r->row_start,
-        .area_x=&r->area_x,.area_y=&r->area_y,.channels_refresh_pending=&r->channels_pending,
+        .area_x=&r->area_x,.area_y=&r->area_y,.area_offset=&r->area_offset,.channels_refresh_pending=&r->channels_pending,
         .current_tile=&r->current_tile,.adjacent=r->adjacent,.scan_x=&r->scan_x,.scan_y=&r->scan_y,
         .climate=(const int16_t *)(const void *)&r->current_climate,
         .water_revalidation_pending=&r->water_revalidation,.blocked_grid=v->walker_ids,

@@ -399,10 +399,13 @@ int32_t pharaoh_map_spiral_callback_search(
     }
 }
 
+/* Returns nonzero when the native search stops on this tile; *result is
+   its return value (kind_count + 1 for terrain may itself be 0). */
 static int32_t ring_search_actor_state_tile(
     const PharaohMapRingActorSearch *state, int32_t x, int32_t y,
     int32_t kind_count, const uint32_t *kinds, uint32_t flag_mask,
-    int32_t excluded_actor, uint32_t action_state, int32_t check_terrain)
+    int32_t excluded_actor, uint32_t action_state, int32_t check_terrain,
+    int32_t *result)
 {
     const uint32_t tile = *state->search_tile;
     if (x < 0 || y < 0 || x >= state->width || y >= state->height) return 0;
@@ -412,13 +415,19 @@ static int32_t ring_search_actor_state_tile(
             const PharaohWalkerQueryRecord *walker = &state->walkers[actor];
             if ((uint32_t)walker->type == kinds[kind_index] &&
                 actor != excluded_actor &&
-                (uint32_t)walker->action_state == action_state) return actor;
+                (uint32_t)walker->action_state == action_state) {
+                *result = actor;
+                return 1;
+            }
             actor = walker->next_walker_id_on_same_tile;
         }
     }
     if (check_terrain != 0 &&
         (state->tile_flags[tile] & 0x80000u) == 0u &&
-        (state->tile_flags[tile] & flag_mask) != 0u) return kind_count + 1;
+        (state->tile_flags[tile] & flag_mask) != 0u) {
+        *result = (int32_t)((uint32_t)kind_count + 1u);
+        return 1;
+    }
     return 0;
 }
 
@@ -438,39 +447,39 @@ int32_t pharaoh_map_ring_actor_state_search(
     *found_x = x;
     *found_y = y;
     for (;;) {
-        int32_t step, result;
+        int32_t step, result = 0;
         *state->search_tile = (uint32_t)ring_origin;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_actor_state_tile(state, *found_x, *found_y,
-                kind_count, kinds, flag_mask, excluded_actor, action_state, 1);
-            if (result != 0) return result;
+            if (ring_search_actor_state_tile(state, *found_x, *found_y,
+                kind_count, kinds, flag_mask, excluded_actor, action_state, 1,
+                &result)) return result;
             ++*state->search_tile;
             ++*found_x;
         }
         --*state->search_tile;
         --*found_x;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_actor_state_tile(state, *found_x, *found_y,
-                kind_count, kinds, flag_mask, excluded_actor, action_state, 0);
-            if (result != 0) return result;
+            if (ring_search_actor_state_tile(state, *found_x, *found_y,
+                kind_count, kinds, flag_mask, excluded_actor, action_state, 0,
+                &result)) return result;
             *state->search_tile += PHARAOH_MAP_GRID_WIDTH;
             ++*found_y;
         }
         *state->search_tile -= PHARAOH_MAP_GRID_WIDTH;
         --*global_result_y;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_actor_state_tile(state, *found_x, *found_y,
-                kind_count, kinds, flag_mask, excluded_actor, action_state, 0);
-            if (result != 0) return result;
+            if (ring_search_actor_state_tile(state, *found_x, *found_y,
+                kind_count, kinds, flag_mask, excluded_actor, action_state, 0,
+                &result)) return result;
             --*state->search_tile;
             --*found_x;
         }
         ++*state->search_tile;
         ++*found_x;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_actor_state_tile(state, *found_x, *found_y,
-                kind_count, kinds, flag_mask, excluded_actor, action_state, 0);
-            if (result != 0) return result;
+            if (ring_search_actor_state_tile(state, *found_x, *found_y,
+                kind_count, kinds, flag_mask, excluded_actor, action_state, 0,
+                &result)) return result;
             *state->search_tile -= PHARAOH_MAP_GRID_WIDTH;
             --*found_y;
         }
@@ -874,19 +883,19 @@ static void map_area_apply(PharaohMapTerrainView *map,
 {
     int32_t left, top, right, bottom, row, column;
     area_bounds(map, x, y, size, radius, &left, &top, &right, &bottom);
-    cursor->offset = map->origin + top * PHARAOH_MAP_GRID_WIDTH + left;
-    cursor->y = top;
+    (*cursor->offset) = map->origin + top * PHARAOH_MAP_GRID_WIDTH + left;
+    (*cursor->y) = top;
     if (top > bottom) return;
-    cursor->y = bottom + 1;
+    (*cursor->y) = bottom + 1;
     for (row = top; row <= bottom; ++row) {
-        cursor->x = left;
+        (*cursor->x) = left;
         for (column = left; column <= right; ++column) {
-            if (use_and) map->terrain[cursor->offset] &= mask;
-            else map->terrain[cursor->offset] |= mask;
-            ++cursor->offset;
-            ++cursor->x;
+            if (use_and) map->terrain[(*cursor->offset)] &= mask;
+            else map->terrain[(*cursor->offset)] |= mask;
+            ++(*cursor->offset);
+            ++(*cursor->x);
         }
-        cursor->offset += PHARAOH_MAP_GRID_WIDTH - (right - left + 1);
+        (*cursor->offset) += PHARAOH_MAP_GRID_WIDTH - (right - left + 1);
     }
 }
 

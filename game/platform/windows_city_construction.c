@@ -348,6 +348,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .backup=&m->undo,.cleared=v->canal_water,.routing=routing,
         .map_changed=&h->graphics.redraw_requested};
     /* Wall prices 705F94 and 7078E4 are the model rows 6 and 168. */
+    m->terrain_cursor=(PharaohMapAreaCursor){surface->area_x,surface->area_y,surface->area_offset};
     m->wall_tiles=(PharaohWallTilePlacementContext){.surface=surface,
         .placed_count=shared->placed_count,.upgrade_credit=&m->credit,
         .base_price=&h->building_models[6].cost,.first_upgrade_price=&h->building_models[168].cost};

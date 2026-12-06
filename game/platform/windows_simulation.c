@@ -1898,7 +1898,8 @@ static void lift_mark_terrain(void *data, int32_t x, int32_t y, int32_t size, in
     uint32_t bits)
 {
     PharaohWindowsSimulation *s = data;
-    PharaohMapAreaCursor cursor = {0};
+    PharaohMapAreaCursor cursor = {s->canals.surface->area_x, s->canals.surface->area_y,
+        s->canals.surface->area_offset};
     pharaoh_map_terrain_or_area(s->canals.surface->map, x, y, size, radius, bits, &cursor);
 }
 

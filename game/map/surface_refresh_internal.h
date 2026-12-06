@@ -18,9 +18,8 @@ static inline int32_t surface_rock_variant(PharaohMapSurfaceContext *c,uint32_t 
 static inline int32_t surface_terrain_near(PharaohMapSurfaceContext *c,int32_t x,int32_t y,
     int32_t size,int32_t radius,uint32_t mask)
 {
-    PharaohMapAreaCursor cursor={*c->area_x,*c->area_y,0};
+    PharaohMapAreaCursor cursor={c->area_x,c->area_y,c->area_offset};
     const int32_t result=pharaoh_map_terrain_exists_in_area_with(c->map,x,y,size,radius,mask,&cursor);
-    *c->area_x=cursor.x;*c->area_y=cursor.y;
     return result;
 }
 static inline int32_t surface_match(PharaohMapSurfaceContext *c,PharaohMapImageContextRecord *records,

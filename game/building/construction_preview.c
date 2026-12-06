@@ -5,11 +5,10 @@ static int32_t area_query(const PharaohConstructionPreviewContext *c,
     int32_t x,int32_t y,int32_t size,int32_t radius,uint32_t mask,uint8_t all)
 {
     PharaohMapSurfaceContext *s=c->commit->allocation->surface;
-    PharaohMapAreaCursor cursor={*s->area_x,*s->area_y,0};
+    PharaohMapAreaCursor cursor={s->area_x,s->area_y,s->area_offset};
     const int32_t result=all?pharaoh_map_terrain_all_in_area_are(
         s->map,x,y,size,radius,mask,&cursor):
         pharaoh_map_terrain_exists_in_area_with(s->map,x,y,size,radius,mask,&cursor);
-    *s->area_x=cursor.x;*s->area_y=cursor.y;
     return result;
 }
 static uint32_t rule_call(uint32_t terrain,void *data)

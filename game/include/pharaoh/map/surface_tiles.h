@@ -51,6 +51,7 @@ typedef struct PharaohMapSurfaceContext {
     const int32_t *row_x_start, *row_x_end, *row_start_offset; /* 0x00BC9F24 0x00BC9B94 0x00BC9804 */
     const int8_t *height_values; /* 0x00AC2D4C */
     int32_t *area_x, *area_y; /* 0x00D3B4E4 0x00D3B4E0 */
+    int32_t *area_offset; /* 0x00BC9768 */
     uint32_t *channels_refresh_pending; /* 0x00BCA328 */
     PharaohMapImageContextRecord *fault_context; /* 0x005CBEA8, 17 rows */
     /* Native terrain0x4000 wall tables; retain the earlier field aliases. */

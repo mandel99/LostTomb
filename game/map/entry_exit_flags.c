@@ -12,10 +12,9 @@ static void place_marker(PharaohMapSurfaceContext *c,int32_t x,int32_t y,int32_t
 {
     if(facing<0)return;
     const int32_t excluded=(int32_t)((uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x);
-    PharaohMapAreaCursor cursor={*c->area_x,*c->area_y,0};
+    PharaohMapAreaCursor cursor={c->area_x,c->area_y,c->area_offset};
     for(int32_t radius=1;radius<10;++radius){
         const int32_t found=pharaoh_map_find_free_terrain(c->map,x,y,1,radius,excluded,&cursor);
-        *c->area_x=cursor.x;*c->area_y=cursor.y;
         if(found)break;
     }
     *flag_x=*c->area_x;*flag_y=*c->area_y;
