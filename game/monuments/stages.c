@@ -258,11 +258,11 @@ void pharaoh_obelisk_count_assigned_walkers(int32_t walker_type,
 
 /* Complete C translation of Pharaoh.exe 0x00401AF0. */
 uint8_t pharaoh_monument_entrance_offset_6_minus_8(
-    const PharaohMonumentEntranceBuilding *buildings, int32_t building_id,
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     int32_t *x, int32_t *y)
 {
-    const PharaohMonumentEntranceBuilding *root =
-        &buildings[building_id - buildings[building_id].main_part_delta];
+    const PharaohBuildingTypeRecord *root =
+        &buildings[building_id - buildings[building_id].subtype];
     *x = root->x + 6;
     *y = root->y - 8;
     return 1;
@@ -270,18 +270,18 @@ uint8_t pharaoh_monument_entrance_offset_6_minus_8(
 
 /* Complete C translation of Pharaoh.exe 0x0040EB90. */
 uint8_t pharaoh_library_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohBuildingTypeRecord *buildings,
     const PharaohLibraryEntranceDefinition *definitions,
     int32_t building_id, int32_t *x, int32_t *y)
 {
-    const PharaohMonumentEntranceBuilding *building = &buildings[building_id];
-    if (building->stage < 3) {
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
+    if (building->monument_stage < 3) {
         const int32_t half =
-            definitions[building->main_part_delta].width / 2;
+            definitions[building->subtype].width / 2;
         *x = building->x + half;
         *y = building->y + half;
     } else {
-        building = &buildings[building_id - building->main_part_delta];
+        building = &buildings[building_id - building->subtype];
         *x = building->x + 3;
         *y = building->y + 11;
     }
@@ -300,12 +300,12 @@ uint8_t pharaoh_lighthouse_work_tile(
 
 /* Complete C translation of Pharaoh.exe 0x00417490. */
 uint8_t pharaoh_caesareum_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohBuildingTypeRecord *buildings,
     int32_t map_view_orientation, int32_t building_id,
     int32_t *x, int32_t *y)
 {
-    const PharaohMonumentEntranceBuilding *root =
-        &buildings[building_id - buildings[building_id].main_part_delta];
+    const PharaohBuildingTypeRecord *root =
+        &buildings[building_id - buildings[building_id].subtype];
     switch (map_view_orientation / 2) {
     case 0: *x = root->x + 8;  *y = root->y + 15; break;
     case 1: *x = root->x - 1;  *y = root->y + 8;  break;

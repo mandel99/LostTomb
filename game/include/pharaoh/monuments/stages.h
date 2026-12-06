@@ -121,16 +121,14 @@ typedef struct PharaohObeliskWorkSpot {
     int32_t initial_work_remaining;
 } PharaohObeliskWorkSpot;
 
-typedef struct PharaohMonumentEntranceBuilding {
-    int16_t x;
-    int16_t y;
-    int16_t main_part_delta;
-    int32_t stage;
-} PharaohMonumentEntranceBuilding;
-
+/* One 0x34-byte part definition of a monument object; the library object
+   0x006FD5D8 keeps them from +0x54. */
 typedef struct PharaohLibraryEntranceDefinition {
     int32_t width;
+    uint8_t reserved_04[0x30];
 } PharaohLibraryEntranceDefinition;
+_Static_assert(sizeof(PharaohLibraryEntranceDefinition) == 0x34,
+    "native monument part definition stride");
 
 typedef void (*PharaohMonumentImageFunction)(
     void *user_data, void *object, int32_t building_id);
@@ -284,17 +282,17 @@ void pharaoh_obelisk_count_assigned_walkers(int32_t walker_type,
     const PharaohObeliskWorkSpot *small_spots,
     const PharaohObeliskWorkSpot *large_spots);
 uint8_t pharaoh_monument_entrance_offset_6_minus_8(
-    const PharaohMonumentEntranceBuilding *buildings, int32_t building_id,
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     int32_t *x, int32_t *y);
 uint8_t pharaoh_library_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohBuildingTypeRecord *buildings,
     const PharaohLibraryEntranceDefinition *definitions,
     int32_t building_id, int32_t *x, int32_t *y);
 uint8_t pharaoh_lighthouse_work_tile(
     const PharaohBuildingTypeRecord *buildings,
     int32_t building_id, int32_t *x, int32_t *y);
 uint8_t pharaoh_caesareum_work_tile(
-    const PharaohMonumentEntranceBuilding *buildings,
+    const PharaohBuildingTypeRecord *buildings,
     int32_t map_view_orientation, int32_t building_id,
     int32_t *x, int32_t *y);
 void pharaoh_sphinx_count_assigned(
