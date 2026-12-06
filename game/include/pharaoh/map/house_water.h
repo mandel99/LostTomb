@@ -4,10 +4,13 @@
 #include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohMapHouseWaterContext {
-    const PharaohBuildingTypeRecord *buildings;
-    const int16_t *building_ids;
-    int32_t map_width, map_height, map_origin;
-    int32_t *result_x, *result_y;
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const int16_t *building_ids;  /* 0x00B4E6FC */
+    int32_t map_width;            /* 0x00BCA2D0 */
+    int32_t map_height;           /* 0x00BCA2D4 */
+    int32_t map_origin;           /* 0x00BCA2D8 */
+    int32_t *result_x;            /* 0x00D3B4E4 */
+    int32_t *result_y;            /* 0x00D3B4E0 */
 } PharaohMapHouseWaterContext;
 
 /* Complete native0047FD30 owner. Returns0 when a nearby occupied house lacks

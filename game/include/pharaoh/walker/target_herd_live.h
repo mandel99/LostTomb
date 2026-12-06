@@ -14,17 +14,17 @@ typedef struct PharaohWalkerTargetLive {
 } PharaohWalkerTargetLive;
 int32_t pharaoh_walker_check_target_live(const PharaohWalkerTargetLive *,int32_t); /* 00497CF0 */
 typedef struct PharaohHerdActionLive {
-    PharaohWalkerQueryRecord *walkers; /* BCD5F8 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     int16_t *slot_walkers;
     const PharaohMapRingActorSearch *search;
-    const uint32_t *approach_kinds; /* 005E4DF0, 3 */
-    const uint32_t *herd_kinds; /* 005E4DD0, 4 */
-    int32_t *search_result_y;
+    const uint32_t *approach_kinds; /* 0x005E4DF0, 3 */
+    const uint32_t *herd_kinds; /* 0x005E4DD0, 4 */
+    int32_t *search_result_y; /* [scratch] only the stubbed ring search receives it */
     PharaohRandomGeneratorContext random; /* values D3B364, pool D3B1C8, index D3B1C4 */
     PharaohCrtRandom *crt_random; /* 0x00604950 */
     void *user;
-    uint32_t (*milliseconds)(void *); /* timeGetTime */
-    uint8_t (*find_meeting_tile)(void *,int32_t,int32_t,int32_t,int32_t,int16_t *,int16_t *); /* 004EABF0 */
+    uint32_t (*milliseconds)(void *); /* timeGetTime, IAT 0x0056F22C */
+    uint8_t (*find_meeting_tile)(void *,int32_t,int32_t,int32_t,int32_t,int16_t *,int16_t *); /* 0x004EABF0 */
 } PharaohHerdActionLive;
 /* Native writes AL only; upper EAX requires a native ABI adapter if consumed. */
 uint8_t pharaoh_walker_herd_action_live(const PharaohHerdActionLive *,int32_t); /* 004EB000 */

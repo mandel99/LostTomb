@@ -27,15 +27,15 @@ typedef struct PharaohFormationUnitModel {
     uint8_t opaque_02[54];
 } PharaohFormationUnitModel;
 typedef struct PharaohFormationCountContext {
-    PharaohFormationCountRecord *formations; /* 50 recordsBCB9C8, stride144 */
-    PharaohWalkerQueryRecord *walkers; /* 2000 recordsBCD5F8, stride388 */
-    const PharaohFormationUnitModel *models; /* 7090D0, stride56 */
-    uint32_t *totals[4]; /* separate DWORDs D05630, D05634, D05638, D0563C */
-    int32_t *event_ids; /* scratchBCA45C, capacity49 */
-    uint8_t *event_flags; /* scratchBCA428, capacity49 */
-    uint8_t *player_counters; /* actualEA5ED5 + current player*49D8 */
-    PharaohScenarioEvent *events; /* 785D74, stride124 */
-    const int32_t *event_count; /* 785D70 */
+    PharaohFormationCountRecord *formations; /* 0x00BCB9C8, 50 records, stride 144 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, 2000 records, stride 388 */
+    const PharaohFormationUnitModel *models; /* 0x007090D0, stride 56 */
+    uint32_t *totals[4]; /* 0x00D05630 0x00D05634 0x00D05638 0x00D0563C */
+    int32_t *event_ids; /* 0x00BCA45C, capacity 49 */
+    uint8_t *event_flags; /* 0x00BCA428, capacity 49 */
+    uint8_t *player_counters; /* 0x00EA5ED5 + player*0x49D8 */
+    PharaohScenarioEvent *events; /* 0x00785D74, stride 124 */
+    const int32_t *event_count; /* 0x00785D70 */
 } PharaohFormationCountContext;
 
 /* Complete004B7C80. Borrow genuine shared native pools/counters. Retain

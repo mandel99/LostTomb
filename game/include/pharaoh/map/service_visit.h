@@ -11,12 +11,12 @@ enum {
 };
 
 typedef struct PharaohServiceVisitDecayState {
-    uint32_t *grid;
-    int32_t *counter;
-    int32_t row_count;
-    const int32_t *row_offsets;
-    const int32_t *row_start;
-    const int32_t *row_end;
+    uint32_t *grid;               /* 0x00978D9C */
+    int32_t *counter;             /* 0x00BCA344 */
+    int32_t row_count;            /* 0x00BCA2D4 */
+    const int32_t *row_offsets;   /* 0x00BC9804 */
+    const int32_t *row_start;     /* 0x00BC9F24 */
+    const int32_t *row_end;       /* 0x00BC9B94 */
 } PharaohServiceVisitDecayState;
 
 int32_t pharaoh_map_service_visit_get(
