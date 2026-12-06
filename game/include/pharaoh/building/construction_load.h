@@ -145,7 +145,7 @@ typedef struct PharaohConstructionLoadContext {
     const PharaohMonumentAnimationRegistry *animations;
     const PharaohMonumentAnimScript *animation_scripts;
     int32_t animation_script_count;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     PharaohConstructionCancelState *cancel;
     const PharaohConstructionLoadOperations *operations;
 } PharaohConstructionLoadContext;

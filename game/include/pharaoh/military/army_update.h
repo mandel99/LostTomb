@@ -171,7 +171,7 @@ typedef struct PharaohArmyUpdateContext {
     const int32_t *grid_origin;               /* 0x00BCA2D8 */
     const PharaohEditorTerrainKindContext *terrain_kind;
     const PharaohRandomGeneratorContext *random;
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
     PharaohWalkerCreateContext *walker_create;
     const PharaohArmyOperations *operations;
     void *user_data;

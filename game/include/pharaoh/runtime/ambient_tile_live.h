@@ -10,7 +10,7 @@ typedef struct PharaohAmbientTileLive {
     const PharaohBuildingTypeRecord *buildings;
     const int32_t (*terrain_samples)[12],(*building_samples)[5];
     const int32_t (*temple_samples[3])[5]; /* native  F54990,F549E0,F549F4 */
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     PharaohDigitalSoundRequest *request;
     PharaohDigitalSoundDeviceState *device;const PharaohDigitalSoundDeviceOperations *operations;
     void *user;

@@ -22,7 +22,7 @@ typedef struct PharaohAbuSimbelWorkContext {
     PharaohAbuSimbelWorkEntry *entries;
     const PharaohMonumentAnimScript *scripts;
     int32_t script_count;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
 } PharaohAbuSimbelWorkContext;
 
 void pharaoh_abu_simbel_check_stage_done(

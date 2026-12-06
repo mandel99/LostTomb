@@ -12,7 +12,7 @@ typedef struct PharaohPreviewConstructLive {
     const PharaohPreviewBindings *base;
     const PharaohCrtEhVectorHost *vector;
     const PharaohLifecycleGuardLive *guard;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     void (*destroy_base)(void *object); /* 0x00545FA0 */
     uint32_t vtable_word; /* native pointer value, not dereferenced */
     uint32_t temporary_tail[9];

@@ -12,7 +12,7 @@ typedef struct PharaohSavedSceneReaderInputs {
     int32_t route_image_count;
     const int32_t *pyramid_style, *pyramid_parts, *mastaba_parts;
     const int32_t (*default_resource_prices)[2]; /* five pairs */
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
 } PharaohSavedSceneReaderInputs;
 
 /* One owner for the real 004D41E0 child graph. Scene payloads and external

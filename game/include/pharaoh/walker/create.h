@@ -17,7 +17,7 @@ typedef struct PharaohWalkerCreateContext {
     const PharaohGroupChildrenRecord *group_children;
     const PharaohFormationTotalsRecord *formations;
     PharaohWalkerNameCounters *name_counters;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     PharaohWalkerTileChainContext *tile_chain;
     PharaohTraderRecord *trader_records;
     int32_t *next_trader_record;

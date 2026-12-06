@@ -41,7 +41,7 @@ typedef struct PharaohScenarioWalkerNameInitContext {
        index 0 is 0x00D05640. */
     uint32_t *name_ids[41];
     /* Native CRT seed at 0x00604950. */
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
 } PharaohScenarioWalkerNameInitContext;
 
 void pharaoh_scenario_walker_name_init(

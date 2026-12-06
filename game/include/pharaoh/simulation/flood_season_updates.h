@@ -10,7 +10,7 @@ typedef struct PharaohFloodSeasonContext {
     const uint32_t *current_player; /* 0x00EAAC28 */
     const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
     const PharaohRandomGeneratorContext *random;
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
 } PharaohFloodSeasonContext;
 void pharaoh_floodplain_settings_begin_season(const PharaohFloodSeasonContext *c); /* 0x004BD550 */
 void pharaoh_floods_begin_season(const PharaohFloodSeasonContext *c); /* 0x004BE490 */

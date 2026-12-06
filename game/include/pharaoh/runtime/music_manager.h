@@ -58,7 +58,7 @@ int32_t pharaoh_music_manager_add_track(PharaohMusicManager *manager,
 
 typedef struct PharaohMusicUpdateState {
     PharaohMusicManager *manager;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     int32_t sound_ready;
     uint8_t window_active;
     int8_t category_index;

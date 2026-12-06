@@ -22,7 +22,7 @@ typedef struct PharaohSphinxWorkContext {
     int16_t *stage;
     const PharaohMonumentAnimScript *scripts;
     int32_t script_count;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     const PharaohSpriteLibraryLoadContext *sprite_libraries;
     const char *const (*stage_library_names)[3];
     const char *fixed_library_name;

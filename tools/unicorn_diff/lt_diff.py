@@ -364,7 +364,7 @@ class Generator:
                 self.unbound.append(where + ' (nested aggregate)')
                 continue
             parts = split_top(decl)
-            first = re.match(r'^(.*?)([\*\s]*)(\(\s*\*\s*\w+\s*\)|\w+)\s*(\[[^\]]*\])?$', parts[0])
+            first = re.match(r'^(.*?)([\*\s]*)(\(\s*\*\s*\w+\s*\)|\w+)\s*((?:\[[^\]]*\])*)$', parts[0])
             if not first:
                 self.unbound.append(where + ' (unparsed)')
                 continue

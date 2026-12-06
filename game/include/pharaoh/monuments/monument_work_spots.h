@@ -21,7 +21,7 @@ typedef struct PharaohMonumentWorkSpotContext {
     void *monument_object;
     const PharaohMonumentAnimScript *scripts;
     int32_t script_count;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
 } PharaohMonumentWorkSpotContext;
 
 void pharaoh_sun_temple_check_stage_done(

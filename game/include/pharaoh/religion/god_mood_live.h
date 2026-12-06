@@ -17,7 +17,7 @@ typedef struct PharaohGodMoodLive {
     const int32_t *effects_enabled; /* E39084 */
     const int32_t *day; /* 78D7C4 */
     const PharaohBuildingTypeRecord *buildings; /* 7999D8 */
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     void *user;
     void (*tutorial_complete)(void *,int32_t); /* 417AE0 */
     void (*decrease_effect_timers)(void *); /* 4C51D0 */

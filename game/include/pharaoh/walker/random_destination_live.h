@@ -17,7 +17,7 @@ typedef struct PharaohFloodEffectsContext {
     const uint8_t *scenario_flag;
     const int16_t *spawn_x,*spawn_y;
     PharaohRandomGeneratorContext random;
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
     PharaohWalkerCreateContext *create;
     PharaohLifecycleContext *lifecycle;
     PharaohWalkerQueryRecord *walkers;

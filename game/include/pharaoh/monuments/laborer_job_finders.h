@@ -25,6 +25,6 @@ typedef struct PharaohLaborerJobContext {
 /* Complete typed C translations of Pharaoh.exe entries (native x/y arguments unused). */
 int32_t pharaoh_laborer_find_pyramid_ramp_job(PharaohLaborerJobContext *c, int32_t walker_id); /* 0x004F01E0 */
 int32_t pharaoh_laborer_find_obelisk_job(PharaohLaborerJobContext *c, int32_t walker_id);      /* 0x004E5C00 */
-int32_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t walker_id);     /* 0x004A9730 */
+uint8_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t walker_id);     /* 0x004A9730 */
 
 #endif

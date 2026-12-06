@@ -18,7 +18,7 @@ typedef struct PharaohConstructionSupportContext {
     const PharaohMonumentAnimationRegistry *animations;
     const PharaohMonumentAnimScript *animation_scripts;
     int32_t animation_script_count;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     const PharaohSpriteLibraryLoadContext *libraries;
     const char *const *obelisk_scripts; /*ten native script names*/
 } PharaohConstructionSupportContext;

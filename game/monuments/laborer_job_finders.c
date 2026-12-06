@@ -82,7 +82,8 @@ int32_t pharaoh_laborer_find_obelisk_job(PharaohLaborerJobContext *c, int32_t wa
 }
 
 /* 0x004A9730 */
-int32_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t walker_id)
+/* The native returns AL only; its caller 0x004AABD5 tests AL. */
+uint8_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t walker_id)
 {
     PharaohWalkerQueryRecord *const laborer = &c->walkers[walker_id];
     const int32_t mason_id = laborer->leading_walker_id;

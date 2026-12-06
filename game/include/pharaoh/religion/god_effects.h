@@ -252,7 +252,7 @@ typedef struct PharaohGodEffectContext {
     /* Curses and plagues (0x004C47A0 subtree). */
     PharaohLifecycleContext *lifecycle;       /* destroy-by-fire, sound, routing, message flag */
     PharaohGodFormation *formations;          /* 0x00BCB9C8 */
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
     const int32_t *building_count_total;      /* buildingCountTotal */
     const int32_t *industry_active_count;     /* 0x0078D64C */
     const PharaohCityUndoStorageContext *storage_deliver;

@@ -106,7 +106,7 @@ typedef struct PharaohObeliskWorkContext {
     PharaohObeliskWorkEntry *large_entries;   /* 0x0058FE48, 18 rows */
     const PharaohMonumentAnimScript *scripts; /* 0x0041FCA0 */
     int32_t script_count;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     PharaohConstructionSupportContext *support; /* 0x004E5840 */
 } PharaohObeliskWorkContext;
 

@@ -32,7 +32,7 @@ typedef struct PharaohSavedGameUpgradeBindings {
     const PharaohHistoryMemory *history_memory;
     const PharaohMonumentWorkSpotBinding *small_obelisk_spots, *large_obelisk_spots;
     const PharaohMonumentAnimScript *monument_scripts; /*253 native records */
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
     PharaohMissionRecordsState *mission_records;
 } PharaohSavedGameUpgradeBindings;
 
@@ -46,7 +46,7 @@ typedef struct PharaohSavedGameSpotBindings {
     const PharaohMonumentWorkSpotBinding *caesareum, *lighthouse, *library, *abu_simbel;
     const PharaohMonumentWorkSpotGroup *royal_tombs; /*25 groups of3 */
     const PharaohMonumentAnimScript *scripts; /*253 records */
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
 } PharaohSavedGameSpotBindings;
 
 /* The five absence repairs at the end of004D41E0. */

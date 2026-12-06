@@ -111,7 +111,7 @@ typedef struct PharaohGameFrameLive {
     PharaohDigitalSoundDeviceState *sound;
     const PharaohDigitalSoundStreamCloseOperations *sound_operations;
     const PharaohSoundStreamFadeContext *fade;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     const PharaohGameFrameOperationsLive *operations;
 } PharaohGameFrameLive;
 void pharaoh_game_frame_live(const PharaohGameFrameLive *c); /* 0x004D6B60 */

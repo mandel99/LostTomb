@@ -26,7 +26,7 @@ typedef struct PharaohWalkerContactContext {
     const PharaohBuildingTypeRecord *buildings;
     PharaohWalkerContactPlayerRecord *players;
     const volatile int32_t *current_player;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     const PharaohWalkerSoundContext *sound;
     const int16_t *grid_heads;
     const int32_t *adjacent_grid_offsets; /* eight DWORDs5F80FC */

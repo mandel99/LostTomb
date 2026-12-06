@@ -23,18 +23,24 @@ typedef struct PharaohNativeDockPlayer {
 } PharaohNativeDockPlayer;
 
 typedef struct PharaohWaterTargetContext {
-    const volatile PharaohWalkerQueryRecord *walkers;
-    volatile PharaohBuildingTypeRecord *buildings;
-    const volatile int16_t *walker_heads;
-    const volatile uint32_t *terrain;
-    const volatile int32_t *width,*height;
-    const volatile uint32_t *origin,*current_player;
-    const volatile int32_t *dock_count; /* actual DWORD705C1C */
-    const volatile PharaohNativeDockPlayer *players;
-    const volatile int16_t *point_x,*point_y; /* 784B74/84 */
-    const int32_t (*perimeter_offsets)[24];
-    const int32_t (*coordinate_offsets)[24][2];
-    volatile uint32_t *result_x,*result_y,*difference_x,*difference_y;
+    const volatile PharaohWalkerQueryRecord *walkers;   /* 0x00BCD5F8 */
+    volatile PharaohBuildingTypeRecord *buildings;      /* 0x007999D8 */
+    const volatile int16_t *walker_heads;               /* 0x00B350DC */
+    const volatile uint32_t *terrain;                   /* 0x00AF598C */
+    const volatile int32_t *width;                      /* 0x00BCA2D0 */
+    const volatile int32_t *height;                     /* 0x00BCA2D4 */
+    const volatile uint32_t *origin;                    /* 0x00BCA2D8 */
+    const volatile uint32_t *current_player;            /* 0x00EAAC28 */
+    const volatile int32_t *dock_count;                 /* 0x00705C1C */
+    const volatile PharaohNativeDockPlayer *players;    /* 0x00EA5CD0 */
+    const volatile int16_t *point_x;                    /* 0x00784B74 */
+    const volatile int16_t *point_y;                    /* 0x00784B84 */
+    const int32_t (*perimeter_offsets)[24];             /* 0x005CC9E0 */
+    const int32_t (*coordinate_offsets)[24][2];         /* 0x005CCE98 */
+    volatile uint32_t *result_x;                        /* 0x00D3B4E4 */
+    volatile uint32_t *result_y;                        /* 0x00D3B4E0 */
+    volatile uint32_t *difference_x;                    /* 0x00D3B4FC */
+    volatile uint32_t *difference_y;                    /* 0x00D3B4F8 */
 } PharaohWaterTargetContext;
 
 void pharaoh_map_update_orientation_corners(const PharaohNativeMapLeafContext *c);

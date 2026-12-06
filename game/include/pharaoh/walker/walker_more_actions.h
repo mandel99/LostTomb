@@ -32,7 +32,7 @@ typedef struct PharaohFloodWalkerSpawnContext {
     uint32_t *random1_15,*random1_7,*random1_3; /* D3B370,D3B374,D3B378 */
     uint32_t *random2_15,*random2_7,*random2_3; /* D3B364,D3B368,D3B36C */
     PharaohWalkerCreateContext *create;
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
     PharaohWalkerQueryRecord *walkers;
 } PharaohFloodWalkerSpawnContext;
 void pharaoh_flood_spawn_walkers(const PharaohFloodWalkerSpawnContext *); /* 004BBC10 */

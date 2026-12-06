@@ -8,7 +8,7 @@ typedef struct PharaohHunterTargetContext {
     const int16_t *difficulty; /* 784B94 */
     const uint32_t *mode; /* 784CB0 */
     const PharaohHunterRule *rules; /* 5E4CD0 */
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     const PharaohMapRingActorSearch *search;
     PharaohMapRingTileCallback callback; /* 004EAE20 */
     void *user;

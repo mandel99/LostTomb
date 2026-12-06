@@ -19,7 +19,7 @@ void pharaoh_walker_follow_closely_live(const PharaohFollowerLive *,int32_t,int3
 typedef struct PharaohEnemyWarshipAttackLive {
     PharaohWalkerQueryRecord *walkers;
     const PharaohWalkerTypeProperties *properties;
-    PharaohCrtRandom *random;
+    PharaohCrtRandom *random; /* 0x00604950 */
     PharaohProjectileCreateContext *projectiles;
     const uint8_t *water; /* ED4140 */
     const int32_t *map_base,*month; /* BCA2D8,78D7C0 */

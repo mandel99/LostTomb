@@ -21,7 +21,7 @@ typedef struct PharaohHerdActionLive {
     const uint32_t *herd_kinds; /* 005E4DD0, 4 */
     int32_t *search_result_y;
     PharaohRandomGeneratorContext random; /* values D3B364, pool D3B1C8, index D3B1C4 */
-    PharaohCrtRandom *crt_random;
+    PharaohCrtRandom *crt_random; /* 0x00604950 */
     void *user;
     uint32_t (*milliseconds)(void *); /* timeGetTime */
     uint8_t (*find_meeting_tile)(void *,int32_t,int32_t,int32_t,int32_t,int16_t *,int16_t *); /* 004EABF0 */
