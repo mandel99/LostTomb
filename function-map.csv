@@ -1287,7 +1287,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004770F0,pharaoh_map_refresh_faults,game/map/surface_regions.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,54/54 (6 both fault),2026-12-06,
 0x004771C0,pharaoh_map_terrain_shrub_to_tree,game/map/scene_grid.c,,translated,,,,,
 0x00477210,pharaoh_map_refresh_dunes,game/map/surface_packing.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,21/21 (39 both fault),2026-12-06,
-0x00477430,pharaoh_map_refresh_dune_region,game/map/dune_region.c,,translated,,,,,
+0x00477430,pharaoh_map_refresh_dune_region,game/map/dune_region.c,,translated,,equal,58/58 (2 both fault),2026-12-06,
 0x00477500,pharaoh_map_refresh_meadow,game/map/vegetation_tiles.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,57/57 (3 both fault),2026-12-06,
 0x004775F0,pharaoh_map_terrain_count_neighbours_matching,game/map/tile_adjacency.c,,translated,,,,,
 0x00477690,pharaoh_map_terrain_count_neighbours_with,game/map/tile_adjacency.c,,translated,,,,,
@@ -1325,7 +1325,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00479170,pharaoh_editor_refresh_marsh,game/editor/terrain_refresh.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,60/60,2026-12-06,
 0x00479200,pharaoh_editor_refresh_floodplain,game/editor/terrain_refresh.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,60/60,2026-12-06,
 0x004792B0,pharaoh_editor_refresh_road,game/editor/terrain_refresh.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,60/60,2026-12-06,
-0x00479340,pharaoh_editor_refresh_canal,game/editor/terrain_refresh.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,DIFF,28/30 (30 both fault),2026-12-06,fault native=None c=instruction limit
+0x00479340,pharaoh_editor_refresh_canal,game/editor/terrain_refresh.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,30/30 (30 both fault),2026-12-06,
 0x004793E0,pharaoh_editor_elevation_raise_tile,game/editor/elevation.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,37/37 (23 both fault),2026-12-06,
 0x00479460,pharaoh_editor_elevation_lower_tile,game/editor/elevation.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,40/40 (20 both fault),2026-12-06,
 0x00479510,pharaoh_editor_refresh_elevation,game/editor/terrain_refresh.c,game/include/pharaoh/editor/terrain_refresh.h,translated,,equal,60/60,2026-12-06,
