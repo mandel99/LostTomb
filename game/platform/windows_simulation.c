@@ -2719,8 +2719,8 @@ static void bind_services(PharaohWindowsSimulation *s)
 
         if (climate != NULL && predator != NULL && formations != NULL) {
             s->animal_terrain = (PharaohEditorTerrainKindContext){.mode_allowed = prey_terrain,
-                .default_allowed = predator_terrain, .scene = *climate,
-                .alternate_index = *predator, .rule_mode = s->host->editor_flag_605a3c};
+                .default_allowed = predator_terrain, .scene = climate,
+                .alternate_index = predator, .rule_mode = &s->host->editor_flag_605a3c};
             s->land_routing.terrain_kind = &s->animal_terrain;
             s->animal_candidate = (PharaohAnimalCandidateContext){&s->land_routing, animal_spots,
                 v->walker_ids, climate, predator,

@@ -37,12 +37,14 @@ typedef struct PharaohEditorValidationState {
     void *user_data;
 } PharaohEditorValidationState;
 
+/* Allowed-terrain tables (48-byte rows) and the globals 0x004EC410 reads on
+   every call: the scene byte, the alternate row and the rule mode. */
 typedef struct PharaohEditorTerrainKindContext {
-    const uint32_t *mode_allowed;
-    const uint32_t *default_allowed;
-    uint32_t scene;
-    int16_t alternate_index;
-    uint32_t rule_mode;
+    const uint32_t *mode_allowed;     /* 0x005E4C24 */
+    const uint32_t *default_allowed;  /* 0x005E4CB4 */
+    const uint8_t *scene;             /* 0x00784CB0 */
+    const int16_t *alternate_index;   /* 0x00784B94 */
+    const uint32_t *rule_mode;        /* 0x00605A3C */
 } PharaohEditorTerrainKindContext;
 
 bool pharaoh_editor_terrain_allowed(uint32_t terrain);

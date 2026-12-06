@@ -83,5 +83,6 @@
   "0x0052E610": "draws through PharaohEmpireWindowOperations callbacks; the operations context is not bound yet",
   "0x00547DE0": "the C models the placement object as (parts, special part pointer, predicate); the native C++ object keeps the special part index at +0x50 - native object layout not bound yet",
   "0x005686F4": "the native calls _exit 0x005646FE, which never returns; the stub returns and the native runs on into the next function - noreturn callee, not translation",
-  "0x00562370": "the native faults on its first read in the locale loop (0x005623D0) in every case; the cause is not resolved yet"
+  "0x00562370": "the native faults on its first read in the locale loop (0x005623D0) in every case; the cause is not resolved yet",
+  "0x004A2320": "the stubbed land route 0x005190A0 returns 0xFFFFFFFF or a byte beyond the target count, which the native route never does (1..count); both sides then read the selected id outside the 30-entry stack array and return different stack bytes. With the stub limited to 1..2 all 60 cases are equal"
 }

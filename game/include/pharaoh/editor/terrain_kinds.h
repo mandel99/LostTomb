@@ -3,12 +3,13 @@
 
 #include <stdint.h>
 
+/* The editor brush globals the setters read and publish. */
 typedef struct PharaohEditorTerrainKindState {
-    uint32_t *terrain;
-    uint32_t grid_origin;
-    uint32_t current_grid_offset;
-    uint32_t same_kind;
-    uint32_t changed_kind;
+    uint32_t *terrain;                  /* 0x00AF598C */
+    const uint32_t *grid_origin;        /* 0x00BCA2D8 */
+    uint32_t *current_grid_offset;      /* 0x00BC9768 */
+    uint32_t *same_kind;                /* 0x00BC9730 */
+    uint32_t *changed_kind;             /* 0x00BC972C */
 } PharaohEditorTerrainKindState;
 
 void pharaoh_editor_terrain_set_rock_kind(

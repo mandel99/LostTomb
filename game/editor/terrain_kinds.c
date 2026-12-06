@@ -7,15 +7,15 @@ void pharaoh_editor_terrain_set_rock_kind(
     PharaohEditorTerrainKindState *state,
     int32_t x, int32_t y, uint32_t kind)
 {
-    const uint32_t offset = state->grid_origin +
+    const uint32_t offset = *state->grid_origin +
         (uint32_t)y * PHARAOH_EDITOR_GRID_WIDTH + (uint32_t)x;
     const uint32_t terrain = state->terrain[offset];
-    state->current_grid_offset = offset;
+    *state->current_grid_offset = offset;
     if ((terrain & UINT32_C(0x20300002)) == kind) {
-        state->same_kind = 1;
+        *state->same_kind = 1;
         return;
     }
-    state->changed_kind = 1;
+    *state->changed_kind = 1;
     state->terrain[offset] =
         ((terrain & UINT32_C(0xdfcffffd)) | kind) & UINT32_C(0xb9faf682);
 }
@@ -23,11 +23,11 @@ void pharaoh_editor_terrain_set_rock_kind(
 #define DEFINE_TERRAIN_SETTER(name, bit, clear_mask) \
 void name(PharaohEditorTerrainKindState *state, int32_t x, int32_t y) \
 { \
-    const uint32_t offset = state->grid_origin + \
+    const uint32_t offset = *state->grid_origin + \
         (uint32_t)y * PHARAOH_EDITOR_GRID_WIDTH + (uint32_t)x; \
-    state->current_grid_offset = offset; \
-    if ((state->terrain[offset] & (bit)) != 0) { state->same_kind = 1; return; } \
-    state->changed_kind = 1; \
+    *state->current_grid_offset = offset; \
+    if ((state->terrain[offset] & (bit)) != 0) { *state->same_kind = 1; return; } \
+    *state->changed_kind = 1; \
     state->terrain[offset] = (state->terrain[offset] & (clear_mask)) | (bit); \
 }
 
@@ -51,14 +51,14 @@ void pharaoh_editor_terrain_set_00477c20(
     PharaohEditorTerrainKindState *state, const uint8_t *blocked,
     int32_t x, int32_t y)
 {
-    const uint32_t offset = state->grid_origin +
+    const uint32_t offset = *state->grid_origin +
         (uint32_t)y * PHARAOH_EDITOR_GRID_WIDTH + (uint32_t)x;
-    state->current_grid_offset = offset;
+    *state->current_grid_offset = offset;
     if (blocked[offset] != 0) return;
     if ((state->terrain[offset] & 4u) != 0) {
-        state->same_kind = 1;
+        *state->same_kind = 1;
         return;
     }
-    state->changed_kind = 1;
+    *state->changed_kind = 1;
     state->terrain[offset] = (state->terrain[offset] & UINT32_C(0x9dcaf784)) | 4u;
 }
