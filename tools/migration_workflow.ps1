@@ -11,7 +11,10 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $cleanRoot = Split-Path -Parent $PSScriptRoot
-$restoreRoot = Split-Path -Parent $cleanRoot
+# The former restore/ tree (binding inventory and previous sources) moved out
+# of the repository; LOSTTOMB_OLD_RESTORE or ../LostTomb-old-restore locates it.
+$restoreRoot = if ($env:LOSTTOMB_OLD_RESTORE) { $env:LOSTTOMB_OLD_RESTORE } else {
+    Join-Path (Split-Path -Parent $cleanRoot) 'LostTomb-old-restore' }
 $bindingPath = Join-Path $restoreRoot 'metadata/GameCurrentReferenceBindings.json'
 $mapPath = Join-Path $cleanRoot 'evidence/function-map.json'
 $cmakePath = Join-Path $cleanRoot 'CMakeLists.txt'
@@ -59,7 +62,11 @@ function Write-Result([object] $value) {
     }
 }
 
-$bindings = Get-Content $bindingPath -Raw | ConvertFrom-Json
+$hasOldRestore = Test-Path -LiteralPath $bindingPath
+if (-not $hasOldRestore -and $Mode -ne 'verify') {
+    throw "Mode $Mode needs the former restore/ tree: $bindingPath"
+}
+$bindings = if ($hasOldRestore) { Get-Content $bindingPath -Raw | ConvertFrom-Json } else { [pscustomobject]@{ Rows = @() } }
 $map = Get-Content $mapPath -Raw | ConvertFrom-Json
 $mappedAddresses = @{}
 foreach ($function in $map.functions) {
@@ -211,7 +218,9 @@ foreach ($batchFile in $batchFiles) {
         $hasPreviousSource = -not [string]::IsNullOrWhiteSpace([string] $group.previous_source)
         $hasNativeEvidence = -not [string]::IsNullOrWhiteSpace([string] $group.native_evidence_file)
         $hasDirectProcedureEvidence = [bool] $group.direct_procedure_inventory
-        if ($hasPreviousSource) {
+        if ($hasPreviousSource -and -not $hasOldRestore) {
+            # Checked against restore/ when the batch was recorded (last in 0d2ce727).
+        } elseif ($hasPreviousSource) {
             $oldSource = Join-Path $restoreRoot $group.previous_source
             if (-not (Test-Path -LiteralPath $oldSource)) {
                 $errors.Add("Missing previous source in $($batchFile.Name): $($group.previous_source)")
@@ -252,7 +261,8 @@ foreach ($batchFile in $batchFiles) {
         foreach ($addressValue in $group.addresses) {
             $address = Normalize-Address $addressValue
             $count++
-            if (-not $bindingByAddress.ContainsKey($address)) {
+            if (-not $hasOldRestore) {
+            } elseif (-not $bindingByAddress.ContainsKey($address)) {
                 if (-not ($hasNativeEvidence -and $hasDirectProcedureEvidence)) {
                     $errors.Add("Address absent from binding inventory: $address")
                 }
@@ -281,6 +291,7 @@ if ($latestBatch -and $latestBatch.verification.library_sha256 -and
 
 $result = [pscustomobject]@{
     ok = $errors.Count -eq 0
+    old_restore_checked = $hasOldRestore
     mapped_functions = $map.functions.Count
     unique_addresses = @($addresses | Sort-Object -Unique).Count
     unique_names = @($names | Sort-Object -Unique).Count
