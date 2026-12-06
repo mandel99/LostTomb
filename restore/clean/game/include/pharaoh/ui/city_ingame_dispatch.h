@@ -95,10 +95,10 @@ void pharaoh_city_button_message_help(const PharaohCityMessageQueueContext *,
     const uint32_t *secondary_parameter, uint8_t *redraw);
 
 typedef struct PharaohCityOverlayRefreshContext {
-    const int32_t *highest_building_id;
-    const PharaohBuildingTypeRecord *buildings;
-    /* Native receivers 6F9320,6F5648,6DE9E0,6E9188 in this order. */
-    PharaohMonumentImageContext *tombs[4];
+    const int32_t *highest_building_id; /* 0x0078D790 */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    /* Native receivers in this order. */
+    PharaohMonumentImageContext *tombs[4]; /* 0x006F9320, 0x006F5648, 0x006DE9E0, 0x006E9188 */
 } PharaohCityOverlayRefreshContext;
 
 /* Complete native 547A60. It intentionally tests type without a state gate. */
@@ -111,10 +111,10 @@ extern const int32_t pharaoh_overlay_menu_rows[10];
 extern const int32_t pharaoh_overlay_menu_submenus[6][30];
 extern const int32_t pharaoh_overlay_menu_row_submenu[11];
 typedef struct PharaohOverlayMenuSelectContext {
-    const int32_t *button_parameter; /* D3B198 */
-    const int32_t *submenu; /* 7056DC, the submenu id */
-    int32_t *overlay, *previous_overlay; /* E94E0C, E94E10 */
-    uint8_t *current_window, *redraw; /* E38DDA, E38DCA */
+    const int32_t *button_parameter; /* 0x00D3B198 */
+    const int32_t *submenu; /* 0x007056DC, the submenu id */
+    int32_t *overlay, *previous_overlay; /* 0x00E94E0C, 0x00E94E10 */
+    uint8_t *current_window, *redraw; /* 0x00E38DDA, 0x00E38DCA */
     const PharaohCityOverlayRefreshContext *refresh; /* 0x00547A60; NULL skips it */
 } PharaohOverlayMenuSelectContext;
 void pharaoh_overlay_menu_select_row(const PharaohOverlayMenuSelectContext *); /* 0x00409DA0 */

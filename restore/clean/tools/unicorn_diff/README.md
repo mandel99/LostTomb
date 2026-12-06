@@ -95,6 +95,10 @@ behaviour (stubbed) or whole-game state.
   calls inside its own translation unit; they run for real on the native side
   instead of being stubbed (the overlay paint forwarders 0x00433980 and
   0x004339A0).
+- `"memory": {"0xADDRESS": "0xVALUE"}` stores a DWORD before each case (a
+  vtable a constructor leaves); a `[low, high]` value is drawn per case from
+  that inclusive domain instead (the overlay menu row D3B198 below the end of
+  the table 0x005CF734).
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

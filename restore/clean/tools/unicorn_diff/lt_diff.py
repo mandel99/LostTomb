@@ -805,6 +805,10 @@ def run(args):
                 else:
                     v = r.choice([0, 1, 2, 3, r.randrange(0, 16), r.randrange(0, 256), r.randrange(0, 4000), -1])
                     vals.append(v & 0xffffffff)
+            # spec "memory": a [low, high] value is drawn per case, the inclusive
+            # domain of a global index (a menu row below a static table's end).
+            mem = {int(ma, 16): (r.randrange(mv[0], mv[1] + 1) if isinstance(mv, list) else int(mv, 16))
+                   & 0xffffffff for ma, mv in spec.get('memory', {}).items()}
             outcome = []
             for which, uc in (('native', nat), ('c', cee)):
                 o = 0
@@ -812,8 +816,8 @@ def run(args):
                     uc.mem_write(va, state[o:o + n]); o += n
                 uc.mem_write(SCRATCH, scratch)
                 # spec "memory": DWORDs a constructor leaves, such as a vtable.
-                for ma, mv in spec.get('memory', {}).items():
-                    uc.mem_write(int(ma, 16), struct.pack('<I', int(mv, 16)))
+                for ma, mv in mem.items():
+                    uc.mem_write(ma, struct.pack('<I', mv))
                 written, calls, counters = set(), [], {}
 
                 def on_write(u, access, a, size, value, user, written=written):
