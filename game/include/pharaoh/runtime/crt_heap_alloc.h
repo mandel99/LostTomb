@@ -15,7 +15,8 @@ typedef struct PharaohCrtHeapAllocContext {
     uint32_t *header_capacity;                 /* 0x01266A64 */
     const uint32_t *small_threshold;           /* 0x00604C54 */
     const int32_t *new_mode;                   /* 0x0126647C */
-    const PharaohCrtNewHandlerState *new_handler;
+    /* _pnhHeap: the state's only member overlays the handler cell. */
+    const PharaohCrtNewHandlerState *new_handler; /* 0x01266480 */
 } PharaohCrtHeapAllocContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */

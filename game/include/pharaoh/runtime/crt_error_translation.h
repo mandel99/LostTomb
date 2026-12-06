@@ -3,9 +3,10 @@
 
 #include <stdint.h>
 
+/* The CRT's process-wide error cells, which every native owner shares. */
 typedef struct PharaohCrtErrorState {
-    uint32_t dos_error;
-    int32_t errno_value;
+    uint32_t *dos_error;  /* 0x01266434 */
+    int32_t *errno_value; /* 0x01266430 */
 } PharaohCrtErrorState;
 
 /* Native entry 0x005672C8: stores the Win32 error and maps it to CRT errno. */

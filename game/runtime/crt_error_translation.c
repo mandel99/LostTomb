@@ -26,23 +26,23 @@ static const PharaohWin32ErrnoMapping win32_errno_mappings[] = {
 void pharaoh_crt_error_from_win32(PharaohCrtErrorState *state,
                                   uint32_t win32_error)
 {
-    state->dos_error = win32_error;
+    *state->dos_error = win32_error;
 
     for (size_t index = 0;
          index < sizeof win32_errno_mappings / sizeof win32_errno_mappings[0];
          ++index) {
         if (win32_error == win32_errno_mappings[index].win32_error) {
-            state->errno_value = win32_errno_mappings[index].errno_value;
+            *state->errno_value = win32_errno_mappings[index].errno_value;
             return;
         }
     }
 
     if (win32_error > 0x12 && win32_error < 0x25) {
-        state->errno_value = EACCES;
+        *state->errno_value = EACCES;
     } else if (win32_error >= 0xbc && win32_error <= 0xca) {
-        state->errno_value = ENOEXEC;
+        *state->errno_value = ENOEXEC;
     } else {
-        state->errno_value = EINVAL;
+        *state->errno_value = EINVAL;
     }
 }
 
