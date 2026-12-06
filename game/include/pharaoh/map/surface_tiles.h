@@ -21,18 +21,19 @@ _Static_assert(sizeof(PharaohPyramidTilePlacement)==36 &&
     "native pyramid placement controls EAAE84..EAAEA4");
 
 typedef struct PharaohMapBuildingUndo {
-    const PharaohBuildingTypeRecord *live;
-    PharaohBuildingTypeRecord *backup;
-    int16_t *ids; /*525 WORDs */
-    uint32_t *count, *available;
+    const PharaohBuildingTypeRecord *live; /* 0x007999D8 */
+    PharaohBuildingTypeRecord *backup; /* 0x00BA7888 */
+    int16_t *ids; /* 0x00BA746C, 525 WORDs */
+    uint32_t *count; /* 0x00BC95F0 */
+    uint32_t *available; /* 0x00BC9694 */
 } PharaohMapBuildingUndo;
 
 typedef struct PharaohMapSurfaceRenderOperations {
     void *user_data;
     void (*project_tile)(void *user_data,int32_t x,int32_t y,
-        int32_t *screen_x,int32_t *screen_y);
+        int32_t *screen_x,int32_t *screen_y); /* 0x004F0BA0 */
     int32_t (*draw_masked_sprite)(void *user_data,int32_t image,
-        int32_t x,int32_t y,uint32_t mask);
+        int32_t x,int32_t y,uint32_t mask); /* 0x0053F4F0, receiver 0x00F55BB0 */
 } PharaohMapSurfaceRenderOperations;
 
 typedef struct PharaohMapSurfaceContext {
@@ -64,8 +65,8 @@ typedef struct PharaohMapSurfaceContext {
     uint8_t *property_flags, *edge_flags, *canal_water; /* 0x00B285CC 0x00B67D1C 0x00AE8E7C */
     uint8_t *fertility; /* 0x00A509BC */
     const uint8_t *variation_tag, *meadow_value, *random; /* 0x00A43EAC 0x00A5D4CC 0x00ACF85C */
-    const int16_t *climate;
-    uint8_t *water_revalidation_pending;
+    const int16_t *climate; /* 0x00784CB0, low BYTE */
+    uint8_t *water_revalidation_pending; /* 0x00BCA30C */
     int16_t *building_ids; /* 0x00B4E6FC */
     const int16_t *blocked_grid; /* 0x00B350DC native WORD grid, zero test only */
     PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
@@ -85,9 +86,9 @@ typedef struct PharaohMapSurfaceContext {
     const int32_t *pyramid_complex_offsets; /* 0x005F5D08 */
     PharaohPyramidTilePlacement *pyramid_placement; /* 0x00EAAE84 */
     PharaohMapBuildingUndo *undo;
-    uint32_t *snapshot_calls;
-    const int32_t *preview_count;  /* 0x005CFCDC */
-    const int32_t (*preview_offsets)[2];  /* 0x005CFCF0 */
+    uint32_t *snapshot_calls; /* 0x00BC971C */
+    const int32_t *preview_count; /* 0x005CFCDC */
+    const int32_t (*preview_offsets)[2]; /* 0x005CFCF0 */
     const PharaohMapSurfaceRenderOperations *render; /*required for mode1 */
 } PharaohMapSurfaceContext;
 

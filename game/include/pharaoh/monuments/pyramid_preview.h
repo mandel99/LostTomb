@@ -5,21 +5,21 @@
 
 typedef struct PharaohPyramidPreviewContext {
     PharaohMapSurfaceContext *surface;
-    const int32_t *tool;                          /* 0x005E6970 */
-    const uint32_t *piece_counts;                 /* 0x0056F7D8 */
-    const uint32_t *style_five_piece_counts;      /* 0x0056F7EC */
-    const int32_t *piece_offsets;                 /* 0x0056FE30 144 entries */
-    const int32_t (*style_five_piece_xy)[2];      /* 0x0056FD10 36 pairs */
-    const int32_t *sample_offsets;                /* 0x005CFE10 four orientations x36 */
-    const uint32_t *strip_counts;                 /* 0x00570094 */
-    const uint32_t *style_five_strip_counts;      /* 0x005700A8 */
-    const int32_t *strip_offsets;                 /* 0x005700B4 */
-    const int32_t *style_five_strip_offsets;      /* 0x005700C8 */
-    const int32_t *radius_by_tool;                /* 0x005F5D1C */
-    uint32_t *selected_tile;                      /* 0x00BCA2C4 */
-    uint32_t *anchor_tile;                        /* 0x00BCA300 */
-    int32_t *anchor_x;                            /* 0x00BCA304 */
-    int32_t *anchor_y;                            /* 0x00BCA308 */
+    const int32_t *tool; /* 0x005E6970 */
+    const uint32_t *piece_counts; /* 0x0056F7D8 */
+    const uint32_t *style_five_piece_counts; /* 0x0056F7EC */
+    const int32_t *piece_offsets; /* 0x0056FE30, 144 entries */
+    const int32_t (*style_five_piece_xy)[2]; /* 0x0056FD10, 36 pairs */
+    const int32_t *sample_offsets; /* 0x005CFE10, four orientations x36 */
+    const uint32_t *strip_counts; /* 0x00570094 */
+    const uint32_t *style_five_strip_counts; /* 0x005700A8 */
+    const int32_t *strip_offsets; /* 0x005700B4 */
+    const int32_t *style_five_strip_offsets; /* 0x005700C8 */
+    const int32_t *radius_by_tool; /* 0x005F5D1C */
+    uint32_t *selected_tile; /* 0x00BCA2C4 */
+    uint32_t *anchor_tile; /* 0x00BCA300 */
+    int32_t *anchor_x; /* 0x00BCA304 */
+    int32_t *anchor_y; /* 0x00BCA308 */
 } PharaohPyramidPreviewContext;
 
 /* Complete004ECEC0, logical AL result. Every known native consumer tests AL

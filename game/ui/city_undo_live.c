@@ -259,11 +259,11 @@ void pharaoh_city_undo_repair_reset_links(const PharaohCityUndoMaintenanceContex
         const uint8_t slot = b->repair_queue_id;
         if (slot == 0)
             pharaoh_building_repair_queue_add(buildings, id, allocation->repair_queue,
-                allocation->output_debug, allocation->debug_user);
+                allocation->output_debug, allocation->debug_user_data);
         else if (allocation->repair_queue[slot - 1].building_id == 0)
             allocation->repair_queue[slot - 1].building_id = id;
         else pharaoh_building_repair_queue_add(buildings, id, allocation->repair_queue,
-            allocation->output_debug, allocation->debug_user);
+            allocation->output_debug, allocation->debug_user_data);
     }
 }
 
@@ -525,7 +525,7 @@ void pharaoh_city_undo_restore_building(const PharaohCityUndoLiveContext *c,
         if (slot == 0 || allocation->repair_queue[slot - 1].active != 0)
             pharaoh_building_repair_queue_add(buildings, building,
                 allocation->repair_queue, allocation->output_debug,
-                allocation->debug_user);
+                allocation->debug_user_data);
         else {
             /* Native4859BF sets EBX=1 before485AAA stores BL. The reused
                legacy RestoreRepairSlot comment incorrectly claimed zero. */

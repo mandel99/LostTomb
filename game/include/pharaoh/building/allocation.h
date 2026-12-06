@@ -10,21 +10,28 @@ typedef struct PharaohBuildingAllocationDefinition { uint8_t size,native_04; }
     PharaohBuildingAllocationDefinition;
 extern const PharaohBuildingAllocationDefinition pharaoh_building_allocation_definitions[237];
 typedef struct PharaohBuildingAllocationUndo {
-    const int32_t *ready,*mode,*count;
-    const int16_t *ids; /*525 entries*/
+    const int32_t *ready; /* 0x00BC968C */
+    const int32_t *mode; /* 0x00BC9694 */
+    const int32_t *count; /* 0x00BC95F0 */
+    const int16_t *ids; /* 0x00BA746C, 525 entries */
 } PharaohBuildingAllocationUndo;
 typedef struct PharaohBuildingAllocationContext {
     PharaohMapSurfaceContext *surface;
     const PharaohScenarioPlayerRuntime *players;
     const PharaohHouseModel *house_models; /* 0x0070CDCC */
+    /* Normalized C rows of the native 20-byte table at 5D06DC (no overlay). */
     const PharaohBuildingAllocationDefinition *definitions;
-    const int32_t (*water_patterns)[24];
-    const uint32_t *current_player,*rotation;
-    uint32_t *next_serial,*highest_id,*ferry_state,*first_ferry;
+    const int32_t (*water_patterns)[24]; /* 0x005CC9E0 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
+    const uint32_t *rotation; /* 0x00BC9714 */
+    uint32_t *next_serial; /* 0x0078D7B4 */
+    uint32_t *highest_id; /* 0x0078D790 */
+    uint32_t *ferry_state; /* 0x00BCA310 */
+    uint32_t *first_ferry; /* 0x00BC9800 */
     PharaohBuildingAllocationUndo undo;
     PharaohBuildingRepairQueueEntry *repair_queue; /* 0x009783C0 */
-    PharaohBuildingRepairDebugOutput output_debug;
-    void *debug_user;
+    PharaohBuildingRepairDebugOutput output_debug; /* OutputDebugStringA, IAT 0x0056F0F8 */
+    void *debug_user_data;
     PharaohHouseHealthContext *health;
     PharaohCityWarningContext *warnings;
     PharaohOccupancyState *occupancy;

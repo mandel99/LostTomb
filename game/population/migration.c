@@ -8,6 +8,10 @@
 #include "pharaoh/population/age_counts.h"
 #include "pharaoh/ui/message_ids.h"
 
+/* Native callees of other functions in this file stay separate calls, as in
+   the original, instead of being inlined into their callers. */
+#define PHARAOH_MIGRATION_OUT_OF_LINE __declspec(noinline)
+
 _Static_assert(sizeof(PharaohMigrationHouse) == sizeof(PharaohBuildingTypeRecord),
     "migration view covers the shared building record");
 _Static_assert(offsetof(PharaohWalkerQueryRecord, state) == 0x0e &&
@@ -68,7 +72,7 @@ void pharaoh_housing_rebuild_capacity(PharaohMigrationContext *context)
 }
 
 /* 0x00458D00 */
-void pharaoh_migration_create_immigrants(
+PHARAOH_MIGRATION_OUT_OF_LINE void pharaoh_migration_create_immigrants(
     PharaohMigrationContext *context, int32_t building_id, uint8_t people)
 {
     uint32_t player_id = *context->current_player;
@@ -89,7 +93,7 @@ void pharaoh_migration_create_immigrants(
 }
 
 /* 0x00458950 */
-void PopulationManagerProcessImmigration(
+PHARAOH_MIGRATION_OUT_OF_LINE void PopulationManagerProcessImmigration(
     PharaohMigrationContext *context, int32_t requested)
 {
     uint32_t count = (uint32_t)*context->house_count;
@@ -178,7 +182,7 @@ void PopulationManagerProcessImmigration(
 }
 
 /* 0x00458B60 */
-void PopulationManagerProcessEmigration(
+PHARAOH_MIGRATION_OUT_OF_LINE void PopulationManagerProcessEmigration(
     PharaohMigrationContext *context, int32_t requested)
 {
     uint32_t remaining = (uint32_t)requested;
@@ -224,7 +228,7 @@ void PopulationManagerProcessEmigration(
 }
 
 /* 0x004E90F0: apply a census change and recount the city population. */
-void pharaoh_city_population_change(
+PHARAOH_MIGRATION_OUT_OF_LINE void pharaoh_city_population_change(
     PharaohMigrationContext *context, int32_t player_id, int32_t change)
 {
     PharaohMigrationCity *city = &context->cities[player_id];
@@ -249,7 +253,7 @@ void pharaoh_city_population_change(
 }
 
 /* 0x00458D80 */
-void pharaoh_migration_create_emigrants(
+PHARAOH_MIGRATION_OUT_OF_LINE void pharaoh_migration_create_emigrants(
     PharaohMigrationContext *context, int32_t building_id, int32_t people)
 {
     PharaohMigrationHouse *house = &context->buildings[building_id];
@@ -300,7 +304,7 @@ void PopulationManagerHandleHouseOverpopulation(PharaohMigrationContext *context
 }
 
 /* 0x004E8F80: monthly migration percentage and batch sizes from sentiment. */
-void PopulationManagerUpdateMigration(
+PHARAOH_MIGRATION_OUT_OF_LINE void PopulationManagerUpdateMigration(
     PharaohMigrationContext *context, int32_t player_id)
 {
     enum {
@@ -390,7 +394,7 @@ _Static_assert(offsetof(PharaohPopulationLeafPlayer, people_at_age) == 4 &&
     "leaf player view shares the city stride");
 
 /* 0x004E8650: age everybody one year, then remove deaths per decade. */
-void PopulationManagerPopulationAgeing(PharaohMigrationContext *context)
+PHARAOH_MIGRATION_OUT_OF_LINE void PopulationManagerPopulationAgeing(PharaohMigrationContext *context)
 {
     PharaohMigrationCity *city = current_city(context);
     int32_t carry = city->people_at_age[99];
@@ -417,7 +421,7 @@ void PopulationManagerPopulationAgeing(PharaohMigrationContext *context)
 }
 
 /* 0x004E8720: add births per decade to the newborn age slot. */
-void PopulationManagerPopulationBirths(PharaohMigrationContext *context)
+PHARAOH_MIGRATION_OUT_OF_LINE void PopulationManagerPopulationBirths(PharaohMigrationContext *context)
 {
     current_city(context)->births_this_year = 0;
     for (int32_t group = 9; group >= 0; --group) {
@@ -434,7 +438,7 @@ void PopulationManagerPopulationBirths(PharaohMigrationContext *context)
 }
 
 /* 0x00458880: lower-class share, working-age people and workforce. */
-void pharaoh_population_update_workforce(PharaohMigrationContext *context)
+PHARAOH_MIGRATION_OUT_OF_LINE void pharaoh_population_update_workforce(PharaohMigrationContext *context)
 {
     enum { LOWER_CLASS_LEVELS = 14, WORKING_AGE_PERCENT = 60 };
     const int32_t count = *context->house_count;

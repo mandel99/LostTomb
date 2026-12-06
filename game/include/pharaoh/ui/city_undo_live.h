@@ -37,7 +37,7 @@ int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *,
 typedef struct PharaohCityUndoMaintenanceContext {
     PharaohConstructionSupportContext *support;
     PharaohBuildingAllocationContext *allocation;
-    const int32_t *highest_building_id; /* Actual signed DWORD78D790. */
+    const int32_t *highest_building_id; /* 0x0078D790, signed DWORD */
 } PharaohCityUndoMaintenanceContext;
 
 void pharaoh_city_undo_storage_reset_links(

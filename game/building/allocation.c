@@ -80,7 +80,7 @@ next:
  case 0x71:b->resource_id=19;b->subtype=10;break;case 0x72:b->resource_id=13;b->subtype=5;break;
  case 0xb1:b->resource_id=0;b->subtype=4;break;case 0xe7:b->resource_id=0;b->subtype=25;b->secondary_resource_model=5;break;
  case 0xb2:case 0xb3:b->resource_id=0;b->subtype=0;break;case 0x5f:b->resource_id=0;b->subtype=8;b->secondary_resource_model=14;break;
- case 0x4a:b->resource_id=0;b->subtype=4;pharaoh_building_repair_queue_add(c->surface->buildings,(int32_t)id,c->repair_queue,c->output_debug,c->debug_user);break;
+ case 0x4a:b->resource_id=0;b->subtype=4;pharaoh_building_repair_queue_add(c->surface->buildings,(int32_t)id,c->repair_queue,c->output_debug,c->debug_user_data);break;
  case 0xbb:case 0xbc:case 0xbd:b->resource_id=0;b->subtype=15;break;case 0x35:case 0x33:b->resource_id=0;b->subtype=12;break;
  case 0x2f:b->resource_id=0;b->subtype=16;break;case 0x20:b->resource_id=0;b->subtype=19;break;
  default:b->resource_id=0;if(type==0xe2){b->subtype=22;b->secondary_resource_model=13;}break;

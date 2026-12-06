@@ -10,10 +10,10 @@
 
 typedef struct PharaohConstructionSupportContext {
     PharaohMapSurfaceContext *surface;
-    PharaohBuildingStorageRecord *storages; /*200 native196-byte rows*/
-    int32_t *highest_storage;
+    PharaohBuildingStorageRecord *storages; /* 0x007900B8, 200 native 196-byte rows */
+    int32_t *highest_storage; /* 0x0078D788 */
     const PharaohResourceAvailabilityContext *resources;
-    PharaohFerryQueueRecord *ferry_queues; /*50 native224-byte rows; slot0 reserved*/
+    PharaohFerryQueueRecord *ferry_queues; /* 0x00EAAF68, 50 native 224-byte rows; slot 0 reserved */
     const PharaohMonumentSlotContext *monuments;
     const PharaohMonumentAnimationRegistry *animations;
     const PharaohMonumentAnimScript *animation_scripts;

@@ -3099,7 +3099,7 @@ static void bind(PharaohWindowsSimulation *s)
             .undo={&s->g.undo_ready,(const int32_t *)(const void *)undo->available, /* 0x00BC968C/94 */
                 (const int32_t *)(const void *)undo->count,undo->ids},
             .repair_queue=native_or(s,PHARAOH_SCENE_NATIVE_REPAIR_QUEUE,(uint32_t)sizeof s->g.repair_queue,s->g.repair_queue),
-            .output_debug=debug_output,.debug_user=s,.health=&s->health,
+            .output_debug=debug_output,.debug_user_data=s,.health=&s->health,
             .warnings=&s->messages.warnings,.occupancy=pharaoh_mission_scene_occupancy(s->scene)};
         s->merge=(PharaohHouseMergeContext){.buildings=(uint8_t *)(void *)v->buildings,
             .terrain=v->terrain,.building_ids=v->building_ids,.tile_variant=v->random,

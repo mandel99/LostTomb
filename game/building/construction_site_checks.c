@@ -13,7 +13,7 @@ _Static_assert(sizeof(PharaohGatehouseImagePart)==16 &&
 /* Complete prior PlacementSupport C, native004BFF60. Modes other than0/1
  * retain the anchor. Native scans columns before rows (the prior C did not);
  * the two real rectangle queries retain their order and live cursor writes. */
-uint32_t pharaoh_gatehouse_site_fits(PharaohMapSurfaceContext *surface,
+uint8_t pharaoh_gatehouse_site_fits(PharaohMapSurfaceContext *surface,
     const PharaohGatehouseImagePart parts[4],int32_t x,int32_t y,int32_t mode)
 {
     for(int32_t index=0;index<4;++index){

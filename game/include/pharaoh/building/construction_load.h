@@ -114,7 +114,7 @@ typedef struct PharaohConstructionLoadOperations {
 
 typedef struct PharaohConstructionLoadContext {
     PharaohMapSurfaceContext *surface;
-    PharaohConstructionCity *cities;
+    PharaohConstructionCity *cities; /* 0x00EA1870, player records */
     PharaohConstructionFormation *formations;
     const PharaohBuildingImageProperty *properties;
     const uint32_t *current_player;
@@ -124,7 +124,7 @@ typedef struct PharaohConstructionLoadContext {
     PharaohConstructionSavedLegion *saved_legions; /*three rows*/
     uint32_t *monument_selections; /*six contiguous DWORDs, native6059D4*/
     const char *const *temple_scripts;
-    PharaohFerryQueueRecord *ferry_queues;
+    PharaohFerryQueueRecord *ferry_queues; /* 0x00EAAF68 */
     PharaohBuildingAllocationContext *allocation;
     PharaohMapBuildingTilesContext *building_tiles;
     const PharaohHouseImageData *house_images;

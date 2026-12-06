@@ -5,8 +5,8 @@
 #include "pharaoh/monuments/image_updates.h"
 typedef struct PharaohMonumentConstructionLive {
     PharaohBuildingTypeRecord *buildings; /* 007999D8 */
-    const int32_t *map_origin; /* 00BCA2D8 */
-    const uint32_t *player; /* 00EAAC28 */
+    const int32_t *map_origin; /* 0x00BCA2D8 */
+    const uint32_t *player; /* 0x00EAAC28 */
     const PharaohMonumentImagePart *sun_parts; /* 00601DD8, 100 parts */
     PharaohBuildingAllocationContext *allocation;
     PharaohConstructionSupportContext *support;

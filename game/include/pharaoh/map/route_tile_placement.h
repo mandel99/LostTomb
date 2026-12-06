@@ -5,9 +5,9 @@
 
 typedef struct PharaohRouteTilePlacementContext {
     PharaohMapSurfaceContext *surface;
-    const int32_t *world_x;  /* 0x00BCA2E8 live DWORD */
-    const int32_t *world_y;  /* 0x00BCA2EC live DWORD */
-    uint32_t *placed_count;  /* 0x00BC971C live DWORD */
+    const int32_t *world_x; /* 0x00BCA2E8, live DWORD */
+    const int32_t *world_y; /* 0x00BCA2EC, live DWORD */
+    uint32_t *placed_count; /* 0x00BC971C, live DWORD */
 } PharaohRouteTilePlacementContext;
 
 /* Whole native0047B310/0047B960, cdecl, logical void. These update the

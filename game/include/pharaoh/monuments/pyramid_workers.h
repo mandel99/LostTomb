@@ -39,7 +39,7 @@ typedef struct PharaohPyramidWorkerSelectionContext {
     PharaohPyramidFrontierSortState *frontier_sort;
     const PharaohMonumentLayoutPair *pyramid_pairs; /* 0x005F5F38, 78 per size */
     const PharaohMonumentLayoutPair *mastaba_pairs; /* 0x005F5D58, 20 per size */
-    const PharaohPyramidWorkSegment *work_segments; /* 0x005F6AE8, six entries */
+    const PharaohPyramidWorkSegment *work_segments; /* 0x005F5CA8, six rows read by 0x004F2190 */
     const PharaohPyramidWorkSelectionEntry *pyramid_selection; /* 0x005F4B38 */
     const PharaohPyramidWorkSelectionEntry *mastaba_selection; /* 0x005F5498 */
 } PharaohPyramidWorkerSelectionContext;
