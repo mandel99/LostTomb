@@ -24,13 +24,16 @@ typedef struct PharaohSelectionButtonState {
  * player_selected_building is the actual selected player's EA5EE4 DWORD.
  * Unused branch fields may be NULL; a reached branch requires its real field. */
 typedef struct PharaohSelectionButtonBorrowedState {
-    volatile uint32_t *toggle,*selection_mode;
-    const volatile uint32_t *selected_building,*button_parameter;
-    const volatile int32_t *primary_count,*secondary_count;
-    const uint32_t *offsets;
-    volatile uint8_t *resource_states;
-    volatile uint32_t *player_selected_building;
-    volatile uint8_t *redraw_requested;
+    volatile uint32_t *toggle;                    /* 0x00EADD44 */
+    volatile uint32_t *selection_mode;            /* 0x00EADCC0 */
+    const volatile uint32_t *selected_building;   /* 0x00EADD6C */
+    const volatile uint32_t *button_parameter;    /* 0x00D3B198 */
+    const volatile int32_t *primary_count;        /* 0x00F53DD8 */
+    const volatile int32_t *secondary_count;      /* 0x00F53E6C */
+    const uint32_t *offsets;                      /* 0x00F53E70 */
+    volatile uint8_t *resource_states;            /* 0x007900C2 + owner*196 */
+    volatile uint32_t *player_selected_building;  /* 0x00EA5EE4 + player*0x49D8 */
+    volatile uint8_t *redraw_requested;           /* 0x00E38DCA */
 } PharaohSelectionButtonBorrowedState;
 
 void pharaoh_selection_toggle_borrowed(const PharaohSelectionButtonBorrowedState *);

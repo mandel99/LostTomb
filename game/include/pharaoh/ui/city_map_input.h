@@ -5,12 +5,14 @@
 
 typedef struct PharaohCityMapInputContext {
     const PharaohCityViewState *view;
-    const PharaohCityProjectionLookup *projection;
-    PharaohCityPixelHit *hit;
-    const int32_t *mouse_x,*mouse_y;
-    int32_t *map_x,*map_y; /*BCA2C8/BCA2CC*/
-    const uint8_t *selection_locked; /*605A5C*/
-    const int32_t *construction_tool; /*6059E8*/
+    const PharaohCityProjectionLookup *projection; /* 0x0070E40C */
+    PharaohCityPixelHit *hit; /* [scratch] only the stubbed grid lookup receives it */
+    const int32_t *mouse_x; /* 0x00E38E34 */
+    const int32_t *mouse_y; /* 0x00E38E30 */
+    int32_t *map_x; /* 0x00BCA2C8 */
+    int32_t *map_y; /* 0x00BCA2CC */
+    const uint8_t *selection_locked; /* 0x00605A5C */
+    const int32_t *construction_tool; /* 0x006059E8 */
     const PharaohPyramidPreviewContext *preview;
 } PharaohCityMapInputContext;
 
