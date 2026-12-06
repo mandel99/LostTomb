@@ -54,7 +54,7 @@ void pharaoh_bast_major_blessing(PharaohBastBlessingState *state)
     int32_t building_index;
 
     for (building_index = 0;
-         building_index < state->building_count;
+         building_index < PHARAOH_BAST_BUILDING_COUNT;
          ++building_index) {
         PharaohBastBuilding *building = &state->buildings[building_index];
         int32_t type = building->type;
@@ -88,7 +88,7 @@ void pharaoh_bast_major_blessing(PharaohBastBlessingState *state)
             int32_t resource_index;
 
             for (resource_index = 0;
-                 resource_index < state->available_resource_count;
+                 resource_index < *state->available_resource_count;
                  ++resource_index) {
                 int32_t resource = state->available_resources[resource_index];
                 int32_t slot = bazaar_slot(resource);
