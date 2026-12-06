@@ -49,9 +49,11 @@ _Static_assert(sizeof(PharaohHousingWarningCity)==0x49d8 &&
     "native housing-warning bank fields");
 
 typedef struct PharaohHousingWarningContext {
-    const uint32_t *editor_active, *scenario_mode, *current_player;
-    const int8_t *mission_id;
-    const PharaohHousingWarningCity *cities;
+    const uint32_t *editor_active;           /* 0x00605A3C */
+    const uint32_t *scenario_mode;           /* 0x00E38EBC */
+    const uint32_t *current_player;          /* 0x00EAAC28 */
+    const int8_t *mission_id;                /* 0x00E38EA8 */
+    const PharaohHousingWarningCity *cities; /* 0x00EA1870 */
     PharaohCityWarningContext *warnings;
 } PharaohHousingWarningContext;
 

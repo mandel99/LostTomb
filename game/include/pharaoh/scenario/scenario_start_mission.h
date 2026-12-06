@@ -15,11 +15,11 @@
 typedef void (*PharaohScenarioStartStep)(void *user_data);
 
 enum { PHARAOH_TUTORIAL_MENU_BUTTON_COUNT = 12 };
+/* The native loops walk sidebar table 0 (0x005C7388): the category at +4
+ * selects the menu and the byte at +3 flags new items. */
 typedef struct PharaohTutorialMenuCountsContext {
     PharaohBuildMenuContext *build_menu;
-    const PharaohSidebarBuildButton *const *buttons;
-    int32_t *stored_item_counts;
-    uint8_t *const *animation_flags;
+    int32_t *stored_item_counts; /* 0x006FDC58 */
 } PharaohTutorialMenuCountsContext;
 
 /* Native entries 0x00417A70 and 0x00417AA0. */

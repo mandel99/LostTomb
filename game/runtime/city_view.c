@@ -95,11 +95,13 @@ void pharaoh_city_view_set_viewport(PharaohCityViewState *state,
                                     int32_t tile_width,
                                     int32_t tile_height)
 {
-    PharaohCityViewportGeometry *const viewport = &state->viewport;
+    PharaohCityViewportGeometry *const viewport = state->viewport;
     viewport->map_width = map_width;
     viewport->map_height = map_height;
     viewport->screen_x = screen_x;
+    viewport->screen_left = screen_x;
     viewport->screen_y = screen_y;
+    viewport->screen_top = screen_y;
     viewport->width_tiles = width_tiles;
     viewport->height_tiles = height_tiles;
     viewport->maximum_camera_x = map_width - width_tiles;
@@ -115,8 +117,8 @@ void pharaoh_city_view_set_viewport(PharaohCityViewState *state,
     viewport->tile_half_height = tile_height / 2;
     viewport->tile_height_and_half = tile_height + tile_height / 2;
     viewport->tile_double_height = tile_height * 2;
-    state->camera_x = map_width / 2;
-    state->camera_y = map_height;
+    *state->camera_x = map_width / 2;
+    *state->camera_y = map_height;
 }
 
 void pharaoh_city_view_projection_reset(PharaohCityViewContext *context)
@@ -127,10 +129,11 @@ void pharaoh_city_view_projection_reset(PharaohCityViewContext *context)
     for (size_t i = 0; i < PHARAOH_CITY_PROJECTION_CELL_COUNT; ++i) {
         projection->cells[i] = invalid_tile_offset;
     }
-    projection->projected_minimum_x = PHARAOH_CITY_PROJECTION_MAXIMUM_X;
-    projection->projected_minimum_y = PHARAOH_CITY_PROJECTION_MAXIMUM_Y;
-    projection->projected_maximum_x = 0;
-    projection->projected_maximum_y = 0;
+    /* 00430480 stores the extents maximum first; 00430530 reorders them. */
+    projection->projected_maximum_y = PHARAOH_CITY_PROJECTION_MAXIMUM_Y;
+    projection->projected_maximum_x = PHARAOH_CITY_PROJECTION_MAXIMUM_X;
+    projection->projected_minimum_y = 0;
+    projection->projected_minimum_x = 0;
 }
 
 void pharaoh_city_view_calculate_lookup(PharaohCityViewContext *context,
@@ -146,6 +149,10 @@ void pharaoh_city_view_calculate_lookup(PharaohCityViewContext *context,
     projection->map_origin_x = 0;
     projection->map_origin_y = 0;
     projection->orientation = orientation;
+    projection->projected_minimum_y = PHARAOH_CITY_PROJECTION_MAXIMUM_Y;
+    projection->projected_minimum_x = PHARAOH_CITY_PROJECTION_MAXIMUM_X;
+    projection->projected_maximum_y = 0;
+    projection->projected_maximum_x = 0;
 
     int32_t grid_offset = 0;
     int32_t row_projected_x = traversal.projected_x_start;
@@ -217,18 +224,18 @@ void pharaoh_city_view_tile_to_pixel(const PharaohCityViewState *s,
     const PharaohCityProjectionLookup *p,const PharaohCityMapBounds *bounds,
     int32_t x,int32_t y,int32_t *px,int32_t *py)
 {
-    int32_t value=p->cells[(size_t)s->camera_y*PHARAOH_CITY_PROJECTION_HEIGHT+
-        (size_t)s->camera_x],row,column;
+    int32_t value=p->cells[(size_t)*s->camera_y*PHARAOH_CITY_PROJECTION_HEIGHT+
+        (size_t)*s->camera_x],row,column;
     if(value<INT32_C(0x0fff0000)){column=value%PHARAOH_CITY_MAP_WIDTH;row=value/PHARAOH_CITY_MAP_WIDTH;}
-    else pharaoh_city_view_tile_from_screen(&p->orientation,&p->map_origin_x,
-        &p->map_origin_y,s->camera_y,s->camera_x*2+1,&row,&column);
+    else pharaoh_city_view_tile_from_screen(s->orientation,&p->map_origin_x,
+        &p->map_origin_y,*s->camera_y,*s->camera_x*2+1,&row,&column);
     y=bounds->minimum_y-row+y;x=bounds->minimum_x-column+x;
-    const int32_t half_width=s->viewport.tile_half_width+1;
-    switch(p->orientation){
-    case 0:*px=(x-y)*half_width+s->viewport.screen_x;*py=(x+y-1)*s->viewport.tile_half_height+s->viewport.screen_y;break;
-    case 2:*px=(x+y)*half_width+s->viewport.screen_x;*py=(y-x-1)*s->viewport.tile_half_height+s->viewport.screen_y;break;
-    case 4:*px=(y-x)*half_width+s->viewport.screen_x;*py=s->viewport.screen_y-(x+y+1)*s->viewport.tile_half_height;break;
-    case 6:*px=s->viewport.screen_x-(x+y)*half_width;*py=(x-y-1)*s->viewport.tile_half_height+s->viewport.screen_y;break;
+    const int32_t half_width=s->viewport->tile_half_width+1;
+    switch(*s->orientation){ /* view orientation, not the lookup copy */
+    case 0:*px=(x-y)*half_width+s->viewport->screen_x;*py=(x+y-1)*s->viewport->tile_half_height+s->viewport->screen_y;break;
+    case 2:*px=(x+y)*half_width+s->viewport->screen_x;*py=(y-x-1)*s->viewport->tile_half_height+s->viewport->screen_y;break;
+    case 4:*px=(y-x)*half_width+s->viewport->screen_x;*py=s->viewport->screen_y-(x+y+1)*s->viewport->tile_half_height;break;
+    case 6:*px=s->viewport->screen_x-(x+y)*half_width;*py=(x-y-1)*s->viewport->tile_half_height+s->viewport->screen_y;break;
     default:return;
     }
 }
@@ -253,8 +260,8 @@ void pharaoh_minimap_calculate_projection_origin(
 
     if (wrapped_add_i32(room_x, 1) > 0) {
         chosen_x = wrapped_add_i32(wrapped_sub_i32(
-            state->viewport.width_tiles / 2, width / 2),
-            state->camera_x);
+            state->viewport->width_tiles / 2, width / 2),
+            *state->camera_x);
         if (chosen_x < projection->projected_minimum_y) {
             chosen_x = projection->projected_minimum_y;
         } else {
@@ -268,8 +275,8 @@ void pharaoh_minimap_calculate_projection_origin(
 
     if (wrapped_add_i32(room_y, 1) > 0) {
         chosen_y = wrapped_add_i32(wrapped_sub_i32(
-            state->viewport.height_tiles / 2, height / 2),
-            state->camera_y);
+            state->viewport->height_tiles / 2, height / 2),
+            *state->camera_y);
         if (chosen_y < projection->projected_minimum_x) {
             chosen_y = projection->projected_minimum_x;
         } else {
@@ -288,13 +295,13 @@ void pharaoh_minimap_calculate_projection_origin(
 int32_t pharaoh_city_view_get_viewport_width_tiles(
     const PharaohCityViewState *state)
 {
-    return state->viewport.width_tiles;
+    return state->viewport->width_tiles;
 }
 
 int32_t pharaoh_city_view_get_viewport_height_tiles(
     const PharaohCityViewState *state)
 {
-    return state->viewport.height_tiles;
+    return state->viewport->height_tiles;
 }
 
 int32_t pharaoh_city_view_width_tiles(const PharaohCityViewState *state)
@@ -306,8 +313,8 @@ int32_t pharaoh_city_view_width_tiles(const PharaohCityViewState *state)
 int32_t pharaoh_city_view_get_viewport_width_pixels(
     const PharaohCityViewState *state)
 {
-    return (state->viewport.tile_double_width + 2) *
-        state->viewport.width_tiles;
+    return (state->viewport->tile_width + 2) *
+        state->viewport->width_tiles;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004304C0. */
@@ -339,7 +346,7 @@ static int32_t city_view_pixels_to_grid_offset(
     const PharaohCityProjectionLookup *projection,
     PharaohCityPixelHit *hit, int32_t x, int32_t y)
 {
-    const PharaohCityViewportGeometry *viewport = &state->viewport;
+    const PharaohCityViewportGeometry *viewport = state->viewport;
     uint32_t wide_column;
     uint32_t row_parity;
     uint32_t combined_parity;
@@ -377,8 +384,8 @@ static int32_t city_view_pixels_to_grid_offset(
     }
 
     hit->grid_offset = projection->cells[projection_index(
-        state->camera_y + hit->projected_row,
-        state->camera_x + hit->projected_column)];
+        *state->camera_y + hit->projected_row,
+        *state->camera_x + hit->projected_column)];
     if (hit->grid_offset >= INT32_C(0x0fff0000)) return 0;
 
     hit->vertical_edge = 0;
@@ -479,7 +486,7 @@ void pharaoh_city_view_calculate_map_bounds(PharaohCityViewContext *context)
                                       scan)])) {
         ++scan;
     }
-    state->visible_minimum_x = scan + 1;
+    *state->visible_minimum_x = scan + 1;
 
     scan = PHARAOH_CITY_PROJECTION_MAXIMUM_Y;
     while (scan > 0 &&
@@ -488,7 +495,7 @@ void pharaoh_city_view_calculate_map_bounds(PharaohCityViewContext *context)
                                       scan)])) {
         --scan;
     }
-    state->visible_maximum_x = scan - 1;
+    *state->visible_maximum_x = scan - 1;
 
     scan = 0;
     while (scan < PHARAOH_CITY_MAP_HEIGHT &&
@@ -497,7 +504,8 @@ void pharaoh_city_view_calculate_map_bounds(PharaohCityViewContext *context)
                    PHARAOH_CITY_PROJECTION_CENTER_Y)])) {
         ++scan;
     }
-    state->visible_minimum_y = (scan * 2 + 1) & ~1;
+    /* 004DDF90 keeps only the low WORD of the even rows. */
+    *state->visible_minimum_y = (scan * 2 + 1) & 0xFFFE;
 
     scan = PHARAOH_CITY_MAP_HEIGHT - 1;
     while (scan > 0 &&
@@ -506,16 +514,16 @@ void pharaoh_city_view_calculate_map_bounds(PharaohCityViewContext *context)
                    PHARAOH_CITY_PROJECTION_CENTER_Y)])) {
         --scan;
     }
-    state->visible_maximum_y = (scan * 2 - 1) & ~1;
+    *state->visible_maximum_y = (scan * 2 - 1) & 0xFFFE;
 }
 
 void pharaoh_city_view_check_camera_boundaries(PharaohCityViewContext *context)
 {
     PharaohCityViewState *const state = context->state;
-    int32_t minimum_x = state->visible_minimum_x;
-    int32_t minimum_y = state->visible_minimum_y;
-    int32_t maximum_x = state->visible_maximum_x;
-    int32_t maximum_y = state->visible_maximum_y;
+    int32_t minimum_x = *state->visible_minimum_x;
+    int32_t minimum_y = *state->visible_minimum_y;
+    int32_t maximum_x = *state->visible_maximum_x;
+    int32_t maximum_y = *state->visible_maximum_y;
     int changed = 0;
 
     /* Historic member name; native reads the editor flag605A3C. */
@@ -526,31 +534,31 @@ void pharaoh_city_view_check_camera_boundaries(PharaohCityViewContext *context)
         maximum_x = wrapped_add_i32(maximum_x, 3);
         maximum_y = wrapped_add_i32(maximum_y, 5);
     }
-    if (state->camera_x < minimum_x) {
-        state->camera_x = minimum_x;
+    if (*state->camera_x < minimum_x) {
+        *state->camera_x = minimum_x;
         changed = 1;
     }
-    if (state->camera_y < minimum_y) {
-        state->camera_y = minimum_y;
+    if (*state->camera_y < minimum_y) {
+        *state->camera_y = minimum_y;
         changed = 1;
     }
     if (wrapped_add_i32(pharaoh_city_view_get_viewport_width_tiles(state),
-        state->camera_x) > maximum_x) {
-        state->camera_x = wrapped_sub_i32(maximum_x,
+        *state->camera_x) > maximum_x) {
+        *state->camera_x = wrapped_sub_i32(maximum_x,
             pharaoh_city_view_get_viewport_width_tiles(state));
         changed = 1;
     }
     const int32_t height = pharaoh_city_view_get_viewport_height_tiles(state);
-    int32_t camera_y = state->camera_y; /* native reload follows the getter */
+    int32_t camera_y = *state->camera_y; /* native reload follows the getter */
     if (wrapped_add_i32(height, camera_y) > maximum_y) {
         camera_y = wrapped_sub_i32(maximum_y,
             pharaoh_city_view_get_viewport_height_tiles(state));
         changed = 1;
     }
     if (changed && *context->event_54_suppress_flood == 1) {
-        state->redraw_requested = 1; /* native BYTE E38DCA */
+        *state->redraw_requested = 1; /* native BYTE E38DCA */
     }
-    state->camera_y = (int32_t)((uint32_t)camera_y & UINT32_C(0xFFFE));
+    *state->camera_y = (int32_t)((uint32_t)camera_y & UINT32_C(0xFFFE));
 }
 
 /* Complete C translation of Pharaoh.exe 0x0043D010. */

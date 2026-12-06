@@ -41,15 +41,15 @@ void pharaoh_info_render_selected_scene(PharaohCityRenderContext *c,
  * city C providers, drawing into the same framebuffer as the normal view. */
 void pharaoh_info_prepare_walker_preview(const PharaohInfoPreviewContext *c,int32_t grid,int32_t actor)
 {
-    const int32_t saved_x=c->view->state->camera_x,saved_y=c->view->state->camera_y;
+    const int32_t saved_x=*c->view->state->camera_x,saved_y=*c->view->state->camera_y;
     pharaoh_city_view_grid_offset_to_xy_view(c->view->projection,grid,c->projected_x,c->projected_y);
-    c->view->state->camera_x=sub32(*c->projected_x,2);
-    c->view->state->camera_y=sub32(*c->projected_y,6);
+    *c->view->state->camera_x=sub32(*c->projected_x,2);
+    *c->view->state->camera_y=sub32(*c->projected_y,6);
     pharaoh_city_view_check_camera_boundaries(c->view);
     pharaoh_city_view_set_editor_viewport(c->view);
-    pharaoh_info_render_selected_scene(c->render,c->view->state->camera_x,
-        c->view->state->camera_y,*c->grid_origin,actor);
-    c->view->state->camera_y=saved_y;c->view->state->camera_x=saved_x;
+    pharaoh_info_render_selected_scene(c->render,*c->view->state->camera_x,
+        *c->view->state->camera_y,*c->grid_origin,actor);
+    *c->view->state->camera_y=saved_y;*c->view->state->camera_x=saved_x;
     if(*c->panel_position_mode==1)pharaoh_city_view_set_viewport_without_sidebar(c->view);
     else pharaoh_city_view_set_viewport_with_sidebar(c->view);
     pharaoh_city_render_sync_viewport(c->render);

@@ -65,6 +65,9 @@ struct PharaohMissionScene {
     int32_t overlay,previous_overlay,custom_value,warship_wharves;
     uint32_t pyramid_queue_count,pyramid_queue[4],pyramid_stage3;
     PharaohCityViewState view_state;
+    int32_t view_visible_minimum_x,view_visible_minimum_y,view_visible_maximum_x,view_visible_maximum_y;
+    int32_t view_camera_x,view_camera_y;
+    uint8_t view_redraw_requested;
     PharaohCityProjectionLookup projection;
     PharaohCityViewContext view;
     PharaohSceneAssetBindings assets;
@@ -414,6 +417,11 @@ static void configure(PharaohMissionScene *r)
         .preview_count=&PreviewSampleSquares[2],.preview_offsets=PreviewPixelOffsets};
     pharaoh_map_surface_bind_image_tables(&r->surface,&r->image_tables);
     r->undo=(PharaohMapBuildingUndo){v->buildings,r->undo_buildings,r->undo_ids,&r->undo_count,&r->undo_available};
+    r->view_state=(PharaohCityViewState){.viewport=&r->projection.viewport,
+        .visible_minimum_x=&r->view_visible_minimum_x,.visible_minimum_y=&r->view_visible_minimum_y,
+        .visible_maximum_x=&r->view_visible_maximum_x,.visible_maximum_y=&r->view_visible_maximum_y,
+        .camera_x=&r->view_camera_x,.camera_y=&r->view_camera_y,
+        .redraw_requested=&r->view_redraw_requested,.orientation=&r->map_orientation};
     r->view=(PharaohCityViewContext){.state=&r->view_state,.projection=&r->projection,
         .map_image_grid=(const int32_t *)v->images,.map_bounds=&r->grid.bounds,.screen_width=in->screen_width,
         .event_54_suppress_flood=in->editor_flag};

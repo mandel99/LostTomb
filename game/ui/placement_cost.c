@@ -11,7 +11,7 @@ void pharaoh_placement_cost_draw(const PharaohPlacementCostContext *c)
     int32_t x, y;
     pharaoh_city_view_tile_to_pixel(c->city->state, c->city->projection,
         c->bounds, *c->tile_x, *c->tile_y, &x, &y);
-    const PharaohCityViewportGeometry *const viewport = &c->city->state->viewport;
+    const PharaohCityViewportGeometry *const viewport = c->city->state->viewport;
     c->clip->clip_x_min = viewport->screen_x;
     c->clip->clip_x_max = viewport->screen_right;
     c->clip->clip_y_min = viewport->screen_y;

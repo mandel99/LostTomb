@@ -14,12 +14,17 @@ uint32_t pharaoh_minimap_mouse_grid(PharaohMinimap *,
     int32_t x,int32_t y,int32_t width,int32_t height);
 
 typedef struct PharaohMinimapClickContext {
-    PharaohMinimap *minimap;
+    PharaohMinimap *minimap; /* C state for 0043EF10 */
     PharaohCityViewContext *view;
-    const int32_t *mouse_x,*mouse_y,*hovered,*sidebar_x;
-    const uint8_t *left_down,*right_went_down;
-    const uint32_t *editor_active; /*605A3C*/
-    int32_t *focus_x,*focus_y; /* actual00430CD0 output scratch */
+    const int32_t *mouse_x;         /* 0x00E38E34 */
+    const int32_t *mouse_y;         /* 0x00E38E30 */
+    const int32_t *hovered;         /* 0x007056A0 */
+    const int32_t *sidebar_x;       /* 0x00F53F64 */
+    const uint8_t *left_down;       /* 0x00E38E03 */
+    const uint8_t *right_went_down; /* 0x00E38DF7 */
+    const uint32_t *editor_active;  /* 0x00605A3C */
+    int32_t *focus_x;               /* 0x00D3B4E4, actual 00430CD0 output */
+    int32_t *focus_y;               /* 0x00D3B4E0 */
 } PharaohMinimapClickContext;
 uint32_t pharaoh_minimap_sidebar_click(const PharaohMinimapClickContext *);
 

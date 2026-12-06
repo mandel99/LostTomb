@@ -8,10 +8,11 @@ typedef struct PharaohPyramidWalkerDrawContext {
     const PharaohWalkerQueryRecord *walkers;
     const PharaohBuildingTypeRecord *buildings;
     const PharaohCityViewState *view;
-    const PharaohCityProjectionLookup *projection;
-    const PharaohCityMapBounds *bounds;
-    const PharaohMonumentCoordinateTables *tables;
-    const uint32_t *pyramid_style,*anchor_orientation;
+    const PharaohCityProjectionLookup *projection; /* 0x0070E40C */
+    const PharaohCityMapBounds *bounds;           /* 0x00BCA2E8 */
+    const PharaohMonumentCoordinateTables *tables; /* C tables for 004F08C0 */
+    const uint32_t *pyramid_style;                /* 0x005E4EF4 */
+    const uint32_t *anchor_orientation;           /* 0x00E94E04 */
 } PharaohPyramidWalkerDrawContext;
 
 void pharaoh_pyramid_walker_pixel_offset(PharaohPyramidWalkerDrawContext *,

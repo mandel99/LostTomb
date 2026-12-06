@@ -467,11 +467,8 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  if(f->op>=30&&f->op<=35)return fixture_entertainment(f);
  if(f->op==29){
   PharaohCityViewState v={0};
-  PharaohCityProjectionLookup *p=PTR(PharaohCityProjectionLookup,0x20100000);
-  p->projected_minimum_x=I32(0x70e428);p->projected_maximum_x=I32(0x70e420);
-  p->projected_minimum_y=I32(0x70e42c);p->projected_maximum_y=I32(0x70e424);
-  v.viewport.width_tiles=I32(0x70e464);v.viewport.height_tiles=I32(0x70e460);
-  v.camera_x=I32(0x70e478);v.camera_y=I32(0x70e474);
+  PharaohCityProjectionLookup *p=PTR(PharaohCityProjectionLookup,0x70e40c);
+  v.viewport=&p->viewport;v.camera_x=PTR(int32_t,0x70e478);v.camera_y=PTR(int32_t,0x70e474);
   pharaoh_minimap_calculate_projection_origin(&v,p,f->x,f->y,PTR(int32_t,0x70e3dc),PTR(int32_t,0x70e3d8));return 0;
  }
  if(f->op==36){

@@ -54,8 +54,8 @@ void pharaoh_minimap_draw(PharaohMinimap *c,int32_t x,int32_t y,int32_t width,in
             if((int32_t)c->tile>=0x0fff0000) goto black;
             const uint32_t flags=c->terrain[c->tile];
             if(flags&0x80000u) goto black;
-            if(!*c->show_all && (c->scan_x<c->view->visible_minimum_x || c->scan_y<c->view->visible_minimum_y ||
-                c->scan_x>c->view->visible_maximum_x || c->scan_y>(int32_t)(((uint32_t)c->view->visible_maximum_y-1u)&0xfffeu))) goto black;
+            if(!*c->show_all && (c->scan_x<*c->view->visible_minimum_x || c->scan_y<*c->view->visible_minimum_y ||
+                c->scan_x>*c->view->visible_maximum_x || c->scan_y>(int32_t)(((uint32_t)*c->view->visible_maximum_y-1u)&0xfffeu))) goto black;
             const int32_t building=c->buildings[c->tile],walker=c->walkers[c->tile];
             void *walker_data=c->walker_user_data!=0?c->walker_user_data:c->user_data;
             const int32_t first=c->walker_land_kind(walker_data,walker);
@@ -85,11 +85,11 @@ black:
             if(!outside) c->draw_image(c->image_user_data!=0?c->image_user_data:c->user_data,*c->black,sx,sy);
         }
     }
-    int32_t rx=add(x,(int32_t)((uint32_t)sub(c->view->camera_x,c->origin_x)*2u));
-    int32_t rw=(int32_t)((uint32_t)c->view->viewport.width_tiles*2u),rh=c->view->viewport.height_tiles;
+    int32_t rx=add(x,(int32_t)((uint32_t)sub(*c->view->camera_x,c->origin_x)*2u));
+    int32_t rw=(int32_t)((uint32_t)c->view->viewport->width_tiles*2u),rh=c->view->viewport->height_tiles;
     if(*c->editor_view!=0 && *c->editor_active==1) {rw=sub(rw,4);rh=sub(rh,6);}
     if(rx<x) rx=x;
-    c->draw_view_rect(c->user_data,rx,add(sub(c->view->camera_y,c->origin_y),y),rw,rh,0xe70b);
+    c->draw_view_rect(c->user_data,rx,add(sub(*c->view->camera_y,c->origin_y),y),rw,rh,0xe70b);
     c->clip->clip_x_min=0;c->clip->clip_x_max=*c->screen_width;
     c->clip->clip_y_min=0;c->clip->clip_y_max=*c->screen_height;
 }

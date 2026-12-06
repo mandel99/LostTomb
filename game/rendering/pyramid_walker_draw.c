@@ -11,7 +11,7 @@ static void anchor(const PharaohPyramidWalkerDrawContext *c,int32_t id,
 }
 static void part(const PharaohPyramidWalkerDrawContext *c,int32_t id,
     int32_t height,int32_t *x,int32_t *y)
-{pharaoh_monument_part_coordinates(c->buildings,id,height,(int32_t)*c->pyramid_style,c->view->viewport.tile_half_width,c->view->viewport.tile_half_height,c->projection->orientation,c->tables,x,y);}
+{pharaoh_monument_part_coordinates(c->buildings,id,height,(int32_t)*c->pyramid_style,c->view->viewport->tile_half_width,c->view->viewport->tile_half_height,c->projection->orientation,c->tables,x,y);}
 
 /* Complete native 004F0D30 interpolation between pyramid work positions. */
 void pharaoh_pyramid_walker_pixel_offset(PharaohPyramidWalkerDrawContext *c,

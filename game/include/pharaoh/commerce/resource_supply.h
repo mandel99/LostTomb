@@ -8,7 +8,7 @@
 typedef struct PharaohEmpireSupplyContext {
     const PharaohEmpireCityRecord *cities; /* 0x0077DE00 */
     const PharaohEmpireTradeAmounts *route_limits; /* 0x0077646C */
-    const int16_t *allowed_buildings;
+    const int16_t *allowed_buildings; /* 0x00784CE0 */
     PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
     const int32_t *current_player; /* 0x00EAAC28 */
 } PharaohEmpireSupplyContext;

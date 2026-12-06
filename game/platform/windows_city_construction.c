@@ -615,9 +615,9 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
     g->footprint_counts=ghost_footprint_counts;g->footprint_offsets=ghost_footprint_offsets;
     g->screen_offsets=ghost_screen_offsets;
     /* 70E448/44C/45C: tile height, half height and half width. */
-    g->half_height=&view->state->viewport.tile_half_height;
-    g->bridge_height=&view->state->viewport.tile_height;
-    g->half_width=&view->state->viewport.tile_half_width;
+    g->half_height=&view->state->viewport->tile_half_height;
+    g->bridge_height=&view->state->viewport->tile_height;
+    g->half_width=&view->state->viewport->tile_half_width;
     g->group_f56c94=GHOST_GROUP(540);g->group_f56c34=GHOST_GROUP(528);
     g->group_f56b84=GHOST_GROUP(506);g->group_f56c44=GHOST_GROUP(530);
     g->group_f56be4=GHOST_GROUP(518);g->group_f56d34=GHOST_GROUP(560);

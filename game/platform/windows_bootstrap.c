@@ -157,7 +157,7 @@ static void dispatch_boot_frame(void *user_data)
                 if(out!=NULL){
                     fprintf(out,"{\"window\":%u,\"scene_status\":%d,\"camera_x\":%d,\"camera_y\":%d,\"scroll_requested\":%u,\"frame_status\":%d,\"surface_bits\":%u}\n",
                         (unsigned)dispatch->refresh.current_window_id,
-                        pharaoh_mission_scene_status(scene),view->camera_x,view->camera_y,
+                        pharaoh_mission_scene_status(scene),*view->camera_x,*view->camera_y,
                         (unsigned)startup_host.city_scroll_requested,
                         pharaoh_windows_mission_runtime_diagnostic_frame_status(dispatch->mission_runtime),
                         (unsigned)startup_host.game_frame_destination_bits);

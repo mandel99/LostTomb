@@ -47,7 +47,7 @@ void pharaoh_tutorial_menu_counts_store(
     for (int32_t index = 0; index < PHARAOH_TUTORIAL_MENU_BUTTON_COUNT;
          ++index) {
         *context->build_menu->selected_category =
-            context->buttons[index]->category;
+            context->build_menu->sidebar_buttons[0][index].category;
         context->stored_item_counts[index] =
             pharaoh_build_menu_count_items(context->build_menu);
     }
@@ -58,12 +58,13 @@ void pharaoh_tutorial_menu_counts_compare(
 {
     for (int32_t index = 0; index < PHARAOH_TUTORIAL_MENU_BUTTON_COUNT;
          ++index) {
-        *context->build_menu->selected_category =
-            context->buttons[index]->category;
+        PharaohSidebarBuildButton *const button =
+            &context->build_menu->sidebar_buttons[0][index];
+        *context->build_menu->selected_category = button->category;
         const int32_t current_count =
             pharaoh_build_menu_count_items(context->build_menu);
         if (context->stored_item_counts[index] < current_count)
-            *context->animation_flags[index] = 1;
+            button->items_added = 1;
     }
 }
 
