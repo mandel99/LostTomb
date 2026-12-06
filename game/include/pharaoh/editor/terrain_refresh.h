@@ -7,10 +7,10 @@
 typedef struct PharaohEditorTerrainContext {
     PharaohMapSurfaceContext *surface;
     const PharaohCityViewContext *view;
-    uint8_t *elevation; /* Native BYTE AB623C; distinct from AC2D4C height. */
-    const uint32_t *selected_elevation; /* BC96CC, shared with construction begin. */
-    PharaohMapImageContextRecord *water_auxiliary; /* 5CA958,48 records. */
-    PharaohMapImageContextRecord *elevation_auxiliary; /* 5CBDC8,14 records. */
+    uint8_t *elevation; /* 0x00AB623C BYTE grid, distinct from the 0x00AC2D4C height */
+    const uint32_t *selected_elevation; /* 0x00BC96CC, shared with construction begin */
+    PharaohMapImageContextRecord *water_auxiliary; /* 0x005CA958, 48 records */
+    PharaohMapImageContextRecord *elevation_auxiliary; /* 0x005CBDC8, 14 records */
 } PharaohEditorTerrainContext;
 
 void pharaoh_editor_terrain_bind_image_tables(PharaohEditorTerrainContext *c,

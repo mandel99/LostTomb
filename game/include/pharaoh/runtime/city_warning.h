@@ -16,9 +16,9 @@ typedef struct PharaohCityWarningContext {
     PharaohTextSelection *selection;      /* 0x00E20764, current text at +4 */
     /* C font objects for the width callee 004CBF30, which the native
      * passes the font DWORD F56F8C instead. */
-    const PharaohBitmapFont *font;
-    const uint8_t *glyph_map;
-    uint32_t *current_glyph;
+    const PharaohBitmapFont *font;        /* [scratch] */
+    const uint8_t *glyph_map;             /* [scratch] */
+    uint32_t *current_glyph;              /* [scratch] */
 } PharaohCityWarningContext;
 void pharaoh_city_warning_post(PharaohCityWarningContext *c,int32_t message); /*004E2970*/
 #endif

@@ -70,6 +70,17 @@ NAME_DEFAULTS = {
     'model_workers': 0x705EB8, 'road_x': 0xD3B4E4, 'road_y': 0xD3B4E0, 'events': 0x785D74,
     'event_count': 0x785D70, 'slot_walkers': 0xD04E58,
 }
+# Structs bound like contexts wherever they appear, although their names have
+# no binding suffix (spec "bind" adds more per function).
+DEFAULT_BIND = {'PharaohMapBuildingUndo'}
+# C copies of structs whose members live in separate native globals: a
+# pointer member of this type without an address gets a static copy whose
+# members are loaded at call time (the map size and diamond bounds).
+TYPE_COPIES = {
+    'PharaohMapGridGeometry': {'width': 0xBCA2D0, 'height': 0xBCA2D4,
+        'diamond_x_min': 0xBCA2E8, 'diamond_y_min': 0xBCA2EC, 'diamond_x_max': 0xBCA2F0,
+        'diamond_y_max': 0xBCA2F4, 'diamond_x_center': 0xBCA2F8, 'diamond_y_center': 0xBCA2FC},
+}
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
@@ -424,11 +435,21 @@ class Generator:
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, addrs[k])); k += 1
                     elif (field in ('user_data', 'user', 'data') or field.endswith('_user_data')) and btype == 'void':
                         inits.append('.%s = NULL' % field)
-                    elif field in self.scratch:
+                    elif field in self.scratch or '[scratch]' in (trailing or ''):
+                        # a header comment "[scratch]" marks a C-only object
+                        # that only a stubbed callee receives
                         inits.append('.%s = (void *)lt_scratch' % field)
                     elif field in NAME_DEFAULTS:
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, NAME_DEFAULTS[field]))
-                    elif btype in self.h.structs and (BINDING_SUFFIX.search(btype) or btype in self.bind) and depth < 4 and m.group(1) == '*':
+                    elif btype in TYPE_COPIES and m.group(1) == '*':
+                        copy = 'lt_g%d' % Generator.counter
+                        Generator.counter += 1
+                        self.statics.append('static %s %s;' % (btype, copy))
+                        for member, at in TYPE_COPIES[btype].items():
+                            self.loads.append(('%s.%s' % (copy, member), 'int32_t', at))
+                        inits.append('.%s = &%s' % (field, copy))
+                    elif btype in self.h.structs and (BINDING_SUFFIX.search(btype) or btype in self.bind
+                            or btype in DEFAULT_BIND) and depth < 6 and m.group(1) == '*':
                         self._path.append(field)
                         inits.append('.%s = &%s' % (field, self.instance(btype, depth + 1)))
                         self._path.pop()
