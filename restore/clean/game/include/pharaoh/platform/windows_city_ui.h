@@ -97,6 +97,15 @@ int32_t pharaoh_windows_city_ui_bind_ratings_advisor(struct PharaohWindowsStartu
 /* Native 0x004CCC30 and 0x004D6160 over the city UI's text owners. */
 void pharaoh_windows_city_ui_draw_amount(struct PharaohWindowsStartupHost *host,int32_t group,
     int32_t entry,int32_t value,int32_t x,int32_t y,int32_t font_id,uint16_t color);
+/* World map (window 0x14) services: inset 0x004CD890, dash blink 0x004CD810,
+   dashed rectangle 0x004CD710 and catalog entry width 0x004CC6C0. */
+void pharaoh_windows_city_ui_draw_inset_rect(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,int32_t width,int32_t height);
+void pharaoh_windows_city_ui_dash_blink(struct PharaohWindowsStartupHost *host);
+void pharaoh_windows_city_ui_draw_dashed_rect(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,int32_t width,int32_t height);
+int32_t pharaoh_windows_city_ui_entry_width(struct PharaohWindowsStartupHost *host,int32_t group,
+    int32_t entry,int32_t font_id);
 struct PharaohCoverageAdvisorLive;
 int32_t pharaoh_windows_city_ui_bind_coverage_advisor(struct PharaohWindowsStartupHost *host,
     struct PharaohCoverageAdvisorLive *advisor);

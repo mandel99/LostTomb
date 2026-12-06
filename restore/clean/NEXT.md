@@ -1148,7 +1148,7 @@ Window 7 foreground case 12 (0x004D7D14) draws 0x004256A0 over the 5C8D38 record
 Input follows the 0x004D8310 window 7 branch (C reference `input_dispatch_partial.c`, counts 2:20, 3:20, 4:8, 5:4, 7:2, 11:1, 13:12, 14:8; page 11 then 5C59E8 x5; page 6 rows 6032E8, min(F53E6C,15)+3, then scroll click 0x0055BB90). Records are dumped from the pinned exe (28 bytes: rect, left, right, flags, parameters). Bound actions:
 - 0x0040A8A0 graph selection (saved cell 605A40, new symbol `PHARAOH_SCENE_NATIVE_GRAPH_MODE`; reuses `pharaoh_economy_trade_direction`), foreground case 7 0x005271F0 (`pharaoh_windows_city_ui_two_button_focus`, previous focus 5F825C). Verified: click on the lower small graph switches History -> Society.
 - 0x00559860 price/trade toggle (player +0x49CC) and scroll click 0x0055BB90. Verified: "Show prices" switches the list to prices.
-Logged once and skipped (target window not hosted): 0x00559890 (empire map 0x00409FA0), 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
+Logged once and skipped (target window not hosted): 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
 Fixed: page 7 crashed on open: the population context passed draw user data (the city UI) to advisor callbacks (new `user` field), and the graph number suffix 57C048 was NULL.
 
 ## Top menu, File rows (2026-12-03)
@@ -1267,14 +1267,21 @@ Order (C body availability first); tick when pushed:
        7056C4/7056C0; industry 78D6DC/78D64C via saved symbols; 775810 = scene export_keep with
        init step 0x00443330. The 0x00538CD0 warnings (no sellers/buyers) are logged (no host
        message box). Verified: Game meat dialog over the list, stockpile toggle.
-9. [ ] World map: 0x00559890 calls 0x00409FA0, which in a game (605A3C != 1) opens window
-       0x14 (world map, EmpireMapLive 0x0052F8B0 with scroll/pick input), not 0x15; 0x15 with
-       0x0052D4E0 (0x0052D630 + editor labels 0x0052E6F0 + info 0x0052EC50) is the editor branch.
-       Before window 0x14: if E38EBC == 0 and 78D828 != 0 it posts warning 0xD (0x004E2970) and
-       stays; the tutorial path (7027C6, E38EA8 vs 579638) calls 0x00417AE0(0xE) and sets
-       D3B17C = 0x14 with window 1. Large: needs its own session.
-       Mission 20 (LOSTTOMB_DIAGNOSTIC_MISSION=20) loads; the commerce page's world map
-       button does nothing yet. All 12 advisor pages draw there with that mission's data.
+9. [~] World map (window 0x14) hosted in `windows_advisors.c` (world_map_*): the commerce
+       button 0x00559890 runs `pharaoh_editor_city_enter` (0x00409FA0, warning 0xD and the
+       tutorial path bound to the simulation's warnings/tutorial and D3B17C = city messages'
+       previous_window). Background 0x0052D4D0 on redraw; foreground map 0x0052F8B0 (clip on
+       the host sprite clip; view/scroll cells are the image draw crop, so 0x0053E590 crops the
+       background 0x00F56DB4 as the original), frame, city name 0x0052D940, image buttons
+       5C7CE8/5C7D10/5C7D38. Input: edge scroll 0x00442730 by 0x004CF660, pick 0x00407A10,
+       right press clears, right release 0x00409520 (to the city), help 0x00409510 (message
+       0x20), commerce button 0x0040A0E0 (advisor 6). 0x00444920 corrected (stride 0x6A) as
+       WorldMapGetCityForObject. The animation update 0x0040F270 now runs at frame start for
+       every window (0x004D6B60 order). Verified in mission 10: map, scroll, Abu selected with
+       its trade panel, help dialog and back, commerce button, right-click exit.
+       Missing: open trade route 0x00409490 (popup 0x004264D0 with callback 0x004022D0,
+       logged), image button tips 10/11/12 (0x00425BC0), the window 5 background over the map.
+       Mission 20 (LOSTTOMB_DIAGNOSTIC_MISSION=20) loads; all 12 advisor pages draw there.
        Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
        by the scene factory (another saved mission id, or pre-placed buildings/monuments).
 10. [~] Military orders: 0x0040A2F0/0x0040A350/0x0040A390/0x0040A450 are complete C in

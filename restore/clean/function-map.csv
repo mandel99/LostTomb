@@ -793,7 +793,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004444E0,pharaoh_empire_file_save_current,game/editor/empire_file_routes.c,game/include/pharaoh/editor/empire_file_routes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00444720,pharaoh_empire_objects_init_cities,game/commerce/empire_city_init.c,,translated,,,,,
 0x004448E0,pharaoh_empire_city_reset_yearly_trade_amounts,game/commerce/empire_queries.c,,translated,,,,,
-0x00444920,pharaoh_native_type_route_find_00444920,game/core/static_objects.c,,translated,,,,,
+0x00444920,WorldMapGetCityForObject,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-06,
 0x00444950,pharaoh_empire_route_is_sea,game/commerce/empire_queries.c,,translated,,,,,
 0x00444980,pharaoh_empire_city_is_trade_route_open,game/commerce/empire_queries.c,,translated,,,,,
 0x004449D0,pharaoh_empire_city_for_trade_route,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-05,

@@ -232,6 +232,14 @@ void pharaoh_empire_city_reset_yearly_trade_amounts(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00444980. */
+/* Complete C translation of Pharaoh.exe 0x00444920. */
+int32_t WorldMapGetCityForObject(const PharaohEmpireCityRecord *cities, int32_t object)
+{
+    for (int32_t city = 0; city < PHARAOH_EMPIRE_CITY_COUNT; ++city)
+        if (cities[city].in_use != 0 && cities[city].map_object == object) return city;
+    return 0;
+}
+
 bool pharaoh_empire_city_is_trade_route_open(
     const PharaohEmpireCityRecord *cities, uint32_t route_id)
 {

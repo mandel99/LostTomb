@@ -180,7 +180,6 @@ struct PharaohWindowsMissionRuntime {
     uint8_t alternate_overlay,walker_layer_cycle_enabled;
     uint32_t walker_layer_cycle_counter;
     PharaohCitySoundViewRecord sound_views[70];
-    int32_t special_image;
 };
 
 static uint8_t top_is_farm(void *data,int32_t building)
@@ -764,6 +763,8 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
             }
         }
         r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
+        pharaoh_windows_advisors_bind_runtime_cells(r->advisors,r->animation_frames.update_due,
+            &r->image_draw_state);
         r->simulation_ticks_per_frame=0;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
             const long ticks=strtol(flag,NULL,10);
@@ -862,7 +863,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .state=&r->image_draw_state,.clip=&r->image_clip,
         .surface_pixels=surface,.pitch_bytes=pitch,.tint=&r->tint,
         .solid_color=&h->text_input.drawing.color,.screen_width=&h->graphics.render_width,
-        .screen_height=&h->graphics.render_height,.special_image=&r->special_image,
+        .screen_height=&h->graphics.render_height,
+        .special_image=(const int32_t *)(const void *)&h->sprite_tags[0].image_index+
+            (0x00f56db4u-0x00f55bb4u)/4u, /* the world map background 0x00F56DB4 */
         .pixel_mode=&h->sprite_pixels.pixel_mode,.window_id=r->window,
         .files=&r->files,.pixel_memory=&h->sprite_pixels,
         .external_pixels=&r->external_pixels,.bitmap_name_scratch=r->bitmap_name};
@@ -871,6 +874,12 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     const PharaohWindowsCityUiScene ui_scene={saved,view,
         pharaoh_mission_scene_build_menu(r->scene),pharaoh_mission_scene_current_overlay(r->scene),
         messages->messages_used,messages->count_problem,&r->tint,r->scene,&r->renderer.text};
+    /* E92E0C is the actual shared timeGetTime sample already published by
+     * the Native mouse-update binding, not a second render clock. The game
+     * frame 0x004D6B60 updates the animation slots (0x0040F270) before it
+     * dispatches any window, so the advisor pages and the world map see them. */
+    pharaoh_animation_frame_state_update(&r->animation_frames,
+        h->game_input->mouse.current_time);
     /* Native 4D71C0 draws the window 7 background on a redraw request. */
     const uint8_t redraw_at_entry=h->graphics.redraw_requested;
     /* The sidebar background in begin_frame is 4D71C0's city case; advisor-owned
@@ -886,7 +895,12 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     if(pharaoh_windows_advisors_owns_window(entry_window)) {
         /* Native window 7 and its labor priority popup 0x2A: advisor background, foreground and input only. */
         h->graphics.redraw_requested=redraw_at_entry;
-        const int32_t drawn=pharaoh_windows_advisors_frame(r->advisors,mouse_x,mouse_y);
+        const PharaohGameTickGateOperations clock={r,navigation_clock};
+        const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
+            &h->graphics.render_height,&h->city_scroll_requested,&r->navigation_west,
+            &r->navigation_east,&r->navigation_north,&r->navigation_south,
+            &r->navigation_tick,&h->settings.scroll_speed,&clock};
+        const int32_t drawn=pharaoh_windows_advisors_frame(r->advisors,mouse_x,mouse_y,&scroll);
         pharaoh_windows_startup_host_end_game_frame(h);
         r->diagnostic_frame_status=drawn?1:-11;
         return drawn;
@@ -975,10 +989,6 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             }
         }
     }
-    /* E92E0C is the actual shared timeGetTime sample already published by
-     * the Native mouse-update binding, not a second render clock. */
-    pharaoh_animation_frame_state_update(&r->animation_frames,
-        h->game_input->mouse.current_time);
     memset(&r->ground_operations,0,sizeof(r->ground_operations));
     pharaoh_city_ground_bind_sprite_draw(&r->ground_operations,&r->image_draw);
     {

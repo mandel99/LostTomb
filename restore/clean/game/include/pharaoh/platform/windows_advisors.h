@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/scenario/mission_scene.h"
 
@@ -15,6 +16,14 @@ typedef struct PharaohWindowsAdvisors PharaohWindowsAdvisors;
 PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHost *host,
     PharaohMissionScene *scene, PharaohWindowsSimulation *simulation, uint8_t *current_window);
 void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *advisors);
+/* Runtime cells of the world map: the 51 animation slots due this frame
+   (0x00605B38, 0x0040F270) that the banners advance through 0x0052F790, and
+   the image draw state whose crop is the map view (0x00D3B56C/0x00D3B568
+   scroll, 0x00D3B574/0x00D3B570 size) that 0x0053E590 applies to the
+   background 0x00F56DB4 in windows 0x14 and 0x15. */
+struct PharaohImageDrawState;
+void pharaoh_windows_advisors_bind_runtime_cells(PharaohWindowsAdvisors *advisors,
+    const uint8_t *animation_due, struct PharaohImageDrawState *image_state);
 
 /* Native 0x0040A0E0 for the advisor in the button parameter (D3B198). */
 void pharaoh_windows_advisors_open(void *advisors);
@@ -24,8 +33,9 @@ void pharaoh_windows_advisors_open(void *advisors);
 int pharaoh_windows_advisors_owns_window(uint8_t window);
 
 /* Window 7 frame: background, foreground and input. Returns 0 when the
-   window cannot be drawn (no draw owners yet). */
+   window cannot be drawn (no draw owners yet). The world map (window 0x14)
+   scrolls by the edge direction 0x004CF660 of `scroll`. */
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *advisors,
-    int32_t mouse_x, int32_t mouse_y);
+    int32_t mouse_x, int32_t mouse_y, const PharaohCameraScrollInput *scroll);
 
 #endif

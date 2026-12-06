@@ -416,17 +416,6 @@ int32_t pharaoh_native_undo_contains_004851b0(
     return 0;
 }
 
-/* Complete C translation of Pharaoh.exe 0x00444920. */
-int32_t pharaoh_native_type_route_find_00444920(
-    const uint8_t *records, int32_t type)
-{
-    int32_t index;
-    for (index = 0; index < 33; ++index, records += 0xd4)
-        if (records[0] != 0 && *(const int16_t *)(records + 0x56) == type)
-            return index;
-    return 0;
-}
-
 /* Complete C translation of Pharaoh.exe 0x00407340. */
 int32_t pharaoh_native_empire_free_slot_00407340(uint8_t *records)
 {

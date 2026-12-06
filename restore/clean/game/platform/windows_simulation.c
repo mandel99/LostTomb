@@ -1400,6 +1400,12 @@ static const void *advisor_next_invasion(void *data, const void *previous)
         previous, false, &s->g.invasion_search_flag, &s->g.current_event_index);
 }
 
+PharaohScenarioEvent *pharaoh_windows_simulation_next_invasion(PharaohWindowsSimulation *s,
+    const PharaohScenarioEvent *previous)
+{
+    return s != NULL ? (PharaohScenarioEvent *)(uintptr_t)advisor_next_invasion(s, previous) : NULL;
+}
+
 static bool advisor_event_running(void *data, const void *event)
 {
     PharaohWindowsSimulation *s = data;

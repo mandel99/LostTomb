@@ -142,6 +142,9 @@ uint32_t pharaoh_empire_any_city_buys_resource(
 void pharaoh_empire_city_reset_yearly_trade_amounts(
     const PharaohEmpireCityRecord *cities,
     PharaohEmpireTradeAmounts *trade_amounts);
+/* 0x00444920: the empire city (0x0077DE00, 61 records of 0x6A bytes) whose
+   map object (+0x56) is `object`; 0 when none is in use with it. */
+int32_t WorldMapGetCityForObject(const PharaohEmpireCityRecord *cities, int32_t object);
 bool pharaoh_empire_city_is_trade_route_open(
     const PharaohEmpireCityRecord *cities, uint32_t route_id);
 int32_t pharaoh_empire_city_for_trade_route(

@@ -59,6 +59,10 @@ const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
 /* Live Native78D7BC owner used by the sidebar problem locator. */
 const int32_t *pharaoh_windows_simulation_current_year(
     const PharaohWindowsSimulation *simulation);
+/* 0x0044BB90 without creating: the next invasion event after `previous`
+   (search flag 0x0078A634 and current index kept by the simulation). */
+PharaohScenarioEvent *pharaoh_windows_simulation_next_invasion(
+    PharaohWindowsSimulation *simulation, const PharaohScenarioEvent *previous);
 /* The city warning poster 0x004E2970 the saved-game write 0x004D4E20 ends on. */
 PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
     PharaohWindowsSimulation *simulation);

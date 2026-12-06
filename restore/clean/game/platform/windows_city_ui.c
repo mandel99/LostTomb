@@ -1441,6 +1441,30 @@ void pharaoh_windows_city_ui_draw_amount(PharaohWindowsStartupHost *h,int32_t gr
     if(f==NULL) return;
     pharaoh_info_text_draw_amount(&u->text,f,"",group,entry,value,x,y,font_id,color);
 }
+/* World map drawing services over the city UI's primitive and text owners. */
+void pharaoh_windows_city_ui_draw_inset_rect(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    int32_t width,int32_t height) /* 0x004CD890 */
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) pharaoh_graphics_draw_inset_rect(target(u),x,y,width,height);
+}
+void pharaoh_windows_city_ui_dash_blink(PharaohWindowsStartupHost *h) /* 0x004CD810 */
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) pharaoh_graphics_dash_blink(target(u));
+}
+void pharaoh_windows_city_ui_draw_dashed_rect(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    int32_t width,int32_t height) /* 0x004CD710 */
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) pharaoh_graphics_draw_dashed_rect(target(u),x,y,width,height);
+}
+int32_t pharaoh_windows_city_ui_entry_width(PharaohWindowsStartupHost *h,int32_t group,
+    int32_t entry,int32_t font_id) /* 0x004CC6C0 */
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?popup_entry_width(u,group,entry,font_id):0;
+}
 static const PharaohBitmapFont *coverage_font(void *data,int32_t id)
 {return font(data,id);}
 /* Fill the city UI owners of PharaohCoverageAdvisorLive (0x00528360/0x00528950):

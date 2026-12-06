@@ -119,8 +119,6 @@ void pharaoh_native_ten_dwords_clear_0046a080(uint32_t values[10]);
 int32_t pharaoh_native_undo_contains_004851b0(
     int32_t id, int32_t undo_ready, int32_t mode,
     int32_t count, const int16_t values[525]);
-int32_t pharaoh_native_type_route_find_00444920(
-    const uint8_t *records, int32_t type);
 int32_t pharaoh_native_empire_free_slot_00407340(uint8_t *records);
 void pharaoh_native_empire_hit_index_update_00442500(
     const uint8_t *in_use, int32_t stride, int32_t *index);
