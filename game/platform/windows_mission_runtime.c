@@ -153,6 +153,7 @@ struct PharaohWindowsMissionRuntime {
     int32_t construction_tool,construction_place_ok,anchor_tile,anchor_x,anchor_y;
     /* Dispatcher map owners, rewritten each frame before the call (see game_frame). */
     PharaohCityViewState map_rendered;
+    int32_t map_rendered_camera_x,map_rendered_camera_y;
     PharaohPyramidPreviewContext map_preview;
     PharaohCityMapInputContext map_input;
     uint8_t selection_locked,construction_royal_tomb;
@@ -1029,8 +1030,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         {
             PharaohMapSurfaceContext *const map_surface=pharaoh_mission_scene_surface(r->scene);
             r->map_rendered=*view->state;
-            r->map_rendered.camera_x=(int32_t)r->ground_scan.camera_column;
-            r->map_rendered.camera_y=(int32_t)r->ground_scan.camera_row;
+            r->map_rendered_camera_x=(int32_t)r->ground_scan.camera_column;
+            r->map_rendered_camera_y=(int32_t)r->ground_scan.camera_row;
+            r->map_rendered.camera_x=&r->map_rendered_camera_x;r->map_rendered.camera_y=&r->map_rendered_camera_y;
             r->map_preview=(PharaohPyramidPreviewContext){.surface=map_surface,
                 .tool=pharaoh_mission_scene_pyramid_size_selector(r->scene),
                 .selected_tile=map_surface->current_tile,.anchor_tile=(uint32_t *)(void *)&r->anchor_tile,
@@ -1054,8 +1056,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             /*430790 uses last-rendered70E474/478, not the independently
              * scrollable camera70E3D4/3D8. This is a scalar view descriptor. */
             PharaohCityViewState rendered=*view->state;
-            rendered.camera_x=(int32_t)r->ground_scan.camera_column;
-            rendered.camera_y=(int32_t)r->ground_scan.camera_row;
+            int32_t rendered_camera_x=(int32_t)r->ground_scan.camera_column;
+            int32_t rendered_camera_y=(int32_t)r->ground_scan.camera_row;
+            rendered.camera_x=&rendered_camera_x;rendered.camera_y=&rendered_camera_y;
             PharaohMapSurfaceContext *const map_surface=pharaoh_mission_scene_surface(r->scene);
             const PharaohPyramidPreviewContext preview={.surface=map_surface,
                 .tool=pharaoh_mission_scene_pyramid_size_selector(r->scene),
@@ -1203,8 +1206,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .formations=(const PharaohFormationDrawRecord *)saved->destinations[24],
             .groups=groups,.draw=&r->image_draw,.overlay=&r->walker_overlay,
             .orientation=(const uint32_t *)(const void *)saved->view.city_orientation,
-            .tile_half_width=&view->state->viewport.tile_half_width,
-            .tile_half_height=&view->state->viewport.tile_half_height,
+            .tile_half_width=&view->state->viewport->tile_half_width,
+            .tile_half_height=&view->state->viewport->tile_half_height,
             .selected_x=&r->selected_walker_x,.selected_y=&r->selected_walker_y,
             .skip_draw=&r->skip_walker_draw,.operations=&r->walker_operations};
         r->pyramid_draw=(PharaohPyramidDrawContext){
@@ -1215,8 +1218,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .style=(const uint32_t *)(const void *)
                 pharaoh_mission_scene_pyramid_style(r->scene),
             .orientation=(const uint32_t *)(const void *)saved->view.city_orientation,
-            .tile_half_width=&view->state->viewport.tile_half_width,
-            .tile_half_height=&view->state->viewport.tile_half_height};
+            .tile_half_width=&view->state->viewport->tile_half_width,
+            .tile_half_height=&view->state->viewport->tile_half_height};
         r->animation_offset=(PharaohBuildingAnimationOffsetContext){
             .building_ids=saved->view.building_ids,.sprites=saved->destinations[14],
             .buildings=saved->view.buildings,.models=h->building_models,
@@ -1230,9 +1233,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->farm_tiles=(PharaohFarmTileDrawContext){
             .surface=pharaoh_mission_scene_surface(r->scene),.draw=&r->image_draw,
             .meadow_farm_image_first=(int32_t)groups[494].first_image,
-            .tile_half_width=view->state->viewport.tile_half_width,
-            .tile_half_height=view->state->viewport.tile_half_height,
-            .tile_height=view->state->viewport.tile_height,.user_data=r,
+            .tile_half_width=view->state->viewport->tile_half_width,
+            .tile_half_height=view->state->viewport->tile_half_height,
+            .tile_height=view->state->viewport->tile_height,.user_data=r,
             .has_water_access=top_farm_has_water_access,
             .sprites=saved->destinations[14],
             .floodplain_farm_image_first=(int32_t)groups[306].first_image,
@@ -1391,7 +1394,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->city_render_operations.draw_footprint=draw_city_footprint;
         r->city_render_operations.pass_user_data[PHARAOH_CITY_PASS_FOOTPRINT]=r;
         r->city_render=(PharaohCityRenderContext){
-            .viewport=&view->state->viewport,.view=view->state,
+            .viewport=view->state->viewport,.view=view->state,
             .grid_origin=&pharaoh_mission_scene_geometry(r->scene)->grid_start,
             .current_tick=&h->game_input->mouse.current_time,
             .overlay=pharaoh_mission_scene_current_overlay(r->scene),

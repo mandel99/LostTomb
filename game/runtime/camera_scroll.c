@@ -53,14 +53,14 @@ void pharaoh_camera_scroll_apply(const PharaohCameraScrollContext *c,int32_t dir
     if(direction==8) return;
     PharaohCityViewState *const s=c->view->state;
     switch(direction) {
-    case 0:s->camera_y=add(s->camera_y,-step);break;
-    case 1:s->camera_y=add(s->camera_y,-step);s->camera_x=add(s->camera_x,1);break;
-    case 2:s->camera_x=add(s->camera_x,1);break;
-    case 3:s->camera_y=add(s->camera_y,step);s->camera_x=add(s->camera_x,1);break;
-    case 4:s->camera_y=add(s->camera_y,step);break;
-    case 5:s->camera_y=add(s->camera_y,step);s->camera_x=add(s->camera_x,-1);break;
-    case 6:s->camera_x=add(s->camera_x,-1);break;
-    case 7:s->camera_y=add(s->camera_y,-step);s->camera_x=add(s->camera_x,-1);break;
+    case 0:*s->camera_y=add(*s->camera_y,-step);break;
+    case 1:*s->camera_y=add(*s->camera_y,-step);*s->camera_x=add(*s->camera_x,1);break;
+    case 2:*s->camera_x=add(*s->camera_x,1);break;
+    case 3:*s->camera_y=add(*s->camera_y,step);*s->camera_x=add(*s->camera_x,1);break;
+    case 4:*s->camera_y=add(*s->camera_y,step);break;
+    case 5:*s->camera_y=add(*s->camera_y,step);*s->camera_x=add(*s->camera_x,-1);break;
+    case 6:*s->camera_x=add(*s->camera_x,-1);break;
+    case 7:*s->camera_y=add(*s->camera_y,-step);*s->camera_x=add(*s->camera_x,-1);break;
     }
     pharaoh_native_service_records_decay_0041d6f0(c->decay_records);
     pharaoh_city_view_check_camera_boundaries(c->view);

@@ -33,9 +33,9 @@ static int32_t sub32(int32_t a,int32_t b)
 static void rotate_view(PharaohCityRotationContext *c,int32_t left)
 {
     PharaohCityViewState *const state=c->view->state;
-    const uint32_t center_index=(uint32_t)(state->viewport.width_tiles/2)+
-        (uint32_t)state->camera_x+231u*((uint32_t)(state->viewport.height_tiles/2)+
-        (uint32_t)state->camera_y);
+    const uint32_t center_index=(uint32_t)(state->viewport->width_tiles/2)+
+        (uint32_t)*state->camera_x+231u*((uint32_t)(state->viewport->height_tiles/2)+
+        (uint32_t)*state->camera_y);
     const int32_t center=c->view->projection->cells[center_index];
     int32_t orientation;
     if(left) {
@@ -52,15 +52,15 @@ static void rotate_view(PharaohCityRotationContext *c,int32_t left)
         pharaoh_city_view_grid_offset_to_xy_view(c->view->projection,center,
             c->result_x,c->result_y);
         if(left) {
-            state->camera_y=sub32(*c->result_y,state->viewport.height_tiles/2);
-            state->camera_x=sub32(*c->result_x,state->viewport.width_tiles/2);
+            *state->camera_y=sub32(*c->result_y,state->viewport->height_tiles/2);
+            *state->camera_x=sub32(*c->result_x,state->viewport->width_tiles/2);
             orientation=*c->city_orientation;
-            if(orientation==0 || orientation==4)state->camera_x=add32(state->camera_x,1);
+            if(orientation==0 || orientation==4)*state->camera_x=add32(*state->camera_x,1);
         } else {
-            state->camera_x=sub32(*c->result_x,state->viewport.width_tiles/2);
-            state->camera_y=sub32(*c->result_y,state->viewport.height_tiles/2);
+            *state->camera_x=sub32(*c->result_x,state->viewport->width_tiles/2);
+            *state->camera_y=sub32(*c->result_y,state->viewport->height_tiles/2);
             orientation=*c->city_orientation;
-            if(orientation==0 || orientation==4)state->camera_y=add32(state->camera_y,2);
+            if(orientation==0 || orientation==4)*state->camera_y=add32(*state->camera_y,2);
         }
     }
 }

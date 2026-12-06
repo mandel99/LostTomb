@@ -21,11 +21,11 @@ void pharaoh_city_view_focus_tile(PharaohCityViewContext *view,int32_t tile,
 {
     pharaoh_city_view_grid_offset_to_xy_view(view->projection,tile,
         result_x,result_y);
-    view->state->camera_x=(int32_t)((uint32_t)*result_x-
-        (uint32_t)(view->state->viewport.width_tiles/2));
-    view->state->camera_y=(int32_t)(((uint32_t)*result_y-
-        (uint32_t)(view->state->viewport.height_tiles/2))&0xfffeu);
-    view->state->redraw_requested=1;
+    *view->state->camera_x=(int32_t)((uint32_t)*result_x-
+        (uint32_t)(view->state->viewport->width_tiles/2));
+    *view->state->camera_y=(int32_t)(((uint32_t)*result_y-
+        (uint32_t)(view->state->viewport->height_tiles/2))&0xfffeu);
+    *view->state->redraw_requested=1;
     pharaoh_city_view_check_camera_boundaries(view);
 }
 
