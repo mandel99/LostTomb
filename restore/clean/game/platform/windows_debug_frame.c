@@ -70,14 +70,14 @@ void pharaoh_windows_debug_frame_update(const PharaohWindowsDebugFrameContext *c
     *c->current_time = now;
     *c->previous_time = now;
     const uint32_t enabled = *c->keys_enabled;
-    c->clock->elapsed = now - previous;
+    *c->clock->elapsed = now - previous;
     if (enabled != 0) {
         if (((uint16_t)GetAsyncKeyState(VK_F2) & 0x8001u) == 0x8001u)
-            c->clock->timed_mode = c->clock->timed_mode == 0;
+            *c->clock->timed_mode = *c->clock->timed_mode == 0;
         if (((uint16_t)GetAsyncKeyState(VK_F5) & 0x8001u) == 0x8001u)
-            clock_adjust(&c->clock->frames_per_second, 1);
+            clock_adjust(c->clock->frames_per_second, 1);
         if (((uint16_t)GetAsyncKeyState(VK_F6) & 0x8001u) == 0x8001u)
-            clock_adjust(&c->clock->frames_per_second, 0);
+            clock_adjust(c->clock->frames_per_second, 0);
     }
     if (*c->object_sprite != NULL) {
         (void)pharaoh_sprite_cycle_dispatch(*c->object_sprite, c->clock);

@@ -1,4 +1,5 @@
 {
+  "0x0055D9C0": "native copies the whole DWORD [ESP+8] (index word plus two uninitialised stack bytes) into the output; the C writes the WORD index and mirrored flag, which match in every case",
   "0x00419090": "native dereferences NULL for an out-of-range row; the C returns (unreachable in play)",
   "0x00402720": "native faults in the CRT (0x0056199D) on a random file handle; the C goes through its file callback",
   "0x0041C380": "native faults in a CRT routine (0x00546842) on random state where the C does not; 36 of 40 cases fault on both sides",

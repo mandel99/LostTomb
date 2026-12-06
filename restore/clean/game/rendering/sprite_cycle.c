@@ -90,19 +90,20 @@ static void cycle_set_last_frame(PharaohSpriteCycle *cycle, float count_value)
 #endif
 }
 
-uint32_t pharaoh_sprite_cycle_add_forward(
+/* Each native procedure stays a separate call, as in the EXE. */
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_add_forward(
     PharaohSpriteCycle *cycle, float step)
 {
     return cycle_sum(cycle, step, 0, cycle_length(cycle)) == 0u;
 }
 
-uint32_t pharaoh_sprite_cycle_add_reverse(
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_add_reverse(
     PharaohSpriteCycle *cycle, float step)
 {
     return cycle_sum(cycle, step, 0, 0.0f) != 0u;
 }
 
-uint32_t pharaoh_sprite_cycle_wrap_forward(PharaohSpriteCycle *cycle)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_wrap_forward(PharaohSpriteCycle *cycle)
 {
     const float length = cycle_length(cycle);
     uint32_t finished = 0;
@@ -121,7 +122,7 @@ uint32_t pharaoh_sprite_cycle_wrap_forward(PharaohSpriteCycle *cycle)
     return finished;
 }
 
-uint32_t pharaoh_sprite_cycle_wrap_reverse(PharaohSpriteCycle *cycle)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_wrap_reverse(PharaohSpriteCycle *cycle)
 {
     const float length = cycle_length(cycle);
     uint32_t finished = 0;
@@ -261,7 +262,7 @@ static void direction_float80(PharaohFloat80 *result, float value)
     }
 }
 
-PharaohSpriteDirection *pharaoh_sprite_direction_from_angle(
+__declspec(noinline) PharaohSpriteDirection *pharaoh_sprite_direction_from_angle(
     PharaohSpriteDirection *output, const PharaohSpriteCycleAction *action,
     float angle)
 {
@@ -305,7 +306,7 @@ PharaohSpriteDirection *pharaoh_sprite_direction_from_angle(
     return output;
 }
 
-uint16_t pharaoh_sprite_cycle_direction(PharaohSpriteCycle *cycle)
+__declspec(noinline) uint16_t pharaoh_sprite_cycle_direction(PharaohSpriteCycle *cycle)
 {
     const PharaohSpriteCycleAction *action;
     PharaohSpriteDirection output;
@@ -344,7 +345,7 @@ static void cycle_action_rate(PharaohSpriteCycle *cycle, uint32_t rate)
     }
 }
 
-void pharaoh_sprite_cycle_select_action(PharaohSpriteCycle *cycle,
+__declspec(noinline) void pharaoh_sprite_cycle_select_action(PharaohSpriteCycle *cycle,
     uint16_t action, int16_t frame)
 {
     const PharaohSpriteCycleSourceData *data;
@@ -397,7 +398,7 @@ void pharaoh_sprite_cycle_select_action(PharaohSpriteCycle *cycle,
     }
 }
 
-void pharaoh_sprite_cycle_set_action(PharaohSpriteCycle *cycle,
+__declspec(noinline) void pharaoh_sprite_cycle_set_action(PharaohSpriteCycle *cycle,
     uint16_t action)
 {
     pharaoh_sprite_cycle_select_action(cycle, action, 0);
@@ -408,7 +409,7 @@ static const float cycle_milliseconds = 1000.0f;
 static const float cycle_step_scale = 0.000166666664881631731987f;
 
 static uint32_t cycle_scaled_step(const PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock, float *output)
+    const PharaohSpriteCycleClockView *clock, float *output)
 {
     PharaohFloat80 delta, ratio;
     uint64_t elapsed;
@@ -424,9 +425,9 @@ static uint32_t cycle_scaled_step(const PharaohSpriteCycle *cycle,
         fst dword ptr step
         fstp tbyte ptr delta
     }
-    if (clock->timed_mode != 0) {
-        elapsed = clock->elapsed;
-        fps = clock->frames_per_second;
+    if (*clock->timed_mode != 0) {
+        elapsed = *clock->elapsed;
+        fps = *clock->frames_per_second;
         __asm {
             fld cycle_milliseconds
             fdiv fps
@@ -452,8 +453,8 @@ static uint32_t cycle_scaled_step(const PharaohSpriteCycle *cycle,
     return (status & 0x100u) != 0;
 }
 
-uint32_t pharaoh_sprite_cycle_tick(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_tick(PharaohSpriteCycle *cycle,
+    const PharaohSpriteCycleClockView *clock)
 {
     float step;
     const uint32_t negative = cycle_scaled_step(cycle, clock, &step);
@@ -466,22 +467,22 @@ uint32_t pharaoh_sprite_cycle_tick(PharaohSpriteCycle *cycle,
     return 0;
 }
 
-uint32_t pharaoh_sprite_cycle_finished(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_finished(PharaohSpriteCycle *cycle,
+    const PharaohSpriteCycleClockView *clock)
 {
     return pharaoh_sprite_cycle_tick(cycle, clock) != 0;
 }
 
-uint32_t pharaoh_sprite_cycle_stop_when_finished(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_stop_when_finished(PharaohSpriteCycle *cycle,
+    const PharaohSpriteCycleClockView *clock)
 {
     if (pharaoh_sprite_cycle_tick(cycle, clock) == 0) return 0;
     cycle->flags |= 8u;
     return 1;
 }
 
-uint32_t pharaoh_sprite_cycle_hold_last_frame(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_hold_last_frame(PharaohSpriteCycle *cycle,
+    const PharaohSpriteCycleClockView *clock)
 {
     PharaohFloat80 frame80;
     int32_t frame;
@@ -497,8 +498,8 @@ uint32_t pharaoh_sprite_cycle_hold_last_frame(PharaohSpriteCycle *cycle,
     return 1;
 }
 
-uint32_t pharaoh_sprite_cycle_next_action(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock)
+__declspec(noinline) uint32_t pharaoh_sprite_cycle_next_action(PharaohSpriteCycle *cycle,
+    const PharaohSpriteCycleClockView *clock)
 {
     if (pharaoh_sprite_cycle_tick(cycle, clock) == 0) return 0;
     pharaoh_sprite_cycle_set_action(cycle, cycle->current_action->next_action);
@@ -506,7 +507,7 @@ uint32_t pharaoh_sprite_cycle_next_action(PharaohSpriteCycle *cycle,
 }
 
 uint32_t pharaoh_sprite_cycle_dispatch(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock)
+    const PharaohSpriteCycleClockView *clock)
 {
     uint32_t result;
     if (cycle->source == NULL) return 0;

@@ -7,7 +7,7 @@
 typedef struct PharaohWindowsDebugFrameContext {
     uint32_t *current_time, *previous_time;
     const uint32_t *keys_enabled;
-    PharaohSpriteCycleClock *clock;
+    const PharaohSpriteCycleClockView *clock;
     PharaohSpriteCycle **object_sprite, **frame_sprite;
     PharaohImageDrawContext *drawing;
 } PharaohWindowsDebugFrameContext;

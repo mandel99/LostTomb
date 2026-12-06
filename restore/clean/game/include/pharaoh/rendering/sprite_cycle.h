@@ -47,11 +47,12 @@ struct PharaohSpriteCycleOrientation {
     const PharaohSpriteCycleOrientationMethods *methods;
 };
 
-typedef struct PharaohSpriteCycleClock {
-    uint32_t timed_mode;       /* Native DWORD at 0x006044B0. */
-    uint32_t elapsed;          /* Native unsigned DWORD at 0x012651A0. */
-    float frames_per_second;  /* Native binary32 at 0x006044AC. */
-} PharaohSpriteCycleClock;
+/* The native animation clock cells; the debug frame 0x004E61F0 writes them. */
+typedef struct PharaohSpriteCycleClockView {
+    uint32_t *timed_mode;       /* 0x006044B0 */
+    uint32_t *elapsed;          /* 0x012651A0, unsigned */
+    float *frames_per_second;   /* 0x006044AC, binary32 */
+} PharaohSpriteCycleClockView;
 
 typedef struct PharaohSpriteDirection {
     uint16_t index;
@@ -104,17 +105,17 @@ void pharaoh_sprite_cycle_set_action(PharaohSpriteCycle *cycle,
     uint16_t action);
 /* Native 0x0055D4F0/6D0/760/780/7B0/810. */
 uint32_t pharaoh_sprite_cycle_tick(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock);
+    const PharaohSpriteCycleClockView *clock);
 uint32_t pharaoh_sprite_cycle_dispatch(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock);
+    const PharaohSpriteCycleClockView *clock);
 uint32_t pharaoh_sprite_cycle_finished(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock);
+    const PharaohSpriteCycleClockView *clock);
 uint32_t pharaoh_sprite_cycle_stop_when_finished(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock);
+    const PharaohSpriteCycleClockView *clock);
 uint32_t pharaoh_sprite_cycle_hold_last_frame(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock);
+    const PharaohSpriteCycleClockView *clock);
 uint32_t pharaoh_sprite_cycle_next_action(PharaohSpriteCycle *cycle,
-    const PharaohSpriteCycleClock *clock);
+    const PharaohSpriteCycleClockView *clock);
 /* Native 0x0055D840/9C0. Only the logical WORD index and mirror flag are
  * exposed; native private stack padding is outside these interfaces. */
 uint16_t pharaoh_sprite_cycle_direction(PharaohSpriteCycle *cycle);

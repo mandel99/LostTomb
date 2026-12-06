@@ -504,9 +504,20 @@ def prepare(args):
                                        'name': '%s_%s' % (param_name(p), half)})
                     call_args.append('(%s)((uint64_t)a[%d] | ((uint64_t)a[%d] << 32))' % (t, idx, idx + 1))
                     continue
+                if re.match(r'^(const\s+)?double$', t.strip()):
+                    # A double takes two stack DWORDs; its bits pass unchanged.
+                    for half in ('lo', 'hi'):
+                        native.append({'type': 'uint32_t', 'pointer': False, 'width': 4,
+                                       'name': '%s_%s' % (param_name(p), half)})
+                    call_args.append('*(const double *)(const void *)&a[%d]' % idx)
+                    continue
                 native.append({'type': t, 'pointer': '*' in t, 'width': 1 if re.search(r'u?int8_t|bool|char$', t) else 2 if 'int16_t' in t else 4,
                                'name': param_name(p)})
-                call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
+                if re.match(r'^(const\s+)?float$', t.strip()):
+                    # The float's bits pass unchanged, as on the native stack.
+                    call_args.append('*(const float *)(const void *)&a[%d]' % idx)
+                else:
+                    call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
         trap_addrs = {tr['native'] for tr in g.traps}

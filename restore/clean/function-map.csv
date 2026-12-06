@@ -3060,22 +3060,22 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0055D300,pharaoh_debug_sprite_set_direction_frame,game/rendering/debug_sprite.c,game/include/pharaoh/rendering/debug_sprite.h,translated,,equal,19/19 (41 both fault),2026-12-06,
 0x0055D330,pharaoh_sprite_cycle_select_action,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,17/17 (43 both fault),2026-12-06,
 0x0055D460,pharaoh_sprite_cycle_set_action,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,60/60,2026-12-06,
-0x0055D480,pharaoh_sprite_cycle_add_forward,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,1/4 (56 both fault),2026-12-06,ret native=0x0 c=0x1
-0x0055D4C0,pharaoh_sprite_cycle_add_reverse,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,11/60,2026-12-06,"mem 3 bytes, first 0x30000048 native=07 c=00; 30000048:07/00 3000004A:02/c0 3000004B:00/40"
-0x0055D4F0,pharaoh_sprite_cycle_tick,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,0/60,2026-12-06,fault native=None c=Invalid memory read at 0x10001B8A addr 0x00000002
+0x0055D480,pharaoh_sprite_cycle_add_forward,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,4/4 (56 both fault),2026-12-06,
+0x0055D4C0,pharaoh_sprite_cycle_add_reverse,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,60/60,2026-12-06,
+0x0055D4F0,pharaoh_sprite_cycle_tick,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,60/60,2026-12-06,
 0x0055D590,pharaoh_sprite_cycle_wrap_forward,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,5/5 (55 both fault),2026-12-06,
 0x0055D630,pharaoh_sprite_cycle_wrap_reverse,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,10/10 (50 both fault),2026-12-06,
-0x0055D6D0,pharaoh_sprite_cycle_dispatch,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,15/19 (41 both fault),2026-12-06,fault native=None c=Invalid memory read at 0x10001B8A addr 0x00000002
+0x0055D6D0,pharaoh_sprite_cycle_dispatch,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,19/19 (41 both fault),2026-12-06,
 0x0055D750,pharaoh_debug_sprite_first_frame,game/rendering/debug_sprite.c,game/include/pharaoh/rendering/debug_sprite.h,translated,,equal,60/60,2026-12-06,
 0x0055D760,pharaoh_sprite_cycle_finished,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,60/60,2026-12-06,
 0x0055D780,pharaoh_sprite_cycle_stop_when_finished,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,60/60,2026-12-06,
 0x0055D7B0,pharaoh_sprite_cycle_hold_last_frame,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,9/9 (51 both fault),2026-12-06,
-0x0055D810,pharaoh_sprite_cycle_next_action,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,19/26 (34 both fault),2026-12-06,fault native=None c=Invalid memory read at 0x10001898 addr 0x0200000A
+0x0055D810,pharaoh_sprite_cycle_next_action,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,26/26 (34 both fault),2026-12-06,
 0x0055D840,pharaoh_sprite_cycle_direction,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,10/10 (50 both fault),2026-12-06,
 0x0055D8B0,pharaoh_sprite_auxiliary_destroy,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,,,,
 0x0055D960,pharaoh_sprite_auxiliary_release_slot,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,,,,
 0x0055D990,pharaoh_sprite_auxiliary_return_record,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,equal,6/6 (54 both fault),2026-12-06,
-0x0055D9C0,pharaoh_sprite_direction_from_angle,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,14/60,2026-12-06,"mem 1 bytes, first 0x30000000 native=5b c=59; 30000000:5b/59"
+0x0055D9C0,pharaoh_sprite_direction_from_angle,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,28/60,2026-12-06,"native copies the whole DWORD [ESP+8] (index word plus two uninitialised stack bytes) into the output; the C writes the WORD index and mirrored flag, which match in every case"
 0x0055DB90,pharaoh_sprite_auxiliary_destroy_record,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,,,,
 0x0055DBC0,pharaoh_sound_file_table_construct,game/runtime/sound_file_table.c,,translated,,,,,
 0x0055DBF8,pharaoh_sound_file_table_destroy,game/runtime/sound_file_table.c,,translated,,,,,
