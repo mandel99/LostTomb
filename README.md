@@ -43,7 +43,7 @@ third-party DLLs. Test on a copy of your installation and saves.
 Until December 2026 the repository also held `restore/`, an older tree of
 generated C, IL and migration inputs. That tree served as the evidence source
 for this reconstruction and was removed. It remains in the Git history; the
-last commit that has it is `0d2ce727`.
+last commit that has it is `545b8d38`.
 
 ## Build
 
