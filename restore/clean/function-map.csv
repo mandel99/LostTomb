@@ -186,10 +186,15 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,,translated,,,,,
 0x0040AAE0,pharaoh_small_button_select_secondary_window,game/ui/small_button_callbacks.c,,translated,,,,,
 0x0040AD30,pharaoh_building_info_actions_modal_40ad30,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohBuildingInfoActionsLiveContext.const int32_t *mouse_x, *mouse_y (pointe..."
+0x0040AE00,MonumentsOverseerBurialGoodsShow,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040AE10,pharaoh_political_request_button,game/ui/political_actions.c,,translated,,,,,
 0x0040AF30,pharaoh_political_set_salary_rank,game/ui/political_actions.c,,translated,,,,,
 0x0040B140,pharaoh_political_select_gift,game/ui/political_actions.c,,translated,,,,,
 0x0040B1C0,pharaoh_political_send_gift,game/ui/political_actions.c,,translated,,,,,
+0x0040B380,MonumentsOverseerBurialGoodsBack,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040B3B0,MonumentsOverseerBurialGoodsSelectAll,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040B420,MonumentsOverseerBurialGoodsIncrease,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040B4B0,MonumentsOverseerBurialGoodsDecrease,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040B520,pharaoh_advisors_show_last,game/ui/advisor_open.c,game/include/pharaoh/ui/advisor_open.h,translated,,skipped,,2026-12-05,unbound: PharaohAdvisorFinanceContext.const int32_t *temple_building (pointer temple_bu...
 0x0040B590,pharaoh_editor_city_return,game/ui/editor_city_route_actions_live.c,game/include/pharaoh/ui/editor_city_route_actions_live.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohBuildMenuContext.PharaohMonumentBuildRequirements *monuments (pointer m...
 0x0040B5E0,pharaoh_formation_legion_is_on_ship,game/military/transport_boats.c,game/include/pharaoh/military/transport_boats.h,complete-C,,equal,40/40,2026-12-05,
@@ -216,6 +221,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040CB40,pharaoh_monument_menu_option_allowed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-live-Ghidra-static-and-Release; dynamic comparison deferred,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentMenuOption option
 0x0040CBE0,pharaoh_editor_set_monument_era,game/editor/monument_buttons.c,,translated,,,,,
 0x0040CC40,pharaoh_monument_count_provision_kinds,game/monuments/provision_kinds.c,game/include/pharaoh/monuments/provision_kinds.h,complete-C,,equal,100/100,2026-12-05,
+0x0040CD30,MonumentsOverseerBurialGoodsResourceAt,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040CD70,MonumentsOverseerBurialGoodsOpen,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040D1B0,pharaoh_info_storage_scrollbar,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohBuildingInfoLiveButtonRow.PharaohGenericButton *buttons (pointer button...
 0x0040D280,pharaoh_library_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,"unbound: PharaohMonumentObjectOperations.void (*construct_base)(void *user_data, Pharao..."
 0x0040D780,pharaoh_placement_destroy_0040d780,game/runtime/placement_destructors.c,,translated,,,,,

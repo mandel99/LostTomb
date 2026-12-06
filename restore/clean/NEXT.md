@@ -1228,9 +1228,16 @@ Order (C body availability first); tick when pushed:
        Blocked: send 0x0040B1F0 needs the host storage withdrawal 0x0045B4D0 and the monument
        completion 0x004EA930/0x00545740 owners. Its popups 0x1E/0x20 can use the advisor popup
        host (advisor_popup_open) now.
-       Mission 1 has no monument rows, so the opener is unreachable there. Other members:
-       0x0040CD30/0x0040CC40 (provision_kinds.c), amount 0x0040B3B0, back 0x0040B380, arrows
-       5C5768 at panel+0x130,+0xE9 with 0x0040B420/0x0040B4B0.
+       Mission 1 has no monument rows, so the opener is unreachable there.
+       Translated in burial_goods.c (MonumentsOverseerBurialGoods*, reference names), all
+       equal in Unicorn 60/60: opener 0x0040CD70, row resource 0x0040CD30 (over
+       0x0040CC40), show 0x0040AE00, back 0x0040B380, all 0x0040B3B0, arrows 0x0040B420/
+       0x0040B4B0 (5C5768 at panel+0x130,+0xE9). Player fields +0x297C resource, +0x2980
+       delivered at open, +0x2984 amount. Resources 10, 24-26, 28, 30, 35 and 36 need one
+       stored unit, the others a load of 100. Still open: send 0x0040B1F0 (callees
+       0x004DEA50, 0x00545740/0x00546790, 0x0054F470, 0x00555E80, 0x00558BE0 have no C),
+       the host of window 0x4C, and whether 0x00537940/0x00537A50 (C named
+       player_portrait_panel / objective_panel) are this dialog's background/foreground.
 6. [x] 0x50 god help: 0x00538850 alone over the page (no 0x00520F40, no foreground);
        `pharaoh_windows_city_ui_draw_god_help`; opened by 0x0040D1A0 from the religion god rows
        5C59E8; right click -> 7. Verified (Ra text, back to page 11). The mission runtime no

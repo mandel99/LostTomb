@@ -222,6 +222,7 @@ add_library(pharaoh_game STATIC
     game/monuments/monument_work_spots.c
     game/monuments/pyramid_frontier_sort.c
     game/monuments/provision_kinds.c
+    game/monuments/burial_goods.c
     game/monuments/definitions.c
     game/monuments/scenario_slots.c
     game/monuments/tile_removal.c
