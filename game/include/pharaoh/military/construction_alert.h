@@ -32,8 +32,9 @@ _Static_assert(sizeof(PharaohConstructionAlertFormation) == 144 &&
     "native construction-alert formation fields");
 
 typedef struct PharaohConstructionAlertContext {
-    PharaohConstructionAlertFormation *formations; /* NativeBCB9C8,50 rows. */
-    uint32_t *distance_x, *distance_y; /* LiveD3B4FC/D3B4F8 DWORD scratch. */
+    PharaohConstructionAlertFormation *formations; /* 0x00BCB9C8, 50 rows */
+    uint32_t *distance_x; /* 0x00D3B4FC, DWORD scratch */
+    uint32_t *distance_y; /* 0x00D3B4F8, DWORD scratch */
 } PharaohConstructionAlertContext;
 
 /* Whole native004B9EE0, logical void. Fixed pool indices1..49; entry0 is

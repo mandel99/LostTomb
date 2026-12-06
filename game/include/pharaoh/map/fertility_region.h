@@ -10,7 +10,10 @@ typedef struct PharaohFertilityRegionContext {
     uint32_t *images; /* 0x00B7482C */
     uint8_t *fertility; /* 0x00A5D4CC */
     const uint32_t *image_base; /* 0x00F56C64 */
-    const double *flood_scale,*score_scale,*image_scale,*final_scale; /* 0x56F528/670/668/660 */
+    const double *flood_scale; /* 0x0056F528 */
+    const double *score_scale; /* 0x0056F670 */
+    const double *image_scale; /* 0x0056F668 */
+    const double *final_scale; /* 0x0056F660 */
     const PharaohDesirabilityRingContext *rings;
     PharaohMapSurfaceContext *surface;
 } PharaohFertilityRegionContext;

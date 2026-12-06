@@ -16,9 +16,9 @@ typedef struct PharaohBuildingKingdomBindings {
 } PharaohBuildingKingdomBindings;
 typedef struct PharaohWalkerQueueBindings {
     const PharaohBuildingQueueSelectorRecord *buildings; /* 0x007999D8 */
-    const uint8_t *walkers; /* native stride 0x184, action byte at 0x38 */
+    const uint8_t *walkers; /* 0x00BCD5F8, stride 0x184, action byte at 0x38 */
     PharaohDynamicQueueSlot *queues; /* 0x009783A4 */
-    const PharaohHistoryMemory *memory;
+    const PharaohHistoryMemory *memory; /* [scratch] only the queue push receives it */
 } PharaohWalkerQueueBindings;
 typedef struct PharaohBuildingCaptionBindings {
     const uint8_t *buildings; /* 0x007999D8, stride 0x108 */

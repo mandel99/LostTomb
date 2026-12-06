@@ -13,7 +13,10 @@ typedef struct PharaohNativeSettlementContext {
     int16_t *building_ids;            /* 0x00B4E6FC */
     int32_t *images;                  /* 0x00B7482C */
     const uint8_t *tile_variant;      /* 0x00ACF85C */
-    const int32_t *map_width, *map_height, *grid_start, *grid_row_skip; /* 0x00BCA2D0.. */
+    const int32_t *map_width;         /* 0x00BCA2D0 */
+    const int32_t *map_height;        /* 0x00BCA2D4 */
+    const int32_t *grid_start;        /* 0x00BCA2D8 */
+    const int32_t *grid_row_skip;     /* 0x00BCA2DC */
     const int32_t *map_editor_mode;   /* 0x00605A3C */
     const int32_t *hut_image;         /* 0x00784CA4 */
     const int32_t *meeting_image;     /* 0x00784CA8 */

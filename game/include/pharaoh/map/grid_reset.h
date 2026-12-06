@@ -13,9 +13,9 @@ enum { PHARAOH_MAP_RESET_GRID_COUNT = 18, PHARAOH_MAP_RESET_IMAGE_TABLE_COUNT = 
    0x00A835FC, 0x00A76AEC, 0x00A69FDC, 0x00A509BC. image_tables[] are
    0x005CA658..0x005CC678 with the native counts. */
 typedef struct PharaohMapGridResetContext {
-    void *grids[PHARAOH_MAP_RESET_GRID_COUNT];
+    void *grids[PHARAOH_MAP_RESET_GRID_COUNT]; /* 0x00B7482C 0x00B67D1C 0x00B4E6FC 0x00AF598C 0x00A5D4CC 0x00AE8E7C 0x00B350DC 0x00B285CC 0x00ADC36C 0x00ACF85C 0x00AC2D4C 0x00AB623C 0x00A9CC1C 0x00A9010C 0x00A835FC 0x00A76AEC 0x00A69FDC 0x00A509BC */
     uint32_t *distance_grid;          /* 0x00A43EAC, 0x32C4 DWORDs set to -1 */
-    void *image_tables[PHARAOH_MAP_RESET_IMAGE_TABLE_COUNT];
+    void *image_tables[PHARAOH_MAP_RESET_IMAGE_TABLE_COUNT]; /* 0x005CA658 0x005CA958 0x005CAC58 0x005CB9D8 0x005CBCD8 0x005CBDC8 0x005CBEA8 0x005CC158 0x005CC268 0x005CC378 0x005CC678 */
     void *user;
     void (*floods_reset)(void *user);                                   /* 0x004BE0F0 */
     void (*image_context_reset)(void *user, void *table, int32_t count); /* 0x00484EE0 */

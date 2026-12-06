@@ -103,6 +103,7 @@ class Headers:
         self.proto_by_header = {}  # (function name, header) -> prototype text
         self.steps = {}        # step enum name -> native address per member
         self.fn_types = {}     # function-pointer typedef -> (return type, parameters)
+        self.consts = {}       # enum or #define constant -> integer (array dimensions)
         for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
             text = open(path, encoding='utf-8', errors='replace').read()
             rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
@@ -110,6 +111,8 @@ class Headers:
                 self.structs.setdefault(m.group(1), (m.group(2), rel))
                 self.struct_defs.setdefault(m.group(1), []).append((m.group(2), rel))
             self.includes[rel] = re.findall(r'#include\s+"([^"]+)"', text)
+            for m in re.finditer(r'(?:\b([A-Z][A-Z0-9_]+)\s*=\s*|#define\s+([A-Z][A-Z0-9_]+)\s+)(0x[0-9A-Fa-f]+|\d+)\b', text):
+                self.consts.setdefault(m.group(1) or m.group(2), int(m.group(3), 0))
             for m in re.finditer(r'typedef\s+([\w\s\*]+?)\s*\(\s*\*\s*(\w+)\s*\)\s*\(([^;]*)\)\s*;', text):
                 self.fn_types.setdefault(m.group(2), (' '.join(m.group(1).split()), ' '.join(m.group(3).split())))
             for m in re.finditer(r'typedef enum (\w+) \{(.*?)\n\} \1;', text, re.S):
@@ -357,6 +360,11 @@ class Generator:
                     Generator.counter += 1
                     self.statics.append('static %s %s;' % (tm.group(1), copy))
                     for path, at in value.items():
+                        # "&0xADDR" stores the native address itself, such as
+                        # the native object a C-only member points at.
+                        if at.startswith('&'):
+                            self.loads.append(('%s.%s' % (copy, path), '&', int(at[1:], 16)))
+                            continue
                         at, _, t = at.partition(':')
                         self.loads.append(('%s.%s' % (copy, path), t or 'int32_t', int(at, 16)))
                     inits.append('.%s = &%s' % (over.group(1), copy))
@@ -417,7 +425,7 @@ class Generator:
                         else '(void *)(uintptr_t)0x%08X' % int(value, 16)))
                     k += 1
                     continue
-                count = int(m.group(5), 0) if m.group(4) and m.group(5) and m.group(5).isdigit() else None
+                count = int(m.group(5), 0) if m.group(4) and m.group(5) and m.group(5).isdigit()                     else self.h.consts.get(m.group(5)) if is_ptr and m.group(4) and m.group(5) else None
                 if m.group(2) is not None:
                     count = None  # pointer to an array
                 btype = base.replace('const ', '').replace('volatile ', '')
@@ -661,7 +669,8 @@ def prepare(args):
         includes.add(e['header'].replace('game/include/', ''))
         call = '%s(%s)' % (name, ', '.join(call_args))
         body = (call + '; return 0;') if width == 0 else 'return (uint32_t)%s;' % call
-        body = ''.join('%s = *(const %s *)(uintptr_t)0x%08X; ' % (lv, t, a)
+        body = ''.join(('%s = (void *)(uintptr_t)0x%08X; ' % (lv, a)) if t == '&' else
+                       '%s = *(const %s *)(uintptr_t)0x%08X; ' % (lv, t, a)
                        for lv, t, a in g.loads) + body
         shims.append('/* %s %s */\n%s\n__declspec(dllexport) uint32_t __cdecl lt_shim_%08X(const uint32_t *a)\n{\n    (void)a;\n    %s\n}\n'
                      % (record['address'], name, '\n'.join(g.statics), addr, body))

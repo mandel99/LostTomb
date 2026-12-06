@@ -9,7 +9,7 @@
 #include "pharaoh/walker/tile_chain.h"
 
 typedef struct PharaohFloodEndContext {
-    PharaohFloodWorld *world;                  /* thiscall receiver */
+    PharaohFloodWorld *world;                  /* 0x00D05720, thiscall receiver */
     PharaohWalkerQueryRecord *walkers;         /* 0x00BCD5F8 */
     const int8_t *flood_depth;                 /* 0x00ED4140, negative = flooded */
     const PharaohMapWaterSearch *water;        /* 0x004467A0 */

@@ -15,11 +15,12 @@ typedef struct PharaohCriminalTargetLive {
 int32_t pharaoh_criminal_find_target(const PharaohCriminalTargetLive *,int32_t); /* 00492650 */
 typedef struct PharaohCityHealthSweepLive {
     PharaohBuildingTypeRecord *buildings;
-    const int32_t *highest; /* 78D790 */
+    const int32_t *highest; /* 0x0078D790 */
     PharaohWalkerQueryRecord *walkers;
     PharaohWalkerTileChainContext *tile_chain;
     int16_t *slot_walkers;
-    int32_t *countdown,*interval; /* 78D7B0,78D7AC */
+    int32_t *countdown; /* 0x0078D7B0 */
+    int32_t *interval; /* 0x0078D7AC */
 } PharaohCityHealthSweepLive;
 void pharaoh_city_health_sweep(const PharaohCityHealthSweepLive *,int32_t); /* 004E7200 */
 typedef struct PharaohWalkerRandomActionLive {

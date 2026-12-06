@@ -586,5 +586,8 @@
   "0x004C38F0": {"memory": {"0x00EAAC28": "0"}},
   "0x004C5340": {"memory": {"0x00EAAC28": "0"}, "real": ["0x004C38F0"]},
   "0x00451B10": {"memory": {"0x00EAAC28": "0"}},
-  "0x004C5300": {"memory": {"0x00EAAC28": "0"}}
+  "0x004C5300": {"memory": {"0x00EAAC28": "0"}},
+  "0x0041F220": {"fields": {"state": {"files": "&0x00704C00", "campaign_mode": "0x00704DB0", "first_visible_file": "0x00704DB8", "selected_file": "0x00704DBC"}}},
+  "0x004539A0": {"fields": {"images": "=&pharaoh_house_image_initial_data"}},
+  "0x0046D480": {"limit": 15000000}
 }

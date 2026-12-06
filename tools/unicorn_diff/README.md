@@ -134,6 +134,10 @@ behaviour (stubbed) or whole-game state.
   longest matching suffix of the path from the bound root wins over the bare
   member name, so instances of one struct behind different pointers (the
   library and caesareum receivers) read their own native cells.
+- A `"fields"` value may be an object for a C-only struct whose members live
+  in separate native globals: `{"member": "0xADDR[:type]"}` loads each member
+  at call time, and `"&0xADDR"` stores the address itself (the native file
+  list 0x00704C00 behind the custom map selection state).
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

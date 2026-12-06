@@ -36,10 +36,13 @@ void pharaoh_map_selection_list_draw(const PharaohMapSelectionListDrawContext *c
     for (int32_t i = 0; i < 2; ++i) {
         static const int32_t texts[2] = { 0x26, 0x27 };
         const int32_t button = rows + i;
-        const PharaohNativeGenericButton *b =
-            pharaoh_map_selection_buttons(c->layout, s->campaign_mode) + button;
-        o->draw_border(o->user_data, 0, b, i == 0 || *c->focus_row == button + 1, 0, 0);
-        o->draw_centered(o->user_data, 0x126, texts[i], b, *c->font, 0, 4, 7);
+        /* Native 0x0041F220 fetches the button table again for each draw. */
+        o->draw_border(o->user_data, 0,
+            pharaoh_map_selection_buttons(c->layout, s->campaign_mode) + button,
+            i == 0 || *c->focus_row == button + 1, 0, 0);
+        o->draw_centered(o->user_data, 0x126, texts[i],
+            pharaoh_map_selection_buttons(c->layout, s->campaign_mode) + button,
+            *c->font, 0, 4, 7);
     }
     if (s->files->count == 0) {
         o->draw_wrapped(o->user_data, 0x126, 0x28, *c->origin_x + 0x18, *c->origin_y + 0xfc,
