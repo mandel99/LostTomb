@@ -9,9 +9,10 @@ typedef struct PharaohMilitaryRequestDispatchContext {
     PharaohLegionRequestContext *legions; /* actual50x144 and2000x388 pools */
     PharaohScenarioEvent *events;
     const int32_t *event_count;
-    const PharaohEmpireRouteRecord *routes;
+    const PharaohEmpireRouteRecord *routes; /* 0x00776FB0 */
     const uint32_t *current_player; /* full DWORD EAAC28 */
-    const int16_t *city_x,*city_y; /* EA3FF0/EA3FF2, actual selected bank */
+    const int16_t *city_x; /* 0x00EA3FF0: player +0x2780 */
+    const int16_t *city_y; /* 0x00EA3FF2: player +0x2782 */
     int16_t *slot_walkers; /* D04E58 */
 } PharaohMilitaryRequestDispatchContext;
 

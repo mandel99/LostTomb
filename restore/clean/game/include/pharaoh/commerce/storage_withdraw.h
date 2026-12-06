@@ -4,12 +4,14 @@
 #include "pharaoh/commerce/storage_queries.h"
 
 typedef struct PharaohStorageWithdrawContext {
-    PharaohBuildingTypeRecord *buildings; /*7999D8,4000x264*/
-    uint32_t *withdrawn,*stored; /*EA60D0/EA6160 + player*49D8, resource DWORDs*/
-    uint32_t *tile_images; /*B7482C, genuine map image grid*/
-    const uint32_t *pile_image_first,*extended_pile_image_first,*empty_image;
-    /* F566BC,F57204,F566B4 */
-    int16_t *city_cursor; /*EA3FC2 + player*49D8*/
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8, 4000 x 264 */
+    uint32_t *withdrawn; /* 0x00EA60D0 + player*0x49D8, resource DWORDs */
+    uint32_t *stored;    /* 0x00EA6160 + player*0x49D8, resource DWORDs */
+    uint32_t *tile_images; /* 0x00B7482C, genuine map image grid */
+    const uint32_t *pile_image_first;          /* 0x00F566BC */
+    const uint32_t *extended_pile_image_first; /* 0x00F57204 */
+    const uint32_t *empty_image;               /* 0x00F566B4 */
+    int16_t *city_cursor; /* 0x00EA3FC2 + player*0x49D8 */
 } PharaohStorageWithdrawContext;
 
 /* Complete0045B570 and0045B4D0. Actual linked storage records and player

@@ -3,22 +3,15 @@
 #include "pharaoh/scenario/request_travel.h"
 #include "pharaoh/military/request_dispatch.h"
 #include "pharaoh/commerce/storage_withdraw.h"
+#include "pharaoh/runtime/random_generator.h"
 
 /* Genuine contiguous D3B1C4..D3B387 storage. Unused bytes stay opaque. */
-typedef struct PharaohRequestDispatchRandom {
-    int32_t history_index;
-    uint32_t history[100];
-    uint8_t opaque_194[12];
-    uint32_t first_15,first_7,first_3,second_15,second_7,second_3;
-    uint8_t opaque_1b8[4];
-    uint32_t seed_one,seed_two;
-} PharaohRequestDispatchRandom;
-
 typedef struct PharaohRequestDispatchContext {
     PharaohScenarioEvent *events;
     const int32_t *event_count;
-    PharaohRequestDispatchRandom *random;
-    uint32_t *treasury,*request_expenses; /* EA187C/EA5FC8, selected city */
+    const PharaohRandomGeneratorContext *random; /* pool D3B1C8, index D3B1C4, values D3B364 */
+    uint32_t *treasury;         /* 0x00EA187C: player +0x0C */
+    uint32_t *request_expenses; /* 0x00EA5FC8: player +0x4758 */
     const PharaohRequestTravelContext *travel;
     const PharaohMilitaryRequestDispatchContext *military;
     PharaohStorageWithdrawContext *storage;

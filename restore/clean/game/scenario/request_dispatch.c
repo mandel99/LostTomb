@@ -4,36 +4,15 @@
 _Static_assert(offsetof(PharaohScenarioEvent,item)==4 &&
     offsetof(PharaohScenarioEvent,amount)==12 &&
     offsetof(PharaohScenarioEvent,months_left)==46 &&
-    offsetof(PharaohScenarioEvent,state)==48 &&
-    offsetof(PharaohRequestDispatchRandom,first_15)==0x1a0 &&
-    offsetof(PharaohRequestDispatchRandom,second_7)==0x1b0 &&
-    offsetof(PharaohRequestDispatchRandom,seed_one)==0x1bc &&
-    offsetof(PharaohRequestDispatchRandom,seed_two)==0x1c0 &&
-    sizeof(PharaohRequestDispatchRandom)==0x1c4,
-    "native request and inline random fields");
+    offsetof(PharaohScenarioEvent,state)==48,
+    "native request fields");
 
-static int16_t delivery_months(PharaohRequestDispatchRandom *r)
+/* The native inlines one generator advance (0x004D7090) on D3B1C4..D3B384,
+   then takes the first seed's low two bits. */
+static int16_t delivery_months(const PharaohRandomGeneratorContext *r)
 {
-    r->history[r->history_index]=r->second_7;
-    if(++r->history_index>=100) r->history_index=0;
-    uint32_t one=r->seed_one,two=r->seed_two;
-    /* Reuse the existing31-step feedback algorithm with native storage. */
-    for(int32_t i=0;i<31;++i){
-        const uint32_t f1=((one>>4)^one)&1;
-        const uint32_t f2=((two>>4)^two)&1;
-        one>>=1;two>>=1;
-        if(f1!=0) one|=UINT32_C(0x40000000);
-        if(f2!=0) two|=UINT32_C(0x40000000);
-    }
-    r->seed_two=two;
-    r->second_3=two&7;
-    r->first_15=one&0x7fff;
-    r->second_15=two&0x7fff;
-    r->seed_one=one;
-    r->second_7=two&0x7f;
-    r->first_7=one&0x7f;
-    r->first_3=one&7;
-    return (int16_t)((two&3)+1);
+    pharaoh_random_generator_advance(r);
+    return (int16_t)((r->values->seed_1&3)+1);
 }
 
 void pharaoh_scenario_request_dispatch(const PharaohRequestDispatchContext *c,

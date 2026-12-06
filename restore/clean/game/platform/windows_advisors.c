@@ -67,6 +67,9 @@
 #include "pharaoh/ui/monument_tokens.h"
 #include "pharaoh/commerce/storage_withdraw.h"
 #include "pharaoh/ui/objective_panel_live.h"
+#include "pharaoh/ui/unit_command_ui.h"
+#include "pharaoh/events/request_status.h"
+#include "pharaoh/scenario/request_dispatch.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/ui/advisor_player_fields.h"
 #include "pharaoh/ui/resource_settings_live.h"
@@ -947,13 +950,72 @@ static void military_show_advisor(void *data) /* 0x0040A0E0 */
 }
 static int32_t military_request_status(void *data,int32_t row,int32_t *request) /* 0x0044D520 */
 {
-    (void)row;(void)request;
-    advisor_unhosted(data,1024u,"0x0044D520/0x0044C1A0 (request dispatch context unbound)");
-    return 0;
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    uint8_t *const manager=event_manager(a);
+    uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,
+        50u*0x144u);
+    if(manager==NULL||routes==NULL||a->request.cities==NULL) {
+        advisor_unhosted(a,1024u,"0x0044D520 (request status context unbound)");
+        return 0;
+    }
+    const PharaohRequestTravelContext travel={
+        (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects,
+        a->request.cities,(PharaohEmpireRouteRecord *)(void *)routes};
+    const PharaohRequestStatusContext c={
+        .events=(PharaohScenarioEvent *)(void *)(manager+4),
+        .event_count=(const int32_t *)(const void *)manager,
+        .players=(const uint8_t *)(const void *)saved->view.players,
+        .current_player=(const uint32_t *)(const void *)saved->view.current_player,
+        .route_kinds=routes+0x140, /* 7770F0 */
+        .objects=travel.objects,.cities=travel.cities,.routes=travel.routes,.travel=&travel};
+    return pharaoh_request_dispatch_status(&c,row,request);
 }
 static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 */
 {
-    (void)data;(void)request;
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    uint8_t *const manager=event_manager(a);
+    uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,
+        50u*0x144u);
+    PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
+    const PharaohRandomGeneratorContext *const random=pharaoh_windows_startup_host_game_random(a->host);
+    PharaohNativeLegionOrderContext orders={0};
+    if(manager==NULL||routes==NULL||a->request.cities==NULL||surface==NULL||random==NULL||
+       !pharaoh_windows_simulation_bind_legion_orders(a->simulation,&orders)) {
+        advisor_unhosted(a,1u<<23,"0x0044C1A0 (request dispatch context unbound)");
+        return;
+    }
+    uint8_t *const p=labor_player(a);
+    PharaohScenarioEvent *const events=(PharaohScenarioEvent *)(void *)(manager+4);
+    const int32_t *const event_count=(const int32_t *)(const void *)manager;
+    const PharaohRequestTravelContext travel={
+        (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects,
+        a->request.cities,(PharaohEmpireRouteRecord *)(void *)routes};
+    PharaohLegionRequestContext legions={.formations=orders.formations,.formation_count=50,
+        .walkers=orders.walkers,.walker_count=2000,
+        .current_player=(uint8_t)*saved->view.current_player,
+        .current_walker_id=(int32_t *)(uintptr_t)orders.current_walker_id, /* D056F8 */
+        .force_request_resolution=(int32_t *)(void *)(p+0x498c), /* EA61FC */
+        .request_definitions=(const PharaohTroopRequestDefinition *)(const void *)events,
+        .request_definition_count=*event_count};
+    const PharaohMilitaryRequestDispatchContext military={.legions=&legions,.events=events,
+        .event_count=event_count,.routes=travel.routes,
+        .current_player=(const uint32_t *)(const void *)saved->view.current_player,
+        .city_x=(const int16_t *)(const void *)(p+0x2780), /* EA3FF0 */
+        .city_y=(const int16_t *)(const void *)(p+0x2782),.slot_walkers=orders.slot_walkers};
+    const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
+#define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
+    PharaohStorageWithdrawContext storage={.buildings=saved->view.buildings,
+        .withdrawn=(uint32_t *)(void *)(p+0x4860),.stored=(uint32_t *)(void *)(p+0x48f0),
+        .tile_images=surface->image_ids,.pile_image_first=GROUP(0x00f566bcu),
+        .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
+        .city_cursor=(int16_t *)(void *)(p+0x2752)};
+#undef GROUP
+    const PharaohRequestDispatchContext c={.events=events,.event_count=event_count,.random=random,
+        .treasury=(uint32_t *)(void *)(p+0xc),.request_expenses=(uint32_t *)(void *)(p+0x4758), /* EA187C, EA5FC8 */
+        .travel=&travel,.military=&military,.storage=&storage};
+    pharaoh_scenario_request_dispatch(&c,request);
 }
 static int military_actions(PharaohWindowsAdvisors *a,MilitaryOverseerActionContext *c)
 {
@@ -1001,8 +1063,25 @@ static void military_empire_action(void *d)
 }
 static void navy_ship_return(void *data,int32_t walker) /* 0x004BC670 */
 {
-    (void)walker;
-    advisor_unhosted(data,16384u,"0x004BC670 (warship shore context unbound)");
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
+    const PharaohRoadAccessContext *const road=pharaoh_mission_scene_road_access(a->scene);
+    PharaohNativeLegionOrderContext orders={0};
+    if(surface==NULL||road==NULL||!pharaoh_windows_simulation_bind_legion_orders(a->simulation,&orders)) {
+        advisor_unhosted(a,16384u,"0x004BC670 (warship orders unbound)");
+        return;
+    }
+    /* 0x004806C0 reads the origin, terrain, ring tables and the tile, adjacent
+       and result cells; the return restores the result cells afterwards. */
+    PharaohFerryMapContext shore={
+        .origin=(const uint32_t *)(const void *)&pharaoh_mission_scene_geometry(a->scene)->grid_start,
+        .terrain=saved->view.terrain,.ring_offsets=road->ring_offsets,
+        .ring_xy=(const int32_t (*)[2])(const void *)road->ring_xy,
+        .current_tile=surface->current_tile,.adjacent_flags=surface->adjacent,
+        .result_x=surface->area_x,.result_y=surface->area_y};
+    const PharaohUnitCommandUiContext c={.orders=&orders,.buildings=saved->view.buildings,.shore=&shore};
+    pharaoh_unit_warship_return_to_dock(&c,walker);
 }
 static void navy_recount(void *data) /* 0x004B8AA0 */
 {

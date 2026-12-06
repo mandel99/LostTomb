@@ -944,7 +944,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0044C0D0,pharaoh_scenario_event_by_id,game/events/event_queries.c,,translated,,,,,
 0x0044C100,pharaoh_scenario_event_months_left,game/events/event_queries.c,,translated,,,,,
 0x0044C110,pharaoh_request_travel_months,game/scenario/request_travel.c,game/include/pharaoh/scenario/request_travel.h,translated,,equal,60/60,2026-12-05,
-0x0044C1A0,pharaoh_scenario_request_dispatch,game/scenario/request_dispatch.c,game/include/pharaoh/scenario/request_dispatch.h,translated,,skipped,,2026-12-05,unbound: PharaohLegionRequestContext.PharaohNativeLegionRecord *formations (pointer for...
+0x0044C1A0,pharaoh_scenario_request_dispatch,game/scenario/request_dispatch.c,game/include/pharaoh/scenario/request_dispatch.h,translated,,equal,48/48 (12 both fault),2026-12-06,
 0x0044C430,pharaoh_event_deferred_allows,game/runtime/native_leaf_queries.c,game/include/pharaoh/runtime/native_leaf_queries.h,complete-C,"263 complete pinned instructions, live Ghidra signatures/comments/remap and real consum...",equal,60/60,2026-12-05,
 0x0044C490,pharaoh_event_schedule_followup,game/events/event_followup.c,game/include/pharaoh/events/event_followup.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0044C660,pharaoh_event_process,game/events/event_actions.c,,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
