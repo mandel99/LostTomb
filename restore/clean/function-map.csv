@@ -2662,7 +2662,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00516630,pharaoh_ui_profile_screen_draw_live,game/ui/profile_draw_live.c,game/include/pharaoh/ui/profile_draw_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x00516720,pharaoh_ui_profile_rows_draw_live,game/ui/profile_draw_live.c,game/include/pharaoh/ui/profile_draw_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x00516890,pharaoh_player_selection_scroll,game/ui/player_selection.c,,translated,,,,,
-0x005168E0,pharaoh_ui_profile_list_scroll_click,game/ui/list_scroll_live.c,game/include/pharaoh/ui/list_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,1/60,2026-12-06,fault native=None c=Invalid memory read at 0x100027AD addr 0x00000000
+0x005168E0,pharaoh_ui_profile_list_scroll_click,game/ui/list_scroll_live.c,game/include/pharaoh/ui/list_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00516990,open_selected_player_menu,game/platform/windows_startup_dispatch.c,,translated,,,,,
 0x005169C0,pharaoh_player_directory_path,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,equal,60/60,2026-12-06,
 0x00516A20,pharaoh_player_record_path,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,equal,60/60,2026-12-06,
@@ -3028,10 +3028,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00559C60,pharaoh_city_resource_cap_amount,game/commerce/export_keep.c,,translated,,,,,
 0x00559E10,pharaoh_ui_resource_availability_panel,game/ui/window_extensions_live.c,game/include/pharaoh/ui/window_extensions_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x00559FC0,pharaoh_empire_count_luxury_goods_kinds,game/commerce/luxury_goods.c,game/include/pharaoh/commerce/luxury_goods.h,complete-C-algorithm,,,,,
-0x0055A060,pharaoh_ui_player_list_scroll_draw,game/ui/list_scroll_live.c,game/include/pharaoh/ui/list_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,2/43 (17 both fault),2026-12-06,fault native=None c=Invalid memory read at 0x10001C0D addr 0x01FF0000
+0x0055A060,pharaoh_ui_player_list_scroll_draw,game/ui/list_scroll_live.c,game/include/pharaoh/ui/list_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,43/43 (17 both fault),2026-12-06,
 0x0055A0E0,pharaoh_resource_list_draw_live,game/ui/resource_list_live.c,game/include/pharaoh/ui/resource_list_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x0055AD30,pharaoh_resource_settings_draw_live,game/ui/resource_settings_live.c,game/include/pharaoh/ui/resource_settings_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x0055BB90,pharaoh_ui_player_list_scroll_click,game/ui/list_scroll_live.c,game/include/pharaoh/ui/list_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,3/60,2026-12-06,fault native=None c=Invalid memory read at 0x10001B1D addr 0x00020000
+0x0055BB90,pharaoh_ui_player_list_scroll_click,game/ui/list_scroll_live.c,game/include/pharaoh/ui/list_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0055BC50,pharaoh_compressed_chunk_write,game/core/compression_io.c,game/include/pharaoh/core/compression_io.h,complete-C,pinned-REA-pseudocode-Ghidra-static-and-Release; dynamic comparison deferred at user re...,,,,
 0x0055BCF0,pharaoh_compressed_chunk_read,game/core/compression_io.c,,translated,,,,,
 0x0055BDB0,pharaoh_codec_read,game/core/compression_io.c,,translated,,,,,

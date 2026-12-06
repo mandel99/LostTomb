@@ -1,4 +1,7 @@
 {
+  "0x005168E0": {"bind": ["PharaohListScrollInput"], "fields": {"count": "0x00EADFB0", "origin_x": "0x00E38DA8", "origin_y": "0x00E38DA4"}, "params": {"scroll": "0x00EADFC8"}},
+  "0x0055BB90": {"bind": ["PharaohPlayerListScroll"], "fields": {"count": "0x00F53E6C", "origin_x": "0x00F53F0C", "origin_y": "0x00F53F08"}},
+  "0x0055A060": {"bind": ["PharaohPlayerListScroll"], "fields": {"count": "0x00F53E6C", "origin_x": "0x00F53F0C", "origin_y": "0x00F53F08"}},
   "0x00521AA0": {"params": {"cities": "0x007770F0"}},
   "0x00521A60": {"params": {"cities": "0x007770F0"}},
   "0x004361A0": {"direct_args": {"0x0053E590": [3, 1]}},

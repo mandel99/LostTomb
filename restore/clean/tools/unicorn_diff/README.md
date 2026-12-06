@@ -103,6 +103,10 @@ behaviour (stubbed) or whole-game state.
   arguments of a stubbed direct callee: the first native_words on the native
   side against the C words after c_skip leading contexts (the x/y of the
   isometric top 0x0053F250 under 0x00432820).
+- `"bind": ["StructName"]` binds a parameter struct like a context although
+  its name has no binding suffix (PharaohListScrollInput); `"fields"` then
+  names the members shared by several native owners (the list count and
+  origin cells).
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

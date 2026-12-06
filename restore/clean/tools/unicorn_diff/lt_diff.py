@@ -489,7 +489,10 @@ def prepare(args):
                 call_args.append('&' + g.instance(spec_ctx))
                 spec_ctx = None
                 continue
-            if bt in headers.structs and BINDING_SUFFIX.search(bt) and t.count('*') == 1:
+            # spec "bind": ["StructName"] binds a parameter struct like a context
+            # when its name has no binding suffix (PharaohListScrollInput).
+            if bt in headers.structs and (BINDING_SUFFIX.search(bt) or bt in SPEC.get('0x%08X' % addr, {}).get('bind', [])) \
+                    and t.count('*') == 1:
                 call_args.append('&' + g.instance(bt))
             else:
                 if bt.startswith('Pharaoh') and '*' not in t:
