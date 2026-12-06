@@ -13,7 +13,8 @@ typedef struct PharaohLegionFocusCycleContext {
     const PharaohNativeLegionRecord *legions; /* 0x00BCB9C8, stride 0x90 */
     const int32_t *grid_start;                /* 0x00BCA2D8 */
     PharaohCityViewContext *view;             /* 0x00430CD0 */
-    int32_t *focus_x, *focus_y;
+    int32_t *focus_x;                         /* 0x00D3B4E4, written by 004304C0 */
+    int32_t *focus_y;                         /* 0x00D3B4E0 */
     uint8_t *redraw_requested;                /* 0x00E38DCA */
 } PharaohLegionFocusCycleContext;
 

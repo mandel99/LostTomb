@@ -247,8 +247,6 @@ struct PharaohWindowsSimulation {
     PharaohIndustryProductionOperations production_ops;
     PharaohCriminalContext criminals;
     PharaohTutorialMenuCountsContext menu_counts;
-    const PharaohSidebarBuildButton *menu_buttons[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT];
-    uint8_t *menu_animation[PHARAOH_TUTORIAL_MENU_BUTTON_COUNT];
     PharaohTutorialCompletionContext tutorial;
     PharaohTutorialMissionMessagesContext tutorial_messages;
     PharaohTempleWageBonusContext food_requested_city, food_selected_city;
@@ -3262,13 +3260,8 @@ static void bind(PharaohWindowsSimulation *s)
         PharaohScenarioPlayerRuntime *player_one=&v->players[1];
         PharaohScenarioPlayerRuntime *selected=&v->players[*current_player];
         uint8_t *player_one_bank=(uint8_t *)(void *)player_one;
-        /* Native buttons 0x005C7388 stride 0x24: category +4, animation byte +3. */
-        for (int32_t i = 0; i < PHARAOH_TUTORIAL_MENU_BUTTON_COUNT; ++i) {
-            s->menu_buttons[i] = &menu->sidebar_buttons[0][i];
-            s->menu_animation[i] = (uint8_t *)(void *)&menu->sidebar_buttons[0][i] + 3;
-        }
-        s->menu_counts=(PharaohTutorialMenuCountsContext){menu,s->menu_buttons,
-            native_or(s,PHARAOH_SCENE_NATIVE_MENU_COUNTS,48,s->g.menu_item_counts),s->menu_animation};
+        s->menu_counts=(PharaohTutorialMenuCountsContext){menu,
+            native_or(s,PHARAOH_SCENE_NATIVE_MENU_COUNTS,48,s->g.menu_item_counts)};
         s->tutorial=(PharaohTutorialCompletionContext){
             .flags=native(s,PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS,26),.menu_flags=native(s,PHARAOH_SCENE_NATIVE_MENU_FLAGS,1),
             .mission_id=&s->host->settings.mission_id,
