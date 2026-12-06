@@ -52,13 +52,13 @@ int32_t pharaoh_map_terrain_least_connected_neighbor(
     const uint32_t *terrain, int32_t tile, uint32_t mask);
 
 typedef struct PharaohMapRockVariantContext {
-    uint32_t *adjacent; /*16 DWORDs; native clears the eight following slots too */
-    uint32_t *current_tile;
-    const uint32_t *terrain;
-    const int16_t *building_ids;
-    const PharaohBuildingTypeRecord *buildings;
-    const uint8_t *random;
-    int32_t orientation;
+    uint32_t *adjacent; /* 0x00BC97C0: 16 DWORDs; native clears the eight following slots too */
+    uint32_t *current_tile; /* 0x00BC9768 */
+    const uint32_t *terrain; /* 0x00AF598C */
+    const int16_t *building_ids; /* 0x00B4E6FC */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const uint8_t *random; /* 0x00ACF85C */
+    int32_t orientation; /* 0x00BCA2E0 */
 } PharaohMapRockVariantContext;
 
 extern const int32_t pharaoh_royal_tomb_rock_offsets[14][4];

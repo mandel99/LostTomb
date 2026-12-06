@@ -6,9 +6,10 @@
 typedef struct PharaohRoyalTombImageContext {
     PharaohMapSurfaceContext *surface;
     const PharaohWalkerQueryRecord *walkers;
-    const int32_t *last_part;
-    const uint32_t *idle;
-    const int32_t *stored_resources,*required_resources;
+    const int32_t *last_part; /* tomb object +0x50 */
+    const uint32_t *idle;     /* tomb object +0x54 */
+    const int32_t *stored_resources;   /* 0x00784E78: provisions delivered */
+    const int32_t *required_resources; /* 0x00784DE8 */
 } PharaohRoyalTombImageContext;
 enum PharaohRoyalTombImageClass {
     PHARAOH_TOMB_SMALL,PHARAOH_TOMB_MEDIUM,PHARAOH_TOMB_LARGE,PHARAOH_TOMB_GRAND

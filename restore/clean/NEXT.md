@@ -1234,8 +1234,16 @@ Order (C body availability first); tick when pushed:
        {Background,Foreground}Context; harness binds *Globals). Send binds the city storage
        withdrawal 0x0045B4D0 (player +0x4860/+0x48F0, cursor +0x2752, pile groups F566BC/
        F57204/F566B4), 0x004EA930, the four tomb progress methods (scene royal_tombs) and
-       0x004DEA50 = pharaoh_map_refresh_all_tiles. Still logged: the royal tomb map image
-       0x005468D0 (no PharaohMonumentImageContext host binding yet).
+       0x004DEA50 = pharaoh_map_refresh_all_tiles. The royal tomb map image 0x005468D0 is
+       bound per tomb kind (burial_tomb_update_map): query 0x00545760/0x00558C00/0x00555EA0/
+       0x0054F490 and workers idle 0x00547BA0 through pharaoh_royal_tomb_bind_image_query,
+       overlay E94E0C, rock variant 0x00475FD0 on the surface grids. The tomb objects
+       (0x006F9320, 0x006F5648, 0x006DE9E0, 0x006E9188) keep the special part at +0x50,
+       stored by their constructors 0x0054314B/0x00556837/0x0054FF57/0x00548147: 166, 10,
+       436 and 31; the idle flag (+0x54) is host state. The four queries and the rock
+       variant are equal in Unicorn 60/60 (spec ecx = tomb object, its vtable in memory).
+       0x005468D0 itself is not run: its generic image context has no native callback
+       addresses. Not seen in game yet (needs a built royal tomb).
        Verified with the diagnostic mouse in mission 10 (stepped pyramid, Overseers row 13 at
        200,276 after a hover; first row at 492,222): 0 stored opens popup 0x1E "Not Enough
        Goods!"; LOSTTOMB_DIAGNOSTIC_STORED=500 stores 500 of every resource first, then the row
