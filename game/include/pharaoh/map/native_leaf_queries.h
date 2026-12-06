@@ -4,17 +4,23 @@
 #include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohNativeMapLeafContext {
-    volatile PharaohBuildingTypeRecord *buildings;
-    const volatile int16_t *building_grid;
-    const volatile int32_t *width,*height;
-    const volatile uint32_t *origin;
-    const volatile int32_t *row_tiles,*row_left,*row_right;
-    const volatile int32_t *corner_rotation; /* E94E04 */
-    const volatile uint32_t *bridge_turn;    /* BC96C8 */
-    const volatile uint32_t *terrain;
-    volatile uint8_t *bridge_sprites,*markers;
-    const volatile uint8_t *bitfields;
-    volatile uint32_t *result_x,*result_y,*cursor;
+    volatile PharaohBuildingTypeRecord *buildings;  /* 0x007999D8 */
+    const volatile int16_t *building_grid;          /* 0x00B4E6FC */
+    const volatile int32_t *width;                  /* 0x00BCA2D0 */
+    const volatile int32_t *height;                 /* 0x00BCA2D4 */
+    const volatile uint32_t *origin;                /* 0x00BCA2D8 */
+    const volatile int32_t *row_tiles;              /* 0x00BC9804 */
+    const volatile int32_t *row_left;               /* 0x00BC9F24 */
+    const volatile int32_t *row_right;              /* 0x00BC9B94 */
+    const volatile int32_t *corner_rotation;        /* 0x00E94E04 */
+    const volatile uint32_t *bridge_turn;           /* 0x00BC96C8 */
+    const volatile uint32_t *terrain;               /* 0x00AF598C */
+    volatile uint8_t *bridge_sprites;               /* 0x00ADC36C */
+    volatile uint8_t *markers;                      /* 0x00B67D1C */
+    const volatile uint8_t *bitfields;              /* 0x00B285CC */
+    volatile uint32_t *result_x;                    /* 0x00D3B4E4 */
+    volatile uint32_t *result_y;                    /* 0x00D3B4E0 */
+    volatile uint32_t *cursor;                      /* 0x00BC9768 */
 } PharaohNativeMapLeafContext;
 
 typedef struct PharaohNativeDockPlayer {
