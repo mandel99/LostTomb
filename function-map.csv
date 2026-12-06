@@ -1365,7 +1365,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047C880,pharaoh_map_empty_rectangle_fits,game/map/surface_tiles.c,,translated,,,,,
 0x0047CA50,pharaoh_construction_clear_route_footprint,game/map/construction_connections.c,game/include/pharaoh/map/construction_connections.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-05,unbound: PharaohConstructionConnectionContext.const PharaohBuildingModelRecord *models ...
 0x0047CAE0,pharaoh_map_terrain_rectangle_fits,game/map/tile_adjacency.c,,translated,,,,,
-0x0047CBD0,pharaoh_map_shore_pattern,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,skipped,,2026-12-05,unbound: PharaohFerryMapContext.const int32_t (*ring_xy)[2] (pointer ring_xy without ad...
+0x0047CBD0,pharaoh_map_shore_pattern,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,33/33 (27 both fault),2026-12-06,
 0x0047CC70,pharaoh_map_water_determine_orientation_size2,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,skipped,,2026-12-05,unbound: PharaohConstructionFootprintContext.const PharaohConstructionFootprintTables *...
 0x0047CF00,pharaoh_map_building_tiles_add_water_size2,game/map/water_building_images.c,,translated,,,,,
 0x0047D060,pharaoh_map_water_determine_orientation_size3,game/map/terrain_queries.c,,translated,,,,,
@@ -1402,7 +1402,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047EDA0,pharaoh_construction_plan_connection,game/map/construction_connections.c,game/include/pharaoh/map/construction_connections.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-05,unbound: PharaohConstructionConnectionContext.const PharaohBuildingModelRecord *models ...
 0x0047F190,pharaoh_building_is_water_lift_footprint,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047F200,pharaoh_map_find_short_water_span,game/map/terrain_updates_live.c,game/include/pharaoh/map/terrain_updates_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohBridgeSpanLive.const int32_t *neighbor_offsets (pointer neighbor_offset...
-0x0047F3E0,pharaoh_ferry_scan_crossing,game/map/ferry_crossing_live.c,game/include/pharaoh/map/ferry_crossing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohFerryMapContext.const int32_t (*ring_xy)[2] (pointer ring_xy without ad...
+0x0047F3E0,pharaoh_ferry_scan_crossing,game/map/ferry_crossing_live.c,game/include/pharaoh/map/ferry_crossing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,46/46 (14 both fault),2026-12-06,
 0x0047F530,pharaoh_map_place_bridge,game/map/bridge_placement.c,game/include/pharaoh/map/bridge_placement.h,translated,,equal,42/42 (18 both fault),2026-12-05,
 0x0047F810,pharaoh_map_bridge_mark_or_remove,game/map/bridge_removal.c,game/include/pharaoh/map/bridge_removal.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047F9B0,pharaoh_map_bridge_count_occupants,game/map/bridge_removal.c,game/include/pharaoh/map/bridge_removal.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
@@ -1417,7 +1417,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004802C0,pharaoh_map_has_road_access_nearby,game/map/road_access.c,,translated,,,,,
 0x00480460,pharaoh_map_has_road_access_temple_complex,game/map/road_access.c,,translated,,,,,
 0x004806A0,pharaoh_map_has_road_access_granary,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,skipped,,2026-12-05,unbound: PharaohRoadAccessContext.const PharaohRoadNetworkRank *ranks (pointer ranks wi...
-0x004806C0,pharaoh_map_water_tile_next_to,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,skipped,,2026-12-05,unbound: PharaohFerryMapContext.const int32_t (*ring_xy)[2] (pointer ring_xy without ad...
+0x004806C0,pharaoh_map_water_tile_next_to,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,44/44 (16 both fault),2026-12-06,
 0x00480770,pharaoh_map_pattern_has_mask_4000,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,34/34 (26 both fault),2026-12-05,
 0x004807D0,pharaoh_map_find_permitted_neighbor,game/map/water_targets.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,60/60,2026-12-06,
 0x00480860,pharaoh_dock_registry_index,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,29/29 (31 both fault),2026-12-05,
@@ -1569,8 +1569,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00493610,pharaoh_walker_update_service_roaming,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohCityViewState.int32_t camera_x (scalar camera_x); PharaohCityViewState....
 0x004941B0,pharaoh_schoolchild_update,game/walker/record_queries.c,,translated,,,,,
 0x004947A0,pharaoh_worker_update,game/walker/record_queries.c,,translated,,,,,
-0x00495840,pharaoh_fishing_trade_select_destination,game/walker/fishing_trade_live.c,game/include/pharaoh/walker/fishing_trade_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x00495950,pharaoh_fishing_select_destination,game/walker/fishing_live.c,game/include/pharaoh/walker/fishing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohFerryMapContext.const int32_t (*ring_xy)[2] (pointer ring_xy without ad...
+0x00495840,pharaoh_fishing_trade_select_destination,game/walker/fishing_trade_live.c,game/include/pharaoh/walker/fishing_trade_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,56/56 (4 both fault),2026-12-06,
+0x00495950,pharaoh_fishing_select_destination,game/walker/fishing_live.c,game/include/pharaoh/walker/fishing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00495A40,pharaoh_trade_ship_can_leave_dock,game/walker/record_queries.c,,translated,,,,,
 0x00495AF0,pharaoh_trade_ship_assignment_invalid,game/runtime/native_leaf_queries.c,game/include/pharaoh/runtime/native_leaf_queries.h,complete-C,"263 complete pinned instructions, live Ghidra signatures/comments/remap and real consum...",equal,60/60,2026-12-06,
 0x00495B60,pharaoh_trade_ship_dock_activity,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
@@ -1623,7 +1623,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004A44F0,pharaoh_transport_legion_land,game/military/transport_boats.c,,translated,,,,,
 0x004A45D0,pharaoh_transport_assign_dock,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,,skipped,,2026-12-06,unbound: by-value struct parameter PharaohBuildingTileResolver resolve_tile
 0x004A46F0,pharaoh_transport_sink,game/military/transport_boats.c,,translated,,,,,
-0x004A4770,pharaoh_fishing_wait_at_building,game/walker/fishing_live.c,game/include/pharaoh/walker/fishing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohFerryMapContext.const int32_t (*ring_xy)[2] (pointer ring_xy without ad...
+0x004A4770,pharaoh_fishing_wait_at_building,game/walker/fishing_live.c,game/include/pharaoh/walker/fishing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004A4850,pharaoh_enemy_ship_pick_escape_point,game/military/enemy_ship_queries.c,,translated,,,,,
 0x004A4950,pharaoh_boat_move_to_dock,game/military/boat_dock_states.c,,translated,,,,,
 0x004A4A80,pharaoh_boat_evade,game/military/boat_dock_states.c,,translated,,,,,

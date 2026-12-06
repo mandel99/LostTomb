@@ -162,7 +162,7 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
     if (type == 0x55) {
         const int16_t building = w->destination_building;
         if (pharaoh_building_is_floodplain_farm(c->industry, building) != 0) {
-            c->buildings[building].fishing_boat_id = 0;
+            c->buildings[building].runtime_value_b4 = 0;
         }
         return;
     }

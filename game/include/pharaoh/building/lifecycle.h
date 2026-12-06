@@ -72,8 +72,7 @@ typedef struct PharaohLifecycleBuilding {
     uint8_t reserved_052[0x25];
     uint8_t has_fountain;
     uint8_t reserved_078[0xc];
-    int16_t fishing_boat_id;
-    uint8_t reserved_086[0x18];
+    uint8_t reserved_084[0x1a];
     int16_t supply_9e[3];
     uint8_t reserved_0a4[0x2];
     uint8_t recruit_count;
@@ -81,7 +80,7 @@ typedef struct PharaohLifecycleBuilding {
     uint8_t orientation;
     uint8_t reserved_0ab[0x3];
     int16_t worker_slots[3];
-    uint8_t reserved_0b4[0x2];
+    int16_t runtime_value_b4; /* boat or farm laborer id */
     int16_t walker_id_b6;
     uint8_t reserved_0b8[0x5];
     uint8_t fire_origin;
@@ -127,7 +126,7 @@ _Static_assert(sizeof(PharaohLifecycleBuilding) == 0x108 &&
     offsetof(PharaohLifecycleBuilding, ruin_seed) == 0x4d &&
     offsetof(PharaohLifecycleBuilding, formation_id) == 0x50 &&
     offsetof(PharaohLifecycleBuilding, has_fountain) == 0x77 &&
-    offsetof(PharaohLifecycleBuilding, fishing_boat_id) == 0x84 &&
+    offsetof(PharaohLifecycleBuilding, runtime_value_b4) == 0xb4 &&
     offsetof(PharaohLifecycleBuilding, supply_9e) == 0x9e &&
     offsetof(PharaohLifecycleBuilding, recruit_count) == 0xa6 &&
     offsetof(PharaohLifecycleBuilding, orientation) == 0xaa &&

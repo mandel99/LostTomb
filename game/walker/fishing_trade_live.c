@@ -2,12 +2,12 @@
 #include <stddef.h>
 _Static_assert(sizeof(PharaohWalkerPhraseResource)==0x58 && offsetof(PharaohWalkerPhraseResource,native_77af04)==4,"resource stride");
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184 && offsetof(PharaohWalkerQueryRecord,destination_payload_074)==0x74,"walker payload");
-_Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 && offsetof(PharaohBuildingTypeRecord,fishing_boat_id)==0x84,"boat ID");
+_Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 && offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4,"boat ID");
 /* 0x00495840 */
 int32_t pharaoh_fishing_trade_select_destination(const PharaohFishingTradeLive *c,int32_t building_id)
 {
     const PharaohBuildingTypeRecord *b=&c->buildings[building_id];
-    int32_t boat_id=b->fishing_boat_id;
+    int32_t boat_id=b->runtime_value_b4;
     if (!boat_id) return 0;
     PharaohWalkerQueryRecord *boat=&c->walkers[boat_id];
     if (boat->action_state!=10 || (int16_t)boat->destination_payload_074<=0) return 0;

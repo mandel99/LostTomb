@@ -137,7 +137,7 @@ void pharaoh_info_advisor_buttons(const PharaohInfoAdvisorButtonsContext *c,
     type=selected(c)->building_type;
     if(type>=10&&type<=29) {
         supply(c,out);
-        /* The high byte of fishing_boat_id is the house overlay at+85. */
+        /* The high byte of house_native_84 is the house overlay at +85. */
         kind=((const uint8_t *)(const void *)selected(c))[0x85];
         if(kind<30)kind+=30;
         kind=kind>=68?6u:pharaoh_building_advisor_option_category(kind);

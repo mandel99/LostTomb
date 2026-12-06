@@ -106,6 +106,8 @@
   "0x00401AF0": {"params": {"buildings": "0x007999D8"}, "ranges": {"building_id": [1, 3999]}},
   "0x0040EB90": {"params": {"buildings": "0x007999D8", "definitions": "0x006FD62C"}, "ecx": "0x006FD5D8", "ranges": {"building_id": [1, 3999]}},
   "0x00417490": {"params": {"buildings": "0x007999D8", "map_view_orientation": "=*(int32_t *)0x00BCA2E0"}, "memory": {"0x00BCA2E0": [0, 7]}, "ranges": {"building_id": [1, 3999]}},
+  "0x00495950": {"ranges": {"building_id": [1, 50]}, "memory": {"0x00D056F8": [1, 1999], "0x00EAAC28": "0x00000000"}, "fill": {"0x00799B94": [50, 1, 1999, 1, 264], "0x00BCD7B4": [1999, 10, 10, 1, 388]}},
+  "0x00495840": {"ranges": {"building_id": [1, 50]}, "fill": {"0x00799B94": [50, 1, 1999, 1, 264], "0x00BCD7B4": [1999, 10, 10, 1, 388]}},
   "0x00560210": {"pointer_offset": {"entry": 16}, "bind": ["PharaohSoundNameEntryDeleteHost", "PharaohCrtEhVectorHost"], "scratch": ["context", "user_data"],
                  "direct_args": {"0x00561363": {"native": [0, 1, 2], "c": [1, 2, 3]}}},
   "0x00560A9B": {"bind": ["PharaohCrtIostreamHost"], "scratch": ["context"], "pointer_offset": {"at_vbase": 32},

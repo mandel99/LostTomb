@@ -69,7 +69,7 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord) == PHARAOH_BUILDING_RECORD_SIZE
     offsetof(PharaohBuildingTypeRecord, destination_payload_total) == 0x106 &&
     offsetof(PharaohBuildingTypeRecord, origin_x) == 0x68 &&
     offsetof(PharaohBuildingTypeRecord, origin_y) == 0x6c &&
-    offsetof(PharaohBuildingTypeRecord, fishing_boat_id) == 0x84 &&
+    offsetof(PharaohBuildingTypeRecord, house_native_84) == 0x84 &&
     offsetof(PharaohBuildingTypeRecord, house_tax_income) == 0x8c &&
     offsetof(PharaohBuildingTypeRecord, bazaar_pottery_supply) == 0x9e &&
     offsetof(PharaohBuildingTypeRecord, bazaar_jewelry_supply) == 0xa0 &&

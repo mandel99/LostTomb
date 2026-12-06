@@ -115,7 +115,7 @@ typedef struct PharaohBuildingTypeRecord {
             uint8_t reserved_70[0x84 - 0x70];
             struct { uint32_t mausoleum_orientation; uint8_t mausoleum_native_74[0x10]; };
         };
-        int16_t fishing_boat_id;
+        int16_t house_native_84; /* house evolve WORD; the boat id is runtime_value_b4 */
         union { uint8_t reserved_86[0x8c - 0x86]; struct { uint8_t render_native_086,render_warning_087,render_native_088[4]; }; };
         int32_t house_tax_income;
         union {

@@ -1452,7 +1452,7 @@ void pharaoh_walker_sink_all_ships(
             ship->building_id = 0;
             ship->type = 67;
             ship->wait_ticks = 0;
-            buildings[building_id].fishing_boat_id = 0;
+            buildings[building_id].runtime_value_b4 = 0;
         }
     }
 }
@@ -1839,7 +1839,7 @@ void pharaoh_laborer_arrive_at_farm(
     buildings[source_id].runtime_value_a7 = 0x20;
     buildings[destination_id].runtime_value_a7 = 0x60;
     ++buildings[destination_id].runtime_value_a6;
-    buildings[destination_id].fishing_boat_id = 0;
+    buildings[destination_id].runtime_value_b4 = 0;
     buildings[destination_id].num_workers = (int16_t)
         models[buildings[destination_id].building_type].laborers;
 }

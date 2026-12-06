@@ -2,12 +2,12 @@
 #include <stddef.h>
 _Static_assert(sizeof(PharaohWalkerQueryRecord) == 0x184, "walker stride");
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 0x108, "building stride");
-_Static_assert(offsetof(PharaohBuildingTypeRecord, fishing_boat_id) == 0x84, "boat ID");
+_Static_assert(offsetof(PharaohBuildingTypeRecord, runtime_value_b4) == 0xb4, "boat ID");
 _Static_assert(offsetof(PharaohWalkerQueryRecord, reserved_06e) == 0x6e, "boat bytes");
 int32_t pharaoh_fishing_select_destination(const PharaohFishingContext *c, int32_t building_id)
 {
     PharaohBuildingTypeRecord *b = &c->buildings[building_id];
-    int32_t boat_id = b->fishing_boat_id;
+    int32_t boat_id = b->runtime_value_b4;
     if (!boat_id) return 0;
     const PharaohWalkerQueryRecord *boat = &c->walkers[boat_id];
     if (boat->action_state != 10 || boat->reserved_06e[1] >= 12) return 0;
@@ -37,7 +37,7 @@ void pharaoh_fishing_wait_at_building(const PharaohFishingContext *c, int32_t wa
     if (!building_id) return;
     PharaohBuildingTypeRecord *b = &c->buildings[building_id];
     int32_t saved_x = *c->result_x, saved_y = *c->result_y;
-    b->fishing_boat_id = (int16_t)walker_id;
+    b->runtime_value_b4 = (int16_t)walker_id;
     uint8_t size = b->size;
     w->action_state = 9;
     (void)pharaoh_map_water_tile_next_to(c->map, b->x, b->y, size);
