@@ -86,8 +86,8 @@ typedef struct PharaohMapSurfaceContext {
     PharaohPyramidTilePlacement *pyramid_placement; /* 0x00EAAE84 */
     PharaohMapBuildingUndo *undo;
     uint32_t *snapshot_calls;
-    const int32_t *preview_count;
-    const int32_t (*preview_offsets)[2];
+    const int32_t *preview_count;  /* 0x005CFCDC */
+    const int32_t (*preview_offsets)[2];  /* 0x005CFCF0 */
     const PharaohMapSurfaceRenderOperations *render; /*required for mode1 */
 } PharaohMapSurfaceContext;
 

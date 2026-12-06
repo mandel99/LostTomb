@@ -5,7 +5,7 @@
 
 typedef struct PharaohPyramidDemolitionContext {
     PharaohMapSurfaceContext *surface;
-    uint32_t *placed_count; /* BC971C, shared construction counter. */
+    uint32_t *placed_count; /* 0x00BC971C shared construction counter */
 } PharaohPyramidDemolitionContext;
 
 /* Original read-only DWORD tables5700D4/5700E8. Regular size0..4 and

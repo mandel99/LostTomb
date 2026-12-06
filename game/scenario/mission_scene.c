@@ -54,8 +54,7 @@ struct PharaohMissionScene {
     int16_t undo_ids[525];
     uint32_t undo_count,undo_available;
     uint32_t current_tile,adjacent[8],channels_pending,placement_failed,snapshot_calls;
-    int32_t scan_x,scan_y,area_x,area_y,area_offset,preview_count;
-    int32_t preview_offsets[1][2]; /*count remains0 for this mission-only owner*/
+    int32_t scan_x,scan_y,area_x,area_y,area_offset;
     int32_t row_x_start[SCENE_ROWS],row_x_end[SCENE_ROWS],row_start[SCENE_ROWS];
     void *custom_setup_user;
     int32_t (*custom_setup)(void *user);
@@ -171,6 +170,16 @@ static void construction(void *data,int32_t owner,int32_t kind,int32_t id,
     pharaoh_building_construction_add_to_map(&r->construction,
         (uint32_t)owner,kind,id,x,y,size,(uint32_t)creating,(uint32_t)mode);
 }
+/* Native 0x005CFCD4 squares; the pyramid preview reads entry 2 at
+ * 0x005CFCDC, four samples per piece. */
+static const int32_t PreviewSampleSquares[7]={0,1,4,9,16,25,36};
+/* Native 0x005CFCF0 screen offsets of footprint tiles, 8-byte rows. */
+static const int32_t PreviewPixelOffsets[36][2]={
+    {0,0},{-30,15},{30,15},{0,30},{-60,30},{60,30},{-30,45},{30,45},{0,60},
+    {-90,45},{90,45},{-60,60},{60,60},{-30,75},{30,75},{0,90},{-120,60},{120,60},
+    {-90,75},{90,75},{-60,90},{60,90},{-30,105},{30,105},{0,120},{-150,75},{150,75},
+    {-120,90},{120,90},{-90,105},{90,105},{-60,120},{60,120},{-30,135},{30,135},{0,150}};
+
 static const char *select_record_text(void *data,int32_t group,int32_t entry)
 {
     PharaohMissionScene *r=data;
@@ -402,7 +411,7 @@ static void configure(PharaohMissionScene *r)
         .pyramid_queue_count=&r->pyramid_queue_count,.pyramid_queue=r->pyramid_queue,
         .pyramid_stage3_offset=&r->pyramid_stage3,.pyramid_complex_offsets=pharaoh_pyramid_complex_temple_offsets,
         .pyramid_placement=&r->pyramid_placement,.undo=&r->undo,.snapshot_calls=&r->snapshot_calls,
-        .preview_count=&r->preview_count,.preview_offsets=r->preview_offsets};
+        .preview_count=&PreviewSampleSquares[2],.preview_offsets=PreviewPixelOffsets};
     pharaoh_map_surface_bind_image_tables(&r->surface,&r->image_tables);
     r->undo=(PharaohMapBuildingUndo){v->buildings,r->undo_buildings,r->undo_ids,&r->undo_count,&r->undo_available};
     r->view=(PharaohCityViewContext){.state=&r->view_state,.projection=&r->projection,

@@ -7,8 +7,10 @@
 
 typedef struct PharaohWallTilePlacementContext {
     PharaohMapSurfaceContext *surface;
-    uint32_t *placed_count, *upgrade_credit; /* BC971C/BC9718. */
-    const int32_t *base_price, *first_upgrade_price; /* 705F94/7078E4. */
+    uint32_t *placed_count;               /* 0x00BC971C */
+    uint32_t *upgrade_credit;             /* 0x00BC9718 */
+    const int32_t *base_price;            /* 0x00705F94 */
+    const int32_t *first_upgrade_price;   /* 0x007078E4 */
 } PharaohWallTilePlacementContext;
 
 typedef struct PharaohWallConstructionContext {
