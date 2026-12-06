@@ -39,7 +39,7 @@ typedef struct PharaohMessageListLayout {
 } PharaohMessageListLayout;
 
 typedef struct PharaohMessageListState {
-    PharaohMessageListLayout *layout;
+    PharaohMessageListLayout *layout;                /* 0x00E950F4 */
     const int32_t *origin_x, *origin_y;              /* 0x00E38DA8/0x00E38DA4 */
     const int32_t *message_count;                    /* 0x00E951EC */
     const int32_t *font_title, *font_normal, *font_empty; /* 0x00F56FB4/F8C/F94 */

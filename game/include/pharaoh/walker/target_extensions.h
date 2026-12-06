@@ -26,8 +26,8 @@ void pharaoh_city_health_sweep(const PharaohCityHealthSweepLive *,int32_t); /* 0
 typedef struct PharaohWalkerRandomActionLive {
     const PharaohWalkerQueryRecord *walkers;
     const PharaohRandomGeneratorContext *random;
-    const int32_t *actions; /* 5E4EE0, 2 entries */
-    void (*apply)(int32_t,int32_t); /* 004ECA70 */
+    const int32_t *actions; /* 0x005E4EE0, 2 entries */
+    void (*apply)(int32_t,int32_t); /* 0x004ECA70 */
 } PharaohWalkerRandomActionLive;
 void pharaoh_walker_choose_random_action(const PharaohWalkerRandomActionLive *,int32_t); /* 004ECD40 */
 #include "pharaoh/monuments/monument_laborer_checks.h"

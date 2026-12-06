@@ -12,11 +12,14 @@ typedef struct PharaohCityRotationWalkerContext {
     PharaohWalkerTileChainContext *tile_chain;
     const PharaohBuildingTypeRecord *buildings;
     int16_t *slot_walkers; /* same live slot bank as004B3250 */
-    const uint8_t *marked_tiles; /* NativeEBAB20, BYTE per map tile */
-    const volatile int32_t *origin, *width, *height;
-    const volatile uint32_t *current_walker; /* NativeD056F8, not the scan ID */
-    int32_t *search_tile; /* NativeBC9768 */
-    int32_t *result_x, *result_y; /* NativeD3B4E4/E0, same cells as rotation */
+    const uint8_t *marked_tiles; /* 0x00EBAB20, BYTE per map tile */
+    const volatile int32_t *origin; /* 0x00BCA2D8 */
+    const volatile int32_t *width; /* 0x00BCA2D0 */
+    const volatile int32_t *height; /* 0x00BCA2D4 */
+    const volatile uint32_t *current_walker; /* 0x00D056F8, not the scan ID */
+    int32_t *search_tile; /* 0x00BC9768 */
+    int32_t *result_x; /* 0x00D3B4E4, same cells as rotation */
+    int32_t *result_y; /* 0x00D3B4E0 */
 } PharaohCityRotationWalkerContext;
 
 typedef struct PharaohCityRotationContext {
