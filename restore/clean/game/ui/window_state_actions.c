@@ -312,7 +312,8 @@ void pharaoh_transport_ship_return_button(
     state->redraw_requested = 1;
 }
 
-/* Complete C translation of Pharaoh.exe 0x00406250. */
+/* Complete C translation of Pharaoh.exe 0x00406250. left_edges is the native
+   block 0x00F53DBC: cell 1 tests F53DC4 ([2]), cell 2 F53DC0, cell 3 F53DBC. */
 void pharaoh_top_menu_hover_index(int32_t mouse_x, int32_t mouse_y,
     const int32_t left_edges[3], int32_t *hovered)
 {
@@ -320,7 +321,8 @@ void pharaoh_top_menu_hover_index(int32_t mouse_x, int32_t mouse_y,
     *hovered = 0;
     if (mouse_y <= 3 || mouse_y >= 18) return;
     for (index = 0; index < 3; ++index) {
-        if (mouse_x > left_edges[index] && mouse_x < left_edges[index] + 128)
+        const int32_t edge = left_edges[2 - index];
+        if (mouse_x > edge && mouse_x < edge + 128)
             *hovered = index + 1;
     }
 }

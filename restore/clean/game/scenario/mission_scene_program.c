@@ -2,6 +2,7 @@
 #include "pharaoh/simulation/farm_initialization.h"
 #include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/monuments/scenario_slots.h"
+#include "pharaoh/ui/message_ids.h"
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
@@ -577,32 +578,32 @@ static const int32_t tutorial_items_20[2]={
 };
 
 static const PharaohTutorialRule tutorial_rules[26]={
-    {0,1,tutorial_types_0,0,NULL,{0}},
-    {0,3,tutorial_types_1,2,tutorial_items_1,{0}},
-    {0,1,tutorial_types_2,0,NULL,{0}},
-    {0,1,tutorial_types_3,0,NULL,{0}},
-    {1,4,tutorial_types_4,1,tutorial_items_4,{0}},
-    {1,2,tutorial_types_5,1,tutorial_items_5,{0}},
-    {2,2,tutorial_types_6,1,tutorial_items_6,{0}},
-    {2,4,tutorial_types_7,1,tutorial_items_7,{0}},
-    {2,0,NULL,1,tutorial_items_8,{0}},
-    {2,9,tutorial_types_9,0,NULL,{0}},
-    {3,2,tutorial_types_10,2,tutorial_items_10,{0}},
-    {4,3,tutorial_types_11,1,tutorial_items_11,{0}},
-    {4,0,NULL,1,tutorial_items_12,{0}},
-    {4,2,tutorial_types_13,1,tutorial_items_13,{0}},
-    {4,0,NULL,0,NULL,{0}},
-    {0,0,NULL,0,NULL,{0}},
-    {1,0,NULL,0,NULL,{0}},
-    {2,0,NULL,0,NULL,{0}},
-    {3,0,NULL,0,NULL,{0}},
-    {4,0,NULL,1,tutorial_items_19,{0}},
-    {5,0,NULL,2,tutorial_items_20,{0}},
-    {6,0,NULL,0,NULL,{0}},
-    {7,0,NULL,0,NULL,{0}},
-    {8,0,NULL,0,NULL,{0}},
-    {9,0,NULL,0,NULL,{0}},
-    {10,0,NULL,0,NULL,{0}},
+    {0,1,tutorial_types_0,0,NULL,{.message=MessageFireInTheVillage}},
+    {0,3,tutorial_types_1,2,tutorial_items_1,{.message=MessageFoodOrFamine}},
+    {0,1,tutorial_types_2,0,NULL,{.message=MessageCleanWater}},
+    {0,1,tutorial_types_3,0,NULL,{.message=MessageCollapsedBuilding}},
+    {1,4,tutorial_types_4,1,tutorial_items_4,{.message=MessageTheGodsOfEgypt}},
+    {1,2,tutorial_types_5,1,tutorial_items_5,{.message=MessageEntertainment}},
+    {2,2,tutorial_types_6,1,tutorial_items_6,{.message=MessageBasicHealthcare}},
+    {2,4,tutorial_types_7,1,tutorial_items_7,{.message=MessageIndustry}},
+    {2,0,NULL,1,tutorial_items_8,{.message=MessageRequestsFromOtherCities}},
+    {2,9,tutorial_types_9,0,NULL,{.message=MessageMunicipalStructures}},
+    {3,2,tutorial_types_10,2,tutorial_items_10,{.message=MessageFinances}},
+    {4,3,tutorial_types_11,1,tutorial_items_11,{.message=MessageEducation}},
+    {4,0,NULL,1,tutorial_items_12,{.message=MessageTradeWithOtherCities}},
+    {4,2,tutorial_types_13,1,tutorial_items_13,{.message=MessageMonuments}},
+    {4,0,NULL,0,NULL,{.message=MessageTheWorldMap}},
+    {0,0,NULL,0,NULL,{.message=MessageHousingAndRoads}},
+    {1,0,NULL,0,NULL,{.message=MessageGoldAndCrime}},
+    {2,0,NULL,0,NULL,{.message=MessageFarmingAlongTheNile}},
+    {3,0,NULL,0,NULL,{.message=MessageDevelopingCulture}},
+    {4,0,NULL,1,tutorial_items_19,{.message=MessageGettingStarted}},
+    {5,0,NULL,2,tutorial_items_20,{.message=MessageSoldiersAndForts}},
+    {6,0,NULL,0,NULL,{.message=MessageAtTheWatersEdge}},
+    {7,0,NULL,0,NULL,{.message=MessageAtTheWatersEdgeBricks}},
+    {8,0,NULL,0,NULL,{.message=MessageTheFinerThingsLuxuryGoods}},
+    {9,0,NULL,0,NULL,{.message=MessageTheFinerThingsJewelry}},
+    {10,0,NULL,0,NULL,{.message=MessageInnovations}},
 };
 
 /* Native005D1960: 5 signed DWORDs. */

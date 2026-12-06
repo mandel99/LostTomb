@@ -657,6 +657,22 @@ static void draw_font_glyph(void *data, uint32_t image, int32_t x,
     draw_sprite_pixels(data,image,x,y,color);
 }
 
+/* Rich-text inline images (@G) take the same in-game image pipeline as the
+   glyphs once a mission owns the frame; the loading blit would draw them on
+   a surface the game frame then replaces. */
+static void draw_rich_text_image(void *data, uint32_t image, int32_t x, int32_t y)
+{
+    PharaohWindowsStartupHost *const host=data;
+    if(host->game_image_draw!=NULL) {
+        const uint16_t color=host->text_input.drawing.color;
+        host->text_input.drawing.color=0;
+        (void)pharaoh_image_draw(host->game_image_draw,(int32_t)image,x,y);
+        host->text_input.drawing.color=color;
+        return;
+    }
+    draw_loading_sprite(data,image,x,y);
+}
+
 static uint32_t menu_group_image(const PharaohWindowsStartupHost *host,
     uint32_t native_group)
 {
@@ -2759,7 +2775,7 @@ static int32_t briefing_draw_rich_text(void *data,const char *text,int32_t x,int
     rich->decimal_tail=r->decimal_tail;
     rich->color=0;
     rich->color_variant=host->sprite_pixels.pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?2:1;
-    const PharaohRichTextOperations draw={host,draw_loading_sprite,draw_font_glyph};
+    const PharaohRichTextOperations draw={host,draw_rich_text_image,draw_font_glyph};
     const uint8_t previous_clip=host->sprite_clip_enabled;
     const int32_t previous[4]={host->sprite_clip_left,host->sprite_clip_top,
         host->sprite_clip_right,host->sprite_clip_bottom};
@@ -2792,7 +2808,7 @@ int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *h
     rich->scroll_position=scroll;rich->viewport_lines=viewport_lines;
     rich->color=0;
     rich->color_variant=host->sprite_pixels.pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?2:1;
-    const PharaohRichTextOperations draw={host,draw_loading_sprite,draw_font_glyph};
+    const PharaohRichTextOperations draw={host,draw_rich_text_image,draw_font_glyph};
     const uint8_t previous_clip=host->sprite_clip_enabled;
     const int32_t previous[4]={host->sprite_clip_left,host->sprite_clip_top,
         host->sprite_clip_right,host->sprite_clip_bottom};
@@ -2816,7 +2832,7 @@ void pharaoh_windows_startup_host_rich_text_operations(PharaohWindowsStartupHost
     rich->large_font=menu_group_image(host,634); /* native F56F84 */
     rich->inline_image_first=menu_group_image(host,10); /* native F55C04 */
     rich->color_variant=host->sprite_pixels.pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?2:1;
-    *operations=(PharaohRichTextOperations){host,draw_loading_sprite,draw_font_glyph};
+    *operations=(PharaohRichTextOperations){host,draw_rich_text_image,draw_font_glyph};
 }
 
 void pharaoh_windows_startup_host_bind_briefing_renderer(

@@ -2233,6 +2233,8 @@ static void dialog_rich(void *data,const uint8_t *text,int32_t x,int32_t y,
     const int32_t clip[4]={a->dialog_clip_left,a->dialog_clip_top,
         a->dialog_clip_right,a->dialog_clip_bottom};
     if(rich==NULL) return;
+    /* 0x004C8070 centres @G images on D3B14C, the body width 0x004C5E60 set. */
+    rich->text_width_blocks=a->dialog_body_width;
     a->dialog_line_count=pharaoh_windows_startup_host_draw_rich_text(a->host,rich,text,
         x,y,width,calculate,flags,a->dialog_font_a,a->dialog_font_b,
         /* The scrolled-to line is 0x00D3B130, the position the thumb 0x004C72B0
@@ -2485,7 +2487,10 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .font_title=a->globals.fonts+PHARAOH_FONT_TITLE,
         .font_subtitle=a->globals.fonts,
         .active_font_a=&a->dialog_font_a,.active_font_b=&a->dialog_font_b,
-        .suppress_background=&a->dialog_suppress,.redraw=a->globals.redraw_request,
+        /* D3B140 is the parameter 0x004C5BF0 stores (message_parameter). */
+        .suppress_background=queue->dialog!=NULL&&queue->dialog->message_parameter!=NULL?
+            (const int32_t *)(const void *)queue->dialog->message_parameter:&a->dialog_suppress,
+        .redraw=a->globals.redraw_request,
         .x=&a->dialog_x,.y=&a->dialog_y,.padding=&a->dialog_padding,
         .body_x=&a->dialog_body_x,.body_y=&a->dialog_body_y,
         .subtitle_width=&a->dialog_subtitle_width,

@@ -271,7 +271,8 @@ struct PharaohWindowsCityUi {
     PharaohMenuBarState menu_bar_state;
     /* Native 0051F0A0 writes DAT_00F53DC4/C0/BC (left edges of the top info
        cells) from the screen width: 640 -> F2,16F,1E5; 800 -> 152,1CA,28C;
-       1024 -> 1ED,27D,375. Other widths leave them unchanged. */
+       1024 -> 1ED,27D,375. Other widths leave them unchanged. Kept in native
+       memory order from F53DBC, as 0x00406250 reads the block. */
     int32_t top_info_edges[3];
     uint32_t rotate_selected_mode; /* native 705698, written by FUN_00425840 */
     PharaohCityRotateInputContext rotate_input;
@@ -923,9 +924,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .tooltip=(uint32_t *)(void *)&u->city_tooltip.focused_id,
         .selected_mode=&u->rotate_selected_mode,.redraw=&u->ui_redraw};
     switch(h->graphics.render_width) {
-    case 640: u->top_info_edges[0]=0xf2; u->top_info_edges[1]=0x16f; u->top_info_edges[2]=0x1e5; break;
-    case 800: u->top_info_edges[0]=0x152; u->top_info_edges[1]=0x1ca; u->top_info_edges[2]=0x28c; break;
-    case 1024: u->top_info_edges[0]=0x1ed; u->top_info_edges[1]=0x27d; u->top_info_edges[2]=0x375; break;
+    case 640: u->top_info_edges[2]=0xf2; u->top_info_edges[1]=0x16f; u->top_info_edges[0]=0x1e5; break;
+    case 800: u->top_info_edges[2]=0x152; u->top_info_edges[1]=0x1ca; u->top_info_edges[0]=0x28c; break;
+    case 1024: u->top_info_edges[2]=0x1ed; u->top_info_edges[1]=0x27d; u->top_info_edges[0]=0x375; break;
     default: break;
     }
     const int32_t editor_mode=*u->editor_flag==1;
@@ -1073,7 +1074,15 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             (int)*u->content.sidebar_x,(int)u->collapsed);
         pharaoh_windows_diagnostic_log(line);
     }
+    /* The host keeps a second copy of the native window byte E38DF8: the
+       message dialog 0x004C5BF0 (top-info help 0x004072C0, tutorial messages
+       0x00417AE0) writes that copy, so publish the byte before dispatch and
+       take back a window the copy changed to. */
+    const uint8_t window_before=*u->current_window;
+    h->current_window_id=window_before;
     const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
+    if(h->current_window_id!=window_before)
+        *u->current_window=(uint8_t)h->current_window_id;
     if(window==WindowCityBuildMenu) {
         /* The popup stores the chosen item in the button parameter (native D3B198). */
         static int32_t last_item=0;

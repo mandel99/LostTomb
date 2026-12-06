@@ -191,7 +191,7 @@ typedef struct PharaohCityIngameDispatchContext {
     const PharaohMinimapClickContext *minimap;
     int32_t *minimap_hover; /* 7056A0; same storage as minimap->hovered */
     const PharaohCityRotateInputContext *rotate;
-    const int32_t *top_info_left_edges;
+    const int32_t *top_info_left_edges; /* F53DBC, native order */
     int32_t *top_info_focus; /* 70569C */
     const PharaohCityMessageQueueContext *messages;
     PharaohImageButtonInputState *image_input;
