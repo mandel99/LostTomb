@@ -732,7 +732,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0043E090,pharaoh_editor_tool_ghost_draw,game/rendering/editor_tool_ghost.c,game/include/pharaoh/rendering/editor_tool_ghost.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0043E1A0,pharaoh_placement_cost_draw,game/ui/placement_cost.c,game/include/pharaoh/ui/placement_cost.h,translated,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
 0x0043E300,pharaoh_city_draw_grid_values,game/rendering/city_object_layers.c,,translated,,,,,
-0x0043E420,pharaoh_city_debug_draw_grid_value,game/ui/city_debug_grid.c,game/include/pharaoh/ui/city_debug_grid.h,complete-C-algorithm,,skipped,,2026-12-05,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
+0x0043E420,pharaoh_city_debug_draw_grid_value,game/ui/city_debug_grid.c,game/include/pharaoh/ui/city_debug_grid.h,complete-C-algorithm,,equal,60/60,2026-12-06,
 0x0043E670,pharaoh_minimap_calculate_projection_origin,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,skipped,,2026-12-05,unbound: PharaohCityViewState.int32_t camera_x (scalar camera_x); PharaohCityViewState....
 0x0043E770,pharaoh_building_type_overlay_tile_index,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-05,
 0x0043E790,pharaoh_minimap_walker_other_kind,game/rendering/minimap_walkers.c,,translated,,,,,
@@ -1968,8 +1968,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CCE00,pharaoh_bitmap_text_draw_number_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CCE90,pharaoh_bitmap_text_draw_number_centered_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CCF20,pharaoh_text_draw_number_between,game/ui/text_cursor_live.c,game/include/pharaoh/ui/text_cursor_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x004CCFD0,pharaoh_bitmap_text_draw_catalog_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,skipped,,2026-12-06,unbound: PharaohBitmapTextCatalogWrappedNativeContext.PharaohTextSelection *selection (...
-0x004CD010,pharaoh_bitmap_text_draw_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,skipped,,2026-12-06,unbound: PharaohBitmapTextDrawState.const char *encoded_text_00e34338 (pointer encoded_...
+0x004CCFD0,pharaoh_bitmap_text_draw_catalog_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
+0x004CD010,pharaoh_bitmap_text_draw_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CD120,pharaoh_bitmap_wrapped_word_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,skipped,,2026-12-06,unbound: PharaohRichTextLink.int32_t bottom (scalar bottom); PharaohRichTextLink.int32_...
 0x004CD1A0,pharaoh_menu_draw_border_rect,game/ui/main_menu.c,,translated,,,,,
 0x004CD1F0,pharaoh_bitmap_draw_relative_selection,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
