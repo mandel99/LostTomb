@@ -212,6 +212,13 @@ struct PharaohWindowsCityUi {
     int32_t overlay_7056e0,overlay_submenu_count,overlay_7056d4,overlay_submenu_index,
         overlay_7056cc; /* 7056E0, 7056D8, 7056D4, 7056D0, 7056CC */
     const int32_t *overlay_submenu_open; /* 7056DC */
+    /* Window 8 input (0x004D8C00) and draw (0x005208F0): the row and submenu
+       buttons (0x005C2BF0, 0x005C2D08), their layout results 7056C8/7056C4,
+       the submenu id 7056DC the draw reads and the focus tick 605790. */
+    PharaohGenericButton overlay_rows[10],overlay_sub_rows[10];
+    PharaohGenericButtonInputState overlay_input;
+    int32_t overlay_focus,overlay_sub_focus,overlay_submenu,overlay_focus_tick,overlay_ready;
+    PharaohPanelExtensions overlay_draw;
     /* Popup drawing (native 520000). Unbound members stay NULL and are skipped. */
     PharaohCityBuildPopupDrawContext build_popup;
     /* Build popup item input (native 403E00). */
@@ -791,6 +798,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
 }
 
 static void draw_options_window(struct PharaohWindowsCityUi *u);
+static void draw_overlay_menu(struct PharaohWindowsCityUi *u);
 
 void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
 {
@@ -828,6 +836,8 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
             u->build_logged_reasons|=fresh;
         }
     }
+    if(u->current_window!=NULL&&*u->current_window==WindowCityOverlayMenu)
+        draw_overlay_menu(u);
     if(u->current_window!=NULL) draw_options_window(u);
     /* Native 425430 for window 3; items and count are the active header's +8/+12. */
     if(u->current_window!=NULL&&*u->current_window==WindowCityTopMenu&&u->menu_active_header>=u->game_menu&&
@@ -1090,7 +1100,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             (int)*u->content.sidebar_x,(int)u->collapsed);
         pharaoh_windows_diagnostic_log(line);
     }
-    /* The host keeps a second copy of the native window byte E38DF8: the
+    /* The host keeps a second copy of the native window byte E38DDA: the
        message dialog 0x004C5BF0 (top-info help 0x004072C0, tutorial messages
        0x00417AE0) writes that copy, so publish the byte before dispatch and
        take back a window the copy changed to. */
@@ -2096,6 +2106,110 @@ int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
         pharaoh_windows_diagnostic_log(line);
     }
     return 1;
+}
+/* ---- Overlay menu (window 8) ------------------------------------------- */
+/* 0x00576180 maps the focused row to its submenu id; 0x00405170 counts the
+   id's row of 0x005CF75C. Row 0 is unused (373) and ids 0 hold no entries. */
+static const int32_t *const overlay_submenu_tables[11]={NULL,
+    pharaoh_overlay_menu_submenus[0],pharaoh_overlay_menu_submenus[0],
+    pharaoh_overlay_menu_submenus[0],pharaoh_overlay_menu_submenus[1],
+    pharaoh_overlay_menu_submenus[2],pharaoh_overlay_menu_submenus[3],
+    pharaoh_overlay_menu_submenus[4],pharaoh_overlay_menu_submenus[5],
+    pharaoh_overlay_menu_submenus[0],pharaoh_overlay_menu_submenus[0]};
+static void overlay_menu_select(struct PharaohWindowsCityUi *u,int32_t submenu)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    /* 0x004261D0 published the row's parameter in D3B198 before the action. */
+    h->button_parameter=u->overlay_input.selected_primary_parameter;
+    /* The tomb refresh 0x00547A60 both actions end with has no host owner yet. */
+    const PharaohOverlayMenuSelectContext c={&h->button_parameter,&u->overlay_submenu,
+        pharaoh_mission_scene_current_overlay(u->scene),
+        pharaoh_mission_scene_previous_overlay(u->scene),u->current_window,
+        &h->graphics.redraw_requested,NULL};
+    if(submenu) pharaoh_overlay_menu_select_submenu_row(&c);
+    else pharaoh_overlay_menu_select_row(&c);
+    h->current_window_id=*u->current_window;
+}
+static void overlay_row_action(void *data) /* 0x00409DA0 */
+{overlay_menu_select(data,0);}
+static void overlay_submenu_row_action(void *data) /* 0x00409E00 */
+{overlay_menu_select(data,1);}
+static void overlay_menu_tables_initialize(struct PharaohWindowsCityUi *u)
+{
+    for(int16_t i=0;i<10;++i) {
+        options_row(&u->overlay_rows[i],0,(int16_t)(i*24),160,(int16_t)(i*24+24),
+            overlay_row_action,i);
+        options_row(&u->overlay_sub_rows[i],0,(int16_t)(i*24),160,(int16_t)(i*24+24),
+            overlay_submenu_row_action,i);
+    }
+    u->overlay_ready=1;
+}
+static int32_t overlay_menu_buttons(struct PharaohWindowsCityUi *u,int32_t x,int32_t y,
+    PharaohGenericButton *rows,int32_t count,int32_t mouse_x,int32_t mouse_y)
+{
+    const PharaohMouseUpdateState *const m=&u->host->game_input->mouse;
+    u->overlay_input=(PharaohGenericButtonInputState){.origin_x=x,.origin_y=y,
+        .cursor_x=mouse_x,.cursor_y=mouse_y,
+        .left_down=m->left_button_down,.left_pressed=m->left_button_pressed,
+        .left_released=m->left_button_released,.right_down=m->right_button_down,
+        .right_pressed=m->right_button_pressed,
+        .right_released=m->right_button_released,.action_context=u};
+    return pharaoh_generic_buttons_handle_mouse(&u->overlay_input,rows,count);
+}
+/* Native 0x004D8C00, the window 8 case of the city input dispatcher. */
+int32_t pharaoh_windows_city_ui_overlay_menu_input(PharaohWindowsStartupHost *h,
+    int32_t mouse_x,int32_t mouse_y)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||h->game_input==NULL||u->current_window==NULL||
+       *u->current_window!=WindowCityOverlayMenu) return 0;
+    if(!u->overlay_ready) overlay_menu_tables_initialize(u);
+    const PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    if(m->right_button_pressed!=0) { /* E38DF7 */
+        *u->current_window=WindowCity;
+        h->current_window_id=WindowCity;
+        h->graphics.redraw_requested=1;
+        return 1;
+    }
+    const int32_t x=*u->content.sidebar_x-170,y=u->build_popup_y_offset+32; /* F53F64, 7056E8 */
+    u->overlay_focus=pharaoh_windows_city_ui_generic_focus(h,x,y,u->overlay_rows,10,
+        WindowCityOverlayMenu);
+    if(overlay_menu_buttons(u,x,y,u->overlay_rows,10,mouse_x,mouse_y)!=0) return 1;
+    PharaohOverlaySubmenuState s={u->overlay_focus,u->overlay_sub_focus,
+        (int32_t)m->current_time,u->overlay_focus_tick,overlay_submenu_tables,
+        u->overlay_submenu_index,u->overlay_submenu_open,u->overlay_submenu_count};
+    (void)pharaoh_overlay_menu_handle_submenu(&s); /* 0x00409E40 */
+    u->overlay_focus_tick=s.last_focus_tick;u->overlay_submenu_index=s.submenu_index;
+    u->overlay_submenu_open=s.submenu_open;u->overlay_submenu_count=s.submenu_count;
+    u->overlay_submenu=s.submenu_open!=NULL?
+        (int32_t)((s.submenu_open-pharaoh_overlay_menu_submenus[0])/30):0;
+    if(u->overlay_submenu!=0) {
+        const int32_t sx=*u->content.sidebar_x-348,sy=y+u->overlay_submenu_index*24;
+        u->overlay_sub_focus=pharaoh_windows_city_ui_generic_focus(h,sx,sy,
+            u->overlay_sub_rows,u->overlay_submenu_count,WindowCityOverlayMenu);
+        (void)overlay_menu_buttons(u,sx,sy,u->overlay_sub_rows,u->overlay_submenu_count,
+            mouse_x,mouse_y);
+    }
+    return 1;
+}
+/* Native 0x005208F0 over the build popup's label renderer. */
+static void draw_overlay_menu(struct PharaohWindowsCityUi *u)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohPanelExtensions *const p=&u->overlay_draw;
+    *p=(PharaohPanelExtensions){.text=&u->text,.popup=&u->build_popup,.image=u->images,
+        .resolve_font=extension_font,.font_context=u,
+        .origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,
+        .focused=&u->overlay_focus,
+        .font_normal=(const int32_t *)(const void *)&h->sprite_tags[635].image_index, /* F56F8C */
+        .popup_right=u->content.sidebar_x,.popup_left=u->content.collapsed_x,
+        .popup_side=&u->collapsed,.popup_y=&u->build_popup_y_offset,
+        .submenu=&u->overlay_submenu,.submenu_row=&u->overlay_submenu_index,
+        .submenu_count=&u->overlay_submenu_count,.submenu_focus=&u->overlay_sub_focus,
+        .popup_labels=pharaoh_overlay_menu_rows,
+        .submenu_labels=pharaoh_overlay_menu_submenus[0],
+        .submenu_arrow=(const int32_t *)(const void *)&h->sprite_tags[619].image_index}; /* F5690C */
+    pharaoh_ui_build_menu_labels(p);
 }
 static void resource_number_centered(void *data,int32_t value,char prefix,const char *suffix,
     int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color) /* 0x004CCE90 */

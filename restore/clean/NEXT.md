@@ -1294,20 +1294,22 @@ Order (C body availability first); tick when pushed:
        E38DC9). The city (window 1) hover runs after its foreground ("Build Housing" on the
        sidebar) and in the building info (9, "Display the relevant help page for this panel"
        over its new help button). The overlay help 0x004C9750 and its composed panel (kind 1)
-       are bound but not yet reached: the overlay menu (window 8, draw 0x005208F0) is not
-       hosted: a click on Overlays now enters window 8 (0x00409D40 writes the bound cells
-       7056F0..7056CC), but nothing draws it or reads its input yet.
-       For hosting it: the draw 0x005208F0 is the C pharaoh_ui_build_menu_labels
-       (panel_extensions.c; the name is misleading). Native 7056DC is an int submenu id
-       (0..5) from 0x00576180[focus], labels 0x005CF75C+id*30, while the C 0x00409E40
-       keeps a relocated row pointer there; the host must keep the id the draw reads.
-       Row labels 0x005CF734 = {0,31,45,1,3,5,6,7,4,51}; input is the window 8 case
-       of input_dispatch_partial.c (rows at sidebar_x-170, submenu at sidebar_x-348).
+       are bound but not yet reached: the city is not drawn with a nonzero overlay.
+       The overlay menu (window 8) is hosted: pharaoh_windows_city_ui_overlay_menu_input runs
+       the input 0x004D8C00 (right press E38DF7 returns to window 1; rows 0x005C2BF0 at
+       sidebar_x-170, popup_y+32; the step 0x00409E40; submenu rows 0x005C2D08 at
+       sidebar_x-348) and draw_overlay_menu the draw 0x005208F0 over the city render. The
+       actions 0x00409DA0/0x00409E00 are complete C (city_ingame_dispatch.c); their tail
+       0x00547A60 is skipped (no tomb contexts). Verified in mission 10: the ten rows, the
+       Administration submenu (Tax income .. Magistrate) and the Desirability pick (overlay
+       27, window 8 -> 1). Next: after a nonzero overlay the frame stops at
+       pharaoh_city_render_bound_for_current_mode, because the overlay top pass 0x00439F10
+       (rendering/overlay_top.c, operations in overlay_tiles.h) is not bound in the host.
        Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third
        cell); a right click on the funds cell opens "Money Display Window" (0x004072C0).
-       The city frame publishes its window byte to the host copy E38DF8 before the
+       The city frame publishes its window byte to the host copy E38DDA before the
        dispatch and takes back a window that copy changed to, so dialogs opened from
        it (help, tutorial messages 0x00417AE0) show. The tutorial rule table 0x005794B0
        now carries its message ids (+0x14); mission 10 opens "Innovations" at start.

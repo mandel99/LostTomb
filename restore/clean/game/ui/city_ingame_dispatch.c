@@ -489,6 +489,46 @@ void pharaoh_city_refresh_tomb_overlay(const PharaohCityOverlayRefreshContext *c
     }
 }
 
+const int32_t pharaoh_overlay_menu_rows[10]={0,31,45,1,3,5,6,7,4,51};
+const int32_t pharaoh_overlay_menu_submenus[6][30]={
+    {0},{8,10,43,48,9},{11,12,13,14,15,16},{17,18,19},{21,23,22,24},{25,26,27,49,50}};
+const int32_t pharaoh_overlay_menu_row_submenu[11]={373,0,0,0,1,2,3,4,5,0,0};
+
+/* Shared tail of 0x00409DA0/0x00409E00: back to the city, redraw and the
+   tomb refresh 0x00547A60 they jump to. */
+static void overlay_menu_close(const PharaohOverlayMenuSelectContext *c)
+{
+    *c->current_window = WindowCity;
+    *c->redraw = 1;
+    if (c->refresh != NULL) pharaoh_city_refresh_tomb_overlay(c->refresh);
+}
+
+/* Complete C translation of Pharaoh.exe 0x00409DA0. */
+void pharaoh_overlay_menu_select_row(const PharaohOverlayMenuSelectContext *c)
+{
+    const int32_t overlay = pharaoh_overlay_menu_rows[*c->button_parameter];
+    if (overlay == 0) {
+        *c->previous_overlay = *c->overlay;
+        *c->overlay = 0;
+    } else if (overlay == 4 || overlay == 0x2d || overlay == 0x1f || overlay == 0x33) {
+        *c->previous_overlay = 0;
+        *c->overlay = overlay;
+    }
+    overlay_menu_close(c);
+}
+
+/* Complete C translation of Pharaoh.exe 0x00409E00. */
+void pharaoh_overlay_menu_select_submenu_row(const PharaohOverlayMenuSelectContext *c)
+{
+    const int32_t overlay =
+        pharaoh_overlay_menu_submenus[*c->submenu][*c->button_parameter];
+    if (overlay != 0) {
+        *c->previous_overlay = 0;
+        *c->overlay = overlay;
+    }
+    overlay_menu_close(c);
+}
+
 void pharaoh_city_hotkey_toggle_overlay(const PharaohCityHotkeyContext *c,
     int32_t overlay)
 {

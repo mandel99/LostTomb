@@ -1376,12 +1376,13 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             }
         }
     }
-    /* Windows 3 (menu dropdown), 6 (build panel), 7 (advisors) and 0x2A (labor priority) run the
+    /* Windows 3 (menu dropdown), 6 (build panel), 8 (overlay menu), 7 (advisors) and 0x2A (labor priority) run the
        same mission frame so their own branches receive input. */
     if ((dispatch->refresh.current_window_id == WindowCity ||
         dispatch->refresh.current_window_id == WindowCitySidebarSlide ||
         dispatch->refresh.current_window_id == WindowCityTopMenu ||
         dispatch->refresh.current_window_id == WindowCityBuildMenu ||
+        dispatch->refresh.current_window_id == WindowCityOverlayMenu ||
         dispatch->refresh.current_window_id == WindowAdvisors ||
         dispatch->refresh.current_window_id == WindowBuildingInfo ||
         pharaoh_windows_city_ui_owns_option_window(

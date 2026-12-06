@@ -104,6 +104,22 @@ typedef struct PharaohCityOverlayRefreshContext {
 /* Complete native 547A60. It intentionally tests type without a state gate. */
 void pharaoh_city_refresh_tomb_overlay(const PharaohCityOverlayRefreshContext *);
 
+/* The overlay menu (window 8). Native 0x005CF734: the overlay (and label
+   entry) of each of the ten rows; 0x005CF75C: thirty per submenu id 0..5;
+   0x00576180: the submenu id of the focused row 1..10 (entry 0 is unused). */
+extern const int32_t pharaoh_overlay_menu_rows[10];
+extern const int32_t pharaoh_overlay_menu_submenus[6][30];
+extern const int32_t pharaoh_overlay_menu_row_submenu[11];
+typedef struct PharaohOverlayMenuSelectContext {
+    const int32_t *button_parameter; /* D3B198 */
+    const int32_t *submenu; /* 7056DC, the submenu id */
+    int32_t *overlay, *previous_overlay; /* E94E0C, E94E10 */
+    uint8_t *current_window, *redraw; /* E38DDA, E38DCA */
+    const PharaohCityOverlayRefreshContext *refresh; /* 0x00547A60; NULL skips it */
+} PharaohOverlayMenuSelectContext;
+void pharaoh_overlay_menu_select_row(const PharaohOverlayMenuSelectContext *); /* 0x00409DA0 */
+void pharaoh_overlay_menu_select_submenu_row(const PharaohOverlayMenuSelectContext *); /* 0x00409E00 */
+
 typedef struct PharaohCityHotkeyContext {
     uint8_t *current_window, *redraw;
     const uint32_t *message_return_window; /* D3A6C4 */

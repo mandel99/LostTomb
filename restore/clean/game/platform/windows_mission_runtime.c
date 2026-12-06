@@ -913,6 +913,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->diagnostic_frame_status=1;
         return 1;
     }
+    if(entry_window==WindowCityOverlayMenu)
+        (void)pharaoh_windows_city_ui_overlay_menu_input(h,mouse_x,mouse_y);
     if(entry_window==WindowBuildingInfo) {
         if(!pharaoh_windows_city_ui_empty_info_input(h)) {
             r->diagnostic_frame_status=-7;pharaoh_windows_startup_host_end_game_frame(h);return 0;
@@ -1246,7 +1248,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             pharaoh_windows_startup_host_end_game_frame(h);
             return 0;
         }
-        if(*r->window==WindowCity)pharaoh_city_render_current_view(&r->city_render);
+        /* 0x004D75D0 renders the city under the overlay menu (window 8) too. */
+        if(*r->window==WindowCity||*r->window==WindowCityOverlayMenu)
+            pharaoh_city_render_current_view(&r->city_render);
     }
     if(*r->window==WindowBuildingInfo) {
         if(!pharaoh_windows_city_ui_draw_empty_info(h,&r->city_render)) {

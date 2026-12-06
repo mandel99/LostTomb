@@ -220,6 +220,9 @@ int32_t pharaoh_windows_city_ui_owns_option_window(uint8_t window);
 
 /* Generic focus 0x00426450 and layout 0x004D6740; returns the 7056C8 value. */
 struct PharaohGenericButton;
+/* Window 8, the overlay menu (native 0x004D8C00); returns 0 for other windows. */
+int32_t pharaoh_windows_city_ui_overlay_menu_input(struct PharaohWindowsStartupHost *host,
+    int32_t mouse_x,int32_t mouse_y);
 int32_t pharaoh_windows_city_ui_generic_focus(struct PharaohWindowsStartupHost *host,int32_t x,
     int32_t y,struct PharaohGenericButton *buttons,int32_t count,uint8_t window_key);
 
