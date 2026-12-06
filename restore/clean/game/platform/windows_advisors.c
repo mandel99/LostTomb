@@ -348,6 +348,7 @@ struct PharaohWindowsAdvisors {
     PharaohEmpireWindowOperations world_ops;
     PharaohEmpireCityTradeOperations world_trade_ops;
     PharaohEmpireCityTradeLive world_trade;
+    PharaohEmpireTradeTooltipView world_tip; /* 0x004C9340 over the trade rows */
     PharaohEmpireHitTestView world_hit;
     int32_t graph_previous_focus; /* 0x005F825C */
     uint32_t unhosted_logged; /* one-time log bits per unhosted action */
@@ -2941,7 +2942,6 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
         pharaoh_empire_window_draw_frame(&a->world_state,&a->world_ops);
         h->graphics.redraw_requested=0;
     }
-    h->graphics.redraw_requested=1;
     uint8_t *const ui_redraw=pharaoh_windows_city_ui_redraw_cell(h);
     if(ui_redraw!=NULL) *ui_redraw=1; /* E38DC9 */
     pharaoh_empire_map_draw_live(&a->world_map);
@@ -2965,9 +2965,12 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
     a->input.right_pressed=mouse->right_button_pressed;
     a->input.left_down=mouse->left_button_down;
     a->input.user_data=a;a->input.dispatch=dispatch;
-    for(int32_t i=0;i<3;++i)
+    for(int32_t i=0;i<3;++i) {
+        /* 4D9A3F: tips 10/11/12 (5C7CE8/5C7D10/5C7D38), each before its button. */
+        pharaoh_windows_city_ui_image_tooltip(h,bx[i],by[i],&a->world_buttons[i],1,10+i);
         if(pharaoh_image_buttons_handle_mouse(bx[i],by[i],&a->world_buttons[i],1,4,&a->input)!=0)
             return 1;
+    }
     if(mouse->left_button_pressed!=0&&mouse->logical_x>=world_inset_x&&
         mouse->logical_x<h->graphics.render_width-2*world_inset_x&&mouse->logical_y>=world_inset_y&&
         mouse->logical_y<h->graphics.render_height-world_inset_bottom-world_inset_y) {
@@ -3116,11 +3119,9 @@ static void world_map_help(PharaohWindowsAdvisors *a)
     a->host->graphics.redraw_requested=1;
 }
 
-int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,
+static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,
     const PharaohCameraScrollInput *scroll)
 {
-    if(a==NULL) return 0;
-    if(!pharaoh_windows_advisors_owns_window(*a->current_window)) {a->shown=0;return 0;}
     PharaohWindowsStartupHost *const h=a->host;
     if(!pharaoh_windows_city_ui_bind_window_draw(h,&a->draw)) return 0;
     bind_draw(a);
@@ -3236,9 +3237,14 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     a->input.right_pressed=mouse->right_button_pressed;
     a->input.left_down=mouse->left_button_down;
     a->input.user_data=a;a->input.dispatch=dispatch;
+    /* 4DBF4E: tips 10.. for the tabs 5F8320 and 25 for the help 5C7B80. */
+    pharaoh_windows_city_ui_image_tooltip(h,h->graphics.ui_origin_x,a->panel_y+0x1b0,
+        a->tabs,ADVISOR_TABS,10);
     if(pharaoh_image_buttons_handle_mouse(h->graphics.ui_origin_x,a->panel_y+0x1b0,
         a->tabs,ADVISOR_TABS,0,&a->input)!=0) return 1;
     if(*a->current_window!=WindowAdvisors) return 1;
+    pharaoh_windows_city_ui_image_tooltip(h,a->panel_x,(a->panel_height-2)*16+a->panel_y,
+        a->help,1,25);
     if(pharaoh_image_buttons_handle_mouse(a->panel_x,(a->panel_height-2)*16+a->panel_y,
         a->help,1,4,&a->input)!=0) return 1;
     if(mouse->right_button_released!=0) { /* E38DF8 */
@@ -3281,4 +3287,41 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         pharaoh_windows_city_ui_square_input(h,a->panel_x,a->panel_y,tax,2,finance_tax_action,a);
     }
     return 1;
+}
+/* Mouse help after the window's input, as the frame 0x004D6B60 orders it. */
+static void advisors_tooltip(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohEmpireCityTradeLive *const t=&a->world_trade;
+    PharaohEmpireTradeTooltipView *trade=NULL;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    if(*a->current_window==WindowWorldMap&&t->objects!=NULL&&t->players!=NULL) {
+        int16_t ra[3]; /* player +0x4984: the Ra trade modifiers */
+        memcpy(ra,t->players+(size_t)*t->current_player*0x49d8u+0x4984u,sizeof ra);
+        a->world_tip=(PharaohEmpireTradeTooltipView){.objects=t->objects,.cities=t->cities,
+            .route_limits=t->limits,.selected_object=*t->selected_object,
+            .selected_city=*t->selected_city,.screen_width=*t->screen_width,
+            .screen_height=*t->screen_height,.mouse_x=h->game_input->mouse.logical_x,
+            .mouse_y=h->game_input->mouse.logical_y,.ra_bonus=ra[0],.ra_penalty=ra[1],
+            .ra_minor_penalty=ra[2],.text_width=t->text_width};
+        trade=&a->world_tip;
+    }
+    const PharaohWindowsTooltipOwner owner={.focus=&a->focus,
+        .advisor=(const int32_t *)(const void *)&a->current_advisor,
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,.trade=trade,
+        .empire_objects=t->objects,.selected_object=a->world_selected_object,
+        .gods=(const uint16_t *)(const void *)pharaoh_mission_scene_gods_enabled(a->scene),
+        .players=(const uint8_t *)(const void *)saved->view.players,
+        .current_player=(const int32_t *)(const void *)saved->view.current_player};
+    pharaoh_windows_city_ui_tooltip_frame(h,&owner);
+}
+int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,
+    const PharaohCameraScrollInput *scroll)
+{
+    if(a==NULL) return 0;
+    if(!pharaoh_windows_advisors_owns_window(*a->current_window)) {a->shown=0;return 0;}
+    pharaoh_windows_city_ui_tooltip_input_prefix(a->host); /* 0x004D8310 prefix */
+    const int32_t drawn=advisors_frame_body(a,mouse_x,mouse_y,scroll);
+    if(drawn!=0) advisors_tooltip(a);
+    return drawn;
 }

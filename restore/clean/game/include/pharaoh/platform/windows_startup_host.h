@@ -298,6 +298,11 @@ int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *h
     struct PharaohRichTextState *rich,const uint8_t *text,int32_t x,int32_t y,
     int32_t width,int32_t calculate,int32_t flags,int32_t normal_font,
     int32_t link_font,int32_t scroll,int32_t viewport_lines,const int32_t clip[4]);
+/* The sprite and glyph leaves of 0x004C8070 for a caller that sets the shared
+   state's fonts, scroll and colour itself (the active tooltip 0x004CABD0). */
+struct PharaohRichTextOperations;
+void pharaoh_windows_startup_host_rich_text_operations(PharaohWindowsStartupHost *host,
+    struct PharaohRichTextState *rich,struct PharaohRichTextOperations *operations);
 
 /* dialog_mode is the native 0x00D3B1C0 cell (0 save, 1 load, 2 delete) and
    notice_countdown the 0x00D3B1B3 byte the draw decrements. */

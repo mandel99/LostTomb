@@ -1285,7 +1285,14 @@ Order (C body availability first); tick when pushed:
        continues to window 0x26 (WindowTradeRouteOpened: 0x00525B90 panel, buttons 5C7D60
        commerce overseer / back to the map 0x00409530). Verified: Abu route opened, its path
        drawn and the Sold/Bought panel shown. The map clip is the image draw clip.
-       Missing: image button tips 10/11/12 (0x00425BC0), the window 5 background over the map.
+       Mouse help is hosted for the advisor-owned windows: the input prefix of 0x004D8310
+       clears 7056B8/7056B0, tips 0x00425BC0 mark the map buttons 10/11/12 and the window 7
+       tabs 10.. and help 25, then the hover 0x004C8750, the text box 0x004CABD0 (kind 0) and
+       the commit 0x004CA930 run after the input. Verified in mission 10: "Display the
+       relevant help page for this panel", "Grain" over Abu's sell row, "Visit your Overseer
+       of the Workers" on a tab. The map no longer forces E38DCA every frame (4D7AD2 sets only
+       E38DC9). Not hosted: the city (window 1) and building info (9) hovers, the overlay
+       0x004C9750 and the panels 1-4. Missing: the window 5 background over the map.
        Mission 20 (LOSTTOMB_DIAGNOSTIC_MISSION=20) loads; all 12 advisor pages draw there.
        Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
        by the scene factory (another saved mission id, or pre-placed buildings/monuments).

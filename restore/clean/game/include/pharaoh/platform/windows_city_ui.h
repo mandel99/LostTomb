@@ -223,4 +223,30 @@ struct PharaohGenericButton;
 int32_t pharaoh_windows_city_ui_generic_focus(struct PharaohWindowsStartupHost *host,int32_t x,
     int32_t y,struct PharaohGenericButton *buttons,int32_t count,uint8_t window_key);
 
+/* Mouse help. The input prefix of 0x004D8310 clears 0x007056B8/0x007056B0/
+   0x007056A8 and copies the cursor to E38E2C/E38E28; 0x00425BC0 then marks the
+   hovered image button in 0x007056B8. */
+struct PharaohImageButtonRecord;
+struct PharaohEmpireTradeTooltipView;
+void pharaoh_windows_city_ui_tooltip_input_prefix(struct PharaohWindowsStartupHost *host);
+void pharaoh_windows_city_ui_image_tooltip(struct PharaohWindowsStartupHost *host,int32_t x,
+    int32_t y,const struct PharaohImageButtonRecord *buttons,int32_t count,int32_t first);
+/* The window owner's cells the hover 0x004C8750 reads besides the shared ones. */
+typedef struct PharaohWindowsTooltipOwner {
+    const int32_t *focus;       /* 0x007056C8, the focused generic button */
+    const int32_t *advisor;     /* 0x00605A44 */
+    const int32_t *origin_x,*origin_y; /* E38DA8/E38DA4 */
+    /* Window 0x14: the trade rows under the cursor (0x004C9340). */
+    struct PharaohEmpireTradeTooltipView *trade;
+    const void *empire_objects; /* the saved empire objects, PharaohEmpireHitObject view */
+    const int32_t *selected_object; /* 0x00784F14 */
+    const uint16_t *gods;       /* 0x007848E2, five words (festival rows) */
+    const uint8_t *players;     /* 0x00EA1870, stride 0x49D8 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+} PharaohWindowsTooltipOwner;
+/* The tail of the frame 0x004D6B60: the hover 0x004C8750, then, with a text
+   in D3A6E4, the active tooltip 0x004CABD0 and the commit 0x004CA930. */
+void pharaoh_windows_city_ui_tooltip_frame(struct PharaohWindowsStartupHost *host,
+    const PharaohWindowsTooltipOwner *owner);
+
 #endif

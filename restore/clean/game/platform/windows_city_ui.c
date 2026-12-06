@@ -38,6 +38,9 @@
 #include "pharaoh/ui/menu_dropdown_draw.h"
 #include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/ui/options_windows.h"
+#include "pharaoh/ui/tooltip_hover_live.h"
+#include "pharaoh/ui/active_tooltip_live.h"
+#include "pharaoh/runtime/pending_ui_state.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/ui/window_extensions_live.h"
 #include "pharaoh/ui/resource_list_live.h"
@@ -247,6 +250,14 @@ struct PharaohWindowsCityUi {
     /* Native E38E2C/E38E28 hit coordinates and 7056B8 focused id, written by the
        image tooltip (425BC0) and read by the dispatcher prefix. */
     PharaohButtonHitState city_tooltip;
+    /* Mouse help 0x004C8750/0x004CABD0: D3A6C8 last time, D3A6E4 text, D3A6C0
+       kind, D3A6C4 window, D3A6B8/D3A6B4/D3A6BC panel, D3A6E0 reset. The commit
+       0x004CA930 copies the panel to D3B13C/D3B138/D3B130, which native shares
+       with the dialog scroll cells; the host keeps the tooltip copy apart. */
+    int32_t tip_last_ms,tip_text,tip_kind,tip_window,tip_x,tip_y,tip_aux,tip_reset;
+    int32_t tip_anchor_x,tip_anchor_y,tip_anchor_aux,tip_box_x,tip_box_y,tip_box_width,
+        tip_box_height,tip_zero_cell;
+    uint16_t tip_color;
     int32_t keyboard_field,arrow_focus,menu_focus;
     int32_t mouse_drag_state;
     int32_t city_transient,top_info_focus; /* native E94E14 and 70569C */
@@ -1756,6 +1767,91 @@ int32_t pharaoh_windows_city_ui_generic_focus(PharaohWindowsStartupHost *h,int32
     u->info_button_layout.highlight_mode=u->highlight.edit_mode;
     return pharaoh_ui_layout_buttons(&u->info_button_layout,&u->info_button_layout_operations,
         x,y,buttons,count,hit);
+}
+/* ---- Mouse help -------------------------------------------------------- */
+void pharaoh_windows_city_ui_tooltip_input_prefix(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||h->game_input==NULL) return;
+    u->city_tooltip.focused_id=0;u->square_focus=0; /* 7056B8, 7056B0 */
+    u->city_tooltip.hit_mouse_x=h->game_input->mouse.logical_x; /* E38E2C */
+    u->city_tooltip.hit_mouse_y=h->game_input->mouse.logical_y; /* E38E28 */
+}
+void pharaoh_windows_city_ui_image_tooltip(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    const PharaohImageButtonRecord *buttons,int32_t count,int32_t first)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||h->game_input==NULL) return;
+    pharaoh_image_buttons_set_tooltip(x,y,buttons,count,first,h->game_input->mouse.logical_x,
+        h->game_input->mouse.logical_y,&u->city_tooltip); /* 0x00425BC0 */
+}
+static int32_t tip_empire_resource(void *data,uint8_t *bought) /* 0x004C9340 */
+{
+    const PharaohWindowsTooltipOwner *const o=data;
+    return o->trade!=NULL?pharaoh_empire_trade_tooltip_resource(o->trade,bought):0;
+}
+static int32_t tip_no_resource(void *data,uint8_t *bought) {(void)data;(void)bought;return 0;}
+static int32_t tip_no_briefing(void *data) {(void)data;return 0;}
+void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
+    const PharaohWindowsTooltipOwner *o)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||h->game_input==NULL||o==NULL||u->current_window==NULL||u->text_metrics==NULL)
+        return;
+    PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    int32_t *const zero=&u->tip_zero_cell;
+    static const uint16_t no_gods[5]={0};
+    *zero=0;
+    /* The hover reads only the cells of the current window; the city (window 1)
+       and building info (9) cases need the grids and are not hosted here. */
+    if(*u->current_window==WindowCity||*u->current_window==9) return;
+    PharaohTooltipHoverLive hover={.redraw=&h->graphics.redraw_requested,
+        .window=u->current_window,.mode=&h->settings.tooltips,
+        .clock_ms=(int32_t *)(void *)&m->current_time,.last_ms=&u->tip_last_ms,
+        .text_id=&u->tip_text,.panel_kind=&u->tip_kind,.panel_window=&u->tip_window,
+        .panel_x=&u->tip_x,.panel_y=&u->tip_y,.panel_aux=&u->tip_aux,
+        .panel_reset=&u->tip_reset,.anchor_x=&u->tip_anchor_x,.anchor_y=&u->tip_anchor_y,
+        .anchor_aux=&u->tip_anchor_aux,.focus=o->focus!=NULL?o->focus:zero,
+        .image_focus=&u->city_tooltip.focused_id,.arrow_focus=&u->square_focus,
+        .submenu_focus=zero,.focus_a0=zero,.focus_a8=zero,.focus_9c=zero,
+        .flood_suppressed=zero,.flood_focus_available=zero,.city_panel_mode=zero,
+        .suppress_image_45=zero,.hover_tile=zero,.overlay=zero,
+        .advisor=o->advisor!=NULL?o->advisor:zero,
+        .current_player=o->current_player!=NULL?o->current_player:zero,
+        .player_records=o->players,.festival_counts=o->gods!=NULL?o->gods:no_gods,
+        .building_info_kind=zero,.building_info_id=zero,.message_first=zero,
+        .message_selected=zero,.message_count=zero,.menu_record_id=zero,
+        .empire_resource=o->trade!=NULL?tip_empire_resource:tip_no_resource,
+        .editor_resource=tip_no_resource,.briefing_resource=tip_no_briefing,
+        .user=(void *)(uintptr_t)o};
+    (void)pharaoh_tooltip_handle_hover_live(&hover); /* 0x004C8750 */
+    /* 0x004C9750 acts on window 1 only. */
+    if(u->tip_text!=0) {
+        const uint32_t small_font=h->sprite_tags[634].image_index; /* F56F84 */
+        PharaohRichTextOperations rich_ops;
+        pharaoh_windows_startup_host_rich_text_operations(h,u->text_metrics,&rich_ops);
+        const PharaohTooltipGoodsDrawing drawing={.graphics=target(u),
+            .text_selection=&h->text_selection,
+            .display_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
+            .mouse_x=&m->logical_x,.mouse_y=&m->logical_y,.box_x=&u->tip_box_x,
+            .box_y=&u->tip_box_y,.box_width=&u->tip_box_width,.box_height=&u->tip_box_height,
+            .draw_color=&u->tip_color};
+        const PharaohActiveTooltipLive active={.drawing=&drawing,.rich=u->text_metrics,
+            .rich_ops=&rich_ops,.trade=o->trade,
+            .hit_objects=(const PharaohEmpireHitObject *)o->empire_objects,
+            .resource_text=pharaoh_empire_luxury_goods_text,.kind=&u->tip_kind,
+            .text_id=&u->tip_text,.selected_object=o->selected_object!=NULL?o->selected_object:zero,
+            .editor_object=zero,.small_font=&small_font,.window=u->current_window,
+            .origin_x=o->origin_x!=NULL?o->origin_x:zero,.origin_y=o->origin_y!=NULL?o->origin_y:zero,
+            .empire_mode=o->advisor!=NULL?o->advisor:zero};
+        /* The panels 1-4 (composed text, senate, luxury goods, walker goods)
+           have no host contexts yet; their kinds are skipped. */
+        if(u->tip_kind==0) pharaoh_tooltip_draw_active_live(&active); /* 0x004CABD0 */
+        /* Kind 0x23 also calls 0x00405F80, which no hover case here produces. */
+        const PharaohPendingUiState commit={&u->tip_text,&u->tip_aux,&u->tip_x,&u->tip_y,
+            &u->tip_anchor_aux,&u->tip_anchor_x,&u->tip_anchor_y,&h->graphics.redraw_requested};
+        (void)pharaoh_pending_ui_state_commit(&commit); /* 0x004CA930 */
+    }
 }
 /* ---- Option windows 0x56 (game), 0x0b (sound) and 0x0c (speed) -----------
    Native 0x004D8310 input, as translated in game/ui/input_dispatch_partial.c:

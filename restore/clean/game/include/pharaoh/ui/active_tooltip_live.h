@@ -4,6 +4,10 @@
 #include "pharaoh/ui/empire_hit_testing.h"
 #include "pharaoh/ui/briefing.h"
 typedef struct PharaohTooltipResourcePairLive { int32_t text,other; } PharaohTooltipResourcePairLive;
+/* 0x005D2A3C: per empire object byte +0x19, the text (group 23) of the luxury
+   goods resource 0x13 it sells. 65 whole records end at the next referenced
+   table 0x005D2C48. */
+extern const PharaohTooltipResourcePairLive pharaoh_empire_luxury_goods_text[65];
 typedef struct PharaohActiveTooltipLive {
     const PharaohTooltipGoodsDrawing *drawing;
     PharaohRichTextState *rich;

@@ -2807,6 +2807,17 @@ int32_t pharaoh_windows_startup_host_draw_rich_text(PharaohWindowsStartupHost *h
     host->sprite_clip_right=previous[2];host->sprite_clip_bottom=previous[3];
     return rich->line_count;
 }
+void pharaoh_windows_startup_host_rich_text_operations(PharaohWindowsStartupHost *host,
+    PharaohRichTextState *rich,PharaohRichTextOperations *operations)
+{
+    rich->borrowed_line_buffer=(uint8_t *)(void *)(host->bitmap_text_buffers+356);
+    rich->images=host->sprite_images;
+    rich->image_count=host->loaded_libraries->next_image;
+    rich->large_font=menu_group_image(host,634); /* native F56F84 */
+    rich->inline_image_first=menu_group_image(host,10); /* native F55C04 */
+    rich->color_variant=host->sprite_pixels.pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?2:1;
+    *operations=(PharaohRichTextOperations){host,draw_loading_sprite,draw_font_glyph};
+}
 
 void pharaoh_windows_startup_host_bind_briefing_renderer(
     PharaohWindowsBriefingRenderer *r,PharaohWindowsStartupHost *host,
