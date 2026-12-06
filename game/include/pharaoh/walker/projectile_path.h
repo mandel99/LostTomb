@@ -9,10 +9,10 @@ void pharaoh_walker_cross_country_step_y(volatile PharaohWalkerQueryRecord *walk
 void pharaoh_walker_cross_country_step_x(volatile PharaohWalkerQueryRecord *walker);
 
 typedef struct PharaohProjectilePathContext {
-    PharaohWalkerQueryRecord *walkers;
-    const uint32_t *terrain;
-    const uint8_t *bitfields;
-    const volatile int32_t *tile_grid_base_offset; /* BCA2D8 */
+    PharaohWalkerQueryRecord *walkers;              /* 0x00BCD5F8 */
+    const uint32_t *terrain;                        /* 0x00AF598C */
+    const uint8_t *bitfields;                       /* 0x00B285CC */
+    const volatile int32_t *tile_grid_base_offset;  /* 0x00BCA2D8 */
 } PharaohProjectilePathContext;
 
 /* Native004B4420 modifies the real scratch walker0, even on failure. */

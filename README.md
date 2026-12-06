@@ -107,9 +107,9 @@ Status of `function-map.csv` on 2026-12-06:
 | Category | Functions |
 | --- | --- |
 | Mapped functions | 3,407 |
-| Unicorn **equal** | 704 |
+| Unicorn **equal** | 713 |
 | Unicorn DIFF | 88 (mostly triaged) |
-| Unicorn skipped (context not yet bindable) | 696 |
+| Unicorn skipped (context not yet bindable) | 687 |
 | Unicorn no coverage | 37 |
 
 A passing comparison covers the tested cases. It does not prove that the whole

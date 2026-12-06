@@ -22,10 +22,10 @@ uint8_t pharaoh_city_undo_storage_limit_exceeded(
     int32_t building, int32_t amount, int32_t resource);
 
 typedef struct PharaohCityUndoStorageContext {
-    PharaohBuildingTypeRecord *buildings;
-    const PharaohBuildingStorageRecord *storages;
-    const int32_t *highest_building_id; /* 78D790 */
-    const uint32_t *current_player; /* EAAC28 */
+    PharaohBuildingTypeRecord *buildings;           /* 0x007999D8 */
+    const PharaohBuildingStorageRecord *storages;   /* 0x007900B8 */
+    const int32_t *highest_building_id;             /* 0x0078D790 */
+    const uint32_t *current_player;                 /* 0x00EAAC28 */
     PharaohStorageWithdrawContext *stock; /* Same buildings/counters/images. */
 } PharaohCityUndoStorageContext;
 

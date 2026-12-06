@@ -45,9 +45,9 @@ _Static_assert(sizeof(PharaohCaesareumObject) == 0x270, "caesareum object");
    0x004E5210 and the base view-geometry method 0x004E5490. */
 typedef struct PharaohMonumentObjectOperations {
     void *user_data;
-    void (*construct_base)(void *user_data, PharaohMonumentObjectHeader *object);
+    void (*construct_base)(void *user_data, PharaohMonumentObjectHeader *object); /* 0x004E5210 */
     void (*update_part_views)(void *user_data, PharaohMonumentObjectHeader *object,
-        PharaohProjectionRecord *parts, int32_t count);
+        PharaohProjectionRecord *parts, int32_t count);         /* 0x004E5490 */
 } PharaohMonumentObjectOperations;
 
 /* Virtual members used by the place methods: vtable+0x20 road access and
