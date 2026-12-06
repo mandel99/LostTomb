@@ -84,6 +84,9 @@
 #include "pharaoh/assets/sprite_libraries.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/rendering/image_draw.h"
+#include "pharaoh/editor/popup_actions.h"
+#include "pharaoh/simulation/finance_calendar.h"
+#include "pharaoh/ui/build_menu.h"
 #include "pharaoh/commerce/trade_mode_live.h"
 #include "pharaoh/commerce/resource_supply.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
@@ -118,6 +121,9 @@ static const uint32_t native_help[9]={0xfff9000bu,1769499,26411012,0,4223632,537
 enum { TAB_ACTION = 0x0040b4e0, HELP_ACTION = 0x00407290 };
 /* Pinned 0x005C7BC8: festival dialog 0x2B help 0x0040AAC0, back 0x0040AAE0, hold
    0x0040AB00, cancel 0x0040AAE0; trailing trigger 4 (0x005C7C58). */
+static const uint32_t native_trade_opened_buttons[18]={
+    0x00f8005cu,0x001c001cu,0x01770004u,12,0x0040a0e0u,0x0051f780u,1,6,0, /* commerce overseer */
+    0x00fc020au,0x00180018u,0x01930004u,4,0x00409530u,0x0051f780u,1,0,0}; /* back to the map */
 static const uint32_t native_world_map_buttons[27]={
     0,0x001b001bu,0x01930004u,0,0x00409510u,0x0051f780u,1,0,0, /* 0x005C7CE8 help */
     0,0x00180018u,0x01930004u,4,0x00409520u,0x0051f780u,1,0,0, /* 0x005C7D10 exit */
@@ -146,7 +152,7 @@ static const uint32_t native_trade_images[18]={
     0x014c001au,0x001b001bu,0x01930004u,0,0x00559de0u,0x0051f780u,1,0,0,
     0x014f024eu,0x00180018u,0x01930004u,4,0x00559e00u,0x0051f780u,1,0,0};
 enum { SETTINGS_HELP = 0x00559de0, SETTINGS_BACK = 0x00559e00, SETTINGS_ARROW = 0x00559cd0 };
-enum { WORLD_MAP_HELP = 0x00409510, WORLD_MAP_EXIT = 0x00409520 };
+enum { WORLD_MAP_HELP = 0x00409510, WORLD_MAP_EXIT = 0x00409520, TRADE_OPENED_MAP = 0x00409530 };
 
 /* Number suffixes: 0x0057C048 " ", 0x005F89D4 "%)", 0x005F89D0 " )", 0x005E03EC " Db". */
 static const char suffix_space[]=" ",suffix_percent[]="%)",suffix_paren[]=" )",suffix_debens[]=" Db";
@@ -316,10 +322,12 @@ struct PharaohWindowsAdvisors {
     int32_t *burial_required,*burial_delivered; /* 0x00784DE8, 0x00784E78 */
     uint32_t tomb_idle[4]; /* +0x54 of the small/medium/large/grand tomb objects */
     /* World map (window 0x14). Cells the original keeps outside the saved game. */
+    PharaohImageButtonRecord trade_opened_buttons[2]; /* 0x005C7D60 */
     PharaohImageButtonRecord world_buttons[3]; /* 0x005C7CE8 help, 0x005C7D10 exit, 0x005C7D38 commerce */
     PharaohGenericButton world_open_route; /* 0x005C3DA0 */
     const uint8_t *animation_due; /* 0x00605B38 */
     PharaohImageDrawState *image_state; /* crop: 0x00D3B56C/68 scroll, 0x00D3B574/70 view */
+    PharaohSpriteClipState *image_clip; /* 0x00D3B55C/54/58/50 */
     int32_t world_animation,world_route_animation; /* 0x00F53FD8, 0x00F53FE0 */
     int32_t world_selected_route; /* 0x005D2E88 */
     int32_t world_editor_route; /* 0x005D2A30, editor only */
@@ -1538,6 +1546,7 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     memcpy(a->help,native_help,sizeof a->help);
     memcpy(a->festival_buttons,native_festival_buttons,sizeof a->festival_buttons);
     memcpy(a->world_buttons,native_world_map_buttons,sizeof a->world_buttons);
+    memcpy(a->trade_opened_buttons,native_trade_opened_buttons,sizeof a->trade_opened_buttons);
     a->world_open_route=(PharaohGenericButton){{50,68,450,91},world_open_route_action,
         labor_no_action,0,PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,0,0}; /* 0x005C3DA0 */
     a->world_selected_route=-1; /* 0x005D2E88 */
@@ -1573,9 +1582,9 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
 }
 
 void pharaoh_windows_advisors_bind_runtime_cells(PharaohWindowsAdvisors *a,
-    const uint8_t *animation_due,PharaohImageDrawState *image_state)
+    const uint8_t *animation_due,PharaohImageDrawState *image_state,PharaohSpriteClipState *image_clip)
 {
-    if(a!=NULL) {a->animation_due=animation_due;a->image_state=image_state;}
+    if(a!=NULL) {a->animation_due=animation_due;a->image_state=image_state;a->image_clip=image_clip;}
 }
 void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *a)
 {
@@ -1644,6 +1653,8 @@ static void dispatch(void *data,uint32_t action)
         world_map_help(a);
     } else if(action==WORLD_MAP_EXIT) {
         world_map_hide(a);
+    } else if(action==TRADE_OPENED_MAP) { /* 0x00409530 */
+        *a->current_window=WindowWorldMap;a->host->graphics.redraw_requested=1;
     } else if(action==SETTINGS_HELP) {
         advisor_unhosted(a,131072u,"0x00559DE0 (message 0x2E, 0x004C5BF0)");
     } else if(action==ADVICE_OPEN) {
@@ -1987,7 +1998,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||
         (w==WindowPopup&&advisor_popup_active);
 }
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
@@ -2786,7 +2797,7 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
 #define WORLD_GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     if(manager==NULL||routes==NULL||scroll_x==NULL||scroll_y==NULL||selected_object==NULL||
         limits==NULL||traded==NULL||a->request.cities==NULL||h->sprite_images==NULL||
-        h->loaded_libraries==NULL||a->image_state==NULL) return 0;
+        h->loaded_libraries==NULL||a->image_state==NULL||a->image_clip==NULL) return 0;
     PharaohEmpireObjectRecord *const objects=(PharaohEmpireObjectRecord *)(void *)saved->view.empire_objects;
     a->world_draw=(PharaohWindowDrawOperations){.user_data=a,.sprite=world_sprite,
         .centered=world_centered,.text=world_text,.number=world_number};
@@ -2810,9 +2821,9 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
         .content_width=&world_content_width,.content_height=&world_content_height,
         .view_width=&a->image_state->crop_width,.view_height=&a->image_state->crop_height,
         .scroll_x=scroll_x,.scroll_y=scroll_y,.draw_scroll_x=&a->image_state->crop_x,
-        .draw_scroll_y=&a->image_state->crop_y,.clip_left=&h->sprite_clip_left,
-        .clip_top=&h->sprite_clip_top,.clip_right=&h->sprite_clip_right,
-        .clip_bottom=&h->sprite_clip_bottom,.background=WORLD_GROUP(0x00f56db4u),
+        .draw_scroll_y=&a->image_state->crop_y,.clip_left=&a->image_clip->clip_x_min,
+        .clip_top=&a->image_clip->clip_y_min,.clip_right=&a->image_clip->clip_x_max,
+        .clip_bottom=&a->image_clip->clip_y_max,.background=WORLD_GROUP(0x00f56db4u),
         .color_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
         .font=WORLD_GROUP(0x00f56f84u),
         .image_count=(const int32_t *)(const void *)&h->loaded_libraries->next_image,
@@ -2933,10 +2944,7 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
     h->graphics.redraw_requested=1;
     uint8_t *const ui_redraw=pharaoh_windows_city_ui_redraw_cell(h);
     if(ui_redraw!=NULL) *ui_redraw=1; /* E38DC9 */
-    const uint8_t clip=h->sprite_clip_enabled;
-    h->sprite_clip_enabled=1;
     pharaoh_empire_map_draw_live(&a->world_map);
-    h->sprite_clip_enabled=clip;
     pharaoh_empire_window_draw_frame(&a->world_state,&a->world_ops);
     pharaoh_empire_window_draw_city_name(&a->world_state,&a->world_ops);
     const int32_t w=*a->globals.screen_width,hh=*a->globals.screen_height;
@@ -2995,8 +3003,102 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
     if(mouse->right_button_released!=0) world_map_hide(a); /* E38DF8 */
     return 1;
 }
+/* Open trade route (0x00409490 asks, 0x004022D0 pays) over the shared C of
+   game/editor/popup_actions.c; its city view starts 4 bytes into each 0x6A
+   record of 0x0077DE00 (route +4, open +5, cost +0x4E). */
+static int32_t world_player_funds(void *d,int32_t player) /* player +0x0C */
+{
+    PharaohWindowsAdvisors *const a=d;
+    const uint8_t *const players=(const uint8_t *)(const void *)
+        pharaoh_mission_scene_storage(a->scene)->view.players;
+    int32_t funds;
+    memcpy(&funds,players+(size_t)player*0x49d8u+0x0C,sizeof funds);
+    return funds;
+}
+static uint8_t world_route_is_land(void *d,int32_t route) /* route kind 0x007770F0 == 1 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    return a->world_map.routes[route].kind==1;
+}
+static void world_pay_route(void *d,int32_t player,int32_t amount) /* 0x004E9680 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    FinanceProcessConstruction(pharaoh_mission_scene_storage(a->scene)->view.players,
+        &a->host->editor_flag_605a3c,player,amount);
+}
+static void world_build_menu(void *d) /* 0x00404350 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_build_menu_update(pharaoh_mission_scene_build_menu_live(a->scene));}
+static void world_build_buttons(void *d) /* 0x004051A0 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_sidebar_update_build_buttons(pharaoh_mission_scene_build_menu_live(a->scene));}
+static void world_open_route_confirm(const void *context);
+static void world_payment_dialog(void *d,int32_t message,enum PharaohEditorDialogAction action,
+    int32_t style) /* 0x004264D0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    a->popup.current_window=*a->current_window;
+    a->popup.origin_x=h->graphics.ui_origin_x;a->popup.origin_y=h->graphics.ui_origin_y;
+    if(action==PHARAOH_EDITOR_DIALOG_CONFIRM_CITY_PAYMENT)
+        pharaoh_popup_window_open_context(&a->popup,(uint32_t)message,world_open_route_confirm,
+            a,(uint32_t)style);
+    else pharaoh_popup_window_open(&a->popup,(uint32_t)message,popup_no_operation,(uint32_t)style);
+    *a->current_window=a->popup.current_window;
+    h->graphics.redraw_requested=1;
+    advisor_popup_active=1;a->shown=0;
+}
+static PharaohEditorPopupState world_payment_state(PharaohWindowsAdvisors *a)
+{
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    return (PharaohEditorPopupState){
+        .cities=(PharaohEditorEmpireCity *)(void *)((uint8_t *)(void *)saved->view.empire_cities+4),
+        .selected_city=(uint32_t)*a->world_selected_city_cell,
+        .selected_player=(uint32_t)*saved->view.current_player,
+        .family_exists=a->popup.popup_flag, /* D3B439 */
+        .popup_result=a->popup.previous_window, /* 70570C */
+        .get_player_funds=world_player_funds,.route_is_active=world_route_is_land,
+        .apply_finance=world_pay_route,.refresh_finance=world_build_menu,
+        .refresh_city=world_build_buttons,.show_dialog=world_payment_dialog,.user_data=a};
+}
 static void world_open_route_action(void *d) /* 0x00409490 */
-{advisor_unhosted(d,1u<<21,"0x00409490 (open trade route popup 0x004264D0)");}
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohEditorPopupState s=world_payment_state(a);
+    pharaoh_editor_request_city_payment(&s);
+}
+/* 0x004022D0: on accept pay the cost, open the city and continue to window 0x26. */
+static void world_open_route_confirm(const void *context)
+{
+    PharaohWindowsAdvisors *const a=(PharaohWindowsAdvisors *)(uintptr_t)context;
+    PharaohEditorPopupState s=world_payment_state(a);
+    pharaoh_editor_confirm_city_payment(&s);
+    a->popup.previous_window=(uint8_t)s.popup_result;
+    if(s.redraw_requested!=0) a->host->graphics.redraw_requested=1;
+}
+/* Window 0x26 (trade route opened): background 0x00525B90; foreground the image
+   buttons 0x005C7D60 (commerce overseer at 92,248 and back to the map 0x00409530 at
+   522,252, tips from 10 through 0x00425BC0 not hosted). */
+static int32_t trade_opened_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    if(!bind_world_map(a)) return 0;
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_windows_city_ui_draw_trade_route_opened(h,a->world_trade.cities,
+            a->world_selected_city_cell);
+        h->graphics.redraw_requested=0;
+    }
+    h->graphics.redraw_requested=1;
+    const int32_t ox=h->graphics.ui_origin_x,oy=h->graphics.ui_origin_y;
+    a->draw.image_buttons(a->draw.user_data,ox,oy,a->trade_opened_buttons,2);
+    const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
+    a->input.cursor_x=mouse->logical_x;a->input.cursor_y=mouse->logical_y;
+    a->input.left_pressed=mouse->left_button_pressed;
+    a->input.right_pressed=mouse->right_button_pressed;
+    a->input.left_down=mouse->left_button_down;
+    a->input.user_data=a;a->input.dispatch=dispatch;
+    (void)pharaoh_image_buttons_handle_mouse(ox,oy,a->trade_opened_buttons,2,4,&a->input);
+    return 1;
+}
 /* 0x00409510: the help button shows message 0x20 through 0x004C5BF0(0x20,1,0). */
 static void world_map_help(PharaohWindowsAdvisors *a)
 {
@@ -3027,6 +3129,7 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowBurialProvisions) return burial_dialog_frame(a);
     if(*a->current_window==WindowWorldMap) return world_map_frame(a,scroll);
+    if(*a->current_window==WindowTradeRouteOpened) return trade_opened_frame(a);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowPopup) return popup_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowResourceSettings) return resource_settings_frame(a,mouse_x,mouse_y);

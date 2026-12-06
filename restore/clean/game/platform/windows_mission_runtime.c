@@ -764,7 +764,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
         }
         r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
         pharaoh_windows_advisors_bind_runtime_cells(r->advisors,r->animation_frames.update_due,
-            &r->image_draw_state);
+            &r->image_draw_state,&r->image_clip);
         r->simulation_ticks_per_frame=0;
         if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
             const long ticks=strtol(flag,NULL,10);

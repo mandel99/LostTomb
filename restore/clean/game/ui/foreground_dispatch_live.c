@@ -84,7 +84,7 @@ void pharaoh_foreground_dispatch_live(const PharaohForegroundDispatchLive *c){
         o->empire_map_draw(u);o->empire_window_draw_city_name(u);o->empire_editor_mode_draw(u);o->empire_editor_info_draw(u);pharaoh_actor_walking_no_operation();
         if((*c->empire_mode==1&&!*c->empire_object_mode)||(*c->empire_mode==2&&!c->empire_objects[*c->empire_selected].kind))ARR(223,add(H,-114),empire_arrows,5);
         break;
-    case WindowCityIntro:REDRAW=1;IMG(X,Y,city_intro,2);break;
+    case WindowTradeRouteOpened:REDRAW=1;IMG(X,Y,city_intro,2);break;
     case WindowNumericInput:o->numeric_input_draw(u,*c->numeric_x,*c->numeric_y);break;
     case WindowSelectList:case WindowSelectListAlt:o->select_list_draw(u,*c->list_x,*c->list_y,*c->list_rows);break;
     case WindowAdvisors:

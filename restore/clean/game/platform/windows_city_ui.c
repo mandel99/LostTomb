@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/ui/menu_panels_live.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/popup_message.h"
 #include "pharaoh/ui/focus_buttons_live.h"
@@ -1518,6 +1519,22 @@ void pharaoh_windows_city_ui_draw_multiline(PharaohWindowsStartupHost *h,int32_t
     if(f==NULL) return;
     pharaoh_info_ui_draw_multiline(&u->info_layout,&u->info_catalog,f,group,entry,x,y,width,
         font_id,color,ox,oy);
+}
+/* Window 0x26 background 0x00525B90 over the city UI's panel and text owners. */
+void pharaoh_windows_city_ui_draw_trade_route_opened(PharaohWindowsStartupHost *h,
+    const PharaohEmpireCityRecord *cities,const int32_t *city_index)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||cities==NULL||city_index==NULL) return;
+    const int32_t *const groups=(const int32_t *)(const void *)&h->sprite_tags[0].image_index;
+    const int32_t *const normal=groups+(0x00f56f8cu-0x00f55bb4u)/4u;
+    const int32_t *const title=groups+(0x00f56fb4u-0x00f55bb4u)/4u;
+    const PharaohBitmapFont *const normal_view=font(u,*normal),*const title_view=font(u,*title);
+    if(normal_view==NULL||title_view==NULL) return;
+    const PharaohLiveMenuPanels c={&h->graphics.ui_origin_x,&h->graphics.ui_origin_y,
+        normal,title,normal_view,title_view,&u->info_outer,&u->text,&u->info_layout,
+        &u->info_catalog};
+    pharaoh_ui_trade_route_panel_draw(&c,cities,city_index);
 }
 
 void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,

@@ -106,6 +106,11 @@ void pharaoh_windows_city_ui_draw_dashed_rect(struct PharaohWindowsStartupHost *
     int32_t y,int32_t width,int32_t height);
 int32_t pharaoh_windows_city_ui_entry_width(struct PharaohWindowsStartupHost *host,int32_t group,
     int32_t entry,int32_t font_id);
+/* Window 0x26 (trade route opened) background 0x00525B90 for the city
+   `*city_index` of the empire cities 0x0077DE00. */
+struct PharaohEmpireCityRecord;
+void pharaoh_windows_city_ui_draw_trade_route_opened(struct PharaohWindowsStartupHost *host,
+    const struct PharaohEmpireCityRecord *cities,const int32_t *city_index);
 struct PharaohCoverageAdvisorLive;
 int32_t pharaoh_windows_city_ui_bind_coverage_advisor(struct PharaohWindowsStartupHost *host,
     struct PharaohCoverageAdvisorLive *advisor);

@@ -20,10 +20,13 @@ void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *advisors);
    (0x00605B38, 0x0040F270) that the banners advance through 0x0052F790, and
    the image draw state whose crop is the map view (0x00D3B56C/0x00D3B568
    scroll, 0x00D3B574/0x00D3B570 size) that 0x0053E590 applies to the
-   background 0x00F56DB4 in windows 0x14 and 0x15. */
+   background 0x00F56DB4 in windows 0x14 and 0x15, and the image clip
+   (0x00D3B55C/0x00D3B554/0x00D3B558/0x00D3B550) the map narrows to its insets. */
 struct PharaohImageDrawState;
+struct PharaohSpriteClipState;
 void pharaoh_windows_advisors_bind_runtime_cells(PharaohWindowsAdvisors *advisors,
-    const uint8_t *animation_due, struct PharaohImageDrawState *image_state);
+    const uint8_t *animation_due, struct PharaohImageDrawState *image_state,
+    struct PharaohSpriteClipState *image_clip);
 
 /* Native 0x0040A0E0 for the advisor in the button parameter (D3B198). */
 void pharaoh_windows_advisors_open(void *advisors);

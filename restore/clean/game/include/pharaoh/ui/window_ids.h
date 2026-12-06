@@ -38,7 +38,7 @@ typedef enum PharaohWindowId {
     WindowTooltip = 0x23,
     WindowEditorTradeAmounts = 0x24,
     WindowEditorSettings = 0x25,
-    WindowCityIntro = 0x26,             /* the two city-intro buttons */
+    WindowTradeRouteOpened = 0x26,      /* 0x00525B90 panel after opening a trade route */
     WindowEditorEventList = 0x27,
     WindowResourceSettings = 0x28,
     WindowLaborPriority = 0x2a,
