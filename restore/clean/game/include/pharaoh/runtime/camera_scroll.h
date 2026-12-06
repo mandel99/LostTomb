@@ -22,7 +22,7 @@ typedef struct PharaohCameraScrollContext {
 
 /* Complete native004CF660. Full result0..8; a closed cadence gate consumes
    no key flags and leaves requested untouched. Key slots are distinct DWORDs. */
-int32_t pharaoh_camera_scroll_direction(const PharaohCameraScrollInput *);
+int32_t pharaoh_camera_scroll_direction(const PharaohCameraScrollInput *input);
 /* Complete native004DDDE0. Direction8 returns; other unrecognized values
    still decay records and clamp. Coordinate arithmetic wraps at32 bits. */
 void pharaoh_camera_scroll_apply(const PharaohCameraScrollContext *,int32_t direction);

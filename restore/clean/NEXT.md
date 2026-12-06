@@ -27,6 +27,21 @@ Next: give `PharaohCityViewState` the 0x0070E430 layout, move the camera and
 visible bounds to their own globals, and point the context's redraw flag at
 0x00E38DCA; then bind the context and rerun the skipped functions.
 
+## Camera scroll direction against reference (2026-12-06, Unicorn batch 18)
+
+pharaoh_camera_scroll_direction (0x004CF660) now matches the native in 60 of
+60 Unicorn cases. It reads cursor 0x00E38DC4/C0, screen 0x00E38DB8/B4, the
+request flag 0x00E38DCC and the edge flags 0x00E92E30 (west), 0x00E92E2C
+(east), 0x00E92E38 (north), 0x00E92E34 (south). The tick gate is 0x004DDD60
+(last ready tick 0x00E94DB4, scroll speed 0x00E38E70).
+
+The side-to-direction mapping matches `direction_from_sides` in
+reference/reference (now reference), `src/input/scroll.cpp`, read only:
+- the corners: west+north 7, west+south 5, east+north 1, east+south 3
+- single sides: west 6, east 2, north 0, south 4
+- no side: 8
+West wins over east when both are set, in both.
+
 ## Windows city input dispatcher (native 4D8310): wiring status
 
 Wired: `pharaoh_windows_city_ui_ingame_dispatch` (`game/platform/windows_city_ui.c`)

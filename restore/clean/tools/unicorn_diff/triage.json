@@ -54,5 +54,9 @@
   "0x004C5CE0": "PharaohLiveActionButtons is not bound to the native button globals (0x00D3B124, 0x00D3B186, 0x00E209BE) yet",
   "0x004CBF30": "PharaohBitmapFont is not bound to the native font globals (0x00F56F84..0x00F56FBC) yet",
   "0x004CCA60": "PharaohBitmapFont is not bound to the native glyph globals (0x005E049C, 0x00D3B5C0) yet",
-  "0x004CDA40": "PharaohGraphicsPrimitives holds the native screen and clip globals (0x00E38D9C..) by value; not bound yet"
+  "0x004CDA40": "PharaohGraphicsPrimitives holds the native screen and clip globals (0x00E38D9C..) by value; not bound yet",
+  "0x004D0650": "PharaohFramePixelEffect is not bound to the native effect globals (0x00D3B1C4..0x00D3B384); random sizes drive the native pixel loop past the instruction limit",
+  "0x004D6900": "PharaohUiLayoutIo and PharaohUiLayoutFile wrap the native file reads; not bound yet",
+  "0x004D8310": "PharaohInputDispatchPartial (96 fields) is not bound to the native input globals yet",
+  "0x004E2B10": "PharaohConstructionAccessWarnings nests the warning, road access and map contexts; not bound yet (native reads 0x00605A3C, calls 0x00480180)"
 }
