@@ -259,6 +259,8 @@ typedef struct PharaohWindowsTooltipOwner {
     const uint8_t *fertility; /* 0x00A5D4CC */
     const int8_t *desirability; /* 0x00AC2D4C */
     const struct PharaohEmpireSupplyContext *supply;
+    /* Window 7 panel 3 (0x004CB300): the luxury goods counter 0x00559FC0. */
+    const struct PharaohLuxuryGoodsContext *luxury;
 } PharaohWindowsTooltipOwner;
 /* The tail of the frame 0x004D6B60: the hover 0x004C8750, then, with a text
    in D3A6E4, the active tooltip 0x004CABD0 and the commit 0x004CA930. */

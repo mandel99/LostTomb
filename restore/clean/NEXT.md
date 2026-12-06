@@ -1294,7 +1294,7 @@ Order (C body availability first); tick when pushed:
        E38DC9). The city (window 1) hover runs after its foreground ("Build Housing" on the
        sidebar) and in the building info (9, "Display the relevant help page for this panel"
        over its new help button). The overlay help 0x004C9750 and its composed panel (kind 1)
-       are bound but not yet reached: the city is not drawn with a nonzero overlay.
+       run over the drawn overlays (Desirability and Water help verified in mission 10).
        The overlay menu (window 8) is hosted: pharaoh_windows_city_ui_overlay_menu_input runs
        the input 0x004D8C00 (right press E38DF7 returns to window 1; rows 0x005C2BF0 at
        sidebar_x-170, popup_y+32; the step 0x00409E40; submenu rows 0x005C2D08 at
@@ -1315,7 +1315,11 @@ Order (C body availability first); tick when pushed:
        draw like 0x00430D30: ground pass 0x004316F0 (0x00432620 per tile) and the normal
        top 0x00436B60(0). The open tomb top 0x00432820 is Unicorn equal but unreachable
        there (only 0x00439F10 calls it, for the modes 0x00430D30 never sends it).
-       Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
+       The panels 2-4 are bound: senate 0x004CB0B0 (current player's record
+       +0x2BFC, +0x42CC..+0x42D8, +0x8; "%" 0x005E03FC, " " 0x0057C048), luxury goods
+       0x004CB300 (the advisors' 0x00559FC0 context, "," 0x005E0400, window 7 only) and
+       walker goods 0x004CA9A0 (walkers on 0x00BCA2C4). Not yet reached in play: mission
+       10 has no palace (0x55/0xBB..0xBD), no population and no editor walker 0x24. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third
        cell); a right click on the funds cell opens "Money Display Window" (0x004072C0).

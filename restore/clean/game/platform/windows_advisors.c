@@ -3317,7 +3317,8 @@ static void advisors_tooltip(PharaohWindowsAdvisors *a)
         .empire_objects=t->objects,.selected_object=a->world_selected_object,
         .gods=(const uint16_t *)(const void *)pharaoh_mission_scene_gods_enabled(a->scene),
         .players=(const uint8_t *)(const void *)saved->view.players,
-        .current_player=(const int32_t *)(const void *)saved->view.current_player};
+        .current_player=(const int32_t *)(const void *)saved->view.current_player,
+        .luxury=a->resources_bound?&a->luxury:NULL};
     pharaoh_windows_city_ui_tooltip_frame(h,&owner);
 }
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,

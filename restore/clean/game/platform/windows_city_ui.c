@@ -1945,7 +1945,7 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .font_id=(const int32_t *)(const void *)&small_font}; /* 0x004CAF10 reads F56F84 */
         const PharaohComposedTooltipContext composed={&drawing,u->text_metrics,&rich_ops,
             (const uint8_t *)u->tip_composed};
-        const PharaohActiveTooltipLive active={.drawing=&drawing,.rich=u->text_metrics,
+        PharaohActiveTooltipLive active={.drawing=&drawing,.rich=u->text_metrics,
             .composed=&composed,
             .rich_ops=&rich_ops,.trade=o->trade,
             .hit_objects=(const PharaohEmpireHitObject *)o->empire_objects,
@@ -1954,9 +1954,33 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .editor_object=zero,.small_font=&small_font,.window=u->current_window,
             .origin_x=o->origin_x!=NULL?o->origin_x:zero,.origin_y=o->origin_y!=NULL?o->origin_y:zero,
             .empire_mode=o->advisor!=NULL?o->advisor:zero};
-        /* The panels 2-4 (senate, luxury goods, walker goods) have no host
-           contexts yet; their kinds are skipped. */
-        if(u->tip_kind==0||u->tip_kind==1) pharaoh_tooltip_draw_active_live(&active); /* 0x004CABD0 */
+        /* Panel 2 (0x004CB0B0): the current player's record 0x00EA1870 + 0x49D8 *
+           [0x00EAAC28], unemployment +0x2BFC, ratings +0x42CC..+0x42D8, tax +0x8. */
+        PharaohSenateTooltipValues senate_values={0};
+        if(o->players!=NULL&&o->current_player!=NULL) {
+            const uint8_t *const p=o->players+(size_t)*o->current_player*0x49d8u;
+            memcpy(&senate_values.unemployment,p+0x2bfc,4);
+            memcpy(&senate_values.culture,p+0x42cc,4);
+            memcpy(&senate_values.prosperity,p+0x42d0,4);
+            memcpy(&senate_values.monument,p+0x42d4,4);
+            memcpy(&senate_values.kingdom,p+0x42d8,4);
+            memcpy(&senate_values.tax,p+0x8,4);
+        }
+        const PharaohSenateTooltipContext senate={.drawing=&drawing,.values=&senate_values,
+            .number_scratch=u->tip_integer_text,
+            .percent_suffix="%",.empty_suffix=" "}; /* 0x005E03FC, 0x0057C048 */
+        active.senate=&senate;
+        /* Panel 4 (0x004CA9A0): the walkers on the hover tile 0x00BCA2C4. */
+        const PharaohWalkerGoodsTooltipContext walker_goods={.drawing=&drawing,
+            .tile_walker_ids=o->walker_grid,.selected_tile=o->hover_tile!=NULL?o->hover_tile:zero,
+            .walkers=o->walkers};
+        active.walker=&walker_goods;
+        /* Panel 3 (0x004CB300): the advisors' luxury goods, comma 0x005E0400. */
+        const PharaohLuxuryGoodsTooltipContext luxury={.drawing=&drawing,
+            .luxury_goods=o->luxury,.comma_text=(const uint8_t *)","};
+        active.luxury=&luxury;
+        if((u->tip_kind!=3||o->luxury!=NULL)&&(u->tip_kind!=4||o->walker_grid!=NULL&&o->walkers!=NULL))
+            pharaoh_tooltip_draw_active_live(&active); /* 0x004CABD0 */
         /* Kind 0x23 also calls 0x00405F80, which no hover case here produces. */
         const PharaohPendingUiState commit={&u->tip_text,&u->tip_aux,&u->tip_x,&u->tip_y,
             &u->tip_anchor_aux,&u->tip_anchor_x,&u->tip_anchor_y,&h->graphics.redraw_requested};
