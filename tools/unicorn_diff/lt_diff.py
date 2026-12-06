@@ -39,6 +39,8 @@ SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 # The native record pools: a `buildings` or `walkers` table parameter is the pool
 # itself unless spec.json binds it to something else.
 POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
+               ('random', 'PharaohCrtRandom'): 0x00604950,  # the CRT rand() seed
+               ('crt_random', 'PharaohCrtRandom'): 0x00604950,
                ('buildings', 'PharaohHouseExpansionRecord'): 0x007999D8,
                ('walkers', 'PharaohWalkerQueryRecord'): 0x00BCD5F8,
                ('slot_walkers', 'int16_t'): 0x00D04E58,
@@ -592,7 +594,8 @@ def prepare(args):
                 if isinstance(at, str):
                     base, stride = (int(x, 16) for x in at[:-1].split('+'))
                     idx = len(native)
-                    native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'index': True})
+                    native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'index': True,
+                                   'name': param_name(p)})
                     call_args.append('(%s)(uintptr_t)(0x%08Xu + 0x%Xu * (uint32_t)a[%d])' % (t, base, stride, idx))
                     continue
                 call_args.append('(%s)(uintptr_t)0x%08X' % (t, at) if '*' in t else
@@ -659,6 +662,11 @@ def prepare(args):
             body = headers.structs.get(rm.group(1)) if rm else None
             pair = bool(body and re.match(r'^\s*PharaohPercentageScaleStatus\s+status\s*;', body[0]))
             direct.append({'native': c, 'ptr': ret_ptr, 'status_pair': pair})
+        # A first pointer parameter bound to a global is the receiver a thiscall
+        # native takes in ECX (the campaign index at 0x006FDD08 for 0x0041BA80).
+        first = [q for q in split_top(params) if q != 'void'][:1]
+        if first and '*' in type_of(first[0]) and isinstance(spec_params.get(param_name(first[0])), int):
+            record['receiver'] = spec_params[param_name(first[0])]
         record.update({'ret': width, 'native': native, 'traps': g.traps, 'unbound': g.unbound,
                        'header': e['header'], 'shim': 'lt_shim_%08X' % addr, 'direct': direct})
         if ret.startswith('Pharaoh') and '*' not in ret:
@@ -969,7 +977,9 @@ def run(args):
                     # pointer the native reads behind (a vector's count at entry - 4).
                     vals.append(SCRATCH + 0x400 * len(vals) + spec.get('pointer_offset', {}).get(p.get('name'), 0))
                 elif p.get('index'):
-                    vals.append(r.randrange(0, 8))
+                    # a record index: 0-7 (a player) unless spec "ranges" names its domain
+                    lo, hi = spec.get('ranges', {}).get(p.get('name'), (0, 7))
+                    vals.append(r.randrange(lo, hi + 1))
                 elif p.get('name') in spec.get('ranges', {}):
                     # spec "ranges": the inclusive domain the native callers pass.
                     lo, hi = spec['ranges'][p['name']]
@@ -1081,6 +1091,12 @@ def run(args):
                         uc.reg_write(UC_X86_REG_ECX, int(spec['ecx'], 16))
                     # spec "thiscall": ECX carries the object even when the native
                     # never reads it (0x004E5310 tests only its stack arguments).
+                    # (only when the remaining arguments fill the callee-cleaned stack;
+                    # otherwise ECX is the first remaining argument, 0x004496D0's event)
+                    elif uses_ecx and 'receiver' in rec and 4 * len(stack_vals) == ret_imm:
+                        uc.reg_write(UC_X86_REG_ECX, rec['receiver'])
+                        if uses_edx and stack_vals:
+                            uc.reg_write(UC_X86_REG_EDX, stack_vals.pop(0))
                     elif (uses_ecx or spec.get('thiscall')) and stack_vals:
                         uc.reg_write(UC_X86_REG_ECX, stack_vals.pop(0))
                         if uses_edx and stack_vals:

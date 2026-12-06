@@ -138,6 +138,12 @@ behaviour (stubbed) or whole-game state.
   in separate native globals: `{"member": "0xADDR[:type]"}` loads each member
   at call time, and `"&0xADDR"` stores the address itself (the native file
   list 0x00704C00 behind the custom map selection state).
+- A record-index parameter (`"0xBASE+0xSTRIDE*"`) is drawn from 0-7 unless
+  `"ranges"` names its domain under the same parameter name.
+- A first pointer parameter bound to a global is passed to a thiscall native
+  in ECX when the remaining arguments fill its callee-cleaned stack (the
+  campaign index 0x006FDD08). The CRT `rand()` seed 0x00604950 binds
+  `PharaohCrtRandom *random` and `*crt_random` parameters by default.
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

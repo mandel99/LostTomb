@@ -349,7 +349,8 @@ static int32_t invader_text(const PharaohScenarioEvent *event, int32_t enemy,
 const PharaohScenarioEvent *pharaoh_scenario_event_by_id(
     const PharaohScenarioEvent *events, size_t count, int32_t id)
 {
-    if (id < 0 || (size_t)id >= count || events == NULL) {
+    /* The native compares the stored count as a signed int32_t. */
+    if (id < 0 || id >= (int32_t)count || events == NULL) {
         return NULL;
     }
     return &events[id];
