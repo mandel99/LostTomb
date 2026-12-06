@@ -103,6 +103,10 @@ behaviour (stubbed) or whole-game state.
   arguments of a stubbed direct callee: the first native_words on the native
   side against the C words after c_skip leading contexts (the x/y of the
   isometric top 0x0053F250 under 0x00432820).
+- `"out": {"0xCALLEE": {"native": [i], "c": [j], "bytes": 8}}` makes a stubbed
+  callee write its result through the listed pointer argument on both sides
+  (8 bytes for a binary64, as the CRT converter 0x00568C8B writes under
+  0x00564225); direct stubs write it too.
 - `"bind": ["StructName"]` binds a parameter struct like a context although
   its name has no binding suffix (PharaohListScrollInput); `"fields"` then
   names the members shared by several native owners (the list count and

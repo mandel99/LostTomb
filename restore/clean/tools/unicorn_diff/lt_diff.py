@@ -781,14 +781,16 @@ def run(args):
                 if c['ptr']:
                     ptr_ret.add(na)
         # spec "out": {"0xCALLEE": {"native": [i, ...], "c": [j, ...]}} - the stub
-        # writes the same DWORD to each listed pointer argument on both sides.
+        # writes the same DWORD to each listed pointer argument on both sides;
+        # "bytes": 8 fills a binary64 result (two DWORDs). Direct stubs write them too.
         outs = {int(k, 16): v for k, v in spec_of(rec).get('out', {}).items()}
 
         def write_outs(u, na, side, argv):
             for n, idx in enumerate(outs.get(na, {}).get(side, [])):
                 if idx < len(argv):
                     try:
-                        u.mem_write(argv[idx], (0x10 + 0x10 * n).to_bytes(4, 'little'))
+                        u.mem_write(argv[idx], b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
+                                                        for k in range(outs[na].get('bytes', 4) // 4)))
                     except Exception:
                         pass
         for na in [a for a, t in traps.items() if t.get('id') is None and a in direct]:
@@ -886,6 +888,9 @@ def run(args):
                         # spec "direct_args": {"0xCALLEE": [native_words, c_skip]} records the
                         # stack arguments of a stubbed direct callee (C skips its contexts).
                         da = spec.get('direct_args', {}).get('0x%08X' % a)
+                        if a in outs:
+                            write_outs(u, a, 'native', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                                                        for i in range(NATIVE_ARGS)])
                         calls.append((a, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                           for i in range(da[0])] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
@@ -939,6 +944,9 @@ def run(args):
                         na = native_of_c[a]
                         sp = u.reg_read(UC_X86_REG_ESP)
                         da = spec.get('direct_args', {}).get('0x%08X' % na)
+                        if na in outs:
+                            write_outs(u, na, 'c', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                                                    for i in range(NATIVE_ARGS)])
                         calls.append((na, [int.from_bytes(u.mem_read(sp + 4 + 4 * (da[1] + i), 4), 'little')
                                            for i in range(da[0])] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
