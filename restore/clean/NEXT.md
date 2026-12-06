@@ -1292,8 +1292,19 @@ Order (C body availability first); tick when pushed:
        relevant help page for this panel", "Grain" over Abu's sell row, "Visit your Overseer
        of the Workers" on a tab. The map no longer forces E38DCA every frame (4D7AD2 sets only
        E38DC9). The city (window 1) hover runs after its foreground ("Build Housing" on the
-       sidebar). Not hosted: the building info (9) hover, the overlay
-       0x004C9750 and the panels 1-4. Missing: the window 5 background over the map.
+       sidebar) and in the building info (9, "Display the relevant help page for this panel"
+       over its new help button). The overlay help 0x004C9750 and its composed panel (kind 1)
+       are bound but not yet reached: the overlay menu (window 8, draw 0x005208F0) is not
+       hosted and a click on Overlays crashes on its unbound popup cells 7056F0/E8/E4.
+       Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
+       now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
+       The top-info cells follow 0x00406250 in native order (F53DBC read from the third
+       cell); a right click on the funds cell opens "Money Display Window" (0x004072C0).
+       The city frame publishes its window byte to the host copy E38DF8 before the
+       dispatch and takes back a window that copy changed to, so dialogs opened from
+       it (help, tutorial messages 0x00417AE0) show. The tutorial rule table 0x005794B0
+       now carries its message ids (+0x14); mission 10 opens "Innovations" at start.
+       Message @G images use 0x0053E590 in game and centre on D3B14C (body width).
        Mission 20 (LOSTTOMB_DIAGNOSTIC_MISSION=20) loads; all 12 advisor pages draw there.
        Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
        by the scene factory (another saved mission id, or pre-placed buildings/monuments).
@@ -1317,8 +1328,8 @@ Order (C body availability first); tick when pushed:
         result D3B4E4/E0). Warship rows of 0x005C4F00: go to 0x0040A560, return 0x0040A5C0,
         kingdom service 0x0040A600 (C in military_overseer_actions.c, Unicorn equal); walker
         byte +2 is now `kingdom_service`. Return to dock 0x004BC670 runs with the legion order
-        binder and the same minimal ferry map (not run in Unicorn: its context spans the whole
-        unit command UI). Verified
+        binder and the same minimal ferry map; Unicorn equal 24/24 (36 both fault), with the
+        members it does not read zeroed in the spec. Verified
         in mission 20: "Navy status" with no warships.
 12. [ ] Monument go-to 0x0040CF20: switch over building type (0x799A08 + id*0x108, -0xB7, table
         40D0F0/40D0B8) with 0x004F1310, 0x00542AD0 and more; unreachable in mission 1.

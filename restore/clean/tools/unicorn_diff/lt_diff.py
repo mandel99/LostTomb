@@ -278,10 +278,13 @@ class Generator:
             where = struct_name + '.' + decl[:60]
             addrs = addresses(trailing) or addresses(leading)
             over = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*$', decl)
-            if not over or decl.endswith(')'):
-                # a function pointer member is named inside (*name)
-                over = re.search(r'\(\s*\*\s*(\w+)\s*\)\s*\(', decl) or over
-            if over and over.group(1) in self.overrides:
+            if not over or decl.endswith((')', ']')):
+                # a function or array pointer member is named inside (*name)
+                over = re.search(r'\(\s*\*\s*(\w+)\s*\)\s*[\(\[]', decl) or over
+            # "int32_t *a,*b" binds each declarator in the loop below, where
+            # a spec override replaces that one member's comment address.
+            several = len(split_top(decl)) > 1 and '(' not in decl and '{' not in decl
+            if over and over.group(1) in self.overrides and not several:
                 value = self.overrides[over.group(1)]
                 if isinstance(value, dict):
                     # spec "fields": {"member": "0xADDR[:type]"} binds a C-only
@@ -334,6 +337,12 @@ class Generator:
                     continue
                 field = m.group(2) or m.group(3)
                 is_ptr = bool(m.group(1)) or m.group(2) is not None
+                if several and isinstance(self.overrides.get(field), str):
+                    value = self.overrides[field]
+                    inits.append('.%s = %s' % (field, value[1:] if value.startswith('=')
+                        else '(void *)(uintptr_t)0x%08X' % int(value, 16)))
+                    k += 1
+                    continue
                 count = int(m.group(5), 0) if m.group(4) and m.group(5) and m.group(5).isdigit() else None
                 if m.group(2) is not None:
                     count = None  # pointer to an array
