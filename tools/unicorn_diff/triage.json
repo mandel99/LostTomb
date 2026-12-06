@@ -34,7 +34,6 @@
   "0x0040FC10": "the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet",
   "0x0040FFD0": "the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet",
   "0x00410090": "the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet",
-  "0x00401440": "native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
   "0x0040ED70": "native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
   "0x004035F0": "the C PharaohEditorNumericDialog gathers the dialog globals (0x0060595C..0x0060597C) and callbacks into one struct whose layout is not the native one - not bindable yet",
   "0x00413CC0": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",

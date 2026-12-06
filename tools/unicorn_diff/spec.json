@@ -344,7 +344,7 @@
   "0x004E5070": {"scratch": ["selection", "font", "glyph_map", "current_glyph", "definitions", "goal_definition_ids", "allowed_buildings"]},
   "0x004E5310": {"thiscall": true},
   "0x004E6620": {"thiscall": true},
-  "0x00401440": {"thiscall": true},
+  "0x00401440": {"bind": ["PharaohMonumentPlacementObject"], "fields": {"parts": "0x006DE69C", "special_part": "0x006DE6A0", "predicate": "0x00401440"}, "ecx": "0x006DE650", "ranges": {"part": [0, 40]}, "fill": {"0x006DE6A8": [41, 8, 9, 1, 52]}},
   "0x004E7E10": {"params": {"flag": "0x00EA1820"}},
   "0x004E7E40": {"params": {"countdown": "0x00EA89DC"}},
   "0x004E96C0": {"params": {"value": "0x00EA5B48+0x49D8*[0x00EAAC28]"}, "memory": {"0x00EAAC28": "0x00000000"}},
