@@ -50,5 +50,9 @@
   "0x004176A0": "native thiscall object method (ECX = monument object); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
   "0x00422A90": "the native selects one of 30 per-part work tables (0x005BE508..0x005BE9B8) through a switch; the C takes one entries table parameter - not bindable with one address",
   "0x0043EF10": "PharaohMinimap holds the native scan globals (0x0070E3C8-0x0070E47C) by value and the projection origin in its own fields; the C view is not bindable to the native layout yet",
-  "0x004BAA10": "PharaohWalkerServiceDispatch is not bound yet (nested house and disease contexts and an unaddressed service grid); the harness passes a pointer where the native takes the walker id"
+  "0x004BAA10": "PharaohWalkerServiceDispatch is not bound yet (nested house and disease contexts and an unaddressed service grid); the harness passes a pointer where the native takes the walker id",
+  "0x004C5CE0": "PharaohLiveActionButtons is not bound to the native button globals (0x00D3B124, 0x00D3B186, 0x00E209BE) yet",
+  "0x004CBF30": "PharaohBitmapFont is not bound to the native font globals (0x00F56F84..0x00F56FBC) yet",
+  "0x004CCA60": "PharaohBitmapFont is not bound to the native glyph globals (0x005E049C, 0x00D3B5C0) yet",
+  "0x004CDA40": "PharaohGraphicsPrimitives holds the native screen and clip globals (0x00E38D9C..) by value; not bound yet"
 }

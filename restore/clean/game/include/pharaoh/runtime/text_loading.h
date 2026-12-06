@@ -1,6 +1,7 @@
 #ifndef PHARAOH_RUNTIME_TEXT_LOADING_H
 #define PHARAOH_RUNTIME_TEXT_LOADING_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 enum {
@@ -69,10 +70,16 @@ typedef struct PharaohTextSelection {
     const char *current;
 } PharaohTextSelection;
 
+/* Native text pointer object: 0x004CBDB0 (thiscall) reads entries at +4 and
+   the entry count at +0xC. */
 typedef struct PharaohTextPointerTable {
+    uint32_t native_00;
     const char *const *entries;
+    uint32_t native_08;
     int32_t count;
 } PharaohTextPointerTable;
+_Static_assert(offsetof(PharaohTextPointerTable, entries) == 4 &&
+    offsetof(PharaohTextPointerTable, count) == 0xC, "native text pointer object");
 
 int pharaoh_load_text_catalogs(const PharaohTextLoadContext *context,
                                const char *primary_filename,

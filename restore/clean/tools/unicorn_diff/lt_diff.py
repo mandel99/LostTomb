@@ -42,6 +42,7 @@ POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
                ('buildings', 'PharaohHouseExpansionRecord'): 0x007999D8,
                ('walkers', 'PharaohWalkerQueryRecord'): 0x00BCD5F8,
                ('slot_walkers', 'int16_t'): 0x00D04E58,
+               ('players', 'PharaohScenarioPlayerRuntime'): 0x00EA1870,
                ('walkers', 'PharaohWalkerMovementRecord'): 0x00BCD600,  # walker record +8
                ('formations', 'PharaohNativeLegionRecord'): 0x00BCB9C8,
                ('formations', 'PharaohFormationTotalsRecord'): 0x00BCB9C8,
@@ -563,8 +564,16 @@ def native_abi(md, data, secs, starts, addr):
         if va <= addr < va + max(vs, rs):
             code = data[raw + addr - va: raw + end - va]
     md.detail = True
-    ret_imm, first = None, {}
+    ret_imm, first, tables = None, {}, []
     for ins in md.disasm(code or b'', addr):
+        # A switch jump table (and its index bytes) follows the body; decoding
+        # it as code would invent register inputs (jecxz at 0x004C0F04).
+        if any(ins.address >= t for t in tables):
+            break
+        if ins.mnemonic == 'jmp':
+            m = re.search(r'\[\w+\*4 \+ (0x[0-9a-f]+)\]', ins.op_str)
+            if m and int(m.group(1), 16) > addr:
+                tables.append(int(m.group(1), 16))
         if ins.mnemonic == 'ret' and ret_imm is None:
             ret_imm = int(ins.op_str, 0) if ins.op_str else 0
         if ins.mnemonic == 'push' and ins.op_str in ('ecx', 'edx'):

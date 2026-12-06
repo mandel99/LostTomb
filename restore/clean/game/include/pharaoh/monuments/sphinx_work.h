@@ -2,12 +2,12 @@
 #define PHARAOH_MONUMENTS_SPHINX_WORK_H
 
 #include "pharaoh/assets/sprite_libraries.h"
+#include "pharaoh/building/sphinx_queries.h"
 #include "pharaoh/rendering/monument_spot_animation.h"
 #include "pharaoh/walker/record_queries.h"
 
 #include <stdint.h>
 
-enum { PHARAOH_SPHINX_WORK_SPOT_COUNT = 22 };
 
 typedef struct PharaohSphinxWorkEntry {
     int32_t stage;
