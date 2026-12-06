@@ -1,7 +1,10 @@
 # Active reconstruction
 
-- The active C reconstruction is in `restore/`. Preserve the other projects and
-  do not include them in reconstruction commits.
+- The active C reconstruction is this repository root: `game/` (C sources and
+  headers), `tools/` (REA/Unicorn tooling), `evidence/` and `function-map.csv`.
+  The former generated tree `restore/` was removed; its history stays in Git.
+  Preserve the other projects (`PharaohRewrite/`, `restore-v7/`, `analysis/`)
+  and do not include them in reconstruction commits.
 - Reconstruct behavior from the pinned original executable and REA evidence.
   Compilation and finite tests do not establish complete gameplay equivalence.
 - The original and restored host games may be launched for focused diagnostics,
@@ -35,9 +38,8 @@
   native replay to the batch milestone. Do not create per-function frameworks.
 - Reuse existing correct C and evidence, including inactive source. Read only
   relevant excerpts and keep handoffs, progress reports and tool output short.
-- `src/` also contains active generated units. Check CMake and symbol ownership
-  before adding canonical wrappers; a missing runtime wrapper does not prove
-  that its symbol is absent from the build.
+- Check `CMakeLists.txt` and symbol ownership before adding a canonical
+  wrapper; a missing wrapper does not prove that its symbol is absent.
 - A full register result requires its live inputs. If a child writes only AL
   or AX, forward the caller's actual EAX instead of using a zeroed ABI frame.
 - Establish the logical result width from native consumers before exposing
@@ -68,3 +70,23 @@
   in the verification plan; a successful build is not behavior equivalence.
   Batch build fixes, keep reports brief and do not rebuild or recheck an
   unchanged successful checkpoint.
+
+# Batch workflow
+
+- Work in one agent by default. Use a subagent only for a separate substantial
+  task that cannot be handled by the active agent without blocking.
+- Start every batch with `tools/migration_workflow.ps1 discover`, then use
+  `plan` only for the selected source. Do not dump the binding inventory or the
+  complete function map into context.
+- Never print a complete large C file. Locate functions with `rg -n`, then read
+  only the required body and directly used helpers in bounded excerpts.
+- Keep ordinary tool output below roughly 2,500 tokens. Report counts, hashes
+  and failures; store full manifests in files rather than displaying them.
+- Reuse confirmed C before invoking REA or Ghidra. Reverse engineer only a
+  function for which project-wide search found no relevant native C owner.
+- Migrate connected groups of 20-30 functions. Compile once after the complete
+  group. Do not repeat behavior tests for unchanged, previously confirmed C.
+- Run `tools/migration_workflow.ps1 verify` after the build. Do not repeat
+  equivalent ad-hoc map, SHA, CMake and source-policy scans.
+- Keep progress messages and handoffs compact: changed paths, function count,
+  build result, library hash and blockers only.

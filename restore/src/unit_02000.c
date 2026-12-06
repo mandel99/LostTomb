@@ -1,2 +1,0 @@
-#include "monument_create.h"
-RESTORE_MONUMENT_CREATE_ENTRY(FUN_004e6840,restore_monument_create_004e6840)

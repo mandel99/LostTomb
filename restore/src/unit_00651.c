@@ -1,2 +1,0 @@
-#include "actor_widget_members.h"
-RESTORE_WIDGET_MEMBER0(FUN_004454a0,restore_route_release_samples_004454a0)

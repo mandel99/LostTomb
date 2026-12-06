@@ -37,13 +37,13 @@ export async function publishAndPrune({ request, upload, repository, tag, commit
         '## Work in progress / experimental prerelease',
         '',
         'Automatically built from the tagged C sources with GitHub Actions.',
-        'Download `PharaohRestoreC.exe` and place it beside `Pharaoh.inf`,',
+        'Download `LostTomb.exe` and place it beside `Pharaoh.inf`,',
         '`Language.inf` and `Data` in your own Pharaoh + Cleopatra 2.1 installation.',
         'Keep the installation\'s supporting files and media DLLs available.',
         'Game data, original executables and third-party DLLs are not included.',
         '',
         'Read `README.txt` for run instructions and `build-info.json` for source/build identification.',
-        'The Windows x86 Release build and link/data diagnostic passed. Live gameplay is not confirmed.',
+        'The Windows x86 Release build passed. Live gameplay is not confirmed.',
         'Crashes, visual glitches and incomplete gameplay remain possible.',
         '',
         'Reconstruction tools: Rea, Ghidra, Capstone, Unicorn, Python, MSVC, CMake, MSBuild, PowerShell and OpenAI Codex.',
@@ -75,19 +75,19 @@ export async function publishAndPrune({ request, upload, repository, tag, commit
 }
 
 async function artifactsForBuild(env) {
-  const exe = await readFile('restore/build/c-only/Release/PharaohRestoreC.exe');
+  const exe = await readFile('build/bootstrap-vs2022-win32/Release/LostTomb.exe');
   const info = {
     project: 'LostTomb', tag: env.GITHUB_REF_NAME, source_commit: env.GITHUB_SHA,
     status: 'work in progress / experimental prerelease', platform: 'Windows x86 (Win32)',
-    executable: 'PharaohRestoreC.exe', bytes: exe.length, sha256: sha256(exe),
+    executable: 'LostTomb.exe', bytes: exe.length, sha256: sha256(exe),
     workflow_run: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
-    validation: 'Windows x86 Release build and no-argument link/data diagnostic passed. Live gameplay not confirmed.',
+    validation: 'Windows x86 Release build passed. Live gameplay not confirmed.',
     original_executable_required_for_build: false, original_executable_required_for_runtime: false,
     runtime_dependencies: 'User-supplied Pharaoh + Cleopatra 2.1 game data and installation media DLLs'
   };
   const readme = [
     'LostTomb - Work in progress / experimental Windows x86 build', '',
-    'Place PharaohRestoreC.exe in your own Pharaoh + Cleopatra 2.1 installation,',
+    'Place LostTomb.exe in your own Pharaoh + Cleopatra 2.1 installation,',
     'beside Pharaoh.inf, Language.inf and Data. Keep its supporting files and media DLLs.',
     'The launcher applies 16-bit color compatibility when needed.',
     'The original EXE is not required; the original game data is required.',
@@ -97,7 +97,7 @@ async function artifactsForBuild(env) {
     `Sources and instructions: ${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}`, ''
   ].join('\n');
   const artifacts = [
-    { name: 'PharaohRestoreC.exe', data: exe, type: 'application/octet-stream' },
+    { name: 'LostTomb.exe', data: exe, type: 'application/octet-stream' },
     { name: 'README.txt', data: Buffer.from(readme), type: 'text/plain' },
     { name: 'build-info.json', data: Buffer.from(JSON.stringify(info, null, 2) + '\n'), type: 'application/json' }
   ];

@@ -32,12 +32,7 @@ jobs:
         run: node --test .github/scripts/release.test.mjs
 
       - name: Build Windows x86 Release
-        run: ./restore/build.ps1 -Configuration Release -BuildGame
-
-      - name: Check linking and data initialization
-        run: |
-          & ./restore/build/c-only/Release/restore_link_check.exe
-          if ($LASTEXITCODE -ne 0) { throw 'Link/data diagnostic failed.' }
+        run: ./build.ps1 -Configuration Release
 
       - name: Publish EXE and keep the newest three releases
         env:

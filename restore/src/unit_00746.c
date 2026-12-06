@@ -1,2 +1,0 @@
-#include "town_record_queries.h"
-RESTORE_RECORD_EAX_ENTRY0(FUN_0044d700,restore_event_within_window_result)

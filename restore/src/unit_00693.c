@@ -1,2 +1,0 @@
-#include "actor_widget_members.h"
-RESTORE_WIDGET_MEMBER0(FUN_00449390,restore_event_active_trade_00449390)

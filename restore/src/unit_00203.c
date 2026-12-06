@@ -1,2 +1,0 @@
-#include "monument_base_queries.h"
-RESTORE_MONUMENT_WORKER_ENTRY(FUN_00417590,000417590h)

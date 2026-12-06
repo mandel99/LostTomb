@@ -1,2 +1,0 @@
-#include "town_record_queries.h"
-RESTORE_RECORD_ENTRY0(FUN_0044d6d0,restore_event_is_future_result)

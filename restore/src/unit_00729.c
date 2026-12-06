@@ -1,2 +1,0 @@
-#include "actor_widget_members.h"
-RESTORE_WIDGET_MEMBER0(FUN_0044c110,restore_event_route_months_0044c110)

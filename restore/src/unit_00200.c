@@ -1,2 +1,0 @@
-#include "monument_base_queries.h"
-RESTORE_MONUMENT_QUERY_ENTRY(FUN_00417050,restore_monument_base_00417050)

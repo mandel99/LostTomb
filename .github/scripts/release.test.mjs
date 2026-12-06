@@ -6,7 +6,7 @@ import { publishAndPrune, staleReleases } from './release.mjs';
 
 const old = id => ({ id, tag_name: `v${id}`, draft: false,
   published_at: new Date(Date.UTC(2026, 0, id)).toISOString() });
-const artifact = { name: 'PharaohRestoreC.exe', data: Buffer.from('test-binary') };
+const artifact = { name: 'LostTomb.exe', data: Buffer.from('test-binary') };
 const digest = 'sha256:' + createHash('sha256').update(artifact.data).digest('hex');
 
 test('refuses branch pushes before packaging or making any API calls', () => {

@@ -1,2 +1,0 @@
-#include "event_packet.h"
-RESTORE_EVENT_MEMBER1(FUN_0044e6f0,restore_event_message_parameters_0044e6f0)

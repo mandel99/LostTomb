@@ -1,106 +1,150 @@
 # LostTomb
 
-**Work in progress - experimental C reconstruction of Pharaoh + Cleopatra 2.1.**
+**Work in progress: a C reconstruction of Pharaoh + Cleopatra 2.1.**
 
-LostTomb reconstructs the behavior of the 1999-2000 game in C. The current
-Windows x86 build contains a game launcher, menus, rendering and simulation
-paths, but reconstruction and validation are ongoing. Crashes, graphical
-issues and incomplete gameplay behavior are still possible.
+LostTomb rebuilds the behaviour of the 1999-2000 game in readable C, one
+function at a time, from the pinned original `Pharaoh.exe` (GOG release).
+Every translated function names its original address, and its behaviour is
+checked against the original x86 code under emulation. The Windows x86 build
+starts the game, plays the intro, runs the menus and loads missions. City
+rendering, overlays, the sidebar, advisors and much of the simulation are
+in place. Crashes, graphical glitches and missing behaviour are still
+expected.
 
 ## Download and run
 
-New tagged builds publish `PharaohRestoreC.exe` directly in
-[Releases](https://github.com/mandel99/LostTomb/releases), without a runtime ZIP.
-Place it into your own Pharaoh + Cleopatra 2.1 installation, beside
-`Pharaoh.inf`, `Language.inf` and the `Data` directory, and run
-`PharaohRestoreC.exe`. Keep the original installation's supporting files and
-media DLLs available there. The launcher applies 16-bit color compatibility
-when needed.
+Tagged builds publish `LostTomb.exe` in
+[Releases](https://github.com/mandel99/LostTomb/releases).
 
-Media DLLs are searched beside the EXE first, then in the game data directory
-selected by the launcher.
+1. Place `LostTomb.exe` in your own Pharaoh + Cleopatra 2.1 installation,
+   next to `Pharaoh.inf`, `Language.inf` and the `Data` directory.
+2. Keep the installation's supporting files and media DLLs there.
+3. Run `LostTomb.exe`.
 
-The runtime uses the original game's data files. Game data archives, music,
-videos, original executables and third-party media DLLs are not distributed
-with this project. The reconstructed launcher does not need the original EXE.
-Use a separate copy of your installation and saves while testing this WIP.
+The original EXE is not needed, but the original game data is. This project
+does not distribute game data, music, videos, original executables or
+third-party DLLs. Test on a copy of your installation and saves.
 
-Difficulty defaults to **Normal** when no settings file is present. An existing
-`Pharaoh.inf` retains your selected difficulty across launches; change it in
-Options and exit normally to save the choice. Family DAT files retain campaign
-progress and do not override this global setting.
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `game/` | The reconstruction, by subsystem (`building/`, `city/`, `map/`, `rendering/`, `ui/`, `walker/`, `platform/` for the Windows host, ...) |
+| `game/include/pharaoh/` | Headers. Context structs comment the native globals they stand for (`/* 0x00E38E34 */`). |
+| `resources/` | Icon, cursors and version resource (`PharaohClean.rc`) |
+| `tests/` | Focused offline tests (CTest) |
+| `tools/` | Reverse-engineering, coverage and verification tools |
+| `tools/unicorn_diff/` | Native/C comparison harness ([README](tools/unicorn_diff/README.md)) |
+| `evidence/` | Saved REA/Ghidra evidence, `function-map.json` and verification records |
+| `function-map.csv` | One row per mapped function: address, name, source, translation and Unicorn verdict |
+| `docs/` | Design notes, such as [startup to menu](docs/startup-to-menu.md) |
+| `NEXT.md` | Working notes: current findings and open items |
+
+Until December 2026 the repository also held `restore/`, an older tree of
+generated C, IL and migration inputs. That tree served as the evidence source
+for this reconstruction and was removed. It remains in the Git history; the
+last commit that has it is `0d2ce727`.
+
+## Build
+
+Requirements:
+
+- Windows with Visual Studio 2022 or newer and the C++ desktop workload
+- a Windows SDK
+- CMake 3.25 or newer (the copy bundled with Visual Studio works)
+
+The target is always **x86/Win32**.
+
+```powershell
+.\build.ps1
+```
+
+This writes `build/bootstrap-vs2022-win32/Release/LostTomb.exe` and prints its
+size and SHA-256 without running it. The build needs neither the original EXE
+nor game data. All warnings are errors.
+
+To build and run the tests:
+
+```powershell
+cmake -S . -B build/tests -G "Visual Studio 17 2022" -A Win32
+cmake --build build/tests --config Release
+ctest --test-dir build/tests -C Release --output-on-failure
+```
+
+## How functions are reconstructed and verified
+
+1. **Evidence.** REA and Ghidra (`tools/ghidra/`) provide function bounds,
+   instructions, references and data layouts of the pinned EXE.
+   `tools/decompilation_cache.py` answers from saved evidence before a
+   decompiler is asked again.
+2. **Translation.** The C keeps the native control flow and data widths. State
+   is passed in typed context structs instead of absolute addresses. Each
+   member comments the native global it reads.
+3. **Naming.** Functions and variables follow the names of the reference
+   decompilation where one exists, otherwise their behaviour. Texts follow the
+   original English game texts.
+4. **Unicorn comparison.** `tools/unicorn_diff/lt_diff.py` runs the original
+   routine and the compiled C side by side under Unicorn on the same random
+   memory states. It compares memory writes, return values, callee calls and
+   their arguments:
+
+   ```powershell
+   python tools/unicorn_diff/lt_diff.py prepare --addresses 0x004CB0B0
+   python tools/unicorn_diff/lt_diff.py run --cases 60
+   python -I tools/function_map_csv.py
+   ```
+
+   The last command records the verdicts in `function-map.csv`. Per-function
+   settings are in `tools/unicorn_diff/spec.json`, and explained differences
+   are in `triage.json`.
+5. **In-game check.** The host game can be launched with diagnostic hooks
+   (`LOSTTOMB_DIAGNOSTIC_MISSION`, `..._MOUSE`, `..._CAPTURE`, ...) for
+   framebuffer captures and visual comparison. No computer-control automation
+   is used.
+
+Status of `function-map.csv` on 2026-12-06:
+
+| Category | Functions |
+| --- | --- |
+| Mapped functions | 3,407 |
+| Unicorn **equal** | 663 |
+| Unicorn DIFF | 110 (mostly triaged) |
+| Unicorn skipped (context not yet bindable) | 711 |
+| Unicorn no coverage | 38 |
+
+A passing comparison covers the tested cases. It does not prove that the whole
+game matches.
+
+## Tagged releases
+
+GitHub Actions builds a Windows x86 Release **only when a tag is pushed**:
+
+```powershell
+git tag -a v0.2.0-wip.20261206 -m "WIP build"
+git push origin v0.2.0-wip.20261206
+```
+
+The workflow publishes these release assets:
+
+- `LostTomb.exe`
+- `README.txt` with run instructions
+- `build-info.json`
+- `SHA256SUMS.txt`
+
+Only the three newest releases are kept. Their tags and the source history
+stay.
 
 ## Tools used
 
-- **Rea and Ghidra:** examination of the original binary, function boundaries,
-  instructions, references, calling conventions and data layouts.
-- **Capstone:** instruction decoding and checks against the reference bytes.
-- **Unicorn and Python:** offline comparisons between original x86 routines
-  and compiled C, including memory writes, arguments and return behavior.
-- **Microsoft Visual C++, CMake and MSBuild:** Windows x86 compilation and
-  linking; **PowerShell** for build and packaging scripts.
-- **OpenAI Codex:** assistance with reconstruction, fixes and automation.
-  **Ollama** was also used in earlier drafting experiments; drafts require
-  review against native evidence.
+- **REA and Ghidra:** analysis of the original binary
+- **Capstone:** instruction decoding
+- **Unicorn and Python:** native/C behaviour comparison
+- **Microsoft Visual C++, CMake, MSBuild and PowerShell:** build
+- **OpenAI Codex and Claude Code:** help with translation, tooling and
+  verification. Every result is reviewed against native evidence.
 
-## Build the C sources
+## Reporting problems
 
-Requirements: Windows, Visual Studio 2022 or 2026 with the Desktop development
-with C++ workload, a Windows SDK, and CMake 3.25 or newer. Build an **x86/Win32**
-target even on 64-bit Windows.
-
-```powershell
-.\restore\build.ps1 -Configuration Release -BuildGame
-```
-
-The output is `restore/build/c-only/Release/PharaohRestoreC.exe`.
-The default C build uses the checked-in C sources, initialized data and Windows
-resources. It does not need an original EXE or game installation to compile.
-Running the game requires the supporting game data described above.
-
-The default diagnostic is `restore_link_check.exe`; running it without
-arguments checks linking and data initialization and does not start the game.
-`-BuildVerification` builds the broader standalone verification targets.
-Native comparison scripts need their separate local reference binary and
-Python tooling; those inputs are not included in the release.
-
-## Automatic tagged releases
-
-GitHub Actions builds a Windows x86 Release **only when a Git tag is pushed**.
-Branch pushes and pull requests do not trigger a build. Create each release
-from a commit that includes the release workflow:
-
-```powershell
-git tag -a v0.1.2-wip.20261102 -m "Next WIP build"
-git push origin v0.1.2-wip.20261102
-```
-
-The workflow builds the C sources, runs the link/data diagnostic and publishes
-the EXE, run instructions, build identification and SHA-256 checksums directly
-as release assets. Game data and third-party DLLs are not included.
-Releases remain marked as work in progress / prerelease.
-
-After successful publication, only the **three most recently published
-releases** are kept, including prereleases. Older releases and their assets are
-deleted; Git tags and source history are preserved. Drafts are not pruned.
-The workflow uses the repository's automatic `GITHUB_TOKEN`; no personal token
-is required. GitHub's automatic source ZIP/TAR links remain available.
-
-## Current status
-
-This is a **WIP prerelease**, not a finished reconstruction. Recent work covers
-campaign progression, terrain and overlay rendering, building previews,
-monument previews, saved-state handling and event dispatch. The current sources fix
-the mausoleum placement-preview crash caused by an undersized geometry buffer,
-incorrect table indexing and truncated coordinates. It also retains the fix
-for the missing event-object receiver in the simulation path.
-
-Passing a focused native/C comparison does not establish full-game fidelity.
-Remaining work includes checking legacy function contracts and field widths,
-finishing gameplay behavior, and broader visual and gameplay validation.
-The mausoleum fix passed 44 focused native/C emulation cases covering all four
-rotations and placement acceptance. Live gameplay confirmation remains pending.
-
-Please report reproducible steps, the release tag, Windows version and the
-mission involved. Logs and crash dumps can contain local or saved-game data;
-review them before sharing publicly.
+Include the release tag or commit, your Windows version, the mission and the
+steps that reproduce the problem. Logs and crash dumps can contain local paths
+or saved-game data, so review them before you share them.

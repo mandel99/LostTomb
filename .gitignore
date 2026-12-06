@@ -4,6 +4,10 @@
 /ghidra_12.1.4_PUBLIC/
 /PharaohRewrite/
 /restore-v7/
+/status.txt
+/sum.json
+/.codex/
+/graphify-out/
 /analysis/
 /hs_err_pid*.log
 .env

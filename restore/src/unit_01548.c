@@ -1,2 +1,0 @@
-#include "flood_settings.h"
-RESTORE_FLOOD_ENTRY0(FUN_004bd5d0,restore_flood_settings_reset_quality)
