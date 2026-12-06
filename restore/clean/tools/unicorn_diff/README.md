@@ -99,6 +99,10 @@ behaviour (stubbed) or whole-game state.
   vtable a constructor leaves); a `[low, high]` value is drawn per case from
   that inclusive domain instead (the overlay menu row D3B198 below the end of
   the table 0x005CF734).
+- `"direct_args": {"0xCALLEE": [native_words, c_skip]}` compares the stack
+  arguments of a stubbed direct callee: the first native_words on the native
+  side against the C words after c_skip leading contexts (the x/y of the
+  isometric top 0x0053F250 under 0x00432820).
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

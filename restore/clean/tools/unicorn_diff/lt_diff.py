@@ -869,7 +869,11 @@ def run(args):
                         u.reg_write(UC_X86_REG_EIP, ret)
                     def on_direct(u, a, size, user, calls=calls):
                         sp = u.reg_read(UC_X86_REG_ESP)
-                        calls.append((a, None, None))
+                        # spec "direct_args": {"0xCALLEE": [native_words, c_skip]} records the
+                        # stack arguments of a stubbed direct callee (C skips its contexts).
+                        da = spec.get('direct_args', {}).get('0x%08X' % a)
+                        calls.append((a, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                                          for i in range(da[0])] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(a)); u.reg_write(UC_X86_REG_EDX_, 0)
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
@@ -920,7 +924,9 @@ def run(args):
                     def on_cdirect(u, a, size, user, calls=calls):
                         na = native_of_c[a]
                         sp = u.reg_read(UC_X86_REG_ESP)
-                        calls.append((na, None, None))
+                        da = spec.get('direct_args', {}).get('0x%08X' % na)
+                        calls.append((na, [int.from_bytes(u.mem_read(sp + 4 + 4 * (da[1] + i), 4), 'little')
+                                           for i in range(da[0])] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         if na in status_pair:
                             u.reg_write(UC_X86_REG_EAX, 0); u.reg_write(UC_X86_REG_EDX_, model(na))
@@ -982,7 +988,7 @@ def run(args):
                             it = iter(big)
                             return all(any(x == y for y in it) for x in small)
                         cn = norm(cargs)
-                        if not subseq(cn, norm(nargs)) and not subseq(cn, norm([ecx] + nargs)):
+                        if not subseq(cn, norm(nargs)) and (ecx is None or not subseq(cn, norm([ecx] + nargs))):
                             problems.append('args 0x%08X native=%s c=%s' % (na, [hex(v) for v in nargs[:len(cargs)]],
                                                                          [hex(v) for v in cargs])); stats['args'] += 1
                             break

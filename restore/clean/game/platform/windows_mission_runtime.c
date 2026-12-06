@@ -139,7 +139,6 @@ struct PharaohWindowsMissionRuntime {
     PharaohOverlayColumnDrawContext overlay_column_draw;
     PharaohOverlayColumnContext overlay_columns;
     PharaohHouseStatusOverlayContext house_status;
-    uint32_t overlay_reported;
     PharaohCityObjectLayerOperations high_walker_operations;
     PharaohCityObjectLayerContext high_walkers;
     PharaohCityRenderOperations city_render_operations;
@@ -273,12 +272,6 @@ static void overlay_status_top(void *data,int32_t building,int32_t x,int32_t y) 
 static void overlay_house_status(void *data,int32_t building,int32_t x,int32_t y) /* 0x004360A0 */
 {pharaoh_house_status_overlay_draw(&((PharaohWindowsMissionRuntime *)data)->house_status,
     building,x,y);}
-/* The overlay modes the host draws: the open tomb top 0x00432820 (overlay 51
-   and the alternate overlay) has no host owner yet. */
-static int overlay_mode_hosted(uint32_t mode,uint8_t alternate)
-{
-    return alternate==0&&mode!=51;
-}
 static uint8_t top_is_farm(void *data,int32_t building)
 {
     const PharaohWindowsMissionRuntime *const r=data;
@@ -1405,22 +1398,6 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .alternate_base=&r->alternate_overlay,.screen_width=&h->graphics.render_width,
             .screen_height=&h->graphics.render_height,.operations=&r->city_render_operations,
             .live=&r->city_render_live};
-        {
-            const uint32_t mode=(uint32_t)*pharaoh_mission_scene_current_overlay(r->scene);
-            if(!overlay_mode_hosted(mode,r->alternate_overlay)) {
-                if(r->overlay_reported!=mode+1u) {
-                    char line[120];
-                    r->overlay_reported=mode+1u;
-                    (void)snprintf(line,sizeof(line),
-                        "LostTomb: overlay %u needs the unhosted open tomb top 0x00432820\n",
-                        (unsigned)mode);
-                    pharaoh_windows_diagnostic_log(line);
-                }
-                r->diagnostic_frame_status=-12;
-                pharaoh_windows_startup_host_end_game_frame(h);
-                return 0;
-            }
-        }
         if(!pharaoh_city_render_bound_for_current_mode(&r->city_render)) {
             r->diagnostic_frame_status=-6;
             pharaoh_windows_startup_host_end_game_frame(h);

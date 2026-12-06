@@ -6976,7 +6976,11 @@
       "name": "pharaoh_map_draw_open_tomb_overlay_top",
       "source": "game/rendering/open_tomb_overlay.c",
       "origin": "Complete typed one-callee open-tomb overlay top renderer imported from old LostTomb C and reverified against live Ghidra disassembly.",
-      "mapping_evidence": "evidence/open-tomb-overlay-parent-20261122.json"
+      "mapping_evidence": "evidence/open-tomb-overlay-parent-20261122.json",
+      "header": "game/include/pharaoh/rendering/open_tomb_overlay.h",
+      "native_callees": ["0x0053F250"],
+      "verification_status": "Unicorn equal 38/38 (22 both fault) with 0x0053F250 stubbed and its image/x/y compared; a +1 x mutation is reported DIFF",
+      "known_limitations": "Context reads the native cells 0x0070E488, 0x00F56D14 and 0x0070E440..0x0070E45C. Native reaches it only from 0x00439F10 for overlay 51 or the alternate overlay, which 0x00430D30 never sends there, so the host leaves draw_tomb_top unbound."
     },
     {
       "address": "0x005605FA",

@@ -1311,8 +1311,10 @@ Order (C body availability first); tick when pushed:
        "Overlays". The building columns 0x00435290..0x00435DE0 are complete C over the
        native record 0x007999D8 (overlay_columns.c, dispatcher of 0x0043A64D; Unicorn
        equal 24/24, column draws 0x004361A0/0x00436180 stubbed by call order); Water
-       renders in mission 10. Not hosted: the open tomb top 0x00432820, so overlay 51
-       and the alternate overlay log and skip the frame.
+       renders in mission 10. Overlay 51 ("Hide cliffs") and the alternate overlay
+       draw like 0x00430D30: ground pass 0x004316F0 (0x00432620 per tile) and the normal
+       top 0x00436B60(0). The open tomb top 0x00432820 is Unicorn equal but unreachable
+       there (only 0x00439F10 calls it, for the modes 0x00430D30 never sends it).
        Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third
