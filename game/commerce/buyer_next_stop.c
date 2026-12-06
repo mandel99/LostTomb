@@ -1,8 +1,8 @@
 #include "pharaoh/commerce/buyer_next_stop.h"
 #include <string.h>
 
-/* 0x00495E10 */
-void pharaoh_buyer_choose_next_goods(const PharaohBuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
+/* 0x00495E10; kept out of line like the native callee of 0x00496060. */
+__declspec(noinline) void pharaoh_buyer_choose_next_goods(const PharaohBuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
 {
     PharaohWalkerQueryRecord *w = &c->dispatch->walkers[walker];
     if (w->reserved_093[0] < 3) {
@@ -31,8 +31,8 @@ void pharaoh_buyer_choose_next_goods(const PharaohBuyerNextStopBindings *c,int32
     pharaoh_buyer_finish_shopping(c->dispatch,walker);
 }
 
-/* 0x00495F00 */
-void pharaoh_buyer_choose_next_food(const PharaohBuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
+/* 0x00495F00; kept out of line like the native callee of 0x00496060. */
+__declspec(noinline) void pharaoh_buyer_choose_next_food(const PharaohBuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
 {
     PharaohWalkerQueryRecord *w = &c->dispatch->walkers[walker];
     if (w->reserved_093[0] < 3) {

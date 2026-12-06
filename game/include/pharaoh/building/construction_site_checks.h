@@ -26,7 +26,8 @@ typedef struct PharaohConstructionMilitaryWarnings {
     PharaohCityWarningContext *warnings;
 } PharaohConstructionMilitaryWarnings;
 
-uint32_t pharaoh_gatehouse_site_fits(PharaohMapSurfaceContext *surface,
+/* Native 004BFF60 reads parts from 0x005DF810 and returns a BYTE (AL). */
+uint8_t pharaoh_gatehouse_site_fits(PharaohMapSurfaceContext *surface,
     const PharaohGatehouseImagePart parts[4],int32_t x,int32_t y,int32_t mode);
 int32_t pharaoh_temple_complex_can_place(const PharaohTempleComplexSiteContext *c,
     int32_t x,int32_t y);
