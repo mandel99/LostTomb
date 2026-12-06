@@ -25,7 +25,7 @@ void pharaoh_city_view_focus_tile(PharaohCityViewContext *view,int32_t tile,
         (uint32_t)(view->state->viewport->width_tiles/2));
     *view->state->camera_y=(int32_t)(((uint32_t)*result_y-
         (uint32_t)(view->state->viewport->height_tiles/2))&0xfffeu);
-    *view->state->redraw_requested=1;
+    *view->scroll_requested=1;
     pharaoh_city_view_check_camera_boundaries(view);
 }
 

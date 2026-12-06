@@ -424,7 +424,7 @@ static void configure(PharaohMissionScene *r)
         .redraw_requested=&r->view_redraw_requested,.orientation=&r->map_orientation};
     r->view=(PharaohCityViewContext){.state=&r->view_state,.projection=&r->projection,
         .map_image_grid=(const int32_t *)v->images,.map_bounds=&r->grid.bounds,.screen_width=in->screen_width,
-        .event_54_suppress_flood=in->editor_flag};
+        .event_54_suppress_flood=in->editor_flag,.scroll_requested=in->scroll_requested};
     pharaoh_city_view_set_viewport_with_sidebar(&r->view);
     r->initialize=(PharaohSavedGameInitializeContext){
         .geometry=&r->geometry,.current_climate=&r->current_climate,

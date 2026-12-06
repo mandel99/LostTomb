@@ -94,6 +94,7 @@ typedef struct PharaohCityViewContext {
     int32_t screen_width;                  /* 0x00E38DB0 */
     int32_t debug_extra_camera_bounds_enabled; /* 0x006FDC50 */
     const int32_t *event_54_suppress_flood; /* historic name: the editor DWORD 0x00605A3C */
+    uint32_t *scroll_requested;            /* 0x00E38DCC camera-scroll request */
 } PharaohCityViewContext;
 
 typedef struct PharaohCityPixelHit {

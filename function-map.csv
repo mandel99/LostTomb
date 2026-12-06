@@ -92,8 +92,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00405F60,pharaoh_pyramid_preview_update,game/ui/city_map_input.c,game/include/pharaoh/ui/city_map_input.h,translated,,equal,60/60,2026-12-06,
 0x00405F80,pharaoh_city_view_mouse_select,game/ui/city_map_input.c,game/include/pharaoh/ui/city_map_input.h,translated,,equal,60/60,2026-12-06,
 0x00406010,pharaoh_city_sidebar_undo,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohCityUndoLiveContext.PharaohConstructionSavedLegion *started_legions (po...
-0x00406020,pharaoh_city_sidebar_messages,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
-0x00406030,pharaoh_city_sidebar_problem,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-05,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
+0x00406020,pharaoh_city_sidebar_messages,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,2/2 (4 both fault),2026-12-06,
+0x00406030,pharaoh_city_sidebar_problem,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,3/3 (3 both fault),2026-12-06,
 0x00406070,pharaoh_dropdown_reset_four_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,
 0x00406090,pharaoh_flood_editor_refresh,game/simulation/flood_editor_refresh.c,game/include/pharaoh/simulation/flood_editor_refresh.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x004060E0,pharaoh_dropdown_reset_two_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,
@@ -2185,8 +2185,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E1320,pharaoh_city_message_queue_process,game/ui/city_message_queue.c,game/include/pharaoh/ui/city_message_queue.h,translated,,equal,60/60,2026-12-06,
 0x004E14B0,pharaoh_city_message_set_category,game/ui/city_message_text.c,,translated,,,,,
 0x004E1600,pharaoh_city_message_text_id,game/ui/city_message_text.c,,translated,,,,,
-0x004E1620,pharaoh_city_message_list_open,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-06,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
-0x004E1640,pharaoh_city_messages_sort,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-06,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
+0x004E1620,pharaoh_city_message_list_open,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,4/4 (2 both fault),2026-12-06,
+0x004E1640,pharaoh_city_messages_sort,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,2/2,2026-12-06,
 0x004E1750,pharaoh_city_message_new_id,game/ui/city_message_text.c,,translated,,,,,
 0x004E1770,pharaoh_city_message_initialize_scenario,game/ui/city_message_text.c,,translated,,,,,
 0x004E1830,pharaoh_city_message_initialize_problem_areas,game/ui/city_message_text.c,,translated,,,,,
@@ -2196,7 +2196,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E1E10,pharaoh_warning_window_input_live,game/ui/warning_input_live.c,game/include/pharaoh/ui/warning_input_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,"unbound: PharaohWarningInputLive.PharaohGenericButton *list_buttons,*close_button (poin..."
 0x004E2090,pharaoh_warning_scroll_drag_live,game/ui/warning_scroll_live.c,game/include/pharaoh/ui/warning_scroll_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,"unbound: PharaohWarningScrollLive.const int32_t *count,*x,*y,*width_blocks,*height_bloc..."
 0x004E2360,pharaoh_building_info_actions_show_message_help,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,skipped,,2026-12-06,"unbound: PharaohBuildingInfoActionsLiveContext.const int32_t *mouse_x, *mouse_y (pointe..."
-0x004E23E0,pharaoh_city_problem_locate,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,,2026-12-06,"unbound: PharaohCityPendingMessageContext.PharaohMenuMessageRecord *messages, *swap (po..."
+0x004E23E0,pharaoh_city_problem_locate,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,3/3 (3 both fault),2026-12-06,
 0x004E2530,pharaoh_briefing_select_tutorial_hint,game/ui/briefing_hint.c,,translated,,,,,
 0x004E2720,pharaoh_warning_draw_live,game/ui/warning_draw_live.c,game/include/pharaoh/ui/warning_draw_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohWarningDrawLive.PharaohCityWarningTable *warnings (pointer warnings wit...
 0x004E2970,pharaoh_city_warning_post,game/runtime/city_warning.c,,translated,,,,,

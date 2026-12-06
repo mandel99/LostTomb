@@ -18,18 +18,26 @@ typedef struct PharaohCityProblemFormation {
 } PharaohCityProblemFormation;
 
 typedef struct PharaohCityPendingMessageContext {
-    PharaohMenuMessageRecord *messages, *swap; /* E95228[1000],E951F8 */
-    int32_t *selected_message, *message_count; /* E951E4/EC */
-    int32_t *scroll_limit, *scroll_index; /* E9511C/20 */
-    const PharaohCityMessageMediaLayout *layouts; /* E209B8,80-byte records */
-    const PharaohCityProblemFormation *formations; /* BCB9C8,50 records */
-    const int32_t *grid_origin, *current_year; /* BCA2D8/78D7BC */
-    uint32_t *problem_index, *problem_count, *last_problem_clock; /* E951D4/D8/D0 */
-    const uint32_t *button_parameter; /* D3B198 */
+    PharaohMenuMessageRecord *messages; /* 0x00E95228, 1000 records */
+    PharaohMenuMessageRecord *swap; /* 0x00E951F8 */
+    int32_t *selected_message; /* 0x00E951E4 */
+    int32_t *message_count; /* 0x00E951EC */
+    int32_t *scroll_limit; /* 0x00E9511C */
+    int32_t *scroll_index; /* 0x00E95120 */
+    const PharaohCityMessageMediaLayout *layouts; /* 0x00E209B8, 80-byte records */
+    const PharaohCityProblemFormation *formations; /* 0x00BCB9C8, 50 records */
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
+    const int32_t *current_year; /* 0x0078D7BC */
+    uint32_t *problem_index; /* 0x00E951D4 */
+    uint32_t *problem_count; /* 0x00E951D8 */
+    uint32_t *last_problem_clock; /* 0x00E951D0 */
+    const uint32_t *button_parameter; /* 0x00D3B198 */
     const PharaohGameTickGateOperations *clock;
     PharaohCityViewContext *view;
-    int32_t *focus_x, *focus_y;
-    uint8_t *current_window, *redraw;
+    int32_t *focus_x; /* 0x00D3B4E4 tile focus result */
+    int32_t *focus_y; /* 0x00D3B4E0 */
+    uint8_t *current_window; /* 0x00E38DDA */
+    uint8_t *redraw; /* 0x00E38DCA */
 } PharaohCityPendingMessageContext;
 
 uint32_t pharaoh_city_problem_group_tile(const PharaohCityPendingMessageContext *,

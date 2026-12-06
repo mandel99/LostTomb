@@ -675,7 +675,8 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
         &host->media_root,&host->directory_reset,&host->text_selection,
         host->media_root_path};
     PharaohMissionSceneInputs inputs={.program=pharaoh_mission_scene_program_data(r->program),
-        .settings=&host->settings,.editor_flag=(const int32_t *)(const void *)&host->editor_flag_605a3c,.briefing=briefing,.window_id=window,
+        .settings=&host->settings,.editor_flag=(const int32_t *)(const void *)&host->editor_flag_605a3c,
+        .scroll_requested=&host->city_scroll_requested,.briefing=briefing,.window_id=window,
         .redraw_requested=&host->graphics.redraw_requested,.text=&host->text_catalog,
         .package_files=&r->files,.building_models=&host->building_model_context,
         .figure_models=&host->figure_model_context,.tax_model=&host->tax_model_context,
