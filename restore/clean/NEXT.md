@@ -1297,6 +1297,12 @@ Order (C body availability first); tick when pushed:
        are bound but not yet reached: the overlay menu (window 8, draw 0x005208F0) is not
        hosted: a click on Overlays now enters window 8 (0x00409D40 writes the bound cells
        7056F0..7056CC), but nothing draws it or reads its input yet.
+       For hosting it: the draw 0x005208F0 is the C pharaoh_ui_build_menu_labels
+       (panel_extensions.c; the name is misleading). Native 7056DC is an int submenu id
+       (0..5) from 0x00576180[focus], labels 0x005CF75C+id*30, while the C 0x00409E40
+       keeps a relocated row pointer there; the host must keep the id the draw reads.
+       Row labels 0x005CF734 = {0,31,45,1,3,5,6,7,4,51}; input is the window 8 case
+       of input_dispatch_partial.c (rows at sidebar_x-170, submenu at sidebar_x-348).
        Not hosted: the panels 2-4. The help dialog over the map keeps the map: its draw
        now reads D3B140 from the cell 0x004C5BF0 stores (message_parameter).
        The top-info cells follow 0x00406250 in native order (F53DBC read from the third
