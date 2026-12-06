@@ -18,7 +18,7 @@ typedef struct PharaohBuyerLoadContext {
     const PharaohBuyerPlayerStockpile *players; /* 0x00EA1870 */
     const uint32_t *current_player; /* 0x00EAAC28 */
     PharaohWalkerCreateContext *create;
-    PharaohStorageWithdrawContext *storage_by_player; /* adapter contexts indexed by live player */
+    PharaohStorageWithdrawContext *storage; /* 0x0045B570 with the current player */
     volatile PharaohHouseEconomyRecord *granaries; /* same building pool */
     volatile PharaohGranaryResourceBank *granary_banks; /* 0x00EA60AC */
 } PharaohBuyerLoadContext;

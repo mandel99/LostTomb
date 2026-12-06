@@ -35,6 +35,6 @@ void pharaoh_scenario_request_dispatch(const PharaohRequestDispatchContext *c,
     }else{
         event->months_left=delivery_months(c->random);
         /* Native WORD amount*100 cannot overflow signed32. */
-        (void)pharaoh_storage_withdraw_city(c->storage,item,amount*100);
+        (void)pharaoh_storage_withdraw_city(c->storage,*c->current_player,item,amount*100);
     }
 }

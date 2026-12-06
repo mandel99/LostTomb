@@ -37,7 +37,7 @@ static uint32_t spawn(const PharaohBuyerLoadContext *c,int32_t resource,int32_t 
         (void)pharaoh_granary_remove_resource(c->granaries,c->granary_banks,
             (int32_t)*c->current_player,source,resource,amount);
     } else {
-        (void)pharaoh_storage_withdraw(&c->storage_by_player[*c->current_player],source,resource,amount);
+        (void)pharaoh_storage_withdraw(c->storage,(int32_t)*c->current_player,source,resource,amount);
     }
     /* Native always creates the first carrier, even for zero/negative loads. */
     int32_t cap=food?8:4;

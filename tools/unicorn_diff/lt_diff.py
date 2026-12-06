@@ -314,7 +314,12 @@ class Generator:
             # "int32_t *a,*b" binds each declarator in the loop below, where
             # a spec override replaces that one member's comment address.
             several = len(split_top(decl)) > 1 and '(' not in decl and '{' not in decl
-            if over and over.group(1) in self.overrides and not several:
+            # A "=EXPR" override names a scalar member; a pointer member of the
+            # same name with its own address comment keeps that address.
+            constant_over = over and isinstance(self.overrides.get(over.group(1)), str) \
+                and self.overrides[over.group(1)].startswith('=') and addrs \
+                and re.search(r'\*\s*%s\s*$' % re.escape(over.group(1)), decl)
+            if over and over.group(1) in self.overrides and not several and not constant_over:
                 value = self.overrides[over.group(1)]
                 if isinstance(value, dict):
                     # spec "fields": {"member": "0xADDR[:type]"} binds a C-only

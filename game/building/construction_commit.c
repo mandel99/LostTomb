@@ -68,10 +68,10 @@ static int32_t withdraw_city(const PharaohConstructionCommitContext *c,
     int32_t player,int32_t resource,int32_t amount)
 {
     PharaohStorageWithdrawContext storage=*c->storage;
-    storage.withdrawn=c->cities[player].withdrawn;
-    storage.stored=c->cities[player].stored;
-    storage.city_cursor=&c->cities[player].storage_cursor;
-    return pharaoh_storage_withdraw_city(&storage,resource,amount);
+    storage.withdrawn=c->cities[0].withdrawn;
+    storage.stored=c->cities[0].stored;
+    storage.city_cursor=&c->cities[0].storage_cursor;
+    return pharaoh_storage_withdraw_city(&storage,player,resource,amount);
 }
 static void charge_city(const PharaohConstructionCommitContext *c,
     int32_t player,int32_t amount)

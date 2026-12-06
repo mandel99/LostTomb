@@ -1061,15 +1061,17 @@ static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 
         .city_y=(const int16_t *)(const void *)(p+0x2782),.slot_walkers=orders.slot_walkers};
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
+    uint8_t *const p0=(uint8_t *)(void *)saved->view.players; /* player 0, 0x00EA1870 */
     PharaohStorageWithdrawContext storage={.buildings=saved->view.buildings,
-        .withdrawn=(uint32_t *)(void *)(p+0x4860),.stored=(uint32_t *)(void *)(p+0x48f0),
+        .withdrawn=(uint32_t *)(void *)(p0+0x4860),.stored=(uint32_t *)(void *)(p0+0x48f0),
         .tile_images=surface->image_ids,.pile_image_first=GROUP(0x00f566bcu),
         .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
-        .city_cursor=(int16_t *)(void *)(p+0x2752)};
+        .city_cursor=(int16_t *)(void *)(p0+0x2752)};
 #undef GROUP
     const PharaohRequestDispatchContext c={.events=events,.event_count=event_count,.random=random,
         .treasury=(uint32_t *)(void *)(p+0xc),.request_expenses=(uint32_t *)(void *)(p+0x4758), /* EA187C, EA5FC8 */
-        .travel=&travel,.military=&military,.storage=&storage};
+        .travel=&travel,.military=&military,.storage=&storage,
+        .current_player=(const int32_t *)(const void *)saved->view.current_player};
     pharaoh_scenario_request_dispatch(&c,request);
 }
 static int military_actions(PharaohWindowsAdvisors *a,MilitaryOverseerActionContext *c)
@@ -1292,7 +1294,7 @@ static int32_t burial_withdraw(void *d,int32_t player,int32_t resource,int32_t a
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
-    uint8_t *const p=(uint8_t *)(void *)saved->view.players+(uint32_t)player*0x49d8u;
+    uint8_t *const p=(uint8_t *)(void *)saved->view.players; /* player 0, 0x00EA1870 */
     if(surface==NULL) {advisor_unhosted(a,1u<<20,"0x0045B4D0 (storage unbound)");return 0;}
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     PharaohStorageWithdrawContext c={.buildings=saved->view.buildings,
@@ -1301,7 +1303,7 @@ static int32_t burial_withdraw(void *d,int32_t player,int32_t resource,int32_t a
         .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
         .city_cursor=(int16_t *)(void *)(p+0x2752)}; /* EA3FC2 */
 #undef GROUP
-    return pharaoh_storage_withdraw_city(&c,resource,amount);
+    return pharaoh_storage_withdraw_city(&c,player,resource,amount);
 }
 static uint8_t burial_resources_complete(void *d) /* 0x004EA930 */
 {

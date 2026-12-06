@@ -9,8 +9,11 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,storage_link_amount)==60,
     "native storage record fields");
 
+/* The player's record is 0x49D8 bytes, 0x1276 DWORDs, after player 0's. */
+#define PLAYER_DWORDS 0x1276u
+
 int32_t pharaoh_storage_withdraw(PharaohStorageWithdrawContext *c,
-    int32_t building_id,int32_t resource,int32_t amount)
+    int32_t player,int32_t building_id,int32_t resource,int32_t amount)
 {
     int32_t remaining=amount;
     if(amount<=0) return 0;
@@ -35,13 +38,13 @@ int32_t pharaoh_storage_withdraw(PharaohStorageWithdrawContext *c,
             remaining-=stock;
             b->storage_link_amount=0;
             b->subtype=0;
-            c->withdrawn[resource]+=(uint32_t)stock;
-            c->stored[resource]-=(uint32_t)stock;
+            c->withdrawn[(uint32_t)player*PLAYER_DWORDS+(uint32_t)resource]+=(uint32_t)stock;
+            c->stored[(uint32_t)player*PLAYER_DWORDS+(uint32_t)resource]-=(uint32_t)stock;
             more=remaining>0;
         }else{
             b->storage_link_amount=(int16_t)(stock-remaining);
-            c->withdrawn[resource]+=(uint32_t)remaining;
-            c->stored[resource]-=(uint32_t)remaining;
+            c->withdrawn[(uint32_t)player*PLAYER_DWORDS+(uint32_t)resource]+=(uint32_t)remaining;
+            c->stored[(uint32_t)player*PLAYER_DWORDS+(uint32_t)resource]-=(uint32_t)remaining;
             remaining=0;
         }
         uint32_t image;
@@ -56,17 +59,18 @@ int32_t pharaoh_storage_withdraw(PharaohStorageWithdrawContext *c,
 }
 
 int32_t pharaoh_storage_withdraw_city(PharaohStorageWithdrawContext *c,
-    int32_t resource,int32_t amount)
+    int32_t player,int32_t resource,int32_t amount)
 {
-    int32_t cursor=*c->city_cursor,remaining=amount;
+    int16_t *const city_cursor=c->city_cursor+(uint32_t)player*(PLAYER_DWORDS*2u);
+    int32_t cursor=*city_cursor,remaining=amount;
     for(int32_t i=1;i<4000;++i){
         if(remaining<=0) break;
         if(++cursor>=4000) cursor=1;
         const PharaohBuildingTypeRecord *const b=&c->buildings[cursor];
         if(b->state!=1 || (b->building_type!=72 && b->building_type!=193))
             continue;
-        *c->city_cursor=(int16_t)cursor;
-        remaining=pharaoh_storage_withdraw(c,cursor,resource,remaining);
+        *city_cursor=(int16_t)cursor;
+        remaining=pharaoh_storage_withdraw(c,player,cursor,resource,remaining);
     }
     return amount-remaining;
 }

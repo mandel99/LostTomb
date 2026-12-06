@@ -131,10 +131,11 @@ int32_t pharaoh_storage_trade_export(PharaohWarehouseTradeContext *context,
     if (resource == 0) {
         return 0;
     }
-    context->withdraw->withdrawn = city->storage_space;
-    context->withdraw->stored = city->storage_stored;
-    context->withdraw->city_cursor = &city->storage_cursor;
-    (void)pharaoh_storage_withdraw(context->withdraw, building_id, resource, LOAD_AMOUNT);
+    context->withdraw->withdrawn = context->cities[0].storage_space;
+    context->withdraw->stored = context->cities[0].storage_stored;
+    context->withdraw->city_cursor = &context->cities[0].storage_cursor;
+    (void)pharaoh_storage_withdraw(context->withdraw, player, building_id, resource,
+        LOAD_AMOUNT);
     price = context->prices[resource].sell_price;
     if (context->cities[*context->current_player].ra_exports_bonus_months < 1) {
         city->treasury += price;

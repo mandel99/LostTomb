@@ -15,6 +15,7 @@ typedef struct PharaohRequestDispatchContext {
     const PharaohRequestTravelContext *travel;
     const PharaohMilitaryRequestDispatchContext *military;
     PharaohStorageWithdrawContext *storage;
+    const int32_t *current_player; /* 0x00EAAC28 */
 } PharaohRequestDispatchContext;
 
 /* Complete0044C1A0. All children use real, shared event/player storage. */
