@@ -1242,8 +1242,9 @@ Order (C body availability first); tick when pushed:
        stored by their constructors 0x0054314B/0x00556837/0x0054FF57/0x00548147: 166, 10,
        436 and 31; the idle flag (+0x54) is host state. The four queries and the rock
        variant are equal in Unicorn 60/60 (spec ecx = tomb object, its vtable in memory).
-       0x005468D0 itself is not run: its generic image context has no native callback
-       addresses. Not seen in game yet (needs a built royal tomb).
+       0x005468D0 is equal in Unicorn 38/38 (22 both fault; callbacks bound by member
+       name, ecx = tomb object); the idle query 0x00547BA0 returns a logical byte (its
+       caller masks AL) and is equal 60/60 with its two virtual slots trapped. Not seen in game yet (needs a built royal tomb).
        Verified with the diagnostic mouse in mission 10 (stepped pyramid, Overseers row 13 at
        200,276 after a hover; first row at 492,222): 0 stored opens popup 0x1E "Not Enough
        Goods!"; LOSTTOMB_DIAGNOSTIC_STORED=500 stores 500 of every resource first, then the row

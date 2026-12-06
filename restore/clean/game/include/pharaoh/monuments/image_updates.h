@@ -11,9 +11,9 @@ typedef struct PharaohMonumentImagePart {
 typedef struct PharaohMonumentImageContext {
     PharaohMapSurfaceContext *surface;
     const PharaohMonumentImagePart *parts; /* descriptor base; size at +8 */
-    const PharaohSunTemplePartDefinition *sun_parts; /* size-based view, stride52;
-        native00601DE0 rather than the descriptor base00601DD8 */
-    const int32_t *city_overlay,*last_part;
+    const PharaohSunTemplePartDefinition *sun_parts; /* stride-52 view at 00601DE0, not the base 00601DD8 */
+    const int32_t *city_overlay;
+    const int32_t *last_part;
     uint32_t *idle;
     PharaohMapRockVariantContext *rock;
     void *user_data;

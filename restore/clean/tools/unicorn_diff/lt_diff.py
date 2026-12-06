@@ -88,11 +88,14 @@ class Headers:
         self.structs = {}      # name -> (body, header)
         self.protos = {}       # function name -> (prototype text, header)
         self.steps = {}        # step enum name -> native address per member
+        self.fn_types = {}     # function-pointer typedef -> (return type, parameters)
         for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
             text = open(path, encoding='utf-8', errors='replace').read()
             rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
             for m in re.finditer(r'typedef struct (\w+) \{(.*?)\n\} \1;', text, re.S):
                 self.structs.setdefault(m.group(1), (m.group(2), rel))
+            for m in re.finditer(r'typedef\s+([\w\s\*]+?)\s*\(\s*\*\s*(\w+)\s*\)\s*\(([^;]*)\)\s*;', text):
+                self.fn_types.setdefault(m.group(2), (' '.join(m.group(1).split()), ' '.join(m.group(3).split())))
             for m in re.finditer(r'typedef enum (\w+) \{(.*?)\n\} \1;', text, re.S):
                 members = [ln for ln in m.group(2).split('\n') if re.match(r'\s*[A-Z]\w*\s*,?\s*(/\*|$)', ln)
                            and re.match(r'\s*[A-Z]', ln)]
@@ -275,6 +278,9 @@ class Generator:
             where = struct_name + '.' + decl[:60]
             addrs = addresses(trailing) or addresses(leading)
             over = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*$', decl)
+            if not over or decl.endswith(')'):
+                # a function pointer member is named inside (*name)
+                over = re.search(r'\(\s*\*\s*(\w+)\s*\)\s*\(', decl) or over
             if over and over.group(1) in self.overrides:
                 value = self.overrides[over.group(1)]
                 if isinstance(value, dict):
@@ -436,6 +442,13 @@ def prepare(args):
                 continue
             t = type_of(p)
             bt = t.replace('const ', '').replace('*', '').strip()
+            fn_type = headers.fn_types.get(bt) if '*' not in t else None
+            if fn_type and isinstance(spec_params.get(param_name(p)), int):
+                # spec "params": {"callback": "0xADDR"} traps a function-pointer
+                # parameter onto the native method (a virtual slot, for example).
+                call_args.append(g.trap(fn_type[0], fn_type[1], spec_params[param_name(p)],
+                                        'parameter ' + param_name(p)))
+                continue
             if '(*' in p:
                 g.unbound.append('callback parameter ' + ' '.join(p.split()))
                 call_args.append('0')

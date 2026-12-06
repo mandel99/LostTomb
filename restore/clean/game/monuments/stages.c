@@ -985,8 +985,9 @@ uint8_t pharaoh_monument_object_has_incomplete(
     return 0;
 }
 
-/* Complete typed translation of Pharaoh.exe 0x00547BA0. */
-int32_t pharaoh_royal_tomb_is_idle(
+/* Complete logical-byte translation of Pharaoh.exe 0x00547BA0: the native
+   writes only AL and its caller 0x005468FD masks the result to a byte. */
+uint8_t pharaoh_royal_tomb_is_idle(
     void *object,
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t building_id, PharaohRoyalTombChamberCount chamber_count,

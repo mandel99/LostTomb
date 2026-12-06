@@ -363,7 +363,7 @@ uint8_t pharaoh_monument_object_has_incomplete(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t building_type, int32_t building_count,
     PharaohMonumentExistingProgress progress);
-int32_t pharaoh_royal_tomb_is_idle(
+uint8_t pharaoh_royal_tomb_is_idle(
     void *object,
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t building_id, PharaohRoyalTombChamberCount chamber_count,
