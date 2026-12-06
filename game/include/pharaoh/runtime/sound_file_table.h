@@ -29,10 +29,10 @@ typedef struct PharaohSoundFileTable {
 
 typedef struct PharaohSoundFileMemoryOperations {
     void *user_data;
-    PharaohSoundNameArray *(*allocate_array)(void *user_data, int32_t count);
-    void (*release_array)(void *user_data, PharaohSoundNameArray *array);
-    void (*release_buffer)(void *user_data, void *buffer);
-    char *(*duplicate_string)(void *user_data, const char *string);
+    PharaohSoundNameArray *(*allocate_array)(void *user_data, int32_t count);       /* 0x00561A1D */
+    void (*release_array)(void *user_data, PharaohSoundNameArray *array); /* 0x00560210 */
+    void (*release_buffer)(void *user_data, void *buffer);  /* 0x00561BDC */
+    char *(*duplicate_string)(void *user_data, const char *string); /* 0x005631B0 */
 } PharaohSoundFileMemoryOperations;
 
 /* Original address 0x00560280. */

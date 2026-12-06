@@ -237,12 +237,14 @@ class Generator:
     counter = 0
     fn_counter = 0
 
-    def __init__(self, headers, overrides=None, scratch=None):
+    def __init__(self, headers, overrides=None, scratch=None, bind=None):
         self.h = headers
         self.overrides = overrides or {}  # spec "fields": field name -> native address
         # spec "scratch": unbound context pointers that only a stubbed direct
         # callee receives; they point at zeroed memory instead of skipping.
         self.scratch = set(scratch or [])
+        # spec "bind": structs bound like contexts, also behind nested pointers.
+        self.bind = set(bind or [])
         self.statics = []        # C definitions
         self.loads = []          # call-time scalar loads: C lvalue, type, native address
         self._pending = []       # scalar loads of the fields being generated
@@ -340,6 +342,10 @@ class Generator:
                     inits.append('.%s = %s' % (over.group(1), value[1:]))
                     continue
                 addrs = [int(value, 16)]
+            # A member of a function-pointer typedef is a callback like (*name)(...).
+            ft = re.match(r'^(\w+)\s+(\w+)$', decl)
+            if ft and ft.group(1) in self.h.fn_types:
+                decl = '%s (*%s)(%s)' % (self.h.fn_types[ft.group(1)][0], ft.group(2), self.h.fn_types[ft.group(1)][1])
             fp = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', decl)
             if not fp:
                 # A data field never lives in .text (0x00401000-0x0056E24D):
@@ -400,7 +406,7 @@ class Generator:
                         inits.append('.%s = (void *)lt_scratch' % field)
                     elif field in NAME_DEFAULTS:
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, NAME_DEFAULTS[field]))
-                    elif btype in self.h.structs and BINDING_SUFFIX.search(btype) and depth < 4 and m.group(1) == '*':
+                    elif btype in self.h.structs and (BINDING_SUFFIX.search(btype) or btype in self.bind) and depth < 4 and m.group(1) == '*':
                         inits.append('.%s = &%s' % (field, self.instance(btype, depth + 1)))
                     else:
                         self.unbound.append(where + ' (pointer %s without address)' % field)
@@ -472,7 +478,8 @@ def prepare(args):
         m = re.match(r'^(.*?)\b%s\s*\((.*)\)$' % name, text)
         ret, params = m.group(1).strip(), m.group(2)
         g = Generator(headers, SPEC.get('0x%08X' % addr, {}).get('fields'),
-                      SPEC.get('0x%08X' % addr, {}).get('scratch'))
+                      SPEC.get('0x%08X' % addr, {}).get('scratch'),
+                      SPEC.get('0x%08X' % addr, {}).get('bind'))
         call_args, native = [], []
         # spec "context": a struct name for a `void *` parameter that is really
         # that bound context (table entries such as the house evolve functions).
@@ -497,6 +504,11 @@ def prepare(args):
                 # parameter onto the native method (a virtual slot, for example).
                 call_args.append(g.trap(fn_type[0], fn_type[1], spec_params[param_name(p)],
                                         'parameter ' + param_name(p)))
+                # spec "callback_args": the native also takes the callback's
+                # address as a stack argument (__ehvec_dtor's destructor).
+                if param_name(p) in SPEC.get('0x%08X' % addr, {}).get('callback_args', []):
+                    native.append({'type': 'int32_t', 'pointer': False, 'width': 4,
+                                   'const': spec_params[param_name(p)]})
                 continue
             if '(*' in p:
                 g.unbound.append('callback parameter ' + ' '.join(p.split()))
@@ -850,8 +862,12 @@ def run(args):
             scratch = r.randbytes(0x4000).translate(remap)
             vals = []
             for p in rec['native']:
-                if p['pointer']:
-                    vals.append(SCRATCH + 0x400 * len(vals))
+                if 'const' in p:
+                    vals.append(p['const'])
+                elif p['pointer']:
+                    # spec "pointer_offset": bytes past the scratch slot start, for a
+                    # pointer the native reads behind (a vector's count at entry - 4).
+                    vals.append(SCRATCH + 0x400 * len(vals) + spec.get('pointer_offset', {}).get(p.get('name'), 0))
                 elif p.get('index'):
                     vals.append(r.randrange(0, 8))
                 elif p.get('name') in spec.get('ranges', {}):
@@ -942,6 +958,10 @@ def run(args):
                     for na in direct:
                         hooks.append(uc.hook_add(UC_HOOK_CODE, on_direct, begin=na, end=na))
                     for t in traps:
+                        # A callback that names the function under test (a vector
+                        # delete releasing through itself) must not trap its entry.
+                        if t == addr:
+                            continue
                         if t in stub_of:
                             hooks.append(uc.hook_add(UC_HOOK_CODE, on_import, begin=stub_of[t], end=stub_of[t]))
                         else:

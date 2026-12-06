@@ -100,6 +100,13 @@ behaviour (stubbed) or whole-game state.
   that inclusive domain instead (the overlay menu row D3B198 below the end of
   the table 0x005CF734); a third element is the step, so one byte of a record
   varies (the walker type 0x24 and goods byte under 0x004CA9A0).
+- `"callback_args": ["name"]` passes a `"params"` callback address to the
+  native as a stack argument too (`__ehvec_dtor` takes its destructor); the
+  C receives a trap onto that address. Members of a function-pointer typedef
+  bind like `(*name)(...)` callbacks.
+- `"pointer_offset": {"name": BYTES}` moves a pointer argument past the start
+  of its scratch slot, for a native that reads behind it (a vector count at
+  `entry - 4`). `"bind"` structs are also bound behind nested pointers.
 - `"direct_args": {"0xCALLEE": [native_words, c_skip]}` compares the stack
   arguments of a stubbed direct callee: the first native_words on the native
   side against the C words after c_skip leading contexts (the x/y of the
