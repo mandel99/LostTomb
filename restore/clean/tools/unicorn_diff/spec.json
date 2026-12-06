@@ -32,6 +32,8 @@
   "0x00435D00": {"direct_args": {"0x004361A0": [4, 1], "0x00436180": [4, 1]}},
   "0x00435D60": {"direct_args": {"0x004361A0": [4, 1], "0x00436180": [4, 1], "0x00435DE0": [3, 1]}},
   "0x00432820": {"direct_args": {"0x0053F250": [3, 1]}},
+  "0x004E2B10": {"scratch": ["selection", "font", "glyph_map", "current_glyph", "roads"], "memory": {"0x00E950D4": [2, 3], "0x00605A3C": [0, 1]},
+                 "direct_args": {"0x00480180": [3, 1], "0x004802C0": [2, 1], "0x004E2970": {"native": [0], "c": [1]}}},
   "0x004CA9A0": {"scratch": ["graphics", "font", "glyph_map", "current_glyph"],
                  "fields": {"text_state": "0x00E20778", "text_selection": "0x00E20764"},
                  "memory": {"0x00D3B51C": [0, 32767], "0x00BCA2C4": [100, 101], "0x00B351A4": "0x00000005",

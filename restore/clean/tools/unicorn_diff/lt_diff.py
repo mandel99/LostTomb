@@ -86,6 +86,8 @@ def strip_comments(text):
 class Headers:
     def __init__(self):
         self.structs = {}      # name -> (body, header)
+        self.struct_defs = {}  # name -> every (body, header) that defines it
+        self.includes = {}     # header -> headers it includes
         self.protos = {}       # function name -> (prototype text, header)
         self.proto_by_header = {}  # (function name, header) -> prototype text
         self.steps = {}        # step enum name -> native address per member
@@ -95,6 +97,8 @@ class Headers:
             rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
             for m in re.finditer(r'typedef struct (\w+) \{(.*?)\n\} \1;', text, re.S):
                 self.structs.setdefault(m.group(1), (m.group(2), rel))
+                self.struct_defs.setdefault(m.group(1), []).append((m.group(2), rel))
+            self.includes[rel] = re.findall(r'#include\s+"([^"]+)"', text)
             for m in re.finditer(r'typedef\s+([\w\s\*]+?)\s*\(\s*\*\s*(\w+)\s*\)\s*\(([^;]*)\)\s*;', text):
                 self.fn_types.setdefault(m.group(2), (' '.join(m.group(1).split()), ' '.join(m.group(3).split())))
             for m in re.finditer(r'typedef enum (\w+) \{(.*?)\n\} \1;', text, re.S):
@@ -118,6 +122,23 @@ def direct_indexes(da, side):
     if isinstance(da, dict):
         return da[side]
     return range(da[0]) if side == 'native' else range(da[1], da[1] + da[0])
+
+
+def prefer_structs(headers, header):
+    """Resolve a struct name defined in several headers to the definition the
+    function's header reaches through its includes (an inactive header may
+    reuse a name)."""
+    seen, todo = set(), [header]
+    while todo:
+        h = todo.pop()
+        if h in seen:
+            continue
+        seen.add(h)
+        todo.extend(headers.includes.get(h, []))
+    for name, defs in headers.struct_defs.items():
+        if len(defs) > 1:
+            reach = [d for d in defs if d[1] in seen]
+            headers.structs[name] = reach[0] if reach else defs[0]
 
 
 def find_semicolon(body, pos):
@@ -436,6 +457,7 @@ def prepare(args):
         own = (e.get('header') or '').replace('game/include/', '')
         if (name, own) in headers.proto_by_header:
             proto = (headers.proto_by_header[(name, own)], own)
+        prefer_structs(headers, proto[1] if proto else own)
         record = {'address': '0x%08X' % addr, 'name': name, 'skip': None}
         meta.append(record)
         if not proto:

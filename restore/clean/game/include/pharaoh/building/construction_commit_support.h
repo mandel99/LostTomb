@@ -7,7 +7,7 @@
 
 typedef struct PharaohConstructionAccessWarnings {
     const uint32_t *editor_active,*warning_shown; /* 0x00605A3C 0x00E94E20 */
-    const int32_t *problem_messages;
+    const int32_t *problem_messages; /* 0x00E950D4 */
     PharaohCityWarningContext *warnings;
     PharaohRoadAccessContext *roads;
     const PharaohMapTerrainView *map;
