@@ -100,6 +100,10 @@ behaviour (stubbed) or whole-game state.
   that inclusive domain instead (the overlay menu row D3B198 below the end of
   the table 0x005CF734); a third element is the step, so one byte of a record
   varies (the walker type 0x24 and goods byte under 0x004CA9A0).
+- `"imports": {"GetForegroundWindow": 0}` names Win32 imports the C calls
+  directly, with their stdcall argument counts. The DLL's IAT slot shares the
+  stub of the native slot with the same name, so both sides record the call
+  and get the same model return (0x004CFFC0).
 - `"callback_args": ["name"]` passes a `"params"` callback address to the
   native as a stack argument too (`__ehvec_dtor` takes its destructor); the
   C receives a trap onto that address. Members of a function-pointer typedef

@@ -684,6 +684,33 @@ def load_pe(path):
     return data, base, size, hdr, secs, exports
 
 
+def pe_imports(img):
+    """Import-by-name IAT slots of a loaded image: {name: slot address}."""
+    data, base, _, _, secs, _ = img
+    opt = struct.unpack_from('<I', data, 0x3c)[0] + 24
+    def rva_off(rva):
+        for va, vs, raw, rs in secs:
+            if va - base <= rva < va - base + max(vs, rs):
+                return raw + rva - (va - base)
+    slots, idir = {}, struct.unpack_from('<I', data, opt + 96 + 8)[0]
+    o = rva_off(idir) if idir else None
+    while o is not None:
+        lookup, _, _, name_rva, iat = struct.unpack_from('<IIIII', data, o)
+        if not name_rva:
+            break
+        lo, i = rva_off(lookup or iat), 0
+        while True:
+            entry = struct.unpack_from('<I', data, lo + 4 * i)[0]
+            if not entry:
+                break
+            if not entry & 0x80000000:
+                no = rva_off(entry) + 2
+                slots.setdefault(data[no:data.index(b'\0', no)].decode(), base + iat + 4 * i)
+            i += 1
+        o += 20
+    return slots
+
+
 def native_abi(md, data, secs, starts, addr):
     i = bisect.bisect_right(starts, addr)
     end = starts[i] if i < len(starts) else addr + 0x2000
@@ -769,6 +796,7 @@ def run(args):
     iat_slots = [base + iat_rva + 4 * i for i in range(iat_size // 4)]
     stub_of = {slot: IMPORTS + 16 * i for i, slot in enumerate(iat_slots)}
     slot_of = {v: k for k, v in stub_of.items()}
+    exe_imports, dll_imports, dll_patch = pe_imports(exe), pe_imports(dll), {}
 
     def is_stack(v):
         return STACK <= v < STACK + 0x100000
@@ -801,6 +829,8 @@ def run(args):
         for slot, stub in stub_of.items():
             if slot in traps_now:
                 uc.mem_write(slot, stub.to_bytes(4, 'little'))
+        for slot, stub in dll_patch.items():
+            uc.mem_write(slot, stub.to_bytes(4, 'little'))
         return uc
     traps_now = set()
 
@@ -848,6 +878,14 @@ def run(args):
         for na in [a for a, t in traps.items() if t.get('id') is None and a in direct]:
             del traps[na]  # a step callee already stubbed as a direct callee
         spec = SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
+        # spec "imports": {"Name": stdcall_args} - a Win32 import the C calls
+        # directly; its DLL IAT slot shares the native slot's stub, so both
+        # sides record the same call and get the same model return.
+        dll_patch.clear(); spec_import_slots = set()
+        for nm, nargs in spec.get('imports', {}).items():
+            slot = exe_imports[nm]
+            traps[slot] = {'id': None, 'native': slot, 'args': nargs, 'ret': 4}
+            dll_patch[dll_imports[nm]] = stub_of[slot]; spec_import_slots.add(slot)
         traps_now.clear(); traps_now.update(t for t in traps if t in stub_of)
         shim = dll[5].get(rec['shim']); trap_addr = dll[5].get('lt_trap')
         nat, cee = machine(), machine()
@@ -935,7 +973,10 @@ def run(args):
                         slot = slot_of[a]; t = traps[slot]
                         sp = u.reg_read(UC_X86_REG_ESP)
                         stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(max(t['args'], NATIVE_ARGS))]
-                        calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
+                        if slot in spec_import_slots:
+                            calls.append((slot, stack[:t['args']], None))
+                        else:
+                            calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(slot))
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + 4 * t['args'])
@@ -1018,6 +1059,17 @@ def run(args):
                             u.reg_write(UC_X86_REG_EAX, model(na)); u.reg_write(UC_X86_REG_EDX_, 0)
                         u.reg_write(UC_X86_REG_ESP, sp + 4)
                         u.reg_write(UC_X86_REG_EIP, ret)
+                    def on_cimport(u, a, size, user, calls=calls):
+                        slot = slot_of[a]; t = traps[slot]
+                        sp = u.reg_read(UC_X86_REG_ESP)
+                        calls.append((slot, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                                             for i in range(t['args'])], None))
+                        ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        u.reg_write(UC_X86_REG_EAX, model(slot))
+                        u.reg_write(UC_X86_REG_ESP, sp + 4 + 4 * t['args'])
+                        u.reg_write(UC_X86_REG_EIP, ret)
+                    for slot in spec_import_slots:
+                        hooks.append(uc.hook_add(UC_HOOK_CODE, on_cimport, begin=stub_of[slot], end=stub_of[slot]))
                     native_of_c = {ca: na for na, ca in direct.items()}
                     for ca in native_of_c:
                         hooks.append(uc.hook_add(UC_HOOK_CODE, on_cdirect, begin=ca, end=ca))
