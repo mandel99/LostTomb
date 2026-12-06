@@ -1,5 +1,4 @@
 {
-  "0x00568EA2": "the C exit_import (native CALL [0x00604968], _aexit_rtn = 0x0056470F) and exit_core trap the same native target 0x0056470F, so the harness cannot tell the two callbacks apart; the call order message then exit matches",
   "0x00562D1D": "native enters on the caller's ZF (the CMP in 0x005675E8 for exponent 7FF); the harness enters with ZF unrelated to the EAX classification the C derives it from; the callers 0x00562D00 and 0x0051CAE0 are equal",
   "0x00567517": "CRT math error tail with EAX/ECX/EDX arguments and the caller's frame (saved control word at [ESP]); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
   "0x0056760B": "CRT math exit reached by JMP with ECX/EDX and the caller's frame ([ESP] control word, operand above); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
