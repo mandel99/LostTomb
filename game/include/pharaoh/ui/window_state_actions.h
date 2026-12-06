@@ -141,12 +141,17 @@ void pharaoh_window_sample_map_value(
 
 struct PharaohMenuBarFocusRecord;
 typedef struct PharaohMenuBarState {
-    const uint8_t *left_pressed; /* E38E03 */
-    const int32_t *hovered_header; /* 7056A8; not an item count */
-    uint8_t *current_window,*flag_de0,*flag_de1,*redraw_requested;
-    uint32_t *return_window,*selected_header,*hovered_item;
-    const struct PharaohMenuBarFocusRecord **active_header;
-    int32_t *refresh_mode;
+    const uint8_t *left_pressed;      /* 0x00E38E03 */
+    const int32_t *hovered_header;    /* 0x007056A8, not an item count */
+    uint8_t *current_window;          /* 0x00E38DDA */
+    uint8_t *flag_de0;                /* 0x00E38DE0 */
+    uint8_t *flag_de1;                /* 0x00E38DE1 */
+    uint8_t *redraw_requested;        /* 0x00E38DCA */
+    uint32_t *return_window;          /* 0x00705728 */
+    uint32_t *selected_header;        /* 0x00705730 */
+    uint32_t *hovered_item;           /* 0x0070572C */
+    const struct PharaohMenuBarFocusRecord **active_header; /* 0x00705724 */
+    int32_t *refresh_mode;            /* 0x00F53F74 */
 } PharaohMenuBarState;
 
 /* Complete native00426030/6090/60D0. Supply a relocated backing catalogue

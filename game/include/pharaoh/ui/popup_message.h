@@ -21,11 +21,13 @@ typedef struct PharaohPopupMessageOperations {
         int32_t count);                                                  /* 0x00425990 */
 } PharaohPopupMessageOperations;
 
+typedef void (*PharaohPopupCloseCallback)(void);
+
 typedef struct PharaohPopupMessageState {
     const int32_t *x, *y;                 /* 0x00705718/0x00705714 */
     const int32_t *text_id;               /* 0x00705710 */
     const int32_t *button_count;          /* 0x00705708 */
-    void (**on_close)(void);              /* 0x00705704 */
+    PharaohPopupCloseCallback *on_close;  /* 0x00705704 */
     const uint8_t *return_window;         /* 0x0070570C */
     PharaohImageButtonRecord *buttons;    /* 0x005C8168 */
     const int32_t *font_title, *font_normal; /* 0x00F56FB4/0x00F56F8C */

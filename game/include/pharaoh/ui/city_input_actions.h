@@ -40,16 +40,24 @@ void pharaoh_city_top_menu_help(const int32_t *hovered,
     const PharaohCityMessageQueueContext *messages,uint8_t *redraw);
 
 typedef struct PharaohCitySelectionContext {
-    uint8_t *current_window,*redraw;
-    const int32_t *construction_tool,*selected_grid,*cursor_x,*cursor_y,*grid_start;
-    const int32_t *direction_deltas; /* eight actual entries */
-    const int16_t *walker_heads;
-    const PharaohWalkerQueryRecord *walkers;
-    const PharaohTransportCursorGrid *legion_grid; /* same heads/walker pool */
-    const PharaohFormationCountRecord *formations; /* BCB9C8,50x144 */
-    int32_t *selected_legion; /*BCB9C0*/
-    int32_t *selected_warship,*warship_active; /*D05704/0C*/
-    int32_t *selected_transport,*transport_active; /*D05700/08*/
+    uint8_t *current_window;              /* 0x00E38DDA */
+    uint8_t *redraw;                      /* 0x00E38DCA */
+    const int32_t *construction_tool;     /* 0x006059E8 */
+    const int32_t *selected_grid;         /* 0x00BCA2C4 */
+    const int32_t *cursor_x;              /* 0x00BCA2C8 */
+    const int32_t *cursor_y;              /* 0x00BCA2CC */
+    const int32_t *grid_start;            /* 0x00BCA2D8 */
+    const int32_t *direction_deltas;      /* 0x005F80FC, eight entries */
+    const int16_t *walker_heads;          /* 0x00B350DC */
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    /* Passed only to the legion lookup 0x004B5520. */
+    const PharaohTransportCursorGrid *legion_grid; /* [scratch] */
+    const PharaohFormationCountRecord *formations; /* 0x00BCB9C8, 50 x 144 */
+    int32_t *selected_legion;             /* 0x00BCB9C0 */
+    int32_t *selected_warship;            /* 0x00D05704 */
+    int32_t *warship_active;              /* 0x00D0570C */
+    int32_t *selected_transport;          /* 0x00D05700 */
+    int32_t *transport_active;            /* 0x00D05708 */
 } PharaohCitySelectionContext;
 
 /* Complete0040B630/0040B6D0/0040B790. Borrow actual pools and shared fields.
