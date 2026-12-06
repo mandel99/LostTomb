@@ -115,34 +115,34 @@ void pharaoh_debug_walker_draw(const PharaohDebugWalkerContext *s)
     walker_number(c,*s->watched,sWalkerNo005F8ED0,8,panel_y+0xf4);
     walker_number(c,s->walkers[*s->watched].owner,sRuler005F8EC4,110,panel_y+0xf4);
     PharaohBitmapTextDrawState *const text = c->ui->drawing;
-    text->cursor_x = 0;
+    *text->cursor_x = 0;
     walker_number(c,s->walkers[*s->watched].cross_country_x,
         field005E0400,8,panel_y+0x10c);
     walker_number(c,s->walkers[*s->watched].cross_country_y,
-        field005F8EC0,text->cursor_x+8,panel_y+0x10c);
-    text->cursor_x = 0;
+        field005F8EC0,*text->cursor_x+8,panel_y+0x10c);
+    *text->cursor_x = 0;
     walker_number(c,s->walkers[*s->watched].x,field005E0400,100,panel_y+0x10c);
     walker_number(c,s->walkers[*s->watched].y,sMapXY005F8EB4,
-        text->cursor_x+100,panel_y+0x10c);
-    text->cursor_x = 0;
+        *text->cursor_x+100,panel_y+0x10c);
+    *text->cursor_x = 0;
     walker_number(c,(uint8_t)s->walkers[*s->watched].cross_country_x & 15,
         field005E0400,8,panel_y+0x124);
     walker_number(c,(uint8_t)s->walkers[*s->watched].cross_country_y & 15,
-        sXYBits005F8EA8,text->cursor_x+8,panel_y+0x124);
-    text->cursor_x = 0;
+        sXYBits005F8EA8,*text->cursor_x+8,panel_y+0x124);
+    *text->cursor_x = 0;
     walker_number(c,s->walkers[*s->watched].building_id,
         sAgentFor005F8E98,8,panel_y+0x130);
     walker_number(c,s->walkers[*s->watched].related_building_id_5c,
-        sImmigrantTo005F8E84,text->cursor_x+8,panel_y+0x130);
-    text->cursor_x = 0;
+        sImmigrantTo005F8E84,*text->cursor_x+8,panel_y+0x130);
+    *text->cursor_x = 0;
     walker_number(c,s->walkers[*s->watched].reserved_062[2],
         sPeople005F8E78,8,panel_y+0x13c);
     walker_number(c,s->walkers[*s->watched].is_ghost,
-        sGhost005F8E6C,text->cursor_x+8,panel_y+0x13c);
+        sGhost005F8E6C,*text->cursor_x+8,panel_y+0x13c);
     int32_t dockers = 0;
     for (int32_t i=1; i<2000; ++i)
         if (s->walkers[i].state == 1 && s->walkers[i].type == 38) ++dockers;
-    text->cursor_x = 0;
+    *text->cursor_x = 0;
     walker_number(c,dockers,sDockers005F8E60,8,panel_y+0x148);
 }
 
@@ -206,9 +206,8 @@ static const char city_text_005f8b54[] = ",  ";
 static void plain(const PharaohDebugInfoText *c,const char *text,
     int32_t x,int32_t y,int32_t font,uint32_t color)
 {
-    c->ui->drawing->font_id=(uint32_t)font;
     pharaoh_bitmap_text_draw_native(c->small_font,c->ui->drawing,
-        (const uint8_t *)text,x,y,(uint16_t)color);
+        (const uint8_t *)text,x,y,font,(uint16_t)color);
 }
 /* Native00534610. The house recalculation intentionally uses current_player
  * inside every active player row, exactly as the executable does. */
@@ -225,97 +224,97 @@ void pharaoh_debug_city_draw(const PharaohDebugCityContext *s)
     y = 0x5e;
     do {
       local_4 = 0xffff;
-      c->ui->drawing->cursor_x = 0;
+      *c->ui->drawing->cursor_x = 0;
       if (player->active == 1) {
         iVar1 = y + -0xe;
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         plain(c,city_text_005f8bc0,8,iVar1,(*c->small_image),0xffff);
-        number(c,player->population,'@',city_text_0057c048,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,
+        number(c,player->population,'@',city_text_0057c048,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        plain(c,city_text_005f8bb4,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff);
-        number(c,player->capacity,'@',city_text_0057c048,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,(*c->origin_x),
+        plain(c,city_text_005f8bb4,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff);
+        number(c,player->capacity,'@',city_text_0057c048,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,(*c->origin_x),
                    (*c->origin_y));
-        plain(c,city_text_005f8ba4,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff);
-        number(c,player->spare_capacity,'@',city_text_0057c048,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,
+        plain(c,city_text_005f8ba4,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff);
+        number(c,player->spare_capacity,'@',city_text_0057c048,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         plain(c,city_text_005f8b98,8,y,(*c->small_image),0xffff);
-        number(c,player->births,'@',city_text_0057c048,c->ui->drawing->cursor_x + 8,y,(*c->small_image),0xffff,
+        number(c,player->births,'@',city_text_0057c048,*c->ui->drawing->cursor_x + 8,y,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        plain(c,city_text_005f8b8c,c->ui->drawing->cursor_x + 8,y,(*c->small_image),0xffff);
-        number(c,player->deaths,'@',city_text_0057c048,c->ui->drawing->cursor_x + 8,y,(*c->small_image),0xffff,
+        plain(c,city_text_005f8b8c,*c->ui->drawing->cursor_x + 8,y,(*c->small_image),0xffff);
+        number(c,player->deaths,'@',city_text_0057c048,*c->ui->drawing->cursor_x + 8,y,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
         iVar1 = pharaoh_house_population_calculate_types(s->buildings,*s->highest_building,&s->players[*s->current_player].houses);
         if (iVar1 != player->population) {
           local_4 = 0xf800;
         }
-        plain(c,city_text_005f8b7c,c->ui->drawing->cursor_x + 8,y,(*c->small_image),(uint16_t)local_4);
-        number(c,iVar1,'@',city_text_0057c048,c->ui->drawing->cursor_x + 8,y,(*c->small_image),(uint16_t)local_4,
+        plain(c,city_text_005f8b7c,*c->ui->drawing->cursor_x + 8,y,(*c->small_image),(uint16_t)local_4);
+        number(c,iVar1,'@',city_text_0057c048,*c->ui->drawing->cursor_x + 8,y,(*c->small_image),(uint16_t)local_4,
                    (*c->origin_x),(*c->origin_y));
         iVar1 = y + 0xe;
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         plain(c,city_text_005f8b6c,8,iVar1,(*c->small_image),0xffff);
-        number(c,(*s->dock_count),'@',city_text_005f8b68,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,
+        number(c,(*s->dock_count),'@',city_text_005f8b68,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        plain(c,city_text_005f8b58,c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff);
+        plain(c,city_text_005f8b58,*c->ui->drawing->cursor_x + 8,iVar1,(*c->small_image),0xffff);
         local_4 = 0;
         do {
           number(c,s->players[*s->current_player].docks[local_4],'@'
-                     ,city_text_005f8b54,c->ui->drawing->cursor_x + 4,iVar1,(*c->small_image),0xffff,(*c->origin_x),
+                     ,city_text_005f8b54,*c->ui->drawing->cursor_x + 4,iVar1,(*c->small_image),0xffff,(*c->origin_x),
                      (*c->origin_y));
           local_4 = local_4 + 1;
         } while (local_4 < 10);
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         plain(c,city_text_005f8b40,8,y + 0x1c,(*c->small_image),0xffff);
         number(c,s->players[*s->current_player].wine_sources,'@',city_text_005f8b68,
-                   c->ui->drawing->cursor_x + 8,y + 0x1c,(*c->small_image),0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+                   *c->ui->drawing->cursor_x + 8,y + 0x1c,(*c->small_image),0xffff,(*c->origin_x),(*c->origin_y));
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->orientation),'@',city_text_005f8b30,8,y + 0x2a,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->map_style),'@',city_text_005f8b24,8,y + 0x38,(*c->small_image),0xffff,(*c->origin_x)
                    ,(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,s->players[*s->current_player].natives_restless,'@',
                    city_text_005f8b0c,8,y + 0x46,(*c->small_image),0xffff,(*c->origin_x),
                    (*c->origin_y));
         number(c,s->players[*s->current_player].mission,'@',
-                   city_text_005f8af8,c->ui->drawing->cursor_x + 0x6c,y + 0x46,(*c->small_image),0xffff,
+                   city_text_005f8af8,*c->ui->drawing->cursor_x + 0x6c,y + 0x46,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->was_in_int),'@',city_text_005f8aec,8,y + 0x54,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        number(c,(*s->was_in_set),'@',city_text_005f8ae0,c->ui->drawing->cursor_x + 0x6c,y + 0x54,(*c->small_image),
+        number(c,(*s->was_in_set),'@',city_text_005f8ae0,*c->ui->drawing->cursor_x + 0x6c,y + 0x54,(*c->small_image),
                    0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->alert_count),'@',city_text_005f8ad0,8,y + 0x62,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        number(c,(*s->last_alert),'@',city_text_005f8ab4,c->ui->drawing->cursor_x + 0x6c,y + 0x62,
+        number(c,(*s->last_alert),'@',city_text_005f8ab4,*c->ui->drawing->cursor_x + 0x6c,y + 0x62,
                    (*c->small_image),0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->removed_tiles),'@',city_text_005f8a94,8,y + 0x70,(*c->small_image),
                    0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->test1),'@',city_text_005f8a84,8,y + 0x7e,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        number(c,(*s->test2),'@',city_text_005f8a74,c->ui->drawing->cursor_x + 0x6c,y + 0x7e,(*c->small_image)
+        number(c,(*s->test2),'@',city_text_005f8a74,*c->ui->drawing->cursor_x + 0x6c,y + 0x7e,(*c->small_image)
                    ,0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->test3),'@',city_text_005f8a64,8,y + 0x8c,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        number(c,(*s->test4),'@',city_text_005f8a54,c->ui->drawing->cursor_x + 0x6c,y + 0x8c,(*c->small_image)
+        number(c,(*s->test4),'@',city_text_005f8a54,*c->ui->drawing->cursor_x + 0x6c,y + 0x8c,(*c->small_image)
                    ,0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->mouse_x),'@',city_text_005f8a48,8,y + 0x9a,(*c->small_image),0xffff,(*c->origin_x),
                    (*c->origin_y));
-        number(c,(*s->mouse_y),'@',city_text_005f8a3c,c->ui->drawing->cursor_x + 0x6c,y + 0x9a,(*c->small_image),0xffff,
+        number(c,(*s->mouse_y),'@',city_text_005f8a3c,*c->ui->drawing->cursor_x + 0x6c,y + 0x9a,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->mouse_movement),'@',city_text_005f8a2c,8,y + 0xa8,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
-        number(c,(*s->sidebar_x),'@',city_text_005f8a1c,c->ui->drawing->cursor_x + 0x6c,y + 0xa8,
+        number(c,(*s->sidebar_x),'@',city_text_005f8a1c,*c->ui->drawing->cursor_x + 0x6c,y + 0xa8,
                    (*c->small_image),0xffff,(*c->origin_x),(*c->origin_y));
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         number(c,(*s->building_in_progress),'@',city_text_005f8a04,8,y + 0xb6,(*c->small_image),0xffff,
                    (*c->origin_x),(*c->origin_y));
       }
@@ -381,9 +380,9 @@ static void building_drawnobuildinginfo(const PharaohDebugBuildingContext *s, in
     building_num(s, (*s->undo_count), " = undo_buildings", DebugColumnLeft, y + 220, DebugColorLabel);
     building_num(s, s->buildings[s->undo_ids[0]].state, " = alive", DebugColumnLeft, y + 240, DebugColorLabel);
     building_num(s, s->undo_buildings[0].state, " = alive", DebugColumnRight, y + 240, DebugColorLabel);
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     for (int32_t direction = 0; direction < 8; direction++) {
-        building_num(s, s->water_routing[(*s->selected_grid) + s->direction_deltas[direction]], ",", c->ui->drawing->cursor_x + 8, y + 260, DebugColorValue);
+        building_num(s, s->water_routing[(*s->selected_grid) + s->direction_deltas[direction]], ",", *c->ui->drawing->cursor_x + 8, y + 260, DebugColorValue);
     }
     building_num(s, (*s->redraw), " = redraw", DebugColumnRight, y + 280, DebugColorLabel);
 }
@@ -397,22 +396,22 @@ static void building_title(const PharaohDebugBuildingContext *s, const char *tex
 static void building_drawgoods(const PharaohDebugBuildingContext *s, const int16_t *inventory, int32_t y)
 {
     const PharaohDebugInfoText *const c = s->text;
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, inventory[0], " ,", DebugColumnLeft, y, DebugColorValue);
-    building_num(s, inventory[9], " ,", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
-    building_num(s, inventory[11], " ,", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
-    building_num(s, inventory[10], " ,", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
-    building_num(s, inventory[8], " goods", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+    building_num(s, inventory[9], " ,", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+    building_num(s, inventory[11], " ,", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+    building_num(s, inventory[10], " ,", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+    building_num(s, inventory[8], " goods", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
 }
 
 static void building_drawentertainmentinfo(const PharaohDebugBuildingContext *s, const PharaohDebugBuilding *b, int32_t y)
 {
     const PharaohDebugInfoText *const c = s->text;
     building_num(s, b->data.entertainment.numShows, " shows", DebugColumnLeft, y, DebugColorValue);
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, b->data.entertainment.showDaysLeft[0], ", ", DebugColumnRightWide, y, DebugColorValue);
-    building_num(s, b->data.entertainment.showDaysLeft[1], "  ", c->ui->drawing->cursor_x + DebugColumnRightWide, y, DebugColorValue);
-    building_num(s, b->data.entertainment.showDaysLeft[2], "  ", c->ui->drawing->cursor_x + DebugColumnRightWide, y, DebugColorValue);
+    building_num(s, b->data.entertainment.showDaysLeft[1], "  ", *c->ui->drawing->cursor_x + DebugColumnRightWide, y, DebugColorValue);
+    building_num(s, b->data.entertainment.showDaysLeft[2], "  ", *c->ui->drawing->cursor_x + DebugColumnRightWide, y, DebugColorValue);
 }
 
 static void building_drawhouseinfo(const PharaohDebugBuildingContext *s, const PharaohDebugBuilding *b, int32_t y)
@@ -420,15 +419,15 @@ static void building_drawhouseinfo(const PharaohDebugBuildingContext *s, const P
     const PharaohDebugInfoText *const c = s->text;
     const PharaohDebugBuildingHouse *house = &b->data.house;
     int32_t servicesY = y + 192;
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, house->juggler, "th", DebugColumnLeft, servicesY, DebugColorValue);
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, house->musician, ",", DebugHouseColumn2, servicesY, DebugColorValue);
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, house->dancer, " ", DebugColumnRight, servicesY, DebugColorValue);
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, house->senet, "hi", DebugHouseColumn4, servicesY, DebugColorValue);
-    c->ui->drawing->cursor_x = 0;
+    *c->ui->drawing->cursor_x = 0;
     building_num(s, house->zoo, "hi", DebugHouseColumn5, servicesY, DebugColorValue);
     int32_t levelsY = y + 240;
     building_num(s, house->entertainment, " en", DebugColumnLeft, levelsY, DebugColorValue);
@@ -447,22 +446,22 @@ static void building_drawbuildingstock(const PharaohDebugBuildingContext *s, con
 {
     const PharaohDebugInfoText *const c = s->text;
     if (b->type == 90) {
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         building_label(s, "aqua links", DebugColumnLeft, y, DebugColorValue);
         for (int32_t i = 0; i < (int32_t) (sizeof(b->data.waterLift.aqueductLinks) / sizeof(b->data.waterLift.aqueductLinks[0])); i++) {
-            building_num(s, b->data.waterLift.aqueductLinks[i], " ", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+            building_num(s, b->data.waterLift.aqueductLinks[i], " ", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
         }
     } else if (b->type == 71 || b->type == 191) {
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         building_label(s, "food", DebugColumnLeft, y, DebugColorValue);
         for (int32_t i = 0; i < 7; i++) {
-            building_num(s, b->data.granary.resourceStored[i], " ", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
-            c->ui->drawing->cursor_x = c->ui->drawing->cursor_x - 4;
+            building_num(s, b->data.granary.resourceStored[i], " ", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+            *c->ui->drawing->cursor_x = *c->ui->drawing->cursor_x - 4;
         }
     } else if (building_showsrawmaterials(b->type)) {
-        c->ui->drawing->cursor_x = 0;
+        *c->ui->drawing->cursor_x = 0;
         building_label(s, "raw_materials", DebugColumnLeft, y, DebugColorValue);
-        building_num(s, b->loadsStored, " ", c->ui->drawing->cursor_x + 8, y, DebugColorValue);
+        building_num(s, b->loadsStored, " ", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
     }
 }
 

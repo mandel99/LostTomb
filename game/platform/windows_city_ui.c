@@ -382,7 +382,7 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
         const PharaohBitmapFont *const f=pharaoh_windows_startup_host_native_font(h,634+i);
         if(f==NULL || f->first_image==0) return NULL;
         u->fonts[i]=*f;
-        u->glyph=(PharaohImageGlyphDrawBinding){images,&h->text_input.drawing.color};
+        u->glyph=(PharaohImageGlyphDrawBinding){images,h->text_input.drawing.color};
         pharaoh_image_bind_bitmap_font(&u->fonts[i],&u->glyph);
     }
     u->layout_text=(PharaohUiLayoutTextContext){&h->text_selection,&u->fonts[1],
@@ -395,7 +395,7 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
     u->text=(PharaohUiTextLayoutContext){&u->layout_context,&u->highlight,
         window,&u->window_seven_key,&h->text_selection,&h->text_input.drawing,
         pharaoh_bitmap_native_glyph_map(),&h->text_selection.current,
-        &h->bitmap_center_offset,&h->text_input.drawing.reset_flag,h->bitmap_text_buffers};
+        &h->bitmap_center_offset,h->text_input.drawing.reset_flag,h->bitmap_text_buffers};
     u->chrome=(PharaohCityChromeDrawContext){
         .images=images,.text=&u->text,.fonts=u->fonts,.font_count=8,
         .screen_width=&h->graphics.render_width,.header_image_base=&groups[390],
@@ -505,7 +505,7 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
     PharaohImageDrawContext *const im=u->images;
     PharaohBuildingInfoLiveContext *const info=&u->info;
     info->display_mode=&h->settings.display_mode;
-    info->text_width=&h->text_input.drawing.cursor_x;
+    info->text_width=h->text_input.drawing.cursor_x;
     info->button_parameter=&h->button_parameter;
     info->focus_primary=&u->info_focus_primary;
     info->focus_secondary=&u->info_focus_secondary;
@@ -534,7 +534,7 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
     scene->text_metrics->borrowed_line_buffer=(uint8_t *)(void *)(h->bitmap_text_buffers+356);
     u->info_wrapped=(PharaohBitmapWrappedNativeContext){&u->fonts[1],&h->text_input.drawing,
         scene->text_metrics,(uint8_t *)(void *)(h->bitmap_text_buffers+356),
-        &scene->text_metrics->maximum_line_width,(uint32_t)*info->font_black};
+        &scene->text_metrics->maximum_line_width};
     u->info_catalog=(PharaohBitmapTextCatalogWrappedNativeContext){&h->text_selection,
         &u->info_wrapped,&h->text_selection.current};
     const PharaohScenarioPlayerRuntime *const player=
@@ -1341,8 +1341,7 @@ static void window_string(void *p,const uint8_t *text,int32_t x,int32_t y,int32_
     struct PharaohWindowsCityUi *u=p;
     const PharaohBitmapFont *const f=font(u,id);
     if(f==NULL||text==NULL) return;
-    u->text.drawing->font_id=(uint32_t)id;
-    pharaoh_bitmap_text_draw_native(f,u->text.drawing,text,x,y,color);
+    pharaoh_bitmap_text_draw_native(f,u->text.drawing,text,x,y,id,color);
 }
 /* Native 0x004D6480 over the build popup's layout context (the same native
    layout, highlight and label strip globals). */
@@ -1411,7 +1410,7 @@ static void popup_catalog_centered(void *p,int32_t group,int32_t entry,int32_t x
     const PharaohBitmapTextCenteredNativeContext drawing={f,&h->text_input.drawing,
         u->text.glyph_map,&h->bitmap_center_offset};
     const PharaohBitmapTextCatalogCenteredNativeContext catalog={&h->text_selection,&drawing,
-        &h->text_selection.current,&h->text_input.drawing.reset_flag};
+        &h->text_selection.current,h->text_input.drawing.reset_flag};
     pharaoh_bitmap_text_draw_catalog_centered_native(&catalog,group,entry,x,y,width,id,color);
 }
 static void popup_catalog_wrapped(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
@@ -1421,10 +1420,10 @@ static void popup_catalog_wrapped(void *p,int32_t group,int32_t entry,int32_t x,
     const PharaohBitmapFont *const f=font(u,id);
     if(f==NULL) return;
     PharaohBitmapWrappedNativeContext drawing=u->info_wrapped;
-    drawing.font=f;drawing.font_id=(uint32_t)id;
+    drawing.font=f;
     const PharaohBitmapTextCatalogWrappedNativeContext catalog={&u->host->text_selection,
         &drawing,&u->host->text_selection.current};
-    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,x,y,width,color);
+    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,x,y,width,id,color);
 }
 static int32_t popup_entry_width(void *p,int32_t group,int32_t entry,int32_t id)
 {

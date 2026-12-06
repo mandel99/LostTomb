@@ -64,6 +64,7 @@ void pharaoh_ui_name_entry_panel(const PharaohWindowExtensionsLive *c)
     centered(p,0xd,8,OX+145,OY+256,180,N,selected?0xf800:0);
     pharaoh_info_layout_draw_inner_panel(p->layout,OX+160,OY+208,20,2,OX,OY);
     pharaoh_text_cursor_reset(c->text_input);
-    pharaoh_bitmap_text_draw_native(font(p,*p->font_white),c->bitmap_text,c->name,OX+176,OY+216,0);
+    pharaoh_bitmap_text_draw_native(font(p,*p->font_white),c->bitmap_text,c->name,OX+176,OY+216,
+        *p->font_white,0);
     c->draw_caret(OX+176,OY+217,0xffff);
 }

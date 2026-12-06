@@ -23,7 +23,7 @@ void pharaoh_bitmap_draw_relative_text(const PharaohRelativeDrawBindings *c,cons
     int32_t y = (int32_t)((uint32_t)rect[1]+(uint32_t)*c->origin_y+(uint32_t)dy);
     int32_t x = (int32_t)((uint32_t)rect[0]+(uint32_t)*c->origin_x+(uint32_t)dx);
     const PharaohBitmapFont *font = c->select_font(font_id);
-    pharaoh_bitmap_text_draw_native(font,c->draw_state,text,x,y,color);
+    pharaoh_bitmap_text_draw_native(font,c->draw_state,text,x,y,font_id,color);
 }
 
 /* 0x004CD2E0 */

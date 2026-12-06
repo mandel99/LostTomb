@@ -237,8 +237,11 @@ class Generator:
     counter = 0
     fn_counter = 0
 
-    def __init__(self, headers, overrides=None, scratch=None, bind=None):
+    def __init__(self, headers, overrides=None, scratch=None, bind=None, host=None):
         self.h = headers
+        # spec "host": C-only adapter callbacks (a font lookup by native id)
+        # with no native call; they return the scratch area and are not compared.
+        self.host = set(host or [])
         self.overrides = overrides or {}  # spec "fields": field name -> native address
         # spec "scratch": unbound context pointers that only a stubbed direct
         # callee receives; they point at zeroed memory instead of skipping.
@@ -351,6 +354,14 @@ class Generator:
                 # A data field never lives in .text (0x00401000-0x0056E24D):
                 # an address there names the code that reads the field.
                 addrs = [a for a in addrs if not TEXT_START <= a < TEXT_END]
+            if fp and fp.group(2) in self.host:
+                Generator.fn_counter += 1
+                fn = 'lt_h%d' % Generator.fn_counter
+                ret = fp.group(1).strip()
+                body = '' if ret == 'void' else 'return (%s)(uintptr_t)lt_scratch;' % ret
+                self.statics.append('static %s %s() { %s }' % (ret, fn, body))
+                inits.append('.%s = (void *)%s' % (fp.group(2), fn))
+                continue
             if fp:
                 inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
                 continue
@@ -448,6 +459,11 @@ def function_entries(args):
         header = SPEC.get(a.upper().replace('0X', '0x'), {}).get('header')
         if e and not e.get('header') and header:
             e = dict(e, header=header)
+        # spec "callees": tail-jump targets the evidence does not list as calls
+        # (the thunk 0x004CC350 is a bare jmp); they are stubbed like callees.
+        extra = SPEC.get(a.upper().replace('0X', '0x'), {}).get('callees')
+        if e and extra:
+            e = dict(e, native_callees=list(e.get('native_callees', [])) + extra)
         if e and e.get('header'):
             out.append(e)
     return out
@@ -479,7 +495,8 @@ def prepare(args):
         ret, params = m.group(1).strip(), m.group(2)
         g = Generator(headers, SPEC.get('0x%08X' % addr, {}).get('fields'),
                       SPEC.get('0x%08X' % addr, {}).get('scratch'),
-                      SPEC.get('0x%08X' % addr, {}).get('bind'))
+                      SPEC.get('0x%08X' % addr, {}).get('bind'),
+                      SPEC.get('0x%08X' % addr, {}).get('host'))
         call_args, native = [], []
         # spec "context": a struct name for a `void *` parameter that is really
         # that bound context (table entries such as the house evolve functions).

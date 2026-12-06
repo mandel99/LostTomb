@@ -7,29 +7,44 @@
 
 enum { PHARAOH_TEXT_INPUT_FIELD_SLOTS = 20 };
 
-typedef struct PharaohTextInputField {
-    char *text_buffer;
-    int32_t max_length;
-    int32_t width;
-    uint8_t restrict_punctuation;
-    uint32_t font_id;
-} PharaohTextInputField;
-
+/* The native text-input globals: one parallel array per field property,
+   indexed by field id. Each member points at the actual global. */
 typedef struct PharaohTextInputState {
-    PharaohTextInputField fields[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
-    int32_t cursor_positions[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
-    int32_t text_lengths[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
-    int32_t active_field;
-    uint8_t insert_mode;
-    int32_t return_pressed;
+    char **text_buffers;               /* 0x00E2079C */
+    int32_t *max_lengths;              /* 0x00E208F0 */
+    int32_t *widths;                   /* 0x00E20850 */
+    uint8_t *restrict_punctuation;     /* 0x00E2083C */
+    uint32_t *font_ids;                /* 0x00E20940 */
+    int32_t *cursor_positions;         /* 0x00E207EC */
+    int32_t *text_lengths;             /* 0x00E208A0 */
+    int32_t *active_field;             /* 0x00E20990 */
+    uint8_t *insert_mode;              /* 0x00E2079B */
+    int32_t *return_pressed;           /* 0x00E20998 */
+    int32_t *capture_limit_state;      /* 0x00E20994 */
     PharaohBitmapTextDrawState drawing; /* actual shared cursor/anchor globals */
-    int32_t capture_limit_state;
+    /* adapter: the font object of a native font id */
     const PharaohBitmapFont *(*resolve_font)(void *user_data, uint32_t font_id);
     void *font_user_data;
 } PharaohTextInputState;
 
-/* Bind the renderer to these actual native cursor positions and active slot. */
-void pharaoh_text_input_bind_drawing(PharaohTextInputState *state);
+/* C storage of the globals above, for hosts without the native image. */
+typedef struct PharaohTextInputGlobals {
+    char *text_buffers[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    int32_t max_lengths[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    int32_t widths[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    uint8_t restrict_punctuation[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    uint32_t font_ids[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    int32_t cursor_positions[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    int32_t text_lengths[PHARAOH_TEXT_INPUT_FIELD_SLOTS];
+    int32_t active_field;
+    uint8_t insert_mode;
+    int32_t return_pressed, capture_limit_state;
+} PharaohTextInputGlobals;
+
+/* Point state at globals and bind the renderer to the actual cursor
+   positions and active slot. */
+void pharaoh_text_input_bind_drawing(PharaohTextInputState *state,
+    PharaohTextInputGlobals *globals);
 
 void pharaoh_text_input_field_initialize(PharaohTextInputState *state,
     int32_t field_id, char *text_buffer, int32_t max_length, int32_t width,

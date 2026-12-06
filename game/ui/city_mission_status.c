@@ -38,9 +38,8 @@ static void number(const PharaohCityMissionStatusContext *c, int32_t font,
 static void text(const PharaohCityMissionStatusContext *c,
     const char *value, int32_t x, int32_t y, uint16_t color)
 {
-    c->text->drawing->font_id = (uint32_t)*c->small_font_id;
     pharaoh_bitmap_text_draw_native(c->small_font, c->text->drawing,
-        (const uint8_t *)value, x, y, color);
+        (const uint8_t *)value, x, y, (int32_t)*c->small_font_id, color);
 }
 
 static int32_t months_left(const PharaohCityMissionStatusContext *c,
@@ -61,7 +60,7 @@ void pharaoh_city_draw_mission_status(const PharaohCityMissionStatusContext *c)
         const int32_t entry = *c->tomb_placement_006de514 != 0 ? 6 : 5;
         const uint16_t color = *c->pixel_mode_00e92dfc == 2 ?
             UINT16_C(0xff3a) : UINT16_C(0x7f9a);
-        drawing->cursor_x = 0;
+        *drawing->cursor_x = 0;
         label(c, *c->small_font_id, 6, entry, 8, 47, 0);
         label(c, font, 6, entry, 7, 46, color);
     } else if (*c->campaign_gate_00784b60 == 0) {
@@ -75,28 +74,28 @@ void pharaoh_city_draw_mission_status(const PharaohCityMissionStatusContext *c)
             font = *c->small_font_id;
             for (int32_t x = 7; x < 9; ++x) {
                 for (int32_t y = 45; y < 49; y += 2) {
-                    drawing->cursor_x = 0;
+                    *drawing->cursor_x = 0;
                     label(c, font, 6, 2, x, y, 0);
-                    number(c, font, months, " ", add(drawing->cursor_x, x), y, 0);
+                    number(c, font, months, " ", add(*drawing->cursor_x, x), y, 0);
                 }
             }
-            drawing->cursor_x = 0;
+            *drawing->cursor_x = 0;
             label(c, font, 6, 2, 7, 46, 0xf800);
-            number(c, font, months, " ", add(drawing->cursor_x, 7), 46, 0xf800);
+            number(c, font, months, " ", add(*drawing->cursor_x, 7), 46, 0xf800);
         } else if (*c->survival_limit_00784c50 != 0) {
             const int32_t months = months_left(c, *c->base_year_0078d7b8);
             pharaoh_graphics_and_rect(c->graphics, 1, 42, 200, 18, 0x1fe3);
-            drawing->cursor_x = 0;
+            *drawing->cursor_x = 0;
             label(c, *c->small_font_id, 6, 3, 2, 46, 0xf800);
             number(c, *c->small_font_id, months, " ",
-                add(drawing->cursor_x, 2), 46, 0xf800);
+                add(*drawing->cursor_x, 2), 46, 0xf800);
         }
     }
-    drawing->cursor_x = 0;
+    *drawing->cursor_x = 0;
     pharaoh_actor_walking_no_operation();
     pharaoh_actor_walking_no_operation();
     if (*c->allow_all_00605a0c == 1) {
-        text(c, "Allow All ", add(drawing->cursor_x, 10), 61, 0xffff);
+        text(c, "Allow All ", add(*drawing->cursor_x, 10), 61, 0xffff);
     }
     if (*c->debug_stats_00f53f70 != 0) {
         number(c, *c->small_font_id, player_word(c, 0x10),
@@ -108,9 +107,9 @@ void pharaoh_city_draw_mission_status(const PharaohCityMissionStatusContext *c)
         number(c, *c->small_font_id, player_word(c, 0x46a8),
             " Max prosperity", 1, 101, 0xffff);
     }
-    const int32_t saved_cursor = drawing->cursor_x;
+    const int32_t saved_cursor = *drawing->cursor_x;
     if (*c->event_kind_00605a00 != 0) {
-        drawing->cursor_x = 0;
+        *drawing->cursor_x = 0;
         label(c, *c->small_font_id, 157, *c->event_id_00605a08, 0, 121, 0xffff);
         const char *message = NULL;
         switch (*c->event_kind_00605a00) {
@@ -120,12 +119,12 @@ void pharaoh_city_draw_mission_status(const PharaohCityMissionStatusContext *c)
         case 4: message = "Minor Bad"; break;
         default: break;
         }
-        if (message != NULL) text(c, message, add(drawing->cursor_x, 1), 121, 0xffff);
-        text(c, "Event", drawing->cursor_x, 101, 0xffff);
+        if (message != NULL) text(c, message, add(*drawing->cursor_x, 1), 121, 0xffff);
+        text(c, "Event", *drawing->cursor_x, 101, 0xffff);
         number(c, *c->small_font_id, *c->event_level_00605a04,
-            "Level", add(drawing->cursor_x, 2), 121, 0xffff);
+            "Level", add(*drawing->cursor_x, 2), 121, 0xffff);
     }
-    drawing->cursor_x = saved_cursor;
+    *drawing->cursor_x = saved_cursor;
     if (*c->paused_00e38e60 != 0) {
         const int32_t left = sub(pharaoh_city_view_get_viewport_width_pixels(
             c->view), 448) / 2;

@@ -18,7 +18,7 @@ static void enter_dialog(PharaohLoadSaveActionsState *state, uint8_t mode)
     /* 004CDFF0 ignores the supplied pattern; it rebuilds it and publishes
        the native family-directory output again before scanning. */
     pharaoh_file_selector_initialize(state->selector, 0);
-    state->text_input->return_pressed = 0;
+    *state->text_input->return_pressed = 0;
     *state->current_screen = 13;
     *state->return_screen = 1;
     *state->dialog_mode = mode;

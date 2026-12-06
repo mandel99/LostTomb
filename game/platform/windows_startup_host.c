@@ -650,7 +650,7 @@ static void draw_font_glyph(void *data, uint32_t image, int32_t x,
 {
     PharaohWindowsStartupHost *const host=data;
     if(host->game_image_draw!=NULL) {
-        host->text_input.drawing.color=color;
+        *host->text_input.drawing.color=color;
         (void)pharaoh_image_draw(host->game_image_draw,(int32_t)image,x,y);
         return;
     }
@@ -664,10 +664,10 @@ static void draw_rich_text_image(void *data, uint32_t image, int32_t x, int32_t 
 {
     PharaohWindowsStartupHost *const host=data;
     if(host->game_image_draw!=NULL) {
-        const uint16_t color=host->text_input.drawing.color;
-        host->text_input.drawing.color=0;
+        const uint16_t color=*host->text_input.drawing.color;
+        *host->text_input.drawing.color=0;
         (void)pharaoh_image_draw(host->game_image_draw,(int32_t)image,x,y);
-        host->text_input.drawing.color=color;
+        *host->text_input.drawing.color=color;
         return;
     }
     draw_loading_sprite(data,image,x,y);
@@ -696,9 +696,9 @@ static const PharaohBitmapFont *native_font_view(PharaohWindowsStartupHost *host
     font->user_data = host;
     font->current_glyph = &host->bitmap_current_glyph;
     font->draw_glyph = draw_font_glyph;
-    host->text_input.drawing.font_id_small = menu_group_image(host, 634);
-    host->text_input.drawing.font_id_large_a = menu_group_image(host, 640);
-    host->text_input.drawing.font_id_large_b = menu_group_image(host, 641);
+    host->text_draw_globals.font_id_small = menu_group_image(host, 634);
+    host->text_draw_globals.font_id_large_a = menu_group_image(host, 640);
+    host->text_draw_globals.font_id_large_b = menu_group_image(host, 641);
     return font;
 }
 
@@ -745,7 +745,7 @@ static void draw_menu_language(void *data, int32_t group, int32_t entry,
     };
     const PharaohBitmapTextCatalogCenteredNativeContext catalog = {
         &host->text_selection, &drawing, &host->text_selection.current,
-        &host->text_input.drawing.reset_flag
+        host->text_input.drawing.reset_flag
     };
     pharaoh_bitmap_text_draw_catalog_centered_native(&catalog, group, entry,
         x, y, width, (int32_t)font->first_image, (uint16_t)color);
@@ -871,9 +871,9 @@ static void high_score_draw_text(void *data, const char *text,
     PharaohWindowsStartupHost *const host = data;
     const PharaohBitmapFont *const font = native_font_view(host, tag);
     if (text == NULL || font == NULL || font->first_image == 0) return;
-    host->text_input.drawing.font_id = font->first_image;
     pharaoh_bitmap_text_draw_native(font, &host->text_input.drawing,
-        (const uint8_t *)text, x, y, (uint16_t)color);
+        (const uint8_t *)text, x, y, (int32_t)font->first_image,
+        (uint16_t)color);
 }
 
 static void high_score_draw_centered_text(void *data, const char *text,
@@ -2266,7 +2266,10 @@ PharaohApplicationConfigurationResult pharaoh_windows_startup_host_load(
     PharaohWindowsStartupHost *host)
 {
     memset(host, 0, sizeof(*host));
-    pharaoh_text_input_bind_drawing(&host->text_input);
+    pharaoh_bitmap_text_draw_state_bind(&host->text_input.drawing,
+        &host->text_draw_globals);
+    pharaoh_text_input_bind_drawing(&host->text_input,
+        &host->text_input_globals);
     host->text_input.drawing.current_glyph = &host->bitmap_current_glyph;
     host->text_input.drawing.encoded_text_00e34338 = host->bitmap_text_buffers + 256;
     host->text_input.resolve_font = resolve_native_font;

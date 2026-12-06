@@ -126,11 +126,11 @@ void pharaoh_info_ui_draw_multiline(const PharaohInfoLayoutDrawContext *c,
     }
     pharaoh_ui_layout_highlight(c->highlight,1,x,y,width,24,relative_x,relative_y,origin_x,origin_y);
     PharaohBitmapWrappedNativeContext drawing=*wrapped->drawing;
-    drawing.font=font;drawing.font_id=(uint32_t)font_id;
+    drawing.font=font;
     PharaohBitmapTextCatalogWrappedNativeContext catalog=*wrapped;
     catalog.drawing=&drawing;
     pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,
-        add32(relative_x,origin_x),add32(relative_y,origin_y),width,color);
+        add32(relative_x,origin_x),add32(relative_y,origin_y),width,font_id,color);
 }
 
 /* Whole4CCC30; singular is exactly+1/-1 and native NEG wraps for INT_MIN. */
@@ -139,13 +139,13 @@ void pharaoh_info_text_draw_amount(const PharaohUiTextLayoutContext *c,
     int32_t value,int32_t x,int32_t y,int32_t font_id,uint16_t color)
 {
     const int32_t plural=value==1||value==-1?0:1;
-    c->drawing->cursor_x=0;
+    *c->drawing->cursor_x=0;
     const char prefix=value<0?'-':' ';
     if(value<0)value=signed_bits(0u-(uint32_t)value);
     pharaoh_bitmap_text_draw_number_native(font,c->drawing,c->number_text,value,prefix,
         suffix,x,y,font_id,color);
     pharaoh_bitmap_text_draw_selection_native(font,c->drawing,c->selection,group,
-        add32(entry,plural),add32(c->drawing->cursor_x,x),y,font_id,color);
+        add32(entry,plural),add32(*c->drawing->cursor_x,x),y,font_id,color);
 }
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,granary_resource_stored)==0x56,

@@ -144,6 +144,8 @@ typedef struct PharaohWindowsStartupHost {
     void (*open_main_menu)(void *user_data);
     void *open_main_menu_user;
     PharaohTextInputState text_input;
+    PharaohTextInputGlobals text_input_globals;
+    PharaohBitmapTextDrawGlobals text_draw_globals; /* text_input.drawing */
     PharaohBitmapFont bitmap_fonts[8];
     int32_t bitmap_center_offset;
     /* Native number[256], encoded[100], wrapped-line[200], in address order. */

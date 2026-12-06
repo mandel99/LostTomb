@@ -685,15 +685,15 @@ static void house_label(const PharaohInfoHouseContentContext *c,int32_t group,
 static void house_raw(const PharaohInfoHouseContentContext *c,const uint8_t *text,int32_t x,int32_t y)
 {
     const PharaohStorageInfoDrawContext *d=c->walkers->content->drawing;
-    d->text->drawing->font_id=(uint32_t)*d->ui->font_black;
-    pharaoh_bitmap_text_draw_native(d->font_black,d->text->drawing,text,x,y,0);
+    pharaoh_bitmap_text_draw_native(d->font_black,d->text->drawing,text,x,y,
+        *d->ui->font_black,0);
 }
 static void house_needed_goods(const PharaohInfoHouseContentContext *c,
     const int32_t counts[16],int32_t count,int32_t imports)
 {
     const PharaohInfoContentDrawContext *a=c->walkers->content;
     PharaohBuildingInfoLiveContext *u=ui(a);
-    int32_t *const advance=&a->drawing->text->drawing->cursor_y;
+    int32_t *const advance=a->drawing->text->drawing->cursor_y;
     const int32_t first_y=*advance;int32_t drawn=0;
     for(int32_t i=0;i<16;++i)if(counts[i]) {
         int32_t line=imports?first_y:*advance;
@@ -714,16 +714,16 @@ static void house_evolve_goods(const PharaohInfoHouseContentContext *c,int32_t i
     else if(count==0){count=1;counts[0]=1;}
     const PharaohInfoContentDrawContext *a=c->walkers->content;
     PharaohBuildingInfoLiveContext *u=ui(a);
-    *u->text_width=0;a->drawing->text->drawing->cursor_y=0;
+    *u->text_width=0;*a->drawing->text->drawing->cursor_y=0;
     description(a,127,c->houses[u->window->building_id].evolve_text+40,u->window->y+36);
-    a->drawing->text->drawing->cursor_y=add32(a->drawing->text->drawing->cursor_y,16);
+    *a->drawing->text->drawing->cursor_y=add32(*a->drawing->text->drawing->cursor_y,16);
     *u->text_width=0;house_needed_goods(c,counts,count,imports);
 }
 static void house_worst(const PharaohInfoHouseContentContext *c)
 {
     const PharaohInfoContentDrawContext *a=c->walkers->content;
     PharaohBuildingInfoLiveContext *u=ui(a);const PharaohBuildingInfoLiveState *w=u->window;
-    *u->text_width=0;a->drawing->text->drawing->cursor_y=0;
+    *u->text_width=0;*a->drawing->text->drawing->cursor_y=0;
     house_label(c,127,c->houses[w->building_id].evolve_text+40,w->x+32,w->y+36,0);
     const PharaohBuildingTypeRecord *worst=&u->buildings[w->worst_desirability_building];
     const int32_t vacant=worst->building_type==10&&worst->house_population==0;

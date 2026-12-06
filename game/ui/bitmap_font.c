@@ -27,6 +27,32 @@ static const uint8_t native_glyph_map[256] = {
     0x00, 0x66, 0x5f, 0x5e, 0x60, 0x60, 0x5d, 0x00, 0x86, 0x63, 0x62, 0x64, 0x61, 0x19, 0x00, 0x19,
 };
 
+void pharaoh_bitmap_text_draw_state_bind(PharaohBitmapTextDrawState *state,
+    PharaohBitmapTextDrawGlobals *globals)
+{
+    state->cursor_x = &globals->cursor_x;
+    state->cursor_y = &globals->cursor_y;
+    state->encoded_character_index = &globals->encoded_character_index;
+    state->hash_mode = &globals->hash_mode;
+    state->character_index = &globals->character_index;
+    state->anchor_captured = &globals->anchor_captured;
+    state->anchor_advance = &globals->anchor_advance;
+    state->anchor_x = &globals->anchor_x;
+    state->anchor_y = &globals->anchor_y;
+    state->previous_space = &globals->previous_space;
+    state->duplicate_space = &globals->duplicate_space;
+    state->outline = &globals->outline;
+    state->vertical_shadow = &globals->vertical_shadow;
+    state->diagonal_shadow = &globals->diagonal_shadow;
+    state->current_glyph = &globals->current_glyph;
+    state->color = &globals->color;
+    state->reset_flag = &globals->reset_flag;
+    state->font_id_large_a = &globals->font_id_large_a;
+    state->font_id_large_b = &globals->font_id_large_b;
+    state->font_id_small = &globals->font_id_small;
+    state->baseline = &globals->baseline;
+}
+
 const uint8_t *pharaoh_bitmap_native_glyph_map(void)
 {
     return native_glyph_map;
@@ -53,7 +79,7 @@ int32_t pharaoh_bitmap_text_width(const PharaohBitmapFont *font,
 /* Complete native004CBF30 over extracted font metrics and shared glyph state.
    Native font selection supplies space10/gap1 for groups640/641, space4/gap1
    for634, otherwise space6/gap0. The map is indexed by raw character bytes. */
-int32_t pharaoh_bitmap_text_width_native(const PharaohBitmapFont *font,
+__declspec(noinline) int32_t pharaoh_bitmap_text_width_native(const PharaohBitmapFont *font,
     const uint8_t *text,const uint8_t glyph_map[256],uint32_t *current_glyph)
 {
     uint32_t width=0;
@@ -117,7 +143,7 @@ int32_t pharaoh_bitmap_text_draw_advance(const PharaohBitmapFont *font,
 /* Complete typed C translation of Pharaoh.exe 0x004CCA60. The native glyph
    table is indexed by (source byte - 32); invalid metric indices use image 0,
    while the original computed image ID is still passed to the draw operation. */
-int32_t pharaoh_bitmap_font_draw_glyph(const PharaohBitmapFont *font,
+__declspec(noinline) int32_t pharaoh_bitmap_font_draw_glyph(const PharaohBitmapFont *font,
     uint8_t character_index, int32_t x, int32_t y, uint16_t color,
     uint32_t *current_glyph)
 {
@@ -148,102 +174,103 @@ int32_t pharaoh_bitmap_font_draw_glyph(const PharaohBitmapFont *font,
     return font->images[metric_image].width;
 }
 
-/* Complete typed translation of Pharaoh.exe 0x004CC770. Mutable globals are
+/* Native entrypoints stay out of line, as the separate native functions.
+   Complete typed translation of Pharaoh.exe 0x004CC770. Mutable globals are
    carried explicitly so startup labels and interactive text share the native
    algorithm without hidden process-wide state. */
-void pharaoh_bitmap_text_draw_native(const PharaohBitmapFont *font,
+__declspec(noinline) void pharaoh_bitmap_text_draw_native(const PharaohBitmapFont *font,
     PharaohBitmapTextDrawState *state, const uint8_t *text,
-    int32_t x, int32_t y, uint16_t color)
+    int32_t x, int32_t y, int32_t font_id, uint16_t color)
 {
     PharaohBitmapFont draw_font = *font;
     int32_t space, spacing = 0;
     uint8_t character;
 
-    if (state->font_id == state->font_id_large_a) {
-        space = 8; state->baseline = 23;
-    } else if (state->font_id == state->font_id_large_b) {
-        space = 8; state->baseline = 24;
-    } else if (state->font_id == state->font_id_small) {
-        space = 4; spacing = 1; state->baseline = 9;
+    if ((uint32_t)font_id == *state->font_id_large_a) {
+        space = 8; *state->baseline = 23;
+    } else if ((uint32_t)font_id == *state->font_id_large_b) {
+        space = 8; *state->baseline = 24;
+    } else if ((uint32_t)font_id == *state->font_id_small) {
+        space = 4; spacing = 1; *state->baseline = 9;
     } else {
-        space = 6; state->baseline = 11;
+        space = 6; *state->baseline = 11;
     }
     draw_font.draw_space = space;
     draw_font.draw_gap = spacing;
-    draw_font.baseline = state->baseline;
-    state->color = color;
+    draw_font.baseline = *state->baseline;
+    *state->color = color;
     character = *text;
     for (;;) {
         const uint8_t previous = character;
         uint8_t draw_character = character;
         int32_t advance = 0;
         if (character == 0) {
-            if (!state->anchor_captured) {
-                state->anchor_advance = 4;
-                state->anchor_captured = 1;
-                state->anchor_x = state->cursor_x;
-                state->anchor_y = state->cursor_y;
+            if (!*state->anchor_captured) {
+                *state->anchor_advance = 4;
+                *state->anchor_captured = 1;
+                *state->anchor_x = *state->cursor_x;
+                *state->anchor_y = *state->cursor_y;
             }
-            state->hash_mode = 0;
-            state->cursor_x += space;
-            state->encoded_character_index = 0;
-            state->duplicate_space = 0;
-            state->reset_flag = 0;
+            *state->hash_mode = 0;
+            *state->cursor_x += space;
+            *state->encoded_character_index = 0;
+            *state->duplicate_space = 0;
+            *state->reset_flag = 0;
             return;
         }
         if (character == '#') {
-            draw_character = state->hash_mode == 1 ?
+            draw_character = *state->hash_mode == 1 ?
                 pharaoh_text_next_character(state->encoded_text_00e34338,
-                    &state->encoded_character_index) : (uint8_t)' ';
+                    state->encoded_character_index) : (uint8_t)' ';
         }
         if (draw_character == '_') draw_character = ' ';
         if (draw_character > 31) {
             const uint8_t glyph = (uint8_t)(draw_character - 32);
             advance = space;
             if (native_glyph_map[(uint32_t)glyph + 32u] != 0) {
-                if (!state->outline && state->vertical_shadow) {
-                    state->color = 0;
+                if (!*state->outline && *state->vertical_shadow) {
+                    *state->color = 0;
                     (void)pharaoh_bitmap_font_draw_glyph(&draw_font, glyph,
-                        x, y - 1, state->color, state->current_glyph);
-                    state->color = 0;
+                        x, y - 1, *state->color, state->current_glyph);
+                    *state->color = 0;
                     (void)pharaoh_bitmap_font_draw_glyph(&draw_font, glyph,
-                        x, y + 1, state->color, state->current_glyph);
-                } else if (!state->outline && state->diagonal_shadow) {
-                    state->color = 0;
+                        x, y + 1, *state->color, state->current_glyph);
+                } else if (!*state->outline && *state->diagonal_shadow) {
+                    *state->color = 0;
                     (void)pharaoh_bitmap_font_draw_glyph(&draw_font, glyph,
-                        x + 1, y + 1, state->color, state->current_glyph);
-                    state->color = color;
+                        x + 1, y + 1, *state->color, state->current_glyph);
+                    *state->color = color;
                     advance = pharaoh_bitmap_font_draw_glyph(&draw_font,
-                        glyph, x - 1, y, state->color, state->current_glyph) + spacing;
+                        glyph, x - 1, y, *state->color, state->current_glyph) + spacing;
                     goto positioned;
                 }
-                state->color = color;
+                *state->color = color;
                 advance = pharaoh_bitmap_font_draw_glyph(&draw_font, glyph,
-                    x, y, state->color, state->current_glyph) + spacing;
+                    x, y, *state->color, state->current_glyph) + spacing;
             }
 positioned:
-            if (state->character_index ==
+            if (*state->character_index ==
                     (uint32_t)state->cursor_limits[*state->cursor_slot] &&
-                !state->anchor_captured) {
-                state->anchor_x = state->cursor_x;
-                state->anchor_y = state->cursor_y;
-                state->anchor_captured = 1;
-                state->anchor_advance = advance;
+                !*state->anchor_captured) {
+                *state->anchor_x = *state->cursor_x;
+                *state->anchor_y = *state->cursor_y;
+                *state->anchor_captured = 1;
+                *state->anchor_advance = advance;
             }
             x += advance;
-            state->cursor_x += advance;
+            *state->cursor_x += advance;
         }
-        if (state->encoded_character_index == 0) {
+        if (*state->encoded_character_index == 0) {
             ++text;
             character = *text;
         } else {
             character = pharaoh_text_next_character(state->encoded_text_00e34338,
-                &state->encoded_character_index);
+                state->encoded_character_index);
         }
-        ++state->character_index;
-        if (!state->duplicate_space && state->previous_space &&
+        ++*state->character_index;
+        if (!*state->duplicate_space && *state->previous_space &&
             previous == character && (character == ' ' || character == '_')) {
-            state->cursor_x -= advance;
+            *state->cursor_x -= advance;
             x -= advance;
         }
     }
@@ -251,21 +278,20 @@ positioned:
 
 /* Complete typed C translation of native 0x004CCBB0. Its inline catalog
    traversal is the already mapped 0x004CC110 selector. */
-void pharaoh_bitmap_text_draw_selection_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_selection_native(
     const PharaohBitmapFont *font, PharaohBitmapTextDrawState *state,
     PharaohTextSelection *selection, int32_t group, int32_t entry,
     int32_t x, int32_t y, int32_t font_id, uint16_t color)
 {
     pharaoh_text_select(selection, group, entry);
-    state->font_id = (uint32_t)font_id;
     pharaoh_bitmap_text_draw_native(font, state,
-        (const uint8_t *)selection->current, x, y, color);
-    state->reset_flag = 0;
+        (const uint8_t *)selection->current, x, y, font_id, color);
+    *state->reset_flag = 0;
 }
 
 /* Complete typed C translation of native 0x004CCE00. The 256-byte scratch
    buffer and formatter are the same explicit storage/owner used by 0x004CC5C0. */
-void pharaoh_bitmap_text_draw_number_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_number_native(
     const PharaohBitmapFont *font, PharaohBitmapTextDrawState *state,
     char scratch_text[256], int32_t value, char prefix,
     const char *suffix, int32_t x, int32_t y, int32_t font_id,
@@ -291,36 +317,35 @@ void pharaoh_bitmap_text_draw_number_native(
         current = *suffix;
     }
     scratch_text[index] = 0;
-    state->font_id = (uint32_t)font_id;
     pharaoh_bitmap_text_draw_native(font, state,
-        (const uint8_t *)scratch_text, x, y, color);
-    state->reset_flag = 0;
+        (const uint8_t *)scratch_text, x, y, font_id, color);
+    *state->reset_flag = 0;
 }
 
 /* Complete native004CCCB0. NEG of INT_MIN and coordinate arithmetic wrap32. */
-void pharaoh_bitmap_text_draw_year_native(const PharaohBitmapFont *font,
+__declspec(noinline) void pharaoh_bitmap_text_draw_year_native(const PharaohBitmapFont *font,
     PharaohBitmapTextDrawState *state, PharaohTextSelection *selection,
     char scratch_text[256], int32_t mode, int32_t year,
     int32_t x, int32_t y, int32_t font_id, uint16_t color)
 {
-    state->cursor_x = 0;
+    *state->cursor_x = 0;
     if (year < 0) {
         pharaoh_bitmap_text_draw_number_native(font,state,scratch_text,
             (int32_t)(0u-(uint32_t)year),' '," ",x,y,font_id,color);
-        if (mode == 1) state->cursor_x=(int32_t)((uint32_t)state->cursor_x-8u);
-        else if (mode == 2) state->cursor_x=(int32_t)((uint32_t)state->cursor_x-11u);
+        if (mode == 1) *state->cursor_x=(int32_t)((uint32_t)*state->cursor_x-8u);
+        else if (mode == 2) *state->cursor_x=(int32_t)((uint32_t)*state->cursor_x-11u);
         pharaoh_bitmap_text_draw_selection_native(font,state,selection,20,0,
-            (int32_t)((uint32_t)state->cursor_x+(uint32_t)x),y,font_id,color);
+            (int32_t)((uint32_t)*state->cursor_x+(uint32_t)x),y,font_id,color);
     } else {
         pharaoh_bitmap_text_draw_selection_native(font,state,selection,20,1,
             x,y,font_id,color);
         pharaoh_bitmap_text_draw_number_native(font,state,scratch_text,year,' '," ",
-            (int32_t)((uint32_t)state->cursor_x+(uint32_t)x),y,font_id,color);
+            (int32_t)((uint32_t)*state->cursor_x+(uint32_t)x),y,font_id,color);
     }
 }
 
 /* Complete native004CCE90, reusing the existing native formatter algorithm. */
-void pharaoh_bitmap_text_draw_number_centered_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_number_centered_native(
     const PharaohBitmapTextCenteredNativeContext *context,
     char scratch_text[256], int32_t value, char prefix, const char *suffix,
     int32_t x, int32_t y, int32_t width, int32_t font_id, uint16_t color)
@@ -347,7 +372,7 @@ void pharaoh_bitmap_text_draw_number_centered_native(
     scratch_text[index] = 0;
     pharaoh_bitmap_text_draw_centered_native(context,
         (const uint8_t *)scratch_text,x,y,width,font_id,color);
-    context->draw_state->reset_flag=0;
+    *context->draw_state->reset_flag=0;
 }
 
 void pharaoh_bitmap_text_draw_at(const PharaohBitmapFont *font,
@@ -377,7 +402,7 @@ void pharaoh_bitmap_text_draw_centered(const PharaohBitmapFont *font,
     pharaoh_bitmap_text_draw_at(font, text, x, y, color);
 }
 
-void pharaoh_bitmap_text_draw_centered_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_centered_native(
     const PharaohBitmapTextCenteredNativeContext *context,
     const uint8_t *text, int32_t x, int32_t y, int32_t width,
     int32_t font_id, uint16_t color)
@@ -387,12 +412,11 @@ void pharaoh_bitmap_text_draw_centered_native(
         context->draw_state->current_glyph)) / 2;
     if (offset < 0) offset = 0;
     *context->center_offset_00e20770 = offset;
-    context->draw_state->font_id = (uint32_t)font_id;
     pharaoh_bitmap_text_draw_native(context->font, context->draw_state,
-        text, x + offset, y, color);
+        text, x + offset, y, font_id, color);
 }
 
-void pharaoh_bitmap_text_draw_catalog_centered_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_catalog_centered_native(
     const PharaohBitmapTextCatalogCenteredNativeContext *context,
     int32_t group, int32_t entry, int32_t x, int32_t y, int32_t width,
     int32_t font_id, uint16_t color)
@@ -405,19 +429,19 @@ void pharaoh_bitmap_text_draw_catalog_centered_native(
     *context->reset_flag_00d3b504 = 0;
 }
 
-void pharaoh_bitmap_text_draw_catalog_wrapped_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_catalog_wrapped_native(
     const PharaohBitmapTextCatalogWrappedNativeContext *context,
     int32_t group, int32_t entry, int32_t x, int32_t y, int32_t width,
-    uint16_t color)
+    int32_t font_id, uint16_t color)
 {
     pharaoh_text_select(context->selection, group, entry);
     *context->current_text_00e20768 = context->selection->current;
     pharaoh_bitmap_text_draw_wrapped_native(context->drawing,
         (const uint8_t *)*context->current_text_00e20768,
-        x, y, width, color);
+        x, y, width, font_id, color);
 }
 
-int32_t pharaoh_bitmap_wrapped_word_width_native(PharaohRichTextState *metrics,
+__declspec(noinline) int32_t pharaoh_bitmap_wrapped_word_width_native(PharaohRichTextState *metrics,
     const uint8_t *text, uint32_t font_id)
 {
     int32_t width = 0;
@@ -444,20 +468,21 @@ int32_t pharaoh_bitmap_wrapped_word_width_native(PharaohRichTextState *metrics,
 /* Native D3B5C0 is shared by the rich-text measuring record and bitmap
  * drawing. Bridge only this scalar around the real whole word scanner. */
 static int32_t wrapped_word_width_bound_native(
-    const PharaohBitmapWrappedNativeContext *c,const uint8_t *text)
+    const PharaohBitmapWrappedNativeContext *c,const uint8_t *text,
+    int32_t font_id)
 {
     uint32_t *const glyph=c->font->current_glyph!=NULL?
         c->font->current_glyph:c->draw_state->current_glyph;
     if(glyph!=NULL)c->word_metrics->current_glyph=*glyph;
     const int32_t width=pharaoh_bitmap_wrapped_word_width_native(
-        c->word_metrics,text,c->font_id);
+        c->word_metrics,text,(uint32_t)font_id);
     if(glyph!=NULL)*glyph=c->word_metrics->current_glyph;
     return width;
 }
 
-void pharaoh_bitmap_text_draw_wrapped_native(
+__declspec(noinline) void pharaoh_bitmap_text_draw_wrapped_native(
     const PharaohBitmapWrappedNativeContext *context, const uint8_t *text,
-    int32_t x, int32_t y, int32_t width, uint16_t color)
+    int32_t x, int32_t y, int32_t width, int32_t font_id, uint16_t color)
 {
     PharaohBitmapTextDrawState *const state = context->draw_state;
     int32_t has_more = 1;
@@ -468,7 +493,7 @@ void pharaoh_bitmap_text_draw_wrapped_native(
         if (has_more) {
             for (;;) {
                 if (line_width >= width) break;
-                line_width += wrapped_word_width_bound_native(context,text);
+                line_width += wrapped_word_width_bound_native(context,text,font_id);
                 if (line_width >= width) {
                     if (line_width == 0) has_more = 0;
                     break;
@@ -483,22 +508,21 @@ void pharaoh_bitmap_text_draw_wrapped_native(
                 }
             }
         }
-        state->hash_mode = 1;
-        state->cursor_x = 0;
-        state->duplicate_space = 1;
-        state->font_id = context->font_id;
+        *state->hash_mode = 1;
+        *state->cursor_x = 0;
+        *state->duplicate_space = 1;
         pharaoh_bitmap_text_draw_native(context->font, state,
-            context->line_buffer_00e3439c, x, y, color);
+            context->line_buffer_00e3439c, x, y, font_id, color);
         /* E20778 is the same live cursor in both normalized APIs. */
-        context->word_metrics->current_line_width=state->cursor_x;
+        context->word_metrics->current_line_width=*state->cursor_x;
         uint32_t *const glyph=context->font->current_glyph!=NULL?
             context->font->current_glyph:state->current_glyph;
         if(glyph!=NULL)context->word_metrics->current_glyph=*glyph;
-        if (*context->maximum_width_00e2076c < state->cursor_x) {
-            *context->maximum_width_00e2076c = state->cursor_x;
+        if (*context->maximum_width_00e2076c < *state->cursor_x) {
+            *context->maximum_width_00e2076c = *state->cursor_x;
         }
-        y += 5 + state->baseline;
-        state->cursor_y += 5 + state->baseline;
+        y += 5 + *state->baseline;
+        *state->cursor_y += 5 + *state->baseline;
         if (!has_more) return;
     }
 }
