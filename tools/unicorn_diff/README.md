@@ -173,6 +173,9 @@ behaviour (stubbed) or whole-game state.
   index on the stack, drawn like a `"ranges"` index, and the C expression
   builds its logical view from that record (the overlay building views of
   0x00433E00).
+- A `"params"` value `"!0xADDR"` keeps a pointer argument on the native
+  stack and passes that fixed address to both sides, so `"memory"` can bound
+  its pointee (the CRC length cell of 0x0055C0F0).
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

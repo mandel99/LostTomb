@@ -691,7 +691,7 @@ def prepare(args):
         # "0xBASE+0xSTRIDE*[0xGLOBAL]": the record of the index stored at GLOBAL
         # (the current player's record, for example).
         # "=VALUE": a constant the native has built in (a record stride).
-        spec_params = {k: v if v.endswith(('*', ']')) or v.startswith('=') else int(v, 16)
+        spec_params = {k: v if v.endswith(('*', ']')) or v.startswith(('=', '!')) else int(v, 16)
                        for k, v in SPEC.get('0x%08X' % addr, {}).get('params', {}).items()}
         # spec "native_unused": [i, ...] - native stack words the native never
         # reads (a dead argument of 0x00455CA0); they get random values and no
@@ -736,6 +736,15 @@ def prepare(args):
                                        'name': param_name(p)})
                         expr = expr.replace('$I', '(uint32_t)a[%d]' % idx)
                     call_args.append('(%s)(%s)' % (t, expr))
+                    continue
+                if isinstance(at, str) and at.startswith('!'):
+                    # "!0xADDR": the native also takes this pointer on its
+                    # stack; both sides receive the fixed address (a length
+                    # cell whose value "memory" bounds).
+                    idx = len(native)
+                    native.append({'type': 'int32_t', 'pointer': False, 'width': 4,
+                                   'const': int(at[1:], 16)})
+                    call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
                     continue
                 if isinstance(at, str) and at.endswith(']'):
                     base, rest = at.split('+')
