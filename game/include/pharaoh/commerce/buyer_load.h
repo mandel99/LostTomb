@@ -14,12 +14,14 @@ _Static_assert(sizeof(PharaohBuyerPlayerStockpile)==0x49d8 &&
 typedef struct PharaohBuyerLoadContext {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
-    const PharaohBazaarStockRecord *bazaars; /* same building pool */
+    /* The same building pool. */
+    const PharaohBazaarStockRecord *bazaars; /* 0x007999D8 */
     const PharaohBuyerPlayerStockpile *players; /* 0x00EA1870 */
     const uint32_t *current_player; /* 0x00EAAC28 */
     PharaohWalkerCreateContext *create;
     PharaohStorageWithdrawContext *storage; /* 0x0045B570 with the current player */
-    volatile PharaohHouseEconomyRecord *granaries; /* same building pool */
+    /* The same building pool. */
+    volatile PharaohHouseEconomyRecord *granaries; /* 0x007999D8 */
     volatile PharaohGranaryResourceBank *granary_banks; /* 0x00EA60AC */
 } PharaohBuyerLoadContext;
 uint32_t pharaoh_buyer_spawn_goods_carriers(const PharaohBuyerLoadContext *,int32_t resource,int32_t loads,int32_t walker,int32_t bazaar,int32_t source,int32_t predecessor);

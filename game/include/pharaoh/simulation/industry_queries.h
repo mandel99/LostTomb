@@ -15,8 +15,8 @@ typedef struct PharaohIndustryQueryContext {
     int32_t flood_season_month;
     int32_t quarry_help;
     const int32_t *farm_harvest_months;
-    PharaohBuildingPredicate is_farm;
-    PharaohBuildingPredicate is_on_floodplain;
+    PharaohBuildingPredicate is_farm; /* 0x00488030 */
+    PharaohBuildingPredicate is_on_floodplain; /* 0x004894A0 */
     PharaohBuildingTypeFunction building_type;
     PharaohFarmCropFunction crop_for_type;
     PharaohRawProducerDrawFunction draw_raw_producer;
