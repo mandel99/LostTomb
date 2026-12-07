@@ -10,8 +10,8 @@ enum {
 };
 
 typedef struct PharaohAnimationFrameState {
-    uint32_t last_update_tick[PHARAOH_ANIMATION_FRAME_SLOT_COUNT];
-    uint8_t update_due[PHARAOH_ANIMATION_FRAME_SLOT_COUNT];
+    uint32_t last_update_tick[PHARAOH_ANIMATION_FRAME_SLOT_COUNT]; /* 0x00605A6C */
+    uint8_t update_due[PHARAOH_ANIMATION_FRAME_SLOT_COUNT]; /* 0x00605B38 */
 } PharaohAnimationFrameState;
 
 _Static_assert(offsetof(PharaohAnimationFrameState, update_due) == 204,

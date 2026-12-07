@@ -38,8 +38,8 @@ typedef struct PharaohRingOffsetTables {
 } PharaohRingOffsetTables;
 
 typedef struct PharaohMapRingInitContext {
-    PharaohRingOffsetTables *ring_offsets;
-    int16_t *distance_grid_offsets;
+    PharaohRingOffsetTables *ring_offsets; /* 0x0070BAAC */
+    int16_t *distance_grid_offsets; /* 0x0070C8EC */
 } PharaohMapRingInitContext;
 
 _Static_assert(sizeof(PharaohRingTile) == 2,

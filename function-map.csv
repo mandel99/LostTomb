@@ -253,7 +253,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040F070,pharaoh_library_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentCheckBuildingWork check_work
 0x0040F0D0,pharaoh_library_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,1/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: mem 2 bytes, first 0x00BCD4AC native=08 c=01; 00BCD4AC:08/01 00BCD5E..."
 0x0040F250,pharaoh_native_tables_clear_0040f250,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
-0x0040F270,pharaoh_animation_frame_state_update,game/runtime/animation_frame_state.c,game/include/pharaoh/runtime/animation_frame_state.h,translated,,skipped,27/30,2026-12-07,"scratch-unbound 2; DIFF with scratch: mem 153 bytes, first 0x00605A6D native=e8 c=00; 00605A6D:e8/00 00605..."
+0x0040F270,pharaoh_animation_frame_state_update,game/runtime/animation_frame_state.c,game/include/pharaoh/runtime/animation_frame_state.h,translated,,equal,40/40,2026-12-07,
 0x0040F2C0,pharaoh_building_animation_offset,game/rendering/building_animation_offset.c,game/include/pharaoh/rendering/building_animation_offset.h,translated,,skipped,22/30,2026-12-07,scratch-unbound 10; DIFF with scratch: ret native=0x71 c=0x0
 0x0040F820,pharaoh_memory_copy_forward_words8,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
 0x0040F860,pharaoh_memory_copy_forward_words64,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
@@ -1439,7 +1439,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00481830,pharaoh_map_desirability_add_building,game/map/desirability_rebuild.c,game/include/pharaoh/map/desirability_rebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004818A0,pharaoh_map_desirability_add_at_distance,game/map/desirability_rings.c,game/include/pharaoh/map/desirability_rings.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00481AA0,pharaoh_map_ring_point_is_outside,game/map/map_ring.c,game/include/pharaoh/runtime/map_ring.h,translated,,equal,40/40,2026-12-07,
-0x00481F20,pharaoh_map_ring_initialize,game/map/map_ring.c,game/include/pharaoh/runtime/map_ring.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 2; DIFF with scratch: mem 4757 bytes, first 0x0070BAAC native=f4 c=00; 0070BAAC:f4/00 0070..."
+0x00481F20,pharaoh_map_ring_initialize,game/map/map_ring.c,game/include/pharaoh/runtime/map_ring.h,translated,,equal,10/10,2026-12-07,
 0x004824B0,pharaoh_map_terrain_or_area,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,50/50 (10 both fault),2026-12-06,
 0x00482580,pharaoh_map_terrain_and_area,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,DIFF,0/27 (13 both fault),2026-12-07,fault native=None c=Invalid memory write at 0x10002889 addr 0x00010200
 0x00482650,pharaoh_map_terrain_exists_in_area_with,game/map/surface_queries.c,game/include/pharaoh/map/surface_queries.h,translated,,equal,54/54 (6 both fault),2026-12-07,

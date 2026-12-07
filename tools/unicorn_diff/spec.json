@@ -1202,5 +1202,6 @@
   "0x00558BE0": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006F5648", "fields": {"parts": "0x006F564C"}, "memory": {"0x006F5648": "0x00570268"}},
   "0x00555E80": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006DE9E0", "fields": {"parts": "0x006DE9E4"}, "memory": {"0x006DE9E0": "0x00570228"}},
   "0x0054F470": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006E9188", "fields": {"parts": "0x006E918C"}, "memory": {"0x006E9188": "0x005701E8"}},
-  "0x00546790": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006F9320", "fields": {"parts": "0x006F9324"}, "memory": {"0x006F9320": "0x00570160"}}
+  "0x00546790": {"header": "game/include/pharaoh/monuments/base_progress.h", "ecx": "0x006F9320", "fields": {"parts": "0x006F9324"}, "memory": {"0x006F9320": "0x00570160"}},
+  "0x0040F270": {"params": {"state": "0x00605A6C", "current_tick": "0x00E92E0C"}}
 }
