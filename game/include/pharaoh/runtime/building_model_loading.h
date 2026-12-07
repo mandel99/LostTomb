@@ -5,37 +5,30 @@
 
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/runtime/model_difficulty.h"
+#include "pharaoh/runtime/model_text.h"
 
 enum {
     PHARAOH_BUILDING_MODEL_EXPECTED_ROWS = 257,
     PHARAOH_BUILDING_MODEL_SCRATCH_BYTES = 100000
 };
 
-typedef enum PharaohBuildingModelStatus {
-    PHARAOH_BUILDING_MODEL_NO_SPARE_SCREEN,
-    PHARAOH_BUILDING_MODEL_FILE_MISSING,
-    PHARAOH_BUILDING_MODEL_ROW_COUNT_MISMATCH,
-    PHARAOH_BUILDING_MODEL_LOADED
-} PharaohBuildingModelStatus;
-
-typedef struct PharaohBuildingModelOperations {
-    void *user_data;
-    void (*clear_bytes)(void *, void *, uint32_t, uint8_t);
-    int32_t (*load_text)(void *, const char *, void *, uint32_t, int32_t);
-    uint32_t (*text_length)(void *, const char *);
-    int32_t (*continue_after_count_mismatch)(void *, uint32_t actual_plus_one,
-                                              uint32_t expected);
-    void (*report_status)(void *, PharaohBuildingModelStatus);
-} PharaohBuildingModelOperations;
-
 typedef struct PharaohBuildingModelLoadContext {
-    const PharaohBuildingModelOperations *operations;
-    void *spare_screen;
-    PharaohModelDifficulty difficulty;
-    PharaohBuildingModelRecord *building_models;
-    PharaohHouseModel *house_models;
+    const PharaohModelTextLoad *text;
+    const int32_t *difficulty;             /* 0x00E39080 */
+    const char *const *filenames;          /* 0x00601908, by difficulty */
+    PharaohBuildingModelRecord *building_models; /* 0x00705EA4 */
+    PharaohHouseModel *house_models;       /* 0x0070CDCC */
+    const char *buildings_key;             /* 0x00601B78 */
+    const char *houses_key;                /* 0x00601B08 */
+    const char *no_screen_text;            /* 0x00601BA8 */
+    const char *no_file_text;              /* 0x00601B88 */
+    const char *row_count_format;          /* 0x00601B38 */
+    const char *prompt_caption;            /* 0x00601B14 */
+    const char *loaded_text;               /* 0x00601AF4 */
 } PharaohBuildingModelLoadContext;
 
-int32_t pharaoh_building_model_load(PharaohBuildingModelLoadContext *context);
+/* Native entry 0x00540C90. */
+int32_t pharaoh_building_model_load(
+    const PharaohBuildingModelLoadContext *context);
 
 #endif

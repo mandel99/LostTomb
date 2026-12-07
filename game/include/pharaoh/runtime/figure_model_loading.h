@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "pharaoh/runtime/model_difficulty.h"
+#include "pharaoh/runtime/model_text.h"
 #include "pharaoh/walker/model_types.h"
 
 enum {
@@ -13,31 +14,22 @@ enum {
     PHARAOH_FIGURE_MODEL_SCRATCH_BYTES = 100000
 };
 
-typedef enum PharaohFigureModelStatus {
-    PHARAOH_FIGURE_MODEL_NO_SPARE_SCREEN,
-    PHARAOH_FIGURE_MODEL_FILE_MISSING,
-    PHARAOH_FIGURE_MODEL_ROW_COUNT_MISMATCH,
-    PHARAOH_FIGURE_MODEL_LOADED
-} PharaohFigureModelStatus;
-
-typedef struct PharaohFigureModelOperations {
-    void *user_data;
-    void (*clear_bytes)(void *, void *, uint32_t, uint8_t);
-    int32_t (*load_text)(void *, const char *, void *, uint32_t, int32_t);
-    uint32_t (*text_length)(void *, const char *);
-    int32_t (*continue_after_count_mismatch)(void *, uint32_t actual_plus_one,
-                                              uint32_t expected);
-    void (*report_status)(void *, PharaohFigureModelStatus);
-} PharaohFigureModelOperations;
-
 typedef struct PharaohFigureModelLoadContext {
-    const PharaohFigureModelOperations *operations;
-    void *spare_screen;
-    PharaohModelDifficulty difficulty;
-    PharaohFigureModelTable *figure_models;
-    PharaohEnemyModelTable *enemy_models;
+    const PharaohModelTextLoad *text;
+    const int32_t *difficulty;             /* 0x00E39080 */
+    const char *const *filenames;          /* 0x0060191C, by difficulty */
+    PharaohFigureModelTable *figure_models; /* 0x007090CC */
+    PharaohEnemyModelTable *enemy_models;  /* 0x007083AC */
+    const char *figures_key;               /* 0x00601C54 */
+    const char *enemies_key;               /* 0x00601BE8 */
+    const char *no_screen_text;            /* 0x00601BA8 */
+    const char *no_file_text;              /* 0x00601C60 */
+    const char *row_count_format;          /* 0x00601C14 */
+    const char *prompt_caption;            /* 0x00601BF4 */
+    const char *loaded_text;               /* 0x00601BC8 */
 } PharaohFigureModelLoadContext;
 
-int32_t pharaoh_figure_model_load(PharaohFigureModelLoadContext *context);
+/* Native entry 0x00540ED0. */
+int32_t pharaoh_figure_model_load(const PharaohFigureModelLoadContext *context);
 
 #endif

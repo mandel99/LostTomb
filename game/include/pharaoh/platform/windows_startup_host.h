@@ -75,9 +75,7 @@ typedef struct PharaohWindowsStartupHost {
     PharaohStartupAssetState asset_state;
     PharaohStartupAssetOperations startup_asset_operations;
     PharaohStartupAssetLoadContext startup_asset_context;
-    PharaohBuildingModelOperations building_model_operations;
     PharaohBuildingModelLoadContext building_model_context;
-    PharaohFigureModelOperations figure_model_operations;
     PharaohFigureModelLoadContext figure_model_context;
     PharaohModelTextOperations model_text_operations;
     PharaohModelTextLoad model_text;

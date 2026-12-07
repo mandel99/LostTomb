@@ -101,13 +101,6 @@ static int32_t read_external_sprite_pixels(PharaohWindowsStartupHost *host,
     return read_count == byte_count;
 }
 
-static void clear_startup_model_bytes(void *user_data, void *destination,
-    uint32_t byte_count, uint8_t value)
-{
-    (void)user_data;
-    memset(destination, value, byte_count);
-}
-
 static int32_t load_startup_model_text(void *user_data, const char *filename,
     void *destination, uint32_t capacity, int32_t skip_bytes)
 {
@@ -123,69 +116,6 @@ static uint32_t startup_model_text_length(void *user_data,
     PharaohWindowsStartupHost *const host = user_data;
     const int32_t file_bytes = pharaoh_file_size(&host->file_size, filename);
     return file_bytes > 0 ? (uint32_t)file_bytes : 0;
-}
-
-static int32_t continue_after_model_mismatch(
-    PharaohWindowsStartupHost *host, const char *title, const char *format,
-    uint32_t actual_plus_one, uint32_t expected)
-{
-    char prompt[256];
-    (void)snprintf(host->startup_model_mismatch_text,
-        sizeof(host->startup_model_mismatch_text), format,
-        actual_plus_one, expected);
-    (void)snprintf(prompt, sizeof(prompt),
-        "%s\r\n\r\nWould you still like to continue?",
-        host->startup_model_mismatch_text);
-    return MessageBoxA((HWND)host->window_startup.window.window,
-        prompt, title, MB_YESNO) == IDYES;
-}
-
-static int32_t continue_after_building_model_mismatch(void *user_data,
-    uint32_t actual_plus_one, uint32_t expected)
-{
-    return continue_after_model_mismatch(user_data,
-        "Building model files out of sync",
-        "ERR: Building model has incorrect no of lines (%u), expected %u",
-        actual_plus_one, expected);
-}
-
-static int32_t continue_after_figure_model_mismatch(void *user_data,
-    uint32_t actual_plus_one, uint32_t expected)
-{
-    return continue_after_model_mismatch(user_data,
-        "Figure model files out of sync",
-        "ERR: Figure model has incorrect no of lines (%u), expected %u",
-        actual_plus_one, expected);
-}
-
-static void report_building_model_status(void *user_data,
-    PharaohBuildingModelStatus status)
-{
-    PharaohWindowsStartupHost *const host = user_data;
-    const char *message = status == PHARAOH_BUILDING_MODEL_LOADED
-        ? " OK: model loaded"
-        : status == PHARAOH_BUILDING_MODEL_FILE_MISSING
-            ? "ERR:No Pharaoh model txt file"
-            : status == PHARAOH_BUILDING_MODEL_NO_SPARE_SCREEN
-                ? "ERR:no spare screen for model"
-                : host->startup_model_mismatch_text;
-    pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
-        &host->log_format_operations);
-}
-
-static void report_figure_model_status(void *user_data,
-    PharaohFigureModelStatus status)
-{
-    PharaohWindowsStartupHost *const host = user_data;
-    const char *message = status == PHARAOH_FIGURE_MODEL_LOADED
-        ? " OK: figure model data loaded"
-        : status == PHARAOH_FIGURE_MODEL_FILE_MISSING
-            ? "ERR:No Figure model txt file"
-            : status == PHARAOH_FIGURE_MODEL_NO_SPARE_SCREEN
-                ? "ERR:no spare screen for model"
-                : host->startup_model_mismatch_text;
-    pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
-        &host->log_format_operations);
 }
 
 static void *open_campaign_file(void *user_data, const char *filename,
@@ -238,6 +168,18 @@ static void report_campaign_message(void *user_data, const char *message,
     pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
         &host->log_format_operations);
 }
+
+static const char *const building_model_filenames[5] = {
+    "Pharaoh_Model_VeryEasy.txt", "Pharaoh_Model_Easy.txt",
+    "Pharaoh_Model_Normal.txt", "Pharaoh_Model_Hard.txt",
+    "Pharaoh_Model_Impossible.txt"
+};
+
+static const char *const figure_model_filenames[5] = {
+    "Figure_model_VeryEasy.txt", "Figure_model_Easy.txt",
+    "Figure_model_Normal.txt", "Figure_model_Hard.txt",
+    "Figure_model_Impossible.txt"
+};
 
 static const char *const tax_model_filenames[5] = {
     "Tax_Sentiment_Model_VeryEasy.txt", "Tax_Sentiment_Model_Easy.txt",
@@ -2449,44 +2391,6 @@ int32_t pharaoh_windows_startup_host_load_assets(
 int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     PharaohWindowsStartupHost *host)
 {
-    const PharaohModelDifficulty difficulty =
-        (PharaohModelDifficulty)host->settings.difficulty;
-    void *const scratch = host->asset_state.screen_pixel_buffer;
-
-    host->building_model_operations.user_data = host;
-    host->building_model_operations.clear_bytes = clear_startup_model_bytes;
-    host->building_model_operations.load_text = load_startup_model_text;
-    host->building_model_operations.text_length = startup_model_text_length;
-    host->building_model_operations.continue_after_count_mismatch =
-        continue_after_building_model_mismatch;
-    host->building_model_operations.report_status =
-        report_building_model_status;
-    host->building_model_context.operations =
-        &host->building_model_operations;
-    host->building_model_context.spare_screen = scratch;
-    host->building_model_context.difficulty = difficulty;
-    host->building_model_context.building_models = host->building_models;
-    host->building_model_context.house_models = host->house_models;
-    if (pharaoh_building_model_load(&host->building_model_context) == 0) {
-        return 0;
-    }
-
-    host->figure_model_operations.user_data = host;
-    host->figure_model_operations.clear_bytes = clear_startup_model_bytes;
-    host->figure_model_operations.load_text = load_startup_model_text;
-    host->figure_model_operations.text_length = startup_model_text_length;
-    host->figure_model_operations.continue_after_count_mismatch =
-        continue_after_figure_model_mismatch;
-    host->figure_model_operations.report_status = report_figure_model_status;
-    host->figure_model_context.operations = &host->figure_model_operations;
-    host->figure_model_context.spare_screen = scratch;
-    host->figure_model_context.difficulty = difficulty;
-    host->figure_model_context.figure_models = &host->figure_models;
-    host->figure_model_context.enemy_models = &host->enemy_models;
-    if (pharaoh_figure_model_load(&host->figure_model_context) == 0) {
-        return 0;
-    }
-
     host->model_text_operations.user_data = host;
     host->model_text_operations.log = report_startup_reason_status;
     host->model_text_operations.load_file = load_startup_reason_text;
@@ -2500,6 +2404,41 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     host->model_text.prompt_format =
         "%s\r\n\r\nWould you still like to continue?";
     host->model_text.operations = &host->model_text_operations;
+    host->building_model_context.text = &host->model_text;
+    host->building_model_context.difficulty = &host->settings.difficulty;
+    host->building_model_context.filenames = building_model_filenames;
+    host->building_model_context.building_models = host->building_models;
+    host->building_model_context.house_models = host->house_models;
+    host->building_model_context.buildings_key = "ALL BUILDINGS";
+    host->building_model_context.houses_key = "ALL HOUSES";
+    host->building_model_context.no_screen_text = "ERR:no spare screen for model";
+    host->building_model_context.no_file_text = "ERR:No Pharaoh_model.txt file";
+    host->building_model_context.row_count_format =
+        "ERR: Building model has incorrect no of lines (%d), expected %d";
+    host->building_model_context.prompt_caption =
+        "Building model files out of sync";
+    host->building_model_context.loaded_text = " OK: model loaded";
+    if (pharaoh_building_model_load(&host->building_model_context) == 0) {
+        return 0;
+    }
+
+    host->figure_model_context.text = &host->model_text;
+    host->figure_model_context.difficulty = &host->settings.difficulty;
+    host->figure_model_context.filenames = figure_model_filenames;
+    host->figure_model_context.figure_models = &host->figure_models;
+    host->figure_model_context.enemy_models = &host->enemy_models;
+    host->figure_model_context.figures_key = "ALL FIGURES";
+    host->figure_model_context.enemies_key = "ALL ENEMIES";
+    host->figure_model_context.no_screen_text = "ERR:no spare screen for model";
+    host->figure_model_context.no_file_text = "ERR:No Figure_model.txt file";
+    host->figure_model_context.row_count_format =
+        "ERR: Figure model has incorrect no of lines (%d), expected %d";
+    host->figure_model_context.prompt_caption = "Figure model files out of sync";
+    host->figure_model_context.loaded_text = " OK: figure model data loaded";
+    if (pharaoh_figure_model_load(&host->figure_model_context) == 0) {
+        return 0;
+    }
+
     host->tax_model_context.text = &host->model_text;
     host->tax_model_context.difficulty = &host->settings.difficulty;
     host->tax_model_context.filenames = tax_model_filenames;

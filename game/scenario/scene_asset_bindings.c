@@ -3,14 +3,12 @@
 static void building_models(void *user_data)
 {
     PharaohSceneAssetBindings *const c = user_data;
-    c->building_models->difficulty = (PharaohModelDifficulty)c->settings->difficulty;
     (void)pharaoh_building_model_load(c->building_models);
 }
 
 static void figure_models(void *user_data)
 {
     PharaohSceneAssetBindings *const c = user_data;
-    c->figure_models->difficulty = (PharaohModelDifficulty)c->settings->difficulty;
     (void)pharaoh_figure_model_load(c->figure_models);
 }
 

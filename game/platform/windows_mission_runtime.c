@@ -536,13 +536,11 @@ static PharaohCampaignContinueState continue_state(PharaohWindowsMissionRuntime 
 static void difficulty_buildings(void *data)
 {
     PharaohWindowsMissionRuntime *r=data;
-    r->host->building_model_context.difficulty=(PharaohModelDifficulty)r->host->settings.difficulty;
     (void)pharaoh_building_model_load(&r->host->building_model_context);
 }
 static void difficulty_figures(void *data)
 {
     PharaohWindowsMissionRuntime *r=data;
-    r->host->figure_model_context.difficulty=(PharaohModelDifficulty)r->host->settings.difficulty;
     (void)pharaoh_figure_model_load(&r->host->figure_model_context);
 }
 static void difficulty_taxes(void *data)
