@@ -1970,7 +1970,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CCF20,pharaoh_text_draw_number_between,game/ui/text_cursor_live.c,game/include/pharaoh/ui/text_cursor_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004CCFD0,pharaoh_bitmap_text_draw_catalog_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CD010,pharaoh_bitmap_text_draw_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
-0x004CD120,pharaoh_bitmap_wrapped_word_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,skipped,5/30,2026-12-07,"scratch-unbound 29; DIFF with scratch: mem 3 bytes, first 0x00E20760 native=01 c=00; 00E20760:01/00 00E2076..."
+0x004CD120,pharaoh_bitmap_wrapped_word_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-07,scratch-unbound 25
 0x004CD1A0,pharaoh_menu_draw_border_rect,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
 0x004CD1F0,pharaoh_bitmap_draw_relative_selection,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004CD240,pharaoh_menu_draw_centered_rect,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
