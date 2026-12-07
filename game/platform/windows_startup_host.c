@@ -288,10 +288,10 @@ static void report_campaign_message(void *user_data, const char *message,
 }
 
 static int32_t load_startup_reason_text(void *user_data, const char *filename,
-    char *destination, uint32_t capacity, int32_t mode)
+    uint8_t *destination, int32_t mode)
 {
-    return load_startup_model_text(user_data, filename, destination,
-        capacity, mode);
+    return load_startup_model_text(user_data, filename, (char *)destination,
+        PHARAOH_EVENT_REASON_TEXT_BUFFER_BYTES, mode);
 }
 
 static int32_t startup_reason_text_size(void *user_data, const char *filename)
@@ -300,10 +300,10 @@ static int32_t startup_reason_text_size(void *user_data, const char *filename)
 }
 
 static int32_t show_startup_reason_prompt(void *user_data, void *owner_window,
-    const char *message, const char *title)
+    const char *message, const char *title, uint32_t type)
 {
     (void)user_data;
-    return MessageBoxA((HWND)owner_window, message, title, MB_YESNO);
+    return MessageBoxA((HWND)owner_window, message, title, type);
 }
 
 static void report_startup_reason_status(void *user_data, const char *message)
@@ -2571,18 +2571,27 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     }
 
     host->event_reason_operations.user_data = host;
-    host->event_reason_operations.load_text_file = load_startup_reason_text;
-    host->event_reason_operations.text_file_size = startup_reason_text_size;
-    host->event_reason_operations.show_yes_no_prompt =
-        show_startup_reason_prompt;
-    host->event_reason_operations.report_status =
-        report_startup_reason_status;
-    host->event_reason_context.text_buffer = (char *)scratch;
-    host->event_reason_context.text_buffer_capacity =
-        PHARAOH_EVENT_REASON_TEXT_BUFFER_BYTES;
-    host->event_reason_context.owner_window =
-        host->window_startup.window.window;
+    host->event_reason_operations.log = report_startup_reason_status;
+    host->event_reason_operations.load_file = load_startup_reason_text;
+    host->event_reason_operations.file_size = startup_reason_text_size;
+    host->event_reason_operations.message_box = show_startup_reason_prompt;
+    host->event_reason_context.spare_screen =
+        &host->asset_state.screen_pixel_buffer;
+    host->event_reason_context.window = &host->window_startup.window.window;
     host->event_reason_context.table = &host->event_reason_table;
+    /* The reason numbers have at most three digits, so the digit powers
+       never reach the tail 0x005E05AC. */
+    host->event_reason_context.decimal_tail = NULL;
+    host->event_reason_context.no_screen_text =
+        "ERR:no spare screen for reason table";
+    host->event_reason_context.filename = "auto reason phrases.txt";
+    host->event_reason_context.no_file_text = "ERR:No auto reason phrases file";
+    host->event_reason_context.row_count_format =
+        "ERR: reason file has too many lines, expected %d";
+    host->event_reason_context.prompt_format =
+        "%s\r\n\r\nWould you still like to continue?";
+    host->event_reason_context.prompt_caption = "reason phrase data invalid";
+    host->event_reason_context.loaded_text = " OK: reason table loaded";
     host->event_reason_context.operations = &host->event_reason_operations;
     if (pharaoh_event_reason_phrases_load(
             &host->event_reason_context) == 0) {

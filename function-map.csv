@@ -992,7 +992,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0044EEF0,pharaoh_gift_later,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,equal,200/200,2026-12-07,
 0x0044EF60,pharaoh_event_parent_by_favour,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,30/30,2026-12-07,scratch-unbound 9
 0x0044EF90,pharaoh_event_invasion_called_off,game/events/event_actions.c,game/include/pharaoh/events/event_actions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x0044EFA0,pharaoh_event_reason_phrases_load,game/runtime/event_reason_phrases.c,game/include/pharaoh/runtime/event_reason_phrases.h,translated,,skipped,,2026-12-07,unbound: PharaohEventReasonPhraseContext.PharaohEventReasonPhraseTable *table (pointer ...
+0x0044EFA0,pharaoh_event_reason_phrases_load,game/runtime/event_reason_phrases.c,game/include/pharaoh/runtime/event_reason_phrases.h,translated,,equal,37/37 (23 both fault),2026-12-07,
 0x0044F120,pharaoh_event_reason_group,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
 0x0044F170,pharaoh_event_reason_group_completed,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
 0x0044F360,pharaoh_event_reason_group_refused,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
