@@ -63,16 +63,16 @@ _Static_assert(offsetof(PharaohTransportCursorWalkerRecord,
     "transport cursor walker members match observed native offsets");
 
 typedef struct PharaohTransportCursorGrid {
-    const int16_t *first_walker_id_by_tile;
-    const PharaohTransportCursorWalkerRecord *walkers_by_id;
-    const uint32_t *flags_by_tile;
-    uint32_t current_column;
-    uint32_t current_row;
-    uint32_t tile_origin;
+    const int16_t *first_walker_id_by_tile; /* 0x00B350DC */
+    const PharaohTransportCursorWalkerRecord *walkers_by_id; /* 0x00BCD5F8 */
+    const uint32_t *flags_by_tile; /* 0x00AF598C */
+    uint32_t current_column; /* 0x00BCA2C8 */
+    uint32_t current_row; /* 0x00BCA2CC */
+    uint32_t tile_origin; /* 0x00BCA2D8 */
 } PharaohTransportCursorGrid;
 
 typedef struct PharaohTransportCursorContext {
-    uint32_t cursor_enabled;
+    uint32_t cursor_enabled; /* 0x00D05708 */
     const PharaohTransportCursorGrid *grid;
 } PharaohTransportCursorContext;
 
