@@ -49,7 +49,12 @@
 #include "pharaoh/runtime/pending_ui_state.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
+#include "pharaoh/platform/windows_building_info.h"
 #include "pharaoh/ui/window_extensions_live.h"
+#include "pharaoh/commerce/storage_visible_live.h"
+#include "pharaoh/core/static_objects.h"
+#include "pharaoh/core/integer_clamp.h"
+#include <stddef.h>
 #include "pharaoh/ui/resource_list_live.h"
 #include "pharaoh/ui/list_scroll_live.h"
 #include "pharaoh/ui/advisor_festival_live.h"
@@ -150,6 +155,8 @@ struct PharaohWindowsCityUi {
     PharaohUnitCommandUiContext info_units;
     PharaohNativeLegionOrderContext info_orders;
     PharaohBuildingInfoInitBindings info_init_bindings;
+    PharaohWindowsBuildingInfoWorld *info_world; /* 0x004F7E50 world owners */
+    uint8_t info_advisor_hover; /* 0x00E38DC8, cleared when no advisor button is hit */
     PharaohBuildingInfoDrawBindings info_draw_bindings;
     PharaohInfoPreviewContext info_previews;
     PharaohInfoWalkerContentContext info_walkers;
@@ -1181,7 +1188,8 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
 }
 
 int32_t pharaoh_windows_city_ui_open_empty_terrain(PharaohWindowsStartupHost *h,
-    PharaohMissionScene *scene,const int32_t *tile_x,const int32_t *tile_y)
+    PharaohMissionScene *scene,PharaohWindowsSimulation *simulation,
+    PharaohWindowsCityConstruction *construction,const int32_t *tile_x,const int32_t *tile_y)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
     if(!u||!h->game_input)return -1;
@@ -1194,14 +1202,41 @@ int32_t pharaoh_windows_city_ui_open_empty_terrain(PharaohWindowsStartupHost *h,
     pharaoh_building_info_init_bindings_bind(&u->info_init_bindings,&p);
     PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(scene);
     const PharaohBuildingInfoEmptyTerrainInitDomain d={surface->map,surface->geometry};
-    const PharaohBuildingInfoInitResult r=pharaoh_building_info_init_bindings_initialize_empty_terrain(&u->info_init_bindings,&d);
-    return r.support==PHARAOH_INFO_INIT_READY?r.opened:-1;
+    PharaohBuildingInfoInitResult r=pharaoh_building_info_init_bindings_initialize_empty_terrain(&u->info_init_bindings,&d);
+    if(r.support==PHARAOH_INFO_INIT_OUTSIDE_EMPTY_TERRAIN_DOMAIN) {
+        /* 0x004F7E50 on a building or a tile with walkers: the whole
+           initializer with every world owner it reaches. */
+        if(u->info_world==NULL) u->info_world=pharaoh_windows_building_info_world_create();
+        if(!pharaoh_windows_building_info_world_bind(u->info_world,h,scene,simulation,
+            construction,&u->info,&p)) {
+            pharaoh_windows_diagnostic_log("LostTomb: building information world owners unbound\n");
+            return -1;
+        }
+        pharaoh_building_info_init_bindings_bind(&u->info_init_bindings,&p);
+        r=pharaoh_building_info_init_bindings_initialize(&u->info_init_bindings);
+    }
+    if(r.support!=PHARAOH_INFO_INIT_READY) {
+        char line[200];
+        (void)snprintf(line,sizeof(line),"LostTomb: building information open %d at 0x%08X: %s\n",
+            (int)r.support,(unsigned)r.native_entry,r.field!=NULL?r.field:"");
+        pharaoh_windows_diagnostic_log(line);
+        return -1;
+    }
+    return r.opened;
 }
 
 int32_t pharaoh_windows_city_ui_empty_info_input(PharaohWindowsStartupHost *h)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
-    if(!u||!h->game_input||u->info_state.mode!=1||u->info_state.walker_count!=0)return 0;
+    if(!u||!h->game_input||u->info.operations==NULL)return 0;
+    if(u->info.operations->advisor_input==NULL||u->info.operations->storage_scrollbar==NULL) return 0;
+    /* The legion order 0x00406720 and the festival border 0x00516020 have
+       no host owner yet; those windows are not entered. */
+    if(u->info_state.mode==4||(u->info_state.mode==2&&
+       u->info.buildings[u->info_state.building_id].building_type==209)) {
+        pharaoh_windows_diagnostic_log("LostTomb: building information input needs the legion/festival owner\n");
+        return 0;
+    }
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
     PharaohGenericButtonInputState *const g=&u->info_generic_input;
     g->cursor_x=m->logical_x;g->cursor_y=m->logical_y;
@@ -1226,25 +1261,104 @@ int32_t pharaoh_windows_city_ui_empty_info_input(PharaohWindowsStartupHost *h)
     return 1;
 }
 
+/* 0x00515C60: the advisor buttons' tooltips and clicks. Each single-record
+   list of 0x005F78F0 is followed by its trailing trigger. */
+static const PharaohBuildingInfoLiveImageRow *info_advisor_rows;
+static const int16_t *info_advisor_trigger(const PharaohImageButtonRecord *button)
+{
+    for(int32_t i=0;i<15;++i)
+        if(info_advisor_rows[i].buttons==button) return &info_advisor_rows[i].trailing_trigger;
+    return NULL;
+}
+static struct PharaohWindowsCityUi *info_owner(void *data)
+{
+    return (struct PharaohWindowsCityUi *)(void *)((uint8_t *)data-
+        offsetof(struct PharaohWindowsCityUi,info_draw_bindings));
+}
+static void info_advisor_input(void *data)
+{
+    struct PharaohWindowsCityUi *const u=info_owner(data);
+    const PharaohBuildingInfoLiveState *const w=u->info.window;
+    PharaohImageButtonRecord *buttons[15];
+    for(int32_t i=0;i<15;++i) buttons[i]=u->info.tutorial_buttons[i].buttons;
+    info_advisor_rows=u->info.tutorial_buttons;
+    const PharaohSidebarTooltipsLive c={.rows=&w->height_blocks,.x=&w->x,.y=&w->y,
+        .available=(const int32_t *)(const void *)w->advisor_buttons,
+        .enabled=u->info.tutorial_flags,.buttons=buttons,.trailing_trigger=info_advisor_trigger,
+        .active=&u->ui_redraw,.hover=&u->info_advisor_hover,
+        .cursor_x=&u->info_image_input.cursor_x,.cursor_y=&u->info_image_input.cursor_y,
+        .hit=&u->info_image_focus,.input=&u->info_image_input};
+    pharaoh_sidebar_tooltips_live(&c);
+}
+/* 0x0040D1B0: the storage yard orders' scroll bar. */
+static int32_t info_storage_scrollbar(void *data)
+{
+    struct PharaohWindowsCityUi *const u=info_owner(data);
+    return pharaoh_info_storage_scrollbar(&u->info,u->info_generic_input.left_down,
+        u->info_generic_input.cursor_x,u->info_generic_input.cursor_y);
+}
+
+/* 0x004D75D0 case 9: the background 0x004F8E60, the foreground 0x004F94A0
+   and the window buttons. */
 int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
     PharaohCityRenderContext *city)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
-    if(!u||u->info_state.mode!=1||u->info_state.walker_count!=0)return 0;
+    if(!u||u->info.window==NULL)return 0;
     const PharaohBuildingInfoDrawProviders p={.ui=&u->info,.storage=&u->info_drawing,
         .content=&u->info_content,.walkers=&u->info_walkers,.terrain=&u->info_terrain,
+        .house=pharaoh_windows_building_info_world_house(u->info_world,h,u->scene,&u->info_walkers),
         .square_buttons=&u->info_square_drawing,.image_buttons=&u->button_draw,.city=city,
+        .sample_sound=&u->sidebar_sound_device,
+        .monuments=pharaoh_windows_building_info_world_monuments(u->info_world,u->scene,
+            &u->info_drawing,&u->services,&u->industry),
         .industry=&u->industry,.services=&u->services};
     pharaoh_building_info_draw_bindings_initialize(&u->info_draw_bindings,&p);
-    if(pharaoh_building_info_draw_bindings_background(&u->info_draw_bindings).support!=PHARAOH_INFO_DRAW_READY)return 0;
-    if(pharaoh_building_info_draw_bindings_foreground(&u->info_draw_bindings).support!=PHARAOH_INFO_DRAW_READY)
+    u->info_draw_bindings.operations.advisor_input=info_advisor_input;
+    u->info_draw_bindings.operations.storage_scrollbar=info_storage_scrollbar;
+    const PharaohBuildingInfoDrawResult background=
+        pharaoh_building_info_draw_bindings_background(&u->info_draw_bindings);
+    const PharaohBuildingInfoDrawResult foreground=background.support!=PHARAOH_INFO_DRAW_READY?
+        background:pharaoh_building_info_draw_bindings_foreground(&u->info_draw_bindings);
+    if(foreground.support!=PHARAOH_INFO_DRAW_READY) {
+        char line[160];
+        (void)snprintf(line,sizeof(line),
+            "LostTomb: building information draw %d (mode %d type %d)\n",(int)foreground.support,
+            (int)u->info_state.mode,(int)u->info.buildings[u->info_state.building_id].building_type);
+        pharaoh_windows_diagnostic_log(line);
         return 0;
-    /* 0x004D75D0 case 9 without the orders: the help and close buttons
-       0x005C7B10 at EADD90, EADD8C+EADD84*16-40. Kind 2 (advisor buttons)
-       never reaches this empty-land path. */
+    }
     const PharaohBuildingInfoLiveState *const w=u->info.window;
-    if(w!=NULL&&u->info.help_close.buttons!=NULL&&w->orders_shown==0)
+    if(u->info.help_close.buttons==NULL) return 1;
+    if(w->orders_shown==0) {
         image_buttons(u,w->x,w->y+w->height_blocks*16-40,u->info.help_close.buttons,2);
+        if(w->mode==2) /* 0x00515BF0 */ {
+            PharaohImageButtonRecord *buttons[15];
+            for(int32_t i=0;i<15;++i) buttons[i]=u->info.tutorial_buttons[i].buttons;
+            pharaoh_building_info_draw_advisor_buttons(w->x,w->y,w->height_blocks,
+                (const int32_t *)(const void *)w->advisor_buttons,u->info.tutorial_flags+40,
+                buttons,&u->button_draw);
+            u->info_advisor_hover=0; /* 0x00E38DC8 */
+        }
+        return 1;
+    }
+    /* With the orders shown the buttons follow the order rows. */
+    const int32_t type=u->info.buildings[w->building_id].building_type;
+    int32_t rows=*u->info.food_count;
+    if(type==72||type==193) {
+        const PharaohStorageVisibleContext visible={.buildings=u->info.buildings,
+            .selected_building=&w->building_id,.display_mode=u->info.display_mode,
+            .resource_count=u->info.resource_count,
+            .resources=(const uint32_t *)(const void *)u->info.resources,
+            .other_count=u->info.food_count};
+        rows=pharaoh_storage_visible_resource_count(&visible); /* 0x005027B0 */
+    } else if(type==70||type==190) {
+        rows=0;
+        for(int32_t i=0;i<36;++i)
+            if(pharaoh_native_type_is_supported_005013a0((uint32_t)u->info.resources[i]))++rows;
+    }
+    image_buttons(u,w->x,rows==0?432:
+        (pharaoh_int32_divide_round_up(rows*4,3)+7)*16-8,u->info.help_close.buttons,2);
     return 1;
 }
 
@@ -1270,6 +1384,7 @@ void pharaoh_windows_city_ui_release(PharaohWindowsStartupHost *h)
             node=next;
         }
     }
+    pharaoh_windows_building_info_world_destroy(u->info_world);
     free(u);h->city_ui=NULL;
 }
 

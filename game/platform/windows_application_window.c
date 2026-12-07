@@ -9,6 +9,11 @@ static void *find_window(void *user_data, const char *class_name,
     const char *window_title)
 {
     (void)user_data;
+    /* Diagnostic only: a capture run must not hand over to an already
+       running game window (such as the original opened for comparison). */
+    if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CAPTURE", NULL, 0) != 0) {
+        return NULL;
+    }
     return FindWindowA(class_name, window_title);
 }
 

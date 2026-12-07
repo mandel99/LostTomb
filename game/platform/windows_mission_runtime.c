@@ -1071,7 +1071,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
                     .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
                     .buildings=saved->view.buildings};
                 if(pharaoh_construction_cancel_live(&cancel)==0&&
-                   pharaoh_windows_city_ui_open_empty_terrain(h,r->scene,&r->mouse_tile_x,&r->mouse_tile_y)<0) {
+                   pharaoh_windows_city_ui_open_empty_terrain(h,r->scene,r->simulation,
+                       r->construction,&r->mouse_tile_x,&r->mouse_tile_y)<0) {
                     OutputDebugStringA("LostTomb: selected information tile needs unbound providers\n");
                     r->diagnostic_frame_status=-9;pharaoh_windows_startup_host_end_game_frame(h);return 0;
                 }

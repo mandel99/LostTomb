@@ -63,7 +63,8 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(struct PharaohWindowsStartupHost
  * providers are reported as unavailable, never replaced by success callbacks.
  * open returns-1 for an unavailable domain;0/1 are the actual initializer result. */
 int32_t pharaoh_windows_city_ui_open_empty_terrain(struct PharaohWindowsStartupHost *,
-    struct PharaohMissionScene *,const int32_t *tile_x,const int32_t *tile_y);
+    struct PharaohMissionScene *,struct PharaohWindowsSimulation *,
+    struct PharaohWindowsCityConstruction *,const int32_t *tile_x,const int32_t *tile_y);
 int32_t pharaoh_windows_city_ui_empty_info_input(struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_draw_empty_info(struct PharaohWindowsStartupHost *,
     struct PharaohCityRenderContext *);

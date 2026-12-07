@@ -763,7 +763,12 @@ static enum PharaohBuildingInfoDrawSupport building_ready(const PharaohBuildingI
     if(!b->operations.building_background||!b->operations.building_background[type])
         return PHARAOH_INFO_DRAW_UNSUPPORTED_TYPE;
     if(type==99)return content_ready(b);
-    enum PharaohBuildingInfoDrawSupport s=walkers_ready(b);if(s!=PHARAOH_INFO_DRAW_READY)return s;
+    /* Without walkers 0x004FA3C0 returns before its captures and 0x004FA780
+       draws only its inner panel and text, as on empty land (mode 1). */
+    const PharaohInfoWalkerContentContext *const listed=b->providers.walkers;
+    enum PharaohBuildingInfoDrawSupport s=b->providers.ui->window->walker_count==0&&listed!=NULL&&
+        listed->content==b->providers.content?content_ready(b):walkers_ready(b);
+    if(s!=PHARAOH_INFO_DRAW_READY)return s;
     if(type<10||type>29)return PHARAOH_INFO_DRAW_READY;
     const PharaohInfoHouseContentContext *h=b->providers.house;
     if(!h||!h->houses||!h->models||!h->roads||!h->trade||!h->list_or||!h->comma||!h->close_parenthesis)
