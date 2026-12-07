@@ -26,106 +26,97 @@ _Static_assert(sizeof(PharaohNativeLegionRecord) == 0x90 &&
     offsetof(PharaohNativeLegionRecord, deployment_status) == 0x82,
     "native legion record layout");
 
-/* Complete one-callee C translation of Pharaoh.exe 0x004BA690. Native
- * routing state and player coordinates are explicit inputs. */
-void pharaoh_formation_set_enemy_destination(
-    PharaohNativeLegionRecord *formations, int32_t formation_id,
-    const PharaohBuildingTypeRecord *buildings,
-    const int32_t *routing_distance,
-    int32_t native_meeting_x, int32_t native_meeting_y,
-    void (*route_everything)(void *user_data, int32_t x, int32_t y,
-        int32_t destination_x, int32_t destination_y),
-    void *user_data)
+_Static_assert(offsetof(PharaohWalkerQueryRecord, action_state) == 0x38 &&
+    offsetof(PharaohWalkerQueryRecord, formation_id_60) == 0x60,
+    "walker fields read by the legion natives");
+
+enum {
+    LegionGridStride = 228, BuildingRecordCount = 4000, BuildingStateInUse = 1,
+    RouteAnyTile = -2, RouteLandAnyTile = -1, RouteLandTileLimit = 600,
+    EnemyStartDistance = 10000, EnemyMoveRings = 10,
+    TerrainBlockedLow = 0x4, TerrainBlockedHigh = 0x1200,
+    WalkerActionDismissed = 10,
+    FortSubtypeInfantry = 11, FortSubtypeArchers = 12, FortSubtypeCharioteers = 13,
+    RecruitInfantry = 1, RecruitArchers = 2, RecruitCharioteers = 3
+};
+
+/* Buildings an invading army never chooses as its destination. */
+static int32_t is_ignored_enemy_target(int32_t type)
 {
-    PharaohNativeLegionRecord *formation = &formations[formation_id];
-    int32_t best_id = 0;
-    int32_t best_distance = 10000;
+    return type == 80 || type == 88 || type == 89 || type == 93 || type == 72 ||
+        type == 193 || type == 57;
+}
 
-    route_everything(user_data, formation->x, formation->y, -2, -2);
-    for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        const PharaohBuildingTypeRecord *building = &buildings[id];
-        const int32_t type = building->building_type;
-        int32_t dx;
-        int32_t dy;
-        int32_t distance;
-
-        if (building->state != 1 || type == 0x50 || type == 0x58 ||
-            type == 0x59 || type == 0x5d || type == 0x48 ||
-            type == 0xc1 || type == 0x39 ||
-            routing_distance[building->grid_offset] <= 0) {
+/* Complete C translation of Pharaoh.exe 0x004BA690. */
+void pharaoh_formation_set_enemy_destination(const PharaohLegionNativeContext *c,
+    int32_t formation_id)
+{
+    PharaohNativeLegionRecord *f = &c->formations[formation_id];
+    const uint32_t player = *c->current_player * 0x49D8u;
+    const int32_t meeting_x = *(const int32_t *)((const uint8_t *)c->player_meeting_x + player);
+    const int32_t meeting_y = *(const int32_t *)((const uint8_t *)c->player_meeting_y + player);
+    int32_t best_id = 0, best = EnemyStartDistance;
+    c->build_routing(c->user_data, f->x, f->y, RouteAnyTile, RouteAnyTile);
+    for (int32_t id = 1; id < BuildingRecordCount; ++id) {
+        const PharaohBuildingTypeRecord *b = &c->buildings[id];
+        int32_t dx, dy, distance;
+        if (b->state != BuildingStateInUse || is_ignored_enemy_target(b->building_type) ||
+            c->routing_distance[b->grid_offset] <= 0)
             continue;
-        }
-        dx = native_meeting_x - building->x;
-        if (dx < 0) dx = -dx;
-        dy = native_meeting_y - building->y;
-        if (dy < 0) dy = -dy;
-        distance = dx > dy ? dx : dy;
-        if (distance < best_distance) {
+        dx = meeting_x > b->x ? meeting_x - b->x : (meeting_x < b->x ? b->x - meeting_x : 0);
+        *c->target_distance_x = dx;
+        dy = meeting_y > b->y ? meeting_y - b->y : (meeting_y < b->y ? b->y - meeting_y : 0);
+        *c->target_distance_y = dy;
+        distance = dx >= dy ? dx : dy;
+        if (distance < best) {
             best_id = id;
-            best_distance = distance;
+            best = distance;
         }
     }
     if (best_id > 0) {
-        formation->destination_x = buildings[best_id].x;
-        formation->destination_y = buildings[best_id].y;
-        formation->destination_building_id = (int16_t)best_id;
+        f->destination_x = c->buildings[best_id].x;
+        f->destination_y = c->buildings[best_id].y;
+        f->destination_building_id = (int16_t)best_id;
     }
 }
 
-/* Complete one-callee C translation of Pharaoh.exe 0x004BA7E0. */
-int32_t pharaoh_formation_enemy_move_to(
-    PharaohNativeLegionRecord *formations, int32_t formation_id,
-    int32_t x, int32_t y,
-    const PharaohFormationLayoutSpot *const *layout_offsets,
-    int32_t move_offsets[PHARAOH_LEGION_WALKER_COUNT],
-    int32_t map_width, int32_t map_height, int32_t grid_start,
-    const uint32_t *terrain, const int32_t *routing_distance,
-    const int16_t *walker_ids, const PharaohWalkerQueryRecord *walkers,
-    int32_t *result_x, int32_t *result_y,
-    void (*route_land)(void *user_data, int32_t x, int32_t y,
-        int32_t destination_x, int32_t destination_y,
-        int32_t flags, int32_t max_tiles),
-    void *user_data)
+/* Complete C translation of Pharaoh.exe 0x004BA7E0: the free spot for a
+   whole formation nearest to (x, y), searched in rings of up to 10 tiles. */
+int32_t pharaoh_formation_enemy_move_to(const PharaohLegionNativeContext *c,
+    int32_t formation_id, int32_t x, int32_t y)
 {
-    const PharaohNativeLegionRecord *formation = &formations[formation_id];
-    const int32_t count = formation->member_count;
-    const PharaohFormationLayoutSpot *layout =
-        layout_offsets[formation->movement_mode];
-    const int32_t base = layout[0].x + layout[0].y * 0xe4;
-
-    move_offsets[0] = 0;
-    for (int32_t index = 1; index < count; ++index) {
-        move_offsets[index] =
-            layout[index].y * 0xe4 - base + layout[index].x;
-    }
-    route_land(user_data, x, y, -1, -1, 0, 600);
-    for (int32_t radius = 0; radius <= 10; ++radius) {
-        int32_t x_min = x - radius;
-        int32_t y_min = y - radius;
-        int32_t x_max = x + radius;
-        int32_t y_max = y + radius;
+    const PharaohNativeLegionRecord *f = &c->formations[formation_id];
+    const int32_t count = f->member_count;
+    const PharaohFormationLayoutSpot *spots =
+        &c->layouts[f->movement_mode * PHARAOH_LEGION_WALKER_COUNT];
+    const int32_t first = spots[0].x + spots[0].y * LegionGridStride;
+    c->move_offsets[0] = 0;
+    for (int32_t i = 1; i < count; ++i)
+        c->move_offsets[i] = spots[i].x + spots[i].y * LegionGridStride - first;
+    c->route_land(c->user_data, x, y, RouteLandAnyTile, RouteLandAnyTile, 0, RouteLandTileLimit);
+    for (int32_t ring = 0; ring <= EnemyMoveRings; ++ring) {
+        int32_t x_min = x - ring, x_max = x + ring, y_min = y - ring, y_max = y + ring;
         if (x_min < 0) x_min = 0;
         if (y_min < 0) y_min = 0;
-        if (x_max >= map_width) x_max = map_width - 1;
-        if (y_max >= map_height) y_max = map_height - 1;
+        if (x_max >= *c->map_width) x_max = *c->map_width - 1;
+        if (y_max >= *c->map_height) y_max = *c->map_height - 1;
         for (int32_t yy = y_min; yy <= y_max; ++yy) {
-            const int32_t row = grid_start + yy * 0xe4;
+            const int32_t row = *c->grid_origin + yy * LegionGridStride;
             for (int32_t xx = x_min; xx <= x_max; ++xx) {
-                int32_t valid = 1;
-                for (int32_t index = 0; index < count; ++index) {
-                    const int32_t grid_offset = row + xx + move_offsets[index];
-                    const int32_t walker_id = walker_ids[grid_offset];
-                    if ((terrain[grid_offset] & 0x1204u) != 0 ||
-                        routing_distance[grid_offset] <= 0 ||
-                        (walker_id != 0 &&
-                         walkers[walker_id].formation_id != formation_id)) {
-                        valid = 0;
+                int32_t k = 0;
+                for (; k < count; ++k) {
+                    const int32_t grid = row + xx + c->move_offsets[k];
+                    const uint32_t terrain = c->terrain[grid];
+                    const int32_t walker = c->walker_grid[grid];
+                    if ((terrain & TerrainBlockedLow) || (terrain & TerrainBlockedHigh) ||
+                        c->routing_distance[grid] <= 0)
                         break;
-                    }
+                    if (walker != 0 && c->walkers[walker].formation_id_60 != formation_id)
+                        break;
                 }
-                if (valid) {
-                    *result_x = xx;
-                    *result_y = yy;
+                if (k >= count) {
+                    *c->result_x = xx;
+                    *c->result_y = yy;
                     return 1;
                 }
             }
@@ -134,43 +125,34 @@ int32_t pharaoh_formation_enemy_move_to(
     return 0;
 }
 
-/* Complete one-callee C translation of Pharaoh.exe 0x004B76B0. */
-void pharaoh_formation_update_recruit_type(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    PharaohNativeLegionRecord *formations,
-    PharaohWalkerQueryRecord *walkers,
-    void (*recalculate_walkers)(void))
+/* Complete C translation of Pharaoh.exe 0x004B76B0. */
+void pharaoh_formation_update_recruit_type(const PharaohLegionNativeContext *c,
+    int32_t building_id)
 {
-    const PharaohBuildingTypeRecord *fort = &buildings[building_id];
-    PharaohNativeLegionRecord *legion = &formations[fort->formation_id];
+    const PharaohBuildingTypeRecord *fort = &c->buildings[building_id];
+    PharaohNativeLegionRecord *legion = &c->formations[fort->formation_id];
     int32_t excess;
-
     legion->recruit_type = 0;
     if (legion->deployment_blocked == 0 || legion->cursed_by_seth != 0)
         return;
     if (legion->member_count == legion->maximum_walkers)
         return;
     if (legion->member_count < legion->maximum_walkers) {
-        if (fort->subtype == 13)
-            legion->recruit_type = 3;
-        if (fort->subtype == 11)
-            legion->recruit_type = 1;
-        if (fort->subtype == 12)
-            legion->recruit_type = 2;
+        if (fort->subtype == FortSubtypeCharioteers) legion->recruit_type = RecruitCharioteers;
+        if (fort->subtype == FortSubtypeInfantry) legion->recruit_type = RecruitInfantry;
+        if (fort->subtype == FortSubtypeArchers) legion->recruit_type = RecruitArchers;
         return;
     }
-
     excess = (int32_t)legion->member_count - legion->maximum_walkers;
-    for (int32_t index = PHARAOH_LEGION_WALKER_COUNT - 1;
-         index >= 0; --index) {
+    for (int32_t index = PHARAOH_LEGION_WALKER_COUNT - 1; index >= 0; --index) {
         const int32_t walker_id = legion->member_ids[index];
         if (walker_id > 0) {
-            walkers[walker_id].action_state = 10;
+            c->walkers[walker_id].action_state = WalkerActionDismissed;
             if (--excess < 1)
                 break;
         }
     }
-    recalculate_walkers();
+    c->calculate_figures(c->user_data);
 }
 
 /* Shared original morale algorithm; retain intermediate WORD publication. */
@@ -195,7 +177,7 @@ void pharaoh_formation_change_morale(PharaohLegionOrderState *state,
     formation_morale_apply(f->kind,f->leader_id,f->subtype,&f->morale,delta);
 }
 
-void pharaoh_formation_change_morale_native(PharaohNativeLegionRecord *formations,
+__declspec(noinline) void pharaoh_formation_change_morale_native(PharaohNativeLegionRecord *formations,
     int32_t formation_id,int16_t delta)
 {
     if(formation_id==0)return;
@@ -203,82 +185,55 @@ void pharaoh_formation_change_morale_native(PharaohNativeLegionRecord *formation
     formation_morale_apply(f->strength_class,f->morale_leader_id,f->enemy_type,&f->morale,delta);
 }
 
-static void formations_change_morale_by_kind(
-    PharaohLegionOrderState *state,
-    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
+static void formations_change_morale_by_kind(PharaohNativeLegionRecord *formations,
     int16_t delta, uint8_t require_kind)
 {
-    int32_t formation_id;
-    for (formation_id = 1; formation_id <= PHARAOH_NATIVE_LEGION_COUNT;
-         ++formation_id) {
-        const PharaohNativeLegionRecord *formation =
-            &formations[formation_id - 1];
+    for (int32_t formation_id = 1; formation_id <= PHARAOH_NATIVE_LEGION_COUNT; ++formation_id) {
+        const PharaohNativeLegionRecord *formation = &formations[formation_id];
         if (formation->state == 1u && formation->herd_kind == 0u &&
-            (uint8_t)(formation->kind != 0u) == require_kind) {
-            pharaoh_formation_change_morale(state, formation_id, delta);
-        }
+            (uint8_t)(formation->kind != 0u) == require_kind)
+            pharaoh_formation_change_morale_native(formations, formation_id, delta);
     }
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B7C00. */
-void pharaoh_active_nonherd_formations_with_kind_change_morale(
-    PharaohLegionOrderState *state,
-    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
-    int16_t delta)
+__declspec(noinline) void pharaoh_active_nonherd_formations_with_kind_change_morale(
+    PharaohNativeLegionRecord *formations, int16_t delta)
 {
-    formations_change_morale_by_kind(state, formations, delta, 1u);
+    formations_change_morale_by_kind(formations, delta, 1u);
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B7C40. */
-void pharaoh_active_nonherd_formations_without_kind_change_morale(
-    PharaohLegionOrderState *state,
-    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
-    int16_t delta)
+__declspec(noinline) void pharaoh_active_nonherd_formations_without_kind_change_morale(
+    PharaohNativeLegionRecord *formations, int16_t delta)
 {
-    formations_change_morale_by_kind(state, formations, delta, 0u);
+    formations_change_morale_by_kind(formations, delta, 0u);
 }
 
-/* Complete C translation of Pharaoh.exe 0x004B79F0. */
-void pharaoh_formation_update_monthly_morale_deployed(
-    PharaohLegionOrderState *state,
-    PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT])
+/* Complete C translation of Pharaoh.exe 0x004B79F0 over formation records 1..49. */
+void pharaoh_formation_update_monthly_morale_deployed(PharaohNativeLegionRecord *formations)
 {
-    int32_t formation_id;
-
-    for (formation_id = 0; formation_id < PHARAOH_NATIVE_LEGION_COUNT;
-         ++formation_id) {
+    for (int32_t formation_id = 1; formation_id <= PHARAOH_NATIVE_LEGION_COUNT; ++formation_id) {
         PharaohNativeLegionRecord *formation = &formations[formation_id];
-        if (formation->state != 1u || formation->herd_kind != 0u) {
+        int16_t ally, enemy;
+        if (formation->state != 1u || formation->herd_kind != 0u)
             continue;
-        }
         if (formation->kind == 0u) {
-            if (formation->months_deployed <= 20 &&
-                formation->months_low_morale == 0u &&
-                formation->months_very_low_morale == 0u) {
-                pharaoh_active_nonherd_formations_with_kind_change_morale(
-                    state, formations, 10);
-                pharaoh_active_nonherd_formations_without_kind_change_morale(
-                    state, formations, -10);
-            }
+            ally = 10; enemy = -10;
         } else {
-            if (formation->deployment_blocked != 0u ||
-                formation->deployment_status >= 0) {
+            if (formation->deployment_blocked != 0u || formation->deployment_status >= 0)
                 continue;
-            }
-            if (formation->months_deployed <= 20 &&
-                formation->months_low_morale == 0u &&
-                formation->months_very_low_morale == 0u) {
-                pharaoh_active_nonherd_formations_with_kind_change_morale(
-                    state, formations, -10);
-                pharaoh_active_nonherd_formations_without_kind_change_morale(
-                    state, formations, 10);
-            }
+            ally = -10; enemy = 10;
         }
-        if (formation->months_deployed <= 10) {
+        if (formation->months_deployed <= 20 && formation->months_low_morale == 0u &&
+            formation->months_very_low_morale == 0u) {
+            pharaoh_active_nonherd_formations_with_kind_change_morale(formations, ally);
+            pharaoh_active_nonherd_formations_without_kind_change_morale(formations, enemy);
+        }
+        if (formation->months_deployed <= 10)
             ++formation->months_very_low_morale;
-        } else if (formation->months_deployed <= 20) {
+        else if (formation->months_deployed <= 20)
             ++formation->months_low_morale;
-        }
     }
 }
 

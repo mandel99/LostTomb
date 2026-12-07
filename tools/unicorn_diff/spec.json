@@ -1417,5 +1417,17 @@
   "0x004A4D00": {"ranges": {"walker_id": [1, 40]}, "memory": {"0x00BCA2D8": "0x00001E6A"}},
   "0x004A4E10": {"ranges": {"walker_id": [1, 40]}, "memory": {"0x00BCA2D8": "0x00001E6A"}, "out": {"0x0040BDA0": {"native": [4, 5], "c": [4, 5]}, "0x004AD880": {"native": [0, 1], "c": [0, 1]}}},
   "0x004A4F60": {"ranges": {"walker_id": [1, 40]}, "memory": {"0x00BCA2D8": "0x00001E6A"}},
-  "0x004AD450": {"ranges": {"walker_id": [1, 40]}, "memory": {"0x00BCA2D8": "0x00001E6A"}}
+  "0x004AD450": {"ranges": {"walker_id": [1, 40]}, "memory": {"0x00BCA2D8": "0x00001E6A"}},
+  "0x004B9F90": {"memory": {"0x00EAAC28": "0x00000000"}},
+  "0x004BA040": {"ranges": {"formation_id": [0, 49]}},
+  "0x004BA180": {"memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A", "0x00EAAC28": "0x00000000"}, "ranges": {"x": [-5, 165], "y": [-5, 165], "radius": [0, 8], "amount": [-3, 3]}},
+  "0x004BA090": {"memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A", "0x00EAAC28": "0x00000000"}, "real": ["0x0040F8F0"], "direct_args": {"0x004BA180": [4, 1]}},
+  "0x004BA290": {"memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A", "0x00EAAC28": "0x00000000"}, "ranges": {"x": [-5, 165], "y": [-5, 165], "radius": [0, 8]}},
+  "0x004BA3B0": {"memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A", "0x00EAAC28": "0x00000000"}, "ranges": {"formation_id": [0, 49]}, "fill": {"0x00799AEC": [3999, 0, 40000, 1, 264]}},
+  "0x004B7C00": {"params": {"formations": "0x00BCB9C8"}, "ranges": {"delta": [-20, 20]}, "direct_args": {"0x004B7B50": [2, 1]}},
+  "0x004B7C40": {"params": {"formations": "0x00BCB9C8"}, "ranges": {"delta": [-20, 20]}, "direct_args": {"0x004B7B50": [2, 1]}},
+  "0x004B79F0": {"params": {"formations": "0x00BCB9C8"}, "direct_args": {"0x004B7C00": [1, 1], "0x004B7C40": [1, 1]}},
+  "0x004B76B0": {"ranges": {"building_id": [1, 100]}, "fill": {"0x00799B30": [100, 0, 49, 1, 264]}},
+  "0x004BA690": {"memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A", "0x00EAAC28": "0x00000000"}, "ranges": {"formation_id": [1, 49]}, "fill": {"0x00799AEC": [3999, 0, 40000, 1, 264]}},
+  "0x004BA7E0": {"memory": {"0x00BCA2D0": "0x000000A0", "0x00BCA2D4": "0x000000A0", "0x00BCA2D8": "0x00001E6A", "0x00EAAC28": "0x00000000"}, "ranges": {"formation_id": [1, 49], "x": [-5, 165], "y": [-5, 165]}, "fill": {"0x00BCBA82": [49, 0, 9, 1, 144]}, "limit": 20000000}
 }

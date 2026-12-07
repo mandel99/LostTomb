@@ -163,47 +163,54 @@ void pharaoh_formation_change_morale(PharaohLegionOrderState *state,
 void pharaoh_legion_order_button(PharaohLegionOrderState *state);
 void pharaoh_legion_order_toggle(PharaohLegionOrderState *state);
 void pharaoh_legions_set_max_walkers(PharaohNativeLegionRecord *legions);
+/* 0x004B7C00 / 0x004B7C40: formations is the native pool 0x00BCB9C8 from record 0. */
 void pharaoh_active_nonherd_formations_with_kind_change_morale(
-    PharaohLegionOrderState *state,
-    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
-    int16_t delta);
+    PharaohNativeLegionRecord *formations, int16_t delta);
 void pharaoh_active_nonherd_formations_without_kind_change_morale(
-    PharaohLegionOrderState *state,
-    const PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT],
-    int16_t delta);
-void pharaoh_formation_update_monthly_morale_deployed(
-    PharaohLegionOrderState *state,
-    PharaohNativeLegionRecord formations[PHARAOH_NATIVE_LEGION_COUNT]);
+    PharaohNativeLegionRecord *formations, int16_t delta);
+/* 0x004B79F0 */
+void pharaoh_formation_update_monthly_morale_deployed(PharaohNativeLegionRecord *formations);
 void pharaoh_formation_legion_update(
     PharaohNativeLegionRecord legions[6],
     PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,
     int32_t enemies, int32_t rioters, int32_t attacking_natives,
     int32_t enemy_formations);
-void pharaoh_formation_update_recruit_type(
-    const PharaohBuildingTypeRecord *buildings, int32_t building_id,
-    PharaohNativeLegionRecord *formations,
-    PharaohWalkerQueryRecord *walkers,
-    void (*recalculate_walkers)(void));
-void pharaoh_formation_set_enemy_destination(
-    PharaohNativeLegionRecord *formations, int32_t formation_id,
-    const PharaohBuildingTypeRecord *buildings,
-    const int32_t *routing_distance,
-    int32_t native_meeting_x, int32_t native_meeting_y,
-    void (*route_everything)(void *user_data, int32_t x, int32_t y,
-        int32_t destination_x, int32_t destination_y),
-    void *user_data);
-int32_t pharaoh_formation_enemy_move_to(
-    PharaohNativeLegionRecord *formations, int32_t formation_id,
-    int32_t x, int32_t y,
-    const PharaohFormationLayoutSpot *const *layout_offsets,
-    int32_t move_offsets[PHARAOH_LEGION_WALKER_COUNT],
-    int32_t map_width, int32_t map_height, int32_t grid_start,
-    const uint32_t *terrain, const int32_t *routing_distance,
-    const int16_t *walker_ids, const PharaohWalkerQueryRecord *walkers,
-    int32_t *result_x, int32_t *result_y,
-    void (*route_land)(void *user_data, int32_t x, int32_t y,
-        int32_t destination_x, int32_t destination_y,
-        int32_t flags, int32_t max_tiles),
-    void *user_data);
+/* Native cells read by 0x004B76B0, 0x004BA690 and 0x004BA7E0. */
+typedef struct PharaohLegionNativeContext {
+    const PharaohBuildingTypeRecord *buildings;     /* 0x007999D8 */
+    PharaohNativeLegionRecord *formations;          /* 0x00BCB9C8 */
+    PharaohWalkerQueryRecord *walkers;              /* 0x00BCD5F8 */
+    const int32_t *routing_distance;                /* 0x00EED760 */
+    const uint32_t *terrain;                        /* 0x00AF598C */
+    const int16_t *walker_grid;                     /* 0x00B350DC */
+    const int32_t *map_width;                       /* 0x00BCA2D0 */
+    const int32_t *map_height;                      /* 0x00BCA2D4 */
+    const int32_t *grid_origin;                     /* 0x00BCA2D8 */
+    const PharaohFormationLayoutSpot *layouts;      /* 0x005CD6F8, [layout][16] */
+    int32_t *move_offsets;                          /* 0x00BCA360, 16 grid offsets */
+    int32_t *result_x;                              /* 0x00BCB9A8 */
+    int32_t *result_y;                              /* 0x00BCB9A4 */
+    int32_t *target_distance_x;                     /* 0x00D3B4FC */
+    int32_t *target_distance_y;                     /* 0x00D3B4F8 */
+    const uint32_t *current_player;                 /* 0x00EAAC28 */
+    const int32_t *player_meeting_x;                /* 0x00EA5E10, player stride 0x49D8 */
+    const int32_t *player_meeting_y;                /* 0x00EA5E14 */
+    void (*calculate_figures)(void *);                                  /* 0x004B7C80 */
+    void (*build_routing)(void *, int32_t x, int32_t y, int32_t a,
+        int32_t b);                                                     /* 0x0051B040 */
+    void (*route_land)(void *, int32_t x, int32_t y, int32_t a, int32_t b,
+        int32_t flags, int32_t max_tiles);                              /* 0x0051A420 */
+    void *user_data;
+} PharaohLegionNativeContext;
+
+/* 0x004B76B0 */
+void pharaoh_formation_update_recruit_type(const PharaohLegionNativeContext *context,
+    int32_t building_id);
+/* 0x004BA690 */
+void pharaoh_formation_set_enemy_destination(const PharaohLegionNativeContext *context,
+    int32_t formation_id);
+/* 0x004BA7E0 */
+int32_t pharaoh_formation_enemy_move_to(const PharaohLegionNativeContext *context,
+    int32_t formation_id, int32_t x, int32_t y);
 
 #endif
