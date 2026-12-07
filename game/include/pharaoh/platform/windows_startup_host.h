@@ -83,6 +83,8 @@ typedef struct PharaohWindowsStartupHost {
     PharaohTaxSentimentModelLoadContext tax_model_context;
     PharaohTradeModelOperations trade_model_operations;
     PharaohTradeModelLoadContext trade_model_context;
+    int32_t trade_recommendations[PHARAOH_TRADE_RECOMMENDATION_ROWS]
+                                 [PHARAOH_TRADE_RECOMMENDATION_COLUMNS];
     PharaohCampaignFileOperations campaign_file_operations;
     PharaohEventReasonPhraseOperations event_reason_operations;
     PharaohEventReasonPhraseContext event_reason_context;

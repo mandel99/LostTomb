@@ -627,7 +627,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     PharaohWindowsMissionRuntime *r=calloc(1,sizeof(*r));if(r==NULL) return NULL;
     r->host=host;r->briefing=briefing;r->window=window;
     r->program=pharaoh_mission_scene_program_create(&host->campaign_index,
-        (const uint32_t (*)[6])(const void *)host->trade_model_context.recommendations);
+        (const uint32_t (*)[6])(const void *)host->trade_recommendations);
     r->image_count=(int32_t)host->loaded_libraries->next_image;
     r->route_images=calloc((size_t)r->image_count,sizeof(*r->route_images));
     if(r->program==NULL || r->route_images==NULL) {pharaoh_windows_mission_runtime_destroy(r);return NULL;}

@@ -212,30 +212,6 @@ static void report_tax_model_status(void *user_data,
         &host->log_format_operations);
 }
 
-static int32_t continue_after_trade_model_mismatch(void *user_data,
-    uint32_t actual_plus_one, uint32_t expected)
-{
-    return continue_after_model_mismatch(user_data,
-        "trade_recommends files out of sync",
-        "ERR: trade_recommends has incorrect no of lines (%u), expected %u",
-        actual_plus_one, expected);
-}
-
-static void report_trade_model_status(void *user_data,
-    PharaohTradeModelStatus status)
-{
-    PharaohWindowsStartupHost *const host = user_data;
-    const char *message = status == PHARAOH_TRADE_MODEL_LOADED
-        ? " OK: trade_recommends data loaded"
-        : status == PHARAOH_TRADE_MODEL_FILE_MISSING
-            ? "ERR:No trade_recommends txt file"
-            : status == PHARAOH_TRADE_MODEL_NO_SPARE_SCREEN
-                ? "ERR:no spare screen for model"
-                : host->startup_model_mismatch_text;
-    pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
-        &host->log_format_operations);
-}
-
 static void *open_campaign_file(void *user_data, const char *filename,
     const char *mode, uint32_t share_flags)
 {
@@ -2558,14 +2534,27 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     host->campaign_index = host->campaign.index;
 
     host->trade_model_operations.user_data = host;
-    host->trade_model_operations.clear_bytes = clear_startup_model_bytes;
-    host->trade_model_operations.load_text = load_startup_model_text;
-    host->trade_model_operations.text_length = startup_model_text_length;
-    host->trade_model_operations.continue_after_count_mismatch =
-        continue_after_trade_model_mismatch;
-    host->trade_model_operations.report_status = report_trade_model_status;
+    host->trade_model_operations.log = report_startup_reason_status;
+    host->trade_model_operations.load_file = load_startup_reason_text;
+    host->trade_model_operations.file_size = startup_reason_text_size;
+    host->trade_model_operations.message_box = show_startup_reason_prompt;
+    host->trade_model_context.spare_screen =
+        &host->asset_state.screen_pixel_buffer;
+    host->trade_model_context.window = &host->window_startup.window.window;
+    host->trade_model_context.recommendations = host->trade_recommendations;
+    /* The recommendations have at most three digits. */
+    host->trade_model_context.decimal_tail = NULL;
+    host->trade_model_context.no_screen_text = "ERR:no spare screen for model";
+    host->trade_model_context.filename = "trade_recommends.txt";
+    host->trade_model_context.no_file_text = "ERR:No trade_recommends.txt file";
+    host->trade_model_context.row_count_format =
+        "ERR: trade_recommends has incorrect no of lines (%d), expected %d";
+    host->trade_model_context.prompt_format =
+        "%s\r\n\r\nWould you still like to continue?";
+    host->trade_model_context.prompt_caption =
+        "trade_recommends files out of sync";
+    host->trade_model_context.loaded_text = " OK: trade_recommends data loaded";
     host->trade_model_context.operations = &host->trade_model_operations;
-    host->trade_model_context.spare_screen = scratch;
     if (pharaoh_trade_recommendations_load(&host->trade_model_context) == 0) {
         return 0;
     }
