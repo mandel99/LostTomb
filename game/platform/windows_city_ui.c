@@ -1040,14 +1040,15 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         const int32_t *const year=pharaoh_windows_simulation_current_year(simulation);
         const int complete=queue!=NULL&&message_ui!=NULL&&message_state!=NULL&&
             saved!=NULL&&geometry!=NULL&&year!=NULL&&message_state->messages!=NULL&&
-            message_state->current_id!=NULL&&message_state->messages_used!=NULL&&
+            message_state->current_id!=NULL&&message_state->shown_index!=NULL&&
+            message_state->messages_used!=NULL&&
             message_swap!=NULL&&queue->layouts!=NULL&&saved->destinations[24]!=NULL;
         pharaoh_windows_menu_state_bind_messages(&u->menu_state, queue);
         if(complete) {
             u->pending_clock=(PharaohGameTickGateOperations){NULL,pending_problem_clock};
             u->pending_messages=(PharaohCityPendingMessageContext){
                 .messages=message_state->messages,.swap=message_swap,
-                .selected_message=message_state->current_id,
+                .selected_message=message_state->shown_index, /* E951E4 */
                 .message_count=message_state->messages_used,
                 .scroll_limit=message_state->scroll_position,
                 .scroll_index=message_state->list_scroll,.layouts=queue->layouts,
@@ -1800,6 +1801,12 @@ int32_t *pharaoh_windows_city_ui_tooltip_focus_cell(PharaohWindowsStartupHost *h
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     return u!=NULL?&u->city_tooltip.focused_id:NULL;
+}
+const PharaohCityPendingMessageContext *pharaoh_windows_city_ui_pending_messages(
+    PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL&&u->pending_messages.messages!=NULL?&u->pending_messages:NULL;
 }
 PharaohImageButtonDrawState *pharaoh_windows_city_ui_image_button_draw(
     PharaohWindowsStartupHost *h)

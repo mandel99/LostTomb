@@ -77,7 +77,8 @@ typedef struct PharaohMessageListForegroundState {
     PharaohImageButtonDrawState *button_drawing;
     PharaohImageDrawContext *image_drawing;
     const PharaohButtonBorderContext *button_border;
-    const PharaohBitmapFont *font;
+    /* Glyphs of font_white and font_red: the host keeps one glyph set per font id. */
+    const PharaohBitmapFont *font, *focused_font;
     PharaohBitmapTextDrawState *text_drawing;
     PharaohTextSelection *text_selection;
     char *number_scratch_256;

@@ -160,6 +160,11 @@ uint8_t *pharaoh_windows_city_ui_redraw_cell(struct PharaohWindowsStartupHost *h
    without a city UI, so the caller keeps its own cell for the menu path. */
 int32_t *pharaoh_windows_city_ui_tooltip_focus_cell(
     struct PharaohWindowsStartupHost *host);
+/* The sidebar message cells 0x004E1620 runs on (bound by the city input
+   frame), or NULL before the first complete bind. */
+struct PharaohCityPendingMessageContext;
+const struct PharaohCityPendingMessageContext *pharaoh_windows_city_ui_pending_messages(
+    struct PharaohWindowsStartupHost *host);
 PharaohImageButtonDrawState *pharaoh_windows_city_ui_image_button_draw(
     struct PharaohWindowsStartupHost *host);
 const PharaohBitmapFont *pharaoh_windows_city_ui_font(

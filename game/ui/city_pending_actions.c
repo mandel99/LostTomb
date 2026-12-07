@@ -88,6 +88,81 @@ void pharaoh_city_message_list_open(const PharaohCityPendingMessageContext *c)
 void pharaoh_city_sidebar_messages(const PharaohCityPendingMessageContext *c)
 { pharaoh_city_message_list_open(c); }
 
+/* 0x004E2160: scroll buttons 005C8118 (parameter 0) and 005C8140 (1). */
+void pharaoh_city_message_list_scroll(const PharaohCityPendingMessageContext *c)
+{
+    const uint32_t direction = *c->button_parameter;
+    if (direction == 0) {
+        if (*c->scroll_index > 0) *c->scroll_index = sub(*c->scroll_index, 1);
+    } else if (direction == 1 && *c->scroll_index < *c->scroll_limit) {
+        *c->scroll_index = add(*c->scroll_index, 1);
+    }
+    *c->thumb_dragged = 0;
+    *c->redraw = 1;
+}
+
+/* 0x004E21B0: help button 005C7E98 shows message 0x22 through 0x004C5BF0(0x22,0,0). */
+void pharaoh_city_message_list_help(const PharaohCityPendingMessageContext *c)
+{
+    pharaoh_city_message_dialog_show(c->queue, 0x22, 0);
+    *c->redraw = 1;
+}
+
+/* 0x004E21D0: left click on a row of 005C4830 opens it in window 5. */
+void pharaoh_city_message_list_open_row(const PharaohCityPendingMessageContext *c)
+{
+    const PharaohCityMessageQueueContext *const q = c->queue;
+    const int32_t index = add(*c->scroll_index, (int32_t)*c->button_parameter);
+    *c->list_selected = index;
+    *c->selected_message = index;
+    if (index >= *c->message_count) return;
+    PharaohMenuMessageRecord *const record = &c->messages[index];
+    record->read = 1;
+    *q->year = record->kind;
+    *q->month = record->source;
+    *q->first = record->first;
+    *q->second = record->second;
+    *q->current_message = record->message;
+    pharaoh_city_message_set_category((uint32_t)*q->current_message, q->category);
+    const uint8_t templated = c->messages[*c->list_selected].template_id >= 0;
+    pharaoh_city_message_dialog_show(q, *q->current_message, templated);
+}
+
+/* Shared tail of 0x004E2290/0x004E2300 after the sort 0x004E1640. */
+static void message_list_settle(const PharaohCityPendingMessageContext *c,
+    uint8_t to_last)
+{
+    pharaoh_city_messages_sort(c);
+    if (*c->scroll_index >= *c->scroll_limit)
+        *c->scroll_index = to_last ? sub(*c->scroll_limit, 1) :
+            sub(*c->scroll_index, 1);
+    if (*c->scroll_index < 0) *c->scroll_index = 0;
+    *c->redraw = 1;
+}
+
+/* 0x004E2290: button 005C4810 deletes every read message whose layout
+   subtype is not 4. The native pointer loop ends before record 999. */
+void pharaoh_city_message_list_delete_read(const PharaohCityPendingMessageContext *c)
+{
+    for (int32_t index = 0; index < 999; ++index) {
+        PharaohMenuMessageRecord *const record = &c->messages[index];
+        if (record->message != 0 && record->read != 0 &&
+            c->layouts[record->message].subtype != 4)
+            record->message = 0;
+    }
+    message_list_settle(c, 1);
+}
+
+/* 0x004E2300: right click on a row of 005C4830 deletes it. */
+void pharaoh_city_message_list_delete_row(const PharaohCityPendingMessageContext *c)
+{
+    const int32_t index = add(*c->scroll_index, (int32_t)*c->button_parameter);
+    *c->list_selected = index;
+    if (index >= *c->message_count) return;
+    c->messages[index].message = 0;
+    message_list_settle(c, 0);
+}
+
 static uint8_t problem_eligible(const PharaohCityPendingMessageContext *c,
     const PharaohMenuMessageRecord *record, int32_t *category)
 {

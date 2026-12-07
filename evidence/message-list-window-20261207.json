@@ -1,0 +1,106 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "scope": "City message list window 0x11 (WindowMessageList): button handlers and host tables",
+  "method": "tools/disasm.py (capstone) over the pinned EXE; tables read from .data",
+  "handlers": {
+    "0x004E2160": "scroll: D3B198==0 && E95120>0 -> E95120-1; D3B198==1 && E95120<E9511C -> E95120+1; E95118=0; E38DCA=1",
+    "0x004E21B0": "0x004C5BF0(0x22,0,0); E38DCA=1",
+    "0x004E21D0": "i=E95120+D3B198; E951E8=E951E4=i; if i<E951EC: rec[i].read(+0xE)=1; D3B178=movsx rec+8; D3B174=byte rec+0xF; D3B170=rec+0; D3B16C=rec+4; E951DC=movsx rec+0xA; 0x004E14B0(E951DC); 0x004C5BF0(E951DC,0,rec[E951E8].template(+0x10)>=0)",
+    "0x004E2290": "records 0..998 (pointer loop E95232..EA0D82 step 0x30): message!=0 && read!=0 && layout[message].subtype(E209BA)!=4 -> message=0; 0x004E1640; if E95120>=E9511C: E95120=E9511C-1; if E95120<0: 0; E38DCA=1",
+    "0x004E2300": "i=E95120+D3B198; E951E8=i; if i<E951EC: rec[i].message=0; 0x004E1640; if E95120>=E9511C: E95120-1; if <0: 0; E38DCA=1"
+  },
+  "image_buttons": {
+    "0x005C7E98": {
+      "size": [
+        27,
+        27
+      ],
+      "trigger": 4,
+      "group": 403,
+      "offset": 0,
+      "left": "0x004E21B0",
+      "right": "0x0051F780",
+      "parameter": 0,
+      "trailing_trigger": 27
+    },
+    "0x005C80F0": {
+      "size": [
+        24,
+        24
+      ],
+      "trigger": 4,
+      "group": 403,
+      "offset": 4,
+      "left": "0x004EA760",
+      "right": "0x0051F780",
+      "parameter": 0,
+      "trailing_trigger": 39
+    },
+    "0x005C8118": {
+      "size": [
+        39,
+        26
+      ],
+      "trigger": 6,
+      "group": 365,
+      "offset": 8,
+      "left": "0x004E2160",
+      "right": "0x0051F780",
+      "parameter": 0,
+      "trailing_trigger": 39
+    },
+    "0x005C8140": {
+      "size": [
+        39,
+        26
+      ],
+      "trigger": 6,
+      "group": 365,
+      "offset": 12,
+      "left": "0x004E2160",
+      "right": "0x0051F780",
+      "parameter": 1,
+      "trailing_trigger": 34
+    }
+  },
+  "generic_buttons": {
+    "0x005C4810": {
+      "count": 1,
+      "rect": [
+        0,
+        0,
+        280,
+        30
+      ],
+      "left": "0x004E2290",
+      "right": "0x0051F780",
+      "trigger": 1
+    },
+    "0x005C4830": {
+      "count": 10,
+      "rect": "[0,i*20,416,i*20+18]",
+      "left": "0x004E21D0",
+      "right": "0x004E2300",
+      "trigger": 3,
+      "parameter": "i"
+    }
+  },
+  "frame_order": "0x004D6B60: 0x004D71C0 (background, 0x004E1870 on redraw), 0x004D75D0 (foreground 0x004E1A50), 0x004D8310 (input 0x004E1E10)",
+  "foreground_cells": {
+    "font_white": "0x00F56F9C",
+    "font_red": "0x00F56FA4",
+    "focus_rows": "0x007056C8",
+    "focus_delete_read": "0x007056C4",
+    "thumb_dragged": "0x00E95118",
+    "thumb_y": "0x00E95114",
+    "shown_type": "0x00E951DC",
+    "shown_index": "0x00E951E4",
+    "icon_base": "0x00F566EC",
+    "scroll_thumb_base": "0x00F56494",
+    "border_base": "0x00F5698C"
+  },
+  "gaps": [
+    "EVENTMSG.TXT phrase table 0x00784F20 (loader 0x004CBA60) has no C: rows with phrase id >= 0 format an empty title and the host reports once",
+    "Mouse-help text for the four image buttons needs the tooltip frame 0x004C8750 for window 0x11, not run by the host"
+  ]
+}

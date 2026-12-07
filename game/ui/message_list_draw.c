@@ -94,13 +94,14 @@ void pharaoh_message_list_draw_messages(PharaohMessageListForegroundState *s)
                 row_y + l->inner_y + 6);
         }
 
-        const int32_t font_id = *s->focus_primary == row + 1 ?
-            *s->font_red : *s->font_white;
+        const int32_t focused = *s->focus_primary == row + 1;
+        const int32_t font_id = focused ? *s->font_red : *s->font_white;
+        const PharaohBitmapFont *const font = focused ? s->focused_font : s->font;
         *s->text_drawing->cursor_x = 0;
-        pharaoh_bitmap_text_draw_selection_native(s->font, s->text_drawing,
+        pharaoh_bitmap_text_draw_selection_native(font, s->text_drawing,
             s->text_selection, 25, message->month, l->inner_x + 42,
             row_y + l->inner_y + 8, font_id, 0);
-        pharaoh_bitmap_text_draw_year_native(s->font, s->text_drawing,
+        pharaoh_bitmap_text_draw_year_native(font, s->text_drawing,
             s->text_selection, s->number_scratch_256, 0, message->year,
             l->inner_x + 90, row_y + l->inner_y + 8, font_id, 0);
 
@@ -114,7 +115,7 @@ void pharaoh_message_list_draw_messages(PharaohMessageListForegroundState *s)
             *s->shown_index = saved_index;
             title = (const uint8_t *)event_title;
         }
-        pharaoh_bitmap_text_draw_native(s->font, s->text_drawing, title,
+        pharaoh_bitmap_text_draw_native(font, s->text_drawing, title,
             l->inner_x + 200, row_y + l->inner_y + 8, font_id, 0);
     }
 

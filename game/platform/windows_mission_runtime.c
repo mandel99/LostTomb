@@ -38,6 +38,7 @@
 #include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/ui/city_debug_grid.h"
 #include "pharaoh/ui/city_map_input.h"
+#include "pharaoh/platform/windows_message_list.h"
 #include "pharaoh/ui/construction_input.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/rendering/building_stock_draw.h"
@@ -989,6 +990,14 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         pharaoh_windows_startup_host_end_game_frame(h);
         r->diagnostic_frame_status=drawn?1:-11;
         return drawn;
+    }
+    /* Window 0x11, the message list: 0x004E1870 on a redraw, 0x004E1A50 and
+       0x004E1E10 over the frozen city. */
+    if(entry_window==WindowMessageList&&pharaoh_windows_message_list_frame(h,r->scene,
+           r->simulation,r->window,redraw_at_entry)) {
+        pharaoh_windows_startup_host_end_game_frame(h);
+        r->diagnostic_frame_status=1;
+        return 1;
     }
     /* 0x004D8310 cases 0x56/0x0b/0x0c: the option windows opened from the
        Options menu rows. They run their own input over the frozen city. */

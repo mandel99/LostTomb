@@ -38,6 +38,12 @@ typedef struct PharaohCityPendingMessageContext {
     int32_t *focus_y; /* 0x00D3B4E0 */
     uint8_t *current_window; /* 0x00E38DDA */
     uint8_t *redraw; /* 0x00E38DCA */
+    /* Message list window cells of the row buttons 0x004E21D0/0x004E2300. */
+    int32_t *list_selected; /* 0x00E951E8 */
+    int32_t *thumb_dragged; /* 0x00E95118 */
+    /* D3B170/D3B16C/D3B174/D3B178, E951DC, the category D3A6E8 and the
+       dialog 0x004C5BF0 the row opens. */
+    const PharaohCityMessageQueueContext *queue;
 } PharaohCityPendingMessageContext;
 
 uint32_t pharaoh_city_problem_group_tile(const PharaohCityPendingMessageContext *,
@@ -45,6 +51,12 @@ uint32_t pharaoh_city_problem_group_tile(const PharaohCityPendingMessageContext 
 void pharaoh_city_messages_sort(const PharaohCityPendingMessageContext *); /* 4E1640 */
 void pharaoh_city_message_list_open(const PharaohCityPendingMessageContext *); /* 4E1620 */
 void pharaoh_city_sidebar_messages(const PharaohCityPendingMessageContext *); /* 406020 */
+/* Message list window buttons; the row index is E95120 plus D3B198. */
+void pharaoh_city_message_list_scroll(const PharaohCityPendingMessageContext *); /* 4E2160 */
+void pharaoh_city_message_list_help(const PharaohCityPendingMessageContext *); /* 4E21B0 */
+void pharaoh_city_message_list_open_row(const PharaohCityPendingMessageContext *); /* 4E21D0 */
+void pharaoh_city_message_list_delete_read(const PharaohCityPendingMessageContext *); /* 4E2290 */
+void pharaoh_city_message_list_delete_row(const PharaohCityPendingMessageContext *); /* 4E2300 */
 void pharaoh_city_problem_locate(const PharaohCityPendingMessageContext *); /* 4E23E0 */
 void pharaoh_city_sidebar_problem(const PharaohCityPendingMessageContext *); /* 406030 */
 
