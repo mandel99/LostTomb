@@ -1,4 +1,10 @@
 {
+  "0x0046A230": {"params": {"highest_id_ever": "0x0078D78C", "extra_sequence": "0x0078D7B4"}},
+  "0x0046A2E0": {"params": {"repair_queue": "0x009783C0"}},
+  "0x0046F190": {"params": {"highest_id": "=*(volatile int32_t *)(uintptr_t)0x0078D790u"}},
+  "0x00486060": {"params": {"construction_state": "0x00BCA310"}},
+  "0x004E6EB0": {"params": {"countdown": "0x0078D79C"}},
+  "0x00541AB0": {"params": {"part_definitions": "0x00601DE0"}, "ranges": {"building_id": [0, 3999]}},
   "0x004013F0": {"params": {"settings": "=&(PharaohProjectionSettings){*(volatile uint32_t *)(uintptr_t)0x0070E44Cu, *(volatile uint32_t *)(uintptr_t)0x0070E45Cu}", "parts": "0x006DE69C"}, "ecx": "0x006DE650"},
   "0x0040D7E0": {"params": {"settings": "=&(PharaohProjectionSettings){*(volatile uint32_t *)(uintptr_t)0x0070E44Cu, *(volatile uint32_t *)(uintptr_t)0x0070E45Cu}", "parts": "0x006FD624"}, "ecx": "0x006FD5D8"},
   "0x00416F60": {"params": {"settings": "=&(PharaohProjectionSettings){*(volatile uint32_t *)(uintptr_t)0x0070E44Cu, *(volatile uint32_t *)(uintptr_t)0x0070E45Cu}", "parts": "0x006FD3B4"}, "ecx": "0x006FD368"},
