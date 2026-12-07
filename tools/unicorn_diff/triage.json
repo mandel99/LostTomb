@@ -35,7 +35,6 @@
   "0x0040FC10": "the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet",
   "0x0040FFD0": "the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet",
   "0x00410090": "the C PharaohGraphicsPrimitives/PharaohSpriteRawBlitTarget struct is a C abstraction; the native reads the surface pointer 0x00E92E18 and pitch 0x00E38D94 as separate globals - not bindable as one pointer yet",
-  "0x0040ED70": "native thiscall object method (ECX = monument object, definitions at +0x54); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
   "0x004035F0": "the C PharaohEditorNumericDialog gathers the dialog globals (0x0060595C..0x0060597C) and callbacks into one struct whose layout is not the native one - not bindable yet",
   "0x00413CC0": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",
   "0x00413CD0": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",
@@ -52,9 +51,6 @@
   "0x00402380": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",
   "0x00413C80": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",
   "0x00413C90": "CRT static monument-object constructor/destructor: the native builds the object through its vtable and atexit registration in the CRT; the C passes its operations context to stubs - compare by the object state, not here",
-  "0x004176A0": "native thiscall object method (ECX = monument object); the C takes a compact PharaohMonumentEntranceBuilding view, not the 0x108-byte pool - not bindable yet",
-  "0x004E6C10": "native thiscall object method (ECX = monument object: vtable at +0, part kinds at +0x58, stride 0x34); the C takes the PharaohMonumentCheckObject view - not bindable yet",
-  "0x00422A90": "the native selects one of 30 per-part work tables (0x005BE508..0x005BE9B8) through a switch; the C takes one entries table parameter - not bindable with one address",
   "0x0043EF10": "PharaohMinimap holds the native scan globals (0x0070E3C8-0x0070E47C) by value and the projection origin in its own fields; the C view is not bindable to the native layout yet",
   "0x004BAA10": "PharaohWalkerServiceDispatch is not bound yet (nested house and disease contexts and an unaddressed service grid); the harness passes a pointer where the native takes the walker id",
   "0x004CBF30": "PharaohBitmapFont is not bound to the native font globals (0x00F56F84..0x00F56FBC) yet",
@@ -78,7 +74,6 @@
   "0x0056536D": "the native passes (text, count, FILE, written) and writes through 0x00565307; the C wraps the FILE in PharaohCrtCharacterOutput as its first argument - FILE binding not modelled yet",
   "0x0056172C": "links only with the PharaohCrtEhHost exception family, whose 0x00563844 owner pharaoh_crt_inconsistency has no definition (the live owner takes PharaohCrtEhControlLive) - not run",
   "0x0052E610": "draws through PharaohEmpireWindowOperations callbacks; the operations context is not bound yet",
-  "0x00547DE0": "the C models the placement object as (parts, special part pointer, predicate); the native C++ object keeps the special part index at +0x50 - native object layout not bound yet",
   "0x005686F4": "the native calls _exit 0x005646FE, which never returns; the stub returns and the native runs on into the next function - noreturn callee, not translation",
   "0x00562370": "the native faults on its first read in the locale loop (0x005623D0) in every case; the cause is not resolved yet",
   "0x00413D90": "CRT static exit registration: the native runs atexit 0x00561953 -> _onexit 0x005618E6 over the CRT onexit table 0x01266A88/0x01266A8C with heap _msize/realloc, which faults on random heap state; the C models the table in PharaohCrtExitRegistry without the heap - compare the registered callback address, not here",
@@ -88,5 +83,6 @@
   "0x004D5DD0": "the group width query 0x004D5F80 runs for real under this caller: its text selection 0x004CC110 and width 0x004CBF30 callees are not stubbed one level down, so both sides fault on the random text catalog; 0x004D5F80 itself is equal",
   "0x004D5E70": "same nested width query as 0x004D5DD0; the C also writes the 30 logical 32-byte PharaohGenericButton records where the native writes right edges into its 28-byte rows at 0x005C28AC",
   "0x0047EB60": "the direction indexes a 4x5 stack offset table by direction/2; the callers pass 0, 2, 4 and 6. The differing case passes direction 9, where the native reads its own return address as an offset and faults, while the C reads past its static table; every in-range case is equal",
-  "0x0046CEA0": "the house type indexes the three 20-entry tables 0x005D034C/0x005D03EC/0x005D043C by type - 10; the callers pass house types 10..29. The differing cases pass a random type, where the native reads neighbouring .data and the C reads past its copy of the tables; every in-range case is equal"
+  "0x0046CEA0": "the house type indexes the three 20-entry tables 0x005D034C/0x005D03EC/0x005D043C by type - 10; the callers pass house types 10..29. The differing cases pass a random type, where the native reads neighbouring .data and the C reads past its copy of the tables; every in-range case is equal",
+  "0x004204A0": "the native counts the sun temple spot bindings at 0x00596080 (walker type at +4, spot walker WORD at +0x12) and stores the count through its pointer; the C reads the same values through host-supplied record ids and spot walker fields, which have no single native address - checked as a stubbed callee of 0x00542AD0 instead"
 }

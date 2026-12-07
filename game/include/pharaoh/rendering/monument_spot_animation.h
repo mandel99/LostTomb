@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/crt_random.h"
 #include "pharaoh/walker/record_queries.h"
 
@@ -83,18 +84,19 @@ typedef struct PharaohMonumentSpotDrawContext {
 } PharaohMonumentSpotDrawContext;
 
 typedef struct PharaohMonumentAnimationRegistry {
-    const PharaohMonumentWorkSpotBinding *sphinx;
-    const PharaohMonumentWorkSpotBinding *sun_temple;
-    const PharaohMonumentWorkSpotBinding *library;
-    const PharaohMonumentWorkSpotBinding *abu_simbel;
-    const PharaohMonumentWorkSpotBinding *caesareum;
-    const PharaohMonumentWorkSpotBinding *lighthouse;
+    const PharaohMonumentWorkSpotBinding *sphinx;        /* 0x005C2748 */
+    const PharaohMonumentWorkSpotBinding *sun_temple;    /* 0x00596080 */
+    const PharaohMonumentWorkSpotBinding *library;       /* 0x0059EDE8 */
+    const PharaohMonumentWorkSpotBinding *abu_simbel;    /* 0x005A8140 */
+    const PharaohMonumentWorkSpotBinding *caesareum;     /* 0x005AD210 */
+    const PharaohMonumentWorkSpotBinding *lighthouse;    /* 0x005B0058 */
     PharaohMonumentWorkSpotGroup *royal_tomb;
-    const PharaohMonumentWorkSpotBinding *small_obelisk;
-    const PharaohMonumentWorkSpotBinding *large_obelisk;
-    void *user_data;
-    int32_t (*find_incomplete_obelisk)(void *user_data);
-    int16_t (*building_type)(void *user_data, int32_t building_id);
+    const PharaohMonumentWorkSpotBinding *small_obelisk; /* 0x00586B08 */
+    const PharaohMonumentWorkSpotBinding *large_obelisk; /* 0x0058FE48 */
+    /* 0x004E5A80 reads the obelisk's type WORD from the building pool on
+       every spot iteration; the first unfinished obelisk is 0x004E59C0. */
+    const PharaohBuildingTypeRecord *buildings;          /* 0x007999D8 */
+    int32_t (*find_incomplete_obelisk)(void);            /* 0x004E59C0 */
 } PharaohMonumentAnimationRegistry;
 
 void pharaoh_monument_spot_get_draw_info(

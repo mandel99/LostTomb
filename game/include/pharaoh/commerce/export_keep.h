@@ -8,9 +8,9 @@
 typedef struct PharaohMonumentResourceDemand {
     PharaohComplexProgressContext *complex;
     PharaohPyramidSummaryContext *pyramid;
-    PharaohScenarioPlayerRuntime *players;
-    const int32_t *current_player;
-    const int16_t *planned_kinds; /*three native WORDs*/
+    PharaohScenarioPlayerRuntime *players;      /* 0x00EA1870 */
+    const int32_t *current_player;              /* 0x00EAAC28 */
+    const int16_t *planned_kinds;               /* 0x00784DE0, three WORDs */
 } PharaohMonumentResourceDemand;
 
 typedef struct PharaohExportKeepContext {

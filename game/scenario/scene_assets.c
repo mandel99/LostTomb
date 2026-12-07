@@ -19,8 +19,9 @@ static void shared_libraries(const PharaohSceneMonumentAssets *c)
     load(c, "MausCarryoverDummy", 0x18);
 }
 
-/* Reused MenuDragMonumentUnlink/Unit01976 C; native004E5950/004E59A0. */
-void pharaoh_scene_load_obelisk_library(const PharaohSceneMonumentAssets *c,
+/* Reused MenuDragMonumentUnlink/Unit01976 C; native004E5950/004E59A0.
+ * 0x004E59A0 calls it out of line once per slot, as the native does. */
+__declspec(noinline) void pharaoh_scene_load_obelisk_library(const PharaohSceneMonumentAssets *c,
     int32_t slot)
 {
     const int32_t kind = pharaoh_scenario_monument_slot_obelisk_type(

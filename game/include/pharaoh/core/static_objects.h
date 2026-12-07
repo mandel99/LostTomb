@@ -124,14 +124,6 @@ void pharaoh_native_empire_hit_index_update_00442500(
     const uint8_t *in_use, int32_t stride, int32_t *index);
 int32_t pharaoh_native_metric_select_004d5ef0(
     int32_t key, const int32_t values[6]);
-/* Same004204A0 loop with actual borrowed walker_id WORD field pointers. */
-int32_t pharaoh_monument_reference_count_fields(
-    int32_t id, const int32_t record_ids[13],
-    const int16_t *const walker_id_fields[13]);
-
-int32_t pharaoh_native_reference_count_004204a0(
-    int32_t id, const int32_t record_ids[13],
-    const int16_t *const targets[13]);
 int32_t pharaoh_native_scenario_state_004ea880(
     uint8_t first_flag, uint8_t second_flag,
     int32_t housing_goal_enabled, int32_t housing_goal_value);

@@ -2,34 +2,19 @@
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
 
-/* Native004204A0 has one count algorithm. These fields are the real
- * signed WORDs at target+0x12; only their zero/nonzero value is observed. */
-int32_t pharaoh_monument_reference_count_fields(
-    int32_t id, const int32_t record_ids[13],
-    const int16_t *const walker_id_fields[13])
+/* Native004204A0: zeroes *count, then counts the 13 sun temple work spots
+ * whose walker type is walker_type and whose spot holds a walker (the signed
+ * WORD at spot+0x12). The host supplies either the walker_id fields or the
+ * legacy twelve-WORD spot records (walker at [9]). */
+__declspec(noinline) void pharaoh_sun_temple_count_spot_walkers(
+    const PharaohComplexProgressContext *c, int32_t walker_type, int32_t *count)
 {
-    int32_t index, count = 0;
-    for (index = 0; index < 13; ++index)
-        if (*walker_id_fields[index] != 0 && record_ids[index] == id) ++count;
-    return count;
-}
-
-int32_t pharaoh_native_reference_count_004204a0(
-    int32_t id, const int32_t record_ids[13],
-    const int16_t *const targets[13])
-{
-    const int16_t *walker_id_fields[13];
-    for (int32_t index = 0; index < 13; ++index)
-        walker_id_fields[index] = &targets[index][9];
-    return pharaoh_monument_reference_count_fields(id,record_ids,walker_id_fields);
-}
-
-static int32_t complex_reference_count(const PharaohComplexProgressContext *c,
-    int32_t id)
-{
-    if (c->reference_walker_ids != NULL)
-        return pharaoh_monument_reference_count_fields(id,c->reference_ids,c->reference_walker_ids);
-    return pharaoh_native_reference_count_004204a0(id,c->reference_ids,c->reference_targets);
+    *count = 0;
+    for (int32_t index = 0; index < 13; ++index) {
+        const int16_t *walker_id = c->reference_walker_ids != NULL ?
+            c->reference_walker_ids[index] : &c->reference_targets[index][9];
+        if (*walker_id != 0 && c->reference_ids[index] == walker_type) ++*count;
+    }
 }
 
 _Static_assert(sizeof(PharaohComplexPartDefinition) == 52 &&
@@ -61,14 +46,14 @@ clear:
     return 0;
 }
 
-uint8_t pharaoh_mausoleum_monument_worker_active(
+__declspec(noinline) uint8_t pharaoh_mausoleum_monument_worker_active(
     PharaohBuildingTypeRecord *buildings, const PharaohWalkerQueryRecord *walkers,
     int32_t building)
 {
     return complex_worker(buildings, walkers, building, 1);
 }
 
-uint8_t pharaoh_sun_temple_monument_worker_active(
+__declspec(noinline) uint8_t pharaoh_sun_temple_monument_worker_active(
     PharaohBuildingTypeRecord *buildings, const PharaohWalkerQueryRecord *walkers,
     int32_t building)
 {
@@ -141,7 +126,7 @@ int32_t pharaoh_sun_temple_progress(PharaohComplexProgressContext *c,
     const uint32_t flag = (c->buildings[root].complex_progress_flags >> 1) & 1u;
     uint32_t phase=1,missing=0,stages=0,kind1=0,kind47=0,kind8=0,special=0;
     uint32_t cost=0,q=0,q10=0,u=0,o=0;
-    int32_t global_o,global_q,percent;
+    int32_t global_o=0,global_q=0,percent;
     for (int32_t i=0;i<100;++i) {
         const int32_t id=root+i;
         PharaohBuildingTypeRecord *b=&c->buildings[id];
@@ -173,8 +158,8 @@ int32_t pharaoh_sun_temple_progress(PharaohComplexProgressContext *c,
             } break;
         }
     }
-    global_o=complex_reference_count(c,79);
-    global_q=complex_reference_count(c,81);
+    pharaoh_sun_temple_count_spot_walkers(c,79,&global_o);
+    pharaoh_sun_temple_count_spot_walkers(c,81,&global_q);
     percent=(int32_t)((213u-special-kind8-kind47-stages-missing)*100u)/213;
     if (output) {
         uint32_t *out=(uint32_t *)output;

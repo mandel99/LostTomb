@@ -156,9 +156,11 @@ uint8_t pharaoh_library_check_work_for_walker(void *object, int32_t building_id,
 }
 
 /* Shared body of 0x004176A0 and 0x004E6C10: part kind 0 only, the partner is
-   the worker of `building_id`, and other walkers take the found work site. */
+   the worker of `building_id`, and other walkers take the found work site.
+   The caesareum reads its root stage only when it fetches material: stage
+   0x12 fetches resource 0x1A, all others (and the lighthouse) 0x23. */
 static uint8_t check_part_work(const PharaohMonumentCheckObject *o, int32_t building_id,
-    int32_t walker_id, uint8_t assign, uint8_t busy_action, int32_t resource,
+    int32_t walker_id, uint8_t assign, uint8_t busy_action, uint8_t root_stage_resource,
     int32_t (*find_work)(const PharaohMonumentWorkAssignment *,
         const PharaohBuildingTypeRecord *, const PharaohWalkerQueryRecord *, int32_t, int32_t))
 {
@@ -178,7 +180,10 @@ static uint8_t check_part_work(const PharaohMonumentCheckObject *o, int32_t buil
         if (assign == 0) {
             return 1;
         }
-        return fetch_material(c, building_id, walker_id, partner, resource);
+        return fetch_material(c, building_id, walker_id, partner,
+            root_stage_resource != 0 &&
+            c->buildings[building_id - b->subtype].monument_stage == 0x12 ?
+            RESOURCE_1A : RESOURCE_23);
     }
     if (o->job->blocked(o->job->self, building_id) != 0) {
         return 0;
@@ -200,18 +205,14 @@ static uint8_t check_part_work(const PharaohMonumentCheckObject *o, int32_t buil
 uint8_t pharaoh_caesareum_check_work_for_walker(void *object, int32_t building_id,
     int32_t walker_id, uint8_t assign)
 {
-    const PharaohMonumentCheckObject *o = object;
-    const PharaohBuildingTypeRecord *b = &o->c->buildings[building_id];
-    const int32_t root_stage = o->c->buildings[building_id - b->subtype].monument_stage;
-
-    return check_part_work(o, building_id, walker_id, assign, 0x22,
-        root_stage == 0x12 ? RESOURCE_1A : RESOURCE_23, pharaoh_caesareum_find_work_for_walker);
+    return check_part_work(object, building_id, walker_id, assign, 0x22, 1,
+        pharaoh_caesareum_find_work_for_walker);
 }
 
 /* 0x004E6C10 */
 uint8_t pharaoh_lighthouse_check_work_for_walker(void *object, int32_t building_id,
     int32_t walker_id, uint8_t assign)
 {
-    return check_part_work(object, building_id, walker_id, assign, 0x23, RESOURCE_23,
+    return check_part_work(object, building_id, walker_id, assign, 0x23, 0,
         pharaoh_lighthouse_find_work_for_walker);
 }

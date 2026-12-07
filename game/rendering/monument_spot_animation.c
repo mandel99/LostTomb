@@ -381,14 +381,18 @@ void pharaoh_obelisk_animate_work_spots(
     const PharaohMonumentAnimScript *scripts, int32_t script_count,
     const PharaohWalkerQueryRecord *walkers, PharaohCrtRandom *random)
 {
-    int32_t building_id = registry->find_incomplete_obelisk(
-        registry->user_data);
-    int16_t type;
+    const int32_t building_id = registry->find_incomplete_obelisk();
+    const int16_t *type;
+    int32_t index;
     if (building_id == 0) return;
-    type = registry->building_type(registry->user_data, building_id);
-    animate_work_spots(type == 207 ? registry->small_obelisk :
-        registry->large_obelisk, type == 207 ? 10 : 18, scripts,
-        script_count, walkers, random);
+    /* The native re-reads the type for the bound and the table each spot. */
+    type = &registry->buildings[building_id].building_type;
+    for (index = 0; index < (*type == 207 ? 10 : 18); ++index) {
+        const PharaohMonumentWorkSpotBinding *spots =
+            *type == 207 ? registry->small_obelisk : registry->large_obelisk;
+        pharaoh_monument_spot_animate(spots[index].spot, scripts,
+            script_count, walkers, random);
+    }
 }
 
 /* Complete eight-callee dispatcher translation of Pharaoh.exe 0x0041FF60. */

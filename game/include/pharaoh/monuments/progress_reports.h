@@ -21,13 +21,16 @@ typedef struct PharaohComplexPartDefinition {
 } PharaohComplexPartDefinition;
 
 typedef struct PharaohComplexProgressContext {
-    PharaohBuildingTypeRecord *buildings;
-    const PharaohWalkerQueryRecord *walkers;
-    const PharaohComplexPartDefinition *mausoleum_parts, *sun_temple_parts;
+    PharaohBuildingTypeRecord *buildings;       /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
+    const PharaohComplexPartDefinition *mausoleum_parts, *sun_temple_parts; /* 0x005E2AE4, 0x00601DE4 */
     const int32_t *reference_ids;
     const int16_t *const *reference_targets; /*legacy twelve-WORD records, walker at[9]*/
     const int16_t *const *reference_walker_ids; /*optional actual walker_id WORD fields,13 pointers*/
 } PharaohComplexProgressContext;
+
+void pharaoh_sun_temple_count_spot_walkers(
+    const PharaohComplexProgressContext *c, int32_t walker_type, int32_t *count); /* 0x004204A0 */
 
 typedef struct PharaohPyramidPartLayoutEntry {
     int32_t kind, layers;
@@ -44,8 +47,8 @@ typedef struct PharaohPyramidProgressReport {
 } PharaohPyramidProgressReport;
 
 typedef struct PharaohPyramidSummaryContext {
-    PharaohBuildingTypeRecord *buildings;
-    const PharaohWalkerQueryRecord *walkers;
+    PharaohBuildingTypeRecord *buildings;           /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers;        /* 0x00BCD5F8 */
     const int16_t *tile_building_ids;               /* 0x00B4E6FC */
     const int32_t *style;                           /* 0x005E4EF4 */
     int32_t *frontier_count, *frontier_parts; /*144 entries*/ /* 0x00EAAF58, 0x00EAAC44 */

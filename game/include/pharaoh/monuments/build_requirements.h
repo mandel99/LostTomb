@@ -7,7 +7,7 @@
 
 typedef struct PharaohMonumentBuildRequirements {
     PharaohMonumentResourceDemand *demand;
-    const PharaohMonumentDefinition *definitions;
+    const PharaohMonumentDefinition *definitions; /* 0x005D19C8 */
     PharaohBaseMonumentProgress *library, *caesareum, *lighthouse, *royal_tombs;
 } PharaohMonumentBuildRequirements;
 
