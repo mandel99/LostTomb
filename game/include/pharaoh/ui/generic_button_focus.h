@@ -7,8 +7,8 @@
 #include "pharaoh/ui/generic_button_input.h"
 
 typedef struct PharaohGenericButtonFocusState {
-    int32_t hit_mouse_y;
-    int32_t hit_mouse_x;
+    int32_t hit_mouse_y; /* 0x00E38E28 */
+    int32_t hit_mouse_x; /* 0x00E38E2C */
 } PharaohGenericButtonFocusState;
 
 typedef struct PharaohImageButtonRecord {
