@@ -570,7 +570,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00426090,pharaoh_menu_bar_close,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-06,
 0x004260D0,pharaoh_menu_bar_clear,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-06,
 0x00426100,pharaoh_menu_bar_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,equal,60/60,2026-12-05,
-0x00426150,pharaoh_menu_dropdown_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,skipped,20/30,2026-12-07,"scratch-unbound 3; DIFF with scratch: calls native=['0x4d5f60', '0x4d5f60', '0x4d5f60', '0x4d5f60', '0x4d5..."
+0x00426150,pharaoh_menu_dropdown_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,equal,40/40,2026-12-07,
 0x004261D0,pharaoh_generic_buttons_handle_mouse,game/ui/generic_button_input.c,game/include/pharaoh/ui/generic_button_input.h,translated,,equal,30/30,2026-12-07,scratch-unbound 17
 0x00426450,pharaoh_generic_buttons_get_focus,game/ui/generic_button_focus.c,game/include/pharaoh/ui/generic_button_focus.h,translated,,equal,40/40,2026-12-07,
 0x004264D0,pharaoh_popup_window_open,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C,pinned-Ghidra-static-and-Release; runtime popup input binding pending,skipped,,2026-12-07,unbound: callback parameter void (*callback)(void)
@@ -1067,8 +1067,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00456FC0,pharaoh_market_find_storage_destination,game/commerce/market_storage_search.c,game/include/pharaoh/commerce/market_storage_search.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,16/16 (14 both fault),2026-12-07,scratch-unbound 3
 0x004578B0,pharaoh_building_market_max_food_stock,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004579D0,pharaoh_building_market_max_goods_stock,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
-0x00457A40,pharaoh_docks_refresh_water_access,game/building/dock_access.c,game/include/pharaoh/building/dock_access.h,translated,,skipped,17/30,2026-12-07,scratch-unbound 3; DIFF with scratch: fault native=Invalid memory read at 0x00457A6D addr 0x0126D090 c=None
-0x00457AC0,pharaoh_dock_is_connected_to_open_water,game/building/dock_access.c,game/include/pharaoh/building/dock_access.h,translated,,equal,30/30,2026-12-07,scratch-unbound 3
+0x00457A40,pharaoh_docks_refresh_water_access,game/building/dock_access.c,game/include/pharaoh/building/dock_access.h,translated,,equal,40/40,2026-12-07,
+0x00457AC0,pharaoh_dock_is_connected_to_open_water,game/building/dock_access.c,game/include/pharaoh/building/dock_access.h,translated,,equal,40/40,2026-12-07,
 0x00457AF0,pharaoh_building_update_kingdom_access,game/building/kingdom_access.c,game/include/pharaoh/building/kingdom_access.h,translated,,skipped,,2026-12-07,unbound: PharaohBuildingAccessContext.PharaohAccessRepairMap *repair (pointer repair wi...
 0x00458270,pharaoh_building_remove_highest_serial,game/building/kingdom_access.c,game/include/pharaoh/building/kingdom_access.h,translated,,skipped,,2026-12-07,unbound: PharaohBuildingAccessContext.PharaohAccessRepairMap *repair (pointer repair wi...
 0x004583F0,pharaoh_house_population_rebuild_list,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,26/26 (34 both fault),2026-12-06,

@@ -7,9 +7,10 @@
 typedef struct PharaohDockAccessContext {
     const PharaohWaterRoutingContext *water;
     const PharaohRoadAccessMap *access; /* Shares water->distance. */
-    const int16_t *river_entry_x, *river_entry_y; /* 784C8C/8E signed WORDs. */
-    PharaohBuildingTypeRecord *buildings; /* 7999D8, 264-byte records. */
-    const int32_t *highest_building_id; /* 78D790, reloaded each iteration. */
+    const int16_t *river_entry_x; /* 0x00784C8C, signed WORD */
+    const int16_t *river_entry_y; /* 0x00784C8E, signed WORD */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8, 264-byte records */
+    const int32_t *highest_building_id; /* 0x0078D790, reloaded each pass */
 } PharaohDockAccessContext;
 
 /* Complete native00457AC0, full EAX0/1; child status does not short-circuit. */

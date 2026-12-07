@@ -93,9 +93,10 @@ typedef struct PharaohMenuDropdownRow {
     uint8_t reserved_04[12];
 } PharaohMenuDropdownRow;
 typedef struct PharaohMenuDropdownFocusContext {
-    const int32_t *cursor_x,*cursor_y; /* logical E38E34/E38E30, not screen DC4/DC0 */
-    const uint32_t *selected_header; /* 705730 */
-    const int32_t *column_widths; /* actual five native4D5F60 selector cells */
+    const int32_t *cursor_x; /* 0x00E38E34, logical, not the screen cursor */
+    const int32_t *cursor_y; /* 0x00E38E30 */
+    const uint32_t *selected_header; /* 0x00705730 */
+    const int32_t *column_widths; /* 0x00E945D0, read through 0x004D5F60 */
 } PharaohMenuDropdownFocusContext;
 /* Complete00426150; source index, width multiply and coordinates wrap32. */
 int32_t pharaoh_menu_dropdown_focus(const PharaohMenuDropdownFocusContext *,
