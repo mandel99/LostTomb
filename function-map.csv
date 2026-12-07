@@ -1955,7 +1955,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CC540,pharaoh_text_cursor_reset,game/runtime/text_input_state.c,game/include/pharaoh/runtime/text_input_state.h,translated,,equal,60/60,2026-12-06,
 0x004CC560,pharaoh_text_input_field_initialize,game/runtime/text_input_state.c,game/include/pharaoh/runtime/text_input_state.h,translated,,equal,60/60,2026-12-06,
 0x004CC5C0,pharaoh_status_log_integer_to_text,game/runtime/status_log_format.c,game/include/pharaoh/runtime/status_log_format.h,translated,,equal,60/60,2026-12-06,
-0x004CC6C0,pharaoh_bitmap_text_entry_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x004CC6C0,pharaoh_bitmap_text_entry_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,40/40,2026-12-07,
 0x004CC720,pharaoh_bitmap_text_draw_centered_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CC770,pharaoh_bitmap_text_draw_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CCA60,pharaoh_bitmap_font_draw_glyph,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-07,"PharaohBitmapFont is not bound to the native glyph globals (0x005E049C, 0x00D3B5C0) yet"
