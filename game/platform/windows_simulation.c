@@ -319,7 +319,6 @@ struct PharaohWindowsSimulation {
     PharaohSimulationTickOperations native_ops;
     PharaohSimulationTickContext native_tick;
     const uint8_t *elevation;       /* 0x00AB623C */
-    PharaohServiceBuilding service_view[PHARAOH_BUILDING_RECORD_COUNT];
     int messages_bound;
     PharaohLaborTypeCategory labor_types[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
     PharaohLaborBuildingModel labor_models[PHARAOH_BUILDING_MODEL_RECORD_COUNT];
@@ -488,32 +487,15 @@ static uint32_t money_value(void *data, int32_t building)
 
 /* ---- house culture 0x00454E20/0x00454FA0 and entertainment 0x004550E0 ---- */
 
-static uint8_t *record(PharaohWindowsSimulation *s, int32_t id)
-{
-    return (uint8_t *)(void *)s->saved->view.buildings + (uint32_t)id * 0x108u;
-}
-
-/* 0x004539E0: 0x005CC8C0 footprint offsets (scene surface footprints). */
-static int32_t footprint_offset(void *data, int32_t row, int32_t col)
-{
-    const PharaohMapSurfaceContext *surface =
-        pharaoh_mission_scene_surface(((PharaohWindowsSimulation *)data)->scene);
-    return (int32_t)surface->footprints[row][col].grid_offset;
-}
-
 static void building_desirability_step(PharaohWindowsSimulation *s)
 {
-    const int32_t count = *s->lifecycle.highest_building_id + 1;
-    for (int32_t id = 0; id < count; ++id) {
-        const uint8_t *b = record(s, id);
-        PharaohServiceBuilding *v = &s->service_view[id];
-        v->in_use = b[0] == 1; v->size = b[3];
-        memcpy(&v->grid_offset, b + 0x0c, 4);
-        v->desirability = (int8_t)b[0xbe]; v->adjacent_to_water = b[0xc0];
-    }
-    pharaoh_buildings_update_desirability(s->service_view, (size_t)count,
-        s->desirability_rings.desirability, s->elevation, footprint_offset, s);
-    for (int32_t id = 0; id < count; ++id) record(s, id)[0xbe] = (uint8_t)s->service_view[id].desirability;
+    const PharaohBuildingDesirabilityContext desirability = {
+        (uint8_t *)(void *)s->saved->view.buildings,
+        s->lifecycle.highest_building_id, s->desirability_rings.desirability,
+        s->elevation,
+        pharaoh_mission_scene_surface(s->scene)->footprints
+    };
+    pharaoh_buildings_update_desirability(&desirability);
 }
 
 static void entertainment_step(PharaohWindowsSimulation *s)

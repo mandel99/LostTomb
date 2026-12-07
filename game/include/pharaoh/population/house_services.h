@@ -4,11 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct PharaohServiceBuilding {
-    uint8_t in_use, house_size, size, adjacent_to_water;
-    int32_t grid_offset;
-    int8_t desirability;
-} PharaohServiceBuilding;
+#include "pharaoh/map/tile_adjacency.h"
 
 /* House service access BYTEs of the building records: +0x6C..+0x7D and the
    zoo +0x86 decay; +0x80 entertainment, +0x81 education, +0x82 health and
@@ -23,8 +19,18 @@ typedef struct PharaohHouseCultureContext {
 void pharaoh_house_decay_culture(const PharaohHouseCultureContext *c);
 /* Native 0x00454FA0. */
 void pharaoh_house_calculate_culture(const PharaohHouseCultureContext *c);
-void pharaoh_buildings_update_desirability(PharaohServiceBuilding *buildings,
-    size_t count, const int8_t *desirability, const uint8_t *elevation,
-    int32_t (*square_offset)(void *, int32_t, int32_t), void *user_data);
+/* Building desirability BYTE +0xBE: the best map desirability under the
+   footprint, +10 beside water (+0xC0) and the elevation bonus. */
+typedef struct PharaohBuildingDesirabilityContext {
+    uint8_t *buildings;               /* 0x007999D8, stride 0x108 */
+    const int32_t *highest_building;  /* 0x0078D790 */
+    const int8_t *desirability;       /* 0x00AC2D4C */
+    const uint8_t *elevation;         /* 0x00AB623C */
+    const PharaohMapTileAreaOffset (*footprints)[6]; /* 0x005CC8C0 */
+} PharaohBuildingDesirabilityContext;
+
+/* Native 0x004539E0. */
+void pharaoh_buildings_update_desirability(
+    const PharaohBuildingDesirabilityContext *c);
 
 #endif

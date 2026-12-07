@@ -1,5 +1,7 @@
 #include "pharaoh/population/house_services.h"
 
+#include <string.h>
+
 enum {
     CULTURE_BUILDING_STRIDE = 0x108,
     CULTURE_IN_USE = 0x00, CULTURE_HOUSE_SIZE = 0x05,
@@ -74,29 +76,36 @@ void pharaoh_house_calculate_culture(const PharaohHouseCultureContext *c)
     }
 }
 
-void pharaoh_buildings_update_desirability(PharaohServiceBuilding *buildings,
-    size_t count, const int8_t *desirability, const uint8_t *elevation,
-    int32_t (*square_offset)(void *, int32_t, int32_t), void *user_data)
+/* Complete C translation of Pharaoh.exe 0x004539E0. */
+void pharaoh_buildings_update_desirability(
+    const PharaohBuildingDesirabilityContext *c)
 {
-    static const uint8_t elevation_bonus[6] = {0, 10, 12, 14, 16, 18};
-    size_t i;
-    for (i = 0; i < count; ++i) {
-        PharaohServiceBuilding *b = &buildings[i];
-        int32_t value, row, col;
+    int32_t id;
+    for (id = 1; id <= *c->highest_building; ++id) {
+        uint8_t *const b = c->buildings + id * CULTURE_BUILDING_STRIDE;
+        int32_t grid_offset, size;
         uint8_t level;
-        if (!b->in_use) continue;
-        if (b->size == 1) value = desirability[b->grid_offset];
-        else {
-            value = -9999;
-            for (row = 0; row < b->size; ++row) for (col = 0; col < b->size; ++col) {
-                int32_t candidate = desirability[b->grid_offset + square_offset(user_data, row, col)];
-                if (candidate > value) value = candidate;
-            }
+        if (b[CULTURE_IN_USE] != 1) continue;
+        memcpy(&grid_offset, b + 0x0c, sizeof grid_offset);
+        size = b[0x03];
+        if (size == 1) {
+            b[0xbe] = (uint8_t)c->desirability[grid_offset];
+        } else {
+            int32_t value = -9999, row, col;
+            for (row = 0; row < size; ++row)
+                for (col = 0; col < size; ++col) {
+                    const int32_t candidate = c->desirability[
+                        (uint32_t)grid_offset + c->footprints[row][col].grid_offset];
+                    if (candidate > value) value = candidate;
+                }
+            b[0xbe] = (uint8_t)value;
         }
-        b->desirability = (int8_t)value;
-        if (b->adjacent_to_water) b->desirability = (int8_t)((uint8_t)b->desirability + 10u);
-        level = elevation[b->grid_offset];
-        if (level > 5) level = 5;
-        b->desirability = (int8_t)((uint8_t)b->desirability + elevation_bonus[level]);
+        if (b[0xc0] != 0) b[0xbe] = (uint8_t)(b[0xbe] + 10);
+        level = c->elevation[grid_offset];
+        if (level == 1) b[0xbe] = (uint8_t)(b[0xbe] + 10);
+        else if (level == 2) b[0xbe] = (uint8_t)(b[0xbe] + 12);
+        else if (level == 3) b[0xbe] = (uint8_t)(b[0xbe] + 14);
+        else if (level == 4) b[0xbe] = (uint8_t)(b[0xbe] + 16);
+        else if (level >= 5) b[0xbe] = (uint8_t)(b[0xbe] + 18);
     }
 }
