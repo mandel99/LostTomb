@@ -26,9 +26,9 @@ typedef struct PharaohMapTileAreaOffset {
 
 typedef struct PharaohMapTileArea {
     const PharaohMapTerrainView *map;
-    const uint32_t *image_ids;
-    const PharaohMapTileAreaOffset (*offsets)[6];
-    uint32_t *current_tile;
+    const uint32_t *image_ids; /* 0x00B7482C */
+    const PharaohMapTileAreaOffset (*offsets)[6]; /* 0x005CC8C0 */
+    uint32_t *current_tile; /* 0x00BC9768 */
 } PharaohMapTileArea;
 
 void pharaoh_map_adjacent_terrain_any(uint32_t out[8],

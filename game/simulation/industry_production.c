@@ -33,13 +33,13 @@ void pharaoh_industry_start_new_production(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0047C260. */
-void pharaoh_native_crops_advance(PharaohNativeCropAnimation *buildings,
+void pharaoh_native_crops_advance(PharaohBuildingTypeRecord *buildings,
     int32_t building_id, int32_t *image_grid, int32_t crop_image_base)
 {
-    PharaohNativeCropAnimation *building = &buildings[building_id];
-    building->progress = (int16_t)((uint16_t)building->progress + 1u);
-    if (building->progress >= 5) building->progress = 0;
-    image_grid[building->grid_offset] = crop_image_base + building->progress;
+    PharaohBuildingTypeRecord *building = &buildings[building_id];
+    building->farm_progress = (int16_t)((uint16_t)building->farm_progress + 1u);
+    if (building->farm_progress >= 5) building->farm_progress = 0;
+    image_grid[building->grid_offset] = crop_image_base + building->farm_progress;
 }
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x00488630. */

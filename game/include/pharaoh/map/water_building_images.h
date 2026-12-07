@@ -42,6 +42,7 @@ void pharaoh_map_update_water_lift_image(PharaohMapSurfaceContext *surface,
     int32_t building);
 void pharaoh_map_bind_water_footprint(PharaohBuildingFootprintMap *map,
     PharaohMapSurfaceContext *surface);
+/* Terrain 0x00AF598C, buildings 0x007999D8, offsets 0x005CD6C8 (0x00487E60). */
 uint32_t pharaoh_map_water_lift_has_intake(const uint32_t *terrain,
     const PharaohBuildingTypeRecord *buildings,const int32_t offsets[8],
     int32_t building);

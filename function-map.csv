@@ -1358,13 +1358,13 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047BE30,pharaoh_map_set_channel_image,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,34/34 (26 both fault),2026-12-06,
 0x0047BF50,pharaoh_map_place_surface_square,game/map/surface_placement.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,42/42 (18 both fault),2026-12-06,
 0x0047C140,pharaoh_map_place_region_images,game/map/surface_tiles.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,57/57 (3 both fault),2026-12-06,
-0x0047C260,pharaoh_native_crops_advance,game/simulation/industry_production.c,game/include/pharaoh/simulation/industry_production.h,translated,,DIFF,0/25 (15 both fault),2026-12-07,fault native=Invalid memory read at 0x0047C26E addr 0x807999E4 c=None
+0x0047C260,pharaoh_native_crops_advance,game/simulation/industry_production.c,game/include/pharaoh/simulation/industry_production.h,translated,,equal,40/40,2026-12-07,
 0x0047C2B0,pharaoh_map_clear_building_rect,game/building/fire.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,"scratch-unbound 992; DIFF with scratch: mem 383 bytes, first 0x120C5988 native=00 c=ed; 120C5988:00/ed 120C5..."
 0x0047C480,pharaoh_map_clear_building_tiles,game/map/building_tiles.c,game/include/pharaoh/map/building_tiles.h,translated,,equal,23/23 (7 both fault),2026-12-07,scratch-unbound 1
 0x0047C7B0,pharaoh_map_building_tiles_top_left,game/map/building_tiles.c,game/include/pharaoh/map/building_tiles.h,translated,,equal,24/24 (6 both fault),2026-12-07,scratch-unbound 1
 0x0047C880,pharaoh_map_empty_rectangle_fits,game/map/surface_tiles.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,57/57 (3 both fault),2026-12-06,
 0x0047CA50,pharaoh_construction_clear_route_footprint,game/map/construction_connections.c,game/include/pharaoh/map/construction_connections.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,30/30,2026-12-07,scratch-unbound 27
-0x0047CAE0,pharaoh_map_terrain_rectangle_fits,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,DIFF,10/40,2026-12-07,fault native=None c=Invalid memory read at 0x10001B9F addr 0x00000008
+0x0047CAE0,pharaoh_map_terrain_rectangle_fits,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,equal,40/40,2026-12-07,
 0x0047CBD0,pharaoh_map_shore_pattern,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,60/60,2026-12-06,
 0x0047CC70,pharaoh_map_water_determine_orientation_size2,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,43/43 (17 both fault),2026-12-06,
 0x0047CF00,pharaoh_map_building_tiles_add_water_size2,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/35 (5 both fault),2026-12-07,fault native=None c=Invalid memory write at 0x10001EED addr 0x000000F9
@@ -1516,7 +1516,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00487D30,pharaoh_map_water_lift_image,game/rendering/water_lift_image.c,game/include/pharaoh/rendering/water_lift_image.h,translated,,skipped,5/30,2026-12-07,scratch-unbound 4; DIFF with scratch: ret native=0x2000000 c=0x0
 0x00487DC0,pharaoh_map_terrain_2x2_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,60/60,2026-12-07,
 0x00487E30,pharaoh_map_building_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,22/22 (38 both fault),2026-12-07,
-0x00487E60,pharaoh_map_water_lift_has_intake,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/9 (31 both fault),2026-12-07,fault native=Invalid memory read at 0x00487E74 addr 0x80799A82 c=None
+0x00487E60,pharaoh_map_water_lift_has_intake,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,40/40,2026-12-07,
 0x00487EC0,pharaoh_map_update_water_lift_image,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,skipped,0/2 (28 both fault),2026-12-07,scratch-unbound 4; DIFF with scratch: fault native=Invalid memory read at 0x00487E3E addr 0x807999E0 c=None
 0x00487F80,pharaoh_building_type_is_00487f80_group,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x00488030,pharaoh_building_is_farm,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
