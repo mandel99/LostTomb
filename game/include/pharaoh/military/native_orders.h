@@ -37,17 +37,17 @@ typedef struct PharaohNativeOrderLineContext {
  * shared state to EAE004/00C/008 and EADFD4 on return. Origin remains read-only.
  * All terrain/routing arrays require the original sentinel-border backing. */
 typedef struct PharaohNativeLegionOrderContext {
-    PharaohNativeLegionRecord *formations;
-    PharaohWalkerQueryRecord *walkers;
-    int16_t *slot_walkers;
+    PharaohNativeLegionRecord *formations;      /* 0x00BCB9C8 */
+    PharaohWalkerQueryRecord *walkers;          /* 0x00BCD5F8 */
+    int16_t *slot_walkers;                      /* 0x00D04E58 */
     PharaohNativeOrderRouteContext route;
     PharaohNativeOrderLineContext line;
     PharaohCityWarningContext *warnings;
-    const volatile uint8_t *command_locked; /* E38E60 */
-    const volatile uint32_t *button_parameter; /* D3B198 */
-    const volatile uint32_t *current_walker_id; /* D056F8 */
-    const volatile uint32_t *selected_formation_id; /* EADCCC */
-    volatile uint8_t *redraw_units, *redraw_city; /* E38DDA/E38DCA */
+    const volatile uint8_t *command_locked; /* 0x00E38E60 */
+    const volatile uint32_t *button_parameter; /* 0x00D3B198 */
+    const volatile uint32_t *current_walker_id; /* 0x00D056F8 */
+    const volatile uint32_t *selected_formation_id; /* 0x00EADCCC */
+    volatile uint8_t *redraw_units, *redraw_city; /* 0x00E38DDA/E38DCA */
 } PharaohNativeLegionOrderContext;
 
 /* Complete native00518400: full EAX0/1; direct real0051AFF0 dependency. */

@@ -17,16 +17,16 @@ typedef struct PharaohUnitCommandUiContext {
     const PharaohShipwrightOrderRecord *shipwright_orders;
     PharaohFerryMapContext *shore;
     const PharaohTransportCursorGrid *tile_walkers;
-    const volatile int32_t *cursor_x,*cursor_y,*grid_start;
-    const volatile uint32_t *cursor_enabled; /* BCA2C4 */
-    const volatile uint32_t *panel_warship_id; /* EADCC4 */
-    volatile uint32_t *selected_warship_id,*selected_transport_id; /* D05704/00 */
-    volatile uint32_t *warship_active,*transport_active; /* D0570C/08 */
-    volatile uint32_t *active_formation_id; /* BCB9C0 */
-    volatile uint32_t *button_parameter; /* D3B198, aliases orders' pointer */
-    volatile uint32_t *orders_open; /* EADCC0 */
-    const volatile uint32_t *panel_mode; /* EADD50 */
-    const volatile uint32_t *cursor_image,*embark_image,*land_image; /* E390DC/C8/C4 */
+    const volatile int32_t *cursor_x,*cursor_y,*grid_start; /* 0x00BCA2C8/CC/D8 */
+    const volatile uint32_t *cursor_enabled; /* 0x00BCA2C4 */
+    const volatile uint32_t *panel_warship_id; /* 0x00EADCC4 */
+    volatile uint32_t *selected_warship_id,*selected_transport_id; /* 0x00D05704/00 */
+    volatile uint32_t *warship_active,*transport_active; /* 0x00D0570C/08 */
+    volatile uint32_t *active_formation_id; /* 0x00BCB9C0 */
+    volatile uint32_t *button_parameter; /* 0x00D3B198, aliases orders' pointer */
+    volatile uint32_t *orders_open; /* 0x00EADCC0 */
+    const volatile uint32_t *panel_mode; /* 0x00EADD50 */
+    const volatile uint32_t *cursor_image,*embark_image,*land_image; /* 0x00E390DC/C8/C4 */
 } PharaohUnitCommandUiContext;
 
 typedef struct PharaohUnitDirectionResult {
