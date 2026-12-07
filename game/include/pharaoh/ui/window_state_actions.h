@@ -70,8 +70,8 @@ void pharaoh_settings_change_game_speed(uint32_t button_parameter,
     uint32_t editor_mode, int32_t *game_speed,
     uint8_t *redraw_requested);
 void pharaoh_hotkey_change_game_speed(uint32_t down,
-    uint8_t current_window, uint32_t editor_mode, int32_t *game_speed,
-    uint8_t *redraw_requested);
+    uint8_t current_window, uint32_t *button_parameter, uint32_t editor_mode,
+    int32_t *game_speed, uint8_t *redraw_requested);
 uint32_t pharaoh_city_select_warship(
     PharaohCityShipSelectionState *state);
 uint32_t pharaoh_city_select_transport(

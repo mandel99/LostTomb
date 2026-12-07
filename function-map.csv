@@ -37,7 +37,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004029D0,pharaoh_list_slider_drag,game/ui/list_slider_drag.c,game/include/pharaoh/ui/list_slider_drag.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00402A80,pharaoh_load_save_select_row,game/ui/load_save_actions.c,game/include/pharaoh/ui/load_save_actions.h,translated,,skipped,,2026-12-06,unbound: PharaohLoadSaveActionsState.const char *default_name (pointer default_name wit...
 0x00402B90,pharaoh_menu_request_escape,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,,,,
-0x00402BB0,pharaoh_editor_menu_exit,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 2 bytes, first 0x00E38DCA native=01 c=02; 00E38DCA:01/02 30000400:00/01"
+0x00402BB0,pharaoh_editor_menu_exit,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00402BC0,pharaoh_settings_sound_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
 0x00402BE0,pharaoh_settings_options_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
 0x00402C10,pharaoh_settings_post_fullscreen,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
@@ -57,7 +57,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00403270,pharaoh_settings_city_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
 0x004032C0,pharaoh_settings_speed_apply,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
 0x004032F0,pharaoh_settings_speed_cancel,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
-0x00403320,pharaoh_settings_change_game_speed,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 7 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38E6C:64/00 00E38E6F:00..."
+0x00403320,pharaoh_settings_change_game_speed,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00403390,pharaoh_settings_scroll_speed_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,,,,
 0x004033F0,pharaoh_menu_help,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,,,,
 0x00403400,pharaoh_menu_about,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,,,,
@@ -331,7 +331,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00416A20,pharaoh_legion_focus_next,game/military/legion_focus_cycle.c,game/include/pharaoh/military/legion_focus_cycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00416AC0,pharaoh_city_hotkey_go_to_bookmark,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohAdvisorInitializeContext.PharaohSceneUi *coverage (pointer coverage wit...
 0x00416B10,pharaoh_window_sample_map_value,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,,,,
-0x00416BA0,pharaoh_hotkey_change_game_speed,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,49/60,2026-12-06,"mem 4 bytes, first 0x00D3B198 native=0e c=00; 00D3B198:0e/00 00D3B19B:00/f3 00E38E6C:64..."
+0x00416BA0,pharaoh_hotkey_change_game_speed,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00416BC0,pharaoh_input_capture_close,game/runtime/input_capture_close.c,game/include/pharaoh/runtime/input_capture_close.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohInputCaptureCloseContext.PharaohQuickTimeGlue *quicktime (pointer quick...
 0x00416C20,pharaoh_caesareum_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00416F00,pharaoh_placement_destroy_00416f00,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
@@ -430,7 +430,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041D110,pharaoh_city_hotkey,game/ui/city_hotkeys.c,game/include/pharaoh/ui/city_hotkeys.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041D210,pharaoh_cheat_window_draw,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041D310,pharaoh_cheat_window_handle_input,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x0041D3D0,pharaoh_window_cheat_input_show,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 11 bytes, first 0x007027EA native=00 c=02; 007027EA:00/02 00E20998:00/e6 00E2099A:0..."
+0x0041D3D0,pharaoh_window_cheat_input_show,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x0041D3F0,pharaoh_cheat_submit,game/ui/cheat_submit.c,game/include/pharaoh/ui/cheat_submit.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-05,unbound: PharaohCheatSubmitContext.const PharaohCheatRecord *records (pointer records w...
 0x0041D410,pharaoh_sound_city_mark_building_view,game/runtime/city_sound.c,game/include/pharaoh/runtime/city_sound.h,translated,,DIFF,57/59 (1 both fault),2026-12-06,fault native=Invalid memory write at 0x0041D52F addr 0x8E70B500 c=None
 0x0041D560,pharaoh_sound_city_play,game/runtime/city_sound.c,game/include/pharaoh/runtime/city_sound.h,translated,,DIFF,0/60,2026-12-06,"mem 643 bytes, first 0x00702980 native=00 c=03; 00702980:00/03 00702982:00/ed 007029D8:..."
@@ -870,7 +870,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004489C0,pharaoh_editor_event_reset,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-06,
 0x00448A60,pharaoh_editor_event_reset_invasion_data,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-05,
 0x00448A90,pharaoh_scenario_event_reset,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,,,,
-0x00448CF0,pharaoh_event_editor_back,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 4 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DDA:01/04 30000400:04..."
+0x00448CF0,pharaoh_event_editor_back,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00448D10,pharaoh_editor_event_append,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,DIFF,52/55 (5 both fault),2026-12-06,ret native=0x30000004 c=0x300001F4
 0x00448E30,pharaoh_editor_event_erase,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,DIFF,34/38 (22 both fault),2026-12-06,"mem 8 bytes, first 0x300043D4 native=8c c=ff; 300043D4:8c/ff 300043D5:00/ff 300043D6:00..."
 0x00448F20,pharaoh_editor_event_type_name,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,DIFF,0/60,2026-12-06,fault native=None c=Invalid memory read at 0x1000425C addr 0x000004FC
@@ -2752,7 +2752,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00520E00,pharaoh_logo_window_draw,game/ui/menu_screens.c,game/include/pharaoh/ui/menu_screens.h,translated,,,,,
 0x00520EA0,pharaoh_advisor_window_draw,game/ui/advisor_windows.c,game/include/pharaoh/ui/advisor_windows.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x00520F40,pharaoh_advisor_frame_draw,game/ui/advisor_windows.c,game/include/pharaoh/ui/advisor_windows.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
-0x00521060,pharaoh_window_advisors_draw_foreground,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,17/60,2026-12-06,"mem 2 bytes, first 0x30000000 native=00 c=06; 30000000:00/06 30000400:fb/01"
+0x00521060,pharaoh_window_advisors_draw_foreground,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00521080,pharaoh_labor_advisor_draw,game/ui/advisor_windows.c,game/include/pharaoh/ui/advisor_windows.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x005215D0,pharaoh_labor_advisor_draw_categories,game/ui/advisor_windows.c,game/include/pharaoh/ui/advisor_windows.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
 0x00521800,pharaoh_labor_priority_popup_draw,game/ui/advisor_windows.c,game/include/pharaoh/ui/advisor_windows.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,,,,
