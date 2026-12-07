@@ -1,4 +1,10 @@
 {
+  "0x004F44E0": {"params": {"definitions": "0x005D19C8", "goal_definition_ids": "0x00784DE0"}, "fill": {"0x00784DE0": [3, 0, 37, 1, 2]}},
+  "0x004F52B0": {"params": {"definitions": "0x005D19C8", "goal_definition_ids": "0x00784DE0"}, "fill": {"0x00784DE0": [3, 0, 37, 1, 2]}, "ranges": {"slot": [0, 2]}},
+  "0x004F52F0": {"params": {"definitions": "0x005D19C8", "goal_definition_ids": "0x00784DE0"}, "fill": {"0x00784DE0": [3, 0, 37, 1, 2]}, "ranges": {"slot": [0, 2]}},
+  "0x0053D8E0": {"params": {"definitions": "0x005D19C8", "goal_definition_ids": "0x00784DE0"}, "fill": {"0x00784DE0": [3, 0, 37, 1, 2]}},
+  "0x0053D930": {"params": {"definitions": "0x005D19C8", "goal_definition_ids": "0x00784DE0"}, "fill": {"0x00784DE0": [3, 0, 37, 1, 2]}},
+  "0x004F56A0": {"params": {"definitions": "0x005D19C8"}, "ranges": {"definition": [0, 37], "resource": [0, 12]}},
   "0x004D32D0": {"params": {"records": "0x00BCD77E"}},
   "0x004D3D80": {"params": {"records": "0x00785DDE"}},
   "0x004D18F0": {"params": {"records": "0x0077DE00"}},
