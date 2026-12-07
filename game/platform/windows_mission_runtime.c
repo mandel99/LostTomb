@@ -364,11 +364,6 @@ static uint8_t top_obelisk_progress(void *data,int32_t building)
 }
 static void top_obelisk(void *data,int32_t building,int32_t x,int32_t y)
 {pharaoh_obelisk_draw_overlay(&((PharaohWindowsMissionRuntime *)data)->obelisk,building,x,y);}
-static const uint8_t *top_abu_simbel_built_parts(void *data,int32_t main_building)
-{
-    const PharaohWindowsMissionRuntime *const r=data;
-    return (const uint8_t *)(const void *)&pharaoh_mission_scene_storage(r->scene)->view.buildings[main_building]+0x61;
-}
 static void top_abu_simbel_built(void *data,int32_t building,int32_t x,int32_t y)
 {pharaoh_abu_simbel_draw_built_parts(&((PharaohWindowsMissionRuntime *)data)->abu_simbel,building,x,y);}
 static void top_determine_foods(void *data)
@@ -1105,9 +1100,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             &r->image_draw,(const uint32_t *)(const void *)saved->view.city_orientation};
         r->monument_spot_draw=(PharaohMonumentSpotDrawContext){
             .scripts=pharaoh_monument_animation_scripts,
-            .script_count=PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT,
-            .image_group_first=r->image_group_first,
-            .sprite_offset_x=r->sprite_offset_x,.sprite_offset_y=r->sprite_offset_y,
+            .groups=groups,.images=h->sprite_images,
             .image_record_count=r->image_pixel_count,
             .map_orientation=*saved->view.city_orientation};
         r->monument_spot_operations=(PharaohMonumentSpotDrawOperations){r,top_draw_image};
@@ -1134,7 +1127,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .buildings=saved->view.buildings,.map_orientation=*saved->view.city_orientation,
             .part_a_image_first=(int32_t)groups[826].first_image,
             .part_b_image_first=(int32_t)groups[827].first_image,
-            .user_data=r,.built_parts=top_abu_simbel_built_parts,.draw_image=top_draw_image};
+            .user_data=r,.draw_image=top_draw_image};
         r->granary_draw=(PharaohGranaryDrawContext){
             .buildings=saved->view.buildings,.edge_flags=saved->view.properties,
             .food_count=pharaoh_mission_scene_food_count(r->scene),

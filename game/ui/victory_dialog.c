@@ -131,41 +131,71 @@ int32_t pharaoh_victory_count_finished_monuments(
     const PharaohVictoryMonumentState *state,
     const PharaohVictoryMonumentOperations *operations)
 {
+    PharaohMonumentBuildRequirements *const m = state->monuments;
+    PharaohMonumentResourceDemand *const d = m->demand;
     int32_t count = 0;
     int32_t line = 180;
     for (int32_t slot = 0; slot < 3; ++slot) {
-        const int32_t building_id = state->monument_building_ids[slot];
+        const int32_t building_id =
+            d->players[*d->current_player].monument_building_ids[slot];
+        int32_t progress;
         if (building_id <= 0) continue;
-
-        const int32_t type = operations->building_type(
-            operations->user_data, building_id);
-        uint32_t progress;
-        switch (type) {
-        case 0xb7:
-            progress = operations->pyramid_progress(
-                operations->user_data, building_id);
+        switch (d->complex->buildings[building_id].building_type) {
+        case 0xb7: {
+            PharaohPyramidProgressReport out;
+            pharaoh_pyramid_build_progress_report(d->pyramid, building_id,
+                &out);
+            progress = out.percent;
             break;
+        }
         case 0xcf:
         case 0xd0:
-            progress = operations->stored_progress(
-                operations->user_data, building_id);
+            progress =
+                d->complex->buildings[building_id].pyramid_work_phase;
             break;
         case 0xd2:
-            progress = (uint32_t)((state->city_progress_sixteenths * 100) /
-                16);
+            progress = d->players[*d->current_player].native_value_433a *
+                100 / 16;
             break;
         case 0xd5:
-        case 0xde:
+            progress = pharaoh_sun_temple_progress(d->complex, building_id,
+                NULL);
+            break;
         case 0xe1:
+            progress = pharaoh_library_progress(m->library, building_id,
+                NULL);
+            break;
         case 0xe3:
+            progress = pharaoh_caesareum_progress(m->caesareum, building_id,
+                NULL);
+            break;
         case 0xe4:
+            progress = pharaoh_lighthouse_progress(m->lighthouse,
+                building_id, NULL);
+            break;
+        case 0xde:
+            progress = pharaoh_mausoleum_progress(d->complex, building_id,
+                NULL);
+            break;
         case 0xe5:
-        case 0xe6:
+            progress = pharaoh_small_royal_tomb_progress(m->royal_tombs,
+                building_id, NULL);
+            break;
         case 0xea:
-        case 0xeb:
+            progress = pharaoh_medium_royal_tomb_progress(m->royal_tombs,
+                building_id, NULL);
+            break;
         case 0xec:
-            progress = operations->monument_progress(
-                operations->user_data, type, building_id);
+            progress = pharaoh_grand_royal_tomb_progress(m->royal_tombs,
+                building_id, NULL);
+            break;
+        case 0xeb:
+            progress = pharaoh_large_royal_tomb_progress(m->royal_tombs,
+                building_id, NULL);
+            break;
+        case 0xe6:
+            progress = pharaoh_abu_simbel_progress(d->complex->buildings,
+                building_id, NULL);
             break;
         default:
             continue;
@@ -175,7 +205,8 @@ int32_t pharaoh_victory_count_finished_monuments(
         line += 20;
         ++count;
         operations->draw_language(operations->user_data,
-            MONUMENT_TEXT_GROUP, state->monument_text_ids[slot],
+            MONUMENT_TEXT_GROUP,
+            d->players[*d->current_player].monument_definition_ids[slot],
             state->panel_x + 275, state->panel_y + line,
             state->black_font, 0);
     }

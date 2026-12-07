@@ -88,6 +88,9 @@ typedef struct PharaohBuildingTypeRecord {
         struct { int16_t food_reserved_54; int16_t granary_food_56[9]; };
         int32_t abu_simbel_stage;
         int32_t sun_temple_variant; /* native DWORD54 */
+        /* 0x00401F70 draws each Abu Simbel part whose byte at +0x61 is set. */
+        struct { uint8_t abu_simbel_native_54[0x61 - 0x54];
+            uint8_t abu_simbel_built_parts[12]; };
         struct {
         uint8_t pyramid_size_variant;
         uint8_t pyramid_work_phase;

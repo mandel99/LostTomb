@@ -78,6 +78,49 @@ typedef struct PharaohMonumentBuilding {
     int32_t tomb_stock;
 } PharaohMonumentBuilding;
 
+/* The native building record (0x007999D8, stride 0x108) as the monument
+   stage owners read it. Different monuments reuse the same offsets: the
+   library and lighthouse main-part mark and the royal tomb stage at +0x60,
+   the work flags and the tomb worker gate at +0x64, and the Abu Simbel
+   built-part bytes from +0x61. A completed royal tomb sets its stage +0x58. */
+typedef struct PharaohMonumentStageBuilding {
+    uint8_t reserved_00[0x10];
+    int16_t type;                          /* +0x10 */
+    int16_t subtype;                       /* +0x12 */
+    uint8_t reserved_14[2];
+    uint16_t created_sequence;             /* +0x16 */
+    uint8_t reserved_18[0x26 - 0x18];
+    int16_t road_access_x;                 /* +0x26 */
+    int16_t road_access_y;                 /* +0x28 */
+    uint8_t reserved_2a[0x54 - 0x2a];
+    int32_t city_slot;                     /* +0x54, the Abu Simbel stage */
+    union { int32_t stage; int32_t tomb_completed; }; /* +0x58 */
+    int32_t tomb_worker_id;                /* +0x5C */
+    union {
+        struct {
+            union { int32_t is_main_part; int32_t tomb_stage; };   /* +0x60 */
+            union { int32_t work_flags; int32_t tomb_can_take_workers; };
+            union { int32_t tomb_chamber_kind; uint8_t completion_shown; };
+            int32_t tomb_neighbour_offsets[6]; /* +0x6C */
+        };
+        struct { uint8_t built_parts_native_60; uint8_t built_parts[12]; };
+    };
+    int32_t tomb_remaining_work[4];        /* +0x84, stages 1..4 */
+    uint8_t reserved_94[4];
+    int32_t tomb_stock;                    /* +0x98 */
+    uint8_t reserved_9c;
+    uint8_t tomb_completion_shown;         /* +0x9D */
+    uint8_t reserved_9e[0x108 - 0x9e];
+} PharaohMonumentStageBuilding;
+_Static_assert(sizeof(PharaohMonumentStageBuilding) == 0x108 &&
+    offsetof(PharaohMonumentStageBuilding, stage) == 0x58 &&
+    offsetof(PharaohMonumentStageBuilding, work_flags) == 0x64 &&
+    offsetof(PharaohMonumentStageBuilding, completion_shown) == 0x68 &&
+    offsetof(PharaohMonumentStageBuilding, built_parts) == 0x61 &&
+    offsetof(PharaohMonumentStageBuilding, tomb_neighbour_offsets) == 0x6C &&
+    offsetof(PharaohMonumentStageBuilding, tomb_remaining_work) == 0x84,
+    "native monument building record offsets");
+
 typedef struct PharaohMonumentWalker {
     int32_t type;
     int32_t action_state;
@@ -132,13 +175,12 @@ _Static_assert(sizeof(PharaohLibraryEntranceDefinition) == 0x34,
 
 typedef void (*PharaohMonumentImageFunction)(
     void *user_data, void *object, int32_t building_id);
-typedef int32_t (*PharaohMonumentMainIdFunction)(void *user_data, int32_t building_id);
 typedef void (*PharaohMonumentSpotTickFunction)(
     void *user_data, int32_t building_id, int32_t walker_id, uint8_t done_action);
 typedef void (*PharaohMonumentWorkTileFunction)(void *user_data, void *object,
     int32_t building_id, int32_t *x, int32_t *y);
 typedef bool (*PharaohTombSpotWorkFunction)(void *user_data,
-    const PharaohTombWorkSpot *spot, const PharaohMonumentBuilding *building,
+    const PharaohTombWorkSpot *spot, const PharaohMonumentStageBuilding *building,
     int32_t stage);
 typedef int32_t (*PharaohTombTableFunction)(void *user_data, int32_t chamber_kind);
 typedef void (*PharaohSpotAnimationFunction)(
@@ -151,18 +193,17 @@ typedef void (*PharaohTombFinalImageFunction)(
 typedef int32_t (*PharaohObjectCountFunction)(void *user_data, void *object);
 
 typedef struct PharaohMonumentStageContext {
-    PharaohMonumentBuilding *buildings;
+    PharaohMonumentStageBuilding *buildings; /* 0x007999D8 */
     PharaohMonumentWalker *walkers;
     const int32_t *caesareum_part_kinds;
     const int32_t *lighthouse_part_kinds;
-    const uint8_t *abu_simbel_stage_table;
+    const uint8_t *abu_simbel_stage_table; /* 0x0056F348 */
     PharaohTombWorkSpot *tomb_work_spots;
     void *small_tomb_object;
     void *medium_tomb_object;
     void *large_tomb_object;
     void *grand_tomb_object;
     PharaohMonumentImageFunction update_image;
-    PharaohMonumentMainIdFunction main_part_id;
     PharaohMonumentSpotTickFunction caesareum_spot_tick;
     PharaohMonumentSpotTickFunction library_spot_tick;
     PharaohMonumentSpotTickFunction lighthouse_spot_tick;
@@ -170,13 +211,18 @@ typedef struct PharaohMonumentStageContext {
     PharaohTombSpotWorkFunction tomb_spot_has_work;
     PharaohTombTableFunction tomb_spot_table;
     PharaohSpotAnimationFunction start_spot_animation;
-    PharaohVictoryFunction victory_goals_reached;
+    PharaohVictoryFunction victory_goals_reached; /* 0x004EA930 */
     PharaohTombProgressFunction tomb_progress;
     PharaohTombFinalImageFunction update_tomb_final_image;
     PharaohObjectCountFunction object_part_count;
     PharaohObjectCountFunction object_chamber_count;
     void *user_data;
 } PharaohMonumentStageContext;
+
+/* The native stage owners compute the main part inline from the subtype. */
+static inline int32_t pharaoh_monument_stage_main_part(
+    const PharaohMonumentStageContext *context, int32_t building_id)
+{ return building_id - context->buildings[building_id].subtype; }
 
 void pharaoh_royal_tomb_work_table_tick(PharaohMonumentStageContext *context,
     int32_t table, int32_t building_id, int32_t walker_id,

@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "pharaoh/assets/sprite_libraries.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/crt_random.h"
 #include "pharaoh/walker/record_queries.h"
@@ -73,14 +74,15 @@ typedef struct PharaohMonumentWorkSpotGroup {
     const PharaohMonumentWorkSpotBinding *initial_work_override;
 } PharaohMonumentWorkSpotGroup;
 
+/* 0x0041F910/0x0041FAD0 bound the script index by the built-in count 253,
+   read each group's first image (+4, stride 8) and each image record's
+   sprite offsets (+0x22/+0x24, stride 0x40) from the main sprite object. */
 typedef struct PharaohMonumentSpotDrawContext {
-    const PharaohMonumentAnimScript *scripts;
-    int32_t script_count;
-    const int32_t *image_group_first;
-    const int16_t *sprite_offset_x;
-    const int16_t *sprite_offset_y;
-    int32_t image_record_count;
-    int32_t map_orientation;
+    const PharaohMonumentAnimScript *scripts; /* 0x005BE9B8 */
+    const PharaohSpriteGroupRecord *groups;   /* 0x00F55BB0 */
+    const PharaohSpriteImageRecord *images;   /* 0x010D69F8 */
+    int32_t image_record_count;               /* 0x0126517C */
+    int32_t map_orientation;                  /* 0x00BCA2E0 */
 } PharaohMonumentSpotDrawContext;
 
 typedef struct PharaohMonumentAnimationRegistry {

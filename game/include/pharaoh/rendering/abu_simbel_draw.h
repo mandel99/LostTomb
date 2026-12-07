@@ -4,13 +4,15 @@
 #include <stdint.h>
 #include "pharaoh/building/type_queries.h"
 
+/* Part images are the first images of sprite groups 826 and 827. */
 typedef struct PharaohAbuSimbelDrawContext {
-    const PharaohBuildingTypeRecord *buildings;
-    int32_t map_orientation;
-    int32_t part_a_image_first, part_b_image_first;
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    int32_t map_orientation;                    /* 0x00BCA2E0 */
+    int32_t part_a_image_first;                 /* 0x00F57584 */
+    int32_t part_b_image_first;                 /* 0x00F5758C */
     void *user_data;
-    const uint8_t *(*built_parts)(void *user_data, int32_t main_building_id);
-    void (*draw_image)(void *user_data, int32_t image, int32_t x, int32_t y);
+    void (*draw_image)(void *user_data, int32_t image,
+        int32_t x, int32_t y);                  /* 0x0053E590 */
 } PharaohAbuSimbelDrawContext;
 
 void pharaoh_abu_simbel_draw_built_parts(

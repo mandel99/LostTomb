@@ -40,7 +40,7 @@ static void get_draw_info_for_view(
     *y = 0;
     *image = 0;
     if (spot->mode == PHARAOH_MONUMENT_SPOT_IDLE || spot->script < 0 ||
-        spot->script >= context->script_count) return;
+        spot->script >= PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT) return;
 
     script = &context->scripts[spot->script];
     if (spot->sequence < 0 || spot->sequence >= script->sequence_count) return;
@@ -63,7 +63,7 @@ static void get_draw_info_for_view(
 
     *image = (int32_t)((uint32_t)(spot->frame % images->frames) *
         (uint32_t)images->frame_step +
-        (uint32_t)context->image_group_first[images->image_group] +
+        context->groups[images->image_group].first_image +
         (uint32_t)images->image_offset + (uint32_t)image_add);
     difference = (int32_t)((uint32_t)position_to->x -
         (uint32_t)position_from->x);
@@ -76,10 +76,10 @@ static void get_draw_info_for_view(
 
     known_image = context->image_record_count <= *image ? 0 : *image;
     *x = (int32_t)((uint32_t)*x -
-        (uint32_t)(int32_t)context->sprite_offset_x[known_image]);
+        (uint32_t)(int32_t)context->images[known_image].sprite_offset_x);
     known_image = context->image_record_count <= *image ? 0 : *image;
     *y = (int32_t)((uint32_t)*y -
-        (uint32_t)(int32_t)context->sprite_offset_y[known_image]);
+        (uint32_t)(int32_t)context->images[known_image].sprite_offset_y);
 }
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x0041F910. */

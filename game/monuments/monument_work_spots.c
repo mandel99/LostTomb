@@ -14,7 +14,7 @@ static int32_t work_stage(const PharaohMonumentWorkSpotContext *context,
 {
     PharaohMonumentStageContext *stages = context->stage_context;
     if (kind == WORK_SPOT_LIBRARY) {
-        building_id = stages->main_part_id(stages->user_data, building_id);
+        building_id = pharaoh_monument_stage_main_part(stages, building_id);
     }
     return stages->buildings[building_id].stage;
 }

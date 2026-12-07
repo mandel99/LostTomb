@@ -468,7 +468,7 @@ void pharaoh_caesareum_walker_work_tick(PharaohMonumentStageContext *c,
 void pharaoh_library_walker_work_tick(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t done)
 {
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     PharaohMonumentWalker *w = &c->walkers[walker];
     int32_t main = building - b->subtype;
     int32_t id;
@@ -506,7 +506,7 @@ void pharaoh_library_set_completed(PharaohMonumentStageContext *c,
 {
     int32_t id;
     for (id = building; id < building + LIBRARY_PARTS; ++id) {
-        PharaohMonumentBuilding *part = &c->buildings[id];
+        PharaohMonumentStageBuilding *part = &c->buildings[id];
         part->stage = LIBRARY_COMPLETE; part->is_main_part = 1;
         part->completion_shown = 1; part->created_sequence = KEPT_FROM_EARLIER_MISSION;
         c->update_image(c->user_data, object, id);
@@ -516,7 +516,7 @@ void pharaoh_library_set_completed(PharaohMonumentStageContext *c,
 void pharaoh_lighthouse_complete_instant(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    PharaohMonumentBuilding *part = &c->buildings[building];
+    PharaohMonumentStageBuilding *part = &c->buildings[building];
     part->stage = LIGHTHOUSE_COMPLETE; part->work_flags = WORK_COMPLETE;
     part->is_main_part = 3; part->completion_shown = 1;
     part->created_sequence = KEPT_FROM_EARLIER_MISSION;
@@ -526,11 +526,13 @@ void pharaoh_lighthouse_complete_instant(PharaohMonumentStageContext *c,
 void pharaoh_library_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    int32_t main = c->main_part_id(c->user_data, building);
+    int32_t main = pharaoh_monument_stage_main_part(c, building);
     int32_t stage = c->buildings[main].stage;
     int32_t id;
     if (stage >= LIBRARY_COMPLETE) return;
-    for (id = main; id < main + LIBRARY_PARTS; ++id) {
+    /* 0x0040ECF0 re-reads the subtype for the loop bound after each image. */
+    for (id = main; id < pharaoh_monument_stage_main_part(c, building) +
+            LIBRARY_PARTS; ++id) {
         c->buildings[id].stage = stage + 1;
         c->update_image(c->user_data, object, id);
     }
@@ -540,7 +542,7 @@ void pharaoh_library_advance_stage(PharaohMonumentStageContext *c,
 void pharaoh_sun_temple_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     if (b->stage >= 13) return;
     ++b->stage;
     if (b->stage == 13) b->work_flags |= 1;
@@ -550,8 +552,8 @@ void pharaoh_sun_temple_advance_stage(PharaohMonumentStageContext *c,
 void pharaoh_abu_simbel_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    int32_t main = c->main_part_id(c->user_data, building);
-    PharaohMonumentBuilding *b = &c->buildings[main];
+    int32_t main = pharaoh_monument_stage_main_part(c, building);
+    PharaohMonumentStageBuilding *b = &c->buildings[main];
     int32_t stage = b->city_slot, id, part = main;
     const uint8_t *entry;
     if (stage >= ABU_SIMBEL_COMPLETE) return;
@@ -571,8 +573,8 @@ void pharaoh_abu_simbel_advance_stage(PharaohMonumentStageContext *c,
 void pharaoh_caesareum_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    int32_t main = c->main_part_id(c->user_data, building), i;
-    PharaohMonumentBuilding *b = &c->buildings[main];
+    int32_t main = pharaoh_monument_stage_main_part(c, building), i;
+    PharaohMonumentStageBuilding *b = &c->buildings[main];
     if (b->stage >= CAESAREUM_COMPLETE) return;
     if (++b->stage == CAESAREUM_COMPLETE) b->work_flags |= WORK_COMPLETE;
     for (i = 0; i < CAESAREUM_PARTS; ++i)
@@ -582,7 +584,7 @@ void pharaoh_caesareum_advance_stage(PharaohMonumentStageContext *c,
 void pharaoh_lighthouse_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     if (b->stage >= LIGHTHOUSE_COMPLETE) return;
     if (++b->stage == LIGHTHOUSE_COMPLETE) b->work_flags |= WORK_COMPLETE;
     c->update_image(c->user_data, object, building);
@@ -590,7 +592,7 @@ void pharaoh_lighthouse_advance_stage(PharaohMonumentStageContext *c,
 
 static void tomb_advance_for_type(PharaohMonumentStageContext *c, int32_t building)
 {
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     if (b->type == TYPE_SMALL_TOMB)
         pharaoh_small_royal_tomb_part_advance(c, c->small_tomb_object, building);
     else if (b->type == TYPE_MEDIUM_TOMB)
@@ -604,7 +606,7 @@ static void tomb_advance_for_type(PharaohMonumentStageContext *c, int32_t buildi
 void pharaoh_royal_tomb_part_check_stage_done(
     PharaohMonumentStageContext *c, int32_t building)
 {
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     int32_t table = c->tomb_spot_table(c->user_data, b->tomb_chamber_kind), s;
     if (table >= 0) for (s = 0; s < SPOTS_PER_TABLE; ++s)
         if (c->tomb_spot_has_work(c->user_data,
@@ -616,7 +618,7 @@ void pharaoh_royal_tomb_work_table_tick(PharaohMonumentStageContext *c,
     int32_t table, int32_t building, int32_t walker, uint8_t next)
 {
     PharaohMonumentWalker *w = &c->walkers[walker];
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     PharaohTombWorkSpot *spots = &c->tomb_work_spots[table * SPOTS_PER_TABLE];
     PharaohTombWorkSpot *entry = NULL;
     int32_t s, stage = b->tomb_stage;
@@ -690,7 +692,7 @@ void pharaoh_royal_tomb_walker_work_tick(PharaohMonumentStageContext *c,
 void pharaoh_royal_tomb_part_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t part_count)
 {
-    PharaohMonumentBuilding *b = &c->buildings[building];
+    PharaohMonumentStageBuilding *b = &c->buildings[building];
     int32_t main = building - b->subtype, i;
     if (b->tomb_stage < TOMB_DONE) {
         b->tomb_stage++;
@@ -720,15 +722,15 @@ void pharaoh_royal_tomb_part_advance_stage(PharaohMonumentStageContext *c,
 void pharaoh_royal_tomb_set_completed(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    int32_t main = c->main_part_id(c->user_data, building);
+    int32_t main = pharaoh_monument_stage_main_part(c, building);
     int32_t end = main + c->object_part_count(c->user_data, object), id;
     c->buildings[main].tomb_stock = TOMB_STOCK_FULL;
     c->buildings[main].tomb_completed = 1;
     for (id = main; id < end; ++id) {
-        PharaohMonumentBuilding *b = &c->buildings[id];
+        PharaohMonumentStageBuilding *b = &c->buildings[id];
         if (b->tomb_chamber_kind != TOMB_CHAMBER_SEALING) b->tomb_stage = TOMB_DONE;
         b->created_sequence = KEPT_FROM_EARLIER_MISSION;
-        b->completion_shown = 1;
+        b->tomb_completion_shown = 1;
     }
     for (id = main; id < end; ++id) c->update_image(c->user_data, object, id);
 }
@@ -736,7 +738,7 @@ void pharaoh_royal_tomb_set_completed(PharaohMonumentStageContext *c,
 void pharaoh_royal_tomb_update_part_images(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 {
-    int32_t main = c->main_part_id(c->user_data, building);
+    int32_t main = pharaoh_monument_stage_main_part(c, building);
     int32_t end = main + c->object_chamber_count(c->user_data, object), id;
     for (id = main; id < end; ++id) c->update_image(c->user_data, object, id);
 }

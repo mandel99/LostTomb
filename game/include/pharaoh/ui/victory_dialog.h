@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "pharaoh/monuments/build_requirements.h"
+
 enum PharaohVictoryState {
     PHARAOH_VICTORY_STATE_LOST = 0,
     PHARAOH_VICTORY_STATE_WON = 1
@@ -54,24 +56,20 @@ void pharaoh_victory_dialog_draw_foreground(
     PharaohVictoryDialogState *state,
     const PharaohVictoryDialogOperations *operations);
 
+/* The current player's three monument slots, their building records and
+   progress getters come from the monument requirements; the monument name
+   is the slot's definition id. */
 typedef struct PharaohVictoryMonumentState {
-    int32_t panel_x;
-    int32_t panel_y;
-    int32_t black_font;
-    int32_t monument_building_ids[3];
-    int32_t monument_text_ids[3];
-    int16_t city_progress_sixteenths;
+    PharaohMonumentBuildRequirements *monuments;
+    int32_t panel_x;    /* 0x00F53DB8 */
+    int32_t panel_y;    /* 0x00F53DB4 */
+    int32_t black_font; /* 0x00F56F8C */
 } PharaohVictoryMonumentState;
 
 typedef struct PharaohVictoryMonumentOperations {
     void *user_data;
-    int32_t (*building_type)(void *user_data, int32_t building_id);
-    uint32_t (*pyramid_progress)(void *user_data, int32_t building_id);
-    uint32_t (*stored_progress)(void *user_data, int32_t building_id);
-    uint32_t (*monument_progress)(void *user_data, int32_t building_type,
-        int32_t building_id);
     void (*draw_language)(void *user_data, int32_t group, int32_t entry,
-        int32_t x, int32_t y, int32_t font, int32_t color);
+        int32_t x, int32_t y, int32_t font, int32_t color); /* 0x004CCBB0 */
 } PharaohVictoryMonumentOperations;
 
 /* Complete typed translation of native 0x004192B0. */

@@ -10,7 +10,7 @@ void pharaoh_abu_simbel_check_stage_done(
     int32_t descriptor_index)
 {
     PharaohMonumentStageContext *stages = context->stage_context;
-    int32_t main_id = stages->main_part_id(stages->user_data, building_id);
+    int32_t main_id = pharaoh_monument_stage_main_part(stages, building_id);
     int32_t stage = stages->buildings[main_id].city_slot;
     int32_t index;
 
@@ -31,7 +31,7 @@ void pharaoh_abu_simbel_walker_work_tick_spot(
 {
     PharaohMonumentStageContext *stages = context->stage_context;
     PharaohWalkerQueryRecord *walker = &context->walkers[walker_id];
-    int32_t main_id = stages->main_part_id(stages->user_data, building_id);
+    int32_t main_id = pharaoh_monument_stage_main_part(stages, building_id);
     int32_t stage = stages->buildings[main_id].city_slot;
     PharaohAbuSimbelWorkEntry *entry = NULL;
     int32_t index;

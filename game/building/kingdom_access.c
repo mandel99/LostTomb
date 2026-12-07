@@ -106,20 +106,21 @@ static void publish_position(PharaohBuildingAccessContext *c,
     b->road_access_x=(int16_t)x;b->road_access_y=(int16_t)y;
 }
 
-static int32_t position_index(int32_t kind)
+static PharaohBuildingAccessPositionFunction position_finder(
+    const PharaohBuildingAccessOperations *ops,int32_t kind)
 {
     switch (kind) {
-    case 213:return PHARAOH_ACCESS_SUN_TEMPLE;
-    case 225:return PHARAOH_ACCESS_LIBRARY;
-    case 230:return PHARAOH_ACCESS_ENTRANCE;
-    case 227:return PHARAOH_ACCESS_CAESAREUM;
-    case 228:return PHARAOH_ACCESS_LIGHTHOUSE;
-    case 222:return PHARAOH_ACCESS_MAUSOLEUM;
-    case 229:return PHARAOH_ACCESS_SMALL_TOMB;
-    case 234:return PHARAOH_ACCESS_MEDIUM_TOMB;
-    case 235:return PHARAOH_ACCESS_LARGE_TOMB;
-    case 236:return PHARAOH_ACCESS_GRAND_TOMB;
-    default:return -1;
+    case 213:return ops->sun_temple_position;
+    case 225:return ops->library_position;
+    case 230:return ops->entrance_position;
+    case 227:return ops->caesareum_position;
+    case 228:return ops->lighthouse_position;
+    case 222:return ops->mausoleum_position;
+    case 229:return ops->small_tomb_position;
+    case 234:return ops->medium_tomb_position;
+    case 235:return ops->large_tomb_position;
+    case 236:return ops->grand_tomb_position;
+    default:return NULL;
     }
 }
 
@@ -190,10 +191,9 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
                 c->surface->map->origin,b->x,b->y,map.result_x,map.result_y);
             if (result) publish_neighbor(c,b,result,0);
         } else {
-            const int32_t index=position_index(kind);
-            if (index>=0) {
-                const PharaohBuildingAccessPosition *const position=&ops->monument[index];
-                if (position->find(position->user_data,id,map.result_x,map.result_y)) {
+            const PharaohBuildingAccessPositionFunction find=position_finder(ops,kind);
+            if (find!=NULL) {
+                if (find(ops->user_data,id,map.result_x,map.result_y)) {
                     if (kind==213 || kind==222) {
                         const int16_t x=(int16_t)*map.result_x;
                         const int16_t y=(int16_t)*map.result_y;

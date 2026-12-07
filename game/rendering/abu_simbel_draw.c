@@ -19,7 +19,7 @@ void pharaoh_abu_simbel_draw_built_parts(
         {208,-384,-376,-532},{366,-463,-218,-456},{505,-529,-79,-386}
     };
     int32_t main_id = building_id - c->buildings[building_id].subtype;
-    const uint8_t *flags = c->built_parts(c->user_data, main_id);
+    const uint8_t *flags = c->buildings[main_id].abu_simbel_built_parts;
     int32_t view = c->map_orientation / 2;
     for (int32_t i = 0; i < 12; ++i) {
         int32_t image;
