@@ -108,6 +108,7 @@ class Headers:
         self.steps = {}        # step enum name -> native address per member
         self.fn_types = {}     # function-pointer typedef -> (return type, parameters)
         self.consts = {}       # enum or #define constant -> integer (array dimensions)
+        self.enums = set()     # typedef enum names: scalar int parameters
         for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
             text = open(path, encoding='utf-8', errors='replace').read()
             rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
@@ -120,6 +121,7 @@ class Headers:
             for m in re.finditer(r'typedef\s+([\w\s\*]+?)\s*\(\s*\*\s*(\w+)\s*\)\s*\(([^;]*)\)\s*;', text):
                 self.fn_types.setdefault(m.group(2), (' '.join(m.group(1).split()), ' '.join(m.group(3).split())))
             for m in re.finditer(r'typedef enum (\w+) \{(.*?)\n\} \1;', text, re.S):
+                self.enums.add(m.group(1))
                 members = [ln for ln in m.group(2).split('\n') if re.match(r'\s*[A-Z]\w*\s*,?\s*(/\*|$)', ln)
                            and re.match(r'\s*[A-Z]', ln)]
                 cells = [addresses(ln) for ln in members]
@@ -778,7 +780,8 @@ def prepare(args):
                     and t.count('*') == 1:
                 call_args.append('&' + g.instance(bt))
             else:
-                if bt.startswith('Pharaoh') and '*' not in t:
+                # A typedef enum passes as an int like any scalar.
+                if bt.startswith('Pharaoh') and '*' not in t and bt not in headers.enums:
                     g.unbound.append('by-value struct parameter ' + p)
                 if p.strip() == '...':
                     g.unbound.append('variadic parameter list')
