@@ -1133,5 +1133,9 @@
   "0x0055DBC0": {"ecx": "0x00E92BF8", "params": {"table": "=(PharaohSoundFileTable *)0x00E92BF8", "live_table_bytes": "0x012663B0"}, "ranges": {"requested_capacity": [0, 600]}},
   "0x0055DBF8": {"ecx": "0x00E92BF8", "params": {"table": "=(PharaohSoundFileTable *)0x00E92BF8", "live_table_bytes": "0x012663B0"}, "ranges": {"requested_capacity": [0, 600]}},
   "0x0055DC18": {"ecx": "0x00E92BF8", "params": {"table": "=(PharaohSoundFileTable *)0x00E92BF8", "live_table_bytes": "0x012663B0"}, "ranges": {"requested_capacity": [0, 600]}},
-  "0x0055DC63": {"ecx": "0x00E92BF8", "params": {"table": "=(PharaohSoundFileTable *)0x00E92BF8", "live_table_bytes": "0x012663B0"}, "ranges": {"requested_capacity": [0, 600]}}
+  "0x0055DC63": {"ecx": "0x00E92BF8", "params": {"table": "=(PharaohSoundFileTable *)0x00E92BF8", "live_table_bytes": "0x012663B0"}, "ranges": {"requested_capacity": [0, 600]}},
+  "0x00402370": {"ecx": "0x006057C8", "params": {"list": "0x006057C8"}, "callees": ["0x0041C6D0"], "real": ["0x0041C6D0"]},
+  "0x00516580": {"ecx": "0x00EADFA8", "params": {"family_files": "0x00EADFA8"}, "callees": ["0x0041C6D0"], "real": ["0x0041C6D0"]},
+  "0x0041E060": {"ecx": "0x00704C00", "params": {"list": "0x00704C00"}, "callees": ["0x0041E0A0"], "real": ["0x0041E0A0"]},
+  "0x0041C710": {"ecx": "0x006057C8", "params": {"list": "0x006057C8"}, "memory": {"0x006057CC": "0", "0x006057D8": "0"}}
 }

@@ -69,15 +69,10 @@ void pharaoh_mission_file_list_construct(PharaohFileList *list)
 
 void pharaoh_file_list_destroy(PharaohFileList *list)
 {
+    /* The native leaves the fields as they are after freeing both blocks. */
     list->vtable = FILE_LIST_VTABLE;
-    free(list->strings);
-    free(list->offsets);
-    list->strings = NULL;
-    list->offsets = NULL;
-    list->count = 0;
-    list->capacity = 0;
-    list->string_capacity = 0;
-    list->used = 0;
+    if (list->strings != NULL) free(list->strings);
+    if (list->offsets != NULL) free(list->offsets);
 }
 
 /* Complete logical-byte translation of Pharaoh.exe 0x0041C8F0. */
