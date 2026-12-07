@@ -3,23 +3,20 @@
 
 #include <stdint.h>
 
+#include "pharaoh/building/type_queries.h"
+
 typedef struct PharaohOccupancyOffset {
     uint32_t offset;
     uint32_t unused;
 } PharaohOccupancyOffset;
 
-typedef struct PharaohOccupancyBuilding {
-    int16_t x;
-    int16_t y;
-} PharaohOccupancyBuilding;
-
 typedef struct PharaohOccupancyState {
-    uint32_t grid_origin;
-    uint32_t last_origin;
-    const PharaohOccupancyOffset *offsets;
-    const uint32_t *terrain;
-    const uint8_t *const *objects;
-    const PharaohOccupancyBuilding *buildings;
+    uint32_t grid_origin;                     /* 0x00BCA2D8 */
+    uint32_t last_origin;                     /* 0x00BC9768 */
+    const PharaohOccupancyOffset *offsets;    /* 0x005CC8C0 */
+    const uint32_t *terrain;                  /* 0x00AF598C */
+    const uint8_t *const *objects;            /* 0x00D05720 */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
 } PharaohOccupancyState;
 
 uint32_t pharaoh_region_has_blocking_tile(PharaohOccupancyState *state,

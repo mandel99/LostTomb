@@ -98,7 +98,6 @@ struct PharaohMissionScene {
     PharaohAccessRepairMap repair;
     int32_t access_x,access_y,last_access_tile;
     PharaohOccupancyState occupancy;
-    PharaohOccupancyBuilding occupancy_buildings[4000];
     PharaohSceneCounts counts_context;
     PharaohCityBuildingCounts counts;
     PharaohSceneUi ui;
@@ -239,10 +238,7 @@ static void bind_live(PharaohMissionScene *r)
     r->route_search.terrain=v->terrain;
     r->repair.terrain=v->terrain;r->repair.edges=v->edges;r->repair.footprints=v->properties;
     r->occupancy.terrain=v->terrain;
-    for(int32_t i=0;i<4000;++i) {
-        r->occupancy_buildings[i].x=v->buildings[i].x;
-        r->occupancy_buildings[i].y=v->buildings[i].y;
-    }
+    r->occupancy.buildings=v->buildings;
     r->routing.tile_direction=r->saved.destinations[14];
     r->routing.footprints=v->properties;
     r->routing.flood_tiles=r->flood_world.tiles;
@@ -460,7 +456,7 @@ static void configure(PharaohMissionScene *r)
     r->route_search=(PharaohRoutingSearchState){.distance=r->route_distance,.queue_items=r->route_queue,.land_citizen=(const int8_t *)r->routing_cells[0]};
     r->repair.routing=&r->route_search;
     r->occupancy=(PharaohOccupancyState){.offsets=(const PharaohOccupancyOffset *)(const void *)tables->footprints,
-        .objects=(const uint8_t *const *)(const void *)r->flood_world.tiles,.buildings=r->occupancy_buildings};
+        .objects=(const uint8_t *const *)(const void *)r->flood_world.tiles,.buildings=v->buildings};
     r->counts_context=(PharaohSceneCounts){.roads=&r->roads,.access=&r->road_access,.counts=&r->counts,.occupancy=&r->occupancy};
     r->ui=(PharaohSceneUi){.build_menu=&r->menu,.counts=&r->counts,.coverage=&r->coverage};
     r->supply.allowed_buildings=(const int16_t *)(const void *)(v->metadata+0x408);

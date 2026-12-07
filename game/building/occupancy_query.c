@@ -37,7 +37,7 @@ uint32_t pharaoh_region_has_active_occupant(PharaohOccupancyState *state,
 uint32_t pharaoh_building_region_has_terrain_4(
     PharaohOccupancyState *state, int32_t building)
 {
-    const PharaohOccupancyBuilding *record = &state->buildings[building];
+    const PharaohBuildingTypeRecord *record = &state->buildings[building];
     return pharaoh_region_has_blocking_tile(state,
         record->x, record->y, 3, 3, 4u);
 }
@@ -46,7 +46,7 @@ uint32_t pharaoh_building_region_has_terrain_4(
 uint32_t pharaoh_building_has_active_occupant(PharaohOccupancyState *state,
     int32_t building)
 {
-    const PharaohOccupancyBuilding *record = &state->buildings[building];
+    const PharaohBuildingTypeRecord *record = &state->buildings[building];
     return pharaoh_region_has_active_occupant(state,
         record->x, record->y, 3, 3);
 }
@@ -55,7 +55,7 @@ uint32_t pharaoh_building_has_active_occupant(PharaohOccupancyState *state,
 void pharaoh_farm_reduce_fertility(PharaohOccupancyState *state,
     int32_t building, int32_t percent, uint8_t *soil_fertility)
 {
-    const PharaohOccupancyBuilding *record;
+    const PharaohBuildingTypeRecord *record;
     uint32_t base;
     int32_t row;
     if ((uint8_t)pharaoh_building_has_active_occupant(state, building) == 0u)
