@@ -2,38 +2,29 @@
 
 #include <stdlib.h>
 
-static void event_random_remember(PharaohEventRandomState *random)
+/* The shared generator 0x00D3B364 with its pool 0x00D3B1C8 and index
+   0x00D3B1C4: store the 1/7-bit cell, then shift both seeds 31 times. The
+   event reset inlines this step once without the full refresh. */
+static void event_random_remember_shift(
+    const PharaohRandomGeneratorContext *random)
 {
-    random->history[random->history_index++] = random->random17bit;
-    if (random->history_index >= 100) random->history_index = 0;
-}
-
-static void event_random_shift(PharaohEventRandomState *random)
-{
+    PharaohRandomGeneratorValues *const v = random->values;
     int32_t step;
+    random->pool[*random->pool_index] = v->random_1_7_bit;
+    if (++*random->pool_index >= 100) *random->pool_index = 0;
     for (step = 0; step < 31; ++step) {
-        uint32_t feedback1 = ((random->iv1 >> 4) ^ random->iv1) & 1u;
-        uint32_t feedback2 = ((random->iv2 >> 4) ^ random->iv2) & 1u;
-        random->iv1 >>= 1;
-        random->iv2 >>= 1;
-        if (feedback1 != 0u) random->iv1 |= UINT32_C(0x40000000);
-        if (feedback2 != 0u) random->iv2 |= UINT32_C(0x40000000);
+        const uint32_t feedback1 = ((v->seed_1 >> 4) ^ v->seed_1) & 1u;
+        const uint32_t feedback2 = ((v->seed_2 >> 4) ^ v->seed_2) & 1u;
+        v->seed_1 >>= 1;
+        v->seed_2 >>= 1;
+        if (feedback1 != 0u) v->seed_1 |= UINT32_C(0x40000000);
+        if (feedback2 != 0u) v->seed_2 |= UINT32_C(0x40000000);
     }
-}
-
-static void event_random_refresh(PharaohEventRandomState *random)
-{
-    random->random13bit = random->iv1 & 7u;
-    random->random215bit = random->iv2 & UINT32_C(0x7fff);
-    random->random115bit = random->iv1 & UINT32_C(0x7fff);
-    random->random17bit = random->iv1 & UINT32_C(0x7f);
-    random->random27bit = random->iv2 & UINT32_C(0x7f);
-    random->random23bit = random->iv2 & 7u;
 }
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004487F0. */
 uint32_t pharaoh_scenario_value_choose(PharaohScenarioValue *value,
-    uint32_t incoming_eax, PharaohEventRandomState *random)
+    uint32_t incoming_eax, const PharaohRandomGeneratorContext *random)
 {
     int32_t fixed = value->fixed;
     int32_t minimum;
@@ -53,24 +44,22 @@ uint32_t pharaoh_scenario_value_choose(PharaohScenarioValue *value,
             return 1;
         }
     }
-    event_random_remember(random);
-    event_random_shift(random);
-    event_random_refresh(random);
+    pharaoh_random_generator_advance(random);
     fixed = value->fixed;
     if (fixed < 0) {
         minimum = value->min;
         maximum = value->max;
         divisor = maximum - minimum;
         if (divisor == 0) abort();
-        result = (uint32_t)((int32_t)random->random115bit / divisor);
-        value->value = (int16_t)((int32_t)random->random115bit % divisor +
+        result = (uint32_t)((int32_t)random->values->random_1_15_bit / divisor);
+        value->value = (int16_t)((int32_t)random->values->random_1_15_bit % divisor +
             minimum);
         return result;
     }
     minimum = value->min;
     divisor = minimum < 0 ? 1 : (value->max >= 0 ? 3 : 2);
-    result = random->random115bit / (uint32_t)divisor;
-    switch (random->random115bit % (uint32_t)divisor) {
+    result = random->values->random_1_15_bit / (uint32_t)divisor;
+    switch (random->values->random_1_15_bit % (uint32_t)divisor) {
         case 0:
             value->value = (int16_t)fixed;
             break;
@@ -87,7 +76,7 @@ uint32_t pharaoh_scenario_value_choose(PharaohScenarioValue *value,
 
 /* Complete five-callee C translation of Pharaoh.exe 0x00448A90. */
 uint32_t pharaoh_scenario_event_reset(PharaohScenarioEvent *event,
-    PharaohEventRandomState *random, int16_t civic_entry_x,
+    const PharaohRandomGeneratorContext *random, int16_t civic_entry_x,
     int16_t civic_entry_y)
 {
     int32_t front;
@@ -112,15 +101,13 @@ uint32_t pharaoh_scenario_event_reset(PharaohScenarioEvent *event,
             event->data.earthquake.locations[front * 2 + 1] = civic_entry_y;
         }
     }
-    event_random_remember(random);
-    event_random_shift(random);
-    random->random17bit = random->iv1 & UINT32_C(0x7f);
-    event->months_margin = (uint8_t)((random->iv1 & UINT32_C(0x7fff)) % 5u + 4u);
-    event_random_remember(random);
-    event_random_shift(random);
-    event_random_refresh(random);
-    event->coin = (uint8_t)(random->iv1 & 1u);
-    return random->random23bit;
+    event_random_remember_shift(random);
+    random->values->random_1_7_bit = random->values->seed_1 & UINT32_C(0x7f);
+    event->months_margin = (uint8_t)(
+        (random->values->seed_1 & UINT32_C(0x7fff)) % 5u + 4u);
+    pharaoh_random_generator_advance(random);
+    event->coin = (uint8_t)(random->values->seed_1 & 1u);
+    return random->values->random_2_3_bit;
 }
 
 enum {

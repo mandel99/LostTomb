@@ -22,7 +22,7 @@ typedef struct PharaohMapLoadResetContext {
     PharaohFloodBuildContext *flood_build;
     const int32_t *event_count; /* 785D70 */
     PharaohScenarioEvent *events; /* 785D74 */
-    PharaohEventRandomState *event_random;
+    const PharaohRandomGeneratorContext *event_random; /* 0x00D3B364 */
     const int16_t *entry_x,*entry_y;
     const PharaohSceneMonumentAssets *assets;
     uint8_t *players; /* EA1870, stride 49D8 */

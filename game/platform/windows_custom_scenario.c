@@ -110,7 +110,6 @@ struct PharaohWindowsCustomScenario {
     /* The generator cells 0x00D3B1C4..0x00D3B384 in the layout the event
        reset 0x00448A90 is written against; copied from and back to the
        host generator around it. */
-    PharaohEventRandomState event_random;
     PharaohWindowsSimulationMapLoadCells distance;
 
     PharaohScenarioInitCustomContext init_custom;
@@ -471,43 +470,12 @@ static void scene_step(PharaohWindowsCustomScenario *c, int32_t slot,
         report_step(c, slot, address);
 }
 
-static void random_to_event(PharaohWindowsCustomScenario *c)
-{
-    const PharaohRandomGeneratorContext *const g = &c->inputs.host->game_random_generator;
-    PharaohEventRandomState *const e = &c->event_random;
-    memcpy(e->history, g->pool, sizeof e->history);
-    e->history_index = *g->pool_index;
-    e->iv1 = g->values->seed_1; e->iv2 = g->values->seed_2;
-    e->random13bit = g->values->random_1_3_bit;
-    e->random17bit = g->values->random_1_7_bit;
-    e->random115bit = g->values->random_1_15_bit;
-    e->random23bit = g->values->random_2_3_bit;
-    e->random27bit = g->values->random_2_7_bit;
-    e->random215bit = g->values->random_2_15_bit;
-}
-
-static void event_to_random(PharaohWindowsCustomScenario *c)
-{
-    const PharaohRandomGeneratorContext *const g = &c->inputs.host->game_random_generator;
-    const PharaohEventRandomState *const e = &c->event_random;
-    memcpy(g->pool, e->history, sizeof e->history);
-    *g->pool_index = e->history_index;
-    g->values->seed_1 = e->iv1; g->values->seed_2 = e->iv2;
-    g->values->random_1_3_bit = e->random13bit;
-    g->values->random_1_7_bit = e->random17bit;
-    g->values->random_1_15_bit = e->random115bit;
-    g->values->random_2_3_bit = e->random23bit;
-    g->values->random_2_7_bit = e->random27bit;
-    g->values->random_2_15_bit = e->random215bit;
-}
-
-/* 0x004860D0 runs inside 0x004D5980 before the event reset, so the
-   generator is handed to the event layout only after it. */
+/* 0x004860D0 runs inside 0x004D5980 before the event reset; both draw
+   from the one game generator. */
 static void update_map(void *user_data)
 {
     PharaohWindowsCustomScenario *const c = user_data;
     simulation_step(c, 2, 0x004860D0u);
-    random_to_event(c);
 }
 
 static void flood_walkers(void *u) { simulation_step(u, 0, 0x004BBC10u); }
@@ -515,13 +483,10 @@ static void herds(void *u) { simulation_step(u, 1, 0x004BB3F0u); }
 static void map_load_reset(void *user_data)
 {
     PharaohWindowsCustomScenario *const c = user_data;
-    random_to_event(c);
-    if (!pharaoh_mission_scene_map_load_reset(c->inputs.scene, &c->event_random,
-            c, update_map)) {
+    if (!pharaoh_mission_scene_map_load_reset(c->inputs.scene,
+            &c->inputs.host->game_random_generator, c, update_map)) {
         report_step(c, 3, 0x004D5980u);
-        return;
     }
-    event_to_random(c);
 }
 static void map_tiles(void *u) { scene_step(u, 4, PHARAOH_INIT_MAP_TILES, 0x004DEA50u); }
 static void native_settlements(void *u) { simulation_step(u, 5, 0x0046D480u); }

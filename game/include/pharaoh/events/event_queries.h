@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include "pharaoh/commerce/empire_queries.h"
 #include "pharaoh/runtime/event_reason_phrases.h"
+#include "pharaoh/runtime/random_generator.h"
 
 enum PharaohEventType {
     PHARAOH_EVENT_NONE = 0,
@@ -170,23 +171,10 @@ typedef struct PharaohScenarioEvent {
     uint8_t reserved[13];
 } PharaohScenarioEvent;
 
-typedef struct PharaohEventRandomState {
-    uint32_t history[100];
-    int32_t history_index;
-    uint32_t iv1;
-    uint32_t iv2;
-    uint32_t random13bit;
-    uint32_t random17bit;
-    uint32_t random115bit;
-    uint32_t random23bit;
-    uint32_t random27bit;
-    uint32_t random215bit;
-} PharaohEventRandomState;
-
 uint32_t pharaoh_scenario_value_choose(PharaohScenarioValue *value,
-    uint32_t incoming_eax, PharaohEventRandomState *random);
+    uint32_t incoming_eax, const PharaohRandomGeneratorContext *random);
 uint32_t pharaoh_scenario_event_reset(PharaohScenarioEvent *event,
-    PharaohEventRandomState *random, int16_t civic_entry_x,
+    const PharaohRandomGeneratorContext *random, int16_t civic_entry_x,
     int16_t civic_entry_y);
 
 _Static_assert(sizeof(PharaohScenarioEvent) == 0x7c,

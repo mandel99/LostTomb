@@ -734,7 +734,7 @@ int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *r,int32_t step)
    the version 0x00E945C0, the revalidation flag 0x00BCA30C and the type-0xB6
    count 0x00BCB9B0 come from the initializer, the rest from storage. */
 int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *r,
-    struct PharaohEventRandomState *event_random, void *user,
+    const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user))
 {
     static const int32_t rows=SCENE_ROWS;

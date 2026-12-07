@@ -10,7 +10,7 @@ typedef struct PharaohEventRecurrenceContext {
     PharaohScenarioEvent *events;        /* receiver +4 (0x00785D74), stride 0x7C */
     const int32_t *current_year;         /* 0x0078D7BC */
     const int16_t *start_year;           /* 0x007848D8 */
-    PharaohEventRandomState *random;     /* 0x00448A90 inputs */
+    const PharaohRandomGeneratorContext *random; /* 0x00448A90 inputs */
     int16_t civic_entry_x, civic_entry_y;
 } PharaohEventRecurrenceContext;
 

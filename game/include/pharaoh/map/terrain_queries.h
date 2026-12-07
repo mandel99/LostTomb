@@ -89,7 +89,7 @@ bool pharaoh_map_find_nearest_free_land_tile(
    0x00D3B1C8 with its index 0x00D3B1C4, the two shift registers 0x00D3B384
    and 0x00D3B380 (saved chunks 41 and 42), and the six derived cells
    0x00D3B378/74/70 from the first and 0x00D3B36C/68/64 from the second.
-   PharaohEventRandomState describes the same cells. */
+   PharaohRandomGeneratorContext binds the same cells. */
 typedef struct PharaohMapRandomState {
     uint32_t pool[100];     /* 0x00D3B1C8 */
     int32_t pool_index;     /* 0x00D3B1C4 */

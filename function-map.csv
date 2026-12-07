@@ -865,11 +865,11 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004483F0,pharaoh_event_list_drag_scrollbar,game/ui/event_list_scroll.c,game/include/pharaoh/ui/event_list_scroll.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 8
 0x004484B0,pharaoh_event_list_draw_scroll_dot,game/ui/event_list_scroll.c,game/include/pharaoh/ui/event_list_scroll.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,6/30,2026-12-07,"scratch-unbound 8; DIFF with scratch: calls native=['0x4cde40', '0x53e590'] c=[]"
 0x00448640,pharaoh_event_list_window_draw,game/editor/event_list_window.c,game/include/pharaoh/editor/event_list_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,37/37 (3 both fault),2026-12-05,
-0x004487F0,pharaoh_scenario_value_choose,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,1/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory write at 0x00448838 addr 0x10D3B1C8 c=None
+0x004487F0,pharaoh_scenario_value_choose,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
 0x00448960,pharaoh_editor_event_initialize,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-06,
 0x004489C0,pharaoh_editor_event_reset,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-06,
 0x00448A60,pharaoh_editor_event_reset_invasion_data,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-05,
-0x00448A90,pharaoh_scenario_event_reset,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 10; DIFF with scratch: mem 30 bytes, first 0x00D3B1C4 native=06 c=00; 00D3B1C4:06/00 00D3B1..."
+0x00448A90,pharaoh_scenario_event_reset,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
 0x00448CF0,pharaoh_event_editor_back,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00448D10,pharaoh_editor_event_append,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,40/40,2026-12-07,
 0x00448E30,pharaoh_editor_event_erase,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,40/40,2026-12-07,
@@ -937,7 +937,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0044BAF0,pharaoh_scenario_request_next_active,game/commerce/export_keep.c,game/include/pharaoh/events/event_queries.h,translated,,equal,40/40,2026-12-07,
 0x0044BB40,pharaoh_scenario_invasion_event_at,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,40/40,2026-12-07,
 0x0044BB90,pharaoh_scenario_invasion_next,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-05,
-0x0044BC20,pharaoh_events_rearm_recurring,game/events/event_recurrence.c,game/include/pharaoh/events/event_recurrence.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/18 (12 both fault),2026-12-07,scratch-unbound 11; DIFF with scratch: fault native=Invalid memory read at 0x0044BC26 addr 0x00000000 c=None
+0x0044BC20,pharaoh_events_rearm_recurring,game/events/event_recurrence.c,game/include/pharaoh/events/event_recurrence.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-07,
 0x0044BCA0,pharaoh_events_check_earthquakes,game/events/event_wrappers.c,game/include/pharaoh/events/event_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0044BD00,pharaoh_scenario_count_earthquake_events,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,40/40,2026-12-07,
 0x0044BD20,pharaoh_scenario_earthquake_tile_free,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,40/40,2026-12-07,

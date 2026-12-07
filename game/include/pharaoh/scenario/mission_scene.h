@@ -126,10 +126,10 @@ const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
    the simulation ticks reuse for the same native owners. 0 when unbound. */
 int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *scene, int32_t step);
 /* 0x004D5980, the map-load reset the custom map load 0x004DE600 ends with,
-   over this scene's cells. event_random stands in for the generator cells
-   0x00D3B1C4..0x00D3B384 that the event reset 0x00448A90 draws from;
+   over this scene's cells. event_random is the generator 0x00D3B364 with
+   its pool 0x00D3B1C8 and index 0x00D3B1C4 that 0x00448A90 draws from;
    update_map is 0x004860D0. 0 when a cell is unresolved. */
-struct PharaohEventRandomState;
+struct PharaohRandomGeneratorContext;
 /* 0x00EA1820, the flag 0x004E7E20 derives and 0x004E7E10 clears. */
 uint32_t *pharaoh_mission_scene_derived_flag(PharaohMissionScene *scene);
 /* Bind 0x00540A10, the new-game setup 0x005405B0 calls for a custom map;
@@ -137,7 +137,7 @@ uint32_t *pharaoh_mission_scene_derived_flag(PharaohMissionScene *scene);
 void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *scene,
     void *user, int32_t (*setup)(void *user));
 int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
-    struct PharaohEventRandomState *event_random, void *user,
+    const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user));
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene);
