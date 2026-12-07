@@ -29,6 +29,9 @@ const char *pharaoh_editor_event_type_name(PharaohTextSelection *selection,
     return result;
 }
 
+_Static_assert(offsetof(PharaohEditorEventList, selected) == 0x48ac &&
+    offsetof(PharaohEditorEventList, first_visible) == 0x48b0,
+    "native editor event object layout");
 _Static_assert(offsetof(PharaohScenarioEvent, year) == 0x14 &&
     offsetof(PharaohScenarioEvent, is_active) == 0x32 &&
     offsetof(PharaohScenarioEvent, on_too_late) == 0x52 &&

@@ -8,13 +8,14 @@ typedef struct PharaohTextSelection PharaohTextSelection;
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { PHARAOH_EDITOR_EVENT_CAPACITY = 140 };
+/* The native event object 0x00785D70 holds 150 slots; append stops at 140. */
+enum { PHARAOH_EDITOR_EVENT_CAPACITY = 140, PHARAOH_EDITOR_EVENT_SLOTS = 150 };
 
 typedef struct PharaohEditorEventList {
-    int32_t count;
-    PharaohScenarioEvent events[PHARAOH_EDITOR_EVENT_CAPACITY];
-    int32_t selected;
-    int32_t first_visible;
+    int32_t count;                 /* 0x00785D70 */
+    PharaohScenarioEvent events[PHARAOH_EDITOR_EVENT_SLOTS];
+    int32_t selected;              /* object +0x48AC */
+    int32_t first_visible;         /* object +0x48B0 */
     int32_t current_year;          /* 0x0078D7BC */
     int16_t scenario_start_year;   /* 0x007848D8 */
     int32_t current_month;         /* 0x0078D7C0, compared as a DWORD */
