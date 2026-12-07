@@ -214,8 +214,8 @@ uint32_t pharaoh_overlay_menu_handle_submenu(
         state->submenu_open =
             state->submenu_tables[state->focused_formation];
         state->submenu_count =
-            pharaoh_native_positive_prefix_count_00405170(
-                state->submenu_open);
+            pharaoh_submenu_item_count(
+                (const int32_t (*)[30])(const void *)state->submenu_open, 0);
     }
     return 0;
 }

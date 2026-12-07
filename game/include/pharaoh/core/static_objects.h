@@ -105,8 +105,8 @@ void pharaoh_native_player_copy_seven_dwords_004d1880(
 void pharaoh_native_player_expand_word_tables_004d1a70(uint8_t *players);
 void pharaoh_native_current_player_block_clear_004d4040(uint8_t *player);
 void pharaoh_city_houses_reset_demands(uint8_t *player);
-int32_t pharaoh_native_positive_prefix_count_00405170(
-    const int32_t values[30]);
+/* Rows of 30 menu entries at 0x005CF75C (0x00405170). */
+int32_t pharaoh_submenu_item_count(const int32_t rows[][30], int32_t row);
 int32_t pharaoh_native_three_nonzero_count_004f5020(
     const int32_t values[3]);
 uint32_t pharaoh_native_player_milestone_code_004c5190(

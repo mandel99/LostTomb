@@ -1161,5 +1161,7 @@
   "0x0043EE10": {"bind": ["PharaohMinimapWalkers"], "ranges": {"walker": [0, 1999]}, "real": ["0x004EA9C0"]},
   "0x004BECF0": {"ecx": "0x00D05720", "params": {"current_month": "=*(volatile int32_t *)(uintptr_t)0x00D386D0u"}, "memory": {"0x00D386D0": [-2, 13]}},
   "0x00438180": {"ecx": "0x00F55BB0", "params": {"images": "0x010D69F8", "image_count": "=*(volatile int32_t *)(uintptr_t)0x0126517Cu"}, "memory": {"0x0126517C": [0, 30000]}, "ranges": {"image": [-5, 30000]}},
-  "0x0053E530": {"ecx": "0x00F55BB0", "params": {"images": "0x010D69F8", "image_count": "=*(volatile int32_t *)(uintptr_t)0x0126517Cu"}, "memory": {"0x0126517C": [0, 30000]}, "ranges": {"image": [-5, 30000]}}
+  "0x0053E530": {"ecx": "0x00F55BB0", "params": {"images": "0x010D69F8", "image_count": "=*(volatile int32_t *)(uintptr_t)0x0126517Cu"}, "memory": {"0x0126517C": [0, 30000]}, "ranges": {"image": [-5, 30000]}},
+  "0x0041E3B0": {"params": {"events": "0x00785D70", "current_event_index": "0x005D9A40", "invasion_search_flag": "0x0078A634"}, "real": ["0x0044BB90", "0x0041E270"], "memory": {"0x00785D70": [0, 150]}, "fill": {"0x00785D9C": [150, 0, 48, 16, 124], "0x00785D74": [150, 0, 196608, 65536, 124]}},
+  "0x00405170": {"params": {"rows": "0x005CF75C"}, "ranges": {"row": [0, 40]}}
 }

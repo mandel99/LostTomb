@@ -79,7 +79,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00404120,pharaoh_build_menu_count_items,game/ui/build_menu.c,game/include/pharaoh/ui/build_menu.h,translated,,equal,16/16 (14 both fault),2026-12-07,
 0x00404330,pharaoh_native_fill_ones_00404330,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x00404350,pharaoh_build_menu_update,game/ui/build_menu.c,game/include/pharaoh/ui/build_menu.h,translated,,equal,15/15 (15 both fault),2026-12-07,
-0x00405170,pharaoh_native_positive_prefix_count_00405170,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,DIFF,0/40,2026-12-07,fault native=Invalid memory read at 0x00405185 addr 0x805CF75C c=None
+0x00405170,pharaoh_submenu_item_count,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,40/40,2026-12-07,
 0x004051A0,pharaoh_sidebar_update_build_buttons,game/ui/build_menu.c,game/include/pharaoh/ui/build_menu.h,translated,,no-coverage,0/0 (30 both fault),2026-12-07,
 0x00405200,pharaoh_city_build_menu_set_type,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,0/14 (16 both fault),2026-12-07,scratch-unbound 73; DIFF with scratch: fault native=Invalid memory read at 0x00405792 addr 0x0458E430 c=None
 0x00405B40,pharaoh_construction_terrain_rule_00405b40,game/building/construction_basic_warnings.c,game/include/pharaoh/building/construction_basic_warnings.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-05,
@@ -455,7 +455,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041E190,pharaoh_map_selection_buttons,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,equal,60/60,2026-12-06,
 0x0041E1B0,pharaoh_map_selection_scroll_thumb_offset,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 17; DIFF with scratch: mem 9 bytes, first 0x00D3B578 native=f5 c=00; 00D3B578:f5/00 00D3B57..."
 0x0041E270,pharaoh_map_selection_mark_linked_events,game/ui/map_selection_invasions.c,game/include/pharaoh/ui/map_selection_invasions.h,translated,,equal,40/40,2026-12-07,
-0x0041E3B0,pharaoh_map_selection_count_invasions,game/ui/map_selection_invasions.c,game/include/pharaoh/ui/map_selection_invasions.h,translated,,DIFF,0/40,2026-12-07,fault native=Invalid memory write at 0x0041E3E7 addr 0x0126D04A c=None
+0x0041E3B0,pharaoh_map_selection_count_invasions,game/ui/map_selection_invasions.c,game/include/pharaoh/ui/map_selection_invasions.h,translated,,equal,40/40,2026-12-07,
 0x0041E470,pharaoh_map_selection_rating,game/ui/map_selection_rating.c,game/include/pharaoh/ui/map_selection_rating.h,translated,,DIFF,0/23 (17 both fault),2026-12-07,fault native=None c=Invalid memory read at 0x10001D80 addr 0x003FFFA2
 0x0041E5C0,pharaoh_map_selection_window_draw,game/ui/map_selection_window_draw.c,game/include/pharaoh/ui/map_selection_window_draw.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041F210,pharaoh_map_selection_generic_button_count,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,equal,60/60,2026-12-06,

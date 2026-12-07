@@ -331,12 +331,11 @@ void pharaoh_city_houses_reset_demands(uint8_t *player)
 }
 
 /* Complete C translation of Pharaoh.exe 0x00405170. */
-int32_t pharaoh_native_positive_prefix_count_00405170(
-    const int32_t values[30])
+int32_t pharaoh_submenu_item_count(const int32_t rows[][30], int32_t row)
 {
     int32_t index;
     for (index = 0; index < 30; ++index)
-        if (values[index] < 1) return index;
+        if (rows[row][index] < 1) return index;
     return 30;
 }
 
