@@ -1310,5 +1310,6 @@
   "0x00480460": {"memory": {"0x00EAAC28": "0x00000000", "0x00BCA2D8": "0x00002000"}},
   "0x004771C0": {"memory": {"0x00BCA2D4": [0, 20, 1]}, "fill": {"0x00BC9F24": [228, 0, 10], "0x00BC9B94": [228, 0, 20], "0x00BC9804": [228, 0, 51000]}},
   "0x00476750": {"memory": {"0x00BCA2D4": [0, 20, 1]}, "fill": {"0x00BC9F24": [228, 0, 10], "0x00BC9B94": [228, 0, 20], "0x00BC9804": [228, 0, 51000]}},
-  "0x0046CEA0": {"params": {"data": "=&pharaoh_house_image_initial_data"}}
+  "0x0046CEA0": {"params": {"data": "=&pharaoh_house_image_initial_data"}},
+  "0x00538050": {"memory": {"0x00EAAC28": "0x00000000"}}
 }
