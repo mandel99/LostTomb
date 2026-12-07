@@ -1281,5 +1281,6 @@
   "0x004CED50": {"scratch": ["user_data"], "stub_callees": true},
   "0x004CED90": {"scratch": ["user_data"], "stub_callees": true},
   "0x004CE920": {"scratch": ["user_data"], "stub_callees": true},
-  "0x004CE980": {"scratch": ["user_data"], "stub_callees": true}
+  "0x004CE980": {"scratch": ["user_data"], "stub_callees": true},
+  "0x005409D0": {"stub_callees": true, "fields": {"files": "=0", "path_state": "=(PharaohFilePathState *)0x00E38AEC"}}
 }

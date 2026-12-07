@@ -100,6 +100,7 @@ struct PharaohWindowsMissionRuntime {
     uint8_t load_reported;
     PharaohFileReadPartOperations file_operations;
     PharaohFileReadPartContext files;
+    PharaohFileExistsMediaFallbackContext custom_map_files;
     PharaohMapFileExistsContext custom_map_exists;
     /* The custom-scenario chain 0x00540A10 -> 0x004DE820 -> 0x004DE600, made
        once the city simulation and construction hosts exist. */
@@ -460,37 +461,6 @@ static void draw_city_grid_value(void *data,int32_t x,int32_t y)
     pharaoh_city_debug_draw_grid_value(&r->debug_grid_draw,x,y);
 }
 
-/* The four callees of 0x005409D0. 0x004CE3A0 strips the extension,
- * 0x004CBEA0 copies the three bytes of 0x00576274 ("map") into the
- * persistent extension cell 0x00E38AEC, 0x004CE3C0 appends it and
- * 0x004CE3F0 probes the file with the media-root fallback. */
-static void custom_map_remove_extension(void *user_data,char *path)
-{
-    (void)user_data;
-    pharaoh_file_remove_extension(path);
-}
-
-static void custom_map_prepare_extension(void *user_data)
-{
-    PharaohWindowsMissionRuntime *const r=user_data;
-    pharaoh_memory_copy_forward((const unsigned char *)"map",
-        (unsigned char *)r->host->file_path.extension,3);
-}
-
-static void custom_map_append_extension(void *user_data,char *path)
-{
-    PharaohWindowsMissionRuntime *const r=user_data;
-    pharaoh_file_append_extension(&r->host->file_path,path);
-}
-
-static int custom_map_file_exists(void *user_data,const char *path)
-{
-    PharaohWindowsMissionRuntime *const r=user_data;
-    const PharaohFileExistsMediaFallbackContext files={
-        &r->host->file_size,&r->host->media_root,&r->host->directory_reset};
-    return (int)pharaoh_file_exists_with_media_fallback(&files,path);
-}
-
 static int32_t read_file(void *data,int32_t file,void *out,uint32_t bytes)
 {
     PharaohWindowsMissionRuntime *r=data;
@@ -667,9 +637,10 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     }
     /* The file-path scratch, the media root and the directory reset are single
        native globals; the host owns them, so the runtime borrows. */
-    r->custom_map_exists=(PharaohMapFileExistsContext){r,
-        custom_map_remove_extension,custom_map_prepare_extension,
-        custom_map_append_extension,custom_map_file_exists};
+    r->custom_map_files=(PharaohFileExistsMediaFallbackContext){
+        &host->file_size,&host->media_root,&host->directory_reset};
+    r->custom_map_exists=(PharaohMapFileExistsContext){&host->file_path,
+        &r->custom_map_files,"map"};
     r->file_operations=(PharaohFileReadPartOperations){seek_file,read_file};
     r->files=(PharaohFileReadPartContext){&host->file_size,&r->file_operations,r,
         &host->media_root,&host->directory_reset,&host->text_selection,

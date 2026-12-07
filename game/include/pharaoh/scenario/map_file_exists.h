@@ -3,14 +3,16 @@
 
 #include <stdbool.h>
 
+#include "pharaoh/runtime/file_exists_media_fallback.h"
+#include "pharaoh/runtime/file_path_state.h"
+
 typedef struct PharaohMapFileExistsContext {
-    void *user_data;
-    void (*normalize_name)(void *user_data, char *path);
-    void (*prepare_extension)(void *user_data);
-    void (*finalize_name)(void *user_data, char *path);
-    int (*file_exists)(void *user_data, const char *path);
+    PharaohFilePathState *path_state;
+    const PharaohFileExistsMediaFallbackContext *files;
+    const char *map_extension; /* 0x00576274, "map" */
 } PharaohMapFileExistsContext;
 
+/* Complete C translation of Pharaoh.exe 0x005409D0. */
 bool pharaoh_scenario_map_exists(const PharaohMapFileExistsContext *context,
     char *path);
 
