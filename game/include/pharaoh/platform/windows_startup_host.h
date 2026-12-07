@@ -136,6 +136,7 @@ typedef struct PharaohWindowsStartupHost {
        the map and city code read 1 as the editor. */
     uint32_t editor_flag_605a3c;
     PharaohSettingsMenuIndexes menu_indexes;
+    PharaohTextCatalogStorage text_storage;
     PharaohTextCatalog text_catalog;
     PharaohTextSelection text_selection;
     uint32_t bitmap_current_glyph;

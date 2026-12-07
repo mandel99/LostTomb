@@ -2232,6 +2232,11 @@ PharaohApplicationConfigurationResult pharaoh_windows_startup_host_load(
         &host->startup_finalization_flag;
 
     host->text_context.operations = &host->text_operations;
+    host->text_catalog.primary_header = host->text_storage.primary_header;
+    host->text_catalog.primary_index = host->text_storage.primary_index;
+    host->text_catalog.primary_text = &host->text_storage.primary_text;
+    host->text_catalog.media_index = host->text_storage.media_index;
+    host->text_catalog.media_text = &host->text_storage.media_text;
     host->text_context.catalog = &host->text_catalog;
     host->text_selection.catalog = &host->text_catalog;
     host->default_names.group_9_entry_5 = host->default_name_1;

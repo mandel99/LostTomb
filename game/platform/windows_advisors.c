@@ -2465,7 +2465,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     if(m==NULL||queue==NULL||records==NULL||records->messages==NULL||
         records->current_id==NULL||saved==NULL||image_height==NULL||
-        h->text_catalog.media_text==NULL) return 0;
+        *h->text_catalog.media_text==NULL) return 0;
     a->dialog_ops=(PharaohMessageDialogDrawOperations){.user=a,
         .format=dialog_format,.city=dialog_city,.sidebar=dialog_sidebar,
         .panel=dialog_panel,.centered=dialog_centered,.raw=dialog_raw,
@@ -2479,7 +2479,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         /* Native MM index E209A0: a record's type is 0x00E209B8 and its body
            offset 0x00E20A04, so the 0x50 layouts start 0x18 bytes into it. */
         .layouts=(PharaohDialogLayoutRecord *)(void *)(h->text_catalog.media_index+0x18),
-        .language_data=(const uint8_t *)h->text_catalog.media_text,
+        .language_data=(const uint8_t *)*h->text_catalog.media_text,
         .messages=records->messages,.selected_message=records->current_id,
         .layout_id=&m->dialog_message,.has_phrases=&m->has_phrases,
         .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,

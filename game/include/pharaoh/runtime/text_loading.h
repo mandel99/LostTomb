@@ -29,26 +29,35 @@ _Static_assert(sizeof(PharaohTextGroupIndex) *
                PHARAOH_TEXT_PRIMARY_INDEX_BYTES,
                "language text group index region size");
 
-typedef struct PharaohTextFile PharaohTextFile;
-
+/* The file is a CRT descriptor; open returns -1 on failure. */
 typedef struct PharaohTextFileOperations {
-    PharaohTextFile *(*open)(void *user_data, const char *filename,
-                             uint32_t open_flags);
-    uint32_t (*size)(void *user_data, PharaohTextFile *file);
-    int32_t (*read_text)(void *user_data, PharaohTextFile *file,
-                         void *destination, uint32_t byte_count);
-    void (*close)(void *user_data, PharaohTextFile *file);
-    void *(*allocate)(void *user_data, uint32_t byte_count);
-    void (*release)(void *user_data, void *allocation);
+    int32_t (*open)(void *user_data, const char *filename,
+                    uint32_t open_flags);                     /* 0x00568EAB */
+    uint32_t (*size)(void *user_data, int32_t file);          /* 0x0056B1B6 */
+    int32_t (*read_text)(void *user_data, int32_t file,
+                         void *destination, uint32_t byte_count); /* 0x005660ED */
+    void (*close)(void *user_data, int32_t file);             /* 0x005647EB */
+    void *(*allocate)(void *user_data, uint32_t byte_count);  /* 0x00561A1D */
+    void (*release)(void *user_data, void *allocation);       /* 0x00561A2B */
 } PharaohTextFileOperations;
 
+/* The native catalog cells are separate globals. */
 typedef struct PharaohTextCatalog {
+    uint8_t *primary_header;              /* 0x00E36B78, 0x1C bytes */
+    PharaohTextGroupIndex *primary_index; /* 0x00E34C38, 1000 groups */
+    void **primary_text;                  /* 0x00E36C70 */
+    uint8_t *media_index;                 /* 0x00E209A0, 0x13898 bytes */
+    void **media_text;                    /* 0x00E36C74 */
+} PharaohTextCatalog;
+
+/* Host storage for the catalog cells. */
+typedef struct PharaohTextCatalogStorage {
     uint8_t primary_header[PHARAOH_TEXT_PRIMARY_HEADER_BYTES];
     PharaohTextGroupIndex primary_index[PHARAOH_TEXT_PRIMARY_GROUP_COUNT];
     void *primary_text;
     uint8_t media_index[PHARAOH_TEXT_MEDIA_INDEX_BYTES];
     void *media_text;
-} PharaohTextCatalog;
+} PharaohTextCatalogStorage;
 
 typedef struct PharaohTextLoadContext {
     const PharaohTextFileOperations *operations;
@@ -67,7 +76,7 @@ PharaohTextMediaMessage pharaoh_text_media_message(
 
 typedef struct PharaohTextSelection {
     const PharaohTextCatalog *catalog;
-    const char *current;
+    const char *current;                  /* value of E20768 (primary) or E20764 (secondary) */
 } PharaohTextSelection;
 
 /* Native text pointer object: 0x004CBDB0 (thiscall) reads entries at +4 and

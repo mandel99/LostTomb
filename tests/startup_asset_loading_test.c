@@ -156,7 +156,7 @@ static void initialize_startup_context(
     text_index[PHARAOH_STARTUP_TEXT_GROUP].text_offset = 0;
     catalog->primary_index[PHARAOH_STARTUP_TEXT_GROUP] =
         text_index[PHARAOH_STARTUP_TEXT_GROUP];
-    catalog->primary_text = text_entries;
+    *catalog->primary_text = text_entries;
     selection->catalog = catalog;
     selection->current = text_entries;
     files->operations = file_operations;
@@ -206,7 +206,12 @@ static void run_startup_setup(int allocation_succeeds, uint32_t screen_width,
     PharaohGameDataLoadContext game_data = {0};
     PharaohFileReadContext files = {0};
     PharaohTextSelection selection = {0};
-    PharaohTextCatalog catalog = {0};
+    static PharaohTextCatalogStorage text_storage;
+    PharaohTextCatalog catalog = {
+        text_storage.primary_header, text_storage.primary_index,
+        &text_storage.primary_text, text_storage.media_index,
+        &text_storage.media_text
+    };
     PharaohSpriteLibraryLoadContext sprite_load = {0};
     PharaohStartupAssetLoadContext context = {0};
     uint8_t map_info[64] = {0};

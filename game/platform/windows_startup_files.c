@@ -9,10 +9,6 @@
 
 #include "pharaoh/platform/windows_startup_files.h"
 
-struct PharaohTextFile {
-    int descriptor;
-};
-
 static PharaohReadOnlyFile *open_read_file(void *user_data,
     const char *filename)
 {
@@ -102,41 +98,30 @@ int32_t pharaoh_windows_startup_handle_seek(int32_t handle,
         offset, NULL, (DWORD)origin);
 }
 
-static PharaohTextFile *open_text_file(void *user_data,
+static int32_t open_text_file(void *user_data,
     const char *filename, uint32_t flags)
 {
     (void)user_data;
-    const int descriptor = _open(filename, (int)flags);
-    if (descriptor == -1) {
-        return NULL;
-    }
-    PharaohTextFile *const file = (PharaohTextFile *)malloc(sizeof(*file));
-    if (file == NULL) {
-        (void)_close(descriptor);
-        return NULL;
-    }
-    file->descriptor = descriptor;
-    return file;
+    return _open(filename, (int)flags);
 }
 
-static uint32_t text_file_size(void *user_data, PharaohTextFile *file)
+static uint32_t text_file_size(void *user_data, int32_t file)
 {
     (void)user_data;
-    return (uint32_t)_filelength(file->descriptor);
+    return (uint32_t)_filelength(file);
 }
 
-static int32_t read_text_file(void *user_data, PharaohTextFile *file,
+static int32_t read_text_file(void *user_data, int32_t file,
     void *destination, uint32_t byte_count)
 {
     (void)user_data;
-    return _read(file->descriptor, destination, byte_count);
+    return _read(file, destination, byte_count);
 }
 
-static void close_text_file(void *user_data, PharaohTextFile *file)
+static void close_text_file(void *user_data, int32_t file)
 {
     (void)user_data;
-    (void)_close(file->descriptor);
-    free(file);
+    (void)_close(file);
 }
 
 static void *allocate_bytes(void *user_data, uint32_t byte_count)

@@ -7,7 +7,7 @@ void pharaoh_text_select(PharaohTextSelection *selection, int32_t group,
 {
     const PharaohTextGroupIndex *group_index =
         &selection->catalog->primary_index[group];
-    const uint8_t *text = (const uint8_t *)selection->catalog->primary_text +
+    const uint8_t *text = (const uint8_t *)*selection->catalog->primary_text +
         group_index->text_offset;
     selection->current = (const char *)text;
 
@@ -32,7 +32,7 @@ void pharaoh_text_select_secondary(
 {
     const PharaohTextGroupIndex *group_index =
         &selection->catalog->primary_index[group];
-    const uint8_t *text = (const uint8_t *)selection->catalog->primary_text +
+    const uint8_t *text = (const uint8_t *)*selection->catalog->primary_text +
         group_index->text_offset;
     while (entry > 0) {
         if (text[0] == 0 && (text[-1] >= 32 || text[-1] == 0)) --entry;

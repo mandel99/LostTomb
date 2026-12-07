@@ -30,7 +30,7 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
 
     if (m == NULL || host == NULL || saved == NULL || saved->messages == NULL
             || newest == NULL || host->game_input == NULL
-            || host->text_catalog.media_text == NULL || clock == NULL || rich_text == NULL) {
+            || *host->text_catalog.media_text == NULL || clock == NULL || rich_text == NULL) {
         return 0;
     }
     memset(m, 0, sizeof *m);
@@ -61,7 +61,7 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
         /* Native MM index 0x00E209A0: 80-byte layouts start after 0x20 bytes. */
         .layouts = (const PharaohCityMessageMediaLayout *)(const void *)
             (host->text_catalog.media_index + 0x20),
-        .strings = (const char *const *)(const void *)&host->text_catalog.media_text,
+        .strings = (const char *const *)(const void *)host->text_catalog.media_text,
         .files = &m->files, .dialog = &m->dialog};
     m->warnings = (PharaohCityWarningContext){
         .enabled = &host->settings.warnings, .construction_enabled = &host->current_window_id,

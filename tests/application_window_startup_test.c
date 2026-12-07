@@ -199,7 +199,12 @@ static intptr_t PHARAOH_APPLICATION_WINDOW_CALLBACK dummy_window_procedure(
 static void test_order_and_duplicate_instance_early_return(void)
 {
     StartupTestState fake = { 0 };
-    PharaohTextCatalog catalog = { 0 };
+    static PharaohTextCatalogStorage text_storage;
+    PharaohTextCatalog catalog = {
+        text_storage.primary_header, text_storage.primary_index,
+        &text_storage.primary_text, text_storage.media_index,
+        &text_storage.media_text
+    };
     PharaohTextSelection selection = { &catalog, NULL };
     PharaohGraphicsStartupState graphics = { 0 };
     PharaohApplicationWindowStartupState startup = { 0 };
@@ -218,7 +223,7 @@ static void test_order_and_duplicate_instance_early_return(void)
     (void)memcpy(fake.current_directory, "C:\\Pharaoh\\",
         sizeof("C:\\Pharaoh\\"));
     fake.existing_window = &fake;
-    catalog.primary_text = (void *)title;
+    *catalog.primary_text = (void *)title;
     catalog.primary_index[9].text_offset = 0;
     selection.current = "stale title";
     graphics_operations.user_data = &fake;
