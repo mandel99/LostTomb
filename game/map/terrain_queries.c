@@ -244,9 +244,11 @@ bool pharaoh_map_find_nearest_free_land_tile(
     return false;
 }
 
+/* Returns nonzero when the native search ends on this tile; the result is
+ * the actor, or kind_count + 1 for a flagged tile (0 when kind_count is -1). */
 static int32_t ring_search_tile(const PharaohMapRingActorSearch *state,
     int32_t x, int32_t y, int32_t kind_count, const uint32_t *kinds,
-    uint32_t flag_mask, int32_t excluded_actor)
+    uint32_t flag_mask, int32_t excluded_actor, int32_t *result)
 {
     int32_t kind_index;
     const uint32_t tile = *state->search_tile;
@@ -256,12 +258,18 @@ static int32_t ring_search_tile(const PharaohMapRingActorSearch *state,
         while (actor != 0) {
             if ((uint32_t)(uint8_t)state->walkers[actor].type ==
                     kinds[kind_index] &&
-                actor != excluded_actor) return actor;
+                actor != excluded_actor) {
+                *result = actor;
+                return 1;
+            }
             actor = state->walkers[actor].next_walker_id_on_same_tile;
         }
     }
     if ((state->tile_flags[tile] & 0x80000u) == 0u &&
-        (state->tile_flags[tile] & flag_mask) != 0u) return kind_count + 1;
+        (state->tile_flags[tile] & flag_mask) != 0u) {
+        *result = kind_count + 1;
+        return 1;
+    }
     return 0;
 }
 
@@ -281,36 +289,32 @@ int32_t pharaoh_map_ring_actor_search(
         int32_t step, result;
         *state->search_tile = (uint32_t)ring_origin;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_tile(state, *found_x, *found_y, kind_count,
-                kinds, flag_mask, excluded_actor);
-            if (result != 0) return result;
+            if (ring_search_tile(state, *found_x, *found_y, kind_count,
+                kinds, flag_mask, excluded_actor, &result)) return result;
             ++*state->search_tile;
             ++*found_x;
         }
         --*state->search_tile;
         --*found_x;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_tile(state, *found_x, *found_y, kind_count,
-                kinds, flag_mask, excluded_actor);
-            if (result != 0) return result;
+            if (ring_search_tile(state, *found_x, *found_y, kind_count,
+                kinds, flag_mask, excluded_actor, &result)) return result;
             *state->search_tile += PHARAOH_MAP_GRID_WIDTH;
             ++*found_y;
         }
         *state->search_tile -= PHARAOH_MAP_GRID_WIDTH;
         --*found_y;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_tile(state, *found_x, *found_y, kind_count,
-                kinds, flag_mask, excluded_actor);
-            if (result != 0) return result;
+            if (ring_search_tile(state, *found_x, *found_y, kind_count,
+                kinds, flag_mask, excluded_actor, &result)) return result;
             --*state->search_tile;
             --*found_x;
         }
         ++*state->search_tile;
         ++*found_x;
         for (step = 0; step < ring_length; ++step) {
-            result = ring_search_tile(state, *found_x, *found_y, kind_count,
-                kinds, flag_mask, excluded_actor);
-            if (result != 0) return result;
+            if (ring_search_tile(state, *found_x, *found_y, kind_count,
+                kinds, flag_mask, excluded_actor, &result)) return result;
             *state->search_tile -= PHARAOH_MAP_GRID_WIDTH;
             --*found_y;
         }

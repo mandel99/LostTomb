@@ -864,9 +864,12 @@ int32_t pharaoh_warship_find_target_at(
 /* Complete C translation of Pharaoh.exe 0x004A5A80. */
 int32_t pharaoh_warship_find_ram_target(
     const PharaohWalkerQueryRecord *walkers, const int16_t *walker_id_grid,
-    const int32_t direction_deltas[8], int32_t grid_start,
-    int32_t grid_width, int32_t walker_id)
+    int32_t grid_start, int32_t walker_id)
 {
+    /* The native switch adds one tile step of the 228-wide grid. */
+    static const int32_t direction_deltas[8] = {
+        -228, -227, 1, 229, 228, 227, -1, -229
+    };
     const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
     const uint8_t direction = walker->direction;
     int32_t grid_offset;
@@ -875,7 +878,7 @@ int32_t pharaoh_warship_find_ram_target(
     if (direction > 7u) {
         return 0;
     }
-    grid_offset = grid_start + walker->x + walker->y * grid_width;
+    grid_offset = grid_start + walker->x + walker->y * 228;
     target_id = pharaoh_warship_find_target_at(
         walkers, walker_id_grid, grid_offset, walker_id);
     if (target_id == 0) {

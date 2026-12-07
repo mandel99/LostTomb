@@ -357,10 +357,10 @@ void pharaoh_boat_init_transport(PharaohWalkerQueryRecord *walkers,
 int32_t pharaoh_warship_find_target_at(
     const PharaohWalkerQueryRecord *walkers, const int16_t *walker_id_grid,
     int32_t grid_offset, int32_t excluded_walker_id);
+/* Walkers 0x00BCD5F8, walker grid 0x00B350DC, grid start 0x00BCA2D8. */
 int32_t pharaoh_warship_find_ram_target(
     const PharaohWalkerQueryRecord *walkers, const int16_t *walker_id_grid,
-    const int32_t direction_deltas[8], int32_t grid_start,
-    int32_t grid_width, int32_t walker_id);
+    int32_t grid_start, int32_t walker_id);
 int32_t pharaoh_walker_find_combat_target_on_tile(
     const PharaohWalkerQueryRecord *walkers, const int16_t *walker_id_grid,
     int32_t walker_id);
