@@ -8,24 +8,59 @@ typedef int32_t (*PharaohCrtIntCallback)(void *context);
 typedef void (*PharaohCrtVoidCallback)(void *context);
 typedef void (*PharaohCrtFreeCallback)(void *context, void *pointer);
 
+/* Per-sample 3D state (0x28 bytes) and cache entry (0x0C bytes) of the
+   native sound manager object. */
+typedef struct PharaohCrtSpatialSample {
+    uint8_t reserved_00[0x18];
+    int32_t cache_index;
+    uint8_t reserved_1c[0x0c];
+} PharaohCrtSpatialSample;
+
+typedef struct PharaohCrtSpatialCacheEntry {
+    uint8_t reserved_00[8];
+    int32_t users;
+} PharaohCrtSpatialCacheEntry;
+
+/* The 3D part of the native sound manager object (ECX receiver). */
 typedef struct PharaohCrtSpatialRuntime {
-    int32_t disabled;
+    uint8_t reserved_000[0x1e4];
     int32_t sample_count;
-    void **sample_handles;
-    int32_t *sample_cache_indices;
-    int32_t cache_count;
-    int32_t *cache_users;
-    int32_t environment;
     void *provider;
-    void *provider_attribute;
-    int32_t (*sample_status)(void *context, void *sample);
-    void (*set_position)(void *context, void *sample, int32_t x, int32_t y, int32_t z);
-    void (*set_orientation)(void *context, void *sample, const int32_t values[6]);
-    void (*update_position)(void *context, void *sample, int32_t milliseconds);
-    void (*set_provider_preference)(void *context, void *provider,
-        void *attribute, const int32_t *value);
-    void *context;
+    void *provider_ready;
+    void **sample_handles;
+    PharaohCrtSpatialSample *samples;
+    PharaohCrtSpatialCacheEntry *cache_entries;
+    int32_t environment;
+    int32_t disabled;
 } PharaohCrtSpatialRuntime;
+
+#if UINTPTR_MAX == UINT32_MAX
+_Static_assert(sizeof(PharaohCrtSpatialSample) == 0x28 &&
+    offsetof(PharaohCrtSpatialSample, cache_index) == 0x18 &&
+    sizeof(PharaohCrtSpatialCacheEntry) == 0x0c &&
+    offsetof(PharaohCrtSpatialRuntime, sample_count) == 0x1e4 &&
+    offsetof(PharaohCrtSpatialRuntime, provider_ready) == 0x1ec &&
+    offsetof(PharaohCrtSpatialRuntime, cache_entries) == 0x1f8 &&
+    offsetof(PharaohCrtSpatialRuntime, disabled) == 0x200,
+    "native sound manager 3D fields");
+#endif
+
+/* The Miles 3D imports the native calls through its IAT. Their F32 operands
+   are forwarded as binary32 bit patterns, as the native copies the DWORDs. */
+typedef struct PharaohCrtSpatialOperations {
+    void *context;
+    int32_t (*sample_status)(void *context, void *sample); /* IAT 0x0056F27C */
+    void (*set_position)(void *context, void *sample,
+        uint32_t x, uint32_t y, uint32_t z); /* IAT 0x0056F268 */
+    void (*set_orientation)(void *context, void *sample,
+        uint32_t forward_x, uint32_t forward_y, uint32_t forward_z,
+        uint32_t up_x, uint32_t up_y, uint32_t up_z); /* IAT 0x0056F2A8 */
+    void (*update_position)(void *context, void *sample,
+        uint32_t milliseconds); /* IAT 0x0056F294 */
+    void (*set_provider_preference)(void *context, void *provider,
+        const char *name, const int32_t *value); /* IAT 0x0056F270 */
+    const char *environment_preference; /* 0x006047E8, "EAX environment selection" */
+} PharaohCrtSpatialOperations;
 
 typedef struct PharaohCrtIosLeaf {
     uintptr_t vtable;
@@ -96,13 +131,19 @@ typedef struct PharaohCrtTypeInfoLeaf {
     char *name;
 } PharaohCrtTypeInfoLeaf;
 
-void pharaoh_crt_spatial_refresh_cache_users(PharaohCrtSpatialRuntime *runtime);
-void pharaoh_crt_spatial_set_environment(PharaohCrtSpatialRuntime *runtime, int32_t value);
-void pharaoh_crt_spatial_set_position(PharaohCrtSpatialRuntime *runtime, int32_t index,
-    int32_t x, int32_t y, int32_t z);
-void pharaoh_crt_spatial_set_orientation(PharaohCrtSpatialRuntime *runtime, int32_t index,
-    const int32_t values[6]);
-void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime);
+void pharaoh_crt_spatial_refresh_cache_users(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o); /* 0x0055FBD8 */
+void pharaoh_crt_spatial_set_environment(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o, int32_t value); /* 0x0055FEC8 */
+void pharaoh_crt_spatial_set_position(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o, int32_t index,
+    uint32_t x, uint32_t y, uint32_t z); /* 0x00560113 */
+void pharaoh_crt_spatial_set_orientation(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o, int32_t index,
+    uint32_t forward_x, uint32_t forward_y, uint32_t forward_z,
+    uint32_t up_x, uint32_t up_y, uint32_t up_z); /* 0x00560150 */
+void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o); /* 0x00560199 */
 void pharaoh_crt_ios_leaf_destroy(PharaohCrtIosLeaf *stream,
     uintptr_t ios_vtable, PharaohCrtVoidCallback release_stream, void *context);
 void pharaoh_crt_ios_leaf_attach(PharaohCrtIosLeaf *stream, void *buffer,

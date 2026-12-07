@@ -2,50 +2,63 @@
 
 #include <string.h>
 
-/* Complete typed leaf translation of Pharaoh.exe 0x0055FBD8. */
-void pharaoh_crt_spatial_refresh_cache_users(PharaohCrtSpatialRuntime *runtime)
+/* Complete C translation of Pharaoh.exe 0x0055FBD8. The native clears the
+   user counts of the first sample_count cache entries. */
+void pharaoh_crt_spatial_refresh_cache_users(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o)
 {
     int32_t index;
-    memset(runtime->cache_users, 0, (size_t)runtime->cache_count * sizeof(*runtime->cache_users));
+    for (index = 0; index < runtime->sample_count; ++index)
+        runtime->cache_entries[index].users = 0;
     for (index = 0; index < runtime->sample_count; ++index) {
-        if (runtime->sample_status(runtime->context, runtime->sample_handles[index]) == 4)
-            ++runtime->cache_users[runtime->sample_cache_indices[index]];
+        if (o->sample_status(o->context, runtime->sample_handles[index]) == 4) {
+            PharaohCrtSpatialCacheEntry *const entry =
+                &runtime->cache_entries[runtime->samples[index].cache_index];
+            entry->users = entry->users + 1;
+        }
     }
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x0055FEC8. */
-void pharaoh_crt_spatial_set_environment(PharaohCrtSpatialRuntime *runtime, int32_t value)
+/* Complete C translation of Pharaoh.exe 0x0055FEC8. */
+void pharaoh_crt_spatial_set_environment(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o, int32_t value)
 {
     runtime->environment = value;
-    if (!runtime->disabled && runtime->provider && runtime->provider_attribute)
-        runtime->set_provider_preference(runtime->context, runtime->provider,
-            runtime->provider_attribute, &value);
+    if (runtime->disabled == 0 && runtime->provider != NULL &&
+        runtime->provider_ready != NULL)
+        o->set_provider_preference(o->context, runtime->provider,
+            o->environment_preference, &value);
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560113. */
-void pharaoh_crt_spatial_set_position(PharaohCrtSpatialRuntime *runtime, int32_t index,
-    int32_t x, int32_t y, int32_t z)
+/* Complete C translation of Pharaoh.exe 0x00560113. */
+void pharaoh_crt_spatial_set_position(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o, int32_t index,
+    uint32_t x, uint32_t y, uint32_t z)
 {
-    if (!runtime->disabled)
-        runtime->set_position(runtime->context, runtime->sample_handles[index], x, y, z);
+    if (runtime->disabled == 0)
+        o->set_position(o->context, runtime->sample_handles[index], x, y, z);
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560150. */
-void pharaoh_crt_spatial_set_orientation(PharaohCrtSpatialRuntime *runtime, int32_t index,
-    const int32_t values[6])
+/* Complete C translation of Pharaoh.exe 0x00560150. */
+void pharaoh_crt_spatial_set_orientation(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o, int32_t index,
+    uint32_t forward_x, uint32_t forward_y, uint32_t forward_z,
+    uint32_t up_x, uint32_t up_y, uint32_t up_z)
 {
-    if (!runtime->disabled)
-        runtime->set_orientation(runtime->context, runtime->sample_handles[index], values);
+    if (runtime->disabled == 0)
+        o->set_orientation(o->context, runtime->sample_handles[index],
+            forward_x, forward_y, forward_z, up_x, up_y, up_z);
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560199. */
-void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime)
+/* Complete C translation of Pharaoh.exe 0x00560199. */
+void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime,
+    const PharaohCrtSpatialOperations *o)
 {
     int32_t index;
-    if (runtime->disabled) return;
+    if (runtime->disabled != 0) return;
     for (index = 0; index < runtime->sample_count; ++index) {
-        if (runtime->sample_status(runtime->context, runtime->sample_handles[index]) == 4)
-            runtime->update_position(runtime->context, runtime->sample_handles[index], 0);
+        if (o->sample_status(o->context, runtime->sample_handles[index]) == 4)
+            o->update_position(o->context, runtime->sample_handles[index], 0u);
     }
 }
 

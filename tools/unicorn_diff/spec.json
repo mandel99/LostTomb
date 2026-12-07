@@ -1248,5 +1248,11 @@
   "0x00448330": {"params": {"table": "0x00784F20", "tokens": "0x00784F34"}},
   "0x005653A5": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}},
   "0x005653B2": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}},
-  "0x005653C2": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}}
+  "0x005653C2": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}},
+  "0x00565465": {"params": {"regions": "=(const PharaohCrtSmallHeapRegion *)(uintptr_t)*(const uint32_t *)0x01266A78", "region_count": "0x01266A74"}, "memory": {"0x01266A74": [0, 6], "0x01266A78": [805306368, 805307392, 4]}},
+  "0x0055FBD8": {"thiscall": true, "scratch": ["context"]},
+  "0x0055FEC8": {"thiscall": true, "scratch": ["context"]},
+  "0x00560113": {"thiscall": true, "scratch": ["context"]},
+  "0x00560150": {"thiscall": true, "scratch": ["context"]},
+  "0x00560199": {"thiscall": true, "scratch": ["context"]}
 }
