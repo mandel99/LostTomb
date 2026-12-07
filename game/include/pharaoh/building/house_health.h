@@ -7,10 +7,10 @@
 
 typedef struct PharaohHouseHealthContext {
     PharaohBuildingTypeRecord *buildings;
-    const PharaohHouseModel *house_models;
+    const PharaohHouseModel *house_models; /* 0x0070CDCC */
     const PharaohScenarioPlayerRuntime *players;
     const uint32_t *current_player;
-    const uint8_t *difficulty;
+    const uint8_t *difficulty;             /* 0x00784CB0 */
     PharaohRandomGeneratorContext random;
     PharaohMapRingActorSearch search;
 } PharaohHouseHealthContext;

@@ -316,11 +316,11 @@ typedef struct PharaohLifecycleSlotE0 { int32_t active; uint8_t reserved[0xdc]; 
 typedef struct PharaohLifecycleMaskCell { int32_t used; uint8_t reserved[16]; } PharaohLifecycleMaskCell;
 
 typedef struct PharaohLifecycleGrids {
-    uint32_t *terrain;          /* mapTerrainGrid */
-    int16_t *building_ids;      /* mapBuildingIdGrid */
-    uint8_t *footprint;         /* mapBuildingFootprintGrid */
-    uint8_t *edge;              /* mapEdgeGrid */
-    uint32_t *images;           /* mapImageGrid */
+    uint32_t *terrain;          /* 0x00AF598C */
+    int16_t *building_ids;      /* 0x00B4E6FC */
+    uint8_t *footprint;         /* 0x00B285CC */
+    uint8_t *edge;              /* 0x00B67D1C */
+    uint32_t *images;           /* 0x00B7482C */
     uint8_t *building_types;    /* 0x00A9010C */
     int16_t *grid_a9cc1c;       /* 0x00A9CC1C */
     uint8_t *grid_adc36c;       /* 0x00ADC36C */
@@ -341,22 +341,23 @@ typedef struct PharaohLifecycleDustFlag { uint8_t direction, reserved[3]; } Phar
 
 typedef struct PharaohLifecycleContext {
     PharaohLifecycleBuilding *buildings;
-    const int32_t *highest_building_id;
+    const int32_t *highest_building_id;   /* 0x0078D790 */
     PharaohLifecycleWalker *walkers;
     const int32_t *current_walker_id;      /* 0x00D056F8 */
-    PharaohLifecycleCity *cities;
+    PharaohLifecycleCity *cities;          /* 0x00EA1870 */
     const uint32_t *current_player;
-    PharaohLifecycleFormation *formations;
-    int32_t *legion_count, *last_legion_id, *kind13_count;
+    PharaohLifecycleFormation *formations; /* 0x00BCB9C8 */
+    int32_t *legion_count, *last_legion_id; /* 0x00BCB9B4, 0x00BCB9B8 */
+    int32_t *kind13_count;                /* current player record + 4698h */
     PharaohDynamicQueueSlot *dock_queues; /* 0x009783A4 */
-    PharaohLifecycleRoute *routes;
+    PharaohLifecycleRoute *routes;         /* 0x0077DE00 */
     PharaohLifecycleSlot2c *boat_slots;  /* 0x009784D8 */
     PharaohLifecycleSlotC4 *storage_slots; /* 0x007900C0 */
     PharaohLifecycleSlotE0 *ferry_slots; /* 0x00EAAF68 */
     const PharaohIndustryQueryContext *industry;
     int16_t *slot_walkers;
     PharaohWalkerTileChainContext *tile_chain;
-    PharaohBuildingRepairQueueEntry *repair_queue;
+    PharaohBuildingRepairQueueEntry *repair_queue; /* 0x009783C0 */
     const PharaohSceneMonumentAssets *monument_assets;
     PharaohMapSurfaceContext *surface;
     PharaohFerryContext *ferry;
@@ -370,8 +371,8 @@ typedef struct PharaohLifecycleContext {
     const PharaohNativeMapLeafContext *map_leaf;
     const PharaohHouseConsumptionContext *consumption;
     PharaohLifecycleGrids grids;
-    const uint32_t *random_pool;
-    const int32_t *random_pool_index;
+    const uint32_t *random_pool;          /* 0x00D3B1C8 */
+    const int32_t *random_pool_index;     /* 0x00D3B1C4 */
     /* Native globals. */
     int32_t *dock_count;            /* 0x00BCB9B0 */
     int32_t *obelisk_state;         /* 0x00775678 */
@@ -380,28 +381,28 @@ typedef struct PharaohLifecycleContext {
     uint8_t *flood_revalidation;    /* 0x00BCA30C */
     const uint32_t *placement_cursor; /* 0x00BC9728 */
     uint32_t *undo_cursor; int32_t *undo_ticks; int32_t *undo_ready; /* 0x00BC9684/88/8C */
-    uint8_t *redraw_requested;      /* windowRedrawRequest */
+    uint8_t *redraw_requested;      /* 0x00E38DCA */
     int16_t *well_list; int32_t *well_count; int32_t *well_index; /* 0x0078D9A8/0x0078D7F0/F4 */
     /* House tick 0x004528B0. */
     int32_t *house_cursor;          /* 0x0078D838 */
     int32_t *house_tick_scratch;    /* 0x0078D7E4 */
     int32_t *routing_dirty;         /* 0x0078D588 */
-    const int32_t *game_day;
+    const int32_t *game_day;              /* 0x0078D7C4 */
     const PharaohHouseEvolveFunction *evolve_by_type; /* 0x005DA3D4, indexed by type */
     void *evolve_user_data;
-    PharaohHouseExpansionRecord *expansion;
-    int32_t grid_width, grid_height, grid_border;
-    uint32_t *repair_attempts, *repair_failures;
+    PharaohHouseExpansionRecord *expansion; /* 0x007999D8, the building records */
+    int32_t grid_width, grid_height, grid_border; /* 0x00BCA2D0, 0x00BCA2D4, 0x00BCA2DC */
+    uint32_t *repair_attempts, *repair_failures; /* 0x0078D5C4, 0x0078D5C0 */
     /* Fire, collapse and rubble (0x00468B70 branch). */
     PharaohBuildingAllocationContext *allocation;
     const PharaohRandomGeneratorContext *random;
-    const PharaohBuildingModelRecord *models;
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4 */
     PharaohSoundEffectRequestState *sound;
     const PharaohSoundEffectRequestOperations *sound_operations;
     const PharaohTutorialCompletionContext *tutorial;
     const PharaohCityMessagePublishContext *messages;
     PharaohWalkerCreateContext *walker_create;
-    const int32_t *view_orientation;          /* mapViewOrientation */
+    const int32_t *view_orientation;          /* 0x00BCA2E0 */
     const int32_t (*complex_parts)[4];        /* 0x005DF78C, per orientation */
     const PharaohLifecyclePartRect *part_rects; /* 0x005DF814 */
     const int32_t (*square_offsets)[2];       /* 0x005CCD10, (dx, dy) */
