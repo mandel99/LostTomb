@@ -1277,5 +1277,9 @@
   "0x0050E3C0": {"fields": {"luxury_import_status": "@(const int16_t *)(uintptr_t)(0x00EA40BCu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}, "memory": {"0x00EAAC28": [0, 7]}},
   "0x00562BB5": {"imports": {"DeleteFileA": 1, "GetLastError": 0}},
   "0x004D4D80": {"imports": {"DeleteFileA": 1, "GetLastError": 0}},
-  "0x0056B2DD": {"imports": {"SetCurrentDirectoryA": 1, "GetCurrentDirectoryA": 2, "SetEnvironmentVariableA": 2, "GetLastError": 0}}
+  "0x0056B2DD": {"imports": {"SetCurrentDirectoryA": 1, "GetCurrentDirectoryA": 2, "SetEnvironmentVariableA": 2, "GetLastError": 0}},
+  "0x004CED50": {"scratch": ["user_data"], "stub_callees": true},
+  "0x004CED90": {"scratch": ["user_data"], "stub_callees": true},
+  "0x004CE920": {"scratch": ["user_data"], "stub_callees": true},
+  "0x004CE980": {"scratch": ["user_data"], "stub_callees": true}
 }

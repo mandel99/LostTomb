@@ -10,10 +10,10 @@ enum {
 
 typedef struct PharaohFileWriteOperations {
     int32_t (*open)(void *user_data, const char *path, uint32_t flags,
-                    uint32_t permissions);
+                    uint32_t permissions); /* 0x00568EAB */
     int32_t (*write)(void *user_data, int32_t descriptor,
-                     const void *buffer, uint32_t byte_count);
-    int32_t (*close)(void *user_data, int32_t descriptor);
+                     const void *buffer, uint32_t byte_count); /* 0x005664D5 */
+    int32_t (*close)(void *user_data, int32_t descriptor); /* 0x005647EB */
 } PharaohFileWriteOperations;
 
 typedef struct PharaohFileWriteContext {

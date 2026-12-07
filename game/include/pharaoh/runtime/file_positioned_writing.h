@@ -13,7 +13,7 @@ enum {
 
 typedef struct PharaohFilePositionedWriteOperations {
     int32_t (*seek)(void *user_data, int32_t descriptor,
-                    int32_t offset, int32_t origin);
+                    int32_t offset, int32_t origin); /* 0x005662E3 */
 } PharaohFilePositionedWriteOperations;
 
 typedef struct PharaohFilePositionedWriteContext {
