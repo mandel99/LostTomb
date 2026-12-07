@@ -8937,7 +8937,7 @@
     },
     {
       "address": "0x00402BC0",
-      "name": "pharaoh_settings_sound_open",
+      "name": "pharaoh_settings_display_open",
       "source": "game/ui/settings_actions.c",
       "header": "game/include/pharaoh/ui/settings_actions.h",
       "origin": "Complete hot-C settings/dropdown callback migrated from the prior LostTomb owner; native instructions authenticated through live Ghidra.",
@@ -8953,7 +8953,7 @@
     },
     {
       "address": "0x00402E30",
-      "name": "pharaoh_settings_speed_open",
+      "name": "pharaoh_settings_difficulty_open",
       "source": "game/ui/settings_actions.c",
       "header": "game/include/pharaoh/ui/settings_actions.h",
       "origin": "Complete hot-C settings/dropdown callback migrated from the prior LostTomb owner; native instructions authenticated through live Ghidra.",
@@ -8961,7 +8961,7 @@
     },
     {
       "address": "0x00402EE0",
-      "name": "pharaoh_settings_sound_apply",
+      "name": "pharaoh_settings_sound_open",
       "source": "game/ui/settings_actions.c",
       "header": "game/include/pharaoh/ui/settings_actions.h",
       "origin": "Complete hot-C settings/dropdown callback migrated from the prior LostTomb owner; native instructions authenticated through live Ghidra.",
@@ -8969,7 +8969,7 @@
     },
     {
       "address": "0x004032C0",
-      "name": "pharaoh_settings_speed_apply",
+      "name": "pharaoh_settings_speed_open",
       "source": "game/ui/settings_actions.c",
       "header": "game/include/pharaoh/ui/settings_actions.h",
       "origin": "Complete hot-C settings/dropdown callback migrated from the prior LostTomb owner; native instructions authenticated through live Ghidra.",

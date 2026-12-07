@@ -36,7 +36,7 @@ void pharaoh_menu_open_editor_guide(PharaohMenuSystemState *state)
     PharaohSettingsActionState *const ui = state->ui;
     (void)state->show_window(state->user_data, ui->window_handle, 6);
     (void)state->shell_execute(state->user_data, ui->window_handle,
-        "open", "mission editor guide.txt", 0, 0, 5);
+        state->open_operation, state->editor_guide_filename, 0, 0, 5);
 }
 
 /* Complete hot-C owner of native 0x004023A0. */
@@ -47,22 +47,24 @@ void pharaoh_menu_restart(PharaohMenuSystemState *state)
     if (state->reset_mission_records != NULL)
         state->reset_mission_records(state->user_data);
     const uint32_t editor = state->editor_mode;
-    state->restart.slot_78d7b0 = 0;
-    state->restart.slot_78d7a8 = 0;
-    state->restart.slot_78d7a4 = 0;
-    state->restart.slot_78d7a0 = 0;
-    state->restart.slot_6059e8 = 0;
-    state->restart.slot_bc9694 = 0;
-    state->restart.slot_e94e0c = 0;
-    state->restart.slot_e94e10 = 0;
+    state->restart.sweep_countdown = 0;
+    state->restart.frog_plague_countdown = 0;
+    state->restart.pyramid_countdown = 0;
+    state->restart.hail_countdown = 0;
+    state->restart.construction_tool = 0;
+    state->restart.building_tool_pending = 0;
+    state->restart.city_overlay = 0;
+    state->restart.previous_city_overlay = 0;
     if (editor == 1) {
         ui->current_window = WindowFrontMenu;
         ui->redraw_requested = 1;
     } else {
         switch (state->entry_mode) {
         case 1:
-            if (state->call_516bb0 != NULL) state->call_516bb0(state->user_data);
-            if (state->call_516990 != NULL) state->call_516990(state->user_data);
+            if (state->open_player_selection != NULL)
+                state->open_player_selection(state->user_data);
+            if (state->open_selected_player_menu != NULL)
+                state->open_selected_player_menu(state->user_data);
             break;
         case 0: case 2: case 3:
             if (state->show_main_menu_window != NULL)

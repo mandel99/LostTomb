@@ -48,6 +48,7 @@
 #include "pharaoh/ui/active_tooltip_live.h"
 #include "pharaoh/runtime/pending_ui_state.h"
 #include "pharaoh/platform/windows_menu_state.h"
+#include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/ui/window_extensions_live.h"
 #include "pharaoh/ui/resource_list_live.h"
 #include "pharaoh/ui/list_scroll_live.h"
@@ -230,7 +231,11 @@ struct PharaohWindowsCityUi {
        (block 16, opening 5, growing 15, blocks offset 13, three pieces per style,
        panel group 284). animations[6] = 100 is the fully open state. */
     PharaohLabelRenderer build_labels;
-    int32_t build_label_animations[7];
+    /* 0x00F53F10: the label strip counters by label id. The option windows
+       use ids 2 (display, 0x00F53F18), 3 (sound), 4 (speed) and 15 (game,
+       0x00F53F4C): their openers clear the counter and their draws set it
+       to 50, so the strips open on the next frame. */
+    int32_t label_animations[16];
     int32_t build_label_cells[3]; /* draw x, draw y and image of the label strip */
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
@@ -311,13 +316,9 @@ struct PharaohWindowsCityUi {
        0x005C3070 (6); the arrow squares 0x005C8DF8 (8) and 0x005C8D98 (4). */
     PharaohGenericButton options_game_buttons[14],options_sound_buttons[6],
         options_speed_buttons[2];
+    PharaohGenericButton options_display_buttons[5]; /* 0x005C2E20 */
     PharaohSquareButtonRecord options_sound_arrows[8],options_speed_arrows[4];
     PharaohGenericButtonInputState options_input;
-    /* 0x00F53F18/0x00F53F4C/0x00F53F20/0x00F53F1C: the option draws' own
-       foreground counters.  One cell each; they are not the window redraw
-       byte 0x00E38DCA, which an earlier binding aliased. */
-    int32_t options_display_redraw,options_game_redraw,options_speed_redraw,
-        options_sound_redraw;
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -620,7 +621,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     u->options=(PharaohOptionsWindowState){
         .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
         .focus=&u->options_focus,
-        .font_title=(const int32_t *)(const void *)&h->sprite_tags[637].image_index,
+        /* 0x00F56FB4, 0x00F56F8C and 0x00F56FA4. */
+        .font_title=(const int32_t *)(const void *)&h->sprite_tags[640].image_index,
         .font_normal=(const int32_t *)(const void *)&h->sprite_tags[635].image_index,
         .font_highlight=(const int32_t *)(const void *)&h->sprite_tags[638].image_index,
         .fullscreen=&h->settings.fullscreen,
@@ -632,10 +634,11 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .effects_volume=&h->settings.sound_effects_volume,.city_volume=&h->settings.sound_city_volume,
         .difficulty=&h->settings.difficulty,.percent_suffix=" %",
         .difficulty_arrows=u->options_difficulty_arrows,
-        .display_redraw=&u->options_display_redraw,
-        .game_redraw=&u->options_game_redraw,
-        .speed_redraw=&u->options_speed_redraw,
-        .sound_redraw=&u->options_sound_redraw};
+        .display_redraw=&u->label_animations[2],
+        .game_redraw=&u->label_animations[15],
+        .speed_redraw=&u->label_animations[4],
+        .sound_redraw=&u->label_animations[3]};
+    u->menu_state.label_animations=u->label_animations;
     u->info.window=&u->info_state;
     pharaoh_mission_scene_bind_building_info_world(scene->scene,&u->info,&u->info_initialize);
     pharaoh_mission_scene_bind_info_industry_world(scene->scene,&u->industry,&u->info_food,&u->info_water);
@@ -743,13 +746,13 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             .sidebar_collapsed=&u->collapsed,.label_width=&u->layout.label_width,
             .rectangles=build_popup_rects,.focus=&u->build_focus,
             .focused_button=&u->build_focused_button};
-        u->build_label_animations[6]=100;
+        u->label_animations[6]=100;
         u->build_labels=(PharaohLabelRenderer){.opening_frames=pharaoh_label_opening_frames,
             .draw_x=&u->build_label_cells[0],.draw_y=&u->build_label_cells[1],
             .current_image=&u->build_label_cells[2],
             .panel_button_images=h->loaded_libraries->next_tag>284?
                 (int32_t)h->sprite_tags[284].image_index:0,
-            .animations=u->build_label_animations,.draw_image=sprite,.user_data=u};
+            .animations=u->label_animations,.draw_image=sprite,.user_data=u};
         u->build_popup=(PharaohCityBuildPopupDrawContext){
             .menu=u->build_menu,.expanded_x=u->content.sidebar_x,
             .collapsed_x=u->content.collapsed_x,.collapsed=&u->collapsed,
@@ -803,6 +806,36 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
 
 static void draw_options_window(struct PharaohWindowsCityUi *u);
 static void draw_overlay_menu(struct PharaohWindowsCityUi *u);
+
+/* Diagnostic only: LOSTTOMB_DIAGNOSTIC_MENU_ROW="header,row[,frames]" runs
+   that top-menu row once after the given number of input frames (30), as a
+   click on it does, so the window it opens can be captured. */
+static void diagnostic_menu_row(void)
+{
+    static int32_t loaded,header=-1,row=-1;
+    static uint32_t wait=30;
+    if(!loaded) {
+        const char *const text=getenv("LOSTTOMB_DIAGNOSTIC_MENU_ROW");
+        loaded=1;
+        if(text!=NULL) {
+            char *end=NULL;
+            header=(int32_t)strtol(text,&end,0);
+            if(end!=NULL&&*end==',') {
+                row=(int32_t)strtol(end+1,&end,0);
+                if(end!=NULL&&*end==',') wait=(uint32_t)strtoul(end+1,NULL,0);
+            } else header=-1;
+        }
+    }
+    if(header<0||header>3||row<0||row>=*game_header_data[header].count) return;
+    if(wait>0) {--wait;return;}
+    const PharaohMenuDropdownAction *const action=&game_header_data[header].actions[row];
+    char line[96];
+    (void)snprintf(line,sizeof(line),"LostTomb: diagnostic menu row %d,%d\n",
+        (int)header,(int)row);
+    pharaoh_windows_diagnostic_log(line);
+    header=-1;
+    if(action->invoke!=NULL) action->invoke(action->user_data);
+}
 
 void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
 {
@@ -971,6 +1004,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .cursor_y=&mouse->logical_y,.selected_header=&u->selected_menu,
         .column_widths=u->layout.column_widths};
     pharaoh_windows_menu_state_bind_frame(&u->menu_state,u->current_window,&u->menu_keep_open);
+    diagnostic_menu_row();
     u->menu_dropdown=(PharaohMenuDropdownInputContext){.menu=&u->menu_bar_state,
         .focus=&u->menu_focus_context,
         .header_storage=editor_mode?u->editor_menu:u->game_menu,
@@ -1368,16 +1402,17 @@ static void draw_options_window(struct PharaohWindowsCityUi *u)
         .text=window_text,.number=window_number,.square_buttons=options_square_buttons,
         .reset_clip=options_reset_clip};
     switch(*u->current_window) {
-    case 0x56: pharaoh_game_options_draw(&u->options,&o); break;
-    case 0x45: pharaoh_difficulty_options_draw(&u->options,&o); break;
-    case 0x0b:
+    case WindowDisplayOptions: pharaoh_display_options_draw(&u->options,&o); break;
+    case WindowGameOptions: pharaoh_game_options_draw(&u->options,&o); break;
+    case WindowDifficultyOptions: pharaoh_difficulty_options_draw(&u->options,&o); break;
+    case WindowSoundOptions:
         pharaoh_sound_options_draw(&u->options,&o);
         /* 0x00531EF0 draws no arrows; the native foreground case runs
            0x004256A0 over 0x005C8DF8 at the input's own origin. */
         options_square_buttons(u,*u->options.origin_x+208,
             *u->options.origin_y+60,u->options_sound_arrows,8);
         break;
-    case 0x0c:
+    case WindowSpeedOptions:
         pharaoh_speed_options_draw(&u->options,&o);
         options_square_buttons(u,*u->options.origin_x+128,
             *u->options.origin_y+40,u->options_speed_arrows,4);
@@ -2014,6 +2049,18 @@ static void options_row_sound_cancel(void *data) /* 0x00402F70 */
 {options_row_invoke(data,0x00402f70u);}
 static void options_row_speed_cancel(void *data) /* 0x004032F0 */
 {options_row_invoke(data,0x004032f0u);}
+static void options_row_fullscreen(void *data) /* 0x00402C10 */
+{options_row_invoke(data,0x00402c10u);}
+static void options_row_display_mode(void *data) /* 0x00402C40 */
+{options_row_invoke(data,0x00402c40u);}
+/* The Difficulty window's arrows run 0x00402E50 on the city scene. */
+static void options_difficulty_action(void *data,uint32_t token)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    if(token!=0x00402e50u||u->scene==NULL) return;
+    pharaoh_windows_adjust_difficulty(u->host,u->scene,*u->current_window,
+        (uint32_t)u->host->button_parameter);
+}
 static void options_square_action(void *data,uint32_t token)
 {
     struct PharaohWindowsCityUi *const u=data;
@@ -2048,6 +2095,12 @@ static void options_tables_initialize(struct PharaohWindowsCityUi *u)
     options_row(&u->options_speed_buttons[0],144,232,336,252,options_row_accept,1);
     options_row(&u->options_speed_buttons[1],144,262,336,282,
         options_row_speed_cancel,1);
+    /* 0x005C2E20: fullscreen, the three display modes, then accept. */
+    options_row(&u->options_display_buttons[0],144,136,336,156,options_row_fullscreen,1);
+    for(int32_t i=1;i<4;++i)
+        options_row(&u->options_display_buttons[i],144,(int16_t)(136+i*24),336,
+            (int16_t)(156+i*24),options_row_display_mode,i);
+    options_row(&u->options_display_buttons[4],144,232,336,252,options_row_accept,1);
     /* 0x005C8DF8: per value the down arrow (image 18, parameter 1) at x 112
        and the up arrow (image 16, parameter 0) at x 136. */
     static const uint32_t sound_tokens[4]={0x00403130u,0x004031a0u,0x00403210u,
@@ -2066,8 +2119,8 @@ static void options_tables_initialize(struct PharaohWindowsCityUi *u)
         {112,136,18,24,0x00403390u,0,0,0,4,1,0},
         {136,136,16,24,0x00403390u,0,0,0,4,0,0}};
     memcpy(u->options_speed_arrows,speed,sizeof(speed));
-    /* 0x005C8EE8, drawn by 0x00531BE0 at origin + (0x120, 0x70); its own
-       window 0x45 input is not hosted (it is not a top-menu row). */
+    /* 0x005C8EE8, drawn by 0x00531BE0 and read by the window's input at
+       origin + (0x120, 0x70). */
     const PharaohSquareButtonRecord difficulty[2]={
         {0,54,16,24,0x00402e50u,0,0,0,4,0,0},
         {24,54,18,24,0x00402e50u,0,0,0,4,1,0}};
@@ -2075,7 +2128,8 @@ static void options_tables_initialize(struct PharaohWindowsCityUi *u)
 }
 int32_t pharaoh_windows_city_ui_owns_option_window(uint8_t w)
 {
-    return w==0x56||w==0x0b||w==0x0c;
+    return w==WindowDisplayOptions||w==WindowGameOptions||
+        w==WindowDifficultyOptions||w==WindowSoundOptions||w==WindowSpeedOptions;
 }
 int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y)
@@ -2084,9 +2138,11 @@ int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
     if(u==NULL||h->game_input==NULL||u->current_window==NULL) return 0;
     const uint8_t w=*u->current_window;
     PharaohGenericButton *rows;int32_t count;
-    if(w==0x56) {rows=u->options_game_buttons;count=14;}
-    else if(w==0x0b) {rows=u->options_sound_buttons;count=6;}
-    else if(w==0x0c) {rows=u->options_speed_buttons;count=2;}
+    if(w==WindowDisplayOptions) {rows=u->options_display_buttons;count=5;}
+    else if(w==WindowGameOptions) {rows=u->options_game_buttons;count=14;}
+    else if(w==WindowSoundOptions) {rows=u->options_sound_buttons;count=6;}
+    else if(w==WindowSpeedOptions) {rows=u->options_speed_buttons;count=2;}
+    else if(w==WindowDifficultyOptions) {rows=NULL;count=0;}
     else return 0;
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
     if(m->right_button_released!=0) { /* E38DF8 */
@@ -2094,6 +2150,20 @@ int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
         /* The host keeps a second copy of the native window byte. */
         h->current_window_id=WindowCity;
         h->graphics.redraw_requested=1;
+        /* 0x004D8FC9: closing the Difficulty window caps the player's
+           difficulty at the selected one (0x00E39080). */
+        if(w==WindowDifficultyOptions&&u->scene!=NULL) {
+            const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(u->scene);
+            PharaohScenarioPlayerRuntime *p=&s->view.players[*s->view.current_player];
+            if(p->difficulty>h->settings.difficulty) p->difficulty=h->settings.difficulty;
+        }
+        return 1;
+    }
+    if(w==WindowDifficultyOptions) {
+        /* 0x004D9007: only the two arrows, no generic rows. */
+        (void)pharaoh_windows_city_ui_square_input(h,h->graphics.ui_origin_x+0x120,
+            h->graphics.ui_origin_y+0x70,u->options_difficulty_arrows,2,
+            options_difficulty_action,u);
         return 1;
     }
     /* 0x00426450 then 0x004D6740; the dispatcher stores the layout result in
@@ -2109,12 +2179,12 @@ int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
         .right_released=m->right_button_released,.action_context=u};
     const int32_t row=pharaoh_generic_buttons_handle_mouse(&u->options_input,rows,count);
     int32_t arrow=0;
-    if(row==0&&w!=0x56)
+    if(row==0&&(w==WindowSoundOptions||w==WindowSpeedOptions))
         arrow=pharaoh_windows_city_ui_square_input(h,
-            h->graphics.ui_origin_x+(w==0x0b?208:128),
-            h->graphics.ui_origin_y+(w==0x0b?60:40),
-            w==0x0b?u->options_sound_arrows:u->options_speed_arrows,
-            w==0x0b?8:4,options_square_action,u);
+            h->graphics.ui_origin_x+(w==WindowSoundOptions?208:128),
+            h->graphics.ui_origin_y+(w==WindowSoundOptions?60:40),
+            w==WindowSoundOptions?u->options_sound_arrows:u->options_speed_arrows,
+            w==WindowSoundOptions?8:4,options_square_action,u);
     /* A press inside an option window that reached no control is the symptom
        of a wrong table or origin; report it with the live geometry. */
     if(m->left_button_pressed!=0&&row==0&&arrow==0) {

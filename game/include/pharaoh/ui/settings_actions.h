@@ -30,10 +30,10 @@ typedef struct PharaohSettingsActionState {
     uint8_t redraw_requested; /* 0x00E38DCA */
     uint32_t option_flags; /* 0x006DE510 */
     uint32_t saved_option_flags; /* 0x00E38EF0 */
-    uint32_t dropdown_latch; /* 0x00F53F18 */
-    uint32_t sound_latch; /* 0x00F53F1C */
-    uint32_t speed_latch; /* 0x00F53F20 */
-    uint32_t display_latch; /* 0x00F53F4C */
+    uint32_t display_redraw; /* 0x00F53F18, also the difficulty window */
+    uint32_t sound_redraw; /* 0x00F53F1C */
+    uint32_t speed_redraw; /* 0x00F53F20 */
+    uint32_t game_redraw; /* 0x00F53F4C */
     void *platform_context;
     /* PostMessageA, IAT 0x0056F174 */
     int32_t (*post_message)(void *platform_context, uintptr_t window,
@@ -52,11 +52,16 @@ void pharaoh_settings_city_volume_adjust(PharaohSettingsActionState *state);
 void pharaoh_settings_speed_cancel(PharaohSettingsActionState *state);
 void pharaoh_settings_scroll_speed_adjust(PharaohSettingsActionState *state);
 void pharaoh_settings_return_to_city(PharaohSettingsActionState *state);
-void pharaoh_settings_sound_open(PharaohSettingsActionState *state);
+/* Native entry 0x00402BC0. */
+void pharaoh_settings_display_open(PharaohSettingsActionState *state);
+/* Native entry 0x00402BE0. */
 void pharaoh_settings_options_open(PharaohSettingsActionState *state);
+/* Native entry 0x00402E30. */
+void pharaoh_settings_difficulty_open(PharaohSettingsActionState *state);
+/* Native entry 0x00402EE0. */
+void pharaoh_settings_sound_open(PharaohSettingsActionState *state);
+/* Native entry 0x004032C0. */
 void pharaoh_settings_speed_open(PharaohSettingsActionState *state);
-void pharaoh_settings_sound_apply(PharaohSettingsActionState *state);
-void pharaoh_settings_speed_apply(PharaohSettingsActionState *state);
 
 void pharaoh_dropdown_reset_four_pairs(uint32_t first[4], uint32_t second[4]);
 void pharaoh_dropdown_reset_three_pairs(uint32_t first[3], uint32_t second[3]);

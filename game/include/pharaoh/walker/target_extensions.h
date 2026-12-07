@@ -5,14 +5,17 @@
 #include "pharaoh/walker/tile_chain.h"
 #include "pharaoh/runtime/random_generator.h"
 typedef struct PharaohCriminalTargetLive {
-    const uint8_t *players; /* EA1870, stride 49D8 */
-    const int32_t *current_player; /* EAAC28 */
-    PharaohBuildingTypeRecord *buildings;
-    int32_t *count,*tiles,*building_ids; /* 96E6B0,96E6B4,972534 */
-    const int32_t *grid_origin; /* BCA2D8 */
+    /* Player records 0x49D8 bytes apart. */
+    const uint8_t *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    int32_t *count; /* 0x0096E6B0 */
+    int32_t *tiles; /* 0x0096E6B4 */
+    int32_t *building_ids; /* 0x00972534 */
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
     const PharaohClosestRouteContext *route;
 } PharaohCriminalTargetLive;
-int32_t pharaoh_criminal_find_target(const PharaohCriminalTargetLive *,int32_t); /* 00492650 */
+int32_t pharaoh_criminal_find_target(const PharaohCriminalTargetLive *context,int32_t walker_id); /* 00492650 */
 typedef struct PharaohCityHealthSweepLive {
     PharaohBuildingTypeRecord *buildings;
     const int32_t *highest; /* 0x0078D790 */

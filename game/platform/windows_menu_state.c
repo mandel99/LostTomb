@@ -31,6 +31,12 @@ static void sync_in(PharaohWindowsMenuState *state)
         (uintptr_t)host->window_startup.window.window;
     state->menu.menu_refresh_requested = *state->keep_open;
     state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
+    if (state->label_animations != NULL) {
+        state->settings.display_redraw = (uint32_t)state->label_animations[2];
+        state->settings.sound_redraw = (uint32_t)state->label_animations[3];
+        state->settings.speed_redraw = (uint32_t)state->label_animations[4];
+        state->settings.game_redraw = (uint32_t)state->label_animations[15];
+    }
 }
 
 /* Writes back the values an action changed. */
@@ -40,6 +46,12 @@ static void sync_out(PharaohWindowsMenuState *state)
     *state->current_window = state->settings.current_window;
     host->graphics.redraw_requested = state->settings.redraw_requested;
     *state->keep_open = state->menu.menu_refresh_requested;
+    if (state->label_animations != NULL) {
+        state->label_animations[2] = (int32_t)state->settings.display_redraw;
+        state->label_animations[3] = (int32_t)state->settings.sound_redraw;
+        state->label_animations[4] = (int32_t)state->settings.speed_redraw;
+        state->label_animations[15] = (int32_t)state->settings.game_redraw;
+    }
 }
 
 /* One diagnostic line per invoked row: what the owner did to the live window,
@@ -120,11 +132,11 @@ MENU_ACTION(invoke_toggle_pyramid_speedup, pharaoh_menu_toggle_pyramid_speedup)
 MENU_ACTION(invoke_toggle_classical_names, pharaoh_menu_toggle_classical_names)
 MENU_ACTION(invoke_help, pharaoh_menu_help)
 MENU_ACTION(invoke_about, pharaoh_menu_about)
+SETTINGS_ACTION(invoke_display_open, pharaoh_settings_display_open)
 SETTINGS_ACTION(invoke_sound_open, pharaoh_settings_sound_open)
-SETTINGS_ACTION(invoke_sound_apply, pharaoh_settings_sound_apply)
-SETTINGS_ACTION(invoke_speed_apply, pharaoh_settings_speed_apply)
-SETTINGS_ACTION(invoke_options_open, pharaoh_settings_options_open)
 SETTINGS_ACTION(invoke_speed_open, pharaoh_settings_speed_open)
+SETTINGS_ACTION(invoke_options_open, pharaoh_settings_options_open)
+SETTINGS_ACTION(invoke_difficulty_open, pharaoh_settings_difficulty_open)
 
 /* Row owners per header, in native row order. Every row now has an owner. */
 typedef void (*MenuRowInvoke)(void *user_data);
@@ -171,12 +183,12 @@ static const MenuRowInvoke file_invokes[6] = {
     invoke_request_escape,   /* 402B90 */
 };
 static const MenuRowInvoke options_invokes[8] = {
-    invoke_sound_open,       /* 402BC0 */
-    invoke_sound_apply,      /* 402EE0 */
-    invoke_speed_apply,      /* 4032C0 */
+    invoke_display_open,     /* 402BC0 */
+    invoke_sound_open,       /* 402EE0 */
+    invoke_speed_open,       /* 4032C0 */
     invoke_options_open,     /* 402BE0 */
     invoke_toggle_classical_names, /* 40C7D0 */
-    invoke_speed_open,       /* 402E30 */
+    invoke_difficulty_open,  /* 402E30 */
     invoke_toggle_autosave,  /* 403500 */
     invoke_toggle_pyramid_speedup, /* 403540 */
 };
@@ -210,6 +222,9 @@ int32_t pharaoh_windows_menu_state_invoke_option(PharaohWindowsMenuState *state,
     state->host->button_parameter = (int32_t)parameter;
     state->settings.button_parameter = parameter;
     switch (token) {
+    case 0x00402c10u: pharaoh_settings_post_fullscreen(&state->settings); break;
+    case 0x00402c40u:
+        pharaoh_settings_post_display_mode(&state->settings); break;
     case 0x00402cc0u: pharaoh_settings_option_toggle(&state->settings); break;
     case 0x004ea760u: pharaoh_settings_return_to_city(&state->settings); break;
     case 0x00403060u: pharaoh_settings_sound_toggle(&state->settings); break;
@@ -280,6 +295,8 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     state->menu.autosave_label = labels->autosave;
     state->menu.pyramid_label = labels->pyramid_speedup;
     state->menu.classical_names_label = labels->classical_names;
+    state->menu.open_operation = "open";
+    state->menu.editor_guide_filename = "mission editor guide.txt";
     state->menu.user_data = state;
     state->menu.show_help = show_help;
     state->menu.show_main_menu_window = show_main_menu_hook;

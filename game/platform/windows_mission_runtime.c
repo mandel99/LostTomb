@@ -530,31 +530,50 @@ static PharaohCampaignContinueState continue_state(PharaohWindowsMissionRuntime 
         .difficulty=&p->difficulty,.maximum_difficulty=r->host->settings.difficulty,
         .special_music_playing=&r->special_music};
 }
+/* The difficulty owner reloads the models of the host and the scene. */
+typedef struct DifficultyTarget {
+    PharaohWindowsStartupHost *host;
+    const PharaohMissionScene *scene;
+} DifficultyTarget;
 static void difficulty_buildings(void *data)
 {
-    PharaohWindowsMissionRuntime *r=data;
-    (void)pharaoh_building_model_load(&r->host->building_model_context);
+    const DifficultyTarget *t=data;
+    (void)pharaoh_building_model_load(&t->host->building_model_context);
 }
 static void difficulty_figures(void *data)
 {
-    PharaohWindowsMissionRuntime *r=data;
-    (void)pharaoh_figure_model_load(&r->host->figure_model_context);
+    const DifficultyTarget *t=data;
+    (void)pharaoh_figure_model_load(&t->host->figure_model_context);
 }
 static void difficulty_taxes(void *data)
 {
-    PharaohWindowsMissionRuntime *r=data;
-    (void)pharaoh_tax_sentiment_model_load(&r->host->tax_model_context);
+    const DifficultyTarget *t=data;
+    (void)pharaoh_tax_sentiment_model_load(&t->host->tax_model_context);
 }
 static void difficulty_images(void *data)
 {
-    PharaohWindowsMissionRuntime *r=data;
-    const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(r->scene);
-    PharaohSceneEnemyAssets assets={&r->host->sprite_libraries,
-        (int16_t *)(void *)(s->view.metadata+0x2bc),&r->host->enemy_models,&r->host->figure_models};
+    const DifficultyTarget *t=data;
+    const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(t->scene);
+    PharaohSceneEnemyAssets assets={&t->host->sprite_libraries,
+        (int16_t *)(void *)(s->view.metadata+0x2bc),&t->host->enemy_models,&t->host->figure_models};
     pharaoh_scene_initialize_enemy_properties(&assets);
 }
 static int32_t adjust(void *data,int32_t value,int32_t percent)
 {(void)data;return pharaoh_adjust_by_percentage(value,percent);}
+void pharaoh_windows_adjust_difficulty(PharaohWindowsStartupHost *host,
+    const PharaohMissionScene *scene,uint8_t window,uint32_t parameter)
+{
+    DifficultyTarget t={host,scene};
+    const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(scene);
+    PharaohScenarioPlayerRuntime *p=&s->view.players[*s->view.current_player];
+    int32_t value;memcpy(&value,s->view.metadata+0x20,4);
+    const PharaohMapSelectionOperations ops={.user_data=&t,
+        .refresh_difficulty_a=difficulty_buildings,.refresh_difficulty_b=difficulty_figures,
+        .refresh_difficulty_c=difficulty_taxes,.reload_map_assets=difficulty_images,.adjust_value=adjust};
+    pharaoh_map_selection_adjust_difficulty((int32_t)parameter,&host->settings.difficulty,
+        window,value,pharaoh_mission_scene_program(scene)->difficulty_percentages,
+        &p->treasury,&host->graphics.redraw_requested,&ops);
+}
 static void dispatch_button(void *data,uint32_t action)
 {
     PharaohWindowsMissionRuntime *r=data;
@@ -567,15 +586,7 @@ static void dispatch_button(void *data,uint32_t action)
         PharaohCampaignContinueState state=continue_state(r);
         pharaoh_campaign_briefing_back(&state);
     } else if(action==UINT32_C(0x00402e50)) {
-        const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(r->scene);
-        PharaohScenarioPlayerRuntime *p=&s->view.players[*s->view.current_player];
-        int32_t value;memcpy(&value,s->view.metadata+0x20,4);
-        const PharaohMapSelectionOperations ops={.user_data=r,
-            .refresh_difficulty_a=difficulty_buildings,.refresh_difficulty_b=difficulty_figures,
-            .refresh_difficulty_c=difficulty_taxes,.reload_map_assets=difficulty_images,.adjust_value=adjust};
-        pharaoh_map_selection_adjust_difficulty((int32_t)parameter,&r->host->settings.difficulty,
-            *r->window,value,pharaoh_mission_scene_program_data(r->program)->difficulty_percentages,
-            &p->treasury,&r->host->graphics.redraw_requested,&ops);
+        pharaoh_windows_adjust_difficulty(r->host,r->scene,*r->window,parameter);
     } else if(action==UINT32_C(0x004c7e90)) {
         if(parameter==0 && r->briefing->scroll_position>0) --r->briefing->scroll_position;
         else if(parameter==1 && r->briefing->scroll_position<r->briefing->scroll_maximum) ++r->briefing->scroll_position;

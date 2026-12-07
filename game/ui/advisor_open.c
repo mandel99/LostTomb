@@ -18,8 +18,8 @@ PharaohPercentageScaleStatus pharaoh_advisors_show_checked(
     }
     const uint32_t player=*c->initialize->current_player;
     *c->current_window=WindowAdvisors;
-    *c->last_advisor=requested;
-    *c->shown_advisor=requested;
+    *c->active_advisor=requested;
+    *c->saved_advisor=requested;
     c->gift_notification_banks[player*UINT32_C(0x49D8)]=0;
     const PharaohPercentageScaleStatus status=
         pharaoh_advisors_initialize(c->initialize);

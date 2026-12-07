@@ -24,12 +24,14 @@ typedef struct PharaohWindowsMenuLabels {
    The actions read and write these fields; the adapters in
    windows_menu_state.c copy the live host values in before each invoke and
    back out after it. Option flags and latches live in settings, which
-   persists across frames (native 6DE510, E38EF0, F53F18, F53F4C, F53F20,
-   F53F1C are not yet bound as host storage). */
+   persists across frames (native 6DE510 and E38EF0 are not yet bound as
+   host storage; F53F18, F53F1C, F53F20 and F53F4C are the city UI's label
+   counters, copied in and out like the window byte). */
 typedef struct PharaohWindowsMenuState {
     struct PharaohWindowsStartupHost *host;
     uint8_t *current_window;   /* host-owned live window byte, set per frame */
     uint32_t *keep_open;      /* native 70571C, bound per frame */
+    int32_t *label_animations; /* native F53F10, bound by the city UI */
     PharaohSettingsActionState settings;
     /* Native 60579C..6057C3; the pinned image holds zeros here. */
     PharaohSettingsActionDefaults defaults;

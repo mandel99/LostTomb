@@ -218,11 +218,11 @@ void pharaoh_settings_return_to_city(PharaohSettingsActionState *state)
     state->redraw_requested = 1;
 }
 
-/* Complete hot-C owner of native 0x00402BC0. */
-void pharaoh_settings_sound_open(PharaohSettingsActionState *state)
+/* Complete C owner of native 0x00402BC0: Options > Display. */
+void pharaoh_settings_display_open(PharaohSettingsActionState *state)
 {
-    state->current_window = WindowSoundOptions;
-    state->dropdown_latch = 0;
+    state->current_window = WindowDisplayOptions;
+    state->display_redraw = 0;
     state->redraw_requested = 1;
 }
 
@@ -232,21 +232,24 @@ void pharaoh_settings_options_open(PharaohSettingsActionState *state)
     const uint32_t flags = state->saved_option_flags;
     state->current_window = WindowGameOptions;
     state->option_flags = flags;
-    state->display_latch = 0;
+    state->game_redraw = 0;
     state->redraw_requested = 1;
 }
 
-/* Complete hot-C owner of native 0x00402E30. */
-void pharaoh_settings_speed_open(PharaohSettingsActionState *state)
+/* Complete C owner of native 0x00402E30: Options > Difficulty. It shares
+ * the display window's redraw cell. */
+void pharaoh_settings_difficulty_open(PharaohSettingsActionState *state)
 {
-    state->current_window = WindowSpeedOptions;
-    state->dropdown_latch = 0;
+    state->current_window = WindowDifficultyOptions;
+    state->display_redraw = 0;
     state->redraw_requested = 1;
 }
 
-/* Complete hot-C owner of native 0x00402EE0. Only AL/AH of the native
- * packed DWORD survive; live enable flags remain BYTEs, saved flags DWORDs. */
-void pharaoh_settings_sound_apply(PharaohSettingsActionState *state)
+/* Complete C owner of native 0x00402EE0: Options > Sound. It saves the
+ * live sound settings as the window's cancel defaults. Only AL/AH of the
+ * native packed DWORD survive; live enable flags remain BYTEs, saved flags
+ * DWORDs. */
+void pharaoh_settings_sound_open(PharaohSettingsActionState *state)
 {
     const PharaohSettingsFile *const settings = state->settings;
     PharaohSettingsActionDefaults *const defaults = state->defaults;
@@ -261,19 +264,20 @@ void pharaoh_settings_sound_apply(PharaohSettingsActionState *state)
     defaults->city_enabled = settings->sound_city_enabled;
     defaults->city_volume = settings->sound_city_volume;
     state->current_window = WindowSoundOptions;
-    state->sound_latch = 0;
+    state->sound_redraw = 0;
     state->redraw_requested = 1;
 }
 
-/* Complete hot-C owner of native 0x004032C0. */
-void pharaoh_settings_speed_apply(PharaohSettingsActionState *state)
+/* Complete C owner of native 0x004032C0: Options > Speed. It saves the
+ * live speeds as the window's cancel defaults. */
+void pharaoh_settings_speed_open(PharaohSettingsActionState *state)
 {
     const int32_t speed = state->settings->game_speed;
     const int32_t scroll = state->settings->scroll_speed;
     state->defaults->game_speed = speed;
     state->defaults->scroll_speed = scroll;
     state->current_window = WindowSpeedOptions;
-    state->speed_latch = 0;
+    state->speed_redraw = 0;
     state->redraw_requested = 1;
 }
 

@@ -15,6 +15,10 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     uint8_t left_down,uint8_t right_went_down);
 const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(
     const PharaohWindowsMissionRuntime *runtime);
+/* Native 0x00402E50 with the host's model reloads: the briefing's and the
+   Options > Difficulty window's arrows. */
+void pharaoh_windows_adjust_difficulty(PharaohWindowsStartupHost *host,
+    const PharaohMissionScene *scene,uint8_t window,uint32_t parameter);
 /* Process-launch diagnostic: same briefing load and actual continue owner. */
 /* The live native 0x006059E8 cell (construction tool), which the load row
    0x00402450 clears before it opens the dialog. NULL without a runtime. */

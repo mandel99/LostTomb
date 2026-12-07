@@ -21,7 +21,7 @@ typedef struct PharaohRoutingSearchState {
     int32_t queue_head;             /* 0x00EAE00C */
     int32_t queue_tail;             /* 0x00EAE008 */
     int32_t total_routes_calculated; /* 0x00EADFD4 */
-    PharaohRoutingTileQuery no_fighting_friendly;
+    PharaohRoutingTileQuery no_fighting_friendly; /* 0x0051AFF0 */
     void *user_data;
 } PharaohRoutingSearchState;
 
