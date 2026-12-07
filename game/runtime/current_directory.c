@@ -8,6 +8,7 @@
 
 enum { NATIVE_CURRENT_DIRECTORY_BUFFER_BYTES = 0x105 };
 
+/* Complete C translation of Pharaoh.exe 0x0056B2DD (_chdir). */
 int32_t pharaoh_set_current_directory(PharaohCrtErrorState *crt_error_state,
                                       const char *directory)
 {
@@ -23,11 +24,14 @@ int32_t pharaoh_set_current_directory(PharaohCrtErrorState *crt_error_state,
 
     if (((current_directory[0] != '\\') && (current_directory[0] != '/')) ||
         current_directory[0] != current_directory[1]) {
-        char drive_environment_name[3];
-        drive_environment_name[0] = (char)toupper(
+        /* The native builds "=X:" with the CRT _mbctoupper 0x0056B363,
+           which maps a single byte through the multibyte case table. */
+        char drive_environment_name[4];
+        drive_environment_name[0] = '=';
+        drive_environment_name[1] = (char)toupper(
             (unsigned char)current_directory[0]);
-        drive_environment_name[1] = ':';
-        drive_environment_name[2] = '\0';
+        drive_environment_name[2] = ':';
+        drive_environment_name[3] = '\0';
         if (SetEnvironmentVariableA(drive_environment_name,
                 current_directory) == 0) {
             goto record_error;

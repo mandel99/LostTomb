@@ -36,9 +36,9 @@ int32_t pharaoh_mission_load_file(const PharaohSaveLoadLive *,const char *); /* 
 typedef struct PharaohSaveDeleteLive {
     PharaohCrtErrorState *error;
     PharaohFileSelectorState *selector;
-    char *family_directory; /* EADEA4 */
-    const char *player_name; /* E38E74, player name consumed by 5169C0 */
-    const char *suffix; /* 5761C4 */
+    char *family_directory; /* 0x00EADEA4 */
+    const char *player_name; /* 0x00E38E74, consumed by 0x005169C0 */
+    const char *suffix; /* 0x005761C4 */
 } PharaohSaveDeleteLive;
 int32_t pharaoh_save_delete_refresh(const PharaohSaveDeleteLive *,const char *); /* 004D4D80 */
 void pharaoh_player_selection_open_bridge(void (*open_selection)(void)); /* 004CB970 */

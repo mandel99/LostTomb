@@ -46,12 +46,14 @@ void pharaoh_crt_error_from_win32(PharaohCrtErrorState *state,
     }
 }
 
-/* Complete typed translation of Pharaoh.exe 0x00562BB5. */
+/* Complete typed translation of Pharaoh.exe 0x00562BB5. A failed delete
+   whose GetLastError is zero still reports success, as the native does. */
 int32_t pharaoh_crt_delete_file(PharaohCrtErrorState *state,
     const char *filename)
 {
-    if (DeleteFileA(filename) != 0) return 0;
-    pharaoh_crt_error_from_win32(state, GetLastError());
+    const DWORD error = DeleteFileA(filename) != 0 ? 0u : GetLastError();
+    if (error == 0u) return 0;
+    pharaoh_crt_error_from_win32(state, error);
     return -1;
 }
 

@@ -1274,5 +1274,8 @@
   "0x004BD6A0": {"fields": {"memory": "=0"}},
   "0x004BD740": {"fields": {"memory": "=0"}},
   "0x00469A50": {"params": {"burning_building_ids": "0x0078DD90", "burning_building_count": "0x0078D7FC"}, "memory": {"0x0078D7FC": [0, 8]}},
-  "0x0050E3C0": {"fields": {"luxury_import_status": "@(const int16_t *)(uintptr_t)(0x00EA40BCu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}, "memory": {"0x00EAAC28": [0, 7]}}
+  "0x0050E3C0": {"fields": {"luxury_import_status": "@(const int16_t *)(uintptr_t)(0x00EA40BCu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}, "memory": {"0x00EAAC28": [0, 7]}},
+  "0x00562BB5": {"imports": {"DeleteFileA": 1, "GetLastError": 0}},
+  "0x004D4D80": {"imports": {"DeleteFileA": 1, "GetLastError": 0}},
+  "0x0056B2DD": {"imports": {"SetCurrentDirectoryA": 1, "GetCurrentDirectoryA": 2, "SetEnvironmentVariableA": 2, "GetLastError": 0}}
 }
