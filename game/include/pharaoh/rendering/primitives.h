@@ -24,26 +24,27 @@ typedef struct PharaohGraphicsPrimitives {
     void *user_data;
 } PharaohGraphicsPrimitives;
 
+/* Native sprite clip globals; widths are WORDs and clip sides BYTEs there. */
 typedef struct PharaohSpriteClipState {
-    int32_t image_width;
-    int32_t image_height;
-    int32_t draw_x;
-    int32_t draw_y;
-    int32_t clip_x_min;
-    int32_t clip_x_max;
-    int32_t clip_y_min;
-    int32_t clip_y_max;
-    int32_t window_width;
-    int32_t horizontal_clip;
-    int32_t vertical_clip;
-    int32_t clipped_left;
-    int32_t clipped_top;
-    int32_t clipped_right;
-    int32_t clipped_bottom;
-    int32_t visible_width;
-    int32_t visible_height;
-    int32_t source_row_skip;
-    int32_t destination_row_skip;
+    int16_t image_width;            /* 0x00D3B5BE */
+    int16_t image_height;           /* 0x00D3B5BC */
+    int32_t draw_x;                 /* 0x00D3B5E0 */
+    int32_t draw_y;                 /* 0x00D3B5DC */
+    int32_t clip_x_min;             /* 0x00D3B55C */
+    int32_t clip_x_max;             /* 0x00D3B558 */
+    int32_t clip_y_min;             /* 0x00D3B554 */
+    int32_t clip_y_max;             /* 0x00D3B550 */
+    int32_t window_width;           /* 0x00E38D9C */
+    uint8_t horizontal_clip;        /* 0x00D3B531 */
+    uint8_t vertical_clip;          /* 0x00D3B530 */
+    int32_t clipped_left;           /* 0x00D3B54C */
+    int32_t clipped_top;            /* 0x00D3B538 */
+    int32_t clipped_right;          /* 0x00D3B548 */
+    int32_t clipped_bottom;         /* 0x00D3B534 */
+    int32_t visible_width;          /* 0x00D3B544 */
+    int32_t visible_height;         /* 0x00D3B5D4 */
+    int32_t source_row_skip;        /* 0x00D3B540 */
+    int32_t destination_row_skip;   /* 0x00D3B53C */
 } PharaohSpriteClipState;
 
 enum {
