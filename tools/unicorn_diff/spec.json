@@ -1240,5 +1240,7 @@
   "0x00482580": {"bind": ["PharaohMapAreaCursor"]},
   "0x005404B0": {"thiscall": true},
   "0x00540540": {"thiscall": true},
-  "0x0052F790": {"params": {"images": "=(const PharaohSpriteImageRecord *)0x010D69F8", "image_count": "=*(const int32_t *)0x0126517C", "animation_should_advance": "=(const uint8_t *)0x00605B38"}, "memory": {"0x0126517C": [0, 3000]}, "ranges": {"image": [0, 3500], "frame": [-2, 260]}}
+  "0x0052F790": {"params": {"images": "=(const PharaohSpriteImageRecord *)0x010D69F8", "image_count": "=*(const int32_t *)0x0126517C", "animation_should_advance": "=(const uint8_t *)0x00605B38"}, "memory": {"0x0126517C": [0, 3000]}, "ranges": {"image": [0, 3500], "frame": [-2, 260]}},
+  "0x004BD280": {"bind": ["PharaohCrtEhVectorHost"], "scratch": ["context"], "fields": {"settings": "=(PharaohFloodplainSettings *)0x00D38360", "element_context": "=0"}},
+  "0x004BD2D0": {"ecx": "0x00D05720", "bind": ["PharaohCrtEhVectorHost"], "scratch": ["context"], "fields": {"settings": "=(PharaohFloodplainSettings *)0x00D38360", "element_context": "=0"}}
 }
