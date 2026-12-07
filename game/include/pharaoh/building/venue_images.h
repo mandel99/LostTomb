@@ -1,6 +1,8 @@
 #ifndef PHARAOH_BUILDING_VENUE_IMAGES_H
 #define PHARAOH_BUILDING_VENUE_IMAGES_H
 #include <stdint.h>
+/* Native 0x004405C0 reads the view orientation 0x00BCA2E0 and the base
+   image 0x00F566FC itself. */
 void pharaoh_venue_orientation_images(int32_t view_orientation,
     const uint32_t *base_image,int32_t which,int32_t *main_image,int32_t *next_image);
 struct PharaohMapSurfaceContext;

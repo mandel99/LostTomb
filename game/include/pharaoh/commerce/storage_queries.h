@@ -70,11 +70,14 @@ uint32_t pharaoh_buyer_food_loads_granary(
     const PharaohBazaarStockRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t actor, int32_t resource, int32_t bazaar_id, int32_t source_id,
     int32_t committed, int32_t category);
+/* Native 0x004963B0 takes a dead word after the resource; the bazaar
+   records are the building records at 0x007999D8. */
 uint32_t pharaoh_buyer_goods_loads_storageyard(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     const PharaohBazaarStockRecord bazaars[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t resource, int32_t bazaar_id, int32_t source_id,
     int32_t committed, int32_t category);
+/* Native 0x00496460 takes a dead word before the resource. */
 uint32_t pharaoh_buyer_food_loads_storageyard(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     const PharaohBazaarStockRecord bazaars[PHARAOH_BUILDING_RECORD_COUNT],
@@ -82,6 +85,9 @@ uint32_t pharaoh_buyer_food_loads_storageyard(
     int32_t committed, int32_t category);
 int32_t pharaoh_storage_image_level(int32_t amount);
 int32_t pharaoh_storage_orders_visible_rows(int32_t display_mode);
+/* Native 0x0040C6B0 reads the direction 0x00D3B198, display mode 0x00E38E68,
+   resource count 0x00F53E6C and the scroll at +0xE0 of the selected
+   building 0x00EADD6C, and sets the redraw byte 0x00E38DCA. */
 void pharaoh_storage_orders_scroll(uint32_t direction, int32_t display_mode,
     int32_t resource_count, int32_t *scroll, uint8_t *redraw_requested);
 void pharaoh_storage_orders_adjust_limit(PharaohStorageLimitState *state);

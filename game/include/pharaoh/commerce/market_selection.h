@@ -39,6 +39,8 @@ bool pharaoh_market_update_image(const PharaohBazaarImage *bazaar,
     int32_t normal_image, int32_t fancy_image,
     void (*place_tiles)(void *, const PharaohBazaarImage *, int32_t),
     void *user_data);
+/* Native 0x00455CA0 takes (item, dead word, list) and always scans four
+   items; its callers pass a four-item list. */
 bool pharaoh_market_list_contains(int32_t item, const int32_t *list,
     size_t item_count);
 void pharaoh_market_food_items(PharaohMarket *market,

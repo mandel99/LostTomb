@@ -473,6 +473,7 @@ uint8_t pharaoh_building_type_is_not_monument_group_004696b0(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
 int32_t pharaoh_building_count_active_type_b6(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id);
+/* Native 0x00443080 scans records 1..highest id 0x0078D790 at 0x007999D8. */
 int32_t pharaoh_building_count_workshops_using_resource(
     const PharaohBuildingTypeRecord *buildings, int32_t highest_id,
     uint32_t resource);

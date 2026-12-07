@@ -662,9 +662,16 @@ def prepare(args):
         # "=VALUE": a constant the native has built in (a record stride).
         spec_params = {k: v if v.endswith(('*', ']')) or v.startswith('=') else int(v, 16)
                        for k, v in SPEC.get('0x%08X' % addr, {}).get('params', {}).items()}
+        # spec "native_unused": [i, ...] - native stack words the native never
+        # reads (a dead argument of 0x00455CA0); they get random values and no
+        # C parameter, and the C parameters that follow move past them.
+        unused_words = set(SPEC.get('0x%08X' % addr, {}).get('native_unused', []))
         for p in split_top(params):
             if p == 'void':
                 continue
+            while len(native) in unused_words:
+                native.append({'type': 'int32_t', 'pointer': False, 'width': 4,
+                               'name': 'unused_%d' % len(native)})
             t = type_of(p)
             bt = t.replace('const ', '').replace('*', '').strip()
             fn_type = headers.fn_types.get(bt) if '*' not in t else None
