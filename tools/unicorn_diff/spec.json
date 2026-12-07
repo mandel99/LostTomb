@@ -1239,5 +1239,6 @@
   "0x0046F7B0": {"bind": ["PharaohMapGridGeometry"], "fields": {"width": "0x00BCA2D0", "height": "0x00BCA2D4", "diamond_x_min": "0x00BCA2E8", "diamond_y_min": "0x00BCA2EC", "diamond_x_max": "0x00BCA2F0", "diamond_y_max": "0x00BCA2F4", "diamond_x_center": "0x00BCA2F8", "diamond_y_center": "0x00BCA2FC"}, "params": {"row_x_start": "=(int32_t *)0x00BC9F24", "row_x_end": "=(int32_t *)0x00BC9B94", "row_start_offset": "=(int32_t *)0x00BC9804"}, "memory": {"0x00BCA2D0": [1, 228], "0x00BCA2D4": [1, 228]}},
   "0x00482580": {"bind": ["PharaohMapAreaCursor"]},
   "0x005404B0": {"thiscall": true},
-  "0x00540540": {"thiscall": true}
+  "0x00540540": {"thiscall": true},
+  "0x0052F790": {"params": {"images": "=(const PharaohSpriteImageRecord *)0x010D69F8", "image_count": "=*(const int32_t *)0x0126517C", "animation_should_advance": "=(const uint8_t *)0x00605B38"}, "memory": {"0x0126517C": [0, 3000]}, "ranges": {"image": [0, 3500], "frame": [-2, 260]}}
 }

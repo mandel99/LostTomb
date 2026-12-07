@@ -37,7 +37,8 @@ typedef struct PharaohSpriteImageRecord {
     uint16_t tag_id;
     union { uint8_t reserved_1e[20];
         struct { int16_t animation_frames; uint16_t reserved_20;
-            int16_t sprite_offset_x, sprite_offset_y; uint8_t reserved_26[12]; };
+            int16_t sprite_offset_x, sprite_offset_y; uint8_t reserved_26[10];
+            uint8_t animation_can_reverse; /* +0x30 */ uint8_t reserved_31; };
     };
     uint8_t draw_type;
     uint8_t is_compressed;
@@ -46,7 +47,8 @@ typedef struct PharaohSpriteImageRecord {
     uint8_t reserved_36[2];
     uint8_t bitmap_id;
     union { uint8_t reserved_39[7];
-        struct { uint8_t linked_native_39[5], has_linked_variant, linked_native_3f; };
+        struct { uint8_t linked_native_39, animation_speed_id; /* +0x3A */
+            uint8_t linked_native_3b[3], has_linked_variant, linked_native_3f; };
     };
 } PharaohSpriteImageRecord;
 

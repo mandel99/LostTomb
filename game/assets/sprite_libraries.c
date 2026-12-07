@@ -390,9 +390,11 @@ uint32_t pharaoh_sprite_animation_next_frame(
     uint32_t next;
     if ((int32_t)frame < 1) frame = 1;
     record = &images[image >= image_count ? 0 : image];
-    if (animation_should_advance[record->draw_type] == 0u) return frame;
-    frame_count = record->height;
-    if (*((const uint8_t *)record + 0x28) == 0u) {
+    /* 0x00605B38 holds one advance flag per animation speed (+0x3A). */
+    if (animation_should_advance[record->animation_speed_id] == 0u)
+        return frame;
+    frame_count = record->animation_frames;
+    if (record->animation_can_reverse == 0u) {
         if ((int32_t)(frame + 1u) <= (int32_t)frame_count)
             return frame + 1u;
     } else if ((frame & 0x80u) == 0u) {
