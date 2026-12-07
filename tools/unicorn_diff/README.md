@@ -223,6 +223,18 @@ behaviour (stubbed) or whole-game state.
   enum to the native handler address; a list of maps is chosen by the C
   argument count (the list dialog 0x00403C00 with a word or byte target).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.
+- `"ret_global": {"0xCALLEE": "0xADDR"}` makes a stubbed native callee also
+  leave its model return in a global that the caller reads back: the text
+  selection 0x004CC110 stores the selected text at 0x00E20768, which the
+  token functions return (0x00447FD0).
+- A `"memory"` value that is a list of `[low, high]` pairs draws each byte of
+  the DWORD from its own domain (an event's state, active and compliance
+  bytes under the event actions 0x0044C660-0x0044E5D0, whose random `.bss`
+  bytes would never reach states 5-8).
+- A callback parameter of a byte type (`uint8_t`, `int8_t`, `bool`, `char`)
+  compares only its low byte: a native caller may push a register whose upper
+  bytes are left over (`sete cl` before the post 0x004E0CF0, which reads the
+  byte).
 - A `typedef enum` parameter passes as an int scalar (the entertainment
   kind of 0x004C06E0), not as a by-value struct.
 - `LT_DIFF_OUT` names another build and results directory, so several

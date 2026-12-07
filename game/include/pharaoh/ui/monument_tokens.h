@@ -42,15 +42,16 @@ enum PharaohMonumentPhraseBufferIndex {
     PHARAOH_MONUMENT_BUFFER_COUNT
 };
 
+/* Cells of the native pyramid progress report (the info init reports). */
 typedef struct PharaohPyramidProgress {
-    int32_t height;
-    int32_t frontier_main;
-    int32_t frontier_casing;
-    int32_t main_remaining;
-    int32_t casing_remaining;
-    int32_t main_total;
-    int32_t casing_total;
-    int32_t percent;
+    int32_t height;            /* 0x00EADC4C */
+    int32_t frontier_main;     /* 0x00EADC60 */
+    int32_t frontier_casing;   /* 0x00EADC64 */
+    int32_t main_remaining;    /* 0x00EADC68 */
+    int32_t casing_remaining;  /* 0x00EADC6C */
+    int32_t main_total;        /* 0x00EADC70 */
+    int32_t casing_total;      /* 0x00EADC74 */
+    int32_t percent;           /* 0x00EADC7C */
 } PharaohPyramidProgress;
 
 typedef struct PharaohScriptedMonumentProgress {
@@ -66,8 +67,8 @@ typedef struct PharaohMonumentStockProgress {
 } PharaohMonumentStockProgress;
 
 typedef struct PharaohMonumentResources {
-    int32_t first;
-    int32_t second;
+    int32_t first;   /* 0x00EADB34 */
+    int32_t second;  /* 0x00EADB30 */
 } PharaohMonumentResources;
 
 typedef const char *(*PharaohMonumentNameFunction)(
@@ -91,9 +92,9 @@ typedef struct PharaohMonumentTokenContext {
     int32_t sun_temple_percent;
     int32_t sun_temple_material_total;
     int32_t tomb_percent;
-    PharaohTextLookupFunction lookup_text;
-    PharaohMonumentNameFunction monument_name;
-    PharaohMonumentResourceNameFunction resource_name;
+    PharaohTextLookupFunction lookup_text;              /* 0x004CC110 */
+    PharaohMonumentNameFunction monument_name;          /* 0x00510DC0 */
+    PharaohMonumentResourceNameFunction resource_name;  /* 0x00510F90 */
     void *user_data;
     PharaohTextBuffer percent_buffer;
     PharaohTextBuffer courses_buffer;

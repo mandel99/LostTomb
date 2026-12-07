@@ -289,7 +289,7 @@ class Generator:
         tid = len(self.traps)
         Generator.fn_counter += 1
         plist = split_top(params)
-        named, args = [], []
+        named, args, masks = [], [], []
         for i, p in enumerate(plist):
             if p == 'void':
                 continue
@@ -306,8 +306,12 @@ class Generator:
                 # DWORD arguments: pass each member DWORD in stack order.
                 words = len([d for d in sbody[0].split(';') if d.strip()])
                 args.extend('((const uint32_t *)&%s)[%d]' % (name, k) for k in range(words))
+                masks.extend([0xFFFFFFFF] * words)
                 continue
             args.append('(uint32_t)(uintptr_t)(%s)' % name)
+            # A byte parameter defines only its low byte; the native caller may
+            # push a register whose upper bytes are left over (sete cl).
+            masks.append(0xFF if re.fullmatch(r'(?:const\s+)?(?:u?int8_t|bool|char)', type_of(p).strip()) else 0xFFFFFFFF)
         ret = ret.strip()
         fn = 'lt_t%d' % Generator.fn_counter
         call = 'lt_trap(%d, %d%s)' % (tid, len(args), ''.join(', ' + a for a in args))
@@ -326,7 +330,7 @@ class Generator:
             enum = type_of(plist[-1]).replace('const ', '').strip()
             steps = self.h.steps.get(enum)
         self.traps.append({'id': tid, 'native': addr, 'args': len(args), 'ret': width, 'where': where,
-                           'ptr': '*' in ret, 'steps': steps,
+                           'ptr': '*' in ret, 'steps': steps, 'masks': masks,
                            'float': bool(re.fullmatch(r'(float|double)', ret))})
         if addr is None and steps is None:
             self.unbound.append(where + ' (callback without native address)')
@@ -840,7 +844,12 @@ def prepare(args):
             rm = cp and re.match(r'^\s*(?:const\s+)?(Pharaoh\w+)\s+\w+\s*\(', ' '.join(cp[0].split()))
             body = headers.structs.get(rm.group(1)) if rm else None
             pair = bool(body and re.match(r'^\s*PharaohPercentageScaleStatus\s+status\s*;', body[0]))
-            direct.append({'native': c, 'ptr': ret_ptr, 'status_pair': pair})
+            # A C callee returning only PharaohPercentageScaleStatus reports a
+            # divide the native would fault on; a native caller ignores EAX,
+            # so the stub returns the value status.
+            status = bool(rm and rm.group(1) == 'PharaohPercentageScaleStatus')
+            direct.append({'native': c, 'ptr': ret_ptr, 'status_pair': pair,
+                           'status_only': status})
         # A first pointer parameter bound to a global is the receiver a thiscall
         # native takes in ECX (the campaign index at 0x006FDD08 for 0x0041BA80).
         first = [q for q in split_top(params) if q != 'void'][:1]
@@ -1140,18 +1149,29 @@ def run(args):
         # converts the same unsigned model value.
         float_ret = {t['native'] for t in rec['traps'] if t.get('float')}
         status_pair = set()
+        status_only = set()
         for c in rec.get('direct', []):
             na = int(c['native'], 16); cn = cname_of.get(na)
             if cn and cn in csym:
                 direct[na] = csym[cn]
                 if c.get('status_pair'):
                     status_pair.add(na)
+                if c.get('status_only'):
+                    status_only.add(na)
                 if c['ptr']:
                     ptr_ret.add(na)
         # spec "out": {"0xCALLEE": {"native": [i, ...], "c": [j, ...]}} - the stub
         # writes the same DWORD to each listed pointer argument on both sides;
         # "bytes": 8 fills a binary64 result (two DWORDs). Direct stubs write them too.
         outs = {int(k, 16): v for k, v in spec_of(rec).get('out', {}).items()}
+
+        def ret_global(u, na, value):
+            # spec "ret_global": {"0xCALLEE": "0xADDR"} - the native callee also
+            # leaves its result in a global that the caller reads back (the text
+            # selection 0x004CC110 stores the selected text at 0x00E20768).
+            at = spec.get('ret_global', {}).get('0x%08X' % na)
+            if at:
+                u.mem_write(int(at, 16), struct.pack('<I', value & 0xFFFFFFFF))
 
         def write_outs(u, na, side, argv):
             for n, idx in enumerate(outs.get(na, {}).get(side, [])):
@@ -1206,8 +1226,15 @@ def run(args):
             # spec "memory": a [low, high] value is drawn per case, the inclusive
             # domain of a global index (a menu row below a static table's end).
             # An optional third element is the step (vary one byte of a record).
-            mem = {int(ma, 16): (r.randrange(mv[0], mv[1] + 1, *mv[2:]) if isinstance(mv, list) else int(mv, 16))
-                   & 0xffffffff for ma, mv in spec.get('memory', {}).items()}
+            # A list of [low, high] pairs draws each byte of the DWORD from its own
+            # domain (an event's state, active and compliance fields).
+            def draw(mv):
+                if not isinstance(mv, list):
+                    return int(mv, 16)
+                if mv and isinstance(mv[0], list):
+                    return sum(r.randrange(lo, hi + 1) << (8 * i) for i, (lo, hi) in enumerate(mv))
+                return r.randrange(mv[0], mv[1] + 1, *mv[2:])
+            mem = {int(ma, 16): draw(mv) & 0xffffffff for ma, mv in spec.get('memory', {}).items()}
             # spec "fill": {"0xSTART": [dwords, low, high, step, stride]} draws each
             # DWORD of a block independently (per-tile pointer arrays around a
             # cursor); an optional stride in bytes visits one field per record.
@@ -1256,6 +1283,7 @@ def run(args):
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         value = model(a)
                         u.reg_write(UC_X86_REG_EAX, value)
+                        ret_global(u, a, value)
                         sp_after = sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache)
                         if a in float_ret:
                             # fild qword [FLOAT_THUNK + 8]; ret: the value lands in ST(0).
@@ -1291,7 +1319,9 @@ def run(args):
                         calls.append((a, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                           for i in direct_indexes(da, 'native')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
-                        u.reg_write(UC_X86_REG_EAX, model(a)); u.reg_write(UC_X86_REG_EDX_, 0)
+                        value = model(a)
+                        u.reg_write(UC_X86_REG_EAX, value); u.reg_write(UC_X86_REG_EDX_, 0)
+                        ret_global(u, a, value)
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
                         u.reg_write(UC_X86_REG_EIP, ret)
                     for na in direct:
@@ -1365,6 +1395,9 @@ def run(args):
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         if na in status_pair:
                             u.reg_write(UC_X86_REG_EAX, 0); u.reg_write(UC_X86_REG_EDX_, model(na))
+                        elif na in status_only:
+                            model(na)
+                            u.reg_write(UC_X86_REG_EAX, 0); u.reg_write(UC_X86_REG_EDX_, 0)
                         else:
                             u.reg_write(UC_X86_REG_EAX, model(na)); u.reg_write(UC_X86_REG_EDX_, 0)
                         u.reg_write(UC_X86_REG_ESP, sp + 4)
@@ -1442,9 +1475,16 @@ def run(args):
                     for (na, nargs, ecx), (_, cargs, _) in zip(n['calls'], c['calls']):
                         if nargs is None or cargs is None:
                             continue
-                        def subseq(small, big):
+                        masks = traps.get(na, {}).get('masks') or []
+                        def subseq(small, big, masks=masks):
+                            # byte callback parameters compare their low byte
+                            def eq(i, x, y):
+                                m = masks[i] if i < len(masks) else 0xFFFFFFFF
+                                if m != 0xFFFFFFFF and isinstance(x, int) and isinstance(y, int):
+                                    return (x & m) == (y & m)
+                                return x == y
                             it = iter(big)
-                            return all(any(x == y for y in it) for x in small)
+                            return all(any(eq(i, x, y) for y in it) for i, x in enumerate(small))
                         am = spec.get('arg_map', {}).get('0x%08X' % na)
                         if isinstance(am, list):
                             # variants of one native callee, told apart by the C argument count

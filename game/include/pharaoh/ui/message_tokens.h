@@ -64,22 +64,32 @@ typedef bool (*PharaohEventRunningFunction)(
 typedef int32_t (*PharaohCityNameIdFunction)(
     void *user_data, int32_t city_index);
 
+/* Native cells of the shown message. The shown record is the 48-byte
+ * payload selected by the shown message index (the spec binds message).
+ * lookup_text is the text selection, which leaves its result in the
+ * current text cell read back by every native token. city_name_id models
+ * the empire city name byte read inline (no native call). player_rank is
+ * the current player's rank cell (player 0 here). The PharaohTextBuffer
+ * members are the native token buffers: title 0x785424 (128 bytes),
+ * amount 0x78541C, request amount 0x785414, time allotted 0x78540C,
+ * travel time 0x785404, time until attack 0x7853FC (8 bytes each) and
+ * reason phrase 0x785334 (200 bytes). */
 typedef struct PharaohMessageTokenContext {
     const PharaohMessageRecord *message;
-    PharaohTextLookupFunction lookup_text;
-    PharaohEventTextFormatFunction format_event_text;
-    PharaohNextInvasionFunction next_invasion;
-    PharaohEventRunningFunction event_is_running;
+    PharaohTextLookupFunction lookup_text;             /* 0x004CC110 */
+    PharaohEventTextFormatFunction format_event_text;  /* 0x00448330 */
+    PharaohNextInvasionFunction next_invasion;         /* 0x0044BB90 */
+    PharaohEventRunningFunction event_is_running;      /* 0x0044D700 */
     PharaohCityNameIdFunction city_name_id;
     void *user_data;
-    const char *player_name;
-    const char *player_title_format;
-    int32_t player_rank;
-    int32_t player_title_id;
-    int32_t pharaoh_name_id;
-    int16_t enemy_type;
-    bool classical_city_names;
-    bool use_alternate;
+    const char *player_name;                           /* 0x00E38E74 */
+    const char *player_title_format;                   /* 0x005D9A10 */
+    int32_t player_rank;                               /* 0x00EA5CBC */
+    int32_t player_title_id;                           /* 0x00784F0C */
+    int32_t pharaoh_name_id;                           /* 0x00784F08 */
+    int16_t enemy_type;                                /* 0x007848FC */
+    bool classical_city_names;                         /* 0x00E39088 */
+    bool use_alternate;                                /* 0x007854A4 */
     PharaohTextBuffer title_buffer;
     PharaohTextBuffer amount_buffer;
     PharaohTextBuffer request_amount_buffer;
