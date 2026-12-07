@@ -12,14 +12,16 @@ typedef struct PharaohWalkerRoadTurnContext {
 void pharaoh_walker_choose_road_turn(const PharaohWalkerRoadTurnContext *,int32_t); /* 004B21D0 */
 
 typedef struct PharaohWalkerFireDispatchContext {
-    PharaohWalkerQueryRecord *walkers;
-    PharaohBuildingTypeRecord *buildings;
-    const int32_t *burning_count; /* 78D804 */
-    const int16_t *burning_ids; /* 78DD90 */
-    const int32_t *burning_list_count; /* 78D7FC, distinct from 78D804 */
-    const int32_t *dispatch_count; /* 78D7F8, alias search->best_unassigned_distance */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const int32_t *burning_count; /* 0x0078D804 */
+    const int16_t *burning_ids; /* 0x0078DD90 */
+    /* Distinct from the burning count above. */
+    const int32_t *burning_list_count; /* 0x0078D7FC */
+    /* Alias of search->best_unassigned_distance. */
+    const int32_t *dispatch_count; /* 0x0078D7F8 */
     PharaohFireSearchState *search;
-    int16_t *slot_walkers; /* D04E58 */
+    int16_t *slot_walkers; /* 0x00D04E58 */
 } PharaohWalkerFireDispatchContext;
 int32_t pharaoh_walker_dispatch_to_fire(const PharaohWalkerFireDispatchContext *,int32_t); /* 0048E5E0 */
 

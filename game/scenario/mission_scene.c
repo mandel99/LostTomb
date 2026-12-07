@@ -58,7 +58,8 @@ struct PharaohMissionScene {
     int32_t row_x_start[SCENE_ROWS],row_x_end[SCENE_ROWS],row_start[SCENE_ROWS];
     void *custom_setup_user;
     int32_t (*custom_setup)(void *user);
-    int32_t map_orientation,current_climate,scenario_rank,scenario_mode,extra_camera_bounds;
+    int32_t map_orientation,current_climate,scenario_mode,extra_camera_bounds;
+    int16_t scenario_rank;
     SceneDword removal_undo;
     uint32_t editor_active,force_paved,event_popup,health_pending;
     uint8_t water_revalidation,ui_flag;
@@ -283,7 +284,7 @@ static void bind_live(PharaohMissionScene *r)
     r->granary.storages=(const PharaohBuildingStorageRecord *)(const void *)v->storages;
     r->granary.highest_building=r->records.highest_building;
     r->empire_images.objects=(PharaohEmpireObjectRecord *)(void *)v->empire_objects;
-    r->scenario_rank=*(const int16_t *)(const void *)(metadata+0x28a);
+    memcpy(&r->scenario_rank,metadata+0x28a,sizeof r->scenario_rank);
     r->empire_images.scenario_rank=&r->scenario_rank;
     r->export_keep.highest_building=r->records.highest_building;
     r->export_keep.produced=(const uint32_t *)(const void *)(metadata+0x510);

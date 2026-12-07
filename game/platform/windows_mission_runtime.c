@@ -280,16 +280,18 @@ static uint8_t top_is_farm(void *data,int32_t building)
     return (uint8_t)pharaoh_building_is_farm(
         pharaoh_mission_scene_storage(r->scene)->view.buildings,building);
 }
-static int32_t animation_is_floodplain_farm(void *data,int32_t building)
+static uint8_t animation_is_floodplain_farm(void *data,int32_t building)
 {
     const PharaohWindowsMissionRuntime *const r=data;
     const PharaohSavedSceneStorage *const s=pharaoh_mission_scene_storage(r->scene);
     if(!pharaoh_building_is_farm(s->view.buildings,building)) return 0;
-    return (int32_t)(uint8_t)pharaoh_building_has_active_occupant(
+    return (uint8_t)pharaoh_building_has_active_occupant(
         pharaoh_mission_scene_occupancy(r->scene),building);
 }
 static uint8_t top_is_floodplain_farm(void *data,int32_t building)
 {return (uint8_t)animation_is_floodplain_farm(data,building);}
+static int32_t farm_is_on_floodplain(void *data,int32_t building)
+{return animation_is_floodplain_farm(data,building);}
 static int32_t top_farm_near_water(void *data,int32_t building)
 {
     PharaohWindowsMissionRuntime *const r=data;
@@ -1223,7 +1225,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
                 (int32_t)groups[322].first_image,(int32_t)groups[324].first_image,
                 (int32_t)groups[384].first_image,(int32_t)groups[384].first_image,
                 (int32_t)groups[384].first_image,(int32_t)groups[715].first_image},
-            .is_on_floodplain=animation_is_floodplain_farm,
+            .is_on_floodplain=farm_is_on_floodplain,
             .is_near_water=top_farm_near_water};
         memset(&r->top_operations,0,sizeof(r->top_operations));
         r->top_operations.user_data=r;

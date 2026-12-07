@@ -1457,5 +1457,12 @@
   "0x0046EC70": {"memory": {"0x00EAAC28": "0x00000000"}},
   "0x0046E410": {"memory": {"0x00EAAC28": "0x00000000"}},
   "0x004B4800": {"scratch_unbound": true, "ranges": {"type": [0, 90], "x": [-1, 200], "y": [-1, 200], "owner": [0, 7], "direction": [0, 8]}},
-  "0x004BB090": {"real": ["0x004B4800"], "scratch_unbound": true, "limit": 60000000, "memory": {"0x00EAAC28": "0x00000000", "0x00BCA2D8": [0, 1000]}, "fill": {"0x00EAAF68": [2800, 0, 0], "0x009784D8": [551, 0, 0], "0x00B350DC": [25992, 0, 0]}}
+  "0x004BB090": {"real": ["0x004B4800"], "scratch_unbound": true, "limit": 60000000, "memory": {"0x00EAAC28": "0x00000000", "0x00BCA2D8": [0, 1000]}, "fill": {"0x00EAAF68": [2800, 0, 0], "0x009784D8": [551, 0, 0], "0x00B350DC": [25992, 0, 0]}},
+  "0x0040F2C0": {"scratch_unbound": true, "ranges": {"tile": [0, 51983], "image": [0, 30000]}},
+  "0x00406460": {"real": ["0x00502780"], "fields": {"building_type": "*0x00799F10", "owner": "=0", "orders_scroll": "@(int32_t *)(uintptr_t)(0x00799AB8u + 0x108u * 5u)", "display_mode": "*0x00E38E68", "storage_resource_count": "*0x00F53E6C", "storage_resources": "@(const int32_t *)(uintptr_t)0x00F53E70u", "food_resources": "@(const int32_t *)(uintptr_t)0x00F53DDCu", "row": "*0x00D3B194", "action": "*0x00D3B198", "accept_modes": "@(uint8_t *)(uintptr_t)(0x007900C2u + 196u * (uint32_t)*(volatile uint8_t *)(uintptr_t)(0x007999D8u + 0x108u * 5u + 0xC1u))", "policy_zero_limits": "@(int16_t *)(uintptr_t)(0x007900ECu + 196u * (uint32_t)*(volatile uint8_t *)(uintptr_t)(0x007999D8u + 0x108u * 5u + 0xC1u))", "policy_other_limits": "@(int16_t *)(uintptr_t)(0x00790134u + 196u * (uint32_t)*(volatile uint8_t *)(uintptr_t)(0x007999D8u + 0x108u * 5u + 0xC1u))", "redraw_requested": "@(uint8_t *)(uintptr_t)0x00E38DCAu"}, "memory": {"0x00EADD6C": "0x00000005", "0x00799F10": [64, 200], "0x00799FC0": [0, 51199], "0x0079A040": [0, 30], "0x00F53E6C": [0, 36], "0x00E38E68": [0, 4], "0x00D3B194": [0, 20], "0x00D3B198": [0, 2]}, "scratch_unbound": true, "fill": {"0x00F53E70": [60, 0, 35], "0x00F53DDC": [36, 0, 35]}},
+  "0x0048E5E0": {"scratch_unbound": true, "ranges": {"id": [1, 1999]}},
+  "0x004B3530": {"ranges": {"id": [7, 7]}, "memory": {"0x00BCE0B4": [230, 51700]}},
+  "0x004BEEB0": {"ecx": "0x00D05720", "scratch_unbound": true, "ranges": {"walker_id": [1, 1999]}, "memory": {"0x0078D790": [0, 400], "0x00D386D4": [0, 4]}},
+  "0x004426C0": {"bind": ["PharaohEmpireCityImageCatalog"]},
+  "0x00442660": {"bind": ["PharaohEmpireCityImageCatalog"]}
 }
