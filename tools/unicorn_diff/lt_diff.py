@@ -23,7 +23,8 @@ instructions or proof for all states.
 import argparse, bisect, glob, hashlib, json, os, random, re, struct, subprocess, sys
 
 CLEAN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(CLEAN, 'build', 'unicorn_diff')
+# LT_DIFF_OUT gives parallel runs their own build and results directory.
+OUT = os.environ.get('LT_DIFF_OUT') or os.path.join(CLEAN, 'build', 'unicorn_diff')
 EXE = r'C:\Program Files (x86)\GOG.com\Pharaoh\Pharaoh.exe'
 EXE_SHA = 'fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d'
 DEPS = r'C:\Users\Daniel\Documents\ChatGPT\PH Local Decompile\reused\restore\build\offline-verification-deps'

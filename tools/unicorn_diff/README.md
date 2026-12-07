@@ -176,5 +176,8 @@ behaviour (stubbed) or whole-game state.
   enum to the native handler address; a list of maps is chosen by the C
   argument count (the list dialog 0x00403C00 with a word or byte target).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.
+- `LT_DIFF_OUT` names another build and results directory, so several
+  `prepare`/`run` pairs can run in parallel; pass their results files to
+  `tools/function_map_csv.py`.
 - Prototypes are found for `pharaoh_*` and ClassMethod names, also
   when only `#include` lines precede them.
