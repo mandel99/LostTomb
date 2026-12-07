@@ -844,8 +844,10 @@ def native_abi(md, data, secs, starts, addr):
         if ins.mnemonic == 'push' and ins.op_str in ('ecx', 'edx'):
             continue  # stack reservation, not a register argument
         ops = [o.strip() for o in ins.op_str.split(',')]
-        if ins.mnemonic in ('xor', 'sub') and len(ops) == 2 and ops[0] == ops[1]:
-            # Zeroing idiom: Capstone reports a read, but no input is used.
+        if (ins.mnemonic in ('xor', 'sub') and len(ops) == 2 and ops[0] == ops[1]) or \
+                (len(ops) == 2 and (ins.mnemonic, ops[1]) in (('or', '0xffffffff'), ('or', '-1'), ('and', '0'))):
+            # Zeroing idiom, or "or ecx, -1" (0x004F4AA0): Capstone reports a
+            # read, but the result does not depend on the input.
             for r in ('c', 'd'):
                 if ops[0] in ('e%sx' % r, '%sx' % r, '%sl' % r):
                     first.setdefault(r, 'w')
