@@ -1518,8 +1518,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00487E30,pharaoh_map_building_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/25 (35 both fault),2026-12-06,fault native=Invalid memory read at 0x00487E3E addr 0x807999E0 c=None
 0x00487E60,pharaoh_map_water_lift_has_intake,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/18 (42 both fault),2026-12-06,fault native=Invalid memory read at 0x00487E74 addr 0x80799A82 c=None
 0x00487EC0,pharaoh_map_update_water_lift_image,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,,,,
-0x00487F80,pharaoh_building_type_is_00487f80_group,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,DIFF,3/60,2026-12-06,ret native=0xFFFFFF00 c=0x0
-0x00488030,pharaoh_building_is_farm,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,DIFF,9/60,2026-12-06,ret native=0xFFFFFF00 c=0x0
+0x00487F80,pharaoh_building_type_is_00487f80_group,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
+0x00488030,pharaoh_building_is_farm,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x00488050,pharaoh_building_is_floodplain_farm,game/simulation/industry_queries.c,game/include/pharaoh/simulation/industry_queries.h,translated,,skipped,,2026-12-06,unbound: PharaohIndustryQueryContext.PharaohBuildingPredicate is_farm (callback without...
 0x00488080,BuildingIsCropFarm,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x00488140,pharaoh_food_supply_farm_capacity,game/population/food_supply_query.c,game/include/pharaoh/population/food_supply_query.h,translated,,skipped,,2026-12-06,unbound: PharaohFoodSupplyQueryContext.const PharaohBuildingModelRecord *models (pointe...
@@ -1787,7 +1787,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004BC670,pharaoh_unit_warship_return_to_dock,game/ui/unit_command_ui.c,game/include/pharaoh/ui/unit_command_ui.h,complete-C-algorithm,,equal,24/24 (36 both fault),2026-12-06,
 0x004BC720,pharaoh_scene_initialize_enemy_properties,game/scenario/scene_assets.c,game/include/pharaoh/scenario/scene_assets.h,translated,,DIFF,0/1 (59 both fault),2026-12-06,fault native=None c=Invalid memory read at 0x100045E1 addr 0x02010200
 0x004BC7A0,pharaoh_building_destination_counters_rebuild,game/scenario/scene_record_rebuild.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
-0x004BCA90,pharaoh_walker_count_active_transport_types,game/scenario/scene_record_rebuild.c,game/include/pharaoh/walker/record_queries.h,translated,,DIFF,0/60,2026-12-06,"mem 1 bytes, first 0x30000002 native=f8 c=00; 30000002:f8/00"
+0x004BCA90,pharaoh_walker_count_active_transport_types,game/scenario/scene_record_rebuild.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x004BCAE0,pharaoh_warship_find_enemy,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x004BCB10,pharaoh_warship_find_enemy_at,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x004BCD60,pharaoh_walker_find_nearest_type_5d_from_walker,game/walker/target_from_walker.c,game/include/pharaoh/walker/target_from_walker.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -1799,7 +1799,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004BD280,pharaoh_flood_world_initialize_global,game/simulation/flood_season_updates.c,game/include/pharaoh/simulation/flood_season_updates.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohFloodWorldInitContext.PharaohFloodplainSettings *settings (pointer sett...
 0x004BD290,pharaoh_static_register_flood_destructor,game/runtime/exit_and_format_wrappers.c,game/include/pharaoh/runtime/exit_and_format_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohExitRegistrationBindings.PharaohCrtExitRegistry *registry (pointer regi...
 0x004BD2D0,pharaoh_flood_world_construct,game/simulation/flood_season_updates.c,game/include/pharaoh/simulation/flood_season_updates.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohFloodWorldInitContext.PharaohFloodplainSettings *settings (pointer sett...
-0x004BD310,pharaoh_flood_simulation_initialize_scale,game/simulation/flood_simulation.c,game/include/pharaoh/simulation/flood_simulation.h,translated,,DIFF,0/60,2026-12-06,"mem 16 bytes, first 0x00D05718 native=7b c=00; 00D05718:7b/00 00D05719:14/00 00D0571A:a..."
+0x004BD310,pharaoh_flood_simulation_initialize_scale,game/simulation/flood_simulation.c,game/include/pharaoh/simulation/flood_simulation.h,translated,,equal,60/60,2026-12-07,
 0x004BD330,pharaoh_floodplain_settings_set_defaults,game/simulation/flood_settings.c,game/include/pharaoh/simulation/flood_settings.h,translated,,equal,60/60,2026-12-06,
 0x004BD360,pharaoh_floodplain_settings_initialize,game/simulation/flood_settings.c,game/include/pharaoh/simulation/flood_settings.h,translated,,equal,60/60,2026-12-06,
 0x004BD380,pharaoh_floodplain_settings_roll_quality,game/simulation/flood_simulation.c,,translated,,,,,
@@ -1807,7 +1807,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004BD580,pharaoh_floodplain_settings_reset_season,game/simulation/flood_settings.c,game/include/pharaoh/simulation/flood_settings.h,translated,,equal,60/60,2026-12-06,
 0x004BD590,pharaoh_floodplain_current_quality,game/simulation/flood_simulation.c,,translated,,,,,
 0x004BD5D0,pharaoh_floodplain_settings_reset_next_quality,game/simulation/flood_settings.c,game/include/pharaoh/simulation/flood_settings.h,translated,,equal,60/60,2026-12-06,
-0x004BD5E0,pharaoh_int32_add_clamped_0_100,game/core/integer_clamp.c,game/include/pharaoh/core/integer_clamp.h,translated,,DIFF,0/60,2026-12-06,"mem 4 bytes, first 0x30000000 native=00 c=01; 30000000:00/01 3000001C:00/03 3000001D:00..."
+0x004BD5E0,pharaoh_int32_add_clamped_0_100,game/core/integer_clamp.c,game/include/pharaoh/core/integer_clamp.h,translated,,equal,60/60,2026-12-07,
 0x004BD610,pharaoh_flood_tile_initialize,game/simulation/flood_simulation.c,game/include/pharaoh/simulation/flood_simulation.h,translated,,equal,60/60,2026-12-06,
 0x004BD650,pharaoh_flood_list_construct,game/simulation/flood_simulation.c,game/include/pharaoh/simulation/flood_simulation.h,translated,,equal,60/60,2026-12-06,
 0x004BD660,pharaoh_flood_list_destroy_live,game/runtime/destructors_live.c,game/include/pharaoh/runtime/destructors_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohFloodListsContext.PharaohFloodWorld *world (pointer world without addre...

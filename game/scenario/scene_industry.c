@@ -14,12 +14,13 @@ void pharaoh_game_file_upgrade_farm_progress(
                 ((int32_t)buildings[id].farm_progress * 10);
 }
 
+/* The natives 0x00487F80/0x00488030 return AL; their callers test AL. */
 #define TYPE_IN_CASES(name, cases) \
-int32_t name(int32_t type) { switch (type) { cases return 1; default: return 0; } }
+uint8_t name(int32_t type) { switch (type) { cases return 1; default: return 0; } }
 TYPE_IN_CASES(pharaoh_building_type_is_00487f80_group,
     case 100: case 101: case 102: case 103: case 104: case 105: case 196: case 224:)
 
-int32_t pharaoh_building_is_farm(
+uint8_t pharaoh_building_is_farm(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
     return pharaoh_building_type_is_00487f80_group(

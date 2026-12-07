@@ -1,4 +1,9 @@
 {
+  "0x00487F80": {"ecx": "0x00BCA350"},
+  "0x00488030": {"params": {"buildings": "0x007999D8"}, "ecx": "0x00BCA350", "ranges": {"building_id": [1, 3999]}},
+  "0x004BD5E0": {"params": {"value": "0x00D3837C"}, "ecx": "0x00D38360"},
+  "0x004BD310": {"params": {"simulation_scale": "0x00D05718"}},
+  "0x004BCA90": {"params": {"count": "0x00EA6210+0x49D8*[0x00EAAC28]"}, "memory": {"0x00EAAC28": "0x00000000"}},
   "0x00455530": {"params": {"fire_spread_direction": "0x0078D808"}},
   "0x0046A060": {"bind": ["PharaohBuildingTick47Counters"], "fields": {"counter_c8": "0x0078D5C8", "counter_cc": "0x0078D5CC", "counter_dc": "0x0078D5DC", "counter_e0": "0x0078D5E0"}},
   "0x0045AA30": {"params": {"buildings": "0x007999D8", "legacy_buildings": "0x007900C0", "highest_id": "0x0078D790", "highest_id_ever": "0x0078D78C", "legacy_highest_id": "0x0078D788"}},

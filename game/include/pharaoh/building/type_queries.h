@@ -449,8 +449,8 @@ uint8_t BuildingIsFoodFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
 uint8_t BuildingIsCropFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id);
-int32_t pharaoh_building_type_is_00487f80_group(int32_t type);
-int32_t pharaoh_building_is_farm(
+uint8_t pharaoh_building_type_is_00487f80_group(int32_t type);
+uint8_t pharaoh_building_is_farm(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id);
 uint32_t pharaoh_building_resource_is_permitted(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
