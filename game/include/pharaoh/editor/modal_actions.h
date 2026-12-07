@@ -6,23 +6,23 @@
 #include "pharaoh/editor/popup_actions.h"
 
 typedef struct PharaohEditorModalState {
-    uint32_t window_x;
-    uint32_t window_y;
-    int32_t first_number;
-    int32_t second_number;
-    int32_t third_number;
-    int16_t word_choice;
-    uint8_t palette;
-    uint8_t flag_bca30c;
-    uint8_t option_enabled;
-    uint8_t redraw_requested;
+    uint32_t window_x; /* 0x00E38DA8 */
+    uint32_t window_y; /* 0x00E38DA4 */
+    int32_t first_number; /* 0x007848F8 */
+    int32_t second_number; /* 0x00784C94 */
+    int32_t third_number; /* 0x00784DDC */
+    int16_t word_choice; /* 0x007848FC */
+    uint8_t palette; /* 0x00784CB0 */
+    uint8_t flag_bca30c; /* 0x00BCA30C */
+    uint8_t option_enabled; /* 0x00784CBD */
+    uint8_t redraw_requested; /* 0x00E38DCA */
     void (*open_number)(void *user_data, int32_t x, int32_t y,
         int32_t width, uint8_t *target8, int16_t *target16, int32_t *target32,
-        int32_t mode);
+        int32_t mode); /* 0x00403790 */
     void (*open_selection)(void *user_data,
-        const PharaohSelectionPopupRequest *request);
-    void (*refresh_486e70)(void *user_data);
-    void (*refresh_4dea50)(void *user_data);
+        const PharaohSelectionPopupRequest *request); /* 0x00403C00 */
+    void (*refresh_486e70)(void *user_data); /* 0x00486E70 */
+    void (*refresh_4dea50)(void *user_data); /* 0x004DEA50 */
     void *user_data;
 } PharaohEditorModalState;
 
