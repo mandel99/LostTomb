@@ -30,7 +30,7 @@ typedef struct PharaohConstructionWarningState {
     int32_t (*can_produce)(void *user_data, int32_t resource);
     int32_t (*can_import)(void *user_data, int32_t resource);
     void (*show_warning)(void *user_data, int32_t message,
-        int32_t value, int32_t extra);
+        int32_t value, int32_t extra); /* 0x004E2970 */
     void *user_data;
 } PharaohConstructionWarningState;
 
