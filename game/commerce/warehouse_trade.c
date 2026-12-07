@@ -159,16 +159,16 @@ static int32_t next_caravan_resource(int32_t *cursor)
     return value;
 }
 
+_Static_assert(sizeof(PharaohScenarioPlayerRuntime) ==
+    sizeof(PharaohWarehouseCity), "one native player record");
+
 static void pay_import(PharaohWarehouseTradeContext *context, int32_t player,
     int32_t building_id, int32_t resource)
 {
-    PharaohWarehouseCity *city = &context->cities[player];
-    PharaohFinanceLedger ledger = {0};
-    ledger.treasury = city->treasury;
-    ledger.trade_expense_current_year = (uint32_t)city->imports_this_year;
-    pharaoh_finance_pay_for_import(&ledger, context->prices, building_id, resource);
-    city->treasury = ledger.treasury;
-    city->imports_this_year = (int32_t)ledger.trade_expense_current_year;
+    /* The warehouse city view is the native 0x49D8-byte player record. */
+    pharaoh_finance_pay_for_import(
+        (PharaohScenarioPlayerRuntime *)(void *)context->cities,
+        context->prices, player, building_id, resource);
 }
 
 /* 0x0045D370: a caravan sells one load; the backup cursor tests eligibility

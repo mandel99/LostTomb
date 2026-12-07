@@ -1,4 +1,6 @@
 #include "pharaoh/simulation/finance_calendar.h"
+
+#include <stddef.h>
 #include "pharaoh/core/percentage_adjust.h"
 
 static uint32_t wrap_add(uint32_t left, uint32_t right)
@@ -280,15 +282,18 @@ void pharaoh_finance_handle_year_change(PharaohFinanceTaxYear *taxes,
 }
 
 /* Complete C translation of Pharaoh.exe 0x0045D4D0. */
-void pharaoh_finance_pay_for_import(PharaohFinanceLedger *ledger,
-    const PharaohTradePrice *prices, int32_t ignored_building_id,
-    int32_t resource)
+_Static_assert(offsetof(PharaohScenarioPlayerRuntime,
+    trade_expense_current_year) == 0x2c6c, "native player import expense");
+
+void pharaoh_finance_pay_for_import(PharaohScenarioPlayerRuntime *players,
+    const PharaohTradePrice *prices, int32_t player_id,
+    int32_t ignored_building_id, int32_t resource)
 {
+    PharaohScenarioPlayerRuntime *const player = &players[player_id];
     const uint32_t price = (uint32_t)prices[resource].buy_price;
     (void)ignored_building_id;
-    ledger->treasury =
-        (int32_t)((uint32_t)ledger->treasury - price);
-    ledger->trade_expense_current_year += price;
+    player->treasury = (int32_t)((uint32_t)player->treasury - price);
+    player->trade_expense_current_year += price;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E9680. */

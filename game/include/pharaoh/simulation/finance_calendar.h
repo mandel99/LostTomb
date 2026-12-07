@@ -118,9 +118,10 @@ void pharaoh_finance_pay_tribute(PharaohFinanceTributeState *state);
 void pharaoh_finance_calculate_totals(PharaohFinanceTotals *totals);
 void pharaoh_finance_handle_year_change(PharaohFinanceTaxYear *taxes,
     PharaohBuildingTypeRecord *buildings, int32_t highest_building_id);
-void pharaoh_finance_pay_for_import(PharaohFinanceLedger *ledger,
-    const PharaohTradePrice *prices, int32_t ignored_building_id,
-    int32_t resource);
+/* Players 0x00EA1870, buy prices 0x005D2C48 (0x0045D4D0). */
+void pharaoh_finance_pay_for_import(PharaohScenarioPlayerRuntime *players,
+    const PharaohTradePrice *prices, int32_t player_id,
+    int32_t ignored_building_id, int32_t resource);
 void FinanceProcessConstruction(PharaohScenarioPlayerRuntime *players,
     const uint32_t *editor_active /* 0x00605A3C */, int32_t player_id,
     int32_t amount);
