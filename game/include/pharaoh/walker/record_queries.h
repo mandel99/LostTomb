@@ -491,7 +491,7 @@ void pharaoh_buyer_return_home(
     int16_t *slot_walkers, int32_t walker_id);
 void pharaoh_walker_init_scenario(
     PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    int32_t *highest_id, int32_t *created_sequence);
+    int32_t *highest_id, int32_t *cleared_counter);
 void pharaoh_formation_clear_all(
     PharaohFormationTotalsRecord formations[50], int32_t *last_id_in_use,
     int32_t *reserved_count, int32_t *legion_count);

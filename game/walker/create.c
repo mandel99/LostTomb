@@ -111,7 +111,7 @@ void pharaoh_walker_reserved_initialize(
     uint32_t tag;
 
     pharaoh_walker_init_scenario(create->walkers, create->highest_walker_id,
-        create->created_sequence);
+        context->cleared_counter);
     pharaoh_scenario_invasion_amounts_clear(context->invasion_reset);
 
     for (tag = 1; tag <= 3; ++tag) {

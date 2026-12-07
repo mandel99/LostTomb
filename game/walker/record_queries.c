@@ -1790,14 +1790,14 @@ void pharaoh_buyer_return_home(
 /* Complete one-callee C translation of Pharaoh.exe 0x004B4760. */
 void pharaoh_walker_init_scenario(
     PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
-    int32_t *highest_id, int32_t *created_sequence)
+    int32_t *highest_id, int32_t *cleared_counter)
 {
     int32_t walker_id;
     for (walker_id = 0; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id)
         pharaoh_memory_fill_bytes((uint32_t *)(void *)&walkers[walker_id],
             sizeof(walkers[walker_id]), 0);
     *highest_id = 0;
-    *created_sequence = 0;
+    *cleared_counter = 0;
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B8290. */

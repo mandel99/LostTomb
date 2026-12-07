@@ -19,16 +19,13 @@ void pharaoh_scenario_player_custom_init(
     PharaohScenarioPlayerInitContext *context);
 
 typedef struct PharaohScenarioInvasionResetContext {
-    /* Native bindings: events at 0x00785D74; count at 0x00785D70. */
-    PharaohScenarioEvent *events;
-    const int32_t *event_count;
-    /* Native globals: 0x0078A634 and 0x005D9A40. */
-    uint8_t *invasion_search_flag;
-    int32_t *current_event_index;
-    /* 0x00D0562C, 0x00D05630, 0x00D05634, 0x00D05638 and 0x00D0563C. The
-       original keeps them contiguous; this reconstruction stores each in its
-       own saved chunk, so each cell is held on its own. */
-    uint32_t *invasion_amounts[5];
+    PharaohScenarioEvent *events; /* 0x00785D74 */
+    const int32_t *event_count; /* 0x00785D70 */
+    uint8_t *invasion_search_flag; /* 0x0078A634 */
+    int32_t *current_event_index; /* 0x005D9A40 */
+    /* The original keeps them contiguous; this reconstruction stores each in
+       its own saved chunk, so each cell is held on its own. */
+    uint32_t *invasion_amounts[5]; /* 0x00D0562C, 0x00D05630, 0x00D05634, 0x00D05638, 0x00D0563C */
 } PharaohScenarioInvasionResetContext;
 
 void pharaoh_scenario_invasion_amounts_clear(

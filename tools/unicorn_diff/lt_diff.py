@@ -1395,7 +1395,7 @@ def run(args):
                 try:
                     uc.emu_start(entry, SENTINEL, count=int(spec.get('limit', 3_000_000)))
                     if uc.reg_read(UC_X86_REG_EIP) != SENTINEL:
-                        fault = 'instruction limit'
+                        fault = 'instruction limit at 0x%08X' % uc.reg_read(UC_X86_REG_EIP)
                 except UcError as err:
                     fault = '%s at 0x%08X' % (str(err).split(' (')[0], uc.reg_read(UC_X86_REG_EIP)) +                         (' addr 0x%08X' % bad[-1] if bad else '')
                 for hk in hooks:
