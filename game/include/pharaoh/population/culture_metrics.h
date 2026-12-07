@@ -29,42 +29,17 @@ void pharaoh_city_population_request_yearly_update(
     PharaohHousePopulationPlayerMetrics *current_player);
 
 
-typedef struct PharaohCultureBuilding {
-    uint8_t state;
-    int16_t type;
-    uint8_t house_size;
-    int8_t entertainment;
-    int8_t religion;
-    int8_t education;
-    int8_t health;
-    uint8_t show_days_left[3];
-} PharaohCultureBuilding;
+/* The current player's culture DWORDs: averages +0x4384/+0x4518..+0x4520,
+   venue shows +0x4360..+0x437C and +0x44C8/+0x44CC, the venue needing
+   shows +0x4380 and the festival costs +0x4504..+0x4514. */
+typedef struct PharaohEntertainmentCultureContext {
+    const uint8_t *buildings;        /* 0x007999D8, stride 0x108 */
+    uint8_t *players;                /* 0x00EA1870, stride 0x49D8 */
+    const uint32_t *current_player;  /* 0x00EAAC28 */
+} PharaohEntertainmentCultureContext;
 
-typedef struct PharaohCultureMetrics {
-    int32_t average_entertainment;
-    int32_t juggler_shows;
-    int32_t juggler_no_shows_weighted;
-    int32_t musician_shows;
-    int32_t musician_no_shows_weighted;
-    int32_t dancer_shows;
-    int32_t dancer_no_shows_weighted;
-    int32_t senet_shows;
-    int32_t senet_no_shows_weighted;
-    int32_t zoo_shows;
-    int32_t zoo_no_shows_weighted;
-    int32_t venue_needing_shows;
-    int32_t average_religion;
-    int32_t average_education;
-    int32_t average_health;
-    int32_t population;
-    int32_t festival_cost[3];
-    int32_t festival_grand_beer;
-    int32_t festival_not_enough_beer;
-    int32_t festival_selected_size;
-    int32_t stored_beer;
-} PharaohCultureMetrics;
-
-void pharaoh_entertainment_calculate_culture(PharaohCultureMetrics *metrics,
-    const PharaohCultureBuilding *buildings, size_t building_count);
+/* Native 0x004550E0. */
+void pharaoh_entertainment_calculate_culture(
+    const PharaohEntertainmentCultureContext *c);
 
 #endif
