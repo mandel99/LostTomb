@@ -61,7 +61,8 @@ typedef struct PharaohArmyFormation {
     int16_t invasion_id;                    /* 0x78 */
     uint8_t reserved_07a[8];
     int16_t minimap_status;                 /* 0x82 */
-    uint8_t reserved_084[0x0c];
+    uint8_t reserved_084[0x08];
+    int32_t target_formation_id;            /* 0x8C */
 } PharaohArmyFormation;
 
 _Static_assert(sizeof(PharaohArmyFormation) == 0x90 &&
@@ -86,6 +87,8 @@ _Static_assert(sizeof(PharaohArmyFormation) == 0x90 &&
     "army formation view must keep the native offsets");
 _Static_assert(offsetof(PharaohArmyFormation, minimap_status) == 0x82,
     "native minimap formation status");
+_Static_assert(offsetof(PharaohArmyFormation, target_formation_id) == 0x8c,
+    "native combat target formation");
 _Static_assert(offsetof(PharaohScenarioEvent, data.invasion_data.ignore_soldiers) == 0x4a,
     "invasion army data must start at native offset 0x3A");
 

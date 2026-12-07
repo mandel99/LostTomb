@@ -12,7 +12,7 @@ int32_t pharaoh_walker_combat_target_live(const PharaohCombatTargetContext *c,in
         if(w->state!=1 || w->action_state==4) continue;
         uint8_t t=w->type;
         if(t!=0x5c && t!=0x65 && t!=0x5d && t!=0x64) {
-            int32_t target=*c->formation_target[formation];
+            int32_t target=c->formations[formation].target_formation_id;
             if(target>0 && w->formation_id_60!=target) continue;
         }
         int32_t p;
