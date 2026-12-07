@@ -195,23 +195,10 @@ _Static_assert(offsetof(PharaohScenarioEvent, flags) == 0x28 &&
     offsetof(PharaohScenarioEvent, reason) == 0x6a,
     "scenario event fields must keep their native offsets");
 
-typedef struct PharaohEventTypeProperty {
-    int32_t resource_text_group;
-} PharaohEventTypeProperty;
-
-typedef int32_t (*PharaohResourceBoundFunction)(
-    void *user_data, const PharaohScenarioEvent *event);
-typedef bool (*PharaohResourceAllowedFunction)(void *user_data, int32_t resource);
-
 typedef struct PharaohEventQueryContext {
     const PharaohScenarioEvent *events;   /* 0x00785D74 */
     size_t event_count;                   /* 0x00785D70 */
-    const PharaohEventTypeProperty *type_properties;
     const PharaohEventReasonPhraseTable *reason_phrases; /* 0x007854A8 */
-    PharaohResourceBoundFunction resource_min;
-    PharaohResourceBoundFunction resource_max;
-    PharaohResourceAllowedFunction gift_resource_allowed;
-    void *user_data;
 } PharaohEventQueryContext;
 
 typedef struct PharaohEventCalendarView {
@@ -290,14 +277,11 @@ uint32_t pharaoh_event_type_resource_group(const PharaohScenarioEvent *event);
 bool pharaoh_event_type_has_amount(const PharaohScenarioEvent *event);
 bool pharaoh_event_request_resource_allowed(
     const PharaohScenarioEvent *event, int32_t resource);
-bool pharaoh_event_resource_in_range_native(
-    const PharaohScenarioEvent *event, int32_t resource);
 int32_t pharaoh_event_resource_list(const PharaohScenarioEvent *event,
     int32_t *resources);
-bool pharaoh_event_resource_in_range(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event, int32_t resource);
-int32_t pharaoh_event_resource_group(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
+/* 0x00449550 */
+bool pharaoh_event_resource_in_range(const PharaohScenarioEvent *event,
+    int32_t resource);
 bool pharaoh_event_has_months(const PharaohScenarioEvent *event);
 bool pharaoh_event_gift_resource_allowed(int32_t resource);
 bool pharaoh_event_has_followup(const PharaohScenarioEvent *event);

@@ -676,8 +676,8 @@ bool pharaoh_event_request_resource_allowed(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00449550. */
-bool pharaoh_event_resource_in_range_native(
-    const PharaohScenarioEvent *event, int32_t resource)
+bool pharaoh_event_resource_in_range(const PharaohScenarioEvent *event,
+    int32_t resource)
 {
     if (resource < pharaoh_event_type_resource_minimum(event) ||
         resource >= pharaoh_event_type_resource_maximum(event)) {
@@ -706,45 +706,11 @@ int32_t pharaoh_event_resource_list(const PharaohScenarioEvent *event,
     int32_t count = 0;
     for (int32_t resource = pharaoh_event_type_resource_minimum(event);
          resource < pharaoh_event_type_resource_maximum(event); ++resource) {
-        if (pharaoh_event_resource_in_range_native(event, resource)) {
+        if (pharaoh_event_resource_in_range(event, resource)) {
             resources[count++] = resource;
         }
     }
     return count;
-}
-
-bool pharaoh_event_resource_in_range(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event, int32_t resource)
-{
-    if (context->resource_min == NULL || context->resource_max == NULL ||
-        resource < context->resource_min(context->user_data, event) ||
-        resource >= context->resource_max(context->user_data, event)) {
-        return false;
-    }
-    switch (event->type) {
-        case PHARAOH_EVENT_REQUEST:
-            return pharaoh_event_request_resource_allowed(event, resource);
-        case PHARAOH_EVENT_GIFT_FROM_PHARAOH:
-            return context->gift_resource_allowed != NULL &&
-                context->gift_resource_allowed(context->user_data, resource);
-        case PHARAOH_EVENT_DEMAND_INCREASE:
-        case PHARAOH_EVENT_DEMAND_DECREASE:
-        case PHARAOH_EVENT_PRICE_INCREASE:
-        case PHARAOH_EVENT_PRICE_DECREASE:
-            return resource != PHARAOH_RESOURCE_UNUSED &&
-                resource != PHARAOH_RESOURCE_GOLD;
-        default:
-            return true;
-    }
-}
-
-int32_t pharaoh_event_resource_group(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
-{
-    if (context->type_properties == NULL || event->type >= PHARAOH_EVENT_TYPE_COUNT) {
-        return -1;
-    }
-    return context->type_properties[event->type].resource_text_group;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004495D0. */
