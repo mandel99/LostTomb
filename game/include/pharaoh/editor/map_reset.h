@@ -35,11 +35,11 @@ typedef struct PharaohEditorRegionMaskState {
 } PharaohEditorRegionMaskState;
 
 typedef struct PharaohEditorMapGrid {
-    int32_t height;
-    const int32_t *row_left;
-    const int32_t *row_right;
-    const int32_t *row_offsets;
-    int32_t *images;
+    int32_t height;             /* 0x00BCA2D4 */
+    const int32_t *row_left;    /* 0x00BC9F24 */
+    const int32_t *row_right;   /* 0x00BC9B94 */
+    const int32_t *row_offsets; /* 0x00BC9804 */
+    int32_t *images;            /* 0x00B7482C */
 } PharaohEditorMapGrid;
 
 typedef struct PharaohEditorMapResetState {
