@@ -1137,7 +1137,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .buildings=saved->view.buildings,.edge_flags=saved->view.properties,
             .food_count=pharaoh_mission_scene_food_count(r->scene),
             .food_list=pharaoh_mission_scene_food_ids(r->scene),
-            .food_pile_image_first=(int32_t)groups[283].first_image,
+            .food_pile_image=(const int32_t *)(const void *)&groups[283].first_image,
             .user_data=r,.determine_available_foods=top_determine_foods,
             .draw_image=top_draw_image};
         r->temple_annex=(PharaohTempleAnnexDrawContext){
