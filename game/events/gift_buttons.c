@@ -1,61 +1,96 @@
 #include "pharaoh/events/gift_buttons.h"
-PharaohGiftEvent *pharaoh_gift_for_message(PharaohGiftContext *c,
-                                           const int16_t *p) {
-  size_t i;
-  for (i = 0; i < c->event_count; ++i) {
-    PharaohGiftEvent *e = &c->events[i];
-    if (e->type == c->gift_type && e->active &&
-        p[c->phrase_amount] == e->amount && p[c->phrase_item] == e->item) {
-      e->id = (int16_t)i;
-      return e;
+
+#include <stddef.h>
+
+enum {
+    GIFT_DIALOG_REFUSE = 1,
+    GIFT_DIALOG_LATER = 2,
+    GIFT_DIALOG_ACCEPT = 4,
+    GIFT_STATE_OFFERED = 1,
+    GIFT_STATE_OFFER_AGAIN = 2,
+    GIFT_STATE_OFFERED_AGAIN = 3,
+    GIFT_STATE_OFFER_LAST = 4,
+    GIFT_STATE_ACCEPTED = 6,
+    GIFT_STATE_REFUSED = 7,
+    GIFT_STATE_TOO_LATE = 8,
+    MESSAGE_RECORD_SIZE = 0x30,
+    PLAYER_RECORD_SIZE = 0x49d8,
+    PLAYER_GIFT_RECEIVED = 0x49a4 /* 0x00EA6214 - 0x00EA1870 */
+};
+
+_Static_assert(sizeof(PharaohScenarioEventManager) == 0x48ac,
+    "native event object 0x00785D70");
+
+/* Complete C translation of Pharaoh.exe 0x0044EDD0. */
+PharaohScenarioEvent *pharaoh_gift_for_message(
+    PharaohScenarioEventManager *manager,
+    const PharaohEventMessagePayload *payload)
+{
+    for (int32_t index = 0; index < manager->count; ++index) {
+        PharaohScenarioEvent *event = &manager->events[index];
+        if (event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH &&
+            event->is_active != 0u &&
+            (int16_t)payload->amount == event->amount.value &&
+            (int16_t)payload->item == event->item.value) {
+            event->id = (int16_t)index;
+            return event;
+        }
     }
-  }
-  return 0;
+    return NULL;
 }
-static PharaohGiftEvent *shown(PharaohGiftContext *c) {
-  c->message_phrases[c->phrase_buttons] = 0;
-  return pharaoh_gift_for_message(c, c->message_phrases);
+
+/* The shown message's payload with its unused_phrase_b word cleared. */
+static PharaohScenarioEvent *shown_gift(const PharaohGiftButtonContext *c)
+{
+    PharaohEventMessagePayload *payload = (PharaohEventMessagePayload *)(void *)
+        (c->message_payloads + MESSAGE_RECORD_SIZE * *c->shown_message);
+    payload->unused_phrase_b = 0;
+    return pharaoh_gift_for_message(c->manager, payload);
 }
-void pharaoh_gift_accept(PharaohGiftContext *c) {
-  PharaohGiftEvent *e;
-  if (!(c->dialog_flags & c->accept_flag))
-    return;
-  e = shown(c);
-  if (!e)
-    return;
-  e->state = c->state_accepted;
-  c->process(c->user_data, e);
-  c->close_dialog(c->user_data);
-  c->resource_gift_received[e->item] = 1;
-  c->determine_resources(c->user_data);
+
+/* Complete C translation of Pharaoh.exe 0x0044EE30. */
+void pharaoh_gift_accept(const PharaohGiftButtonContext *c)
+{
+    PharaohScenarioEvent *event;
+    if ((*c->dialog_flags & GIFT_DIALOG_ACCEPT) == 0u) return;
+    event = shown_gift(c);
+    if (event == NULL) return;
+    event->state = GIFT_STATE_ACCEPTED;
+    c->process(c->user_data, event);
+    c->close_dialog(c->user_data);
+    c->players[(size_t)*c->current_player * PLAYER_RECORD_SIZE +
+        PLAYER_GIFT_RECEIVED + event->item.value] = 1;
+    c->determine_resources(c->user_data);
 }
-void pharaoh_gift_refuse(PharaohGiftContext *c) {
-  PharaohGiftEvent *e;
-  if (!(c->dialog_flags & c->refuse_flag))
-    return;
-  e = shown(c);
-  if (!e)
-    return;
-  e->state = c->state_refused;
-  c->process(c->user_data, e);
-  c->close_dialog(c->user_data);
+
+/* Complete C translation of Pharaoh.exe 0x0044EEA0. */
+void pharaoh_gift_refuse(const PharaohGiftButtonContext *c)
+{
+    PharaohScenarioEvent *event;
+    if ((*c->dialog_flags & GIFT_DIALOG_REFUSE) == 0u) return;
+    event = shown_gift(c);
+    if (event == NULL) return;
+    event->state = GIFT_STATE_REFUSED;
+    c->process(c->user_data, event);
+    c->close_dialog(c->user_data);
 }
-void pharaoh_gift_later(PharaohGiftContext *c) {
-  PharaohGiftEvent *e;
-  if (!(c->dialog_flags & c->later_flag))
-    return;
-  e = shown(c);
-  if (!e)
-    return;
-  if (e->state == c->state_offered) {
-    e->state = c->state_offer_again;
-    e->months_left = 1;
-  } else if (e->state == c->state_offered_again) {
-    e->state = c->state_offer_last;
-    e->months_left = 1;
-  } else {
-    e->state = c->state_too_late;
-    c->process(c->user_data, e);
-  }
-  c->close_dialog(c->user_data);
+
+/* Complete C translation of Pharaoh.exe 0x0044EEF0. */
+void pharaoh_gift_later(const PharaohGiftButtonContext *c)
+{
+    PharaohScenarioEvent *event;
+    if ((*c->dialog_flags & GIFT_DIALOG_LATER) == 0u) return;
+    event = shown_gift(c);
+    if (event == NULL) return;
+    if (event->state == GIFT_STATE_OFFERED) {
+        event->state = GIFT_STATE_OFFER_AGAIN;
+        event->months_left = 1;
+    } else if (event->state == GIFT_STATE_OFFERED_AGAIN) {
+        event->state = GIFT_STATE_OFFER_LAST;
+        event->months_left = 1;
+    } else {
+        event->state = GIFT_STATE_TOO_LATE;
+        c->process(c->user_data, event);
+    }
+    c->close_dialog(c->user_data);
 }

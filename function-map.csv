@@ -986,10 +986,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0044E6F0,pharaoh_event_build_message_payload,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,40/40,2026-12-07,
 0x0044E7B0,FloodManagerOverrideNextFloodQuality,game/events/flood_change_event.c,game/include/pharaoh/events/flood_change_event.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0044E890,pharaoh_gift_event_process,game/events/gift_event.c,game/include/pharaoh/events/gift_event.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x0044EDD0,pharaoh_gift_for_message,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,skipped,19/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory read at 0x0044EDE2 addr 0x30100062 c=None
-0x0044EE30,pharaoh_gift_accept,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,skipped,26/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory write at 0x0044EE4A addr 0x0178024E c=None
-0x0044EEA0,pharaoh_gift_refuse,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,skipped,26/30,2026-12-07,"scratch-unbound 10; DIFF with scratch: mem 1 bytes, first 0x00E9524E native=00 c=ff; 00E9524E:00/ff"
-0x0044EEF0,pharaoh_gift_later,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,skipped,27/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory write at 0x0044EF09 addr 0x60E9524E c=None
+0x0044EDD0,pharaoh_gift_for_message,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,equal,300/300,2026-12-07,
+0x0044EE30,pharaoh_gift_accept,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,equal,200/200,2026-12-07,
+0x0044EEA0,pharaoh_gift_refuse,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,equal,200/200,2026-12-07,
+0x0044EEF0,pharaoh_gift_later,game/events/gift_buttons.c,game/include/pharaoh/events/gift_buttons.h,translated,,equal,200/200,2026-12-07,
 0x0044EF60,pharaoh_event_parent_by_favour,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,30/30,2026-12-07,scratch-unbound 9
 0x0044EF90,pharaoh_event_invasion_called_off,game/events/event_actions.c,game/include/pharaoh/events/event_actions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0044EFA0,pharaoh_event_reason_phrases_load,game/runtime/event_reason_phrases.c,game/include/pharaoh/runtime/event_reason_phrases.h,translated,,skipped,,2026-12-07,unbound: PharaohEventReasonPhraseContext.PharaohEventReasonPhraseTable *table (pointer ...

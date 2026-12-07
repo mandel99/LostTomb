@@ -171,6 +171,12 @@ typedef struct PharaohScenarioEvent {
     uint8_t reserved[13];
 } PharaohScenarioEvent;
 
+/* The native event object 0x00785D70: the count, then 150 records. */
+typedef struct PharaohScenarioEventManager {
+    int32_t count;                      /* 0x00785D70 */
+    PharaohScenarioEvent events[150];   /* 0x00785D74 */
+} PharaohScenarioEventManager;
+
 uint32_t pharaoh_scenario_value_choose(PharaohScenarioValue *value,
     uint32_t incoming_eax, const PharaohRandomGeneratorContext *random);
 uint32_t pharaoh_scenario_event_reset(PharaohScenarioEvent *event,
