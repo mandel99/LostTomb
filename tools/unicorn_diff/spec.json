@@ -1194,5 +1194,6 @@
   "0x004D6AA0": {"bind": ["PharaohTransportCursorGrid"], "memory": {"0x00BCA2C8": [0, 227], "0x00BCA2CC": [0, 227], "0x00BCA2D8": "0x00000000"}},
   "0x004D6B00": {"bind": ["PharaohTransportCursorGrid"], "memory": {"0x00BCA2C8": [0, 227], "0x00BCA2CC": [0, 227], "0x00BCA2D8": "0x00000000"}},
   "0x004F68A0": {"thiscall": true},
-  "0x00536FD0": {"params": {"animations": "0x00F53F10"}, "ranges": {"style": [0, 5]}, "memory": {"0x00F53F10": [5, 8], "0x00F53F14": [5, 8], "0x00F53F18": [5, 8], "0x00F53F1C": [6, 8]}}
+  "0x00536FD0": {"params": {"animations": "0x00F53F10"}, "ranges": {"style": [0, 5]}, "memory": {"0x00F53F10": [5, 8], "0x00F53F14": [5, 8], "0x00F53F18": [5, 8], "0x00F53F1C": [6, 8]}},
+  "0x004D3D00": {"params": {"formations": "0x00BCB9C8", "walkers": "0x00BCD5F8"}, "fill": {"0x00BCBA4C": [50, 0, 1999, 1, 144]}}
 }

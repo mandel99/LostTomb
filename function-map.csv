@@ -2078,7 +2078,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D3C20,pharaoh_game_file_upgrade_obelisk_work_spots,game/scenario/saved_game_upgrades.c,game/include/pharaoh/scenario/saved_game_upgrades.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 65; no-coverage with scratch: 0/0 (30 both fault)
 0x004D3C40,pharaoh_mission_records_reset,game/scenario/mission_records.c,game/include/pharaoh/scenario/mission_records.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 12; DIFF with scratch: mem 31 bytes, first 0x006FDCBC native=ff c=00; 006FDCBC:ff/00 006FDC..."
 0x004D3CC0,pharaoh_walker_save_type_78_sources,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
-0x004D3D00,pharaoh_game_file_rebuild_ship_walker_ids,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x004D3D00,pharaoh_game_file_rebuild_ship_walker_ids,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,20/20,2026-12-07,
 0x004D3D80,pharaoh_game_file_upgrade_event_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D3DA0,pharaoh_monuments_reset_runtime_fields,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x004D3F40,pharaoh_native_record90_clear_byte_004d3f40,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
