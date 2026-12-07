@@ -3,20 +3,24 @@
 
 #include <stdint.h>
 
+/* The native callers pass the whole colour DWORD to 0x0040FA40. */
 typedef void (*PharaohPrimitivePixelWriter)(void *user_data, int32_t x,
-    int32_t y, uint16_t color);
+    int32_t y, int32_t color);
 
 typedef struct PharaohGraphicsPrimitives {
-    int32_t display_width;
-    int32_t screen_height;
-    int32_t clip_x0, clip_x1, clip_y0, clip_y1;
-    int32_t line_error, line_end_x, line_end_y;
-    int32_t line_start_x, line_start_y, line_dx, line_dy;
-    int32_t line_x_direction, line_y_direction;
-    int32_t dash_blink_frame, dash_step, dash_color, dash_base_color;
-    uint16_t *rgb565_pixels;
-    int32_t rgb565_pitch_bytes;
-    PharaohPrimitivePixelWriter write_pixel;
+    int32_t display_width;                       /* 0x00E38D9C */
+    int32_t screen_height;                       /* 0x00E38D98 */
+    /* The clip reset (0x005370D0) reads the screen size globals instead. */
+    int32_t clip_screen_width, clip_screen_height; /* 0x00E38DB0/AC */
+    int32_t clip_x0, clip_x1, clip_y0, clip_y1;  /* 0x00D3B55C/58/54/50 */
+    int32_t line_error, line_end_x, line_end_y;  /* 0x00D3B4BC/C0/C4 */
+    int32_t line_start_x, line_start_y, line_dx, line_dy; /* 0x00D3B4C8/CC/D0/D4 */
+    int32_t line_x_direction, line_y_direction; /* 0x00D3B4D8/DC */
+    int32_t dash_blink_frame;                    /* 0x00E36C84 */
+    int32_t dash_step, dash_color, dash_base_color; /* 0x00D3B4E8/F0/F4 */
+    uint16_t *rgb565_pixels;                     /* value of DWORD 0x00E92E18 */
+    int32_t rgb565_pitch_bytes;                  /* 0x00E38D94 */
+    PharaohPrimitivePixelWriter write_pixel;     /* 0x0040FA40 */
     void *user_data;
 } PharaohGraphicsPrimitives;
 

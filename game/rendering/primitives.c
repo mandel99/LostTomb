@@ -120,7 +120,7 @@ void pharaoh_graphics_draw_pixel_clipped(PharaohGraphicsPrimitives *c,
 {
     if (x >= 0 && x < c->display_width &&
         y >= 0 && y < c->screen_height)
-        c->write_pixel(c->user_data, x, y, (uint16_t)color);
+        c->write_pixel(c->user_data, x, y, color);
 }
 
 void pharaoh_graphics_draw_line(PharaohGraphicsPrimitives *c,
@@ -236,10 +236,10 @@ int32_t pharaoh_graphics_point_in_clip(const PharaohGraphicsPrimitives *c,
 /* Complete C translation of Pharaoh.exe 0x005370D0. */
 void pharaoh_graphics_reset_clip_rectangle(PharaohGraphicsPrimitives *c)
 {
-    c->clip_x1 = c->display_width;
+    c->clip_x1 = c->clip_screen_width;
     c->clip_x0 = 0;
     c->clip_y0 = 0;
-    c->clip_y1 = c->screen_height;
+    c->clip_y1 = c->clip_screen_height;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040FAA0. MOV AX preserves the

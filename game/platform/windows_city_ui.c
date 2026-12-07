@@ -603,8 +603,8 @@ static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWind
     return pharaoh_building_info_program_data_bind(&u->info_program,i,&u->info_borrowed).support==PHARAOH_INFO_PROGRAM_READY;
 }
 
-static void primitive_pixel(void *data,int32_t x,int32_t y,uint16_t color)
-{pharaoh_graphics_set_pixel_raw(data,x,y,color);}
+static void primitive_pixel(void *data,int32_t x,int32_t y,int32_t color)
+{pharaoh_graphics_set_pixel_raw(data,x,y,(uint16_t)color);}
 
 int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     PharaohImageDrawContext *images,const PharaohWindowsCityUiScene *scene,
@@ -647,7 +647,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         u->input_program.collapsed_build[i].enabled=scene->build_menu->sidebar_buttons[1][i].enabled;
     }
     u->graphics=(PharaohGraphicsPrimitives){.display_width=h->graphics.render_width,
-        .screen_height=h->graphics.render_height,.rgb565_pixels=(uint16_t *)(void *)images->surface_pixels,
+        .screen_height=h->graphics.render_height,.clip_screen_width=h->graphics.render_width,
+        .clip_screen_height=h->graphics.render_height,.rgb565_pixels=(uint16_t *)(void *)images->surface_pixels,
         .rgb565_pitch_bytes=images->pitch_bytes,.write_pixel=primitive_pixel,.user_data=&u->graphics};
     _Static_assert(sizeof(PharaohSpriteTagRecord)==8,"native tag stride");
     u->button_draw=(PharaohImageButtonDrawState){
