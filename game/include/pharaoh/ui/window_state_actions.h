@@ -167,13 +167,13 @@ void pharaoh_menu_bar_close(const PharaohMenuBarState *);
 void pharaoh_menu_bar_clear(const PharaohMenuBarState *);
 
 typedef struct PharaohPopupWindowState {
-    uint8_t current_window;   /* E38DDA */
-    uint8_t previous_window;  /* 70570C */
-    int32_t origin_x;         /* E38DA8, left edge of the 640x480 area */
-    int32_t origin_y;         /* E38DA4 */
-    int32_t popup_x;          /* 705718 */
-    int32_t popup_y;          /* 705714 */
-    uint8_t popup_flag;       /* D3B439, 1 after the accept button */
+    uint8_t current_window;   /* 0x00E38DDA */
+    uint8_t previous_window;  /* 0x0070570C */
+    int32_t origin_x;         /* 0x00E38DA8, left edge of the 640x480 area */
+    int32_t origin_y;         /* 0x00E38DA4 */
+    int32_t popup_x;          /* 0x00705718 */
+    int32_t popup_y;          /* 0x00705714 */
+    uint8_t popup_flag;       /* 0x00D3B439, 1 after the accept button */
     union {
         void (*callback)(void);
         void (*context_callback)(const void *);

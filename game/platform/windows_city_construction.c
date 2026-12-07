@@ -276,11 +276,11 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .repair_queue=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_REPAIR_QUEUE,4),
         .health=&m->health,.warnings=&messages->warnings,
         .occupancy=pharaoh_mission_scene_occupancy(scene)};
-    m->undo=(PharaohConstructionUndoContext){.buildings=scene_undo,
+    m->undo=(PharaohConstructionUndoContext){.building_undo=scene_undo,
         .current_tool=cells->tool,.saved_tool=shared->undo_tool,
         .costs=m->costs,
-        .value_bc95f0=shared->undo_cursor,.value_bc9688=(uint32_t *)(void *)shared->undo_ticks,
-        .value_bc968c=(uint32_t *)(void *)shared->undo_ready,.live_images=v->images,.live_terrain=v->terrain,
+        .undo_cursor=shared->undo_cursor,.undo_ticks=(uint32_t *)(void *)shared->undo_ticks,
+        .undo_ready=(uint32_t *)(void *)shared->undo_ready,.live_images=v->images,.live_terrain=v->terrain,
         .saved_images=m->saved_images,.saved_terrain=m->saved_terrain,
         .live_bytes={v->canal_water,v->properties,v->edges,saved->destinations[14]},
         .saved_bytes={m->saved_bytes[0],m->saved_bytes[1],m->saved_bytes[2],m->saved_bytes[3]}};

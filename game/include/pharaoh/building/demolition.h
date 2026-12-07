@@ -23,21 +23,21 @@ _Static_assert(sizeof(PharaohDemolitionState)==32 &&
 typedef struct PharaohDemolitionContext {
     PharaohMapSurfaceContext *surface;
     const PharaohConstructionUndoContext *backup;
-    uint8_t *cleared; /* AE8E7C, also the live surface canal-water grid. */
-    uint32_t *placed_count; /* BC971C. */
-    PharaohDemolitionState *state;
+    uint8_t *cleared; /* 0x00AE8E7C, also the live surface canal-water grid. */
+    uint32_t *placed_count; /* 0x00BC971C */
+    PharaohDemolitionState *state; /* 0x00BC9698 */
     const PharaohBridgeRemovalContext *bridge;
     const PharaohPyramidDemolitionContext *pyramid;
     const PharaohDisplacedPopulationContext *displaced;
-    const uint32_t *current_player;
+    const uint32_t *current_player; /* 0x00EAAC28 */
     PharaohCityWarningContext *warnings;
     PharaohSoundEffectRequestState *sound_state;
     const PharaohDigitalSoundDeviceContext *sound_device;
     PharaohSceneRouting *routing;
     PharaohPopupWindowState *popup;
-    uint8_t (*native_records_7900c0)[196]; /* Only BYTE0 is written here. */
-    uint8_t (*native_records_9783a4)[28]; /* Only BYTE0 is written here. */
-    PharaohFerryQueueRecord *ferry_queues; /* EAaf68, state DWORD0, stride224. */
+    uint8_t (*native_records_7900c0)[196]; /* 0x007900C0, only BYTE0 is written here. */
+    uint8_t (*native_records_9783a4)[28]; /* 0x009783A4, only BYTE0 is written here. */
+    PharaohFerryQueueRecord *ferry_queues; /* 0x00EAAF68, state DWORD0, stride224. */
 } PharaohDemolitionContext;
 
 /* Complete474700/4743F0. Context and backing state must persist until a
