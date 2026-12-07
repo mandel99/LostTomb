@@ -86,6 +86,8 @@ void pharaoh_transport_ship_return_button(
     PharaohBuildingTileResolver resolve_tile, void *resolve_context);
 void pharaoh_top_menu_hover_index(int32_t mouse_x, int32_t mouse_y,
     const int32_t left_edges[3], int32_t *hovered);
+/* Button 0x00D3B198, item count 0x00F53E6C, the current player's first
+   visible row +0x4834 (0x00EA60A4), redraw 0x00E38DCA (0x0040C760). */
 void pharaoh_trade_advisor_scroll(uint32_t button_parameter,
     int32_t item_count, int32_t *first_visible, uint8_t *redraw_requested);
 
