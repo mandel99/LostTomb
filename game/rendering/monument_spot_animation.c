@@ -369,7 +369,7 @@ void pharaoh_royal_tomb_animate_work_spots(
     const PharaohWalkerQueryRecord *walkers, PharaohCrtRandom *random)
 {
     int32_t group;
-    for (group = 0; group < 26; ++group) {
+    for (group = 0; group < 25; ++group) {
         animate_work_spots(groups[group].bindings, 3, scripts, script_count,
             walkers, random);
     }

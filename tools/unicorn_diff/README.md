@@ -179,6 +179,9 @@ behaviour (stubbed) or whole-game state.
   it.
 - `"callees": ["0xADDRESS"]` adds tail-jump targets that the evidence does not
   list as calls (the thunk 0x004CC350 jumps to 0x004CC4C0); they are stubbed.
+- A field comment of bare six-digit data addresses (`/* E38DDA/E38DCA */`,
+  `/* D3B198, note */`) binds like the `0x` form; only addresses past
+  `.text` count, so offsets and code addresses are not read as globals.
 - A `PharaohPercentageScaleStatus` return (the status of a native idiv
   fault) is compared as `void`; a `PharaohPercentageScaleResult` return is
   compared through its `value`, the native EAX (0x004CDE60).

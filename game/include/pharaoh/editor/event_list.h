@@ -2,6 +2,8 @@
 #define PHARAOH_EDITOR_EVENT_LIST_H
 
 #include "pharaoh/events/event_queries.h"
+#include "pharaoh/military/army_update.h"
+#include "pharaoh/walker/record_queries.h"
 
 typedef struct PharaohTextSelection PharaohTextSelection;
 
@@ -23,7 +25,11 @@ typedef struct PharaohEditorEventList {
     uint8_t previous_window;
     uint8_t redraw_requested;
     int32_t button_parameter;
-    bool (*event_referenced)(void *user_data, int32_t event_index);
+    /* An invasion event stays referenced while a formation or a ship walker
+     * of that invasion is alive. */
+    const PharaohArmyFormation *formations;      /* 0x00BCB9C8, 50 records */
+    const PharaohWalkerQueryRecord *walkers;     /* 0x00BCD5F8, 2000 records */
+    /* Status log 0x004CE6E0 of the message 0x005DA174 with no detail. */
     void (*capacity_warning)(void *user_data);
     void *user_data;
 } PharaohEditorEventList;

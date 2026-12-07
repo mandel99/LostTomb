@@ -12,7 +12,10 @@ enum {
     EVENT_DETAIL_WINDOW = 0x18,
     EVENT_LIMITED_CAPACITY = 120,
     EVENT_TYPE_TEXT_GROUP = 156,
-    EVENT_TYPE_COUNT = 30
+    EVENT_TYPE_COUNT = 30,
+    EVENT_FORMATION_COUNT = 50,
+    EVENT_WALKER_COUNT = 2000,
+    EVENT_ENEMY_SHIP_WALKER = 92
 };
 
 static const char empty_event_type_name[] = "";
@@ -126,6 +129,24 @@ bool pharaoh_editor_event_due(const PharaohEditorEventList *list,
         list->current_month == event->month;
 }
 
+/* The native scans formations 1..49 and walkers 1..1999; slot 0 is unused. */
+static bool invasion_referenced(const PharaohEditorEventList *list,
+    int32_t index)
+{
+    for (int32_t id = 1; id < EVENT_FORMATION_COUNT; ++id) {
+        const PharaohArmyFormation *formation = &list->formations[id];
+        if (formation->state == 1u && formation->is_legion == 0u &&
+            formation->herd_kind == 0u &&
+            (int32_t)formation->invasion_id == index) return true;
+    }
+    for (int32_t id = 1; id < EVENT_WALKER_COUNT; ++id) {
+        const PharaohWalkerQueryRecord *walker = &list->walkers[id];
+        if (walker->state != 0u && walker->type == EVENT_ENEMY_SHIP_WALKER &&
+            walker->invasion_event_17c == index) return true;
+    }
+    return false;
+}
+
 /* Complete C translation of Pharaoh.exe 0x00448D10. */
 PharaohScenarioEvent *pharaoh_editor_event_append(
     PharaohEditorEventList *list, bool limited)
@@ -138,7 +159,7 @@ PharaohScenarioEvent *pharaoh_editor_event_append(
             event->is_active == 0u &&
             !pharaoh_editor_event_due(list, event, true) &&
             (event->type != PHARAOH_EVENT_INVASION ||
-             !list->event_referenced(list->user_data, index))) {
+             !invasion_referenced(list, index))) {
             return event;
         }
     }

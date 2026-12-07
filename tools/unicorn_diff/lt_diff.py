@@ -184,6 +184,11 @@ def addresses(comment):
     if run:
         base, stride = int(run.group(1), 16), int(run.group(2), 0)
         return [base + stride * i for i in range(int(run.group(3)))]
+    # A comment of bare six-digit data addresses (/* E38DDA/E38DCA */ or
+    # /* D3B198, note */) names the same globals without the 0x prefix.
+    bare = re.match(r'^\s*([0-9A-F]{6})((?:/[0-9A-F]{2,6})*)\s*(?:,.*)?$', comment)
+    if bare and TEXT_END <= int(bare.group(1), 16) < 0x01400000:
+        comment = '0x00%s%s' % (bare.group(1), bare.group(2))
     for m in re.finditer(r'0x([0-9A-Fa-f]{8})((?:/[0-9A-Fa-f]{2,6}\b)*)', comment):
         full = m.group(1)
         out.append(int(full, 16))
