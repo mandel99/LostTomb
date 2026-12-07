@@ -1,4 +1,12 @@
 {
+  "0x0040C810": {"params": {"menu_action_reset": "0x00E20998", "current_window_id": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
+  "0x0040C890": {"params": {"current_window_id": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
+  "0x0041CCF0": {"params": {"enabled": "0x007027E1"}},
+  "0x0041CFC0": {"params": {"flag_a": "0x00E38DD8", "flag_b": "0x00E38DD7"}},
+  "0x004304C0": {"params": {"projection": "0x0070E40C", "view_x": "0x00D3B4E4", "view_y": "0x00D3B4E0"}, "ranges": {"grid_offset": [0, 51983]}},
+  "0x00406100": {"params": {"first": "0x00784B74", "second": "0x00784B84"}},
+  "0x00406140": {"params": {"first": "0x00784DC4", "second": "0x00784DD0"}},
+  "0x00406170": {"params": {"first": "0x00784BC0", "second": "0x00784BE0"}},
   "0x00433E80": {"params": {"building": "=&(PharaohOverlayBuilding){.house_size = *(volatile uint8_t *)(uintptr_t)((0x007999D8u + 0x108u * $I) + 0x5u), .type = *(volatile int16_t *)(uintptr_t)((0x007999D8u + 0x108u * $I) + 0x10u), .crime_risk = *(volatile int32_t *)(uintptr_t)((0x007999D8u + 0x108u * $I) + 0xE4u)}"}, "ranges": {"building": [1, 3999]}},
   "0x00434400": {"params": {"building": "=&(PharaohOverlayBuilding){.house_size = *(volatile uint8_t *)(uintptr_t)((0x007999D8u + 0x108u * $I) + 0x5u), .type = *(volatile int16_t *)(uintptr_t)((0x007999D8u + 0x108u * $I) + 0x10u), .num_gods = *(volatile uint8_t *)(uintptr_t)((0x007999D8u + 0x108u * $I) + 0x83u)}"}, "fields": {"soil_fertility": "=NULL", "desirability": "=NULL", "terrain": "=NULL", "terrain_building_flag": "=0", "oracle_total": "0x00705C78", "active_building_counts": "0x0070573C"}, "ranges": {"building": [1, 3999]}},
   "0x004339E0": {"fields": {"soil_fertility": "0x00A5D4CC", "desirability": "0x00AC2D4C", "terrain": "0x00AF598C", "terrain_building_flag": "=8", "oracle_total": "=0", "active_building_counts": "=NULL"}, "ranges": {"offset": [0, 51983]}},

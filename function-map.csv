@@ -97,9 +97,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00406070,pharaoh_dropdown_reset_four_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,
 0x00406090,pharaoh_flood_editor_refresh,game/simulation/flood_editor_refresh.c,game/include/pharaoh/simulation/flood_editor_refresh.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x004060E0,pharaoh_dropdown_reset_two_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,
-0x00406100,pharaoh_dropdown_reset_four_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 64 bytes, first 0x00784B74 native=ff c=00; 00784B74:ff/00 00784B75:ff/00 00784B76:f..."
-0x00406140,pharaoh_dropdown_reset_three_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 47 bytes, first 0x00784DC4 native=ff c=00; 00784DC4:ff/00 00784DC5:ff/00 00784DC6:f..."
-0x00406170,pharaoh_dropdown_reset_sixteen_word_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 128 bytes, first 0x00784BC0 native=ff c=02; 00784BC0:ff/02 00784BC1:ff/ed 00784BC2:..."
+0x00406100,pharaoh_dropdown_reset_four_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,30/30,2026-12-07,
+0x00406140,pharaoh_dropdown_reset_three_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,30/30,2026-12-07,
+0x00406170,pharaoh_dropdown_reset_sixteen_word_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,30/30,2026-12-07,
 0x00406190,pharaoh_build_sidebar_hover_update,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,100/100,2026-12-05,
 0x004061E0,pharaoh_minimap_sidebar_click,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,DIFF,58/60,2026-12-06,"the C inlines its same-file minimap hit test 0x0043EF10 (pharaoh_minimap_mouse_grid, an open DIFF of its own) while the native side stubs that callee; the C copy then reads the unbound C minimap state. Every case that returns before the hit test is equal"
 0x00406250,pharaoh_top_menu_hover_index,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-06,"Harness binding: the native reads the three top-info left edges from 0x00F53DC4, 0x00F53DC0 and 0x00F53DBC (descending); the C takes them as one ascending array, which a single pointer cannot bind. The C logic matches the disassembly."
@@ -222,9 +222,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040C6B0,pharaoh_storage_orders_scroll,game/commerce/storage_queries.c,game/include/pharaoh/commerce/storage_queries.h,complete-C,,DIFF,0/60,2026-12-06,"the C takes the scroll cell and counts as parameters; the native reads the selected building (0x00EADD6C) record +0xE0, 0x00D3B198 and 0x00F53E6C - not bindable yet"
 0x0040C760,pharaoh_trade_advisor_scroll,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory read at 0x0040C7A9 addr 0x013438A4 c=None
 0x0040C7D0,pharaoh_menu_toggle_classical_names,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,,,,
-0x0040C810,pharaoh_player_name_choices_close,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,DIFF,0/60,2026-12-06,"mem 5 bytes, first 0x00E20998 native=00 c=01; 00E20998:00/01 00E38DCA:01/04 00E38DDA:36..."
+0x0040C810,pharaoh_player_name_choices_close,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,equal,30/30,2026-12-07,
 0x0040C830,pharaoh_family_choose_name,game/ui/family_menu_actions.c,game/include/pharaoh/ui/family_menu_actions.h,translated,,,,,
-0x0040C890,pharaoh_player_name_choices_open,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,DIFF,0/60,2026-12-06,"mem 4 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DDA:51/04 30000000:00..."
+0x0040C890,pharaoh_player_name_choices_open,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,equal,30/30,2026-12-07,
 0x0040C8A0,pharaoh_editor_open_monuments,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,,,,
 0x0040C8B0,pharaoh_building_requirements_met,game/building/building_requirements.c,game/include/pharaoh/building/building_requirements.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0040C920,pharaoh_editor_select_monument,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,,,,
@@ -422,8 +422,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041C8F0,pharaoh_file_list_scan,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
 0x0041CA10,pharaoh_file_list_sort_with_compare,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,,,,
 0x0041CC80,pharaoh_cheat_ancient_astronauts,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,,,,
-0x0041CCF0,pharaoh_cheat_side_show,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 2 bytes, first 0x007027E1 native=00 c=02; 007027E1:00/02 30000000:00/01"
-0x0041CFC0,pharaoh_cheat_pharaohs_tomb,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,DIFF,0/60,2026-12-06,"mem 4 bytes, first 0x00E38DD7 native=01 c=00; 00E38DD7:01/00 00E38DD8:01/00 30000000:ea..."
+0x0041CCF0,pharaoh_cheat_side_show,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
+0x0041CFC0,pharaoh_cheat_pharaohs_tomb,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
 0x0041CFD0,pharaoh_cheat_treasure_chest,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,,,,
 0x0041D010,pharaoh_cheat_execute,game/ui/cheat_lookup.c,game/include/pharaoh/ui/cheat_lookup.h,translated,,DIFF,2/44 (16 both fault),2026-12-06,ret native=0x79E80000 c=0x0
 0x0041D050,pharaoh_cheat_find,game/ui/cheat_lookup.c,game/include/pharaoh/ui/cheat_lookup.h,translated,,DIFF,3/60,2026-12-06,fault native=None c=Invalid memory read at 0x100044FF addr 0xEE000000
@@ -615,7 +615,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004302B0,pharaoh_city_health_post_disease_messages,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,8/8 (32 both fault),2026-12-05,
 0x004303A0,pharaoh_city_view_set_viewport,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x00430480,pharaoh_city_view_projection_reset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
-0x004304C0,pharaoh_city_view_grid_offset_to_xy_view,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,DIFF,0/60,2026-12-06,"mem 5 bytes, first 0x00D3B4E0 native=00 c=eb; 00D3B4E0:00/eb 00D3B4E1:00/01 00D3B4E2:00..."
+0x004304C0,pharaoh_city_view_grid_offset_to_xy_view,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,30/30,2026-12-07,
 0x00430530,pharaoh_city_view_calculate_lookup,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x00430790,pharaoh_city_view_mouse_to_grid_offset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x00430960,pharaoh_city_view_pixels_to_grid_offset,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,59/59 (1 both fault),2026-12-06,
