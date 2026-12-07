@@ -13,6 +13,10 @@
 #include "pharaoh/ui/panel_frame.h"
 #include "pharaoh/ui/menu_button_frame.h"
 #include "pharaoh/ui/load_save_dialog.h"
+#include "pharaoh/ui/file_menu_draw_live.h"
+#include "pharaoh/ui/text_cursor_live.h"
+#include "pharaoh/runtime/text_input_state.h"
+#include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/ui/campaign_menu.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -889,33 +893,16 @@ static void draw_two_languages(PharaohWindowsStartupHost *host,
     high_score_draw_centered_text(host, text, x, y, width, font, color);
 }
 
-static void draw_name_input_caret(void *user_data, const char *text,
-    int32_t x, int32_t y, int32_t font, int32_t color)
+/* A colour fill of the back buffer: the 16-bit native colour, widened when
+   the surface is 32-bit. */
+static void fill_back_buffer_rect(PharaohWindowsStartupHost *host,
+    RECT *rectangle, int32_t color)
 {
-    PharaohWindowsStartupHost *const host = user_data;
-    PharaohBitmapFont bitmap_font = { 0 };
     LPDIRECTDRAWSURFACE surface =
         (LPDIRECTDRAWSURFACE)host->graphics.back_buffer_surface;
     DDSURFACEDESC description;
     DDBLTFX effects;
-    RECT rectangle;
-
-    /* 0x00537140 alternates 200 ms hidden and 400 ms visible. */
-    if (surface == NULL || GetTickCount() % 600u < 200u ||
-        font < 634 || font > 641) {
-        return;
-    }
-    bitmap_font.images = host->sprite_images;
-    bitmap_font.image_count = host->loaded_libraries->next_image;
-    bitmap_font.first_image = menu_group_image(host, (uint32_t)font);
-    bitmap_font.measure_space = font == 634 ? 4 :
-        (font == 640 || font == 641) ? 10 : 6;
-    bitmap_font.measure_gap = font == 634 || font >= 640 ? 1 : 0;
-    rectangle.left = x + pharaoh_bitmap_text_width(&bitmap_font,
-        (const uint8_t *)text);
-    rectangle.top = y;
-    rectangle.right = rectangle.left + 4;
-    rectangle.bottom = y + 2;
+    if (surface == NULL) return;
     memset(&description, 0, sizeof(description));
     description.dwSize = sizeof(description);
     memset(&effects, 0, sizeof(effects));
@@ -935,8 +922,36 @@ static void draw_name_input_caret(void *user_data, const char *text,
         const uint32_t blue8 = (blue << 3) | (blue >> 2);
         effects.dwFillColor = (red8 << 16) | (green8 << 8) | blue8;
     }
-    (void)surface->lpVtbl->Blt(surface, &rectangle, NULL, NULL,
+    (void)surface->lpVtbl->Blt(surface, rectangle, NULL, NULL,
         DDBLT_COLORFILL | DDBLT_WAIT, &effects);
+}
+
+static void draw_name_input_caret(void *user_data, const char *text,
+    int32_t x, int32_t y, int32_t font, int32_t color)
+{
+    PharaohWindowsStartupHost *const host = user_data;
+    PharaohBitmapFont bitmap_font = { 0 };
+    LPDIRECTDRAWSURFACE surface =
+        (LPDIRECTDRAWSURFACE)host->graphics.back_buffer_surface;
+    RECT rectangle;
+
+    /* 0x00537140 alternates 200 ms hidden and 400 ms visible. */
+    if (surface == NULL || GetTickCount() % 600u < 200u ||
+        font < 634 || font > 641) {
+        return;
+    }
+    bitmap_font.images = host->sprite_images;
+    bitmap_font.image_count = host->loaded_libraries->next_image;
+    bitmap_font.first_image = menu_group_image(host, (uint32_t)font);
+    bitmap_font.measure_space = font == 634 ? 4 :
+        (font == 640 || font == 641) ? 10 : 6;
+    bitmap_font.measure_gap = font == 634 || font >= 640 ? 1 : 0;
+    rectangle.left = x + pharaoh_bitmap_text_width(&bitmap_font,
+        (const uint8_t *)text);
+    rectangle.top = y;
+    rectangle.right = rectangle.left + 4;
+    rectangle.bottom = y + 2;
+    fill_back_buffer_rect(host, &rectangle, color);
 }
 
 static int32_t high_score_draw_number_end(void *user_data, int32_t value,
@@ -1602,93 +1617,195 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
     host->graphics.redraw_requested = 0;
 }
 
+/* ---- Window 13, native 0x00532340 --------------------------------------
+   The canonical owner draws; each leaf it calls is bound to the host here.
+   Its fonts are the live tag cells 0x00F56F8C/B4/9C/94 (tags 635, 640, 637
+   and 636), so a leaf maps the font image back to its tag. */
+typedef struct SavedGameListDraw {
+    PharaohWindowsStartupHost *host;
+    PharaohPanelFrameOperations panel, inner;
+    const PharaohFileList *files;
+    int32_t first_visible, scroll_mode;
+} SavedGameListDraw;
+
+static int32_t font_tag_of_image(const PharaohWindowsStartupHost *host,
+    int32_t image)
+{
+    for (int32_t tag = 634; tag <= 641; ++tag) {
+        if (image != 0 && (int32_t)menu_group_image(host, (uint32_t)tag) == image)
+            return tag;
+    }
+    return 0;
+}
+
+static void saved_list_panel(void *data, int32_t x, int32_t y, int32_t width,
+    int32_t height)
+{
+    const SavedGameListDraw *const d = data;
+    pharaoh_panel_frame_draw(&d->panel, x, y, width, height);
+}
+
+static void saved_list_inner_panel(void *data, int32_t x, int32_t y,
+    int32_t width, int32_t height, int32_t origin_x, int32_t origin_y)
+{
+    const SavedGameListDraw *const d = data;
+    (void)origin_x; (void)origin_y;
+    pharaoh_inner_panel_frame_draw(&d->inner, x, y, width, height);
+}
+
+static void saved_list_centered(void *data, int32_t group, int32_t entry,
+    int32_t x, int32_t y, int32_t width, int32_t font, uint16_t color,
+    int32_t origin_x, int32_t origin_y)
+{
+    const SavedGameListDraw *const d = data;
+    (void)origin_x; (void)origin_y;
+    draw_menu_language(d->host, group, entry, x, y, width,
+        font_tag_of_image(d->host, font), color);
+}
+
+static void saved_list_language(void *data, int32_t group, int32_t entry,
+    int32_t x, int32_t y, int32_t font, uint16_t color, int32_t origin_x,
+    int32_t origin_y)
+{
+    const SavedGameListDraw *const d = data;
+    (void)origin_x; (void)origin_y;
+    (void)high_score_draw_language(d->host, group, entry, x, y,
+        font_tag_of_image(d->host, font), color);
+}
+
+static void saved_list_text(void *data, const char *text, int32_t x,
+    int32_t y, int32_t font, uint16_t color)
+{
+    const SavedGameListDraw *const d = data;
+    high_score_draw_text(d->host, text, x, y,
+        font_tag_of_image(d->host, font), color);
+}
+
+static void saved_list_buttons(void *data, int32_t x, int32_t y,
+    void *buttons, int32_t count)
+{
+    const SavedGameListDraw *const d = data;
+    if (buttons == NULL) return;
+    pharaoh_windows_startup_host_draw_image_buttons(d->host, x, y,
+        (PharaohImageButtonRecord *)buttons, count);
+}
+
+static void saved_list_cursor_reset(void *data)
+{
+    const SavedGameListDraw *const d = data;
+    pharaoh_text_cursor_reset(&d->host->text_input);
+}
+
+/* The 0x0040FA40 pixel write of the primitives the caret uses. */
+static void back_buffer_pixel(void *data, int32_t x, int32_t y, int32_t color)
+{
+    RECT rectangle = { x, y, x + 1, y + 1 };
+    fill_back_buffer_rect(data, &rectangle, color);
+}
+
+/* The caret blink cells 0x00F53FE4/0x00F53FE8 are process globals. Native
+   0x00537140 compares the elapsed time signed (JL), so with a tick sample
+   past 2^31 ms and the zero start cell it stays hidden, as here. */
+static uint32_t caret_last_tick;
+static int32_t caret_visible;
+
+static void saved_list_cursor_draw(void *data, int32_t x, int32_t y,
+    uint16_t color)
+{
+    const SavedGameListDraw *const d = data;
+    PharaohWindowsStartupHost *const host = d->host;
+    PharaohGraphicsPrimitives graphics;
+    uint32_t now;
+    if (host->game_input == NULL) return;
+    now = host->game_input->mouse.current_time;
+    memset(&graphics, 0, sizeof(graphics));
+    graphics.display_width = host->graphics.render_width;
+    graphics.screen_height = host->graphics.render_height;
+    graphics.clip_screen_width = host->graphics.render_width;
+    graphics.clip_screen_height = host->graphics.render_height;
+    graphics.clip_x1 = host->graphics.render_width;
+    graphics.clip_y1 = host->graphics.render_height;
+    graphics.write_pixel = back_buffer_pixel;
+    graphics.user_data = host;
+    const PharaohTextCursorContext cursor = {
+        &graphics, &now, &caret_last_tick, &caret_visible,
+        host->text_input.insert_mode,
+        host->text_input.drawing.anchor_x, host->text_input.drawing.anchor_y,
+        host->text_input.drawing.anchor_advance
+    };
+    pharaoh_text_cursor_draw(&cursor, x, y, color);
+}
+
+/* 0x00532830: the scroll thumb of the 12-row list (15 in the alternate
+   mode 0x006059EC). */
+static void saved_list_finish(void *data)
+{
+    const SavedGameListDraw *const d = data;
+    PharaohWindowsStartupHost *const host = d->host;
+    int32_t thumb_x;
+    int32_t thumb_y;
+    if (pharaoh_file_dialog_scroll_thumb(d->scroll_mode, d->files->count,
+            d->first_visible, &thumb_x, &thumb_y) != 0) {
+        draw_menu_image(host,
+            (int32_t)menu_group_image(host,
+                PHARAOH_IMAGE_GROUP_PANEL_BUTTON) + 39,
+            (host->graphics.render_width - 640) / 2 + thumb_x,
+            (host->graphics.render_height - 480) / 2 + thumb_y);
+    }
+}
+
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
     int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
-    uint8_t *notice_countdown, const char *name_field)
+    uint8_t *notice_countdown, const char *name_field,
+    PharaohImageButtonRecord *buttons, int32_t scroll_mode)
 {
-    enum { VISIBLE_ROWS = 12 };
     const int32_t origin_x = (host->graphics.render_width - 640) / 2;
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
-    const PharaohPanelFrameOperations panel = {
-        host, draw_menu_image,
-        (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_OUTER_PANEL), 0
+    const int32_t screen_height = host->graphics.render_height;
+    const int32_t editor_tool = 0;
+    const uint8_t file_mode = (uint8_t)dialog_mode;
+    uint8_t ui_redraw = 0;
+    uint8_t notice = 0;
+    SavedGameListDraw draw = {
+        host,
+        { host, draw_menu_image,
+          (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_OUTER_PANEL), 0 },
+        { host, draw_menu_image, 0,
+          (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_INNER_PANEL) },
+        files, first_visible, scroll_mode
     };
-    const PharaohPanelFrameOperations inner = {
-        host, draw_menu_image, 0,
-        (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_INNER_PANEL)
+    const int32_t *const offsets = files->offsets;
+    const char *const strings = files->strings;
+    const PharaohFileMenuDrawContext context = {
+        .origin_x = &origin_x, .origin_y = &origin_y,
+        .screen_height = &screen_height, .editor_tool = &editor_tool,
+        .redraw = &ui_redraw,
+        .notice_ticks = notice_countdown != NULL ? notice_countdown : &notice,
+        .file_mode = &file_mode, .file_count = &files->count,
+        .scroll = &first_visible, .file_offsets = &offsets,
+        .file_names = &strings, .highlight = &hovered_row,
+        .normal_font = (const int32_t *)(const void *)
+            &host->sprite_tags[635].image_index,
+        .title_font = (const int32_t *)(const void *)
+            &host->sprite_tags[640].image_index,
+        .selected_font = (const int32_t *)(const void *)
+            &host->sprite_tags[637].image_index,
+        .list_font = (const int32_t *)(const void *)
+            &host->sprite_tags[636].image_index,
+        .user_data = &draw,
+        .panel = saved_list_panel, .inner_panel = saved_list_inner_panel,
+        .centered = saved_list_centered, .language = saved_list_language,
+        .text = saved_list_text, .buttons = saved_list_buttons,
+        .cursor_reset = saved_list_cursor_reset,
+        .cursor_draw = saved_list_cursor_draw, .finish = saved_list_finish,
+        .buttons_a = buttons, .buttons_b = NULL,
+        .input_a = name_field != NULL ? name_field : "", .input_b = ""
     };
-
     /* Native 0x00532340 clears nothing and draws no group 31 background: it
        raises the ui redraw 0x00E38DC9 and starts straight at the outer panel,
        so whatever the previous frame left behind stays visible. */
-    pharaoh_panel_frame_draw(&panel, origin_x + 128, origin_y + 40, 24, 21);
-    pharaoh_inner_panel_frame_draw(&inner, origin_x + 144,
-        origin_y + 80, 20, 2);
-    pharaoh_inner_panel_frame_draw(&inner, origin_x + 144,
-        origin_y + 120, 20, 13);
-    pharaoh_inner_panel_frame_draw(&inner, origin_x + 467,
-        origin_y + 144, 2, 10);
-    /* Native 0x00532340: the title is group 43 at the dialog mode 0x00D3B1C0,
-       except delete, which is entry 6. While the notice byte 0x00D3B1B3 counts
-       down it shows entry 2 in red instead, one frame at a time. */
-    {
-        int32_t entry = dialog_mode == 2 ? 6 : dialog_mode;
-        uint16_t color = 0xffff;
-        if (notice_countdown != NULL && *notice_countdown != 0) {
-            --*notice_countdown;
-            entry = 2;
-            color = 0xf800;
-        }
-        draw_menu_language(host, 43, entry, origin_x + 160, origin_y + 50,
-            304, 640, color);
-    }
-    (void)high_score_draw_language(host, 43, 5, origin_x + 224,
-        origin_y + 342, 635, 0xf800);
-    for (int32_t row = 0; row < VISIBLE_ROWS; ++row) {
-        const int32_t index = first_visible + row;
-        const char *const name = pharaoh_file_list_name(files, index);
-        if (name != NULL) {
-            char display_name[260];
-            char *extension;
-            (void)strncpy_s(display_name, sizeof(display_name), name,
-                _TRUNCATE);
-            extension = strrchr(display_name, '.');
-            if (extension != NULL && _stricmp(extension, ".sav") == 0) {
-                *extension = '\0';
-            }
-            /* Native 0x00532340 highlights the hovered row 0x007056C8,
-               not the selected file. */
-            high_score_draw_text(host, display_name, origin_x + 160,
-                origin_y + 130 + row * 16,
-                row + 1 == hovered_row ? 637 : 635, 0);
-        }
-    }
-    draw_menu_image(host, (int32_t)menu_group_image(host, 365) + 4,
-        origin_x + 344, origin_y + 335);
-    draw_menu_image(host, (int32_t)menu_group_image(host, 365),
-        origin_x + 392, origin_y + 335);
-    draw_menu_image(host, (int32_t)menu_group_image(host, 365) + 8,
-        origin_x + 464, origin_y + 120);
-    draw_menu_image(host, (int32_t)menu_group_image(host, 365) + 12,
-        origin_x + 464, origin_y + 300);
-    /* Native 0x00532340 draws the live name field 0x00E37100 here, after the
-       buttons, not the selected list entry. */
-    if (name_field != NULL) {
-        high_score_draw_text(host, name_field, origin_x + 160,
-            origin_y + 90, 637, 0);
-    }
-    if (files->count > VISIBLE_ROWS) {
-        int32_t thumb_x;
-        int32_t thumb_y;
-        if (pharaoh_file_dialog_scroll_thumb(0, files->count,
-                first_visible, &thumb_x, &thumb_y) != 0) {
-            draw_menu_image(host,
-                (int32_t)menu_group_image(host,
-                    PHARAOH_IMAGE_GROUP_PANEL_BUTTON) + 39,
-                origin_x + thumb_x, origin_y + thumb_y);
-        }
-    }
+    pharaoh_ui_file_list_draw_live(&context);
     host->graphics.redraw_requested = 0;
 }
 

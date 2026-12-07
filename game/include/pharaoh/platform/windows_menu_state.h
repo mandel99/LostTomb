@@ -7,8 +7,31 @@
 #include "pharaoh/ui/menu_system_actions.h"
 #include "pharaoh/ui/settings_actions.h"
 #include "pharaoh/ui/city_message_queue.h"
+#include "pharaoh/scenario/mission_records.h"
 
 struct PharaohWindowsStartupHost;
+
+/* The live cells File row 0 (restart, 0x004023A0) reads and clears, bound
+   by their owners: the loaded scene and its runtime (countdowns, tool,
+   overlays, replay byte, mission records) and the city UI (0x00BC9694 and
+   the editor flag 0x00605A3C). A NULL cell is not written. */
+typedef struct PharaohWindowsMenuRestartCells {
+    int32_t *sweep_countdown;       /* 0x0078D7B0 */
+    int32_t *frog_plague_countdown; /* 0x0078D7A8 */
+    int32_t *pyramid_countdown;     /* 0x0078D7A4 */
+    int32_t *hail_countdown;        /* 0x0078D7A0 */
+    int32_t *construction_tool;     /* 0x006059E8 */
+    int32_t *building_tool_pending; /* 0x00BC9694 */
+    int32_t *city_overlay;          /* 0x00E94E0C */
+    int32_t *previous_city_overlay; /* 0x00E94E10 */
+    const uint8_t *entry_mode;      /* 0x007027B4 */
+    const int32_t *editor_mode;     /* 0x00605A3C */
+    PharaohMissionRecordsState *mission_records; /* 0x004D3C40 target */
+    /* 0x00516BB0 and 0x00516990, the front-end owners of entry mode 1. */
+    void (*open_player_selection)(void *user_data);
+    void (*open_selected_player_menu)(void *user_data);
+    void *front_end_user;
+} PharaohWindowsMenuRestartCells;
 
 /* Text-entry words that the native menu rows own at runtime. The caller
    passes addresses inside its mutable row tables; a NULL entry is not bound. */
@@ -50,6 +73,7 @@ typedef struct PharaohWindowsMenuState {
     void (*mission_replay)(void *user_data);
     void *mission_replay_user;
     const PharaohCityMessageQueueContext *messages;
+    PharaohWindowsMenuRestartCells restart_cells;
 } PharaohWindowsMenuState;
 
 /* Binds the stable owners: the settings file, the saved defaults, the sound

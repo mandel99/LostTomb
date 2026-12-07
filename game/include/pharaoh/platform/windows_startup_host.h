@@ -309,12 +309,15 @@ struct PharaohRichTextOperations;
 void pharaoh_windows_startup_host_rich_text_operations(PharaohWindowsStartupHost *host,
     struct PharaohRichTextState *rich,struct PharaohRichTextOperations *operations);
 
-/* dialog_mode is the native 0x00D3B1C0 cell (0 save, 1 load, 2 delete) and
-   notice_countdown the 0x00D3B1B3 byte the draw decrements. */
+/* Native 0x00532340 (window 13). dialog_mode is the native 0x00D3B1C0 cell
+   (0 save, 1 load, 2 delete), notice_countdown the 0x00D3B1B3 byte the draw
+   decrements, name_field 0x00E37100, buttons the table 0x005C79F0 and
+   scroll_mode 0x006059EC. */
 void pharaoh_windows_startup_host_draw_saved_game_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
     int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
-    uint8_t *notice_countdown, const char *name_field);
+    uint8_t *notice_countdown, const char *name_field,
+    PharaohImageButtonRecord *buttons, int32_t scroll_mode);
 int32_t pharaoh_windows_startup_host_draw_message_box(
     PharaohWindowsStartupHost *host, PharaohMessageBoxState *state,
     const char *title, const char *body, uint32_t type);

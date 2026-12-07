@@ -11,6 +11,7 @@
 #include "pharaoh/platform/windows_advisors.h"
 #include <mmsystem.h>
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/scenario/mission_scene_program.h"
 #include "pharaoh/scenario/campaign_continue.h"
 #include "pharaoh/core/pk_explode_data.h"
@@ -961,6 +962,21 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     }
     pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
     pharaoh_windows_city_ui_bind_city_render(h,runtime_render_city,r);
+    {
+        /* File row 0 (0x004023A0) clears these scene cells and reads 0x007027B4. */
+        PharaohWindowsMenuRestartCells *const cells=pharaoh_windows_city_ui_restart_cells(h);
+        if(cells!=NULL) {
+            cells->sweep_countdown=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN,4);
+            cells->frog_plague_countdown=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_SECOND,4);
+            cells->pyramid_countdown=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_PYRAMID_COUNTDOWN,4);
+            cells->hail_countdown=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_THIRD,4);
+            cells->construction_tool=&r->construction_tool;
+            cells->city_overlay=pharaoh_mission_scene_current_overlay(r->scene);
+            cells->previous_city_overlay=pharaoh_mission_scene_previous_overlay(r->scene);
+            cells->entry_mode=saved->view.game_is_replay;
+            cells->mission_records=(PharaohMissionRecordsState *)(void *)&saved->mission_records;
+        }
+    }
     if(pharaoh_windows_advisors_owns_window(entry_window)) {
         /* Native window 7 and its labor priority popup 0x2A: advisor background, foreground and input only. */
         h->graphics.redraw_requested=redraw_at_entry;

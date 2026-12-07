@@ -147,6 +147,12 @@ void pharaoh_windows_city_ui_bind_file_dialog_hook(struct PharaohWindowsStartupH
 void pharaoh_windows_city_ui_bind_replay_hook(struct PharaohWindowsStartupHost *host,
     void (*mission_replay)(void *user_data),void *user_data);
 /* Live leaves for the window 5 controls 0x004C7340: the UI redraw byte
+/* File row 0 (0x004023A0): the cells and front-end owners restart uses. The
+   scene's cells come from the runtime; the city UI binds its own (0x00BC9694
+   and the editor flag) each frame. NULL without a city UI. */
+struct PharaohWindowsMenuRestartCells;
+struct PharaohWindowsMenuRestartCells *pharaoh_windows_city_ui_restart_cells(
+    struct PharaohWindowsStartupHost *host);
    0x00E38DC9, the shared image-button draw state and a font by native id. */
 uint8_t *pharaoh_windows_city_ui_redraw_cell(struct PharaohWindowsStartupHost *host);
 /* 0x007056B8, the hovered image-button id of the live city tooltip. NULL

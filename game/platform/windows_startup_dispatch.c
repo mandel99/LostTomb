@@ -10,6 +10,7 @@
 #include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/runtime/file_exists_media_fallback.h"
 #include "pharaoh/ui/file_dialog_confirm.h"
@@ -742,6 +743,36 @@ static void replay_load_custom_map(void *user_data, const char *filename,
    calling 0x00402720, and the two scroll arrows calling 0x00402980. The
    confirm is also reached when the name field reports Return, which is what
    0x004D8310 does with the shared 0x00E20998 cell. */
+/* Pharaoh.exe 0x005C79F0, the four 0x24-byte records of window 13. */
+static const uint32_t native_file_dialog_buttons[36] = {
+    0x014f0158,0x00220022,0x016d0004,0x00000004,0x00402720,0x0051f780,0x00000001,0x00000000,0x00000000,
+    0x014f0188,0x00220022,0x016d0004,0x00000000,0x00402720,0x0051f780,0x00000001,0x00000001,0x00000000,
+    0x007801d0,0x00220022,0x016d0004,0x00000008,0x00402980,0x0051f780,0x00000001,0x00000000,0x00000000,
+    0x012c01d0,0x00220022,0x016d0004,0x0000000c,0x00402980,0x0051f780,0x00000001,0x00000001,0x00000000,
+};
+
+static void file_dialog_confirm(PharaohWindowsStartupDispatch *dispatch,
+    int32_t parameter);
+
+/* The callbacks of 0x005C79F0 with the record parameter 0x00D3B198; the right
+   callback 0x0051F780 is the empty native RET. */
+static void file_dialog_button_action(void *user_data, uint32_t action)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const int32_t parameter =
+        (int32_t)dispatch->file_dialog_button_input.primary_parameter;
+    dispatch->host->button_parameter = parameter;
+    if (action == UINT32_C(0x00402720)) {
+        file_dialog_confirm(dispatch, parameter);
+    } else if (action == UINT32_C(0x00402980) &&
+        pharaoh_load_dialog_scroll(parameter,
+            dispatch->saved_game_files.count,
+            &dispatch->saved_game_first_visible,
+            &dispatch->saved_game_error_countdown) != 0) {
+        dispatch->host->graphics.redraw_requested = 1;
+    }
+}
+
 static void confirm_remove_extension(void *user_data, char *name)
 {
     (void)user_data;
@@ -1053,6 +1084,17 @@ static void open_main_menu_hook(void *user_data)
     open_selected_player_menu(user_data);
 }
 
+/* File row 0 (0x004023A0) in entry mode 1 opens 0x00516BB0 and 0x00516990. */
+static void bind_restart_hooks(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohWindowsMenuRestartCells *const cells =
+        pharaoh_windows_city_ui_restart_cells(dispatch->host);
+    if (cells == NULL) return;
+    cells->open_player_selection = front_menu_open_player_selection;
+    cells->open_selected_player_menu = open_main_menu_hook;
+    cells->front_end_user = dispatch;
+}
+
 int32_t pharaoh_windows_startup_dispatch_bind(
     PharaohWindowsStartupDispatch *dispatch, PharaohWindowsStartupHost *host)
 {
@@ -1072,6 +1114,15 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     pharaoh_text_input_field_initialize(&host->text_input, 2,
         (char *)(void *)dispatch->file_dialog_name, 32, 280, 1,
         host->sprite_tags[634].image_index);
+    /* Startup 0x004149D0 puts text 9/6 into the name field 0x00E37100 and
+       the last saved name 0x00E370BC; the host loaded it before this bind
+       into its startup copies, so the dialog cells take it over here.
+       0x00402450/40/630 then copy 0x00E370BC into the field. */
+    (void)strncpy_s((char *)(void *)dispatch->file_dialog_name,
+        sizeof(dispatch->file_dialog_name), host->default_name_2, _TRUNCATE);
+    (void)strncpy_s(dispatch->file_dialog_last_name,
+        sizeof(dispatch->file_dialog_last_name), host->default_name_3,
+        _TRUNCATE);
     pharaoh_file_list_initialize(&dispatch->player_profile_files);
     pharaoh_file_list_initialize(&dispatch->saved_game_files);
     /* One cell per native global of the saved-game dialog: the list 6057C8,
@@ -1098,6 +1149,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->load_save.load_name = dispatch->file_dialog_name;
     dispatch->load_save.alternate_name = dispatch->file_dialog_alternate_name;
     dispatch->load_save.default_name = dispatch->file_dialog_last_name;
+    _Static_assert(sizeof(dispatch->file_dialog_buttons) ==
+        sizeof(native_file_dialog_buttons), "native 0x24-byte records");
+    memcpy(dispatch->file_dialog_buttons, native_file_dialog_buttons,
+        sizeof(dispatch->file_dialog_buttons));
     dispatch->load_save.selector = &dispatch->file_selector;
     dispatch->load_save.text_input = &host->text_input;
     dispatch->player_selection.profiles = &dispatch->player_profile_files;
@@ -1389,6 +1444,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             open_file_dialog_hook, dispatch);
         pharaoh_windows_city_ui_bind_replay_hook(dispatch->host,
             mission_replay_hook, dispatch);
+        bind_restart_hooks(dispatch);
         if(pharaoh_windows_mission_runtime_game_frame(dispatch->mission_runtime,
             dispatch->input.mouse_x,dispatch->input.mouse_y,
             dispatch->game_input.mouse.left_button_pressed,dispatch->game_input.mouse.right_button_pressed)!=0) {
@@ -1422,6 +1478,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 open_file_dialog_hook, dispatch);
             pharaoh_windows_city_ui_bind_replay_hook(dispatch->host,
                 mission_replay_hook, dispatch);
+            bind_restart_hooks(dispatch);
             pharaoh_windows_mission_runtime_briefing(dispatch->mission_runtime,
                 dispatch->input.mouse_x, dispatch->input.mouse_y,
                 dispatch->left_press_window == WindowMissionBriefing ? dispatch->left_pressed_this_frame : 0,
@@ -1569,18 +1626,20 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             origin_x, origin_y, saved_game_row_rects, 12,
             dispatch->input.mouse_x, dispatch->input.mouse_y, &focus_state);
 
-        /* 0x007056C8 is the hovered row the draw highlights, so a new hover
-           redraws just as a requested repaint does. */
-        if (focused != dispatch->file_dialog_focus_7056c8 ||
-            dispatch->host->graphics.redraw_requested != 0) {
-            dispatch->file_dialog_focus_7056c8 = focused;
-            pharaoh_windows_startup_host_draw_saved_game_list(dispatch->host,
-                &dispatch->saved_game_files,
-                dispatch->saved_game_first_visible, focused,
-                (int32_t)dispatch->file_dialog_mode,
-                &dispatch->saved_game_error_countdown,
-                (const char *)(const void *)dispatch->file_dialog_name);
-        }
+        int32_t buttons_handled = 0;
+
+        /* 0x00532340 is the window's foreground, drawn every frame like the
+           native one, which also blinks the caret 0x00537140; 0x007056C8 is
+           the hovered row it highlights. */
+        dispatch->file_dialog_focus_7056c8 = focused;
+        pharaoh_windows_startup_host_draw_saved_game_list(dispatch->host,
+            &dispatch->saved_game_files,
+            dispatch->saved_game_first_visible, focused,
+            (int32_t)dispatch->file_dialog_mode,
+            &dispatch->saved_game_error_countdown,
+            (const char *)(const void *)dispatch->file_dialog_name,
+            dispatch->file_dialog_buttons,
+            (int32_t)dispatch->saved_game_slot_6059ec);
         if (dispatch->input.mouse_right_went_up != 0 &&
             dispatch->right_press_window == WindowFileDialog) {
             dispatch->refresh.current_window_id =
@@ -1588,45 +1647,34 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->current_window_id =
                 dispatch->refresh.current_window_id;
             dispatch->host->graphics.redraw_requested = 1;
-        } else if (dispatch->left_pressed_this_frame != 0 &&
+        } else if (focused > 0 && dispatch->left_pressed_this_frame != 0 &&
             dispatch->left_press_window == WindowFileDialog) {
-            if (focused > 0) {
-                /* The row callback 0x00402A80 copies the name into the field
-                   0x00E37100 and puts the caret at its end, which is what the
-                   OK 0x00402720 then reads. */
-                dispatch->host->button_parameter = focused - 1;
-                pharaoh_load_save_select_row(&dispatch->load_save);
+            /* The row callback 0x00402A80 copies the name into the field
+               0x00E37100 and puts the caret at its end, which is what the
+               OK 0x00402720 then reads. */
+            dispatch->host->button_parameter = focused - 1;
+            pharaoh_load_save_select_row(&dispatch->load_save);
+            dispatch->host->graphics.redraw_requested = 1;
+        } else {
+            /* 0x00425990 over the table 0x005C79F0: hover, the pressed
+               image and the callbacks 0x00402720 (cancel/accept) and
+               0x00402980 (up/down). The trigger after the table is the first
+               record of 0x005C7A80, 4. */
+            PharaohImageButtonInputState *const input =
+                &dispatch->file_dialog_button_input;
+            input->cursor_x = dispatch->input.mouse_x;
+            input->cursor_y = dispatch->input.mouse_y;
+            input->left_pressed = (uint8_t)(dispatch->left_pressed_this_frame != 0 &&
+                dispatch->left_press_window == WindowFileDialog);
+            input->right_pressed = 0;
+            input->left_down = (uint8_t)(dispatch->left_press_active != 0);
+            input->user_data = dispatch;
+            input->dispatch = file_dialog_button_action;
+            buttons_handled = pharaoh_image_buttons_handle_mouse(origin_x,
+                origin_y, dispatch->file_dialog_buttons, 4, 4, input);
+            if (input->redraw_requested != 0) {
+                input->redraw_requested = 0;
                 dispatch->host->graphics.redraw_requested = 1;
-            } else if (dispatch->input.mouse_x >= origin_x + 464 &&
-                dispatch->input.mouse_x < origin_x + 498 &&
-                dispatch->saved_game_files.count > 12) {
-                if (dispatch->input.mouse_y >= origin_y + 120 &&
-                    dispatch->input.mouse_y < origin_y + 154 &&
-                    pharaoh_load_dialog_scroll(0,
-                        dispatch->saved_game_files.count,
-                        &dispatch->saved_game_first_visible,
-                        &dispatch->saved_game_error_countdown) != 0) {
-                    dispatch->host->graphics.redraw_requested = 1;
-                } else if (dispatch->input.mouse_y >= origin_y + 300 &&
-                    dispatch->input.mouse_y < origin_y + 334 &&
-                    pharaoh_load_dialog_scroll(1,
-                        dispatch->saved_game_files.count,
-                        &dispatch->saved_game_first_visible,
-                        &dispatch->saved_game_error_countdown) != 0) {
-                    dispatch->host->graphics.redraw_requested = 1;
-                }
-            } else if (dispatch->input.mouse_y >= origin_y + 335 &&
-                dispatch->input.mouse_y < origin_y + 369 &&
-                dispatch->input.mouse_x >= origin_x + 344 &&
-                dispatch->input.mouse_x < origin_x + 378) {
-                /* 0x005C79F0 record 0: cancel, parameter 0. */
-                file_dialog_confirm(dispatch, 0);
-            } else if (dispatch->input.mouse_y >= origin_y + 335 &&
-                dispatch->input.mouse_y < origin_y + 369 &&
-                dispatch->input.mouse_x >= origin_x + 392 &&
-                dispatch->input.mouse_x < origin_x + 426) {
-                /* 0x005C79F0 record 1: accept, parameter 1. */
-                file_dialog_confirm(dispatch, 1);
             }
         }
         /* 0x004D8310 also confirms when the name field reports Return on the
@@ -1635,7 +1683,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             *dispatch->host->text_input.return_pressed = 0;
             file_dialog_confirm(dispatch, 1);
         }
-        if (dispatch->left_press_window == WindowFileDialog &&
+        if (buttons_handled == 0 &&
+            dispatch->left_press_window == WindowFileDialog &&
             pharaoh_load_dialog_drag_scrollbar(
                 dispatch->left_press_active, dispatch->input.mouse_x,
                 dispatch->input.mouse_y, origin_x, origin_y,

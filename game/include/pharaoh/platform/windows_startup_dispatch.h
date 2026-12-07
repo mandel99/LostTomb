@@ -12,6 +12,7 @@
 #include "pharaoh/ui/briefing.h"
 #include "pharaoh/runtime/file_list.h"
 #include "pharaoh/ui/load_save_actions.h"
+#include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
 typedef struct PharaohWindowsStartupDispatch {
@@ -47,6 +48,10 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohFileSelectorState file_selector;
     PharaohLoadSaveActionsState load_save;
     int32_t saved_game_count;                 /* 0x006059F8 */
+    /* Window 13's image buttons 0x005C79F0 (cancel, accept, up, down) and
+       the input cells 0x00425990 uses with them. */
+    PharaohImageButtonRecord file_dialog_buttons[4];
+    PharaohImageButtonInputState file_dialog_button_input;
     uint32_t saved_game_slot_6059ec;          /* 0x006059EC */
     uint32_t saved_game_slot_e36efc;          /* 0x00E36EFC */
     uint32_t file_dialog_tool_fallback;       /* stands in for 0x006059E8 out of game */

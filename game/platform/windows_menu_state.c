@@ -90,15 +90,69 @@ static void show_help(void *user_data, int32_t id, int32_t arg2, int32_t arg3)
     state->host->graphics.redraw_requested = 1;
 }
 
+/* 0x004023A0 clears its cells before it opens a window; the owners hold
+   them, so the cleared values are written to each bound cell first. */
+static void store_cell(int32_t *cell, uint32_t value)
+{
+    if (cell != NULL) *cell = (int32_t)value;
+}
+
+static void flush_restart_cells(PharaohWindowsMenuState *state)
+{
+    const PharaohWindowsMenuRestartCells *const cells = &state->restart_cells;
+    const PharaohMenuRestartSlots *const slots = &state->menu.restart;
+    store_cell(cells->sweep_countdown, slots->sweep_countdown);
+    store_cell(cells->frog_plague_countdown, slots->frog_plague_countdown);
+    store_cell(cells->pyramid_countdown, slots->pyramid_countdown);
+    store_cell(cells->hail_countdown, slots->hail_countdown);
+    store_cell(cells->construction_tool, slots->construction_tool);
+    store_cell(cells->building_tool_pending, slots->building_tool_pending);
+    store_cell(cells->city_overlay, slots->city_overlay);
+    store_cell(cells->previous_city_overlay, slots->previous_city_overlay);
+}
+
 /* Restart opens the main menu through the dispatch hook. The hook changes the live
    window, so the settings window is refreshed to keep sync_out from undoing it. */
 static void show_main_menu_hook(void *user_data)
 {
     PharaohWindowsMenuState *const state = user_data;
     PharaohWindowsStartupHost *const host = state->host;
+    flush_restart_cells(state);
     if (host->open_main_menu == NULL) return;
     host->open_main_menu(host->open_main_menu_user);
     state->settings.current_window = host->current_window_id;
+    /* 0x004CB6A0 raises the window redraw 0x00E38DCA; sync_out keeps it. */
+    state->settings.redraw_requested = 1;
+}
+
+/* Entry mode 1 (a campaign game): 0x00516BB0, then 0x00516990. */
+static void open_player_selection_hook(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const PharaohWindowsMenuRestartCells *const cells = &state->restart_cells;
+    flush_restart_cells(state);
+    if (cells->open_player_selection == NULL) return;
+    cells->open_player_selection(cells->front_end_user);
+    state->settings.current_window = state->host->current_window_id;
+    state->settings.redraw_requested = 1;
+}
+
+static void open_selected_player_menu_hook(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const PharaohWindowsMenuRestartCells *const cells = &state->restart_cells;
+    if (cells->open_selected_player_menu == NULL) return;
+    cells->open_selected_player_menu(cells->front_end_user);
+    state->settings.current_window = state->host->current_window_id;
+    state->settings.redraw_requested = 1;
+}
+
+/* 0x004D3C40 over the loaded scene's records. */
+static void reset_mission_records_hook(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    if (state->restart_cells.mission_records != NULL)
+        pharaoh_mission_records_reset(state->restart_cells.mission_records);
 }
 
 #define SETTINGS_ACTION(name, owner) \
@@ -123,7 +177,23 @@ static void show_main_menu_hook(void *user_data)
         report_row(state, #owner, before); \
     }
 
-MENU_ACTION(invoke_restart, pharaoh_menu_restart)
+/* File row 0, 0x004023A0: the editor flag 0x00605A3C and the entry mode
+   0x007027B4 are read from their live cells, and the cleared cells are
+   written back to their owners. */
+static void invoke_restart(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const PharaohWindowsMenuRestartCells *const cells = &state->restart_cells;
+    const uint8_t before = *state->current_window;
+    sync_in(state);
+    state->menu.editor_mode = cells->editor_mode != NULL ?
+        (uint32_t)*cells->editor_mode : 0u;
+    state->menu.entry_mode = cells->entry_mode != NULL ? *cells->entry_mode : 0u;
+    pharaoh_menu_restart(&state->menu);
+    flush_restart_cells(state);
+    sync_out(state);
+    report_row(state, "pharaoh_menu_restart", before);
+}
 MENU_ACTION(invoke_request_escape, pharaoh_menu_request_escape)
 MENU_ACTION(invoke_cycle_tooltips, pharaoh_menu_cycle_tooltips)
 MENU_ACTION(invoke_toggle_warnings, pharaoh_menu_toggle_warnings)
@@ -300,6 +370,9 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     state->menu.user_data = state;
     state->menu.show_help = show_help;
     state->menu.show_main_menu_window = show_main_menu_hook;
+    state->menu.open_player_selection = open_player_selection_hook;
+    state->menu.open_selected_player_menu = open_selected_player_menu_hook;
+    state->menu.reset_mission_records = reset_mission_records_hook;
     state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
 }
 

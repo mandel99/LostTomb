@@ -626,6 +626,9 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .font_title=(const int32_t *)(const void *)&h->sprite_tags[640].image_index,
         .font_normal=(const int32_t *)(const void *)&h->sprite_tags[635].image_index,
         .font_highlight=(const int32_t *)(const void *)&h->sprite_tags[638].image_index,
+    /* 0x004023A0 reads the editor flag 0x00605A3C and clears 0x00BC9694. */
+    u->menu_state.restart_cells.editor_mode=editor;
+    u->menu_state.restart_cells.building_tool_pending=&u->command_b;
         .fullscreen=&h->settings.fullscreen,
         .game_option_flags=&u->menu_state.settings.option_flags,
         .game_speed=&h->settings.game_speed,.scroll_speed=&h->settings.scroll_speed,
@@ -1841,6 +1844,11 @@ void pharaoh_windows_city_ui_two_button_focus(PharaohWindowsStartupHost *h,const
     const PharaohLiveTwoButtonFocus c={focus,previous_focus,panel_x,panel_y,
         &h->graphics.ui_origin_x,&h->graphics.ui_origin_y,&u->info_layout};
     pharaoh_ui_two_button_focus_refresh(&c);
+}
+PharaohWindowsMenuRestartCells *pharaoh_windows_city_ui_restart_cells(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    return u!=NULL?&u->menu_state.restart_cells:NULL;
 }
 int32_t pharaoh_windows_city_ui_generic_focus(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
     PharaohGenericButton *buttons,int32_t count,uint8_t window_key)
