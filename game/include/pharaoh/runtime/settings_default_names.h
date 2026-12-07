@@ -4,10 +4,10 @@
 #include "pharaoh/runtime/text_loading.h"
 
 typedef struct PharaohSettingsDefaultNameDestinations {
-    char *group_9_entry_5;
-    char *group_9_entry_6_first_copy;
-    char *group_9_entry_6_second_copy;
-    char *group_9_entry_7;
+    char *group_9_entry_5; /* 0x00E38E74 */
+    char *group_9_entry_6_first_copy; /* 0x00E37100 */
+    char *group_9_entry_6_second_copy; /* 0x00E370BC */
+    char *group_9_entry_7; /* 0x00E37078 */
 } PharaohSettingsDefaultNameDestinations;
 
 void pharaoh_settings_load_default_names(

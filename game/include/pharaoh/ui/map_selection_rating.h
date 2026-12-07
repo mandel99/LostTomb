@@ -16,13 +16,13 @@ _Static_assert(offsetof(PharaohMapSelectionRatingEvent, kind) == 2 &&
 
 typedef struct PharaohMapSelectionRatingInput {
     /* Native WORD/DWORD fields at 0x784C24, 0x784C28, 0x784C2C, 0x784C30. */
-    int32_t rating_terms[4];
-    int32_t population_rating_enabled;
-    int32_t population;
-    int32_t invasion_count;
-    const PharaohMapSelectionRatingEvent *events;
-    int32_t event_count;
-    const int16_t *god_settings;
+    int32_t rating_terms[4];                      /* 0x00784C24 */
+    int32_t population_rating_enabled;            /* 0x00784C58 */
+    int32_t population;                           /* 0x00784C5C */
+    int32_t invasion_count; /* the result of 0x0041E3B0 */
+    const PharaohMapSelectionRatingEvent *events; /* 0x00785D74 */
+    int32_t event_count;                          /* 0x00785D70 */
+    const int16_t *god_settings;                  /* 0x007848E2 */
 } PharaohMapSelectionRatingInput;
 
 /* Native 0x0041E470. */
