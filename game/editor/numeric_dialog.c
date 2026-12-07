@@ -117,7 +117,7 @@ void pharaoh_editor_numeric_confirm(PharaohEditorNumericDialog *dialog)
         dialog->completion(dialog->completion_data);
         dialog->completion = 0;
     }
-    dialog->current_window = dialog->return_window;
+    dialog->current_window = (uint8_t)dialog->return_window;
     dialog->redraw_requested = REDRAW_ALL;
 }
 
@@ -125,5 +125,5 @@ void pharaoh_editor_numeric_confirm(PharaohEditorNumericDialog *dialog)
 void pharaoh_editor_numeric_cancel(PharaohEditorNumericDialog *dialog)
 {
     dialog->redraw_requested = REDRAW_ALL;
-    dialog->current_window = dialog->return_window;
+    dialog->current_window = (uint8_t)dialog->return_window;
 }

@@ -386,6 +386,13 @@ class Generator:
                         self.loads.append(('%s.%s' % (copy, path), t or 'int32_t', int(at, 16)))
                     inits.append('.%s = &%s' % (over.group(1), copy))
                     continue
+                if value.startswith('*'):
+                    # spec "fields": "*0xADDR" - the member holds the value of a
+                    # native global (a pointer the native keeps there): it is
+                    # loaded at call time and a changed value is stored back.
+                    mt = re.match(r'^(.*?)\b%s\s*$' % re.escape(over.group(1)), decl)
+                    self._pending.append((over.group(1), mt.group(1).strip(), int(value[1:], 16)))
+                    continue
                 if value.startswith('@'):
                     # spec "fields": "@EXPR" assigns a C expression at call
                     # time, after the case state (a record pointer selected
@@ -808,7 +815,7 @@ def prepare(args):
         scalar = [(i, lv, t, a) for i, (lv, t, a) in enumerate(g.loads) if t != '&' and t[0] != '=']
         saves = ''.join('%s lt_o%d = %s; ' % (t, i, lv) for i, lv, t, a in scalar)
         aliases.extend('(const void *)&%s, (const void *)(uintptr_t)0x%08X' % (lv, a) for i, lv, t, a in scalar)
-        stores = ''.join('if (%s != lt_o%d) *(volatile %s *)(uintptr_t)0x%08X = %s; ' % (lv, i, t, a, lv)
+        stores = ''.join('if (%s != lt_o%d) *(%s volatile *)(uintptr_t)0x%08X = %s; ' % (lv, i, t, a, lv)
                          for i, lv, t, a in scalar)
         if stores:
             body = ('%s; %sreturn 0;' % (call, stores)) if width == 0 else \
@@ -817,7 +824,7 @@ def prepare(args):
             body = (call + '; return 0;') if width == 0 else 'return (uint32_t)%s;' % call
         body = ''.join(('%s = (void *)(uintptr_t)0x%08X; ' % (lv, a)) if t == '&' else
                        ('%s = %s; ' % (lv, t[1:])) if t[0] == '=' else
-                       '%s = *(const %s *)(uintptr_t)0x%08X; ' % (lv, t, a)
+                       '%s = *(%s const *)(uintptr_t)0x%08X; ' % (lv, t, a)
                        for lv, t, a in g.loads) + saves + body
         shims.append('/* %s %s */\n%s\n__declspec(dllexport) uint32_t __cdecl lt_shim_%08X(const uint32_t *a)\n{\n    (void)a;\n    %s\n}\n'
                      % (record['address'], name, '\n'.join(g.statics), addr, body))

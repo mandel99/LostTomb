@@ -179,6 +179,9 @@ behaviour (stubbed) or whole-game state.
   it.
 - `"callees": ["0xADDRESS"]` adds tail-jump targets that the evidence does not
   list as calls (the thunk 0x004CC350 jumps to 0x004CC4C0); they are stubbed.
+- A `"fields"` value `"*0xADDR"` makes a member hold the value stored at a
+  native global (the target pointers and completion of the numeric dialog
+  0x00403790): it is loaded at call time and stored back when changed.
 - `"native_unused": [i]` inserts native stack words the native never reads
   before the C parameters that follow them (the dead second argument of
   the market list search 0x00455CA0).

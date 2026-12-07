@@ -18,31 +18,34 @@ enum PharaohEditorNumericMode {
 typedef void (*PharaohEditorNumericCompletion)(void *user_data);
 
 typedef struct PharaohEditorNumericMapInfo {
-    int32_t map_id;
-    int32_t camera_x;
-    int32_t camera_y;
+    int32_t map_id;                          /* 0x00BCA2B8 */
+    int32_t camera_x;                        /* 0x00BCA2BC */
+    int32_t camera_y;                        /* 0x00BCA2C0 */
 } PharaohEditorNumericMapInfo;
 
+/* Native dialog globals. The target pointers and the completion are the
+   values stored at 0x00605964/60/5C and 0x00605A4C; the native stores the
+   return window as a DWORD and reads its low BYTE. */
 typedef struct PharaohEditorNumericDialog {
-    int32_t x;
-    int32_t y;
-    int32_t width;
-    int32_t mode;
+    int32_t x;                               /* 0x00605974 */
+    int32_t y;                               /* 0x00605970 */
+    int32_t width;                           /* 0x0060596C */
+    int32_t mode;                            /* 0x00605968 */
     uint8_t *target8;
     int16_t *target16;
     int32_t *target32;
-    int32_t value;
-    int32_t digits;
-    uint8_t return_window;
-    uint8_t current_window;
-    int32_t redraw_requested;
+    int32_t value;                           /* 0x0060597C */
+    int32_t digits;                          /* 0x00605978 */
+    int32_t return_window;                   /* 0x00605980 */
+    uint8_t current_window;                  /* 0x00E38DDA */
+    uint8_t redraw_requested;                /* 0x00E38DCA */
     PharaohEditorNumericCompletion completion;
     void *completion_data;
-    int32_t *empire_map;
-    int32_t *empire_city;
-    PharaohEditorNumericMapInfo *map_info;
-    void (*select_empire_map)(void *user_data, int32_t map_id);
-    void (*confirm_empire_city)(void *user_data, int32_t city_id);
+    int32_t *empire_map;                     /* 0x00605A14 */
+    int32_t *empire_city;                    /* 0x00605A10 */
+    PharaohEditorNumericMapInfo *map_info;   /* 0x00BCA2B8 */
+    void (*select_empire_map)(void *user_data, int32_t map_id); /* 0x004DE160 */
+    void (*confirm_empire_city)(void *user_data, int32_t city_id); /* 0x00444270 */
     void *user_data;
 } PharaohEditorNumericDialog;
 
