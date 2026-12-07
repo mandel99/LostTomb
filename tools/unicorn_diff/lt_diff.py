@@ -556,6 +556,13 @@ class Generator:
                     # A scalar the native reads from a global: load it from
                     # the same address at call time, after the case state.
                     self._pending.append((field, btype, addrs[k])); k += 1
+                elif count and not is_ptr and k < len(addrs) and SCALAR.match(btype) and count <= 64:
+                    # A scalar array the native keeps at a global: every
+                    # element is its own call-time load and changed store.
+                    size = 1 if re.search(r'8_t|char|bool', btype) else (2 if re.search(r'16_t|short', btype) else 4)
+                    for i in range(count):
+                        self._pending.append(('%s[%d]' % (field, i), btype, addrs[k] + i * size))
+                    k += 1
                 elif field in self.scratch:
                     inits.append('.%s = 0' % field)
                 elif self.scratch_unbound:
