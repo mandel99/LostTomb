@@ -67,6 +67,9 @@ pointer). Step-enum callbacks remain traps. The result records the number
 of scratched members and `function_map_csv.py` notes it
 (`scratch-unbound N`), so such verdicts can be revisited once the members
 are bound to their native globals.
+A spec entry may set `"scratch_unbound": true` for that function alone.
+The output directory (`LT_DIFF_OUT`) is resolved to an absolute path, as
+`cmd` does not run a relative batch path with forward slashes.
 
 A callback taking one step enum whose members each name their native callee
 (`DayStepTaxes, /* 0x004599D0 */`) is a step trap: the C call is recorded
