@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/mission_scene_program.h"
+#include "pharaoh/commerce/luxury_goods.h"
 #include "pharaoh/simulation/farm_initialization.h"
 #include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/monuments/scenario_slots.h"
@@ -624,7 +625,7 @@ static const int32_t salary_by_rank[11]={
 /* Native005D2E60, ten signed DWORDs used by V91 upgrade. */
 static const int32_t default_resource_prices[5][2]={{110,85},{40,30},{155,116},{250,190},{72,54}};
 static const uint32_t export_categories[6]={1u,13u,15u,17u,23u,19u};
-static const int32_t city_name_offsets[66][2]={
+const int32_t pharaoh_empire_culture_table[66][2]={
     {11,38},
     {11,38},
     {14,40},
@@ -1324,7 +1325,7 @@ static void bind_program(PharaohMissionSceneProgramData *d,
     d->menu_tables.final_mission_id=4;
     d->menu_tables.sidebar_buttons[0]=d->sidebar[0];
     d->menu_tables.sidebar_buttons[1]=d->sidebar[1];
-    d->empire_images.name_offsets=city_name_offsets;
+    d->empire_images.name_offsets=pharaoh_empire_culture_table;
     d->program=(PharaohMissionSceneProgram){
         .surface_tables=&d->surface_tables,.road_tables=&d->road_tables,.access_tables=&d->access_tables,
         .menu_tables=&d->menu_tables,.empire_images=&d->empire_images,.building_properties=building_properties,

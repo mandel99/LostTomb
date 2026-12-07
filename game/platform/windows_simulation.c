@@ -1417,10 +1417,6 @@ static int bailout_step(PharaohWindowsSimulation *s)
 
 /* ---- trade ships and caravans 0x00444C20 ---- */
 
-/* Second DWORD of each 0x005D2A38 row, read from the pinned EXE. */
-static const int32_t luxury_by_culture[20] = {38, 38, 40, 38, 38, 38, 38, 42, 38, 44, 38, 46,
-    48, 50, 46, 38, 38, 38, 44, 38};
-
 static uint8_t trade_limit(void *data, int32_t city, int32_t resource)
 {
     PharaohWindowsSimulation *s = data;
@@ -1436,9 +1432,9 @@ static int32_t trader_luxury(void *data, uint32_t counts[16])
     PharaohWindowsSimulation *s = data;
     const PharaohLuxuryGoodsContext c = {
         .cities = (const PharaohLuxuryTradeCity *)(const void *)s->saved->view.empire_cities,
-        .city_count = 61, /* cities 1..60, 0x0077DE6F..0x0077F747 */
-        .trade_mode = (const int16_t *)(const void *)player_cell(s, 0xea40bcu),
-        .luxury_resource_by_culture = luxury_by_culture, .city_has_trade_limit = trade_limit,
+        .players = (const uint8_t *)(const void *)s->saved->view.players,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .cultures = pharaoh_empire_culture_table, .city_has_trade_limit = trade_limit,
         .user_data = s};
     return pharaoh_empire_count_luxury_goods_kinds(&c, (int32_t *)(void *)counts);
 }
@@ -3714,9 +3710,9 @@ int32_t pharaoh_windows_simulation_bind_luxury(PharaohWindowsSimulation *s,
     if (s == NULL || c == NULL || s->saved == NULL || s->tick.current_player == NULL) return 0;
     *c = (PharaohLuxuryGoodsContext){
         .cities = (const PharaohLuxuryTradeCity *)(const void *)s->saved->view.empire_cities,
-        .city_count = 61,
-        .trade_mode = (const int16_t *)(const void *)player_cell(s, 0xea40bcu),
-        .luxury_resource_by_culture = luxury_by_culture, .city_has_trade_limit = trade_limit,
+        .players = (const uint8_t *)(const void *)s->saved->view.players,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .cultures = pharaoh_empire_culture_table, .city_has_trade_limit = trade_limit,
         .user_data = s};
     return 1;
 }

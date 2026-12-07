@@ -28,7 +28,9 @@ OUT = os.path.abspath(os.environ.get('LT_DIFF_OUT') or os.path.join(CLEAN, 'buil
 EXE = r'C:\Program Files (x86)\GOG.com\Pharaoh\Pharaoh.exe'
 EXE_SHA = 'fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d'
 DEPS = r'C:\Users\Daniel\Documents\ChatGPT\PH Local Decompile\reused\restore\build\offline-verification-deps'
-LIB = os.path.join(CLEAN, 'build', 'bootstrap-vs2022-win32', 'Release', 'pharaoh_game.lib')
+# LT_DIFF_LIB names the library of a parallel build directory (build.ps1 -BuildDirectory).
+LIB = os.path.abspath(os.environ.get('LT_DIFF_LIB') or
+                      os.path.join(CLEAN, 'build', 'bootstrap-vs2022-win32', 'Release', 'pharaoh_game.lib'))
 VCVARS = r'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars32.bat'
 EXPORT = os.path.join(CLEAN, 'evidence', 'ghidra-typed-pseudocode-20261116-after-java-types.c')
 DLL_BASE = 0x10000000
