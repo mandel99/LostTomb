@@ -7,13 +7,13 @@
 #include "pharaoh/building/type_queries.h"
 
 /* Native 32-bit prefix shared by all scripted monument objects. */
-typedef struct PharaohMonumentAnimationState {
+typedef struct PharaohMonumentAnimation {
     uint32_t vtable_token;
     int32_t frame_count;
     int32_t frame;
-} PharaohMonumentAnimationState;
+} PharaohMonumentAnimation;
 
-bool pharaoh_monument_animation_tick(PharaohMonumentAnimationState *state);
+bool pharaoh_monument_animation_tick(PharaohMonumentAnimation *state);
 int32_t pharaoh_monument_no_progress(void *self, int32_t building_id,
     int32_t *output);
 

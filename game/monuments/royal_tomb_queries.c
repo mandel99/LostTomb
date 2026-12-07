@@ -2,12 +2,12 @@
 
 #include <stddef.h>
 
-_Static_assert(offsetof(PharaohMonumentAnimationState, frame_count) == 4 &&
-    offsetof(PharaohMonumentAnimationState, frame) == 8,
+_Static_assert(offsetof(PharaohMonumentAnimation, frame_count) == 4 &&
+    offsetof(PharaohMonumentAnimation, frame) == 8,
     "Native scripted monument animation offsets");
 
 /* Complete hot-C owner of native 0x004021B0; logical result is AL. */
-bool pharaoh_monument_animation_tick(PharaohMonumentAnimationState *state)
+bool pharaoh_monument_animation_tick(PharaohMonumentAnimation *state)
 {
     state->frame = (int32_t)((uint32_t)state->frame + 1u);
     if (state->frame >= state->frame_count) {
