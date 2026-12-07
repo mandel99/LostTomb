@@ -782,7 +782,11 @@ def prepare(args):
                 continue
             # spec "bind": ["StructName"] binds a parameter struct like a context
             # when its name has no binding suffix (PharaohListScrollInput).
+            # spec "raw": ["StructName"] passes a heap work area with the native
+            # layout as plain scratch memory instead of binding its fields
+            # (the PK explode context); "memory" may pin scratch DWORDs.
             if bt in headers.structs and (BINDING_SUFFIX.search(bt) or bt in SPEC.get('0x%08X' % addr, {}).get('bind', [])) \
+                    and bt not in SPEC.get('0x%08X' % addr, {}).get('raw', []) \
                     and t.count('*') == 1:
                 call_args.append('&' + g.instance(bt))
             else:
