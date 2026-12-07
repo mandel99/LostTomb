@@ -465,6 +465,11 @@ class Generator:
             parts = split_top(decl)
             first = re.match(r'^(.*?)([\*\s]*)(\(\s*\*\s*\w+\s*\)|\w+)\s*((?:\[[^\]]*\])*)$', parts[0])
             if not first:
+                if self.scratch_unbound and re.search(r'\(\s*\*\s*(?:const\s+)?\*\s*\w+\s*\)\s*\(', decl):
+                    # --scratch-unbound: a pointer to a callback table stays NULL
+                    # (the building info draw catalogue).
+                    self.scratched.append(where)
+                    continue
                 if self.scratch_unbound and '(' not in decl:
                     self.scratched.append(where)  # a multi-dimensional array stays zero
                 else:

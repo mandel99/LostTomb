@@ -191,6 +191,9 @@ behaviour (stubbed) or whole-game state.
 - `"native_unused": [i]` inserts native stack words the native never reads
   before the C parameters that follow them (the dead second argument of
   the market list search 0x00455CA0).
+- Under `--scratch-unbound` a member that points to a callback table
+  (`void (*const *name)(void *)`, the building info draw catalogue) stays
+  NULL instead of blocking the whole context.
 - `"stub_callees": true` stubs the direct calls of the native control flow
   when the evidence entry lists no callees, so a C callee that runs for real
   on random state does not decide the verdict (the text selection 0x004CC110
