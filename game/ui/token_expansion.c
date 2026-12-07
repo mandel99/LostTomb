@@ -11,22 +11,6 @@ void pharaoh_event_text_expand(
         entries, operations, source, destination, capacity);
 }
 
-/* 0x00448330 */
-void pharaoh_event_phrase_format(
-    const PharaohTextPointerTable *phrases,
-    const PharaohTokenExpansionEntry *entries,
-    const PharaohTokenExpansionOperations *operations,
-    int32_t phrase_id, char *destination, int32_t capacity)
-{
-    const char *phrase;
-    if (capacity < 1) return;
-    destination[0] = '\0';
-    phrase = pharaoh_text_pointer_table_get(phrases, phrase_id);
-    if (phrase == NULL) return;
-    (void)pharaoh_token_expand(
-        entries, operations, phrase, destination, capacity);
-}
-
 int32_t pharaoh_token_expand(
     const PharaohTokenExpansionEntry *entries,
     const PharaohTokenExpansionOperations *operations,

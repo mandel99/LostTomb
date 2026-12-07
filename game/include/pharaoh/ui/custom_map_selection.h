@@ -72,7 +72,7 @@ typedef struct PharaohMapSelectionStartState {
 
 typedef struct PharaohMapSelectionBackOperations {
     void *user_data;
-    void (*show_main_menu)(void *user_data);
+    void (*show_main_menu)(void *user_data); /* 0x004CB6A0 */
 } PharaohMapSelectionBackOperations;
 
 /* Native 0x0041F810 in custom-map mode: load maps\\*.map and sort names. */

@@ -1242,5 +1242,8 @@
   "0x00540540": {"thiscall": true},
   "0x0052F790": {"params": {"images": "=(const PharaohSpriteImageRecord *)0x010D69F8", "image_count": "=*(const int32_t *)0x0126517C", "animation_should_advance": "=(const uint8_t *)0x00605B38"}, "memory": {"0x0126517C": [0, 3000]}, "ranges": {"image": [0, 3500], "frame": [-2, 260]}},
   "0x004BD280": {"bind": ["PharaohCrtEhVectorHost"], "scratch": ["context"], "fields": {"settings": "=(PharaohFloodplainSettings *)0x00D38360", "element_context": "=0"}},
-  "0x004BD2D0": {"ecx": "0x00D05720", "bind": ["PharaohCrtEhVectorHost"], "scratch": ["context"], "fields": {"settings": "=(PharaohFloodplainSettings *)0x00D38360", "element_context": "=0"}}
+  "0x004BD2D0": {"ecx": "0x00D05720", "bind": ["PharaohCrtEhVectorHost"], "scratch": ["context"], "fields": {"settings": "=(PharaohFloodplainSettings *)0x00D38360", "element_context": "=0"}},
+  "0x0041F650": {"params": {"returns_to_front_menu": "0x00605A3C", "current_window_id": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
+  "0x00448370": {"params": {"entries": "0x00784F34"}},
+  "0x00448330": {"params": {"table": "0x00784F20", "tokens": "0x00784F34"}}
 }

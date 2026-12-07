@@ -21,13 +21,15 @@ _Static_assert(offsetof(PharaohMapImageContextRecord,orientation_offsets)==8 &&
     "native image-context byte fields");
 
 typedef struct PharaohMapImageSelection {
-    uint32_t frame, record_value, orientation_offset;
+    uint32_t frame;              /* 0x00BC9740 */
+    uint32_t record_value;       /* 0x00BC9744 */
+    uint32_t orientation_offset; /* 0x00BC9748 */
 } PharaohMapImageSelection;
 
 typedef struct PharaohMapImageContext {
-    const uint32_t *adjacent; /* eight native DWORD slots */
-    int32_t orientation;
-    PharaohMapImageSelection *selection;
+    const uint32_t *adjacent; /* 0x00BC97C0, eight native DWORD slots */
+    int32_t orientation; /* 0x00BCA2E0 */
+    PharaohMapImageSelection *selection; /* 0x00BC9740 */
 } PharaohMapImageContext;
 
 /* Native00484BE0 and00484D70. The grouped table contains8*count records. */
