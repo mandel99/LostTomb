@@ -1,8 +1,50 @@
 #include "pharaoh/commerce/market_selection.h"
 
-static bool valid_slot(const PharaohMarket *market, int32_t slot)
+#include <string.h>
+
+enum {
+    MARKET_BUILDING_STRIDE = 0x108,
+    MARKET_INVENTORY_OFFSET = 0x56,
+    MARKET_FETCH_SLOT_OFFSET = 0xac,
+    MARKET_ITEMS = 4,
+    MARKET_FOOD_LOW = 600,
+    MARKET_FOOD_VERY_LOW = 50,
+    MARKET_GOODS_FIRST = 8,
+    MARKET_GOODS_END = 12,
+    MARKET_GOODS_LOW = 100
+};
+
+/* The inlined resource switch of the natives: resources 1..8 and
+   15, 13, 17, 19 map to slots 0..11; anything else is -1. */
+static int32_t market_slot(int32_t resource)
 {
-    return slot >= 0 && (size_t)slot < market->inventory_count;
+    switch (resource) {
+    case 1: return 0; case 2: return 1; case 3: return 2; case 4: return 3;
+    case 5: return 4; case 6: return 5; case 7: return 6; case 8: return 7;
+    case 15: return 8; case 13: return 9; case 17: return 10; case 19: return 11;
+    default: return -1;
+    }
+}
+
+static uint8_t *market_building(const PharaohMarketSelectionContext *c,
+    int32_t building_id)
+{
+    return c->buildings + building_id * MARKET_BUILDING_STRIDE;
+}
+
+static int16_t market_stock(const PharaohMarketSelectionContext *c,
+    int32_t building_id, int32_t slot)
+{
+    int16_t value;
+    memcpy(&value, market_building(c, building_id) + MARKET_INVENTORY_OFFSET +
+        slot * 2, sizeof value);
+    return value;
+}
+
+static void market_fetch(const PharaohMarketSelectionContext *c,
+    int32_t building_id, int32_t slot)
+{
+    market_building(c, building_id)[MARKET_FETCH_SLOT_OFFSET] = (uint8_t)slot;
 }
 
 bool pharaoh_market_update_image(const PharaohBazaarImage *bazaar,
@@ -26,111 +68,112 @@ bool pharaoh_market_list_contains(int32_t item, const int32_t *list,
     return false;
 }
 
-static void clear_items(const PharaohMarketRules *rules, int32_t *items)
+/* Complete C translation of Pharaoh.exe 0x00455E00. */
+void pharaoh_market_food_items(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, int32_t *items)
 {
-    size_t i;
-    for (i = 0; i < rules->item_count; ++i) items[i] = -1;
-}
-
-void pharaoh_market_food_items(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *foods, size_t food_count,
-    const int32_t *counts, int32_t *items)
-{
-    size_t pass, i, n = 0;
-    clear_items(rules, items);
-    for (pass = 0; pass < 2; ++pass) {
-        for (i = 0; i < food_count; ++i) {
-            int32_t slot;
-            bool wanted;
-            if (foods[i] == rules->no_resource) continue;
-            slot = rules->resource_slot(rules->user_data, foods[i]);
-            if (!valid_slot(market, slot)) continue;
-            wanted = counts[slot] != 0 && (pass == 0
-                ? market->inventory[slot] == 0
-                : market->inventory[slot] < rules->food_low &&
-                  !pharaoh_market_list_contains(slot, items, rules->item_count));
-            if (wanted) {
-                items[n++] = slot;
-                if (n >= rules->item_count) return;
-            }
+    int32_t n = 0, i;
+    items[0] = items[1] = items[2] = items[3] = -1;
+    for (i = 0; i < *c->food_count; ++i) {
+        int32_t slot;
+        if (c->foods[i] == 0) continue;
+        slot = market_slot(c->foods[i]);
+        if (market_stock(c, building_id, slot) == 0 && counts[slot] != 0) {
+            items[n] = slot;
+            if (++n >= MARKET_ITEMS) return;
+        }
+    }
+    for (i = 0; i < *c->food_count; ++i) {
+        int32_t slot;
+        if (c->foods[i] == 0) continue;
+        slot = market_slot(c->foods[i]);
+        if (counts[slot] != 0 &&
+                market_stock(c, building_id, slot) < MARKET_FOOD_LOW &&
+                !pharaoh_market_list_contains(slot, items, MARKET_ITEMS)) {
+            items[n] = slot;
+            if (++n >= MARKET_ITEMS) return;
         }
     }
 }
 
-int32_t pharaoh_market_food_destination(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *foods, size_t food_count,
-    const int32_t *counts, const int32_t *best)
+/* Complete C translation of Pharaoh.exe 0x004561E0. An empty stocked food
+   is returned without marking it fetched. */
+int32_t pharaoh_market_food_destination(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, const int32_t *nearest)
 {
-    int16_t lowest = rules->food_very_low;
-    int32_t chosen = rules->no_slot;
-    size_t i;
-    for (i = 0; i < food_count; ++i) {
-        int32_t slot;
-        if (foods[i] == rules->no_resource) continue;
-        slot = rules->resource_slot(rules->user_data, foods[i]);
-        if (valid_slot(market, slot) && market->inventory[slot] == 0 && counts[slot] != 0)
-            return best[slot];
+    int32_t lowest = MARKET_FOOD_VERY_LOW, chosen = -1, i, slot;
+    for (i = 0; i < *c->food_count; ++i) {
+        if (c->foods[i] == 0) continue;
+        slot = market_slot(c->foods[i]);
+        if (market_stock(c, building_id, slot) == 0 && counts[slot] != 0)
+            return nearest[slot];
     }
-    for (i = 0; i < food_count; ++i) {
-        int32_t slot;
-        if (foods[i] == rules->no_resource) continue;
-        slot = rules->resource_slot(rules->user_data, foods[i]);
-        if (valid_slot(market, slot) && counts[slot] != 0 && market->inventory[slot] < lowest) {
-            lowest = market->inventory[slot]; chosen = slot;
+    for (i = 0; i < *c->food_count; ++i) {
+        if (c->foods[i] == 0) continue;
+        slot = market_slot(c->foods[i]);
+        if (counts[slot] != 0 && market_stock(c, building_id, slot) < lowest) {
+            lowest = market_stock(c, building_id, slot);
+            chosen = slot;
         }
     }
-    if (chosen == rules->no_slot) {
-        for (i = 0; i < food_count; ++i) {
-            int32_t slot;
-            if (foods[i] == rules->no_resource) continue;
-            slot = rules->resource_slot(rules->user_data, foods[i]);
-            if (valid_slot(market, slot) && counts[slot] != 0 && market->inventory[slot] < rules->food_low) chosen = slot;
+    if (chosen == -1) {
+        for (i = 0; i < *c->food_count; ++i) {
+            if (c->foods[i] == 0) continue;
+            slot = market_slot(c->foods[i]);
+            if (counts[slot] != 0 &&
+                    market_stock(c, building_id, slot) < MARKET_FOOD_LOW)
+                chosen = slot;
         }
     }
-    if (valid_slot(market, chosen)) {
-        market->fetch_inventory_id = (uint8_t)chosen;
-        return best[chosen];
+    for (i = 0; i < *c->food_count; ++i) {
+        if (c->foods[i] == 0) continue;
+        slot = market_slot(c->foods[i]);
+        if (chosen == slot) {
+            market_fetch(c, building_id, slot);
+            return nearest[slot];
+        }
     }
     return 0;
 }
 
-void pharaoh_market_goods_items(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *counts, int32_t *items)
+/* Complete C translation of Pharaoh.exe 0x00456070. */
+void pharaoh_market_goods_items(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, int32_t *items)
 {
-    int32_t slot;
-    size_t n = 0;
-    clear_items(rules, items);
-    for (slot = rules->beer_slot; slot < rules->goods_end_slot; ++slot) {
-        if (valid_slot(market, slot) && market->inventory[slot] == 0 && counts[slot] != 0) {
+    int32_t n = 0, slot;
+    items[0] = items[1] = items[2] = items[3] = -1;
+    for (slot = MARKET_GOODS_FIRST; slot < MARKET_GOODS_END; ++slot)
+        if (market_stock(c, building_id, slot) == 0 && counts[slot] != 0)
             items[n++] = slot;
-            if (slot == rules->jewelry_slot && n >= rules->item_count) return;
-        }
-    }
-    for (slot = rules->beer_slot; slot < rules->goods_end_slot; ++slot) {
-        if (valid_slot(market, slot) && counts[slot] != 0 && market->inventory[slot] < rules->goods_low &&
-            !pharaoh_market_list_contains(slot, items, rules->item_count)) {
-            items[n++] = slot;
-            if (slot != rules->jewelry_slot && n >= rules->item_count) return;
+    if (n >= MARKET_ITEMS) return;
+    for (slot = MARKET_GOODS_FIRST; slot < MARKET_GOODS_END; ++slot) {
+        if (counts[slot] != 0 &&
+                market_stock(c, building_id, slot) < MARKET_GOODS_LOW &&
+                !pharaoh_market_list_contains(slot, items, MARKET_ITEMS)) {
+            items[n] = slot;
+            if (++n >= MARKET_ITEMS) return;
         }
     }
 }
 
-int32_t pharaoh_market_goods_destination(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *counts, const int32_t *best)
+/* Complete C translation of Pharaoh.exe 0x004565F0. */
+int32_t pharaoh_market_goods_destination(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, const int32_t *nearest)
 {
-    int32_t slot, chosen = 0;
-    int16_t lowest = rules->goods_low;
-    for (slot = rules->beer_slot; slot < rules->goods_end_slot; ++slot) {
-        if (valid_slot(market, slot) && market->inventory[slot] == 0 && counts[slot] != 0) {
-            market->fetch_inventory_id = (uint8_t)slot; return best[slot];
+    int32_t lowest = MARKET_GOODS_LOW, chosen = 0, slot;
+    for (slot = MARKET_GOODS_FIRST; slot < MARKET_GOODS_END; ++slot) {
+        if (market_stock(c, building_id, slot) == 0 && counts[slot] != 0) {
+            market_fetch(c, building_id, slot);
+            return nearest[slot];
         }
     }
-    for (slot = rules->beer_slot; slot < rules->goods_end_slot; ++slot) {
-        if (valid_slot(market, slot) && counts[slot] != 0 && market->inventory[slot] < lowest) {
-            chosen = slot; lowest = market->inventory[slot];
+    for (slot = MARKET_GOODS_FIRST; slot < MARKET_GOODS_END; ++slot) {
+        if (counts[slot] != 0 && market_stock(c, building_id, slot) < lowest) {
+            lowest = market_stock(c, building_id, slot);
+            chosen = slot;
         }
     }
     if (chosen == 0) return 0;
-    market->fetch_inventory_id = (uint8_t)chosen;
-    return best[chosen];
+    market_fetch(c, building_id, chosen);
+    return nearest[chosen];
 }

@@ -5,25 +5,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct PharaohMarket {
-    int16_t *inventory;
-    size_t inventory_count;
-    uint8_t fetch_inventory_id;
-} PharaohMarket;
-
-typedef struct PharaohMarketRules {
-    int32_t no_resource;
-    int32_t no_slot;
-    int32_t beer_slot;
-    int32_t goods_end_slot;
-    int32_t jewelry_slot;
-    int16_t food_low;
-    int16_t food_very_low;
-    int16_t goods_low;
-    size_t item_count;
-    int32_t (*resource_slot)(void *user_data, int32_t resource);
-    void *user_data;
-} PharaohMarketRules;
+/* The bazaar inventory is the WORD array at building +0x56, indexed by the
+   market slot; the slot being fetched is BYTE +0xAC. */
+typedef struct PharaohMarketSelectionContext {
+    uint8_t *buildings;          /* 0x007999D8, stride 0x108 */
+    const int32_t *food_count;   /* 0x00F53DD8 */
+    const int32_t *foods;        /* 0x00F53DDC */
+} PharaohMarketSelectionContext;
 
 typedef struct PharaohBazaarImage {
     bool in_use;
@@ -43,16 +31,19 @@ bool pharaoh_market_update_image(const PharaohBazaarImage *bazaar,
    items; its callers pass a four-item list. */
 bool pharaoh_market_list_contains(int32_t item, const int32_t *list,
     size_t item_count);
-void pharaoh_market_food_items(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *foods, size_t food_count,
-    const int32_t *counts, int32_t *items);
-int32_t pharaoh_market_food_destination(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *foods, size_t food_count,
-    const int32_t *counts, const int32_t *best);
-void pharaoh_market_goods_items(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *counts, int32_t *items);
-int32_t pharaoh_market_goods_destination(PharaohMarket *market,
-    const PharaohMarketRules *rules, const int32_t *counts,
-    const int32_t *best);
+/* Native 0x00455E00 (building, counts, items): up to four food slots, first
+   the empty ones, then those below 600. */
+void pharaoh_market_food_items(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, int32_t *items);
+/* Native 0x004561E0 (building, counts, nearest). */
+int32_t pharaoh_market_food_destination(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, const int32_t *nearest);
+/* Native 0x00456070 (building, counts, items): goods slots 8..11, first the
+   empty ones, then those below 100. */
+void pharaoh_market_goods_items(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, int32_t *items);
+/* Native 0x004565F0 (building, counts, nearest). */
+int32_t pharaoh_market_goods_destination(const PharaohMarketSelectionContext *c,
+    int32_t building_id, const int32_t *counts, const int32_t *nearest);
 
 #endif

@@ -92,7 +92,7 @@ int32_t pharaoh_market_find_storage_destination(PharaohMarketStorageSearchContex
 {
     PharaohBuildingTypeRecord *bazaar = &c->buildings[bazaar_id];
     const PharaohStorageSourceSlot *own = &c->slots[bazaar->runtime_value_c1];
-    PharaohMarket market;
+    PharaohMarketSelectionContext selection;
     int32_t result;
 
     memset(c->counts, 0, SLOTS * sizeof *c->counts);
@@ -188,17 +188,17 @@ int32_t pharaoh_market_find_storage_destination(PharaohMarketStorageSearchContex
             c->counts[slot] = 0;
         }
     }
-    market.inventory = (int16_t *)(void *)((uint8_t *)bazaar + 0x56);
-    market.inventory_count = SLOTS;
-    market.fetch_inventory_id = ((const uint8_t *)bazaar)[0xac];
+    selection.buildings = (uint8_t *)(void *)c->buildings;
+    selection.food_count = c->food_count;
+    selection.foods = c->foods;
     if (goods == 0) {
-        pharaoh_market_food_items(&market, c->rules, c->foods, c->food_count, c->counts, items);
-        result = pharaoh_market_food_destination(&market, c->rules, c->foods, c->food_count,
+        pharaoh_market_food_items(&selection, bazaar_id, c->counts, items);
+        result = pharaoh_market_food_destination(&selection, bazaar_id,
             c->counts, c->nearest);
     } else {
-        pharaoh_market_goods_items(&market, c->rules, c->counts, items);
-        result = pharaoh_market_goods_destination(&market, c->rules, c->counts, c->nearest);
+        pharaoh_market_goods_items(&selection, bazaar_id, c->counts, items);
+        result = pharaoh_market_goods_destination(&selection, bazaar_id,
+            c->counts, c->nearest);
     }
-    ((uint8_t *)bazaar)[0xac] = market.fetch_inventory_id;
     return result;
 }

@@ -23,9 +23,8 @@ typedef struct PharaohMarketStorageSearchContext {
     const int32_t *route_distance;           /* 0x00EED760 */
     void (*calculate_distances)(void *user_data, int32_t x, int32_t y); /* 0x00519A30 */
     void *user_data;
-    const PharaohMarketRules *rules;         /* 0x00455E00..0x004565F0 */
-    const int32_t *foods;
-    size_t food_count;
+    const int32_t *food_count;               /* 0x00F53DD8 */
+    const int32_t *foods;                    /* 0x00F53DDC */
 } PharaohMarketStorageSearchContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x00456FC0: collect granary and
