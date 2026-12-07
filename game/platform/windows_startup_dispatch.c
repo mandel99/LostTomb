@@ -166,8 +166,10 @@ static void front_menu_show_support(void *user_data)
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     HWND window = (HWND)dispatch->host->window_startup.window.window;
     (void)ShowWindow(window, SW_MINIMIZE);
+    /* 0x00418026: ShowWindow(SW_MINIMIZE), then ShellExecuteA with show
+       command 5 (SW_SHOW). */
     (void)ShellExecuteA(window, "open", "www.gog.com", NULL, NULL,
-        SW_SHOWNORMAL);
+        SW_SHOW);
 }
 
 static void front_menu_open_custom_maps(void *user_data)

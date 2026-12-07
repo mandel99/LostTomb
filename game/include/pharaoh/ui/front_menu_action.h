@@ -7,23 +7,23 @@
 
 typedef struct PharaohFrontMenuActionState {
     const PharaohGenericButtonInputState *input_state;
-    uint8_t *action_active;
-    uint32_t *menu_action_reset;
-    uint32_t *continue_campaign_pending;
-    uint32_t *campaign_flow_mode;
-    uint32_t *map_selection_returns_to_front_menu;
-    uint8_t *save_selection_mode;
-    uint32_t *map_selection_campaign_mode;
-    uint32_t *map_selection_mode;
-    uint8_t *current_window_id;
+    uint8_t *action_active;                          /* 0x00E38EA8 */
+    uint32_t *menu_action_reset;                     /* 0x005D2A2C */
+    uint32_t *continue_campaign_pending;             /* 0x00F53F78 */
+    uint32_t *campaign_flow_mode;                    /* 0x00E38EBC */
+    uint32_t *map_selection_returns_to_front_menu;   /* 0x00605A3C */
+    uint8_t *save_selection_mode;                    /* 0x00E38E60 */
+    uint32_t *map_selection_campaign_mode;           /* 0x00704DB0 */
+    uint32_t *map_selection_mode;                    /* 0x00704DAC */
+    uint8_t *current_window_id;                      /* 0x00E38DDA */
 } PharaohFrontMenuActionState;
 
 typedef struct PharaohFrontMenuActionOperations {
     void *user_data;
-    void (*open_player_selection)(void *user_data);
+    void (*open_player_selection)(void *user_data);     /* 0x00516BB0 */
     void (*show_support_website)(void *user_data);
-    void (*open_custom_map_selection)(void *user_data);
-    void (*open_high_scores)(void *user_data);
+    void (*open_custom_map_selection)(void *user_data); /* 0x0041F870 */
+    void (*open_high_scores)(void *user_data);          /* 0x004C5920 */
     void (*request_window_exit)(void *user_data);
 } PharaohFrontMenuActionOperations;
 
