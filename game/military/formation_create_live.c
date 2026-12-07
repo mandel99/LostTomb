@@ -6,7 +6,8 @@ static void put16(PharaohFormationTotalsRecord *r,uint32_t offset,uint16_t value
 int32_t pharaoh_formation_create_legion_live(const PharaohFormationCreateLive *c,int32_t building){
     pharaoh_formation_calculate_legion_totals(c->formations,c->walkers,c->legion_count,c->last_legion_id,c->kind13_count);
     uint8_t used[8]={0};
-    for(int32_t i=0;i<3;++i){uint8_t slot=(uint8_t)*c->reserved_legion_ids[i];if(slot<8)used[slot]=1;}
+    const uint32_t *const reserved[3]={c->reserved_legion_id_0,c->reserved_legion_id_1,c->reserved_legion_id_2};
+    for(int32_t i=0;i<3;++i){uint8_t slot=(uint8_t)*reserved[i];if(slot<8)used[slot]=1;}
     for(int32_t i=0;i<50;++i){const PharaohFormationTotalsRecord *f=c->formations+i;if(f->state&&f->assignment_cursor==1)used[f->legion_id]=1;}
     uint8_t slot=0;while(slot<8&&used[slot])++slot;if(slot==8)slot=0;
     for(int32_t i=1;i<50;++i){
@@ -20,9 +21,9 @@ int32_t pharaoh_formation_create_legion_live(const PharaohFormationCreateLive *c
         put16(f,0x2e,x);put16(f,0x30,y);put16(f,0x32,x);put16(f,0x34,y);put16(f,0x36,x);put16(f,0x38,y);
         put16(f,0x80,0);put16(f,0x7e,0);
         int32_t w=pharaoh_walker_create(c->create,b->player,14,0,0,0);
-        put16(f,0x40,(uint16_t)w);int32_t last=*c->last_legion_id;
+        put16(f,0x40,(uint16_t)w);int32_t last=*c->highest_formation_id;
         c->walkers[w].building_id=(int16_t)building;c->walkers[w].formation_id_60=(int16_t)i;
-        *c->legion_count=(int32_t)((uint32_t)*c->legion_count+1u);if(i>last)*c->last_legion_id=i;return i;
+        *c->legion_count=(int32_t)((uint32_t)*c->legion_count+1u);if(i>last)*c->highest_formation_id=i;return i;
     }
     return 0;
 }

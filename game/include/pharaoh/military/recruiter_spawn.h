@@ -8,13 +8,14 @@
 #include "pharaoh/walker/record_queries.h"
 
 typedef struct PharaohRecruiterSpawnContext {
-    PharaohBuildingTypeRecord *buildings;
-    PharaohWalkerQueryRecord *walkers;
+    PharaohBuildingTypeRecord *buildings;       /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers;          /* 0x00BCD5F8 */
     PharaohWalkerCreateContext *walker_create;  /* 0x004B4800 */
     PharaohRoadAccessContext *road_access;      /* 0x00480180 */
-    const int32_t *highest_building_id;         /* buildingHighestId */
+    const int32_t *highest_building_id;         /* 0x0078D790 */
     const int32_t *soldiers_available;          /* 0x00BCB9AC */
-    int32_t *result_x, *result_y;               /* 0x00D3B4E4/0x00D3B4E0 */
+    int32_t *result_x;                          /* 0x00D3B4E4 */
+    int32_t *result_y;                          /* 0x00D3B4E0 */
 } PharaohRecruiterSpawnContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x004B7400: while soldiers are

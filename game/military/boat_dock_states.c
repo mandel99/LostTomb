@@ -22,8 +22,12 @@ void pharaoh_boat_move_to_dock(PharaohBoatDockContext *context,
             boat->transport_order_15c = 16;
         }
     }
-    if (building_id)
-        context->update_dock(context->user_data, walker_id, building_id);
+    if (building_id) {
+        PharaohBoatDockBuilding *dock = &context->buildings[building_id];
+        context->water_tile_next_to(context->user_data, dock->x, dock->y, dock->size);
+        dock->docked_boat_id = (int16_t)(*context->map_result_x == boat->x &&
+            *context->map_result_y == boat->y ? walker_id : 0);
+    }
 }
 
 /* Complete hot-C translation of native 0x004A4A80, including all eight

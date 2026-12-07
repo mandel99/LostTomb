@@ -7,10 +7,10 @@
 
 typedef struct PharaohMilitaryRequestDispatchContext {
     PharaohLegionRequestContext *legions; /* actual50x144 and2000x388 pools */
-    PharaohScenarioEvent *events;
-    const int32_t *event_count;
+    PharaohScenarioEvent *events; /* 0x00785D74 */
+    const int32_t *event_count; /* 0x00785D70 */
     const PharaohEmpireRouteRecord *routes; /* 0x00776FB0 */
-    const uint32_t *current_player; /* full DWORD EAAC28 */
+    const uint32_t *current_player; /* 0x00EAAC28, full DWORD */
     const int16_t *city_x; /* 0x00EA3FF0: player +0x2780 */
     const int16_t *city_y; /* 0x00EA3FF2: player +0x2782 */
     int16_t *slot_walkers; /* D04E58 */

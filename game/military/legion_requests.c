@@ -1,6 +1,7 @@
 #include "pharaoh/military/legion_requests.h"
 
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/military/transport_boats.h"
 
 #include <stddef.h>
 
@@ -13,7 +14,7 @@ _Static_assert(sizeof(PharaohTroopRequestDefinition) == 0x7c,
     "native troop-request definition layout changed");
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B8460. */
-int32_t pharaoh_walker_find_legion_transport_ship(
+__declspec(noinline) int32_t pharaoh_walker_find_legion_transport_ship(
     PharaohLegionRequestContext *context, int32_t formation_id)
 {
     int32_t walker_id;
@@ -33,7 +34,7 @@ int32_t pharaoh_walker_find_legion_transport_ship(
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B8360. */
-int32_t pharaoh_formation_request_strength(
+__declspec(noinline) int32_t pharaoh_formation_request_strength(
     const PharaohLegionRequestContext *context, int32_t request_id,
     int32_t *warship_strength, int32_t *legion_strength)
 {
@@ -72,20 +73,8 @@ int32_t pharaoh_formation_request_strength(
     return total;
 }
 
-static int32_t legion_is_on_ship(const PharaohLegionRequestContext *context,
-    const PharaohNativeLegionRecord *formation)
-{
-    int32_t index;
-    for (index = 0; index < PHARAOH_LEGION_WALKER_COUNT; ++index) {
-        int32_t walker_id = formation->member_ids[index];
-        if (walker_id == 0) return 0;
-        if (context->walkers[walker_id].action_state == 0x12) return 1;
-    }
-    return 0;
-}
-
 /* Complete four-callee C translation of Pharaoh.exe 0x004B8890. */
-void pharaoh_formation_request_losses(PharaohLegionRequestContext *context,
+__declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestContext *context,
     int32_t percentage, int32_t request_id)
 {
     int32_t warship_strength;
@@ -109,7 +98,7 @@ void pharaoh_formation_request_losses(PharaohLegionRequestContext *context,
         }
         casualties = pharaoh_adjust_by_percentage(active, percentage);
         if (active <= casualties) {
-            if (legion_is_on_ship(context, formation)) {
+            if (pharaoh_formation_legion_is_on_ship(formation->member_ids, context->walkers)) {
                 walker_id = pharaoh_walker_find_legion_transport_ship(
                     context, formation_id);
                 if (walker_id != 0) {
@@ -158,12 +147,9 @@ void pharaoh_formation_request_losses(PharaohLegionRequestContext *context,
 }
 
 /* Complete two-callee C translation of Pharaoh.exe 0x00446260. */
-PharaohTroopRequestDispatchResult pharaoh_scenario_troops_request_dispatched(
+int32_t pharaoh_scenario_troops_request_dispatched(
     PharaohLegionRequestContext *context, int32_t request_id)
 {
-    PharaohTroopRequestDispatchResult result = {
-        PHARAOH_PERCENTAGE_SCALE_VALUE, 1
-    };
     int32_t required = 1;
     int32_t strength;
     PharaohPercentageScaleResult scaled;
@@ -174,20 +160,18 @@ PharaohTroopRequestDispatchResult pharaoh_scenario_troops_request_dispatched(
         NULL, NULL);
     if (strength < required && *context->force_request_resolution == 0) {
         pharaoh_formation_request_losses(context, 100, request_id);
-        result.dispatched = 0;
-        return result;
+        return 0;
     }
     if (*context->force_request_resolution != 0) {
         *context->force_request_resolution = 0;
         pharaoh_formation_request_losses(context, 0, request_id);
-        return result;
+        return 1;
     }
 
+    /* A zero strength faults in the native division; no losses follow. */
     scaled = pharaoh_scale_value_to_percent(strength - required, strength);
-    if (scaled.status != PHARAOH_PERCENTAGE_SCALE_VALUE) {
-        result.status = scaled.status;
-        return result;
-    }
+    if (scaled.status != PHARAOH_PERCENTAGE_SCALE_VALUE)
+        return 1;
     if (scaled.value < 10) required = 70;
     else if (scaled.value < 25) required = 50;
     else if (scaled.value < 50) required = 25;
@@ -195,5 +179,5 @@ PharaohTroopRequestDispatchResult pharaoh_scenario_troops_request_dispatched(
     else if (scaled.value < 100) required = 10;
     else required = scaled.value > 149 ? 0 : 5;
     pharaoh_formation_request_losses(context, required, request_id);
-    return result;
+    return 1;
 }

@@ -11,7 +11,7 @@ enum {
 };
 
 /* Complete C translation of Pharaoh.exe 0x0040B5E0. */
-int32_t pharaoh_formation_legion_is_on_ship(
+__declspec(noinline) int32_t pharaoh_formation_legion_is_on_ship(
     const int16_t formation_walkers[16],
     const PharaohWalkerQueryRecord *walkers)
 {

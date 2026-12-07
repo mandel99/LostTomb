@@ -12,11 +12,12 @@ void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int
             for(unsigned j=0;j<n;j++){int32_t id=r->member_ids[j];if(id>0&&w[id].state==1&&w[id].action_state!=4)w[id].action_state=16;}
         }else{
             int32_t id=pharaoh_walker_find_legion_transport_ship(c->legions,i);
-            if(id){PharaohWalkerQueryRecord *a=&w[id];int32_t x,y;
+            /* The ship sails back towards the formation's position (+0x2E/+0x30). */
+            if(id){PharaohWalkerQueryRecord *a=&w[id];int32_t x=0,y=0;
                 a->source_x=a->x;a->source_y=a->y;
-                pharaoh_legion_water_farthest_on_line(c->line,a->x,a->y,r->home_x,r->home_y,&x,&y);
+                pharaoh_legion_water_farthest_on_line(c->line,a->x,a->y,r->x,r->y,&x,&y);
                 a->destination_x=(int16_t)x;a->destination_y=(int16_t)y;
-                a->ship_landing_x=r->home_x;a->ship_landing_y=r->home_y;a->action_state=19;
+                a->ship_landing_x=r->x;a->ship_landing_y=r->y;a->action_state=19;
             }
         }
     }
