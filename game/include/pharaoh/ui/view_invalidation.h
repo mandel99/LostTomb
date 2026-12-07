@@ -1,19 +1,20 @@
 #ifndef PHARAOH_UI_VIEW_INVALIDATION_H
 #define PHARAOH_UI_VIEW_INVALIDATION_H
 
-#include <stdbool.h>
+#include <stdint.h>
 
-typedef enum PharaohRedrawRequest {
+enum {
     PHARAOH_REDRAW_NONE = 0,
     PHARAOH_REDRAW_ALL = 1
-} PharaohRedrawRequest;
+};
 
+/* The native tests the DWORD flag and stores the redraw BYTE. */
 typedef struct PharaohViewState {
-    bool layout_edit_active;
-    PharaohRedrawRequest redraw_request;
+    int32_t layout_edit_active; /* 0x00E94D98 */
+    uint8_t redraw_request;     /* 0x00E38DCA */
 } PharaohViewState;
 
-/* Original address 0x004D6070. */
+/* Complete typed translation of Pharaoh.exe 0x004D6070. */
 void pharaoh_view_invalidate_if_editing(PharaohViewState *state);
 
 #endif

@@ -91,16 +91,16 @@ bool pharaoh_map_find_nearest_free_land_tile(
    0x00D3B378/74/70 from the first and 0x00D3B36C/68/64 from the second.
    PharaohEventRandomState describes the same cells. */
 typedef struct PharaohMapRandomState {
-    uint32_t pool[100];
-    int32_t pool_index;
-    uint32_t iv1;
-    uint32_t iv2;
-    uint32_t random13bit;
-    uint32_t random17bit;
-    uint32_t random115bit;
-    uint32_t random23bit;
-    uint32_t random27bit;
-    uint32_t random215bit;
+    uint32_t pool[100];     /* 0x00D3B1C8 */
+    int32_t pool_index;     /* 0x00D3B1C4 */
+    uint32_t iv1;           /* 0x00D3B384 */
+    uint32_t iv2;           /* 0x00D3B380 */
+    uint32_t random13bit;   /* 0x00D3B378 */
+    uint32_t random17bit;   /* 0x00D3B374 */
+    uint32_t random115bit;  /* 0x00D3B370 */
+    uint32_t random23bit;   /* 0x00D3B36C */
+    uint32_t random27bit;   /* 0x00D3B368 */
+    uint32_t random215bit;  /* 0x00D3B364 */
 } PharaohMapRandomState;
 
 /* Four primary and four secondary scenario entry points. */

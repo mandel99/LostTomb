@@ -1255,7 +1255,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046F9A0,pharaoh_map_grid_size_reaches_outside,game/map/grid_geometry.c,game/include/pharaoh/map/grid_geometry.h,translated,,equal,60/60,2026-12-06,
 0x0046FA40,pharaoh_map_grids_clear_all,game/map/grid_reset.c,game/include/pharaoh/map/grid_reset.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-06,
 0x0046FC30,pharaoh_map_terrain_initialize_outside,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,30/30,2026-12-07,
-0x0046FC80,pharaoh_map_random_init,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-05,unbound: PharaohMapRandomState.int32_t pool_index (scalar pool_index); PharaohMapRandom...
+0x0046FC80,pharaoh_map_random_init,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,2/2,2026-12-07,
 0x0046FDA0,pharaoh_editor_map_fill_default,game/editor/map_reset.c,game/include/pharaoh/editor/map_reset.h,translated,,equal,40/40,2026-12-07,
 0x0046FDE0,BuildingTypeAllowedOnFloodplain,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-05,
 0x0046FEF0,pharaoh_construction_preview,game/building/construction_preview.c,game/include/pharaoh/building/construction_preview.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-06,unbound: PharaohComplexProgressContext.const PharaohComplexPartDefinition *mausoleum_pa...
@@ -2116,7 +2116,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D5F80,pharaoh_ui_layout_group_max_width,game/ui/window_layout_key.c,game/include/pharaoh/ui/window_layout_key.h,translated,,equal,60/60,2026-12-06,
 0x004D5FE0,pharaoh_ui_layout_find,game/ui/window_layout_key.c,game/include/pharaoh/ui/window_layout_key.h,translated,,equal,33/33 (27 both fault),2026-12-06,
 0x004D6050,pharaoh_ui_layout_clear_highlight,game/ui/button_border.c,game/include/pharaoh/ui/button_border.h,translated,,equal,30/30,2026-12-07,scratch-unbound 48
-0x004D6070,pharaoh_view_invalidate_if_editing,game/ui/view_invalidation.c,game/include/pharaoh/ui/view_invalidation.h,translated,,skipped,,2026-12-07,unbound: PharaohViewState.PharaohRedrawRequest redraw_request (scalar redraw_request); ...
+0x004D6070,pharaoh_view_invalidate_if_editing,game/ui/view_invalidation.c,game/include/pharaoh/ui/view_invalidation.h,translated,,equal,40/40,2026-12-07,
 0x004D6090,pharaoh_ui_layout_highlight,game/ui/button_layout.c,game/include/pharaoh/ui/button_layout.h,translated,,equal,30/30,2026-12-07,scratch-unbound 7
 0x004D6160,pharaoh_info_ui_draw_multiline,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 247; no-coverage with scratch: 0/0 (30 both fault)
 0x004D6200,pharaoh_text_draw_language_rect,game/ui/label_text.c,game/include/pharaoh/ui/label_text.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
