@@ -25,10 +25,10 @@ _Static_assert(sizeof(PharaohMausoleumPartDescriptor) == 52,
     "native mausoleum descriptor is thirteen 32-bit words");
 
 typedef struct PharaohMausoleumProjectionContext {
-    const PharaohMausoleumPartDescriptor *initial_parts;
-    PharaohMausoleumPartDescriptor *projected_parts;
-    uint32_t projection_scale_x;
-    uint32_t projection_scale_y;
+    const PharaohMausoleumPartDescriptor *initial_parts; /* 0x005E2AD8 */
+    PharaohMausoleumPartDescriptor *projected_parts; /* 0x005E2AD8, updated in place */
+    uint32_t projection_scale_x; /* 0x0070E45C */
+    uint32_t projection_scale_y; /* 0x0070E44C */
 } PharaohMausoleumProjectionContext;
 
 typedef struct PharaohMausoleumWorkTileRecord {
