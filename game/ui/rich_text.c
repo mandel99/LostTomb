@@ -31,7 +31,8 @@ static int32_t sub32(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t
 static const PharaohSpriteImageRecord *image_record(
     const PharaohRichTextState *state, uint32_t image)
 {
-    if (image >= state->image_count) image = 0;
+    /* Native 0x004CC05C/0x004C86BE: a signed JL against 0x0126517C. */
+    if ((int32_t)image >= (int32_t)state->image_count) image = 0;
     return &state->images[image];
 }
 

@@ -1891,12 +1891,12 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004C7DB0,pharaoh_rich_text_handle_scrollbar,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,30/30,2026-12-07,scratch-unbound 41
 0x004C7F30,pharaoh_message_dialog_close_live,game/ui/message_dialog_live.c,game/include/pharaoh/ui/message_dialog_live.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 39; DIFF with scratch: mem 4 bytes, first 0x00D3A6EB native=00 c=04; 00D3A6EB:00/04 00D3B18..."
 0x004C7F70,pharaoh_message_input_hit_test,game/ui/message_actions.c,game/include/pharaoh/ui/message_actions.h,translated,,equal,40/40,2026-12-07,
-0x004C7FD0,pharaoh_rich_text_add_link,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,16/30,2026-12-07,scratch-unbound 29; DIFF with scratch: fault native=Invalid memory write at 0x004C7FED addr 0x84D3A6F8 c=None
-0x004C8040,pharaoh_rich_text_reset_links,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 29; DIFF with scratch: mem 290 bytes, first 0x00D3A6EC native=00 c=04; 00D3A6EC:00/04 00D3A..."
-0x004C8070,pharaoh_rich_text_draw,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 31; DIFF with scratch: mem 70 bytes, first 0x00E20760 native=01 c=00; 00E20760:01/00 00E207..."
-0x004C8480,pharaoh_rich_text_word_width,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,6/30,2026-12-07,"scratch-unbound 29; DIFF with scratch: mem 2 bytes, first 0x00E20760 native=00 c=01; 00E20760:00/01 00E2076..."
-0x004C8590,pharaoh_rich_text_draw_line,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,28/30,2026-12-07,"scratch-unbound 31; DIFF with scratch: mem 3 bytes, first 0x00D3B5C0 native=57 c=00; 00D3B5C0:57/00 00D3B5C..."
-0x004C8680,pharaoh_rich_text_draw_glyph,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,,2026-12-07,"unbound: PharaohRichTextOperations.void (*draw_glyph)(void *user_data, uint32_t image, ..."
+0x004C7FD0,pharaoh_rich_text_add_link,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
+0x004C8040,pharaoh_rich_text_reset_links,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
+0x004C8070,pharaoh_rich_text_draw,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
+0x004C8480,pharaoh_rich_text_word_width,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
+0x004C8590,pharaoh_rich_text_draw_line,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
+0x004C8680,pharaoh_rich_text_draw_glyph,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
 0x004C8750,pharaoh_tooltip_handle_hover_live,game/ui/tooltip_hover_live.c,game/include/pharaoh/ui/tooltip_hover_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004C92A0,pharaoh_briefing_trade_tooltip_resource,game/ui/briefing.c,game/include/pharaoh/ui/briefing.h,translated,,equal,60/60,2026-12-06,
 0x004C9340,pharaoh_empire_trade_tooltip_resource,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,skipped,16/30,2026-12-07,scratch-unbound 13; DIFF with scratch: fault native=Invalid memory read at 0x0044301C addr 0xD077F704 c=None
@@ -1934,7 +1934,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CBF10,pharaoh_text_insert_gap,game/runtime/text_input_state.c,game/include/pharaoh/runtime/text_input_state.h,translated,,equal,60/60,2026-12-06,
 0x004CBF30,pharaoh_bitmap_text_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-07,PharaohBitmapFont is not bound to the native font globals (0x00F56F84..0x00F56FBC) yet
 0x004CC000,pharaoh_text_length,game/core/text_length.c,game/include/pharaoh/core/text_length.h,translated,,equal,60/60,2026-12-06,
-0x004CC020,pharaoh_rich_text_character_width,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,skipped,4/30,2026-12-07,scratch-unbound 29; DIFF with scratch: ret native=0x4 c=0x1
+0x004CC020,pharaoh_rich_text_character_width,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
 0x004CC070,pharaoh_parse_decimal_with_tail,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-06,
 0x004CC0E0,pharaoh_model_text_skip_to_number,game/runtime/model_text.c,game/include/pharaoh/runtime/model_text.h,translated,,equal,60/60,2026-12-06,
 0x004CC110,pharaoh_text_select,game/runtime/text_catalog.c,game/include/pharaoh/runtime/text_loading.h,translated,,equal,40/40,2026-12-07,

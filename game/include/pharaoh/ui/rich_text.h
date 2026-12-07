@@ -18,37 +18,39 @@ typedef struct PharaohRichTextLink {
 typedef struct PharaohRichTextOperations {
     void *user_data;
     void (*draw_sprite)(void *user_data, uint32_t image, int32_t x,
-        int32_t y);
+        int32_t y); /* 0x0053E590 */
     void (*draw_glyph)(void *user_data, uint32_t image, int32_t x,
-        int32_t y, uint16_t color);
+        int32_t y, uint16_t color); /* 0x0053E590 */
 } PharaohRichTextOperations;
 
 typedef struct PharaohRichTextState {
-    const PharaohSpriteImageRecord *images;
-    uint32_t image_count;
-    uint32_t normal_font;
-    uint32_t link_font;
-    uint32_t large_font;
-    uint32_t inline_image_first;
-    int32_t text_width_blocks;
-    int32_t scroll_position;
-    int32_t viewport_lines;
-    int32_t line_count;
-    int32_t consumed_bytes;
-    int32_t current_line_width; /* native E20778 live renderer-state alias */
-    int32_t maximum_line_width;
-    int32_t current_y_advance;
-    uint16_t color;
-    int32_t color_variant;
-    PharaohRichTextLink links[PHARAOH_RICH_TEXT_LINK_LIMIT];
-    int32_t link_count;
-    int32_t total_link_count;
-    uint32_t current_glyph; /* native DWORDD3B5C0, live across sprite calls */
-    uint32_t draw_mode; /* native DWORDE20780 */
-    uint8_t draw_active; /* native BYTEE20799 */
-    const uint8_t *decimal_tail; /* borrowed file_read_part.media_prefixed_path */
+    const PharaohSpriteImageRecord *images; /* 0x010D69F8 */
+    uint32_t image_count;              /* 0x0126517C */
+    uint32_t normal_font;              /* 0x00D3B168 */
+    uint32_t link_font;                /* 0x00D3B164 */
+    uint32_t large_font;               /* 0x00F56F84 */
+    uint32_t inline_image_first;       /* 0x00F55C04 */
+    int32_t text_width_blocks;         /* 0x00D3B14C */
+    int32_t scroll_position;           /* 0x00D3B130 */
+    int32_t viewport_lines;            /* 0x00D3B13C */
+    int32_t line_count;                /* 0x00D3B138 */
+    int32_t consumed_bytes;            /* 0x00E20760 */
+    int32_t current_line_width;        /* 0x00E20778 */
+    int32_t maximum_line_width;        /* 0x00E2076C */
+    int32_t current_y_advance;         /* 0x00E20774 */
+    uint16_t color;                    /* 0x00D3B51C */
+    int32_t color_variant;             /* 0x00E92DFC */
+    PharaohRichTextLink links[PHARAOH_RICH_TEXT_LINK_LIMIT]; /* 0x00D3A6F8 */
+    int32_t link_count;                /* 0x00D3A6F0, the next record */
+    int32_t total_link_count;          /* 0x00D3A6EC, capped at 50 */
+    uint32_t current_glyph;            /* 0x00D3B5C0, live across sprite calls */
+    uint32_t draw_mode;                /* 0x00E20780 */
+    uint8_t draw_active;               /* 0x00E20799 */
+    /* The live bytes after the eight DWORD powers 0x005E05AC (shared with
+       file_read_part.media_prefixed_path). */
+    const uint8_t *decimal_tail;       /* 0x005E05AC */
     uint8_t line_buffer[200]; /* standalone normalized owner */
-    uint8_t *borrowed_line_buffer; /* actual shared E3439C when host-bound */
+    uint8_t *borrowed_line_buffer;     /* 0x00E3439C when host-bound */
 } PharaohRichTextState;
 
 typedef struct PharaohRichTextScrollbarState {

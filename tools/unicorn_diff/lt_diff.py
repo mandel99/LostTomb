@@ -365,6 +365,21 @@ class Generator:
                 return key
         return name
 
+    def flat_layout(self, struct_name):
+        """(member, type, offset) of a record made only of fixed-width integer
+        scalars, with its padded size; None for any other record."""
+        out, off, align = [], 0, 1
+        for decl, _, _ in statements(self.h.structs[struct_name][0]):
+            sm = re.match(r'^(u?int(8|16|32)_t)\s+(\w+)$', decl)
+            if not sm:
+                return None
+            size = int(sm.group(2)) // 8
+            off = (off + size - 1) // size * size
+            out.append((sm.group(3), sm.group(1), off))
+            off += size
+            align = max(align, size)
+        return (out, (off + align - 1) // align * align) if out else None
+
     def fields(self, struct_name, body, depth):
         inits = []
         for decl, trailing, leading in statements(body):
@@ -548,6 +563,16 @@ class Generator:
                         self.scratched.append(where)
                     else:
                         self.unbound.append(where + ' (pointer %s without address)' % field)
+                elif btype in self.h.structs and not count and k < len(addrs) and m.group(4)                         and self.flat_layout(btype) and (m.group(5).isdigit() or m.group(5) in self.h.consts):
+                    # An embedded record array the native keeps at a global
+                    # (the rich-text link table): each scalar member of each
+                    # element is its own call-time load and changed store.
+                    layout, size = self.flat_layout(btype)
+                    n = int(m.group(5), 0) if m.group(5).isdigit() else self.h.consts[m.group(5)]
+                    for i in range(n):
+                        for member, t, off in layout:
+                            self._pending.append(('%s[%d].%s' % (field, i, member), t, addrs[k] + i * size + off))
+                    k += 1
                 elif btype in self.h.structs and not count:
                     mark = len(self._pending)
                     self._path.append(field)
@@ -571,7 +596,7 @@ class Generator:
                     # A scalar the native reads from a global: load it from
                     # the same address at call time, after the case state.
                     self._pending.append((field, btype, addrs[k])); k += 1
-                elif count and not is_ptr and k < len(addrs) and SCALAR.match(btype) and count <= 128:
+                elif count and not is_ptr and k < len(addrs) and SCALAR.match(btype) and count <= 256:
                     # A scalar array the native keeps at a global: every
                     # element is its own call-time load and changed store.
                     size = 1 if re.search(r'8_t|char|bool', btype) else (2 if re.search(r'16_t|short', btype) else 4)
