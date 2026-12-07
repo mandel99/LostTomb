@@ -5,9 +5,9 @@
 
 typedef struct PharaohInputTransientResetState {
     /* Native DWORD store is observed only here; its meaning is unresolved. */
-    uint32_t unclassified_dword;
-    uint8_t mouse_left_clicked;
-    uint8_t mouse_right_clicked;
+    uint32_t unclassified_dword; /* 0x00E38DFC */
+    uint8_t mouse_left_double_clicked; /* 0x00E38E02 */
+    uint8_t mouse_right_double_clicked; /* 0x00E38DF6 */
 } PharaohInputTransientResetState;
 
 /* Original entry 0x004CF1F0. Stores are kept in native order. */

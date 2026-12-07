@@ -421,7 +421,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041C740,pharaoh_file_list_load,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
 0x0041C8F0,pharaoh_file_list_scan,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
 0x0041CA10,pharaoh_file_list_sort_with_compare,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohFileNameCompare compare
-0x0041CC80,pharaoh_cheat_ancient_astronauts,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,skipped,23/30,2026-12-07,scratch-unbound 2; DIFF with scratch: fault native=Invalid memory read at 0x004F5368 addr 0x0126D090 c=None
+0x0041CC80,pharaoh_cheat_ancient_astronauts,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,20/20,2026-12-07,
 0x0041CCF0,pharaoh_cheat_side_show,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
 0x0041CFC0,pharaoh_cheat_pharaohs_tomb,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
 0x0041CFD0,pharaoh_cheat_treasure_chest,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,40/40,2026-12-07,
@@ -2032,7 +2032,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CEED0,pharaoh_screenshot_write_bitmap,game/runtime/media_file_live.c,game/include/pharaoh/runtime/media_file_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 9; no-coverage with scratch: 0/0 (30 both fault)
 0x004CF090,pharaoh_unit_panel_grey_rect,game/ui/unit_panel_live.c,game/include/pharaoh/ui/unit_panel_live.h,complete-C-algorithm,,equal,14/14 (16 both fault),2026-12-07,scratch-unbound 346
 0x004CF1C0,pharaoh_video_clear_display_buffer,game/ui/menu_screens.c,game/include/pharaoh/ui/menu_screens.h,translated,,DIFF,6/38 (2 both fault),2026-12-07,fault native=Invalid memory write at 0x0040F90F addr 0xF5030000 c=None
-0x004CF1F0,pharaoh_input_transient_reset,game/runtime/input_transient_reset.c,game/include/pharaoh/runtime/input_transient_reset.h,translated,,skipped,6/30,2026-12-07,"scratch-unbound 3; DIFF with scratch: mem 3 bytes, first 0x00E38DF6 native=00 c=04; 00E38DF6:00/04 00E38DF..."
+0x004CF1F0,pharaoh_input_transient_reset,game/runtime/input_transient_reset.c,game/include/pharaoh/runtime/input_transient_reset.h,translated,,equal,20/20,2026-12-07,
 0x004CF210,pharaoh_mouse_update,game/runtime/mouse_update.c,game/include/pharaoh/runtime/mouse_update.h,translated,,skipped,,2026-12-07,"unbound: PharaohMouseUpdateOperations.void (*query_cursor_position)(void *context, Phar..."
 0x004CF460,pharaoh_cursor_select,game/runtime/cursor_selection.c,game/include/pharaoh/runtime/cursor_selection.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 5; DIFF with scratch: fault native=Invalid memory fetch at 0x00174616 addr 0x00174616 c=None
 0x004CF620,pharaoh_mouse_inside_rect,game/runtime/mouse_update.c,game/include/pharaoh/runtime/mouse_update.h,translated,,equal,40/40,2026-12-07,

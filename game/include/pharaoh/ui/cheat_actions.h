@@ -10,8 +10,9 @@ typedef struct PharaohTreasureChestState {
 
 typedef struct PharaohAncientAstronautOperations {
     void *user_data;
-    int32_t (*monument_effect_level)(void *user_data);
-    void (*apply_monument_effect)(void *user_data, int32_t amount);
+    int32_t (*monument_effect_level)(void *user_data); /* 0x004F5340 */
+    void (*apply_monument_effect)(void *user_data,
+        int32_t amount); /* 0x004F3AA0 */
 } PharaohAncientAstronautOperations;
 
 /* Complete typed translations of native cheat callbacks 0x0041CC80,
