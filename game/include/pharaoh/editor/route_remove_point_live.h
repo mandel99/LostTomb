@@ -4,10 +4,9 @@
 #include "pharaoh/runtime/crt_heap_alloc.h"
 typedef struct PharaohRouteRemoveContext {
     PharaohCrtHeapAllocContext *heap;
-    const PharaohEditorRouteCity *cities;
-    size_t city_count;
-    const PharaohEditorRouteImage *images;
-    size_t image_count;
+    const PharaohEmpireObjectRecord *objects;  /* 0x0077F748 */
+    const PharaohSpriteImageRecord *images;    /* 0x010D69F8 */
+    int32_t image_count;                       /* 0x0126517C */
 } PharaohRouteRemoveContext;
 /* Native writes only AL at return. Bind upper EAX in native adapter if needed. */
 uint8_t pharaoh_editor_route_remove_point_live(const PharaohRouteRemoveContext *c,PharaohEditorRoute *route,int32_t point); /* 004DD930 */

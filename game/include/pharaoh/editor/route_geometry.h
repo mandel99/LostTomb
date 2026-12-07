@@ -1,6 +1,9 @@
 #ifndef PHARAOH_EDITOR_ROUTE_GEOMETRY_H
 #define PHARAOH_EDITOR_ROUTE_GEOMETRY_H
 
+#include "pharaoh/assets/sprite_libraries.h"
+#include "pharaoh/commerce/empire_queries.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -31,19 +34,6 @@ typedef struct PharaohEditorRoute {
     uint8_t padding1;
 } PharaohEditorRoute;
 
-typedef struct PharaohEditorRouteCity {
-    uint8_t kind;
-    uint8_t in_use;
-    int16_t x;
-    int16_t y;
-    uint16_t image_id;
-} PharaohEditorRouteCity;
-
-typedef struct PharaohEditorRouteImage {
-    int16_t width;
-    int16_t height;
-} PharaohEditorRouteImage;
-
 _Static_assert(sizeof(PharaohEditorRoutePoint) == 6,
     "route points use the native six-byte stride");
 _Static_assert(sizeof(PharaohEditorRoute) == 0x144 &&
@@ -58,9 +48,11 @@ bool pharaoh_editor_route_clear(PharaohEditorRoute *route);
 void pharaoh_editor_route_set_in_use(PharaohEditorRoute *route, uint8_t value);
 int32_t pharaoh_editor_route_start_object(const PharaohEditorRoute *route);
 int32_t pharaoh_editor_route_end_object(const PharaohEditorRoute *route);
+/* 0x00407F90 (thiscall): objects 0x0077F748, images 0x010D69F8 and their
+ * count 0x0126517C. */
 bool pharaoh_editor_route_bind_cities(PharaohEditorRoute *route,
-    const PharaohEditorRouteCity *cities, size_t city_count,
-    const PharaohEditorRouteImage *images, size_t image_count);
+    const PharaohEmpireObjectRecord *objects,
+    const PharaohSpriteImageRecord *images, int32_t image_count);
 int32_t pharaoh_editor_route_point_at(const PharaohEditorRoute *route,
     int32_t x, int32_t y, uint8_t *on_point);
 

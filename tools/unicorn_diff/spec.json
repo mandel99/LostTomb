@@ -1231,5 +1231,7 @@
   "0x00442730": {"bind": ["PharaohEmpireScrollBorrowedBounds"], "ranges": {"direction": [0, 9]}},
   "0x0041E0E0": {"params": {"map_mode": "=(uint32_t *)0x00704DAC", "redraw_requested": "=(uint8_t *)0x00E38DCA"}, "memory": {"0x00704DAC": [0, 4]}},
   "0x00430CD0": {"real": ["0x004DDEA0", "0x004DDEB0"], "fields": {"camera_x": "0x00BCA2BC", "camera_y": "0x00BCA2C0"}, "params": {"result_x": "=(int32_t *)0x00D3B4E4", "result_y": "=(int32_t *)0x00D3B4E0"}},
-  "0x00442800": {"bind": ["PharaohEmpireScrollBorrowedBounds"]}
+  "0x00442800": {"bind": ["PharaohEmpireScrollBorrowedBounds"]},
+  "0x00444B10": {"params": {"records": "=(void *)0x0077AF00", "count": "=(int32_t *)0x0077AEFC"}},
+  "0x00407F90": {"thiscall": true, "params": {"objects": "=(const PharaohEmpireObjectRecord *)0x0077F748", "images": "=(const PharaohSpriteImageRecord *)0x010D69F8", "image_count": "=*(const int32_t *)0x0126517C"}, "memory": {"0x0126517C": [0, 3000]}}
 }

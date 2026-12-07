@@ -19,7 +19,9 @@ enum {
 typedef struct PharaohEmpireObjectRecord {
     uint8_t kind;
     uint8_t in_use;
-    uint8_t reserved_02[6];
+    uint8_t reserved_02[2];
+    int16_t x;
+    int16_t y;
     uint16_t image_width;
     uint16_t image_height;
     uint16_t image_id;

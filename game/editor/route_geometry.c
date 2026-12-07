@@ -34,23 +34,23 @@ int32_t pharaoh_editor_route_end_object(const PharaohEditorRoute *route)
 
 /* Complete C translation of Pharaoh.exe 0x00407F90. */
 bool pharaoh_editor_route_bind_cities(PharaohEditorRoute *route,
-    const PharaohEditorRouteCity *cities, size_t city_count,
-    const PharaohEditorRouteImage *images, size_t image_count)
+    const PharaohEmpireObjectRecord *objects,
+    const PharaohSpriteImageRecord *images, int32_t image_count)
 {
     route->last_city = -1;
     route->first_city = -1;
     if (route->point_count == 0u) {
         return false;
     }
-    for (size_t i = 0; i < city_count; ++i) {
-        const PharaohEditorRouteCity *city = &cities[i];
+    for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
+        const PharaohEmpireObjectRecord *city = &objects[i];
         if (city->in_use == 0u || city->kind != 1u) {
             continue;
         }
-        const size_t image_id = city->image_id < image_count
-            ? city->image_id : 0u;
-        const int32_t right = (int32_t)city->x + images[image_id].width;
-        const int32_t bottom = (int32_t)city->y + images[image_id].height;
+        const PharaohSpriteImageRecord *const image =
+            pharaoh_sprite_image_record(images, image_count, city->image_id);
+        const int32_t right = (int32_t)city->x + image->width;
+        const int32_t bottom = (int32_t)city->y + image->height;
         const PharaohEditorRoutePoint *first = &route->points[0];
         const PharaohEditorRoutePoint *last =
             &route->points[route->point_count - 1u];

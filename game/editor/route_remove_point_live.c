@@ -45,6 +45,6 @@ uint8_t pharaoh_editor_route_remove_point_live(const PharaohRouteRemoveContext *
         }
     }
     route->sample_count=written;
-    pharaoh_editor_route_bind_cities(route,c->cities,c->city_count,c->images,c->image_count);
+    pharaoh_editor_route_bind_cities(route,c->objects,c->images,c->image_count);
     return 1;
 }
