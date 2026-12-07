@@ -153,8 +153,9 @@ static void counts(void *user_data)
     c->occupancy->terrain = c->roads->terrain;
     c->occupancy->last_origin = c->roads->scan_tile;
     c->access->grid_start = c->initialize->geometry->grid_start;
-    c->access->ranks = c->initialize->players[
-        *c->initialize->current_player].largest_road_networks;
+    c->access->players = (const uint8_t *)(const void *)c->initialize->players;
+    c->access->current_player =
+        (const uint32_t *)(const void *)c->initialize->current_player;
     pharaoh_city_rebuild_building_counts(c);
     c->roads->scan_tile = c->occupancy->last_origin;
 }

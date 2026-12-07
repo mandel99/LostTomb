@@ -1,7 +1,10 @@
 #include "pharaoh/map/road_access.h"
 
 /* Reused complete prior game/Map/RoadAccess.c algorithms. */
-enum { RANK_UNLISTED = 11, RANK_NONE = 12, RING_TILES = 24 };
+enum {
+    RANK_UNLISTED = 11, RANK_NONE = 12, RING_TILES = 24,
+    PLAYER_STRIDE = 0x49d8, PLAYER_ROAD_NETWORKS = 0x46ac
+};
 static const int32_t nearby[8][3] = {
     {-228, 0, -1}, {1, 1, 0}, {228, -1, 0}, {-1, 0, 1},
     {-456, 0, -2}, {2, 2, 0}, {456, -2, 0}, {-2, 0, 2}
@@ -11,18 +14,20 @@ static int32_t usable(const PharaohRoadAccessContext *c,
     uint32_t tile, int32_t reject_water)
 {
     const uint32_t terrain = c->terrain[tile];
-    if ((terrain & 0x40u) == 0 || (reject_water && (terrain & 4u))) return 0;
     if (terrain & 8u) {
         const int32_t kind = c->buildings[c->building_ids[tile]].building_type;
         if (kind == 0x8a || kind == 0x88) return 0;
     }
-    return 1;
+    return (terrain & 0x40u) != 0 && !(reject_water && (terrain & 4u));
 }
 
 static int32_t rank(const PharaohRoadAccessContext *c, uint32_t tile)
 {
+    const PharaohRoadNetworkRank *const ranks =
+        (const PharaohRoadNetworkRank *)(const void *)(c->players +
+            *c->current_player * PLAYER_STRIDE + PLAYER_ROAD_NETWORKS);
     for (int32_t i = 0; i < PHARAOH_ROAD_NETWORK_RANKS; ++i)
-        if (c->ranks[i].id == c->regions[tile]) return i;
+        if (ranks[i].id == c->regions[tile]) return i;
     return RANK_UNLISTED;
 }
 

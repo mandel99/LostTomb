@@ -1413,9 +1413,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047FEB0,pharaoh_map_closest_road_within_radius,game/map/building_access_queries.c,game/include/pharaoh/map/building_access_queries.h,translated,,equal,49/49 (11 both fault),2026-12-07,
 0x00480060,pharaoh_map_find_unmarked_tile_within_radius,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,equal,54/54 (6 both fault),2026-12-05,
 0x004800B0,pharaoh_map_find_unmarked_tile,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,54/54 (6 both fault),2026-12-05,
-0x00480180,pharaoh_map_has_road_access,game/map/road_access.c,game/include/pharaoh/map/road_access.h,translated,,DIFF,21/26 (14 both fault),2026-12-07,fault native=Invalid memory read at 0x00480232 addr 0x8934371C c=None
-0x004802C0,pharaoh_map_has_road_access_nearby,game/map/road_access.c,game/include/pharaoh/map/road_access.h,translated,,DIFF,15/26 (14 both fault),2026-12-07,fault native=Invalid memory read at 0x004803E8 addr 0xB0EAA8F4 c=None
-0x00480460,pharaoh_map_has_road_access_temple_complex,game/map/road_access.c,game/include/pharaoh/map/road_access.h,translated,,DIFF,9/22 (18 both fault),2026-12-07,fault native=Invalid memory read at 0x004805BA addr 0x93BCD71C c=None
+0x00480180,pharaoh_map_has_road_access,game/map/road_access.c,game/include/pharaoh/map/road_access.h,translated,,equal,39/39 (1 both fault),2026-12-07,
+0x004802C0,pharaoh_map_has_road_access_nearby,game/map/road_access.c,game/include/pharaoh/map/road_access.h,translated,,equal,40/40,2026-12-07,
+0x00480460,pharaoh_map_has_road_access_temple_complex,game/map/road_access.c,game/include/pharaoh/map/road_access.h,translated,,equal,40/40,2026-12-07,
 0x004806A0,pharaoh_map_has_road_access_granary,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,60/60,2026-12-06,
 0x004806C0,pharaoh_map_water_tile_next_to,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,60/60,2026-12-06,
 0x00480770,pharaoh_map_pattern_has_mask_4000,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,34/34 (26 both fault),2026-12-05,

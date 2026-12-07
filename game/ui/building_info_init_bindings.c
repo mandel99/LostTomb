@@ -281,7 +281,7 @@ PharaohBuildingInfoInitResult pharaoh_building_info_init_bindings_support(
 
     CONTEXT(p->road,0x00480180u);NEED(p->road->terrain,0x00480180u);
     NEED(p->road->building_ids,0x00480180u);NEED(p->road->buildings,0x00480180u);
-    NEED(p->road->regions,0x00480180u);NEED(p->road->ranks,0x00480180u);
+    NEED(p->road->regions,0x00480180u);NEED(p->road->players,0x00480180u);
     NEED(p->road->ring_offsets,0x00480180u);NEED(p->road->ring_xy,0x00480180u);
     NEED(p->road_result_x,0x00480180u);NEED(p->road_result_y,0x00480180u);
     ALIAS(p->road->terrain,c->terrain,0x00480180u);

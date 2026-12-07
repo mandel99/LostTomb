@@ -894,7 +894,7 @@ static int festival_month_step(PharaohWindowsSimulation *s)
     PharaohRoadAccessContext *road=s->lifecycle.road_access;
     if(!s->messages_bound||!s->names_ok||s->tick.current_player==NULL||
        s->lifecycle.highest_building_id==NULL||road==NULL||road->ring_offsets==NULL||
-       road->ring_xy==NULL||road->ranks==NULL||road->terrain==NULL||
+       road->ring_xy==NULL||road->players==NULL||road->terrain==NULL||
        road->building_ids==NULL||s->walker_create.walkers==NULL||
        s->walker_create.ferry_queues==NULL||s->walker_create.group_children==NULL||
        s->walker_create.formations==NULL||s->walker_create.name_counters==NULL||
