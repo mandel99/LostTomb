@@ -1,4 +1,10 @@
 {
+  "0x00481000": {"params": {"terrain": "0x00AF598C", "map_origin": "=*(const int32_t *)0x00BCA2D8", "pattern_offsets": "0x005CC9E0"}, "ranges": {"pattern": [0, 8], "x": [0, 160], "y": [0, 160]}, "memory": {"0x00BCA2D8": "0x00001E6A"}},
+  "0x004B3320": {"params": {"slots": "0x00D04E58"}},
+  "0x004D5EE0": {"params": {"stored_columns": "=*(const int32_t *)0x00E94DB0"}},
+  "0x0042FCA0": {"params": {"highest_id": "=*(const int32_t *)0x0078D790"}, "memory": {"0x0078D790": [0, 3999]}},
+  "0x0043D010": {"params": {"orientation": "=*(const int32_t *)0x00BCA2E0"}},
+  "0x004EF100": {"params": {"buildings": "0x007999D8", "pyramid_style": "=*(const uint32_t *)0x005E4EF4", "descriptor_counts": "0x00570070", "descriptors_by_variant": "0x005F3878"}, "ranges": {"building_id": [1, 3999]}},
   "0x004ECEA0": {"params": {"pyramid_style": "=*(const int32_t *)0x005E4EF4", "complex_temple_by_building_type": "0x005F5D08"}, "ranges": {"building_type": [0, 300]}},
   "0x004CF620": {"params": {"mouse_x": "=*(const int32_t *)0x00E38E34", "mouse_y": "=*(const int32_t *)0x00E38E30"}},
   "0x004CDEB0": {"params": {"pixel_mode": "=*(const int32_t *)0x00E92DFC"}, "memory": {"0x00E92DFC": [1, 3]}},
