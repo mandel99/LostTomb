@@ -811,8 +811,9 @@ static void draw_overlay_menu(struct PharaohWindowsCityUi *u);
 
 /* Diagnostic only: LOSTTOMB_DIAGNOSTIC_MENU_ROW="header,row[,frames]" runs
    that top-menu row once after the given number of input frames (30), as a
-   click on it does, so the window it opens can be captured. */
-static void diagnostic_menu_row(void)
+   click on it does (the dropdown input publishes the row's parameter in
+   0x00D3B198 first), so the window it opens can be captured. */
+static void diagnostic_menu_row(uint32_t *button_parameter)
 {
     static int32_t loaded,header=-1,row=-1;
     static uint32_t wait=30;
@@ -835,6 +836,8 @@ static void diagnostic_menu_row(void)
     (void)snprintf(line,sizeof(line),"LostTomb: diagnostic menu row %d,%d\n",
         (int)header,(int)row);
     pharaoh_windows_diagnostic_log(line);
+    memcpy(button_parameter,(*game_header_data[header].items)[row].reserved_04+8,
+        sizeof(*button_parameter));
     header=-1;
     if(action->invoke!=NULL) action->invoke(action->user_data);
 }
@@ -1000,7 +1003,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .cursor_y=&mouse->logical_y,.selected_header=&u->selected_menu,
         .column_widths=u->layout.column_widths};
     pharaoh_windows_menu_state_bind_frame(&u->menu_state,u->current_window,&u->menu_keep_open);
-    diagnostic_menu_row();
+    diagnostic_menu_row((uint32_t *)(void *)&h->button_parameter);
     u->menu_dropdown=(PharaohMenuDropdownInputContext){.menu=&u->menu_bar_state,
         .focus=&u->menu_focus_context,
         .header_storage=editor_mode?u->editor_menu:u->game_menu,
