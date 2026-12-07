@@ -1699,7 +1699,15 @@ void pharaoh_windows_city_ui_draw_wrapped_string(PharaohWindowsStartupHost *h,
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     const PharaohBitmapFont *const f=u!=NULL?font(u,font_id):NULL;
     if(f==NULL||text==NULL) return;
-    pharaoh_bitmap_text_draw_wrapped(f,text,x,y,width,color);
+    /* 0x004CD010 advances E20774 by each line it draws; 0x004C5E60 reads it
+       to move the body below a wrapped subtitle (About, Help). */
+    if(u->info_wrapped.word_metrics==NULL) {
+        pharaoh_bitmap_text_draw_wrapped(f,text,x,y,width,color);
+        return;
+    }
+    PharaohBitmapWrappedNativeContext drawing=u->info_wrapped;
+    drawing.font=f;
+    pharaoh_bitmap_text_draw_wrapped_native(&drawing,text,x,y,width,font_id,color);
 }
 
 void pharaoh_windows_city_ui_bind_file_dialog_hook(PharaohWindowsStartupHost *h,

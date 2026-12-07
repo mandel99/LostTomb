@@ -2459,7 +2459,11 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
     const PharaohCityMessageScenarioReset *const records=
         pharaoh_mission_scene_messages(a->scene);
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
-    int16_t *const image_height=pharaoh_windows_city_ui_image_height_cell(h);
+    /* D3B5BC is the height 0x0053E590 stores for the image it drew last; the
+       dialog's image draw is that sprite draw, so its clip cell is the one
+       0x004C5E60 reads to move the body below the picture. */
+    int16_t *const image_height=h->game_image_draw!=NULL&&h->game_image_draw->clip!=NULL?
+        &h->game_image_draw->clip->image_height:pharaoh_windows_city_ui_image_height_cell(h);
     /* Sprite groups: base F55BB4, stride 8 bytes (two DWORDs). */
     const int32_t *const groups=(const int32_t *)(const void *)&h->sprite_tags[0].image_index;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
