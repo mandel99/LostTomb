@@ -71,8 +71,9 @@ void pharaoh_info_prepare_walker_pictures(const PharaohInfoPreviewContext *c)
         if(*c->capture_x<0)*c->draw_x=0;
         if(*c->capture_y<minimum_y)*c->draw_y=minimum_y;
         const PharaohSpriteRawBlitTarget target={c->surface_pixels,*c->surface_pitch,
-            *c->draw_x,*c->draw_y,*c->draw_width,*c->draw_height,0,*c->surface_pitch-96};
-        pharaoh_graphics_save_to_buffer(&target,(uint32_t *)(c->preview_base+c->preview_offsets[i]));
+            *c->draw_x,*c->draw_y,*c->draw_width,*c->draw_height,0,0};
+        pharaoh_graphics_save_to_buffer(&target,(uint32_t *)(c->preview_base+c->preview_offsets[i]),
+            *c->surface_pitch-96,0);
     }
     pharaoh_city_render_current_view(c->render);
 }
@@ -550,9 +551,10 @@ void pharaoh_info_draw_walker_list(const PharaohInfoWalkerContentContext *c)
         *p->draw_x=w->x+dx+27;*p->draw_y=w->y+47;
         *p->draw_width=12;*p->draw_height=48;
         const PharaohSpriteRawBlitTarget target={p->surface_pixels,*p->surface_pitch,
-            *p->draw_x,*p->draw_y,12,48,0,*p->surface_pitch-96};
+            *p->draw_x,*p->draw_y,12,48,0,0};
         pharaoh_graphics_draw_from_buffer(&target,
-            (const uint32_t *)(p->preview_base+p->preview_offsets[i]));
+            (const uint32_t *)(p->preview_base+p->preview_offsets[i]),
+            *p->surface_pitch-96,0);
     }
     pharaoh_info_draw_walker(c,w->walker_ids[w->selected_walker_index]);w->selection=1;
 }
