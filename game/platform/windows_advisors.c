@@ -158,6 +158,8 @@ enum { WORLD_MAP_HELP = 0x00409510, WORLD_MAP_EXIT = 0x00409520, TRADE_OPENED_MA
 static const char suffix_space[]=" ",suffix_percent[]="%)",suffix_paren[]=" )",suffix_debens[]=" Db";
 /* 0x005E03FC "%", 0x005F89D8 "db" (finance advisor). */
 static const char percent_text[]="%",deben_short_text[]="db",suffix_5f89cc[]="Db";
+/* 0x005F76C0 "$": the ratings value suffix. */
+static const char suffix_dollar[]="$";
 
 /* Pinned rectangles (left, top, right, bottom) of the military footer buttons
    0x005C4EC8 (return) and 0x005C4EE4 (recall). */
@@ -206,6 +208,10 @@ struct PharaohWindowsAdvisors {
     PharaohHealthReligionAdvisorLive health;
     PharaohCoverageAdvisorLive coverage;
     PharaohRequestAdvisorLive request;
+    /* Page 4 foreground 0x00524840: the savings, salary and gift controls. */
+    PharaohPoliticalPanelLive political;
+    PharaohPoliticalPlayerView political_view; /* the current player's fields */
+    int32_t political_player; /* always 0: political_view is the current player */
     /* Page 7 graph work cells: F53DCC/F53DC8/D3B550 and EA1800..0C. */
     int32_t graph_scale,graph_shift,graph_clip_bottom;
     PharaohPopulationGraphDates graph_dates;
@@ -611,6 +617,32 @@ static void draw_request(void *data)
         return;
     }
     pharaoh_request_advisor_draw_live(&a->request);
+}
+/* 0x00524840 callbacks: the advisor's draw operations, and 0x0044D500 for the rows. */
+static void political_inner(void *d,int32_t x,int32_t y,int32_t w,int32_t h,int32_t ox,int32_t oy)
+{const PharaohWindowsAdvisors *a=d;a->draw.inner_panel(a->draw.user_data,x,y,w,h,ox,oy);}
+static void political_text(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,int32_t font,
+    uint16_t color,int32_t ox,int32_t oy)
+{const PharaohWindowsAdvisors *a=d;a->draw.text(a->draw.user_data,group,entry,x,y,font,color,ox,oy);}
+static void political_centered(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,uint16_t color,int32_t ox,int32_t oy)
+{
+    const PharaohWindowsAdvisors *a=d;
+    a->draw.centered(a->draw.user_data,group,entry,x,y,width,font,color,ox,oy);
+}
+static void political_number(void *d,int32_t value,char prefix,const char *suffix,int32_t x,
+    int32_t y,int32_t font,uint16_t color,int32_t ox,int32_t oy)
+{
+    const PharaohWindowsAdvisors *a=d;
+    a->draw.number(a->draw.user_data,value,prefix,suffix,x,y,font,color,ox,oy);
+}
+static void political_border(void *d,int32_t style,int32_t x,int32_t y,int32_t w,int32_t h,
+    int32_t selected,int32_t ox,int32_t oy)
+{const PharaohWindowsAdvisors *a=d;a->draw.border(a->draw.user_data,style,x,y,w,h,selected,ox,oy);}
+static int32_t military_request_status(void *data,int32_t row,int32_t *request);
+static int32_t political_available(void *d,int32_t row) /* 0x0044D500 */
+{
+    return military_request_status(d,row,&row);
 }
 /* Resources (trade) advisor, page 6: 0x00559E10 and the list 0x0055A0E0. */
 static void draw_resources(void *data)
@@ -1778,14 +1810,14 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .goals=scenario->rating_goals,.goal_enabled=scenario->rating_goal_enabled,
             .population_enabled=&scenario->population_goal_enabled,
             .population_goal=&scenario->population_goal,.scenario_mode=&scenario->kingdom_fixed,
-            .year_goal=&scenario->year_goal,.year_type=&scenario->year_type,
-            .year=pharaoh_windows_simulation_current_year(a->simulation),
-            .suffix_general=suffix_space,.suffix_centered=suffix_space,.suffix_goal="",
+            .house_goal=&scenario->house_goal,.house_level=&scenario->house_level,
+            .house_count=a->initialize.win_house_count, /* EADB28 */
+            .suffix_general=suffix_space,.suffix_centered=suffix_dollar,.suffix_goal="",.user=a,
             .sprite_groups=(const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags,
             .stored_amounts=scenario->monument_stored_amounts,
             .required_amounts=scenario->monument_required_amounts,
             .number_centered=advisor_number_centered,.multiline=military_multiline};
-        a->ratings_bound=a->ratings.year!=NULL&&
+        a->ratings_bound=a->ratings.house_count!=NULL&&
             pharaoh_windows_city_ui_bind_ratings_advisor(h,&a->ratings,&a->rating_tabs,
                 &a->rating_columns);
     }
@@ -1874,6 +1906,27 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .months_until_due=request_months_until_due,.months_left=request_months_left,
             .player_name=request_player_name,.draw_name=request_draw_name,
             .amount=military_amount,.multiline=military_multiline};
+        /* 0x00524840 reads the current player's title (+0x444C), savings (+0x4450),
+           the debens lost to theft this year (+0x4784), the mansion flag (+0x499C)
+           and the salary rank and amount (+0x2C9C/+0x2C98). */
+        const uint8_t *const p=(const uint8_t *)(const void *)saved->view.players+
+            (size_t)*saved->view.current_player*0x49d8u;
+        a->political_view=(PharaohPoliticalPlayerView){
+            .title=(const int32_t *)(const void *)(p+0x444c),
+            .savings=(const int32_t *)(const void *)(p+0x4450),
+            .field_4784=(const int32_t *)(const void *)(p+0x4784),
+            .field_499c=(const int32_t *)(const void *)(p+0x499c),
+            .field_2c9c=(const int32_t *)(const void *)(p+0x2c9c),
+            .field_2c98=(const int32_t *)(const void *)(p+0x2c98)};
+        a->political_player=0;
+        a->political=(PharaohPoliticalPanelLive){.mode=&a->open_ticks, /* F53F48 */
+            .player=&a->political_player,.x=&a->panel_x,.y=&a->panel_y,
+            .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,.focus=&a->focus,
+            .title_font=GROUP(0x00f56fbcu),.body_font=a->globals.fonts+PHARAOH_FONT_HEADING,
+            .text_width=a->globals.text_width,.players=&a->political_view,
+            .savings_suffix=suffix_debens,.empty_suffix=suffix_space,.user=a, /* 5E03EC, 57C048 */
+            .inner=political_inner,.language=political_text,.centered=political_centered,
+            .number=political_number,.border=political_border,.available=political_available};
     }
     {
         const PharaohResourceAvailabilityContext *const r=
@@ -2004,8 +2057,16 @@ int pharaoh_windows_advisors_owns_window(uint8_t w)
     return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||
         (w==WindowPopup&&advisor_popup_active);
 }
+/* The advisor foregrounds run with the UI redraw cell 0x00E38DC9 set (it lets
+   0x00425730 draw the image buttons) and clear it at 0x004D82EF; the window
+   redraw 0x00E38DCA stays with the background. */
+static void ui_redraw_set(PharaohWindowsStartupHost *h,uint8_t value)
+{
+    uint8_t *const cell=pharaoh_windows_city_ui_redraw_cell(h);
+    if(cell!=NULL) *cell=value;
+}
 /* 4D71C0 cases 0x2C/0x2D/0x2E: 0x00520F40 then 0x00524E20 / 0x005250F0 / 0x005255A0;
-   foreground (REDRAW=1 every frame) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
+   foreground (E38DC9=1) 0x00524E20 / 0x005253C0 + arrows 5C8D68 /
    0x00525720; input right click -> 7, else rows 5C5468 x12 / 5C55B8 x7 + square
    5C8D68 / 5C5680 x5 at the panel origin. */
 static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
@@ -2022,13 +2083,14 @@ static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
         else pharaoh_ui_finance_value_panel(p);
         h->graphics.redraw_requested=0;
     }
-    h->graphics.redraw_requested=1;
+    ui_redraw_set(h,1);
     if(w==WindowSalary) pharaoh_ui_finance_rates_panel(p);
     else if(w==WindowDonate) {
         pharaoh_ui_finance_amount_buttons(p);
         pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->donate_arrows,2);
     }
     else pharaoh_ui_finance_gift_buttons(p);
+    ui_redraw_set(h,0);
     if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
         *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
@@ -2042,7 +2104,7 @@ static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
     }
     return 1;
 }
-/* 4D71C0 case 0x4C: 0x00520F40 then 0x00537940; foreground (REDRAW=1 every frame)
+/* 4D71C0 case 0x4C: 0x00520F40 then 0x00537940; foreground (E38DC9=1)
    0x00537A50; input right click -> 7, else the rows 5C5710 x3 at the panel origin,
    then the arrows 5C5768 at panel +(304,233): tip, input and draw. */
 static int32_t burial_dialog_frame(PharaohWindowsAdvisors *a)
@@ -2062,12 +2124,13 @@ static int32_t burial_dialog_frame(PharaohWindowsAdvisors *a)
         MonumentsOverseerBurialGoodsDrawBackground(&back);
         h->graphics.redraw_requested=0;
     }
-    h->graphics.redraw_requested=1;
+    ui_redraw_set(h,1);
     const MonumentsOverseerBurialGoodsForegroundContext fore={.window=&a->globals,
         .resource=back.resource,
         .amount=(const int32_t *)(const void *)(p+BURIAL_GOODS_PLAYER_AMOUNT),
         .secondary_focus=square_focus,.suffix="",.draw=&a->draw}; /* 7027D4 */
     MonumentsOverseerBurialGoodsDrawForeground(&fore);
+    ui_redraw_set(h,0);
     if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
         *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
@@ -2079,7 +2142,7 @@ static int32_t burial_dialog_frame(PharaohWindowsAdvisors *a)
     pharaoh_windows_city_ui_square_draw(h,x,y,a->burial_arrows,2);
     return 1;
 }
-/* 4D71C0 case 0x2B: 0x00520F40 then 0x00529320; foreground (REDRAW=1 every frame)
+/* 4D71C0 case 0x2B: 0x00520F40 then 0x00529320; foreground (E38DC9=1)
    0x00529530 + image buttons 5C7BC8 at the panel origin; input right click -> 7, else
    image tip 0x00425BC0 (no host owner), the image buttons, then the rows 5C51A8 x8. */
 static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
@@ -2093,9 +2156,10 @@ static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,i
         pharaoh_advisor_festival_dialog_live(&a->festival,gods,labor_player(a));
         h->graphics.redraw_requested=0;
     }
-    h->graphics.redraw_requested=1;
+    ui_redraw_set(h,1);
     pharaoh_advisor_festival_costs_live(&a->festival);
     a->draw.image_buttons(a->draw.user_data,a->panel_x,a->panel_y,a->festival_buttons,4);
+    ui_redraw_set(h,0);
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     if(mouse->right_button_released!=0) { /* E38DF8 */
         *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
@@ -2112,7 +2176,7 @@ static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,i
     return 1;
 }
 /* 4D71C0 case 0x28: 0x00520F40, 0x00559E10, 0x0055A0E0 (the page-6 background through
-   0x00520EA0) and 0x0055AD30; foreground (REDRAW=1) 0x0055AD30, image buttons 6035E0 and
+   0x00520EA0) and 0x0055AD30; foreground (E38DC9=1) 0x0055AD30, image buttons 6035E0 and
    the arrows of the trade mode; input clears 7056C8/C4/C0, right click -> 7, image
    buttons (tip 0x00425BC0 not hosted), arrows, then the four rows. */
 static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
@@ -2127,12 +2191,13 @@ static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         pharaoh_resource_settings_draw_live(&a->resource_settings);
         h->graphics.redraw_requested=0;
     }
-    h->graphics.redraw_requested=1;
+    ui_redraw_set(h,1);
     pharaoh_resource_settings_draw_live(&a->resource_settings);
     a->draw.image_buttons(a->draw.user_data,a->panel_x,a->panel_y,a->trade_images,2);
     int16_t mode;memcpy(&mode,labor_player(a)+PHARAOH_PLAYER_TRADE_MODE+2*a->settings_resource,2);
     if(mode==2) pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->trade_arrows[1],2);
     if(mode==1) pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->trade_arrows[0],2);
+    ui_redraw_set(h,0);
     a->focus=0;a->trade_focus=0;a->stockpile_focus=0;
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     if(mouse->right_button_released!=0) {
@@ -3204,6 +3269,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         pharaoh_advisor_window_draw(&a->frame);
         h->graphics.redraw_requested=0;
     }
+    ui_redraw_set(h,1); /* E38DC9 */
     pharaoh_window_advisors_draw_foreground(&a->open_ticks,&h->graphics.redraw_requested);
     a->draw.image_buttons(a->draw.user_data,a->panel_x,(a->panel_height-2)*16+a->panel_y,a->help,1);
     if(a->current_advisor==1) {
@@ -3214,6 +3280,8 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         pharaoh_military_advisor_draw_foreground(&a->military);
     else if(a->current_advisor==3&&a->military.walkers!=NULL&&a->draw.border_rect!=NULL)
         pharaoh_navy_advisor_draw_foreground(&a->military); /* 0x00523BB0 */
+    else if(a->current_advisor==4&&a->request.cities!=NULL)
+        pharaoh_advisor_political_controls_live(&a->political); /* 0x00524840 */
     else if(a->current_advisor==5&&a->ratings_bound)
         pharaoh_tab_strip_draw_all(&a->rating_tabs); /* 0x004F7770 */
     else if(a->current_advisor==7&&a->population_bound)
@@ -3228,6 +3296,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         pharaoh_monument_provision_draw_live(&a->provisions); /* 0x0052B6D0 */
     else if(a->current_advisor==6&&a->resources_bound)
         pharaoh_resource_list_draw_live(&a->resource_list);
+    ui_redraw_set(h,0); /* 0x004D82EF */
     /* Input, window 7 branch of 0x004D8310: tabs, help, right click. */
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;

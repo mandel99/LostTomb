@@ -34,7 +34,7 @@ static void rating_column(const PharaohRatingsAdvisorLive *c,int32_t index)
     int32_t font=index<2?g->fonts[PHARAOH_FONT_NORMAL]:font_group(c,0x27b);
     o->centered(o->user_data,0x35,index+1,x,y,120,font,0,ox,oy);
     font=index==0?g->fonts[PHARAOH_FONT_TITLE]:font_group(c,0x280);
-    c->number_centered(o->user_data,value,'@',c->suffix_centered,x,add(y,15),110,font,0);
+    c->number_centered(c->user,value,'@',c->suffix_centered,x,add(y,15),110,font,0);
     int enabled=c->goal_enabled[index]!=0;
     *g->text_width=0;
     ox=*g->origin_x;oy=*g->origin_y;
@@ -73,12 +73,12 @@ void pharaoh_ratings_advisor_draw_live(const PharaohRatingsAdvisorLive *c)
         number(c,*c->population_goal,280,34);
         text(c,0x35,5,add(*g->text_width,280),34,g->fonts[PHARAOH_FONT_NORMAL]);
     }
-    if(*c->year_goal!=0 && *c->scenario_mode==0) {
+    if(*c->house_goal!=0 && *c->scenario_mode==0) {
         *g->text_width=0;
-        text(c,0x1d,add(*c->year_type,40),430,17,g->fonts[PHARAOH_FONT_NORMAL]);
-        number(c,*c->year,add(*g->text_width,430),17);
+        text(c,0x1d,add(*c->house_level,40),430,17,g->fonts[PHARAOH_FONT_NORMAL]);
+        number(c,*c->house_count,add(*g->text_width,430),17);
         *g->text_width=0;
-        number(c,*c->year_goal,430,34);
+        number(c,*c->house_goal,430,34);
         text(c,0x35,5,add(*g->text_width,430),34,g->fonts[PHARAOH_FONT_NORMAL]);
     }
     o->sprite(o->user_data,*c->background_image,add(*g->panel_x,60),add(*g->panel_y,48));
@@ -109,6 +109,6 @@ void pharaoh_ratings_advisor_draw_live(const PharaohRatingsAdvisorLive *c)
     if(message>=0) {
         int32_t ox=*g->origin_x,oy=*g->origin_y,font=font_group(c,0x27d);
         if(center) o->centered(o->user_data,0x35,message,x,message_y,496,font,0,ox,oy);
-        else c->multiline(o->user_data,0x35,message,x,message_y,496,font,0,ox,oy);
+        else c->multiline(c->user,0x35,message,x,message_y,496,font,0,ox,oy);
     }
 }

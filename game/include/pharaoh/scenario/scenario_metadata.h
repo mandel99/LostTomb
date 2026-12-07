@@ -13,7 +13,7 @@ typedef struct PharaohScenarioMetadata {
     int16_t short_entry_x[4];
     int16_t short_entry_y[4];
     uint8_t reserved_029c[0x34c - 0x29c];
-    int32_t rating_goals[4],year_goal,year_type;
+    int32_t rating_goals[4],house_goal,house_level; /* 00784C34 houses wanted of level 00784C38 */
     uint8_t rating_goal_enabled[4];
     uint8_t reserved_368[0x380 - 0x368];
     int32_t population_goal_enabled,population_goal;
