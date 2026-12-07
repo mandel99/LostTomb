@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/runtime/event_reason_phrases.h"
 
 enum PharaohEventType {
     PHARAOH_EVENT_NONE = 0,
@@ -194,32 +195,10 @@ _Static_assert(offsetof(PharaohScenarioEvent, flags) == 0x28 &&
     offsetof(PharaohScenarioEvent, reason) == 0x6a,
     "scenario event fields must keep their native offsets");
 
-typedef struct PharaohRequestMessageRule {
-    int32_t completed[2];
-    int32_t refused[2];
-    int32_t too_late[2];
-    int32_t defeat[2];
-    int32_t completed_group;
-    int32_t refused_group;
-    int32_t too_late_group;
-    int32_t defeat_group;
-    int32_t reason_column;
-} PharaohRequestMessageRule;
-
-typedef struct PharaohEventTypeText {
-    int32_t completed;
-    int32_t reason_group;
-    int32_t reason_column;
-} PharaohEventTypeText;
-
 typedef struct PharaohEventTypeProperty {
     int32_t resource_text_group;
 } PharaohEventTypeProperty;
 
-typedef int32_t (*PharaohEventTextFunction)(
-    void *user_data, const PharaohScenarioEvent *event);
-typedef int32_t (*PharaohPhraseVariantFunction)(
-    void *user_data, int32_t text, int32_t variant);
 typedef int32_t (*PharaohResourceBoundFunction)(
     void *user_data, const PharaohScenarioEvent *event);
 typedef bool (*PharaohResourceAllowedFunction)(void *user_data, int32_t resource);
@@ -227,12 +206,8 @@ typedef bool (*PharaohResourceAllowedFunction)(void *user_data, int32_t resource
 typedef struct PharaohEventQueryContext {
     const PharaohScenarioEvent *events;   /* 0x00785D74 */
     size_t event_count;                   /* 0x00785D70 */
-    const PharaohRequestMessageRule *request_rules;
-    const PharaohEventTypeText *type_texts;
     const PharaohEventTypeProperty *type_properties;
-    const int32_t *reason_phrases;
-    PharaohEventTextFunction event_message_text;
-    PharaohPhraseVariantFunction phrase_variant;
+    const PharaohEventReasonPhraseTable *reason_phrases; /* 0x007854A8 */
     PharaohResourceBoundFunction resource_min;
     PharaohResourceBoundFunction resource_max;
     PharaohResourceAllowedFunction gift_resource_allowed;
@@ -284,26 +259,20 @@ void pharaoh_event_build_message_payload(const PharaohScenarioEvent *event,
 /* Original addresses 0x0044EF60 through 0x0044FD30. */
 bool pharaoh_event_parent_by_favour(const PharaohEventQueryContext *context,
     const PharaohScenarioEvent *event);
-int32_t pharaoh_event_reason_group(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event, int32_t action);
-int32_t pharaoh_event_reason_group_completed(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_reason_group_refused(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_reason_group_too_late(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_reason_group_defeat(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_reason_column(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_message_text_completed(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_message_text_refused(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_message_text_too_late(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
-int32_t pharaoh_event_message_text_defeat(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event);
+/* The reason-group and message-text queries are native thiscall methods
+   of the event record (ECX); action selects completed, refused, too late
+   or defeat. */
+int32_t pharaoh_event_reason_group(const PharaohScenarioEvent *event,
+    int32_t action);
+int32_t pharaoh_event_reason_group_completed(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_reason_group_refused(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_reason_group_too_late(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_reason_group_defeat(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_reason_column(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_message_text_completed(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_message_text_refused(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_message_text_too_late(const PharaohScenarioEvent *event);
+int32_t pharaoh_event_message_text_defeat(const PharaohScenarioEvent *event);
 int32_t pharaoh_event_reason_phrase(const PharaohEventQueryContext *context,
     const PharaohScenarioEvent *event, int32_t action);
 

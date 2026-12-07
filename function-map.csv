@@ -993,18 +993,18 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0044EF60,pharaoh_event_parent_by_favour,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,30/30,2026-12-07,scratch-unbound 9
 0x0044EF90,pharaoh_event_invasion_called_off,game/events/event_actions.c,game/include/pharaoh/events/event_actions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0044EFA0,pharaoh_event_reason_phrases_load,game/runtime/event_reason_phrases.c,game/include/pharaoh/runtime/event_reason_phrases.h,translated,,skipped,,2026-12-07,unbound: PharaohEventReasonPhraseContext.PharaohEventReasonPhraseTable *table (pointer ...
-0x0044F120,pharaoh_event_reason_group,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,,2026-12-07,unbound: PharaohEventQueryContext.PharaohEventTextFunction event_message_text (callback...
-0x0044F170,pharaoh_event_reason_group_completed,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,3/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
-0x0044F360,pharaoh_event_reason_group_refused,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,30/30,2026-12-07,scratch-unbound 9
-0x0044F3D0,pharaoh_event_reason_group_too_late,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,29/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0x9 c=0x0
-0x0044F440,pharaoh_event_reason_group_defeat,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,29/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
-0x0044F470,pharaoh_event_reason_column,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,5/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
+0x0044F120,pharaoh_event_reason_group,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
+0x0044F170,pharaoh_event_reason_group_completed,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044F360,pharaoh_event_reason_group_refused,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044F3D0,pharaoh_event_reason_group_too_late,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044F440,pharaoh_event_reason_group_defeat,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044F470,pharaoh_event_reason_column,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
 0x0044F660,pharaoh_event_announcement_text,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,60/60,2026-12-06,
-0x0044F8C0,pharaoh_event_message_text_completed,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,6/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
-0x0044FB20,pharaoh_event_message_text_refused,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,,2026-12-07,unbound: PharaohEventQueryContext.PharaohEventTextFunction event_message_text (callback...
-0x0044FC00,pharaoh_event_message_text_too_late,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,,2026-12-07,unbound: PharaohEventQueryContext.PharaohEventTextFunction event_message_text (callback...
-0x0044FCE0,pharaoh_event_message_text_defeat,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,29/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
-0x0044FD30,pharaoh_event_reason_phrase,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,skipped,14/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
+0x0044F8C0,pharaoh_event_message_text_completed,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044FB20,pharaoh_event_message_text_refused,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044FC00,pharaoh_event_message_text_too_late,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044FCE0,pharaoh_event_message_text_defeat,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,200/200,2026-12-07,
+0x0044FD30,pharaoh_event_reason_phrase,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
 0x0044FEC0,pharaoh_event_reason_text_variant,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,60/60,2026-12-06,
 0x00451540,pharaoh_invasion_event_process,game/events/invasion_event.c,game/include/pharaoh/events/invasion_event.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,26/26 (14 both fault),2026-12-05,
 0x00451A70,pharaoh_static_init_buffers_9783c0,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-07,static buffer constructor; the 5x0x1C buffer arrays (0x009783C0...) are not bound as parameters yet

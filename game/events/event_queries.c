@@ -238,15 +238,6 @@ bool pharaoh_event_type_has_amount(const PharaohScenarioEvent *event)
     return event_type_has_amount[event->type] != 0u;
 }
 
-static int32_t subtype_text(const PharaohScenarioEvent *event,
-    uint8_t subtype_count, int32_t first, int32_t step)
-{
-    if (event->subtype >= subtype_count) {
-        return -1;
-    }
-    return first + step * event->subtype;
-}
-
 static size_t sender_index(const PharaohScenarioEvent *event)
 {
     return event->sender_faction != 0u ? 1u : 0u;
@@ -298,51 +289,6 @@ int32_t pharaoh_event_announcement_text(const PharaohScenarioEvent *event)
         break;
     }
     return -1;
-}
-
-static const PharaohRequestMessageRule *request_rule(
-    const PharaohEventQueryContext *context, const PharaohScenarioEvent *event)
-{
-    if (context->request_rules == NULL ||
-        event->subtype >= PHARAOH_REQUEST_SUBTYPE_COUNT) {
-        return NULL;
-    }
-    return &context->request_rules[event->subtype];
-}
-
-static const PharaohRequestMessageRule *followup_request_rule(
-    const PharaohEventQueryContext *context, const PharaohScenarioEvent *event)
-{
-    if (event->type != PHARAOH_EVENT_REQUEST) {
-        return NULL;
-    }
-    return request_rule(context, event);
-}
-
-static const PharaohEventTypeText *type_text(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
-{
-    if (context->type_texts == NULL || event->type >= PHARAOH_EVENT_TYPE_COUNT) {
-        return NULL;
-    }
-    return &context->type_texts[event->type];
-}
-
-static int32_t invader_text(const PharaohScenarioEvent *event, int32_t enemy,
-    int32_t egypt, int32_t pharaoh, int32_t bedouins)
-{
-    switch ((uint16_t)event->item_value) {
-        case EVENT_INVADER_ENEMY:
-            return enemy;
-        case EVENT_INVADER_EGYPT:
-            return egypt;
-        case EVENT_INVADER_PHARAOH:
-            return pharaoh;
-        case EVENT_INVADER_BEDOUINS:
-            return bedouins;
-        default:
-            return -1;
-    }
 }
 
 /* Complete C translation of Pharaoh.exe 0x0044C0D0. */
@@ -447,147 +393,203 @@ bool pharaoh_event_parent_by_favour(const PharaohEventQueryContext *context,
     return parent != NULL && (parent->flags & EVENT_FLAG_BY_FAVOUR) != 0u;
 }
 
-int32_t pharaoh_event_reason_group(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event, int32_t action)
+/* Complete C translation of Pharaoh.exe 0x0044F120. */
+int32_t pharaoh_event_reason_group(const PharaohScenarioEvent *event,
+    int32_t action)
 {
-    switch (action) {
-        case 0:
-            return pharaoh_event_reason_group_completed(context, event);
-        case 1:
-            return pharaoh_event_reason_group_refused(context, event);
-        case 2:
-            return pharaoh_event_reason_group_too_late(context, event);
-        case 3:
-            return pharaoh_event_reason_group_defeat(context, event);
-        default:
-            return -1;
+    switch ((uint32_t)action) {
+        case 0: return pharaoh_event_reason_group_completed(event);
+        case 1: return pharaoh_event_reason_group_refused(event);
+        case 2: return pharaoh_event_reason_group_too_late(event);
+        case 3: return pharaoh_event_reason_group_defeat(event);
+        default: return -1;
     }
 }
 
-int32_t pharaoh_event_reason_group_completed(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* The request subtype (record +0x60) selects one entry of a native table;
+   out-of-range subtypes return -1. */
+static int32_t request_subtype_value(const PharaohScenarioEvent *event,
+    const int32_t values[7])
 {
-    const PharaohRequestMessageRule *rule = request_rule(context, event);
-    const PharaohEventTypeText *text = type_text(context, event);
+    return event->subtype < 7u ? values[event->subtype] : -1;
+}
+
+/* The invasion queries switch on the item word at record +0x04. */
+static int32_t invader_value(const PharaohScenarioEvent *event,
+    const int32_t values[4])
+{
+    const uint16_t invader = (uint16_t)event->item.value;
+    return invader >= 1u && invader <= 4u ? values[invader - 1u] : -1;
+}
+
+/* Shared shape of 0x0044F170 and 0x0044F470: request, invasion, city
+   status and message subtypes come from tables, every other type from a
+   fixed value (-1 when absent). */
+typedef struct EventReasonValues {
+    int32_t request[7];
+    int32_t invasion[4];
+    int32_t by_type[PHARAOH_EVENT_TYPE_COUNT];
+    int32_t city_status[5];
+    int32_t message[4];
+} EventReasonValues;
+
+static int32_t event_reason_value(const PharaohScenarioEvent *event,
+    const EventReasonValues *values)
+{
     switch (event->type) {
         case PHARAOH_EVENT_REQUEST:
-            return rule != NULL ? rule->completed_group : -1;
+            return request_subtype_value(event, values->request);
         case PHARAOH_EVENT_INVASION:
-            return invader_text(event, 32, 33, 34, 50);
+            return invader_value(event, values->invasion);
         case PHARAOH_EVENT_CITY_STATUS_CHANGE:
-            return subtype_text(event, EVENT_CITY_STATUS_SUBTYPE_COUNT, 23, 1);
+            return event->subtype < 5u ? values->city_status[event->subtype] : -1;
         case PHARAOH_EVENT_MESSAGE:
-            return subtype_text(event, EVENT_MESSAGE_SUBTYPE_COUNT, 28, 1);
+            return event->subtype < 4u ? values->message[event->subtype] : -1;
         default:
-            return text != NULL ? text->reason_group : -1;
+            return event->type < PHARAOH_EVENT_TYPE_COUNT ?
+                values->by_type[event->type] : -1;
     }
 }
 
-int32_t pharaoh_event_reason_group_refused(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* Complete C translation of Pharaoh.exe 0x0044F170. */
+int32_t pharaoh_event_reason_group_completed(const PharaohScenarioEvent *event)
 {
-    const PharaohRequestMessageRule *rule = followup_request_rule(context, event);
-    if (rule != NULL) {
-        return rule->refused_group;
+    static const EventReasonValues values = {
+        { 8, 0, 4, 0x0b, 0x0e, 0x11, 0x14 },
+        { 0x20, 0x21, 0x22, 0x32 },
+        { -1, -1, -1, 0x2b, -1, -1, 0x2c, 0x2d, 0x29, 0x2a, 0x2e, 0x2f, 0x2f,
+          0x25, 0x26, 0x27, 0x28, 0x23, 0x24, -1, -1, 0x30, 0x31, 0x35,
+          -1, -1, -1, -1, -1, -1 },
+        { 0x17, 0x18, 0x19, 0x1a, 0x1b },
+        { 0x1c, 0x1d, 0x1e, 0x1f }
+    };
+    return event_reason_value(event, &values);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0044F360. */
+int32_t pharaoh_event_reason_group_refused(const PharaohScenarioEvent *event)
+{
+    static const int32_t request[7] = { 10, 3, 7, 0x0d, 0x10, 0x13, 0x16 };
+    if (event->type == PHARAOH_EVENT_REQUEST) {
+        return request_subtype_value(event, request);
     }
-    return event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH ? 51 : -1;
+    return event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH ? 0x33 : -1;
 }
 
-int32_t pharaoh_event_reason_group_too_late(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* Complete C translation of Pharaoh.exe 0x0044F3D0. */
+int32_t pharaoh_event_reason_group_too_late(const PharaohScenarioEvent *event)
 {
-    const PharaohRequestMessageRule *rule = followup_request_rule(context, event);
-    if (rule != NULL) {
-        return rule->too_late_group;
+    static const int32_t request[7] = { 9, 2, 6, 0x0c, 0x0f, 0x12, 0x15 };
+    if (event->type == PHARAOH_EVENT_REQUEST) {
+        return request_subtype_value(event, request);
     }
-    return event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH ? 52 : -1;
+    return event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH ? 0x34 : -1;
 }
 
-int32_t pharaoh_event_reason_group_defeat(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* Complete C translation of Pharaoh.exe 0x0044F440. */
+int32_t pharaoh_event_reason_group_defeat(const PharaohScenarioEvent *event)
 {
-    const PharaohRequestMessageRule *rule = followup_request_rule(context, event);
-    return rule != NULL ? rule->defeat_group : -1;
+    if (event->type != PHARAOH_EVENT_REQUEST) return -1;
+    if (event->subtype == 1u) return 1;
+    if (event->subtype == 2u) return 5;
+    return -1;
 }
 
-int32_t pharaoh_event_reason_column(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* Complete C translation of Pharaoh.exe 0x0044F470. */
+int32_t pharaoh_event_reason_column(const PharaohScenarioEvent *event)
 {
-    const PharaohRequestMessageRule *rule = request_rule(context, event);
-    const PharaohEventTypeText *text = type_text(context, event);
-    switch (event->type) {
-        case PHARAOH_EVENT_REQUEST:
-            return rule != NULL ? rule->reason_column : -1;
-        case PHARAOH_EVENT_INVASION:
-            return invader_text(event, 16, 17, 18, 34);
-        case PHARAOH_EVENT_CITY_STATUS_CHANGE:
-            return subtype_text(event, EVENT_CITY_STATUS_SUBTYPE_COUNT, 7, 1);
-        case PHARAOH_EVENT_MESSAGE:
-            return subtype_text(event, EVENT_MESSAGE_SUBTYPE_COUNT, 12, 1);
-        default:
-            return text != NULL ? text->reason_column : -1;
+    static const EventReasonValues values = {
+        { 2, 0, 1, 3, 4, 5, 6 },
+        { 0x10, 0x11, 0x12, 0x22 },
+        { -1, -1, -1, 0x1b, -1, -1, 0x1c, 0x1d, 0x19, 0x1a, 0x1e, 0x1f, 0x1f,
+          0x15, 0x16, 0x17, 0x18, 0x13, 0x14, -1, -1, 0x20, 0x21, 0x23,
+          -1, -1, -1, -1, -1, -1 },
+        { 7, 8, 9, 10, 0x0b },
+        { 0x0c, 0x0d, 0x0e, 0x0f }
+    };
+    return event_reason_value(event, &values);
+}
+
+/* Request message text, by the sender byte at record +0x56 and the
+   request subtype. */
+static int32_t request_message_text(const PharaohScenarioEvent *event,
+    const int32_t own[7], const int32_t sent[7])
+{
+    return request_subtype_value(event,
+        event->sender_faction != 0u ? sent : own);
+}
+
+/* Complete C translation of Pharaoh.exe 0x0044F8C0. */
+int32_t pharaoh_event_message_text_completed(const PharaohScenarioEvent *event)
+{
+    static const int32_t own[7] = { 0x2f, 9, 0x1b, 0x41, 0x53, 0x65, 0x77 };
+    static const int32_t sent[7] = { 0x2e, 8, 0x1a, 0x40, 0x52, 100, 0x76 };
+    static const EventReasonValues values = {
+        { 0 },
+        { 0xbd, 0xb3, 0xa9, 0x106 },
+        { -1, -1, -1, 0xd9, -1, -1, 0xdd, 0xe1, 0xe5, 0xe9, 0xed, 0xf1, -1,
+          0xd1, 0xd5, 0xc9, 0xcd, 0xc1, 0xc5, -1, -1, 0xf9, 0xfd, -1,
+          -1, -1, -1, -1, -1, -1 },
+        { 0x80, 0x84, 0x88, 0x8c, 0x90 },
+        { 0x94, 0x98, 0x9c, 0xa0 }
+    };
+    if (event->type == PHARAOH_EVENT_REQUEST) {
+        return request_message_text(event, own, sent);
     }
-}
-
-int32_t pharaoh_event_message_text_completed(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
-{
-    const PharaohRequestMessageRule *rule = request_rule(context, event);
-    const PharaohEventTypeText *text = type_text(context, event);
-    switch (event->type) {
-        case PHARAOH_EVENT_REQUEST:
-            return rule != NULL ? rule->completed[sender_index(event)] : -1;
-        case PHARAOH_EVENT_INVASION:
-            return invader_text(event, 189, 179, 169, 262);
-        case PHARAOH_EVENT_CITY_STATUS_CHANGE:
-            return subtype_text(event, EVENT_CITY_STATUS_SUBTYPE_COUNT, 128, 4);
-        case PHARAOH_EVENT_MESSAGE:
-            return subtype_text(event, EVENT_MESSAGE_SUBTYPE_COUNT, 148, 4);
-        case PHARAOH_EVENT_GIFT_FROM_PHARAOH:
-            return 287 - (int32_t)sender_index(event);
-        default:
-            return text != NULL ? text->completed : -1;
+    if (event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH) {
+        return 0x11f - (event->sender_faction != 0u ? 1 : 0);
     }
+    return event_reason_value(event, &values);
 }
 
-int32_t pharaoh_event_message_text_refused(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* Complete C translation of Pharaoh.exe 0x0044FB20. */
+int32_t pharaoh_event_message_text_refused(const PharaohScenarioEvent *event)
 {
-    const PharaohRequestMessageRule *rule = followup_request_rule(context, event);
-    if (rule != NULL) {
-        return rule->refused[sender_index(event)];
+    static const int32_t own[7] = { 0x33, 0x0d, 0x1f, 0x45, 0x57, 0x69, 0x7b };
+    static const int32_t sent[7] = { 0x32, 0x0c, 0x1e, 0x44, 0x56, 0x68, 0x7a };
+    if (event->type == PHARAOH_EVENT_REQUEST) {
+        return request_message_text(event, own, sent);
     }
-    return event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH
-        ? 291 - (int32_t)sender_index(event) : -1;
-}
-
-int32_t pharaoh_event_message_text_too_late(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
-{
-    const PharaohRequestMessageRule *rule = followup_request_rule(context, event);
-    if (rule != NULL) {
-        return rule->too_late[sender_index(event)];
+    if (event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH) {
+        return 0x123 - (event->sender_faction != 0u ? 1 : 0);
     }
-    return event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH
-        ? 289 - (int32_t)sender_index(event) : -1;
+    return -1;
 }
 
-int32_t pharaoh_event_message_text_defeat(const PharaohEventQueryContext *context,
-    const PharaohScenarioEvent *event)
+/* Complete C translation of Pharaoh.exe 0x0044FC00. */
+int32_t pharaoh_event_message_text_too_late(const PharaohScenarioEvent *event)
 {
-    const PharaohRequestMessageRule *rule = followup_request_rule(context, event);
-    return rule != NULL ? rule->defeat[sender_index(event)] : -1;
+    static const int32_t own[7] = { 0x31, 0x0b, 0x1d, 0x43, 0x55, 0x67, 0x79 };
+    static const int32_t sent[7] = { 0x30, 10, 0x1c, 0x42, 0x54, 0x66, 0x78 };
+    if (event->type == PHARAOH_EVENT_REQUEST) {
+        return request_message_text(event, own, sent);
+    }
+    if (event->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH) {
+        return 0x121 - (event->sender_faction != 0u ? 1 : 0);
+    }
+    return -1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0044FCE0. */
+int32_t pharaoh_event_message_text_defeat(const PharaohScenarioEvent *event)
+{
+    if (event->type != PHARAOH_EVENT_REQUEST) return -1;
+    if (event->subtype == 1u) return event->sender_faction != 0u ? 0x0e : 0x0f;
+    if (event->subtype == 2u) return event->sender_faction != 0u ? 0x20 : 0x21;
+    return -1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x0044FD30 (thiscall on the event).
+   A reason byte of 6 or more takes the phrase from the 54x36 reason table
+   0x007854A8 by this event's group and the linked event's column. */
 int32_t pharaoh_event_reason_phrase(const PharaohEventQueryContext *context,
     const PharaohScenarioEvent *event, int32_t action)
 {
     int32_t id;
-    int32_t variant;
-    bool use_action_text = false;
+    uint32_t variant;
     const PharaohScenarioEvent *next;
 
-    switch (action) {
+    switch ((uint32_t)action) {
         case 0: id = event->on_completed; variant = event->reason[0]; break;
         case 1: id = event->on_refusal; variant = event->reason[1]; break;
         case 2: id = event->on_too_late; variant = event->reason[2]; break;
@@ -595,50 +597,37 @@ int32_t pharaoh_event_reason_phrase(const PharaohEventQueryContext *context,
         default: return -1;
     }
     next = event_by_id(context, id);
-    if (variant >= 6) {
+    if (variant >= 6u) {
         int32_t group;
         int32_t column;
-        if (next == NULL) {
-            return -1;
-        }
-        group = pharaoh_event_reason_group(context, event, action);
-        column = pharaoh_event_reason_column(context, next);
+        if (next == NULL) return -1;
+        group = pharaoh_event_reason_group(event, action);
+        column = pharaoh_event_reason_column(next);
         if (group < 0 || group >= PHARAOH_EVENT_REASON_GROUP_COUNT ||
-            column < 0 || column >= PHARAOH_EVENT_REASON_COLUMN_COUNT ||
-            context->reason_phrases == NULL) {
-            variant = 0;
-            use_action_text = true;
+            column < 0 || column >= PHARAOH_EVENT_REASON_COLUMN_COUNT) {
+            variant = 0u;
         } else {
-            variant = context->reason_phrases[
-                group * PHARAOH_EVENT_REASON_COLUMN_COUNT + column];
+            variant = context->reason_phrases->value[group][column];
         }
     }
-    if (!use_action_text) {
-        if (variant >= 3 && variant <= 5 && next != NULL &&
-            context->event_message_text != NULL && context->phrase_variant != NULL) {
-            return context->phrase_variant(context->user_data,
-                context->event_message_text(context->user_data, next), variant);
-        }
-        if (variant >= 6) {
-            return -1;
-        }
+    if (variant >= 3u && variant <= 5u && next != NULL) {
+        return pharaoh_event_reason_text_variant(
+            pharaoh_event_announcement_text(next), (int32_t)variant);
     }
-    if (context->phrase_variant == NULL) {
-        return -1;
-    }
+    if (variant >= 6u) return -1;
     switch (action) {
         case 0:
-            return context->phrase_variant(context->user_data,
-                pharaoh_event_message_text_completed(context, event), variant);
+            return pharaoh_event_reason_text_variant(
+                pharaoh_event_message_text_completed(event), (int32_t)variant);
         case 1:
-            return context->phrase_variant(context->user_data,
-                pharaoh_event_message_text_refused(context, event), variant);
+            return pharaoh_event_reason_text_variant(
+                pharaoh_event_message_text_refused(event), (int32_t)variant);
         case 2:
-            return context->phrase_variant(context->user_data,
-                pharaoh_event_message_text_too_late(context, event), variant);
+            return pharaoh_event_reason_text_variant(
+                pharaoh_event_message_text_too_late(event), (int32_t)variant);
         default:
-            return context->phrase_variant(context->user_data,
-                pharaoh_event_message_text_defeat(context, event), variant);
+            return pharaoh_event_reason_text_variant(
+                pharaoh_event_message_text_defeat(event), (int32_t)variant);
     }
 }
 
