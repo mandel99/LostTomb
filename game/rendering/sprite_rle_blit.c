@@ -182,6 +182,9 @@ static void rle_blit_mirrored(const PharaohSpriteRleBlitTarget *target,
         row_base = clip == RLE_CLIP_NONE
             ? destination + target->destination_row_skip_bytes +
                 (ptrdiff_t)target->image_width * 2
+            : clip == RLE_CLIP_RIGHT
+            /* 0x0040FCF0 continues from where the row's writes ended. */
+            ? destination + target->surface_pitch_bytes
             : row_base + target->surface_pitch_bytes;
     } while (--rows != 0);
 }
