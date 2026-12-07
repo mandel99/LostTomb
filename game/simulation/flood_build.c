@@ -1,5 +1,6 @@
 #include "pharaoh/simulation/flood_build.h"
 #include "pharaoh/map/tile_adjacency.h"
+#include "pharaoh/core/memory_fill.h"
 
 #include <string.h>
 
@@ -12,13 +13,14 @@ void pharaoh_floods_build(PharaohFloodBuildContext *c,
     int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     static const int32_t offsets[8] = {-228,-227,1,229,228,227,-1,-229};
-    uint8_t visited[51984];
+    uint32_t visited_words[51984 / 4];
+    uint8_t *const visited = (uint8_t *)visited_words;
     const PharaohFloodBuildOperations *const ops = c->operations;
     int32_t left, right, top, bottom, pass = 30;
     uint8_t changed;
 
     ops->reset(ops->user_data);
-    memset(visited, 0, sizeof(visited));
+    pharaoh_memory_fill_bytes(visited_words, sizeof(visited_words), 0);
     left = add(x0 <= x1 ? x0 : x1, -1);
     right = add(x0 <= x1 ? x1 : x0, 1);
     top = add(y0 <= y1 ? y0 : y1, -1);

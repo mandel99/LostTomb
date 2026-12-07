@@ -48,10 +48,10 @@ typedef struct PharaohFloodBuildOperations {
 typedef struct PharaohFloodBuildContext {
     const PharaohMapTerrainView *map;
     PharaohMapSurfaceContext *surface;
-    PharaohFloodList *lists; /* 30 records, 28 bytes each on Win32 */
-    PharaohFloodTile **tiles; /* 51984 live tile pointers */
-    int32_t *progress;
-    uint8_t *has_floodplain;
+    PharaohFloodList *lists; /* 0x00D38384, 30 records, 28 bytes each on Win32 */
+    PharaohFloodTile **tiles; /* 0x00D05720, 51984 live tile pointers */
+    int32_t *progress; /* 0x00D386D8 */
+    uint8_t *has_floodplain; /* 0x00D386DC */
     const PharaohFloodBuildOperations *operations;
 } PharaohFloodBuildContext;
 

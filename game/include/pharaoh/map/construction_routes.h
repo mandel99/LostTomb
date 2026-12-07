@@ -24,11 +24,15 @@ typedef struct PharaohConstructionRouteQueries {
 
 typedef struct PharaohConstructionRouteContext {
     const PharaohConstructionRouteQueries *queries;
-    const int32_t *map_origin;
-    const uint8_t *routing; /*EE0C50,current native routing-cost grid*/
-    uint32_t *distances,*queue; /*51984 cells,EED760/F203A0*/
-    uint8_t *marks; /*51984 bytes,EAE010*/
-    uint32_t *start,*head,*tail,*calls; /*EAE004/00C/008,EADFD4*/
+    const int32_t *map_origin; /* 0x00BCA2D8 */
+    const uint8_t *routing; /* 0x00EE0C50, current native routing-cost grid */
+    uint32_t *distances; /* 0x00EED760, 51984 cells */
+    uint32_t *queue; /* 0x00F203A0, 51984 cells */
+    uint8_t *marks; /* 0x00EAE010, 51984 bytes */
+    uint32_t *start; /* 0x00EAE004 */
+    uint32_t *head; /* 0x00EAE00C */
+    uint32_t *tail; /* 0x00EAE008 */
+    uint32_t *calls; /* 0x00EADFD4 */
 } PharaohConstructionRouteContext;
 
 /* Complete0047E0D0/0047E090/0051C510/0051C630 and0051B680/0051C790.

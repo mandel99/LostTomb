@@ -31,89 +31,91 @@ static int32_t service_slot(uint16_t kind)
 /* Complete Unit00933 C reuse, native004677C0. Counters have native wrap widths. */
 void pharaoh_city_rebuild_building_counts(PharaohSceneCounts *c)
 {
-    PharaohCityBuildingCounts *const n = c->counts;
-    int32_t owner = *c->initialize->current_player;
-    PharaohScenarioPlayerRuntime *p = &c->initialize->players[owner];
-    memset(n->services_active, 0, sizeof(n->services_active));
-    memset(n->services_total, 0, sizeof(n->services_total));
+    uint32_t *const total = c->total_buildings, *const active = c->active_buildings;
+    uint32_t *const service_total = c->service_totals;
+    uint32_t *const service_active = c->service_actives;
+    int32_t owner = *c->current_player;
+    PharaohScenarioPlayerRuntime *p = &c->players[owner];
+    memset(service_active, 0, 36 * sizeof(*service_active));
+    memset(service_total, 0, 36 * sizeof(*service_total));
     p->native_value_4488 = 0;
     p->native_value_4630 = 0;
     memset(p->dock_building_ids, 0, sizeof(p->dock_building_ids));
     p->native_value_001c = 0;
-    memset(n->total, 0, sizeof(n->total));
-    memset(n->active, 0, sizeof(n->active));
+    memset(total, 0, 237 * sizeof(*total));
+    memset(active, 0, 237 * sizeof(*active));
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         PharaohBuildingTypeRecord *const b = &c->buildings[id];
         int32_t kind, slot, force_services = 0, linked;
-        owner = *c->initialize->current_player;
-        p = &c->initialize->players[owner];
+        owner = *c->current_player;
+        p = &c->players[owner];
         if (b->state != 1 && b->state != 3) continue;
         kind = b->building_type;
         if (b->house_size) {
-            ++n->total[kind];
-            if (b->house_population) ++n->active[kind];
+            ++total[kind];
+            if (b->house_population) ++active[kind];
             continue;
         }
         if (kind == 0x5a || kind == 0x5c || kind == 0xb4) {
-            ++n->total[kind];
+            ++total[kind];
             if (b->farm_water_access && (kind == 0x5c || b->num_workers > 0))
-                ++n->active[kind];
+                ++active[kind];
         } else if ((slot = service_slot((uint16_t)kind)) != 0) {
-            ++n->services_total[slot];
-            if (b->num_workers > 0) ++n->services_active[slot];
+            ++service_total[slot];
+            if (b->num_workers > 0) ++service_active[slot];
         } else if (kind == 0x4c) {
-            ++n->services_total[7];
+            ++service_total[7];
             if (b->num_workers > 0) {
                 ++p->native_value_4488;
                 if (b->runtime_value_b4 == 0) ++p->native_value_4630;
-                ++n->services_active[7];
+                ++service_active[7];
             }
         } else if (kind == 0x4b || kind == 0xc0) {
-            const uint32_t dock = n->total[0x4b];
+            const uint32_t dock = total[0x4b];
             if ((int32_t)dock < 10) {
                 if (b->num_workers > 0 && b->farm_water_access)
                     p->dock_building_ids[dock] = (int16_t)id;
-                n->total[0x4b] = dock + 1;
+                total[0x4b] = dock + 1;
             }
         } else if ((kind >= 0x41 && kind <= 0x45) ||
                    (kind >= 0x9c && kind <= 0xa0)) {
             if (pharaoh_building_follow_link(c->buildings, id) == id) {
                 kind = b->building_type;
-                ++n->total[kind];
-                if (b->num_workers > 0) ++n->active[kind];
+                ++total[kind];
+                if (b->num_workers > 0) ++active[kind];
             }
         } else if (kind >= 0x8c && kind <= 0x95) {
-            ++n->total[kind];
+            ++total[kind];
             if (pharaoh_map_has_road_access_nearby(c->access, b->x, b->y))
-                ++n->active[b->building_type];
+                ++active[b->building_type];
         } else {
             int32_t root;
-            ++n->total[kind];
+            ++total[kind];
             if (kind == 0x1f) {
                 root = pharaoh_building_follow_link(c->buildings, id);
                 if (root != id) continue;
-                if (c->buildings[root].num_workers > 0) ++n->active[31];
+                if (c->buildings[root].num_workers > 0) ++active[31];
                 force_services = 1;
             } else if (kind == 0x1e) {
                 root = pharaoh_building_follow_link(c->buildings, id);
                 if (root != id) continue;
                 root = pharaoh_building_follow_link(c->buildings, id);
                 if (c->buildings[root].num_workers > 0) {
-                    ++n->active[31]; ++n->active[30];
+                    ++active[31]; ++active[30];
                 }
                 force_services = 1;
             } else if (kind == 0x21) {
                 if (b->num_workers > 0) {
-                    ++n->active[31]; ++n->active[30]; ++n->active[33];
+                    ++active[31]; ++active[30]; ++active[33];
                 }
                 force_services = 1;
             } else if (kind == 0x20) {
-                if (b->num_workers > 0) ++n->active[32];
+                if (b->num_workers > 0) ++active[32];
             } else if (kind == 0xe2) {
-                if (b->num_workers > 0) ++n->active[226];
+                if (b->num_workers > 0) ++active[226];
             } else {
                 if (kind == 0x5f) p->native_value_44ac = (uint32_t)id;
-                if (b->num_workers > 0) ++n->active[kind];
+                if (b->num_workers > 0) ++active[kind];
             }
         }
         linked = b->immigrant_walker_id;

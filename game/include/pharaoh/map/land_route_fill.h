@@ -11,7 +11,8 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
 typedef struct PharaohLandRouteFillContext {
     const PharaohConstructionRouteContext *route;
     const PharaohMapGridGeometry *geometry;
-    const int32_t *world_x, *world_y; /* BCA2E8/BCA2EC. */
+    const int32_t *world_x; /* 0x00BCA2E8 */
+    const int32_t *world_y; /* 0x00BCA2EC */
 } PharaohLandRouteFillContext;
 
 /* Whole native0051BC60. Physical cdecl(unused,x,y,mode); the unused first

@@ -15,10 +15,15 @@ typedef struct PharaohSceneCounts {
     PharaohSavedGameInitializeContext *initialize;
     PharaohRoadNetworkContext *roads;
     PharaohRoadAccessContext *access;
-    PharaohBuildingTypeRecord *buildings;
-    const PharaohWalkerQueryRecord *walkers;
-    const int32_t *highest_building;
-    PharaohCityBuildingCounts *counts;
+    PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const int32_t *highest_building; /* 0x0078D790 */
+    uint32_t *total_buildings; /* 0x00705AF0, 237 building kinds */
+    uint32_t *active_buildings; /* 0x0070573C, 237 building kinds */
+    uint32_t *service_totals; /* 0x0078D6DC, 36 service slots */
+    uint32_t *service_actives; /* 0x0078D64C, 36 service slots */
     PharaohOccupancyState *occupancy;
     PharaohIndustryQueryContext farm_query;
 } PharaohSceneCounts;

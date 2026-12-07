@@ -42,7 +42,10 @@ int32_t pharaoh_map_find_weighted_target_live(const PharaohAnimalRoutingContext 
     *c->queue_tail=1;
     do {
         const int32_t tile=building_id!=0?c->queue[*c->queue_head]:take_cheapest(c,tail,&previous);
-        for(int32_t i=count-1;i>=0;--i){if(targets[i]==tile)return i+1;}
+        /* Native unsigned countdown over count entries; a match at a negative
+         * index (count above INT32_MAX) returns 0. */
+        for(uint32_t left=(uint32_t)count;left!=0;--left)
+            if(targets[left-1u]==tile)return (int32_t)(left-1u)<0?0:(int32_t)left;
         if(building_id==0){steps=add32(steps,1);if(steps>max_steps)return 0;}
         const int32_t base=add32(c->distance[tile],1);
         for(int32_t i=0;i<4;++i){

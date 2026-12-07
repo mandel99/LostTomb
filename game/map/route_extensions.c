@@ -17,7 +17,8 @@ static int32_t land_search(const PharaohAnimalRoutingContext *c,int32_t x,int32_
     do {
         int32_t tile=c->queue[head];
         if(multiple) {
-            for(int32_t i=count;i>0;--i) if(targets[i-1]==tile) return i;
+            for(uint32_t left=(uint32_t)count;left!=0;--left)
+                if(targets[left-1u]==tile) return (int32_t)(left-1u)<0?0:(int32_t)left;
         } else if(tile==dest) break;
         int32_t d=c->distance[tile]+1;
         for(int i=0;i<4;i++) {

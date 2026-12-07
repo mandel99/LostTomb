@@ -21,10 +21,9 @@ void pharaoh_city_update_service_coverage(PharaohSceneUi *c)
 {
     static const uint8_t types[5] = {31,30,33,32,226};
     static const uint32_t capacity[5] = {400,700,1200,5000,7500};
-    PharaohScenarioPlayerRuntime *p = &c->build_menu->supply->players[
-        *c->build_menu->supply->current_player];
+    PharaohScenarioPlayerRuntime *p = &c->players[*c->current_player];
     PharaohCityServiceCoverage *out = c->coverage;
-    const uint32_t *active = c->counts->active;
+    const uint32_t *active = c->active_buildings;
     uint32_t sum = 0;
     int32_t god_count = 0;
     for (int32_t i = 0; i < 5; ++i)

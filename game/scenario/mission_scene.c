@@ -245,6 +245,8 @@ static void bind_live(PharaohMissionScene *r)
     r->routing.map_orientation=&r->map_orientation;
     r->routing.city_orientation=v->city_orientation;
     r->counts_context.highest_building=r->records.highest_building;
+    r->counts_context.players=v->players;r->counts_context.current_player=v->current_player;
+    r->ui.players=v->players;r->ui.current_player=v->current_player;
     r->ui.people_at_age=(const int16_t *)(const void *)((uint8_t *)&v->players[player]+0x25c4);
     r->ui.health_buildings=(const PharaohHealthCoverageBuilding *)(const void *)v->buildings;
     r->ui.god_status=(const int16_t *)(const void *)(metadata+0x0a);
@@ -457,8 +459,11 @@ static void configure(PharaohMissionScene *r)
     r->repair.routing=&r->route_search;
     r->occupancy=(PharaohOccupancyState){.offsets=(const PharaohOccupancyOffset *)(const void *)tables->footprints,
         .objects=(const uint8_t *const *)(const void *)r->flood_world.tiles,.buildings=v->buildings};
-    r->counts_context=(PharaohSceneCounts){.roads=&r->roads,.access=&r->road_access,.counts=&r->counts,.occupancy=&r->occupancy};
-    r->ui=(PharaohSceneUi){.build_menu=&r->menu,.counts=&r->counts,.coverage=&r->coverage};
+    r->counts_context=(PharaohSceneCounts){.roads=&r->roads,.access=&r->road_access,
+        .total_buildings=r->counts.total,.active_buildings=r->counts.active,
+        .service_totals=r->counts.services_total,.service_actives=r->counts.services_active,
+        .occupancy=&r->occupancy};
+    r->ui=(PharaohSceneUi){.build_menu=&r->menu,.active_buildings=r->counts.active,.coverage=&r->coverage};
     r->supply.allowed_buildings=(const int16_t *)(const void *)(v->metadata+0x408);
     r->resources=(PharaohResourceAvailabilityContext){.supply=&r->supply,.resource_count=&r->resource_count,.resources=r->resource_ids,.food_count=&r->food_count,.foods=r->food_ids};
     r->empire_catalog=*p->empire_images;
