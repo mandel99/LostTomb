@@ -21,6 +21,7 @@ typedef struct PharaohMissionCarryRecords {
     PharaohMissionLegionRecord legions[PHARAOH_MISSION_LEGION_KINDS];
 } PharaohMissionCarryRecords;
 
+/* The native records live at 0x006FDCB8. */
 typedef struct PharaohMissionRecordsState {
     PharaohMissionCarryRecords finished;
     PharaohMissionCarryRecords started;

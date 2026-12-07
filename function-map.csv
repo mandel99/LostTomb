@@ -1239,7 +1239,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046E880,pharaoh_city_ratings_peace_explanation,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,17/17 (43 both fault),2026-12-05,
 0x0046E930,pharaoh_city_ratings_kingdom_clear_yearly,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,21/21 (39 both fault),2026-12-05,
 0x0046E970,pharaoh_city_ratings_update_kingdom,game/city/rating_updates.c,game/include/pharaoh/city/rating_updates.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,13/13 (47 both fault),2026-12-05,
-0x0046EC70,pharaoh_city_ratings_kingdom_explanation,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 8; DIFF with scratch: fault native=Invalid memory write at 0x0046EC7B addr 0xDE725DF0 c=None
+0x0046EC70,pharaoh_city_ratings_kingdom_explanation,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,40/40,2026-12-07,
 0x0046EF50,pharaoh_city_ratings_update_monument,game/city/rating_updates.c,game/include/pharaoh/city/rating_updates.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,22/22 (38 both fault),2026-12-05,
 0x0046EFB0,pharaoh_ferry_queues_clear_all,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x0046EFD0,pharaoh_construction_ferry_queue_allocate,game/building/construction_support.c,game/include/pharaoh/building/construction_support.h,translated,,equal,30/30,2026-12-07,scratch-unbound 46
@@ -2076,7 +2076,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D32D0,pharaoh_game_file_upgrade_clear_walker_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D32F0,pharaoh_saved_walker_names_repair,game/scenario/saved_walker_names.c,game/include/pharaoh/scenario/saved_walker_names.h,translated,,equal,40/40,2026-12-07,
 0x004D3C20,pharaoh_game_file_upgrade_obelisk_work_spots,game/scenario/saved_game_upgrades.c,game/include/pharaoh/scenario/saved_game_upgrades.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 65; no-coverage with scratch: 0/0 (30 both fault)
-0x004D3C40,pharaoh_mission_records_reset,game/scenario/mission_records.c,game/include/pharaoh/scenario/mission_records.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 12; DIFF with scratch: mem 31 bytes, first 0x006FDCBC native=ff c=00; 006FDCBC:ff/00 006FDC..."
+0x004D3C40,pharaoh_mission_records_reset,game/scenario/mission_records.c,game/include/pharaoh/scenario/mission_records.h,translated,,equal,40/40,2026-12-07,
 0x004D3CC0,pharaoh_walker_save_type_78_sources,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
 0x004D3D00,pharaoh_game_file_rebuild_ship_walker_ids,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,20/20,2026-12-07,
 0x004D3D80,pharaoh_game_file_upgrade_event_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,

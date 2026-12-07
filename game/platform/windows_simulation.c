@@ -1162,10 +1162,10 @@ static void ratings_kingdom_clear(void *data)
 static PharaohKingdomExplanationContext kingdom_context(PharaohWindowsSimulation *s)
 {
     return (PharaohKingdomExplanationContext){
-        .value_ea450c = player_cell(s, 0xea450cu), .value_ea5cbc = player_cell(s, 0xea5cbcu),
-        .value_ea5df0 = player_cell(s, 0xea5df0u), .value_ea5d5c = player_cell(s, 0xea5d5cu),
-        .value_ea5df8 = player_cell(s, 0xea5df8u), .value_ea5d58 = player_cell(s, 0xea5d58u),
-        .value_ea5df4 = player_cell(s, 0xea5df4u), .value_ea5e00 = player_cell(s, 0xea5e00u),
+        .salary_rank = player_cell(s, 0xea450cu), .player_rank = player_cell(s, 0xea5cbcu),
+        .salary_penalty = player_cell(s, 0xea5df0u), .tribute_unpaid_years = player_cell(s, 0xea5d5cu),
+        .ignored_request_penalty = player_cell(s, 0xea5df8u), .tribute_unpaid = player_cell(s, 0xea5d58u),
+        .milestone_penalty = player_cell(s, 0xea5df4u), .kingdom_change = player_cell(s, 0xea5e00u),
         .kingdom_explanation = player_cell(s, 0xea5cb0u),
         .peace_condition_8 = player_cell(s, 0xea5ea4u),
         .peace_condition_7 = player_cell(s, 0xea5eb4u),

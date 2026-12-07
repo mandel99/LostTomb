@@ -144,36 +144,36 @@ void pharaoh_city_ratings_update_culture_advisor(
 void pharaoh_city_ratings_kingdom_explanation(
     const PharaohKingdomExplanationContext *c)
 {
-    *c->value_ea5df0 = 0;
-    const int32_t subtrahend = *c->value_ea5cbc;
+    *c->salary_penalty = 0;
+    const int32_t subtrahend = *c->player_rank;
     int32_t difference = signed_dword(
-        (uint32_t)*c->value_ea450c - (uint32_t)subtrahend);
+        (uint32_t)*c->salary_rank - (uint32_t)subtrahend);
     if (difference > 0) {
         if (subtrahend != 0) difference = add_dword(difference, 1);
-        *c->value_ea5df0 = difference;
+        *c->salary_penalty = difference;
     }
     pharaoh_city_ratings_peace_explanation(*c->peace_condition_8,
         *c->peace_condition_7, *c->peace_condition_6,
         *c->peace_rating, c->peace_explanation);
-    difference = *c->value_ea5df0;
+    difference = *c->salary_penalty;
     int32_t reason;
     if (difference >= 8) reason = 1;
     else {
-        const int32_t first = *c->value_ea5d5c;
+        const int32_t first = *c->tribute_unpaid_years;
         if (first >= 3) reason = 2;
         else {
-            const int32_t second = *c->value_ea5df8;
+            const int32_t second = *c->ignored_request_penalty;
             if (second >= 5) reason = 3;
             else if (difference >= 5) reason = 4;
             else if (first >= 2) reason = 5;
             else if (second >= 3) reason = 6;
             else if (difference >= 3) reason = 7;
-            else if (*c->value_ea5d58 != 0) reason = 8;
+            else if (*c->tribute_unpaid != 0) reason = 8;
             else if (difference >= 2) reason = 9;
-            else if (*c->value_ea5df4 != 0) reason = 10;
+            else if (*c->milestone_penalty != 0) reason = 10;
             else if (difference != 0) reason = 11;
             else {
-                const int32_t last = *c->value_ea5e00;
+                const int32_t last = *c->kingdom_change;
                 if (last == 2) reason = 12;
                 else if (last == 1) reason = 13;
                 else reason = 0;

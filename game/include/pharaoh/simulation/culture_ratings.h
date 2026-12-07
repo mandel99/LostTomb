@@ -53,16 +53,22 @@ void pharaoh_city_ratings_update_culture_advisor(
     const PharaohCultureRatingContext *);
 
 typedef struct PharaohKingdomExplanationContext {
-    /* Actual DWORD fields; addresses below are for player0. Their semantic
-       names remain unqualified, so keep the native field identities. */
-    const int32_t *value_ea450c,*value_ea5cbc;
-    int32_t *value_ea5df0;
-    const int32_t *value_ea5d5c,*value_ea5df8,*value_ea5d58;
-    const int32_t *value_ea5df4,*value_ea5e00;
-    int32_t *kingdom_explanation; /* EA5CB0 */
-    const int32_t *peace_condition_8,*peace_condition_7,*peace_condition_6;
-    const int32_t *peace_rating; /* EA5EA4/EA5EB4/EA5C9C/EA5B4C */
-    int32_t *peace_explanation; /* EA5CB4 */
+    /* Cells of the current player; the addresses are player 0's, each
+       player record is 0x49D8 bytes further. */
+    const int32_t *salary_rank;             /* 0x00EA450C */
+    const int32_t *player_rank;             /* 0x00EA5CBC */
+    int32_t *salary_penalty;                /* 0x00EA5DF0 */
+    const int32_t *tribute_unpaid_years;    /* 0x00EA5D5C */
+    const int32_t *ignored_request_penalty; /* 0x00EA5DF8 */
+    const int32_t *tribute_unpaid;          /* 0x00EA5D58 */
+    const int32_t *milestone_penalty;       /* 0x00EA5DF4 */
+    const int32_t *kingdom_change;          /* 0x00EA5E00 */
+    int32_t *kingdom_explanation;           /* 0x00EA5CB0 */
+    const int32_t *peace_condition_8;       /* 0x00EA5EA4 */
+    const int32_t *peace_condition_7;       /* 0x00EA5EB4 */
+    const int32_t *peace_condition_6;       /* 0x00EA5C9C */
+    const int32_t *peace_rating;            /* 0x00EA5B4C */
+    int32_t *peace_explanation;             /* 0x00EA5CB4 */
 } PharaohKingdomExplanationContext;
 
 /* Complete0046EC70, using the actual0046E880 C child and wrapped DWORD
