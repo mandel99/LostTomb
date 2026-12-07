@@ -2297,13 +2297,15 @@ static void dialog_rich(void *data,const uint8_t *text,int32_t x,int32_t y,
 {
     PharaohWindowsAdvisors *a=data;
     struct PharaohRichTextState *const rich=pharaoh_windows_city_ui_rich_text(a->host);
-    const int32_t clip[4]={a->dialog_clip_left,a->dialog_clip_top,
-        a->dialog_clip_right,a->dialog_clip_bottom};
+    const int32_t clip[4]={*a->dialog.clip_left,*a->dialog.clip_top,
+        *a->dialog.clip_right,*a->dialog.clip_bottom};
     if(rich==NULL) return;
     /* 0x004C8070 centres @G images on D3B14C, the body width 0x004C5E60 set. */
     rich->text_width_blocks=a->dialog_body_width;
     a->dialog_line_count=pharaoh_windows_startup_host_draw_rich_text(a->host,rich,text,
-        x,y,width,calculate,flags,a->dialog_font_a,a->dialog_font_b,
+        /* 0x004C8590 draws a link with D3B164 (font_a) and other text with
+           D3B168 (font_b). */
+        x,y,width,calculate,flags,a->dialog_font_b,a->dialog_font_a,
         /* The scrolled-to line is 0x00D3B130, the position the thumb 0x004C72B0
            reads; 0x00D3B134 is its maximum, not the offset the text draws at. */
         a->dialog_scroll_position,a->dialog_visible_lines,clip);
@@ -2529,6 +2531,10 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
        0x004C5E60 reads to move the body below the picture. */
     int16_t *const image_height=h->game_image_draw!=NULL&&h->game_image_draw->clip!=NULL?
         &h->game_image_draw->clip->image_height:pharaoh_windows_city_ui_image_height_cell(h);
+    /* The body clip D3B55C/558/554/550 is the sprite clip every image draw
+       reads, so pictures scrolled past the body edge are cut like the text. */
+    PharaohSpriteClipState *const sprite_clip=h->game_image_draw!=NULL?
+        h->game_image_draw->clip:NULL;
     /* Sprite groups: base F55BB4, stride 8 bytes (two DWORDs). */
     const int32_t *const groups=(const int32_t *)(const void *)&h->sprite_tags[0].image_index;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
@@ -2576,8 +2582,10 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .scroll=&a->dialog_scroll,.scroll_up_visible=&a->dialog_scroll_up,
         .scroll_down_visible=&a->dialog_scroll_down,
         .show_video=(const int32_t *)(const void *)&m->show_video,
-        .clip_left=&a->dialog_clip_left,.clip_right=&a->dialog_clip_right,
-        .clip_top=&a->dialog_clip_top,.clip_bottom=&a->dialog_clip_bottom,
+        .clip_left=sprite_clip!=NULL?&sprite_clip->clip_x_min:&a->dialog_clip_left,
+        .clip_right=sprite_clip!=NULL?&sprite_clip->clip_x_max:&a->dialog_clip_right,
+        .clip_top=sprite_clip!=NULL?&sprite_clip->clip_y_min:&a->dialog_clip_top,
+        .clip_bottom=sprite_clip!=NULL?&sprite_clip->clip_y_max:&a->dialog_clip_bottom,
         .month=&a->dialog_month,.year=&a->dialog_year_value,
         .parameter=(const int32_t *)(const void *)&m->dialog_parameter,
         .resource=&a->dialog_resource,
