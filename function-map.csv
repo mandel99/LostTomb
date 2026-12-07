@@ -40,7 +40,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00402BB0,pharaoh_editor_menu_exit,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x00402BC0,pharaoh_settings_display_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402BE0,pharaoh_settings_options_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
-0x00402C10,pharaoh_settings_post_fullscreen,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 60; DIFF with scratch: fault native=Invalid memory fetch at 0x001743DA addr 0x001743DA c=None
+0x00402C10,pharaoh_settings_post_fullscreen,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402C40,pharaoh_settings_post_display_mode,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402CC0,pharaoh_settings_option_toggle,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402DA0,pharaoh_display_confirmation_open,game/ui/display_confirmation.c,game/include/pharaoh/ui/display_confirmation.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohDisplayConfirmationClock clock
@@ -51,10 +51,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00402EE0,pharaoh_settings_sound_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402F70,pharaoh_settings_sound_cancel,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,20/20 (20 both fault),2026-12-07,
 0x00403060,pharaoh_settings_sound_toggle,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
-0x00403130,pharaoh_settings_music_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 60; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38EC..."
-0x004031A0,pharaoh_settings_speech_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 60; DIFF with scratch: mem 3 bytes, first 0x00E38DCA native=01 c=02; 00E38DCA:01/02 00E38EC..."
-0x00403210,pharaoh_settings_effects_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,skipped,1/30,2026-12-07,"scratch-unbound 60; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38EC..."
-0x00403270,pharaoh_settings_city_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,skipped,,2026-12-07,unbound: PharaohDigitalSoundDeviceState.PharaohDigitalSoundCacheEntry *cache_entries (p...
+0x00403130,pharaoh_settings_music_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,33/33 (7 both fault),2026-12-07,
+0x004031A0,pharaoh_settings_speech_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,34/34 (6 both fault),2026-12-07,
+0x00403210,pharaoh_settings_effects_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
+0x00403270,pharaoh_settings_city_volume_adjust,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,35/35 (5 both fault),2026-12-07,
 0x004032C0,pharaoh_settings_speed_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x004032F0,pharaoh_settings_speed_cancel,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00403320,pharaoh_settings_change_game_speed,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
