@@ -49,7 +49,7 @@ static int32_t add_rubble_tile(PharaohLifecycleContext *c, int32_t x, int32_t y,
 }
 
 /* 0x0047C2B0: clear the tiles of a rectangle still owned by building_id. */
-void pharaoh_map_clear_building_rect(PharaohLifecycleContext *c, int32_t building_id,
+__declspec(noinline) void pharaoh_map_clear_building_rect(PharaohLifecycleContext *c, int32_t building_id,
     int32_t x, int32_t y, int32_t width, int32_t height)
 {
     const PharaohLifecycleGrids *g = &c->grids;
@@ -111,7 +111,7 @@ static int32_t view_orientation_of(const PharaohLifecycleContext *c, const Phara
 }
 
 /* 0x004C04A0: turn a four-part complex into rubble tiles. */
-void pharaoh_building_complex_to_rubble(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_building_complex_to_rubble(PharaohLifecycleContext *c, int32_t building_id)
 {
     PharaohLifecycleBuilding *b = &c->buildings[building_id];
     int32_t o;
@@ -142,7 +142,7 @@ void pharaoh_building_complex_to_rubble(PharaohLifecycleContext *c, int32_t buil
 }
 
 /* 0x004C03D0: native selects part offsets by the raw orientation byte. */
-void pharaoh_building_complex_clear_parts(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_building_complex_clear_parts(PharaohLifecycleContext *c, int32_t building_id)
 {
     const PharaohLifecycleBuilding *b = &c->buildings[building_id];
     const int32_t o = view_orientation_of(c, b);
@@ -156,7 +156,7 @@ void pharaoh_building_complex_clear_parts(PharaohLifecycleContext *c, int32_t bu
 }
 
 /* 0x0046D100 */
-void pharaoh_building_destroy_by_fire(PharaohLifecycleContext *c, int32_t building_id, uint8_t origin)
+__declspec(noinline) void pharaoh_building_destroy_by_fire(PharaohLifecycleContext *c, int32_t building_id, uint8_t origin)
 {
     PharaohLifecycleBuilding *b = &c->buildings[building_id];
     int water_network, small_house;
@@ -236,7 +236,7 @@ static void destroy_chain_part(PharaohLifecycleContext *c, int32_t id, int32_t b
 }
 
 /* 0x004695D0: walk both part chains, at most 0x20D links each. */
-void pharaoh_building_destroy_linked_parts(PharaohLifecycleContext *c, int32_t building_id, int32_t burn)
+__declspec(noinline) void pharaoh_building_destroy_linked_parts(PharaohLifecycleContext *c, int32_t building_id, int32_t burn)
 {
     int32_t id = building_id;
     for (int32_t n = 0; n < 0x20d; ++n) {
@@ -257,7 +257,7 @@ void pharaoh_building_destroy_linked_parts(PharaohLifecycleContext *c, int32_t b
 }
 
 /* 0x00468B20 */
-void pharaoh_building_burn_complex(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_building_burn_complex(PharaohLifecycleContext *c, int32_t building_id)
 {
     int32_t id = pharaoh_building_follow_link(records(c), building_id);
     for (;;) {
@@ -272,7 +272,7 @@ void pharaoh_building_burn_complex(PharaohLifecycleContext *c, int32_t building_
 }
 
 /* 0x0048C0E0: dust walkers flying out of a collapsed building. */
-void pharaoh_building_spawn_dust(PharaohLifecycleContext *c, int32_t x, int32_t y, int32_t size, uint8_t collapse)
+__declspec(noinline) void pharaoh_building_spawn_dust(PharaohLifecycleContext *c, int32_t x, int32_t y, int32_t size, uint8_t collapse)
 {
     const int32_t center = c->dust_center[size];
     const int32_t pixel = c->dust_pixel[size];

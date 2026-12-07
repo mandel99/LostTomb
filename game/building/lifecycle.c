@@ -61,7 +61,7 @@ uint8_t pharaoh_dynamic_queue_remove_value(PharaohDynamicQueueHeader *queue, int
 }
 
 /* 0x004A43A0: AL result. */
-uint8_t pharaoh_walker_leave_dock_queue(PharaohLifecycleContext *c, int32_t walker_id)
+__declspec(noinline) uint8_t pharaoh_walker_leave_dock_queue(PharaohLifecycleContext *c, int32_t walker_id)
 {
     const uint8_t queue_id =
         c->buildings[c->walkers[walker_id].destination_building].dock_queue_id;
@@ -209,7 +209,7 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
 }
 
 /* 0x004B4980 */
-void pharaoh_walker_delete(PharaohLifecycleContext *c, int32_t walker_id)
+__declspec(noinline) void pharaoh_walker_delete(PharaohLifecycleContext *c, int32_t walker_id)
 {
     PharaohLifecycleWalker *w = &c->walkers[walker_id];
 
@@ -237,7 +237,7 @@ void pharaoh_walker_delete(PharaohLifecycleContext *c, int32_t walker_id)
 }
 
 /* 0x004F4AE0 */
-void pharaoh_monument_unlink(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_monument_unlink(PharaohLifecycleContext *c, int32_t building_id)
 {
     PharaohLifecycleCity *city;
     int32_t slot = 0;
@@ -259,13 +259,13 @@ void pharaoh_monument_unlink(PharaohLifecycleContext *c, int32_t building_id)
 }
 
 /* 0x004E5830 */
-void pharaoh_monument_unlink_thunk(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_monument_unlink_thunk(PharaohLifecycleContext *c, int32_t building_id)
 {
     pharaoh_monument_unlink(c, building_id);
 }
 
 /* 0x004B82E0 */
-void pharaoh_formation_clear(PharaohLifecycleContext *c, int32_t formation_id)
+__declspec(noinline) void pharaoh_formation_clear(PharaohLifecycleContext *c, int32_t formation_id)
 {
     PharaohLifecycleFormation *formation;
 
@@ -286,7 +286,7 @@ void pharaoh_formation_clear(PharaohLifecycleContext *c, int32_t formation_id)
 }
 
 /* 0x004C0920: clear a 13x13 oriented monument footprint and refresh the area. */
-void pharaoh_monument_area_clear(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_monument_area_clear(PharaohLifecycleContext *c, int32_t building_id)
 {
     const PharaohLifecycleGrids *g = &c->grids;
     const PharaohLifecycleBuilding *b = &c->buildings[building_id];
@@ -365,7 +365,7 @@ static void refresh_after_monument(PharaohLifecycleContext *c)
 }
 
 /* 0x0046AC50: detach every global reference to a building before it is wiped. */
-void pharaoh_building_release_links(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_building_release_links(PharaohLifecycleContext *c, int32_t building_id)
 {
     PharaohLifecycleBuilding *b = &c->buildings[building_id];
     PharaohLifecycleCity *city;
@@ -471,7 +471,7 @@ void pharaoh_building_release_links(PharaohLifecycleContext *c, int32_t building
 }
 
 /* 0x0046AC10 */
-void pharaoh_building_delete(PharaohLifecycleContext *c, int32_t building_id)
+__declspec(noinline) void pharaoh_building_delete(PharaohLifecycleContext *c, int32_t building_id)
 {
     pharaoh_building_release_links(c, building_id);
     pharaoh_memory_fill_bytes((uint32_t *)(void *)&c->buildings[building_id],
@@ -483,7 +483,7 @@ void pharaoh_building_delete(PharaohLifecycleContext *c, int32_t building_id)
 }
 
 /* 0x004E9170 */
-void pharaoh_city_population_remove_people(PharaohLifecycleContext *c, int32_t player, int32_t people)
+__declspec(noinline) void pharaoh_city_population_remove_people(PharaohLifecycleContext *c, int32_t player, int32_t people)
 {
     PharaohLifecycleCity *city = &c->cities[player];
     int32_t total = 0;
@@ -556,7 +556,7 @@ static void remove_building(PharaohLifecycleContext *c, int32_t id, int *canals,
 }
 
 /* 0x004525F0 */
-void pharaoh_building_update_lifecycle(PharaohLifecycleContext *c)
+__declspec(noinline) void pharaoh_building_update_lifecycle(PharaohLifecycleContext *c)
 {
     int canals = 0, routing = 0, floods = 0;
 
@@ -597,7 +597,7 @@ void pharaoh_building_update_lifecycle(PharaohLifecycleContext *c)
 }
 
 /* 0x004528B0: per-house evolve dispatch and twice-monthly consumption. */
-void pharaoh_house_tick_evolve(PharaohLifecycleContext *c)
+__declspec(noinline) void pharaoh_house_tick_evolve(PharaohLifecycleContext *c)
 {
     pharaoh_city_houses_reset_demands((uint8_t *)(void *)current_city(c));
     *c->routing_dirty = 0;
@@ -626,7 +626,7 @@ void pharaoh_house_tick_evolve(PharaohLifecycleContext *c)
 }
 
 /* 0x00455430: wells, farm irrigation and fountain water access. */
-void pharaoh_city_update_water_access(PharaohLifecycleContext *c)
+__declspec(noinline) void pharaoh_city_update_water_access(PharaohLifecycleContext *c)
 {
     enum { WELL = 0x5c, MAX_WELLS = 499, WELL_RADIUS = 2, TERRAIN_IRRIGATION = 0x1000000 };
 
@@ -683,7 +683,7 @@ static int32_t workshop_capacity(int16_t type)
 }
 
 /* 0x0045E6E0: per-resource free space and stock in connected workshops. */
-void pharaoh_city_workshop_stock_rebuild(PharaohLifecycleContext *c, int32_t player)
+__declspec(noinline) void pharaoh_city_workshop_stock_rebuild(PharaohLifecycleContext *c, int32_t player)
 {
     PharaohLifecycleCity *city = &c->cities[player];
 
@@ -714,7 +714,7 @@ void pharaoh_city_workshop_stock_rebuild(PharaohLifecycleContext *c, int32_t pla
 }
 
 /* 0x0045E6C0 */
-void pharaoh_city_workshop_stock_update(PharaohLifecycleContext *c)
+__declspec(noinline) void pharaoh_city_workshop_stock_update(PharaohLifecycleContext *c)
 {
     if (((const uint8_t *)(const void *)&c->cities[1])[2] != 0) {
         pharaoh_city_workshop_stock_rebuild(c, 1);

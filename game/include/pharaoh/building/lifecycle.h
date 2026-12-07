@@ -380,9 +380,13 @@ typedef struct PharaohLifecycleContext {
     int32_t *building_tool_pending; /* 0x00BC9694 */
     uint8_t *flood_revalidation;    /* 0x00BCA30C */
     const uint32_t *placement_cursor; /* 0x00BC9728 */
-    uint32_t *undo_cursor; int32_t *undo_ticks; int32_t *undo_ready; /* 0x00BC9684/88/8C */
+    uint32_t *undo_cursor;          /* 0x00BC9684 */
+    int32_t *undo_ticks;            /* 0x00BC9688 */
+    int32_t *undo_ready;            /* 0x00BC968C */
     uint8_t *redraw_requested;      /* 0x00E38DCA */
-    int16_t *well_list; int32_t *well_count; int32_t *well_index; /* 0x0078D9A8/0x0078D7F0/F4 */
+    int16_t *well_list;             /* 0x0078D9A8 */
+    int32_t *well_count;            /* 0x0078D7F0 */
+    int32_t *well_index;            /* 0x0078D7F4 */
     /* House tick 0x004528B0. */
     int32_t *house_cursor;          /* 0x0078D838 */
     int32_t *house_tick_scratch;    /* 0x0078D7E4 */
@@ -407,14 +411,15 @@ typedef struct PharaohLifecycleContext {
     const PharaohLifecyclePartRect *part_rects; /* 0x005DF814 */
     const int32_t (*square_offsets)[2];       /* 0x005CCD10, (dx, dy) */
     const PharaohLifecycleTileRow *tile_rows; /* 0x005CC8C0 */
-    const int32_t *map_width, *map_height;    /* 0x00BCA2D0/0x00BCA2D4 */
+    const int32_t *map_width, *map_height;    /* 0x00BCA2D0, 0x00BCA2D4 */
     int32_t *tiles_out_of_range;              /* 0x00BC9734 */
     const uint32_t *rubble_image_base;        /* 0x00F56C5C */
     const uint32_t *house_rubble_image_base;  /* 0x00F56C54 */
     const uint32_t *cleared_image_base;       /* 0x00F56C4C */
     const int32_t *neighbour_offsets;         /* 0x005F80FC, 8 directions */
     const int32_t *spread_direction;          /* 0x0078D808 */
-    int16_t *burning_list; int32_t *burning_count, *burning_total, *burning_scratch; /* 0x0078DD90/7FC/804/800 */
+    int16_t *burning_list;          /* 0x0078DD90 */
+    int32_t *burning_count, *burning_total, *burning_scratch; /* 0x0078D7FC, 0x0078D804, 0x0078D800 */
     const int32_t *dust_center;               /* 0x005DC5FC, by size */
     const int32_t *dust_pixel;                /* 0x005DC614, by size */
     const PharaohLifecycleDustOffset *dust_offsets; /* 0x005DC62C */
@@ -422,9 +427,9 @@ typedef struct PharaohLifecycleContext {
     const int32_t *risk_mode;                 /* 0x00978D70 */
     const uint8_t *difficulty;                /* 0x00784CB0 */
     const int32_t *game_tick;                 /* 0x00E92E0C */
-    int32_t *last_fire_message_tick, *last_collapse_message_tick, *message_flag; /* 0x00E950F0/EC/E0 */
-    int32_t *fire_message_cooldown, *collapse_message_cooldown; /* 0x00E95128/2C */
-    int32_t *fire_count, *collapse_count;     /* 0x00E95178/7C */
+    int32_t *last_fire_message_tick, *last_collapse_message_tick, *message_flag; /* 0x00E950F0, 0x00E950EC, 0x00E950E0 */
+    int32_t *fire_message_cooldown, *collapse_message_cooldown; /* 0x00E95128, 0x00E9512C */
+    int32_t *fire_count, *collapse_count;     /* 0x00E95178, 0x00E9517C */
 } PharaohLifecycleContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
