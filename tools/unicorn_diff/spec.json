@@ -1223,5 +1223,9 @@
   "0x00517690": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}, "ranges": {"x1": [-3, 230], "y1": [-3, 230], "x2": [-3, 230], "y2": [-3, 230]}},
   "0x005178B0": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}},
   "0x005173A0": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}, "ranges": {"x1": [-3, 230], "y1": [-3, 230], "x2": [-3, 230], "y2": [-3, 230]}},
-  "0x00517660": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}}
+  "0x00517660": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}},
+  "0x0046F8D0": {"params": {"tables": "=(PharaohRingOffsetTables *)0x0070BAAC"}},
+  "0x004EF450": {"params": {"buildings": "=(const PharaohBuildingTypeRecord *)0x007999D8", "pyramid_style": "=*(const uint32_t *)0x005E4EF4", "regular_part_counts": "=(const int32_t *)0x0056F7D8", "style_five_part_counts": "=(const int32_t *)0x0056F7EC", "frontier_parts": "=(int32_t *)0x00EAAC44", "frontier_count": "=(int32_t *)0x00EAAF58"}, "memory": {"0x005E4EF4": [0, 6]}, "ranges": {"building_id": [1, 1999]}},
+  "0x004EE6C0": {"params": {"buildings": "=(const PharaohBuildingTypeRecord *)0x007999D8", "map_width": "=*(const int32_t *)0x00BCA2D0", "map_height": "=*(const int32_t *)0x00BCA2D4", "grid_start": "=*(const int32_t *)0x00BCA2D8", "farm_display_tile_offsets": "=(const int32_t *)0x005CC8C0", "terrain": "=(uint32_t *)0x00AF598C", "building_ids": "=(int16_t *)0x00B4E6FC", "map_ring_search_tile": "=(int32_t *)0x00BC9768"}, "memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226]}, "ranges": {"building_id": [1, 1999]}},
+  "0x004D32F0": {"params": {"walkers": "=(PharaohWalkerQueryRecord *)0x00BCD5F8", "buildings": "=(const PharaohBuildingTypeRecord *)0x007999D8", "formations": "=(const PharaohFormationTotalsRecord *)0x00BCB9C8", "counters": "=(PharaohWalkerNameCounters *)0x00D05640"}}
 }
