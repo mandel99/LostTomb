@@ -1272,5 +1272,6 @@
   "0x0041D730": {"scratch": ["clock_user_data"]},
   "0x004BE0F0": {"ecx": "0x00D05720", "fields": {"memory": "=0"}, "fill": {"0x00D38384": [210, 0, 0]}},
   "0x004BD6A0": {"fields": {"memory": "=0"}},
-  "0x004BD740": {"fields": {"memory": "=0"}}
+  "0x004BD740": {"fields": {"memory": "=0"}},
+  "0x00469A50": {"params": {"burning_building_ids": "0x0078DD90", "burning_building_count": "0x0078D7FC"}, "memory": {"0x0078D7FC": [0, 8]}}
 }

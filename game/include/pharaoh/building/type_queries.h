@@ -266,10 +266,10 @@ typedef struct PharaohBuildingRepairQueueEntry {
 } PharaohBuildingRepairQueueEntry;
 
 typedef struct PharaohFireSearchState {
-    int32_t best_unassigned_distance;
-    int32_t search_remaining;
-    int32_t distance_x;
-    int32_t distance_y;
+    int32_t best_unassigned_distance; /* 0x0078D7F8 */
+    int32_t search_remaining; /* 0x0078D800 */
+    int32_t distance_x; /* 0x00D3B4FC */
+    int32_t distance_y; /* 0x00D3B4F8 */
 } PharaohFireSearchState;
 
 int32_t pharaoh_building_is_mansion(
