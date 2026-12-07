@@ -17,6 +17,7 @@ uint32_t pharaoh_map_building_tiles_top_left(PharaohMapBuildingTilesContext *c,
 void pharaoh_map_clear_building_tiles(PharaohMapBuildingTilesContext *c,
     int32_t building,int32_t x,int32_t y); /* 0047C480 */
 
+/* Native 0x005D034C, 0x005D03EC and 0x005D043C, by house type - 10. */
 typedef struct PharaohHouseImageData {
     uint32_t normal_variants[20],image_groups[20],merged_variants[20];
 } PharaohHouseImageData;
