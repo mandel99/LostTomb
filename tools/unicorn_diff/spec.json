@@ -412,7 +412,7 @@
   "0x004E1850": {"params": {"counters": "0x00E95124"}},
   "0x004E7E20": {"params": {"flag": "0x00EA1820", "enabled": "=*(volatile uint8_t *)(uintptr_t)0x00EA624Bu"}},
   "0x004EA740": {"params": {"active": "=*(volatile int32_t *)(uintptr_t)(0x00EA5D40u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)", "counter": "=(int32_t *)(uintptr_t)(0x00EA5D44u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}},
-  "0x004EA880": {"params": {"first_flag": "=*(volatile uint8_t *)(uintptr_t)0x00EA17FCu", "second_flag": "=*(volatile uint8_t *)(uintptr_t)0x00EA1380u", "housing_goal_enabled": "=*(volatile int32_t *)(uintptr_t)0x00784C48u", "housing_goal_value": "=*(volatile int32_t *)(uintptr_t)(0x00EA6018u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}},
+  "0x004EA880": {"params": {"first_flag": "=*(volatile uint8_t *)(uintptr_t)0x00EA17FCu", "second_flag": "=*(volatile uint8_t *)(uintptr_t)0x00EA1380u", "housing_goal_enabled": "=*(volatile int32_t *)(uintptr_t)0x00784C48u", "housing_goal_value": "=*(volatile int32_t *)(uintptr_t)(0x00EA6018u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}, "memory": {"0x00EAAC28": [0, 7]}},
   "0x004F5020": {"params": {"values": "=(const int32_t *)(uintptr_t)(0x00EA5FA0u + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u)"}},
   "0x00517A20": {"params": {"values": "0x00EE0C50"}},
   "0x0053B670": {"params": {"scores": "0x00F55B50", "active": "0x00F55B84"}},
@@ -1366,5 +1366,6 @@
   "0x004CE9E0": {"bind": ["PharaohTextSelection", "PharaohTextCatalog"], "fields": {"current": "*0x00E20768"}, "imports": {"MessageBoxA": 4}, "memory": {"0x00E36C70": "0x30080100"}, "fill": {"0x00E34C38": [2000, 0, 256], "0x30080000": [512, 0, 8192]}},
   "0x004CEC40": {"bind": ["PharaohTextCatalog"]},
   "0x004E7E60": {"params": {"buildings": "=(const PharaohHealthCoverageBuilding *)0x007999D8", "building_count": "=4000"}},
-  "0x0041BAB0": {"thiscall": true, "params": {"index": "!0x006FDD08"}, "memory": {"0x006FF608": [0, 100]}, "fill": {"0x006FDD08": [1600, 0, 8]}}
+  "0x0041BAB0": {"thiscall": true, "params": {"index": "!0x006FDD08"}, "memory": {"0x006FF608": [0, 100]}, "fill": {"0x006FDD08": [1600, 0, 8]}},
+  "0x004BAA10": {"bind": ["PharaohWalkerServiceDispatch"], "ranges": {"id": [1, 999]}, "memory": {"0x00EAAC28": "0x00000000"}}
 }

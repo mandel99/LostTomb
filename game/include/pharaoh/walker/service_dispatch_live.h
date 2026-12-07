@@ -18,7 +18,7 @@ typedef struct PharaohWalkerServiceDispatch {
     const int32_t *wall_max,*tax_metric; /* 0x009AB9E0,0x009AB9E8 */
     const uint8_t *crime_metric; /* 0x009AB9DC */
     const int32_t *service_channels; /* 0x005DBF70 */
-    uint32_t *service_grid; /* native service visit grid */
+    uint32_t *service_grid; /* 0x00978D9C, service visit grid */
     const PharaohHouseServiceContext *house;
     /* Native third argument is missing in the supplied clean owner prototypes.
        Bind mode-aware implementations; do not silently discard the mode. */
