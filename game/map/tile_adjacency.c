@@ -100,7 +100,7 @@ int32_t pharaoh_map_terrain_least_connected_neighbor(
     int32_t best=0,result=0;
     for (int32_t i=0; i<8; ++i) {
         const int32_t at=tile+delta[i];
-        const int32_t score=8-pharaoh_map_terrain_count_neighbours_with(terrain,at,mask);
+        const int32_t score=8-pharaoh_map_terrain_count_neighbours_with(terrain,mask,at);
         if ((terrain[at] & mask) && score>best) {best=score;result=delta[i];}
     }
     return result;
@@ -185,7 +185,7 @@ int32_t pharaoh_map_royal_tomb_rock_variant(PharaohMapRockVariantContext *c,
 
 /* Unchanged complete C child leaves00477690 and00477EB0. */
 uint8_t pharaoh_map_terrain_count_neighbours_with(
-    const uint32_t *terrain, int32_t offset, uint32_t mask)
+    const uint32_t *terrain, uint32_t mask, int32_t offset)
 {
     static const int32_t delta[8] = {
         -229, -228, -227, -1, 1, 227, 228, 229
@@ -241,8 +241,8 @@ int32_t pharaoh_map_adjacent_flags_count(const uint32_t flags[8])
 
 /* Native004775F0; all eight neighbors, include any and exclude all. */
 int32_t pharaoh_map_terrain_count_neighbours_matching(
-    const uint32_t *terrain, int32_t offset,
-    uint32_t required_mask, uint32_t forbidden_mask)
+    const uint32_t *terrain, uint32_t required_mask,
+    uint32_t forbidden_mask, int32_t offset)
 {
     static const int32_t delta[8] = {
         -228, -227, 1, 229, 228, 227, -1, -229

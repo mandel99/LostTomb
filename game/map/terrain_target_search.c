@@ -20,7 +20,7 @@ uint32_t pharaoh_map_find_terrain_target_region(const PharaohTerrainTargetSearch
             uint32_t flags=c->terrain[tile];
             if(flags&0x80000u) continue;
             if(mask&flags) {
-                if(mask==0x40000u && pharaoh_map_terrain_count_neighbours_with(c->terrain,(int32_t)tile,mask)!=8) continue;
+                if(mask==0x40000u && pharaoh_map_terrain_count_neighbours_with(c->terrain,mask,(int32_t)tile)!=8) continue;
                 if(c->walkers[c->walker_ids[tile]].type==rejected) continue;
                 if(c->native_tile_bytes[tile]==0xffu) c->candidates[count++]=(int32_t)tile;
             }

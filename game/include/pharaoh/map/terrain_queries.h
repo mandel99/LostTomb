@@ -179,8 +179,8 @@ uint8_t pharaoh_construction_venue_pattern(
     const uint8_t *const patterns_by_size[4]);
 
 int32_t pharaoh_map_terrain_count_neighbours_matching(
-    const uint32_t *terrain, int32_t offset,
-    uint32_t required_mask, uint32_t forbidden_mask);
+    const uint32_t *terrain, uint32_t required_mask,
+    uint32_t forbidden_mask, int32_t offset);
 void pharaoh_map_terrain_or_area(PharaohMapTerrainView *map,
     int32_t x, int32_t y, int32_t size, int32_t radius, uint32_t mask,
     PharaohMapAreaCursor *cursor);

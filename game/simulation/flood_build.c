@@ -39,10 +39,10 @@ void pharaoh_floods_build(PharaohFloodBuildContext *c,
                 if (visited[tile] != 0) continue;
                 const uint8_t water = (uint8_t)((c->map->terrain[tile] >> 16) & 1u);
                 const int32_t neighbors = pharaoh_map_terrain_count_neighbours_with(
-                    c->map->terrain, tile, UINT32_C(0x10000));
+                    c->map->terrain, UINT32_C(0x10000), tile);
                 if (water == 0 && neighbors == 0) continue;
                 const int32_t adjacent = pharaoh_map_terrain_count_neighbours_matching(
-                    c->map->terrain, tile, 4, UINT32_C(0x90000));
+                    c->map->terrain, 4, UINT32_C(0x90000), tile);
                 if (adjacent + neighbors == 8 &&
                     (c->map->terrain[tile] & UINT32_C(0x10004)) == 4) continue;
                 int32_t group = 30;

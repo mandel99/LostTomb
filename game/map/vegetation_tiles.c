@@ -49,7 +49,7 @@ void pharaoh_map_set_vegetation_image(PharaohMapSurfaceContext *c,uint32_t tile)
         return;
     }
     if(!(flags&0x40000u) || (flags&0x80000u) ||
-        pharaoh_map_terrain_count_neighbours_with(c->map->terrain,(int32_t)tile,0x40000u)!=8u)return;
+        pharaoh_map_terrain_count_neighbours_with(c->map->terrain,0x40000u,(int32_t)tile)!=8u)return;
     const int32_t relative=(int32_t)(tile-(uint32_t)c->map->origin);
     const uint8_t bound=pharaoh_map_sweep_has_passed(*c->sweep_countdown,*c->sweep_start,relative%228);
     if(c->variation_tag[tile]==255u)group=bound?0x2d2u:0x211u;
