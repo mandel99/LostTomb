@@ -49,6 +49,7 @@ POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
                ('formations', 'PharaohNativeLegionRecord'): 0x00BCB9C8,
                ('formations', 'PharaohFormationTotalsRecord'): 0x00BCB9C8,
                ('walker_ids', 'int16_t'): 0x00B350DC,
+               ('properties', 'PharaohWalkerTypeProperties'): 0x007090CC,  # stride 0x38
                ('building_id_grid', 'int16_t'): 0x00B4E6FC,
                ('ferry_queues', 'PharaohFerryQueueRecord'): 0x00EAAF68,
                ('groups', 'PharaohGroupChildrenRecord'): 0x009784D8,

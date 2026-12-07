@@ -9,7 +9,7 @@ typedef struct PharaohWarshipPatrolLive {
     PharaohProjectileCreateContext *projectiles;
     int16_t *slot_walkers;
     int32_t *distance_dx, *distance_dy; /* 0x00D3B4FC, 0x00D3B4F8 */
-    int32_t *enemy_x, *enemy_y, *enemy_best_distance; /* bind finder scratch */
+    int32_t *enemy_x, *enemy_y, *enemy_best_distance; /* 0x00D3B4E4, 0x00D3B4E0, 0x00BCD5EC */
     void *user_data;
     void (*move_ship)(void *, int32_t, int32_t); /* 0x004A5680 */
     /* 0x004A6160: adapter to pharaoh_warship_move_to_attack; must synchronize

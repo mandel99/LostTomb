@@ -34,7 +34,8 @@ static void fire_and_advance(const PharaohWarshipPatrolLive *c, int32_t id,
 static int32_t find_enemy(const PharaohWarshipPatrolLive *c, int32_t id, int32_t range)
 {
     return pharaoh_warship_find_enemy(c->walkers, c->properties, id, range,
-        c->enemy_x, c->enemy_y, c->enemy_best_distance);
+        c->enemy_x, c->enemy_y, c->enemy_best_distance, c->distance_dx,
+        c->distance_dy);
 }
 
 static void resume_patrol(const PharaohWarshipPatrolLive *c, int32_t id,

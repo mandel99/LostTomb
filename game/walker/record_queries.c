@@ -529,7 +529,8 @@ void pharaoh_formation_update_directions(
     const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT])
 {
     int32_t formation_id;
-    for (formation_id = 0; formation_id < 50; ++formation_id) {
+    /* Formation 0 is never in use; the native starts at formation 1. */
+    for (formation_id = 1; formation_id < 50; ++formation_id) {
         PharaohFormationTotalsRecord *formation = &formations[formation_id];
         int32_t dx, dy;
         if (formation->state != 1 || formation->reserved_slot_69 != 0)
@@ -1418,7 +1419,7 @@ void pharaoh_walker_save_type_78_sources(PharaohWalkerQueryRecord *walkers)
 
 /* Complete logical-byte translation of Pharaoh.exe 0x004EAAC0. */
 uint8_t pharaoh_animal_is_amphibious_climate(
-    uint8_t is_prey, uint8_t climate, int8_t predator_kind,
+    uint8_t is_prey, uint8_t climate, int16_t predator_kind,
     const uint8_t *prey_table, const uint8_t *predator_table)
 {
     if (is_prey != 0) return prey_table[(uint32_t)climate * 0x30u];
@@ -1469,19 +1470,23 @@ int32_t pharaoh_delivery_boy_find_buyer(
     return 0;
 }
 
+/* The native distance stores both axis deltas in the shared distance
+   globals before it returns the larger one. */
 static int32_t walker_chebyshev_distance(
-    int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+    int32_t x1, int32_t y1, int32_t x2, int32_t y2,
+    int32_t *distance_dx, int32_t *distance_dy)
 {
-    int32_t dx = x1 < x2 ? x2 - x1 : x1 - x2;
-    int32_t dy = y1 < y2 ? y2 - y1 : y1 - y2;
-    return dx < dy ? dy : dx;
+    *distance_dx = x1 < x2 ? x2 - x1 : x1 - x2;
+    *distance_dy = y1 < y2 ? y2 - y1 : y1 - y2;
+    return *distance_dx < *distance_dy ? *distance_dy : *distance_dx;
 }
 
 int32_t pharaoh_warship_find_enemy_at(
     const PharaohWalkerQueryRecord *walkers,
     const PharaohWalkerTypeProperties *properties, int32_t current_walker_id,
     int32_t x, int32_t y, int32_t range,
-    int32_t *result_x, int32_t *result_y, int32_t *best_distance)
+    int32_t *result_x, int32_t *result_y, int32_t *best_distance,
+    int32_t *distance_dx, int32_t *distance_dy)
 {
     int32_t candidate_id;
     int32_t best_id = 0;
@@ -1495,17 +1500,20 @@ int32_t pharaoh_warship_find_enemy_at(
         if (candidate->state != 1 || candidate->action_state == 4) continue;
         switch (candidate->type) {
             case 43: case 44: case 45: case 54: case 55: case 56: case 99:
-                distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y);
+                distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
+                    distance_dx, distance_dy);
                 if (distance > properties[walkers[current_walker_id].type].missile_range)
                     continue;
                 score = 17;
                 break;
             case 92: case 101:
                 score = candidate->transport_state_130 != 0 ? 25 : 10;
-                distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y);
+                distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
+                    distance_dx, distance_dy);
                 break;
             case 93: case 100:
-                distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y);
+                distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
+                    distance_dx, distance_dy);
                 score = 15;
                 break;
             default:
@@ -1527,11 +1535,11 @@ int32_t pharaoh_warship_find_enemy(
     const PharaohWalkerQueryRecord *walkers,
     const PharaohWalkerTypeProperties *properties, int32_t walker_id,
     int32_t range, int32_t *result_x, int32_t *result_y,
-    int32_t *best_distance)
+    int32_t *best_distance, int32_t *distance_dx, int32_t *distance_dy)
 {
     return pharaoh_warship_find_enemy_at(walkers, properties, walker_id,
         (int32_t)walkers[walker_id].x, (int32_t)walkers[walker_id].y, range,
-        result_x, result_y, best_distance);
+        result_x, result_y, best_distance, distance_dx, distance_dy);
 }
 
 /* Complete full-EAX leaf translation of Pharaoh.exe 0x0048B320. */

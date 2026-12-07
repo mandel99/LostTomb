@@ -450,7 +450,7 @@ void pharaoh_walker_recount_player_naval_types(
 void pharaoh_walker_save_type_78_sources(
     PharaohWalkerQueryRecord *walkers);
 uint8_t pharaoh_animal_is_amphibious_climate(
-    uint8_t is_prey, uint8_t climate, int8_t predator_kind,
+    uint8_t is_prey, uint8_t climate, int16_t predator_kind,
     const uint8_t *prey_table, const uint8_t *predator_table);
 int32_t pharaoh_minimap_walker_ship_kind(
     const PharaohWalkerQueryRecord *walkers, int32_t walker_id);
@@ -467,12 +467,13 @@ int32_t pharaoh_warship_find_enemy_at(
     const PharaohWalkerQueryRecord *walkers,
     const PharaohWalkerTypeProperties *properties, int32_t current_walker_id,
     int32_t x, int32_t y, int32_t range,
-    int32_t *result_x, int32_t *result_y, int32_t *best_distance);
+    int32_t *result_x, int32_t *result_y, int32_t *best_distance,
+    int32_t *distance_dx, int32_t *distance_dy);
 int32_t pharaoh_warship_find_enemy(
     const PharaohWalkerQueryRecord *walkers,
     const PharaohWalkerTypeProperties *properties, int32_t walker_id,
     int32_t range, int32_t *result_x, int32_t *result_y,
-    int32_t *best_distance);
+    int32_t *best_distance, int32_t *distance_dx, int32_t *distance_dy);
 int32_t pharaoh_cart_resource_sprite_group(int32_t resource_kind);
 void pharaoh_ferry_paths_clear_all(
     PharaohFerryPathRecord paths[PHARAOH_FERRY_QUEUE_COUNT]);

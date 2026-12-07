@@ -11,10 +11,7 @@ int32_t pharaoh_animal_find_candidate(const PharaohAnimalCandidateContext *c,int
         uint8_t climate=*c->climate, amphibious;
         if(kind) amphibious=pharaoh_animal_is_amphibious_climate((uint8_t)kind,climate,0,c->prey_table,c->predator_table);
         else {
-            int16_t predator=*c->predator_kind;
-            /* Existing owner has an 8-bit kind; the native index is signed 16-bit. */
-            if(predator>=-128&&predator<=127) amphibious=pharaoh_animal_is_amphibious_climate(0,climate,(int8_t)predator,c->prey_table,c->predator_table);
-            else amphibious=c->predator_table[(2*(int32_t)climate+predator)*48];
+            amphibious=pharaoh_animal_is_amphibious_climate(0,climate,*c->predator_kind,c->prey_table,c->predator_table);
         }
         if(amphibious) {
             ok=pharaoh_map_reachable_land_open_terrain(r,from_x,from_y,dx,dy);
