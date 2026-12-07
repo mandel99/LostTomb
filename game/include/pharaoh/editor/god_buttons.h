@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 typedef struct PharaohEditorGodState {
-    int32_t button_parameter;
-    uint16_t *god_status;
-    uint16_t *temple_complex;
-    uint8_t *redraw_requested;
+    int32_t button_parameter; /* 0x00D3B198 */
+    uint16_t *god_status; /* 0x007848E2 */
+    uint16_t *temple_complex; /* 0x00784DB0 */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
 } PharaohEditorGodState;
 
 /* Complete typed translations of native callback entries 0x00409150 and
