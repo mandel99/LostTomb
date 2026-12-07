@@ -1235,5 +1235,9 @@
   "0x00444B10": {"params": {"records": "=(void *)0x0077AF00", "count": "=(int32_t *)0x0077AEFC"}},
   "0x00407F90": {"thiscall": true, "params": {"objects": "=(const PharaohEmpireObjectRecord *)0x0077F748", "images": "=(const PharaohSpriteImageRecord *)0x010D69F8", "image_count": "=*(const int32_t *)0x0126517C"}, "memory": {"0x0126517C": [0, 3000]}},
   "0x0044E6F0": {"thiscall": true, "params": {"cities": "=(const PharaohEmpireCityRecord *)0x0077DE00", "events": "=(const PharaohScenarioEvent *)0x00785D74", "event_count": "=(size_t)*(const int32_t *)0x00785D70"}, "memory": {"0x00785D70": [0, 150]}},
-  "0x0041D560": {"params": {"records": "=(int32_t (*)[32])0x00702900", "current_tick": "=*(const int32_t *)0x00E92E0C", "last_play_tick": "=(int32_t *)0x007028FC", "last_sound_id": "=(int32_t *)0x007028F8"}}
+  "0x0041D560": {"params": {"records": "=(int32_t (*)[32])0x00702900", "current_tick": "=*(const int32_t *)0x00E92E0C", "last_play_tick": "=(int32_t *)0x007028FC", "last_sound_id": "=(int32_t *)0x007028F8"}},
+  "0x0046F7B0": {"bind": ["PharaohMapGridGeometry"], "fields": {"width": "0x00BCA2D0", "height": "0x00BCA2D4", "diamond_x_min": "0x00BCA2E8", "diamond_y_min": "0x00BCA2EC", "diamond_x_max": "0x00BCA2F0", "diamond_y_max": "0x00BCA2F4", "diamond_x_center": "0x00BCA2F8", "diamond_y_center": "0x00BCA2FC"}, "params": {"row_x_start": "=(int32_t *)0x00BC9F24", "row_x_end": "=(int32_t *)0x00BC9B94", "row_start_offset": "=(int32_t *)0x00BC9804"}, "memory": {"0x00BCA2D0": [1, 228], "0x00BCA2D4": [1, 228]}},
+  "0x00482580": {"bind": ["PharaohMapAreaCursor"]},
+  "0x005404B0": {"thiscall": true},
+  "0x00540540": {"thiscall": true}
 }

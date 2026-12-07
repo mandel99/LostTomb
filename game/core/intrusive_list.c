@@ -11,25 +11,25 @@ void pharaoh_intrusive_list_insert_before(
 }
 
 /* Complete C translation of Pharaoh.exe 0x005404B0. */
-void pharaoh_intrusive_list_append(
-    PharaohIntrusiveListNode **first, PharaohIntrusiveListNode **last,
+void pharaoh_intrusive_list_append(PharaohIntrusiveList *list,
     PharaohIntrusiveListNode *node)
 {
-    node->previous = *last;
-    if (*last != 0) (*last)->next = node;
+    node->previous = list->last;
+    if (list->last != 0) list->last->next = node;
     node->next = 0;
-    *last = node;
-    if (*first == 0) *first = node;
+    PharaohIntrusiveListNode *const first = list->first;
+    list->last = node;
+    if (first == 0) list->first = node;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00540540. */
-void pharaoh_intrusive_list_prepend(
-    PharaohIntrusiveListNode **first, PharaohIntrusiveListNode **last,
+void pharaoh_intrusive_list_prepend(PharaohIntrusiveList *list,
     PharaohIntrusiveListNode *node)
 {
-    node->next = *first;
-    if (*first != 0) (*first)->previous = node;
+    node->next = list->first;
+    if (list->first != 0) list->first->previous = node;
     node->previous = 0;
-    *first = node;
-    if (*last == 0) *last = node;
+    PharaohIntrusiveListNode *const last = list->last;
+    list->first = node;
+    if (last == 0) list->last = node;
 }
