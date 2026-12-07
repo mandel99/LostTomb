@@ -767,6 +767,13 @@ def prepare(args):
                     call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
+        # A PharaohPercentageScaleStatus return models the native idiv fault
+        # (status 1); the native returns nothing, so it is compared as void.
+        # A PharaohPercentageScaleResult carries the native EAX in .value.
+        scale_status = ret.replace('const ', '').strip() == 'PharaohPercentageScaleStatus'
+        scale_result = ret.replace('const ', '').strip() == 'PharaohPercentageScaleResult'
+        if scale_status:
+            width = 0
         trap_addrs = {tr['native'] for tr in g.traps}
         direct = []
         # spec "real": native leaf callees the C inlines; they run for real on the
@@ -797,7 +804,7 @@ def prepare(args):
             record['receiver'] = spec_params[param_name(first[0])]
         record.update({'ret': width, 'native': native, 'traps': g.traps, 'unbound': g.unbound,
                        'header': e['header'], 'shim': 'lt_shim_%08X' % addr, 'direct': direct})
-        if ret.startswith('Pharaoh') and '*' not in ret:
+        if ret.startswith('Pharaoh') and '*' not in ret and not (scale_status or scale_result):
             g.unbound.append('struct return')
         if g.unbound:
             record['skip'] = 'unbound: ' + '; '.join(sorted(set(g.unbound))[:4])
@@ -807,6 +814,8 @@ def prepare(args):
         includes.add(e['header'].replace('game/include/', ''))
         includes.update(g.headers)
         call = '%s(%s)' % (name, ', '.join(call_args))
+        if scale_result:
+            call = '(%s).value' % call
         # Scalar copies loaded from native globals are stored back after the
         # call, so a C write to the copy is compared with the native's write.
         # Only a changed copy is stored: an unchanged one would undo a write

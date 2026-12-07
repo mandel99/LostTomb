@@ -179,6 +179,9 @@ behaviour (stubbed) or whole-game state.
   it.
 - `"callees": ["0xADDRESS"]` adds tail-jump targets that the evidence does not
   list as calls (the thunk 0x004CC350 jumps to 0x004CC4C0); they are stubbed.
+- A `PharaohPercentageScaleStatus` return (the status of a native idiv
+  fault) is compared as `void`; a `PharaohPercentageScaleResult` return is
+  compared through its `value`, the native EAX (0x004CDE60).
 - A `"fields"` value `"*0xADDR"` makes a member hold the value stored at a
   native global (the target pointers and completion of the numeric dialog
   0x00403790): it is loaded at call time and stored back when changed.
