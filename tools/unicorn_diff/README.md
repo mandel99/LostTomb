@@ -161,6 +161,16 @@ behaviour (stubbed) or whole-game state.
   the scratch area and their calls are not compared.
 - `"context": "StructName"` turns a `void *` parameter into a bound instance of
   that struct (the house evolve table functions take their context as `void *`).
+- A scalar copy loaded from a native global is stored back after the call
+  only when the C changed it, so an unchanged copy cannot undo a native
+  write that reached the global another way (0x0047B1A0). A copy's address
+  passed to a callback compares as its native global.
+- A `"fields"` value `"@EXPR"` is assigned at call time, after the case state
+  (the event selected by the index 0x0078A61C under the event editor).
+- `"arg_map": {"0xCALLEE": {"native": [i, ...], "c": [j, ...], "enum": {"j": ["0xHANDLER", ...]}}}`
+  pairs callback arguments by index (native -1 is ECX) and maps a C handler
+  enum to the native handler address; a list of maps is chosen by the C
+  argument count (the list dialog 0x00403C00 with a word or byte target).
 - The TEB (fs:[0], the C runtime's SEH chain) is not compared.
 - Prototypes are found for `pharaoh_*` and ClassMethod names, also
   when only `#include` lines precede them.

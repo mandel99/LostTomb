@@ -33,7 +33,7 @@ EXPORT = os.path.join(CLEAN, 'evidence', 'ghidra-typed-pseudocode-20261116-after
 DLL_BASE = 0x10000000
 # Per-function overrides: {"0xADDR": {"ecx": "0xRECEIVER"}} for thiscall entries
 # whose fixed receiver is not a C parameter.
-SCALAR = re.compile(r'^(?:unsigned |signed )?(?:u?int(?:8|16|32)_t|size_t|int|char|short|long)$')
+SCALAR = re.compile(r'^(?:unsigned |signed )?(?:u?int(?:8|16|32)_t|size_t|int|char|short|long|bool)$')
 SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spec.json')
 SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 # The native record pools: a `buildings` or `walkers` table parameter is the pool
@@ -266,6 +266,7 @@ class Generator:
         # spec "bind": structs bound like contexts, also behind nested pointers.
         self.bind = set(bind or [])
         self.statics = []        # C definitions
+        self.headers = set()     # headers defining the instantiated structs
         self.loads = []          # call-time scalar loads: C lvalue, type, native address
         self._pending = []       # scalar loads of the fields being generated
         self.traps = []          # (id, native address or None, arg count, ret width)
@@ -313,7 +314,10 @@ class Generator:
 
     def instance(self, struct_name, depth=0):
         """Static instance of a binding struct; returns its C name."""
-        body = self.h.structs[struct_name][0]
+        body, header = self.h.structs[struct_name]
+        # A struct only forward-declared by the function's header needs its
+        # defining header in the shim.
+        self.headers.add(header)
         name = 'lt_s%d' % Generator.counter
         Generator.counter += 1
         mark = len(self._pending)
@@ -361,6 +365,8 @@ class Generator:
                     copy = 'lt_g%d' % Generator.counter
                     Generator.counter += 1
                     self.statics.append('static %s %s;' % (tm.group(1), copy))
+                    if tm.group(1) in self.h.structs:
+                        self.headers.add(self.h.structs[tm.group(1)][1])
                     for path, at in value.items():
                         # "&0xADDR" stores the native address itself, such as
                         # the native object a C-only member points at.
@@ -370,6 +376,12 @@ class Generator:
                         at, _, t = at.partition(':')
                         self.loads.append(('%s.%s' % (copy, path), t or 'int32_t', int(at, 16)))
                     inits.append('.%s = &%s' % (over.group(1), copy))
+                    continue
+                if value.startswith('@'):
+                    # spec "fields": "@EXPR" assigns a C expression at call
+                    # time, after the case state (a record pointer selected
+                    # by a native index global).
+                    self._pending.append((over.group(1), '=' + value[1:], 0))
                     continue
                 if value.startswith('='):
                     # spec "fields": "=EXPR" binds a C expression, such as a
@@ -518,7 +530,7 @@ def function_entries(args):
 def prepare(args):
     os.makedirs(OUT, exist_ok=True)
     headers = Headers()
-    meta, shims, includes = [], [], set()
+    meta, shims, includes, aliases = [], [], set(), []
     fm = json.load(open(os.path.join(CLEAN, 'evidence', 'function-map.json'), encoding='utf-8'))
     fe = fm if isinstance(fm, list) else fm.get('functions', fm.get('entries', []))
     cname_of = {int(x['address'], 16): x['name'] for x in fe if isinstance(x, dict) and 'address' in x}
@@ -675,11 +687,27 @@ def prepare(args):
             record['skip'] = 'unbound: ' + '; '.join(sorted(set(g.unbound))[:4])
             continue
         includes.add(e['header'].replace('game/include/', ''))
+        includes.update(g.headers)
         call = '%s(%s)' % (name, ', '.join(call_args))
-        body = (call + '; return 0;') if width == 0 else 'return (uint32_t)%s;' % call
+        # Scalar copies loaded from native globals are stored back after the
+        # call, so a C write to the copy is compared with the native's write.
+        # Only a changed copy is stored: an unchanged one would undo a write
+        # that reached the global through another path (an aliasing array
+        # index, or a second copy of the same global).
+        scalar = [(i, lv, t, a) for i, (lv, t, a) in enumerate(g.loads) if t != '&' and t[0] != '=']
+        saves = ''.join('%s lt_o%d = %s; ' % (t, i, lv) for i, lv, t, a in scalar)
+        aliases.extend('(const void *)&%s, (const void *)(uintptr_t)0x%08X' % (lv, a) for i, lv, t, a in scalar)
+        stores = ''.join('if (%s != lt_o%d) *(volatile %s *)(uintptr_t)0x%08X = %s; ' % (lv, i, t, a, lv)
+                         for i, lv, t, a in scalar)
+        if stores:
+            body = ('%s; %sreturn 0;' % (call, stores)) if width == 0 else \
+                'uint32_t lt_r = (uint32_t)%s; %sreturn lt_r;' % (call, stores)
+        else:
+            body = (call + '; return 0;') if width == 0 else 'return (uint32_t)%s;' % call
         body = ''.join(('%s = (void *)(uintptr_t)0x%08X; ' % (lv, a)) if t == '&' else
+                       ('%s = %s; ' % (lv, t[1:])) if t[0] == '=' else
                        '%s = *(const %s *)(uintptr_t)0x%08X; ' % (lv, t, a)
-                       for lv, t, a in g.loads) + body
+                       for lv, t, a in g.loads) + saves + body
         shims.append('/* %s %s */\n%s\n__declspec(dllexport) uint32_t __cdecl lt_shim_%08X(const uint32_t *a)\n{\n    (void)a;\n    %s\n}\n'
                      % (record['address'], name, '\n'.join(g.statics), addr, body))
     src = ['/* Generated by tools/unicorn_diff/lt_diff.py prepare. */', '#include <stdint.h>', '#include <string.h>',
@@ -689,6 +717,9 @@ def prepare(args):
             '__declspec(dllexport) __declspec(noinline) uint32_t __cdecl lt_trap(uint32_t id, uint32_t n, ...)',
             '{ volatile uint32_t v = id ^ n; return v; }']
     src += shims
+    # A copy's address passed to a callback stands for its native global.
+    src.append('__declspec(dllexport) const void *const lt_alias[] = {%s};'
+               % ', '.join(aliases + ['0', '0']))
     open(os.path.join(OUT, 'shims.c'), 'w', encoding='utf-8').write('\n'.join(src))
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
     bat = os.path.join(OUT, 'build.bat')
@@ -841,6 +872,16 @@ def run(args):
     exe = load_pe(EXE)
     assert hashlib.sha256(exe[0]).hexdigest() == EXE_SHA, 'unexpected Pharaoh.exe'
     dll = load_pe(os.path.join(OUT, 'shims.dll'))
+    alias = {}
+    if 'lt_alias' in dll[5]:
+        va = dll[5]['lt_alias']
+        sec = next(s for s in dll[4] if s[0] <= va < s[0] + max(s[1], s[3]))
+        o = va - sec[0] + sec[2]
+        while True:
+            c_addr, n_addr = struct.unpack_from('<II', dll[0], o); o += 8
+            if not c_addr:
+                break
+            alias[c_addr] = n_addr
     meta = json.load(open(os.path.join(OUT, 'meta.json')))
     starts = sorted(int(m, 16) for m in re.findall(r'(?m)^/\* ([0-9a-fA-F]{8}) ', open(EXPORT, encoding='utf-8', errors='replace').read()))
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -872,7 +913,7 @@ def run(args):
         return STACK <= v < STACK + 0x100000
 
     def norm(values):
-        return ['stack' if is_stack(v) else v for v in values]
+        return ['stack' if is_stack(v) else alias.get(v, v) for v in values]
 
     def machine():
         uc = Uc(UC_ARCH_X86, UC_MODE_32)
@@ -1031,7 +1072,10 @@ def run(args):
                     def on_callee(u, a, size, user, calls=calls):
                         t = traps[a]
                         sp = u.reg_read(UC_X86_REG_ESP)
-                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(max(t['args'], NATIVE_ARGS))]
+                        am = spec.get('arg_map', {}).get('0x%08X' % a)
+                        count = max([t['args'], NATIVE_ARGS] + [i + 1 for v in ([am] if isinstance(am, dict) else am or [])
+                                                                 for i in v['native']])
+                        stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(count)]
                         calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
                         write_outs(u, a, 'native', stack)
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
@@ -1208,6 +1252,23 @@ def run(args):
                         def subseq(small, big):
                             it = iter(big)
                             return all(any(x == y for y in it) for x in small)
+                        am = spec.get('arg_map', {}).get('0x%08X' % na)
+                        if isinstance(am, list):
+                            # variants of one native callee, told apart by the C argument count
+                            am = next((v for v in am if len(v['c']) == len(cargs)), None)
+                        if am:
+                            # "arg_map" pairs native and C argument indexes; "enum"
+                            # names the native handler of each C enum value.
+                            em = am.get('enum', {})
+                            cv = [int(em[str(j)][cargs[j]], 16) if str(j) in em and cargs[j] < len(em[str(j)])
+                                  else cargs[j] for j in am['c']]
+                            # native index -1 is the ECX receiver
+                            nv = [ecx if i == -1 else nargs[i] for i in am['native']]
+                            if norm(cv) != norm(nv):
+                                problems.append('args 0x%08X native=%s c=%s' % (na, [hex(v) for v in nv], [hex(v) for v in cv]))
+                                stats['args'] += 1
+                                break
+                            continue
                         cn = norm(cargs)
                         if not subseq(cn, norm(nargs)) and (ecx is None or not subseq(cn, norm([ecx] + nargs))):
                             problems.append('args 0x%08X native=%s c=%s' % (na, [hex(v) for v in nargs[:len(cargs)]],

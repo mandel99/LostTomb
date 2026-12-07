@@ -79,6 +79,16 @@ void pharaoh_editor_event_type_button(PharaohEventEditorContext *c)
     c->redraw_requested = true;
 }
 
+/* After the range check the native moves a valid (non-negative) item into
+   an earlier invalid slot: the first slot takes the second or else the third,
+   then the second takes the third. */
+static void compact_items(int16_t items[ITEM_SLOTS])
+{
+    if (items[0] < 0 && items[1] >= 0) { items[0] = items[1]; items[1] = -1; }
+    else if (items[0] < 0 && items[2] >= 0) { items[0] = items[2]; items[2] = -1; }
+    if (items[1] < 0 && items[2] >= 0) { items[1] = items[2]; items[2] = -1; }
+}
+
 static int32_t first_resource(const PharaohEventEditorContext *c,
     const PharaohScenarioEvent *e)
 {
@@ -104,6 +114,7 @@ void pharaoh_editor_event_subtype_chosen(PharaohEventEditorContext *c)
     for (i = 0; i < ITEM_SLOTS; ++i)
         if (!c->resource_in_range(c->user_data, e, items[i]))
             items[i] = (int16_t)(i == 0 ? first : -1);
+    compact_items(items);
     e->item_value = items[0]; e->item_min = items[1]; e->item_max = items[2];
 }
 
@@ -238,10 +249,11 @@ void pharaoh_editor_event_attack_target_button(PharaohEventEditorContext *c)
     c->redraw_requested = true;
 }
 
+/* The reason buttons query the link even without a selected event; the
+   native passes the NULL event on to the query. */
 static bool has_link(const PharaohEventEditorContext *c,
     const PharaohScenarioEvent *e, int32_t link)
 {
-    if (e == NULL) return false;
     if (link == LINK_COMPLETED) return c->has_chain(c->user_data, e) != 0;
     if (link == LINK_DEFEAT) return c->has_followup(c->user_data, e) != 0;
     return c->type_chains(c->user_data, e) != 0;
@@ -290,6 +302,7 @@ void pharaoh_editor_event_item_chosen(PharaohEventEditorContext *c)
     if (field < 0 || field >= ITEM_SLOTS) return;
     items[0] = e->item_value; items[1] = e->item_min; items[2] = e->item_max;
     items[field] = c->editor_value;
+    compact_items(items);
     e->item_value = items[0]; e->item_min = items[1]; e->item_max = items[2];
 }
 
