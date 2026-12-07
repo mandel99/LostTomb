@@ -23,6 +23,7 @@ typedef struct PharaohWindowsCityUiScene {
     uint16_t *tint; /* actual mutable70E120, distinct from font color */
     struct PharaohMissionScene *scene;
     struct PharaohRichTextState *text_metrics; /* shared briefing/UI E207xx */
+    int32_t *minimap_dirty; /* the simulation's F53FD0, or NULL without one */
 } PharaohWindowsCityUiScene;
 /* Actual locked frame and live scene inputs. The current scene adapter
  * supports the normal mission view and its overlays; the editor fails. */

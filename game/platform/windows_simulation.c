@@ -3478,6 +3478,11 @@ const int32_t *pharaoh_windows_simulation_current_year(
     return simulation != NULL ? simulation->day.year : NULL;
 }
 
+int32_t *pharaoh_windows_simulation_minimap_dirty(PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? &simulation->g.phase_flag : NULL;
+}
+
 PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
     PharaohWindowsSimulation *simulation)
 {

@@ -225,7 +225,7 @@ struct PharaohWindowsCityUi {
     /* Build popup item input (native 403E00). */
     PharaohCityBuildMenuInputContext build_menu_input;
     PharaohGenericButtonFocusState build_focus;
-    int32_t build_focused_button,build_menu_animation;
+    int32_t build_focused_button;
     uint32_t build_skip_reasons,build_logged_reasons; /* PHARAOH_POPUP_SKIP_* */
     /* Label strip renderer for the popup: the shared native label setup
        (block 16, opening 5, growing 15, blocks offset 13, three pieces per style,
@@ -265,7 +265,7 @@ struct PharaohWindowsCityUi {
     uint8_t ui_redraw,show_all;
     /* These process globals have pinned initial value0; no saved copies. */
     int32_t previous_month,previous_treasury,previous_population;
-    int32_t treasury_x,population_x,date_x,redraw_mode;
+    int32_t redraw_mode;
     int32_t window_seven_key;
     uint32_t selected_menu;
     int32_t navigation_hover,navigation_x,navigation_y;
@@ -288,11 +288,10 @@ struct PharaohWindowsCityUi {
     int32_t city_transient,top_info_focus; /* native E94E14 and 70569C */
     /* Native menu-bar globals, from Pharaoh.exe 0x00426030 (menu select):
        return window 705728, hovered item 70572C, active header 705724,
-       refresh mode F53F74. Hovered and selected header are menu_focus 7056A8
-       and selected_menu 705730. */
+       refresh mode F53F74 (the top bar's redraw_mode). Hovered and selected
+       header are menu_focus 7056A8 and selected_menu 705730. */
     uint32_t menu_return_window,menu_hovered_item;
     const PharaohMenuBarFocusRecord *menu_active_header;
-    int32_t menu_refresh_mode;
     PharaohMenuBarState menu_bar_state;
     /* Native 0051F0A0 writes DAT_00F53DC4/C0/BC (left edges of the top info
        cells) from the screen width: 640 -> F2,16F,1E5; 800 -> 152,1CA,28C;
@@ -416,7 +415,9 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
         .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,.scenario_name=saved->destinations[129],
         .previous_population=&u->previous_population,.previous_treasury=&u->previous_treasury,
         .previous_month=&u->previous_month,.redraw_mode=&u->redraw_mode,
-        .treasury_x=&u->treasury_x,.population_x=&u->population_x,.date_x=&u->date_x};
+        /* F53DC4, F53DC0 and F53DBC: the same cells the top-info hover reads. */
+        .treasury_x=&u->top_info_edges[2],.population_x=&u->top_info_edges[1],
+        .date_x=&u->top_info_edges[0]};
     pharaoh_city_topbar_bind_drawing(&u->topbar,&u->chrome);
     u->host=h;u->images=images;u->scene=scene->scene;u->current_window=window;
     u->sidebar_view=*scene->view;u->view=&u->sidebar_view;
@@ -674,7 +675,8 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
         .expanded_extra=u->input_program.expanded_top,.collapsed_control=u->input_program.collapsed_expand,
         .collapsed_buildings=u->input_program.collapsed_build,
         .editor_active=editor,.editor_dirty=&u->editor_dirty,.map_dirty=&h->city_scroll_requested,
-        .minimap_dirty=&u->minimap_dirty,.user_data=u,.draw_buttons=image_buttons,.draw_sprite=sprite,
+        /* F53FD0 is the cell simulation ticks 3 and 30 set (0x00451C50). */
+        .minimap_dirty=scene->minimap_dirty!=NULL?scene->minimap_dirty:&u->minimap_dirty,.user_data=u,.draw_buttons=image_buttons,.draw_sprite=sprite,
         .draw_centered_language=centered,.draw_line=line,.window_id=window,.message_count=scene->message_count,
         .problem_count=scene->problem_count,.scenario_mode=&scene->build_menu->settings->is_custom_scenario,
         .small_font=(const int32_t *)(const void *)&h->sprite_tags[634].image_index,
@@ -764,7 +766,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             .focused_font=popup_fonts>2?&u->chrome.fonts[2]:NULL,
             .text=&u->text,.origin_x=u->topbar.origin_x,.origin_y=u->topbar.origin_y,
             .window_id=window,.window_seven_layout_base=&u->window_seven_key,
-            .menu_animation=&u->build_menu_animation,
+            .menu_animation=&u->label_animations[8], /* F53F30 */
             /* Saved difficulty byte (784CB0, read as DWORD by native) and goal ids (784DE0). */
             .climate=(const int32_t *)pharaoh_saved_scene_native_symbol(saved,
                 PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,4),
@@ -971,7 +973,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .redraw_requested=&h->graphics.redraw_requested,
         .return_window=&u->menu_return_window,.selected_header=&u->selected_menu,
         .hovered_item=&u->menu_hovered_item,.active_header=&u->menu_active_header,
-        .refresh_mode=&u->menu_refresh_mode};
+        .refresh_mode=&u->redraw_mode};
     u->minimap_click=(PharaohMinimapClickContext){.minimap=&u->minimap,
         .view=&u->sidebar_view,.mouse_x=&mouse_x,.mouse_y=&mouse_y,
         .hovered=&u->navigation_hover,.sidebar_x=u->content.sidebar_x,
@@ -986,12 +988,6 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         .input=&u->city_image_input,.trailing_trigger=&u->input_program.compass_trailing,
         .tooltip=(uint32_t *)(void *)&u->city_tooltip.focused_id,
         .selected_mode=&u->rotate_selected_mode,.redraw=&u->ui_redraw};
-    switch(h->graphics.render_width) {
-    case 640: u->top_info_edges[2]=0xf2; u->top_info_edges[1]=0x16f; u->top_info_edges[0]=0x1e5; break;
-    case 800: u->top_info_edges[2]=0x152; u->top_info_edges[1]=0x1ca; u->top_info_edges[0]=0x28c; break;
-    case 1024: u->top_info_edges[2]=0x1ed; u->top_info_edges[1]=0x27d; u->top_info_edges[0]=0x375; break;
-    default: break;
-    }
     const int32_t editor_mode=*u->editor_flag==1;
     /* The editor path is not dispatched here: the editor branch of the native
        dispatcher is its only reader of editor_map_preview, and that branch
@@ -1164,7 +1160,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
         (void)snprintf(line,sizeof(line),
             "LostTomb: menu probe after dispatch disposition %d window %u selected %u focus %d keep %u hovered %u flag %u\n",
             (int)result.disposition,(unsigned)*u->current_window,u->selected_menu,
-            u->menu_focus,u->menu_keep_open,u->menu_hovered_item,u->menu_refresh_mode);
+            u->menu_focus,u->menu_keep_open,u->menu_hovered_item,u->redraw_mode);
         pharaoh_windows_diagnostic_log(line);
         (void)snprintf(line,sizeof(line),
             "LostTomb: build button 0 after pressed %u activation %u animation %u ui_redraw %u build popup window %u count %d y %d width %d\n",

@@ -941,7 +941,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     const PharaohCityMessageScenarioReset *const messages=pharaoh_mission_scene_messages(r->scene);
     const PharaohWindowsCityUiScene ui_scene={saved,view,
         pharaoh_mission_scene_build_menu(r->scene),pharaoh_mission_scene_current_overlay(r->scene),
-        messages->messages_used,messages->count_problem,&r->tint,r->scene,&r->renderer.text};
+        messages->messages_used,messages->count_problem,&r->tint,r->scene,&r->renderer.text,
+        pharaoh_windows_simulation_minimap_dirty(r->simulation)};
     /* E92E0C is the actual shared timeGetTime sample already published by
      * the Native mouse-update binding, not a second render clock. The game
      * frame 0x004D6B60 updates the animation slots (0x0040F270) before it
