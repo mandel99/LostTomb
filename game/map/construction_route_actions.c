@@ -33,9 +33,7 @@ static uint32_t endpoint_allowed(const PharaohConstructionRouteQueries *q,
 static void noncitizen_rect(const PharaohSceneRouting *c,
     int32_t x1,int32_t y1,int32_t x2,int32_t y2)
 {
-    pharaoh_map_routing_update_land_noncitizen_rect(c->terrain,c->building_ids,
-        c->buildings,c->noncitizen,c->geometry->grid_start,c->geometry->width,
-        c->geometry->height,x1,y1,x2,y2);
+    pharaoh_map_routing_update_land_noncitizen_rect(c,x1,y1,x2,y2);
 }
 
 void pharaoh_construction_place_road_route(
@@ -81,8 +79,7 @@ void pharaoh_construction_place_canal_route(
         signed_bits((uint32_t)x1-1u),signed_bits((uint32_t)y1-1u),
         signed_bits((uint32_t)x2+1u),signed_bits((uint32_t)y2+1u),1);
     PharaohSceneRouting *const r=c->routing;
-    pharaoh_map_routing_update_water_rect(r->terrain,r->tile_direction,r->water,
-        r->geometry->grid_start,r->geometry->width,r->geometry->height,x1,y1,x2,y2);
+    pharaoh_map_routing_update_water_rect(r,x1,y1,x2,y2);
     pharaoh_map_routing_initialize_citizen(r);
     noncitizen_rect(r,x1,y1,x2,y2);
     pharaoh_map_routing_initialize_walls(r);

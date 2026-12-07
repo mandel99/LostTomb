@@ -29,15 +29,11 @@ typedef struct PharaohSceneRouting {
 
 /* The native geometry has width+grid_border=228. Arrays include the native
  * border cells, and all referenced building/flood records must be live. */
-void pharaoh_map_routing_update_water_rect(
-    const uint32_t *terrain, const uint8_t *tile_direction,
-    uint8_t *water_routing, int32_t map_origin, int32_t map_width,
-    int32_t map_height, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
-void pharaoh_map_routing_update_land_noncitizen_rect(
-    const uint32_t *terrain, const int16_t *building_ids,
-    const PharaohBuildingTypeRecord *buildings, uint8_t *routing,
-    int32_t map_origin, int32_t map_width, int32_t map_height,
+void pharaoh_map_routing_update_water_rect(const PharaohSceneRouting *c,
     int32_t x1, int32_t y1, int32_t x2, int32_t y2);
+void pharaoh_map_routing_update_land_noncitizen_rect(
+    const PharaohSceneRouting *c, int32_t x1, int32_t y1, int32_t x2,
+    int32_t y2);
 void pharaoh_map_routing_update_citizen_rect(PharaohSceneRouting *c,
     int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint8_t update_links);
 void pharaoh_map_routing_initialize_citizen(PharaohSceneRouting *c);

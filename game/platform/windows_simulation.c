@@ -641,11 +641,8 @@ static void merge_citizen_rect(void *data, int32_t x0, int32_t y0, int32_t x1, i
 static void merge_noncitizen_rect(void *data, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     PharaohWindowsSimulation *s = sim(data);
-    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
-    pharaoh_map_routing_update_land_noncitizen_rect(s->saved->view.terrain,
-        s->saved->view.building_ids, s->saved->view.buildings,
-        pharaoh_mission_scene_routing(s->scene)->noncitizen, g->grid_start, g->width, g->height,
-        x0, y0, x1, y1);
+    pharaoh_map_routing_update_land_noncitizen_rect(
+        pharaoh_mission_scene_routing(s->scene), x0, y0, x1, y1);
 }
 
 static int32_t evolve_merge(void *data, int32_t house)

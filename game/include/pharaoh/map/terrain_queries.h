@@ -143,15 +143,6 @@ int32_t pharaoh_map_can_place_road_under_canal(
     const uint32_t *terrain, const int32_t *image_ids,
     int32_t canal_group_first_image, int32_t view_orientation,
     int32_t tile);
-void pharaoh_map_routing_update_water_rect(
-    const uint32_t *terrain, const uint8_t *tile_direction,
-    uint8_t *water_routing, int32_t map_origin, int32_t map_width,
-    int32_t map_height, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
-void pharaoh_map_routing_update_land_noncitizen_rect(
-    const uint32_t *terrain, const int16_t *building_ids,
-    const PharaohBuildingTypeRecord *buildings, uint8_t *routing,
-    int32_t map_origin, int32_t map_width, int32_t map_height,
-    int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 void pharaoh_editor_tile_set_floodplain(uint32_t *terrain,
     const uint8_t *blocked_tiles, int32_t map_origin,
     int32_t x, int32_t y, int32_t *last_tile, int32_t *terrain_changed);

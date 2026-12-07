@@ -2675,10 +2675,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00516DD0,pharaoh_player_selection_confirm_delete,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 7; DIFF with scratch: fault native=Invalid memory fetch at 0x001742AC addr 0x001742AC c=None
 0x00516F90,pharaoh_map_routing_update_citizen_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,56/56 (4 both fault),2026-12-06,
 0x00517370,pharaoh_map_routing_initialize_citizen,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,35/35 (25 both fault),2026-12-06,
-0x005173A0,pharaoh_map_routing_update_land_noncitizen_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,DIFF,36/40,2026-12-07,fault native=None c=Invalid memory write at 0x100026FC addr 0x2FFFFFFF
-0x00517660,pharaoh_map_routing_initialize_noncitizen,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,20/20 (20 both fault),2026-12-07,
-0x00517690,pharaoh_map_routing_update_water_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,DIFF,35/40,2026-12-07,"mem 2 bytes, first 0x30000497 native=00 c=fc; 30000497:00/fc 3000057B:00/fc"
-0x005178B0,pharaoh_map_routing_initialize_water,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,DIFF,21/22 (18 both fault),2026-12-07,"mem 4828 bytes, first 0x00EE2646 native=fc c=00; 00EE2646:fc/00 00EE2647:fc/00 00EE2648..."
+0x005173A0,pharaoh_map_routing_update_land_noncitizen_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,40/40,2026-12-07,
+0x00517660,pharaoh_map_routing_initialize_noncitizen,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,40/40,2026-12-07,
+0x00517690,pharaoh_map_routing_update_water_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,40/40,2026-12-07,
+0x005178B0,pharaoh_map_routing_initialize_water,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,40/40,2026-12-07,
 0x005178E0,pharaoh_map_routing_initialize_walls,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,28/28 (32 both fault),2026-12-06,
 0x00517A20,pharaoh_native_dwords_set_minus_one_00517a20,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x00517A40,pharaoh_map_routing_citizen_access,game/map/access_routing.c,game/include/pharaoh/map/access_routing.h,translated,,skipped,0/15 (15 both fault),2026-12-07,scratch-unbound 9; DIFF with scratch: fault native=None c=Invalid memory write at 0x100051DD addr 0x1003F000

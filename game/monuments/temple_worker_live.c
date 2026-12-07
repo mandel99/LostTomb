@@ -18,7 +18,7 @@ void pharaoh_pyramid_temple_worker_live(const PharaohTempleWorkerLive *c,int32_t
     b=c->buildings+id;int32_t size=b->size;
     pharaoh_map_routing_update_citizen_rect(c->routing,b->x-size,b->y-size,b->x+size,b->y+size,1);
     size=b->size;
-    pharaoh_map_routing_update_land_noncitizen_rect(c->terrain,c->building_ids,c->buildings,c->noncitizen,*c->grid_origin,*c->map_width,*c->map_height,b->x-size,b->y-size,b->x+size,b->y+size);
+    pharaoh_map_routing_update_land_noncitizen_rect(c->routing,b->x-size,b->y-size,b->x+size,b->y+size);
     w->action_state=next;
     pharaoh_building_construction_add_to_map(c->construction,(uint32_t)*c->current_player,*c->target_kind,id,x,y,2,0,0);
 }

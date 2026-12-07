@@ -5,11 +5,14 @@
 enum { ROUTING_CELLS = 0xcb10, ROUTING_GRID_WIDTH = 228 };
 
 /* Complete typed zero-callee C translation of Pharaoh.exe 0x00517690. */
-void pharaoh_map_routing_update_water_rect(
-    const uint32_t *terrain, const uint8_t *tile_direction,
-    uint8_t *water_routing, int32_t map_origin, int32_t map_width,
-    int32_t map_height, int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+void pharaoh_map_routing_update_water_rect(const PharaohSceneRouting *c,
+    int32_t x1, int32_t y1, int32_t x2, int32_t y2)
 {
+    const PharaohSavedGameGeometry *const g = c->geometry;
+    const uint32_t *const terrain = c->terrain;
+    const uint8_t *const tile_direction = c->tile_direction;
+    uint8_t *const water_routing = c->water;
+    const int32_t map_width = g->width, map_height = g->height;
     static const int32_t neighbors[8] = {
         -228, -227, 1, 229, 228, 227, -1, -229
     };
@@ -18,8 +21,11 @@ void pharaoh_map_routing_update_water_rect(
     if (x2 >= map_width) x2 = map_width - 1;
     if (y2 >= map_height) y2 = map_height - 1;
 
-    for (int32_t y = y1; y <= y2; ++y) {
-        int32_t tile = map_origin + y * ROUTING_GRID_WIDTH + x1;
+    /* The native starts at origin+y1*228+x1 and then advances each row by
+       width+grid_border (0x00BCA2DC). */
+    int32_t row = g->grid_start + y1 * ROUTING_GRID_WIDTH + x1;
+    for (int32_t y = y1; y <= y2; ++y, row += map_width + g->grid_border) {
+        int32_t tile = row;
         for (int32_t x = x1; x <= x2; ++x, ++tile) {
             uint8_t value;
             const uint32_t flags = terrain[tile];
@@ -86,20 +92,21 @@ static uint8_t noncitizen_routing_value(uint32_t flags,
 
 /* Complete typed zero-callee C translation of Pharaoh.exe 0x005173A0. */
 void pharaoh_map_routing_update_land_noncitizen_rect(
-    const uint32_t *terrain, const int16_t *building_ids,
-    const PharaohBuildingTypeRecord *buildings, uint8_t *routing,
-    int32_t map_origin, int32_t map_width, int32_t map_height,
-    int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+    const PharaohSceneRouting *c, int32_t x1, int32_t y1, int32_t x2,
+    int32_t y2)
 {
+    const PharaohSavedGameGeometry *const g = c->geometry;
     if (x1 < 0) x1 = 0;
     if (y1 < 0) y1 = 0;
-    if (x2 >= map_width) x2 = map_width - 1;
-    if (y2 >= map_height) y2 = map_height - 1;
-    for (int32_t y = y1; y <= y2; ++y) {
-        int32_t tile = map_origin + y * ROUTING_GRID_WIDTH + x1;
+    if (x2 >= g->width) x2 = g->width - 1;
+    if (y2 >= g->height) y2 = g->height - 1;
+    /* Rows advance by width+grid_border, as in the water rect. */
+    int32_t row = g->grid_start + y1 * ROUTING_GRID_WIDTH + x1;
+    for (int32_t y = y1; y <= y2; ++y, row += g->width + g->grid_border) {
+        int32_t tile = row;
         for (int32_t x = x1; x <= x2; ++x, ++tile)
-            routing[tile] = noncitizen_routing_value(
-                terrain[tile], building_ids, buildings, tile);
+            c->noncitizen[tile] = noncitizen_routing_value(
+                c->terrain[tile], c->building_ids, c->buildings, tile);
     }
 }
 
@@ -192,18 +199,15 @@ void pharaoh_map_routing_initialize_noncitizen(PharaohSceneRouting *c)
 {
     const PharaohSavedGameGeometry *const g = c->geometry;
     memset(c->noncitizen, 0xff, ROUTING_CELLS);
-    pharaoh_map_routing_update_land_noncitizen_rect(c->terrain, c->building_ids,
-        c->buildings, c->noncitizen, g->grid_start, g->width, g->height,
-        0, 0, g->width - 1, g->height - 1);
+    pharaoh_map_routing_update_land_noncitizen_rect(c,0,0,g->width - 1,g->height - 1);
 }
 
 void pharaoh_map_routing_initialize_water(PharaohSceneRouting *c)
 {
     const PharaohSavedGameGeometry *const g = c->geometry;
     memset(c->water, 0xff, ROUTING_CELLS);
-    pharaoh_map_routing_update_water_rect(c->terrain, c->tile_direction,
-        c->water, g->grid_start, g->width, g->height,
-        0, 0, g->width - 1, g->height - 1);
+    pharaoh_map_routing_update_water_rect(c, 0, 0, g->width - 1,
+        g->height - 1);
 }
 
 /* Reused complete RestoreRebuildAccessMapResult algorithm; native005178E0.

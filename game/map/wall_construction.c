@@ -141,10 +141,7 @@ void pharaoh_construction_place_wall_strip(
     }
     if(mode==0) {
         pharaoh_map_routing_update_citizen_rect(c->routing,x1,y1,x2,y2,1);
-        pharaoh_map_routing_update_land_noncitizen_rect(c->routing->terrain,
-            c->routing->building_ids,c->routing->buildings,c->routing->noncitizen,
-            c->routing->geometry->grid_start,c->routing->geometry->width,
-            c->routing->geometry->height,x1,y1,x2,y2);
+        pharaoh_map_routing_update_land_noncitizen_rect(c->routing,x1,y1,x2,y2);
         pharaoh_map_routing_initialize_walls(c->routing);
         *c->map_changed=1;
     }

@@ -1219,5 +1219,9 @@
   "0x00487EC0": {"bind": ["PharaohBuildingFootprintMap"], "ranges": {"building": [1, 3999]}, "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2E0": [0, 7]}, "fill": {"0x00D05720": [51984, 0, 7929856, 7929856]}},
   "0x0047CF00": {"bind": ["PharaohBuildingFootprintMap"], "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00E94E04": [0, 7]}, "ranges": {"x": [-2, 228], "y": [-2, 228]}},
   "0x0047D1F0": {"bind": ["PharaohBuildingFootprintMap"], "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00E94E04": [0, 7]}, "ranges": {"x": [-2, 228], "y": [-2, 228]}},
-  "0x0047D060": {"memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00BCA2E0": [0, 7]}, "ranges": {"x_in": [-2, 228], "y_in": [-2, 228], "rotate": [0, 1], "allow": [0, 1]}, "fill": {"0x00D05720": [51984, 0, 7929856, 7929856]}, "bind": ["PharaohWaterOrientationMap"]}
+  "0x0047D060": {"memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00BCA2E0": [0, 7]}, "ranges": {"x_in": [-2, 228], "y_in": [-2, 228], "rotate": [0, 1], "allow": [0, 1]}, "fill": {"0x00D05720": [51984, 0, 7929856, 7929856]}, "bind": ["PharaohWaterOrientationMap"]},
+  "0x00517690": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}, "ranges": {"x1": [-3, 230], "y1": [-3, 230], "x2": [-3, 230], "y2": [-3, 230]}},
+  "0x005178B0": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}},
+  "0x005173A0": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}, "ranges": {"x1": [-3, 230], "y1": [-3, 230], "x2": [-3, 230], "y2": [-3, 230]}},
+  "0x00517660": {"memory": {"0x00BCA2D8": [0, 229], "0x00BCA2D0": [1, 226], "0x00BCA2D4": [1, 226], "0x00BCA2DC": [0, 228]}}
 }

@@ -19,12 +19,10 @@ static void refresh_routes(PharaohFloodTileLiveContext *c,const PharaohFloodTile
 {
     PharaohSceneRouting *r=c->routing;
     const PharaohSavedGameGeometry *g=r->geometry;
-    pharaoh_map_routing_update_water_rect(r->terrain,r->tile_direction,r->water,
-        g->grid_start,g->width,g->height,RECT(t,1));
+    pharaoh_map_routing_update_water_rect(r,RECT(t,1));
     pharaoh_map_routing_update_citizen_rect(r,RECT(t,1),0);
     g=r->geometry;
-    pharaoh_map_routing_update_land_noncitizen_rect(r->terrain,r->building_ids,r->buildings,
-        r->noncitizen,g->grid_start,g->width,g->height,RECT(t,1));
+    pharaoh_map_routing_update_land_noncitizen_rect(r,RECT(t,1));
 }
 static int32_t farm_origin(const PharaohFloodTileLiveContext *c,const PharaohBuildingTypeRecord *b)
 {

@@ -42,9 +42,7 @@ static void destroy_with_routing(PharaohGodEffectContext *c, int32_t id)
     pharaoh_map_routing_update_citizen_rect(l->routing, b->x - size, b->y - size,
         b->x + size, size + b->y, 1);
     size = b->size;
-    pharaoh_map_routing_update_land_noncitizen_rect(l->grids.terrain, l->grids.building_ids,
-        records(c), c->noncitizen_routing, *c->map_origin, *c->map_width, *c->map_height,
-        b->x - size, b->y - size, b->x + size, size + b->y);
+    pharaoh_map_routing_update_land_noncitizen_rect(l->routing,b->x - size,b->y - size,b->x + size,size + b->y);
 }
 
 /* 0x0042FCF0: start a plague in the chosen (or a random occupied) house. */

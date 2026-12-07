@@ -30,9 +30,7 @@ static void redraw_area(const PharaohConstructionCommitContext *c,int32_t x,int3
         (int32_t)((uint32_t)x+radius),(int32_t)((uint32_t)y+radius),1);
     radius=*c->size;
     const PharaohSceneRouting *r=c->routing;
-    pharaoh_map_routing_update_land_noncitizen_rect(r->terrain,r->building_ids,
-        r->buildings,r->noncitizen,r->geometry->grid_start,
-        r->geometry->width,r->geometry->height,
+    pharaoh_map_routing_update_land_noncitizen_rect(r,
         commit_sub(x,radius),commit_sub(y,radius),
         (int32_t)((uint32_t)x+radius),(int32_t)((uint32_t)y+radius));
 }
