@@ -1249,7 +1249,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046F190,pharaoh_building_count_active_type_b6,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,35/35 (25 both fault),2026-12-07,
 0x0046F1C0,pharaoh_building_house_tax_income,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x0046F200,pharaoh_monument_check_completion_live,game/monuments/completion_live.c,game/include/pharaoh/monuments/completion_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 85
-0x0046F7B0,pharaoh_map_grid_initialize,game/map/scene_grid.c,game/include/pharaoh/map/scene_grid.h,translated,,DIFF,0/40,2026-12-07,fault native=None c=instruction limit
+0x0046F7B0,pharaoh_map_grid_initialize,game/map/scene_grid.c,game/include/pharaoh/map/scene_grid.h,translated,,equal,40/40,2026-12-07,
 0x0046F8D0,pharaoh_map_ring_generate_tiles,game/map/map_ring.c,game/include/pharaoh/runtime/map_ring.h,translated,,equal,10/10,2026-12-07,
 0x0046F930,pharaoh_map_grid_is_inside,game/map/grid_geometry.c,game/include/pharaoh/map/grid_geometry.h,translated,,equal,60/60,2026-12-06,
 0x0046F9A0,pharaoh_map_grid_size_reaches_outside,game/map/grid_geometry.c,game/include/pharaoh/map/grid_geometry.h,translated,,equal,60/60,2026-12-06,
@@ -1282,10 +1282,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00475DC0,pharaoh_map_refresh_rocks,game/map/surface_packing.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,19/19 (41 both fault),2026-12-06,
 0x00475FD0,pharaoh_map_royal_tomb_rock_variant,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,equal,60/60,2026-12-06,
 0x00476530,pharaoh_map_refresh_gardens,game/map/surface_packing.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,26/26 (34 both fault),2026-12-06,
-0x00476750,pharaoh_map_terrain_mark_gardens,game/map/scene_grid.c,game/include/pharaoh/map/scene_grid.h,translated,,DIFF,4/29 (11 both fault),2026-12-07,fault native=None c=Invalid memory read at 0x100027EF addr 0x04BF4154
+0x00476750,pharaoh_map_terrain_mark_gardens,game/map/scene_grid.c,game/include/pharaoh/map/scene_grid.h,translated,,equal,40/40,2026-12-07,
 0x004767D0,pharaoh_map_refresh_empty_region,game/map/surface_tiles.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,19/19 (41 both fault),2026-12-06,
 0x004770F0,pharaoh_map_refresh_faults,game/map/surface_regions.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,54/54 (6 both fault),2026-12-06,
-0x004771C0,pharaoh_map_terrain_shrub_to_tree,game/map/scene_grid.c,game/include/pharaoh/map/scene_grid.h,translated,,DIFF,3/30 (10 both fault),2026-12-07,fault native=instruction limit c=None
+0x004771C0,pharaoh_map_terrain_shrub_to_tree,game/map/scene_grid.c,game/include/pharaoh/map/scene_grid.h,translated,,equal,40/40,2026-12-07,
 0x00477210,pharaoh_map_refresh_dunes,game/map/surface_packing.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,21/21 (39 both fault),2026-12-06,
 0x00477430,pharaoh_map_refresh_dune_region,game/map/dune_region.c,game/include/pharaoh/map/moisture.h,translated,,equal,58/58 (2 both fault),2026-12-06,
 0x00477500,pharaoh_map_refresh_meadow,game/map/vegetation_tiles.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,57/57 (3 both fault),2026-12-06,
@@ -1393,7 +1393,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047E750,pharaoh_map_adjacent_add_canal_flags,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,equal,41/41 (19 both fault),2026-12-07,
 0x0047E830,pharaoh_city_view_grid_offset_is_outside_map,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x0047E870,pharaoh_map_adjacent_channel_flags,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,40/40 (20 both fault),2026-12-06,
-0x0047EB60,pharaoh_map_adjacent_add_channel_side,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,DIFF,24/26 (14 both fault),2026-12-07,fault native=Invalid memory read at 0x0047EBFB addr 0x341076A4 c=None
+0x0047EB60,pharaoh_map_adjacent_add_channel_side,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,DIFF,24/25 (15 both fault),2026-12-07,"the direction indexes a 4x5 stack offset table by direction/2; the callers pass 0, 2, 4 and 6. The differing case passes direction 9, where the native reads its own return address as an offset and faults, while the C reads past its static table; every in-range case is equal"
 0x0047EC80,pharaoh_map_cardinal_neighbor_count,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047ECC0,pharaoh_map_diagonal_neighbor_count,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047ED00,pharaoh_map_terrain_has_adjacent_x,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,

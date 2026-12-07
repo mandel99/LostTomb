@@ -15,23 +15,34 @@ static void grid(void *user_data)
         c->surface_map->width = c->initialize->geometry->width;
         c->surface_map->height = c->initialize->geometry->height;
     }
-    pharaoh_map_grid_initialize(c->grid,
-        c->row_x_start, c->row_x_end, c->row_start_offset);
+    {
+        const PharaohMapGridInitializeContext rows = {
+            &c->grid->width, &c->grid->height, &c->grid->bounds,
+            c->row_x_start, c->row_x_end, c->row_start_offset
+        };
+        pharaoh_map_grid_initialize(&rows);
+    }
 }
 
 static void shrubs(void *user_data)
 {
     PharaohSceneRecords *c = user_data;
-    pharaoh_map_terrain_shrub_to_tree(c->terrain, c->grid->height,
-        c->row_x_start, c->row_x_end, c->row_start_offset);
+    const PharaohMapTerrainRowsContext rows = {
+        c->terrain, &c->grid->height, c->row_x_start, c->row_x_end,
+        c->row_start_offset
+    };
+    pharaoh_map_terrain_shrub_to_tree(&rows);
 }
 
 static void gardens(void *user_data)
 {
     PharaohSceneRecords *c = user_data;
-    pharaoh_map_terrain_mark_gardens(c->terrain, c->property_flags,
-        c->overlay_values, c->initialize->map_image_grid, c->grid->height,
-        c->row_x_start, c->row_x_end, c->row_start_offset, *c->first_garden_image);
+    const PharaohMapGardenMarkContext marks = {
+        c->terrain, c->property_flags, c->overlay_values,
+        c->initialize->map_image_grid, c->first_garden_image,
+        &c->grid->height, c->row_x_start, c->row_x_end, c->row_start_offset
+    };
+    pharaoh_map_terrain_mark_gardens(&marks);
 }
 
 static void flag(void *user_data)

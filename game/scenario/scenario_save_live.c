@@ -53,7 +53,7 @@ int32_t pharaoh_scenario_save_full_live(const PharaohScenarioSaveLive *c,const c
     size_t n=strlen((const char *)c->format_source)+1;*c->version=0xa0;copy_string(c->format_name,c->format_source,n);
     copy_string(c->saved_filename,c->current_filename,strlen((const char *)c->current_filename)+1);
     pharaoh_file_directory_reset(c->directory);
-    pharaoh_map_terrain_shrub_to_tree(c->terrain,*c->row_count,c->row_x_start,c->row_x_end,c->row_start_offset);
+    pharaoh_map_terrain_shrub_to_tree(&(PharaohMapTerrainRowsContext){c->terrain,c->row_count,c->row_x_start,c->row_x_end,c->row_start_offset});
     clear_route_buffers(c);
     uint32_t fd=pharaoh_crt_open_default_sharing(c->open_shared,path,0x8301,0x180);
     if(fd==UINT32_MAX)return 1;
@@ -70,7 +70,7 @@ int32_t pharaoh_scenario_save_short_live(const PharaohScenarioSaveLive *c,const 
     copy_string(c->format_name+dwords,c->format_source+dwords,n-dwords);
     uint32_t fd=pharaoh_crt_open_default_sharing(c->open_shared,path,0x8301,0x180);if(fd==UINT32_MAX)return 1;
     pharaoh_map_normalize_floodplain_all(c->surface);pharaoh_map_revalidate_water_images(c->surface);pharaoh_map_fertility_refresh_all(c->fertility);
-    pharaoh_map_terrain_shrub_to_tree(c->terrain,*c->row_count,c->row_x_start,c->row_x_end,c->row_start_offset);
+    pharaoh_map_terrain_shrub_to_tree(&(PharaohMapTerrainRowsContext){c->terrain,c->row_count,c->row_x_start,c->row_x_end,c->row_start_offset});
     clear_route_buffers(c);write_chunks(c,fd,c->short_chunks,24);rebuild_routes(c);
     (void)pharaoh_crt_close_descriptor(c->lowio,fd);return 0;
 }

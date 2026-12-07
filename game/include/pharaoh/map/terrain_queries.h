@@ -179,12 +179,6 @@ void pharaoh_map_terrain_or_area(PharaohMapTerrainView *map,
 void pharaoh_map_terrain_and_area(PharaohMapTerrainView *map,
     int32_t x, int32_t y, int32_t size, int32_t radius, uint32_t mask,
     PharaohMapAreaCursor *cursor);
-void pharaoh_map_terrain_shrub_to_tree(uint32_t *terrain,
-    int32_t row_count, const int32_t *row_x_start,
-    const int32_t *row_x_end, const int32_t *row_start_offset);
-void pharaoh_map_grid_initialize(PharaohMapGridGeometry *geometry,
-    int32_t *row_x_start, int32_t *row_x_end,
-    int32_t *row_start_offset);
 void pharaoh_map_terrain_initialize_outside(
     const PharaohMapGridGeometry *geometry, uint32_t *terrain);
 int32_t pharaoh_map_ferry_landing_at(
@@ -211,12 +205,6 @@ void pharaoh_map_property_init_alternate_terrain(
     uint32_t *image_ids, int32_t row_count,
     const int32_t *row_x_start, const int32_t *row_x_end,
     const int32_t *row_start_offset, int32_t first_grass_image);
-void pharaoh_map_terrain_mark_gardens(
-    uint32_t *terrain, uint8_t *property_flags,
-    uint8_t *overlay_values, const uint32_t *image_ids,
-    int32_t row_count, const int32_t *row_x_start,
-    const int32_t *row_x_end, const int32_t *row_start_offset,
-    int32_t first_garden_image);
 void pharaoh_editor_tile_clear(uint32_t *terrain,
     uint8_t *overlay_values, uint8_t *property_flags,
     int16_t *building_ids, int16_t *secondary_ids,

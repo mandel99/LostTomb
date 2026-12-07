@@ -7,7 +7,7 @@ _Static_assert(sizeof(PharaohRouteResetRecord)==106,"route stride");
 /* 004D5980; final native JMP delegates to current-player block clear. */
 void pharaoh_map_load_reset_live(PharaohMapLoadResetContext *c){
     pharaoh_memory_fill_bytes(c->images,0x32c40,0);
-    pharaoh_map_terrain_shrub_to_tree(c->terrain,*c->row_count,c->row_x_start,c->row_x_end,c->row_start_offset);
+    pharaoh_map_terrain_shrub_to_tree(&(PharaohMapTerrainRowsContext){c->terrain,c->row_count,c->row_x_start,c->row_x_end,c->row_start_offset});
     pharaoh_floodplain_settings_initialize(c->flood_settings);
     if(*c->version<0x91){*c->pending=1;pharaoh_map_revalidate_water_images(c->surface);}
     for(unsigned i=0;i<0x32c4;++i)c->scratch[i]=UINT32_MAX;
