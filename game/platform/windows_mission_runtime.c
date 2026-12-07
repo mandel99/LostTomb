@@ -548,7 +548,6 @@ static void difficulty_figures(void *data)
 static void difficulty_taxes(void *data)
 {
     PharaohWindowsMissionRuntime *r=data;
-    r->host->tax_model_context.difficulty=(PharaohModelDifficulty)r->host->settings.difficulty;
     (void)pharaoh_tax_sentiment_model_load(&r->host->tax_model_context);
 }
 static void difficulty_images(void *data)

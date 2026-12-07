@@ -55,8 +55,6 @@ static void map_selection_adjust_difficulty_ui(
         (PharaohModelDifficulty)difficulty;
     host->figure_model_context.difficulty =
         (PharaohModelDifficulty)difficulty;
-    host->tax_model_context.difficulty =
-        (PharaohModelDifficulty)difficulty;
     (void)pharaoh_building_model_load(&host->building_model_context);
     (void)pharaoh_figure_model_load(&host->figure_model_context);
     (void)pharaoh_tax_sentiment_model_load(&host->tax_model_context);

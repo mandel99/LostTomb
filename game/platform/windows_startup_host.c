@@ -158,15 +158,6 @@ static int32_t continue_after_figure_model_mismatch(void *user_data,
         actual_plus_one, expected);
 }
 
-static int32_t continue_after_tax_model_mismatch(void *user_data,
-    uint32_t actual_plus_one, uint32_t expected)
-{
-    return continue_after_model_mismatch(user_data,
-        "tax sentiment model files out of sync",
-        "ERR: Tax sentiment model has incorrect no of lines (%u), expected %u",
-        actual_plus_one, expected);
-}
-
 static void report_building_model_status(void *user_data,
     PharaohBuildingModelStatus status)
 {
@@ -191,21 +182,6 @@ static void report_figure_model_status(void *user_data,
         : status == PHARAOH_FIGURE_MODEL_FILE_MISSING
             ? "ERR:No Figure model txt file"
             : status == PHARAOH_FIGURE_MODEL_NO_SPARE_SCREEN
-                ? "ERR:no spare screen for model"
-                : host->startup_model_mismatch_text;
-    pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
-        &host->log_format_operations);
-}
-
-static void report_tax_model_status(void *user_data,
-    PharaohTaxSentimentModelStatus status)
-{
-    PharaohWindowsStartupHost *const host = user_data;
-    const char *message = status == PHARAOH_TAX_MODEL_LOADED
-        ? " OK: tax sentiment data loaded"
-        : status == PHARAOH_TAX_MODEL_FIGURE_FILE_MISSING
-            ? "ERR:No Figure model txt file"
-            : status == PHARAOH_TAX_MODEL_NO_SPARE_SCREEN
                 ? "ERR:no spare screen for model"
                 : host->startup_model_mismatch_text;
     pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
@@ -262,6 +238,12 @@ static void report_campaign_message(void *user_data, const char *message,
     pharaoh_status_log_format(message, NULL, 0, &host->log_format_state,
         &host->log_format_operations);
 }
+
+static const char *const tax_model_filenames[5] = {
+    "Tax_Sentiment_Model_VeryEasy.txt", "Tax_Sentiment_Model_Easy.txt",
+    "Tax_Sentiment_Model_Normal.txt", "Tax_Sentiment_Model_Hard.txt",
+    "Tax_Sentiment_Model_Impossible.txt"
+};
 
 static int32_t load_startup_reason_text(void *user_data, const char *filename,
     uint8_t *destination, int32_t mode)
@@ -2505,17 +2487,30 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
         return 0;
     }
 
-    host->tax_model_operations.user_data = host;
-    host->tax_model_operations.clear_bytes = clear_startup_model_bytes;
-    host->tax_model_operations.load_text = load_startup_model_text;
-    host->tax_model_operations.text_length = startup_model_text_length;
-    host->tax_model_operations.continue_after_count_mismatch =
-        continue_after_tax_model_mismatch;
-    host->tax_model_operations.report_status = report_tax_model_status;
-    host->tax_model_context.operations = &host->tax_model_operations;
-    host->tax_model_context.spare_screen = scratch;
-    host->tax_model_context.difficulty = difficulty;
+    host->model_text_operations.user_data = host;
+    host->model_text_operations.log = report_startup_reason_status;
+    host->model_text_operations.load_file = load_startup_reason_text;
+    host->model_text_operations.file_size = startup_reason_text_size;
+    host->model_text_operations.message_box = show_startup_reason_prompt;
+    host->model_text.spare_screen = &host->asset_state.screen_pixel_buffer;
+    host->model_text.window = &host->window_startup.window.window;
+    /* The model numbers have at most eight digits, so the digit powers
+       never reach the tail 0x005E05AC. */
+    host->model_text.decimal_tail = NULL;
+    host->model_text.prompt_format =
+        "%s\r\n\r\nWould you still like to continue?";
+    host->model_text.operations = &host->model_text_operations;
+    host->tax_model_context.text = &host->model_text;
+    host->tax_model_context.difficulty = &host->settings.difficulty;
+    host->tax_model_context.filenames = tax_model_filenames;
     host->tax_model_context.model = &host->tax_model;
+    host->tax_model_context.no_screen_text = "ERR:no spare screen for model";
+    host->tax_model_context.no_file_text = "ERR:No Figure_model.txt file";
+    host->tax_model_context.row_count_format =
+        "ERR: Tax sentiment model has incorrect no of lines (%d), expected %d";
+    host->tax_model_context.prompt_caption =
+        "tax sentiment model files out of sync";
+    host->tax_model_context.loaded_text = " OK: tax sentiment data loaded";
     if (pharaoh_tax_sentiment_model_load(&host->tax_model_context) == 0) {
         return 0;
     }
@@ -2533,28 +2528,16 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     }
     host->campaign_index = host->campaign.index;
 
-    host->trade_model_operations.user_data = host;
-    host->trade_model_operations.log = report_startup_reason_status;
-    host->trade_model_operations.load_file = load_startup_reason_text;
-    host->trade_model_operations.file_size = startup_reason_text_size;
-    host->trade_model_operations.message_box = show_startup_reason_prompt;
-    host->trade_model_context.spare_screen =
-        &host->asset_state.screen_pixel_buffer;
-    host->trade_model_context.window = &host->window_startup.window.window;
+    host->trade_model_context.text = &host->model_text;
     host->trade_model_context.recommendations = host->trade_recommendations;
-    /* The recommendations have at most three digits. */
-    host->trade_model_context.decimal_tail = NULL;
     host->trade_model_context.no_screen_text = "ERR:no spare screen for model";
     host->trade_model_context.filename = "trade_recommends.txt";
     host->trade_model_context.no_file_text = "ERR:No trade_recommends.txt file";
     host->trade_model_context.row_count_format =
         "ERR: trade_recommends has incorrect no of lines (%d), expected %d";
-    host->trade_model_context.prompt_format =
-        "%s\r\n\r\nWould you still like to continue?";
     host->trade_model_context.prompt_caption =
         "trade_recommends files out of sync";
     host->trade_model_context.loaded_text = " OK: trade_recommends data loaded";
-    host->trade_model_context.operations = &host->trade_model_operations;
     if (pharaoh_trade_recommendations_load(&host->trade_model_context) == 0) {
         return 0;
     }

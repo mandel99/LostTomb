@@ -17,7 +17,6 @@ static void figure_models(void *user_data)
 static void tax_model(void *user_data)
 {
     PharaohSceneAssetBindings *const c = user_data;
-    c->tax_model->difficulty = (PharaohModelDifficulty)c->settings->difficulty;
     (void)pharaoh_tax_sentiment_model_load(c->tax_model);
 }
 

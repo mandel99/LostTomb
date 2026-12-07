@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "pharaoh/runtime/model_difficulty.h"
+#include "pharaoh/runtime/model_text.h"
 
 enum {
     PHARAOH_TAX_MODEL_TAX_PERCENTAGES = 26,
@@ -11,37 +12,25 @@ enum {
     PHARAOH_TAX_MODEL_SCRATCH_BYTES = 100000
 };
 
-typedef enum PharaohTaxSentimentModelStatus {
-    PHARAOH_TAX_MODEL_NO_SPARE_SCREEN,
-    /* Native executable reports the Figure model filename error for this file. */
-    PHARAOH_TAX_MODEL_FIGURE_FILE_MISSING,
-    PHARAOH_TAX_MODEL_LINE_COUNT_MISMATCH,
-    PHARAOH_TAX_MODEL_LOADED
-} PharaohTaxSentimentModelStatus;
-
-typedef struct PharaohTaxSentimentModelOperations {
-    void *user_data;
-    void (*clear_bytes)(void *, void *, uint32_t, uint8_t);
-    int32_t (*load_text)(void *, const char *, void *, uint32_t, int32_t);
-    uint32_t (*text_length)(void *, const char *);
-    int32_t (*continue_after_count_mismatch)(void *, uint32_t actual_plus_one,
-                                              uint32_t expected);
-    void (*report_status)(void *, PharaohTaxSentimentModelStatus);
-} PharaohTaxSentimentModelOperations;
-
 typedef struct PharaohTaxSentimentModel {
     int32_t by_tax_percentage[PHARAOH_TAX_MODEL_TAX_PERCENTAGES]
                              [PHARAOH_TAX_MODEL_INDEX_COUNT];
 } PharaohTaxSentimentModel;
 
 typedef struct PharaohTaxSentimentModelLoadContext {
-    const PharaohTaxSentimentModelOperations *operations;
-    void *spare_screen;
-    PharaohModelDifficulty difficulty;
-    PharaohTaxSentimentModel *model;
+    const PharaohModelTextLoad *text;
+    const int32_t *difficulty;             /* 0x00E39080 */
+    const char *const *filenames;          /* 0x00601930, by difficulty */
+    PharaohTaxSentimentModel *model;       /* 0x00EA1384 */
+    const char *no_screen_text;            /* 0x00601BA8 */
+    const char *no_file_text;              /* 0x00601C60, the Figure model text */
+    const char *row_count_format;          /* 0x00601CC8 */
+    const char *prompt_caption;            /* 0x00601CA0 */
+    const char *loaded_text;               /* 0x00601C80 */
 } PharaohTaxSentimentModelLoadContext;
 
+/* Native entry 0x00541160. */
 int32_t pharaoh_tax_sentiment_model_load(
-    PharaohTaxSentimentModelLoadContext *context);
+    const PharaohTaxSentimentModelLoadContext *context);
 
 #endif
