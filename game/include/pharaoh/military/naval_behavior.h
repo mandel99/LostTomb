@@ -4,105 +4,117 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct PharaohNavalWalker {
-    int32_t type, state, action_state, action_before_attack;
-    int32_t direction, previous_direction, secondary_action;
-    int32_t x, y, destination_x, destination_y, source_x, source_y;
-    int32_t patrol_x, patrol_y, landing_x, landing_y, grid_offset;
-    int32_t wait_ticks, missile_ticks, attack_image_offset, animation_frame;
-    int32_t movement_phase, target_id, ram_cooldown, straight_run_tiles;
-    int32_t ram_damage_fast, ram_damage_slow, hit_points, max_hit_points;
-    int32_t formation_id, invasion_nation, invasion_soldiers;
-    int32_t invasion_formation_param, invasion_event_id, leave_month;
-    uint8_t troops_on_board, ghost, boat;
-} PharaohNavalWalker;
+#include "pharaoh/core/crt_random.h"
+#include "pharaoh/military/enemy_ship_queries.h"
+#include "pharaoh/walker/record_queries.h"
 
-typedef struct PharaohNavalRules {
-    int32_t alive, corpse, direction_destination, direction_reroute, direction_lost;
-    int32_t direction_count, direction_top_left, direction_left;
-    int32_t mode_waiting, mode_sailing, mode_follow, mode_patrol;
-    int32_t transport_waiting, transport_moving, transport_evading, transport_idle;
-    int32_t transport_landing, transport_leaving;
-    int32_t warship_waiting, warship_ramming, warship_attacking, warship_moving;
-    int32_t warship_evading, warship_patrolling, warship_leaving;
-    int32_t warship_hunting, warship_docked, warship_going_to_dock;
-    int32_t ram_cooldown, evade_ticks, evade_range, attack_ticks, target_check_ticks;
-    int32_t patrol_base_ticks, patrol_random_ticks, damaged_percent;
-    int32_t stay_months, months_per_year, move_cautious, move_straight;
-    int32_t grid_size, warship_type, docked_target_reduction;
-    int32_t landing_wait, egyptian_transport_evade_wait;
-    int32_t formation_size, wait_slots, wait_step, last_invasion_id_max;
-    int32_t nation_egyptian, nation_bedouin, layout_double_line, layout_mob;
-    int32_t nation_types[3][3];
-    int32_t terrain_tree, terrain_rock, terrain_elevation, terrain_water;
-    int32_t terrain_road, terrain_building, terrain_canal, terrain_wall, terrain_gatehouse;
-} PharaohNavalRules;
+/* Native formation record (0x00BCB9C8, stride 0x90) as an invasion landing
+   fills it. */
+typedef struct PharaohNavalFormation {
+    uint8_t reserved_000[0x44];
+    int16_t invasion_param;             /* 0x44 */
+    uint8_t reserved_046[0x6a - 0x46];
+    uint8_t invasion_nation;            /* 0x6A */
+    uint8_t reserved_06b[0x71 - 0x6b];
+    uint8_t orientation;                /* 0x71 */
+    uint8_t reserved_072[0x78 - 0x72];
+    int16_t invasion_event_id;          /* 0x78 */
+    uint8_t reserved_07a[0x88 - 0x7a];
+    int16_t invasion_sequence;          /* 0x88 */
+    uint8_t reserved_08a[0x90 - 0x8a];
+} PharaohNavalFormation;
+_Static_assert(sizeof(PharaohNavalFormation) == 0x90 &&
+    offsetof(PharaohNavalFormation, invasion_nation) == 0x6a &&
+    offsetof(PharaohNavalFormation, invasion_sequence) == 0x88,
+    "naval formation view must keep the native offsets");
 
 typedef struct PharaohNavalContext {
-    PharaohNavalWalker *walkers;
-    size_t walker_count;
-    const PharaohNavalRules *rules;
-    int32_t current_id, game_month, random_value, invasion_last_id;
-    int32_t river_entry_x, river_entry_y, river_exit_x, river_exit_y;
-    int32_t landing_x[3], landing_y[3];
-    int32_t (*walker_speed)(void *, int32_t);
-    int32_t (*missile_range)(void *, int32_t);
-    int32_t (*missile_delay)(void *, int32_t);
-    int32_t (*fast_run_limit)(void *, int32_t);
-    int32_t (*invasion_percentage)(void *, int32_t);
-    int32_t (*percentage_count)(void *, int32_t, int32_t);
-    int32_t (*find_ram_target)(void *, int32_t);
-    int32_t (*find_closest)(void *, int32_t, int32_t, int32_t);
-    int32_t (*find_enemy)(void *, int32_t, int32_t);
-    int32_t (*general_direction)(void *, int32_t, int32_t, int32_t, int32_t);
-    int32_t (*maximum_distance)(void *, int32_t, int32_t, int32_t, int32_t);
-    int32_t (*ram_divisor)(void *, int32_t, int32_t);
-    uint32_t (*terrain_at)(void *, int32_t, int32_t);
-    int32_t (*ship_is_docked)(void *, int32_t);
-    void (*move_ship)(void *, int32_t, int32_t);
-    void (*move_ticks)(void *, int32_t, int32_t);
-    void (*remove_route)(void *, int32_t);
-    void (*pick_escape)(void *, int32_t, int32_t, int32_t *, int32_t *);
-    void (*nearest_free_land)(void *, int32_t *, int32_t *);
-    void (*water_find_free_tile)(void *, int32_t *, int32_t *);
-    void (*destroy_building)(void *, int32_t, int32_t);
-    void (*landing_message)(void *, int32_t, int32_t);
-    void (*play_ram_sound)(void *, int32_t);
-    void (*explosion)(void *, int32_t, int32_t);
-    void (*shoot)(void *, int32_t, int32_t, int32_t);
-    void (*sink)(void *, int32_t);
-    void (*transport_wait)(void *, int32_t, int32_t *);
-    void (*transport_move)(void *, int32_t, int32_t *);
-    void (*warship_wait)(void *, int32_t, int32_t *);
-    void (*warship_move)(void *, int32_t, int32_t *);
-    void (*warship_attack)(void *, int32_t, int32_t *);
-    void (*warship_leave)(void *, int32_t, int32_t *);
-    void (*warship_shoot)(void *, int32_t);
-    void (*start_enemy)(void *, int32_t, int32_t);
-    int32_t (*start_egyptian)(void *, int32_t);
-    void (*reroute_tick)(void *, int32_t);
-    void (*set_enemy_image)(void *, int32_t, int32_t);
-    void (*set_egyptian_image)(void *, int32_t, int32_t);
-    int32_t (*create_formation)(void *, int32_t, int32_t, int32_t, int32_t,
-        int32_t, int32_t, int32_t, int32_t);
-    void (*create_soldier)(void *, int32_t, int32_t, int32_t, int32_t, int32_t);
+    PharaohNavalWalker *walkers;                    /* 0x00BCD5F8 */
+    PharaohNavalFormation *formations;              /* 0x00BCB9C8 */
+    const PharaohWalkerTypeProperties *properties;  /* 0x007090CC, stride 0x38 */
+    const int32_t *current_walker_id;               /* 0x00D056F8 */
+    const uint32_t *current_player;                 /* 0x00EAAC28 */
+    int32_t *enemy_ship_ticks;                      /* 0x00EA5EA4, player stride 0x49D8 */
+    const int32_t *game_month;                      /* 0x0078D7C0 */
+    const int32_t *random_value;                    /* 0x00D3B374 */
+    PharaohCrtRandom *crt_random;                   /* 0x00604950 */
+    int16_t *invasion_sequence;                     /* 0x00775900 */
+    const int16_t *river_entry;                     /* 0x00784C8C, x then y */
+    const int16_t *river_exit;                      /* 0x00784C90, x then y */
+    const uint32_t *terrain;                        /* 0x00AF598C */
+    const int32_t *grid_origin;                     /* 0x00BCA2D8 */
+    const int32_t *view_orientation;                /* 0x00BCA2E0 */
+    int32_t *image_direction;                       /* 0x00E94E00 */
+    const uint8_t *ram_divisors;                    /* 0x005DC24C, [target][ship] */
+    int32_t *target_distance_x;                     /* 0x00D3B4FC */
+    int32_t *target_distance_y;                     /* 0x00D3B4F8 */
+    const int32_t *sinking_image;                   /* 0x00F56E14 */
+    const int32_t *enemy_transport_moving_image;    /* 0x00F563D4 */
+    const int32_t *enemy_transport_corpse_image;    /* 0x00F563DC */
+    const int32_t *enemy_transport_idle_image;      /* 0x00F563E4 */
+    const int32_t *enemy_warship_moving_image;      /* 0x00F563EC */
+    const int32_t *enemy_warship_corpse_image;      /* 0x00F563F4 */
+    const int32_t *enemy_warship_idle_image;        /* 0x00F563FC */
+    const int32_t *egyptian_warship_moving_image;   /* 0x00F56FC4 */
+    const int32_t *egyptian_warship_corpse_image;   /* 0x00F56FCC */
+    const int32_t *egyptian_warship_idle_image;     /* 0x00F56FD4 */
+    const int32_t *egyptian_transport_moving_image; /* 0x00F56FE4 */
+    const int32_t *egyptian_transport_corpse_image; /* 0x00F56FEC */
+    const int32_t *egyptian_transport_idle_image;   /* 0x00F56FF4 */
+    void (*move_ticks)(void *, int32_t walker_id, int32_t speed);           /* 0x004A5DA0 */
+    void (*remove_route)(void *, int32_t walker_id);                        /* 0x004B3250 */
+    void (*nearest_free_land)(void *, int32_t *x, int32_t *y);              /* 0x004AD880 */
+    void (*collapse_cell)(void *, int32_t x, int32_t y, int32_t grid);      /* 0x00469140 */
+    void (*invasion_warning)(void *, int32_t event_id, int32_t grid);       /* 0x004463C0 */
+    int32_t (*adjust_by_percentage)(void *, int32_t value, int32_t percent); /* 0x004CDE40 */
+    int32_t (*percent_of)(void *, int32_t value, int32_t total);           /* 0x004CDE60 */
+    int32_t (*allocate_formation)(void *, int32_t type, int32_t layout,
+        int32_t legion, int32_t x, int32_t y);                              /* 0x004B6FF0 */
+    int32_t (*create_walker)(void *, int32_t zero, int32_t type, int32_t x,
+        int32_t y, int32_t direction);                                      /* 0x004B4800 */
+    void (*name_walker)(void *, int32_t walker_id);                         /* 0x004B5AF0 */
+    void (*move_ship)(void *, int32_t walker_id, int32_t cautious);         /* 0x004A5680 */
+    int32_t (*warship_find_ram_target)(void *, int32_t walker_id);          /* 0x004A5A80 */
+    int32_t (*enemy_find_ram_target)(void *, int32_t walker_id);            /* 0x004A5C10 */
+    void (*play_ram_sound)(void *, int32_t divisor);                        /* 0x004A5880 */
+    void (*spawn_dust)(void *, int32_t x, int32_t y, int32_t a, int32_t b); /* 0x0048C0E0 */
+    uint8_t (*ship_is_docked)(void *, int32_t walker_id);                   /* 0x004A4300 */
+    int32_t (*find_enemy)(void *, int32_t walker_id, int32_t range);        /* 0x004BCAE0 */
+    void (*create_projectile)(void *, int32_t walker_id, int32_t x, int32_t y,
+        int32_t target_x, int32_t target_y, int32_t kind);                  /* 0x004B45C0 */
+    int32_t (*find_closest_ship)(void *, int32_t walker_id, int32_t size,
+        int32_t any);                                                       /* 0x004A5560 */
+    uint8_t (*general_direction)(void *, int32_t x, int32_t y,
+        int32_t to_x, int32_t to_y);                                        /* 0x0051CBA0 */
+    void (*pick_escape)(void *, int32_t *x, int32_t *y, int32_t dx0, int32_t dy0,
+        int32_t dx1, int32_t dy1, int32_t dx2, int32_t dy2, int32_t walker_id); /* 0x004A4850 */
+    uint8_t (*landing_water_tile)(void *, int32_t *x, int32_t *y);          /* 0x004AEAB0 */
+    void (*reroute_tick)(void *);                                           /* 0x004AECE0 */
+    void (*sink)(void *, int32_t walker_id);                                /* 0x004AD340 */
+    void (*transport_wait)(void *, int32_t walker_id, int32_t *moving);     /* 0x004AD350 */
+    void (*transport_move)(void *, int32_t walker_id, int32_t *moving);     /* 0x004AD450 */
+    void (*warship_wait)(void *, int32_t walker_id, int32_t *moving);       /* 0x004AE1F0 */
+    void (*warship_move)(void *, int32_t walker_id, int32_t *moving);       /* 0x004AE270 */
+    void (*warship_attack)(void *, int32_t walker_id, int32_t *moving);     /* 0x004AE650 */
+    void (*warship_leave)(void *, int32_t walker_id, int32_t *moving);      /* 0x004AEC80 */
+    void (*warship_shoot)(void *, int32_t walker_id);                       /* 0x004AED10 */
     void *user_data;
 } PharaohNavalContext;
 
-void pharaoh_enemy_transport_unload(PharaohNavalContext *, int32_t, int32_t, int32_t);
-void pharaoh_enemy_transport_go_to_landing(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_enemy_transport_go_away(PharaohNavalContext *, int32_t);
-void pharaoh_enemy_transport_evade(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_enemy_transport_action(PharaohNavalContext *);
-void pharaoh_egyptian_transport_action(PharaohNavalContext *);
-void pharaoh_enemy_warship_ram(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_enemy_warship_evade(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_enemy_warship_patrol(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_enemy_warship_action(PharaohNavalContext *);
-void pharaoh_egyptian_warship_action(PharaohNavalContext *);
-void pharaoh_warship_move_to_attack(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_warship_sail_to_destination(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_warship_evade(PharaohNavalContext *, int32_t, int32_t *);
-void pharaoh_warship_attack_ship(PharaohNavalContext *, int32_t, int32_t *);
+void pharaoh_enemy_transport_unload(const PharaohNavalContext *, int32_t walker_id, int32_t x, int32_t y);
+void pharaoh_enemy_transport_go_to_landing(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_enemy_transport_go_away(const PharaohNavalContext *, int32_t walker_id);
+void pharaoh_enemy_transport_evade(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_enemy_transport_action(const PharaohNavalContext *);
+void pharaoh_egyptian_transport_action(const PharaohNavalContext *);
+void pharaoh_enemy_warship_ram(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_enemy_warship_evade(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_enemy_warship_patrol(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_enemy_warship_action(const PharaohNavalContext *);
+void pharaoh_egyptian_warship_action(const PharaohNavalContext *);
+void pharaoh_warship_move_to_attack(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_warship_sail_to_destination(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_warship_evade(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
+void pharaoh_warship_attack_ship(const PharaohNavalContext *, int32_t walker_id, int32_t *moving);
 
 #endif

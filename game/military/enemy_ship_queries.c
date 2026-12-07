@@ -1,83 +1,115 @@
 #include "pharaoh/military/enemy_ship_queries.h"
-int32_t pharaoh_enemy_ship_facing_direction(const PharaohEnemyShipWalker *w,const PharaohEnemyShipRules *r)
-{ return w->direction>r->direction_top_left?w->previous_tile_direction:w->direction; }
-void pharaoh_enemy_ship_pick_escape_point(PharaohEnemyShipContext *c,int32_t *x,int32_t *y,const int32_t dx[3],const int32_t dy[3],const PharaohEnemyShipWalker *w)
+
+/* Grid step to the tile ahead of a ship facing each direction (0x004A5C10). */
+static const int32_t ram_tile_ahead[8] = {
+    -PharaohShipGridStride, -PharaohShipGridStride + 1, 1, PharaohShipGridStride + 1,
+    PharaohShipGridStride, PharaohShipGridStride - 1, -1, -PharaohShipGridStride - 1
+};
+
+/* Complete C translation of Pharaoh.exe 0x004A4850. The out values start as
+   the native's reused argument slots (walker id and first y step). */
+void pharaoh_enemy_ship_pick_escape_point(const PharaohEnemyShipContext *c,
+    int32_t *x, int32_t *y, int32_t dx0, int32_t dy0, int32_t dx1, int32_t dy1,
+    int32_t dx2, int32_t dy2, int32_t walker_id)
 {
-    int32_t i,ox=0,oy=0,best=0;
-    *x=w->x;*y=w->y;
-    for(i=0;i<3;++i){int32_t d=c->water_farthest_on_line(c->user_data,w->x,w->y,w->x+dx[i],w->y+dy[i],&ox,&oy);if((i==0&&d>-1)||(i>0&&best<=d)){*x=ox;*y=oy;best=d;}}
-    c->water_find_free_tile(c->user_data,x,y);
-}
-void pharaoh_enemy_ship_play_ram_sound(PharaohEnemyShipContext *c,int32_t divisor)
-{ if(divisor>=1&&divisor<=c->rules->ram_divisor_max)c->play_sound(c->user_data,c->rules->ram_sound_first-1+divisor); }
-int32_t pharaoh_enemy_ship_find_ship_at(PharaohEnemyShipContext *c,int32_t grid,int32_t excluded)
-{
-    int32_t id=c->walker_at_grid(c->user_data,grid);
-    while(id){const PharaohEnemyShipWalker *w=c->walker(c->user_data,id);if(!w)return 0;if(id!=excluded&&(w->type==c->rules->transport_type||w->type==c->rules->warship_type||w->type==c->rules->fishing_boat_type))return id;id=w->next_walker_on_tile;}
-    return 0;
-}
-int32_t pharaoh_enemy_ship_find_ram_target(PharaohEnemyShipContext *c,const PharaohEnemyShipWalker *w)
-{
-    int32_t d=w->direction,grid,id;
-    if((uint8_t)d>c->rules->direction_top_left)return 0;
-    grid=c->rules->grid_start+w->x+w->y*c->rules->grid_size;
-    id=pharaoh_enemy_ship_find_ship_at(c,grid,w->id);
-    if(id)return id;
-    return pharaoh_enemy_ship_find_ship_at(c,grid+c->rules->grid_offsets_by_direction[d],w->id);
+    const PharaohNavalWalker *s = &c->walkers[walker_id];
+    int32_t out_x = walker_id, out_y = dy0, best = 0, distance;
+    distance = c->water_farthest_on_line(c->user_data, s->x, s->y, s->x + dx0, s->y + dy0, &out_x, &out_y);
+    if (distance >= 0) { *x = out_x; *y = out_y; best = distance; }
+    distance = c->water_farthest_on_line(c->user_data, s->x, s->y, s->x + dx1, s->y + dy1, &out_x, &out_y);
+    if (distance >= best) { *x = out_x; *y = out_y; best = distance; }
+    distance = c->water_farthest_on_line(c->user_data, s->x, s->y, s->x + dx2, s->y + dy2, &out_x, &out_y);
+    if (distance >= best) { *x = out_x; *y = out_y; }
+    c->water_find_free_tile(c->user_data, x, y);
 }
 
-/* Complete two-callee C translation of Pharaoh.exe 0x004A5560. */
-int32_t pharaoh_ship_find_closest(
-    PharaohEnemyShipContext *c, int32_t walker_id, int32_t size, int32_t any)
+/* Complete C translation of Pharaoh.exe 0x004A5880. */
+void pharaoh_enemy_ship_play_ram_sound(const PharaohEnemyShipContext *c, int32_t divisor)
 {
-    const PharaohEnemyShipWalker *walker = c->walker(c->user_data, walker_id);
-    int32_t best_id = 0;
-    int32_t best_distance = 500000;
-    int32_t row = c->rules->grid_start + walker->x +
-        walker->y * c->rules->grid_size -
-        (size / 2) * (c->rules->grid_size + 1);
-    int32_t dy;
-    for (dy = size; dy > 0; --dy) {
+    if ((uint32_t)(divisor - 1) < PharaohRamDivisorMaximum)
+        c->play_sound(c->user_data, PharaohRamSoundFirst - 1 + divisor);
+}
+
+/* Complete C translation of Pharaoh.exe 0x004A59C0. */
+__declspec(noinline) int32_t pharaoh_enemy_ship_find_ship_at(const PharaohEnemyShipContext *c,
+    int32_t grid_offset, int32_t excluded)
+{
+    int32_t id = c->walker_grid[grid_offset];
+    while (id != 0) {
+        if (id != excluded) {
+            const uint8_t type = c->walkers[id].type;
+            if (type == PharaohWalkerTypeTransportShip || type == PharaohWalkerTypeWarship ||
+                type == PharaohWalkerTypeFishingBoat)
+                return id;
+        }
+        id = c->walkers[id].next_walker_on_tile;
+    }
+    return 0;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004A5C10. */
+int32_t pharaoh_enemy_ship_find_ram_target(const PharaohEnemyShipContext *c, int32_t walker_id)
+{
+    const PharaohNavalWalker *s = &c->walkers[walker_id];
+    const int32_t grid = *c->grid_origin + s->x + s->y * PharaohShipGridStride;
+    const int32_t direction = s->direction;
+    int32_t id;
+    if ((uint32_t)direction > 7)
+        return 0;
+    id = pharaoh_enemy_ship_find_ship_at(c, grid, walker_id);
+    if (id != 0)
+        return id;
+    return pharaoh_enemy_ship_find_ship_at(c, grid + ram_tile_ahead[direction], walker_id);
+}
+
+/* Complete C translation of Pharaoh.exe 0x004A5560. */
+int32_t pharaoh_ship_find_closest(const PharaohEnemyShipContext *c,
+    int32_t walker_id, int32_t size, int32_t any)
+{
+    const PharaohNavalWalker *s = &c->walkers[walker_id];
+    int32_t best_id = 0, best_distance = 500000;
+    int32_t row = *c->grid_origin + s->x + s->y * PharaohShipGridStride -
+        (size / 2) * (PharaohShipGridStride + 1);
+    for (int32_t dy = size; dy > 0; --dy, row += PharaohShipGridStride) {
         int32_t grid_offset = row;
-        int32_t dx;
-        for (dx = size; dx > 0; --dx, ++grid_offset) {
-            int32_t id = any != 0 ?
+        for (int32_t dx = size; dx > 0; --dx, ++grid_offset) {
+            const int32_t id = any != 0 ?
                 pharaoh_enemy_ship_find_ship_at(c, grid_offset, walker_id) :
-                c->warship_find_target_at(
-                    c->user_data, grid_offset, walker_id);
+                c->warship_find_target_at(c->user_data, grid_offset, walker_id);
             if (id != 0) {
-                const PharaohEnemyShipWalker *other =
-                    c->walker(c->user_data, id);
-                const int32_t delta_x = other->x - walker->x;
-                const int32_t delta_y = other->y - walker->y;
-                const int32_t distance = (int32_t)(
-                    (uint32_t)delta_x * (uint32_t)delta_x +
-                    (uint32_t)delta_y * (uint32_t)delta_y);
+                const PharaohNavalWalker *other = &c->walkers[id];
+                const uint32_t delta_x = (uint32_t)(other->x - s->x);
+                const uint32_t delta_y = (uint32_t)(other->y - s->y);
+                const int32_t distance = (int32_t)(delta_x * delta_x + delta_y * delta_y);
                 if (distance < best_distance) {
                     best_distance = distance;
                     best_id = id;
                 }
             }
         }
-        row += c->rules->grid_size;
     }
     return best_id;
 }
-void pharaoh_enemy_ship_reroute_tick(int32_t *reroute_ticks,int32_t last_tick,
-    void (*remove_route)(void *,int32_t),void *user_data,int32_t walker_id)
+
+/* Complete C translation of Pharaoh.exe 0x004AECE0. */
+void pharaoh_enemy_ship_reroute_tick(const PharaohEnemyShipContext *c)
 {
-    if(++*reroute_ticks>last_tick){*reroute_ticks=0;remove_route(user_data,walker_id);}
+    const int32_t id = *c->current_walker_id;
+    PharaohNavalWalker *s = &c->walkers[id];
+    if (++s->reroute_ticks >= PharaohShipRerouteTicks) {
+        s->reroute_ticks = 0;
+        c->remove_route(c->user_data, id);
+    }
 }
 
-/* Complete logical-byte translation of Pharaoh.exe 0x004AEAB0. */
-uint8_t pharaoh_enemy_ship_landing_water_tile(
-    PharaohEnemyShipContext *c, const int32_t landing_x[3],
-    const int32_t landing_y[3], int32_t *x, int32_t *y)
+/* Complete C translation of Pharaoh.exe 0x004AEAB0. */
+uint8_t pharaoh_enemy_ship_landing_water_tile(const PharaohEnemyShipContext *c,
+    int32_t *x, int32_t *y)
 {
     for (int32_t index = 0; index < 3; ++index) {
-        if (landing_x[index] != -1 && landing_y[index] != -1) {
-            *x = landing_x[index];
-            *y = landing_y[index];
+        if (c->landing_x[index] != -1 && c->landing_y[index] != -1) {
+            *x = c->landing_x[index];
+            *y = c->landing_y[index];
             c->water_find_free_tile(c->user_data, x, y);
             return 1;
         }
