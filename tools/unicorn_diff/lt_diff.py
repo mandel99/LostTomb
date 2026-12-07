@@ -550,6 +550,43 @@ class Generator:
 
 # ---------------------------------------------------------------- prepare
 
+def native_direct_calls(start):
+    """Direct call targets reachable in the native control flow from start."""
+    sys.path.insert(0, DEPS)
+    import capstone
+    if not hasattr(native_direct_calls, 'pe'):
+        pe = load_pe(EXE)
+        native_direct_calls.pe = (pe[0], pe[4])
+    data, secs = native_direct_calls.pe
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    def off(va):
+        for sva, vs, raw, rs in secs:
+            if sva <= va < sva + max(vs, rs):
+                return raw + va - sva
+    seen, todo, out = set(), [start], []
+    while todo:
+        va = todo.pop()
+        while va not in seen and len(seen) < 4000 and off(va) is not None:
+            seen.add(va)
+            i = next(md.disasm(data[off(va):off(va) + 16], va), None)
+            if i is None:
+                break
+            m, target = i.mnemonic, i.op_str.startswith('0x') and int(i.op_str, 16)
+            if m == 'call' and target and target not in out and not 0x00560000 <= target < 0x00570000:
+                out.append(target)
+            if m.startswith('ret'):
+                break
+            if m == 'jmp':
+                if not target:
+                    break
+                va = target
+                continue
+            if m.startswith(('j', 'loop')) and target:
+                todo.append(target)
+            va = i.address + i.size
+    return out
+
+
 def function_entries(args):
     fmap = json.load(open(os.path.join(CLEAN, 'evidence', 'function-map.json'), encoding='utf-8'))
     entries = fmap if isinstance(fmap, list) else fmap.get('functions', fmap.get('entries', []))
@@ -572,6 +609,10 @@ def function_entries(args):
         # spec "callees": tail-jump targets the evidence does not list as calls
         # (the thunk 0x004CC350 is a bare jmp); they are stubbed like callees.
         extra = SPEC.get(a.upper().replace('0X', '0x'), {}).get('callees')
+        # spec "stub_callees": an entry whose evidence lists no callees takes
+        # the direct calls of its native control flow, so they are stubbed.
+        if e and 'native_callees' not in e and SPEC.get(a.upper().replace('0X', '0x'), {}).get('stub_callees'):
+            e = dict(e, native_callees=['0x%08X' % t for t in native_direct_calls(int(a, 16))])
         if e and extra:
             e = dict(e, native_callees=list(e.get('native_callees', [])) + extra)
         if e and e.get('header'):

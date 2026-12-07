@@ -90,11 +90,11 @@ typedef struct PharaohEmpireScrollBounds {
 } PharaohEmpireScrollBounds;
 
 typedef struct PharaohEmpireCityImageCatalog {
-    int32_t default_city_group;
-    int32_t rank_ten_city_group;
-    int32_t type_two_city_group;
-    int32_t type_four_city_group;
-    const int32_t (*name_offsets)[2];
+    int32_t default_city_group;      /* 0x00F56444 */
+    int32_t rank_ten_city_group;     /* 0x00F56954 */
+    int32_t type_two_city_group;     /* 0x00F5693C */
+    int32_t type_four_city_group;    /* 0x00F56964 */
+    const int32_t (*name_offsets)[2]; /* 0x005D2A38 */
 } PharaohEmpireCityImageCatalog;
 
 bool pharaoh_empire_city_has_trade_limit(

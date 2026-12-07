@@ -44,8 +44,9 @@ int32_t pharaoh_cheat_find(const char *text, uint8_t input_enabled,
     return (int32_t)record_count;
 }
 
-/* Complete typed translation of Pharaoh.exe 0x0041D010. */
-int32_t pharaoh_cheat_execute(int32_t cheat_index, int32_t *execution_count,
+/* Complete typed translation of Pharaoh.exe 0x0041D010. The native sets only
+ * AL, and its one caller (0x0041D3F0) discards it. */
+uint8_t pharaoh_cheat_execute(int32_t cheat_index, int32_t *execution_count,
     const PharaohCheatRecord *records, uint32_t record_count)
 {
     if (cheat_index < 0 || (uint32_t)cheat_index >= record_count)

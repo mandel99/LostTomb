@@ -179,6 +179,10 @@ behaviour (stubbed) or whole-game state.
   it.
 - `"callees": ["0xADDRESS"]` adds tail-jump targets that the evidence does not
   list as calls (the thunk 0x004CC350 jumps to 0x004CC4C0); they are stubbed.
+- `"stub_callees": true` stubs the direct calls of the native control flow
+  when the evidence entry lists no callees, so a C callee that runs for real
+  on random state does not decide the verdict (the text selection 0x004CC110
+  under 0x00448F20).
 - `"host": ["name"]` binds C-only adapter callbacks that have no native call
   (the font lookup `select_font` of the relative text wrappers): they return
   the scratch area and their calls are not compared.

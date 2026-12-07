@@ -13,7 +13,7 @@ typedef struct PharaohCheatRecord {
 int32_t pharaoh_cheat_find(const char *text, uint8_t input_enabled,
     uint8_t cheats_disabled, const PharaohCheatRecord *records,
     uint32_t record_count);
-int32_t pharaoh_cheat_execute(int32_t cheat_index, int32_t *execution_count,
+uint8_t pharaoh_cheat_execute(int32_t cheat_index, int32_t *execution_count,
     const PharaohCheatRecord *records, uint32_t record_count);
 
 #endif

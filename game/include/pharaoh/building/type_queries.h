@@ -210,7 +210,9 @@ typedef struct PharaohWorkshopInputState {
     void *user_data;
 } PharaohWorkshopInputState;
 
-/* Complete typed translation of native 0x004D5BC0. */
+/* Complete typed translation of native 0x004D5BC0. The native scans the
+ * records at 0x007999D8 and stores the anchor
+ * at 0x00EA6010/14 of the current player. */
 void pharaoh_city_find_type_d1_anchor(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t *anchor_x, int32_t *anchor_y);
