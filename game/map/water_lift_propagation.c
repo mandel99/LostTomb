@@ -31,7 +31,7 @@ void pharaoh_water_lift_propagation_rebuild(const PharaohWaterLiftContext *c,
     int32_t limit;
     uint8_t changed;
 
-    pharaoh_memory_and_u32(c->terrain, 0xcb10u, 0xfeffdfffu);
+    pharaoh_memory_and_u32(c->terrain, 0xcb10, 0xfeffdfffu);
     o->reset_water_tiles(o->user_data);
     pharaoh_memory_fill_bytes((uint32_t *)(void *)c->work_list, 8000u, 0);
     *c->work_cursor = 0;

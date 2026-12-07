@@ -283,7 +283,9 @@ void pharaoh_formation_update_monthly_morale_deployed(
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B8B20. The first
- * element is native formation record 1; only the six player legions update. */
+ * element is native formation record 1; only the six player legions update.
+ * The counts are the current player's 0x00EA5EA4 (enemies), 0x00EA5C9C and
+ * 0x00EA5F98 (rioters, attacking natives) and the global 0x00D0563C. */
 void pharaoh_formation_legion_update(
     PharaohNativeLegionRecord legions[6],
     PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,

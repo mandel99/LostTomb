@@ -21,7 +21,7 @@ typedef struct PharaohArmyFormation {
     uint8_t state;                          /* 0x00 */
     uint8_t reserved_001[3];
     int16_t walker_type;                    /* 0x04 */
-    uint8_t reserved_006[2];
+    int16_t building_id;                    /* 0x06 */
     int16_t member_ids[16];                 /* 0x08 */
     uint8_t member_count;                   /* 0x28 */
     uint8_t maximum_walkers;                /* 0x29 */

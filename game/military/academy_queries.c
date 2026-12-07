@@ -4,32 +4,40 @@
 
 static int32_t absolute(int32_t value) { return value < 0 ? -value : value; }
 
+enum {
+    ACADEMY_TYPE_MILITARY = 0x5e,
+    ACADEMY_TYPE_0B9 = 0xb9,
+    ACADEMY_TYPE_0BA = 0xba,
+    ACADEMY_NO_DISTANCE = 10000
+};
+
 /* Complete C translation of Pharaoh.exe 0x004B75C0. */
 int32_t pharaoh_find_closest_academy(
-    const PharaohAcademyQueryBuilding *buildings, size_t building_count,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     const PharaohBuildingModelRecord *models,
-    const int16_t *formation_building_ids, int32_t formation_id)
+    const PharaohArmyFormation *formations, int32_t formation_id,
+    int32_t *distance_x, int32_t *distance_y)
 {
-    const PharaohAcademyQueryBuilding *fort =
-        &buildings[formation_building_ids[formation_id]];
+    const PharaohBuildingTypeRecord *fort =
+        &buildings[formations[formation_id].building_id];
     int32_t best_id = 0;
-    int32_t best_distance = 10000;
-    size_t building_id;
-    for (building_id = 1; building_id < building_count; ++building_id) {
-        const PharaohAcademyQueryBuilding *building = &buildings[building_id];
-        int32_t dx;
-        int32_t dy;
-        int32_t distance;
+    int32_t best_distance = ACADEMY_NO_DISTANCE;
+    for (int32_t building_id = 1; building_id < PHARAOH_BUILDING_RECORD_COUNT;
+         ++building_id) {
+        const PharaohBuildingTypeRecord *building = &buildings[building_id];
+        const int16_t type = building->building_type;
         if (building->state != 1u ||
-            (building->type != 0x5e && building->type != 0xb9 &&
-             building->type != 0xba) ||
-            models[building->type].laborers > building->workers) continue;
-        dx = absolute((int32_t)building->x - fort->x);
-        dy = absolute((int32_t)building->y - fort->y);
-        distance = dx > dy ? dx : dy;
+            (type != ACADEMY_TYPE_MILITARY && type != ACADEMY_TYPE_0B9 &&
+             type != ACADEMY_TYPE_0BA) ||
+            (int32_t)building->num_workers < models[type].laborers) continue;
+        const int32_t dx = absolute((int32_t)fort->x - building->x);
+        const int32_t dy = absolute((int32_t)fort->y - building->y);
+        *distance_x = dx;
+        *distance_y = dy;
+        const int32_t distance = dx >= dy ? dx : dy;
         if (distance < best_distance) {
             best_distance = distance;
-            best_id = (int32_t)building_id;
+            best_id = building_id;
         }
     }
     return best_id;

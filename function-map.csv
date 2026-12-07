@@ -788,8 +788,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00443A80,pharaoh_empire_any_city_sells_resource,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-06,
 0x00443AD0,pharaoh_empire_any_city_buys_resource,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-06,
 0x00443B20,pharaoh_empire_can_export_resource,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-07,
-0x00443B90,pharaoh_empire_can_produce_resource,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,DIFF,36/40,2026-12-07,fault native=None c=Invalid memory read at 0x10001702 addr 0xE8DE11F8
-0x00443D90,pharaoh_empire_can_produce_resource_potentially,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,DIFF,10/39 (1 both fault),2026-12-07,fault native=None c=Invalid memory read at 0x100013A2 addr 0x0259DEE8
+0x00443B90,pharaoh_empire_can_produce_resource,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,equal,40/40,2026-12-07,
+0x00443D90,pharaoh_empire_can_produce_resource_potentially,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,equal,40/40,2026-12-07,
 0x00443EA0,pharaoh_empire_file_open,game/editor/empire_file_routes.c,game/include/pharaoh/editor/empire_file_routes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,0/40,2026-12-07,"editor only; one file_size callback models fopen, filelength and close"
 0x00444270,pharaoh_empire_file_load_slot,game/editor/empire_file_routes.c,game/include/pharaoh/editor/empire_file_routes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,"editor only; empire file slot load, stubbed reads leave the route buffers differing"
 0x004444E0,pharaoh_empire_file_save_current,game/editor/empire_file_routes.c,game/include/pharaoh/editor/empire_file_routes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
@@ -1051,7 +1051,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004550E0,pharaoh_entertainment_calculate_culture,game/population/culture_metrics.c,game/include/pharaoh/population/culture_metrics.h,translated,,DIFF,0/37 (3 both fault),2026-12-07,fault native=Invalid memory write at 0x004550F0 addr 0xB0EAEFA4 c=None
 0x00455430,pharaoh_city_update_water_access,game/building/lifecycle.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/20 (10 both fault),2026-12-07,scratch-unbound 992; DIFF with scratch: fault native=None c=Invalid memory write at 0x1001EE7D addr 0x00000000
 0x00455530,pharaoh_building_maintenance_update_fire_direction,game/building/tick_counters.c,game/include/pharaoh/building/tick_counters.h,translated,,equal,60/60,2026-12-07,
-0x00455540,pharaoh_memory_and_u32,game/core/memory_fill.c,game/include/pharaoh/core/memory_fill.h,translated,,DIFF,33/40,2026-12-07,fault native=None c=Invalid memory read at 0x10001BD6 addr 0x30100000
+0x00455540,pharaoh_memory_and_u32,game/core/memory_fill.c,game/include/pharaoh/core/memory_fill.h,translated,,equal,40/40,2026-12-07,
 0x004555D0,pharaoh_water_lift_propagation_rebuild,game/map/water_lift_propagation.c,game/include/pharaoh/map/water_lift_propagation.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,22/22 (18 both fault),2026-12-05,
 0x004558B0,pharaoh_buildings_decay_houses_covered,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,26/26 (14 both fault),2026-12-05,
 0x00455900,pharaoh_industry_production_update,game/building/industry_production.c,game/include/pharaoh/building/industry_production.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,23/23 (17 both fault),2026-12-05,
@@ -1733,7 +1733,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B7400,pharaoh_recruiter_create_tower_sentry,game/military/recruiter_spawn.c,game/include/pharaoh/military/recruiter_spawn.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,19/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory read at 0x004B742A addr 0x0126D090 c=None
 0x004B7510,pharaoh_walker_kill_tower_sentries_at,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
 0x004B7590,pharaoh_native_record90_has_ready_004b7590,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-06,
-0x004B75C0,pharaoh_find_closest_academy,game/military/academy_queries.c,game/include/pharaoh/military/academy_queries.h,translated,,DIFF,38/40,2026-12-07,fault native=None c=Invalid memory read at 0x10003990 addr 0x30100004
+0x004B75C0,pharaoh_find_closest_academy,game/military/academy_queries.c,game/include/pharaoh/military/academy_queries.h,translated,,equal,40/40,2026-12-07,
 0x004B76B0,pharaoh_formation_update_recruit_type,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,skipped,,2026-12-07,unbound: callback parameter void (*recalculate_walkers)(void)
 0x004B7790,pharaoh_army_update_all,game/military/army_update.c,game/include/pharaoh/military/army_update.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 11
 0x004B77D0,pharaoh_formation_calculate_legion_totals,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,12/12 (48 both fault),2026-12-07,
@@ -1747,7 +1747,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B7C00,pharaoh_active_nonherd_formations_with_kind_change_morale,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,,,,
 0x004B7C40,pharaoh_active_nonherd_formations_without_kind_change_morale,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,skipped,10/30,2026-12-07,"scratch-unbound 9; DIFF with scratch: mem 4 bytes, first 0x00BCC4A4 native=04 c=00; 00BCC4A4:04/00 00BCC53..."
 0x004B7C80,pharaoh_formation_calculate_figures,game/military/formation_counts.c,game/include/pharaoh/military/formation_counts.h,translated,,equal,60/60,2026-12-06,
-0x004B8080,pharaoh_legions_set_max_walkers,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,DIFF,10/40,2026-12-07,"mem 1 bytes, first 0x00BCCAD1 native=10 c=00; 00BCCAD1:10/00"
+0x004B8080,pharaoh_legions_set_max_walkers,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,equal,40/40,2026-12-07,
 0x004B80B0,pharaoh_city_problem_group_tile,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,60/60,2026-12-06,
 0x004B8130,pharaoh_formation_update_directions,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x004B8290,pharaoh_formation_clear_all,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
@@ -1759,7 +1759,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B8690,pharaoh_formation_recall_request_live,game/military/request_recall_live.c,game/include/pharaoh/military/request_recall_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,26/30,2026-12-07,"scratch-unbound 9; DIFF with scratch: mem 8 bytes, first 0x00BCD03A native=ff c=00; 00BCD03A:ff/00 00BCD03..."
 0x004B8890,pharaoh_formation_request_losses,game/military/legion_requests.c,game/include/pharaoh/military/legion_requests.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 8; DIFF with scratch: mem 3 bytes, first 0x00D056F8 native=d0 c=ea; 00D056F8:d0/ea 00D056F..."
 0x004B8AA0,pharaoh_walker_recount_player_naval_types,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
-0x004B8B20,pharaoh_formation_legion_update,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,DIFF,34/40,2026-12-07,"mem 10 bytes, first 0x00BCD630 native=00 c=03; 00BCD630:00/03 00BCD632:03/00 00BCD633:0..."
+0x004B8B20,pharaoh_formation_legion_update,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,translated,,equal,40/40,2026-12-07,
 0x004B8C90,pharaoh_scenario_invasion_amounts_clear,game/scenario/scenario_new_game_setup.c,game/include/pharaoh/scenario/scenario_new_game_setup.h,translated,,equal,30/30,2026-12-07,scratch-unbound 1
 0x004B8CF0,pharaoh_formation_enemy_update,game/military/army_update.c,game/include/pharaoh/military/army_update.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,18/18 (12 both fault),2026-12-07,scratch-unbound 11
 0x004B92E0,pharaoh_formation_herd_update,game/military/army_update.c,game/include/pharaoh/military/army_update.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,7/13 (17 both fault),2026-12-07,"scratch-unbound 11; DIFF with scratch: calls native=['0x4eaa60', '0x4eaa60'] c=['0x4eaa60']"
@@ -2072,7 +2072,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D1AD0,pharaoh_game_file_relayout_players,game/scenario/player_relayout.c,game/include/pharaoh/scenario/player_relayout.h,translated,,equal,40/40,2026-12-07,
 0x004D2FA0,pharaoh_buildings_migrate_record_layout,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x004D3200,pharaoh_game_file_relayout_storages,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
-0x004D32A0,pharaoh_game_file_upgrade_message_text_ids,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,DIFF,10/40,2026-12-07,"mem 2 bytes, first 0x00E95232 native=c7 c=00; 00E95232:c7/00 3000000A:04/67"
+0x004D32A0,pharaoh_game_file_upgrade_message_text_ids,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,40/40,2026-12-07,
 0x004D32D0,pharaoh_game_file_upgrade_clear_walker_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D32F0,pharaoh_saved_walker_names_repair,game/scenario/saved_walker_names.c,game/include/pharaoh/scenario/saved_walker_names.h,translated,,DIFF,3/40,2026-12-07,"mem 6 bytes, first 0x00D056E0 native=00 c=ea; 00D056E0:00/ea 00D056E1:00/03 00D056E2:00..."
 0x004D3C20,pharaoh_game_file_upgrade_obelisk_work_spots,game/scenario/saved_game_upgrades.c,game/include/pharaoh/scenario/saved_game_upgrades.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 65; no-coverage with scratch: 0/0 (30 both fault)
@@ -2183,11 +2183,11 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E0CF0,pharaoh_city_message_post,game/ui/city_message_publish.c,game/include/pharaoh/ui/city_message_publish.h,translated,,equal,60/60,2026-12-06,
 0x004E0F90,pharaoh_city_message_should_popup,game/ui/city_message_policy.c,game/include/pharaoh/ui/city_message_policy.h,translated,,equal,60/60,2026-12-06,
 0x004E1320,pharaoh_city_message_queue_process,game/ui/city_message_queue.c,game/include/pharaoh/ui/city_message_queue.h,translated,,equal,60/60,2026-12-06,
-0x004E14B0,pharaoh_city_message_set_category,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,DIFF,2/40,2026-12-07,"mem 2 bytes, first 0x00D3A6E8 native=00 c=04; 00D3A6E8:00/04 00D3A6EB:00/03"
+0x004E14B0,pharaoh_city_message_set_category,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,40/40,2026-12-07,
 0x004E1600,pharaoh_city_message_text_id,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,60/60,2026-12-06,
 0x004E1620,pharaoh_city_message_list_open,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,4/4 (2 both fault),2026-12-06,
 0x004E1640,pharaoh_city_messages_sort,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,2/2,2026-12-06,
-0x004E1750,pharaoh_city_message_new_id,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,DIFF,12/40,2026-12-07,ret native=0x3 c=0x0
+0x004E1750,pharaoh_city_message_new_id,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,40/40,2026-12-07,
 0x004E1770,pharaoh_city_message_initialize_scenario,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,60/60,2026-12-06,
 0x004E1830,pharaoh_city_message_initialize_problem_areas,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohCityMessageGetTime get_time
 0x004E1850,pharaoh_native_positive_counters_decrement_004e1850,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
