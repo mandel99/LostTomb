@@ -1218,5 +1218,6 @@
   "0x004DEF00": {"params": {"orientation": "0x00BCA2E0"}, "memory": {"0x00BCA2E0": [0, 7], "0x00BCA2D8": "0x00000000"}, "ranges": {"cell": [0, 51983]}},
   "0x00487EC0": {"bind": ["PharaohBuildingFootprintMap"], "ranges": {"building": [1, 3999]}, "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2E0": [0, 7]}, "fill": {"0x00D05720": [51984, 0, 7929856, 7929856]}},
   "0x0047CF00": {"bind": ["PharaohBuildingFootprintMap"], "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00E94E04": [0, 7]}, "ranges": {"x": [-2, 228], "y": [-2, 228]}},
-  "0x0047D1F0": {"bind": ["PharaohBuildingFootprintMap"], "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00E94E04": [0, 7]}, "ranges": {"x": [-2, 228], "y": [-2, 228]}}
+  "0x0047D1F0": {"bind": ["PharaohBuildingFootprintMap"], "memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00E94E04": [0, 7]}, "ranges": {"x": [-2, 228], "y": [-2, 228]}},
+  "0x0047D060": {"memory": {"0x00BCA2D8": "0x00000000", "0x00BCA2D0": "0x000000E4", "0x00BCA2D4": "0x000000E4", "0x00BCA2E0": [0, 7]}, "ranges": {"x_in": [-2, 228], "y_in": [-2, 228], "rotate": [0, 1], "allow": [0, 1]}, "fill": {"0x00D05720": [51984, 0, 7929856, 7929856]}, "bind": ["PharaohWaterOrientationMap"]}
 }

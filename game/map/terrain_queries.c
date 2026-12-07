@@ -1166,8 +1166,9 @@ int32_t pharaoh_map_water_determine_orientation_size3(
             const int32_t tile = base + map->footprint_offsets[index];
             const uint32_t flags = map->terrain[tile];
             if (map->orientation_masks[candidate][index] == 0) {
-                if ((flags & 0x10004u) != 0 || map->blocking_objects[tile] != 0)
-                    break;
+                if ((flags & 0x10004u) != 0) break;
+                const struct PharaohFloodTile *const flood = map->flood_tiles[tile];
+                if (flood != NULL && flood->is_floodplain == 0u) break;
                 if ((flags & 0x40u) == 0 && (flags & 0x26341237u) == 0) {
                     if ((flags & 8u) != 0) ++marked_cells;
                 } else {

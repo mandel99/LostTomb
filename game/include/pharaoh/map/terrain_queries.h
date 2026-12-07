@@ -113,18 +113,19 @@ typedef struct PharaohConstructionEntryPoints {
 
 
 
+/* A non-floodplain flood tile (+0x18 == 0) blocks a dry footprint cell. */
 typedef struct PharaohWaterOrientationMap {
-    const uint32_t *terrain;
-    const uint8_t *blocking_objects;
-    int32_t origin;
-    int32_t width;
-    int32_t height;
-    int32_t view_orientation;
-    const int32_t *footprint_offsets;
-    const int32_t (*orientation_masks)[9];
-    const int32_t (*access_offsets)[2];
-    int32_t *raw_orientation;
-    int32_t *adjusted_orientation;
+    const uint32_t *terrain;                 /* 0x00AF598C */
+    const struct PharaohFloodTile *const *flood_tiles; /* 0x00D05720 */
+    int32_t origin;                          /* 0x00BCA2D8 */
+    int32_t width;                           /* 0x00BCA2D0 */
+    int32_t height;                          /* 0x00BCA2D4 */
+    int32_t view_orientation;                /* 0x00BCA2E0 */
+    const int32_t *footprint_offsets;        /* 0x005CCCEC */
+    const int32_t (*orientation_masks)[9];   /* 0x005DBE48 */
+    const int32_t (*access_offsets)[2];      /* 0x005DBED8 */
+    int32_t *raw_orientation;                /* 0x00BC96D8 */
+    int32_t *adjusted_orientation;           /* 0x00BC96DC */
 } PharaohWaterOrientationMap;
 
 typedef struct PharaohFerryLandingQueries {
