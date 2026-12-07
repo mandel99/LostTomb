@@ -59,13 +59,13 @@ typedef struct PharaohStorageInfoDrawContext {
     const PharaohUiTextLayoutContext *text;
     const PharaohBitmapTextCatalogWrappedNativeContext *wrapped;
     const PharaohBitmapFont *font_black,*font_green,*font_red,*font_white,*font_title;
-    const PharaohBuildingModelRecord *models; /* Actual705EA4, stride40 */
-    const PharaohLaborCategory *labor; /* selected player's EA439C, stride20 */
-    const int32_t *city_population; /* selected player's EA1894 */
-    const int32_t *kingdom_supplies_grain; /* actual DWORD784BBC */
-    const int32_t *context_icons; /* F5684C */
-    const char *number_suffix; /* 7027D4 */
-    const char *employee_suffix; /* 57C048 */
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4, stride 40 */
+    const PharaohLaborCategory *labor; /* selected player's 0x00EA439C, stride 20 */
+    const int32_t *city_population; /* selected player's 0x00EA1894 */
+    const int32_t *kingdom_supplies_grain; /* DWORD 0x00784BBC */
+    const int32_t *context_icons; /* 0x00F5684C */
+    const char *number_suffix; /* 0x007027D4 */
+    const char *employee_suffix; /* 0x0057C048 */
 } PharaohStorageInfoDrawContext;
 
 /* Whole normal500A40/5014A0/501FD0 and their real188-instruction4FC5C0 child.

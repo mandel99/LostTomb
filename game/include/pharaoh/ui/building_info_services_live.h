@@ -34,11 +34,11 @@ typedef struct PharaohInfoServicesLiveContext {
     const PharaohStorageInfoDrawContext *drawing;
     const PharaohInfoServicesPlayerRecord *players;
     const uint32_t *current_player; /* actual EAAC28 */
-    const int32_t *month;           /* actual 78D7C0 */
+    const int32_t *month;           /* 0x0078D7C0 */
     const PharaohInfoSquareDrawContext *square_buttons;
-    const PharaohSquareButtonRecord *tax_arrows; /* actual5C8D38, two24B rows */
-    const char *space_suffix;       /* actual57C048, bytes20 00 */
-    const char *percent_suffix;     /* actual5E03FC, percent sign and NUL */
+    const PharaohSquareButtonRecord *tax_arrows; /* 0x005C8D38, two 24-byte rows */
+    const char *space_suffix;       /* 0x0057C048, bytes 20 00 */
+    const char *percent_suffix;     /* 0x005E03FC, percent sign and NUL */
 } PharaohInfoServicesLiveContext;
 
 /* Complete real rendering providers. The nested draw context borrows the

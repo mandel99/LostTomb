@@ -63,8 +63,8 @@ typedef struct PharaohBuildingInfoLiveOperations {
     void (*inner_panel)(void *,int32_t,int32_t,int32_t,int32_t,
         int32_t,int32_t); /* 4D65B0 */
     void (*image)(void *,int32_t,int32_t,int32_t); /* 53E590 */
-    void (*arrow_draw)(void *,int32_t,int32_t,PharaohSquareButtonRecord *,int32_t);
-    void (*image_draw)(void *,int32_t,int32_t,PharaohImageButtonRecord *,int32_t);
+    void (*arrow_draw)(void *,int32_t,int32_t,PharaohSquareButtonRecord *,int32_t); /* 0x004256A0 */
+    void (*image_draw)(void *,int32_t,int32_t,PharaohImageButtonRecord *,int32_t); /* 0x00425730 */
     void (*city_background)(void *); /* 4DDDC0 */
     void (*play_sample)(void *,int32_t,int32_t,int32_t,int32_t,int32_t); /* 55F0E8 */
     void (*no_info)(void *); /* 4FA4A0, full provider required */
@@ -75,8 +75,8 @@ typedef struct PharaohBuildingInfoLiveOperations {
     void (*legion_foreground)(void *,int32_t); /* 510B00 */
     void (*mansion_foreground)(void *); /* 503E10 */
     void (*palace_foreground)(void *); /* 504630 */
-    void (*temple)(void *,int32_t);
-    void (*quarry)(void *,int32_t);
+    void (*temple)(void *,int32_t); /* 0x00505560 */
+    void (*quarry)(void *,int32_t); /* 0x00508E00 */
     /* Relocated native per-type draw catalogue. Required for a dispatched type;
      * NULL entries are only valid for native default/no-draw cases. */
     void (*const *building_background)(void *);
@@ -90,19 +90,19 @@ typedef struct PharaohBuildingInfoLiveOperations {
 } PharaohBuildingInfoLiveOperations;
 
 typedef struct PharaohBuildingInfoLiveContext {
-    PharaohBuildingInfoLiveState *window;
-    PharaohBuildingTypeRecord *buildings; /* Actual7999D8, stride264 */
-    PharaohWalkerQueryRecord *walkers; /* ActualBCD5F8, stride388 */
-    PharaohNativeLegionRecord *formations; /* ActualBCB9C8, stride144 */
-    PharaohBuildingStorageRecord *storage; /* Actual7900B8, stride196 */
-    const int32_t *food_count,*foods,*resource_count,*resources; /* F53DD8/DC, E6C/E70 */
-    const int32_t *display_mode;
-    int32_t *focus_primary,*focus_secondary,*focus_building; /* 7056C8/C4/B8 */
-    uint8_t *current_window,*redraw_requested;
-    const uint8_t *right_released;
-    int32_t *button_parameter,*text_width;
-    const int32_t *resource_images,*panel_button_images;
-    const int32_t *font_black,*font_green,*font_white,*font_red,*font_title;
+    PharaohBuildingInfoLiveState *window; /* 0x00EADCB8 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8, stride 264 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, stride 388 */
+    PharaohNativeLegionRecord *formations; /* 0x00BCB9C8, stride 144 */
+    PharaohBuildingStorageRecord *storage; /* 0x007900B8, stride 196 */
+    const int32_t *food_count,*foods,*resource_count,*resources; /* 0x00F53DD8/DC/E6C/E70 */
+    const int32_t *display_mode; /* 0x00E38E68 */
+    int32_t *focus_primary,*focus_secondary,*focus_building; /* 0x007056C8/C4/B8 */
+    uint8_t *current_window,*redraw_requested; /* 0x00E38DDA/CA */
+    const uint8_t *right_released; /* 0x00E38DF8 */
+    int32_t *button_parameter,*text_width; /* 0x00D3B198, 0x00E20778 */
+    const int32_t *resource_images,*panel_button_images; /* 0x00F571FC, 0x00F56494 */
+    const int32_t *font_black,*font_green,*font_white,*font_red,*font_title; /* 0x00F56F8C/94/9C/A4/B4 */
     const uint8_t *tutorial_flags;
     PharaohBuildingInfoLiveImageRow *tutorial_buttons;
     PharaohBuildingInfoLiveImageRow help_close;
@@ -118,9 +118,9 @@ typedef struct PharaohBuildingInfoLiveContext {
     const PharaohButtonLayoutOperations *button_layout_operations;
     PharaohBuildingInfoLiveButtonRow rows[PHARAOH_INFO_ROW_COUNT];
     const uint8_t *phrase_counts;
-    const int32_t *sound_channels; /* 20-byte native records, roam DWORD */
-    const uint8_t *sound_enabled;
-    const int32_t *sound_volume;
+    const int32_t *sound_channels; /* 0x00F5467C, 20-byte records */
+    const uint8_t *sound_enabled; /* 0x00E38E63 */
+    const int32_t *sound_volume; /* 0x00E38EC4 */
     const PharaohBuildingInfoLiveOperations *operations;
 } PharaohBuildingInfoLiveContext;
 

@@ -52,6 +52,13 @@ and `limit` (instruction budget, default 3,000,000), `out` (a stubbed callee
 writes the same DWORDs through the listed pointer arguments on both sides,
 e.g. the pixel outputs of 0x004F0BA0).
 
+A callback comment may also name its callee without `0x` (`/* 004E2970 */`,
+`/* 4D63D0 */`); only `.text` addresses count. Skip reasons prefix nested
+members with their path from the bound root (`[drawing.layout] ...`), and
+`scratch` accepts such a path suffix as well as a bare member name. An
+embedded struct array gets the same bindings in every element (element 0
+only when its count is an implicit enum member).
+
 A callback taking one step enum whose members each name their native callee
 (`DayStepTaxes, /* 0x004599D0 */`) is a step trap: the C call is recorded
 as that member's callee and every step callee is stubbed on the native side.

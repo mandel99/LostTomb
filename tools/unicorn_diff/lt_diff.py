@@ -330,6 +330,10 @@ class Generator:
         del self._pending[mark:]
         return name
 
+    def okey_in(self, name, keys):
+        """A spec list such as "scratch" may name a member by its path suffix."""
+        return any('.'.join(self._path[i:] + [name]) in keys for i in range(len(self._path)))
+
     def okey(self, name):
         """Override key of a member: the longest path suffix named in spec
         "fields" ("library.parts"), else the bare member name."""
@@ -342,12 +346,13 @@ class Generator:
     def fields(self, struct_name, body, depth):
         inits = []
         for decl, trailing, leading in statements(body):
-            where = struct_name + '.' + decl[:60]
+            # The member path names the root to bind or scratch ("layout.highlight").
+            where = ('[%s] ' % '.'.join(self._path) if self._path else '') + struct_name + '.' + decl[:60]
             addrs = addresses(trailing) or addresses(leading)
             over = re.search(r'(\w+)\s*(?:\[[^\]]*\])?\s*$', decl)
             if not over or decl.endswith((')', ']')):
                 # a function or array pointer member is named inside (*name)
-                over = re.search(r'\(\s*\*\s*(\w+)\s*\)\s*[\(\[]', decl) or over
+                over = re.search(r'\(\s*\*\s*(?:const\s*\*\s*)?(\w+)\s*\)\s*[\(\[]', decl) or over
             # "int32_t *a,*b" binds each declarator in the loop below, where
             # a spec override replaces that one member's comment address.
             several = len(split_top(decl)) > 1 and '(' not in decl and '{' not in decl
@@ -408,6 +413,11 @@ class Generator:
                 self.statics.append('static %s %s() { %s }' % (ret, fn, body))
                 inits.append('.%s = (void *)%s' % (fp.group(2), fn))
                 continue
+            if fp and not addrs:
+                # Callback comments also name their native callee without 0x
+                # (/* 004E2970 */ or /* 4D63D0 */); only .text addresses count.
+                bare = [int(x, 16) for x in re.findall(r'\b(?:00)?([45][0-9A-Fa-f]{5})\b', trailing + ' ' + leading)]
+                addrs = [a for a in bare if TEXT_START <= a < TEXT_END][:1]
             if fp:
                 inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
                 continue
@@ -459,7 +469,7 @@ class Generator:
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, addrs[k])); k += 1
                     elif (field in ('user_data', 'user', 'data') or field.endswith('_user_data')) and btype == 'void':
                         inits.append('.%s = NULL' % field)
-                    elif field in self.scratch or '[scratch]' in (trailing or ''):
+                    elif field in self.scratch or self.okey_in(field, self.scratch) or '[scratch]' in (trailing or ''):
                         # a header comment "[scratch]" marks a C-only object
                         # that only a stubbed callee receives
                         inits.append('.%s = (void *)lt_scratch' % field)
@@ -486,7 +496,18 @@ class Generator:
                     self._path.pop()
                     self._pending[mark:] = [('%s.%s' % (field, p), t, a)
                                             for p, t, a in self._pending[mark:]]
-                    inits.append('.%s = {%s}' % (field, ', '.join(inner)))
+                    n = (int(m.group(5), 0) if m.group(5).isdigit() else self.h.consts.get(m.group(5))) \
+                        if m.group(4) and m.group(5) else None
+                    if m.group(4) and not n:
+                        n = 1  # implicit enum count: bind element 0, the rest stay zero
+                    if n:
+                        # An embedded struct array: every element gets the same
+                        # bindings; call-time loads stay with element 0.
+                        self._pending[mark:] = [(p.replace(field + '.', field + '[0].', 1), t, a)
+                                                for p, t, a in self._pending[mark:]]
+                        inits.append('.%s = {%s}' % (field, ', '.join(['{%s}' % ', '.join(inner)] * n)))
+                    else:
+                        inits.append('.%s = {%s}' % (field, ', '.join(inner)))
                 elif not count and k < len(addrs) and SCALAR.match(btype):
                     # A scalar the native reads from a global: load it from
                     # the same address at call time, after the case state.
