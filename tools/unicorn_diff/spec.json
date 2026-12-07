@@ -1245,5 +1245,8 @@
   "0x004BD2D0": {"ecx": "0x00D05720", "bind": ["PharaohCrtEhVectorHost"], "scratch": ["context"], "fields": {"settings": "=(PharaohFloodplainSettings *)0x00D38360", "element_context": "=0"}},
   "0x0041F650": {"params": {"returns_to_front_menu": "0x00605A3C", "current_window_id": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
   "0x00448370": {"params": {"entries": "0x00784F34"}},
-  "0x00448330": {"params": {"table": "0x00784F20", "tokens": "0x00784F34"}}
+  "0x00448330": {"params": {"table": "0x00784F20", "tokens": "0x00784F34"}},
+  "0x005653A5": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}},
+  "0x005653B2": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}},
+  "0x005653C2": {"params": {"cursor": "!0x30000F00"}, "memory": {"0x30000F00": [805306384, 805308416, 4]}}
 }

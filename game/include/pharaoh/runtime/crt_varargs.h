@@ -3,10 +3,8 @@
 
 #include <stdint.h>
 
-typedef struct PharaohCrtVarargCursor {
-    const uint8_t *host_address;
-    uint32_t native_address;
-} PharaohCrtVarargCursor;
+/* The native va_list: a byte pointer into the caller's argument words. */
+typedef const uint8_t *PharaohCrtVarargCursor;
 
 uint32_t pharaoh_crt_vararg_fetch_u32(PharaohCrtVarargCursor *cursor);
 uint64_t pharaoh_crt_vararg_fetch_u64(PharaohCrtVarargCursor *cursor);
