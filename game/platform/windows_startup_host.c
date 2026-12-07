@@ -783,13 +783,14 @@ static int32_t high_score_draw_language(void *data, int32_t group,
     if (font == NULL || font->first_image == 0) return x;
     pharaoh_text_select(&host->text_selection, group, entry);
     if (host->text_selection.current == NULL) return x;
-    const int32_t width = pharaoh_bitmap_text_width_native(font,
-        (const uint8_t *)host->text_selection.current,
-        pharaoh_bitmap_native_glyph_map(), &host->bitmap_current_glyph);
+    /* 0x004CCBB0 callers continue at the drawing cursor 0x00E20778, which
+       also takes the terminator's space; the measured width does not. */
+    const int32_t start = *host->text_input.drawing.cursor_x;
     pharaoh_bitmap_text_draw_selection_native(font, &host->text_input.drawing,
         &host->text_selection, group, entry, x, y,
         (int32_t)font->first_image, (uint16_t)color);
-    return (int32_t)((uint32_t)x + (uint32_t)width);
+    return (int32_t)((uint32_t)x +
+        (uint32_t)(*host->text_input.drawing.cursor_x - start));
 }
 
 static void high_score_draw_text(void *data, const char *text,
@@ -984,6 +985,33 @@ static void high_score_draw_sprite(void *user_data, int32_t image,
     draw_menu_image(user_data, image, x, y);
 }
 
+/* 0x00448370 replaces [player_name] in 293:<entry>; the caller then draws it
+   centered with the title font 0x00F56FB4 (0x004CC720). */
+static void draw_player_title(PharaohWindowsStartupHost *host,
+    const char *player_name, int32_t entry, int32_t x, int32_t y,
+    int32_t width)
+{
+    char title_template[200];
+    char title[200] = "";
+
+    pharaoh_text_select(&host->text_selection, 293, entry);
+    if (host->text_selection.current != NULL) {
+        const char *token;
+        (void)strncpy_s(title_template, sizeof(title_template),
+            host->text_selection.current, _TRUNCATE);
+        token = strstr(title_template, "[player_name]");
+        if (token != NULL) {
+            const int32_t prefix_length = (int32_t)(token - title_template);
+            (void)snprintf(title, sizeof(title), "%.*s%s%s", prefix_length,
+                title_template, player_name != NULL ? player_name : "",
+                token + 13);
+        } else {
+            (void)strncpy_s(title, sizeof(title), title_template, _TRUNCATE);
+        }
+    }
+    high_score_draw_centered_text(host, title, x, y, width, 640, 0);
+}
+
 void pharaoh_windows_startup_host_bind_high_scores(
     PharaohWindowsStartupHost *host, PharaohHighScoresOperations *operations)
 {
@@ -1118,7 +1146,7 @@ void pharaoh_windows_startup_host_draw_family_message(
 }
 
 void pharaoh_windows_startup_host_draw_custom_map_list(
-    PharaohWindowsStartupHost *host,
+    PharaohWindowsStartupHost *host, const char *player_name,
     const PharaohCustomMapSelectionState *selection, int32_t campaign_mode,
     int32_t returns_to_front_menu, int32_t map_mode,
     int32_t focused_button, int32_t hovered_row)
@@ -1152,10 +1180,13 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
         if (name != NULL) {
             int32_t font;
             /* 0x0041F220: 637 marks the hovered row, or the retained
-               selection while no row is hovered.  Normal rows use 636 and
+               selection while no generic button (row or tab, focus
+               0x007056C8) is hovered.  Normal rows use 636 and
                unavailable kind-2 entries use 638. */
             if (row == hovered_row ||
-                (hovered_row < 0 && index == selection->selected_file)) {
+                (hovered_row < 0 && focused_button != 7 &&
+                    focused_button != 8 &&
+                    index == selection->selected_file)) {
                 font = 637;
             } else if (pharaoh_map_selection_entry_kind(selection,
                     index) == 2) {
@@ -1168,8 +1199,8 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
         }
     }
     if (campaign_mode != 0) {
-        draw_menu_language(host, 293, 6, origin_x + 20, origin_y + 17,
-            600, 640, 0);
+        draw_player_title(host, player_name, 6, origin_x + 20,
+            origin_y + 17, 600);
         main_menu_draw_border(host, 0, origin_x + 32, origin_y + 208,
             160, 25, 1);
         draw_menu_language(host, 294, 38, origin_x + 36, origin_y + 215,
@@ -1178,6 +1209,11 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
             93, 25, focused_button == 8);
         draw_menu_language(host, 294, 39, origin_x + 199, origin_y + 215,
             85, 635, 0);
+        if (selection->files->count == 0) {
+            pharaoh_text_select(&host->text_selection, 294, 0x28);
+            high_score_draw_wrapped_text(host, host->text_selection.current,
+                origin_x + 0x18, origin_y + 0xfc, 0xeb, 636, 0);
+        }
     }
     if (selection->preview.valid != 0) {
         int16_t preview_image;
@@ -1292,7 +1328,8 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                         int32_t end_x;
                         memcpy(&enabled, metadata + enabled_offsets[index],
                             sizeof(enabled));
-                        if ((enabled & 0xff) == 0) continue;
+                        if ((index < 3 ? enabled & 0xff : enabled) == 0)
+                            continue;
                         memcpy(&value, metadata + value_offsets[index],
                             sizeof(value));
                         end_x = high_score_draw_number_end(host, value, 0x40,
@@ -1473,8 +1510,6 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
     };
     const int32_t origin_x = (host->graphics.render_width - 640) / 2;
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
-    char title_template[200];
-    char title[200] = "";
     int32_t selected_enabled = 0;
 
     /* Complete background behavior of native 0x0041C2D0. */
@@ -1501,24 +1536,8 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
     }
 
     /* 0x0041BE10 passes 293:5/6 through 0x00448370 before drawing. */
-    pharaoh_text_select(&host->text_selection, 293,
-        campaign_mode == 0 ? 5 : 6);
-    if (host->text_selection.current != NULL) {
-        const char *token;
-        (void)strncpy_s(title_template, sizeof(title_template),
-            host->text_selection.current, _TRUNCATE);
-        token = strstr(title_template, "[player_name]");
-        if (token != NULL) {
-            const int32_t prefix_length = (int32_t)(token - title_template);
-            (void)snprintf(title, sizeof(title), "%.*s%s%s", prefix_length,
-                title_template, player_name != NULL ? player_name : "",
-                token + 13);
-        } else {
-            (void)strncpy_s(title, sizeof(title), title_template, _TRUNCATE);
-        }
-    }
-    high_score_draw_centered_text(host, title, origin_x + 20,
-        origin_y + 17, 600, 640, 0);
+    draw_player_title(host, player_name, campaign_mode == 0 ? 5 : 6,
+        origin_x + 20, origin_y + 17, 600);
     if (selected_period >= 0 && selected_period < 9) {
         const int32_t description_variant = campaign_mode != 0 ? 2 :
             selected_period < latest_period ? 1 :
@@ -1832,31 +1851,14 @@ void pharaoh_windows_startup_host_draw_main_menu(
         host, main_menu_sound_update, main_menu_sound_is_playing,
         main_menu_sound_play
     };
-    char title_template[200];
-    char title[200];
-    const char *token;
 
     (void)host->graphics_operations.fill_surface(host,
         host->graphics.back_buffer_surface, DDBLT_COLORFILL | DDBLT_WAIT, 0);
     draw_menu_image(host, (int32_t)background, origin_x, origin_y);
     pharaoh_panel_frame_draw(&panel, origin_x + 128, origin_y + 40, 24, 21);
-    pharaoh_text_select(&host->text_selection, 293, 5);
-    title[0] = '\0';
-    if (host->text_selection.current != NULL) {
-        (void)strncpy_s(title_template, sizeof(title_template),
-            host->text_selection.current, _TRUNCATE);
-        token = strstr(title_template, "[player_name]");
-        if (token != NULL) {
-            const int32_t prefix_length = (int32_t)(token - title_template);
-            (void)snprintf(title, sizeof(title), "%.*s%s%s", prefix_length,
-                title_template, player_name != NULL ? player_name : "",
-                token + 13);
-        } else {
-            (void)strncpy_s(title, sizeof(title), title_template, _TRUNCATE);
-        }
-    }
-    high_score_draw_centered_text(host, title, origin_x + 140,
-        origin_y + 60, 368, 640, 0);
+    /* 0x004CB4D0: 293:5 through 0x00448370, then 0x004CC720. */
+    draw_player_title(host, player_name, 5, origin_x + 140, origin_y + 60,
+        368);
 
     labels.origin_x = origin_x;
     labels.origin_y = origin_y;

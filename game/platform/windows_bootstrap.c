@@ -356,7 +356,11 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                 }
                 if (capture_length > 0 &&
                     capture_length < sizeof(diagnostic_capture_path)) {
-                    diagnostic_capture_countdown = 3;
+                    /* A capture delay lets a scripted mouse open a
+                       further window (campaign, high scores...). */
+                    diagnostic_capture_countdown = GetEnvironmentVariableA(
+                        "LOSTTOMB_DIAGNOSTIC_CAPTURE_DELAY", NULL, 0) > 0 ?
+                        diagnostic_capture_delay() : 3;
                 }
             }
         }

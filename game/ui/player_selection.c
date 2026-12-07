@@ -431,13 +431,16 @@ void pharaoh_player_name_choices_draw(
             if (focused_button == index + 1) font = 639;
             else if (state->selected_name_choice == index) font = 638;
         }
+        /* 0x004D6200 draws the names left-aligned (0x004CCBB0) at the
+           rectangle origin of table 0x005C4358, not centered. */
         operations->draw_language(operations->user_data, 197, index,
             panel_x + (column != 0 ? 235 : 10), panel_y + 14 + row * 20,
-            96, font, 0);
+            0, font, 0);
     }
     pharaoh_menu_button_frame_draw(&button_frame,
         operations->button_image_base, panel_x + 325, panel_y + 414,
         75, 18, focused_button == 43);
+    /* 0x004D6380 centers 18:3 over the full rectangle width 0x005C47F0. */
     operations->draw_language(operations->user_data, 18, 3,
-        panel_x + 329, panel_y + 418, 71, 635, 0);
+        panel_x + 329, panel_y + 418, 75, 635, 0);
 }

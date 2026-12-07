@@ -2136,6 +2136,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         if (dispatch->refresh.current_window_id == WindowMapSelection &&
             dispatch->host->graphics.redraw_requested != 0) {
             pharaoh_windows_startup_host_draw_custom_map_list(dispatch->host,
+                dispatch->player_selection.player_name,
                 &dispatch->custom_map_selection,
                 dispatch->menu_map_changed_704db0 == 1,
                 *dispatch->menu_selection_flag_605a3c,

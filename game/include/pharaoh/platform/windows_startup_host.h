@@ -291,7 +291,7 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
     int32_t latest_period, int32_t campaign_mode,
     int32_t focused_button);
 void pharaoh_windows_startup_host_draw_custom_map_list(
-    PharaohWindowsStartupHost *host,
+    PharaohWindowsStartupHost *host, const char *player_name,
     const PharaohCustomMapSelectionState *selection, int32_t campaign_mode,
     int32_t returns_to_front_menu, int32_t map_mode,
     int32_t focused_button, int32_t hovered_row);
