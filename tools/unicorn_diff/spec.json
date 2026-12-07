@@ -1192,5 +1192,7 @@
   "0x0055C0F0": {"params": {"table": "0x006037A0", "length": "!0x00E36BF8"}, "memory": {"0x00E36BF8": [0, 300]}},
   "0x004B5520": {"params": {"grid": "=&(PharaohTransportCursorGrid){.first_walker_id_by_tile = (const int16_t *)(uintptr_t)0x00B350DCu, .walkers_by_id = (const PharaohTransportCursorWalkerRecord *)(uintptr_t)0x00BCD5F8u}"}},
   "0x004D6AA0": {"bind": ["PharaohTransportCursorGrid"], "memory": {"0x00BCA2C8": [0, 227], "0x00BCA2CC": [0, 227], "0x00BCA2D8": "0x00000000"}},
-  "0x004D6B00": {"bind": ["PharaohTransportCursorGrid"], "memory": {"0x00BCA2C8": [0, 227], "0x00BCA2CC": [0, 227], "0x00BCA2D8": "0x00000000"}}
+  "0x004D6B00": {"bind": ["PharaohTransportCursorGrid"], "memory": {"0x00BCA2C8": [0, 227], "0x00BCA2CC": [0, 227], "0x00BCA2D8": "0x00000000"}},
+  "0x004F68A0": {"thiscall": true},
+  "0x00536FD0": {"params": {"animations": "0x00F53F10"}, "ranges": {"style": [0, 5]}, "memory": {"0x00F53F10": [5, 8], "0x00F53F14": [5, 8], "0x00F53F18": [5, 8], "0x00F53F1C": [6, 8]}}
 }
