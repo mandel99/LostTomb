@@ -3,9 +3,13 @@
 
 #include <stdint.h>
 
+#include "pharaoh/scenario/scenario_init_custom.h"
+
+/* The native dialog opener 0x004264D0 receives the accept callback itself;
+ * the values are those native callback addresses. */
 enum PharaohEditorDialogAction {
-    PHARAOH_EDITOR_DIALOG_ACKNOWLEDGE,
-    PHARAOH_EDITOR_DIALOG_CONFIRM_CITY_PAYMENT
+    PHARAOH_EDITOR_DIALOG_ACKNOWLEDGE = 0x0051F780,
+    PHARAOH_EDITOR_DIALOG_CONFIRM_CITY_PAYMENT = 0x004022D0
 };
 
 typedef struct PharaohSelectionPopupRequest {
@@ -37,26 +41,26 @@ typedef struct PharaohEditorEmpireCity {
 #pragma pack(pop)
 
 typedef struct PharaohEditorPopupState {
-    PharaohEditorEmpireCity *cities;
-    uint32_t selected_city;
-    uint32_t selected_player;
-    uint8_t family_exists;
-    uint32_t alternate_mode;
-    uint32_t selection_active;
-    int16_t word_choice;
-    int32_t alternate_choice;
-    int32_t category_choice;
-    uint32_t popup_result;
-    uint8_t redraw_requested;
-    int32_t (*get_player_funds)(void *user_data, int32_t player);
-    uint8_t (*route_is_active)(void *user_data, int32_t route);
-    void (*apply_finance)(void *user_data, int32_t player, int32_t amount);
-    void (*refresh_finance)(void *user_data);
-    void (*refresh_city)(void *user_data);
+    PharaohEditorEmpireCity *cities; /* 0x0077DE04 */
+    uint32_t selected_city; /* 0x00784F18 */
+    uint32_t selected_player; /* 0x00EAAC28 */
+    uint8_t family_exists; /* 0x00D3B439 */
+    uint32_t alternate_mode; /* 0x00605A54 */
+    uint32_t selection_active; /* 0x00605A58 */
+    int16_t word_choice; /* 0x00784B62 */
+    int32_t alternate_choice; /* 0x00784F08 */
+    int32_t category_choice; /* 0x00784F0C */
+    uint32_t popup_result; /* 0x0070570C */
+    uint8_t redraw_requested; /* 0x00E38DCA */
+    const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const uint8_t *route_kinds;    /* 0x007770F0, BYTE per 0x144-byte route */
+    void (*apply_finance)(void *user_data, int32_t player, int32_t amount); /* 0x004E9680 */
+    void (*refresh_finance)(void *user_data); /* 0x00404350 */
+    void (*refresh_city)(void *user_data); /* 0x004051A0 */
     void (*show_dialog)(void *user_data, int32_t message,
-        enum PharaohEditorDialogAction action, int32_t style);
+        enum PharaohEditorDialogAction action, int32_t style); /* 0x004264D0 */
     void (*open_selection)(void *user_data,
-        const PharaohSelectionPopupRequest *request);
+        PharaohSelectionPopupRequest request); /* 0x00403C00 */
     void *user_data;
 } PharaohEditorPopupState;
 

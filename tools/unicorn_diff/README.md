@@ -46,6 +46,8 @@ comment (`int32_t screen_width; /* 0x00E38DB0 */`) is loaded from that global
 at call time, after the case state is written, as the native reads it.
 A scalar array member (`char extension[4]; /* 0x00E38AEC */`, at most 128
 elements) is loaded and stored back element by element.
+A callback that takes a struct by value records its member DWORDs as the
+native's run of cdecl arguments.
 Further spec keys: `fields` (field name -> native address, e.g. the current
 player's cell with `memory` presetting 0x00EAAC28 to 0), `memory` (DWORDs
 written before both runs, e.g. a receiver's vtable), `scratch` (context

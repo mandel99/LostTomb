@@ -20,7 +20,7 @@ typedef struct PharaohEditorModalState {
         int32_t width, uint8_t *target8, int16_t *target16, int32_t *target32,
         int32_t mode); /* 0x00403790 */
     void (*open_selection)(void *user_data,
-        const PharaohSelectionPopupRequest *request); /* 0x00403C00 */
+        PharaohSelectionPopupRequest request); /* 0x00403C00 */
     void (*refresh_486e70)(void *user_data); /* 0x00486E70 */
     void (*refresh_4dea50)(void *user_data); /* 0x004DEA50 */
     void *user_data;

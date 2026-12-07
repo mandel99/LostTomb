@@ -28,21 +28,20 @@ void pharaoh_editor_request_city_payment(PharaohEditorPopupState *state)
     const PharaohEditorEmpireCity *city =
         &state->cities[state->selected_city];
     if (city->state >= 50u) return;
-    if (state->get_player_funds(state->user_data,
-            (int32_t)state->selected_player) <= -5000) {
+    if (state->players[state->selected_player].treasury <= -5000) {
         state->show_dialog(state->user_data, 0x77,
             PHARAOH_EDITOR_DIALOG_ACKNOWLEDGE, 0);
         return;
     }
     state->show_dialog(state->user_data,
-        state->route_is_active(state->user_data, city->route_id) == 1u ? 2 : 4,
+        state->route_kinds[(size_t)city->route_id * 0x144u] == 1u ? 2 : 4,
         PHARAOH_EDITOR_DIALOG_CONFIRM_CITY_PAYMENT, 2);
 }
 
 static void open_selection(PharaohEditorPopupState *state,
     const PharaohSelectionPopupRequest *request)
 {
-    state->open_selection(state->user_data, request);
+    state->open_selection(state->user_data, *request);
     state->redraw_requested = 1;
 }
 

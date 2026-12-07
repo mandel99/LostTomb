@@ -31,7 +31,7 @@ void pharaoh_editor_open_word_selection(PharaohEditorModalState *state)
         20, 40, 12, 37, 0, NULL, &state->word_choice, NULL,
         0, 2, 0, 0, 0, -1, 0
     };
-    state->open_selection(state->user_data, &request);
+    state->open_selection(state->user_data, request);
     state->redraw_requested = 1;
 }
 

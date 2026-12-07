@@ -296,6 +296,13 @@ class Generator:
                 continue
             if re.search(r'\b(float|double)\b', p) and '*' not in p:
                 self.unbound.append(where + ' (floating argument)')
+            sbody = self.h.structs.get(type_of(p).replace('const ', '').strip())
+            if sbody and '*' not in type_of(p):
+                # A struct passed by value is the native's run of cdecl
+                # DWORD arguments: pass each member DWORD in stack order.
+                words = len([d for d in sbody[0].split(';') if d.strip()])
+                args.extend('((const uint32_t *)&%s)[%d]' % (name, k) for k in range(words))
+                continue
             args.append('(uint32_t)(uintptr_t)(%s)' % name)
         ret = ret.strip()
         fn = 'lt_t%d' % Generator.fn_counter

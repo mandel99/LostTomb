@@ -3016,20 +3016,6 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
 /* Open trade route (0x00409490 asks, 0x004022D0 pays) over the shared C of
    game/editor/popup_actions.c; its city view starts 4 bytes into each 0x6A
    record of 0x0077DE00 (route +4, open +5, cost +0x4E). */
-static int32_t world_player_funds(void *d,int32_t player) /* player +0x0C */
-{
-    PharaohWindowsAdvisors *const a=d;
-    const uint8_t *const players=(const uint8_t *)(const void *)
-        pharaoh_mission_scene_storage(a->scene)->view.players;
-    int32_t funds;
-    memcpy(&funds,players+(size_t)player*0x49d8u+0x0C,sizeof funds);
-    return funds;
-}
-static uint8_t world_route_is_land(void *d,int32_t route) /* route kind 0x007770F0 == 1 */
-{
-    PharaohWindowsAdvisors *const a=d;
-    return a->world_map.routes[route].kind==1;
-}
 static void world_pay_route(void *d,int32_t player,int32_t amount) /* 0x004E9680 */
 {
     PharaohWindowsAdvisors *const a=d;
@@ -3059,13 +3045,16 @@ static void world_payment_dialog(void *d,int32_t message,enum PharaohEditorDialo
 static PharaohEditorPopupState world_payment_state(PharaohWindowsAdvisors *a)
 {
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    const uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,50u*0x144u);
     return (PharaohEditorPopupState){
         .cities=(PharaohEditorEmpireCity *)(void *)((uint8_t *)(void *)saved->view.empire_cities+4),
         .selected_city=(uint32_t)*a->world_selected_city_cell,
         .selected_player=(uint32_t)*saved->view.current_player,
         .family_exists=a->popup.popup_flag, /* D3B439 */
         .popup_result=a->popup.previous_window, /* 70570C */
-        .get_player_funds=world_player_funds,.route_is_active=world_route_is_land,
+        .players=saved->view.players,
+        .route_kinds=routes!=NULL?routes+0x140:NULL, /* 7770F0 */
         .apply_finance=world_pay_route,.refresh_finance=world_build_menu,
         .refresh_city=world_build_buttons,.show_dialog=world_payment_dialog,.user_data=a};
 }
@@ -3073,6 +3062,7 @@ static void world_open_route_action(void *d) /* 0x00409490 */
 {
     PharaohWindowsAdvisors *const a=d;
     PharaohEditorPopupState s=world_payment_state(a);
+    if(s.route_kinds==NULL) return;
     pharaoh_editor_request_city_payment(&s);
 }
 /* 0x004022D0: on accept pay the cost, open the city and continue to window 0x26. */

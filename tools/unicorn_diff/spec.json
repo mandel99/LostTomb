@@ -1173,5 +1173,6 @@
   "0x004EB800": {"limit": 20000000, "ranges": {"kind_count": [-1, 8], "remaining_rings": [0, 12]}},
   "0x00426450": {"params": {"cursor_x": "=*(volatile int32_t *)(uintptr_t)0x00E38E34u", "cursor_y": "=*(volatile int32_t *)(uintptr_t)0x00E38E30u"}, "memory": {"0x00E38E34": [0, 100], "0x00E38E30": [0, 100]}, "ranges": {"origin_x": [0, 50], "origin_y": [0, 50], "count": [0, 5]}},
   "0x0041CFD0": {"bind": ["PharaohTreasureChestState"], "fields": {"treasury": "0x00EA187C", "auxiliary_value": "0x00EA5D10"}, "memory": {"0x00EAAC28": "0x00000000", "0x00EA187C": [14000, 16000]}},
-  "0x0046FC80": {"limit": 200000000, "params": {"random_values": "0x00ACF85C"}, "bind": ["PharaohMapRandomState"], "memory": {"0x00D3B1C4": [0, 99], "0x00D3B384": [0, 2147483647], "0x00D3B380": [0, 2147483647]}}
+  "0x0046FC80": {"limit": 200000000, "params": {"random_values": "0x00ACF85C"}, "bind": ["PharaohMapRandomState"], "memory": {"0x00D3B1C4": [0, 99], "0x00D3B384": [0, 2147483647], "0x00D3B380": [0, 2147483647]}},
+  "0x00409490": {"memory": {"0x00784F18": [0, 39], "0x00EAAC28": "0x00000000", "0x00EA187C": [-5003, -4997]}}
 }
