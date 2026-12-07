@@ -819,7 +819,24 @@ def prepare(args):
                     # The float's bits pass unchanged, as on the native stack.
                     call_args.append('*(const float *)(const void *)&a[%d]' % idx)
                 else:
-                    call_args.append('(%s)(uintptr_t)a[%d]' % (t, idx))
+                    expr = '(%s)(uintptr_t)a[%d]' % (t, idx)
+                    # spec "raw_callbacks": {"field": "0xNATIVE"} stores a trap in a
+                    # callback member of a "raw" work area before the call; "memory"
+                    # gives the native copy the native address (PK explode write).
+                    rcb = SPEC.get('0x%08X' % addr, {}).get('raw_callbacks', {})
+                    if bt in SPEC.get('0x%08X' % addr, {}).get('raw', []) and rcb:
+                        sets = []
+                        for fld, na in rcb.items():
+                            fm = re.search(r'(\w+)\s+%s\s*;' % re.escape(fld), headers.structs[bt][0])
+                            ft = headers.fn_types.get(fm.group(1)) if fm else None
+                            if not ft:
+                                g.unbound.append('raw callback ' + fld)
+                                continue
+                            fn = g.trap(ft[0], ft[1], int(na, 16), 'raw member ' + fld)
+                            aliases.append('(const void *)%s, (const void *)(uintptr_t)0x%08X' % (fn, int(na, 16)))
+                            sets.append('(%s)->%s = %s' % (expr, fld, fn))
+                        expr = '(%s)' % ', '.join(sets + [expr])
+                    call_args.append(expr)
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
         # A PharaohPercentageScaleStatus return models the native idiv fault
