@@ -5,8 +5,8 @@
 
 typedef struct PharaohBuildingAnimationContext {
  PharaohImageDrawContext *draw;
- const PharaohSpriteGroupRecord *groups;
- const PharaohWalkerQueryRecord *walkers;
+ const PharaohSpriteGroupRecord *groups; /* 0x00F55BB0 */
+ const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PharaohBuildingAnimationContext;
 
 int32_t pharaoh_building_draw_sprite_at_offset(const PharaohBuildingAnimationContext *c,int32_t image,int32_t x,int32_t y,int32_t dx,int32_t dy);
