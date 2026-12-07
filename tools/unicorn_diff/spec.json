@@ -1,4 +1,8 @@
 {
+  "0x0046B0E0": {"params": {"storage": "0x007900B8"}},
+  "0x0047A1C0": {"params": {"countdown": "=*(volatile int32_t *)(uintptr_t)0x0078D7B0u", "sweep_start": "=*(volatile int32_t *)(uintptr_t)0x0078D7ACu"}},
+  "0x0047B920": {"params": {"terrain": "0x00AF598C", "height_values": "0x00AC2D4C", "last_tile": "=*(volatile int32_t *)(uintptr_t)0x00BC9768u"}},
+  "0x00487D00": {"params": {"map_grid_start": "=*(volatile int32_t *)(uintptr_t)0x00BCA2D8u", "result_x": "0x00D3B4E4", "result_y": "0x00D3B4E0"}},
   "0x0046A230": {"params": {"highest_id_ever": "0x0078D78C", "extra_sequence": "0x0078D7B4"}},
   "0x0046A2E0": {"params": {"repair_queue": "0x009783C0"}},
   "0x0046F190": {"params": {"highest_id": "=*(volatile int32_t *)(uintptr_t)0x0078D790u"}},
