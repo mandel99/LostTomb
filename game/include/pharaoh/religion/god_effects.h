@@ -224,64 +224,79 @@ _Static_assert(sizeof(PharaohGodFormation) == 0x90 &&
     "native PharaohGodFormation layout");
 
 typedef struct PharaohGodEffectContext {
-    PharaohGodEffectBuilding *buildings;
-    const int32_t *highest_building_id;
-    PharaohGodEffectWalker *walkers;          /* same storage as walker_create->walkers */
+    PharaohGodEffectBuilding *buildings; /* 0x007999D8 */
+    const int32_t *highest_building_id; /* 0x0078D790 */
+    /* The same storage as walker_create->walkers. */
+    PharaohGodEffectWalker *walkers; /* 0x00BCD5F8 */
     PharaohGodEffectCity *cities;
-    const uint32_t *current_player;
-    PharaohMigrationContext *migration;       /* census change 0x004E90F0 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
+    /* The census change of native 0x004E90F0. */
+    PharaohMigrationContext *migration;
     const PharaohTutorialCompletionContext *tutorial;
     PharaohWalkerCreateContext *walker_create;
     const PharaohRandomGeneratorContext *random;
     const PharaohRoadAccessMap *road_map;
     const PharaohMapRingActorSearch *ring_search;
-    const int32_t *map_width, *map_height;    /* 0x00BCA2D0/0x00BCA2D4 */
+    const int32_t *map_width; /* 0x00BCA2D0 */
+    const int32_t *map_height; /* 0x00BCA2D4 */
     void (*debug_output)(void *user_data, const char *text); /* OutputDebugStringA */
     void *debug_user_data;
     /* Pyramid queries. */
-    const uint8_t *pyramid_scenario;          /* 0x00E38EC3 */
+    const uint8_t *pyramid_scenario; /* 0x00E38EC3 */
     PharaohPyramidSummaryContext *pyramid_summary;
     uint32_t pyramid_style;
-    const int32_t *regular_part_counts, *style_five_part_counts;
-    int32_t *frontier_parts, *frontier_count; /* 0x00EAAF58 count */
+    const int32_t *regular_part_counts;
+    const int32_t *style_five_part_counts;
+    int32_t *frontier_parts;
+    int32_t *frontier_count; /* 0x00EAAF58 */
     const int32_t *complex_temple_by_variant;
-    const int32_t *variant_entry_offsets;     /* 0x005F5D08 */
-    const int32_t *grid_start;                /* 0x00BCA2D8 */
+    const int32_t *variant_entry_offsets; /* 0x005F5D08 */
+    const int32_t *grid_start; /* 0x00BCA2D8 */
     PharaohMapSurfaceContext *surface;
-    const int32_t *segment_blocked;           /* 0x00EAAE90 */
-    /* Curses and plagues (0x004C47A0 subtree). */
-    PharaohLifecycleContext *lifecycle;       /* destroy-by-fire, sound, routing, message flag */
-    PharaohGodFormation *formations;          /* 0x00BCB9C8 */
+    const int32_t *segment_blocked; /* 0x00EAAE90 */
+    /* Curses and plagues (the native 0x004C47A0 subtree). The lifecycle
+       owns destroy-by-fire, sound, routing and the message flag. */
+    PharaohLifecycleContext *lifecycle;
+    PharaohGodFormation *formations; /* 0x00BCB9C8 */
     PharaohCrtRandom *crt_random; /* 0x00604950 */
-    const int32_t *building_count_total;      /* buildingCountTotal */
-    const int32_t *industry_active_count;     /* 0x0078D64C */
+    const int32_t *building_count_total;
+    const int32_t *industry_active_count; /* 0x0078D64C */
     const PharaohCityUndoStorageContext *storage_deliver;
-    const uint8_t *storage_slots;             /* 0x007900C0, stride 0xC4; WORD capacity at +0x2C+2*resource */
+    /* Stride 0xC4; the WORD capacity is at +0x2C + 2 * resource. */
+    const uint8_t *storage_slots; /* 0x007900C0 */
     PharaohDigitalSoundDeviceState *sound_device;
     const PharaohDigitalSoundStreamCloseOperations *sound_stream_operations;
-    int32_t *ambient_override;                /* 0x00F55B94 */
-    int32_t *hail_ticks;                      /* 0x0078D7A0 */
-    int32_t *frog_plague_scratch;             /* 0x0078D7A8 */
+    int32_t *ambient_override; /* 0x00F55B94 */
+    int32_t *hail_ticks; /* 0x0078D7A0 */
+    int32_t *frog_plague_scratch; /* 0x0078D7A8 */
     uint8_t *noncitizen_routing;
     const int32_t *map_origin;
-    int32_t *plague_house, *plague_active;    /* 0x0070E12C/0x0070E138 */
-    uint32_t *tile_images;                    /* mapImageGrid */
-    const uint32_t *pile_image_first, *extended_pile_image_first, *empty_pile_image; /* 0x00F566BC/0x00F57204/0x00F566B4 */
-    /* Dispatcher 0x004C47A0, festivals 0x004EA000/0x00461950/0x00461B20. */
-    const PharaohCityMessagePublishContext *messages; /* 0x004E0CF0 */
-    uint32_t *event54_popup;                  /* 0x00E950DC */
-    const int16_t *gods_enabled;              /* 0x007848E2, 5 WORDs */
-    int32_t *flood_quality;                   /* 0x00D3837C (0x00D38360 + 0x1C, 0x004BD5E0 target) */
-    int32_t *locust_countdown;                /* 0x0078D79C */
-    PharaohWorkshopInputState *workshop_state; /* 0x004C3AC0 */
-    PharaohBastBlessingState *bast;           /* 0x004C42B0 */
-    PharaohWalkerTileChainContext *tile_chain; /* 0x004B5420 */
-    PharaohRoadAccessContext *road_access;    /* 0x00480180, result_x/result_y */
-    const int32_t *active_building_counts;    /* 0x0070573C, by type */
-    const int32_t *celebrant_percent;         /* 0x005DA544, 4 DWORDs */
-    const int32_t (*celebrant_types)[12];     /* 0x005DA554, 4 zero-terminated lists */
-    int32_t *celebrant_counters;              /* 0x00D0569C..0x00D056E0 DWORDs */
-    int32_t *pyramid_hurry_flag, *pyramid_hurry_parts; /* 0x00EAAF5C/0x0078D7A4 */
+    int32_t *plague_house; /* 0x0070E12C */
+    int32_t *plague_active; /* 0x0070E138 */
+    uint32_t *tile_images;
+    const uint32_t *pile_image_first; /* 0x00F566BC */
+    const uint32_t *extended_pile_image_first; /* 0x00F57204 */
+    const uint32_t *empty_pile_image; /* 0x00F566B4 */
+    /* Dispatcher 0x004C47A0 and festivals 0x004EA000/0x00461950/0x00461B20.
+       The messages are those of the native publisher 0x004E0CF0. */
+    const PharaohCityMessagePublishContext *messages;
+    uint32_t *event54_popup; /* 0x00E950DC */
+    const int16_t *gods_enabled; /* 0x007848E2, 5 WORDs */
+    /* 0x00D38360 + 0x1C, the target of native 0x004BD5E0. */
+    int32_t *flood_quality; /* 0x00D3837C */
+    int32_t *locust_countdown; /* 0x0078D79C */
+    /* The states of native 0x004C3AC0, 0x004C42B0, 0x004B5420 and
+       0x00480180 (result_x/result_y). */
+    PharaohWorkshopInputState *workshop_state;
+    PharaohBastBlessingState *bast;
+    PharaohWalkerTileChainContext *tile_chain;
+    PharaohRoadAccessContext *road_access;
+    const int32_t *active_building_counts; /* 0x0070573C, by type */
+    const int32_t *celebrant_percent; /* 0x005DA544, 4 DWORDs */
+    const int32_t (*celebrant_types)[12]; /* 0x005DA554, 4 zero-terminated lists */
+    int32_t *celebrant_counters; /* 0x00D0569C..0x00D056E0 DWORDs */
+    int32_t *pyramid_hurry_flag; /* 0x00EAAF5C */
+    int32_t *pyramid_hurry_parts; /* 0x0078D7A4 */
 } PharaohGodEffectContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */
