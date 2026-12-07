@@ -12,14 +12,15 @@ enum {
 };
 
 typedef struct PharaohPlayerSelectionState {
-    PharaohFileList *profiles;
+    PharaohFileList *profiles; /* 0x00EADFA8, count 0x00EADFB0 */
     /* 0x00E38E74, the settings record 0x00E38E58 + 0x1C that 0x005169C0
        and 0x00516A20 append to their save paths. The owner binds this to
        that one cell; this state keeps no copy of its own. */
     char *player_name;
     int32_t selected_profile;
-    int32_t first_visible_profile;
+    int32_t first_visible_profile; /* 0x00EADFC8 */
     int32_t selected_name_choice;
+    uint8_t *redraw; /* 0x00E38DCA */
 } PharaohPlayerSelectionState;
 
 typedef struct PharaohPlayerSelectionDrawOperations {
@@ -58,7 +59,8 @@ int32_t pharaoh_player_selection_image_button_count(void);
 /* Stateful selection helpers; native 0x00516890 scrolls the profile list. */
 int32_t pharaoh_player_selection_select_visible(
     PharaohPlayerSelectionState *state, int32_t visible_row);
-int32_t pharaoh_player_selection_scroll(
+/* direction is 0x00D3B198: 0 up, 1 down. */
+void pharaoh_player_selection_scroll(
     PharaohPlayerSelectionState *state, int32_t direction);
 int32_t pharaoh_player_selection_drag_scrollbar(
     PharaohPlayerSelectionState *state, int32_t mouse_y, int32_t origin_y);

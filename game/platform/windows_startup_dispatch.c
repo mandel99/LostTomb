@@ -1112,6 +1112,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
        name, so this state holds no second copy. */
     dispatch->player_selection.player_name = dispatch->host->settings.player_name;
     dispatch->player_selection.selected_profile = 0;
+    dispatch->player_selection.redraw = &dispatch->host->graphics.redraw_requested;
     pharaoh_file_list_initialize(&dispatch->custom_map_files);
     dispatch->custom_map_selection.files = &dispatch->custom_map_files;
     dispatch->custom_map_selection.selected_file = 0;
@@ -1948,18 +1949,14 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 dispatch->input.mouse_x < origin_x + 498 &&
                 dispatch->input.mouse_y >= origin_y + 120 &&
                 dispatch->input.mouse_y < origin_y + 154) {
-                if (pharaoh_player_selection_scroll(
-                        &dispatch->player_selection, 0) != 0) {
-                    dispatch->host->graphics.redraw_requested = 1;
-                }
+                pharaoh_player_selection_scroll(
+                    &dispatch->player_selection, 0);
             } else if (dispatch->input.mouse_x >= origin_x + 464 &&
                 dispatch->input.mouse_x < origin_x + 498 &&
                 dispatch->input.mouse_y >= origin_y + 300 &&
                 dispatch->input.mouse_y < origin_y + 334) {
-                if (pharaoh_player_selection_scroll(
-                        &dispatch->player_selection, 1) != 0) {
-                    dispatch->host->graphics.redraw_requested = 1;
-                }
+                pharaoh_player_selection_scroll(
+                    &dispatch->player_selection, 1);
             } else if (focused >= 1 && focused <= 12) {
                 load_clicked_player_profile(dispatch, focused - 1);
             } else if (focused == 13) {

@@ -119,21 +119,23 @@ int32_t pharaoh_player_selection_select_visible(
     return 1;
 }
 
-int32_t pharaoh_player_selection_scroll(
+/* Complete C translation of Pharaoh.exe 0x00516890. The native requests
+   the full redraw for any direction other than 0 and 1 as well. */
+void pharaoh_player_selection_scroll(
     PharaohPlayerSelectionState *state, int32_t direction)
 {
     const int32_t count = state->profiles->count;
-    const int32_t previous = state->first_visible_profile;
 
-    if (count > PHARAOH_PLAYER_SELECTION_VISIBLE_ROWS) {
-        if (direction == 0 && previous > 0) {
-            state->first_visible_profile = previous - 1;
-        } else if (direction == 1 &&
-                previous + PHARAOH_PLAYER_SELECTION_VISIBLE_ROWS < count) {
-            state->first_visible_profile = previous + 1;
-        }
+    if (count <= PHARAOH_PLAYER_SELECTION_VISIBLE_ROWS) return;
+    if (direction == 0) {
+        if (state->first_visible_profile <= 0) return;
+        --state->first_visible_profile;
+    } else if (direction == 1) {
+        if (state->first_visible_profile +
+                PHARAOH_PLAYER_SELECTION_VISIBLE_ROWS >= count) return;
+        ++state->first_visible_profile;
     }
-    return state->first_visible_profile != previous;
+    *state->redraw = 2;
 }
 
 int32_t pharaoh_player_selection_drag_scrollbar(
