@@ -567,9 +567,15 @@ class Generator:
                     # A scalar array the native keeps at a global: every
                     # element is its own call-time load and changed store.
                     size = 1 if re.search(r'8_t|char|bool', btype) else (2 if re.search(r'16_t|short', btype) else 4)
-                    for i in range(count):
-                        self._pending.append(('%s[%d]' % (field, i), btype, addrs[k] + i * size))
-                    k += 1
+                    if len(addrs) - k >= count:
+                        # one address per element (scattered globals)
+                        for i in range(count):
+                            self._pending.append(('%s[%d]' % (field, i), btype, addrs[k + i]))
+                        k += count
+                    else:
+                        for i in range(count):
+                            self._pending.append(('%s[%d]' % (field, i), btype, addrs[k] + i * size))
+                        k += 1
                 elif field in self.scratch:
                     inits.append('.%s = 0' % field)
                 elif self.scratch_unbound:

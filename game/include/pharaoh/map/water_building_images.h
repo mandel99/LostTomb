@@ -11,18 +11,18 @@ typedef struct PharaohMapSquareCell {
 } PharaohMapSquareCell;
 
 typedef struct PharaohBuildingFootprintMap {
-    uint32_t *terrain;
-    int16_t *building_ids;
-    uint8_t *property_flags;
-    uint32_t *image_ids;
-    uint8_t *tile_states;
-    int32_t origin;
-    int32_t width;
-    int32_t height;
-    int32_t view_orientation;
-    int32_t *placement_error;
-    int32_t *cursor_offset;
-    const PharaohMapSquareCell (*square_cells)[6];
+    uint32_t *terrain; /* 0x00AF598C */
+    int16_t *building_ids; /* 0x00B4E6FC */
+    uint8_t *property_flags; /* 0x00B285CC */
+    uint32_t *image_ids; /* 0x00B7482C */
+    uint8_t *tile_states; /* 0x00B67D1C */
+    int32_t origin; /* 0x00BCA2D8 */
+    int32_t width; /* 0x00BCA2D0 */
+    int32_t height; /* 0x00BCA2D4 */
+    int32_t view_orientation; /* 0x00E94E04 */
+    int32_t *placement_error; /* 0x00BC9734 */
+    int32_t *cursor_offset; /* 0x00BC9768 */
+    const PharaohMapSquareCell (*square_cells)[6]; /* 0x005CC8C0 */
 } PharaohBuildingFootprintMap;
 
 void pharaoh_map_building_tiles_add_water_size2(
