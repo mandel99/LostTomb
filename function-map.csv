@@ -1092,8 +1092,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004595A0,pharaoh_city_labor_rebuild_building_shares,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,skipped,6/30,2026-12-07,scratch-unbound 17; DIFF with scratch: fault native=Invalid memory read at 0x004595AC addr 0x01C7CC48 c=None
 0x00459670,pharaoh_city_labor_assign_buildings,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,skipped,,2026-12-05,unbound: PharaohCityLaborContext.PharaohLaborCategory *categories (pointer categories w...
 0x004599A0,pharaoh_house_service_decay_tax_collector,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,39/39 (21 both fault),2026-12-06,
-0x004599D0,pharaoh_city_taxes_collect_month,game/city/taxes.c,game/include/pharaoh/city/taxes.h,translated,,skipped,,2026-12-05,unbound: PharaohCityTaxContext.PharaohTaxWeightedBand *weighted (pointer weighted witho...
-0x00459D20,pharaoh_city_taxes_estimate,game/city/taxes.c,game/include/pharaoh/city/taxes.h,translated,,skipped,0/29 (1 both fault),2026-12-07,scratch-unbound 11; DIFF with scratch: fault native=Invalid memory write at 0x00459D33 addr 0x0211A4C4 c=None
+0x004599D0,pharaoh_city_taxes_collect_month,game/city/taxes.c,game/include/pharaoh/city/taxes.h,translated,,equal,40/40,2026-12-07,
+0x00459D20,pharaoh_city_taxes_estimate,game/city/taxes.c,game/include/pharaoh/city/taxes.h,translated,,equal,40/40,2026-12-07,
 0x00459E50,pharaoh_finance_handle_year_change,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,translated,,equal,37/37 (23 both fault),2026-12-07,
 0x00459EC0,pharaoh_building_is_mansion,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x00459EF0,pharaoh_building_stores_treasury_funds,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-05,
@@ -1111,7 +1111,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0045A530,pharaoh_finance_rollover_salary,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,translated,,equal,60/60,2026-12-07,
 0x0045A560,pharaoh_finance_rollover_sundries,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,translated,,equal,60/60,2026-12-07,
 0x0045A5A0,pharaoh_finance_rollover_requests_festivals,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,translated,,equal,60/60,2026-12-07,
-0x0045A5D0,pharaoh_finance_pay_tribute,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,complete-C,strict Release build; native field offsets checked against pinned Ghidra pseudocode; na...,skipped,0/30,2026-12-07,"scratch-unbound 17; DIFF with scratch: mem 19 bytes, first 0x00EA4514 native=02 c=00; 00EA4514:02/00 00EA45..."
+0x0045A5D0,pharaoh_finance_pay_tribute,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,complete-C,strict Release build; native field offsets checked against pinned Ghidra pseudocode; na...,equal,60/60,2026-12-07,
 0x0045A7B0,pharaoh_city_finance_calculate_tribute,game/city/advisor_finance.c,game/include/pharaoh/city/advisor_finance.h,translated,,equal,60/60,2026-12-06,
 0x0045A8C0,pharaoh_city_finance_estimate_wages,game/city/advisor_finance.c,game/include/pharaoh/city/advisor_finance.h,translated,,equal,60/60,2026-12-06,
 0x0045A930,pharaoh_city_finance_estimate_interest,game/city/advisor_finance.c,game/include/pharaoh/city/advisor_finance.h,translated,,equal,60/60,2026-12-06,

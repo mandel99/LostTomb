@@ -69,23 +69,25 @@ typedef struct PharaohFinanceTaxYear {
 } PharaohFinanceTaxYear;
 
 typedef struct PharaohFinanceTributeState {
-    int32_t treasury;
-    int32_t population;
-    uint32_t carried_income_previous;
-    uint32_t carried_income_current;
-    uint32_t secondary_income_previous;
-    uint32_t secondary_income_current;
-    uint32_t income_components[2];
-    uint32_t expense_components[5];
-    uint32_t scenario_rank;
-    uint32_t tribute_due;
-    uint32_t tribute_unpaid;
-    uint32_t tribute_unpaid_years;
-    uint32_t provisional_tribute;     /* +0x44E0, 0x0045A7B0 scratch/result */
-    int32_t net_current_year;
-    int32_t closing_treasury;
-    uint32_t closing_income;
-    uint32_t closing_expense;
+    /* A copy of the current player's cells; the addresses are player 0's,
+       each player record is 0x49D8 bytes further. */
+    int32_t treasury;                   /* 0x00EA187C */
+    int32_t population;                 /* 0x00EA1894 */
+    uint32_t carried_income_previous;   /* 0x00EA5CC4 */
+    uint32_t carried_income_current;    /* 0x00EA5CC8 */
+    uint32_t secondary_income_previous; /* 0x00EA601C */
+    uint32_t secondary_income_current;  /* 0x00EA6020 */
+    uint32_t income_components[2];      /* 0x00EA44C0, 0x00EA44D8 */
+    uint32_t expense_components[5];     /* 0x00EA4500, 0x00EA44E8, 0x00EA44F8, 0x00EA448C, 0x00EA44E0 */
+    uint32_t scenario_rank;             /* 0x00EA5CBC */
+    uint32_t tribute_due;               /* 0x00EA5D54 */
+    uint32_t tribute_unpaid;            /* 0x00EA5D58 */
+    uint32_t tribute_unpaid_years;      /* 0x00EA5D5C */
+    uint32_t provisional_tribute;       /* 0x00EA5D50, 0x0045A7B0 scratch/result */
+    int32_t net_current_year;           /* 0x00EA4528 */
+    int32_t closing_treasury;           /* 0x00EA452C */
+    uint32_t closing_income;            /* 0x00EA4514 */
+    uint32_t closing_expense;           /* 0x00EA451C */
 } PharaohFinanceTributeState;
 
 /* Original addresses 0x0045A2E0 and 0x0045A3F0. */

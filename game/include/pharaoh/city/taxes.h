@@ -14,19 +14,24 @@ typedef struct PharaohTaxWeightedBand {
 
 typedef struct PharaohCityTaxContext {
     PharaohBuildingTypeRecord *buildings;
-    const int32_t *highest_building_id; /* 78D790 */
-    const PharaohHouseTaxMetric *metrics; /* strided field70CE18,88 bytes */
-    const int32_t *tax_rate; /* EA1878 */
-    const uint32_t *difficulty,*month; /* E39080/78D7C0, full DWORDs */
-    const int32_t *difficulty_scales; /* 5D1974 */
+    const int32_t *highest_building_id; /* 0x0078D790 */
+    const PharaohHouseTaxMetric *metrics; /* 0x0070CE18, strided field, 88 bytes */
+    const int32_t *tax_rate; /* player + 0x0008 */
+    const uint32_t *difficulty; /* 0x00E39080, full DWORD */
+    const uint32_t *month;      /* 0x0078D7C0, full DWORD */
+    const int32_t *difficulty_scales; /* 0x005D1974 */
     /* All city fields below belong to the actual current player; native
        per-player stride49D8. Percentage children do not change that player. */
-    uint32_t *population_collected,*population_uncollected; /* 2 each,EA4490/98 */
-    PharaohTaxWeightedBand *weighted; /* 2 rows atEA44C4 */
-    uint32_t *tier_population; /* 20 DWORDs atEA3EFC */
-    uint32_t *year_collected,*year_uncollected; /* 2 each,EA44AC/B4 */
-    uint32_t *coverage; /* 3 DWORDs atEA44A0 */
-    uint32_t *treasury,*taxes_this_year,*forecast; /* EA187C/EA44BC/EA5E5C */
+    uint32_t *population_collected;   /* player + 0x2C20, 2 DWORDs */
+    uint32_t *population_uncollected; /* player + 0x2C28, 2 DWORDs */
+    PharaohTaxWeightedBand *weighted; /* player + 0x2C54, 2 rows */
+    uint32_t *tier_population; /* player + 0x268C, 20 DWORDs */
+    uint32_t *year_collected;   /* player + 0x2C3C, 2 DWORDs */
+    uint32_t *year_uncollected; /* player + 0x2C44, 2 DWORDs */
+    uint32_t *coverage; /* player + 0x2C30, 3 DWORDs */
+    uint32_t *treasury;        /* player + 0x000C */
+    uint32_t *taxes_this_year; /* player + 0x2C4C */
+    uint32_t *forecast;        /* player + 0x45EC */
 } PharaohCityTaxContext;
 
 /* Complete004599D0 and00459D20. Inputs bind actual shared native fields.
