@@ -9,28 +9,23 @@ typedef struct PharaohSoundNameEntry {
     uint32_t owns_buffer;
 } PharaohSoundNameEntry;
 
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable: 4200) /* C flexible-array member */
-#endif
-typedef struct PharaohSoundNameArray {
-    int32_t allocation_count;
-    PharaohSoundNameEntry entries[];
-} PharaohSoundNameArray;
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#endif
-
+/* The entries come from a native new[] block: the entry count DWORD sits
+   just before the first entry, and the table keeps the entry pointer. */
 typedef struct PharaohSoundFileTable {
     int32_t capacity;
     int32_t count;
-    PharaohSoundNameArray *storage;
+    PharaohSoundNameEntry *entries;
 } PharaohSoundFileTable;
 
 typedef struct PharaohSoundFileMemoryOperations {
     void *user_data;
-    PharaohSoundNameArray *(*allocate_array)(void *user_data, int32_t count);       /* 0x00561A1D */
-    void (*release_array)(void *user_data, PharaohSoundNameArray *array); /* 0x00560210 */
+    void *(*allocate)(void *user_data, uint32_t bytes);                    /* 0x00561A1D */
+    /* __ehvec_ctor with the entry constructor 0x00560280 and destructor
+       0x005602B0. */
+    void (*construct_entries)(void *user_data, PharaohSoundNameEntry *entries,
+        int32_t count);                                                    /* 0x00561441 */
+    PharaohSoundNameEntry *(*delete_entries)(void *user_data,
+        PharaohSoundNameEntry *entries, uint32_t flags);                   /* 0x00560210 */
     void (*release_buffer)(void *user_data, void *buffer);  /* 0x00561BDC */
     char *(*duplicate_string)(void *user_data, const char *string); /* 0x005631B0 */
 } PharaohSoundFileMemoryOperations;

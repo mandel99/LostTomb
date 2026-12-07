@@ -12,7 +12,7 @@ static uint32_t get32(const uint8_t *p) { return (uint32_t)p[0]|((uint32_t)p[1]<
 PharaohDigitalSoundDeviceState *pharaoh_digital_sound_construct_live(PharaohDigitalSoundDeviceState *s,uint32_t *live_bytes,const uint32_t defaults[26][3],PharaohDigitalSoundDeviceState **current) {
     PharaohSoundFileTable table;
     pharaoh_sound_file_table_construct(&table,live_bytes);
-    s->sound_files=(PharaohDigitalSoundFileEntry *)table.storage; s->sound_file_count=table.count; s->reserved_000=(uint32_t)table.capacity;
+    s->sound_files=(PharaohDigitalSoundFileEntry *)table.entries; s->sound_file_count=table.count; s->reserved_000=(uint32_t)table.capacity;
     s->sound_disabled=0; s->sample_handles=0; s->auxiliary_handles=0; s->samples=0; s->cache_entries=0;
     s->spatial_sample_handles=0; s->spatial_samples=0; s->spatial_cache_entries=0;
     s->sample_rate=0x5622; s->bits_per_sample_source=16; s->channels=2;

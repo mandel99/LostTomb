@@ -13,14 +13,26 @@ _Static_assert(sizeof(PharaohSoundNameEntry)==sizeof(PharaohDigitalSoundFileEntr
 _Static_assert(offsetof(PharaohSoundNameEntry,buffer)==
     offsetof(PharaohDigitalSoundFileEntry,name),"native shared filename pointer");
 
-static PharaohSoundNameArray *input_allocate_names(void *data,int32_t count)
+static void *input_allocate_names(void *data,uint32_t bytes)
+{ (void)data;return calloc(1,bytes); }
+static void input_construct_names(void *data,PharaohSoundNameEntry *entries,int32_t count)
 {
     (void)data;
-    return calloc(1,sizeof(PharaohSoundNameArray)+
-        (size_t)count*sizeof(PharaohSoundNameEntry));
+    for(int32_t i=0;i<count;++i) (void)pharaoh_sound_name_entry_construct(&entries[i]);
 }
-static void input_free_names(void *data,PharaohSoundNameArray *array)
-{ (void)data;free(array); }
+static void input_free_string(void *data,void *buffer);
+/* Vector deleting destructor (flags 3): destroy the counted entries in reverse
+   and free the new[] block that starts at the count DWORD. */
+static PharaohSoundNameEntry *input_delete_names(void *data,PharaohSoundNameEntry *entries,
+    uint32_t flags)
+{
+    uint32_t *const block=(uint32_t *)entries-1;
+    (void)data;
+    const PharaohSoundFileMemoryOperations release={.release_buffer=input_free_string};
+    for(uint32_t i=block[0];i>0;--i) pharaoh_sound_name_entry_destroy(&entries[i-1],&release);
+    if(flags&1u) free(block);
+    return (PharaohSoundNameEntry *)block;
+}
 static void input_free_string(void *data,void *buffer)
 { (void)data;free(buffer); }
 static char *input_copy_string(void *data,const char *text)
@@ -35,7 +47,8 @@ static void input_close_sound(void *data,void *file)
 { (void)data;(void)fclose(file); }
 
 static const PharaohSoundFileMemoryOperations input_file_memory={
-    NULL,input_allocate_names,input_free_names,input_free_string,input_copy_string};
+    NULL,input_allocate_names,input_construct_names,input_delete_names,input_free_string,
+    input_copy_string};
 static const PharaohSoundFileIdFileOperations input_file_operations={
     NULL,input_open_sound,input_close_sound};
 
@@ -56,8 +69,7 @@ static void input_bind_sound_files(PharaohWindowsGameInput *input,
         input->files_initialized=1;
     }
     host->sound.state.sound_file_count=input->files.count;
-    host->sound.state.sound_files=input->files.storage?
-        (PharaohDigitalSoundFileEntry *)(void *)input->files.storage->entries:NULL;
+    host->sound.state.sound_files=(PharaohDigitalSoundFileEntry *)(void *)input->files.entries;
 }
 static PharaohSoundEffectRequestState input_sound_state(
     PharaohWindowsGameInput *input,PharaohWindowsStartupHost *host)
