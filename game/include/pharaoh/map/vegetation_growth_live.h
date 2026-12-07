@@ -4,21 +4,31 @@
 #include "pharaoh/runtime/random_generator.h"
 #include <stdint.h>
 typedef struct PharaohVegetationGrowthLive {
-    const uint8_t *players; /* EA1870; 49D8 stride */
-    const int32_t *current_player; /* EAAC28 */
-    const int32_t *row_count; /* BCA2D4 */
-    const int32_t *row_tile,*row_begin,*row_end; /* BC9804, BC9F24, BC9B94 */
-    const uint32_t *terrain; /* AF598C */
-    uint8_t *growth; /* A43EAC */
-    int32_t *candidate_tiles; /* 96E6B4, 4000 entries */
-    uint8_t *water_found,*water_present,*land_found,*land_present; /* 978D98..9B */
-    const int32_t *land_base,*water_base,*land_extra,*water_extra; /* 978D88,8C,90,94 */
-    const PharaohBuildingTypeRecord *buildings; /* 7999D8 */
-    const int32_t *highest_building; /* 78D790 */
+    /* Player records 0x49D8 bytes apart. */
+    const uint8_t *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    const int32_t *row_count; /* 0x00BCA2D4 */
+    const int32_t *row_tile; /* 0x00BC9804 */
+    const int32_t *row_begin; /* 0x00BC9F24 */
+    const int32_t *row_end; /* 0x00BC9B94 */
+    const uint32_t *terrain; /* 0x00AF598C */
+    uint8_t *growth; /* 0x00A43EAC */
+    /* 4000 entries. */
+    int32_t *candidate_tiles; /* 0x0096E6B4 */
+    uint8_t *water_found; /* 0x00978D98 */
+    uint8_t *water_present; /* 0x00978D99 */
+    uint8_t *land_found; /* 0x00978D9A */
+    uint8_t *land_present; /* 0x00978D9B */
+    const int32_t *land_base; /* 0x00978D88 */
+    const int32_t *water_base; /* 0x00978D8C */
+    const int32_t *land_extra; /* 0x00978D90 */
+    const int32_t *water_extra; /* 0x00978D94 */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const int32_t *highest_building; /* 0x0078D790 */
     PharaohRandomGeneratorContext rng; /* D3B364, D3B1C8, D3B1C4 */
     void *user;
-    void (*set_image)(void *,int32_t); /* 486600 */
-    int32_t (*route)(void *,int32_t,int32_t,const int32_t *,int32_t); /* 5190A0 */
+    void (*set_image)(void *,int32_t); /* 0x00486600 */
+    int32_t (*route)(void *,int32_t,int32_t,const int32_t *,int32_t); /* 0x005190A0 */
 } PharaohVegetationGrowthLive;
 void pharaoh_map_vegetation_grow_live(const PharaohVegetationGrowthLive *); /* 004860D0 */
 #endif

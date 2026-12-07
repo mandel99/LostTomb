@@ -36,17 +36,24 @@ _Static_assert(sizeof(PharaohFoodSupplyPlayer) == 0x49d8 &&
     "native food-supply player fields");
 
 typedef struct PharaohFoodSupplyQueryContext {
-    const PharaohBuildingTypeRecord *buildings; /* 4000 native264-byte rows. */
-    const PharaohBuildingModelRecord *models; /* 705EA4, laborers DWORD+20. */
-    const PharaohFoodSupplyPlayer *players; /* EA1870, actual49D8 stride. */
-    const uint32_t *current_player; /* EAAC28, whole DWORD. */
-    const uint32_t *first_ratio_price, *second_ratio_price; /* 78D66C/78D668. */
-    const PharaohEmpireCityRecord *cities; /* 61 rows at77DE00, stride106. */
-    const PharaohEmpireTradeAmounts *trade_amounts; /* 77646C,36 DWORDs/route. */
-    const int32_t *map_origin; /* BCA2D8. */
-    uint32_t *current_tile; /* BC9768. */
-    const uint8_t *soil_values; /* A5D4CC, BYTE values. */
-    const PharaohMapTileAreaOffset (*footprints)[6]; /* 5CC8C0,8-byte rows. */
+    /* 4000 native 264-byte rows. */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    /* Laborers are the DWORD at +20. */
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4 */
+    /* Player records 0x49D8 bytes apart. */
+    const PharaohFoodSupplyPlayer *players; /* 0x00EA1870 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
+    const uint32_t *first_ratio_price; /* 0x0078D66C */
+    const uint32_t *second_ratio_price; /* 0x0078D668 */
+    /* 61 rows, 106 bytes apart. */
+    const PharaohEmpireCityRecord *cities; /* 0x0077DE00 */
+    /* 36 DWORDs per route. */
+    const PharaohEmpireTradeAmounts *trade_amounts; /* 0x0077646C */
+    const int32_t *map_origin; /* 0x00BCA2D8 */
+    uint32_t *current_tile; /* 0x00BC9768 */
+    const uint8_t *soil_values; /* 0x00A5D4CC */
+    /* 8-byte rows. */
+    const PharaohMapTileAreaOffset (*footprints)[6]; /* 0x005CC8C0 */
     PharaohOccupancyState *occupancy; /* Real terrain/object grids and offsets. */
 } PharaohFoodSupplyQueryContext;
 

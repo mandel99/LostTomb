@@ -8,7 +8,7 @@ void pharaoh_map_color_road_region(PharaohRoadNetworkContext *c,
 {
     static const int32_t delta[4] = {-228, 1, 228, -1};
     uint32_t tail = 0, steps = 1;
-    memset(c->queue, 0, sizeof(c->queue));
+    memset(c->queue, 0, PHARAOH_ROAD_QUEUE_SIZE * sizeof(*c->queue));
     c->queue_head = 0;
     for (;;) {
         uint32_t first = UINT32_MAX;

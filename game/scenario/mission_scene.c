@@ -86,6 +86,7 @@ struct PharaohMissionScene {
     PharaohCityMessageProblemState message_problem;
     PharaohSceneRouting routing;
     uint8_t routing_cells[4][SCENE_TILES],regions[SCENE_TILES],shades[SCENE_TILES];
+    uint32_t road_queue[PHARAOH_ROAD_QUEUE_SIZE];
     /* 0x00A835FC, written by the soldier-strength pass 0x004BA090 and cleared
        with the other map grids by 0x0046FA40. It is not a saved chunk. */
     uint8_t soldier_strength[SCENE_TILES];
@@ -448,7 +449,7 @@ static void configure(PharaohMissionScene *r)
     r->routing=(PharaohSceneRouting){.geometry=&r->geometry,.citizen=r->routing_cells[0],.noncitizen=r->routing_cells[1],
         .water=r->routing_cells[2],.walls=r->routing_cells[3],.cleared_building_image=&in->groups[0].first_image,
         .flood_image_base=&in->groups[528].first_image,.buildings_without_id_cleared=&r->buildings_without_id};
-    r->roads=(PharaohRoadNetworkContext){.geometry=&r->geometry,.citizen_routing=(const int8_t *)r->routing_cells[0],.regions=r->regions,.shades=r->shades};
+    r->roads=(PharaohRoadNetworkContext){.geometry=&r->geometry,.citizen_routing=(const int8_t *)r->routing_cells[0],.regions=r->regions,.shades=r->shades,.queue=r->road_queue};
     r->road_access=(PharaohRoadAccessContext){.ring_offsets=p->road_tables!=NULL?p->road_tables->ring_offsets:NULL,.ring_xy=p->road_tables!=NULL?p->road_tables->ring_xy:NULL};
     r->access=(PharaohRoadAccessMap){.routing_distance=r->route_distance,.region_color=r->regions,
         .perimeter_offsets=p->access_tables!=NULL?p->access_tables->perimeter_offsets:NULL,.coordinate_offsets=p->access_tables!=NULL?p->access_tables->coordinate_offsets:NULL,
