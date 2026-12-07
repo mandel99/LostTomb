@@ -2069,7 +2069,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D18F0,pharaoh_game_file_relayout_empire_cities,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D19E0,pharaoh_game_file_upgrade_empire_object_flags,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D1A70,pharaoh_native_player_expand_word_tables_004d1a70,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
-0x004D1AD0,pharaoh_game_file_relayout_players,game/scenario/player_relayout.c,game/include/pharaoh/scenario/player_relayout.h,translated,,DIFF,0/60,2026-12-06,"mem 10497 bytes, first 0x00EA4047 native=00 c=04; 00EA4047:00/04 00EA4049:00/e8 00EA404..."
+0x004D1AD0,pharaoh_game_file_relayout_players,game/scenario/player_relayout.c,game/include/pharaoh/scenario/player_relayout.h,translated,,equal,40/40,2026-12-07,
 0x004D2FA0,pharaoh_buildings_migrate_record_layout,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x004D3200,pharaoh_game_file_relayout_storages,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D32A0,pharaoh_game_file_upgrade_message_text_ids,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,DIFF,14/60,2026-12-06,"mem 2 bytes, first 0x00E95232 native=c7 c=00; 00E95232:c7/00 3000000A:04/67"
@@ -2086,7 +2086,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D4040,pharaoh_native_current_player_block_clear_004d4040,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,23/23 (37 both fault),2026-12-07,
 0x004D4080,pharaoh_native_building_field_clear_004d4080,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D40A0,pharaoh_native_two_words_clear_004d40a0,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
-0x004D40C0,pharaoh_saved_events_upgrade_resources,game/scenario/saved_event_upgrade.c,game/include/pharaoh/scenario/saved_event_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 20 bytes, first 0x30000800 native=02 c=00; 30000800:02/00 30000801:03/00 30000802:0..."
+0x004D40C0,pharaoh_saved_events_upgrade_resources,game/scenario/saved_event_upgrade.c,game/include/pharaoh/scenario/saved_event_upgrade.h,translated,,equal,60/60,2026-12-07,
 0x004D4180,pharaoh_game_file_upgrade_building_orientation,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D41E0,pharaoh_saved_game_state_read,game/scenario/saved_game_state_read.c,game/include/pharaoh/scenario/saved_game_state_read.h,translated,,,,,
 0x004D4720,pharaoh_saved_route_rebuild,game/scenario/saved_routes.c,game/include/pharaoh/scenario/saved_routes.h,translated,,,,,
@@ -2237,10 +2237,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E5070,pharaoh_construction_warning_venue_schools,game/building/construction_resource_warnings.c,game/include/pharaoh/building/construction_resource_warnings.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E5120,pharaoh_graphics_window_rect_initialize,game/runtime/graphics_startup.c,game/include/pharaoh/runtime/graphics_startup.h,translated,,equal,60/60,2026-12-06,
 0x004E5140,pharaoh_projection_record_copy,game/core/record_geometry.c,game/include/pharaoh/core/record_geometry.h,translated,,equal,60/60,2026-12-06,
-0x004E5190,pharaoh_projection_record_update,game/core/record_geometry.c,game/include/pharaoh/core/record_geometry.h,translated,,DIFF,4/60,2026-12-06,"mem 22 bytes, first 0x30000015 native=ff c=fe; 30000015:ff/fe 30000016:ff/13 30000017:f..."
+0x004E5190,pharaoh_projection_record_update,game/core/record_geometry.c,game/include/pharaoh/core/record_geometry.h,translated,,equal,40/40,2026-12-07,
 0x004E5210,pharaoh_placement_base_construct_live,game/runtime/placement_construct_live.c,game/include/pharaoh/runtime/placement_construct_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,"unbound: PharaohLifecycleGuardLive.void (*run)(void *user_data, PharaohLifecycleAction ..."
 0x004E5290,pharaoh_placement_base_destroy,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
-0x004E52B0,pharaoh_projection_records_update,game/core/record_geometry.c,game/include/pharaoh/core/record_geometry.h,translated,,DIFF,18/60,2026-12-06,"mem 28 bytes, first 0x30000014 native=0f c=03; 30000014:0f/03 30000016:d8/f8 30000017:4..."
+0x004E52B0,pharaoh_projection_records_update,game/core/record_geometry.c,game/include/pharaoh/core/record_geometry.h,translated,,equal,40/40,2026-12-07,
 0x004E52D0,pharaoh_monument_no_progress,game/monuments/royal_tomb_queries.c,game/include/pharaoh/monuments/royal_tomb_queries.h,translated,,equal,60/60,2026-12-06,
 0x004E5310,pharaoh_monument_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E5330,pharaoh_monument_placement_check,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,50/50 (10 both fault),2026-12-06,

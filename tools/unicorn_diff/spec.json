@@ -1,4 +1,6 @@
 {
+  "0x004D1AD0": {"params": {"players": "0x00EA1870"}},
+  "0x004D40C0": {"params": {"count": "0x00785D70", "events": "0x00785D74", "prices": "0x005D2D40", "default_prices": "0x005D2E60"}, "memory": {"0x00785D70": [0, 150]}, "fill": {"0x00785D74": [150, 0, 1900544, 65536, 124]}},
   "0x004F4A60": {"params": {"monument_building_ids": "0x00EA5FAC+0x49D8*[0x00EAAC28]"}, "ranges": {"slot": [0, 2]}, "memory": {"0x00EAAC28": "0x00000000"}},
   "0x004F4AA0": {"params": {"monument_building_ids": "0x00EA5FAC+0x49D8*[0x00EAAC28]"}, "ranges": {"building_id": [0, 3]}, "memory": {"0x00EAAC28": "0x00000000"}, "fill": {"0x00EA5FAC": [3, 0, 3]}},
   "0x004E0C50": {"params": {"records": "0x007999DC"}, "ranges": {"index": [1, 3999]}},
