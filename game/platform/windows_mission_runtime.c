@@ -186,7 +186,7 @@ struct PharaohWindowsMissionRuntime {
     uint32_t farm_game_day;
     int32_t farm_game_tick;
     int32_t diagnostic_frame_status;
-    uint32_t navigation_tick,navigation_west,navigation_east,navigation_north,navigation_south;
+    uint32_t navigation_tick;
     uint32_t marked_tile,marked_x,marked_y,advance_animation,last_animation_tick,debug_invalid;
     uint32_t water_image,water_variant_a,water_variant_b,cleared_image,royal_tomb_image;
     uint16_t tint;
@@ -983,8 +983,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         h->graphics.redraw_requested=redraw_at_entry;
         const PharaohGameTickGateOperations clock={r,navigation_clock};
         const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
-            &h->graphics.render_height,&h->city_scroll_requested,&r->navigation_west,
-            &r->navigation_east,&r->navigation_north,&r->navigation_south,
+            &h->graphics.render_height,&h->city_scroll_requested,&h->key_scroll_west,
+            &h->key_scroll_east,&h->key_scroll_north,&h->key_scroll_south,
             &r->navigation_tick,&h->settings.scroll_speed,&clock};
         const int32_t drawn=pharaoh_windows_advisors_frame(r->advisors,mouse_x,mouse_y,&scroll);
         pharaoh_windows_startup_host_end_game_frame(h);
@@ -1022,8 +1022,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     if(entry_window==WindowCity || entry_window==WindowCitySidebarSlide || entry_window==WindowCityTopMenu || entry_window==WindowCityBuildMenu) {
         const PharaohGameTickGateOperations clock={r,navigation_clock};
         const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
-            &h->graphics.render_height,&h->city_scroll_requested,&r->navigation_west,
-            &r->navigation_east,&r->navigation_north,&r->navigation_south,
+            &h->graphics.render_height,&h->city_scroll_requested,&h->key_scroll_west,
+            &h->key_scroll_east,&h->key_scroll_north,&h->key_scroll_south,
             &r->navigation_tick,&h->settings.scroll_speed,&clock};
         PharaohCameraScrollContext camera;
         pharaoh_mission_scene_bind_camera(r->scene,&camera);

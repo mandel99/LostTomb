@@ -91,11 +91,21 @@ static void input_play_sound(void *data,const PharaohSoundEffectPlayRequest *req
 static void input_cursor_position(void *data,PharaohMousePoint *point)
 {
     POINT actual;
-    (void)data;
+    const PharaohMouseUpdateState *const mouse=data;
     /* Native4CF210 ignores GetCursorPos's return. Its valid-sample contract
-     * is the same as the existing complete C owner. */
+     * is the same as the existing complete C owner. The native runs
+     * fullscreen with its client at the screen origin; a window placed
+     * elsewhere reports the same client-relative point as WM_MOUSEMOVE,
+     * held inside the client like the fullscreen cursor. */
     (void)GetCursorPos(&actual);
-    point->x=actual.x;point->y=actual.y;
+    int32_t x=actual.x-mouse->viewport_left,y=actual.y-mouse->viewport_top;
+    const int32_t width=mouse->viewport_right-mouse->viewport_left;
+    const int32_t height=mouse->viewport_bottom-mouse->viewport_top;
+    if(width>0&&height>0) {
+        x=x<0?0:x>=width?width-1:x;
+        y=y<0?0:y>=height?height-1:y;
+    }
+    point->x=x;point->y=y;
 }
 
 void pharaoh_windows_game_input_message(PharaohWindowsGameInput *input,
@@ -229,10 +239,26 @@ PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
     mouse->viewport_right=host->video_screen_bounds.right;
     mouse->viewport_bottom=host->video_screen_bounds.bottom;
     mouse->current_time=timeGetTime();
+    /* The native fullscreen cursor cannot leave the screen, so pushing past
+       an edge holds the sample on it for the 0x004CF660 edge test. A cursor
+       that left this window between two WM_MOUSEMOVE messages is held on the
+       nearest client edge the same way while the game window is active. */
+    if(GetForegroundWindow()==(HWND)host->window_startup.window.window) {
+        POINT actual;
+        const int32_t width=mouse->viewport_right-mouse->viewport_left;
+        const int32_t height=mouse->viewport_bottom-mouse->viewport_top;
+        if(width>0&&height>0&&GetCursorPos(&actual)) {
+            const int32_t x=actual.x-mouse->viewport_left,y=actual.y-mouse->viewport_top;
+            if(x<0||y<0||x>=width||y>=height) {
+                mouse->cursor_sample_x=(int16_t)(x<0?0:x>=width?width-1:x);
+                mouse->cursor_sample_y=(int16_t)(y<0?0:y>=height?height-1:y);
+            }
+        }
+    }
     apply_diagnostic_mouse(mouse);
     PharaohSoundEffectRequestState sound=input_sound_state(input,host);
     const PharaohSoundEffectRequestOperations sound_ops={host,input_play_sound};
-    const PharaohMouseUpdateOperations mouse_ops={NULL,input_cursor_position};
+    const PharaohMouseUpdateOperations mouse_ops={mouse,input_cursor_position};
     return pharaoh_mouse_update(mouse,&mouse_ops,&sound,&sound_ops);
 }
 
