@@ -1005,6 +1005,8 @@ def native_abi(md, data, secs, starts, addr):
             ret_imm = int(ins.op_str, 0) if ins.op_str else 0
         if ins.mnemonic == 'push' and ins.op_str in ('ecx', 'edx'):
             continue  # stack reservation, not a register argument
+        if ins.mnemonic in ('pushal', 'pushad'):
+            continue  # saves every register (0x00428C00), not a register argument
         ops = [o.strip() for o in ins.op_str.split(',')]
         if (ins.mnemonic in ('xor', 'sub') and len(ops) == 2 and ops[0] == ops[1]) or \
                 (len(ops) == 2 and (ins.mnemonic, ops[1]) in (('or', '0xffffffff'), ('or', '-1'), ('and', '0'))):
