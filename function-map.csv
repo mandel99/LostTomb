@@ -322,7 +322,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00414730,pharaoh_editor_apply_palette,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,,,,
 0x00414750,pharaoh_application_settings_shutdown,game/runtime/application_settings_shutdown.c,game/include/pharaoh/runtime/application_settings_shutdown.h,translated,,,,,
 0x004147F0,pharaoh_settings_load,game/runtime/settings_load.c,game/include/pharaoh/runtime/settings_load.h,translated,,,,,
-0x004149D0,pharaoh_settings_load_default_names,game/runtime/settings_default_names.c,game/include/pharaoh/runtime/settings_default_names.h,translated,,DIFF,0/12 (48 both fault),2026-12-06,fault native=None c=Invalid memory read at 0x10003C70 addr 0x00000000
+0x004149D0,pharaoh_settings_load_default_names,game/runtime/settings_default_names.c,game/include/pharaoh/runtime/settings_default_names.h,translated,,DIFF,0/12 (48 both fault),2026-12-07,fault native=None c=Invalid memory read at 0x10001F00 addr 0x00000000
 0x00414A90,pharaoh_settings_read_ini,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,,,,
 0x00414BD0,pharaoh_graphics_screen_resize,game/runtime/graphics_screen_resize.c,game/include/pharaoh/runtime/graphics_screen_resize.h,translated,,skipped,,2026-12-06,"unbound: PharaohFileReadOperations.PharaohReadOnlyFile *(*open)(void *user_data, const ..."
 0x00414C40,pharaoh_fast_forward_note_draw,game/runtime/fast_forward_note.c,game/include/pharaoh/runtime/fast_forward_note.h,translated,,,,,
@@ -1393,7 +1393,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047E750,pharaoh_map_adjacent_add_canal_flags,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,equal,41/41 (19 both fault),2026-12-07,
 0x0047E830,pharaoh_city_view_grid_offset_is_outside_map,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x0047E870,pharaoh_map_adjacent_channel_flags,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,40/40 (20 both fault),2026-12-06,
-0x0047EB60,pharaoh_map_adjacent_add_channel_side,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,DIFF,0/35 (25 both fault),2026-12-06,fault native=Invalid memory read at 0x0047EBFB addr 0x141017A8 c=None
+0x0047EB60,pharaoh_map_adjacent_add_channel_side,game/map/channel_images.c,game/include/pharaoh/map/surface_tiles.h,translated,,DIFF,37/42 (18 both fault),2026-12-07,fault native=Invalid memory read at 0x0047EBFB addr 0x34101038 c=None
 0x0047EC80,pharaoh_map_cardinal_neighbor_count,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047ECC0,pharaoh_map_diagonal_neighbor_count,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047ED00,pharaoh_map_terrain_has_adjacent_x,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
@@ -1925,7 +1925,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CBA60,pharaoh_quoted_settings_construct_live,game/runtime/quoted_settings_live.c,game/include/pharaoh/runtime/quoted_settings_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohCrtLowioState.PharaohCrtLowioRecord **blocks (pointer blocks without ad...
 0x004CBD70,pharaoh_dual_buffer_release,game/runtime/dual_buffer_release.c,game/include/pharaoh/runtime/dual_buffer_release.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,3/3 (57 both fault),2026-12-06,
 0x004CBDB0,pharaoh_text_pointer_table_get,game/runtime/text_loading.c,game/include/pharaoh/runtime/text_loading.h,translated,,equal,28/28 (32 both fault),2026-12-06,
-0x004CBDD0,pharaoh_ini_find_key,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory read at 0x004CBDDF addr 0x00000003 c=None
+0x004CBDD0,pharaoh_ini_find_key,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,equal,60/60,2026-12-07,
 0x004CBE30,pharaoh_ini_find_byte,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,equal,60/60,2026-12-06,
 0x004CBE60,pharaoh_ini_compare_bytes,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,equal,60/60,2026-12-06,
 0x004CBEA0,pharaoh_memory_copy_forward,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
@@ -2466,7 +2466,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004F64D0,pharaoh_ferry_queue_static_init,game/core/dynamic_queue_growth.c,game/include/pharaoh/core/dynamic_queue_growth.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,"unbound: PharaohFerryQueueStaticInitContext.int32_t (*register_exit)(void *user_data, v..."
 0x004F64E0,pharaoh_ferry_queue_array_destroy,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-07,
 0x004F6500,pharaoh_ring_queue_construct,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-06,
-0x004F6510,pharaoh_ring_queue_destroy,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory write at 0x004F6562 addr 0x00000008 c=None
+0x004F6510,pharaoh_ring_queue_destroy,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-07,
 0x004F6520,pharaoh_ring_queue_initialize,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-06,
 0x004F6560,pharaoh_ring_queue_clear,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-06,
 0x004F6570,pharaoh_ring_queue_contains,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,17/17 (43 both fault),2026-12-06,
