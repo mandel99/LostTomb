@@ -43,17 +43,27 @@ timing_done:
 #endif
 }
 
+void pharaoh_walker_action_profile_bind_cells(
+    PharaohWalkerActionProfileState *state,
+    PharaohWalkerActionProfileCells *cells)
+{
+    state->active_index = &cells->active_index;
+    state->start_tick = &cells->start_tick;
+    state->end_tick = &cells->end_tick;
+    state->high_resolution_available = &cells->high_resolution_available;
+    state->high_resolution_frequency = &cells->high_resolution_frequency;
+    state->start_counter = &cells->start_counter;
+    state->end_counter = &cells->end_counter;
+}
+
 /* Complete typed translation of Pharaoh.exe 0x00489A50. */
 void pharaoh_walker_action_profile_begin(
     PharaohWalkerActionProfileState *state, uint32_t profile_index)
 {
-    state->active_index = profile_index;
-    state->start_tick = state->get_tick_count(state->clock_user_data);
-    if (state->high_resolution_available != 0) {
-        int64_t counter = 0;
-        (void)state->query_counter(state->clock_user_data, &counter);
-        state->start_counter_low = (uint32_t)counter;
-    }
+    *state->active_index = profile_index;
+    *state->start_tick = state->get_tick_count(state->clock_user_data);
+    if (*state->high_resolution_available != 0)
+        (void)state->query_counter(state->clock_user_data, state->start_counter);
 }
 
 void pharaoh_walker_action_profile_end(
@@ -62,26 +72,25 @@ void pharaoh_walker_action_profile_end(
     PharaohWalkerActionProfileEntry *entry;
     uint32_t elapsed;
 
-    if (state->high_resolution_available != 0) {
-        (void)state->query_counter(state->clock_user_data,
-                                   &state->end_counter);
-    }
+    if (*state->high_resolution_available != 0)
+        (void)state->query_counter(state->clock_user_data, state->end_counter);
 
-    state->end_tick = state->get_tick_count(state->clock_user_data);
-    elapsed = state->end_tick - state->start_tick;
-    entry = &state->entries[state->active_index];
+    *state->end_tick = state->get_tick_count(state->clock_user_data);
+    elapsed = *state->end_tick - *state->start_tick;
+    entry = &state->entries[*state->active_index];
     entry->calls += 1u;
     entry->total_ticks += elapsed;
     if ((int32_t)elapsed > (int32_t)entry->maximum_ticks) {
         entry->maximum_ticks = elapsed;
     }
 
-    if (state->high_resolution_available != 0) {
+    if (*state->high_resolution_available != 0) {
+        /* Only the low DWORDs of the counters and the frequency are read. */
         const int32_t counter_delta =
-            (int32_t)((uint32_t)state->end_counter -
-                      state->start_counter_low);
+            (int32_t)((uint32_t)*state->end_counter -
+                      (uint32_t)*state->start_counter);
         update_high_resolution(entry, counter_delta,
-                               state->high_resolution_frequency);
+                               (uint32_t)*state->high_resolution_frequency);
     }
 }
 
@@ -90,12 +99,11 @@ void pharaoh_walker_action_profile_initialize(
     PharaohWalkerActionProfileState *state,
     PharaohProfileQueryCounter query_frequency)
 {
-    /* Native QPF writes persistent storage; a failing endpoint may leave
-       it untouched. Only the low DWORD is consumed by the timer code. */
-    int64_t frequency = state->high_resolution_frequency;
-    state->high_resolution_available =
-        query_frequency(state->clock_user_data, &frequency) != 0;
-    state->high_resolution_frequency = (uint32_t)frequency;
+    /* Native QPF writes the persistent QWORD cell; a failing endpoint may
+       leave it untouched. Only the low DWORD is consumed by the timer code. */
+    *state->high_resolution_available =
+        query_frequency(state->clock_user_data,
+                        state->high_resolution_frequency) != 0;
     memset(state->entries, 0, PHARAOH_WALKER_ACTION_PROFILE_COUNT *
         sizeof(*state->entries));
 }

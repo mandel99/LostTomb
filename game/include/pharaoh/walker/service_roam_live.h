@@ -5,12 +5,12 @@
 #include "pharaoh/walker/walker_more_actions.h"
 #include "pharaoh/walker/contact.h"
 typedef struct PharaohServiceRoamContext {
-    PharaohWalkerQueryRecord *walkers;
-    PharaohWalkerMovementRecord *movement; /* same backing pool */
-    const int32_t *current_walker;
-    uint32_t *movement_scratch;
-    const int32_t *speed_by_type; /* normalized speeds per type; native field 0x7090EC + type * 0x38 */
-    const uint8_t *tile_random;
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    PharaohWalkerMovementRecord *movement; /* 0x00BCD600, walker pool + 8 */
+    const int32_t *current_walker; /* 0x00D056F8 */
+    uint32_t *movement_scratch; /* 0x00BCD5E8 */
+    const PharaohWalkerTypeProperties *properties; /* 0x007090CC, speed at +0x20 */
+    const uint8_t *tile_random; /* 0x00ACF85C */
     const PharaohServiceChoicesContext *choices;
     const PharaohSpeedScheduleContext *speed;
     const PharaohWalkerRoadTurnContext *road_turn;

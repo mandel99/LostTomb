@@ -19,17 +19,17 @@ typedef struct PharaohWalkerContactPlayerRecord {
 } PharaohWalkerContactPlayerRecord;
 
 typedef struct PharaohWalkerContactContext {
-    PharaohWalkerQueryRecord *walkers;
-    const PharaohWalkerTypeProperties *properties;
-    PharaohNativeLegionRecord *formations;
+    PharaohWalkerQueryRecord *walkers;                  /* 0x00BCD5F8, stride 0x184 */
+    const PharaohWalkerTypeProperties *properties;      /* 0x007090CC, stride 0x38 */
+    PharaohNativeLegionRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
     const PharaohFormationCountContext *formation_counts;
-    const PharaohBuildingTypeRecord *buildings;
-    PharaohWalkerContactPlayerRecord *players;
-    const volatile int32_t *current_player;
-    PharaohCrtRandom *random; /* 0x00604950 */
+    const PharaohBuildingTypeRecord *buildings;         /* 0x007999D8, stride 0x108 */
+    PharaohWalkerContactPlayerRecord *players;          /* 0x00EA5C88, stride 0x49D8 */
+    const volatile int32_t *current_player;             /* 0x00EAAC28 */
+    PharaohCrtRandom *random;                           /* 0x00604950 */
     const PharaohWalkerSoundContext *sound;
-    const int16_t *grid_heads;
-    const int32_t *adjacent_grid_offsets; /* eight DWORDs5F80FC */
+    const int16_t *grid_heads;                          /* 0x00B350DC */
+    const int32_t *adjacent_grid_offsets;               /* 0x005F80FC, eight DWORDs */
 } PharaohWalkerContactContext;
 
 void pharaoh_walker_kind_sound(const PharaohWalkerContactContext *context,int32_t walker_id);
@@ -40,9 +40,9 @@ void pharaoh_walker_scan_neighbor_contacts(const PharaohWalkerContactContext *co
 
 typedef struct PharaohWalkerMotionContext {
     PharaohWalkerTileChainContext *tile_chain;
-    const uint32_t *terrain;
-    const uint8_t *bridge_sprites;
-    const volatile int32_t *tile_grid_base_offset;
+    const uint32_t *terrain;                            /* 0x00AF598C */
+    const uint8_t *bridge_sprites;                      /* 0x00ADC36C */
+    const volatile int32_t *tile_grid_base_offset;      /* 0x00BCA2D8 */
     const PharaohWalkerContactContext *contact;
 } PharaohWalkerMotionContext;
 

@@ -149,6 +149,7 @@ struct PharaohMissionScene {
     PharaohMissionRecordApplyOperations record_operations;
     PharaohMissionSpecialPositions special_positions;
     PharaohWalkerActionProfileState profile;
+    PharaohWalkerActionProfileCells profile_cells;
     PharaohWalkerActionProfileEntry profiles[110];
     uint8_t tutorial_legions,tutorial_a[26],tutorial_b[15];
     uint32_t tutorial_first,tutorial_five,tutorial_ready[7],cheats_used;
@@ -513,6 +514,7 @@ static void configure(PharaohMissionScene *r)
     r->record_apply.special_positions=&r->special_positions;
     r->record_operations=(PharaohMissionRecordApplyOperations){.user_data=r,.select_text=select_record_text,.finalize_records=finalize_records};
     r->profile=(PharaohWalkerActionProfileState){.entries=r->profiles,.query_counter=in->query_counter,.get_tick_count=in->get_tick,.clock_user_data=in->clock_user_data};
+    pharaoh_walker_action_profile_bind_cells(&r->profile,&r->profile_cells);
     r->start_bindings=(PharaohScenarioStartBindings){&r->saved,&r->menu,&r->messages,&r->record_apply,&r->record_operations,&r->profile,in->query_frequency};
     r->start=(PharaohScenarioStartMissionContext){.user_data=r,
         /* 0x0057626C is "maps\\", the prefix 0x005405B0 puts in front of the

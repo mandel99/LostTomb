@@ -17,10 +17,10 @@ typedef struct PharaohSceneMonumentAssets {
 } PharaohSceneMonumentAssets;
 
 typedef struct PharaohSceneEnemyAssets {
-    const PharaohSpriteLibraryLoadContext *libraries;
-    int16_t *enemy_type;
-    const PharaohEnemyModelTable *enemy_models;
-    PharaohFigureModelTable *figure_models;
+    const PharaohSpriteLibraryLoadContext *libraries;  /* 0x00F55BB0 */
+    int16_t *enemy_type;                                /* 0x007848FC */
+    const PharaohEnemyModelTable *enemy_models;         /* 0x007083AC */
+    PharaohFigureModelTable *figure_models;             /* 0x007090CC */
 } PharaohSceneEnemyAssets;
 
 /* Native004F4520,0053D970,004BC720; completed C providers reused from the

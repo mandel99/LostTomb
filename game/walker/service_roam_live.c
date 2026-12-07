@@ -11,7 +11,7 @@ void pharaoh_walker_service_roam_live(const PharaohServiceRoamContext *c,int32_t
     int32_t counter=0;
     if(!w->reserved_046[0]) {
         *c->movement_scratch=1;
-        pharaoh_walker_speed_schedule_live(c->speed,*c->current_walker,(uint32_t)c->speed_by_type[w->type]);
+        pharaoh_walker_speed_schedule_live(c->speed,*c->current_walker,(uint32_t)c->properties[w->type].speed);
         if(w->direction==8) {w->reserved_046[0]=1;w->roam_length=0;}
         else if(w->direction==9 || w->direction==10) w->reserved_046[0]=1;
         if(!w->reserved_046[0]) return;

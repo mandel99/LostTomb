@@ -4,7 +4,7 @@
 #include "pharaoh/walker/record_queries.h"
 
 typedef struct PharaohWalkerTileChainContext {
-    PharaohWalkerQueryRecord *walkers;
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     int16_t *grid_heads; /* 0x00B350DC */
 } PharaohWalkerTileChainContext;
 

@@ -18,7 +18,7 @@ static int32_t random_cue(uint32_t sample,uint32_t shift,int32_t first)
 }
 
 /* Whole5050 current/old ActorCommand C. Every real rand call updates its seed. */
-void pharaoh_walker_kind_sound(const PharaohWalkerContactContext *c,int32_t id)
+__declspec(noinline) void pharaoh_walker_kind_sound(const PharaohWalkerContactContext *c,int32_t id)
 {
     int32_t sound;
     switch(c->walkers[id].type){
@@ -39,7 +39,7 @@ void pharaoh_walker_kind_sound(const PharaohWalkerContactContext *c,int32_t id)
     pharaoh_walker_sound_play(c->sound,id,sound,3);
 }
 
-void pharaoh_formation_contact_loss(const PharaohWalkerContactContext *c,int32_t id)
+__declspec(noinline) void pharaoh_formation_contact_loss(const PharaohWalkerContactContext *c,int32_t id)
 {
     int16_t penalty;
     if(id==0)return;

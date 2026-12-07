@@ -307,7 +307,6 @@ struct PharaohWindowsSimulation {
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
     PharaohHouseServiceContext house_service;
-    int32_t walker_speeds[256];
     PharaohEditorTerrainKindContext animal_terrain;
     PharaohAnimalCandidateContext animal_candidate;
     PharaohAnimalNeighborLive animal_neighbor;
@@ -2570,9 +2569,6 @@ static void bind_services(PharaohWindowsSimulation *s)
     PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
     const int32_t (*groups)[2] = s->migrants.image_groups;
 
-    for (int32_t i = 0; i < PHARAOH_FIGURE_MODEL_RECORD_COUNT && i < 256; ++i) {
-        s->walker_speeds[i] = s->walker_contact.properties[i].speed;
-    }
     s->house_service = (PharaohHouseServiceContext){
         .buildings = (PharaohNativeHouseServiceRecord *)(void *)v->buildings,
         .building_grid = v->building_ids,
@@ -2603,7 +2599,7 @@ static void bind_services(PharaohWindowsSimulation *s)
         .movement = walker_movement(v->walkers),
         .current_walker = s->walker_cycle.current_walker,
         .movement_scratch = (uint32_t *)(void *)&s->g.walker_move_mode,
-        .speed_by_type = s->walker_speeds, .tile_random = v->random, .choices = &s->roam_choices,
+        .properties = s->walker_contact.properties, .tile_random = v->random, .choices = &s->roam_choices,
         .speed = &s->walker_speed, .road_turn = &s->road_turn, .motion = &s->walker_motion,
         .user_data = s, .prepare_eax = roam_prepare};
     s->roam_ops = (PharaohServiceRoamingOperations){s, roam_update, roam_move};
