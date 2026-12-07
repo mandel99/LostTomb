@@ -45,6 +45,7 @@ int32_t FloodManagerGetFloodQuality(
     const PharaohBuildingTypeRecord *buildings,
     int32_t osiris_complex_building_id,
     int16_t osiris_complex_count); /* 0x004BD590 */
+/* The month is the flood object 0x00D05720 field +0x32FB0 (0x00D386D0). */
 int32_t pharaoh_flood_previous_month(int32_t current_month);
 PharaohFloodTile *pharaoh_flood_tile_initialize(
     PharaohFloodTile *tile, int32_t grid_offset, int32_t x, int32_t y,

@@ -1158,5 +1158,8 @@
   "0x0045D4D0": {"params": {"players": "0x00EA1870", "prices": "0x005D2C48"}, "ranges": {"player_id": [0, 7], "resource": [0, 36]}},
   "0x004BF920": {"params": {"walkers": "0x00BCD5F8", "buildings": "0x007999D8", "models": "0x00705EA4", "city_locusts_countdown": "=*(volatile int32_t *)(uintptr_t)0x0078D79Cu"}, "real": ["0x00488030"], "memory": {"0x0078D79C": [0, 1]}, "ranges": {"walker_id": [1, 1999]}, "fill": {"0x00BCD64C": [2000, 0, 3999, 1, 388]}},
   "0x0043E790": {"bind": ["PharaohMinimapWalkers"], "ranges": {"walker": [0, 1999]}, "real": ["0x004EA9C0"]},
-  "0x0043EE10": {"bind": ["PharaohMinimapWalkers"], "ranges": {"walker": [0, 1999]}, "real": ["0x004EA9C0"]}
+  "0x0043EE10": {"bind": ["PharaohMinimapWalkers"], "ranges": {"walker": [0, 1999]}, "real": ["0x004EA9C0"]},
+  "0x004BECF0": {"ecx": "0x00D05720", "params": {"current_month": "=*(volatile int32_t *)(uintptr_t)0x00D386D0u"}, "memory": {"0x00D386D0": [-2, 13]}},
+  "0x00438180": {"ecx": "0x00F55BB0", "params": {"images": "0x010D69F8", "image_count": "=*(volatile int32_t *)(uintptr_t)0x0126517Cu"}, "memory": {"0x0126517C": [0, 30000]}, "ranges": {"image": [-5, 30000]}},
+  "0x0053E530": {"ecx": "0x00F55BB0", "params": {"images": "0x010D69F8", "image_count": "=*(volatile int32_t *)(uintptr_t)0x0126517Cu"}, "memory": {"0x0126517C": [0, 30000]}, "ranges": {"image": [-5, 30000]}}
 }

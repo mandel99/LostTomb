@@ -121,6 +121,8 @@ uint8_t pharaoh_sprite_library_read(
     PharaohSpriteTagRecord *tags, uint32_t first_tag);
 uint32_t pharaoh_sprite_group_first_image(
     const PharaohSpriteGroupRecord *groups, int32_t group);
+/* The main sprite object 0x00F55BB0 holds its images at +0x180E48
+ * (0x010D69F8) and their count at +0x30F5CC (0x0126517C). */
 const PharaohSpriteImageRecord *pharaoh_sprite_image_record(
     const PharaohSpriteImageRecord *images, int32_t image_count,
     int32_t image);
