@@ -1503,10 +1503,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00486E70,pharaoh_map_revalidate_water_images,game/map/moisture_rebuild.c,game/include/pharaoh/map/moisture.h,translated,,equal,46/46 (14 both fault),2026-12-06,
 0x00486EC0,pharaoh_map_fertility_at_distance,game/map/moisture_numeric.c,game/include/pharaoh/map/moisture.h,translated,,equal,60/60,2026-12-06,
 0x00486F20,pharaoh_map_adjust_moisture_neighbors,game/map/moisture_rebuild.c,game/include/pharaoh/map/moisture.h,translated,,equal,9/9 (51 both fault),2026-12-06,
-0x00487260,pharaoh_map_moisture_flood_objects_around,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,DIFF,0/1 (59 both fault),2026-12-06,fault native=Invalid memory read at 0x00487264 addr 0xC0D05390 c=None
+0x00487260,pharaoh_map_moisture_flood_objects_around,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,equal,60/60,2026-12-07,
 0x004872C0,pharaoh_map_opposite_pair_has_mask,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,equal,60/60,2026-12-06,
-0x00487300,pharaoh_map_moisture_or_wet,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,DIFF,0/3 (57 both fault),2026-12-06,fault native=Invalid memory read at 0x00487306 addr 0xC0AF55FC c=None
-0x00487390,pharaoh_map_moisture_neighbour_shade,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,DIFF,0/1 (59 both fault),2026-12-06,fault native=Invalid memory read at 0x0048739C addr 0x80AF65FC c=None
+0x00487300,pharaoh_map_moisture_or_wet,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,equal,60/60,2026-12-07,
+0x00487390,pharaoh_map_moisture_neighbour_shade,game/map/moisture_queries.c,game/include/pharaoh/map/moisture.h,translated,,equal,60/60,2026-12-07,
 0x00487450,pharaoh_map_rebuild_fertility,game/map/moisture_rebuild.c,game/include/pharaoh/map/moisture.h,translated,,equal,55/55 (5 both fault),2026-12-06,
 0x00487730,pharaoh_map_terrain_row_has_two,game/map/surface_queries.c,game/include/pharaoh/map/surface_queries.h,translated,,equal,53/53 (7 both fault),2026-12-06,
 0x00487790,pharaoh_map_terrain_column_has_two,game/map/surface_queries.c,game/include/pharaoh/map/surface_queries.h,translated,,equal,46/46 (14 both fault),2026-12-06,
@@ -1514,8 +1514,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00487B70,pharaoh_map_shrink_deepwater_around,game/map/deepwater.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,47/47 (13 both fault),2026-12-06,
 0x00487D00,pharaoh_map_sphinx_access_tile,game/map/building_access_queries.c,game/include/pharaoh/map/building_access_queries.h,translated,,equal,60/60,2026-12-07,
 0x00487D30,pharaoh_map_water_lift_image,game/rendering/water_lift_image.c,game/include/pharaoh/rendering/water_lift_image.h,translated,,,,,
-0x00487DC0,pharaoh_map_terrain_2x2_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/13 (47 both fault),2026-12-06,fault native=Invalid memory read at 0x00487DDB addr 0xC0D061D0 c=None
-0x00487E30,pharaoh_map_building_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/25 (35 both fault),2026-12-06,fault native=Invalid memory read at 0x00487E3E addr 0x807999E0 c=None
+0x00487DC0,pharaoh_map_terrain_2x2_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,60/60,2026-12-07,
+0x00487E30,pharaoh_map_building_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,22/22 (38 both fault),2026-12-07,
 0x00487E60,pharaoh_map_water_lift_has_intake,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,DIFF,0/18 (42 both fault),2026-12-06,fault native=Invalid memory read at 0x00487E74 addr 0x80799A82 c=None
 0x00487EC0,pharaoh_map_update_water_lift_image,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,,,,
 0x00487F80,pharaoh_building_type_is_00487f80_group,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
@@ -1685,7 +1685,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B2D20,pharaoh_walker_route_to_destination_live,game/walker/route_to_destination_live.c,game/include/pharaoh/walker/route_to_destination_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,"unbound: PharaohRouteDestinationLive.PharaohDestinationReach citizen,secondary_road,lan..."
 0x004B3250,pharaoh_walker_detach_slot_link,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
 0x004B32A0,pharaoh_native_large_tables_clear_004b32a0,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
-0x004B32C0,pharaoh_walker_route_clean,game/scenario/scene_record_rebuild.c,game/include/pharaoh/walker/record_queries.h,translated,,DIFF,0/60,2026-12-06,"mem 940 bytes, first 0x00D04E5A native=00 c=01; 00D04E5A:00/01 00D04E5D:00/03 00D04E6C:..."
+0x004B32C0,pharaoh_walker_route_clean,game/scenario/scene_record_rebuild.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x004B3320,pharaoh_message_count_empty_slots,game/ui/message_actions.c,game/include/pharaoh/ui/message_actions.h,translated,,DIFF,2/60,2026-12-06,ret native=0x1E9 c=0x1F5
 0x004B33D0,pharaoh_walker_update_route_direction,game/walker/route_direction_live.c,game/include/pharaoh/walker/route_direction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004B3470,pharaoh_walker_route_find_ferry_on_path,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,44/44 (16 both fault),2026-12-07,
