@@ -424,7 +424,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041CC80,pharaoh_cheat_ancient_astronauts,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,skipped,23/30,2026-12-07,scratch-unbound 2; DIFF with scratch: fault native=Invalid memory read at 0x004F5368 addr 0x0126D090 c=None
 0x0041CCF0,pharaoh_cheat_side_show,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
 0x0041CFC0,pharaoh_cheat_pharaohs_tomb,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
-0x0041CFD0,pharaoh_cheat_treasure_chest,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,skipped,8/30,2026-12-07,scratch-unbound 2; DIFF with scratch: fault native=Invalid memory read at 0x0041CFDB addr 0x949A187C c=None
+0x0041CFD0,pharaoh_cheat_treasure_chest,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,40/40,2026-12-07,
 0x0041D010,pharaoh_cheat_execute,game/ui/cheat_lookup.c,game/include/pharaoh/ui/cheat_lookup.h,translated,,equal,39/39 (1 both fault),2026-12-07,
 0x0041D050,pharaoh_cheat_find,game/ui/cheat_lookup.c,game/include/pharaoh/ui/cheat_lookup.h,translated,,equal,40/40,2026-12-07,
 0x0041D110,pharaoh_city_hotkey,game/ui/city_hotkeys.c,game/include/pharaoh/ui/city_hotkeys.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,

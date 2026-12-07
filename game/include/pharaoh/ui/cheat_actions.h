@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 typedef struct PharaohTreasureChestState {
-    int32_t *treasury;
-    int32_t *auxiliary_value;
+    int32_t *treasury;        /* current player record +0x0C (0x00EA187C) */
+    int32_t *auxiliary_value; /* current player record +0x44A0 (0x00EA5D10) */
 } PharaohTreasureChestState;
 
 typedef struct PharaohAncientAstronautOperations {
