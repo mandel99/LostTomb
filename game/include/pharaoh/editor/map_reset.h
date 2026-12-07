@@ -21,17 +21,17 @@ typedef struct PharaohEditorRegionMaskPosition {
     int32_t y;
 } PharaohEditorRegionMaskPosition;
 
+/* Live view of the loaded region bitmap and the map grid globals. */
 typedef struct PharaohEditorRegionMaskState {
-    const uint8_t *source_pixels;
-    int32_t source_x;
-    int32_t source_y;
-    const PharaohEditorRegionMaskPosition *positions;
-    int32_t grid_width;
-    int32_t grid_height;
-    int32_t grid_start;
-    int32_t grid_border_size;
-    uint32_t *terrain;
-    uint8_t *building_footprints;
+    void *const *bitmap_buffer;                       /* 0x00E94DD8 */
+    const uint32_t *bitmap_header_tail;               /* 0x00E94DD4, pixel offset */
+    const PharaohEditorRegionMaskPosition *positions; /* 0x005E2950 */
+    const int32_t *grid_width;                        /* 0x00BCA2D0 */
+    const int32_t *grid_height;                       /* 0x00BCA2D4 */
+    const int32_t *grid_start;                        /* 0x00BCA2D8 */
+    const int32_t *grid_border_size;                  /* 0x00BCA2DC */
+    uint32_t *terrain;                                /* 0x00AF598C */
+    uint8_t *building_footprints;                     /* 0x00B285CC */
 } PharaohEditorRegionMaskState;
 
 typedef struct PharaohEditorMapGrid {

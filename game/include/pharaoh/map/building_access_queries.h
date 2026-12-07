@@ -32,11 +32,12 @@ typedef struct PharaohPyramidEntranceDirection {
     int32_t native_04;
 } PharaohPyramidEntranceDirection;
 typedef struct PharaohSpecialEntryMap {
-    const PharaohBuildingTypeRecord *buildings;
-    const PharaohMastabaEntranceRow *mastaba_entries;
-    const PharaohPyramidEntranceRow *pyramid_entries;
-    const PharaohPyramidEntranceDirection *layout_directions;
-    const int32_t *pyramid_style,*origin;
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const PharaohMastabaEntranceRow *mastaba_entries; /* 0x005F5498 */
+    const PharaohPyramidEntranceRow *pyramid_entries; /* 0x005F3878 */
+    const PharaohPyramidEntranceDirection *layout_directions; /* 0x005E4EF8 */
+    const int32_t *pyramid_style; /* 0x005E4EF4 */
+    const int32_t *origin; /* 0x00BCA2D8 */
 } PharaohSpecialEntryMap;
 
 uint32_t pharaoh_building_find_access(const PharaohRoadAccessMap *map,

@@ -16,10 +16,10 @@ typedef struct PharaohWallTilePlacementContext {
 typedef struct PharaohWallConstructionContext {
     const PharaohWallTilePlacementContext *tiles;
     const PharaohConstructionUndoContext *backup;
-    uint8_t *cleared; /* AE8E7C. */
+    uint8_t *cleared; /* 0x00AE8E7C, BYTE grid */
     const PharaohConstructionEntryPoints *entry_points;
     PharaohSceneRouting *routing;
-    uint8_t *map_changed; /* E38DCA. */
+    uint8_t *map_changed; /* 0x00E38DCA */
 } PharaohWallConstructionContext;
 
 /* Whole native0047AD20, logicalvoid. Genuine mutable image-context tables and

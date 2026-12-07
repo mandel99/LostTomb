@@ -14,17 +14,23 @@ enum {
 void pharaoh_editor_apply_region_mask(
     PharaohEditorRegionMaskState *state, int32_t mask_index)
 {
-    int32_t row;
-    int32_t tile = state->grid_start;
+    const int32_t height = *state->grid_height;
+    int32_t tile = *state->grid_start;
     const PharaohEditorRegionMaskPosition position =
         state->positions[mask_index];
-    const uint8_t *source = state->source_pixels +
-        (state->source_y + position.y) * EDITOR_REGION_SOURCE_STRIDE +
-        state->source_x + position.x;
+    int32_t row;
+    const uint8_t *source;
 
-    for (row = 0; row < state->grid_height; ++row) {
+    if (height <= 0) return;
+    /* Pixel data start, then the 1000-byte rows of the region atlas. */
+    source = (const uint8_t *)((uintptr_t)*state->bitmap_buffer +
+        *state->bitmap_header_tail +
+        (uint32_t)position.y * EDITOR_REGION_SOURCE_STRIDE +
+        (uint32_t)position.x);
+    for (row = height; row != 0; --row) {
+        const int32_t width = *state->grid_width;
         int32_t column;
-        for (column = 0; column < state->grid_width; ++column, ++tile) {
+        for (column = 0; column < width; ++column, ++tile) {
             switch (source[column]) {
             case 16: state->terrain[tile] = 2u; break;
             case 11: state->terrain[tile] = 1u; break;
@@ -35,7 +41,7 @@ void pharaoh_editor_apply_region_mask(
             }
         }
         source += EDITOR_REGION_SOURCE_STRIDE;
-        tile += state->grid_border_size;
+        tile += *state->grid_border_size;
     }
 }
 

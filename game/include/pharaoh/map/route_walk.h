@@ -11,12 +11,12 @@ _Static_assert(sizeof(PharaohRouteCoordinateDelta)==8 &&
 typedef struct PharaohRouteWalkContext {
     const PharaohRouteTilePlacementContext *tiles;
     const PharaohConstructionRouteQueries *queries;
-    const int32_t *map_origin;
-    const uint32_t *distances;
-    uint32_t *current_tile; /* EAE000, distinct from surface BC9768. */
-    const int32_t (*preferred_directions)[4]; /* 5F815C:8 rows. */
-    const int32_t *tile_deltas; /* 5F80FC. */
-    const PharaohRouteCoordinateDelta *coordinate_deltas; /* 5F811C. */
+    const int32_t *map_origin; /* 0x00BCA2D8 */
+    const uint32_t *distances; /* 0x00EED760 */
+    uint32_t *current_tile; /* 0x00EAE000, distinct from surface BC9768 */
+    const int32_t (*preferred_directions)[4]; /* 0x005F815C, 8 rows */
+    const int32_t *tile_deltas; /* 0x005F80FC */
+    const PharaohRouteCoordinateDelta *coordinate_deltas; /* 0x005F811C */
 } PharaohRouteWalkContext;
 
 /* Whole0051C930, physical cdecl(unused,target_x,target_y,x,y,mode).

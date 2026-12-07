@@ -7,9 +7,9 @@
 typedef struct PharaohSurfacePaintContext {
     PharaohMapSurfaceContext *surface;
     const PharaohConstructionUndoContext *backup;
-    uint8_t *cleared; /* Live AE8E7C BYTE grid. */
+    uint8_t *cleared; /* 0x00AE8E7C, BYTE grid */
     const PharaohConstructionEntryPoints *entry_points;
-    uint32_t *placed_count; /* Live BC971C DWORD. */
+    uint32_t *placed_count; /* 0x00BC971C */
 } PharaohSurfacePaintContext;
 
 /* Complete native004754A0/004759E0. The first native physical argument is
