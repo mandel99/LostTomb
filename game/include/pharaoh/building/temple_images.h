@@ -25,10 +25,11 @@ typedef struct PharaohTempleImageContext {
     PharaohMapSurfaceContext *surface;
     PharaohScenarioPlayerRuntime *players;
     const int32_t *current_player;
-    const int16_t *god_status;
+    const int16_t *god_status; /* 0x007848E2 */
     const PharaohTempleImageTables *tables;
     void *wall_user_data;
-    void (*refresh_walls)(void *user_data, int32_t x, int32_t y, int32_t size);
+    void (*refresh_walls)(void *user_data, int32_t x, int32_t y,
+        int32_t size); /* 0x0047AFD0 */
 } PharaohTempleImageContext;
 
 void pharaoh_gatehouse_update_map(PharaohTempleImageContext *context,
