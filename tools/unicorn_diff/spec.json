@@ -1260,5 +1260,8 @@
   "0x0041ADC0": {"memory": {"0x012663C8": [805306368, 805310464, 1]}},
   "0x004BFB30": {"fields": {"tables": "=&pharaoh_temple_image_tables"}, "scratch": ["wall_user_data"], "ranges": {"building": [0, 0]}, "memory": {"0x00BCA2E0": [0, 6, 2], "0x00799A80": [0, 65536, 65536]}},
   "0x004C0BE0": {"fields": {"tables": "=&pharaoh_temple_image_tables"}, "scratch": ["wall_user_data"], "ranges": {"building": [0, 0]}, "memory": {"0x00BCA2E0": [0, 6, 2], "0x00799A80": [0, 393216, 131072]}},
-  "0x004C0D50": {"fields": {"tables": "=&pharaoh_temple_image_tables"}, "scratch": ["wall_user_data"], "ranges": {"building": [0, 0]}, "real": ["0x004C0BE0"], "memory": {"0x00BCA2E0": [0, 6, 2], "0x00799A80": [0, 393216, 131072]}}
+  "0x004C0D50": {"fields": {"tables": "=&pharaoh_temple_image_tables"}, "scratch": ["wall_user_data"], "ranges": {"building": [0, 0]}, "real": ["0x004C0BE0"], "memory": {"0x00BCA2E0": [0, 6, 2], "0x00799A80": [0, 393216, 131072]}},
+  "0x004EDF50": {"fields": {"data": "=&pharaoh_pyramid_image_initial_data"}, "ranges": {"building": [0, 0], "kind": [0, 2], "rotation": [0, 3]}, "memory": {"0x005E4EF4": [0, 5], "0x007999D8": [0, 587202560, 16777216]}},
+  "0x004EE4A0": {"fields": {"data": "=&pharaoh_pyramid_image_initial_data"}, "ranges": {"root": [0, 0]}, "memory": {"0x005E4EF4": [0, 5], "0x00BCA2E0": [0, 6, 2], "0x00799A2C": [0, 2]}},
+  "0x004F4160": {"fields": {"data": "=&pharaoh_pyramid_image_initial_data"}}
 }

@@ -37,7 +37,8 @@ void pharaoh_pyramid_coordinate_tables_init(
 typedef struct PharaohPyramidImageContext {
     PharaohMapSurfaceContext *surface;
     const PharaohPyramidImageData *data; /* initial data or live owned copy */
-    const uint32_t *regular_counts, *mastaba_counts;
+    const uint32_t *regular_counts; /* 0x0056F7D8 */
+    const uint32_t *mastaba_counts; /* 0x0056F7EC */
 } PharaohPyramidImageContext;
 
 void pharaoh_pyramid_update_piece_image(PharaohPyramidImageContext *context,
