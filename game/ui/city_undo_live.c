@@ -98,34 +98,13 @@ int32_t pharaoh_city_undo_storage_deliver(const PharaohCityUndoStorageContext *c
     return remaining;
 }
 
-/* A selected-record view for the existing normalized45E220 algorithm.
-   It observes only positive identity, type, slot policy and stock; mapping
-   the single selected row to index1 has no identity side effect. This is
-   not a world copy. Only the two actually changed Native WORDs are returned. */
+/* The granary add 0x0045E220 on the actual records, without the monthly
+   food tally. */
 static int32_t granary_add_actual(const PharaohCityUndoStorageContext *c,
     int32_t building, int32_t resource, int32_t amount)
 {
-    PharaohGranaryRepairBuilding selected[2];
-    PharaohGranaryRepairStorage policy[1];
-    PharaohBuildingTypeRecord *actual = &c->buildings[building];
-    const PharaohBuildingStorageRecord *storage = &c->storages[actual->storage_id];
-    selected[1].state = actual->state;
-    selected[1].type = actual->building_type;
-    selected[1].storage_id = 0;
-    memcpy(selected[1].resource_stored, actual->granary_resource_stored,
-        sizeof(selected[1].resource_stored));
-    memcpy(policy[0].resource_state, storage->resource_state,
-        sizeof(policy[0].resource_state));
-    memcpy(policy[0].accept_amount, storage->accept_amount,
-        sizeof(policy[0].accept_amount));
-    memcpy(policy[0].get_amount, storage->get_amount,
-        sizeof(policy[0].get_amount));
-    const int32_t result = pharaoh_granary_add_resource(selected, policy,
-        1, resource, 0, amount, NULL);
-    actual->granary_resource_stored[resource] =
-        selected[1].resource_stored[resource];
-    actual->granary_resource_stored[0] = selected[1].resource_stored[0];
-    return result;
+    return pharaoh_granary_add_resource(c->buildings, c->storages, building,
+        resource, 0, amount, NULL);
 }
 
 int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *c,

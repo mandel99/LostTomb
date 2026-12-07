@@ -56,43 +56,37 @@ void pharaoh_repair_granary_records(
 }
 
 int32_t pharaoh_granary_add_resource(
-    PharaohGranaryRepairBuilding *buildings,
-    const PharaohGranaryRepairStorage *storage_records,
+    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const PharaohBuildingStorageRecord *storages,
     int32_t building_id, int32_t resource, int32_t produced, int32_t amount,
     int32_t *food_produced_this_month)
 {
-    PharaohGranaryRepairBuilding *building;
-    const PharaohGranaryRepairStorage *storage;
-    int32_t free_capacity;
-    uint8_t policy;
-
     if (building_id < 1) return 1;
-    building = &buildings[building_id];
-    if ((building->type != 0x47 && building->type != 0xbf) ||
-        resource < 1 || resource >= 9) return 0;
-    free_capacity = building->resource_stored[0];
+    PharaohBuildingTypeRecord *const building = &buildings[building_id];
+    int16_t *const stored = building->granary_resource_stored;
+    if ((building->building_type != 0x47 && building->building_type != 0xbf) ||
+        resource < 1 || resource > 8) return 0;
+    int32_t free_capacity = stored[0];
     if (free_capacity <= 0) return 0;
-    storage = &storage_records[building->storage_id];
-    policy = storage->resource_state[resource];
-    if (policy == 0 &&
-        building->resource_stored[resource] >= storage->accept_amount[resource])
+    const PharaohBuildingStorageRecord *const storage =
+        &storages[building->storage_id];
+    const uint8_t policy = storage->resource_state[resource];
+    if (policy == 0 && stored[resource] >= storage->accept_amount[resource])
         return 0;
-    if (policy == 2 &&
-        building->resource_stored[resource] >= storage->get_amount[resource])
+    if (policy == 2 && stored[resource] >= storage->get_amount[resource])
         return 0;
     if (produced != 0)
         *food_produced_this_month = (int32_t)
             ((uint32_t)*food_produced_this_month + (uint32_t)amount);
     if (amount < free_capacity) {
-        building->resource_stored[resource] = (int16_t)(uint16_t)
-            ((uint16_t)building->resource_stored[resource] + (uint32_t)amount);
-        building->resource_stored[0] = (int16_t)(uint16_t)
-            ((uint16_t)building->resource_stored[0] - (uint32_t)amount);
+        stored[resource] = (int16_t)(uint16_t)
+            ((uint16_t)stored[resource] + (uint32_t)amount);
+        stored[0] = (int16_t)(uint16_t)((uint16_t)stored[0] - (uint32_t)amount);
         return amount;
     }
-    building->resource_stored[resource] = (int16_t)(uint16_t)
-        ((uint16_t)building->resource_stored[resource] + (uint32_t)free_capacity);
-    free_capacity = building->resource_stored[0];
-    building->resource_stored[0] = 0;
+    stored[resource] = (int16_t)(uint16_t)
+        ((uint16_t)stored[resource] + (uint32_t)free_capacity);
+    free_capacity = stored[0];
+    stored[0] = 0;
     return free_capacity;
 }

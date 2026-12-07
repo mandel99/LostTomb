@@ -29,9 +29,11 @@ void pharaoh_repair_granary_stock(PharaohGranaryRepairBuilding *buildings,
 void pharaoh_repair_granary_records(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     PharaohBuildingStorageRecord *storages);
+/* Buildings 0x007999D8, storages 0x007900B8, the current player's food
+ * produced this month at 0x00EA5E54 (0x0045E220). */
 int32_t pharaoh_granary_add_resource(
-    PharaohGranaryRepairBuilding *buildings,
-    const PharaohGranaryRepairStorage *storage_records,
+    PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    const PharaohBuildingStorageRecord *storages,
     int32_t building_id, int32_t resource, int32_t produced, int32_t amount,
     int32_t *food_produced_this_month);
 
