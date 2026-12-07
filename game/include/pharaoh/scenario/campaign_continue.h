@@ -7,18 +7,20 @@
 #include <stdint.h>
 
 typedef struct PharaohCampaignContinueState {
-    const PharaohCampaignIndex *index;
-    PharaohSettingsFile *settings;
-    uint8_t *current_window_id;
-    uint8_t *transition_mode;
-    uint8_t *redraw_requested;
-    uint32_t *selected_choice;
+    const PharaohCampaignIndex *index; /* 0x006FDD08 */
+    PharaohSettingsFile *settings; /* 0x00E38E58 */
+    uint8_t *current_window_id; /* 0x00E38DDA */
+    uint8_t *transition_mode; /* 0x00E38DD6 */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
+    uint32_t *selected_choice; /* 0x007027A4 */
+    /* 0x007056C4, 0x007056C8, 0x007056B8 and 0x007056C0. */
     int32_t *focus_ids[4];
-    int32_t *previous_city_overlay;
+    int32_t *previous_city_overlay; /* 0x00E94E10 */
+    /* Current player's cells at 0x00EA5F8C and 0x00EA6018 + player*0x49D8. */
     uint32_t *city_state_word;
     int32_t *difficulty;
-    int32_t maximum_difficulty;
-    int32_t *special_music_playing;
+    int32_t maximum_difficulty; /* 0x00E39080 */
+    int32_t *special_music_playing; /* 0x00F55B94 */
 } PharaohCampaignContinueState;
 
 typedef struct PharaohCampaignContinueOperations {

@@ -311,6 +311,36 @@ int32_t pharaoh_custom_map_selection_scroll(
     return state->first_visible_file != previous;
 }
 
+enum {
+    MAP_SELECTION_CAMPAIGN_ROWS = 13,
+    MAP_SELECTION_CUSTOM_ROWS = 15
+};
+
+void pharaoh_map_selection_scroll_button(
+    const PharaohMapSelectionScrollCells *cells)
+{
+    const int32_t count = *cells->file_count;
+    const int32_t rows = *cells->campaign_mode == 1 ?
+        MAP_SELECTION_CAMPAIGN_ROWS : MAP_SELECTION_CUSTOM_ROWS;
+    const uint32_t direction = *cells->button_parameter;
+    if (count <= rows) return;
+    if (direction == 0) {
+        const int32_t first = *cells->first_visible_file;
+        if (first <= 0) return;
+        *cells->redraw_requested = 1;
+        *cells->first_visible_file = first - 1;
+        return;
+    }
+    if (direction == 1) {
+        const int32_t last = (int32_t)((uint32_t)*cells->first_visible_file +
+            (uint32_t)rows);
+        if (last >= count) return;
+        *cells->first_visible_file =
+            (int32_t)((uint32_t)*cells->first_visible_file + 1u);
+    }
+    *cells->redraw_requested = 1;
+}
+
 int32_t pharaoh_map_selection_scroll_thumb_offset(
     const PharaohCustomMapSelectionState *state, int32_t *offset)
 {

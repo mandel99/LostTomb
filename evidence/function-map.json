@@ -77,10 +77,10 @@
     },
     {
       "address": "0x0041F460",
-      "name": "pharaoh_custom_map_selection_scroll",
+      "name": "pharaoh_map_selection_scroll_button",
       "source": "game/ui/custom_map_selection.c",
       "header": "game/include/pharaoh/ui/custom_map_selection.h",
-      "origin": "Complete typed C translation of the bounded up/down row callback for 13- and 15-row lists.",
+      "origin": "Complete C translation of the arrow callback over its native cells: 13 campaign or 15 custom rows, button parameter 0 up, 1 down, other values only redraw.",
       "mapping_evidence": "evidence/state-3d-map-selection-20261120.json"
     },
     {

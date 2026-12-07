@@ -15,12 +15,15 @@ typedef struct PharaohMapViewPoint {
  * an incompatible int16/int32 alias. No point-bank or UI owner is copied.
  * refresh_map_point is the genuine442800 child, required when enabled==1. */
 typedef struct PharaohSmallButtonMapViewBorrowedState {
-    const uint32_t *enabled,*selected_map_point;
-    const void *scroll_x_word,*scroll_y_word;
-    int16_t *committed_map_point;
-    PharaohMapViewPoint *map_points;
-    uint8_t *current_window,*redraw_requested;
-    void (*refresh_map_point)(void *user_data);
+    const uint32_t *enabled; /* 0x00605A3C */
+    const uint32_t *selected_map_point; /* 0x00784F10 */
+    const void *scroll_x_word; /* 0x00775910 */
+    const void *scroll_y_word; /* 0x0077590C */
+    int16_t *committed_map_point; /* 0x007848DC */
+    PharaohMapViewPoint *map_points; /* 0x007843D8 */
+    uint8_t *current_window; /* 0x00E38DDA */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
+    void (*refresh_map_point)(void *user_data); /* 0x00442800 */
     void *user_data;
 } PharaohSmallButtonMapViewBorrowedState;
 

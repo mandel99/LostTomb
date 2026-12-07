@@ -1,6 +1,17 @@
 #include "pharaoh/ui/selection_button_actions.h"
 
-enum { PLAYER_RECORD_SIZE = 196 };
+enum {
+    BUILDING_RECORD_SIZE = 0x108,
+    STORAGE_RECORD_SIZE = 196,
+    PLAYER_RECORD_SIZE = 0x49D8
+};
+
+/* The selected building's storage id, read before the parameter test. */
+static uint32_t selected_storage_id(const PharaohSelectionButtonState *state)
+{
+    return state->building_storage_ids[
+        state->selected_building * BUILDING_RECORD_SIZE];
+}
 
 static void mark_offsets(const PharaohSelectionButtonBorrowedState *state,
     uint32_t count)
@@ -58,25 +69,27 @@ void pharaoh_selection_enable_mode(PharaohSelectionButtonState *state)
 
 void pharaoh_selection_mark_primary(PharaohSelectionButtonState *state)
 {
-    const uint32_t owner=state->building_owner[state->selected_building];
+    const uint32_t owner=selected_storage_id(state);
     PharaohSelectionButtonBorrowedState borrowed={0};
     borrowed.primary_count=&state->primary_count;borrowed.offsets=state->offsets;
-    if(state->primary_count>0)borrowed.resource_states=state->player_records+owner*PLAYER_RECORD_SIZE;
+    if(state->primary_count>0)borrowed.resource_states=state->storage_records+owner*STORAGE_RECORD_SIZE;
     borrowed.redraw_requested=&state->redraw_requested;
     pharaoh_selection_mark_primary_borrowed(&borrowed);
 }
 
 void pharaoh_selection_apply(PharaohSelectionButtonState *state)
 {
-    const uint32_t owner=state->building_owner[state->selected_building];
+    const uint32_t owner=selected_storage_id(state);
     PharaohSelectionButtonBorrowedState borrowed={0};
     borrowed.selected_building=&state->selected_building;
     borrowed.button_parameter=&state->button_parameter;
     borrowed.secondary_count=&state->secondary_count;borrowed.offsets=state->offsets;
     if(state->button_parameter==1u)
-        borrowed.player_selected_building=&state->player_selected_building[state->current_player];
+        borrowed.player_selected_building=(uint32_t *)((uint8_t *)
+            state->player_selected_building+
+            state->current_player*PLAYER_RECORD_SIZE);
     else if(state->button_parameter==2u&&state->secondary_count>0)
-        borrowed.resource_states=state->player_records+owner*PLAYER_RECORD_SIZE;
+        borrowed.resource_states=state->storage_records+owner*STORAGE_RECORD_SIZE;
     borrowed.redraw_requested=&state->redraw_requested;
     pharaoh_selection_apply_borrowed(&borrowed);
 }

@@ -20,21 +20,22 @@ typedef struct PharaohSettingsActionDefaults {
 } PharaohSettingsActionDefaults;
 
 typedef struct PharaohSettingsActionState {
-    PharaohSettingsFile *settings;
-    PharaohSettingsActionDefaults *defaults;
-    PharaohDigitalSoundDeviceState *sound;
+    PharaohSettingsFile *settings; /* 0x00E38E58 */
+    PharaohSettingsActionDefaults *defaults; /* 0x0060579C */
+    PharaohDigitalSoundDeviceState *sound; /* 0x00E92BF8 */
     const PharaohDigitalSoundStreamCloseOperations *sound_operations;
-    uint32_t button_parameter;
-    uintptr_t window_handle;
-    uint8_t current_window;
-    uint8_t redraw_requested;
-    uint32_t option_flags;
-    uint32_t saved_option_flags;
-    uint32_t dropdown_latch;
-    uint32_t sound_latch;
-    uint32_t speed_latch;
-    uint32_t display_latch;
+    uint32_t button_parameter; /* 0x00D3B198 */
+    uintptr_t window_handle; /* 0x00E39140 */
+    uint8_t current_window; /* 0x00E38DDA */
+    uint8_t redraw_requested; /* 0x00E38DCA */
+    uint32_t option_flags; /* 0x006DE510 */
+    uint32_t saved_option_flags; /* 0x00E38EF0 */
+    uint32_t dropdown_latch; /* 0x00F53F18 */
+    uint32_t sound_latch; /* 0x00F53F1C */
+    uint32_t speed_latch; /* 0x00F53F20 */
+    uint32_t display_latch; /* 0x00F53F4C */
     void *platform_context;
+    /* PostMessageA, IAT 0x0056F174 */
     int32_t (*post_message)(void *platform_context, uintptr_t window,
         uint32_t message, uintptr_t wparam, intptr_t lparam);
 } PharaohSettingsActionState;

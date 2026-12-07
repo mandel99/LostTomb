@@ -28,13 +28,14 @@ typedef struct PharaohImageButtonRecord {
 } PharaohImageButtonRecord;
 
 typedef struct PharaohImageButtonDrawState {
-    const int32_t *sprite_group_bases;
-    int32_t *draw_x;
-    int32_t *draw_y;
-    int32_t *active_sprite_image;
-    uint8_t *ui_redraw;
-    const uint8_t *window_redraw_requested; /* nativeE38DCA is a BYTE */
-    uint8_t *force_refresh;
+    const int32_t *sprite_group_bases; /* 0x00F55BB4 */
+    int32_t *draw_x; /* 0x00D3B5E0 */
+    int32_t *draw_y; /* 0x00D3B5DC */
+    int32_t *active_sprite_image; /* 0x00D3B5C0 */
+    uint8_t *ui_redraw; /* 0x00E38DC9 */
+    const uint8_t *window_redraw_requested; /* 0x00E38DCA */
+    uint8_t *force_refresh; /* 0x00E38DC8 */
+    /* 0x0053E590, receiver 0x00F55BB0 */
     void (*draw_sprite)(void *user_data, int32_t image,
         int32_t x, int32_t y);
     void *user_data;

@@ -4,11 +4,18 @@
 #include "pharaoh/ui/generic_button_focus.h"
 
 typedef struct PharaohImageButtonInputState {
-    int32_t cursor_x, cursor_y, hit_x, hit_y;
-    uint8_t left_pressed, right_pressed, left_down;
-    uint8_t redraw_requested;
-    uint32_t primary_parameter, secondary_parameter;
+    int32_t cursor_x; /* 0x00E38E34 */
+    int32_t cursor_y; /* 0x00E38E30 */
+    int32_t hit_x; /* 0x00E38E2C */
+    int32_t hit_y; /* 0x00E38E28 */
+    uint8_t left_pressed; /* 0x00E38E03 */
+    uint8_t right_pressed; /* 0x00E38DF8 */
+    uint8_t left_down; /* 0x00E38E00 */
+    uint8_t redraw_requested; /* 0x00E38DCA */
+    uint32_t primary_parameter; /* 0x00D3B198 */
+    uint32_t secondary_parameter; /* 0x00D3B194 */
     void *user_data;
+    /* The native calls the handler DWORD at record +0x10 or +0x14. */
     void (*dispatch)(void *user_data, uint32_t action);
 } PharaohImageButtonInputState;
 

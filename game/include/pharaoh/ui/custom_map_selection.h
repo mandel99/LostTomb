@@ -152,9 +152,25 @@ void pharaoh_map_selection_adjust_difficulty(
 int32_t pharaoh_custom_map_selection_select_visible(
     PharaohCustomMapSelectionState *state, int32_t visible_row);
 
-/* Native arrow callback 0x0041F460; direction 0 is up, 1 is down. */
+/* Host arrow helper over the C list state; direction 0 is up, 1 is down.
+   Returns nonzero when the first visible file changed. */
 int32_t pharaoh_custom_map_selection_scroll(
     PharaohCustomMapSelectionState *state, int32_t direction);
+
+/* Native cells of the map selection arrow callback 0x0041F460. */
+typedef struct PharaohMapSelectionScrollCells {
+    const int32_t *file_count; /* 0x00704DB4 */
+    /* 1 lists the campaign missions in 13 rows, otherwise 15 rows. */
+    const int32_t *campaign_mode; /* 0x00704DB0 */
+    int32_t *first_visible_file; /* 0x00704DB8 */
+    /* 0 scrolls up, 1 scrolls down; any other value only redraws. */
+    const uint32_t *button_parameter; /* 0x00D3B198 */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
+} PharaohMapSelectionScrollCells;
+
+/* Complete C translation of the native arrow callback 0x0041F460. */
+void pharaoh_map_selection_scroll_button(
+    const PharaohMapSelectionScrollCells *cells);
 
 /* Complete typed C translation of native 0x0041E1B0 position arithmetic.
    Returns zero when no thumb is drawn. */
