@@ -730,6 +730,9 @@ def prepare(args):
                 if param_name(p) in SPEC.get('0x%08X' % addr, {}).get('callback_args', []):
                     native.append({'type': 'int32_t', 'pointer': False, 'width': 4,
                                    'const': spec_params[param_name(p)]})
+                    # A stored callback pointer stands for the native one.
+                    aliases.append('(const void *)%s, (const void *)(uintptr_t)0x%08X'
+                                   % (call_args[-1], spec_params[param_name(p)]))
                 continue
             if '(*' in p:
                 g.unbound.append('callback parameter ' + ' '.join(p.split()))
@@ -870,6 +873,8 @@ def prepare(args):
             record['scratched'] = len(set(g.scratched))
         includes.add(e['header'].replace('game/include/', ''))
         includes.update(g.headers)
+        # spec "include": headers a "params" expression names (a table).
+        includes.update(SPEC.get('0x%08X' % addr, {}).get('include', []))
         call = '%s(%s)' % (name, ', '.join(call_args))
         if scale_result:
             call = '(%s).value' % call

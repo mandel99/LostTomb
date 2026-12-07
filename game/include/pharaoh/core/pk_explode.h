@@ -53,13 +53,13 @@ _Static_assert(sizeof(PharaohPkExplodeContext) == 0x3134,
 #endif
 
 typedef struct PharaohPkExplodeTables {
-    const uint8_t *distance_extra_bit_count;
-    const uint8_t *distance_code_start;
-    const uint8_t *literal_extra_bit_count;
-    const uint16_t *literal_base;
-    const uint8_t *literal_bit_count;
-    const uint8_t *literal_code_start;
-    const uint8_t *length_bit_count;
+    const uint8_t *distance_extra_bit_count; /* 0x00604018 */
+    const uint8_t *distance_code_start;      /* 0x00604058 */
+    const uint8_t *literal_extra_bit_count;  /* 0x00604098 */
+    const uint16_t *literal_base;            /* 0x006040A8 */
+    const uint8_t *literal_bit_count;        /* 0x006040C8 */
+    const uint8_t *literal_code_start;       /* 0x006040D8 */
+    const uint8_t *length_bit_count;         /* 0x006040E8 */
     const uint16_t *length_code;
 } PharaohPkExplodeTables;
 
