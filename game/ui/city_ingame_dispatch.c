@@ -417,7 +417,7 @@ uint32_t pharaoh_city_build_menu_handle_input(
     const int32_t y = add(*selection->popup_y_offset, 110);
     x = add(x, signed_bits(UINT32_C(161) -
         (uint32_t)pharaoh_ui_layout_label_width(*c->label_width)));
-    *c->focused_button = pharaoh_generic_buttons_get_focus(x, y,
+    *c->focused_button = pharaoh_generic_rects_get_focus(x, y,
         c->rectangles, *selection->popup_count, *c->mouse_x, *c->mouse_y,
         c->focus);
     if (*selection->popup_count <= 0) return 0;

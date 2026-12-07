@@ -1447,18 +1447,18 @@ static int32_t generic_to(PharaohWindowsAdvisors *a,int32_t *focus,PharaohGeneri
 static void labor_bind_inputs(PharaohWindowsAdvisors *a)
 {
     for(int32_t i=0;i<9;++i) /* 0x005C4AB8: x 40..600, y 77+25i, press, parameter i */
-        a->labor_rows[i]=(PharaohGenericButton){{40,(int16_t)(77+25*i),600,(int16_t)(99+25*i)},
-            labor_row_action,labor_no_action,0,PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,i,0};
-    a->priority_buttons[0]=(PharaohGenericButton){{180,256,460,281},labor_priority_action,
-        labor_no_action,0,PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,0,0}; /* 0x005C4BB8 */
+        a->labor_rows[i]=(PharaohGenericButton){.bounds={40,(int16_t)(77+25*i),600,(int16_t)(99+25*i)},
+            .left_action=labor_row_action,.right_action=labor_no_action,.activated=0,.trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,.primary_parameter=i,.secondary_parameter=0};
+    a->priority_buttons[0]=(PharaohGenericButton){.bounds={180,256,460,281},.left_action=labor_priority_action,
+        .right_action=labor_no_action,.activated=0,.trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,.primary_parameter=0,.secondary_parameter=0}; /* 0x005C4BB8 */
     for(int32_t i=1;i<10;++i)
-        a->priority_buttons[i]=(PharaohGenericButton){{(int16_t)(146+32*i),221,
-            (int16_t)(173+32*i),248},labor_priority_action,labor_no_action,0,
-            PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,i,0};
+        a->priority_buttons[i]=(PharaohGenericButton){.bounds={(int16_t)(146+32*i),221,
+            (int16_t)(173+32*i),248},.left_action=labor_priority_action,.right_action=labor_no_action,.activated=0,
+            .trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,.primary_parameter=i,.secondary_parameter=0};
     const PharaohSquareButtonRecord wage[2]={ /* 0x005C8D08 */
         {158,354,18,24,0x0040a1d0u,0,0,0,4,1,0},{182,354,16,24,0x0040a1d0u,0,0,0,4,0,0}};
     memcpy(a->wage_arrows,wage,sizeof wage);
-#define ROW(x1,y1,x2,y2,act,p) (PharaohGenericButton){{x1,y1,x2,y2},act,labor_no_action,0,    PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,p,0}
+#define ROW(x1,y1,x2,y2,act,p) (PharaohGenericButton){.bounds={x1,y1,x2,y2},.left_action=act,.right_action=labor_no_action,.activated=0,    .trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,.primary_parameter=p,.secondary_parameter=0}
     static void (*const company_actions[3])(void *)={military_goto_action,
         military_return_action,military_service_action};
     for(int16_t i=0;i<6;++i) /* 0x005C4CD0: go to, return, kingdom service per company */
@@ -1550,8 +1550,8 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     memcpy(a->festival_buttons,native_festival_buttons,sizeof a->festival_buttons);
     memcpy(a->world_buttons,native_world_map_buttons,sizeof a->world_buttons);
     memcpy(a->trade_opened_buttons,native_trade_opened_buttons,sizeof a->trade_opened_buttons);
-    a->world_open_route=(PharaohGenericButton){{50,68,450,91},world_open_route_action,
-        labor_no_action,0,PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,0,0}; /* 0x005C3DA0 */
+    a->world_open_route=(PharaohGenericButton){.bounds={50,68,450,91},.left_action=world_open_route_action,
+        .right_action=labor_no_action,.activated=0,.trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,.primary_parameter=0,.secondary_parameter=0}; /* 0x005C3DA0 */
     a->world_selected_route=-1; /* 0x005D2E88 */
     a->world_editor_route=1; /* 0x005D2A30 */
     memcpy(a->popup_buttons,native_popup_buttons,sizeof a->popup_buttons);

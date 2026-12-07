@@ -14,15 +14,22 @@ typedef enum PharaohGenericButtonTrigger {
 
 typedef void (*PharaohGenericButtonAction)(void *context);
 
+/* Native 0x1C-byte generic button record (0x004261D0, 0x00426450). */
 typedef struct PharaohGenericButton {
-    PharaohMenuRect bounds;
-    PharaohGenericButtonAction left_action;
-    PharaohGenericButtonAction right_action;
-    uint8_t activated;
-    PharaohGenericButtonTrigger trigger;
-    int32_t primary_parameter;
-    int32_t secondary_parameter;
+    PharaohMenuRect bounds;                  /* +0x00 */
+    PharaohGenericButtonAction left_action;  /* +0x08 */
+    PharaohGenericButtonAction right_action; /* +0x0C */
+    uint8_t reserved_10;
+    uint8_t activated;                       /* +0x11 */
+    uint8_t reserved_12;
+    uint8_t trigger;                         /* +0x13 PharaohGenericButtonTrigger */
+    int32_t primary_parameter;               /* +0x14 */
+    int32_t secondary_parameter;             /* +0x18 */
 } PharaohGenericButton;
+#if UINTPTR_MAX == UINT32_MAX
+_Static_assert(sizeof(PharaohGenericButton) == 0x1c,
+    "native generic button record stride");
+#endif
 
 typedef struct PharaohGenericButtonInputState {
     int32_t origin_x;

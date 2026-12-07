@@ -107,14 +107,16 @@ typedef struct PharaohButtonHitState {
     int32_t focused_id;
 } PharaohButtonHitState;
 
-/* Original entry 0x00426450. Returns the first hit button as a one-based
-   index and updates hit_mouse_y/x only when a rectangle contains the cursor. */
-int32_t pharaoh_generic_buttons_get_focus(
+/* Host form of 0x00426450 over packed rectangles. Returns the first hit
+   button as a one-based index and updates hit_mouse_y/x only on a hit. */
+int32_t pharaoh_generic_rects_get_focus(
     int32_t origin_x, int32_t origin_y,
     const PharaohMenuRect *rectangles, int32_t rectangle_count,
     int32_t cursor_x, int32_t cursor_y,
     PharaohGenericButtonFocusState *focus_state);
-int32_t pharaoh_generic_buttons_get_focus_from_buttons(int32_t origin_x,int32_t origin_y,
+/* Pharaoh.exe 0x00426450 over the native 0x1C-byte button records; the
+   cursor is the native 0x00E38E34/0x00E38E30 pair. */
+int32_t pharaoh_generic_buttons_get_focus(int32_t origin_x,int32_t origin_y,
     const PharaohGenericButton *buttons,int32_t count,int32_t cursor_x,int32_t cursor_y,
     PharaohGenericButtonFocusState *state);
 void pharaoh_image_buttons_clear_radio(

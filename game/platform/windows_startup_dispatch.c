@@ -298,7 +298,7 @@ static int32_t exit_box_run_frame(void *user_data, const char *title,
         button_rects[index].right = box->buttons[index].right;
         button_rects[index].bottom = box->buttons[index].bottom;
     }
-    box->focused_button = pharaoh_generic_buttons_get_focus(
+    box->focused_button = pharaoh_generic_rects_get_focus(
         0, 0, button_rects, box->button_count, dispatch->input.mouse_x,
         dispatch->input.mouse_y, &focus_state);
     if (box->focused_button != 0 &&
@@ -1450,7 +1450,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->settings.sound_music_enabled,
             dispatch->host->settings.sound_music_volume);
         PharaohGenericButtonFocusState focus = { 0 };
-        const int32_t focused = pharaoh_generic_buttons_get_focus(
+        const int32_t focused = pharaoh_generic_rects_get_focus(
             (dispatch->host->graphics.render_width - 640) / 2,
             (dispatch->host->graphics.render_height - 480) / 2,
             pharaoh_front_menu_rects, PHARAOH_MENU_BUTTON_COUNT,
@@ -1538,7 +1538,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->host->graphics.redraw_requested = 1;
             return;
         }
-        const int32_t focused = pharaoh_generic_buttons_get_focus(
+        const int32_t focused = pharaoh_generic_rects_get_focus(
             origin_x, origin_y, pharaoh_game_menu_rects,
             PHARAOH_MENU_BUTTON_COUNT, dispatch->input.mouse_x,
             dispatch->input.mouse_y, &focus_state);
@@ -1570,7 +1570,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         const int32_t origin_y =
             (dispatch->host->graphics.render_height - 480) / 2;
         PharaohGenericButtonFocusState focus_state = { 0 };
-        const int32_t focused = pharaoh_generic_buttons_get_focus(
+        const int32_t focused = pharaoh_generic_rects_get_focus(
             origin_x, origin_y, saved_game_row_rects, 12,
             dispatch->input.mouse_x, dispatch->input.mouse_y, &focus_state);
 
@@ -1915,7 +1915,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         const int32_t origin_y =
             (dispatch->host->graphics.render_height - 480) / 2;
         PharaohGenericButtonFocusState focus_state = { 0 };
-        const int32_t focused = pharaoh_generic_buttons_get_focus(
+        const int32_t focused = pharaoh_generic_rects_get_focus(
             origin_x, origin_y, player_selection_rects, 16,
             dispatch->input.mouse_x, dispatch->input.mouse_y, &focus_state);
         if (dispatch->input.mouse_right_went_up != 0 &&

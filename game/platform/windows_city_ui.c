@@ -1804,7 +1804,7 @@ int32_t pharaoh_windows_city_ui_generic_focus(PharaohWindowsStartupHost *h,int32
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u==NULL||h->game_input==NULL) return 0;
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
-    const int32_t hit=pharaoh_generic_buttons_get_focus_from_buttons(x,y,buttons,count,
+    const int32_t hit=pharaoh_generic_buttons_get_focus(x,y,buttons,count,
         m->logical_x,m->logical_y,&u->info_generic_focus);
     u->info_button_layout.window_key=window_key;
     u->info_button_layout.window_seven_layout_base=u->window_seven_key;
@@ -2022,8 +2022,8 @@ static void options_square_action(void *data,uint32_t token)
 static void options_row(PharaohGenericButton *b,int16_t left,int16_t top,
     int16_t right,int16_t bottom,PharaohGenericButtonAction action,int32_t parameter)
 {
-    *b=(PharaohGenericButton){{left,top,right,bottom},action,options_noop,0,
-        PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,parameter,0};
+    *b=(PharaohGenericButton){.bounds={left,top,right,bottom},.left_action=action,.right_action=options_noop,.activated=0,
+        .trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,.primary_parameter=parameter,.secondary_parameter=0};
 }
 static void options_tables_initialize(struct PharaohWindowsCityUi *u)
 {

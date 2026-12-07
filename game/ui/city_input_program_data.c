@@ -131,8 +131,8 @@ PharaohCityInputProgramStatus pharaoh_city_input_program_data_initialize_once(
     memcpy(d->expanded_top,initial_expanded_top,sizeof(d->expanded_top));
     memcpy(d->editor_full,initial_editor_full,sizeof(d->editor_full));
     install_exact_tokens(d);install_parameters(d);
-    d->problem[0]=(PharaohGenericButton){{86,404,114,449},left,right,0,
-        PHARAOH_GENERIC_BUTTON_TRIGGER_LEFT_PRESS,1,0};
+    d->problem[0]=(PharaohGenericButton){.bounds={86,404,114,449},.left_action=left,.right_action=right,.activated=0,
+        .trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_LEFT_PRESS,.primary_parameter=1,.secondary_parameter=0};
     d->compass_trailing=64; /* native 5C79DA */
     d->expanded_extra_trailing=0;d->collapsed_expand_trailing=405;
     d->expanded_build_trailing=0;d->collapsed_build_trailing=0;

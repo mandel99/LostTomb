@@ -23,7 +23,7 @@ void pharaoh_front_menu_handle_input(
     context->action_context->state->input_state = context->input_state;
     context->input_state->action_context = context->action_context;
 
-    focus = pharaoh_generic_buttons_get_focus(
+    focus = pharaoh_generic_rects_get_focus(
         context->input_state->origin_x, context->input_state->origin_y,
         bounds, FRONT_MENU_BUTTON_COUNT,
         context->input_state->cursor_x, context->input_state->cursor_y,

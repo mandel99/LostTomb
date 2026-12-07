@@ -42,7 +42,7 @@ static int32_t focus_rectangle(const PharaohMenuRect *r,int32_t origin_x,
     return 0;
 }
 
-int32_t pharaoh_generic_buttons_get_focus(int32_t origin_x,int32_t origin_y,
+int32_t pharaoh_generic_rects_get_focus(int32_t origin_x,int32_t origin_y,
     const PharaohMenuRect *rectangles,int32_t count,int32_t cursor_x,int32_t cursor_y,
     PharaohGenericButtonFocusState *state)
 {
@@ -54,7 +54,7 @@ int32_t pharaoh_generic_buttons_get_focus(int32_t origin_x,int32_t origin_y,
 /* Same native focus algorithm over the mutable typed button owner. Its
  * bounds can be changed by real4D66F0 layout initialization after first focus;
  * immutable PE geometry must not replace those later native reads. */
-int32_t pharaoh_generic_buttons_get_focus_from_buttons(int32_t origin_x,int32_t origin_y,
+int32_t pharaoh_generic_buttons_get_focus(int32_t origin_x,int32_t origin_y,
     const PharaohGenericButton *buttons,int32_t count,int32_t cursor_x,int32_t cursor_y,
     PharaohGenericButtonFocusState *state)
 {
