@@ -1254,5 +1254,8 @@
   "0x0055FEC8": {"thiscall": true, "scratch": ["context"]},
   "0x00560113": {"thiscall": true, "scratch": ["context"]},
   "0x00560150": {"thiscall": true, "scratch": ["context"]},
-  "0x00560199": {"thiscall": true, "scratch": ["context"]}
+  "0x00560199": {"thiscall": true, "scratch": ["context"]},
+  "0x00561DB1": {"params": {"tokenizer": "0x012663C8"}},
+  "0x0041AD50": {"memory": {"0x012663C8": [805306368, 805310464, 1]}},
+  "0x0041ADC0": {"memory": {"0x012663C8": [805306368, 805310464, 1]}}
 }

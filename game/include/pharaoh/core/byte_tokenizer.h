@@ -1,6 +1,7 @@
 #ifndef PHARAOH_CORE_BYTE_TOKENIZER_H
 #define PHARAOH_CORE_BYTE_TOKENIZER_H
 
+/* The single-threaded CRT strtok position, native 0x012663C8. */
 typedef struct PharaohByteTokenizer {
     char *next;
 } PharaohByteTokenizer;

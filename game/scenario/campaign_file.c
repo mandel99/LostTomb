@@ -1,5 +1,7 @@
 #include "pharaoh/scenario/campaign_file.h"
 
+#include "pharaoh/runtime/settings_ini.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -42,41 +44,6 @@ static const char *const campaign_period_names[9] = {
 };
 
 static const char campaign_file_mode[] = "rb";
-
-static char *campaign_next_token(PharaohCampaignTokenCursor *cursor,
-                                 char *input)
-{
-    char *token;
-    char *end;
-
-    if (input != NULL) {
-        cursor->next = input;
-    }
-    if (cursor->next == NULL) {
-        return NULL;
-    }
-
-    token = cursor->next;
-    while (*token == ',' || *token == '=') {
-        ++token;
-    }
-    if (*token == '\0') {
-        cursor->next = token;
-        return NULL;
-    }
-
-    end = token;
-    while (*end != '\0' && *end != ',' && *end != '=') {
-        ++end;
-    }
-    if (*end != '\0') {
-        *end = '\0';
-        cursor->next = end + 1;
-    } else {
-        cursor->next = end;
-    }
-    return token;
-}
 
 static int32_t campaign_section_index(const char *token)
 {
@@ -196,45 +163,36 @@ void pharaoh_campaign_strip_control_bytes(char *text)
     }
 }
 
-int32_t pharaoh_campaign_parse_integer(PharaohCampaignTokenCursor *cursor,
+int32_t pharaoh_campaign_parse_integer(const PharaohCampaignTokenContext *c,
                                        int32_t *value)
 {
-    char *token = campaign_next_token(cursor, NULL);
-    char *digit = token;
-    uint32_t number = 0;
-    uint32_t result_bits;
-    int negative = 0;
+    char *const token = pharaoh_byte_tokenize(c->tokenizer, NULL,
+        *c->delimiters);
+    const char *digit = token;
 
     if (token == NULL) {
         return 0;
     }
     if (*digit == '-') {
-        negative = 1;
         ++digit;
     }
-    while (*digit != '\0') {
-        if (*digit < '0' || *digit > '9') {
+    for (; *digit != '\0'; ++digit) {
+        if (pharaoh_crt_character_mask_four(c->characters,
+                (int32_t)(uint8_t)*digit) == 0u) {
             return 2;
         }
-        number = number * UINT32_C(10) +
-            (uint32_t)((unsigned char)*digit - (unsigned char)'0');
-        ++digit;
     }
-
-    result_bits = negative != 0 ? UINT32_C(0) - number : number;
-    memcpy(value, &result_bits, sizeof(result_bits));
+    *value = pharaoh_ini_to_integer(token);
     return 1;
 }
 
-int32_t pharaoh_campaign_parse_short(PharaohCampaignTokenCursor *cursor,
+int32_t pharaoh_campaign_parse_short(const PharaohCampaignTokenContext *c,
                                      int16_t *value)
 {
     int32_t parsed_value;
-    const int32_t result =
-        pharaoh_campaign_parse_integer(cursor, &parsed_value);
+    const int32_t result = pharaoh_campaign_parse_integer(c, &parsed_value);
     if (result == 1) {
-        const uint16_t low_word = (uint16_t)(uint32_t)parsed_value;
-        memcpy(value, &low_word, sizeof(low_word));
+        *value = (int16_t)parsed_value;
     }
     return result;
 }
@@ -255,7 +213,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                               const PharaohCampaignFileOperations *operations)
 {
     PharaohCampaignLink pending_link;
-    PharaohCampaignTokenCursor token_cursor = { NULL };
+    const PharaohCampaignTokenContext *const tokens = operations->tokens;
     char line[PHARAOH_CAMPAIGN_LINE_BYTES];
     char original_line[PHARAOH_CAMPAIGN_LINE_BYTES];
     char generated_error[PHARAOH_CAMPAIGN_LINE_BYTES];
@@ -281,7 +239,8 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
             continue;
         }
 
-        char *token = campaign_next_token(&token_cursor, line);
+        char *token = pharaoh_byte_tokenize(tokens->tokenizer, line,
+            *tokens->delimiters);
         if (token == NULL) {
             continue;
         }
@@ -327,7 +286,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 campaign_reset_pending_link_fields(&pending_link);
             }
 
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &pending_link.mission_id);
             if (parse_result != 1 || pending_link.mission_id < 0 ||
                 pending_link.mission_id >= campaign->mission_name_count) {
@@ -337,7 +296,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 continue;
             }
 
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &pending_link.intro_id);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -345,7 +304,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 succeeded = 0;
                 continue;
             }
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &pending_link.transition_text_id);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -353,7 +312,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 succeeded = 0;
                 continue;
             }
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &parsed_value);
             if (parse_result == 2) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -371,11 +330,12 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 pending_link.path_id = (uint8_t)parsed_value;
                 pending_link.merge_count = 0;
                 for (uint32_t merge = 0; merge < 5; ++merge) {
-                    if (campaign_next_token(&token_cursor, NULL) == NULL) {
+                    if (pharaoh_byte_tokenize(tokens->tokenizer, NULL,
+                            *tokens->delimiters) == NULL) {
                         break;
                     }
                     parse_result = pharaoh_campaign_parse_integer(
-                        &token_cursor, &parsed_value);
+                        tokens, &parsed_value);
                     if (parse_result == 0) {
                         break;
                     }
@@ -404,7 +364,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 succeeded = 0;
                 continue;
             }
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &pending_link.background_id);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -412,7 +372,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 succeeded = 0;
                 continue;
             }
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &pending_link.text_id);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -440,7 +400,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
 
             PharaohCampaignChoice *choice =
                 &pending_link.choices[pending_link.choice_count];
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &parsed_value);
             if (parse_result != 1 || parsed_value < 0 ||
                 parsed_value > UINT8_MAX) {
@@ -450,7 +410,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 continue;
             }
             choice->path_id = (uint8_t)parsed_value;
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &choice->x);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -458,7 +418,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 succeeded = 0;
                 continue;
             }
-            parse_result = pharaoh_campaign_parse_integer(&token_cursor,
+            parse_result = pharaoh_campaign_parse_integer(tokens,
                 &choice->y);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,
@@ -466,7 +426,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 succeeded = 0;
                 continue;
             }
-            parse_result = pharaoh_campaign_parse_short(&token_cursor,
+            parse_result = pharaoh_campaign_parse_short(tokens,
                 &choice->text_id);
             if (parse_result != 1) {
                 campaign_report_parse_error(operations, filename, line_number,

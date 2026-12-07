@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <ddraw.h>
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -241,6 +242,27 @@ static void *open_campaign_file(void *user_data, const char *filename,
     (void)user_data;
     return _fsopen(filename, mode, (int)share_flags);
 }
+
+/* The CRT state the campaign parser shares: strtok's position, the ",="
+   delimiters and the CRT character-type table of the current locale. */
+static PharaohByteTokenizer campaign_tokenizer;
+static const char *const campaign_delimiters = ",=";
+static int32_t campaign_locale_width = 1;
+static const uint16_t *campaign_character_table;
+
+static uint32_t classify_campaign_character(int32_t ch, int32_t mask)
+{
+    return (uint32_t)_isctype(ch, mask);
+}
+
+static const PharaohCrtCharacterBindings campaign_characters = {
+    &campaign_locale_width, &campaign_character_table,
+    classify_campaign_character
+};
+
+static const PharaohCampaignTokenContext campaign_tokens = {
+    &campaign_tokenizer, &campaign_delimiters, &campaign_characters
+};
 
 static char *read_campaign_line(void *user_data, char *buffer,
     int32_t buffer_capacity, void *stream)
@@ -2527,6 +2549,8 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     host->campaign_file_operations.read_line = read_campaign_line;
     host->campaign_file_operations.close = close_campaign_file;
     host->campaign_file_operations.report_message = report_campaign_message;
+    campaign_character_table = __pctype_func();
+    host->campaign_file_operations.tokens = &campaign_tokens;
     if (pharaoh_campaign_load(&host->campaign, "campaign.txt",
             &host->campaign_file_operations) == 0) {
         return 0;

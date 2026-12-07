@@ -1,6 +1,8 @@
 #ifndef PHARAOH_SCENARIO_CAMPAIGN_FILE_H
 #define PHARAOH_SCENARIO_CAMPAIGN_FILE_H
 
+#include "pharaoh/core/byte_tokenizer.h"
+#include "pharaoh/runtime/exit_and_format_wrappers.h"
 #include "pharaoh/scenario/campaign_start.h"
 
 typedef struct PharaohCampaignMissionRecord {
@@ -27,9 +29,13 @@ typedef struct PharaohCampaign {
     PharaohCampaignMissionRecord mission_records[100];
 } PharaohCampaign;
 
-typedef struct PharaohCampaignTokenCursor {
-    char *next;
-} PharaohCampaignTokenCursor;
+/* The CRT state the campaign parser shares: strtok's position, the ",="
+   delimiter pointer and the isdigit character table. */
+typedef struct PharaohCampaignTokenContext {
+    PharaohByteTokenizer *tokenizer; /* 0x012663C8 */
+    const char *const *delimiters; /* 0x0057BE28 */
+    const PharaohCrtCharacterBindings *characters;
+} PharaohCampaignTokenContext;
 
 typedef struct PharaohCampaignFileOperations {
     void *user_data;
@@ -41,6 +47,7 @@ typedef struct PharaohCampaignFileOperations {
     void (*report_message)(void *user_data, const char *message,
                            int32_t first_argument,
                            int32_t second_argument);
+    const PharaohCampaignTokenContext *tokens;
 } PharaohCampaignFileOperations;
 
 _Static_assert(sizeof(PharaohCampaignMissionRecord) == 0x4c,
@@ -60,9 +67,9 @@ uint8_t pharaoh_campaign_add_link(PharaohCampaignIndex *index,
 /* Complete typed translation of native 0x0041AD20. */
 void pharaoh_campaign_strip_control_bytes(char *text);
 /* Complete typed translations of native 0x0041AD50 and 0x0041ADC0. */
-int32_t pharaoh_campaign_parse_integer(PharaohCampaignTokenCursor *cursor,
+int32_t pharaoh_campaign_parse_integer(const PharaohCampaignTokenContext *c,
                                        int32_t *value);
-int32_t pharaoh_campaign_parse_short(PharaohCampaignTokenCursor *cursor,
+int32_t pharaoh_campaign_parse_short(const PharaohCampaignTokenContext *c,
                                      int16_t *value);
 /* Complete typed translation of native 0x0041ADF0. */
 void pharaoh_campaign_log_error(const PharaohCampaignFileOperations *operations,
