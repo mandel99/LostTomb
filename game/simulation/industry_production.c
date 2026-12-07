@@ -1,27 +1,34 @@
 #include "pharaoh/simulation/industry_production.h"
 
+/* Complete C translation of Pharaoh.exe 0x00455BF0. */
 int32_t pharaoh_industry_has_produced_resource(
-    const PharaohIndustryProduction *building)
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
+    const PharaohBuildingTypeRecord *building = &buildings[building_id];
     int32_t required_progress = PHARAOH_INDUSTRY_PROGRESS_PER_INPUT;
     if (building->subtype != PHARAOH_INDUSTRY_INPUT_NONE)
         required_progress += PHARAOH_INDUSTRY_PROGRESS_PER_INPUT;
-    return building->progress >= required_progress;
+    return building->farm_progress >= required_progress;
 }
 
-void pharaoh_industry_start_new_production(PharaohIndustryProduction *building)
+/* Complete C translation of Pharaoh.exe 0x00455C30. The first input stock is
+ * the WORD +0x3C; the second input is the stock +0xCC of resource +0xCE. */
+void pharaoh_industry_start_new_production(
+    PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
-    building->progress = 0;
+    PharaohBuildingTypeRecord *building = &buildings[building_id];
+    building->farm_progress = 0;
     if (building->subtype != PHARAOH_INDUSTRY_INPUT_NONE &&
-        building->loads_stored != 0) {
-        building->loads_stored = (int16_t)(building->loads_stored -
+        building->loads_stored_render != 0) {
+        building->loads_stored_render = (int16_t)(building->loads_stored_render -
             PHARAOH_INDUSTRY_INPUT_LOAD);
     }
-    if (building->second_input_resource != PHARAOH_INDUSTRY_INPUT_NONE &&
-        building->second_input_stock != 0) {
-        int32_t load = building->type == PHARAOH_INDUSTRY_TYPE_BRICKWORKS ?
+    if (building->secondary_resource_model != PHARAOH_INDUSTRY_INPUT_NONE &&
+        building->secondary_input_stock != 0) {
+        int32_t load = building->building_type == PHARAOH_INDUSTRY_TYPE_BRICKWORKS ?
             PHARAOH_INDUSTRY_STRAW_LOAD : PHARAOH_INDUSTRY_INPUT_LOAD;
-        building->second_input_stock = (int16_t)(building->second_input_stock - load);
+        building->secondary_input_stock =
+            (int16_t)(building->secondary_input_stock - load);
     }
 }
 

@@ -1,4 +1,8 @@
 {
+  "0x00455BF0": {"params": {"buildings": "0x007999D8"}, "ranges": {"building_id": [1, 3999]}},
+  "0x00455C30": {"params": {"buildings": "0x007999D8"}, "ranges": {"building_id": [1, 3999]}},
+  "0x00444B80": {"params": {"records": "0x0077AF00", "prices": "0x005D2C48"}, "ranges": {"walker_id": [1, 1999], "resource": [0, 37]}},
+  "0x00444BD0": {"params": {"records": "0x0077AF00", "prices": "0x005D2C48"}, "ranges": {"walker_id": [1, 1999], "resource": [0, 37]}},
   "0x0040C810": {"params": {"menu_action_reset": "0x00E20998", "current_window_id": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
   "0x0040C890": {"params": {"current_window_id": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
   "0x0041CCF0": {"params": {"enabled": "0x007027E1"}},

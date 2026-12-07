@@ -4,14 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef struct PharaohIndustryProduction {
-    int32_t type;
-    int16_t subtype;
-    int16_t loads_stored;
-    int16_t second_input_resource;
-    int16_t second_input_stock;
-    int16_t progress;
-} PharaohIndustryProduction;
+#include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohNativeCropAnimation {
     int32_t grid_offset;
@@ -27,9 +20,9 @@ enum {
 };
 
 int32_t pharaoh_industry_has_produced_resource(
-    const PharaohIndustryProduction *building);
+    const PharaohBuildingTypeRecord *buildings, int32_t building_id);
 void pharaoh_industry_start_new_production(
-    PharaohIndustryProduction *building);
+    PharaohBuildingTypeRecord *buildings, int32_t building_id);
 void pharaoh_native_crops_advance(PharaohNativeCropAnimation *buildings,
     int32_t building_id, int32_t *image_grid, int32_t crop_image_base);
 void pharaoh_industry_update_month_schedule(uint8_t schedule[10],
