@@ -24,7 +24,7 @@ import argparse, bisect, glob, hashlib, json, os, random, re, struct, subprocess
 
 CLEAN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # LT_DIFF_OUT gives parallel runs their own build and results directory.
-OUT = os.environ.get('LT_DIFF_OUT') or os.path.join(CLEAN, 'build', 'unicorn_diff')
+OUT = os.path.abspath(os.environ.get('LT_DIFF_OUT') or os.path.join(CLEAN, 'build', 'unicorn_diff'))
 EXE = r'C:\Program Files (x86)\GOG.com\Pharaoh\Pharaoh.exe'
 EXE_SHA = 'fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d'
 DEPS = r'C:\Users\Daniel\Documents\ChatGPT\PH Local Decompile\reused\restore\build\offline-verification-deps'
@@ -607,7 +607,7 @@ def prepare(args):
                       SPEC.get('0x%08X' % addr, {}).get('scratch'),
                       SPEC.get('0x%08X' % addr, {}).get('bind'),
                       SPEC.get('0x%08X' % addr, {}).get('host'))
-        g.scratch_unbound = args.scratch_unbound
+        g.scratch_unbound = args.scratch_unbound or SPEC.get('0x%08X' % addr, {}).get('scratch_unbound', False)
         call_args, native = [], []
         # spec "context": a struct name for a `void *` parameter that is really
         # that bound context (table entries such as the house evolve functions).

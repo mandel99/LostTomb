@@ -183,20 +183,17 @@ uint8_t pharaoh_campaign_add_link(PharaohCampaignIndex *index,
     return 1;
 }
 
+/* Native 0x0041AD20: each blank or control byte shifts the rest of the string
+ * left by one byte, so the vacated tail bytes become zero. */
 void pharaoh_campaign_strip_control_bytes(char *text)
 {
-    char *read = text;
-    char *write = text;
-
-    while (*read != '\0') {
-        if ((uint8_t)*read >= UINT8_C(0x21)) {
-            *write = *read;
-            ++write;
+    while (*text != '\0') {
+        if ((uint8_t)*text > UINT8_C(0x20)) {
+            ++text;
+            continue;
         }
-        ++read;
+        for (char *cursor = text; cursor[0] != '\0'; ++cursor) cursor[0] = cursor[1];
     }
-
-    *write = '\0';
 }
 
 int32_t pharaoh_campaign_parse_integer(PharaohCampaignTokenCursor *cursor,

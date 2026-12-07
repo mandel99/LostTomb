@@ -154,22 +154,20 @@ int32_t pharaoh_player_selection_drag_scrollbar(
     return state->first_visible_profile != previous;
 }
 
+/* Native 0x0041ACD0: each leading blank shifts the string left by one byte,
+ * so the vacated tail bytes become zero. The terminator is written after the
+ * last non-blank byte only when one exists. */
 void pharaoh_player_name_trim(char name[PHARAOH_PLAYER_NAME_CAPACITY])
 {
-    char *first = name;
-    char *last;
-    size_t bytes;
+    char *last = NULL;
 
-    while (*first != '\0' && (unsigned char)*first < 0x21u) ++first;
-    if (first != name) {
-        bytes = strlen(first) + 1u;
-        memmove(name, first, bytes);
+    while (name[0] != '\0' && (unsigned char)name[0] <= 0x20u) {
+        for (char *cursor = name; cursor[0] != '\0'; ++cursor) cursor[0] = cursor[1];
     }
-    last = name;
     for (char *cursor = name; *cursor != '\0'; ++cursor) {
-        if ((unsigned char)*cursor > 0x20u) last = cursor + 1;
+        if ((unsigned char)*cursor > 0x20u) last = cursor;
     }
-    *last = '\0';
+    if (last != NULL) last[1] = '\0';
 }
 
 int32_t pharaoh_player_selection_find_profile(

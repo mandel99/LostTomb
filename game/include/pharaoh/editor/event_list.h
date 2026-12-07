@@ -15,9 +15,9 @@ typedef struct PharaohEditorEventList {
     PharaohScenarioEvent events[PHARAOH_EDITOR_EVENT_CAPACITY];
     int32_t selected;
     int32_t first_visible;
-    int32_t current_year;
-    int16_t scenario_start_year;
-    uint8_t current_month;
+    int32_t current_year;          /* 0x0078D7BC */
+    int16_t scenario_start_year;   /* 0x007848D8 */
+    int32_t current_month;         /* 0x0078D7C0, compared as a DWORD */
     uint8_t current_window;
     uint8_t previous_window;
     uint8_t redraw_requested;
