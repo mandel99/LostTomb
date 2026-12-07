@@ -39,9 +39,9 @@ typedef PharaohClimatePreyRecord PharaohInfoPortraitScript;
 typedef struct PharaohInfoWalkerPortraitCodeContext {
     const PharaohWalkerQueryRecord *walkers;
     const PharaohBuildingTypeRecord *buildings;
-    const int32_t *portrait_codes; /* actual6012EC DWORD table */
-    const PharaohInfoPortraitScript *scripts; /* actual5E4C20,48-byte rows */
-    const uint32_t *selected_scenario; /* low BYTE of784CB0 */
+    const int32_t *portrait_codes; /* 0x006012EC, DWORD table */
+    const PharaohInfoPortraitScript *scripts; /* 0x005E4C20, 48-byte rows */
+    const uint32_t *selected_scenario; /* 0x00784CB0, low BYTE */
 } PharaohInfoWalkerPortraitCodeContext;
 
 /* Whole53D280. Full signed EAX portrait code, including the real building

@@ -71,8 +71,8 @@ typedef struct PharaohInfoEmpireCulture {
 } PharaohInfoEmpireCulture;
 typedef struct PharaohInfoHouseTradeContext {
     const PharaohEmpireSupplyContext *supply;
-    const PharaohInfoEmpireCulture *cultures; /* actual5D2A38, stride8 */
-    const int32_t *luxury_industry_count; /* actual78D728 */
+    const PharaohInfoEmpireCulture *cultures; /* 0x005D2A38, stride 8 */
+    const int32_t *luxury_industry_count; /* 0x0078D728 */
     const int16_t *luxury_import_status; /* EA40BC + selected player*49D8 */
 } PharaohInfoHouseTradeContext;
 /* Whole50E3C0. Caller-owned16DWORD counters are read/updated, not cleared.
