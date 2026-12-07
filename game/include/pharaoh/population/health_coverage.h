@@ -20,6 +20,7 @@ typedef struct PharaohHealthCoverageBuilding {
     uint8_t reserved_079[0x8f];
 } PharaohHealthCoverageBuilding;
 
+/* Native 0x004E7E60 walks buildings 1..3999 of the pool 0x007999D8. */
 void pharaoh_city_culture_update_health_coverage(
     const PharaohHealthCoverageBuilding *buildings, size_t building_count,
     int32_t *coverage_76, int32_t *coverage_78,

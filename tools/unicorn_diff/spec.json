@@ -1364,5 +1364,7 @@
   "0x004CC110": {"bind": ["PharaohTextSelection", "PharaohTextCatalog"], "fields": {"current": "*0x00E20768"}, "ranges": {"group": [0, 999], "entry": [0, 6]}, "memory": {"0x00E36C70": "0x30080100"}, "fill": {"0x00E34C38": [2000, 0, 256], "0x30080000": [512, 0, 8192]}},
   "0x004CC160": {"bind": ["PharaohTextSelection", "PharaohTextCatalog"], "fields": {"current": "*0x00E20764"}, "ranges": {"group": [0, 999], "entry": [0, 6]}, "memory": {"0x00E36C70": "0x30080100"}, "fill": {"0x00E34C38": [2000, 0, 256], "0x30080000": [512, 0, 8192]}},
   "0x004CE9E0": {"bind": ["PharaohTextSelection", "PharaohTextCatalog"], "fields": {"current": "*0x00E20768"}, "imports": {"MessageBoxA": 4}, "memory": {"0x00E36C70": "0x30080100"}, "fill": {"0x00E34C38": [2000, 0, 256], "0x30080000": [512, 0, 8192]}},
-  "0x004CEC40": {"bind": ["PharaohTextCatalog"]}
+  "0x004CEC40": {"bind": ["PharaohTextCatalog"]},
+  "0x004E7E60": {"params": {"buildings": "=(const PharaohHealthCoverageBuilding *)0x007999D8", "building_count": "=4000"}},
+  "0x0041BAB0": {"thiscall": true, "params": {"index": "!0x006FDD08"}, "memory": {"0x006FF608": [0, 100]}, "fill": {"0x006FDD08": [1600, 0, 8]}}
 }

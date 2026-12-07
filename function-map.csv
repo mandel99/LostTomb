@@ -403,7 +403,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041BA00,pharaoh_campaign_menu_period_valid,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,60/60,2026-12-06,
 0x0041BA20,pharaoh_campaign_period_open,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,34/34 (6 both fault),2026-12-07,
 0x0041BA80,pharaoh_campaign_any_mission_played,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,60/60,2026-12-06,
-0x0041BAB0,pharaoh_campaign_any_period_open,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,DIFF,22/24 (16 both fault),2026-12-07,fault native=instruction limit c=None
+0x0041BAB0,pharaoh_campaign_any_period_open,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,40/40,2026-12-07,
 0x0041BAD0,pharaoh_campaign_menu_period_lock_mask,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,60/60,2026-12-06,
 0x0041BAE0,pharaoh_campaign_unlock_all,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,44/44 (16 both fault),2026-12-06,
 0x0041BB10,pharaoh_campaign_menu_select_period,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 13; DIFF with scratch: mem 2 bytes, first 0x007027AE native=e6 c=00; 007027AE:e6/00 00E38DC..."
@@ -2299,7 +2299,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E7E10,pharaoh_native_flag_zero_004e7e10,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-06,
 0x004E7E20,pharaoh_native_flag_from_byte_004e7e20,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004E7E40,pharaoh_city_player_one_countdown_advance,game/runtime/city_player_countdown.c,game/include/pharaoh/runtime/city_player_countdown.h,translated,,equal,60/60,2026-12-06,
-0x004E7E60,pharaoh_city_culture_update_health_coverage,game/population/health_coverage.c,game/include/pharaoh/population/health_coverage.h,translated,,DIFF,0/34 (6 both fault),2026-12-07,fault native=Invalid memory write at 0x004E7ED3 addr 0x000008EB c=None
+0x004E7E60,pharaoh_city_culture_update_health_coverage,game/population/health_coverage.c,game/include/pharaoh/population/health_coverage.h,translated,,equal,40/40,2026-12-07,
 0x004E7F00,pharaoh_house_update_health,game/building/house_health.c,game/include/pharaoh/building/house_health.h,translated,,equal,3/3 (27 both fault),2026-12-07,scratch-unbound 2
 0x004E81D0,pharaoh_city_health_update_rating_live,game/city/health_rating_live.c,game/include/pharaoh/city/health_rating_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/7 (23 both fault),2026-12-07,"scratch-unbound 1115; DIFF with scratch: mem 266 bytes, first 0x00EA1884 native=0d c=4b; 00EA1884:0d/4b 00EA1..."
 0x004E85D0,pharaoh_city_health_change,game/simulation/disease.c,game/include/pharaoh/simulation/disease.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-07,
