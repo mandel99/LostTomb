@@ -2,27 +2,28 @@
 #define PHARAOH_EDITOR_OPTION_BUTTONS_H
 
 #include "pharaoh/editor/numeric_dialog.h"
+#include "pharaoh/editor/popup_actions.h"
 
 #include <stdint.h>
 
 typedef struct PharaohEditorOptionState {
-    uint16_t checkbox;
-    uint8_t byte_value;
-    int32_t dword_value;
-    int32_t selection_value;
-    uint8_t *toggle_flags;
-    int32_t *indexed_values;
-    int32_t button_parameter;
-    int32_t exclusive_first;
-    int32_t exclusive_first_value;
-    int32_t exclusive_second;
-    int32_t exclusive_second_value;
-    int32_t enabled;
-    int32_t enabled_value;
-    uint8_t redraw_requested;
+    uint16_t checkbox; /* 0x00784B60 */
+    uint8_t byte_value; /* 0x00784CBE */
+    int32_t dword_value; /* 0x00784C34 */
+    int32_t selection_value; /* 0x00784C38 */
+    uint8_t *toggle_flags; /* 0x00784C3C */
+    int32_t *indexed_values; /* 0x00784C24 */
+    int32_t button_parameter; /* 0x00D3B198 */
+    int32_t exclusive_first; /* 0x00784C48 */
+    int32_t exclusive_first_value; /* 0x00784C4C */
+    int32_t exclusive_second; /* 0x00784C50 */
+    int32_t exclusive_second_value; /* 0x00784C54 */
+    int32_t enabled; /* 0x00784C58 */
+    int32_t enabled_value; /* 0x00784C5C */
+    uint8_t redraw_requested; /* 0x00E38DCA */
     PharaohEditorNumericDialog *numeric_dialog;
-    void (*open_selection)(void *user_data, int32_t x, int32_t y,
-        int32_t count, int32_t language_group, int32_t *target);
+    void (*open_selection)(void *user_data,
+        PharaohSelectionPopupRequest request); /* 0x00403C00 */
     void *user_data;
 } PharaohEditorOptionState;
 

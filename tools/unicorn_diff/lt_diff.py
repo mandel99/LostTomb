@@ -1390,6 +1390,18 @@ def run(args):
                 # fs:[0]), not game state, so it is not compared.
                 diff = [a for a in sorted(n['written'] | c['written'])
                         if not TEB <= a < TEB + 0x2000 and nat.mem_read(a, 1) != cee.mem_read(a, 1)]
+                # A stored pointer to a C copy of a native global equals the
+                # native's pointer to that global (as norm() does for arguments).
+                excused = set()
+                for s in sorted({a - k for a in diff for k in range(4)}):
+                    try:
+                        nd = int.from_bytes(nat.mem_read(s, 4), 'little')
+                        cd = int.from_bytes(cee.mem_read(s, 4), 'little')
+                    except UcError:
+                        continue
+                    if nd != cd and alias.get(cd) == nd:
+                        excused.update(range(s, s + 4))
+                diff = [a for a in diff if a not in excused]
                 if diff:
                     problems.append('mem %d bytes, first 0x%08X native=%s c=%s; %s' % (len(diff), diff[0],
                                     nat.mem_read(diff[0], 1).hex(), cee.mem_read(diff[0], 1).hex(),

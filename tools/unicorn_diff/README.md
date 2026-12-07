@@ -48,6 +48,8 @@ A scalar array member (`char extension[4]; /* 0x00E38AEC */`, at most 128
 elements) is loaded and stored back element by element.
 A callback that takes a struct by value records its member DWORDs as the
 native's run of cdecl arguments.
+A stored DWORD that points at the C copy of a loaded global compares equal
+with the native's pointer to that global, as call arguments already do.
 Further spec keys: `fields` (field name -> native address, e.g. the current
 player's cell with `memory` presetting 0x00EAAC28 to 0), `memory` (DWORDs
 written before both runs, e.g. a receiver's vtable), `scratch` (context

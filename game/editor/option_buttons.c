@@ -1,5 +1,7 @@
 #include "pharaoh/editor/option_buttons.h"
 
+#include <stddef.h>
+
 enum { INPUT_X = 300, INPUT_Y = 200, SELECTION_Y = 100 };
 
 static void redraw(PharaohEditorOptionState *state)
@@ -36,8 +38,11 @@ void pharaoh_editor_option_edit_dword(PharaohEditorOptionState *state)
 
 void pharaoh_editor_option_choose_value(PharaohEditorOptionState *state)
 {
-    state->open_selection(state->user_data, INPUT_X, SELECTION_Y, 20, 29,
-        &state->selection_value);
+    const PharaohSelectionPopupRequest request = {
+        INPUT_X, SELECTION_Y, 20, 29, 0, NULL, NULL, &state->selection_value,
+        0, 4, 0, 0, 0, -1, 0
+    };
+    state->open_selection(state->user_data, request);
     redraw(state);
 }
 
