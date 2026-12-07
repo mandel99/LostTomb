@@ -35,60 +35,91 @@ void pharaoh_text_draw_language_rect(const PharaohLabelRenderer *r,
         font, color, offset_x, offset_y);
 }
 
+const PharaohPanelOpeningFrame pharaoh_label_opening_frames[10] = {
+    {0, 14, 10}, {0, 14, 10}, {1, 13, 9}, {1, 13, 9}, {2, 12, 8},
+    {3, 11, 7}, {4, 9, 5}, {5, 7, 3}, {6, 5, 1}, {7, 4, 0}
+};
+
+enum {
+    LABEL_BLOCK_PIXELS = 16,
+    LARGE_LABEL_OPENING_VALUE = 5,
+    LARGE_LABEL_GROWING_VALUE = 15,
+    LARGE_LABEL_BLOCKS_OFFSET = 13,
+    LARGE_LABEL_OPENING_IMAGES = 24,
+    LARGE_LABEL_OPENING_IMAGES_PER_STYLE = 8,
+    LABEL_PIECES_PER_STYLE = 3,
+    SMALL_LABEL_FIRST_VALUE = 20,
+    SMALL_LABEL_BLOCKS_OFFSET = 18,
+    SMALL_LABEL_IMAGES = 40
+};
+
+static int32_t add(int32_t a, int32_t b)
+{ return (int32_t)((uint32_t)a + (uint32_t)b); }
+static int32_t sub(int32_t a, int32_t b)
+{ return (int32_t)((uint32_t)a - (uint32_t)b); }
+static int32_t mul(int32_t a, uint32_t b)
+{ return (int32_t)((uint32_t)a * b); }
+
 static int32_t piece_part(int32_t index, int32_t blocks)
 {
     if (index == 0) return 0;
-    return index == blocks - 1 ? 2 : 1;
+    return index < blocks - 1 ? 1 : 2;
 }
 
+/* Draws the blocks of one strip from the piece images at first_image. */
+static void draw_label_blocks(const PharaohLabelRenderer *r, int32_t blocks,
+    int32_t x, int32_t y, int32_t first_image)
+{
+    for (int32_t i = 0; i < blocks; ++i) {
+        const int32_t draw_x = add(mul(i, LABEL_BLOCK_PIXELS), x);
+        *r->draw_y = y;
+        *r->draw_x = draw_x;
+        const int32_t image = add(add(r->panel_button_images, first_image),
+            piece_part(i, blocks));
+        *r->current_image = image;
+        r->draw_image(r->user_data, image, draw_x, y);
+    }
+}
+
+/* 0x00537000 */
 void pharaoh_label_draw_animated(const PharaohLabelRenderer *r,
     int32_t id, int32_t x, int32_t y, int32_t width_blocks,
     int32_t force, int32_t type)
 {
+    int32_t blocks = width_blocks;
     if (force != 1) {
         const int32_t animation = r->animations[id];
-        if (animation < 20) return;
-        const int32_t visible_blocks =
-            (int32_t)((uint32_t)animation - UINT32_C(18));
-        if (visible_blocks <= width_blocks) {
-            const int32_t offset = (int32_t)(
-                ((uint32_t)width_blocks - (uint32_t)visible_blocks) *
-                UINT32_C(16));
-            x = (int32_t)((uint32_t)x + (uint32_t)(offset / 2));
-            width_blocks = visible_blocks;
-        }
+        if (animation < SMALL_LABEL_FIRST_VALUE) return;
+        blocks = sub(animation, SMALL_LABEL_BLOCKS_OFFSET);
+        if (blocks > width_blocks) blocks = width_blocks;
+        else x = add(x, mul(sub(width_blocks, blocks), LABEL_BLOCK_PIXELS) / 2);
     }
-
-    for (int32_t column = 0; column < width_blocks; ++column) {
-        const uint32_t image = (uint32_t)r->panel_button_images +
-            (uint32_t)type * UINT32_C(3) +
-            (uint32_t)piece_part(column, width_blocks);
-        const int32_t draw_x = (int32_t)((uint32_t)x +
-            (uint32_t)column * UINT32_C(16));
-        r->draw_image(r->user_data, (int32_t)image, draw_x, y);
-    }
+    draw_label_blocks(r, blocks, x, y,
+        add(mul(type, LABEL_PIECES_PER_STYLE), SMALL_LABEL_IMAGES));
 }
 
+/* 0x00536710 */
 void pharaoh_large_label_draw_animated(const PharaohLabelRenderer *r,
     int32_t id, int32_t x, int32_t y, int32_t width_blocks, int32_t type)
 {
-    int32_t animation = r->animations[id];
-    if (animation < r->opening_animation) return;
-    if (animation < r->growing_animation) {
-        const int32_t *frame = &r->large_frames[(animation - r->opening_animation) * r->frame_fields];
-        int32_t draw_y = frame[r->frame_y] + y;
-        int32_t draw_x = ((width_blocks - 2) * r->block_size) / 2 + frame[r->frame_x] + x;
-        int32_t image = frame[r->frame_image] + r->opening_images +
-            type * r->opening_images_per_style + r->panel_button_images;
+    const int32_t animation = r->animations[id];
+    if (animation < LARGE_LABEL_OPENING_VALUE) return;
+    if (animation < LARGE_LABEL_GROWING_VALUE) {
+        const PharaohPanelOpeningFrame *const frame =
+            &r->opening_frames[animation - LARGE_LABEL_OPENING_VALUE];
+        const int32_t draw_x = add(add(
+            mul(sub(width_blocks, 2), LABEL_BLOCK_PIXELS) / 2, frame->x), x);
+        const int32_t draw_y = add(frame->y, y);
+        *r->draw_x = draw_x;
+        *r->draw_y = draw_y;
+        const int32_t image = add(add(frame->image, add(
+            mul(type, LARGE_LABEL_OPENING_IMAGES_PER_STYLE),
+            LARGE_LABEL_OPENING_IMAGES)), r->panel_button_images);
         r->draw_image(r->user_data, image, draw_x, draw_y);
-    } else {
-        int32_t blocks = animation - r->blocks_offset;
-        int32_t i, first_image;
-        if (blocks > width_blocks) blocks = width_blocks;
-        else x += ((width_blocks - blocks) * r->block_size) / 2;
-        first_image = r->panel_button_images + type * r->pieces_per_style;
-        for (i = 0; i < blocks; ++i)
-            r->draw_image(r->user_data, first_image + piece_part(i, blocks),
-                x + i * r->block_size, y);
+        return;
     }
+    int32_t blocks = sub(animation, LARGE_LABEL_BLOCKS_OFFSET);
+    if (blocks > width_blocks) blocks = width_blocks;
+    else x = add(x, mul(sub(width_blocks, blocks), LABEL_BLOCK_PIXELS) / 2);
+    draw_label_blocks(r, blocks, x, y, mul(type, LABEL_PIECES_PER_STYLE));
 }

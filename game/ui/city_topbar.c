@@ -34,13 +34,13 @@ void pharaoh_city_draw_topbar(PharaohCityTopbar *c,int32_t force)
     *c->previous_population=player(c)->population;
     *c->previous_treasury=player(c)->treasury;
     if(*c->editor_active==1) {
-        c->draw_buttons(c->user_data,1,4);
+        c->draw_buttons(c->user_data,c->editor_menu,4);
         /* Native signed divide-by-five, final result stored as WORD. */
         *c->menu_button_x=(int16_t)((uint32_t)*c->screen_width-(uint32_t)(*c->screen_width/5));
         c->draw_menu_button(c->user_data);
         return;
     }
-    c->draw_buttons(c->user_data,0,4);
+    c->draw_buttons(c->user_data,c->game_menu,4);
     *c->text_advance=0;
     const int32_t money_font=player(c)->treasury<0?*c->negative_font:*c->body_font;
     /* cache x positions, treasury label/number, population label/number,
@@ -56,11 +56,11 @@ void pharaoh_city_draw_topbar(PharaohCityTopbar *c,int32_t force)
         const int32_t *p=positions[row];
         *c->treasury_x=p[0];*c->population_x=p[1];*c->date_x=p[2];
         c->draw_language(c->user_data,6,0,p[3],5,money_font,0,*c->origin_x,*c->origin_y);
-        c->draw_number(c->user_data,player(c)->treasury,'@',add(*c->text_advance,p[4]),5,
+        c->draw_number(c->user_data,player(c)->treasury,'@',c->space_text,add(*c->text_advance,p[4]),5,
             money_font,0,*c->origin_x,*c->origin_y);
         *c->text_advance=0;
         c->draw_language(c->user_data,6,1,p[5],5,font,65535,*c->origin_x,*c->origin_y);
-        c->draw_number(c->user_data,player(c)->population,'@',add(*c->text_advance,p[6]),5,
+        c->draw_number(c->user_data,player(c)->population,'@',c->space_text,add(*c->text_advance,p[6]),5,
             font,65535,*c->origin_x,*c->origin_y);
         *c->text_advance=0;
         c->draw_language(c->user_data,25,*c->month,p[7],5,font,0,*c->origin_x,*c->origin_y);

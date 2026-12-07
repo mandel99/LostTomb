@@ -231,6 +231,7 @@ struct PharaohWindowsCityUi {
        panel group 284). animations[6] = 100 is the fully open state. */
     PharaohLabelRenderer build_labels;
     int32_t build_label_animations[7];
+    int32_t build_label_cells[3]; /* draw x, draw y and image of the label strip */
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
     PharaohCityViewContext sidebar_view;
@@ -743,8 +744,9 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             .rectangles=build_popup_rects,.focus=&u->build_focus,
             .focused_button=&u->build_focused_button};
         u->build_label_animations[6]=100;
-        u->build_labels=(PharaohLabelRenderer){.block_size=16,.opening_animation=5,
-            .growing_animation=15,.blocks_offset=13,.pieces_per_style=3,
+        u->build_labels=(PharaohLabelRenderer){.opening_frames=pharaoh_label_opening_frames,
+            .draw_x=&u->build_label_cells[0],.draw_y=&u->build_label_cells[1],
+            .current_image=&u->build_label_cells[2],
             .panel_button_images=h->loaded_libraries->next_tag>284?
                 (int32_t)h->sprite_tags[284].image_index:0,
             .animations=u->build_label_animations,.draw_image=sprite,.user_data=u};

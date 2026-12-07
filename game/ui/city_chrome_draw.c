@@ -84,11 +84,8 @@ static void text(void *p,const char *s,int32_t x,int32_t y,int32_t id,int32_t co
 }
 static void background(void *p,int32_t x,int32_t width)
 {(void)x;(void)width;pharaoh_city_header_background_draw(p);}
-static void buttons(void *p,int32_t editor,int32_t count)
-{
-    PharaohCityChromeDrawContext *c=p;
-    pharaoh_city_menu_bar_draw(c,editor?c->editor_menu:c->game_menu,count);
-}
+static void buttons(void *p,PharaohMenuBarFocusRecord *records,int32_t count)
+{pharaoh_city_menu_bar_draw(p,records,count);}
 static void language(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
     int32_t id,int32_t color,int32_t ox,int32_t oy)
 {
@@ -96,11 +93,11 @@ static void language(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
     pharaoh_ui_text_draw_language(c->text,font(c,id),group,entry,x,y,id,
         (uint16_t)color,ox,oy);
 }
-static void number(void *p,int32_t value,int32_t prefix,int32_t x,int32_t y,
+static void number(void *p,int32_t value,int32_t prefix,const char *suffix,int32_t x,int32_t y,
     int32_t id,int32_t color,int32_t ox,int32_t oy)
 {
     PharaohCityChromeDrawContext *c=p;
-    pharaoh_ui_text_draw_number(c->text,font(c,id),value,(char)prefix," ",x,y,id,
+    pharaoh_ui_text_draw_number(c->text,font(c,id),value,(char)prefix,suffix,x,y,id,
         (uint16_t)color,ox,oy);
 }
 static void year(void *p,int32_t mode,int32_t value,int32_t x,int32_t y,int32_t id,int32_t color)
@@ -115,6 +112,7 @@ void pharaoh_city_topbar_bind_drawing(PharaohCityTopbar *bar,PharaohCityChromeDr
     bar->menu_button_x=&c->menu_button->x;
     bar->text_advance=c->text->drawing->cursor_x;
     bar->screen_width=c->screen_width;
+    bar->game_menu=c->game_menu;bar->editor_menu=c->editor_menu;bar->space_text=" ";
     bar->user_data=c;bar->draw_text=text;bar->draw_background=background;
     bar->draw_buttons=buttons;bar->draw_language=language;bar->draw_number=number;
     bar->draw_year=year;bar->draw_menu_button=menu_button;

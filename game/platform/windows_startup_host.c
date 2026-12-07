@@ -685,19 +685,24 @@ static void main_menu_draw_border(void *data, int32_t style, int32_t x,
         x, y, width, height, selected);
 }
 
+/* Menu-side copies of the native draw cells 0x00D3B5E0/DC/C0 that the
+   label strips leave behind. */
+static struct {
+    int32_t draw_x, draw_y, current_image;
+} menu_label_draw_cells;
+
 static void draw_large_label_static(PharaohWindowsStartupHost *host,
     int32_t x, int32_t y, int32_t width_blocks, int32_t style)
 {
     int32_t animations[7] = { 0 };
     PharaohLabelRenderer labels = { 0 };
     animations[6] = 100;
-    labels.block_size = 16;
-    labels.opening_animation = 5;
-    labels.growing_animation = 15;
-    labels.blocks_offset = 13;
-    labels.pieces_per_style = 3;
+    labels.opening_frames = pharaoh_label_opening_frames;
     labels.panel_button_images =
         (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_PANEL_BUTTON);
+    labels.draw_x = &menu_label_draw_cells.draw_x;
+    labels.draw_y = &menu_label_draw_cells.draw_y;
+    labels.current_image = &menu_label_draw_cells.current_image;
     labels.animations = animations;
     labels.draw_image = draw_menu_image;
     labels.user_data = host;
@@ -1791,12 +1796,11 @@ void pharaoh_windows_startup_host_draw_boot_foreground(
         PharaohMainMenuState menu = { 0 };
         labels.origin_x = origin_x;
         labels.origin_y = origin_y;
-        labels.block_size = 16;
-        labels.opening_animation = 5;
-        labels.growing_animation = 15;
-        labels.blocks_offset = 13;
-        labels.pieces_per_style = 3;
+        labels.opening_frames = pharaoh_label_opening_frames;
         labels.panel_button_images = (int32_t)menu_group_image(host, 284);
+        labels.draw_x = &menu_label_draw_cells.draw_x;
+        labels.draw_y = &menu_label_draw_cells.draw_y;
+        labels.current_image = &menu_label_draw_cells.current_image;
         labels.animations = animations;
         labels.draw_image = draw_menu_image;
         labels.user_data = host;
@@ -2662,9 +2666,10 @@ static void briefing_label(void *data,int32_t style,int32_t x,int32_t y,
     PharaohWindowsBriefingRenderer *const r=data;
     int32_t animations[7]={0};
     animations[6]=immediate?100:r->state->label_progress;
-    PharaohLabelRenderer labels={.block_size=16,.opening_animation=5,
-        .growing_animation=15,.blocks_offset=13,.pieces_per_style=3,
+    PharaohLabelRenderer labels={.opening_frames=pharaoh_label_opening_frames,
         .panel_button_images=(int32_t)menu_group_image(r->host,284),
+        .draw_x=&menu_label_draw_cells.draw_x,.draw_y=&menu_label_draw_cells.draw_y,
+        .current_image=&menu_label_draw_cells.current_image,
         .animations=animations,.draw_image=draw_menu_image,.user_data=r->host};
     pharaoh_label_draw_animated(&labels,style,x,y,width,immediate,variant);
 }
