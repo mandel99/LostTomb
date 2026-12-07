@@ -32,15 +32,15 @@ typedef struct PharaohOptionsWindowState {
     const int32_t *fullscreen;                   /* 0x00E38E5C */
     const uint32_t *game_option_flags;           /* 0x006DE510 */
     const int32_t *game_speed, *scroll_speed;    /* 0x00E38E6C/0x00E38E70 */
-    const uint8_t *music_on, *speech_on, *effects_on, *city_sounds_on;
-                                                 /* 0x00E38E64/65/63, 0x00E38EC0 */
-    const int32_t *music_volume, *speech_volume, *effects_volume, *city_volume;
-                                                 /* 0x00E38EC8/ECC/EC4/ED0 */
+    const uint8_t *music_on, *speech_on;         /* 0x00E38E64/0x00E38E65 */
+    const uint8_t *effects_on, *city_sounds_on;  /* 0x00E38E63/0x00E38EC0 */
+    const int32_t *music_volume, *speech_volume; /* 0x00E38EC8/0x00E38ECC */
+    const int32_t *effects_volume, *city_volume; /* 0x00E38EC4/0x00E38ED0 */
     const int32_t *difficulty;                   /* 0x00E39080 */
     const char *percent_suffix;                  /* 0x005E03FC */
     PharaohSquareButtonRecord *difficulty_arrows; /* 0x005C8EE8, 2 records */
-    int32_t *display_redraw, *game_redraw, *speed_redraw, *sound_redraw;
-                                                 /* 0x00F53F18/4C/20/1C */
+    int32_t *display_redraw, *game_redraw;       /* 0x00F53F18/0x00F53F4C */
+    int32_t *speed_redraw, *sound_redraw;        /* 0x00F53F20/0x00F53F1C */
 } PharaohOptionsWindowState;
 
 /* Complete typed C translations of the option-window draw entries. */
