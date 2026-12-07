@@ -15,19 +15,27 @@ typedef struct PharaohCompletedMonumentContext {
     const int16_t *sphinx_stage; /* 0x00EA5BAA + player*0x49D8 */
 } PharaohCompletedMonumentContext;
 typedef struct PharaohProsperityExplanationContext {
-    /* Actual DWORD cells in native sum order; meanings remain qualified by
-       their addresses rather than inferred from stale decompiler field names. */
-    const int32_t *income[4]; /* EA601C,EA5CC4,EA44C0,EA44D8 */
-    const int32_t *expense[5]; /* EA44F8,EA4500,EA44E8,EA448C,EA44E0 */
-    const int32_t *value_ea44fc,*value_ea41e4;
-    const int32_t *unfilled,*unemployment; /* EA4474/EA446C */
-    const int32_t *value_ea5e18,*value_ea447c;
-    const int32_t *value_ea3f78,*value_ea3f7c,*population; /* EA1894 */
-    const int32_t *value_ea5d58,*value_ea5be8;
-    const int32_t *prosperity,*cap; /* EA5B40/EA5F18 */
-    int32_t *trend,*explanation; /* EA5B54/EA5CA8 */
-    const int32_t *current_year; /* 78D7BC */
-    const int16_t *scenario_start_year; /* 7848D8 */
+    /* Actual DWORD cells in native sum order; the player cells are player
+       0's, each player record is 0x49D8 bytes further. */
+    const int32_t *income[4]; /* 0x00EA601C, 0x00EA5CC4, 0x00EA44C0, 0x00EA44D8 */
+    const int32_t *expense[5]; /* 0x00EA44F8, 0x00EA4500, 0x00EA44E8, 0x00EA448C, 0x00EA44E0 */
+    const int32_t *value_ea44fc; /* 0x00EA44FC */
+    const int32_t *value_ea41e4; /* 0x00EA41E4 */
+    const int32_t *unfilled;     /* 0x00EA4474 */
+    const int32_t *unemployment; /* 0x00EA446C */
+    const int32_t *value_ea5e18; /* 0x00EA5E18 */
+    const int32_t *value_ea447c; /* 0x00EA447C */
+    const int32_t *value_ea3f78; /* 0x00EA3F78 */
+    const int32_t *value_ea3f7c; /* 0x00EA3F7C */
+    const int32_t *population;   /* 0x00EA1894 */
+    const int32_t *value_ea5d58; /* 0x00EA5D58 */
+    const int32_t *value_ea5be8; /* 0x00EA5BE8 */
+    const int32_t *prosperity; /* 0x00EA5B40 */
+    const int32_t *cap;        /* 0x00EA5F18 */
+    int32_t *trend;            /* 0x00EA5B54 */
+    int32_t *explanation;      /* 0x00EA5CA8 */
+    const int32_t *current_year; /* 0x0078D7BC */
+    const int16_t *scenario_start_year; /* 0x007848D8 */
     const PharaohTempleWageBonusContext *temple;
     const PharaohCompletedMonumentContext *monuments;
 } PharaohProsperityExplanationContext;
