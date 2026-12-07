@@ -143,9 +143,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00408B80,pharaoh_editor_open_word_selection,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
 0x00408BC0,pharaoh_editor_cycle_palette,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
 0x00408C00,pharaoh_editor_toggle_option,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
-0x00408C20,pharaoh_editor_open_flood,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 4; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DD..."
-0x00408CD0,pharaoh_editor_open_allowed_buildings,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 4; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=02; 00E38DCA:01/02 00E38DD..."
-0x00408F00,pharaoh_editor_open_win_criteria,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 4; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=f4; 00E38DCA:01/f4 00E38DD..."
+0x00408C20,pharaoh_editor_open_flood,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
+0x00408CD0,pharaoh_editor_open_allowed_buildings,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
+0x00408F00,pharaoh_editor_open_win_criteria,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
 0x00408F10,pharaoh_editor_option_toggle_checkbox,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
 0x00408F30,pharaoh_editor_option_edit_byte,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
 0x00408F60,pharaoh_editor_option_edit_dword,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
@@ -163,9 +163,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00409200,pharaoh_editor_open_word_choice,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409240,pharaoh_editor_open_alternate_choice,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409350,pharaoh_editor_open_category_choice,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
-0x00409390,pharaoh_editor_open_settings,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 4; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DD..."
-0x004093A0,pharaoh_editor_settings_milestone,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 4; DIFF with scratch: mem 1 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00"
-0x004093D0,pharaoh_editor_settings_start_year,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 4; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=02; 00E38DCA:01/02 00E38DD..."
+0x00409390,pharaoh_editor_open_settings,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
+0x004093A0,pharaoh_editor_settings_milestone,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
+0x004093D0,pharaoh_editor_settings_start_year,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
 0x00409490,pharaoh_editor_request_city_payment,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409510,pharaoh_small_button_show_message_32,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 18; DIFF with scratch: mem 782 bytes, first 0x00D3A6F1 native=00 c=03; 00D3A6F1:00/03 00D3A..."
 0x00409520,pharaoh_small_button_commit_map_view_borrowed,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,skipped,1/30,2026-12-07,"scratch-unbound 6; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DD..."

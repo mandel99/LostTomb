@@ -27,11 +27,12 @@ void pharaoh_editor_open_settings(PharaohEditorNavigationState *state)
     open_screen(state, 0x25);
 }
 
-void pharaoh_editor_settings_milestone(PharaohEditorNavigationState *state,
-    const PharaohEditorNavigationOperations *operations)
+void pharaoh_editor_settings_milestone(PharaohEditorNavigationState *state)
 {
-    operations->open_numeric_input(operations->user_data, 300, 100, 4,
-        &state->milestones[state->button_parameter]);
+    pharaoh_editor_numeric_show(state->numeric_dialog, 300, 100,
+        PHARAOH_EDITOR_NUMERIC_INT32, 0, 0,
+        &state->milestones[state->button_parameter],
+        PHARAOH_EDITOR_NUMERIC_PLAIN);
     *state->redraw_requested = 1;
 }
 
