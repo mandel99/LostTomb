@@ -1268,5 +1268,9 @@
   "0x004021B0": {"thiscall": true},
   "0x00457A40": {"fields": {"access": "@&(PharaohRoadAccessMap){(const uint32_t *)(uintptr_t)0x00AF598Cu, (const int32_t *)(uintptr_t)0x00EED760u, (const uint8_t *)(uintptr_t)0x00A76AECu, (const PharaohRoadNetworkRank *)(uintptr_t)(0x00EA5F1Cu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u), (const int32_t (*)[24])(uintptr_t)0x005CC9E0u, (const int32_t (*)[24][2])(uintptr_t)0x005CCE98u, *(volatile int32_t *)(uintptr_t)0x00BCA2D8u, (int32_t *)(uintptr_t)0x00D3B4E4u, (int32_t *)(uintptr_t)0x00D3B4E0u, *(volatile int32_t *)(uintptr_t)0x00BCA2D0u, *(volatile int32_t *)(uintptr_t)0x00BCA2D4u, (int32_t *)(uintptr_t)0x00BC9768u}"}, "memory": {"0x0078D790": [0, 7]}},
   "0x00457AC0": {"fields": {"access": "@&(PharaohRoadAccessMap){(const uint32_t *)(uintptr_t)0x00AF598Cu, (const int32_t *)(uintptr_t)0x00EED760u, (const uint8_t *)(uintptr_t)0x00A76AECu, (const PharaohRoadNetworkRank *)(uintptr_t)(0x00EA5F1Cu + 0x49D8u * *(volatile uint32_t *)(uintptr_t)0x00EAAC28u), (const int32_t (*)[24])(uintptr_t)0x005CC9E0u, (const int32_t (*)[24][2])(uintptr_t)0x005CCE98u, *(volatile int32_t *)(uintptr_t)0x00BCA2D8u, (int32_t *)(uintptr_t)0x00D3B4E4u, (int32_t *)(uintptr_t)0x00D3B4E0u, *(volatile int32_t *)(uintptr_t)0x00BCA2D0u, *(volatile int32_t *)(uintptr_t)0x00BCA2D4u, (int32_t *)(uintptr_t)0x00BC9768u}"}, "memory": {"0x0078D790": [0, 7]}},
-  "0x0041CC80": {"scratch": ["user_data"]}
+  "0x0041CC80": {"scratch": ["user_data"]},
+  "0x0041D730": {"scratch": ["clock_user_data"]},
+  "0x004BE0F0": {"ecx": "0x00D05720", "fields": {"memory": "=0"}, "fill": {"0x00D38384": [210, 0, 0]}},
+  "0x004BD6A0": {"fields": {"memory": "=0"}},
+  "0x004BD740": {"fields": {"memory": "=0"}}
 }

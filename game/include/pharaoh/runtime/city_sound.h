@@ -15,10 +15,10 @@ typedef struct PharaohCitySoundViewRecord {
 } PharaohCitySoundViewRecord;
 
 typedef struct PharaohCitySoundInitializeContext {
-    int32_t (*records)[32]; /* 70 records */
-    uint32_t *last_update_tick;
+    int32_t (*records)[32]; /* 0x00702900, 70 records */
+    uint32_t *last_update_tick; /* 0x007028FC */
     void *clock_user_data;
-    uint32_t (*get_tick)(void *user_data); /* native timeGetTime */
+    uint32_t (*get_tick)(void *user_data); /* timeGetTime, IAT 0x0056F22C */
 } PharaohCitySoundInitializeContext;
 
 /* Completed C initializer reused from MissionSetup; native0041D730. */

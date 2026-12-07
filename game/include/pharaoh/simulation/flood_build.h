@@ -32,8 +32,8 @@ typedef struct PharaohFloodMemory {
 } PharaohFloodMemory;
 
 typedef struct PharaohFloodListsContext {
-    PharaohFloodWorld *world;
-    const uint8_t *random;
+    PharaohFloodWorld *world; /* 0x00D05720 */
+    const uint8_t *random; /* 0x00ACF85C */
     const PharaohFloodMemory *memory; /* NULL selects the CRT heap. */
 } PharaohFloodListsContext;
 
