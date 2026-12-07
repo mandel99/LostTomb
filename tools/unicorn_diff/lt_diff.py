@@ -711,6 +711,7 @@ def prepare(args):
         # reads (a dead argument of 0x00455CA0); they get random values and no
         # C parameter, and the C parameters that follow move past them.
         unused_words = set(SPEC.get('0x%08X' % addr, {}).get('native_unused', []))
+        late_slots = {}
         for p in split_top(params):
             if p == 'void':
                 continue
@@ -745,6 +746,22 @@ def prepare(args):
                 at = spec_params[param_name(p)]
                 if isinstance(at, str) and at.startswith('='):
                     expr = at[1:]
+                    # "$A<n>": the native stack word n, which may sit behind a later
+                    # C parameter (the font id after the text of 0x004CBF30).
+                    # "$T:member:0xNATIVE": a trap for a callback member of the
+                    # parameter's struct, aliased to the native callee (a font's
+                    # glyph blitter 0x0053E590).
+                    for t_fld, t_na in re.findall(r'\$T:(\w+):(0x[0-9A-Fa-f]+)', expr):
+                        fm = re.search(r'(\w+)\s*\(\s*\*\s*%s\s*\)\s*\(([^;]*)\)\s*;' % t_fld, headers.structs[bt][0]) if bt in headers.structs else None
+                        if not fm:
+                            g.unbound.append('expression callback ' + t_fld)
+                            continue
+                        t_fn = g.trap(fm.group(1), fm.group(2), int(t_na, 16), 'member ' + t_fld)
+                        aliases.append('(const void *)%s, (const void *)(uintptr_t)0x%08X' % (t_fn, int(t_na, 16)))
+                        expr = expr.replace('$T:%s:%s' % (t_fld, t_na), t_fn)
+                    for n_at in re.findall(r'\$A(\d+)', expr):
+                        late_slots[int(n_at)] = param_name(p)
+                    expr = re.sub(r'\$A(\d+)', lambda m_at: '(uint32_t)a[%s]' % m_at.group(1), expr)
                     if '$I' in expr:
                         # "$I" is a native stack index the C reads through a
                         # logical view (a building id behind an overlay view).
@@ -837,6 +854,10 @@ def prepare(args):
                             sets.append('(%s)->%s = %s' % (expr, fld, fn))
                         expr = '(%s)' % ', '.join(sets + [expr])
                     call_args.append(expr)
+        for n_at in sorted(late_slots):
+            while len(native) <= n_at:
+                native.append({'type': 'int32_t', 'pointer': False, 'width': 4,
+                               'name': late_slots[n_at] if len(native) == n_at else 'unused_%d' % len(native)})
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
         # A PharaohPercentageScaleStatus return models the native idiv fault
