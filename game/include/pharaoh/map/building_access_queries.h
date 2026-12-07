@@ -5,16 +5,18 @@
 #include "pharaoh/map/grid_geometry.h"
 
 typedef struct PharaohRoadAccessMap {
-    const uint32_t *terrain;
-    const int32_t *routing_distance;
-    const uint8_t *region_color;
-    const PharaohRoadNetworkRank *preferred_regions;
-    const int32_t (*perimeter_offsets)[24];
-    const int32_t (*coordinate_offsets)[24][2];
-    int32_t origin;
-    int32_t *result_x,*result_y;
-    int32_t width,height;
-    int32_t *last_tile;
+    const uint32_t *terrain;                    /* 0x00AF598C */
+    const int32_t *routing_distance;            /* 0x00EED760 */
+    const uint8_t *region_color;                /* 0x00A76AEC */
+    const PharaohRoadNetworkRank *preferred_regions; /* player record +0x46AC */
+    const int32_t (*perimeter_offsets)[24];     /* 0x005CC9E0 */
+    const int32_t (*coordinate_offsets)[24][2]; /* 0x005CCE98 */
+    int32_t origin;                             /* 0x00BCA2D8 */
+    int32_t *result_x;                          /* 0x00D3B4E4 */
+    int32_t *result_y;                          /* 0x00D3B4E0 */
+    int32_t width;                              /* 0x00BCA2D0 */
+    int32_t height;                             /* 0x00BCA2D4 */
+    int32_t *last_tile;                         /* 0x00BC9768 */
 } PharaohRoadAccessMap;
 
 typedef struct PharaohMastabaEntranceRow {

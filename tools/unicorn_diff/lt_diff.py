@@ -1328,6 +1328,12 @@ def run(args):
                     if spec.get('eax_arg') and stack_vals:
                         uc.reg_write(UC_X86_REG_EAX, stack_vals.pop(0))
                     stack_vals = [0] * spec.get('native_pad', 0) + stack_vals
+                    # spec "native_gap": [index, count] - native stack slots the function
+                    # never reads in the middle of its list (0x00440850 takes preview, two
+                    # unused words, then x and y).
+                    gap = spec.get('native_gap')
+                    if gap:
+                        stack_vals = stack_vals[:gap[0]] + [0] * gap[1] + stack_vals[gap[0]:]
                     entry = addr
                 else:
                     def on_trap(u, a, size, user, calls=calls):

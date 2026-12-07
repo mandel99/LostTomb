@@ -12,15 +12,15 @@ typedef int32_t (*PharaohRoutingTileQuery)(void *user_data,
     int32_t grid_offset);
 
 typedef struct PharaohRoutingSearchState {
-    int32_t *distance;
-    int32_t *queue_items;
-    const int8_t *land_citizen;
-    const uint32_t *terrain;
-    int32_t grid_start;
-    int32_t source_offset;
-    int32_t queue_head;
-    int32_t queue_tail;
-    int32_t total_routes_calculated;
+    int32_t *distance;              /* 0x00EED760 */
+    int32_t *queue_items;           /* 0x00F203A0 */
+    const int8_t *land_citizen;     /* 0x00EE0C50 */
+    const uint32_t *terrain;        /* 0x00AF598C */
+    int32_t grid_start;             /* 0x00BCA2D8 */
+    int32_t source_offset;          /* 0x00EAE004 */
+    int32_t queue_head;             /* 0x00EAE00C */
+    int32_t queue_tail;             /* 0x00EAE008 */
+    int32_t total_routes_calculated; /* 0x00EADFD4 */
     PharaohRoutingTileQuery no_fighting_friendly;
     void *user_data;
 } PharaohRoutingSearchState;

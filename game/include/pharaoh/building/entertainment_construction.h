@@ -41,12 +41,13 @@ typedef struct PharaohEntertainmentConstructionContext {
     PharaohVenueTileContext *venue_tiles;
     const PharaohConstructionUndoContext *backup;
     PharaohEntertainmentPlayer *players;
-    const uint32_t *selection_x, *selection_y; /* BCA304/BCA308. */
-    uint32_t *occupancy; /* 25 DWORDs, column-major: 775614. */
-    const int32_t *bandstand_ranks; /* Nine live DWORDs. */
-    const int32_t *pavilion_ranks; /* Sixteen live DWORDs. */
-    const uint8_t *patterns_by_size[4]; /* Native BYTE masks for sizes2..5. */
-    uint32_t *placed_count; /* BC971C, whole DWORD. */
+    const uint32_t *selection_x;  /* 0x00BCA304 */
+    const uint32_t *selection_y;  /* 0x00BCA308 */
+    uint32_t *occupancy; /* 0x00775614, 25 DWORDs, column-major */
+    const int32_t *bandstand_ranks; /* 0x005D2960, nine live DWORDs */
+    const int32_t *pavilion_ranks; /* 0x005D2984, sixteen live DWORDs */
+    const uint8_t *patterns_by_size[4]; /* 0x005D2924, 0x005D2928, 0x005D2934, 0x005D2944: BYTE masks for sizes 2..5 */
+    uint32_t *placed_count; /* 0x00BC971C, whole DWORD */
 } PharaohEntertainmentConstructionContext;
 
 /* All surfaces, building/player records and undo backups alias the same real

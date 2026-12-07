@@ -5,8 +5,9 @@
 
 typedef struct PharaohAccessRepairMap {
     PharaohRoutingSearchState *routing;
-    uint32_t *terrain;
-    uint8_t *edges, *footprints;
+    uint32_t *terrain;              /* 0x00AF598C */
+    uint8_t *edges;                 /* 0x00B67D1C */
+    uint8_t *footprints;            /* 0x00B285CC */
 } PharaohAccessRepairMap;
 
 /* Native00517A40/00517C20. Routing arrays include the native border cells. */

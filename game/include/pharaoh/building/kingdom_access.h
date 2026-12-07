@@ -43,7 +43,8 @@ typedef struct PharaohBuildingAccessOperations {
 
 typedef struct PharaohBuildingAccessContext {
     PharaohBuildingTypeRecord *buildings;
-    const int32_t *highest_id, *current_player;
+    const int32_t *highest_id;     /* 0x0078D790 */
+    const int32_t *current_player; /* 0x00EAAC28 */
     PharaohScenarioPlayerRuntime *players;
     PharaohRoadAccessMap *access;
     const PharaohSpecialEntryMap *pyramid;
@@ -51,7 +52,8 @@ typedef struct PharaohBuildingAccessContext {
     PharaohSceneRouting *routes;
     PharaohMapSurfaceContext *surface;
     PharaohCityViewContext *view;
-    uint32_t *event_popup, *removal_undo;
+    uint32_t *event_popup;         /* 0x00E950DC */
+    uint32_t *removal_undo;        /* 0x00BC9694 */
     const PharaohBuildingAccessOperations *operations;
 } PharaohBuildingAccessContext;
 

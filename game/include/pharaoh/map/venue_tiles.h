@@ -4,13 +4,13 @@
 #include <stdint.h>
 
 typedef struct PharaohVenueTileContext {
-    uint32_t *images;
-    uint32_t *terrain;
-    uint16_t *building_ids;
-    uint8_t *building_footprints;
-    const uint8_t *random;
-    uint8_t *cleared;
-    uint8_t *edges;
+    uint32_t *images;               /* 0x00B7482C */
+    uint32_t *terrain;              /* 0x00AF598C */
+    uint16_t *building_ids;         /* 0x00B4E6FC */
+    uint8_t *building_footprints;   /* 0x00B285CC */
+    const uint8_t *random;          /* 0x00ACF85C */
+    uint8_t *cleared;               /* 0x00AE8E7C */
+    uint8_t *edges;                 /* 0x00B67D1C */
     uint32_t orientation;
     uint32_t skip_image_a;
     uint32_t plaza_image_base;
