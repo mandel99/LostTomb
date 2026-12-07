@@ -2061,25 +2061,25 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D0E10,pharaoh_chunk_read_migrate,game/runtime/chunk_io.c,game/include/pharaoh/runtime/chunk_io.h,translated,,,,,
 0x004D1340,pharaoh_saved_game_schema_start,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,,,,
 0x004D1350,pharaoh_saved_game_schema_finish,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,,,,
-0x004D17E0,pharaoh_game_file_upgrade_empire_object_states,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 5 bytes, first 0x00782C34 native=04 c=00; 00782C34:04/00 00782E1E:04/00 00783C48:04..."
+0x004D17E0,pharaoh_game_file_upgrade_empire_object_states,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D1840,pharaoh_native_record90_set_word_minus_one_004d1840,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D1860,pharaoh_native_record30_set_three_words_minus_one_004d1860,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D1880,pharaoh_native_player_copy_seven_dwords_004d1880,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
-0x004D18B0,pharaoh_game_file_upgrade_widen_player_counts,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 259 bytes, first 0x00EA60D4 native=03 c=e7; 00EA60D4:03/e7 00EA60D5:00/02 00EA60DA:..."
-0x004D18F0,pharaoh_game_file_relayout_empire_cities,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 3927 bytes, first 0x0077DE24 native=00 c=01; 0077DE24:00/01 0077DE25:00/01 0077DE26..."
-0x004D19E0,pharaoh_game_file_upgrade_empire_object_flags,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 6852 bytes, first 0x0077F786 native=02 c=00; 0077F786:02/00 0077F787:02/00 0077F78A..."
+0x004D18B0,pharaoh_game_file_upgrade_widen_player_counts,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
+0x004D18F0,pharaoh_game_file_relayout_empire_cities,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
+0x004D19E0,pharaoh_game_file_upgrade_empire_object_flags,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D1A70,pharaoh_native_player_expand_word_tables_004d1a70,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D1AD0,pharaoh_game_file_relayout_players,game/scenario/player_relayout.c,game/include/pharaoh/scenario/player_relayout.h,translated,,DIFF,0/60,2026-12-06,"mem 10497 bytes, first 0x00EA4047 native=00 c=04; 00EA4047:00/04 00EA4049:00/e8 00EA404..."
 0x004D2FA0,pharaoh_buildings_migrate_record_layout,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
-0x004D3200,pharaoh_game_file_relayout_storages,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 17120 bytes, first 0x007900E4 native=00 c=03; 007900E4:00/03 007900E9:00/01 007900E..."
+0x004D3200,pharaoh_game_file_relayout_storages,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D32A0,pharaoh_game_file_upgrade_message_text_ids,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,DIFF,14/60,2026-12-06,"mem 2 bytes, first 0x00E95232 native=c7 c=00; 00E95232:c7/00 3000000A:04/67"
-0x004D32D0,pharaoh_game_file_upgrade_clear_walker_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 8592 bytes, first 0x00BCD77E native=00 c=fe; 00BCD77E:00/fe 00BCD8AE:ff/03 00BCD8AF..."
+0x004D32D0,pharaoh_game_file_upgrade_clear_walker_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D32F0,pharaoh_saved_walker_names_repair,game/scenario/saved_walker_names.c,game/include/pharaoh/scenario/saved_walker_names.h,translated,,DIFF,3/60,2026-12-06,"mem 6 bytes, first 0x00D056E0 native=00 c=ea; 00D056E0:00/ea 00D056E1:00/03 00D056E2:00..."
 0x004D3C20,pharaoh_game_file_upgrade_obelisk_work_spots,game/scenario/saved_game_upgrades.c,game/include/pharaoh/scenario/saved_game_upgrades.h,translated,,,,,
 0x004D3C40,pharaoh_mission_records_reset,game/scenario/mission_records.c,game/include/pharaoh/scenario/mission_records.h,translated,,,,,
 0x004D3CC0,pharaoh_walker_save_type_78_sources,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
 0x004D3D00,pharaoh_game_file_rebuild_ship_walker_ids,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
-0x004D3D80,pharaoh_game_file_upgrade_event_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 1200 bytes, first 0x00785DDE native=06 c=00; 00785DDE:06/00 00785DDF:06/00 00785DE0..."
+0x004D3D80,pharaoh_game_file_upgrade_event_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D3DA0,pharaoh_monuments_reset_runtime_fields,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x004D3F40,pharaoh_native_record90_clear_byte_004d3f40,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D3F60,pharaoh_buildings_reset_runtime_fields,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
@@ -2087,7 +2087,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D4080,pharaoh_native_building_field_clear_004d4080,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D40A0,pharaoh_native_two_words_clear_004d40a0,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004D40C0,pharaoh_saved_events_upgrade_resources,game/scenario/saved_event_upgrade.c,game/include/pharaoh/scenario/saved_event_upgrade.h,translated,,DIFF,0/60,2026-12-06,"mem 20 bytes, first 0x30000800 native=02 c=00; 30000800:02/00 30000801:03/00 30000802:0..."
-0x004D4180,pharaoh_game_file_upgrade_building_orientation,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,DIFF,0/60,2026-12-06,fault native=None c=Invalid memory read at 0x100038A0 addr 0x30100020
+0x004D4180,pharaoh_game_file_upgrade_building_orientation,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D41E0,pharaoh_saved_game_state_read,game/scenario/saved_game_state_read.c,game/include/pharaoh/scenario/saved_game_state_read.h,translated,,,,,
 0x004D4720,pharaoh_saved_route_rebuild,game/scenario/saved_routes.c,game/include/pharaoh/scenario/saved_routes.h,translated,,,,,
 0x004D4A50,pharaoh_map_schema_start,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,,,,

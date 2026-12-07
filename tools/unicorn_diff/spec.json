@@ -1,4 +1,12 @@
 {
+  "0x004D32D0": {"params": {"records": "0x00BCD77E"}},
+  "0x004D3D80": {"params": {"records": "0x00785DDE"}},
+  "0x004D18F0": {"params": {"records": "0x0077DE00"}},
+  "0x004D19E0": {"params": {"records": "0x0077F748"}},
+  "0x004D3200": {"params": {"records": "0x007900B8"}},
+  "0x004D18B0": {"params": {"records": "0x00EA1870"}},
+  "0x004D17E0": {"params": {"records": "0x0077F748"}},
+  "0x004D4180": {"params": {"records": "0x007999D8"}},
   "0x00402BB0": {"params": {"current_window": "0x00E38DDA", "redraw_requested": "0x00E38DCA"}},
   "0x00403320": {"params": {"button_parameter": "=*(volatile uint32_t *)(uintptr_t)0x00D3B198u", "editor_mode": "=*(volatile uint32_t *)(uintptr_t)0x00605A3Cu", "game_speed": "0x00E38E6C", "redraw_requested": "0x00E38DCA"}},
   "0x00416BA0": {"params": {"current_window": "=*(volatile uint8_t *)(uintptr_t)0x00E38DDAu", "button_parameter": "0x00D3B198", "editor_mode": "=*(volatile uint32_t *)(uintptr_t)0x00605A3Cu", "game_speed": "0x00E38E6C", "redraw_requested": "0x00E38DCA"}, "ranges": {"down": [0, 1]}},
