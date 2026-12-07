@@ -59,6 +59,15 @@ members with their path from the bound root (`[drawing.layout] ...`), and
 embedded struct array gets the same bindings in every element (element 0
 only when its count is an implicit enum member).
 
+`prepare --scratch-unbound` runs a function whose context still has
+unaddressed members: such pointers (and pointer array elements) point at
+zeroed scratch, scalars, inline aggregates and multi-dimensional arrays stay
+zero, and a callback without a native callee returns zero (scratch for a
+pointer). Step-enum callbacks remain traps. The result records the number
+of scratched members and `function_map_csv.py` notes it
+(`scratch-unbound N`), so such verdicts can be revisited once the members
+are bound to their native globals.
+
 A callback taking one step enum whose members each name their native callee
 (`DayStepTaxes, /* 0x004599D0 */`) is a step trap: the C call is recorded
 as that member's callee and every step callee is stubbed on the native side.

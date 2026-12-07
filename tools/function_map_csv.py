@@ -38,6 +38,13 @@ def unicorn_row(result, triage, today):
         note = short(((result.get('example') or {}).get('problems') or [''])[0])
     if not note and status == 'skipped':
         note = short(result.get('reason'))
+    if result.get('scratched'):
+        # prepare --scratch-unbound: unaddressed members ran on zeroed scratch.
+        # Only an equal verdict counts; otherwise the function stays skipped.
+        if status != 'equal':
+            note = short('%s with scratch: %s' % (status, note or (stats and cases) or ''))
+            status = 'skipped'
+        note = ('scratch-unbound %d; ' % result['scratched'] + note).rstrip('; ')
     return {'Unicorn': status, 'UnicornCases': cases, 'UnicornDate': today, 'UnicornNote': note}
 
 

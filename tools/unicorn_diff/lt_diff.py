@@ -273,6 +273,8 @@ class Generator:
         self._pending = []       # scalar loads of the fields being generated
         self.traps = []          # (id, native address or None, arg count, ret width)
         self.unbound = []
+        self.scratched = []      # prepare --scratch-unbound: members given zeroed scratch
+        self.scratch_unbound = False
 
     def trap(self, ret, params, addr, where):
         tid = len(self.traps)
@@ -405,6 +407,9 @@ class Generator:
                 # A data field never lives in .text (0x00401000-0x0056E24D):
                 # an address there names the code that reads the field.
                 addrs = [a for a in addrs if not TEXT_START <= a < TEXT_END]
+            if self.scratch_unbound and not addrs and decl.startswith(('union', 'struct ')) and '{' in decl:
+                self.scratched.append(where)  # an unaddressed inline aggregate stays zero
+                continue
             if fp and fp.group(2) in self.host:
                 Generator.fn_counter += 1
                 fn = 'lt_h%d' % Generator.fn_counter
@@ -418,6 +423,18 @@ class Generator:
                 # (/* 004E2970 */ or /* 4D63D0 */); only .text addresses count.
                 bare = [int(x, 16) for x in re.findall(r'\b(?:00)?([45][0-9A-Fa-f]{5})\b', trailing + ' ' + leading)]
                 addrs = [a for a in bare if TEXT_START <= a < TEXT_END][:1]
+            if fp and not addrs and self.scratch_unbound and (',' in fp.group(3) or
+                    type_of(fp.group(3)).replace('const ', '').strip() not in self.h.steps):
+                # --scratch-unbound: a callback with no native callee returns
+                # zero (scratch for a pointer); one-argument step callbacks stay traps.
+                Generator.fn_counter += 1
+                fn = 'lt_h%d' % Generator.fn_counter
+                ret = fp.group(1).strip()
+                body = '' if ret == 'void' else ('return (%s)(uintptr_t)lt_scratch;' % ret if '*' in ret else 'return 0;')
+                self.statics.append('static %s %s() { %s }' % (ret, fn, body))
+                inits.append('.%s = (void *)%s' % (fp.group(2), fn))
+                self.scratched.append(where)
+                continue
             if fp:
                 inits.append('.%s = %s' % (fp.group(2), self.trap(fp.group(1), fp.group(3), addrs[0] if addrs else None, where)))
                 continue
@@ -427,13 +444,19 @@ class Generator:
                 # (the field parser ends the union at its inner ';').
                 inits.append('.%s = (void *)(uintptr_t)0x%08X' % (um.group(1), addrs[0]))
                 continue
+            if um and self.scratch_unbound:
+                self.scratched.append(where)  # an unaddressed pointer union stays zero
+                continue
             if decl.startswith(('union', 'struct ')) and '{' in decl:
-                self.unbound.append(where + ' (nested aggregate)')
+                (self.scratched if self.scratch_unbound else self.unbound).append(where + ' (nested aggregate)')
                 continue
             parts = split_top(decl)
             first = re.match(r'^(.*?)([\*\s]*)(\(\s*\*\s*\w+\s*\)|\w+)\s*((?:\[[^\]]*\])*)$', parts[0])
             if not first:
-                self.unbound.append(where + ' (unparsed)')
+                if self.scratch_unbound and '(' not in decl:
+                    self.scratched.append(where)  # a multi-dimensional array stays zero
+                else:
+                    self.unbound.append(where + ' (unparsed)')
                 continue
             base = first.group(1).strip()
             declarators = [parts[0][len(base):].strip()] + parts[1:]
@@ -459,9 +482,10 @@ class Generator:
                 if is_ptr and count:
                     vals = []
                     for _ in range(count):
-                        vals.append('(void *)(uintptr_t)0x%08X' % addrs[k] if k < len(addrs) else 'NULL')
+                        vals.append('(void *)(uintptr_t)0x%08X' % addrs[k] if k < len(addrs) else
+                                    '(void *)lt_scratch' if self.scratch_unbound else 'NULL')
                         if k >= len(addrs):
-                            self.unbound.append(where + ' (array element)')
+                            (self.scratched if self.scratch_unbound else self.unbound).append(where + ' (array element)')
                         k += 1
                     inits.append('.%s = {%s}' % (field, ', '.join(vals)))
                 elif is_ptr:
@@ -487,6 +511,9 @@ class Generator:
                         self._path.append(field)
                         inits.append('.%s = &%s' % (field, self.instance(btype, depth + 1)))
                         self._path.pop()
+                    elif self.scratch_unbound:
+                        inits.append('.%s = (void *)lt_scratch' % field)
+                        self.scratched.append(where)
                     else:
                         self.unbound.append(where + ' (pointer %s without address)' % field)
                 elif btype in self.h.structs and not count:
@@ -514,6 +541,8 @@ class Generator:
                     self._pending.append((field, btype, addrs[k])); k += 1
                 elif field in self.scratch:
                     inits.append('.%s = 0' % field)
+                elif self.scratch_unbound:
+                    self.scratched.append(where)
                 else:
                     self.unbound.append(where + ' (scalar %s)' % field)
         return inits
@@ -578,6 +607,7 @@ def prepare(args):
                       SPEC.get('0x%08X' % addr, {}).get('scratch'),
                       SPEC.get('0x%08X' % addr, {}).get('bind'),
                       SPEC.get('0x%08X' % addr, {}).get('host'))
+        g.scratch_unbound = args.scratch_unbound
         call_args, native = [], []
         # spec "context": a struct name for a `void *` parameter that is really
         # that bound context (table entries such as the house evolve functions).
@@ -717,6 +747,8 @@ def prepare(args):
         if g.unbound:
             record['skip'] = 'unbound: ' + '; '.join(sorted(set(g.unbound))[:4])
             continue
+        if g.scratched:
+            record['scratched'] = len(set(g.scratched))
         includes.add(e['header'].replace('game/include/', ''))
         includes.update(g.headers)
         call = '%s(%s)' % (name, ', '.join(call_args))
@@ -1318,6 +1350,8 @@ def run(args):
         total['ok' if status == 'equal' else 'diff' if status == 'DIFF' else 'skip'] += 1
         results.append({'address': rec['address'], 'name': rec['name'], 'status': status, 'stats': stats,
                         'abi': {'ret_imm': ret_imm, 'ecx': uses_ecx, 'edx': uses_edx}, 'example': example, 'both_fault_example': faults})
+        if rec.get('scratched'):
+            results[-1]['scratched'] = rec['scratched']
         line = '%s %-44s %-11s %d/%d equal' % (rec['address'], rec['name'][:44], status, stats['equal'], compared)
         if stats['both_fault']:
             line += ', %d both fault' % stats['both_fault']
@@ -1335,6 +1369,9 @@ def main():
     p = sub.add_parser('prepare')
     p.add_argument('--addresses')
     p.add_argument('--evidence', default='evidence/bulk-g1-*-C-20261201.json')
+    # Unaddressed context pointers get zeroed scratch and unbound scalars stay
+    # zero; the verdict records how many members were scratched.
+    p.add_argument('--scratch-unbound', action='store_true')
     q = sub.add_parser('run')
     q.add_argument('--cases', type=int, default=40)
     q.add_argument('--seed', type=int, default=20261201)
