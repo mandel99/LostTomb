@@ -38,7 +38,10 @@ typedef struct PharaohLaborAdvisorContext {
     const int32_t *selected_category;  /* 0x00605988 */
     const uint8_t *keyboard_focus;     /* 0x00E38DDA */
     const int32_t *priority_limit;     /* 0x00605984 */
-    const char *suffix_57c048, *suffix_5f89d4, *suffix_5f89d0, *suffix_5e03ec;
+    const char *space_text;          /* 0x0057C048 " " */
+    const char *percent_close_text;  /* 0x005F89D4 "%)" */
+    const char *space_close_text;    /* 0x005F89D0 " )" */
+    const char *deben_text;          /* 0x005E03EC " Db" */
     int32_t (*wage_bonus)(void *user_data); /* 0x004C38F0 */
     void *user_data;
 } PharaohLaborAdvisorContext;

@@ -157,7 +157,7 @@ enum { WORLD_MAP_HELP = 0x00409510, WORLD_MAP_EXIT = 0x00409520, TRADE_OPENED_MA
 /* Number suffixes: 0x0057C048 " ", 0x005F89D4 "%)", 0x005F89D0 " )", 0x005E03EC " Db". */
 static const char suffix_space[]=" ",suffix_percent[]="%)",suffix_paren[]=" )",suffix_debens[]=" Db";
 /* 0x005E03FC "%", 0x005F89D8 "db" (finance advisor). */
-static const char suffix_5e03fc[]="%",suffix_5f89d8[]="db",suffix_5f89cc[]="Db";
+static const char percent_text[]="%",deben_short_text[]="db",suffix_5f89cc[]="Db";
 
 /* Pinned rectangles (left, top, right, bottom) of the military footer buttons
    0x005C4EC8 (return) and 0x005C4EE4 (recall). */
@@ -1714,15 +1714,15 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
         .portrait_image=GROUP(0x00f5681cu),.priority_image=GROUP(0x00f5670cu),
         .selected_category=&a->labor_category,.keyboard_focus=a->current_window,
-        .priority_limit=&a->priority_limit,.suffix_57c048=suffix_space,
-        .suffix_5f89d4=suffix_percent,.suffix_5f89d0=suffix_paren,.suffix_5e03ec=suffix_debens,
+        .priority_limit=&a->priority_limit,.space_text=suffix_space,
+        .percent_close_text=suffix_percent,.space_close_text=suffix_paren,.deben_text=suffix_debens,
         .wage_bonus=labor_wage_bonus,.user_data=a};
     a->finance=(PharaohFinanceAdvisorLive){.g=a->globals,.draw=&a->draw,
         .players=(const PharaohFinancePlayerRecord *)(const void *)saved->view.players,
         .current_player=saved->view.current_player,
         .tax_rate=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_INTEREST_RATE,4),
-        .advisor_image_base=GROUP(0x00f5681cu),.suffix_5e03fc=suffix_5e03fc,
-        .suffix_5f89d8=suffix_5f89d8,.suffix_57c048=suffix_space,.user_data=a,
+        .advisor_image_base=GROUP(0x00f5681cu),.percent_text=percent_text,
+        .deben_short_text=deben_short_text,.space_text=suffix_space,.user_data=a,
         .building_group_index=finance_group_index,.amount=military_amount,
         .separator=finance_separator};
     {
@@ -1749,7 +1749,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .players=(const PharaohUpgradePlayerRecord *)(const void *)saved->view.players,
             .current_player=saved->view.current_player,
             .month=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_MONTH,4),
-            .festival_image=GROUP(0x00f55c5cu),.suffix=suffix_space};
+            .festival_image=GROUP(0x00f55c5cu),.space_text=suffix_space};
         a->festival_border=(PharaohAdditionalBorderBindings){
             .players=(const uint8_t *)(const void *)saved->view.players,
             .current_player=saved->view.current_player,.flag=&a->focus,
@@ -1843,7 +1843,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .bullet_image=GROUP(0x00f5690cu),.standard_image=GROUP(0x00f56814u),
             .ship_standard_image=GROUP(0x00f56434u),.button_image=GROUP(0x00f56834u),
             .morale_image=GROUP(0x00f5642cu),.footer_image=GROUP(0x00f5643cu),
-            .suffix_57c048=suffix_space,.return_rect=military_return_rect,
+            .space_text=suffix_space,.return_rect=military_return_rect,
             .recall_rect=military_recall_rect,.recall_shown=&a->recall_shown,
             .walkers=(uint8_t *)(void *)saved->view.walkers,
             .buildings=(const uint8_t *)(const void *)saved->view.buildings,
@@ -1946,7 +1946,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .buildings=saved->view.buildings,
             .osiris_complex_id=(const int32_t *)(const void *)(player+0x472c), /* EA5F9C */
             .osiris_complex_count=(const int16_t *)(const void *)(player+0x4478), /* EA5CE8 */
-            .number_suffix=suffix_space,.percent_suffix=suffix_5e03fc,.money_suffix=suffix_5f89cc};
+            .number_suffix=suffix_space,.percent_suffix=percent_text,.money_suffix=suffix_5f89cc};
         a->summary_bound=manager!=NULL&&a->summary.scenario_flag!=NULL&&
             saved->view.floodplain_settings!=NULL&&
             pharaoh_windows_simulation_bind_invasion_tokens(a->simulation,&a->summary_messages)&&
@@ -1982,7 +1982,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .definitions=pharaoh_monument_definitions,
             .buttons=(const PharaohProvisionButtonRecord *)(const void *)native_provision_buttons,
             .buildings=saved->view.buildings,.text_height=h->text_input.drawing.cursor_y,
-            .number_suffix=suffix_space,.percent_suffix=suffix_5e03fc};
+            .number_suffix=suffix_space,.percent_suffix=percent_text};
         if(req!=NULL&&req->demand!=NULL) {
             a->provisions.pyramid=req->demand->pyramid;a->provisions.complex=req->demand->complex;
             a->provisions.library=req->library;a->provisions.caesareum=req->caesareum;
@@ -2517,7 +2517,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .alternate_names=&h->settings.classical_names,
         .cities=(const PharaohEmpireCityRecord *)(const void *)saved->view.empire_cities,
         .event_count=NULL,.events=NULL,
-        .suffix_general=suffix_space,.suffix_quantity=suffix_5e03fc,
+        .suffix_general=suffix_space,.suffix_quantity=percent_text,
         .ops=&a->dialog_ops};
     /* 0x004C72B0: maximum D3B134 and the body metrics are the dialog's own
        cells; the position and the drag override belong to the controls. */

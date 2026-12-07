@@ -83,27 +83,27 @@ void pharaoh_labor_advisor_draw(const PharaohLaborAdvisorContext *c)
     o->text(u, 0x32, 0x17, PX + 400, PY + 0x38, normal, 0, OX, OY);
     o->text(u, 0x32, 0x18, PX + 500, PY + 0x38, normal, 0, OX, OY);
     TW = 0;
-    o->number(u, player_dword(c, 0x00ea4464), '@', c->suffix_57c048, PX + 0x20, PY + 0x140,
+    o->number(u, player_dword(c, 0x00ea4464), '@', c->space_text, PX + 0x20, PY + 0x140,
         normal, 0, OX, OY);
     o->text(u, 0x32, 0x0c, TW + 0x20 + PX, PY + 0x140, normal, 0, OX, OY);
-    o->number(u, player_dword(c, 0x00ea4468), '@', c->suffix_57c048, TW + 0x32 + PX,
+    o->number(u, player_dword(c, 0x00ea4468), '@', c->space_text, TW + 0x32 + PX,
         PY + 0x140, normal, 0, OX, OY);
     o->text(u, 0x32, 0x0d, TW + 0x32 + PX, PY + 0x140, normal, 0, OX, OY);
-    o->number(u, player_dword(c, 0x00ea446c), '@', c->suffix_5f89d4, TW + 0x32 + PX,
+    o->number(u, player_dword(c, 0x00ea446c), '@', c->percent_close_text, TW + 0x32 + PX,
         PY + 0x140, normal, 0, OX, OY);
     o->inner_panel(u, PX + 0x40, PY + 0x15e, 0x20, 2, OX, OY);
     TW = 0;
     o->text(u, 0x32, 0x0e, PX + 0x46, PY + 0x167, heading, 0, OX, OY);
     TW = 0;
-    o->number(u, player_dword(c, 0x00ea4478), '@', c->suffix_57c048, PX + 0xe6, PY + 0x167,
+    o->number(u, player_dword(c, 0x00ea4478), '@', c->space_text, PX + 0xe6, PY + 0x167,
         heading, 0, OX, OY);
     o->text(u, 0x32, 0x0f, TW + 0xe6 + PX, PY + 0x167, heading, 0, OX, OY);
     o->text(u, 0x32, 0x12, TW + 0xe6 + PX, PY + 0x167, heading, 0, OX, OY);
-    o->number(u, player_dword(c, 0x00ea447c) + bonus, '@', c->suffix_5f89d0, TW + 0xe6 + PX,
+    o->number(u, player_dword(c, 0x00ea447c) + bonus, '@', c->space_close_text, TW + 0xe6 + PX,
         PY + 0x167, heading, 0, OX, OY);
     TW = 0;
     o->text(u, 0x32, 0x13, PX + 0x40, PY + 0x186, normal, 0, OX, OY);
-    o->number(u, player_dword(c, 0x00ea5f10), '@', c->suffix_5e03ec, TW + 0x40 + PX,
+    o->number(u, player_dword(c, 0x00ea5f10), '@', c->deben_text, TW + 0x40 + PX,
         PY + 0x186, normal, 0, OX, OY);
 }
 
@@ -123,16 +123,16 @@ void pharaoh_labor_advisor_draw_categories(const PharaohLaborAdvisorContext *c)
         o->border(u, 0, PX + 0x28, row + 0x4d + PY, 0x230, 0x16, i == selected, OX, OY);
         if (player_dword(c, 0x00ea43ac + (uint32_t)rec) != 0) {
             o->sprite(u, *c->priority_image, PX + 0x46, row + 0x50 + PY);
-            o->number(u, player_dword(c, 0x00ea43ac + (uint32_t)rec), '@', c->suffix_57c048,
+            o->number(u, player_dword(c, 0x00ea43ac + (uint32_t)rec), '@', c->space_text,
                 PX + 0x5a, row + 0x52 + PY, heading, 0, OX, OY);
         }
         TW = 0;
         o->text(u, 0x32, i + 1, PX + 0xaa, row + 0x52 + PY, heading, 0, OX, OY);
         needed = player_dword(c, 0x00ea439c + (uint32_t)rec);
-        o->number(u, needed, '@', c->suffix_57c048, PX + 0x19a, row + 0x52 + PY, heading, 0,
+        o->number(u, needed, '@', c->space_text, PX + 0x19a, row + 0x52 + PY, heading, 0,
             OX, OY);
         assigned = player_dword(c, 0x00ea43a0 + (uint32_t)rec);
-        o->number(u, assigned, '@', c->suffix_57c048, PX + 0x1fe, row + 0x52 + PY,
+        o->number(u, assigned, '@', c->space_text, PX + 0x1fe, row + 0x52 + PY,
             assigned != player_dword(c, 0x00ea439c + (uint32_t)rec) ?
                 FONT(PHARAOH_FONT_HIGHLIGHT) : heading, 0, OX, OY);
     }

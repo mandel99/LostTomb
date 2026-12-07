@@ -16,7 +16,7 @@ void pharaoh_advisor_festival_costs_live(const PharaohAdvisorFestivalLive *c){
         c->amount(u,8,0,player_value(c,0x4504u+(uint32_t)i*4),*w->panel_x+0x6e+*w->text_width,*w->panel_y+y+8,w->fonts[0],0);
     }
     *w->text_width=(int32_t)((uint32_t)*w->text_width+(uint32_t)saved);
-    d->number(u,player_value(c,0x4510),'@',c->suffix,*w->panel_x+0x78+*w->text_width,*w->panel_y+0x11c,w->fonts[0],0,*w->origin_x,*w->origin_y);
+    d->number(u,player_value(c,0x4510),'@',c->space_text,*w->panel_x+0x78+*w->text_width,*w->panel_y+0x11c,w->fonts[0],0,*w->origin_x,*w->origin_y);
     d->text(u,0x17,0xf,*w->panel_x+0x78+*w->text_width,*w->panel_y+0x11c,w->fonts[0],0,*w->origin_x,*w->origin_y);
     if(player_value(c,0xc)<-4999){
         for(int32_t i=0;i<3;++i)d->grey_rect(u,*w->panel_x+0x68,*w->panel_y+0xda+i*30,0x1aa,0x16,0);

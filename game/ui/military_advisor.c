@@ -85,15 +85,16 @@ static void border(const PharaohMilitaryAdvisorContext *c, int32_t x, int32_t y)
     c->o->border(c->o->user_data, 0, x, y, 0x1e, 0x1e, 0, OX, OY);
 }
 
-/* Unfiltered request scan: state 5 = battle, 6/7 = siege, split by city kind;
-   then the battle line at y+0x184. */
-static void draw_battle_line(const PharaohMilitaryAdvisorContext *c, uint8_t any_other,
-    uint8_t any_kind2)
+typedef struct MilitaryBattleFlags {
+    uint8_t fight_other, fight_kind2, siege_other, siege_kind2;
+} MilitaryBattleFlags;
+
+/* Unfiltered request scan right after 0x00521A60: state 5 = battle, 6/7 =
+   siege, split by city kind. */
+static MilitaryBattleFlags scan_battles(const PharaohMilitaryAdvisorContext *c)
 {
-    const PharaohWindowGlobals *g = c->g;
-    const PharaohWindowDrawOperations *o = c->o;
     uint8_t fight_other = 0, fight_kind2 = 0, siege_other = 0, siege_kind2 = 0;
-    int32_t entry;
+    MilitaryBattleFlags flags;
     for (const uint8_t *q = c->requests->next(c->requests->user_data, 0); q != 0;
          q = c->requests->next(c->requests->user_data, q)) {
         int kind2;
@@ -108,6 +109,22 @@ static void draw_battle_line(const PharaohMilitaryAdvisorContext *c, uint8_t any
             if (kind2) siege_kind2 = 1; else siege_other = 1;
         }
     }
+    flags.fight_other = fight_other;
+    flags.fight_kind2 = fight_kind2;
+    flags.siege_other = siege_other;
+    flags.siege_kind2 = siege_kind2;
+    return flags;
+}
+
+/* The battle line at y+0x184. */
+static void draw_battle_line(const PharaohMilitaryAdvisorContext *c,
+    MilitaryBattleFlags f, uint8_t any_other, uint8_t any_kind2)
+{
+    const PharaohWindowGlobals *g = c->g;
+    const PharaohWindowDrawOperations *o = c->o;
+    const uint8_t fight_other = f.fight_other, fight_kind2 = f.fight_kind2;
+    const uint8_t siege_other = f.siege_other, siege_kind2 = f.siege_kind2;
+    int32_t entry;
     o->sprite(o->user_data, *c->bullet_image, PX + 0x32, PY + 0x185);
     entry = siege_other ? 0x0f : siege_kind2 ? 0x1c : fight_other ? 0x0e : fight_kind2 ? 0x1b :
         any_other ? 0x0d : any_kind2 ? 0x1a : 0x0c;
@@ -130,7 +147,7 @@ static void draw_formation_row(const PharaohMilitaryAdvisorContext *c, int32_t f
         row + 0x52 + PY);
     o->text(u, 0x8a, f[2], PX + 100, row + 0x53 + PY, g->fonts[PHARAOH_FONT_HEADING], 0, OX, OY);
     TW = 0;
-    o->number(u, f[0x28], '@', c->suffix_57c048, PX + 100, row + 100 + PY, small, 0, OX, OY);
+    o->number(u, f[0x28], '@', c->space_text, PX + 100, row + 100 + PY, small, 0, OX, OY);
     entry = type == 0x0d ? 0x21 : type == 0x0b ? 0x23 : 0x22;
     o->text(u, 0x8a, entry, TW + 100 + PX, row + 100 + PY, small, 0, OX, OY);
     o->centered(u, 0x8a, word_at(f, 0x2c) / 5 + 0x25, PX + 200, row + 0x5b + PY, 0x96, small, 0,
@@ -162,6 +179,7 @@ void pharaoh_military_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     const int32_t normal = g->fonts[PHARAOH_FONT_NORMAL];
     const int32_t step = 5 - *g->open_ticks;
     uint8_t any_other, any_kind2;
+    MilitaryBattleFlags battles;
     int32_t line;
     PX = OX;
     PY = OY;
@@ -185,6 +203,7 @@ void pharaoh_military_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     o->text(u, 0x8a, 0x24, PX + 0xfa, PY + 0x3a, normal, 0, OX, OY);
     *c->formation_count = c->active_formation_count(c->user_data);
     pharaoh_military_requests_present(c->requests, c->cities, &any_other, &any_kind2);
+    battles = scan_battles(c);
     if (*c->formation_count < 1) {
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x167);
         o->text(u, 0x33, threat_entry(c), PX + 0x46, PY + 0x166, normal, 0, OX, OY);
@@ -199,7 +218,7 @@ void pharaoh_military_advisor_draw(const PharaohMilitaryAdvisorContext *c)
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x171);
         o->text(u, 0x33, threat_entry(c), PX + 0x46, PY + 0x170, normal, 0, OX, OY);
     }
-    draw_battle_line(c, any_other, any_kind2);
+    draw_battle_line(c, battles, any_other, any_kind2);
     o->inner_panel(u, PX + 0x20, PY + 0x46, 0x24, 0x11, OX, OY);
     if (*c->formation_count < 1) {
         c->multiline(c->user_data, 0x33, 0x10, PX + 0x40, PY + 200, 0x1f0,
@@ -309,6 +328,7 @@ void pharaoh_navy_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     const int32_t normal = g->fonts[PHARAOH_FONT_NORMAL];
     const int32_t step = 5 - *g->open_ticks;
     uint8_t any_other, any_kind2;
+    MilitaryBattleFlags battles;
     PX = OX;
     PY = OY;
     *g->panel_width = 0x28;
@@ -331,6 +351,7 @@ void pharaoh_navy_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     o->text(u, 0x33, 0x18, PX + 0xaa, PY + 0x3a, normal, 0, OX, OY);
     *c->ship_count = player_byte(c, 0x00ea5ed8);
     pharaoh_military_requests_present(c->requests, c->cities, &any_other, &any_kind2);
+    battles = scan_battles(c);
     if (*c->ship_count < 1) {
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x167);
         o->text(u, 0x33, threat_entry(c), PX + 0x46, PY + 0x166, normal, 0, OX, OY);
@@ -347,7 +368,7 @@ void pharaoh_navy_advisor_draw(const PharaohMilitaryAdvisorContext *c)
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x171);
         o->text(u, 0x33, threat_entry(c), PX + 0x46, PY + 0x170, normal, 0, OX, OY);
     }
-    draw_battle_line(c, any_other, any_kind2);
+    draw_battle_line(c, battles, any_other, any_kind2);
     o->inner_panel(u, PX + 0x20, PY + 0x46, 0x24, 0x11, OX, OY);
     if (*c->ship_count < 1) {
         c->multiline(c->user_data, 0x33, 0x19, PX + 0x40, PY + 200, 0x1f0,

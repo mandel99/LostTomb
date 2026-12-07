@@ -35,7 +35,7 @@ typedef struct PharaohMilitaryAdvisorContext {
     const int32_t *button_image;      /* 0x00F56834 */
     const int32_t *morale_image;      /* 0x00F5642C */
     const int32_t *footer_image;      /* 0x00F5643C */
-    const char *suffix_57c048;
+    const char *space_text; /* 0x0057C048 " " */
     const int16_t *return_rect, *recall_rect; /* 0x005C4EC8/0x005C4EE4 */
     uint8_t *recall_shown;            /* 0x005F8518 */
     /* Navy page. */

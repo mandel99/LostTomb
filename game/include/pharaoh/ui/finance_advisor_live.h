@@ -10,8 +10,12 @@ typedef struct PharaohFinanceAdvisorLive {
     PharaohWindowGlobals g;
     const PharaohWindowDrawOperations *draw;
     const PharaohFinancePlayerRecord *players;
-    const int32_t *current_player, *tax_rate, *advisor_image_base;
-    const char *suffix_5e03fc, *suffix_5f89d8, *suffix_57c048;
+    const int32_t *current_player;   /* 0x00EAAC28 */
+    const int32_t *tax_rate;         /* 0x00784DDC */
+    const int32_t *advisor_image_base; /* 0x00F5681C */
+    const char *percent_text;        /* 0x005E03FC "%" */
+    const char *deben_short_text;    /* 0x005F89D8 "db" */
+    const char *space_text;          /* 0x0057C048 " " */
     void *user_data;
     int32_t (*building_group_index)(void *, int32_t); /* 004C5120 */
     void (*amount)(void *, int32_t group, int32_t entry, int32_t value,

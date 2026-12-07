@@ -69,14 +69,14 @@ void pharaoh_finance_advisor_draw_live(PharaohFinanceAdvisorLive *c)
     }
     text(c,1,0x46,0x4c,PHARAOH_FONT_HEADING);
     *c->g.text_width=0;
-    number(c,(int32_t)rd(c,8),c->suffix_5e03fc,0xf0,0x4c,PHARAOH_FONT_HEADING);
+    number(c,(int32_t)rd(c,8),c->percent_text,0xf0,0x4c,PHARAOH_FONT_HEADING);
     text(c,4,add(0xf0,*c->g.text_width),0x4c,PHARAOH_FONT_HEADING);
     amount(c,(int32_t)rd(c,0x45ec),add(0xf0,*c->g.text_width),0x4c,PHARAOH_FONT_HEADING);
     *c->g.text_width=0;
-    number(c,(int32_t)rd(c,0x2c38),c->suffix_5e03fc,0x46,0x62,PHARAOH_FONT_HEADING);
+    number(c,(int32_t)rd(c,0x2c38),c->percent_text,0x46,0x62,PHARAOH_FONT_HEADING);
     text(c,5,add(0x46,*c->g.text_width),0x62,PHARAOH_FONT_HEADING);
     *c->g.text_width=0;
-    number(c,(int32_t)(rd(c,0x2c48)+rd(c,0x2c44)),c->suffix_5f89d8,0x16d,0x62,PHARAOH_FONT_HEADING);
+    number(c,(int32_t)(rd(c,0x2c48)+rd(c,0x2c44)),c->deben_short_text,0x16d,0x62,PHARAOH_FONT_HEADING);
     text(c,0x17,add(0x16d,*c->g.text_width),0x62,PHARAOH_FONT_HEADING);
     text(c,6,0x10e,0x7d,PHARAOH_FONT_NORMAL);
     text(c,7,0x190,0x7d,PHARAOH_FONT_NORMAL);
@@ -86,8 +86,8 @@ void pharaoh_finance_advisor_draw_live(PharaohFinanceAdvisorLive *c)
         if(rows[i].entry==0xe) *c->g.text_width=0;
         text(c,rows[i].entry,0x50,rows[i].y,PHARAOH_FONT_NORMAL);
         if(rows[i].entry==0xe)
-            number(c,tax,c->suffix_5e03fc,add(0x50,*c->g.text_width),rows[i].y,PHARAOH_FONT_NORMAL);
-        number(c,(int32_t)rd(c,rows[i].left),c->suffix_57c048,0x122,rows[i].y,PHARAOH_FONT_NORMAL);
-        number(c,(int32_t)rd(c,rows[i].right),c->suffix_57c048,0x1ae,rows[i].y,PHARAOH_FONT_NORMAL);
+            number(c,tax,c->percent_text,add(0x50,*c->g.text_width),rows[i].y,PHARAOH_FONT_NORMAL);
+        number(c,(int32_t)rd(c,rows[i].left),c->space_text,0x122,rows[i].y,PHARAOH_FONT_NORMAL);
+        number(c,(int32_t)rd(c,rows[i].right),c->space_text,0x1ae,rows[i].y,PHARAOH_FONT_NORMAL);
     }
 }
