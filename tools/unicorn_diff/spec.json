@@ -1,4 +1,8 @@
 {
+  "0x004ECEA0": {"params": {"pyramid_style": "=*(const int32_t *)0x005E4EF4", "complex_temple_by_building_type": "0x005F5D08"}, "ranges": {"building_type": [0, 300]}},
+  "0x004CF620": {"params": {"mouse_x": "=*(const int32_t *)0x00E38E34", "mouse_y": "=*(const int32_t *)0x00E38E30"}},
+  "0x004CDEB0": {"params": {"pixel_mode": "=*(const int32_t *)0x00E92DFC"}, "memory": {"0x00E92DFC": [1, 3]}},
+  "0x004CDF20": {"params": {"pixel_mode": "=*(const int32_t *)0x00E92DFC"}, "memory": {"0x00E92DFC": [1, 3]}},
   "0x0041E270": {"params": {"events": "0x00785D70"}, "memory": {"0x00785D70": [0, 150]}},
   "0x00488630": {"params": {"months": "0x0056F5B8", "current_month": "=*(const uint32_t *)0x0078D7C0", "alternate_mode": "=*(const uint32_t *)0x0078D7C4"}, "memory": {"0x0078D7C0": [0, 12]}},
   "0x004C53D0": {"params": {"statuses": "0x007848E2"}},
