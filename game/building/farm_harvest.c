@@ -22,59 +22,37 @@ enum {
     PHARAOH_WARNING_BUILD_GRANARIES = 0xcd
 };
 
-static int32_t farm_crop_of_type(int32_t type)
-{
-    switch (type) {
-    case PHARAOH_BUILDING_BARLEY_FARM: return 0;
-    case PHARAOH_BUILDING_FLAX_FARM: return 1;
-    case PHARAOH_BUILDING_GRAIN_FARM: return 2;
-    case PHARAOH_BUILDING_LETTUCE_FARM: return 3;
-    case PHARAOH_BUILDING_POMEGRANATES_FARM: return 4;
-    case PHARAOH_BUILDING_CHICKPEAS_FARM: return 5;
-    case PHARAOH_BUILDING_FIG_FARM: return 7;
-    case PHARAOH_BUILDING_REED_GATHERER: return 8;
-    case PHARAOH_BUILDING_HENNA_FARM: return 9;
-    default: return -1;
-    }
-}
-
-static void return_harvest_laborer(PharaohFarmHarvestContext *context,
-    PharaohFarmHarvestBuilding *building)
-{
-    const int32_t walker_id = building->laborer_id;
-    if (walker_id != 0) {
-        PharaohFarmHarvestWalker *walker = &context->walkers[walker_id];
-        if (walker->state != PHARAOH_WALKER_DEAD &&
-            walker->type == PHARAOH_WALKER_LABORER &&
-            walker->action_state != PHARAOH_WALKER_ON_FERRY &&
-            walker->action_state != PHARAOH_WALKER_WAIT_FOR_FERRY) {
-            context->operations.laborer_find_work(
-                context->user_data, walker_id);
-        }
-        building->laborer_id = 0;
-    }
-}
-
-/* Complete typed orchestration translation of Pharaoh.exe 0x00488400,
- * migrated from the prior LostTomb C owner. */
+/* Pharaoh.exe 0x00488400: the loads a farm delivers on harvest day. */
 int32_t pharaoh_farm_harvest_loads(
     PharaohFarmHarvestContext *context, int32_t building_id)
 {
-    PharaohFarmHarvestBuilding *building;
-    int32_t crop;
-    int32_t floodplain;
+    PharaohBuildingTypeRecord *building;
+    int32_t crop = -1;
+    uint8_t floodplain;
     int32_t loads;
 
     if (context->day != 0 && context->day != 7) return 0;
     building = &context->buildings[building_id];
-    crop = context->operations.is_farm(context->user_data, building_id) ?
-        farm_crop_of_type(building->type) : -1;
+    if (context->operations.is_farm(context->user_data, building_id)) {
+        /* Crop row of the farm types (jump table 0x00488584/0x004885AC). */
+        switch (building->building_type) {
+        case PHARAOH_BUILDING_BARLEY_FARM: crop = 0; break;
+        case PHARAOH_BUILDING_FLAX_FARM: crop = 1; break;
+        case PHARAOH_BUILDING_GRAIN_FARM: crop = 2; break;
+        case PHARAOH_BUILDING_LETTUCE_FARM: crop = 3; break;
+        case PHARAOH_BUILDING_POMEGRANATES_FARM: crop = 4; break;
+        case PHARAOH_BUILDING_CHICKPEAS_FARM: crop = 5; break;
+        case PHARAOH_BUILDING_FIG_FARM: crop = 7; break;
+        case PHARAOH_BUILDING_REED_GATHERER: crop = 8; break;
+        case PHARAOH_BUILDING_HENNA_FARM: crop = 9; break;
+        default: break;
+        }
+    }
     floodplain = context->operations.is_on_floodplain(
         context->user_data, building_id);
     if (floodplain) {
         if (context->flood_state != PHARAOH_FLOOD_IMMINENT) return 0;
-    } else if (!context->operations.harvest_enabled(
-                   context->user_data, crop) || context->day != 0) {
+    } else if (!context->crop_harvest_enabled[crop] || context->day != 0) {
         return 0;
     }
 
@@ -86,20 +64,32 @@ int32_t pharaoh_farm_harvest_loads(
         context->operations.has_water_access(context->user_data, building_id) ?
             50 : 80);
     if (floodplain) {
+        int32_t walker_id;
         if (context->osiris_double_farm_yield != 0) {
             loads = (int32_t)((uint32_t)loads + (uint32_t)loads);
             *context->osiris_double_yield_used = 1;
         }
-        building->labor_days_first = 0;
+        building->runtime_value_a7 = 0; /* farm labor days */
         building->num_workers = 0;
-        return_harvest_laborer(context, building);
+        walker_id = building->runtime_value_b4; /* assigned laborer */
+        if (walker_id != 0) {
+            const PharaohWalkerQueryRecord *walker = &context->walkers[walker_id];
+            if (walker->state != PHARAOH_WALKER_DEAD &&
+                walker->type == PHARAOH_WALKER_LABORER &&
+                walker->action_state != PHARAOH_WALKER_ON_FERRY &&
+                walker->action_state != PHARAOH_WALKER_WAIT_FOR_FERRY) {
+                context->operations.laborer_find_work(
+                    context->user_data, walker_id);
+            }
+            building->runtime_value_b4 = 0;
+        }
     }
     return loads;
 }
 
 /* Complete typed orchestration translation of Pharaoh.exe 0x00489510,
  * migrated from the prior LostTomb C owner. */
-void pharaoh_farm_warn_food_storage(PharaohFarmHarvestContext *context)
+void pharaoh_farm_warn_food_storage(PharaohFarmStorageContext *context)
 {
     int32_t produced = 0;
     int32_t stored = 0;
@@ -107,7 +97,7 @@ void pharaoh_farm_warn_food_storage(PharaohFarmHarvestContext *context)
 
     for (building_id = 1; building_id < context->building_count;
          ++building_id) {
-        PharaohFarmHarvestBuilding *building =
+        PharaohFarmStorageBuilding *building =
             &context->buildings[building_id];
         if (building->state != PHARAOH_BUILDING_IN_USE) continue;
         if (context->operations.is_floodplain_farm(

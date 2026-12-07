@@ -1085,12 +1085,12 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00458F80,pharaoh_house_population_calculate_types,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,38/38 (22 both fault),2026-12-06,
 0x00459020,pharaoh_city_spawn_displaced_population,game/population/displaced.c,game/include/pharaoh/population/displaced.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,30/30,2026-12-07,scratch-unbound 13
 0x00459070,PopulationManagerHandleHouseOverpopulation,game/population/migration.c,game/include/pharaoh/population/migration.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,42/42 (18 both fault),2026-12-06,
-0x00459100,pharaoh_city_labor_rebuild_demand,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 17; DIFF with scratch: mem 52 bytes, first 0x00EAD74E native=00 c=f2; 00EAD74E:00/f2 00EAD7..."
+0x00459100,pharaoh_city_labor_rebuild_demand,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
 0x00459240,pharaoh_building_resource_is_permitted,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,17/17 (43 both fault),2026-12-05,
 0x00459350,pharaoh_city_labor_update_unemployment,game/city/labor_unemployment.c,game/include/pharaoh/city/labor_unemployment.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/8 (22 both fault),2026-12-07,"scratch-unbound 96; DIFF with scratch: mem 2 bytes, first 0x00EA4470 native=64 c=fb; 00EA4470:64/fb 00EA447..."
-0x00459400,pharaoh_city_labor_allocate_categories,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 17; DIFF with scratch: fault native=Invalid memory write at 0x0045941E addr 0x490733A0 c=None
-0x004595A0,pharaoh_city_labor_rebuild_building_shares,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,skipped,6/30,2026-12-07,scratch-unbound 17; DIFF with scratch: fault native=Invalid memory read at 0x004595AC addr 0x01C7CC48 c=None
-0x00459670,pharaoh_city_labor_assign_buildings,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,skipped,,2026-12-05,unbound: PharaohCityLaborContext.PharaohLaborCategory *categories (pointer categories w...
+0x00459400,pharaoh_city_labor_allocate_categories,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
+0x004595A0,pharaoh_city_labor_rebuild_building_shares,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
+0x00459670,pharaoh_city_labor_assign_buildings,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
 0x004599A0,pharaoh_house_service_decay_tax_collector,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,39/39 (21 both fault),2026-12-06,
 0x004599D0,pharaoh_city_taxes_collect_month,game/city/taxes.c,game/include/pharaoh/city/taxes.h,translated,,equal,40/40,2026-12-07,
 0x00459D20,pharaoh_city_taxes_estimate,game/city/taxes.c,game/include/pharaoh/city/taxes.h,translated,,equal,40/40,2026-12-07,
@@ -1525,7 +1525,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00488140,pharaoh_food_supply_farm_capacity,game/population/food_supply_query.c,game/include/pharaoh/population/food_supply_query.h,translated,,equal,40/40,2026-12-07,
 0x00488350,pharaoh_farm_grow,game/building/farm_growth.c,game/include/pharaoh/building/farm_growth.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,12/30,2026-12-07,"scratch-unbound 90; DIFF with scratch: mem 2 bytes, first 0x00799A2C native=02 c=00; 00799A2C:02/00 007A025..."
 0x004883D0,pharaoh_overlay_farm_progress_percent,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-06,
-0x00488400,pharaoh_farm_harvest_loads,game/building/farm_harvest.c,game/include/pharaoh/building/farm_harvest.h,translated,,skipped,23/30,2026-12-07,scratch-unbound 18; DIFF with scratch: fault native=Invalid memory read at 0x00489427 addr 0x00010105 c=None
+0x00488400,pharaoh_farm_harvest_loads,game/building/farm_harvest.c,game/include/pharaoh/building/farm_harvest.h,translated,,equal,80/80,2026-12-07,
 0x00488630,pharaoh_industry_update_month_schedule,game/simulation/industry_production.c,game/include/pharaoh/simulation/industry_production.h,translated,,equal,40/40,2026-12-07,
 0x00488690,pharaoh_map_farm_tiles_meadow,game/map/farm_tiles.c,game/include/pharaoh/map/farm_tiles.h,translated,,skipped,3/29 (1 both fault),2026-12-07,"scratch-unbound 78; DIFF with scratch: mem 21 bytes, first 0x00D3B530 native=05 c=00; 00D3B530:05/00 00D3B5..."
 0x00488840,pharaoh_map_farm_tiles_floodplain,game/map/farm_tiles.c,game/include/pharaoh/map/farm_tiles.h,translated,,skipped,3/26 (4 both fault),2026-12-07,"scratch-unbound 78; DIFF with scratch: mem 32 bytes, first 0x00D3B530 native=05 c=00; 00D3B530:05/00 00D3B5..."
@@ -1537,7 +1537,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004890F0,pharaoh_farm_has_water_access,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x00489110,pharaoh_food_supply_farm_quality,game/population/food_supply_query.c,game/include/pharaoh/population/food_supply_query.h,translated,,equal,40/40,2026-12-07,
 0x00489180,pharaoh_farm_reduce_fertility,game/building/occupancy_query.c,game/include/pharaoh/building/occupancy_query.h,translated,,equal,16/16 (14 both fault),2026-12-07,
-0x00489240,pharaoh_farm_next_harvest_month,game/simulation/industry_queries.c,game/include/pharaoh/simulation/industry_queries.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 9; DIFF with scratch: fault native=Invalid memory read at 0x0048941C addr 0x04DC3AEC c=None
+0x00489240,pharaoh_farm_next_harvest_month,game/simulation/industry_queries.c,game/include/pharaoh/simulation/industry_queries.h,translated,,equal,80/80,2026-12-07,
 0x004893C0,pharaoh_region_has_blocking_tile,game/building/occupancy_query.c,game/include/pharaoh/building/occupancy_query.h,translated,,equal,30/30,2026-12-07,
 0x00489470,pharaoh_region_has_active_occupant,game/building/occupancy_query.c,game/include/pharaoh/building/occupancy_query.h,translated,,equal,30/30,2026-12-07,
 0x004894A0,pharaoh_building_has_active_occupant,game/building/occupancy_query.c,game/include/pharaoh/building/occupancy_query.h,translated,,equal,20/20 (10 both fault),2026-12-07,

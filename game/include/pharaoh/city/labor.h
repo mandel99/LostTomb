@@ -22,16 +22,19 @@ typedef struct PharaohCityLaborContext {
     /* Ten20-byte rows atEA439C + actual player*49D8. Category9 participates
        in total demand and the sufficient-workers path; priority/weight and
        shortage sums use categories0..8, as in the original. */
-    PharaohLaborCategory *categories;
-    const int32_t *available; /* EA4398 */
-    int32_t *employed,*free_workers,*unemployment_rate,*unfilled;
-    /* EA4464/EA4468/EA446C/EA4474, all for the same actual player. */
-    const PharaohLaborWeight *weights; /* nine pairs5DA44C, stride8 */
-    const PharaohLaborTypeCategory *type_categories; /* 5D06EC, stride20 */
-    const PharaohLaborBuildingModel *models; /* 705EB8, stride40 */
-    PharaohBuildingTypeRecord *buildings;
-    const int32_t *highest_building_id; /* actual78D790 */
-    const int16_t *resource_flags; /* EA4126 + player*49D8 */
+    PharaohLaborCategory *categories; /* 0x00EA439C */
+    const int32_t *available; /* 0x00EA4398 */
+    /* The four results belong to the same current player record. */
+    int32_t *employed; /* 0x00EA4464 */
+    int32_t *free_workers; /* 0x00EA4468 */
+    int32_t *unemployment_rate; /* 0x00EA446C */
+    int32_t *unfilled; /* 0x00EA4474 */
+    const PharaohLaborWeight *weights; /* 0x005DA44C, nine pairs, stride 8 */
+    const PharaohLaborTypeCategory *type_categories; /* 0x005D06EC, stride 20 */
+    const PharaohLaborBuildingModel *models; /* 0x00705EB8, stride 40 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const int32_t *highest_building_id; /* 0x0078D790 */
+    const int16_t *resource_flags; /* 0x00EA4126, player record of 0x24EC WORDs */
     /* Existing real488050 C owner and its genuine predicate bindings. */
     const PharaohIndustryQueryContext *industry;
 } PharaohCityLaborContext;

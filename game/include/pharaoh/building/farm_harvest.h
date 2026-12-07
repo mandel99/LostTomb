@@ -4,53 +4,60 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct PharaohFarmHarvestBuilding {
-    uint8_t state;
-    int16_t type;
-    int16_t num_workers;
-    int16_t labor_days_first;
-    int16_t laborer_id;
-    int32_t granary_resource_none;
-} PharaohFarmHarvestBuilding;
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/record_queries.h"
 
-typedef struct PharaohFarmHarvestWalker {
-    uint8_t state;
-    uint8_t type;
-    uint8_t action_state;
-} PharaohFarmHarvestWalker;
-
+/* The farm object 0x00BCA350 is the thiscall receiver of every farm query. */
 typedef struct PharaohFarmHarvestOperations {
-    int32_t (*is_farm)(void *user_data, int32_t building_id);
-    int32_t (*is_on_floodplain)(void *user_data, int32_t building_id);
-    int32_t (*harvest_enabled)(void *user_data, int32_t crop);
-    int32_t (*growth_percentage)(void *user_data, int32_t building_id);
-    void (*start_new_production)(void *user_data, int32_t building_id);
-    void (*place_farm)(void *user_data, int32_t building_id, int32_t value);
-    int32_t (*has_water_access)(void *user_data, int32_t building_id);
+    uint8_t (*is_farm)(void *user_data, int32_t building_id); /* 0x00488030 */
+    uint8_t (*is_on_floodplain)(void *user_data, int32_t building_id); /* 0x004894A0 */
+    int32_t (*growth_percentage)(void *user_data, int32_t building_id); /* 0x004883D0 */
+    void (*start_new_production)(void *user_data, int32_t building_id); /* 0x00455C30 */
+    void (*place_farm)(void *user_data, int32_t building_id, int32_t value); /* 0x00488E60 */
+    uint8_t (*has_water_access)(void *user_data, int32_t building_id); /* 0x004890F0 */
     void (*reduce_fertility)(void *user_data, int32_t building_id,
-        int32_t percentage);
-    void (*laborer_find_work)(void *user_data, int32_t walker_id);
-    int32_t (*is_floodplain_farm)(void *user_data, int32_t building_id);
-    int32_t (*expected_produce)(void *user_data, int32_t building_id,
-        int32_t include_progress);
-    void (*show_warning)(void *user_data, int32_t warning_id);
+        int32_t percentage); /* 0x00489180 */
+    void (*laborer_find_work)(void *user_data, int32_t walker_id); /* 0x004BEEB0, ecx 0x00D05720 */
 } PharaohFarmHarvestOperations;
 
 typedef struct PharaohFarmHarvestContext {
-    PharaohFarmHarvestBuilding *buildings;
-    size_t building_count;
-    PharaohFarmHarvestWalker *walkers;
-    size_t walker_count;
-    int32_t day;
-    int32_t flood_state;
-    int32_t osiris_double_farm_yield;
-    int32_t *osiris_double_yield_used;
+    /* Farm object bytes +0..+9: harvest enabled per crop. A building that is
+     * no farm has crop -1 and reads the byte before the object. */
+    const uint8_t *crop_harvest_enabled; /* 0x00BCA350 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    int32_t day; /* 0x0078D7C4 */
+    int32_t flood_state; /* 0x00D386D4 */
+    int32_t osiris_double_farm_yield; /* 0x00EA6204, current player record */
+    uint8_t *osiris_double_yield_used; /* 0x00BCA348 */
     PharaohFarmHarvestOperations operations;
     void *user_data;
 } PharaohFarmHarvestContext;
 
+typedef struct PharaohFarmStorageBuilding {
+    uint8_t state;
+    int16_t type;
+    int32_t granary_resource_none;
+} PharaohFarmStorageBuilding;
+
+typedef struct PharaohFarmStorageOperations {
+    int32_t (*is_floodplain_farm)(void *user_data, int32_t building_id);
+    int32_t (*expected_produce)(void *user_data, int32_t building_id,
+        int32_t include_progress);
+    int32_t (*growth_percentage)(void *user_data, int32_t building_id);
+    void (*show_warning)(void *user_data, int32_t warning_id);
+} PharaohFarmStorageOperations;
+
+typedef struct PharaohFarmStorageContext {
+    PharaohFarmStorageBuilding *buildings;
+    size_t building_count;
+    int32_t osiris_double_farm_yield;
+    PharaohFarmStorageOperations operations;
+    void *user_data;
+} PharaohFarmStorageContext;
+
 int32_t pharaoh_farm_harvest_loads(
     PharaohFarmHarvestContext *context, int32_t building_id);
-void pharaoh_farm_warn_food_storage(PharaohFarmHarvestContext *context);
+void pharaoh_farm_warn_food_storage(PharaohFarmStorageContext *context);
 
 #endif

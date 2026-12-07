@@ -125,26 +125,16 @@ static bool query_active_occupant(void *data,int32_t id)
     const PharaohInfoIndustryLiveContext *c=data;
     return (uint8_t)pharaoh_building_has_active_occupant(c->content->occupancy,id)!=0;
 }
-static int32_t query_building_type(void *data,int32_t id)
-{ return ui(data)->buildings[id].building_type; }
-static int32_t query_crop(void *data,int32_t type)
-{
-    (void)data;
-    /* Exact489314/48933C table, not the semantic farm-name ordering. */
-    switch(type){case 100:return 0;case 101:return 1;case 102:return 2;case 103:return 3;
-    case 104:return 4;case 105:return 5;case 195:return 8;case 196:return 7;case 224:return 9;
-    default:return -1;}
-}
 static void query_raw(void *data,int32_t help,int32_t resource,int32_t group,int32_t shows_stock)
 { pharaoh_info_industry_draw_raw_producer(data,help,resource,group,shows_stock); }
 PharaohIndustryQueryContext pharaoh_info_industry_query_context(const PharaohInfoIndustryLiveContext *c)
 {
-    const PharaohIndustryQueryContext q={*c->month,*c->flood_season_month,95,c->harvest_months,
-        query_is_farm,query_active_occupant,query_building_type,query_crop,query_raw,(void *)c};return q;
+    const PharaohIndustryQueryContext q={*c->month,*c->flood_season_month,c->harvest_months,
+        ui(c)->buildings,query_is_farm,query_active_occupant,(void *)c};return q;
 }
 void pharaoh_info_industry_draw_quarry(const PharaohInfoIndustryLiveContext *c,int32_t resource)
 {
-    const PharaohIndustryQueryContext q=pharaoh_info_industry_query_context(c);
+    const PharaohQuarryDrawContext q={95,query_raw,(void *)c};
     pharaoh_draw_quarry(&q,resource);
 }
 /* Whole505C40. The historical floodplain label uses actual4894A0 occupancy;
