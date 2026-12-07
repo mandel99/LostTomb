@@ -407,25 +407,6 @@ uint8_t pharaoh_empire_object_trade_amount(
     return 0;
 }
 
-/* Complete C translation of Pharaoh.exe 0x00442730. */
-void pharaoh_empire_scroll_map(PharaohEmpireScrollBounds *bounds,
-    int32_t direction)
-{
-    if (direction == 8) return;
-    switch (direction) {
-    case 0: bounds->y -= 20; break;
-    case 1: bounds->y -= 20; bounds->x += 20; break;
-    case 2: bounds->x += 20; break;
-    case 3: bounds->y += 20; bounds->x += 20; break;
-    case 4: bounds->y += 20; break;
-    case 5: bounds->y += 20; bounds->x -= 20; break;
-    case 6: bounds->x -= 20; break;
-    case 7: bounds->y -= 20; bounds->x -= 20; break;
-    default: break;
-    }
-    pharaoh_empire_check_scroll_boundaries(bounds);
-}
-
 /* Complete C translation of Pharaoh.exe 0x00442800. Unsigned arithmetic
  * preserves the native DWORD wrap before each signed comparison. */
 void pharaoh_empire_check_scroll_boundaries_borrowed(
@@ -454,4 +435,23 @@ void pharaoh_empire_check_scroll_boundaries(PharaohEmpireScrollBounds *b)
         &b->top_inset,&b->bottom_inset,&b->window_width,&b->window_height
     };
     pharaoh_empire_check_scroll_boundaries_borrowed(&borrowed);
+}
+
+/* Complete C translation of Pharaoh.exe 0x00442730. */
+void pharaoh_empire_scroll_map(
+    const PharaohEmpireScrollBorrowedBounds *bounds, int32_t direction)
+{
+    if (direction == 8) return;
+    switch (direction) {
+    case 0: *bounds->y -= 20; break;
+    case 1: *bounds->y -= 20; *bounds->x += 20; break;
+    case 2: *bounds->x += 20; break;
+    case 3: *bounds->y += 20; *bounds->x += 20; break;
+    case 4: *bounds->y += 20; break;
+    case 5: *bounds->y += 20; *bounds->x -= 20; break;
+    case 6: *bounds->x -= 20; break;
+    case 7: *bounds->y -= 20; *bounds->x -= 20; break;
+    default: break;
+    }
+    pharaoh_empire_check_scroll_boundaries_borrowed(bounds);
 }

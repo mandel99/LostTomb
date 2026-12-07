@@ -2961,11 +2961,8 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
     /* Input. */
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     if(scroll!=NULL) {
-        PharaohEmpireScrollBounds b={*a->world_scroll.x,*a->world_scroll.y,world_content_width,
-            world_content_height,world_inset_x,world_inset_y,world_inset_bottom,
-            h->graphics.render_width,h->graphics.render_height};
-        pharaoh_empire_scroll_map(&b,pharaoh_camera_scroll_direction(scroll));
-        *a->world_scroll.x=b.x;*a->world_scroll.y=b.y;
+        pharaoh_empire_scroll_map(&a->world_scroll,
+            pharaoh_camera_scroll_direction(scroll));
     }
     a->input.cursor_x=mouse->logical_x;a->input.cursor_y=mouse->logical_y;
     a->input.left_pressed=mouse->left_button_pressed;

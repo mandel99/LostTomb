@@ -170,8 +170,6 @@ int32_t pharaoh_empire_route_travel_months(
 uint8_t pharaoh_empire_object_trade_amount(
     const PharaohEmpireObjectRecord *objects, int32_t object_index,
     int32_t resource_kind);
-void pharaoh_empire_scroll_map(
-    PharaohEmpireScrollBounds *bounds, int32_t direction);
 void pharaoh_empire_check_scroll_boundaries(
     PharaohEmpireScrollBounds *bounds);
 
@@ -181,14 +179,17 @@ void pharaoh_empire_check_scroll_boundaries(
  * stable between the original loads. Native arithmetic wraps32 bits before
  * each signed comparison. */
 typedef struct PharaohEmpireScrollBorrowedBounds {
-    int32_t *x,*y;                     /*775910/77590C*/
-    const int32_t *content_width,*content_height; /*5D2A10/5D2A14*/
-    const int32_t *horizontal_inset;    /*5D2A18*/
-    const int32_t *top_inset,*bottom_inset; /*5D2A1C/5D2A20*/
-    const int32_t *window_width,*window_height; /*E38D9C/E38D98*/
+    int32_t *x,*y;                     /* 0x00775910 0x0077590C */
+    const int32_t *content_width,*content_height; /* 0x005D2A10 0x005D2A14 */
+    const int32_t *horizontal_inset;    /* 0x005D2A18 */
+    const int32_t *top_inset,*bottom_inset; /* 0x005D2A1C 0x005D2A20 */
+    const int32_t *window_width,*window_height; /* 0x00E38D9C 0x00E38D98 */
 } PharaohEmpireScrollBorrowedBounds;
 
 void pharaoh_empire_check_scroll_boundaries_borrowed(
     const PharaohEmpireScrollBorrowedBounds *);
+/* Pharaoh.exe 0x00442730: moves the native map origin 20 pixels. */
+void pharaoh_empire_scroll_map(
+    const PharaohEmpireScrollBorrowedBounds *bounds, int32_t direction);
 
 #endif
