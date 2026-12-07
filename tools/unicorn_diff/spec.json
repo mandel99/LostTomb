@@ -1155,5 +1155,8 @@
   "0x0047C260": {"params": {"buildings": "0x007999D8", "image_grid": "0x00B7482C", "crop_image_base": "=*(volatile int32_t *)(uintptr_t)0x00F565DCu"}, "ranges": {"building_id": [1, 3999]}, "fill": {"0x007999E4": [4000, 0, 50000, 1, 264]}},
   "0x00487E60": {"params": {"terrain": "0x00AF598C", "buildings": "0x007999D8", "offsets": "0x005CD6C8"}, "ranges": {"building": [1, 3999]}, "fill": {"0x007999E4": [4000, 300, 50000, 1, 264], "0x00799A80": [4000, 0, 196608, 65536, 264]}},
   "0x0045E220": {"params": {"buildings": "0x007999D8", "storages": "0x007900B8", "food_produced_this_month": "0x00EA5E54+0x49D8*[0x00EAAC28]"}, "memory": {"0x00EAAC28": [0, 7]}, "ranges": {"building_id": [-1, 3999], "resource": [0, 9], "produced": [0, 1], "amount": [0, 400]}, "fill": {"0x007999E8": [4000, 70, 72, 1, 264], "0x00799A98": [4000, 0, 25344, 256, 264], "0x007900C0": [200, 0, 33685504, 65536, 196]}},
-  "0x0045D4D0": {"params": {"players": "0x00EA1870", "prices": "0x005D2C48"}, "ranges": {"player_id": [0, 7], "resource": [0, 36]}}
+  "0x0045D4D0": {"params": {"players": "0x00EA1870", "prices": "0x005D2C48"}, "ranges": {"player_id": [0, 7], "resource": [0, 36]}},
+  "0x004BF920": {"params": {"walkers": "0x00BCD5F8", "buildings": "0x007999D8", "models": "0x00705EA4", "city_locusts_countdown": "=*(volatile int32_t *)(uintptr_t)0x0078D79Cu"}, "real": ["0x00488030"], "memory": {"0x0078D79C": [0, 1]}, "ranges": {"walker_id": [1, 1999]}, "fill": {"0x00BCD64C": [2000, 0, 3999, 1, 388]}},
+  "0x0043E790": {"bind": ["PharaohMinimapWalkers"], "ranges": {"walker": [0, 1999]}, "real": ["0x004EA9C0"]},
+  "0x0043EE10": {"bind": ["PharaohMinimapWalkers"], "ranges": {"walker": [0, 1999]}, "real": ["0x004EA9C0"]}
 }

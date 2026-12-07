@@ -5,9 +5,9 @@
 #include "pharaoh/walker/record_queries.h"
 
 typedef struct PharaohMinimapWalkers {
-    const PharaohWalkerQueryRecord *walkers;
-    const PharaohArmyFormation *formations;
-    const int32_t *overlay;
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const PharaohArmyFormation *formations; /* 0x00BCB9C8 */
+    const int32_t *overlay; /* 0x00E94E0C */
     void *user_data;
     int32_t (*walker_matches_overlay)(void *,int32_t walker); /*004387D0*/
 } PharaohMinimapWalkers;
