@@ -648,10 +648,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00433C90,pharaoh_minimap_fire_risk_height,game/rendering/minimap_native_metrics.c,,translated,,,,,
 0x00433D30,pharaoh_overlay_damage_terrain_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-05,
 0x00433D50,pharaoh_minimap_damage_risk_height,game/rendering/minimap_native_metrics.c,,translated,,,,,
-0x00433E00,pharaoh_overlay_malaria_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory read at 0x00433E0E addr 0x807999DD c=None
-0x00433E40,pharaoh_overlay_disease_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory read at 0x00433E4E addr 0x807999DD c=None
+0x00433E00,pharaoh_overlay_malaria_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-07,
+0x00433E40,pharaoh_overlay_disease_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-07,
 0x00433E80,pharaoh_overlay_crime_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,,,,
-0x00433ED0,pharaoh_overlay_entertainment_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory read at 0x00433EF0 addr 0x807999E8 c=None
+0x00433ED0,pharaoh_overlay_entertainment_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-07,
 0x00434060,pharaoh_building_service_status_00434060,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004340E0,pharaoh_building_service_need_004340e0,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x00434150,pharaoh_building_service_need_00434150,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
@@ -669,7 +669,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00434750,pharaoh_building_service_need_00434750,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004347B0,pharaoh_minimap_tax_income_height,game/rendering/minimap_native_metrics.c,,translated,,,,,
 0x00434820,pharaoh_minimap_storage_delivery_missing,game/rendering/minimap_native_metrics.c,,translated,,,,,
-0x00434A10,pharaoh_overlay_labor_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,DIFF,0/60,2026-12-06,fault native=Invalid memory read at 0x00434A1E addr 0x807999DD c=None
+0x00434A10,pharaoh_overlay_labor_height,game/rendering/overlay_metrics.c,game/include/pharaoh/rendering/overlay_metrics.h,translated,,equal,60/60,2026-12-07,
 0x00434A60,pharaoh_building_type_in_list,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x00434AA0,pharaoh_overlay_draw_goods_ground,game/rendering/overlay_tiles.c,game/include/pharaoh/rendering/overlay_tiles.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,33/33 (7 both fault),2026-12-05,
 0x00434E10,pharaoh_overlay_draw_fertility_ground,game/rendering/overlay_tiles.c,game/include/pharaoh/rendering/overlay_tiles.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,26/26 (14 both fault),2026-12-05,

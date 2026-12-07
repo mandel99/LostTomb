@@ -144,6 +144,10 @@ behaviour (stubbed) or whole-game state.
   in ECX when the remaining arguments fill its callee-cleaned stack (the
   campaign index 0x006FDD08). The CRT `rand()` seed 0x00604950 binds
   `PharaohCrtRandom *random` and `*crt_random` parameters by default.
+- A `"params"` value `"=EXPR"` may name `$I`: the native then takes a record
+  index on the stack, drawn like a `"ranges"` index, and the C expression
+  builds its logical view from that record (the overlay building views of
+  0x00433E00).
 - `"ranges": {"name": [low, high]}` draws an integer parameter from the
   inclusive domain the native callers pass (ring distance 1..6 for
   0x004818A0), where a value outside it would index past a static table.

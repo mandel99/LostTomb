@@ -596,7 +596,15 @@ def prepare(args):
             if param_name(p) in spec_params:
                 at = spec_params[param_name(p)]
                 if isinstance(at, str) and at.startswith('='):
-                    call_args.append('(%s)(%s)' % (t, at[1:]))
+                    expr = at[1:]
+                    if '$I' in expr:
+                        # "$I" is a native stack index the C reads through a
+                        # logical view (a building id behind an overlay view).
+                        idx = len(native)
+                        native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'index': True,
+                                       'name': param_name(p)})
+                        expr = expr.replace('$I', '(uint32_t)a[%d]' % idx)
+                    call_args.append('(%s)(%s)' % (t, expr))
                     continue
                 if isinstance(at, str) and at.endswith(']'):
                     base, rest = at.split('+')
