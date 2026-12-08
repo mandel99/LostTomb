@@ -42,6 +42,11 @@
    "address": "0x004B0EC0",
    "name": "pharaoh_walker_mummy_action_live",
    "facts": "terrain usage 6; 24 frames; corpse 4 -> 0x004B1D50; attack 5 spawns a roaming mummy 0x6D at a dead or dying target (+0x90) while living mummies < 0x0078D798 (wait = random_1_15 % 50 + 25), then melee 0x004B17D0; roaming 9 dies away from roads (radius 6) after max roam and moves every second frame. A targeted run with the limit at 3000 covered spawning (60/60)."
+  },
+  {
+   "address": "0x004AB980",
+   "name": "pharaoh_walker_sled_action_live",
+   "facts": "same follow logic as the sled puller with leader state 0x24 added and gap position*7-wait+5 clamped 1..12 (default 12); image group from the carried resource +0x0B, moving groups 0xD5-0xDA while +0x120 is set and +0x4C < +0x50, else static groups 0xCE-0xD3, 0x2AE, 0x2BA; no animation frame"
   }
  ]
 }
