@@ -2,7 +2,8 @@
 #include "pharaoh/ui/unit_command_ui.h"
 uint8_t pharaoh_map_animal_neighbor_live(const PharaohAnimalNeighborLive *c,int32_t x,int32_t y,int32_t from_x,int32_t from_y,int32_t *out_x,int32_t *out_y){
     const PharaohAnimalRoutingContext *r=c->routing;
-    const int32_t dy[8]={-1,-1,0,1,1,1,0,-1},dx[8]={0,1,1,1,0,-1,-1,-1};
+    /* Native x steps run opposite to the tile offsets; the stored target keeps them. */
+    const int32_t dy[8]={-1,-1,0,1,1,1,0,-1},dx[8]={0,-1,-1,-1,0,1,1,1};
     const int32_t offset[8]={-228,-227,1,229,228,227,-1,-229};
     PharaohUnitDirectionResult result=pharaoh_unit_target_direction(from_x,from_y,x,y);
     if(result.status!=PHARAOH_PERCENTAGE_SCALE_VALUE){c->divide_fault();return 0;}
