@@ -140,7 +140,8 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t transport_state_154;
     uint8_t reserved_155[0x15c - 0x155];
     int32_t transport_order_15c;
-    uint8_t reserved_160[0x1c];
+    union { uint8_t reserved_160[0x1c];
+        struct { uint8_t reserved_160a[4]; int32_t festival_wait_ticks; }; };
     int32_t invasion_event_17c;  /* scenario event id of an invasion ship */
     int32_t cart_image_id;
 } PharaohWalkerQueryRecord;

@@ -1646,6 +1646,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004A6D40,pharaoh_warship_attack_ship,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004A9730,pharaoh_laborer_partner_is_working,game/monuments/laborer_job_finders.c,game/include/pharaoh/monuments/laborer_job_finders.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,43/43 (17 both fault),2026-12-06,
 0x004ABD50,pharaoh_walker_update_water_carrier,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,40/40,2026-12-08,
+0x004ACEB0,pharaoh_walker_festival_priest_action_live,game/walker/festival_priest_live.c,game/include/pharaoh/walker/festival_priest_live.h,complete-C,,equal,40/40,2026-12-08,
 0x004AD340,pharaoh_enemy_ship_sink,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
 0x004AD350,pharaoh_enemy_transport_wait,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,40/40,2026-12-08,
 0x004AD450,pharaoh_transport_enemy_move,game/military/transport_boats.c,game/include/pharaoh/military/transport_boats.h,translated,,equal,40/40,2026-12-07,

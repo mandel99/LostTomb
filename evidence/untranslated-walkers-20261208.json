@@ -17,6 +17,11 @@
    "address": "0x004AF140",
    "name": "pharaoh_walker_fishing_spot_action_live",
    "facts": "24 frames then rests wait_ticks >= byte +0x92 + 25; each animating tick advances the random generator and stores crt_rand()%100 in +0x92; image 0x00F56DFC + frame"
+  },
+  {
+   "address": "0x004ACEB0",
+   "name": "pharaoh_walker_festival_priest_action_live",
+   "facts": "states 8 created (target festival square +2, wait 10), 9 pick random tile within 5 of the square (dies with image 0 when the square is -1), 10 move with the walker type speed 0x007090EC, 11 dance countdown at +0x164; image group from the home building type and temple god 0x004C5120; appearance byte +0x0B"
   }
  ]
 }
