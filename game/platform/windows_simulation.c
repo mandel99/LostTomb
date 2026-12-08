@@ -153,6 +153,8 @@
 #include "pharaoh/walker/explosion_live.h"
 #include "pharaoh/walker/noble_live.h"
 #include "pharaoh/walker/tower_sentry_live.h"
+#include "pharaoh/walker/market_trader_live.h"
+#include "pharaoh/walker/priest_live.h"
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/walker/mummy_live.h"
 #include "pharaoh/walker/plague_citizen_live.h"
@@ -445,6 +447,8 @@ struct PharaohWindowsSimulation {
     PharaohExplosionLive explosion;
     PharaohNobleLive noble;
     PharaohTowerSentryLive tower_sentry;
+    PharaohMarketTraderLive market_trader;
+    PharaohPriestLive priest;
     PharaohWaterTargetContext sentry_tiles;
     PharaohNavalContext naval;
     PharaohEnemyShipContext enemy_ship;
@@ -3387,6 +3391,31 @@ static int32_t sentry_free_tile(void *data, int32_t x, int32_t y, int32_t size) 
         x, y, size);
 }
 
+static int32_t market_food_stock(void *data, int32_t building) /* 0x004578B0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const int32_t *count = pharaoh_mission_scene_food_count(s->scene); /* 0x00F53DD8 */
+    const int32_t *foods = pharaoh_mission_scene_food_ids(s->scene); /* 0x00F53DDC */
+    return count != NULL && foods != NULL ? pharaoh_building_market_max_food_stock(
+        s->saved->view.buildings, building, foods, *count) : 0;
+}
+
+static int32_t market_goods_stock(void *data, int32_t building) /* 0x004579D0 */
+{
+    return pharaoh_building_market_max_goods_stock(
+        ((PharaohWindowsSimulation *)data)->saved->view.buildings, building);
+}
+
+static void market_trader_action(void *data) /* type 26 */
+{
+    pharaoh_walker_market_trader_action_live(&((PharaohWindowsSimulation *)data)->market_trader);
+}
+
+static void priest_action(void *data) /* type 27 */
+{
+    pharaoh_walker_priest_action_live(&((PharaohWindowsSimulation *)data)->priest);
+}
+
 static void tower_sentry_action(void *data) /* type 41 */
 {
     pharaoh_walker_tower_sentry_action_live(&((PharaohWindowsSimulation *)data)->tower_sentry);
@@ -3480,6 +3509,19 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[41] = tower_sentry_action;
+    s->market_trader = (PharaohMarketTraderLive){.user_data = s,
+        .food_stock = market_food_stock, .goods_stock = market_goods_stock, .roam = noble_roam,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .walk_image = &groups[57][0],
+        .corpse_image = &groups[58][0], .corpse_offsets = walker_corpse_offsets,
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[26] = market_trader_action;
+    s->priest = (PharaohPriestLive){.user_data = s, .roam = noble_roam,
+        .god_index = production_god_group, .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .image_groups = &groups[0][0], .corpse_offsets = walker_corpse_offsets,
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[27] = priest_action;
 }
 
 static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
