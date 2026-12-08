@@ -216,19 +216,19 @@ void pharaoh_caesareum_place(const PharaohMonumentObjectPlaceContext *c,
         x, y, building, preview);
 }
 
-static void run_static_init(const PharaohStaticObjectInit *init)
+static void run_static_init(const PharaohStaticObjectInitContext *init)
 {
-    init->construct(init->user_data, init->object);
+    init->construct(init->object);
 }
 
-void pharaoh_static_init_library(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_caesareum(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_medium_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_grand_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_large_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_lighthouse(const PharaohStaticObjectInit *init) { run_static_init(init); }
+void pharaoh_static_init_library(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_caesareum(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_medium_royal_tomb(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_grand_royal_tomb(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_large_royal_tomb(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
+void pharaoh_static_init_lighthouse(const PharaohStaticObjectInitContext *init) { run_static_init(init); }
 
 void pharaoh_static_exit_file_list(PharaohCrtExitRegistry *registry)
 { (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_FILE_LIST); }

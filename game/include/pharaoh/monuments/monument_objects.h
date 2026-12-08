@@ -96,20 +96,21 @@ void pharaoh_caesareum_place(const PharaohMonumentObjectPlaceContext *c,
     PharaohCaesareumObject *self, int32_t x, int32_t y, int32_t building, uint8_t preview); /* 0x00417180 */
 
 /* Static construction of a global monument object (`mov ecx, object; jmp ctor`). */
-typedef struct PharaohStaticObjectInit {
-    void *user_data;
+/* Each initializer loads its static object into ECX and jumps to the
+   object's constructor (a thiscall). */
+typedef struct PharaohStaticObjectInitContext {
     void *object;
-    void (*construct)(void *user_data, void *object);
-} PharaohStaticObjectInit;
+    void (*construct)(void *object);
+} PharaohStaticObjectInitContext;
 
-void pharaoh_static_init_library(const PharaohStaticObjectInit *init);          /* 0x00413C80, 0x006FD5D8 */
-void pharaoh_static_init_caesareum(const PharaohStaticObjectInit *init);        /* 0x00413CC0, 0x006FD368 */
-void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInit *init); /* 0x00413D00, 0x006F9320 */
-void pharaoh_static_init_medium_royal_tomb(const PharaohStaticObjectInit *init);  /* 0x00413D40, 0x006F5648 */
-void pharaoh_static_init_grand_royal_tomb(const PharaohStaticObjectInit *init);  /* 0x00413D80, 0x006E9188 */
-void pharaoh_static_init_large_royal_tomb(const PharaohStaticObjectInit *init);  /* 0x00413DC0, 0x006DE9E0 */
-void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInit *init);       /* 0x00413E00, 0x006DE650 */
-void pharaoh_static_init_lighthouse(const PharaohStaticObjectInit *init);       /* 0x00413E40, 0x006DE548 */
+void pharaoh_static_init_library(const PharaohStaticObjectInitContext *init);          /* 0x00413C80, 0x006FD5D8 */
+void pharaoh_static_init_caesareum(const PharaohStaticObjectInitContext *init);        /* 0x00413CC0, 0x006FD368 */
+void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInitContext *init); /* 0x00413D00, 0x006F9320 */
+void pharaoh_static_init_medium_royal_tomb(const PharaohStaticObjectInitContext *init);  /* 0x00413D40, 0x006F5648 */
+void pharaoh_static_init_grand_royal_tomb(const PharaohStaticObjectInitContext *init);  /* 0x00413D80, 0x006E9188 */
+void pharaoh_static_init_large_royal_tomb(const PharaohStaticObjectInitContext *init);  /* 0x00413DC0, 0x006DE9E0 */
+void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInitContext *init);       /* 0x00413E00, 0x006DE650 */
+void pharaoh_static_init_lighthouse(const PharaohStaticObjectInitContext *init);       /* 0x00413E40, 0x006DE548 */
 
 /* atexit registration of the native destructor stub (label address). Each
    returns the registration result discarded by the native caller. */
