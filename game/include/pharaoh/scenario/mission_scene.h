@@ -17,6 +17,7 @@
 #include "pharaoh/ui/briefing_hint.h"
 #include "pharaoh/core/crt_random.h"
 #include "pharaoh/commerce/resource_supply.h"
+#include "pharaoh/commerce/granary_supply.h"
 #include "pharaoh/map/native_leaf_queries.h"
 #include "pharaoh/simulation/industry_queries.h"
 
@@ -203,6 +204,8 @@ const PharaohResourceAvailabilityContext *pharaoh_mission_scene_resource_availab
     const PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_food_ids(const PharaohMissionScene *scene);
+const PharaohGranarySupplyContext *pharaoh_mission_scene_granary_supply(
+    const PharaohMissionScene *scene);
 const PharaohCityBuildingCounts *pharaoh_mission_scene_counts(const PharaohMissionScene *scene);
 const PharaohBuildMenuContext *pharaoh_mission_scene_build_menu(const PharaohMissionScene *scene);
 /* The scene-owned 0x00468170 context; its coverage rows are 0x0078D5F0..0x0078D61C. */

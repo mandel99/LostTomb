@@ -899,6 +899,9 @@ const int32_t *pharaoh_mission_scene_food_count(const PharaohMissionScene *r)
 {return &r->food_count;}
 const int32_t *pharaoh_mission_scene_food_ids(const PharaohMissionScene *r)
 {return r->food_ids;}
+/* 0x0078D8D4 granary supply candidates and 0x0078D9A0 count. */
+const PharaohGranarySupplyContext *pharaoh_mission_scene_granary_supply(const PharaohMissionScene *r)
+{return &r->granary;}
 const PharaohCityBuildingCounts *pharaoh_mission_scene_counts(const PharaohMissionScene *r)
 {return &r->counts;}
 const PharaohBuildMenuContext *pharaoh_mission_scene_build_menu(const PharaohMissionScene *r)

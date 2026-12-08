@@ -169,6 +169,8 @@
 #include "pharaoh/walker/locust_live.h"
 #include "pharaoh/walker/fishing_boat_live.h"
 #include "pharaoh/walker/wall_sentry_live.h"
+#include "pharaoh/walker/warehouseman_live.h"
+#include "pharaoh/commerce/storage_gathering_rank.h"
 #include "pharaoh/walker/fireman_live.h"
 #include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
@@ -412,6 +414,12 @@ struct PharaohWindowsSimulation {
     PharaohFishingBoatLive fishing_boat;           /* type 25 */
     PharaohWalkerTargetLive wall_target;
     PharaohWallSentryLive wall_sentry;             /* type 42 */
+    PharaohWaterTargetContext storage_distance;    /* 0x0045DC50 */
+    PharaohStorageSourceContext storage_source;    /* 0x0045BB50 */
+    PharaohStorageGatheringContext gathering;      /* 0x0045B880 */
+    PharaohStorageGatheringOperations gathering_ops;
+    uint32_t picked_food;                          /* 0x0078D99C */
+    PharaohWarehousemanLive warehouseman;          /* type 9 */
     PharaohFerryMapContext ferry_shore;
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
@@ -6755,9 +6763,153 @@ static uint8_t cart_ferry(void *data, int32_t walker) /* 0x004A35E0 */
         s->walker_create.ferry_queues, walker) ? 1u : 0u;
 }
 
+#define WAREHOUSE(data) (&((PharaohWindowsSimulation *)(data))->warehouseman)
+
+static int32_t warehouse_find_source(void *data, int32_t building, int32_t resource, int32_t flags)
+{
+    return pharaoh_storage_find_source(&((PharaohWindowsSimulation *)data)->storage_source, building,
+        resource, (int8_t)flags); /* 0x0045BB50 */
+}
+
+static void warehouse_gathering_rank(void *data, int32_t building, int32_t *first, int32_t *second,
+    int32_t *first_percent, int32_t *second_percent, int32_t *first_source, int32_t *second_source)
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_storage_gathering_rank(&s->gathering, &s->gathering_ops, building, first, second,
+        first_percent, second_percent, first_source, second_source); /* 0x0045B880 */
+}
+
+static int32_t warehouse_distance(void *data, int32_t x1, int32_t y1, int32_t x2, int32_t y2,
+    int32_t region1, int32_t region2) /* 0x0045DC50 */
+{
+    return pharaoh_map_distance_with_penalty(&((PharaohWindowsSimulation *)data)->storage_distance,
+        x1, y1, x2, y2, region1, region2);
+}
+
+static int32_t warehouse_granary_remove(void *data, int32_t player, int32_t building,
+    int32_t resource, int32_t amount) /* 0x0045E360 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_granary_remove_resource((volatile PharaohHouseEconomyRecord *)(void *)
+        s->saved->view.buildings, (volatile PharaohGranaryResourceBank *)(void *)
+        ((uint8_t *)(void *)s->saved->view.players + 0x483cu), /* 0x00EA60AC */
+        player, building, resource, amount);
+}
+
+static int32_t warehouse_withdraw(void *data, int32_t player, int32_t building, int32_t resource,
+    int32_t amount) /* 0x0045B570 */
+{
+    return pharaoh_storage_withdraw(&CART(data)->stock, player, building, resource, amount);
+}
+
+static int32_t warehouse_getting_destination(void *data, int32_t walker, int32_t resource,
+    int32_t network) /* 0x0045DCC0 */
+{
+    return pharaoh_granary_getting_destination_live(WAREHOUSE(data), walker, resource, network);
+}
+
+static int32_t warehouse_request_destination(void *data, int32_t walker, int32_t resource,
+    int32_t network) /* 0x0045F450 */
+{
+    return pharaoh_building_request_destination_live(WAREHOUSE(data), walker, resource, network);
+}
+
+static int32_t warehouse_getting_source(void *data, int32_t getter) /* 0x0045DE80 */
+{
+    return pharaoh_granary_getting_source_live(WAREHOUSE(data), getter);
+}
+
+static int32_t warehouse_take_food(void *data, int32_t getter, int32_t source) /* 0x0045E150 */
+{
+    return pharaoh_granary_take_food_live(WAREHOUSE(data), getter, source);
+}
+
+static void warehouse_unload(void *data, int32_t amount, int32_t walker, int32_t network,
+    int32_t finish) /* 0x0048CAA0 */
+{
+    pharaoh_walker_warehouseman_unload_live(WAREHOUSE(data), amount, walker, network, finish);
+}
+
+static void warehouseman_action(void *data)
+{
+    pharaoh_walker_warehouseman_action_live(WAREHOUSE(data));
+}
+
+/* Native 0x005DC23C: cart offsets by image direction, read from the pinned EXE. */
+static const int8_t warehouse_cart_offsets[8][2] = {
+    {13, -7}, {18, -1}, {12, 7}, {0, 11}, {-13, 6}, {-18, -1}, {-13, -7}, {0, -12}};
+
 static void cart_action(void *data)
 {
     pharaoh_walker_cart_pusher_action_live(&CART(data)->live);
+}
+
+static void bind_warehouseman(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohBuildingStorageRecord *storages, const int32_t *highest, const uint8_t *networks)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohConstructionSupportContext *support = pharaoh_mission_scene_construction_support(s->scene);
+    const PharaohResourceAvailabilityContext *yards = pharaoh_mission_scene_resource_availability(s->scene);
+    const PharaohGranarySupplyContext *granaries = pharaoh_mission_scene_granary_supply(s->scene);
+    const int32_t *food_count = pharaoh_mission_scene_food_count(s->scene);
+    const int32_t *food_ids = pharaoh_mission_scene_food_ids(s->scene);
+    const PharaohStorageSourceSlot *slots = (const PharaohStorageSourceSlot *)(const void *)
+        ((const uint8_t *)(const void *)storages + 4); /* 0x007900BC */
+    if (support == NULL || yards == NULL || granaries == NULL || granaries->candidates == NULL ||
+        food_count == NULL || food_ids == NULL) return;
+    s->storage_distance = (PharaohWaterTargetContext){.walkers = v->walkers,
+        .buildings = v->buildings, .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .difference_x = (uint32_t *)(void *)&s->g.distance_x,
+        .difference_y = (uint32_t *)(void *)&s->g.distance_y};
+    s->storage_source = (PharaohStorageSourceContext){.buildings = v->buildings, .slots = slots,
+        .slot_count = support->highest_storage,
+        .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player, .distance = &s->storage_distance,
+        .result_x = surface->area_x, .result_y = surface->area_y};
+    s->gathering = (PharaohStorageGatheringContext){
+        .buildings = (const uint8_t *)(const void *)v->buildings,
+        .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+        .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player,
+        .road_x = surface->area_x, .road_y = surface->area_y,
+        .granary_count = food_count, .granary_resources = food_ids,
+        .yard_count = yards->resource_count, .yard_resources = yards->resources};
+    s->gathering_ops = (PharaohStorageGatheringOperations){.user_data = s,
+        .storage_amount = cart_storage_amount, .gathering_source = warehouse_find_source};
+    s->warehouseman = (PharaohWarehousemanLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .cart_image = cart_image, .detach_slot = walker_detach_slot,
+        .move = gatherer_move, .follow_link = cart_follow_link, .queued_for_ferry = cart_ferry,
+        .gathering_rank = warehouse_gathering_rank, .find_source = warehouse_find_source,
+        .monument_destination = cart_industry_city, .industry_destination = cart_industry,
+        .food_destination = cart_granary, .getting_destination = warehouse_getting_destination,
+        .storage_destination = cart_storage_yard,
+        .request_destination = warehouse_request_destination,
+        .getting_source = warehouse_getting_source, .storage_deliver = cart_storage_deliver,
+        .granary_add = cart_granary_add, .workshop_add = cart_workshop_add,
+        .recruiter_add = cart_recruiter_add, .unload = warehouse_unload,
+        .take_food = warehouse_take_food, .granary_remove = warehouse_granary_remove,
+        .storage_withdraw = warehouse_withdraw, .choose_destination = cart_choose,
+        .nearest = cart_food_nearest, .distance = warehouse_distance,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = surface->area_x, .result_y = surface->area_y, .road_networks = networks,
+        .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player, .editor_active = s->cart.food.editor_active,
+        .highest_building = highest,
+        .model_workers = &s->host->building_models[0].laborers, /* 0x00705EB8 */
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
+        .candidate_count = &s->g.candidate_count, .candidate_tiles = s->g.candidate_tiles,
+        .candidate_buildings = s->g.candidate_buildings,
+        .granary_list = (const int16_t *)(const void *)granaries->candidates, /* 0x0078D8D4 */
+        .granary_count = (const int32_t *)(const void *)granaries->candidate_count,
+        .picked_food = &s->picked_food, .slots = slots, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .image_groups = groups,
+        .corpse_offsets = walker_corpse_offsets, .cart_offsets = warehouse_cart_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[9] = warehouseman_action;
 }
 
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
@@ -6828,6 +6980,7 @@ static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     s->cart.storage = (PharaohCityUndoStorageContext){.buildings = v->buildings,
         .storages = storages, .highest_building_id = highest,
         .current_player = s->tick.current_player, .stock = &s->cart.stock};
+    bind_warehouseman(s, groups, storages, highest, networks);
     s->cart.live = (PharaohCartPusherLive){.user_data = s, .melee = walker_melee,
         .corpse_tick = gatherer_wait, .cart_image = cart_image, .remove_route = walker_detach_slot,
         .choose_destination = cart_choose, .move_ticks = gatherer_move,
