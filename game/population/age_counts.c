@@ -1,4 +1,5 @@
 #include "pharaoh/population/age_counts.h"
+#include "pharaoh/population/displaced.h"
 
 enum { PHARAOH_CENSUS_SCHOOL_AGE_END = 14 };
 
@@ -92,22 +93,22 @@ void pharaoh_population_remove_from_census(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004E9250. */
 void pharaoh_city_population_remove_homeless(
-    PharaohDisplacedPopulationState *state, int32_t people,
-    const uint32_t random_pool[PHARAOH_CENSUS_AGE_COUNT],
-    int32_t random_pool_index)
+    const PharaohDisplacedPopulationContext *context, int32_t player,
+    int32_t people)
 {
+    PharaohDisplacedPopulationCity *const city = &context->cities[player];
     int32_t age;
-    *state->displaced_population = (int32_t)(
-        (uint32_t)*state->displaced_population + (uint32_t)people);
-    pharaoh_population_remove_from_census(
-        state->people_at_age, people, random_pool, random_pool_index);
-    *state->population = 0;
+    city->displaced_population = (int32_t)(
+        (uint32_t)city->displaced_population + (uint32_t)people);
+    pharaoh_population_remove_from_census(city->people_at_age, people,
+        context->random_pool, *context->random_pool_index);
+    city->population = 0;
     for (age = 0; age < PHARAOH_CENSUS_AGE_COUNT; ++age) {
-        *state->population = (int32_t)((uint32_t)*state->population +
-            (uint32_t)(int32_t)state->people_at_age[age]);
+        city->population = (int32_t)((uint32_t)city->population +
+            (uint32_t)(int32_t)city->people_at_age[age]);
     }
-    if (*state->highest_population < *state->population)
-        *state->highest_population = *state->population;
+    if (city->highest_population < city->population)
+        city->highest_population = city->population;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E9400. */

@@ -511,31 +511,10 @@ void PopulationManagerMonthlyUpdate(PharaohMigrationContext *context)
     city->immigration_amount_per_batch = 0;
     city->emigration_amount_per_batch = 0;
     if (city->yearly_update_requested != 0) {
-        PharaohPopulationYearlyState yearly;
         PopulationManagerPopulationAgeing(context);
         PopulationManagerPopulationBirths(context);
-        /* The normalized yearly owner works on a marshalled copy of its fields. */
-        city = current_city(context);
-        yearly.population = city->population;
-        yearly.previous_population = city->previous_population;
-        for (int32_t age = 0; age < 100; ++age) {
-            yearly.age_counts[age] = city->people_at_age[age];
-        }
-        yearly.yearly_reset_26e4 = city->yearly_reset_26e4;
-        yearly.average_population = city->average_population;
-        yearly.cumulative_population = city->cumulative_population;
-        yearly.years_counted = city->years_counted;
-        yearly.yearly_reset_2714 = city->yearly_update_requested;
-        yearly.highest_population = city->highest_population;
-        pharaoh_population_rebuild_yearly_totals(&yearly);
-        city->population = yearly.population;
-        city->previous_population = yearly.previous_population;
-        city->yearly_reset_26e4 = yearly.yearly_reset_26e4;
-        city->average_population = yearly.average_population;
-        city->cumulative_population = yearly.cumulative_population;
-        city->years_counted = yearly.years_counted;
-        city->yearly_update_requested = yearly.yearly_reset_2714;
-        city->highest_population = yearly.highest_population;
+        pharaoh_population_rebuild_yearly_totals(context->cities,
+            (int32_t)*context->current_player);
     }
     pharaoh_population_update_workforce(context);
     for (int32_t index = 0; index < 9; ++index) {

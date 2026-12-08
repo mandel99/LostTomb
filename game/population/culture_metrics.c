@@ -1,4 +1,5 @@
 #include "pharaoh/population/culture_metrics.h"
+#include "pharaoh/population/migration.h"
 #include "pharaoh/core/percentage_scale.h"
 
 #include <string.h>
@@ -27,21 +28,22 @@ void pharaoh_city_population_request_yearly_update(
 
 
 void pharaoh_population_rebuild_yearly_totals(
-    PharaohPopulationYearlyState *state)
+    PharaohMigrationCity *cities, int32_t player)
 {
+    PharaohMigrationCity *const city = &cities[player];
     int32_t age;
-    state->yearly_reset_2714 = 0;
-    state->previous_population = state->population;
-    state->population = 0;
+    city->yearly_update_requested = 0;
+    city->previous_population = city->population;
+    city->population = 0;
     for (age = 0; age < 100; ++age)
-        state->population += state->age_counts[age];
-    if (state->highest_population < state->population)
-        state->highest_population = state->population;
-    state->yearly_reset_26e4 = 0;
-    state->cumulative_population += state->population;
-    ++state->years_counted;
-    state->average_population =
-        state->cumulative_population / state->years_counted;
+        city->population += city->people_at_age[age];
+    if (city->highest_population < city->population)
+        city->highest_population = city->population;
+    city->yearly_reset_26e4 = 0;
+    city->cumulative_population += city->population;
+    ++city->years_counted;
+    city->average_population =
+        city->cumulative_population / city->years_counted;
 }
 
 enum {

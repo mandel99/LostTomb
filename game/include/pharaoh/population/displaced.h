@@ -27,9 +27,9 @@ _Static_assert(sizeof(PharaohDisplacedPopulationCity)==0x49d8 &&
 
 typedef struct PharaohDisplacedPopulationContext {
     PharaohWalkerCreateContext *walker_create;
-    PharaohDisplacedPopulationCity *cities;
-    const uint32_t *random_pool;
-    const int32_t *random_pool_index;
+    PharaohDisplacedPopulationCity *cities; /* 0x00EA1870 */
+    const uint32_t *random_pool; /* 0x00D3B1C8 */
+    const int32_t *random_pool_index; /* 0x00D3B1C4 */
     const int32_t *map_origin;
 } PharaohDisplacedPopulationContext;
 

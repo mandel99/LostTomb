@@ -18,10 +18,5 @@ void pharaoh_city_spawn_displaced_population(
     walker->action_state=8;
     walker->wait_ticks=0;
     walker->displaced_people=(uint8_t)people;
-    PharaohDisplacedPopulationCity *city=&c->cities[player];
-    PharaohDisplacedPopulationState view={
-        &city->displaced_population,&city->population,city->people_at_age,
-        &city->highest_population};
-    pharaoh_city_population_remove_homeless(
-        &view,people,c->random_pool,*c->random_pool_index);
+    pharaoh_city_population_remove_homeless(c,player,people);
 }

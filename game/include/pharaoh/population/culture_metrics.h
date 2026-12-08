@@ -6,22 +6,12 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/population/health_coverage.h"
 
-typedef struct PharaohPopulationYearlyState {
-    int32_t population;
-    int32_t previous_population;
-    int16_t age_counts[100];
-    int32_t yearly_reset_26e4;
-    int32_t average_population;
-    int32_t cumulative_population;
-    int32_t years_counted;
-    int32_t yearly_reset_2714;
-    int32_t highest_population;
-} PharaohPopulationYearlyState;
+struct PharaohMigrationCity;
 
-
-
+/* Native 0x004E87A0 (player): rebuilds the player's yearly population
+   totals in the shared city bank. */
 void pharaoh_population_rebuild_yearly_totals(
-    PharaohPopulationYearlyState *state);
+    struct PharaohMigrationCity *cities, int32_t player);
 void pharaoh_city_population_request_yearly_update(
     int32_t *player_one_update_flag,
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
