@@ -42,8 +42,9 @@ static void industry(const PharaohResourceSettingsLive*c,int32_t i){
     }
     text(c,e,cx(c,0x62),y(c,0xac));
 }
-static void trade_state(const PharaohResourceSettingsLive*c,int32_t e,int32_t status,int32_t dx){
-    if(field16(c,0x2826)!=status){centered(c,e,dx+0x26,0xdd,200);return;}
+/* The centered labels sit at 0x26 and 0x14E, not at one offset from dx. */
+static void trade_state(const PharaohResourceSettingsLive*c,int32_t e,int32_t status,int32_t dx,int32_t centered_dx){
+    if(field16(c,0x2826)!=status){centered(c,e,centered_dx,0xdd,200);return;}
     *c->g.text_width=0;
     text(c,e,x(c,dx+0x1f),y(c,0xdd));
     int32_t r=*c->resource, n=field16(c,0x286e);
@@ -76,8 +77,8 @@ void pharaoh_resource_settings_draw_live(const PharaohResourceSettingsLive*c){
     int32_t focus=*c->trade_focus;
     if(imp_on)border(c,0x1a,0xd4,0x123,0x1e,focus==1?0xf800:0);
     if(exp_on)border(c,0x141,0xd4,0x123,0x1e,(!(focus==1&&!imp_on)&&*c->trade_focus==2)?0xf800:0);
-    trade_state(c,imp,1,0);
-    trade_state(c,exp,2,0x12c);
+    trade_state(c,imp,1,0,0x26);
+    trade_state(c,exp,2,0x12c,0x14e);
     if(c->industry_total[i]>0){
         border(c,0x62,0xfa,0x1b0,0x1e,*c->g.focus!=0);
         centered(c,field16(c,0x28b6)==0?0x10:0x11,0x72,0x103,400);

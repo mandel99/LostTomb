@@ -15,12 +15,12 @@ typedef struct PharaohEmpireSupplyContext {
 
 typedef struct PharaohResourceAvailabilityContext {
     const PharaohEmpireSupplyContext *supply;
-    const PharaohScenarioEvent *events;
-    const uint32_t *event_count;
-    int32_t *resource_count;
-    int32_t *resources; /* 36 DWORDs */
-    int32_t *food_count;
-    int32_t *foods; /* 36 DWORDs */
+    const PharaohScenarioEvent *events; /* 0x00785D74 */
+    const uint32_t *event_count; /* 0x00785D70 */
+    int32_t *resource_count; /* 0x00F53E6C */
+    int32_t *resources; /* 0x00F53E70, 36 DWORDs */
+    int32_t *food_count; /* 0x00F53DD8 */
+    int32_t *foods; /* 0x00F53DDC, 36 DWORDs */
 } PharaohResourceAvailabilityContext;
 
 /* Complete typed reuse of EconomySupply53/ResourceAvailability. Inputs use
