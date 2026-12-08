@@ -57,19 +57,19 @@ int32_t pharaoh_music_manager_add_track(PharaohMusicManager *manager,
     int32_t minimum_population, int32_t maximum_population, int32_t ambient);
 
 typedef struct PharaohMusicUpdateState {
-    PharaohMusicManager *manager;
+    PharaohMusicManager *manager; /* 0x00E39180 */
     PharaohCrtRandom *random; /* 0x00604950 */
     int32_t sound_ready;
     uint8_t window_active;
     int8_t category_index;
     int32_t population;
     int32_t volume;
-    uint32_t delay_ms;
+    uint32_t *delay_ms; /* 0x00F55B98 */
     void *user_data;
-    void (*set_volume)(void *user_data, int32_t volume);
+    void (*set_volume)(void *user_data, int32_t volume); /* 0x0055F38D */
     void (*play_stream)(void *user_data, const char *path,
-        int32_t parameter1, int32_t parameter2);
-    uint32_t (*milliseconds)(void *user_data);
+        int32_t parameter1, int32_t parameter2); /* 0x0055F449 */
+    uint32_t (*milliseconds)(void *user_data); /* timeGetTime 0x0056F12C */
 } PharaohMusicUpdateState;
 
 /* Complete C translation of Pharaoh.exe 0x00539820. */

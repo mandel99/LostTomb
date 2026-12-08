@@ -110,7 +110,7 @@ void pharaoh_music_manager_update(PharaohMusicUpdateState *state)
             state->play_stream(state->user_data,
                 category->tracks[manager->current_track].path, 0, 1);
             category = &manager->categories[state->category_index];
-            state->delay_ms =
+            *state->delay_ms =
                 (uint32_t)category->tracks[manager->current_track].delay * 1000u;
             manager->waiting = 0;
             manager->current_track =
@@ -138,7 +138,7 @@ void pharaoh_music_manager_update(PharaohMusicUpdateState *state)
     case 3:
     {
         const uint32_t now = state->milliseconds(state->user_data);
-        if (manager->tick + state->delay_ms < now) {
+        if (manager->tick + *state->delay_ms < now) {
             if (manager->current_track > manager->last_track)
                 manager->current_track = manager->first_track;
             manager->phase = 0;

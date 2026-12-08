@@ -2891,7 +2891,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00539550,pharaoh_music_manager_construct,game/runtime/music_manager.c,game/include/pharaoh/runtime/music_manager.h,translated,,equal,60/60,2026-12-06,
 0x005395E0,pharaoh_music_manager_add_track,game/runtime/music_manager.c,game/include/pharaoh/runtime/music_manager.h,translated,,equal,44/44 (16 both fault),2026-12-06,
 0x00539730,pharaoh_music_manager_select_population_range,game/runtime/music_population.c,game/include/pharaoh/runtime/music_population.h,translated,,equal,40/40,2026-12-07,
-0x00539820,pharaoh_music_manager_update,game/runtime/music_manager.c,game/include/pharaoh/runtime/music_manager.h,translated,,skipped,23/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory read at 0x0053983E addr 0x00059A64 c=None
+0x00539820,pharaoh_music_manager_update,game/runtime/music_manager.c,game/include/pharaoh/runtime/music_manager.h,translated,,equal,30/30,2026-12-08,
 0x00539A40,pharaoh_music_manager_set_enabled,game/runtime/music_manager.c,game/include/pharaoh/runtime/music_manager.h,translated,,equal,60/60,2026-12-06,
 0x00539A50,pharaoh_music_manager_set_range,game/runtime/music_population.c,game/include/pharaoh/runtime/music_population.h,translated,,equal,60/60,2026-12-06,
 0x00539A70,pharaoh_info_voice_stream_play,game/ui/building_info_init_support.c,game/include/pharaoh/ui/building_info_init_support.h,complete-C-algorithm,,equal,30/30,2026-12-08,
