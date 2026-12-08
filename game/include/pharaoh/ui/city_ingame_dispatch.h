@@ -121,15 +121,15 @@ void pharaoh_overlay_menu_select_row(const PharaohOverlayMenuSelectContext *); /
 void pharaoh_overlay_menu_select_submenu_row(const PharaohOverlayMenuSelectContext *); /* 0x00409E00 */
 
 typedef struct PharaohCityHotkeyContext {
-    uint8_t *current_window, *redraw;
-    const uint32_t *message_return_window; /* D3A6C4 */
-    int32_t *overlay, *previous_overlay; /* E94E0C/10 */
+    uint8_t *current_window, *redraw; /* 0x00E38DDA, 0x00E38DCA */
+    const uint32_t *message_return_window; /* 0x00D3A6C4 */
+    int32_t *overlay, *previous_overlay; /* 0x00E94E0C, 0x00E94E10 */
     const PharaohCityOverlayRefreshContext *overlay_refresh;
-    uint32_t *button_parameter;
+    uint32_t *button_parameter; /* 0x00D3B198 */
     const PharaohAdvisorOpenContext *advisors;
-    const int32_t *bookmarks; /* ten DWORDs, five pairs; E94DDC */
+    const int32_t *bookmarks; /* 0x00E94DDC, ten DWORDs, five pairs */
     PharaohCityViewContext *view;
-    int32_t *focus_x, *focus_y;
+    int32_t *focus_x, *focus_y; /* 0x00D3B4E4, 0x00D3B4E0 */
 } PharaohCityHotkeyContext;
 
 void pharaoh_city_hotkey_toggle_overlay(const PharaohCityHotkeyContext *,
