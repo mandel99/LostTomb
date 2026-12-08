@@ -42,7 +42,7 @@ typedef struct PharaohLaborerDispatchContext {
     PharaohMonumentLaborerContext *monuments;
     const PharaohSphinxWorkEntry *sphinx_entries; /* 0x00420350 */
     const uint8_t *players;                    /* 0x00EA1870, stride 0x49D8; sphinx stage WORD +0x433A */
-    const uint32_t *current_player;
+    const uint32_t *current_player;             /* 0x00EAAC28 */
     void *caesareum, *lighthouse, *library;    /* 0x006FD368, 0x006DE548, 0x006FD5D8 */
     PharaohMonumentCheckBuildingWork caesareum_check, lighthouse_check, library_check;
 } PharaohLaborerDispatchContext;
