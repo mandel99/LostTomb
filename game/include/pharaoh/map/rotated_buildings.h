@@ -47,8 +47,8 @@ typedef struct PharaohRotatedBuildingContext {
     PharaohBuildingFootprintMap *water_footprint;
     PharaohWaterLiftImageState *water_lift;
     PharaohVenueTileContext *venue;
-    const PharaohBuildingImageProperty *properties;
-    const int32_t *highest_id;
+    const PharaohBuildingImageProperty *properties; /* 0x005D06DC */
+    const int32_t *highest_id;      /* 0x0078D790 */
     const int32_t *pyramid_style,*pyramid_part_counts,*mastaba_part_counts;
     const PharaohRotatedBuildingOperations *operations;
 } PharaohRotatedBuildingContext;
