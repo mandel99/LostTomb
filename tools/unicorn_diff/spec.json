@@ -1800,7 +1800,7 @@
   "0x004C5400": {"scratch_unbound": true, "params": {"action": "0x00D3B198"}, "memory": {"0x00D3B198": [0, 2], "0x00D3A4BC": [0, 40], "0x00D3A4B8": [-2, 30]}},
   "0x004C5450": {"scratch_unbound": true, "real": ["0x004CDE60", "0x004CDE40"], "memory": {"0x00D3A4BC": [0, 40], "0x00D3A4B8": [-2, 30]}},
   "0x004C54C0": {"scratch_unbound": true, "memory": {"0x00D3A4BC": [0, 40], "0x00D3A4B8": [0, 30], "0x00700994": [0, 40]}},
-  "0x004C5660": {"scratch_unbound": true, "stub_callees": true, "memory": {"0x00D3A4BC": [0, 40], "0x00D3A4B8": [0, 30], "0x00700994": [0, 40]}},
+  "0x004C5660": {"scratch_unbound": true, "real": ["0x004C54C0", "0x004C5450"], "memory": {"0x00D3A4BC": [0, 40], "0x00D3A4B8": [0, 30], "0x00700994": [0, 40]}},
   "0x0041BB10": {"params": {"period": "0x00D3B198"}},
   "0x0041C310": {"scratch_unbound": true},
   "0x0041BB70": {"scratch_unbound": true, "fields": {"period_movies": "=(const char *const (*)[2])(const uintptr_t[10]){0x0057C3A0u, 0x0057C380u, 0x0057C364u, 0x0057C348u, 0x0057C328u, 0x0057C308u, 0x0057C2E4u, 0x0057C2C0u, 0x0057C2A0u, 0x0057C284u}"}, "memory": {"0x007027AC": [0, 6], "0x007027B0": [0, 6], "0x006FDC98": [0, 1], "0x00E38EDC": [128, 384], "0x00E38DB0": [640, 1280], "0x00E38DAC": [480, 1024], "0x00E38EA8": [126, 128]}},

@@ -1280,6 +1280,9 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->high_scores.redraw_request = &host->graphics.redraw_requested;
     dispatch->high_scores.current_window_id =
         &dispatch->refresh.current_window_id;
+    dispatch->high_scores.records = dispatch->high_score_records;
+    dispatch->high_scores.text_cursor_x = host->text_input.drawing.cursor_x;
+    dispatch->high_scores.score_suffix = " ";
     dispatch->video.graphics_refresh_state = &dispatch->refresh;
     dispatch->video.graphics_refresh_operations = &dispatch->refresh_operations;
     dispatch->video.display_surface_format =
@@ -2275,6 +2278,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             pharaoh_high_scores_draw_background(&dispatch->high_scores,
                 &dispatch->high_scores_operations);
         }
+        pharaoh_high_scores_draw_foreground(&dispatch->high_scores,
+            &dispatch->high_scores_operations);
         (void)pharaoh_high_scores_handle_input(&dispatch->high_scores, &input);
         dispatch->host->current_window_id = dispatch->refresh.current_window_id;
         dispatch->left_pressed_this_frame = 0;

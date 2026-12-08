@@ -29,7 +29,8 @@ static int32_t adjust_percent(int32_t value, int32_t percentage)
 
 _Static_assert(sizeof(PharaohHighScoreRecord) == 0x4c,
     "native high-score record size");
-_Static_assert(sizeof(((PharaohHighScoresState *)0)->records) == 0x1db0,
+_Static_assert(sizeof(PharaohHighScoreRecord) * PHARAOH_HIGH_SCORE_CAPACITY ==
+    0x1db0,
     "native high-score table size");
 _Static_assert(offsetof(PharaohCampaign, mission_names) == 0x1904 &&
     offsetof(PharaohCampaign, mission_name_count) == 0x2c8c,
@@ -64,7 +65,8 @@ int32_t pharaoh_high_scores_read(PharaohHighScoresState *state,
     const PharaohHighScoresOperations *operations, const char *path)
 {
     return operations->read_records(operations->user_data, path,
-        state->records, sizeof(state->records)) != 0;
+        state->records,
+        sizeof(*state->records) * PHARAOH_HIGH_SCORE_CAPACITY) != 0;
 }
 
 int32_t pharaoh_high_scores_load(PharaohHighScoresState *state,
@@ -141,20 +143,24 @@ void pharaoh_high_scores_draw_rows(const PharaohHighScoresState *state,
     }
     for (row = 0; row < count; ++row) {
         const int32_t index = state->first_visible + row;
-        int32_t family_x;
-        if (index < 0 || index >= count) break;
+        /* The native indexes the 100-record table without a count bound. */
+        if (index < 0 || index >= PHARAOH_HIGH_SCORE_CAPACITY) break;
         if (state->records[index].valid != 0 &&
             state->mission_names != NULL) {
             operations->draw_text(operations->user_data,
                 state->mission_names[index], state->origin_x + 48,
                 state->origin_y + 104 + pixels, state->small_font,
                 COLOR_DEFAULT);
-            family_x = operations->draw_language(operations->user_data,
+            /* The label draws from a zeroed text cursor; the family name
+               follows at the cursor the label advanced. */
+            *state->text_cursor_x = 0;
+            (void)operations->draw_language(operations->user_data,
                 HIGH_SCORE_GROUP, 5, state->origin_x + 224,
                 state->origin_y + 104 + pixels, state->small_font,
                 COLOR_DEFAULT);
             operations->draw_text(operations->user_data,
-                state->records[index].family, family_x,
+                state->records[index].family,
+                *state->text_cursor_x + state->origin_x + 224,
                 state->origin_y + 104 + pixels, state->small_font,
                 COLOR_DEFAULT);
             operations->draw_language(operations->user_data,
@@ -162,7 +168,8 @@ void pharaoh_high_scores_draw_rows(const PharaohHighScoresState *state,
                 state->origin_x + 368, state->origin_y + 104 + pixels,
                 state->small_font, COLOR_DEFAULT);
             operations->draw_number(operations->user_data,
-                state->records[index].score, 0x40, state->origin_x + 512,
+                state->records[index].score, 0x40, state->score_suffix,
+                state->origin_x + 512,
                 state->origin_y + 104 + pixels, state->small_font,
                 COLOR_DEFAULT);
             pixels += 16;
@@ -196,7 +203,12 @@ void pharaoh_high_scores_draw_background(PharaohHighScoresState *state,
     operations->draw_centered_language(operations->user_data,
         BOTTOM_GROUP, 1, state->origin_x + 20, state->origin_y + 452,
         608, state->normal_font, COLOR_DEFAULT);
-    /* Native state-0x53 foreground table at 0x005E01D0. */
+    *state->redraw_request = 1;
+}
+
+void pharaoh_high_scores_draw_foreground(const PharaohHighScoresState *state,
+    const PharaohHighScoresOperations *operations)
+{
     operations->draw_sprite(operations->user_data,
         state->scroll_button_image_base + 8 +
             (state->focused_button == 1),
@@ -207,7 +219,6 @@ void pharaoh_high_scores_draw_background(PharaohHighScoresState *state,
             (state->focused_button == 2),
         state->origin_x + SCROLL_BUTTON_X,
         state->origin_y + SCROLL_DOWN_Y);
-    *state->redraw_request = 1;
 }
 
 int32_t pharaoh_high_scores_drag_scrollbar(PharaohHighScoresState *state,

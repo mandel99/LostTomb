@@ -988,8 +988,11 @@ static int32_t high_score_draw_number_end(void *user_data, int32_t value,
 }
 
 static void high_score_draw_number(void *user_data, int32_t value,
-    int32_t prefix, int32_t x, int32_t y, int32_t font, int32_t color)
+    int32_t prefix, const char *suffix, int32_t x, int32_t y, int32_t font,
+    int32_t color)
 {
+    /* The only caller passes the one-space suffix the helper appends. */
+    (void)suffix;
     (void)high_score_draw_number_end(user_data, value, prefix, x, y,
         font, color);
 }
@@ -1260,7 +1263,7 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
             } else {
                 const int32_t end_x = high_score_draw_language(host, 20, 1,
                     origin_x + 410, origin_y + 105, 636, 0);
-                high_score_draw_number(host, start_year, 0x20, end_x,
+                high_score_draw_number(host, start_year, 0x20, " ", end_x,
                     origin_y + 105, 636, 0);
             }
         }

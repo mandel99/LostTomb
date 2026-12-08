@@ -32,6 +32,7 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohStartupWindowTransitionContext transition;
     PharaohTimedWindowTransitionContext timed_transition;
     PharaohHighScoresState high_scores;
+    PharaohHighScoreRecord high_score_records[PHARAOH_HIGH_SCORE_CAPACITY];
     PharaohHighScoresOperations high_scores_operations;
     PharaohMainMenuWindowState main_menu_window;
     PharaohMessageBoxState exit_message_box;
