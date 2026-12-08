@@ -11,9 +11,9 @@ typedef struct PharaohHousingConstructionContext {
     const PharaohConstructionBasicWarnings *food_warnings;
     const PharaohHousingWarningContext *housing_warnings;
     PharaohSceneRouting *routing;
-    const uint32_t *house_image; /* Actual F5653C first-image field. */
-    uint32_t *placed_count; /* BC971C, shared with all builders. */
-    uint8_t *map_changed; /* E38DCA. */
+    const uint32_t *house_image;    /* 0x00F5653C, group first image */
+    uint32_t *placed_count;         /* 0x00BC971C, shared with all builders */
+    uint8_t *map_changed;           /* 0x00E38DCA */
 } PharaohHousingConstructionContext;
 
 /* Complete native00474130. Normal native result is void; checked C status
