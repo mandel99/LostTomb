@@ -102,6 +102,11 @@
    "address": "0x004A4FD0",
    "name": "pharaoh_walker_transport_ship_action_live",
    "facts": "starts with the flood dry-tile move (thiscall on 0x00D05720); marks dock +0xB4 with the ship id when it lies on the dock water tile; sinks without a working dock or hit points; damaged (1..15%) ships outside actions 4/11/15 are sent to a dock; actions 8..20 dispatch the transport helpers, 17 sails to the exit point bytes 0x00784C8C/0x00784C8E; direction >= 8 (signed byte) draws the previous direction; sinking frames wait/3 + direction/8 for 33 ticks then wreck frames capped at 22; swept tiles 0x0047A1C0 use the 0x00F571A4.. images; the selected transport (0x00D05700, 0x00D05708) gets marker frame anim*8/12"
+  },
+  {
+   "address": "0x004A7030",
+   "name": "pharaoh_walker_warship_action_live",
+   "facts": "an event request (+0x132 >= 0) sends the ship to the exit (action 17, then 18 ghost and return); each tick adds one to player +0x4678; marks dock +0xB4 like the transport; sinking sets wait_ticks -1 once; damaged (1..15%) ships outside actions 4/13/15 get a dock; helpers 0x004A58E0, 0x004A6B40, 0x004A6BF0, 0x004A6CC0, 0x004B3340 have no C owner yet; image direction stays local (0x00E94E00 untouched); hold state +0x154 == 2 draws the idle hull; selected warship 0x00D05704/0x00D0570C marker anim*8/12"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

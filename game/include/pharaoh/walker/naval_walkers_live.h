@@ -45,4 +45,46 @@ typedef struct PharaohTransportShipLive {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PharaohTransportShipLive;
 void pharaoh_walker_transport_ship_action_live(const PharaohTransportShipLive *c); /* 0x004A4FD0 */
+
+/* Warship walker (Pharaoh.exe 0x004A7030): sails off when recalled by an event,
+   counts as a soldier, dispatches the warship helpers by action state and draws
+   without storing the shared image direction. */
+typedef struct PharaohWarshipLive {
+    void *user_data;
+    void (*remove_route)(void *,int32_t); /* 0x004B3250 */
+    void (*water_tile_next_to)(void *,int32_t,int32_t,int32_t); /* 0x004806C0 */
+    int32_t (*scale_to_percent)(void *,int32_t,int32_t); /* 0x004CDE60 */
+    void (*assign_dock)(void *,int32_t); /* 0x004A45D0 */
+    void (*sink)(void *,int32_t); /* 0x004AD340 */
+    void (*wait_at_wharf)(void *,int32_t,int32_t *); /* 0x004A58E0 */
+    void (*fire_at_enemy)(void *,int32_t); /* 0x004A6BF0 */
+    void (*sail_to_destination)(void *,int32_t,int32_t *); /* 0x004A6890 */
+    void (*move_to_attack)(void *,int32_t,int32_t *); /* 0x004A6160 */
+    void (*patrol)(void *,int32_t,int32_t *); /* 0x004A6300 */
+    void (*evade)(void *,int32_t,int32_t *); /* 0x004A6970 */
+    void (*return_to_dock)(void *,int32_t,int32_t *); /* 0x004A6B40 */
+    void (*face_enemy)(void *,int32_t); /* 0x004A6CC0 */
+    void (*attack_ship)(void *,int32_t,int32_t *); /* 0x004A6D40 */
+    void (*move_ticks)(void *,int32_t,int32_t); /* 0x004A5DA0 */
+    void (*refresh_route)(void *,int32_t); /* 0x004B3340 */
+    const int32_t *current_walker; /* 0x00D056F8 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const int32_t *result_x; /* 0x00D3B4E4 */
+    const int32_t *result_y; /* 0x00D3B4E0 */
+    const uint8_t *exit_point_x; /* 0x00784C8C */
+    const uint8_t *exit_point_y; /* 0x00784C8E */
+    const int32_t *orientation; /* 0x00BCA2E0 */
+    const int32_t *selected_warship; /* 0x00D05704 */
+    const int32_t *selected_warship_active; /* 0x00D0570C */
+    const int32_t *sail_image; /* 0x00F56154 */
+    const int32_t *sink_image; /* 0x00F5615C */
+    const int32_t *idle_image; /* 0x00F56164 */
+    const int32_t *wreck_image; /* 0x00F56E14 */
+    const int32_t *marker_image; /* 0x00F56B2C */
+    const int32_t *walker_type_stats; /* 0x007090D0, 56-byte entries */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+} PharaohWarshipLive;
+void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c); /* 0x004A7030 */
 #endif

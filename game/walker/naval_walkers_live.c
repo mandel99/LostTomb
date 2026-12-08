@@ -1,4 +1,5 @@
 #include "pharaoh/walker/naval_walkers_live.h"
+#include "pharaoh/core/native_field_view.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 && offsetof(PharaohWalkerQueryRecord,hit_points)==0x128 &&
     offsetof(PharaohWalkerQueryRecord,is_boat)==0x76, "transport ship fields");
@@ -118,4 +119,148 @@ void pharaoh_walker_transport_ship_action_live(const PharaohTransportShipLive *c
     default: w->action_state = Sinking; break;
     }
     ship_image(c, moving);
+}
+
+enum { WarshipWaitAtWharf = 8, WarshipToAttack = 9, WarshipPatrol = 10, WarshipSail = 11, WarshipEvade = 12,
+    WarshipToDock = 13, WarshipAnchored = 15, WarshipLeaving = 17, WarshipGone = 18, WarshipReturning = 19,
+    WarshipSailAndFace = 20, WarshipPatrolAlt = 23, WarshipAttack = 24, WarshipDamagedPercent = 15,
+    WarshipHolding = 2, P_STRIDE = 0x49d8, P_SOLDIERS = 0x4678 };
+_Static_assert(offsetof(PharaohWalkerQueryRecord,request_event_id)==0x132 && offsetof(PharaohWalkerQueryRecord,transport_state_154)==0x154,
+    "warship fields");
+
+static PharaohWalkerQueryRecord *warship(const PharaohWarshipLive *c)
+{
+    return &c->walkers[*c->current_walker];
+}
+
+static void warship_sink(PharaohWalkerQueryRecord *w)
+{
+    if (w->action_state != Sinking) w->wait_ticks = -1;
+    w->action_state = Sinking;
+}
+
+static void warship_route_end(const PharaohWarshipLive *c, PharaohWalkerQueryRecord *w)
+{
+    if (w->direction == Blocked) c->remove_route(c->user_data, *c->current_walker);
+    else if (w->direction == Lost) warship_sink(w);
+}
+
+static void warship_image(const PharaohWarshipLive *c, int32_t moving)
+{
+    PharaohWalkerQueryRecord *w;
+    int32_t direction, frame;
+    c->refresh_route(c->user_data, *c->current_walker);
+    w = warship(c);
+    direction = (int8_t)w->direction >= 8 ? (int8_t)w->previous_direction : (int8_t)w->direction;
+    direction -= *c->orientation;
+    if (direction < 0) direction += 8;
+    if (w->action_state == Sinking) {
+        if (w->wait_ticks < SinkFrames) {
+            w->image_id = *c->sink_image + w->wait_ticks / 3 + direction / 8;
+        } else {
+            frame = w->wait_ticks - SinkFrames;
+            if (frame > WreckFrames) frame = WreckFrames;
+            w->image_id = *c->wreck_image + frame;
+        }
+    } else if (moving && w->transport_state_154 != WarshipHolding) {
+        w->image_id = *c->sail_image + w->animation_frame / 3 * 8 + direction;
+    } else {
+        w->image_id = *c->idle_image + direction;
+    }
+    if (*c->selected_warship == *c->current_walker && *c->selected_warship_active)
+        w->cart_image_id = *c->marker_image + w->animation_frame * 8 / 12;
+}
+
+void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c)
+{
+    int32_t moving = 1, speed, dock, percent, id = *c->current_walker;
+    PharaohWalkerQueryRecord *w = &c->walkers[id];
+    PharaohBuildingTypeRecord *b;
+    uint8_t *player;
+    if (w->request_event_id >= 0) {
+        if (w->action_state == WarshipGone) {
+            w->is_ghost = 1;
+            return;
+        }
+        if (w->action_state != WarshipLeaving) {
+            c->remove_route(c->user_data, id);
+            w = warship(c);
+            w->roam_length = 0;
+            w->progress_on_tile = 0;
+            w->action_state = WarshipLeaving;
+        }
+    }
+    speed = c->walker_type_stats[w->type * 14 + 7];
+    player = c->players + (size_t)*c->current_player * P_STRIDE;
+    pharaoh_nv_set_i32(player, P_SOLDIERS, pharaoh_nv_i32(player, P_SOLDIERS) + 1);
+    dock = w->building_id;
+    if (dock) {
+        b = &c->buildings[dock];
+        c->water_tile_next_to(c->user_data, b->x, b->y, b->size);
+        w = warship(c);
+        b->runtime_value_b4 = (int16_t)(*c->result_x == w->x && *c->result_y == w->y ? *c->current_walker : 0);
+    }
+    w->is_ghost = 0;
+    w->is_boat = 1;
+    w->cart_image_id = 0;
+    if (++w->animation_frame >= ShipFrames) w->animation_frame = 0;
+    if (c->buildings[dock].state != BuildingInUse) warship_sink(w);
+    if (w->hit_points <= 0) warship_sink(w);
+    percent = c->scale_to_percent(c->user_data, w->hit_points, w->maximum_hit_points);
+    w = warship(c);
+    if (w->action_state != WarshipToDock && w->action_state != WarshipAnchored && w->action_state != Sinking &&
+        percent <= WarshipDamagedPercent && percent > 0)
+        c->assign_dock(c->user_data, *c->current_walker);
+    w = warship(c);
+    id = *c->current_walker;
+    switch (w->action_state) {
+    case Sinking: c->sink(c->user_data, id); break;
+    case WarshipWaitAtWharf:
+        c->wait_at_wharf(c->user_data, id, &moving);
+        c->fire_at_enemy(c->user_data, *c->current_walker);
+        break;
+    case WarshipToAttack: c->move_to_attack(c->user_data, id, &moving); break;
+    case WarshipPatrol: case WarshipPatrolAlt: c->patrol(c->user_data, id, &moving); break;
+    case WarshipSail:
+        c->sail_to_destination(c->user_data, id, &moving);
+        c->fire_at_enemy(c->user_data, *c->current_walker);
+        break;
+    case WarshipEvade:
+        c->evade(c->user_data, id, &moving);
+        c->fire_at_enemy(c->user_data, *c->current_walker);
+        break;
+    case WarshipToDock: c->return_to_dock(c->user_data, id, &moving); break;
+    case WarshipAnchored: moving = 0; break;
+    case WarshipLeaving:
+        w->destination_x = *c->exit_point_x;
+        w->destination_y = *c->exit_point_y;
+        c->move_ticks(c->user_data, id, speed);
+        w = warship(c);
+        if (w->direction == Arrived) {
+            w->action_state = WarshipGone;
+            c->remove_route(c->user_data, *c->current_walker);
+        } else {
+            warship_route_end(c, w);
+        }
+        break;
+    case WarshipGone: w->is_ghost = 1; break;
+    case WarshipReturning:
+        w->is_ghost = 0;
+        w->wait_ticks = 0;
+        c->move_ticks(c->user_data, id, speed);
+        if (warship(c)->direction != Arrived) break;
+        c->move_ticks(c->user_data, *c->current_walker, speed);
+        w = warship(c);
+        if (w->direction == Arrived) w->action_state = WarshipWaitAtWharf;
+        else warship_route_end(c, w);
+        break;
+    case WarshipSailAndFace:
+        c->sail_to_destination(c->user_data, id, &moving);
+        c->fire_at_enemy(c->user_data, *c->current_walker);
+        c->face_enemy(c->user_data, *c->current_walker);
+        break;
+    case WarshipAttack: c->attack_ship(c->user_data, id, &moving); break;
+    default: warship_sink(w); break;
+    }
+    warship_image(c, moving);
 }
