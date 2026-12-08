@@ -112,7 +112,9 @@ void pharaoh_debug_walker_draw(const PharaohDebugWalkerContext *s)
         walker_number(c,free_routes,sFreeRouteSlots005F8EE0,8,panel_y+0x118);
         return;
     }
-    walker_number(c,*s->watched,sWalkerNo005F8ED0,8,panel_y+0xf4);
+    /* Native colours the walker number red unless the walker state is 1. */
+    number(c,*s->watched,'@',sWalkerNo005F8ED0,8,panel_y+0xf4,*c->small_image,
+        s->walkers[*s->watched].state!=1?0xf800:0x3efa,*c->origin_x,*c->origin_y);
     walker_number(c,s->walkers[*s->watched].owner,sRuler005F8EC4,110,panel_y+0xf4);
     PharaohBitmapTextDrawState *const text = c->ui->drawing;
     *text->cursor_x = 0;

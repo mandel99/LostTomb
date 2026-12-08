@@ -2828,10 +2828,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x005344C0,pharaoh_ui_draw_dialog_header,game/ui/panel_and_slider.c,game/include/pharaoh/ui/panel_and_slider.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x00534540,pharaoh_ui_draw_message_92,game/ui/panel_and_slider.c,game/include/pharaoh/ui/panel_and_slider.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x005345A0,pharaoh_ui_draw_dialog_option,game/ui/panel_and_slider.c,game/include/pharaoh/ui/panel_and_slider.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
-0x00534610,pharaoh_debug_city_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,skipped,29/30,2026-12-07,scratch-unbound 7; DIFF with scratch: fault native=Invalid memory read at 0x00534920 addr 0x52D25CD0 c=None
-0x00534DF0,pharaoh_debug_evolution_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,30/30,2026-12-08,scratch-unbound 54
-0x00535080,pharaoh_debug_building_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,30/30,2026-12-08,scratch-unbound 56
-0x00536120,pharaoh_debug_walker_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,27/27 (3 both fault),2026-12-08,scratch-unbound 57
+0x00534610,pharaoh_debug_city_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,60/60,2026-12-08,scratch-unbound 54
+0x00534DF0,pharaoh_debug_evolution_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,60/60,2026-12-08,scratch-unbound 54
+0x00535080,pharaoh_debug_building_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,60/60,2026-12-08,scratch-unbound 56
+0x00536120,pharaoh_debug_walker_draw,game/ui/debug_info.c,game/include/pharaoh/ui/debug_info.h,translated,,equal,55/55 (5 both fault),2026-12-08,scratch-unbound 57
 0x00536620,pharaoh_network_draw_hint,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 69
 0x00536670,pharaoh_city_header_background_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,equal,30/30,2026-12-07,scratch-unbound 95
 0x00536710,pharaoh_large_label_draw_animated,game/ui/label_text.c,game/include/pharaoh/ui/label_text.h,translated,,equal,100/100,2026-12-07,

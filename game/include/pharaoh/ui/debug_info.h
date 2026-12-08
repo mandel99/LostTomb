@@ -62,14 +62,14 @@ typedef union PharaohDebugCityPlayer {
 
 typedef struct PharaohDebugCityContext {
     const PharaohDebugInfoText *text;
-    const int32_t *enabled, *current_player, *highest_building;
-    PharaohDebugCityPlayer *players; /* native indices0..8 */
+    const int32_t *enabled, *current_player, *highest_building; /* 0x00EA181C, 0x00EAAC28 */
+    PharaohDebugCityPlayer *players; /* 0x00EA1870, native indices 0..8 */
     const PharaohBuildingTypeRecord *buildings;
-    const int32_t *dock_count, *orientation, *map_style;
-    const int32_t *was_in_int, *was_in_set, *alert_count, *last_alert;
-    const int32_t *removed_tiles, *test1, *test2, *test3, *test4;
-    const int32_t *mouse_x, *mouse_y, *mouse_movement;
-    const int32_t *sidebar_x, *building_in_progress;
+    const int32_t *dock_count, *orientation, *map_style; /* 0x00705C1C, 0x00BCA2E0, 0x00E94E0C */
+    const int32_t *was_in_int, *was_in_set, *alert_count, *last_alert; /* 0x00F55BA0, 0x00F55B9C, 0x00E951D8, 0x00E951D4 */
+    const int32_t *removed_tiles, *test1, *test2, *test3, *test4; /* 0x00F535BC, 0x00D3B490, 0x00D3B480, 0x00D3B470, 0x00D3B460 */
+    const int32_t *mouse_x, *mouse_y, *mouse_movement; /* 0x00E38E34, 0x00E38E30, 0x00E38E40 */
+    const int32_t *sidebar_x, *building_in_progress; /* 0x00F53F64, 0x006059E4 */
 } PharaohDebugCityContext;
 
 typedef struct PharaohDebugBuildingContext {
