@@ -1669,6 +1669,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004AED10,pharaoh_walker_ranged_attack_live,game/walker/ranged_attack_live.c,game/include/pharaoh/walker/ranged_attack_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,13/30,2026-12-07,"scratch-unbound 83; DIFF with scratch: mem 3 bytes, first 0x00BCDA95 native=00 c=02; 00BCDA95:00/02 00BCDAE..."
 0x004AEE10,pharaoh_enemy_warship_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004AF140,pharaoh_walker_fishing_spot_action_live,game/walker/fishing_spot_live.c,game/include/pharaoh/walker/fishing_spot_live.h,complete-C,,equal,30/30,2026-12-08,
+0x004AF2C0,pharaoh_walker_sled_puller_action_live,game/walker/sled_puller_live.c,game/include/pharaoh/walker/sled_puller_live.h,complete-C,,equal,60/60,2026-12-08,
 0x004AF4C0,pharaoh_walker_showman_retire_live,game/walker/showman_live.c,game/include/pharaoh/walker/plague_citizen_live.h,complete-C,,equal,30/30,2026-12-08,
 0x004AF4E0,pharaoh_walker_plague_citizen_action_live,game/walker/plague_citizen_live.c,game/include/pharaoh/walker/plague_citizen_live.h,complete-C,,equal,30/30,2026-12-08,
 0x004AF7C0,pharaoh_walker_bedouin_action_live,game/walker/bedouin_live.c,game/include/pharaoh/walker/bedouin_live.h,complete-C,,equal,40/40,2026-12-08,
