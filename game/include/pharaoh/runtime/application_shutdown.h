@@ -6,13 +6,13 @@
 typedef struct PharaohApplicationShutdownOperations {
     void *user_data;
     void (*release_video_player_storage)(void *user_data,
-        PharaohVideoPlayer *player);
-    void (*co_uninitialize)(void *user_data);
-    void (*report_normal_exit)(void *user_data);
+        PharaohVideoPlayer *player); /* 0x00561A2B */
+    void (*co_uninitialize)(void *user_data); /* IAT 0x0056F314 */
+    void (*report_normal_exit)(void *user_data); /* 0x004CE6E0 */
 } PharaohApplicationShutdownOperations;
 
 typedef struct PharaohApplicationShutdownContext {
-    PharaohVideoPlayer **video_player;
+    PharaohVideoPlayer **video_player; /* 0x006FDC54 */
     const PharaohVideoPlayerBackend *video_backend;
     const PharaohApplicationShutdownOperations *operations;
 } PharaohApplicationShutdownContext;

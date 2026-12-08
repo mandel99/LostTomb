@@ -6,15 +6,15 @@
 #include <stdint.h>
 
 typedef struct PharaohPlatformMeasurementState {
-    int32_t display_mode;
-    uint32_t idle_action_elapsed_ms;
-    uint32_t graphics_refresh_elapsed_ms;
-    uint32_t combined_elapsed_ms;
+    int32_t display_mode;                 /* 0x00E38E68 */
+    uint32_t idle_action_elapsed_ms;      /* 0x00E390FC */
+    uint32_t graphics_refresh_elapsed_ms; /* 0x00E390F4 */
+    uint32_t combined_elapsed_ms;         /* 0x00E39104 */
 } PharaohPlatformMeasurementState;
 
 typedef struct PharaohPlatformMeasurementOperations {
     void *user_data;
-    uint32_t (*time_get_time)(void *user_data);
+    uint32_t (*time_get_time)(void *user_data); /* IAT 0x0056F22C */
     PharaohGraphicsRefreshState *graphics_state;
     const PharaohGraphicsRefreshOperations *graphics_operations;
 } PharaohPlatformMeasurementOperations;
