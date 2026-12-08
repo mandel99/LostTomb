@@ -72,7 +72,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00403790,pharaoh_editor_numeric_show,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
 0x00403870,pharaoh_editor_numeric_show_int16,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,30/30,2026-12-08,
 0x00403C00,pharaoh_editor_select_list_open,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohEditorSelectCallback no_action; by-value stru...
-0x00403D70,pharaoh_city_sidebar_build_click,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,0/19 (11 both fault),2026-12-07,scratch-unbound 73; DIFF with scratch: fault native=None c=Invalid memory read at 0x10025941 addr 0x22C25CE8
+0x00403D70,pharaoh_city_sidebar_build_click,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 57
 0x00403E00,pharaoh_city_build_menu_handle_input,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,2/30,2026-12-07,scratch-unbound 76; DIFF with scratch: fault native=instruction limit c=None
 0x00403EF0,pharaoh_mission_is_unlocked,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,60/60,2026-12-06,
 0x00403F10,pharaoh_city_build_menu_next_item,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-06,
@@ -91,7 +91,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00405E90,pharaoh_construction_finish,game/ui/construction_finish.c,game/include/pharaoh/ui/construction_finish.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-08,scratch-unbound 227
 0x00405F60,pharaoh_pyramid_preview_update,game/ui/city_map_input.c,game/include/pharaoh/ui/city_map_input.h,translated,,equal,60/60,2026-12-06,
 0x00405F80,pharaoh_city_view_mouse_select,game/ui/city_map_input.c,game/include/pharaoh/ui/city_map_input.h,translated,,equal,60/60,2026-12-06,
-0x00406010,pharaoh_city_sidebar_undo,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohCityUndoLiveContext.PharaohConstructionSavedLegion *started_legions (po...
+0x00406010,pharaoh_city_sidebar_undo,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,60/60,2026-12-08,
 0x00406020,pharaoh_city_sidebar_messages,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,38/38 (22 both fault),2026-12-07,
 0x00406030,pharaoh_city_sidebar_problem,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,39/39 (21 both fault),2026-12-07,
 0x00406070,pharaoh_dropdown_reset_four_dword_pairs,game/ui/menu_option_reset.c,game/include/pharaoh/ui/menu_option_reset.h,translated,,equal,60/60,2026-12-06,

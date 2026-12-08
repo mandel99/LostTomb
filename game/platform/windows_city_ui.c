@@ -93,12 +93,13 @@ static const PharaohMenuDropdownHeaderData editor_header_data[4]={
 
 /* Build popup geometry, indexed by item count. Entries 0..24 are the native
    table at Pharaoh.exe 0x005CF63C ({y_offset, width}, read from the pinned
-   executable). Counts above 24 are not covered: the popup then stays closed. */
-#define BUILD_POPUP_SIZE_COUNT 25
+   executable). Item counts reach 30, so all 31 native entries are kept. */
+#define BUILD_POPUP_SIZE_COUNT 31
 static const PharaohCityBuildPopupSize build_popup_sizes[BUILD_POPUP_SIZE_COUNT]={
     {44,45},{322,9},{306,10},{274,12},{258,13},{226,15},{210,16},{178,18},{162,19},
     {130,21},{114,22},{82,24},{66,25},{34,27},{18,28},{-14,30},{-30,31},{-46,32},
-    {-62,33},{-78,34},{-78,35},{-94,36},{-94,37},{-110,38},{-110,39}};
+    {-62,33},{-78,34},{-78,35},{-94,36},{-94,37},{-110,38},{-110,39},
+    {162,19},{162,19},{162,19},{162,19},{162,19},{162,19}};
 
 /* Money suffix for the popup cost text: the native call passes the address
    0x0057C048 itself (evidence pseudocode, FUN_004cce00 calls). Its bytes are one space. */

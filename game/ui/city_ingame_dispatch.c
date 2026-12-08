@@ -136,12 +136,9 @@ static void select_editor_pair(const PharaohCityBuildSelectionContext *c,
 
 static void resize_popup(const PharaohCityBuildSelectionContext *c)
 {
+    /* The count is at most PHARAOH_BUILD_MENU_ITEMS; the size table holds
+       PHARAOH_BUILD_POPUP_ROWS entries, so the native indexes it unchecked. */
     const int32_t count = pharaoh_build_menu_count_items(c->menu);
-    /* Geometry covers PHARAOH_BUILD_POPUP_ROWS items; a longer list stays closed. */
-    if (count < 0 || count >= PHARAOH_BUILD_POPUP_ROWS) {
-        *c->popup_count = 0;
-        return;
-    }
     *c->popup_count = count;
     *c->popup_y_offset = c->popup_sizes[count].y_offset;
     *c->popup_width = c->popup_sizes[count].width;
