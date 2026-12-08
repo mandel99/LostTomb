@@ -1923,7 +1923,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .player=&a->political_player,.x=&a->panel_x,.y=&a->panel_y,
             .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,.focus=&a->focus,
             .title_font=GROUP(0x00f56fbcu),.body_font=a->globals.fonts+PHARAOH_FONT_HEADING,
-            .text_width=a->globals.text_width,.players=&a->political_view,
+            .text_width=a->globals.text_width,.player_views=&a->political_view,
             .savings_suffix=suffix_debens,.empty_suffix=suffix_space,.user=a, /* 5E03EC, 57C048 */
             .inner=political_inner,.language=political_text,.centered=political_centered,
             .number=political_number,.border=political_border,.available=political_available};

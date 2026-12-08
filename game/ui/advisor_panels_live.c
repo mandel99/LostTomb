@@ -48,16 +48,16 @@ void pharaoh_advisor_population_history_live(const PharaohHistoryGraphLive *c,in
 void pharaoh_advisor_political_controls_live(const PharaohPoliticalPanelLive *c){
     if(*c->mode<=5)return;
     c->inner(c->user,X(64),Y(324),32,6,O);
-    LANG(32,*c->players[P].title,72,338,*c->title_font);
+    LANG(32,*c->player_views[P].title,72,338,*c->title_font);
     *c->text_width=0;LANG(52,1,72,372,*c->body_font);
-    NUM(*c->players[P].savings,c->savings_suffix,add(80,*c->text_width),372);
-    *c->text_width=0;NUM(*c->players[P].field_4784,c->empty_suffix,250,372);
+    NUM(*c->player_views[P].savings,c->savings_suffix,add(80,*c->text_width),372);
+    *c->text_width=0;NUM(*c->player_views[P].field_4784,c->empty_suffix,250,372);
     LANG(52,79,add(250,*c->text_width),372,*c->body_font);
     BORDER(320,352,250,20,*c->focus==1);CENTER(2,320,357,250);
-    if(!*c->players[P].field_499c){LANG(52,78,100,398,*c->body_font);}else{
+    if(!*c->player_views[P].field_499c){LANG(52,78,100,398,*c->body_font);}else{
         BORDER(70,393,500,20,*c->focus==2);*c->text_width=0;
-        LANG(52,add(*c->players[P].field_2c9c,4),120,398,*c->body_font);
-        NUM(*c->players[P].field_2c98,c->empty_suffix,add(120,*c->text_width),398);
+        LANG(52,add(*c->player_views[P].field_2c9c,4),120,398,*c->body_font);
+        NUM(*c->player_views[P].field_2c98,c->empty_suffix,add(120,*c->text_width),398);
         LANG(52,3,add(120,*c->text_width),398,*c->body_font);
     }
     BORDER(320,330,250,20,*c->focus==3);CENTER(49,320,335,250);
