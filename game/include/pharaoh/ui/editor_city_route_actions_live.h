@@ -27,28 +27,30 @@
  * child stores. There are no substitute operations or private world/pool copies.
  */
 typedef struct PharaohEditorCityRouteLiveContext {
-    const uint32_t *editor_active;       /*605A3C, compare exactly1*/
-    const int32_t *custom_scenario;      /*E38EBC, full DWORD*/
-    const uint32_t *native_78d828;       /*78D828, full DWORD zero gate*/
-    const int32_t *display_mode;         /*E38E68*/
-    uint8_t *current_window,*redraw;     /*E38DDA/E38DCA*/
-    int32_t *native_5d2e88;              /*5D2E88, store-1*/
-    uint32_t *native_f53fdc;             /*F53FDC, store0*/
-    uint32_t *city_map_kind,*city_map_active; /*775928/775920*/
-    uint8_t *tutorial_flags;             /*7027B8,14th flag7027C6*/
-    const int8_t *selected_mission;      /*E38EA8, signed BYTE*/
-    const PharaohTutorialRule *tutorial_rules; /*5794B0,28-byte records;
-                                               rule14 DWORD579638*/
-    uint32_t *next_window;               /*D3B17C, store20*/
+    const uint32_t *editor_active;       /* 0x00605A3C, compare exactly 1 */
+    const int32_t *custom_scenario;      /* 0x00E38EBC, full DWORD */
+    const uint32_t *native_78d828;       /* 0x0078D828, full DWORD zero gate */
+    const int32_t *display_mode;         /* 0x00E38E68 */
+    uint8_t *current_window;             /* 0x00E38DDA */
+    uint8_t *redraw;                     /* 0x00E38DCA */
+    int32_t *native_5d2e88;              /* 0x005D2E88, store -1 */
+    uint32_t *native_f53fdc;             /* 0x00F53FDC, store 0 */
+    uint32_t *city_map_kind;             /* 0x00775928 */
+    uint32_t *city_map_active;           /* 0x00775920 */
+    uint8_t *tutorial_flags;             /* 0x007027B8, 14th flag 0x007027C6 */
+    const int8_t *selected_mission;      /* 0x00E38EA8, signed BYTE */
+    const PharaohTutorialRule *tutorial_rules; /* 0x005794B0, 28-byte
+                                               records; rule 14 DWORD 0x00579638 */
+    uint32_t *next_window;               /* 0x00D3B17C, store 20 */
     PharaohTextSelection *primary_text,*secondary_text;
     PharaohMessageBoxModalState *message_box;
     const PharaohMessageBoxModalOperations *message_box_operations;
     PharaohCityWarningContext *warnings;
     const PharaohTutorialCompletionContext *tutorial;
     PharaohEmpireScrollBorrowedBounds *scroll;
-    const uint32_t *selected_map_point;  /*784F10*/
-    int16_t *committed_map_point;        /*7848DC*/
-    PharaohMapViewPoint *map_points;     /*7843D8, Native stride32*/
+    const uint32_t *selected_map_point;  /* 0x00784F10 */
+    int16_t *committed_map_point;        /* 0x007848DC */
+    PharaohMapViewPoint *map_points;     /* 0x007843D8, native stride 32 */
 } PharaohEditorCityRouteLiveContext;
 
 /* Whole409FA0 and40B590. Required reached child providers are borrowed above;
