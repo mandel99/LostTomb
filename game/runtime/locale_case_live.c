@@ -19,7 +19,8 @@ uint32_t pharaoh_crt_classify_character(const PharaohCrtLocaleCaseContext *c,
                                        int32_t ch, uint32_t mask)
 {
     uint8_t bytes[4];
-    uint16_t classification;
+    /* The native output cell is the high word of the argument slot. */
+    uint16_t classification = (uint16_t)((uint32_t)ch >> 16);
     int32_t length;
     if ((uint32_t)ch + 1u <= 0x100u)
         return (*c->character_table)[ch] & mask;
