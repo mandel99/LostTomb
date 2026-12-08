@@ -6,20 +6,20 @@
 #include "pharaoh/runtime/digital_sound_device.h"
 
 typedef struct PharaohWalkerSoundContext {
-    const PharaohWalkerQueryRecord *walkers;
+    const PharaohWalkerQueryRecord *walkers;      /* 0x00BCD5F8 */
     const PharaohCityViewState *city_view;
     const PharaohCityProjectionLookup *projection;
     const PharaohCityMapBounds *map_bounds;
-    const volatile int32_t *enabled;             /* F55B88 */
-    const volatile uint8_t *effects_enabled;     /* E38E63 */
-    const volatile int32_t *fullscreen;          /* F53F78 */
-    const volatile int32_t *fullscreen_width;    /* F53F60 */
-    const volatile int32_t *window_width;        /* F53F64 */
-    const volatile int32_t *screen_height;       /* E38D98 */
-    const volatile int32_t *volume;              /* E38EC4 */
-    const int32_t *sample_ids;                   /* F54120 */
-    PharaohDigitalSoundRequest *request;         /* E92DA8 */
-    PharaohDigitalSoundDeviceState *device;      /* E92BF8 */
+    const volatile int32_t *enabled;             /* 0x00F55B88 */
+    const volatile uint8_t *effects_enabled;     /* 0x00E38E63 */
+    const volatile int32_t *fullscreen;          /* 0x00F53F78 */
+    const volatile int32_t *fullscreen_width;    /* 0x00F53F60 */
+    const volatile int32_t *window_width;        /* 0x00F53F64 */
+    const volatile int32_t *screen_height;       /* 0x00E38D98 */
+    const volatile int32_t *volume;              /* 0x00E38EC4 */
+    const int32_t *sample_ids;                   /* 0x00F54120 */
+    PharaohDigitalSoundRequest *request;         /* 0x00E92DA8 */
+    PharaohDigitalSoundDeviceState *device;      /* 0x00E92BF8 */
     const PharaohDigitalSoundDeviceOperations *operations;
 } PharaohWalkerSoundContext;
 
