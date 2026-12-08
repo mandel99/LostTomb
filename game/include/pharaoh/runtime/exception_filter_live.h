@@ -12,11 +12,11 @@ typedef struct PharaohUnhandledExceptionPointers {
 #endif
 typedef int32_t (PHARAOH_FILTER_CALL *PharaohUnhandledExceptionFilter)(PharaohUnhandledExceptionPointers *);
 typedef struct PharaohUnhandledFilterLive {
-    PharaohUnhandledExceptionFilter const *previous; /* 12666A4 */
-    int32_t (*terminate)(void *); /* 5637EE, must not return normally */
+    PharaohUnhandledExceptionFilter const *previous; /* 0x012666A4 */
+    int32_t (*terminate)(void *); /* 0x005637EE, must not return normally */
     void *user;
 } PharaohUnhandledFilterLive;
-int32_t pharaoh_crt_unhandled_exception_filter_live(const PharaohUnhandledFilterLive *,PharaohUnhandledExceptionPointers *); /* 0056870B */
+int32_t pharaoh_crt_unhandled_exception_filter_live(const PharaohUnhandledFilterLive *,PharaohUnhandledExceptionPointers *); /* 0x0056870B */
 #include "pharaoh/runtime/crt_signal_table.h"
 typedef struct PharaohExceptionFilterLive {
     PharaohCrtSignalLookupRecord *records; /* 0x006050D0 */
