@@ -826,7 +826,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00446A30,pharaoh_invasion_launch,game/military/invasion_launch.c,game/include/pharaoh/military/invasion_launch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,14/14 (26 both fault),2026-12-05,
 0x00447430,pharaoh_empire_route_find_for_city,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-05,
 0x004474E0,pharaoh_empire_update_yearly_trade_stats,game/simulation/finance_calendar.c,game/include/pharaoh/simulation/finance_calendar.h,translated,,equal,60/60,2026-12-07,
-0x00447530,pharaoh_city_food_supply_query,game/population/food_supply_query.c,game/include/pharaoh/population/food_supply_query.h,translated,,skipped,,2026-12-07,unbound: struct return
+0x00447530,pharaoh_city_food_supply_query,game/population/food_supply_query.c,game/include/pharaoh/population/food_supply_query.h,translated,,equal,22/22 (8 both fault),2026-12-08,
 0x00447790,pharaoh_empire_city_has_trade_limit,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-07,
 0x004477D0,pharaoh_empire_route_travel_months,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-05,
 0x00447800,pharaoh_message_token_player_rank,game/ui/message_tokens.c,game/include/pharaoh/ui/message_tokens.h,translated,,equal,40/40,2026-12-08,
@@ -2724,7 +2724,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0051CAE0,pharaoh_projectile_angle,game/core/projectile_angle.c,game/include/pharaoh/core/projectile_angle.h,complete-C-with-inherited-x87-and-logical-AL-contract,pinned-live-Ghidra-static-data-consumer-compiled-ABI-and-Release; no new tests,equal,60/60,2026-12-06,
 0x0051CBA0,pharaoh_map_general_direction,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x0051CC00,pharaoh_projectile_direction,game/core/projectile_direction.c,game/include/pharaoh/core/projectile_direction.h,complete-C,526 pinned instructions across5 owners; live-Ghidra types/data/consumers and compiled A...,equal,60/60,2026-12-06,
-0x0051CD80,pharaoh_unit_target_direction,game/ui/unit_command_ui.c,game/include/pharaoh/ui/unit_command_ui.h,complete-C-algorithm,,skipped,,2026-12-07,unbound: struct return
+0x0051CD80,pharaoh_unit_target_direction,game/ui/unit_command_ui.c,game/include/pharaoh/ui/unit_command_ui.h,complete-C-algorithm,,equal,30/30,2026-12-08,
 0x0051CE90,pharaoh_water_routing_build_distance,game/map/water_routing.c,game/include/pharaoh/map/water_routing.h,translated,,equal,35/35 (25 both fault),2026-12-06,
 0x0051D160,pharaoh_water_routing_fill_eight,game/map/route_extensions.c,game/include/pharaoh/map/route_extensions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,41/41 (19 both fault),2026-12-06,
 0x0051D420,pharaoh_map_reachable_land_cost_six,game/map/route_extensions.c,game/include/pharaoh/map/route_extensions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,39/39 (21 both fault),2026-12-06,

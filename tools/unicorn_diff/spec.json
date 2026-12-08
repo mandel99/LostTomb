@@ -1860,5 +1860,6 @@
   "0x004BF9D0": {"ecx": "0x00D05720", "memory": {"0x00D386D4": [0, 4, 1], "0x00EAAC28": [0, 1, 1]}, "fill": {"0x00799AE0": [60, 0, 1, 1, 264]}},
   "0x0053C060": {"bind": ["PharaohWalkerPhraseContext", "PharaohEventCalendarView"], "real": ["0x0053D3A0", "0x0044BB90", "0x0044D700", "0x0044D6D0"], "memory": {"0x00785D70": [0, 8, 1], "0x00EAAC28": [0, 1, 1]}},
   "0x0053C100": {"bind": ["PharaohWalkerPhraseContext", "PharaohEventCalendarView"], "real": ["0x0053C060", "0x0053D3A0", "0x0044BB90", "0x0044D700", "0x0044D6D0"], "memory": {"0x00785D70": [0, 8, 1], "0x00EAAC28": [0, 1, 1]}, "ranges": {"walker_id": [-1, 99]}},
-  "0x0053D3A0": {"bind": ["PharaohWalkerPhraseContext", "PharaohEventCalendarView"], "params": {"weights": "!0x00F55BA4", "all_defaults": "!0x00785400"}, "real": ["0x0044BB90", "0x0044D700", "0x0044D6D0"], "memory": {"0x00785D70": [0, 8, 1], "0x00EAAC28": [0, 1, 1]}}
+  "0x0053D3A0": {"bind": ["PharaohWalkerPhraseContext", "PharaohEventCalendarView"], "params": {"weights": "!0x00F55BA4", "all_defaults": "!0x00785400"}, "real": ["0x0044BB90", "0x0044D700", "0x0044D6D0"], "memory": {"0x00785D70": [0, 8, 1], "0x00EAAC28": [0, 1, 1]}},
+  "0x00447530": {"memory": {"0x00EAAC28": [0, 1, 1]}}
 }

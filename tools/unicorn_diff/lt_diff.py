@@ -919,8 +919,12 @@ def prepare(args):
         # the value, the others model the native idiv fault).
         scale_status = ret.replace('const ', '').strip() in (
             'PharaohPercentageScaleStatus', 'PharaohWalkerPhraseStatus')
-        scale_result = ret.replace('const ', '').strip() in (
-            'PharaohPercentageScaleResult', 'PharaohWalkerPhraseResult')
+        # A {status, value} result carries the native EAX in its value member.
+        scale_result = {'PharaohPercentageScaleResult': 'value', 'PharaohWalkerPhraseResult': 'value',
+                        'PharaohFoodSupplyQueryResult': 'value',
+                        'PharaohUnitDirectionResult': 'direction'}.get(ret.replace('const ', '').strip())
+        if scale_result == 'direction':
+            width = 1  # a BYTE direction in AL
         if scale_status:
             width = 0
         trap_addrs = {tr['native'] for tr in g.traps}
@@ -974,7 +978,7 @@ def prepare(args):
         includes.update(SPEC.get('0x%08X' % addr, {}).get('include', []))
         call = '%s(%s)' % (name, ', '.join(call_args))
         if scale_result:
-            call = '(%s).value' % call
+            call = '(%s).%s' % (call, scale_result)
         # Scalar copies loaded from native globals are stored back after the
         # call, so a C write to the copy is compared with the native's write.
         # Only a changed copy is stored: an unchanged one would undo a write
