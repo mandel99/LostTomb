@@ -51,7 +51,7 @@ void pharaoh_city_menu_button_draw(PharaohCityChromeDrawContext *c)
 {
     const PharaohImageButtonRecord *const b=c->menu_button;
     *c->draw_x=b->x;
-    *c->active_image=(uint32_t)c->sprite_group_bases[b->image_group];
+    *c->active_image=(uint32_t)c->sprite_group_bases[b->image_group*2];
     *c->draw_y=b->y;
     if(b->activation_ticks!=0) {
         uint32_t variant;

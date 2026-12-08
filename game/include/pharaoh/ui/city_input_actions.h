@@ -32,8 +32,9 @@ typedef struct PharaohCityRotateInputContext {
     PharaohCityChromeDrawContext *chrome;
     PharaohImageButtonInputState *input; /* actual shared cursor/parameter slots */
     const int16_t *trailing_trigger; /* actual adjacent storage used by00425990 */
-    uint32_t *tooltip,*selected_mode; /*7056B8/705698*/
-    uint8_t *redraw; /*E38DC9*/
+    uint32_t *tooltip;               /* 0x007056B8 */
+    uint32_t *selected_mode;         /* 0x00705698 */
+    uint8_t *redraw;                 /* 0x00E38DC9 */
 } PharaohCityRotateInputContext;
 uint8_t pharaoh_city_rotate_button_input(const PharaohCityRotateInputContext *);
 void pharaoh_city_top_menu_help(const int32_t *hovered,
