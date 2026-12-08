@@ -607,7 +607,7 @@ struct PharaohWindowsSimulation {
     PharaohSpearLive spear;
     PharaohArrowLive arrow;                       /* types 59 and 61 */
     PharaohBirdLive bird;                         /* type 68 */
-    PharaohPredatorLive predator;                 /* types 82-84 */
+    PharaohPredatorLive predator;                 /* types 82-84, 102-104 */
     PharaohLocustLive locust;                     /* type 107 */
     PharaohFiremanLive fireman;                   /* type 10 */
     PharaohWalkerFireDispatchContext fire_dispatch;
@@ -5777,7 +5777,7 @@ static void animal_search_target(void *data, int32_t walker) /* 0x004EC990 */
     animal_owner = previous;
 }
 
-/* ---- predators: crocodile 82, hyena 83, hippo 84 ---- */
+/* ---- predators: crocodile 82, hyena 83, hippo 84, asp 102, lion 103, scorpion 104 ---- */
 
 static void predator_apply_action(int32_t walker, int32_t action) /* 0x004ECA70 */
 {
@@ -5843,6 +5843,21 @@ static void hippo_action(void *data)
     pharaoh_walker_hippo_action_live(&((PharaohWindowsSimulation *)data)->predator);
 }
 
+static void asp_action(void *data)
+{
+    pharaoh_walker_asp_action_live(&((PharaohWindowsSimulation *)data)->predator);
+}
+
+static void lion_action(void *data)
+{
+    pharaoh_walker_lion_action_live(&((PharaohWindowsSimulation *)data)->predator);
+}
+
+static void scorpion_action(void *data)
+{
+    pharaoh_walker_scorpion_action_live(&((PharaohWindowsSimulation *)data)->predator);
+}
+
 static void bind_predators(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
     const uint8_t *formations, const PharaohMapSurfaceContext *surface)
 {
@@ -5866,6 +5881,9 @@ static void bind_predators(PharaohWindowsSimulation *s, const int32_t (*groups)[
     walker_actions[82] = crocodile_action;
     walker_actions[83] = hyena_action;
     walker_actions[84] = hippo_action;
+    walker_actions[102] = asp_action;
+    walker_actions[103] = lion_action;
+    walker_actions[104] = scorpion_action;
 }
 
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *s,

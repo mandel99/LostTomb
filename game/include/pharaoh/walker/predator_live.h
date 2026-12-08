@@ -38,4 +38,7 @@ typedef struct PharaohPredatorLive {
 void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c); /* 0x0049D0F0 */
 void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c);     /* 0x0049DC50 */
 void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c);     /* 0x0049E8B0 */
+void pharaoh_walker_asp_action_live(const PharaohPredatorLive *c);       /* 0x004A1130 */
+void pharaoh_walker_lion_action_live(const PharaohPredatorLive *c);      /* 0x004A04D0 */
+void pharaoh_walker_scorpion_action_live(const PharaohPredatorLive *c);  /* 0x0049F710 */
 #endif

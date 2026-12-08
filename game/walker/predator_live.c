@@ -22,6 +22,9 @@ enum {
     /* hippo, type 84: 0x00F56E6C..0x00F56EA4 */
     HIPPO_WALK = 599, HIPPO_DEATH = 600, HIPPO_RUN = 601, HIPPO_SWIM = 602, HIPPO_DIVE = 603,
     HIPPO_SWIM_IDLE = 604, HIPPO_IDLE = 605, HIPPO_SIDE_SHOW = 606,
+    /* asp 102 0x00F5704C.., lion 103 0x00F57074.., scorpion 104 0x00F5709C.. */
+    ASP_WALK = 659, LION_WALK = 664, LION_ATTACK = 665, LION_DEATH = 666, LION_REST = 667,
+    LION_SIT = 668, SCORPION_WALK = 669,
     ACTION_CHASE = 25, ACTION_YAWN = 26
 };
 
@@ -243,26 +246,62 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
     crocodile_image(c, surrounded);
 }
 
-/* ---- hyena, type 83 ---- */
+/* ---- hyena 83, asp 102, lion 103, scorpion 104 ---- */
 
-/* Rest (18) or sit (19) for 150..249 ticks, from two generator draws. */
-static void hyena_rest(const PharaohPredatorLive *c, PharaohWalkerQueryRecord *w)
+typedef struct StalkerProfile {
+    int32_t melee_sound;
+    int32_t melee_cycle, choose_cycle, sit_cycle, rest_cycle, wander_cycle, howl_cycle;
+    int32_t move_cycle; /* 0: the move actions keep their cycle */
+    int32_t chase_cycle, default_cycle;
+    int frame_reset;    /* a new trip restarts the animation counter */
+    int retry_random;   /* a failed trip draws the next rest time */
+    int16_t fail_wait;
+    uint32_t choose_mod, choose_add, arrive_mod, arrive_add;
+    int lion_cycles;    /* resting 10, sitting 4 after arriving */
+    void (*image)(const PharaohPredatorLive *c);
+} StalkerProfile;
+
+/* Rest (18) or sit (19), then draw the rest time. */
+static void stalker_rest(const PharaohPredatorLive *c, PharaohWalkerQueryRecord *w,
+    uint32_t mod, uint32_t add, int lion_cycles)
 {
     pharaoh_random_generator_advance(&c->random);
-    w->action_state = (c->random.values->random_1_15_bit & 1u) != 0 ? ACTION_REST : ACTION_MOVE_C;
+    if ((c->random.values->random_1_15_bit & 1u) != 0) {
+        w->action_state = ACTION_REST;
+        if (lion_cycles) set(w, FRAME_COUNT, 10);
+    } else {
+        w->action_state = ACTION_MOVE_C;
+        if (lion_cycles) set(w, FRAME_COUNT, 4);
+    }
     pharaoh_random_generator_advance(&c->random);
-    w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % 100u + 150u);
+    w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % mod + add);
+}
+
+static void stalker_failed_trip(const PharaohPredatorLive *c, const StalkerProfile *p)
+{
+    PharaohWalkerQueryRecord *w = current(c);
+    if (p->retry_random) {
+        pharaoh_random_generator_advance(&c->random);
+        w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % 100u);
+    } else {
+        w->wait_ticks = p->fail_wait;
+    }
+}
+
+static int32_t image_direction(const PharaohPredatorLive *c, PharaohWalkerQueryRecord *w)
+{
+    int32_t dir;
+    if (get(w, FRAME) >= get(w, FRAME_COUNT) || get(w, FRAME) < 0) set(w, FRAME, 0);
+    dir = (int8_t)w->direction - *c->orientation;
+    *c->image_direction = dir;
+    if (dir < 0) *c->image_direction = dir += 8;
+    return dir;
 }
 
 static void hyena_image(const PharaohPredatorLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    int32_t frame, dir;
-    if (get(w, FRAME) >= get(w, FRAME_COUNT) || get(w, FRAME) < 0) set(w, FRAME, 0);
-    frame = get(w, FRAME);
-    dir = (int8_t)w->direction - *c->orientation;
-    *c->image_direction = dir;
-    if (dir < 0) *c->image_direction = dir += 8;
+    const int32_t dir = image_direction(c, w), frame = get(w, FRAME);
     switch (w->action_state) {
     case ACTION_CORPSE: case ACTION_DYING:
         w->image_id = c->image_groups[HYENA_DEATH][0] + (w->wait_ticks >= 6 ? 5 : w->wait_ticks);
@@ -290,7 +329,85 @@ static void hyena_image(const PharaohPredatorLive *c)
     }
 }
 
-void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC50 */
+/* Asp (walk 659, scorpion 669) and scorpion share one image layout. */
+static void small_stalker_image(const PharaohPredatorLive *c, int32_t walk, int choose_walks)
+{
+    PharaohWalkerQueryRecord *w = current(c);
+    const int32_t dir = image_direction(c, w), frame = get(w, FRAME);
+    switch (w->action_state) {
+    case ACTION_CORPSE: case ACTION_DYING:
+        w->image_id = c->image_groups[walk + 3][0] + (w->wait_ticks >= 6 ? 5 : w->wait_ticks);
+        break;
+    case ACTION_CHOOSE:
+        if (choose_walks) w->image_id = c->image_groups[walk][0] + frame * 8 + dir;
+        break;
+    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_HUNT_MOVE: case ACTION_FOLLOW:
+        w->image_id = c->image_groups[walk][0] + frame * 8 + dir;
+        break;
+    case ACTION_MELEE:
+        w->image_id = c->image_groups[walk + 1][0] + frame * 8 + dir;
+        break;
+    case ACTION_HUNT:
+        w->image_id = c->image_groups[walk + 4][0] + dir;
+        break;
+    case ACTION_REST: case ACTION_MOVE_C:
+        w->image_id = c->image_groups[walk + 4][0] + frame * 8 + dir;
+        break;
+    default:
+        break;
+    }
+}
+
+static void asp_image(const PharaohPredatorLive *c)
+{
+    small_stalker_image(c, ASP_WALK, 0);
+}
+
+static void scorpion_image(const PharaohPredatorLive *c)
+{
+    small_stalker_image(c, SCORPION_WALK, 1);
+}
+
+static void lion_image(const PharaohPredatorLive *c)
+{
+    PharaohWalkerQueryRecord *w = current(c);
+    const int32_t dir = image_direction(c, w), frame = get(w, FRAME);
+    switch (w->action_state) {
+    case ACTION_CORPSE: case ACTION_DYING:
+        w->image_id = c->image_groups[LION_DEATH][0] +
+            (w->wait_ticks >= 6 ? 5 : w->wait_ticks) * 8 + dir;
+        break;
+    case ACTION_CHOOSE:
+        w->image_id = c->image_groups[LION_WALK][0] + dir;
+        break;
+    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_HUNT_MOVE: case ACTION_FOLLOW:
+    case ACTION_WANDER:
+        w->image_id = c->image_groups[LION_WALK][0] + frame * 8 + dir;
+        break;
+    case ACTION_REST:
+        w->image_id = c->image_groups[LION_REST][0] + frame * 8 + dir;
+        break;
+    case ACTION_MELEE:
+        w->image_id = c->image_groups[LION_ATTACK][0] + frame * 8 + dir;
+        break;
+    case ACTION_MOVE_C: case ACTION_HUNT:
+        w->image_id = c->image_groups[LION_SIT][0] + frame / 2 * 8 + dir;
+        break;
+    default:
+        break;
+    }
+}
+
+static const StalkerProfile hyena_profile = {0, 6, 1, 6, 6, 1, 1, 12, 12, 1, 0, 0, 100,
+    100, 150, 100, 150, 0, hyena_image};
+static const StalkerProfile asp_profile = {3, 6, 0, 6, 6, 1, 1, 12, 12, 0, 1, 1, 0,
+    100, 50, 100, 0, 0, asp_image};
+static const StalkerProfile lion_profile = {1, 11, 0, 8, 10, 11, 8, 0, 11, 1, 0, 0, 200,
+    200, 150, 200, 150, 1, lion_image};
+static const StalkerProfile scorpion_profile = {2, 6, 0, 6, 6, 1, 1, 12, 12, 0, 1, 1, 0,
+    100, 0, 100, 0, 0, scorpion_image};
+
+static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p)
 {
     int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = current(c);
@@ -314,8 +431,8 @@ void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC5
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     switch (w->action_state) {
     case ACTION_MELEE:
-        set(w, FRAME_COUNT, 6);
-        c->sound(c->user_data, id, 0, 2);
+        set(w, FRAME_COUNT, p->melee_cycle);
+        c->sound(c->user_data, id, p->melee_sound, 2);
         c->melee(c->user_data, *c->current_walker);
         break;
     case ACTION_CORPSE:
@@ -331,39 +448,38 @@ void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC5
         w->image_id = 0;
         return;
     case ACTION_CHOOSE:
-        set(w, FRAME_COUNT, 1);
+        set(w, FRAME_COUNT, p->choose_cycle);
         w->direction = w->previous_direction;
-        hyena_rest(c, w);
+        stalker_rest(c, w, p->choose_mod, p->choose_add, 0);
         break;
     case ACTION_MOVE_C:
-        set(w, FRAME_COUNT, 6);
+        set(w, FRAME_COUNT, p->sit_cycle);
         if (--w->wait_ticks <= 0) w->action_state = ACTION_CHOOSE;
         break;
     case ACTION_REST:
-        set(w, FRAME_COUNT, 6);
+        set(w, FRAME_COUNT, p->rest_cycle);
         if (--w->wait_ticks <= 0) {
             if (leave_for_spot(c, c->far_offsets, herd, DESTINATION_X, DESTINATION_Y)) {
-                c->hunt(c->user_data, *c->current_walker);
-                break;
+                if (p->frame_reset) set(current(c), FRAME, 0);
+            } else {
+                stalker_failed_trip(c, p);
             }
-            current(c)->wait_ticks = 100;
         }
         c->hunt(c->user_data, *c->current_walker);
         break;
     case ACTION_WANDER:
-        set(w, FRAME_COUNT, 1);
+        set(w, FRAME_COUNT, p->wander_cycle);
         if (!leave_for_spot(c, c->far_offsets, herd, DESTINATION_X, DESTINATION_Y)) {
-            w = current(c);
-            w->action_state = ACTION_REST;
-            w->wait_ticks = 100;
+            current(c)->action_state = ACTION_REST;
+            stalker_failed_trip(c, p);
         }
         break;
     case ACTION_HUNT:
-        set(w, FRAME_COUNT, 1);
+        set(w, FRAME_COUNT, p->howl_cycle);
         c->hunt(c->user_data, id);
         break;
     case ACTION_MOVE_A: case ACTION_MOVE_B:
-        set(w, FRAME_COUNT, 12);
+        if (p->move_cycle != 0) set(w, FRAME_COUNT, p->move_cycle);
         move(c, speed);
         w = current(c);
         if (w->direction == RouteFinished) {
@@ -374,11 +490,12 @@ void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC5
             w->wait_ticks = (int16_t)(((const uint8_t *)w)[0x62] * 5);
         } else if (w->direction == RouteReached) {
             w->direction = w->previous_direction;
-            hyena_rest(c, w);
+            stalker_rest(c, w, p->arrive_mod, p->arrive_add, p->lion_cycles);
+            if (p->frame_reset) set(w, FRAME, 0);
         }
         break;
     case ACTION_FOLLOW:
-        set(w, FRAME_COUNT, 12);
+        set(w, FRAME_COUNT, p->chase_cycle);
         leader = w->entertainment_building_id;
         if (--w->wait_ticks <= 0 && completed) {
             w->wait_ticks = 0;
@@ -393,7 +510,7 @@ void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC5
         else if (w->direction == RouteReached || w->direction == RouteLost) start_wandering(w);
         break;
     case ACTION_HUNT_MOVE:
-        set(w, FRAME_COUNT, 12);
+        set(w, FRAME_COUNT, p->chase_cycle);
         move(c, speed * 2);
         w = current(c);
         if (w->direction == RouteFinished) detach(c);
@@ -407,11 +524,31 @@ void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC5
         if (++w->wait_ticks > 500) w->action_state = ACTION_CORPSE;
         break;
     default:
-        set(w, FRAME_COUNT, 1);
+        set(w, FRAME_COUNT, p->default_cycle);
         w->action_state = ACTION_CHOOSE;
         break;
     }
-    hyena_image(c);
+    p->image(c);
+}
+
+void pharaoh_walker_hyena_action_live(const PharaohPredatorLive *c) /* 0x0049DC50 */
+{
+    stalker_action(c, &hyena_profile);
+}
+
+void pharaoh_walker_asp_action_live(const PharaohPredatorLive *c) /* 0x004A1130 */
+{
+    stalker_action(c, &asp_profile);
+}
+
+void pharaoh_walker_lion_action_live(const PharaohPredatorLive *c) /* 0x004A04D0 */
+{
+    stalker_action(c, &lion_profile);
+}
+
+void pharaoh_walker_scorpion_action_live(const PharaohPredatorLive *c) /* 0x0049F710 */
+{
+    stalker_action(c, &scorpion_profile);
 }
 
 /* ---- hippo, type 84 ---- */
