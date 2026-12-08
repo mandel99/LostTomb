@@ -150,6 +150,7 @@
 #include "pharaoh/walker/chain_callbacks.h"
 #include "pharaoh/walker/herd_target_live.h"
 #include "pharaoh/walker/fishing_spot_live.h"
+#include "pharaoh/walker/explosion_live.h"
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/walker/mummy_live.h"
 #include "pharaoh/walker/plague_citizen_live.h"
@@ -439,6 +440,7 @@ struct PharaohWindowsSimulation {
     PharaohSpearLive spear;
     PharaohWalkerChainCallbackContext chain_callbacks;
     PharaohFishingSpotLive fishing_spot;
+    PharaohExplosionLive explosion;
     PharaohNavalContext naval;
     PharaohEnemyShipContext enemy_ship;
     PharaohTransportContext naval_transport;
@@ -3359,6 +3361,11 @@ static void fishing_spot_action(void *data) /* type 95 */
     pharaoh_walker_fishing_spot_action_live(&((PharaohWindowsSimulation *)data)->fishing_spot);
 }
 
+static void explosion_action(void *data) /* type 6 */
+{
+    pharaoh_walker_explosion_action_live(&((PharaohWindowsSimulation *)data)->explosion);
+}
+
 static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
@@ -3413,6 +3420,10 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .spot_image = &groups[585][0], .random = s->host->game_random_generator,
         .crt_random = s->random, .walkers = v->walkers};
     walker_actions[95] = fishing_spot_action;
+    s->explosion = (PharaohExplosionLive){.user_data = s, .move_cross_country = spear_advance,
+        .current_walker = s->walker_cycle.current_walker, .image_groups = &groups[0][0],
+        .walkers = v->walkers};
+    walker_actions[6] = explosion_action;
 }
 
 static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
