@@ -7074,7 +7074,7 @@
     },
     {
       "address": "0x00560FF9",
-      "name": "pharaoh_crt_stream_buffer_read",
+      "name": "pharaoh_crt_streambuf_read",
       "source": "game/runtime/crt_stream_buffer.c",
       "header": "game/include/pharaoh/runtime/crt_stream_buffer.h",
       "origin": "Complete typed one-callee CRT stream parent recovered from old LostTomb mixed C and reverified against all live Ghidra instructions.",

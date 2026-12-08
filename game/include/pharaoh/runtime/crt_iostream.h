@@ -18,7 +18,7 @@ typedef struct PharaohCrtStreambufVtable {
     int32_t (*xsputn)(PharaohCrtStreambuf *self, const char *text, int32_t count); /* +0x14 */
     void *slot_18;
     int32_t (*overflow)(PharaohCrtStreambuf *self, int32_t character);          /* +0x1C */
-    void *slot_20;
+    int32_t (*underflow)(PharaohCrtStreambuf *self);                            /* +0x20 */
     int32_t (*pbackfail)(PharaohCrtStreambuf *self, int32_t character);         /* +0x24 */
 } PharaohCrtStreambufVtable;
 

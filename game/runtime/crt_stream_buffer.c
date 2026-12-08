@@ -102,32 +102,30 @@ void pharaoh_crt_istream_restore_vtable(void *virtual_base_argument)
         UINT32_C(0x005705c8));
 }
 
-/* Complete typed translation of Pharaoh.exe 0x00560FF9. */
-int32_t pharaoh_crt_stream_buffer_read(PharaohCrtStreamBuffer *stream,
-    uint8_t *destination, uint32_t count,
-    PharaohCrtStreamReadNext read_next, void *user_data)
+/* Complete typed translation of Pharaoh.exe 0x00560FF9 (streambuf::xsgetn). */
+int32_t pharaoh_crt_streambuf_read(PharaohCrtStreambuf *buffer, char *destination,
+    int32_t count)
 {
     int32_t total = 0;
-    if (stream->character_mode == 0u) {
-        while (count != 0u && read_next(user_data, stream) != -1) {
-            int32_t chunk = (int32_t)((uint32_t)(uintptr_t)stream->read_end -
-                (uint32_t)(uintptr_t)stream->read_current);
-            if ((int32_t)count <= chunk) chunk = (int32_t)count;
-            if (chunk > 0) {
-                pharaoh_memory_move(destination, stream->read_current,
-                    (size_t)chunk);
-                destination += chunk;
-                stream->read_current += chunk;
-                total += chunk;
-                count -= (uint32_t)chunk;
-            }
-        }
-    } else {
-        if (stream->state == -1) stream->state = read_next(user_data, stream);
-        while (count-- != 0u && stream->state != -1) {
-            *destination++ = (uint8_t)stream->state;
+    if (buffer->unbuffered != 0) {
+        if (buffer->last_character == -1)
+            buffer->last_character = buffer->vtable->underflow(buffer);
+        while (count-- != 0 && buffer->last_character != -1) {
+            *destination++ = (char)buffer->last_character;
             ++total;
-            stream->state = read_next(user_data, stream);
+            buffer->last_character = buffer->vtable->underflow(buffer);
+        }
+        return total;
+    }
+    while (count != 0 && buffer->vtable->underflow(buffer) != -1) {
+        int32_t chunk = (int32_t)(buffer->egptr - buffer->gptr);
+        if (chunk >= count) chunk = count;
+        if (chunk > 0) {
+            pharaoh_memory_move(destination, buffer->gptr, (size_t)chunk);
+            destination += chunk;
+            buffer->gptr += chunk;
+            total += chunk;
+            count -= chunk;
         }
     }
     return total;

@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "pharaoh/runtime/crt_iostream.h"
+
 typedef struct PharaohCrtStreamBuffer {
     uint32_t vtable;
     uint32_t buffer_owned;
@@ -52,8 +54,6 @@ typedef struct PharaohCrtVirtualBaseSubobject {
     uint32_t reserved_04;
 } PharaohCrtVirtualBaseSubobject;
 
-typedef int32_t (*PharaohCrtStreamReadNext)(
-    void *user_data, PharaohCrtStreamBuffer *stream);
 
 uint32_t pharaoh_crt_stream_buffer_peek(PharaohCrtStreamBuffer *stream);
 PharaohCrtStreamBuffer *pharaoh_crt_stream_buffer_construct(
@@ -65,8 +65,9 @@ char *pharaoh_crt_string_buffer_release_text(
     PharaohCrtStringBuffer *stream);
 void pharaoh_crt_ostream_restore_vtable(void *virtual_base_argument);
 void pharaoh_crt_istream_restore_vtable(void *virtual_base_argument);
-int32_t pharaoh_crt_stream_buffer_read(PharaohCrtStreamBuffer *stream,
-    uint8_t *destination, uint32_t count,
-    PharaohCrtStreamReadNext read_next, void *user_data);
+/* streambuf::xsgetn: unbuffered streams read one underflow character at a
+   time, buffered ones copy each underflowed get area. */
+int32_t pharaoh_crt_streambuf_read(PharaohCrtStreambuf *buffer, char *destination,
+    int32_t count);                                                    /* 0x00560FF9 */
 
 #endif
