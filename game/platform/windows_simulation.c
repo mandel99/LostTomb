@@ -56,6 +56,7 @@
 #include "pharaoh/walker/ferry_boarding.h"
 #include "pharaoh/walker/transport_unload_live.h"
 #include "pharaoh/walker/cart_pusher_live.h"
+#include "pharaoh/walker/cross_country_roamers_live.h"
 #include "pharaoh/walker/cart_image_live.h"
 #include "pharaoh/commerce/delivery_finish_live.h"
 #include "pharaoh/commerce/industry_delivery.h"
@@ -416,6 +417,7 @@ struct PharaohWindowsSimulation {
         uint8_t *tutorial_flags;                   /* 0x007027B8 */
         int32_t understaffed;                      /* 0x00D05628 */
     } cart;
+    PharaohCrossCountryRoamerLive cross_roamer;   /* types 7 and 8 */
     PharaohRouteTilePlacementContext roads;
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
@@ -3544,6 +3546,7 @@ static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_sleds(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_cross_roamers(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -3883,6 +3886,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_sleds(s, groups);
     bind_ferry(s, groups);
     bind_cart(s, groups);
+    bind_cross_roamers(s, groups);
     walker_actions[5] = service_action;
     walker_actions[87] = water_carrier_action;
     walker_actions[28] = schoolchild_action;
@@ -6543,6 +6547,39 @@ static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     walker_actions[4] = cart_action;
 }
 #undef CART
+
+/* ---- tax collector 7 (0x0048C2B0), architect 8 (0x0048C6A0) ---- */
+
+static void tax_collector_action(void *data)
+{
+    pharaoh_walker_tax_collector_action_live(&((PharaohWindowsSimulation *)data)->cross_roamer);
+}
+
+static void architect_action(void *data)
+{
+    pharaoh_walker_architect_action_live(&((PharaohWindowsSimulation *)data)->cross_roamer);
+}
+
+static void bind_cross_roamers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    if (surface == NULL || routing == NULL) return;
+    s->cross_roamer = (PharaohCrossCountryRoamerLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .road_within = criminal_road_within,
+        .cross_country_setup = misc_cross_country, .cross_country_advance = spear_advance,
+        .patrol_target = misc_patrol, .roam_ticks = roam_update, .move_ticks = gatherer_move,
+        .current_walker = s->walker_cycle.current_walker, .result_x = surface->area_x,
+        .result_y = surface->area_y, .building_grid = routing->building_ids,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .image_groups = groups, .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[7] = tax_collector_action;
+    walker_actions[8] = architect_action;
+}
 
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
