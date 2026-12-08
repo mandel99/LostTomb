@@ -34,5 +34,5 @@ void pharaoh_mission_result_record(const PharaohMissionResultContext *c, int32_t
     r->prosperity = field(p, 0x42d0);
     r->score_value = score_value;
     r->months = months;
-    c->save_profile(c->user_data);
+    (void)c->save_profile(c->campaign, c->record_path(c->user_data));
 }

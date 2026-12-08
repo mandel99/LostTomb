@@ -24,8 +24,11 @@ typedef struct PharaohMissionResultContext {
     const uint8_t *players;                /* 0x00EA1870, stride 0x49D8 */
     const uint32_t *current_player;        /* 0x00EAAC28 */
     const char *player_name;               /* 0x00E38E74 */
+    void *campaign;                        /* 0x006FDD08 */
     void *user_data;
-    void (*save_profile)(void *);          /* 0x00516A20 + 0x0041B8A0 */
+    const char *(*record_path)(void *);    /* 0x00516A20 */
+    /* Profile save on the campaign (thiscall); its result is unused. */
+    uint8_t (*save_profile)(void *campaign, const char *path); /* 0x0041B8A0 */
 } PharaohMissionResultContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x0041C600: record the current

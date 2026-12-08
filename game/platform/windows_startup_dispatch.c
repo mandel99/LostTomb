@@ -18,6 +18,7 @@
 
 #include <windowsx.h>
 #include <shellapi.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -43,6 +44,33 @@ enum {
 };
 
 static void load_selected_family(PharaohWindowsStartupDispatch *dispatch);
+
+/* The profile save writes the campaign and the suffix after it as one block. */
+_Static_assert(offsetof(PharaohWindowsStartupHost, campaign_profile_suffix) ==
+        offsetof(PharaohWindowsStartupHost, campaign) + sizeof(PharaohCampaign),
+    "campaign profile suffix follows the campaign");
+
+static void *profile_file_open(const char *path, const char *mode)
+{
+    FILE *file = NULL;
+    if (fopen_s(&file, path, mode) != 0) return NULL;
+    return file;
+}
+
+static uint32_t profile_file_write(const void *data, uint32_t size,
+                                   uint32_t count, void *file)
+{
+    return (uint32_t)fwrite(data, size, count, (FILE *)file);
+}
+
+static int32_t profile_file_close(void *file)
+{
+    return fclose((FILE *)file);
+}
+
+static const PharaohCampaignProfileFileOps campaign_profile_files = {
+    "wb", profile_file_open, profile_file_write, profile_file_close
+};
 
 static void map_selection_adjust_difficulty_ui(
     PharaohWindowsStartupDispatch *dispatch, int32_t decrement)
@@ -513,7 +541,7 @@ static void accept_new_family(PharaohWindowsStartupDispatch *dispatch)
     (void)pharaoh_campaign_load(&dispatch->host->campaign, "campaign.txt",
         &dispatch->host->campaign_file_operations);
     (void)pharaoh_campaign_profile_save(&dispatch->host->campaign,
-        dispatch->host->campaign_profile_suffix, profile);
+        &campaign_profile_files, profile);
     (void)CreateDirectoryA(directory, NULL);
     memcpy(saved_name, selection->player_name, sizeof(saved_name));
     (void)pharaoh_player_selection_load_profiles(selection,
@@ -822,14 +850,21 @@ static void confirm_delete_save(void *user_data, const char *path)
     (void)pharaoh_save_delete_refresh(&live, path);
 }
 
-/* 0x00561A0A with "r" and 0x00561994: non-zero when the file opened. */
-static int32_t confirm_file_opens(void *user_data, const char *path)
+/* fopen 0x00561A0A: the open file, or NULL. */
+static void *confirm_open_file(void *user_data, const char *path,
+                               const char *mode)
 {
     FILE *handle = NULL;
     (void)user_data;
-    if (fopen_s(&handle, path, "r") != 0 || handle == NULL) return 0;
-    (void)fclose(handle);
-    return 1;
+    if (fopen_s(&handle, path, mode) != 0) return NULL;
+    return handle;
+}
+
+/* fclose 0x00561994. */
+static int32_t confirm_close_file(void *user_data, void *file)
+{
+    (void)user_data;
+    return fclose((FILE *)file);
 }
 
 static void confirm_select_text(void *user_data, int32_t group, int32_t entry)
@@ -882,7 +917,7 @@ static void confirm_save_profile(void *user_data, const char *path)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     (void)pharaoh_campaign_profile_save(&dispatch->host->campaign,
-        dispatch->host->campaign_profile_suffix, path);
+        &campaign_profile_files, path);
 }
 
 static void file_dialog_confirm(PharaohWindowsStartupDispatch *dispatch,
@@ -897,7 +932,8 @@ static void file_dialog_confirm(PharaohWindowsStartupDispatch *dispatch,
     const PharaohFileDialogConfirmOperations operations = {
         dispatch, confirm_remove_extension, confirm_append_extension,
         confirm_player_directory, confirm_file_exists, confirm_close_sound,
-        replay_load_saved_game, confirm_delete_save, confirm_file_opens,
+        replay_load_saved_game, confirm_delete_save, confirm_open_file,
+        confirm_close_file,
         confirm_select_text, confirm_select_text_secondary,
         confirm_message_box, confirm_save_game, confirm_record_path,
         confirm_save_profile
@@ -906,6 +942,7 @@ static void file_dialog_confirm(PharaohWindowsStartupDispatch *dispatch,
 
     host->button_parameter = parameter;
     context.button = &host->button_parameter;
+    context.read_mode = "r";
     context.focus_a = &dispatch->file_dialog_focus_7056c4;
     context.focus_b = &dispatch->file_dialog_focus_7056c8;
     context.focus_c = tooltip_focus != NULL ? tooltip_focus :

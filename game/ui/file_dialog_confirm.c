@@ -41,7 +41,9 @@ void pharaoh_file_dialog_confirm(const PharaohFileDialogConfirmContext *c,
     } else if (*c->mode == 2) {
         o->delete_save(o->user_data, path);
     } else {
-        if (o->file_opens(o->user_data, path) != 0) {
+        void *const existing = o->open_file(o->user_data, path, c->read_mode);
+        if (existing != NULL) {
+            (void)o->close_file(o->user_data, existing);
             o->select_text(o->user_data, 5, 0x6e);
             o->select_text_secondary(o->user_data, 5, 0x6f);
             if (o->message_box(o->user_data, *c->current_text, *c->secondary_text, 4) == 7) {

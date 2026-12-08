@@ -12,8 +12,8 @@ typedef struct PharaohFileDialogConfirmOperations {
     void (*close_sound)(void *, int32_t channel);                         /* 0x0055F561 on 0x00E92BF8 */
     void (*load_game)(void *, const char *path);                          /* 0x004D5100 */
     void (*delete_save)(void *, const char *path);                        /* 0x004D4D80 */
-    /* fopen(path, "r") 0x00561A0A and fclose 0x00561994: non-zero when it opened. */
-    int32_t (*file_opens)(void *, const char *path);
+    void *(*open_file)(void *, const char *path, const char *mode);      /* 0x00561A0A */
+    int32_t (*close_file)(void *, void *file);                            /* 0x00561994 */
     void (*select_text)(void *, int32_t group, int32_t entry);            /* 0x004CC110 */
     void (*select_text_secondary)(void *, int32_t group, int32_t entry);  /* 0x004CC160 */
     int32_t (*message_box)(void *, const char *title, const char *body, uint32_t type); /* 0x00538CD0 */
@@ -36,6 +36,7 @@ typedef struct PharaohFileDialogConfirmContext {
     const uint8_t *campaign_replay;      /* 0x007027B4 */
     char *replay_path;                   /* 0x00700998 */
     char *last_file;                     /* 0x00E370BC */
+    const char *read_mode;               /* 0x005761CC: "r" */
 } PharaohFileDialogConfirmContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x00402720: the load/save
