@@ -156,6 +156,10 @@
 #include "pharaoh/walker/frog_live.h"
 #include "pharaoh/walker/law_walkers_live.h"
 #include "pharaoh/walker/festival_priest_live.h"
+#include "pharaoh/walker/sled_live.h"
+#include "pharaoh/walker/sled_puller_live.h"
+#include "pharaoh/monuments/pyramid_workers.h"
+#include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/walker/cross_country_setup.h"
 #include "pharaoh/military/enemy_ship_queries.h"
 #include "pharaoh/military/transport_boats.h"
@@ -455,6 +459,10 @@ struct PharaohWindowsSimulation {
     PharaohConstableLive constable;
     PharaohMagistrateLive magistrate;
     PharaohFestivalPriestLive festival_priest;
+    PharaohMonumentWorkerMotionContext monument_motion;
+    PharaohFollowerLive follower;
+    PharaohSledLive sled;
+    PharaohSledPullerLive sled_puller;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -3354,6 +3362,7 @@ static void fishing_spot_action(void *data) /* type 95 */
 static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_sleds(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -3615,6 +3624,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_naval(s, groups);
     bind_misc(s, groups);
     bind_law(s, groups);
+    bind_sleds(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
@@ -6085,6 +6095,77 @@ static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     walker_actions[88] = constable_action;
     walker_actions[89] = magistrate_action;
     walker_actions[91] = festival_priest_action;
+}
+
+/* ---- sled 86 (0x004AB980), sled puller 96 (0x004AF2C0) ---- */
+
+/* 0x005700F4, four rows of three grid offsets, read from the pinned EXE. */
+static const int32_t monument_neighbor_offsets[12] = {
+    458, 2, 456, 454, 456, -2, -458, -2, -456, -454, -456, 2};
+
+/* 0x005DF72C */
+static const char monument_follow_text[] = "follow_figure_closely following off pyramid\r\n";
+
+static void monument_debug(const char *text) /* OutputDebugStringA */
+{
+    pharaoh_windows_diagnostic_log(text);
+}
+
+static int32_t sled_of_puller(void *data, int32_t walker, int32_t *depth) /* 0x004A34F0 */
+{
+    return pharaoh_walker_find_chain_type_55(sim(data)->saved->view.walkers, walker, depth);
+}
+
+static void sled_follow(void *data, int32_t walker, int32_t leader, int32_t steps,
+    int32_t delay) /* 0x004B23C0 */
+{
+    pharaoh_walker_follow_closely_live(&sim(data)->follower, walker, leader, steps, delay);
+}
+
+static void sled_action(void *data)
+{
+    pharaoh_walker_sled_action_live(&sim(data)->sled);
+}
+
+static void sled_puller_action(void *data)
+{
+    pharaoh_walker_sled_puller_action_live(&sim(data)->sled_puller);
+}
+
+static void bind_sleds(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    const int32_t *style = pharaoh_mission_scene_pyramid_style(s->scene); /* 0x005E4EF4 */
+    if (style == NULL) return;
+    s->monument_motion = (PharaohMonumentWorkerMotionContext){.walkers = v->walkers,
+        .buildings = v->buildings, .current_walker_id = s->walker_cycle.current_walker,
+        .tile_chains = &s->tile_chain,
+        .map_origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .view_orientation = (const uint32_t *)(const void *)surface->orientation,
+        .pyramid_style = (const uint32_t *)(const void *)style,
+        .building_id_grid = routing->building_ids, .neighbor_offsets = monument_neighbor_offsets,
+        .pyramid_part_counts = pharaoh_pyramid_part_counts,
+        .mastaba_part_counts = pharaoh_mastaba_part_counts,
+        .pyramid_shapes = (const int32_t *)(const void *)
+            &pharaoh_pyramid_image_initial_data.regular[0][0], /* 0x005E4EF8 */
+        .mastaba_shapes = (const int32_t *)(const void *)
+            &pharaoh_pyramid_image_initial_data.mastaba[0][0]}; /* 0x005E6578 */
+    s->follower = (PharaohFollowerLive){.walkers = v->walkers, .chain = &s->tile_chain,
+        .monument = &s->monument_motion, .map_base = &geometry->grid_start,
+        .terrain = v->terrain, .bridge = v->building_damage_grid, /* 0x00ADC36C */
+        .debug_text = monument_follow_text, .debug = monument_debug};
+    s->sled = (PharaohSledLive){.user_data = s, .sled_of_puller = sled_of_puller,
+        .follow_closely = sled_follow, .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .image_groups = &groups[0][0], .walkers = v->walkers};
+    s->sled_puller = (PharaohSledPullerLive){.user_data = s, .sled_of_puller = sled_of_puller,
+        .follow_closely = sled_follow, .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .pull_image = &groups[160][0],
+        .walk_image = &groups[161][0], .walkers = v->walkers};
+    walker_actions[86] = sled_action;
+    walker_actions[96] = sled_puller_action;
 }
 
 static void invasion_capacity_warning(void *data) /* 0x004CE6E0 of 0x005DA174 */
