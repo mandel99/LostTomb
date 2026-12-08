@@ -145,6 +145,8 @@
 #include "pharaoh/walker/soldier_tick_live.h"
 #include "pharaoh/walker/sound.h"
 #include "pharaoh/military/formation_counts.h"
+#include "pharaoh/military/army_update.h"
+#include "pharaoh/military/enemy_queries.h"
 #include "pharaoh/ui/unit_command_ui.h"
 #include "pharaoh/map/reachability_variants.h"
 #include "pharaoh/map/route_extensions.h"
@@ -263,6 +265,10 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t ranged_target_x, ranged_target_y; /* 0x00D3B4E4/0x00D3B4E0 soldier scratch */
     int32_t ranged_limit;                /* 0x00BCD5EC */
     int32_t weighted_route_count;        /* 0x00EADFD8, weighted route searches */
+    int32_t army_totals[4];              /* copy of 0x00D05630..0x00D0563C for 0x004B8CF0 */
+    int32_t soldier_strength_ticks;      /* 0x00D0562C */
+    int32_t legion_move_offsets[16];     /* 0x00BCA360 */
+    int32_t legion_result_x, legion_result_y; /* 0x00BCB9A8/0x00BCB9A4 */
     uint32_t soldier_distance;           /* nearest unassigned soldier scratch */
     uint32_t walker_sound_enabled;       /* walker sound catalog not loaded yet */
     uint32_t math_bypass;                /* 0x012663C0 */
@@ -368,6 +374,10 @@ struct PharaohWindowsSimulation {
     PharaohSoldierTickContext soldier;
     PharaohEnemySoldierLive enemy_soldier;
     PharaohBedouinLive bedouin;
+    PharaohEnemyQueryContext army_enemy;
+    PharaohLegionNativeContext army_legion;
+    PharaohArmyOperations army_operations;
+    PharaohArmyUpdateContext army;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -2388,10 +2398,16 @@ static void tick_gods(void *data, int32_t flag)
     gods_mood_step(data, flag);
 }
 
+static int army_bind(PharaohWindowsSimulation *s);
+
 static void tick_armies(void *data, int32_t second)
 {
-    (void)second;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_ARMIES;
+    PharaohWindowsSimulation *s = data;
+    if (!army_bind(s)) {
+        s->unbound_callbacks |= MISSING_ARMIES;
+        return;
+    }
+    pharaoh_army_update_all(&s->army, second);
 }
 
 static int32_t tick_group(void *data, int32_t value)
@@ -4260,6 +4276,316 @@ static int walker_create_ready(const PharaohWindowsSimulation *s)
         s->host->game_random_generator.values != NULL &&
         s->host->game_random_generator.pool != NULL &&
         s->host->game_random_generator.pool_index != NULL;
+}
+
+/* ---- the army tick 0x004B7790 ---- */
+
+/* Native 0x005DCB1C: regroup spots [13 layouts][4 orientations][20 formations]. */
+static const int32_t army_regroup_offsets[13 * 80][2] = {
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, 2}, {6, 2}, {-2, 4}, {4, 6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {2, -6}, {2, 6}, {4, -2}, {6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, -2}, {6, -2}, {-4, -6}, {4, -6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {-2, -6}, {-2, 6}, {-6, -4}, {-6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, 2}, {6, 2}, {-2, 4}, {4, 6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {2, -6}, {2, 6}, {4, -2}, {6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, -2}, {6, -2}, {-4, -6}, {4, -6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {-2, -6}, {-2, 6}, {-6, -4}, {-6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, 2}, {6, 2}, {-2, 4}, {4, 6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {2, -6}, {2, 6}, {4, -2}, {6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, -2}, {6, -2}, {-4, -6}, {4, -6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {-2, -6}, {-2, 6}, {-6, -4}, {-6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, 2}, {6, 2}, {-2, 4}, {4, 6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {2, -6}, {2, 6}, {4, -2}, {6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-6, 0}, {6, 0}, {-6, -2}, {6, -2}, {-4, -6}, {4, -6}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -6}, {0, 6}, {-2, -6}, {-2, 6}, {-6, -4}, {-6, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-4, 0}, {4, 0}, {-12, 0}, {12, 0}, {-4, 12}, {4, 12}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -4}, {0, 4}, {0, -12}, {0, 12}, {12, -4}, {12, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-4, 0}, {4, 0}, {-12, 0}, {12, 0}, {-4, -12}, {4, -12}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -4}, {0, 4}, {0, -12}, {0, 12}, {-12, -4}, {-12, 4}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, 8}, {3, 8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {8, -3}, {8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {-3, 0}, {3, 0}, {-8, 0}, {8, 0}, {-3, -8}, {3, -8}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, -3}, {0, 3}, {0, -8}, {0, 8}, {-8, -3}, {-8, 3}, {0, 0}, {0, 0}, {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+};
+/* Native 0x005E4C20..0x005E4DCF: three herd rules by difficulty, then from 0x005E4CB0
+   six rules by variant + difficulty * 2, 48 bytes each. */
+static const uint32_t army_herd_rules[108] = {
+    68, 262144, 7, 0, 4, 8, 5, 0, 0, 0, 0, 9,
+    70, 0, 7, 0, 4, 8, 10, 0, 0, 0, 0, 9,
+    69, 0, 7, 0, 4, 8, 8, 0, 0, 0, 0, 9,
+    84, 262148, 3, 0, 16, 0, 0, 1, 90, 4, 10, 9,
+    102, 0, 6, 0, 16, 30, 2, 0, 30, 6, 0, 9,
+    82, 262148, 1, 0, 32, 0, 0, 1, 50, 2, 0, 9,
+    103, 0, 4, 1, 12, 18, 10, 0, 18, 14, 0, 9,
+    83, 33554432, 7, 1, 8, 16, 10, 0, 16, 10, 0, 9,
+    104, 0, 2, 0, 20, 20, 7, 0, 20, 6, 0, 9,
+};
+/* Native 0x005DEB9C: four 100-entry attack priority lists, then the fallback 0x005DEEBC. */
+static const int16_t army_attack_targets[500] = {
+    71, 72, 70, 191, 193, 190, 102, 103, 100, 101, 105, 194, 224, 104, 196, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    85, 84, 87, 86, 184, 187, 188, 189, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    187, 188, 189, 79, 78, 77, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16,
+    15, 14, 13, 12, 11, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    94, 185, 186, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    187, 188, 189, 79, 78, 77, 29, 28, 27, 26, 25, 85, 84, 32, 33, 98, 65, 66, 67, 68,
+    69, 87, 86, 184, 30, 31, 47, 46, 53, 51, 24, 23, 22, 21, 20, 206, 114, 177, 178, 179,
+    231, 113, 112, 111, 110, 71, 72, 70, 74, 75, 76, 60, 61, 62, 63, 64, 34, 36, 37, 35,
+    94, 185, 186, 19, 18, 17, 16, 15, 49, 106, 107, 216, 161, 217, 162, 109, 108, 90, 102, 103,
+    104, 101, 100, 194, 105, 224, 55, 81, 180, 92, 14, 13, 12, 11, 10, 0, 0, 0, 0, 0,
+};
+
+static void invasion_post_message(void *data, int32_t message, int32_t a, int32_t b,
+    int32_t parameters, int32_t force);
+
+static uint8_t *army_player(PharaohWindowsSimulation *s)
+{
+    return (uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+}
+
+static void army_build_routing(void *data, int32_t x, int32_t y, int32_t a, int32_t b)
+{
+    (void)reach_citizen(data, x, y, a, b); /* 0x0051B040 */
+}
+
+static void army_route_land(void *data, int32_t x, int32_t y, int32_t a, int32_t b,
+    int32_t flags, int32_t max_tiles) /* 0x0051A420 */
+{
+    (void)pharaoh_map_routing_weighted_distances(&sim(data)->land_routing, x, y, a, b, flags,
+        max_tiles);
+}
+
+static void army_figures(void *data) /* 0x004B7C80 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_formation_calculate_figures(&s->soldier_formations);
+    for (int32_t i = 0; i < 4; ++i) s->g.army_totals[i] = (int32_t)*s->soldier_formations.totals[i];
+}
+
+static void army_strength(void *data) { pharaoh_update_soldier_strength(&sim(data)->army_enemy); }
+static int32_t army_max_strength(void *data, int32_t x, int32_t y, int32_t radius)
+{
+    return pharaoh_get_maximum_soldier_strength(&sim(data)->army_enemy, x, y, radius);
+}
+static uint8_t army_target_building(void *data, int32_t id)
+{
+    return pharaoh_set_enemy_target_building(&sim(data)->army_enemy, id);
+}
+static void army_reset_walkers(void *data, int32_t id)
+{
+    pharaoh_reset_enemy_walkers(&sim(data)->army_enemy, id);
+}
+static void army_flee(void *data) { pharaoh_set_enemies_fleeing(&sim(data)->army_enemy); }
+static void army_destination(void *data, int32_t id)
+{
+    pharaoh_formation_set_enemy_destination(&sim(data)->army_legion, id);
+}
+static int32_t army_move_to(void *data, int32_t id, int32_t x, int32_t y)
+{
+    return pharaoh_formation_enemy_move_to(&sim(data)->army_legion, id, x, y);
+}
+static void army_legion_totals(void *data) /* 0x004B77D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_formation_calculate_legion_totals(
+        (PharaohFormationTotalsRecord *)(void *)s->army.formations, s->saved->view.walkers,
+        native(s, PHARAOH_SCENE_NATIVE_LEGION_COUNT, 4),
+        native(s, PHARAOH_SCENE_NATIVE_LAST_LEGION_ID, 4),
+        (int32_t *)(void *)(army_player(s) + 0x4698u)); /* 0x00EA5F08 */
+}
+static void army_directions(void *data) /* 0x004B8130 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_formation_update_directions((PharaohFormationTotalsRecord *)(void *)s->army.formations,
+        s->saved->view.walkers);
+}
+static void army_damage(void *data) /* 0x004B7920 */
+{
+    pharaoh_legion_decrease_walker_damage(sim(data)->saved->view.walkers);
+}
+static void army_morale(void *data) /* 0x004B79F0 */
+{
+    pharaoh_formation_update_monthly_morale_deployed(sim(data)->army_legion.formations);
+}
+static void army_max_walkers(void *data) /* 0x004B8080, records 1..49 */
+{
+    pharaoh_legions_set_max_walkers(sim(data)->army_legion.formations + 1);
+}
+static void army_legion_update(void *data) /* 0x004B8B20, records 1..6 */
+{
+    PharaohWindowsSimulation *s = data;
+    const uint8_t *player = army_player(s);
+    pharaoh_formation_legion_update(s->army_legion.formations + 1, s->saved->view.walkers,
+        s->army.slot_walkers, *(const int32_t *)(const void *)(player + 0x4634u), /* 0x00EA5EA4 */
+        *(const int32_t *)(const void *)(player + 0x442cu), /* 0x00EA5C9C */
+        *(const int32_t *)(const void *)(player + 0x4728u), /* 0x00EA5F98 */
+        (int32_t)*s->soldier_formations.totals[3]); /* 0x00D0563C */
+}
+
+static int army_bind(PharaohWindowsSimulation *s)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohRoutingSearchState *search = pharaoh_mission_scene_route_search(s->scene);
+    void *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    int16_t *slots = native(s, PHARAOH_SCENE_NATIVE_SLOT_WALKERS, 2);
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4);
+    const int16_t *variant = native(s, PHARAOH_SCENE_NATIVE_PREDATOR_KIND, 2);
+    uint8_t *strength = pharaoh_mission_scene_soldier_strength(s->scene);
+    const uint32_t *current = (const uint32_t *)(const void *)s->tick.current_player;
+    uint8_t *players = (uint8_t *)(void *)v->players;
+
+    if (formations == NULL || slots == NULL || manager == NULL || variant == NULL ||
+        strength == NULL || search == NULL || s->soldier_formations.formations == NULL ||
+        s->soldier_formations.totals[0] == NULL || s->soldier_formations.totals[1] == NULL ||
+        s->soldier_formations.totals[2] == NULL || s->soldier_formations.totals[3] == NULL ||
+        s->land_routing.search_count == NULL || !walker_create_ready(s)) return 0;
+    s->army_enemy = (PharaohEnemyQueryContext){.walkers = v->walkers,
+        .formations = (PharaohEnemyFormation *)formations,
+        .buildings = (const PharaohEnemyTargetBuilding *)(const void *)v->buildings,
+        .soldier_strength = strength, .walker_grid = v->walker_ids,
+        .routing_distance = search->distance, .map_width = &s->g.map_width,
+        .map_height = &s->g.map_height, .grid_origin = &geometry->grid_start,
+        .map_result_x = &s->g.ranged_target_x, .map_result_y = &s->g.ranged_target_y,
+        .target_distance_x = &s->g.distance_x, .target_distance_y = &s->g.distance_y,
+        .current_player = current,
+        .enemies_to_leave = (int32_t *)(void *)(players + 0x45d0u), /* 0x00EA5E40 */
+        .message_use_popup = (int32_t *)(void *)&s->g.event_popup,
+        .attack_priority = army_attack_targets, .attack_fallback = army_attack_targets + 400,
+        .crt_random = s->random, .post_message = invasion_post_message,
+        .build_enemy_routing = army_build_routing, .user_data = s};
+    s->army_legion = (PharaohLegionNativeContext){.buildings = v->buildings,
+        .formations = (PharaohNativeLegionRecord *)formations, .walkers = v->walkers,
+        .routing_distance = search->distance, .terrain = v->terrain,
+        .walker_grid = v->walker_ids, .map_width = &s->g.map_width,
+        .map_height = &s->g.map_height, .grid_origin = &geometry->grid_start,
+        .layouts = (const PharaohFormationLayoutSpot *)(const void *)soldier_layouts,
+        .move_offsets = s->g.legion_move_offsets, .result_x = &s->g.legion_result_x,
+        .result_y = &s->g.legion_result_y, .target_distance_x = &s->g.distance_x,
+        .target_distance_y = &s->g.distance_y, .current_player = current,
+        .player_meeting_x = (const int32_t *)(const void *)(players + 0x45a0u), /* 0x00EA5E10 */
+        .player_meeting_y = (const int32_t *)(const void *)(players + 0x45a4u), /* 0x00EA5E14 */
+        .calculate_figures = army_figures, .build_routing = army_build_routing,
+        .route_land = army_route_land, .user_data = s};
+    s->army_operations = (PharaohArmyOperations){army_strength, army_max_strength,
+        army_target_building, army_reset_walkers, army_flee, army_destination, army_move_to,
+        army_legion_totals, army_figures, army_directions, army_damage, army_morale,
+        army_max_walkers, army_legion_update};
+    s->army = (PharaohArmyUpdateContext){.formations = (PharaohArmyFormation *)formations,
+        .walkers = v->walkers, .slot_walkers = slots,
+        .events = (PharaohScenarioEvent *)(void *)(manager + 4),
+        .event_count = (const int32_t *)(const void *)manager,
+        .invasion_search_flag = &s->g.invasion_search_flag,
+        .current_event_index = &s->g.current_event_index,
+        .players = (const PharaohArmyPlayer *)(const void *)v->players, .current_player = current,
+        .formation_totals = s->g.army_totals, .soldier_strength_ticks = &s->g.soldier_strength_ticks,
+        .map_result_x = &s->g.ranged_target_x, .map_result_y = &s->g.ranged_target_y,
+        .move_result_x = &s->g.legion_result_x, .move_result_y = &s->g.legion_result_y,
+        .regroup_offsets = army_regroup_offsets, .routing = &s->land_routing,
+        .difficulty = metadata(s, 0x00784cb0u), .herd_variant = variant,
+        .herd_rules = (const PharaohArmyHerdRule *)(const void *)army_herd_rules,
+        .variant_rules = (const PharaohArmyHerdRule *)(const void *)(army_herd_rules + 36),
+        .spawn_offsets = animal_spots,
+        .spawn_offsets_alt = (const int32_t (*)[2])(const void *)herd_short_offsets,
+        .buildings = v->buildings, .terrain = v->terrain, .building_grid = v->building_ids,
+        .grid_origin = &geometry->grid_start, .terrain_kind = &s->animal_terrain,
+        .random = &s->host->game_random_generator, .crt_random = s->random,
+        .walker_create = &s->walker_create, .operations = &s->army_operations, .user_data = s};
+    return 1;
 }
 
 static int32_t herd_allocate(void *data, int32_t type, int32_t mode,
