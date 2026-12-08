@@ -894,6 +894,7 @@ add_library(pharaoh_game STATIC
     game/walker/migrant_actions_live.c
     game/walker/service_actions_live.c
     game/walker/herd_actions_live.c
+    game/walker/predator_live.c
     game/walker/walker_more_actions.c
     game/walker/warship_patrol_live.c
     game/walker/water_destination_live.c

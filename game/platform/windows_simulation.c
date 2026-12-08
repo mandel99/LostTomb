@@ -172,6 +172,9 @@
 #include "pharaoh/walker/warehouseman_live.h"
 #include "pharaoh/walker/trader_live.h"
 #include "pharaoh/walker/market_buyer_live.h"
+#include "pharaoh/walker/predator_live.h"
+#include "pharaoh/walker/hunter_target_live.h"
+#include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/commerce/buyer_next_stop.h"
 #include "pharaoh/commerce/buyer_load.h"
 #include "pharaoh/commerce/bazaar_sources.h"
@@ -604,6 +607,7 @@ struct PharaohWindowsSimulation {
     PharaohSpearLive spear;
     PharaohArrowLive arrow;                       /* types 59 and 61 */
     PharaohBirdLive bird;                         /* type 68 */
+    PharaohPredatorLive predator;                 /* types 82-84 */
     PharaohLocustLive locust;                     /* type 107 */
     PharaohFiremanLive fireman;                   /* type 10 */
     PharaohWalkerFireDispatchContext fire_dispatch;
@@ -3230,6 +3234,9 @@ static void bird_action(void *data)
     pharaoh_walker_bird_action_live(&((PharaohWindowsSimulation *)data)->bird);
 }
 
+static void bind_predators(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const uint8_t *formations, const PharaohMapSurfaceContext *surface);
+
 static void locust_action(void *data)
 {
     pharaoh_walker_locust_action_live(&((PharaohWindowsSimulation *)data)->locust);
@@ -4238,6 +4245,7 @@ static void bind_services(PharaohWindowsSimulation *s)
             if (s->locust.locust_countdown != NULL) walker_actions[107] = locust_action;
             walker_actions[69] = ostrich_action;
             walker_actions[70] = antelope_action;
+            bind_predators(s, groups, formations, surface);
         }
     }
     bind_soldiers(s, groups);
@@ -5767,6 +5775,97 @@ static void animal_search_target(void *data, int32_t walker) /* 0x004EC990 */
     animal_owner = s;
     pharaoh_walker_search_target(&c, walker);
     animal_owner = previous;
+}
+
+/* ---- predators: crocodile 82, hyena 83, hippo 84 ---- */
+
+static void predator_apply_action(int32_t walker, int32_t action) /* 0x004ECA70 */
+{
+    PharaohWindowsSimulation *const s = animal_owner;
+    const PharaohRandomDestinationContext c = {.walkers = s->saved->view.walkers,
+        .random = s->host->game_random_generator, .terrain = s->saved->view.terrain,
+        .search = &s->animal_search};
+    (void)pharaoh_walker_random_destination_live(&c, walker, (uint32_t)action);
+}
+
+static const int32_t predator_rest_actions[2] = {19, 18}; /* 0x005E4EE0 */
+
+static void predator_choose(void *data, int32_t walker) /* 0x004ECD40 */
+{
+    PharaohWindowsSimulation *const s = data;
+    PharaohWindowsSimulation *const previous = animal_owner;
+    const PharaohWalkerRandomActionLive c = {.walkers = s->saved->view.walkers,
+        .random = &s->host->game_random_generator, .actions = predator_rest_actions,
+        .apply = predator_apply_action};
+    animal_owner = s;
+    pharaoh_walker_choose_random_action(&c, walker);
+    animal_owner = previous;
+}
+
+static void predator_hunt(void *data, int32_t walker) /* 0x004EAEC0 */
+{
+    PharaohWindowsSimulation *const s = data;
+    PharaohWindowsSimulation *const previous = animal_owner;
+    PharaohHunterTargetContext c = {.walkers = s->saved->view.walkers,
+        .difficulty = cell(s, 0x00784b94u, 2), .mode = cell(s, 0x00784cb0u, 4),
+        .rules = (const PharaohHunterRule *)(const void *)(predator_terrain + 7), /* 0x005E4CD0 */
+        .random = s->random, .search = &s->animal_search, .callback = animal_target_predicate,
+        .user = s, .time_ms = herd_milliseconds};
+    if (c.difficulty == NULL || c.mode == NULL || s->animal_search.tile_flags == NULL) {
+        s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return;
+    }
+    animal_owner = s;
+    (void)pharaoh_walker_hunter_target_live(&c, walker);
+    animal_owner = previous;
+}
+
+static void predator_fallback(void *data, int32_t walker) /* 0x004EC7C0 */
+{
+    PharaohWindowsSimulation *const previous = animal_owner;
+    animal_owner = data;
+    animal_fallback(walker);
+    animal_owner = previous;
+}
+
+static void crocodile_action(void *data)
+{
+    pharaoh_walker_crocodile_action_live(&((PharaohWindowsSimulation *)data)->predator);
+}
+
+static void hyena_action(void *data)
+{
+    pharaoh_walker_hyena_action_live(&((PharaohWindowsSimulation *)data)->predator);
+}
+
+static void hippo_action(void *data)
+{
+    pharaoh_walker_hippo_action_live(&((PharaohWindowsSimulation *)data)->predator);
+}
+
+static void bind_predators(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const uint8_t *formations, const PharaohMapSurfaceContext *surface)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    s->predator = (PharaohPredatorLive){.user_data = s, .sound = soldier_sound,
+        .melee = walker_melee, .corpse_tick = gatherer_wait, .move = gatherer_move,
+        .detach_slot = walker_detach_slot, .choose_action = predator_choose,
+        .hunt = predator_hunt, .die_sound = herd_die_sound, .find_spot = bird_spot,
+        .fallback = predator_fallback, .search_target = animal_search_target,
+        .random = s->host->game_random_generator,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players, .terrain = v->terrain,
+        .formations = formations, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .image_groups = groups,
+        .spot_offsets = (const int32_t (*)[2])(const void *)herd_short_offsets, /* 0x005CD978 */
+        .far_offsets = animal_spots, /* 0x005CDB78 */ .side_show = pharaoh_windows_cheats_side_show(),
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .walkers = v->walkers};
+    walker_actions[82] = crocodile_action;
+    walker_actions[83] = hyena_action;
+    walker_actions[84] = hippo_action;
 }
 
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *s,

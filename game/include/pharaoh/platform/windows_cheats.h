@@ -24,6 +24,8 @@ typedef struct PharaohWindowsCheatCells {
    cheat records without the allowed flag. Off by default. */
 int32_t pharaoh_windows_cheats_debug_requested(const char *command_line);
 void pharaoh_windows_cheats_set_debug(int32_t enabled);
+/* The Side Show cheat byte 0x007027E1, read by the hippo walker action. */
+const uint8_t *pharaoh_windows_cheats_side_show(void);
 
 /* Window procedure 0x00414CD0 parts: the Ctrl cell 0x00E92E20 (key 0x11
    down/up), the hotkey 0x0041D110 before the message switch (Ctrl+Alt+C in

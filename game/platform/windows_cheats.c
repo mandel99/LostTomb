@@ -216,6 +216,11 @@ int32_t pharaoh_windows_cheats_debug_requested(const char *command_line)
     return 0;
 }
 
+const uint8_t *pharaoh_windows_cheats_side_show(void)
+{
+    return &cheats.side_show;
+}
+
 void pharaoh_windows_cheats_set_debug(int32_t enabled)
 {
     cheats.cheats_disabled = enabled != 0 ? 0u : 1u;
