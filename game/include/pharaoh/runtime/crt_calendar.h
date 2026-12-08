@@ -47,17 +47,17 @@ typedef struct PharaohCrtTimeZoneInformation {
 } PharaohCrtTimeZoneInformation;
 
 typedef struct PharaohCrtCalendarState {
-    const int32_t *common_month_prefix;
-    const int32_t *leap_month_prefix;
-    const int32_t *common_month_end;
-    const int32_t *leap_month_end;
-    int32_t daylight_seconds;
-    int32_t daylight_enabled;
-    int32_t timezone_from_os;
-    const PharaohCrtSystemTimeRule *daylight_rule;
-    const PharaohCrtSystemTimeRule *standard_rule;
-    PharaohCrtDstTransition *dst_start;
-    PharaohCrtDstTransition *dst_end;
+    const int32_t *common_month_prefix; /* 0x00605360 */
+    const int32_t *leap_month_prefix; /* 0x0060532C */
+    const int32_t *common_month_end; /* 0x00605364 */
+    const int32_t *leap_month_end; /* 0x00605330 */
+    int32_t daylight_seconds; /* 0x00604E80 */
+    int32_t daylight_enabled; /* 0x00604E7C */
+    int32_t timezone_from_os; /* 0x012664B0 */
+    const PharaohCrtSystemTimeRule *daylight_rule; /* 0x01266550 */
+    const PharaohCrtSystemTimeRule *standard_rule; /* 0x012664FC */
+    PharaohCrtDstTransition *dst_start; /* 0x00604F10 */
+    PharaohCrtDstTransition *dst_end; /* 0x00604F20 */
 } PharaohCrtCalendarState;
 
 typedef void (*PharaohCrtTimezoneInitializer)(void *user_data);
