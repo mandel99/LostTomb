@@ -66,7 +66,7 @@ void pharaoh_main_menu_draw_foreground(const PharaohMenuRenderer *r,
     /* Preserve the native short-circuit order, including the playing query. */
     if (s->digital_sound_ok && !sound->is_playing(sound->context, 0) &&
         s->music_enabled)
-        sound->play(sound->context, "audio\\music\\setup.mp3", 0, 0);
+        sound->play(sound->context, pharaoh_logo_window_music_path, 0, 0);
     font = s->font;
     for (i = 0; i < PHARAOH_MENU_BUTTON_COUNT; ++i) {
         int32_t selected, text;
