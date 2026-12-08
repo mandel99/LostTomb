@@ -151,8 +151,8 @@ typedef struct PharaohArmyUpdateContext {
     int16_t *slot_walkers;                    /* 0x004B3250 slot links */
     PharaohScenarioEvent *events;             /* 0x00785D74 */
     const int32_t *event_count;               /* 0x00785D70 */
-    uint8_t *invasion_search_flag;
-    int32_t *current_event_index;
+    uint8_t *invasion_search_flag;  /* 0x0078A634 */
+    int32_t *current_event_index;   /* 0x005D9A40 */
     const PharaohArmyPlayer *players;         /* 0x00EA1870 */
     const uint32_t *current_player;           /* 0x00EAAC28 */
     const int32_t *formation_totals;          /* 0x00D05630..0x00D0563C */

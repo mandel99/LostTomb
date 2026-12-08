@@ -231,21 +231,28 @@ static uint32_t seed_1(const PharaohArmyUpdateContext *c)
 }
 
 /* Sixteen-tile search from a random start; true with the matching index. */
-static bool find_spawn_tile(const PharaohArmyUpdateContext *c,
+/* Returns 1 for a free spawn tile, 0 when all 16 tiles were tried and the
+ * last one passes the re-check, -1 when the native leaves the update. The
+ * native re-queries the terrain kind of the chosen (or last) tile. */
+static int32_t find_spawn_tile(const PharaohArmyUpdateContext *c,
     const PharaohArmyFormation *f, int8_t mode, uint32_t *index)
 {
     uint32_t i = seed_1(c) & 0xfu;
-    for (int32_t n = 0; n < 16; ++n) {
-        const int32_t tile = f->home_x + *c->grid_origin + c->spawn_offsets[i][0] +
+    int32_t n, tile = 0;
+    for (n = 0; n < 16; ++n) {
+        tile = f->home_x + *c->grid_origin + c->spawn_offsets[i][0] +
             (c->spawn_offsets[i][1] + f->home_y) * ROW;
         if ((uint8_t)pharaoh_editor_terrain_kind_result(c->terrain_kind,
-                c->terrain[tile], mode) != 0 && c->building_grid[tile] == 0) {
-            *index = i;
-            return true;
-        }
+                c->terrain[tile], mode) != 0 && c->building_grid[tile] == 0)
+            break;
         if (++i > 0xf) i = 0;
     }
-    return false;
+    if (n == 16 && c->building_grid[tile] != 0) return -1;
+    if ((uint8_t)pharaoh_editor_terrain_kind_result(c->terrain_kind,
+            c->terrain[tile], mode) == 0) return -1;
+    if (n == 16) return 0;
+    *index = i;
+    return 1;
 }
 
 static void spawn_animal(const PharaohArmyUpdateContext *c, const PharaohArmyFormation *f,
@@ -296,7 +303,7 @@ static void update_variant_herd(const PharaohArmyUpdateContext *c, PharaohArmyFo
         if (rule->spawn_delay >= (int32_t)++f->herd_spawn_ticks) return;
         f->herd_spawn_ticks = 0;
         pharaoh_random_generator_advance(c->random);
-        if (!find_spawn_tile(c, f, 0, &i)) return;
+        if (find_spawn_tile(c, f, 0, &i) != 1) return;
         pharaoh_random_generator_advance(c->random);
         spawn_animal(c, f, id, c->spawn_offsets_alt[i][0] + f->home_x,
             c->spawn_offsets_alt[i][1] + f->home_y, (int8_t)(seed_1(c) & 7u));
@@ -323,8 +330,9 @@ static void update_herd(const PharaohArmyUpdateContext *c, PharaohArmyFormation 
 
     f->walker_type = (int16_t)rule->walker_type;
     f->maximum_walkers = (uint8_t)rule->maximum_walkers;
-    /* The native result-less counts of action 0x10 and of active animals
-     * (0x004EAA60 / 0x004EAA10) are pure and omitted. */
+    /* The native discards these two counts (0x004EAA60 / 0x004EAA10). */
+    (void)pharaoh_herd_animals_count_action_for_building(c->walkers, id, 0x10);
+    (void)pharaoh_herd_animals_count_active_for_building(c->walkers, id);
     f->herd_action = pharaoh_herd_animals_count_action_for_building(c->walkers, id,
         HERD_ACTION_HUNTED) != 0 ? HERD_ACTION_HUNTED : 0;
     if (f->member_count < f->maximum_walkers) {
@@ -333,9 +341,11 @@ static void update_herd(const PharaohArmyUpdateContext *c, PharaohArmyFormation 
             uint32_t i;
             f->herd_spawn_ticks = 0;
             pharaoh_random_generator_advance(c->random);
-            if (!find_spawn_tile(c, f, 1, &i)) return;
-            spawn_animal(c, f, id, c->spawn_offsets[i][0] + f->home_x,
-                c->spawn_offsets[i][1] + f->home_y, 0);
+            const int32_t found = find_spawn_tile(c, f, 1, &i);
+            if (found < 0) return;
+            if (found > 0)
+                spawn_animal(c, f, id, c->spawn_offsets[i][0] + f->home_x,
+                    c->spawn_offsets[i][1] + f->home_y, 0);
         }
     }
     f->herd_move_ticks = (int16_t)(f->herd_move_ticks + 1);
