@@ -57,6 +57,12 @@ void pharaoh_editor_numeric_show(PharaohEditorNumericDialog *dialog,
 void pharaoh_editor_numeric_show_int16(PharaohEditorNumericDialog *dialog,
     int32_t x, int32_t y, int16_t *target,
     PharaohEditorNumericCompletion completion, void *completion_data);
+void pharaoh_editor_numeric_show_int32(PharaohEditorNumericDialog *dialog,
+    int32_t x, int32_t y, int32_t *target,
+    PharaohEditorNumericCompletion completion, void *completion_data); /* 0x00403800 */
+void pharaoh_editor_numeric_show_int8(PharaohEditorNumericDialog *dialog,
+    int32_t x, int32_t y, uint8_t *target,
+    PharaohEditorNumericCompletion completion, void *completion_data); /* 0x004038E0 */
 void pharaoh_editor_numeric_confirm(PharaohEditorNumericDialog *dialog);
 void pharaoh_editor_numeric_cancel(PharaohEditorNumericDialog *dialog);
 

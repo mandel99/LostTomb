@@ -147,6 +147,31 @@
    "address": "0x004B3340",
    "name": "pharaoh_walker_peek_route_direction_live",
    "facts": "routed walkers read 0x00C8AD38[slot*500+progress], 8 at route end; unrouted walkers return 8 when the general direction is 8, else 10"
+  },
+  {
+   "address": "0x004EAE20",
+   "name": "pharaoh_walker_tile_target_live",
+   "facts": "ring-search predicate: walks the tile chain 0x00B350DC/+0x08 and returns the first walker that is not the searcher, state != 0, action != 4, stats DWORD at 0x007090CC+type*56 != 0, type differs from the searcher's and 0x004EADA0(type) is false; 0 when none"
+  },
+  {
+   "address": "0x00403800",
+   "name": "pharaoh_editor_numeric_show_int32",
+   "facts": "numeric input for an int32 target (0x0060595C), width 4, mode 0, other targets cleared, completion 0x00605A4C, return window = current, current window 14"
+  },
+  {
+   "address": "0x004038E0",
+   "name": "pharaoh_editor_numeric_show_int8",
+   "facts": "as 0x00403800 for a byte target (0x00605964), width 1"
+  },
+  {
+   "address": "0x004F6670",
+   "name": "pharaoh_dynamic_queue_construct_empty",
+   "facts": "thiscall: head +4 = 1, tail/count/capacity/items 0, first byte 0; returns the receiver"
+  },
+  {
+   "address": "0x0056B240",
+   "name": "pharaoh_crt_compare_case_insensitive_n",
+   "facts": "CRT _strnicmp: compares exactly count bytes without stopping at NUL; ASCII A-Z folding without a locale (0x0126648C), otherwise 0x00566682 on registers that keep the previous upper bits"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

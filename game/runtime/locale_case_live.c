@@ -103,3 +103,33 @@ int32_t pharaoh_crt_compare_case_insensitive(const PharaohCrtLocaleCaseContext *
     }
     return (int32_t)eax;
 }
+
+/* 0x0056B240: compares exactly count bytes; unlike 0x00562370 it does not stop at
+   a terminator. The locale loop keeps the upper bits of the previous results. */
+int32_t pharaoh_crt_compare_case_insensitive_n(const PharaohCrtLocaleCaseContext *c,
+                                               const uint8_t *left, const uint8_t *right, uint32_t count)
+{
+    if (count == 0) return 0;
+    if (*c->locale == 0) {
+        do {
+            uint8_t a = *left++, b = *right++;
+            if (a != b) {
+                a = ascii_lower(a);
+                b = ascii_lower(b);
+                if (a != b) return a < b ? -1 : 1;
+            }
+        } while (--count != 0);
+        return 0;
+    }
+    uint32_t eax = 0, ebx = 0;
+    do {
+        eax = (eax & 0xffffff00u) | *left++;
+        ebx = (ebx & 0xffffff00u) | *right++;
+        if ((uint8_t)eax != (uint8_t)ebx) {
+            ebx = pharaoh_crt_character_lower(c, (int32_t)ebx);
+            eax = pharaoh_crt_character_lower(c, (int32_t)eax);
+            if ((uint8_t)eax != (uint8_t)ebx) return (uint8_t)eax < (uint8_t)ebx ? -1 : 1;
+        }
+    } while (--count != 0);
+    return 0;
+}

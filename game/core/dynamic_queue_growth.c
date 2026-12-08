@@ -11,6 +11,13 @@ static void clear_header(PharaohDynamicQueueHeader *q)
     q->head = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x004F6670 (thiscall): an empty queue. */
+PharaohDynamicQueueHeader *pharaoh_dynamic_queue_construct_empty(PharaohDynamicQueueHeader *q)
+{
+    clear_header(q);
+    return q;
+}
+
 PharaohDynamicQueueHeader *pharaoh_dynamic_queue_construct(PharaohDynamicQueueHeader *q,
     int32_t capacity, const PharaohHistoryMemory *memory)
 {

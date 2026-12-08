@@ -67,6 +67,38 @@ void pharaoh_editor_numeric_show_int16(PharaohEditorNumericDialog *dialog,
     enter_numeric_window(dialog, previous_window, completion, completion_data);
 }
 
+/* Complete C translation of Pharaoh.exe 0x00403800. */
+void pharaoh_editor_numeric_show_int32(PharaohEditorNumericDialog *dialog,
+    int32_t x, int32_t y, int32_t *target,
+    PharaohEditorNumericCompletion completion, void *completion_data)
+{
+    const uint8_t previous_window = dialog->current_window;
+    dialog->target32 = target;
+    dialog->x = x;
+    dialog->y = y;
+    dialog->width = PHARAOH_EDITOR_NUMERIC_INT32;
+    dialog->mode = PHARAOH_EDITOR_NUMERIC_PLAIN;
+    dialog->target8 = 0;
+    dialog->target16 = 0;
+    enter_numeric_window(dialog, previous_window, completion, completion_data);
+}
+
+/* Complete C translation of Pharaoh.exe 0x004038E0. */
+void pharaoh_editor_numeric_show_int8(PharaohEditorNumericDialog *dialog,
+    int32_t x, int32_t y, uint8_t *target,
+    PharaohEditorNumericCompletion completion, void *completion_data)
+{
+    const uint8_t previous_window = dialog->current_window;
+    dialog->target8 = target;
+    dialog->x = x;
+    dialog->y = y;
+    dialog->width = PHARAOH_EDITOR_NUMERIC_INT8;
+    dialog->mode = PHARAOH_EDITOR_NUMERIC_PLAIN;
+    dialog->target16 = 0;
+    dialog->target32 = 0;
+    enter_numeric_window(dialog, previous_window, completion, completion_data);
+}
+
 void pharaoh_editor_numeric_confirm(PharaohEditorNumericDialog *dialog)
 {
     int32_t sign = 1;

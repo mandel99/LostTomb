@@ -4,6 +4,7 @@
 #include "pharaoh/core/ring_queue.h"
 #include "pharaoh/scenario/saved_history.h"
 
+PharaohDynamicQueueHeader *pharaoh_dynamic_queue_construct_empty(PharaohDynamicQueueHeader *q); /* 0x004F6670 */
 /* Native 0x004F6690: clear the header, set head 1 and reserve capacity. */
 PharaohDynamicQueueHeader *pharaoh_dynamic_queue_construct(PharaohDynamicQueueHeader *q,
     int32_t capacity, const PharaohHistoryMemory *memory);

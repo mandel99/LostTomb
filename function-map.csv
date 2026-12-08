@@ -70,7 +70,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004035F0,pharaoh_editor_numeric_confirm,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,the C PharaohEditorNumericDialog gathers the dialog globals (0x0060595C..0x0060597C) and callbacks into one struct whose layout is not the native one - not bindable yet
 0x00403770,pharaoh_editor_numeric_cancel,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
 0x00403790,pharaoh_editor_numeric_show,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
+0x00403800,pharaoh_editor_numeric_show_int32,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,,equal,200/200,2026-12-08,
 0x00403870,pharaoh_editor_numeric_show_int16,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,30/30,2026-12-08,
+0x004038E0,pharaoh_editor_numeric_show_int8,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,,equal,200/200,2026-12-08,
 0x00403C00,pharaoh_editor_select_list_open,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,translated,,equal,60/60,2026-12-08,
 0x00403D70,pharaoh_city_sidebar_build_click,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 57
 0x00403E00,pharaoh_city_build_menu_handle_input,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 55
@@ -2385,6 +2387,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004EAB10,pharaoh_animal_find_candidate,game/walker/animal_choices.c,game/include/pharaoh/walker/animal_choices.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,55/55 (5 both fault),2026-12-06,
 0x004EABF0,pharaoh_map_animal_neighbor_live,game/map/animal_neighbor_live.c,game/include/pharaoh/map/animal_neighbor_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,24/24 (6 both fault),2026-12-08,scratch-unbound 1
 0x004EADA0,WalkerTypeIsBoat,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
+0x004EAE20,pharaoh_walker_tile_target_live,game/walker/tile_target_live.c,game/include/pharaoh/walker/tile_target_live.h,complete-C,,equal,200/200,2026-12-08,
 0x004EAEC0,pharaoh_walker_hunter_target_live,game/walker/hunter_target_live.c,game/include/pharaoh/walker/hunter_target_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004EB000,pharaoh_walker_herd_action_live,game/walker/target_herd_live.c,game/include/pharaoh/walker/target_herd_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004EB4C0,pharaoh_map_find_reachable_animal_tile,game/map/animal_routing.c,game/include/pharaoh/map/animal_routing.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,48/48 (12 both fault),2026-12-06,
@@ -2509,6 +2512,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004F6620,pharaoh_ring_queue_pop,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,40/40 (20 both fault),2026-12-06,
 0x004F6630,pharaoh_ring_queue_size,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-06,
 0x004F6650,pharaoh_ring_queue_is_full,game/core/ring_queue.c,game/include/pharaoh/core/ring_queue.h,translated,,equal,60/60,2026-12-06,
+0x004F6670,pharaoh_dynamic_queue_construct_empty,game/core/dynamic_queue_growth.c,game/include/pharaoh/core/dynamic_queue_growth.h,complete-C,,equal,200/200,2026-12-08,
 0x004F6690,pharaoh_dynamic_queue_construct,game/core/dynamic_queue_growth.c,game/include/pharaoh/core/dynamic_queue_growth.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004F66C0,pharaoh_dynamic_queue_construct_copy,game/core/dynamic_queue_growth.c,game/include/pharaoh/core/dynamic_queue_growth.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004F66F0,pharaoh_dynamic_queue_destroy,game/core/dynamic_queue_growth.c,game/include/pharaoh/core/dynamic_queue_growth.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -3437,6 +3441,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0056B104,pharaoh_crt_multibyte_find_character,game/runtime/crt_multibyte.c,game/include/pharaoh/runtime/crt_multibyte.h,translated,,equal,30/30,2026-12-07,scratch-unbound 5
 0x0056B1B6,pharaoh_crt_file_length,game/runtime/crt_file_length.c,game/include/pharaoh/runtime/crt_file_length.h,translated,,equal,11/11 (19 both fault),2026-12-08,
 0x0056B22E,pharaoh_crt_stream_descriptor,game/runtime/crt_lowio.c,game/include/pharaoh/runtime/crt_lowio.h,translated,,equal,60/60,2026-12-06,
+0x0056B240,pharaoh_crt_compare_case_insensitive_n,game/runtime/locale_case_live.c,game/include/pharaoh/runtime/locale_case_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0056B2DD,pharaoh_set_current_directory,game/runtime/current_directory.c,game/include/pharaoh/runtime/current_directory.h,translated,,equal,40/40,2026-12-07,
 0x0056B670,pharaoh_crt_unwind_noop_0056b670,game/runtime/crt_unwind_state.c,game/include/pharaoh/runtime/crt_unwind_state.h,translated,,DIFF,0/40,2026-12-07,fault native=Invalid memory read at 0x0056B670 addr 0xFFFFFFF0 c=None
 0x0056B7F0,pharaoh_crt_unwind_noop_0056b7f0,game/runtime/crt_unwind_state.c,game/include/pharaoh/runtime/crt_unwind_state.h,translated,,equal,60/60,2026-12-06,

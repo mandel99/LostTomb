@@ -12,4 +12,5 @@ uint32_t pharaoh_crt_classify_character(const PharaohCrtLocaleCaseContext *, int
 uint32_t pharaoh_crt_character_lower(const PharaohCrtLocaleCaseContext *, int32_t); /* 0x00566682 */
 uint32_t pharaoh_crt_character_upper(const PharaohCrtLocaleCaseContext *, int32_t); /* 0x005676EC */
 int32_t pharaoh_crt_compare_case_insensitive(const PharaohCrtLocaleCaseContext *, const uint8_t *left, const uint8_t *right); /* 0x00562370 */
+int32_t pharaoh_crt_compare_case_insensitive_n(const PharaohCrtLocaleCaseContext *, const uint8_t *left, const uint8_t *right, uint32_t count); /* 0x0056B240 */
 #endif
