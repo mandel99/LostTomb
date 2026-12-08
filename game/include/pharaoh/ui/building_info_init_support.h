@@ -50,17 +50,18 @@ int32_t pharaoh_info_walker_portrait_code(
     const PharaohInfoWalkerPortraitCodeContext *,int32_t walker);
 
 typedef struct PharaohInfoVoiceStreamContext {
-    const volatile int32_t *enabled,*volume; /* F55B88/E38ECC */
+    const volatile int32_t *enabled; /* 0x00F55B88 */
+    const volatile int32_t *volume; /* 0x00E38ECC */
     const volatile uint8_t *voice_enabled; /* 0x00E38E65 */
-    const char *prefix; /* actual5F90A4 */
-    char *filename_scratch; /* actual sharedF55A20 */
-    PharaohDigitalSoundDeviceState *device;
+    const char *prefix; /* 0x005F90A4 */
+    char *filename_scratch; /* 0x00F55A20, shared */
+    PharaohDigitalSoundDeviceState *device; /* 0x00E92BF8 */
     const PharaohDigitalSoundStreamCloseOperations *operations;
 } PharaohInfoVoiceStreamContext;
 typedef struct PharaohInfoWalkerVoiceContext {
     const PharaohInfoVoiceStreamContext *stream;
-    const char (*voice_names)[24]; /* actual5FB16C */
-    const char (*special_voice_names)[24]; /* actual60110C */
+    const char (*voice_names)[24]; /* 0x005FB16C */
+    const char (*special_voice_names)[24]; /* 0x0060110C */
 } PharaohInfoWalkerVoiceContext;
 typedef struct PharaohInfoWalkerSelectionVoiceContext {
     PharaohBuildingInfoLiveContext *ui;
