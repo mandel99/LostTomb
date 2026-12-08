@@ -9,14 +9,14 @@ _Static_assert(sizeof(PharaohNativeMbRange)==48,"native range layout");
 typedef struct PharaohMbcaseLive {
     PharaohCrtMultibyteState *state;
     const PharaohCrtCodepageState *normalizer;
-    uint8_t *case_map; /* 256 bytes */
-    const PharaohNativeMbRange *ranges; /* 5 native rows at 6053A0 */
-    const uint8_t *range_flags; /* 4 bytes at 605398 */
+    uint8_t *case_map; /* 0x01266740, 256 bytes */
+    const PharaohNativeMbRange *ranges; /* 0x006053A0, 5 native rows */
+    const uint8_t *range_flags; /* 0x00605398, 4 bytes */
     void *user;
-    int32_t (*cp_info)(void *,uint32_t,PharaohNativeCpInfo *);
+    int32_t (*cp_info)(void *,uint32_t,PharaohNativeCpInfo *); /* GetCPInfo, IAT 0x0056F144 */
     /* Native locale wrappers must populate output, even though caller ignores return. */
-    void (*classify)(void *,uint32_t,const uint8_t *,int32_t,uint16_t *,uint32_t,uint32_t,int32_t);
-    void (*map)(void *,uint32_t,uint32_t,const uint8_t *,int32_t,uint8_t *,int32_t,uint32_t,int32_t);
+    void (*classify)(void *,uint32_t,const uint8_t *,int32_t,uint16_t *,uint32_t,uint32_t,int32_t); /* 0x00569335 */
+    void (*map)(void *,uint32_t,uint32_t,const uint8_t *,int32_t,uint8_t *,int32_t,uint32_t,int32_t); /* 0x0056947E */
 } PharaohMbcaseLive;
 void pharaoh_crt_mbcase_refresh_live(const PharaohMbcaseLive *); /* 0x00569A70 */
 int32_t pharaoh_crt_setmbcp_live(const PharaohMbcaseLive *,int32_t); /* 0x00569831 */

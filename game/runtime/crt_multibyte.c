@@ -7,10 +7,10 @@
 
 void pharaoh_crt_multibyte_reset(PharaohCrtMultibyteState *state)
 {
-    memset(state->flags, 0, sizeof(state->flags));
-    state->codepage = 0;
-    state->enabled = 0;
-    state->locale = 0;
+    memset(state->flags, 0, PHARAOH_CRT_MB_FLAG_COUNT);
+    *state->codepage = 0;
+    *state->enabled = 0;
+    *state->locale = 0;
     state->symbols[0] = 0;
     state->symbols[1] = 0;
     state->symbols[2] = 0;
@@ -46,7 +46,7 @@ uint32_t pharaoh_crt_is_multibyte_lead_byte(
 uint8_t *pharaoh_crt_multibyte_find_character(
     const PharaohCrtMultibyteState *state, uint8_t *text, uint32_t value)
 {
-    if (state->enabled == 0u)
+    if (*state->enabled == 0u)
         return (uint8_t *)pharaoh_string_find_character(
             (const char *)text, (int)value);
     for (;;) {

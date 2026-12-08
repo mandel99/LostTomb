@@ -1,4 +1,6 @@
 {
+  "0x00569A70": {"imports": {"GetCPInfo": 2}, "memory": {"0x01266710": [930, 955]}},
+  "0x00569831": {"imports": {"GetCPInfo": 2, "GetOEMCP": 0, "GetACP": 0}, "ranges": {"request": [-4, 955]}, "memory": {"0x0126649C": [930, 955], "0x01266710": [0, 950, 950]}},
   "0x004CF8E0": {"scratch": ["graphics_state", "graphics_operations"], "callees": ["0x004D0280"], "direct": ["0x004D0280"], "direct_args": {"0x004D0280": {"native": [0], "c": [2]}}, "memory": {"0x00E38E68": [0, 4]}},
   "0x004D3C20": {"scratch_unbound": true, "callees": ["0x004E59C0", "0x004E5B90"], "direct": ["0x004E59C0", "0x004E5B90"], "direct_args": {"0x004E59C0": {"native": [], "c": []}, "0x004E5B90": {"native": [], "c": []}}},
   "0x004B6C20": {"out": {"0x0040C180": {"native": [4, 5], "c": [5, 6]}}},
@@ -1910,8 +1912,8 @@
   "0x00407320": {"params": {"secondary_parameter": "0x00D3B194", "redraw": "0x00E38DCA"}, "callees": ["0x004C5BF0"], "arg_map": {"0x004C5BF0": {"native": [0, 1], "c": [1, 2]}}},
   "0x00538920": {"bind": ["PharaohMessageBoxState"], "fields": {"activated": "*0x00F535C0", "selected_index": "*0x00F535C4"}, "params": {"selected_index": "=*(volatile int32_t *)(uintptr_t)0x00D3B198u"}},
   "0x00539220": {"bind": ["PharaohSmackerWindowVideoState", "PharaohGraphicsRefreshState"], "fields": {"video_system_state": "*0x00F54118", "playback_active": "*0x00F54054", "return_window_id": "*0x00F53FFC", "redraw_requested": "0x00E38DCA", "graphics_refresh_state.smacker_video_playing": "*0x00F54054", "graphics_refresh_state.current_window_id": "*0x00E38DDA"}, "memory": {"0x00F54118": [0, 3, 1]}},
-  "0x00569800": {"params": {"state": "0x01266840", "attributes": "0x00604C62"}},
-  "0x005697EF": {"params": {"state": "0x01266840"}, "real": ["0x00569800"]},
+  "0x00569800": {"params": {"attributes": "0x00604C62"}},
+  "0x005697EF": {"real": ["0x00569800"]},
   "0x005691BF": {"bind": ["PharaohCrtMultibyteBlockTable"], "scratch_unbound": true, "fields": {"blocks": "=(uint8_t *const *)(uintptr_t)0x01266960u", "count": "*0x01266A60"}, "memory": {"0x01266A60": [0, 64, 1], "0x01266960": "0x00785400", "0x01266964": "0x00785500"}, "ranges": {"index": [0, 70]}},
   "0x0056ABA0": {"bind": ["PharaohCrtMultibyteBlockTable"], "scratch_unbound": true, "fields": {"blocks": "=(uint8_t *const *)(uintptr_t)0x01266960u", "count": "*0x01266A60", "error_code": "0x01266430"}, "memory": {"0x01266A60": [0, 64, 1], "0x01266960": "0x00785400", "0x01266964": "0x00785500"}, "ranges": {"index": [0, 70], "mode": [16383, 16385]}},
   "0x0056256E": {"params": {"time": "!0x00785400", "output": "0x012663CC"}, "memory": {"0x00785400": [0, 59, 1], "0x00785404": [0, 59, 1], "0x00785408": [0, 23, 1], "0x0078540C": [1, 31, 1], "0x00785410": [0, 11, 1], "0x00785414": [70, 199, 1], "0x00785418": [0, 6, 1]}},

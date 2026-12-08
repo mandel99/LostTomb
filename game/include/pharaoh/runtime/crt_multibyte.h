@@ -5,12 +5,14 @@
 
 enum { PHARAOH_CRT_MB_FLAG_COUNT = 257 };
 
+/* The multibyte code page globals: _mbctype, __mbcodepage, __ismbcodepage,
+   __mblcid and __mbulinfo. */
 typedef struct PharaohCrtMultibyteState {
-    uint8_t flags[PHARAOH_CRT_MB_FLAG_COUNT];
-    uint32_t codepage;
-    uint32_t enabled;
-    uint32_t locale;
-    uint32_t symbols[3];
+    uint8_t *flags;     /* 0x01266840, PHARAOH_CRT_MB_FLAG_COUNT bytes */
+    uint32_t *codepage; /* 0x01266710 */
+    uint32_t *enabled;  /* 0x0126672C */
+    uint32_t *locale;   /* 0x01266944 */
+    uint32_t *symbols;  /* 0x01266720, 3 DWORDs */
 } PharaohCrtMultibyteState;
 
 typedef struct PharaohCrtMultibyteBlockTable {
