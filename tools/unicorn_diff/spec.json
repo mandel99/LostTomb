@@ -1,4 +1,6 @@
 {
+  "0x0056536D": {"direct_args": {"0x00565307": [3, 0]}, "scratch": ["flush"]},
+  "0x0056533C": {"direct_args": {"0x00565307": [3, 0]}, "scratch": ["flush"]},
   "0x004484B0": {"fields": {"mouse_x": "=0", "mouse_y": "=0", "mouse_left_down": "=0", "redraw_requested": "=NULL"}, "scratch": ["user_data"]},
   "0x00420240": {"fields": {"entries": "0x00596080", "entry_count": "=13", "script_count": "=253", "walkers": "0x00BCD5F8"}, "host": ["update_image", "caesareum_spot_tick", "library_spot_tick", "lighthouse_spot_tick", "get_work_tile", "victory_goals_reached", "object_part_count", "object_chamber_count"], "scratch": ["small_tomb_object", "medium_tomb_object", "large_tomb_object", "grand_tomb_object", "user_data", "monument_object", "random"], "stub_callees": true, "real": ["0x004200F0"], "callees": ["0x0041FD80", "0x0041FCA0", "0x00542DD0"], "direct": ["0x00542DD0"]},
   "0x00420770": {"fields": {"entries": "0x0059EDE8", "entry_count": "=27", "script_count": "=253", "walkers": "0x00BCD5F8"}, "host": ["update_image", "caesareum_spot_tick", "library_spot_tick", "lighthouse_spot_tick", "get_work_tile", "victory_goals_reached", "object_part_count", "object_chamber_count"], "scratch": ["small_tomb_object", "medium_tomb_object", "large_tomb_object", "grand_tomb_object", "user_data", "monument_object", "random"], "stub_callees": true},
