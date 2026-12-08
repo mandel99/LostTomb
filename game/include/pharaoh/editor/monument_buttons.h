@@ -1,6 +1,8 @@
 #ifndef PHARAOH_EDITOR_MONUMENT_BUTTONS_H
 #define PHARAOH_EDITOR_MONUMENT_BUTTONS_H
 
+#include "pharaoh/monuments/definitions.h"
+
 #include <stdint.h>
 
 enum PharaohEditorListTargetWidth {
@@ -8,36 +10,41 @@ enum PharaohEditorListTargetWidth {
     PHARAOH_EDITOR_TARGET_INT16 = 2
 };
 
-typedef struct PharaohEditorMonumentDefinition {
-    int32_t kind;
-    int32_t subkind;
-} PharaohEditorMonumentDefinition;
+/* The native 16-byte monument definition rows at 0x005D19C8. */
+typedef PharaohMonumentDefinition PharaohEditorMonumentDefinition;
 
 typedef struct PharaohEditorMonumentState {
-    int32_t display_mode;
-    int32_t button_parameter;
-    int16_t monument_definition_ids[3];
-    uint8_t animation_set;
-    int32_t definition_count;
-    const PharaohEditorMonumentDefinition *definitions;
-    int32_t *provisions_needed;
-    int32_t *select_items;
-    uint8_t *current_screen;
-    uint8_t *redraw_requested;
+    int32_t display_mode;                              /* 0x00E38E68 */
+    int32_t button_parameter;                          /* 0x00D3B198 */
+    int16_t *monument_definition_ids;                  /* 0x00784DE0 */
+    uint8_t *animation_set;                            /* 0x00784CBC */
+    int32_t definition_count;                          /* 38 from 0x00426B30 */
+    const PharaohEditorMonumentDefinition *definitions; /* 0x005D19C8 */
+    int32_t *provisions_needed;                        /* 0x00784DE8 */
+    int32_t *select_items;                             /* 0x006057F4 */
+    uint8_t *current_screen;                           /* 0x00E38DDA */
+    uint8_t *redraw_requested;                         /* 0x00E38DCA */
 } PharaohEditorMonumentState;
 
 typedef struct PharaohEditorMonumentOperations {
     void *user_data;
+    /* 0x0040C8B0 */
     int32_t (*goods_available)(void *user_data, int32_t definition_id);
+    /* 0x0040CB40, which takes the definition row by value */
     int32_t (*definition_allowed)(void *user_data, int32_t era,
         const PharaohEditorMonumentDefinition *definition);
+    /* 0x00403C00 */
     void (*open_list)(void *user_data, int32_t x, int32_t y,
         int32_t count, int32_t language_group, void *target,
         enum PharaohEditorListTargetWidth target_width,
         int32_t items_prepared, int32_t in_editor, int32_t rows);
+    /* 0x00442870 */
     int32_t (*resource_available)(void *user_data, int32_t resource);
+    /* 0x0040CC40 */
     int32_t (*provision_kind_count)(void *user_data, int32_t monument);
+    /* 0x004264D0 */
     void (*show_popup)(void *user_data, int32_t message);
+    /* 0x00403790 */
     void (*open_numeric_input)(void *user_data, int32_t x, int32_t y,
         int32_t digits, int32_t *target);
 } PharaohEditorMonumentOperations;

@@ -64,7 +64,7 @@ void pharaoh_editor_select_monument(PharaohEditorMonumentState *state,
             &state->definitions[id];
         if ((uint8_t)operations->goods_available(operations->user_data, id) == 0 ||
             (uint8_t)operations->definition_allowed(operations->user_data,
-                state->animation_set, definition) == 0) {
+                *state->animation_set, definition) == 0) {
             continue;
         }
         const int32_t parameter = state->button_parameter;
@@ -86,7 +86,7 @@ void pharaoh_editor_select_monument(PharaohEditorMonumentState *state,
     list_position(state->display_mode, &x, &y);
     operations->open_list(operations->user_data, x, y, count,
         MONUMENT_NAMES_GROUP,
-        &state->monument_definition_ids[state->button_parameter],
+        state->monument_definition_ids + state->button_parameter,
         PHARAOH_EDITOR_TARGET_INT16, 1, 1, (count + 1) / 2);
 }
 
@@ -97,7 +97,7 @@ void pharaoh_editor_set_monument_era(PharaohEditorMonumentState *state,
     int32_t y;
     list_position(state->display_mode, &x, &y);
     operations->open_list(operations->user_data, x, y,
-        MONUMENT_ERA_COUNT, MONUMENT_ERAS_GROUP, &state->animation_set,
+        MONUMENT_ERA_COUNT, MONUMENT_ERAS_GROUP, state->animation_set,
         PHARAOH_EDITOR_TARGET_INT8, 0, 0, 3);
 }
 
