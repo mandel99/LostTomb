@@ -75,6 +75,16 @@
 #include "pharaoh/runtime/sound_effect_request.h"
 #include "pharaoh/ui/city_message_publish.h"
 #include "pharaoh/walker/combat_init.h"
+#include "pharaoh/commerce/empire_images.h"
+#include "pharaoh/commerce/trade_mode_live.h"
+#include "pharaoh/commerce/undo_store_probe.h"
+#include "pharaoh/events/flood_change_event.h"
+#include "pharaoh/events/gift_event.h"
+#include "pharaoh/events/request_due_months.h"
+#include "pharaoh/military/legion_requests.h"
+#include "pharaoh/military/request_recall_live.h"
+#include "pharaoh/scenario/request_travel.h"
+#include "pharaoh/simulation/disease.h"
 #include "pharaoh/building/special_access.h"
 #include "pharaoh/religion/effect_spawn_live.h"
 #include "pharaoh/walker/target_extensions.h"
@@ -1280,21 +1290,28 @@ static int health_step(PharaohWindowsSimulation *s)
 
 /* ---- scenario events 0x0044BA90 and invasions 0x004464F0 ---- */
 
+/* The event processor 0x0044C660 over the live city, below. */
+static int events_bind(PharaohWindowsSimulation *s, PharaohEventActionContext *c);
+static void *cell(const PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes);
+
 static int events_step(PharaohWindowsSimulation *s)
 {
     uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 0x48b6);
+    const int16_t *entry_x = cell(s, 0x00784c60u, 2), *entry_y = cell(s, 0x00784c62u, 2);
+    PharaohEventActionContext actions;
     int32_t count;
-    if (manager == NULL) return 0;
+    if (manager == NULL || entry_x == NULL || entry_y == NULL) return 0;
     memcpy(&count, manager, sizeof count);
-    /* Processing an event needs PharaohEventActionContext, which has no host
-       owner. Without events the native step only resets its state. */
-    if (count != 0) return 0;
+    if (count != 0 && !events_bind(s, &actions)) return 0;
     PharaohEventRecurrenceContext recurrence = {
         .event_count = (const int32_t *)(const void *)manager,
         .events = (PharaohScenarioEvent *)(void *)(manager + 4),
         .current_year = (const int32_t *)(const void *)s->day.year,
-        .start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2)};
-    PharaohEventMonthTickContext c = {.manager = manager, .recurrence = &recurrence,
+        .start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .random = &s->host->game_random_generator, /* 0x00448A90 inputs */
+        .civic_entry_x = *entry_x, .civic_entry_y = *entry_y};
+    PharaohEventMonthTickContext c = {.manager = manager,
+        .actions = count != 0 ? &actions : NULL, .recurrence = &recurrence,
         .invasion_search_flag = &s->g.invasion_search_flag,
         .current_event_index = &s->g.current_event_index};
     pharaoh_events_month_tick(&c);
@@ -4685,12 +4702,7 @@ static uint8_t invasion_deferred(void *data, int32_t id) /* 0x0044C430 */
     return pharaoh_event_deferred_allows(&f, id);
 }
 
-/* 0x0044C660 needs PharaohEventActionContext, which has no host owner. */
-static void invasion_followup_unbound(void *data, PharaohScenarioEvent *e)
-{
-    (void)e;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_INVASION;
-}
+static void events_process(void *data, PharaohScenarioEvent *e);
 
 static void invasion_followup(void *data, PharaohScenarioEvent *e, int32_t linked,
     int16_t phrase) /* 0x0044C490 */
@@ -4705,7 +4717,7 @@ static void invasion_followup(void *data, PharaohScenarioEvent *e, int32_t linke
     const PharaohEventFollowupOperations o = {.user_data = s, .append = invasion_append,
         .reset = invasion_reset, .resource_in_range = invasion_resource_in_range,
         .deferred_allows = invasion_deferred, .process_invasion = invasion_event,
-        .process = invasion_followup_unbound};
+        .process = events_process};
     pharaoh_event_schedule_followup(&c, &o, e, linked, phrase);
 }
 
@@ -4769,4 +4781,289 @@ static void invasion_event(void *data, PharaohScenarioEvent *e) /* 0x00451540 */
         return;
     }
     pharaoh_invasion_event_process(&state, &o, e);
+}
+
+/* ---- the scenario event processor 0x0044C660 ---- */
+
+static size_t events_count(PharaohWindowsSimulation *s)
+{
+    int32_t count;
+    memcpy(&count, invasion_manager(s), sizeof count);
+    return count > 0 ? (size_t)count : 0u;
+}
+static PharaohScenarioEvent *events_first(PharaohWindowsSimulation *s)
+{ return (PharaohScenarioEvent *)(void *)(invasion_manager(s) + 4); }
+
+static bool events_is_due(void *data, const PharaohScenarioEvent *e, int32_t any) /* 0x0044D680 */
+{ return pharaoh_editor_event_due(invasion_list(data), e, any != 0); }
+static PharaohScenarioEvent *events_by_id(void *data, int32_t id) /* 0x0044C0D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return (PharaohScenarioEvent *)(uintptr_t)pharaoh_scenario_event_by_id(events_first(s),
+        events_count(s), id);
+}
+static int16_t events_announcement(void *data, const PharaohScenarioEvent *e) /* 0x0044F660 */
+{ (void)data; return (int16_t)pharaoh_event_announcement_text(e); }
+static void events_payload(void *data, const PharaohScenarioEvent *e, int16_t *phrases)
+{ invasion_payload(data, (PharaohScenarioEvent *)(uintptr_t)e, (PharaohEventMessagePayload *)(void *)phrases); }
+static void events_post(void *data, int32_t type, int32_t a, int32_t b, const int16_t *phrases,
+    uint8_t force) /* 0x004E0CF0 */
+{
+    pharaoh_city_message_post(&sim(data)->messages.publish, type, (uint32_t)a, (uint32_t)b,
+        phrases, force);
+}
+static bool events_chain_target(void *data, const PharaohScenarioEvent *e, int32_t target) /* 0x004496D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_event_link_distinct_result(events_first(s), events_count(s), e, target) != 0;
+}
+static int32_t events_reason(void *data, const PharaohScenarioEvent *e, int32_t action)
+{ return invasion_reason(data, (PharaohScenarioEvent *)(uintptr_t)e, action); }
+static void events_chain(void *data, PharaohScenarioEvent *e, int32_t target, int32_t phrase)
+{ invasion_followup(data, e, target, (int16_t)phrase); }
+static int32_t events_months(void *data, const PharaohScenarioEvent *e)
+{ return invasion_months(data, (PharaohScenarioEvent *)(uintptr_t)e); }
+
+static PharaohRequestTravelContext events_travel(PharaohWindowsSimulation *s)
+{
+    return (PharaohRequestTravelContext){
+        (const PharaohEmpireObjectRecord *)(const void *)s->saved->view.empire_objects,
+        (const PharaohEmpireCityRecord *)(const void *)s->saved->view.empire_cities,
+        native(s, PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES, 50u * 0x144u)};
+}
+static int32_t events_until_due(void *data, const PharaohScenarioEvent *e) /* 0x0044C9A0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohEventCalendarView calendar = invasion_calendar(s);
+    const PharaohRequestTravelContext travel = events_travel(s);
+    return pharaoh_request_months_until_due(e, &calendar, &travel);
+}
+static int32_t events_travel_months(void *data, const PharaohScenarioEvent *e) /* 0x0044C110 */
+{
+    const PharaohRequestTravelContext travel = events_travel(data);
+    return pharaoh_request_travel_months(&travel, e);
+}
+
+/* The legion request owners over the live legion orders. */
+static int events_legions(PharaohWindowsSimulation *s, PharaohNativeLegionOrderContext *orders,
+    PharaohLegionRequestContext *legions)
+{
+    *orders = (PharaohNativeLegionOrderContext){0};
+    if (!pharaoh_windows_simulation_bind_legion_orders(s, orders)) return 0;
+    *legions = (PharaohLegionRequestContext){.formations = orders->formations,
+        .formation_count = 50, .walkers = orders->walkers, .walker_count = 2000,
+        .current_player = (uint8_t)*s->tick.current_player,
+        .current_walker_id = (int32_t *)(uintptr_t)orders->current_walker_id, /* 0x00D056F8 */
+        .force_request_resolution = player_cell(s, 0x00ea61fcu),
+        .request_definitions = (const PharaohTroopRequestDefinition *)(const void *)events_first(s),
+        .request_definition_count = (int32_t)events_count(s)};
+    return 1;
+}
+static int32_t events_troops_dispatched(void *data, int32_t id) /* 0x00446260 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohNativeLegionOrderContext orders;
+    PharaohLegionRequestContext legions;
+    if (!events_legions(s, &orders, &legions)) {
+        s->unbound_callbacks |= MISSING_ARMIES;
+        return 0;
+    }
+    return pharaoh_scenario_troops_request_dispatched(&legions, id);
+}
+static void events_recall(void *data, int32_t id) /* 0x004B8690 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohNativeLegionOrderContext orders;
+    PharaohLegionRequestContext legions;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohRoadAccessContext *road = pharaoh_mission_scene_road_access(s->scene);
+    if (surface == NULL || road == NULL || !events_legions(s, &orders, &legions)) {
+        s->unbound_callbacks |= MISSING_ARMIES;
+        return;
+    }
+    PharaohFerryMapContext shore = {
+        .origin = (const uint32_t *)(const void *)&pharaoh_mission_scene_geometry(s->scene)->grid_start,
+        .terrain = s->saved->view.terrain, .ring_offsets = road->ring_offsets,
+        .ring_xy = (const int32_t (*)[2])(const void *)road->ring_xy,
+        .current_tile = surface->current_tile, .adjacent_flags = surface->adjacent,
+        .result_x = surface->area_x, .result_y = surface->area_y};
+    const PharaohRequestRecallLive c = {.legions = &legions,
+        .buildings = s->saved->view.buildings, .line = &orders.line, .ferry = &shore,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .map_result_x = surface->area_x, .map_result_y = surface->area_y};
+    pharaoh_formation_recall_request_live(&c, id);
+}
+
+static void events_kingdom(void *data, int32_t amount) /* 0x004E96C0 */
+{ pharaoh_city_ratings_change_kingdom(player_cell(data, 0x00ea5b48u), amount); }
+static void events_health(void *data, int32_t amount) /* 0x004E85D0 */
+{ pharaoh_city_health_change(player_cell(data, 0x00ea1888u), amount); }
+static int32_t events_destroy_first(void *data, int32_t type) /* 0x00469F80 */
+{
+    PharaohCellCollapseContext c;
+    if (!collapse_context(data, &c)) {
+        sim(data)->unbound_callbacks |= MISSING_INVASION;
+        return 0;
+    }
+    return pharaoh_city_destroy_first_of_type(&c, type);
+}
+static int32_t events_route_city(void *data, int32_t route) /* 0x004449D0 */
+{
+    return pharaoh_empire_city_for_trade_route((const PharaohEmpireCityRecord *)(const void *)
+        sim(data)->saved->view.empire_cities, (uint32_t)route);
+}
+static int32_t events_route_open(void *data, int32_t route) /* 0x00444980 */
+{
+    return pharaoh_empire_city_is_trade_route_open((const PharaohEmpireCityRecord *)(const void *)
+        sim(data)->saved->view.empire_cities, (uint32_t)route);
+}
+static uint16_t events_city_image(void *data, int32_t object) /* 0x004425C0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohEmpireImagesContext *images = pharaoh_mission_scene_empire_images(s->scene);
+    return (uint16_t)pharaoh_empire_object_city_image(images->objects, object,
+        *images->scenario_rank, images->catalog);
+}
+static int32_t events_object_sells(void *data, int32_t object, int32_t resource) /* 0x00443000 */
+{
+    return (int32_t)pharaoh_empire_object_city_sells_resource((const PharaohEmpireObjectRecord *)
+        (const void *)sim(data)->saved->view.empire_objects, object, (uint32_t)resource);
+}
+static int32_t events_object_buys(void *data, int32_t object, int32_t resource) /* 0x00443040 */
+{
+    return (int32_t)pharaoh_empire_object_city_buys_resource((const PharaohEmpireObjectRecord *)
+        (const void *)sim(data)->saved->view.empire_objects, object, (uint32_t)resource);
+}
+static void events_trade_status(void *data, int32_t resource) /* 0x005599C0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohTradeModeContext t = {
+        .players = (PharaohTradeModePlayer *)(void *)s->saved->view.players,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .cities = (const PharaohEmpireCityRecord *)(const void *)s->saved->view.empire_cities,
+        .route_limits = cell(s, 0x0077646cu, 4)};
+    if (t.route_limits != NULL) (void)pharaoh_trade_disable_unavailable_mode(&t, resource);
+}
+
+/* 0x0044E7B0: its due query 0x0044D680 is a method of the processed event. */
+static PharaohScenarioEvent *events_flood_event;
+static uint8_t events_flood_due(void *data, int32_t mode)
+{ return events_is_due(data, events_flood_event, mode); }
+static void events_flood_lower(void *data) /* 0x004BED00 */
+{ FloodManagerDecreaseNextFloodQuality(&sim(data)->flood_begin); }
+static void events_flood_raise(void *data) /* 0x004BED40 */
+{ FloodManagerIncreaseNextFloodQuality(&sim(data)->flood_begin); }
+static int32_t events_announcement32(void *data, PharaohScenarioEvent *e)
+{ (void)data; return pharaoh_event_announcement_text(e); }
+static void events_flood_post(void *data, int32_t message, PharaohEventMessagePayload *p)
+{ invasion_event_post(data, message, 0, 0, p); }
+static uint8_t events_link_distinct(void *data, PharaohScenarioEvent *e, int32_t linked)
+{ return events_chain_target(data, e, linked) ? 1u : 0u; }
+static void events_flood(void *data, PharaohScenarioEvent *e, int32_t quality)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohFloodChangeState state = {.editor_active = &s->host->editor_flag_605a3c,
+        .event_popup = &s->g.event_popup};
+    const PharaohFloodChangeOperations o = {.user_data = s, .due = events_flood_due,
+        .reduce_flood = events_flood_lower, .increase_flood = events_flood_raise,
+        .announcement_text = events_announcement32, .build_payload = invasion_payload,
+        .post = events_flood_post, .link_distinct = events_link_distinct,
+        .reason_phrase = invasion_reason, .schedule_followup = invasion_followup};
+    if (s->flood_begin.world == NULL) {
+        s->unbound_callbacks |= MISSING_INVASION;
+        return;
+    }
+    events_flood_event = e;
+    FloodManagerOverrideNextFloodQuality(&state, &o, e, quality);
+    events_flood_event = NULL;
+}
+
+/* 0x0044E890 stores the gift through the storage owners of the god effects. */
+static int32_t events_gift_capacity(void *data, uint32_t player, int32_t resource) /* 0x0045AAC0 */
+{
+    PharaohWindowsSimulation *s = data;
+    GodEffectBinding b;
+    int32_t room;
+    if (!god_effects_bind(s, &b)) { s->unbound_callbacks |= MISSING_GOD_EFFECT; return 0; }
+    room = pharaoh_city_undo_probe_store_capacity(&b.storage, (int32_t)player, resource);
+    god_effects_store(s, &b);
+    return room;
+}
+static int32_t events_gift_store(void *data, int32_t resource, int32_t amount, int32_t flags) /* 0x0045AFE0 */
+{
+    PharaohWindowsSimulation *s = data;
+    GodEffectBinding b;
+    int32_t stored;
+    if (!god_effects_bind(s, &b)) { s->unbound_callbacks |= MISSING_GOD_EFFECT; return 0; }
+    stored = pharaoh_city_undo_store_anywhere(&b.storage, resource, amount, (uint8_t)flags);
+    god_effects_store(s, &b);
+    return stored;
+}
+static void events_gift_post(void *data, int32_t message, int32_t id, PharaohEventMessagePayload *p)
+{ invasion_event_post(data, message, id, 0, p); }
+static void events_gift(void *data, PharaohScenarioEvent *e) /* 0x0044E890 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohGiftEventState state = {.players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = s->tick.current_player, .event_popup = &s->g.event_popup,
+        .year = s->day.year, .month = s->day.month,
+        .start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2)};
+    const PharaohGiftEventOperations o = {.user_data = s,
+        .announcement_text = events_announcement32, .build_payload = invasion_payload,
+        .store_capacity = events_gift_capacity, .store_anywhere = events_gift_store,
+        .post = events_gift_post, .link_distinct = events_link_distinct,
+        .reason_phrase = invasion_reason, .schedule_followup = invasion_followup};
+    pharaoh_gift_event_process(&state, &o, e);
+}
+
+static int events_bind(PharaohWindowsSimulation *s, PharaohEventActionContext *c)
+{
+    const int8_t *mission = &s->host->settings.mission_id; /* 0x00E38EA8 */
+    static const int32_t pottery_mission = 2; /* 0x00579590, read from the pinned EXE */
+    if (!s->messages_bound || s->tick.current_player == NULL || s->day.year == NULL ||
+        s->day.month == NULL || s->tutorial.flags == NULL ||
+        native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL)
+        return 0;
+    *c = (PharaohEventActionContext){.players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .event_popup = (int32_t *)(void *)&s->g.event_popup,
+        .current_year = s->day.year, .current_month = s->day.month,
+        .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .current_request = &s->messages.current_request,
+        .trade_prices = cell(s, 0x005d2c48u, 4), .trade_route_limits = cell(s, 0x0077646cu, 4),
+        .cities = (PharaohEmpireCityRecord *)(void *)s->saved->view.empire_cities,
+        .objects = (PharaohEmpireObjectRecord *)(void *)s->saved->view.empire_objects,
+        .climate = native(s, PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY, 1), /* 0x00784CB0 */
+        .pottery_tutorial_set = s->tutorial.flags + 8, /* 0x007027C0 */
+        .mission_id = mission, .pottery_tutorial_mission = &pottery_mission,
+        .custom_scenario = cell(s, 0x00e38ebcu, 4),
+        .is_due = events_is_due, .event_by_id = events_by_id,
+        .announcement_text = events_announcement, .build_payload = events_payload,
+        .post_message = events_post, .is_chain_target = events_chain_target,
+        .reason_phrase = events_reason, .chain_event = events_chain,
+        .months_remaining = events_months, .months_until_due = events_until_due,
+        .travel_months = events_travel_months, .troops_dispatched = events_troops_dispatched,
+        .recall_legions = events_recall, .change_kingdom = events_kingdom,
+        .change_health = events_health, .temple_wage_bonus = ratings_wage_bonus,
+        .set_tutorial_flag = mood_tutorial, .destroy_first_building = events_destroy_first,
+        .city_for_trade_route = events_route_city, .trade_route_open = events_route_open,
+        .object_city_image = events_city_image, .object_sells_resource = events_object_sells,
+        .object_buys_resource = events_object_buys, .trade_status_update = events_trade_status,
+        .start_locusts = cheat_locusts, .frog_plague = cheat_frogs,
+        .hailstorm = cheat_hailstorm, .blood_river = cheat_health_sweep,
+        .crime_wave = cheat_criminals, .mummies = cheat_spawn_effect,
+        .process_flood = events_flood, .process_gift = events_gift, .user_data = s};
+    return c->trade_prices != NULL && c->trade_route_limits != NULL && c->climate != NULL &&
+        c->custom_scenario != NULL;
+}
+
+static void events_process(void *data, PharaohScenarioEvent *e) /* 0x0044C660 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohEventActionContext c;
+    if (!events_bind(s, &c)) {
+        s->unbound_callbacks |= MISSING_INVASION;
+        return;
+    }
+    pharaoh_event_process(&c, e);
 }

@@ -1,6 +1,7 @@
 #ifndef PHARAOH_SCENARIO_MISSION_SCENE_H
 #define PHARAOH_SCENARIO_MISSION_SCENE_H
 
+#include "pharaoh/commerce/empire_images.h"
 #include "pharaoh/scenario/map_file_exists.h"
 #include "pharaoh/scenario/campaign_mission_load.h"
 #include "pharaoh/scenario/saved_scene_reader.h"
@@ -140,6 +141,9 @@ int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
     const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user));
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
+/* The empire image context and its catalog of city image groups. */
+const PharaohEmpireImagesContext *pharaoh_mission_scene_empire_images(
+    const PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
 /* 0x00605A0C, the every-building-allowed cell the build menu reads. */

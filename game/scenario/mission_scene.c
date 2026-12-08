@@ -803,6 +803,8 @@ void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *r,
 }
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *r)
 {return &r->view;}
+const PharaohEmpireImagesContext *pharaoh_mission_scene_empire_images(const PharaohMissionScene *r)
+{return &r->empire_images;}
 /* The monument-progress owners 0x004F78A0 dispatches to. 0x004F53D0 reads
    the style 0x005E4EF4, the part counts 0x0056F7D8 (style 5: 0x0056F7EC),
    the frontier 0x00EAAC44/0x00EAAF58, the complex-temple offsets 0x005F5D08,
