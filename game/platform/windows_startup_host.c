@@ -1901,6 +1901,14 @@ static void message_box_draw_button(void *user_data, int32_t x, int32_t y,
         x, y, width, height, color != 0);
 }
 
+/* The caret 0x00537140 of the active text field, as the saved list draws it. */
+void pharaoh_windows_startup_host_draw_text_caret(PharaohWindowsStartupHost *host,
+    int32_t x, int32_t y, uint16_t color)
+{
+    SavedGameListDraw draw = { host };
+    saved_list_cursor_draw(&draw, x, y, color);
+}
+
 int32_t pharaoh_windows_startup_host_draw_message_box(
     PharaohWindowsStartupHost *host, PharaohMessageBoxState *state,
     const char *title, const char *body, uint32_t type)

@@ -34,3 +34,15 @@ void pharaoh_cheat_window_handle_input(const PharaohCheatWindowState *s,
     *s->cheats_enabled = 1;
     o->submit(o->user_data);
 }
+
+/* 0x0041D3A0, the left action of the prompt's button 0x0057C560: turning
+   cheats off shows warning 0xDA, then the prompt closes through the submit. */
+void pharaoh_cheat_window_disable(const PharaohCheatWindowState *s,
+    const PharaohCheatWindowOperations *o)
+{
+    if (*s->cheats_enabled != 0) {
+        o->warning(o->user_data, 0xda);
+    }
+    *s->cheats_enabled = 0;
+    o->submit(o->user_data);
+}

@@ -40,6 +40,10 @@ PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
 int32_t pharaoh_windows_custom_scenario_bound(const PharaohWindowsCustomScenario *custom);
 void pharaoh_windows_custom_scenario_destroy(
     PharaohWindowsCustomScenario *custom);
+/* The cheat cells this owner resets: the prompt text 0x007027EC and the
+   cheated-victory byte 0x00E38DD7. NULL without an owner. */
+char *pharaoh_windows_custom_scenario_cheat_text(PharaohWindowsCustomScenario *custom);
+uint8_t *pharaoh_windows_custom_scenario_victory_cheated(PharaohWindowsCustomScenario *custom);
 
 /* 0x004D5820 over the live scene: open "path" through the CRT, parse it
    with 0x004D4AE0 and, for mode 0, run the three map-asset steps. Returns 1

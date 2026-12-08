@@ -257,6 +257,10 @@ int32_t pharaoh_windows_startup_host_begin_game_frame(
 void pharaoh_windows_startup_host_end_game_frame(
     PharaohWindowsStartupHost *host);
 
+/* The caret 0x00537140 of the active text field (cheat prompt, file names). */
+void pharaoh_windows_startup_host_draw_text_caret(PharaohWindowsStartupHost *host,
+    int32_t x, int32_t y, uint16_t color);
+
 /* Debug-only F12 capture target: writes the fully composed 16-bit backbuffer
    as a BMP without changing the presentation path. */
 int32_t pharaoh_windows_startup_host_capture_frame(

@@ -5,6 +5,7 @@
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
+#include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/scenario/scenario_start_mission.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/runtime/game_tick_gate.h"
@@ -991,6 +992,25 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         const int32_t drawn=pharaoh_windows_advisors_frame(r->advisors,mouse_x,mouse_y,&scroll);
         pharaoh_windows_startup_host_end_game_frame(h);
         r->diagnostic_frame_status=drawn?1:-11;
+        return drawn;
+    }
+    /* Window 0x55, the cheat prompt: no background (0x004D71C0 default), the
+       prompt 0x0041D210 and its input 0x0041D310 over the frozen city. */
+    if(entry_window==WindowCheatInput) {
+        const int32_t player=*saved->view.current_player;
+        const uint32_t record=0x00ea1870u+(uint32_t)player*0x49d8u;
+        PharaohWindowsSimulationNewGameCells game_cells={0};
+        pharaoh_windows_simulation_new_game_cells(r->simulation,&game_cells);
+        const PharaohWindowsCheatCells cells={
+            .text=pharaoh_windows_custom_scenario_cheat_text(r->custom),
+            .force_win=game_cells.force_win,
+            .victory_cheated=pharaoh_windows_custom_scenario_victory_cheated(r->custom),
+            .treasury=pharaoh_saved_scene_native_address(saved,record+0x0cu,4),
+            .player_value=pharaoh_saved_scene_native_address(saved,record+0x44a0u,4),
+            .warnings=pharaoh_windows_simulation_city_warnings(r->simulation)};
+        const int32_t drawn=pharaoh_windows_cheats_frame(h,r->window,&cells);
+        pharaoh_windows_startup_host_end_game_frame(h);
+        r->diagnostic_frame_status=drawn?1:-12;
         return drawn;
     }
     /* Window 0x11, the message list: 0x004E1870 on a redraw, 0x004E1A50 and

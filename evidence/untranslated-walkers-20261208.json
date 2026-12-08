@@ -302,6 +302,11 @@
    "address": "0x0041CCB0",
    "name": "pharaoh_cheat_mummys_revenge",
    "facts": "When 0x00605A3C is not 1: 0x00E950DC = 1, message 0x1F0, effect 0x004E7AC0(10); always sets byte 0x00EA137C"
+  },
+  {
+   "address": "0x0041D3A0",
+   "name": "pharaoh_cheat_window_disable",
+   "facts": "Left action of the cheat prompt button 0x0057C560: warning 0x004E2970(0xDA, 0, 0) when byte 0x007027E0 is set, clear it, tail-jump to the submit 0x0041D3F0"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

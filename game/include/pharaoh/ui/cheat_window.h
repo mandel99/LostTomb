@@ -37,5 +37,7 @@ void pharaoh_cheat_window_draw(const PharaohCheatWindowState *s,
     const PharaohCheatWindowOperations *o);                                   /* 0x0041D210 */
 void pharaoh_cheat_window_handle_input(const PharaohCheatWindowState *s,
     const PharaohCheatWindowOperations *o);                                   /* 0x0041D310 */
+void pharaoh_cheat_window_disable(const PharaohCheatWindowState *s,
+    const PharaohCheatWindowOperations *o);                                   /* 0x0041D3A0 */
 
 #endif

@@ -1082,3 +1082,13 @@ int32_t pharaoh_windows_custom_scenario_load_map_file(
     external->user_data = host_user;
     return result;
 }
+
+char *pharaoh_windows_custom_scenario_cheat_text(PharaohWindowsCustomScenario *custom)
+{
+    return custom != NULL ? custom->cheat_text : NULL;
+}
+
+uint8_t *pharaoh_windows_custom_scenario_victory_cheated(PharaohWindowsCustomScenario *custom)
+{
+    return custom != NULL ? &custom->victory_cheated : NULL;
+}

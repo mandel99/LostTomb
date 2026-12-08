@@ -1502,8 +1502,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         }
     }
     /* Windows 3 (menu dropdown), 6 (build panel), 8 (overlay menu), 7 (advisors), 0x11 (message
-       list) and 0x2A (labor priority) run the same mission frame so their own branches receive input. */
+       list), 0x2A (labor priority) and 0x55 (cheat prompt) run the same mission frame so their own
+       branches receive input. */
     if ((dispatch->refresh.current_window_id == WindowCity ||
+        dispatch->refresh.current_window_id == WindowCheatInput ||
         dispatch->refresh.current_window_id == WindowCitySidebarSlide ||
         dispatch->refresh.current_window_id == WindowCityTopMenu ||
         dispatch->refresh.current_window_id == WindowCityBuildMenu ||

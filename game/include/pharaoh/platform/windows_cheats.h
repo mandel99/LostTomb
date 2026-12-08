@@ -1,0 +1,41 @@
+#ifndef PHARAOH_PLATFORM_WINDOWS_CHEATS_H
+#define PHARAOH_PLATFORM_WINDOWS_CHEATS_H
+
+#include <stdint.h>
+
+struct PharaohWindowsStartupHost;
+struct PharaohCityWarningContext;
+
+/* The scene cells the cheat prompt and its callbacks write. A NULL cell
+   leaves the cheat that needs it unhosted (it is logged, not invented). */
+typedef struct PharaohWindowsCheatCells {
+    char *text;               /* 0x007027EC, text field 7 (256 characters) */
+    uint8_t *force_win;       /* 0x00E38DD8 */
+    uint8_t *victory_cheated; /* 0x00E38DD7 */
+    int32_t *treasury;        /* current player record +0x0C (0x00EA187C) */
+    int32_t *player_value;    /* current player record +0x44A0 (0x00EA5D10) */
+    struct PharaohCityWarningContext *warnings; /* 0x004E2970 */
+} PharaohWindowsCheatCells;
+
+/* The command-line switch -debug clears the release lock byte 0x00578C68
+   (1 in the shipped data, never written by the game), which unlocks the
+   cheat records without the allowed flag. Off by default. */
+int32_t pharaoh_windows_cheats_debug_requested(const char *command_line);
+void pharaoh_windows_cheats_set_debug(int32_t enabled);
+
+/* Window procedure 0x00414CD0 parts: the Ctrl cell 0x00E92E20 (key 0x11
+   down/up), the hotkey 0x0041D110 before the message switch (Ctrl+Alt+C in
+   the city opens the prompt 0x0041D3D0) and, while window 0x55 is open, the
+   keyboard of text field 7. Returns 1 when the message was consumed. */
+int32_t pharaoh_windows_cheats_window_message(struct PharaohWindowsStartupHost *host,
+    uint8_t *window, uint32_t message, uintptr_t wparam);
+
+/* The prompt action 0x0041D3D0 the hotkey runs; diagnostics call it directly. */
+void pharaoh_windows_cheats_open(struct PharaohWindowsStartupHost *host, uint8_t *window);
+
+/* Window 0x55: 0x004D71C0 draws no background for it, 0x004D75D0 draws the
+   prompt 0x0041D210 and the input dispatch runs 0x0041D310. */
+int32_t pharaoh_windows_cheats_frame(struct PharaohWindowsStartupHost *host,
+    uint8_t *window, const PharaohWindowsCheatCells *cells);
+
+#endif

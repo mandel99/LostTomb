@@ -1002,6 +1002,7 @@ if(WIN32)
         game/platform/windows_video_io.c
         game/platform/windows_frame_gate.c
         game/platform/windows_message_list.c
+        game/platform/windows_cheats.c
         game/platform/windows_status_log.c
     )
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/Application.ico" AND

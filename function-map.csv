@@ -458,6 +458,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041D110,pharaoh_city_hotkey,game/ui/city_hotkeys.c,game/include/pharaoh/ui/city_hotkeys.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041D210,pharaoh_cheat_window_draw,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041D310,pharaoh_cheat_window_handle_input,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x0041D3A0,pharaoh_cheat_window_disable,game/ui/cheat_window.c,game/include/pharaoh/ui/cheat_window.h,complete-C,,equal,200/200,2026-12-08,
 0x0041D3D0,pharaoh_window_cheat_input_show,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
 0x0041D3F0,pharaoh_cheat_submit,game/ui/cheat_submit.c,game/include/pharaoh/ui/cheat_submit.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 4
 0x0041D410,pharaoh_sound_city_mark_building_view,game/runtime/city_sound.c,game/include/pharaoh/runtime/city_sound.h,translated,,equal,60/60,2026-12-08,

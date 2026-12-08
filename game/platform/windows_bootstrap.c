@@ -10,6 +10,7 @@
 #include "pharaoh/runtime/status_log_format.h"
 #include "pharaoh/runtime/cursor_selection.h"
 #include "pharaoh/runtime/game_frame_live.h"
+#include "pharaoh/platform/windows_cheats.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -33,6 +34,7 @@ static int32_t diagnostic_capture_delay(void)
     return value>0?(int32_t)value:30;
 }
 static int32_t diagnostic_game_navigation;
+static int32_t diagnostic_cheat_typed;
 static int32_t diagnostic_game_frames;
 static int32_t diagnostic_period_path;
 static uint8_t diagnostic_previous_window=255;
@@ -124,6 +126,24 @@ static void dispatch_boot_frame(void *user_data)
             diagnostic_game_navigation==3?startup_host.graphics.render_width-100:startup_host.graphics.render_width/2;
         dispatch->input.mouse_y=diagnostic_game_navigation==3?100:startup_host.graphics.render_height/2;
         if(diagnostic_game_navigation==3) dispatch->left_press_active=(uint8_t)(diagnostic_game_frames==10);
+        /* "cheat": the prompt action 0x0041D3D0, then the text of
+           LOSTTOMB_DIAGNOSTIC_CHEAT_TEXT through the field-7 key path. */
+        if(diagnostic_game_navigation==4&&diagnostic_game_frames==5)
+            pharaoh_windows_cheats_open(&startup_host,&dispatch->refresh.current_window_id);
+    } else if(diagnostic_game_navigation==4&&dispatch->refresh.current_window_id==WindowCheatInput) {
+        /* One character a frame: field 7 recounts its length only when the
+           prompt input 0x0041D310 activates it. */
+        char text[64];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CHEAT_TEXT",text,sizeof(text));
+        if(n<sizeof(text)&&(DWORD)diagnostic_cheat_typed<n)
+            (void)pharaoh_windows_cheats_window_message(&startup_host,
+                &dispatch->refresh.current_window_id,WM_CHAR,(uint8_t)text[diagnostic_cheat_typed++]);
+        else if(n<sizeof(text)&&(DWORD)diagnostic_cheat_typed==n&&
+                GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CHEAT_SUBMIT",NULL,0)>0) {
+            ++diagnostic_cheat_typed;
+            (void)pharaoh_windows_cheats_window_message(&startup_host,
+                &dispatch->refresh.current_window_id,WM_KEYDOWN,VK_RETURN);
+        }
     }
     pharaoh_windows_startup_dispatch_frame(dispatch);
     select_frame_cursor(dispatch);
@@ -194,6 +214,12 @@ static LRESULT CALLBACK bootstrap_window_proc(HWND window, UINT message,
     if (dispatcher_bound != 0) {
         pharaoh_windows_startup_dispatch_mouse(&startup_dispatch,
             message, lparam);
+        /* 0x00414DC9 runs the hotkey 0x0041D110 before the message switch. */
+        if (pharaoh_windows_cheats_window_message(&startup_host,
+                &startup_dispatch.refresh.current_window_id, message,
+                (uintptr_t)wparam) != 0) {
+            return 0;
+        }
         if (message == WM_CHAR) {
             pharaoh_windows_startup_dispatch_character(&startup_dispatch,
                 wparam);
@@ -275,7 +301,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
     HWND window;
     uint8_t post_close_requested = 0;
     (void)previous;
-    (void)command_line;
+    pharaoh_windows_cheats_set_debug(
+        pharaoh_windows_cheats_debug_requested(command_line));
     (void)show_command;
     if (pharaoh_windows_startup_host_load(&startup_host) !=
             PHARAOH_APP_CONFIGURATION_READY) {
@@ -338,7 +365,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                     pharaoh_windows_mission_runtime_diagnostic_begin_game(startup_dispatch.mission_runtime)){
                     char navigation[16];
                     const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_NAVIGATION",navigation,sizeof(navigation));
-                    diagnostic_game_navigation=n>0&&strcmp(navigation,"west")==0?2:n>0&&strcmp(navigation,"minimap")==0?3:1;
+                    diagnostic_game_navigation=n>0&&strcmp(navigation,"west")==0?2:n>0&&strcmp(navigation,"minimap")==0?3:
+                        n>0&&strcmp(navigation,"cheat")==0?4:1;
                     startup_host.current_window_id=WindowCity;
                     if(capture_length>0&&capture_length<sizeof(diagnostic_capture_path))diagnostic_capture_countdown=diagnostic_capture_delay();
                 }

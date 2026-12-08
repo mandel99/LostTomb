@@ -2266,5 +2266,6 @@
   "0x0041CC20": {"scratch": ["user_data"]},
   "0x0041CC50": {"scratch": ["user_data"]},
   "0x0041CCA0": {"scratch": ["user_data"]},
-  "0x0041CCB0": {"scratch": ["user_data"], "memory": {"0x00605A3C": [0, 2]}}
+  "0x0041CCB0": {"scratch": ["user_data"], "memory": {"0x00605A3C": [0, 2]}},
+  "0x0041D3A0": {"scratch": ["user_data"], "arg_map": {"0x004E2970": {"native": [0], "c": [0]}}, "memory": {"0x007027E0": [0, 2]}}
 }
