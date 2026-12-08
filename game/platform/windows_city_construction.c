@@ -376,7 +376,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .native_records_9783a4=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_DOCK_QUEUES,28),
         .ferry_queues=shared->ferry_queues};
-    m->venue.cleared=routing->citizen;
+    m->venue.citizen_routing=routing->citizen;
     m->entertainment=(PharaohEntertainmentConstructionContext){.allocation=&m->allocation,
         .venue_tiles=&m->venue,.backup=&m->undo,
         .players=(PharaohEntertainmentPlayer *)(void *)v->players,

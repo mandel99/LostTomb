@@ -183,7 +183,7 @@ next_cell:
         }
         if(pharaoh_building_follow_link(s->buildings,index)==index&&
                 s->buildings[index].venue_has_plaza) {
-            PharaohVenueTileContext venue={0};venue.cleared=c->cleared;
+            PharaohVenueTileContext venue={0};venue.citizen_routing=c->routing->citizen;
             pharaoh_map_bind_venue_tiles(&venue,s);
             pharaoh_map_add_venue_plaza_tiles(&venue,
                 s->buildings[index].venue_grid_offset,kind,(uint16_t)index);

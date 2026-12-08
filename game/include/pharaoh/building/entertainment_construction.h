@@ -51,7 +51,7 @@ typedef struct PharaohEntertainmentConstructionContext {
 } PharaohEntertainmentConstructionContext;
 
 /* All surfaces, building/player records and undo backups alias the same real
- * scene. venue_tiles->cleared is the mutable native AE8E7C byte grid.
+ * scene. surface->canal_water is the mutable native AE8E7C byte grid.
  * backup->saved_bytes[0..2] correspond to AE8E7C/B285CC/B67D1C in that order;
  * saved_terrain/saved_images are the previous map backup, not a new snapshot.
  * Actual image groups, geometry, allocator, undo and refresh providers required.

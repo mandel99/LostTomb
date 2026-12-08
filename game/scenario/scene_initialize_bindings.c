@@ -38,7 +38,7 @@ void pharaoh_saved_game_bind_scene(PharaohSavedGameInitializeOperations *ops,
     c->storage->initialize = c->initialize;
     c->export_keep->initialize = c->initialize;
     c->rotated->surface = c->surface;
-    c->rotated->venue->cleared = c->routing->citizen;
+    c->rotated->venue->citizen_routing = c->routing->citizen;
     c->rotated->highest_id = c->records->highest_building;
     c->rotated->pyramid_style = c->storage->asset_monuments->pyramid_style;
     c->rotated->pyramid_part_counts = (const int32_t *)pharaoh_pyramid_part_counts;

@@ -27,9 +27,6 @@ static const int32_t venue_offsets[216] = {
 void pharaoh_map_bind_venue_tiles(PharaohVenueTileContext *c,
     const PharaohMapSurfaceContext *s)
 {
-    static const uint16_t groups[4] = {381,327,319,318};
-    static const uint16_t starts[4] = {0,16,52,116};
-    static const uint8_t sizes[4] = {4,9,16,25};
     c->images=s->image_ids;
     c->terrain=s->map->terrain;
     c->building_ids=(uint16_t *)(void *)s->building_ids;
@@ -42,11 +39,11 @@ void pharaoh_map_bind_venue_tiles(PharaohVenueTileContext *c,
     c->skip_image_b=s->groups[317].first_image;
     c->random_plaza_base=s->groups[328].first_image;
     c->default_venue_image=s->groups[437].first_image;
-    for (uint32_t i=0;i<4;++i) {
-        c->venue_image_bases[i]=s->groups[groups[i]].first_image;
-        for (uint32_t turn=0;turn<4;++turn)
-            c->venue_image_offsets[i][turn]=venue_offsets+starts[i]+turn*sizes[i];
-    }
+    c->venue_image_base_2x2=s->groups[381].first_image;
+    c->venue_image_base_3x3=s->groups[327].first_image;
+    c->venue_image_base_4x4=s->groups[319].first_image;
+    c->venue_image_base_5x5=s->groups[318].first_image;
+    c->venue_offsets=venue_offsets;
 }
 
 enum {
@@ -115,13 +112,18 @@ void pharaoh_map_add_venue_plaza_tiles(PharaohVenueTileContext *context,
                     (context->random[offset] & 3u);
             } else {
                 if (venue >= 0) {
-                    context->images[offset] = context->venue_image_bases[venue] +
-                        context->venue_image_offsets[venue][orientation]
-                            [row * size + column];
+                    /* Per venue: 4 orientations of size*size offsets. */
+                    static const uint32_t starts[4] = {0,16,52,116};
+                    const uint32_t bases[4] = {context->venue_image_base_2x2,
+                        context->venue_image_base_3x3, context->venue_image_base_4x4,
+                        context->venue_image_base_5x5};
+                    context->images[offset] = bases[venue] +
+                        context->venue_offsets[starts[venue] + orientation * size * size +
+                            row * size + column];
                 } else {
                     context->images[offset] = context->default_venue_image;
                 }
-                context->cleared[offset] = 0;
+                context->citizen_routing[offset] = 0;
             }
             context->edges[offset] |= 0x40u;
         }

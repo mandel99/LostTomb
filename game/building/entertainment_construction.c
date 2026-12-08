@@ -153,7 +153,7 @@ static void restore_preview(const PharaohEntertainmentConstructionContext *c)
     pharaoh_memory_copy_forward_words64(c->backup->saved_terrain,
         s->map->terrain, 0x32c40);
     pharaoh_memory_copy_forward_words64(c->backup->saved_bytes[0],
-        c->venue_tiles->cleared, 0xcb10);
+        s->canal_water, 0xcb10);
     pharaoh_memory_copy_forward_words64(c->backup->saved_bytes[1],
         s->property_flags, 0xcb10);
     pharaoh_memory_copy_forward_words64(c->backup->saved_bytes[2],

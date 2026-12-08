@@ -9,7 +9,7 @@ typedef struct PharaohVenueTileContext {
     uint16_t *building_ids;         /* 0x00B4E6FC */
     uint8_t *building_footprints;   /* 0x00B285CC */
     const uint8_t *random;          /* 0x00ACF85C */
-    uint8_t *cleared;               /* 0x00AE8E7C */
+    uint8_t *citizen_routing;       /* 0x00EE0C50 */
     uint8_t *edges;                 /* 0x00B67D1C */
     uint32_t orientation;
     uint32_t skip_image_a;
@@ -17,12 +17,15 @@ typedef struct PharaohVenueTileContext {
     uint32_t skip_image_b;
     uint32_t random_plaza_base;
     uint32_t default_venue_image;
-    uint32_t venue_image_bases[4];
-    const int32_t *venue_image_offsets[4][4];
+    uint32_t venue_image_base_2x2;  /* venue tiles by footprint size */
+    uint32_t venue_image_base_3x3;
+    uint32_t venue_image_base_4x4;
+    uint32_t venue_image_base_5x5;
+    const int32_t *venue_offsets;   /* 0x005D2078: 4 turns per venue */
 } PharaohVenueTileContext;
 
 struct PharaohMapSurfaceContext;
-/* The caller supplies cleared (the live citizen-routing byte grid). */
+/* The caller supplies citizen_routing (the live citizen-routing byte grid). */
 void pharaoh_map_bind_venue_tiles(PharaohVenueTileContext *context,
     const struct PharaohMapSurfaceContext *surface);
 
