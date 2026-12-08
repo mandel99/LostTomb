@@ -1,0 +1,171 @@
+#include "pharaoh/walker/fireman_live.h"
+#include <string.h>
+
+enum { WalkerDead = 2, BuildingInUse = 1, BurningRuin = 99, MaxRoam = 640,
+    Corpse = 4, Melee = 5, AtHome = 8, Leaving = 9, Roaming = 10, Returning = 11,
+    ToFire = 12, Dousing = 13,
+    WalkGroup = 45, CorpseGroup = 46, DouseGroup = 47, /* 0x00F55D1C, 0x00F55D24, 0x00F55D2C */
+    DouseSound = 0x9D, DouseFrames = 36 };
+
+static PharaohWalkerQueryRecord *current(const PharaohFiremanLive *c)
+{
+    return &c->walkers[*c->current_walker];
+}
+
+/* Start the trip across country to (x, y). */
+static void leave_for(const PharaohFiremanLive *c, PharaohWalkerQueryRecord *w, int16_t x, int16_t y)
+{
+    w->action_state = Leaving;
+    w->destination_x = x;
+    w->destination_y = y;
+    c->cross_country_setup(c->user_data, *c->current_walker, w->cross_country_x, w->cross_country_y,
+        w->destination_x * 5, w->destination_y * 5, 0);
+    current(c)->roam_length = 0;
+}
+
+/* Walk back along the road from the tile found by the road search. */
+static int return_home(const PharaohFiremanLive *c, const PharaohBuildingTypeRecord *home)
+{
+    PharaohWalkerQueryRecord *w;
+    if (!c->road_within(c->user_data, home->x, home->y, home->size, 2)) {
+        current(c)->state = WalkerDead;
+        return 0;
+    }
+    w = current(c);
+    w->action_state = Returning;
+    w->destination_x = (int16_t)*c->result_x;
+    w->destination_y = (int16_t)*c->result_y;
+    c->detach_slot(c->user_data, *c->current_walker);
+    return 1;
+}
+
+static void douse(const PharaohFiremanLive *c, PharaohWalkerQueryRecord *w)
+{
+    PharaohBuildingTypeRecord *fire = &c->buildings[w->entertainment_building_id];
+    int32_t dx, dy, direction;
+
+    dx = w->x > fire->x ? w->x - fire->x : w->x < fire->x ? fire->x - w->x : 0;
+    *c->distance_x = dx;
+    dy = w->y > fire->y ? w->y - fire->y : w->y < fire->y ? fire->y - w->y : 0;
+    *c->distance_y = dy;
+    if (dx < dy) dx = dy;
+    if (fire->state != BuildingInUse || fire->building_type != BurningRuin || dx >= 2) {
+        w->wait_ticks = 1;
+    } else {
+        const int16_t fire_timer = 32;
+        memcpy((uint8_t *)fire + 0x4A, &fire_timer, sizeof fire_timer);
+        c->play_sound(c->user_data, DouseSound);
+    }
+    w = current(c);
+    direction = c->direction_to(c->user_data, w->x, w->y, fire->x, fire->y);
+    w->reserved_013 = (uint8_t)direction;
+    if ((int8_t)direction >= 8) w->reserved_013 = 0;
+    if (--w->wait_ticks > 0 || (int16_t)w->destination_payload_074 < DouseFrames) return;
+    w->reserved_06b = 20;
+    if (c->dispatch_to_fire(c->user_data, *c->current_walker)) return;
+    (void)return_home(c, &c->buildings[current(c)->building_id]);
+}
+
+void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
+{
+    PharaohWalkerQueryRecord *w = current(c);
+    const int32_t home_id = w->building_id;
+    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const PharaohBuildingTypeRecord *home = &c->buildings[home_id];
+    int32_t direction, group;
+
+    w->terrain_usage = 1;
+    w->use_cross_country = 0;
+    w->max_roam_length = MaxRoam;
+    if (home->state != BuildingInUse || home->walker_id != *c->current_walker) w->state = WalkerDead;
+    if (++w->animation_frame >= 12) w->animation_frame = 0;
+    c->dispatch_to_fire(c->user_data, *c->current_walker);
+    w = current(c);
+    switch (w->action_state) {
+    case Melee: c->melee(c->user_data, *c->current_walker); break;
+    case Corpse: c->corpse_tick(c->user_data, *c->current_walker); break;
+    case AtHome:
+        w->is_ghost = 1;
+        w->animation_frame = 0;
+        if (--w->wait_ticks > 0) break;
+        if (!c->road_within(c->user_data, home->x, home->y, home->size, 2)) {
+            current(c)->state = WalkerDead;
+            break;
+        }
+        leave_for(c, current(c), home->road_access_x, home->road_access_y);
+        break;
+    case Leaving:
+        w->use_cross_country = 1;
+        w->is_ghost = 1;
+        if (c->move_cross_country(c->user_data, *c->current_walker, 1) != 1) break;
+        w = current(c);
+        if (c->building_ids[w->grid_offset] == home_id) {
+            w->state = WalkerDead;
+            break;
+        }
+        w->action_state = Roaming;
+        c->patrol(c->user_data, *c->current_walker);
+        current(c)->roam_length = 0;
+        break;
+    case Roaming:
+        w->is_ghost = 0;
+        if (++w->roam_length >= w->max_roam_length) {
+            if (!c->road_within(c->user_data, home->x, home->y, home->size, 2)) {
+                current(c)->state = WalkerDead;
+                c->roam_update(c->user_data, *c->current_walker, 1);
+                break;
+            }
+            w = current(c);
+            w->action_state = Returning;
+            w->destination_x = (int16_t)*c->result_x;
+            w->destination_y = (int16_t)*c->result_y;
+            c->detach_slot(c->user_data, *c->current_walker);
+        }
+        c->roam_update(c->user_data, *c->current_walker, 1);
+        break;
+    case Returning:
+        c->move(c->user_data, *c->current_walker, speed);
+        w = current(c);
+        if (w->direction == 9 || w->direction == 10) w->state = WalkerDead;
+        else if (w->direction == 8) leave_for(c, w, home->x, home->y);
+        break;
+    case ToFire:
+        w->terrain_usage = 0;
+        c->move(c->user_data, *c->current_walker, speed);
+        w = current(c);
+        if (w->direction == 9 || w->direction == 10) {
+            w->state = WalkerDead;
+        } else if (w->direction == 8) {
+            w->action_state = Dousing;
+            c->detach_slot(c->user_data, *c->current_walker);
+            w = current(c);
+            w->roam_length = 0;
+            w->wait_ticks = 50;
+            w->destination_payload_074 = 0;
+        }
+        break;
+    case Dousing: douse(c, w); break;
+    default: w->action_state = AtHome; break;
+    }
+    w = current(c);
+    if (w->action_state == Dousing || w->action_state == Melee) direction = (int8_t)w->reserved_013;
+    else direction = (int8_t)w->direction < 8 ? (int8_t)w->direction : (int8_t)w->previous_direction;
+    direction -= *c->orientation;
+    *c->image_direction = direction;
+    if (direction < 0) {
+        direction += 8;
+        *c->image_direction = direction;
+    }
+    if (w->action_state == Dousing) {
+        const int16_t frame = (int16_t)(w->destination_payload_074 + 1);
+        w->destination_payload_074 = (uint16_t)frame;
+        w->image_id = c->image_groups[DouseGroup][0] + (frame >= DouseFrames ? 0 : frame * 8) + direction;
+    } else if (w->action_state == Melee) {
+        w->image_id = c->image_groups[WalkGroup][0] + direction;
+    } else if (w->action_state == Corpse) {
+        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[CorpseGroup][0];
+    } else {
+        group = WalkGroup;
+        w->image_id = c->image_groups[group][0] + w->animation_frame * 8 + direction;
+    }
+}

@@ -1596,6 +1596,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0048C200,pharaoh_walker_explosion_action_live,game/walker/explosion_live.c,game/include/pharaoh/walker/explosion_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0048C2B0,pharaoh_walker_tax_collector_action_live,game/walker/cross_country_roamers_live.c,game/include/pharaoh/walker/cross_country_roamers_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0048C6A0,pharaoh_walker_architect_action_live,game/walker/cross_country_roamers_live.c,game/include/pharaoh/walker/cross_country_roamers_live.h,complete-C,,equal,200/200,2026-12-08,
+0x0048DED0,pharaoh_walker_fireman_action_live,game/walker/fireman_live.c,game/include/pharaoh/walker/fireman_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0048E5E0,pharaoh_walker_dispatch_to_fire,game/walker/walker_more_actions.c,game/include/pharaoh/walker/walker_more_actions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
 0x0048E6F0,pharaoh_constable_try_engage_enemy,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,40/40,2026-12-08,
 0x0048E820,pharaoh_constable_find_closest_enemy,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,40/40,2026-12-08,

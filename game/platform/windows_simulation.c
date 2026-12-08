@@ -166,6 +166,7 @@
 #include "pharaoh/walker/spear_live.h"
 #include "pharaoh/walker/arrow_live.h"
 #include "pharaoh/walker/bird_live.h"
+#include "pharaoh/walker/fireman_live.h"
 #include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
 #include "pharaoh/walker/herd_target_live.h"
@@ -490,6 +491,9 @@ struct PharaohWindowsSimulation {
     PharaohSpearLive spear;
     PharaohArrowLive arrow;                       /* types 59 and 61 */
     PharaohBirdLive bird;                         /* type 68 */
+    PharaohFiremanLive fireman;                   /* type 10 */
+    PharaohWalkerFireDispatchContext fire_dispatch;
+    PharaohFireSearchState fire_search;           /* 0x0078D7F8/0x0078D800 scratch */
     PharaohJavelinLive javelin;                   /* type 60 */
     PharaohBallistaLive ballista;                 /* type 62 */
     PharaohCombatTargetContext combat_target;
@@ -3642,6 +3646,7 @@ static void bind_sleds(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_cross_roamers(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_fireman(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -4069,6 +4074,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_ferry(s, groups);
     bind_cart(s, groups);
     bind_cross_roamers(s, groups);
+    bind_fireman(s, groups);
     walker_actions[5] = service_action;
     walker_actions[87] = water_carrier_action;
     walker_actions[28] = schoolchild_action;
@@ -7503,4 +7509,52 @@ static uint8_t earthquake_step(void *data, PharaohScenarioEvent *event)
         return 0;
     }
     return pharaoh_earthquake_step(&state, &o, event);
+}
+
+/* ---- fireman, type 10 (0x0048DED0) ---- */
+
+static int32_t fireman_dispatch(void *data, int32_t walker) /* 0x0048E5E0 */
+{
+    return pharaoh_walker_dispatch_to_fire(&sim(data)->fire_dispatch, walker);
+}
+
+static int32_t fireman_direction(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y)
+{
+    return (int32_t)naval_direction(data, x, y, to_x, to_y); /* 0x0051CBA0 */
+}
+
+static void fireman_action(void *data)
+{
+    pharaoh_walker_fireman_action_live(&sim(data)->fireman);
+}
+
+static void bind_fireman(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const int32_t *burning_total = native(s, PHARAOH_SCENE_NATIVE_BURNING_TOTAL, 4);  /* 0x0078D804 */
+    const int16_t *burning_list = native(s, PHARAOH_SCENE_NATIVE_BURNING_LIST, 2);    /* 0x0078DD90 */
+    const int32_t *burning_count = native_or(s, PHARAOH_SCENE_NATIVE_BURNING_COUNT, 4,
+        &s->g.burning_count);                                                         /* 0x0078D7FC */
+    if (surface == NULL || routing == NULL || burning_total == NULL || burning_list == NULL) return;
+    s->fire_dispatch = (PharaohWalkerFireDispatchContext){.walkers = v->walkers,
+        .buildings = v->buildings, .burning_count = burning_total, .burning_ids = burning_list,
+        .burning_list_count = burning_count,
+        .dispatch_count = &s->fire_search.best_unassigned_distance,
+        .search = &s->fire_search, .slot_walkers = s->ferry.slot_walkers};
+    s->fireman = (PharaohFiremanLive){.user_data = s, .dispatch_to_fire = fireman_dispatch,
+        .melee = walker_melee, .corpse_tick = gatherer_wait, .road_within = criminal_road_within,
+        .move_cross_country = spear_advance, .patrol = misc_patrol, .roam_update = roam_update,
+        .detach_slot = walker_detach_slot, .move = gatherer_move,
+        .cross_country_setup = misc_cross_country, .play_sound = spear_sound,
+        .direction_to = fireman_direction, .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .result_x = surface->area_x, .result_y = surface->area_y,
+        .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .building_ids = routing->building_ids, .image_groups = groups,
+        .corpse_offsets = walker_corpse_offsets, .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[10] = fireman_action;
 }
