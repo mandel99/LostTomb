@@ -18,11 +18,11 @@ typedef struct PharaohRouteImage {
 
 typedef struct PharaohSavedRouteBindings {
     void *user_data;
-    PharaohChunkAllocate allocate;
-    PharaohChunkFree release;
-    const PharaohRouteMapObject *objects; /*200 native records */
-    const PharaohRouteImage *images;
-    int32_t image_count;
+    PharaohChunkAllocate allocate; /* 0x00561A1D */
+    PharaohChunkFree release; /* 0x00561A2B */
+    const PharaohRouteMapObject *objects; /* 0x0077F748, 200 records */
+    const PharaohRouteImage *images; /* 0x010D6A00 */
+    int32_t image_count; /* 0x0126517C */
 } PharaohSavedRouteBindings;
 
 /* Native004D4720. Logical return is AL; callers do not consume upper EAX. */

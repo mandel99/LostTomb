@@ -2112,7 +2112,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D40C0,pharaoh_saved_events_upgrade_resources,game/scenario/saved_event_upgrade.c,game/include/pharaoh/scenario/saved_event_upgrade.h,translated,,equal,60/60,2026-12-07,
 0x004D4180,pharaoh_game_file_upgrade_building_orientation,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D41E0,pharaoh_saved_game_state_read,game/scenario/saved_game_state_read.c,game/include/pharaoh/scenario/saved_game_state_read.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 37; no-coverage with scratch: 0/0 (30 both fault)
-0x004D4720,pharaoh_saved_route_rebuild,game/scenario/saved_routes.c,game/include/pharaoh/scenario/saved_routes.h,translated,,skipped,,2026-12-07,unbound: PharaohSavedRouteBindings.PharaohChunkAllocate allocate (callback without nati...
+0x004D4720,pharaoh_saved_route_rebuild,game/scenario/saved_routes.c,game/include/pharaoh/scenario/saved_routes.h,translated,,equal,162/162 (38 both fault),2026-12-08,
 0x004D4A50,pharaoh_map_schema_start,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,equal,20/20,2026-12-07,
 0x004D4A60,pharaoh_map_schema_finish,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,equal,20/20,2026-12-07,
 0x004D4AE0,pharaoh_scenario_state_read,game/scenario/scenario_state_read.c,game/include/pharaoh/scenario/scenario_state_read.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 45; DIFF with scratch: fault native=Invalid memory read at 0x00566120 addr 0x0000041C c=None
