@@ -38,12 +38,12 @@ static void release_spatial(PharaohDigitalSoundDeviceState *s,const PharaohSpati
 int32_t pharaoh_spatial_sound_resize(PharaohDigitalSoundDeviceState *s,int32_t count,const PharaohSpatialSoundOps *o) {
     if(count<1) return 0;
     if(s->spatial_sample_handles) { pharaoh_digital_sound_stop_all(s,o->base); release_spatial(s,o); }
-    if(s->spatial_sample_handles) { pharaoh_crt_free(o->heap,s->spatial_sample_handles); s->spatial_sample_handles=0; }
-    if(s->spatial_samples) { pharaoh_crt_free(o->heap,s->spatial_samples); s->spatial_samples=0; }
-    if(s->spatial_cache_entries) { pharaoh_crt_free(o->heap,s->spatial_cache_entries); s->spatial_cache_entries=0; }
-    s->spatial_sample_handles=pharaoh_crt_operator_new(o->heap,(uint32_t)count*4); if(!s->spatial_sample_handles) return 0;
-    s->spatial_samples=pharaoh_crt_operator_new(o->heap,(uint32_t)count*40); if(!s->spatial_samples) return 0;
-    s->spatial_cache_entries=pharaoh_crt_operator_new(o->heap,(uint32_t)count*12); if(!s->spatial_cache_entries) return 0;
+    if(s->spatial_sample_handles) { o->base->deallocate_bytes(o->base->user_data,s->spatial_sample_handles); s->spatial_sample_handles=0; }
+    if(s->spatial_samples) { o->base->deallocate_bytes(o->base->user_data,s->spatial_samples); s->spatial_samples=0; }
+    if(s->spatial_cache_entries) { o->base->deallocate_bytes(o->base->user_data,s->spatial_cache_entries); s->spatial_cache_entries=0; }
+    s->spatial_sample_handles=o->base->allocate_bytes(o->base->user_data,(uint32_t)count*4); if(!s->spatial_sample_handles) return 0;
+    s->spatial_samples=o->base->allocate_bytes(o->base->user_data,(uint32_t)count*40); if(!s->spatial_samples) return 0;
+    s->spatial_cache_entries=o->base->allocate_bytes(o->base->user_data,(uint32_t)count*12); if(!s->spatial_cache_entries) return 0;
     s->spatial_sample_count=count;
     for(int32_t i=0;i<s->spatial_sample_count;i++) { uint32_t h=o->allocate(o->user,s->spatial_device); s->spatial_sample_handles[i]=h; if(!h) break; }
     return 1;
@@ -58,10 +58,10 @@ int32_t pharaoh_digital_sound_shutdown_live(PharaohDigitalSoundDeviceState *s,co
     for(unsigned i=0;i<3;i++) if(s->stream_handles[i]) { o->close_stream(o->user,s->stream_handles[i]); s->stream_handles[i]=0; }
     if(get32(s->opaque_15c_to_167+8)!=5) { release_spatial(s,o); o->close_provider(o->user,s->spatial_device); }
     o->shutdown(o->user);
-    if(s->cache_entries) { pharaoh_crt_free(o->heap,s->cache_entries); s->cache_entries=0; }
-    if(s->samples) { pharaoh_crt_free(o->heap,s->samples); s->samples=0; }
-    if(s->auxiliary_handles) { pharaoh_crt_free(o->heap,s->auxiliary_handles); s->auxiliary_handles=0; }
-    if(s->sample_handles) { pharaoh_crt_free(o->heap,s->sample_handles); s->sample_handles=0; }
+    if(s->cache_entries) { o->base->deallocate_bytes(o->base->user_data,s->cache_entries); s->cache_entries=0; }
+    if(s->samples) { o->base->deallocate_bytes(o->base->user_data,s->samples); s->samples=0; }
+    if(s->auxiliary_handles) { o->base->deallocate_bytes(o->base->user_data,s->auxiliary_handles); s->auxiliary_handles=0; }
+    if(s->sample_handles) { o->base->deallocate_bytes(o->base->user_data,s->sample_handles); s->sample_handles=0; }
     return 1;
 }
 /* 0055FCA4 */
