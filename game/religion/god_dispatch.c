@@ -332,6 +332,7 @@ static void ReligionManagerMajorBlessing(PharaohGodEffectContext *c, int32_t god
 {
     PharaohGodEffectCity *p = city(c);
 
+    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
     case 0:
         if (!coin(c)) {
@@ -369,6 +370,7 @@ static void ReligionManagerMinorBlessing(PharaohGodEffectContext *c, int32_t god
 {
     PharaohGodEffectCity *p = city(c);
 
+    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
     case 0:
         post(c, MessageSmallBlessingFromOsiris);
@@ -411,6 +413,7 @@ static void ReligionManagerMajorWrath(PharaohGodEffectContext *c, int32_t god)
 {
     PharaohGodEffectCity *p = city(c);
 
+    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
     case 0:
         if (!coin(c)) {
@@ -463,6 +466,7 @@ static void ReligionManagerMinorWrath(PharaohGodEffectContext *c, int32_t god)
 {
     PharaohGodEffectCity *p = city(c);
 
+    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
     case 0:
         if (!coin(c)) {

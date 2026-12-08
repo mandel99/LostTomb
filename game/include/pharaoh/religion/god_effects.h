@@ -259,7 +259,7 @@ typedef struct PharaohGodEffectContext {
     PharaohLifecycleContext *lifecycle;
     PharaohGodFormation *formations; /* 0x00BCB9C8 */
     PharaohCrtRandom *crt_random; /* 0x00604950 */
-    const int32_t *building_count_total;
+    const int32_t *building_count_total; /* 0x00705AF0 */
     const int32_t *industry_active_count; /* 0x0078D64C */
     const PharaohCityUndoStorageContext *storage_deliver;
     /* Stride 0xC4; the WORD capacity is at +0x2C + 2 * resource. */
