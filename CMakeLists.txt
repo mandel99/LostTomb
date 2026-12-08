@@ -828,6 +828,9 @@ add_library(pharaoh_game STATIC
     game/walker/herd_target_live.c
     game/walker/hunter_target_live.c
     game/walker/laborer_work_live.c
+    game/walker/fishing_spot_live.c
+    game/walker/plague_citizen_live.c
+    game/walker/showman_live.c
     game/walker/navigation_live2.c
     game/walker/projectile_target_live.c
     game/walker/random_destination_live.c

@@ -1,0 +1,22 @@
+{
+ "executable_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "date": "2026-12-08",
+ "method": "Walker action entries reported by tools/migration_workflow.ps1 discover without a C owner; translated from capstone disassembly of the pinned EXE and compared natively with tools/unicorn_diff.",
+ "functions": [
+  {
+   "address": "0x004AF4C0",
+   "name": "pharaoh_walker_showman_retire_live",
+   "facts": "sets walkers[current].state (+0x0E) to 2"
+  },
+  {
+   "address": "0x004AF4E0",
+   "name": "pharaoh_walker_plague_citizen_action_live",
+   "facts": "action states 8 created, 9 going to road, 10 roaming, 4 corpse; 12 frames; road radius 2; shadow cart image 0x00F55F54; images 0x00F56344/0x00F56354; corpse offsets 0x005D048C; found road while roaming returns before the image update"
+  },
+  {
+   "address": "0x004AF140",
+   "name": "pharaoh_walker_fishing_spot_action_live",
+   "facts": "24 frames then rests wait_ticks >= byte +0x92 + 25; each animating tick advances the random generator and stores crt_rand()%100 in +0x92; image 0x00F56DFC + frame"
+  }
+ ]
+}
