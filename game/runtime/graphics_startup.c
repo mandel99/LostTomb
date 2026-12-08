@@ -2,8 +2,8 @@
 
 #include <stddef.h>
 
-static const char graphics_begin_error[] = "ERR:gfxBegin failed.";
-static const char graphics_device_released[] = "OK :DD Released.";
+const char pharaoh_graphics_begin_error_message[] = "ERR:gfxBegin failed.";
+const char pharaoh_graphics_device_released_message[] = "OK :DD Released.";
 
 /* Complete C translation of the CRect constructor at Pharaoh.exe 0x004E5120. */
 PharaohGraphicsWindowRect *pharaoh_graphics_window_rect_initialize(
@@ -42,7 +42,7 @@ int32_t pharaoh_graphics_resources_release(
         release_graphics_interface(operations,
             &state->direct_draw_device);
         operations->report_status(operations->user_data,
-            graphics_device_released, 0, 0);
+            pharaoh_graphics_device_released_message, 0, 0);
     }
     return 1;
 }
@@ -76,7 +76,7 @@ int32_t pharaoh_graphics_session_begin(
 
     if (state->display_session_active == 0) {
         operations->report_status(operations->user_data,
-            graphics_begin_error, 0, 0);
+            pharaoh_graphics_begin_error_message, 0, 0);
         return 0;
     }
 

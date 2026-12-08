@@ -63,7 +63,7 @@ typedef struct PharaohGraphicsSurfaceContext {
 
 typedef struct PharaohGraphicsStartupState {
     uint32_t display_initialization_in_progress;
-    int32_t display_session_active;
+    int32_t display_session_active; /* 0x00E390E0 */
     uint32_t frame_rendering_enabled;
     uint8_t redraw_requested;
     PharaohGraphicsSurfaceContext surface_context;
@@ -233,6 +233,10 @@ int32_t pharaoh_graphics_enable_direct_draw(
 int32_t pharaoh_graphics_device_initialize(
     PharaohGraphicsStartupState *state,
     const PharaohGraphicsStartupOperations *operations);
+
+/* Status messages reported by the session routines. */
+extern const char pharaoh_graphics_begin_error_message[];
+extern const char pharaoh_graphics_device_released_message[];
 
 /* Original entry 0x004D01E0. Releases the auxiliary interface when present;
    the display session is released only when active. */
