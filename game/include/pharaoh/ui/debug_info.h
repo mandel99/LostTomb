@@ -14,24 +14,24 @@ typedef struct PharaohDebugInfoText {
     const PharaohUiTextLayoutContext *ui;
     const PharaohBitmapTextCenteredNativeContext *centered;
     const PharaohBitmapFont *small_font;
-    const int32_t *small_image, *normal_image, *origin_x, *origin_y;
+    const int32_t *small_image, *normal_image, *origin_x, *origin_y; /* 0x00F56F84, 0x00F56F8C, 0x00E38DA8, 0x00E38DA4 */
     const PharaohPanelBlocksContext *panel;
 } PharaohDebugInfoText;
 
 typedef struct PharaohDebugEvolutionContext {
     const PharaohDebugInfoText *text;
-    const int32_t *enabled, *tick, *day, *month, *year;
-    const int32_t *building_bound, *buildings_ever;
-    const int32_t *connection_count, *total_connections, *error;
-    const int32_t *routings, *barbarians;
+    const int32_t *enabled, *tick, *day, *month, *year; /* 0x0078D7DC, 0x0078D7CC, 0x0078D7C4, 0x0078D7C0, 0x0078D7BC */
+    const int32_t *building_bound, *buildings_ever; /* 0x0078D790, 0x0078D78C */
+    const int32_t *connection_count, *total_connections, *error; /* 0x0078D7E8, 0x0078D794, 0x0078D7E0 */
+    const int32_t *routings, *barbarians; /* 0x00EADFD4, 0x00EADFD8 */
 } PharaohDebugEvolutionContext;
 
 typedef struct PharaohDebugWalkerContext {
     const PharaohDebugInfoText *text;
-    const int32_t *enabled, *count, *ever;
-    int32_t *selected_grid, *watched;
-    const int16_t *walker_heads, *route_slots;
-    const PharaohWalkerQueryRecord *walkers; /* two thousand native records */
+    const int32_t *enabled, *count, *ever; /* 0x0078D7D4, 0x00D056F4, 0x00BCD5F0 */
+    int32_t *selected_grid, *watched; /* 0x00BCA2C4, 0x00F535CC */
+    const int16_t *walker_heads, *route_slots; /* 0x00B350DC */
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, two thousand native records */
     const PharaohCityViewContext *city;
     PharaohCityPixelHit *hit;
     const int32_t *mouse_x, *mouse_y;
