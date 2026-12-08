@@ -15,6 +15,7 @@
 #include "pharaoh/runtime/file_exists_media_fallback.h"
 #include "pharaoh/ui/file_dialog_confirm.h"
 #include "pharaoh/scenario/load_extensions.h"
+#include "pharaoh/scenario/campaign_start.h"
 
 #include <windowsx.h>
 #include <shellapi.h>
@@ -933,6 +934,23 @@ static const char *confirm_record_path(void *user_data)
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     return pharaoh_player_record_path(dispatch->file_dialog_record_path,
         dispatch->player_selection.player_name);
+}
+
+/* 0x0041BAE0 on the campaign index 0x006FDD08. The host keeps the loaded
+   campaign and the runtime copy the missions read; both unlock. */
+void pharaoh_windows_startup_host_unlock_campaign(PharaohWindowsStartupHost *host)
+{
+    pharaoh_campaign_unlock_all(&host->campaign.index);
+    pharaoh_campaign_unlock_all(&host->campaign_index);
+}
+
+/* 0x00516A20 (the profile path from the name cell 0x00E38E74) and
+   0x0041B8A0 (the profile write). */
+void pharaoh_windows_startup_host_save_profile(PharaohWindowsStartupHost *host)
+{
+    char path[260];
+    pharaoh_player_record_path(path, host->settings.player_name);
+    (void)pharaoh_campaign_profile_save(&host->campaign, &campaign_profile_files, path);
 }
 
 /* 0x0041B8A0 over the campaign 0x006FDD08 and its 12-word tail. */

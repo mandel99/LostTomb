@@ -162,5 +162,14 @@ void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *simulat
     PharaohWindowsSimulationNewGameCells *out);
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *simulation,
     int32_t x, int32_t y, int32_t generate);
+/* The god-effect dispatcher 0x004C47A0 over the live city; 0 when one of its
+   inputs has no host owner. */
+int pharaoh_windows_simulation_god_effect(PharaohWindowsSimulation *simulation,
+    int32_t god, int32_t forced);
+/* The operations of the event cheats 0x0041CA80..0x0041CCB0 over the live
+   city; 0 when the scene has no view. */
+struct PharaohCheatEventOperations;
+int pharaoh_windows_simulation_cheat_operations(PharaohWindowsSimulation *simulation,
+    struct PharaohCheatEventOperations *operations);
 
 #endif

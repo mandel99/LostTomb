@@ -142,6 +142,8 @@ int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_current_overlay(PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
+/* 0x00605A0C, the every-building-allowed cell the build menu reads. */
+int32_t *pharaoh_mission_scene_cheat_allow_all(PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *scene);
 struct PharaohMonumentGoalScoreLive;
 /* Fill the progress owners 0x004F78A0 uses (pyramid, 0x004F53D0, complex,

@@ -9,6 +9,9 @@
 
 #include "pharaoh/building/tick_counters.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/religion/bast_blessing.h"
+#include "pharaoh/commerce/resource_supply.h"
+#include "pharaoh/commerce/storage_withdraw.h"
 #include "pharaoh/building/lifecycle.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/city/labor.h"
@@ -56,6 +59,10 @@
 #include "pharaoh/city/food_supply.h"
 #include "pharaoh/city/food_rate.h"
 #include "pharaoh/population/criminals.h"
+#include "pharaoh/ui/cheat_actions.h"
+#include "pharaoh/building/special_access.h"
+#include "pharaoh/religion/effect_spawn_live.h"
+#include "pharaoh/walker/target_extensions.h"
 #include "pharaoh/map/building_access_queries.h"
 #include "pharaoh/city/finance_money.h"
 #include "pharaoh/population/house_services.h"
@@ -211,6 +218,11 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t formation_event_ids[49]; /* 0x00BCA45C scratch of 0x004B7C80 */
     uint8_t formation_event_flags[49]; /* 0x00BCA428 scratch of 0x004B7C80 */
     int32_t win_house_count;        /* 0x00EADB28, stored by 0x004F6AD0, not saved */
+    /* The god-effect cells outside the saved chunks. */
+    int32_t plague_house, plague_active; /* 0x0070E12C/0x0070E138 */
+    int32_t pyramid_hurry_flag;          /* 0x00EAAF5C */
+    int32_t workshop_gold[2];            /* gold delivered/total; Ptah never adds gold */
+    uint8_t mummy_revenge;               /* 0x00EA137C when not saved */
 } PharaohSimulationRuntimeGlobals;
 
 struct PharaohWindowsSimulation {
@@ -1502,6 +1514,284 @@ static void mood_timers(void *data)
         (int32_t)*s->tick.current_player);
 }
 
+/* The inputs of the god-effect dispatcher 0x004C47A0. Every cell is the
+   saved chunk, the host owner or a runtime cell of the native global it
+   names; a missing one leaves the effect unrun. */
+typedef struct GodEffectBinding {
+    PharaohGodEffectContext c;
+    PharaohStorageWithdrawContext stock;
+    PharaohCityUndoStorageContext storage;
+    PharaohWorkshopInputState workshop;
+    PharaohBastBlessingState bast;
+    int32_t counters[18], *counter_slots[18], active_counts[237];
+} GodEffectBinding;
+
+static void god_debug_output(void *data, const char *text)
+{
+    (void)data;
+    OutputDebugStringA(text);
+}
+
+static void *cell(const PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes);
+
+static int god_effects_bind(PharaohWindowsSimulation *s, GodEffectBinding *b)
+{
+    PharaohRoadAccessContext *road = s->lifecycle.road_access;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohResourceAvailabilityContext *resources =
+        pharaoh_mission_scene_resource_availability(s->scene);
+    const PharaohCityBuildingCounts *counts = pharaoh_mission_scene_counts(s->scene);
+    struct PharaohMonumentGoalScoreLive score;
+    if (!s->messages_bound || !s->names_ok || !s->walkers_ok || s->tick.current_player == NULL ||
+        s->lifecycle.highest_building_id == NULL || road == NULL || surface == NULL ||
+        resources == NULL || counts == NULL || s->random == NULL ||
+        s->animal_search.tile_flags == NULL || s->host->sprite_tags == NULL)
+        return 0;
+    for (int32_t i = 0; i < 18; i++) {
+        b->counter_slots[i] = pharaoh_saved_scene_native_symbol_element(s->saved,
+            PHARAOH_SCENE_NATIVE_CELEBRANT_COUNTERS, (uint32_t)i, 4, 4);
+        if (b->counter_slots[i] == NULL) return 0;
+        b->counters[i] = *b->counter_slots[i];
+    }
+    festival_active_counts(s->saved->view.buildings, *s->lifecycle.highest_building_id,
+        b->active_counts);
+    memset(&score, 0, sizeof score);
+    pharaoh_mission_scene_monument_goal_owners(s->scene, &score);
+    const PharaohGodEffectContext *pyramid = score.pyramid_completion;
+    const uint32_t *const groups = (const uint32_t *)(const void *)&s->host->sprite_tags[0].image_index;
+#define GROUP(address) (groups + ((address) - 0x00f55bb4u) / 4u)
+    uint8_t *const p0 = (uint8_t *)(void *)s->saved->view.players; /* player 0, 0x00EA1870 */
+    uint8_t *const city = p0 + (size_t)*s->tick.current_player * 0x49d8u;
+    b->stock = (PharaohStorageWithdrawContext){.buildings = s->saved->view.buildings,
+        .withdrawn = (uint32_t *)(void *)(p0 + 0x4860), .stored = (uint32_t *)(void *)(p0 + 0x48f0),
+        .tile_images = surface->image_ids, .pile_image_first = GROUP(0x00f566bcu),
+        .extended_pile_image_first = GROUP(0x00f57204u), .empty_image = GROUP(0x00f566b4u),
+        .city_cursor = (int16_t *)(void *)(p0 + 0x2752)};
+    b->storage = (PharaohCityUndoStorageContext){.buildings = s->saved->view.buildings,
+        .storages = cell(s, 0x007900b8u, 0xc4u),
+        .highest_building_id = s->lifecycle.highest_building_id,
+        .current_player = s->tick.current_player, .stock = &b->stock};
+    b->workshop = (PharaohWorkshopInputState){.treasury = (int32_t *)(void *)(city + 0xc),
+        .gold_delivered = &s->g.workshop_gold[0], .gold_delivery_total = &s->g.workshop_gold[1],
+        .scenario_mode = 1, .user_data = s};
+    b->bast = (PharaohBastBlessingState){
+        .buildings = (PharaohBastBuilding *)(void *)s->saved->view.buildings,
+        .available_resources = resources->resources,
+        .available_resource_count = resources->resource_count,
+        .house_models = (const PharaohBastHouseModel *)(const void *)s->host->house_models};
+    b->c = (PharaohGodEffectContext){
+        .buildings = (PharaohGodEffectBuilding *)(void *)s->saved->view.buildings,
+        .highest_building_id = s->lifecycle.highest_building_id,
+        .walkers = (PharaohGodEffectWalker *)(void *)s->saved->view.walkers,
+        .cities = (PharaohGodEffectCity *)(void *)s->saved->view.players,
+        .current_player = s->tick.current_player, .migration = &s->migration,
+        .tutorial = &s->tutorial, .walker_create = &s->walker_create,
+        .random = &s->host->game_random_generator,
+        .road_map = pharaoh_mission_scene_access_map(s->scene),
+        .ring_search = &s->animal_search,
+        .map_width = &s->g.map_width, .map_height = &s->g.map_height,
+        .debug_output = god_debug_output, .debug_user_data = s,
+        /* 0x00E38EC3 is the pyramid speed-up option byte. */
+        .pyramid_scenario = &s->host->settings.pyramid_speedup, .pyramid_summary = score.pyramid,
+        .pyramid_style = pyramid != NULL ? pyramid->pyramid_style : 0,
+        .regular_part_counts = pyramid != NULL ? pyramid->regular_part_counts : NULL,
+        .style_five_part_counts = pyramid != NULL ? pyramid->style_five_part_counts : NULL,
+        .frontier_parts = pyramid != NULL ? pyramid->frontier_parts : NULL,
+        .frontier_count = pyramid != NULL ? pyramid->frontier_count : NULL,
+        .complex_temple_by_variant = pyramid != NULL ? pyramid->complex_temple_by_variant : NULL,
+        .variant_entry_offsets = pyramid != NULL ? pyramid->variant_entry_offsets : NULL,
+        .grid_start = pyramid != NULL ? pyramid->grid_start : NULL, .surface = surface,
+        .segment_blocked = pyramid != NULL ? pyramid->segment_blocked : NULL,
+        .lifecycle = &s->lifecycle,
+        .formations = (PharaohGodFormation *)native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 0x80),
+        .crt_random = s->random,
+        .building_count_total = (const int32_t *)(const void *)counts->total,
+        .industry_active_count = cell(s, 0x0078d64cu, 4),
+        .storage_deliver = &b->storage,
+        .storage_slots = native(s, PHARAOH_SCENE_NATIVE_STORAGE_SLOTS, 4),
+        .sound_device = &s->host->sound.state,
+        .sound_stream_operations = &s->host->sound.stream_operations,
+        .ambient_override = &s->g.sound_playing,
+        .hail_ticks = cell(s, 0x0078d7a0u, 4), .frog_plague_scratch = cell(s, 0x0078d7a8u, 4),
+        .map_origin = pyramid != NULL ? pyramid->grid_start : NULL,
+        .plague_house = &s->g.plague_house, .plague_active = &s->g.plague_active,
+        .tile_images = surface->image_ids, .pile_image_first = GROUP(0x00f566bcu),
+        .extended_pile_image_first = GROUP(0x00f57204u), .empty_pile_image = GROUP(0x00f566b4u),
+        .messages = &s->messages.publish, .event54_popup = &s->g.event_popup,
+        .gods_enabled = pharaoh_mission_scene_gods_enabled(s->scene),
+        .flood_quality = cell(s, 0x00d3837cu, 4),
+        .locust_countdown = native(s, PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN, 4),
+        .workshop_state = &b->workshop, .bast = &b->bast, .tile_chain = &s->tile_chain,
+        .road_access = road, .active_building_counts = b->active_counts,
+        .celebrant_percent = festival_percent, .celebrant_types = festival_types,
+        .celebrant_counters = b->counters,
+        .pyramid_hurry_flag = &s->g.pyramid_hurry_flag,
+        .pyramid_hurry_parts = cell(s, 0x0078d7a4u, 4)};
+#undef GROUP
+    const PharaohGodEffectContext *c = &b->c;
+    const char *missing = c->road_map == NULL ? "road map" :
+        c->pyramid_summary == NULL || c->frontier_count == NULL ? "pyramid owners" :
+        c->formations == NULL ? "formations" : b->storage.storages == NULL ? "storages" :
+        c->industry_active_count == NULL ? "industry counts" :
+        c->storage_slots == NULL ? "storage slots" :
+        c->hail_ticks == NULL || c->frog_plague_scratch == NULL ? "plague cells" :
+        c->gods_enabled == NULL ? "gods" : c->flood_quality == NULL ? "flood quality" :
+        c->locust_countdown == NULL ? "locusts" : c->pyramid_hurry_parts == NULL ?
+        "pyramid hurry" : NULL;
+    if (missing != NULL) {
+        char text[96];
+        snprintf(text, sizeof text, "LostTomb: god effect input unbound: %s\n", missing);
+        pharaoh_windows_diagnostic_log(text);
+        return 0;
+    }
+    return 1;
+}
+
+static void god_effects_store(PharaohWindowsSimulation *s, GodEffectBinding *b)
+{
+    for (int32_t i = 0; i < 18; i++) *b->counter_slots[i] = b->counters[i];
+    (void)s;
+}
+
+/* 0x004C47A0 with `forced` its third stack argument; the second is unused. */
+int pharaoh_windows_simulation_god_effect(PharaohWindowsSimulation *s, int32_t god,
+    int32_t forced)
+{
+    GodEffectBinding b;
+    if (s == NULL || !god_effects_bind(s, &b)) {
+        if (s != NULL) s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return 0;
+    }
+    names_load(s);
+    ReligionManagerCheckBlessingWrathTrigger(&b.c, god, forced);
+    names_store(s);
+    god_effects_store(s, &b);
+    return 1;
+}
+
+/* ---- the event cheats 0x0041CA80..0x0041CCB0 ---- */
+
+static void cheat_god(void *data, int32_t god, int32_t unused, int32_t forced)
+{
+    (void)unused;
+    (void)pharaoh_windows_simulation_god_effect(data, god, forced);
+}
+
+static void cheat_post(void *data, int32_t message, int32_t a, int32_t b, int32_t c, int32_t d)
+{
+    PharaohWindowsSimulation *s = data;
+    (void)c; (void)d;
+    if (s->messages_bound)
+        pharaoh_city_message_post(&s->messages.publish, message, (uint32_t)a, (uint32_t)b, NULL, 0);
+    else
+        s->unbound_callbacks |= MISSING_MESSAGE;
+}
+
+static void cheat_locusts(void *data) /* 0x004E6EB0 */
+{
+    PharaohWindowsSimulation *s = data;
+    int32_t *countdown = native(s, PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN, 4);
+    if (countdown != NULL) pharaoh_city_locusts_start(s->saved->view.buildings, countdown);
+    else s->unbound_callbacks |= MISSING_GOD_EFFECT;
+}
+
+static void cheat_frogs(void *data, int32_t strength) /* 0x004E70B0 */
+{
+    PharaohWindowsSimulation *s = data;
+    GodEffectBinding b;
+    if (!god_effects_bind(s, &b)) { s->unbound_callbacks |= MISSING_GOD_EFFECT; return; }
+    names_load(s);
+    pharaoh_frog_plague(&b.c, strength);
+    names_store(s);
+    god_effects_store(s, &b);
+}
+
+static void cheat_hailstorm(void *data) /* 0x004E6ED0 */
+{
+    PharaohWindowsSimulation *s = data;
+    GodEffectBinding b;
+    if (!god_effects_bind(s, &b)) { s->unbound_callbacks |= MISSING_GOD_EFFECT; return; }
+    names_load(s);
+    pharaoh_hailstorm(&b.c);
+    names_store(s);
+    god_effects_store(s, &b);
+}
+
+static void cheat_health_sweep(void *data, int32_t rate) /* 0x004E7200 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohCityHealthSweepLive c = {.buildings = s->saved->view.buildings,
+        .highest = s->lifecycle.highest_building_id,
+        .walkers = (PharaohWalkerQueryRecord *)(void *)s->saved->view.walkers,
+        .tile_chain = &s->tile_chain, .slot_walkers = s->ferry.slot_walkers,
+        .countdown = cell(s, 0x0078d7b0u, 4), .interval = cell(s, 0x0078d7acu, 4)};
+    if (c.highest == NULL || c.slot_walkers == NULL || c.countdown == NULL || c.interval == NULL) {
+        s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return;
+    }
+    pharaoh_city_health_sweep(&c, rate);
+}
+
+static void cheat_criminals(void *data, int32_t count) /* 0x00469C60 */
+{
+    PharaohWindowsSimulation *s = data;
+    if (s->criminals.resources == NULL || !s->names_ok) {
+        s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return;
+    }
+    names_load(s);
+    pharaoh_criminals_spawn_worst(&s->criminals, count);
+    names_store(s);
+}
+
+static uint8_t cheat_effect_eligible(void *data, int32_t building) /* 0x004E7C90 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohSpecialRoadBindings c = {.buildings = s->saved->view.buildings,
+        .roads = pharaoh_mission_scene_access_map(s->scene)};
+    return pharaoh_building_special_road_nearby(&c, building);
+}
+
+static void cheat_spawn_effect(void *data, int32_t effect) /* 0x004E7AC0 */
+{
+    PharaohWindowsSimulation *s = data;
+    GodEffectBinding b;
+    int32_t *selector = cell(s, 0x0078d798u, 4);
+    if (selector == NULL || !god_effects_bind(s, &b)) {
+        s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return;
+    }
+    const PharaohEffectSpawnLive c = {.effect_selector = selector,
+        .highest_building_id = s->lifecycle.highest_building_id,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .buildings = s->saved->view.buildings, .random = &s->host->game_random_generator,
+        .road = pharaoh_mission_scene_access_map(s->scene), .create = &s->walker_create,
+        .god = &b.c, .user = s, .eligible = cheat_effect_eligible};
+    names_load(s);
+    pharaoh_effect_spawn_live(&c, effect);
+    names_store(s);
+    god_effects_store(s, &b);
+}
+
+int pharaoh_windows_simulation_cheat_operations(PharaohWindowsSimulation *s,
+    PharaohCheatEventOperations *o)
+{
+    const PharaohCityViewContext *view;
+    uint8_t *revenge;
+    if (s == NULL || o == NULL || (view = pharaoh_mission_scene_view(s->scene)) == NULL ||
+            view->event_54_suppress_flood == NULL)
+        return 0;
+    revenge = cell(s, 0x00ea137cu, 1);
+    *o = (PharaohCheatEventOperations){.user_data = s, .god_trigger = cheat_god,
+        .post_message = cheat_post, .locusts = cheat_locusts, .frogs = cheat_frogs,
+        .hailstorm = cheat_hailstorm, .health_sweep = cheat_health_sweep,
+        .spawn_criminals = cheat_criminals, .spawn_effect = cheat_spawn_effect,
+        .message_urgent = (int32_t *)(void *)&s->g.event_popup,
+        .mummy_state = (const int32_t *)(const void *)view->event_54_suppress_flood,
+        .mummy_revenge = revenge != NULL ? revenge : &s->g.mummy_revenge};
+    return 1;
+}
+
 /* 0x004E9F50 is only called for a god index above 4, which rand() % 5 cannot
    produce; no effect is chosen if that ever changes. */
 static int32_t mood_angriest(void *data)
@@ -1510,11 +1800,12 @@ static int32_t mood_angriest(void *data)
     return 0;
 }
 
-/* 0x004C47A0 needs the full PharaohGodEffectContext, which has no host owner. */
-static void mood_effect(void *data, int32_t god, int32_t forced, int32_t argument)
+/* 0x004C47A0 reads its third stack argument as the forced effect; the
+   second (the mood roll) is unused. */
+static void mood_effect(void *data, int32_t god, int32_t unused, int32_t forced)
 {
-    (void)god; (void)forced; (void)argument;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_GOD_EFFECT;
+    (void)unused;
+    (void)pharaoh_windows_simulation_god_effect(data, god, forced);
 }
 
 static void gods_mood_step(PharaohWindowsSimulation *s, int32_t advance)

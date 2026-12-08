@@ -144,4 +144,9 @@ void pharaoh_windows_startup_dispatch_escape(
     PharaohWindowsStartupDispatch *dispatch);
 
 int32_t pharaoh_windows_startup_dispatch_diagnostic_begin_period(PharaohWindowsStartupDispatch *dispatch);
+
+/* The campaign unlock 0x0041BAE0 and profile save of Ctrl+Alt+F (0x0041D110)
+   and the -debug Ctrl+A key. */
+void pharaoh_windows_startup_host_unlock_campaign(PharaohWindowsStartupHost *host);
+void pharaoh_windows_startup_host_save_profile(PharaohWindowsStartupHost *host);
 #endif

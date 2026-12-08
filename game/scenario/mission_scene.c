@@ -829,6 +829,8 @@ void pharaoh_mission_scene_monument_goal_owners(PharaohMissionScene *r,
     score->medium_tomb=&r->base_progress[3];score->large_tomb=&r->base_progress[3];
     score->grand_tomb=&r->base_progress[3];
 }
+int32_t *pharaoh_mission_scene_cheat_allow_all(PharaohMissionScene *r)
+{return &r->cheat_allow_all;}
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *r)
 {return &r->pyramid_style;}
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *r)

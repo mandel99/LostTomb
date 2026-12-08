@@ -6,6 +6,8 @@
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/ui/cheat_actions.h"
+#include "pharaoh/ui/build_menu.h"
 #include "pharaoh/platform/windows_debug_panels.h"
 #include "pharaoh/scenario/scenario_start_mission.h"
 #include "pharaoh/runtime/camera_scroll.h"
@@ -152,6 +154,7 @@ struct PharaohWindowsMissionRuntime {
     PharaohCityBuildingGhostContext building_ghost;
     PharaohCityDebugGridValues debug_grids;
     PharaohCityDebugGridDrawContext debug_grid_draw;
+    PharaohWindowsCheatCity cheat_city;
     /* Actual775610/78D7D8/DC/D4 and6059E8/994/5A5C/6DE514 program owners.
      * Pinned initial bytes are zero; never reset them during a frame. */
     uint32_t highlight_countdown,debug_building_info,debug_evolve_info,debug_walker_info;
@@ -693,6 +696,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
 void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 {
     if(r==NULL) return;
+    pharaoh_windows_cheats_bind_city(NULL);
     /* The city UI outlives the mission; drop the repaint owner with the context
        it draws from. */
     pharaoh_windows_city_ui_bind_city_render(r->host,NULL,NULL);
@@ -909,6 +913,21 @@ static void runtime_render_city(void *data)
     pharaoh_city_render_current_view(&r->city_render);
 }
 
+/* The city cells of the -debug keys of 0x004158D4. */
+static void cheat_city_god_effect(void *data,int32_t god,int32_t unused,int32_t forced)
+{
+    (void)unused;
+    (void)pharaoh_windows_simulation_god_effect(((PharaohWindowsMissionRuntime *)data)->simulation,
+        god,forced);
+}
+static void cheat_city_refresh_build_menu(void *data) /* 0x00404350, 0x004051A0 */
+{
+    PharaohBuildMenuContext *const menu=
+        pharaoh_mission_scene_build_menu_live(((PharaohWindowsMissionRuntime *)data)->scene);
+    pharaoh_build_menu_update(menu);
+    pharaoh_sidebar_update_build_buttons(menu);
+}
+
 int32_t pharaoh_windows_mission_runtime_game_frame(
     PharaohWindowsMissionRuntime *r,int32_t mouse_x,int32_t mouse_y,
     uint8_t left_down,uint8_t right_went_down)
@@ -922,6 +941,12 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     r->diagnostic_frame_status=-1;
     if(r->io_failed || pharaoh_mission_scene_status(r->scene)<0) return 0;
     if(h->game_input==NULL) return 0;
+    r->cheat_city=(PharaohWindowsCheatCity){.user_data=r,
+        .allow_all=pharaoh_mission_scene_cheat_allow_all(r->scene),
+        .god_effect=cheat_city_god_effect,.refresh_build_menu=cheat_city_refresh_build_menu};
+    pharaoh_windows_cheats_bind_city(&r->cheat_city);
+    /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
+    r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;
     r->diagnostic_frame_status=-2;
     if(rebuild_image_pixels(r)==0) return 0;
     r->diagnostic_frame_status=-3;
@@ -1002,13 +1027,16 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         const uint32_t record=0x00ea1870u+(uint32_t)player*0x49d8u;
         PharaohWindowsSimulationNewGameCells game_cells={0};
         pharaoh_windows_simulation_new_game_cells(r->simulation,&game_cells);
+        PharaohCheatEventOperations events;
+        const int events_bound=pharaoh_windows_simulation_cheat_operations(r->simulation,&events);
         const PharaohWindowsCheatCells cells={
             .text=pharaoh_windows_custom_scenario_cheat_text(r->custom),
             .force_win=game_cells.force_win,
             .victory_cheated=pharaoh_windows_custom_scenario_victory_cheated(r->custom),
             .treasury=pharaoh_saved_scene_native_address(saved,record+0x0cu,4),
             .player_value=pharaoh_saved_scene_native_address(saved,record+0x44a0u,4),
-            .warnings=pharaoh_windows_simulation_city_warnings(r->simulation)};
+            .warnings=pharaoh_windows_simulation_city_warnings(r->simulation),
+            .events=events_bound?&events:NULL};
         const int32_t drawn=pharaoh_windows_cheats_frame(h,r->window,&cells);
         pharaoh_windows_startup_host_end_game_frame(h);
         r->diagnostic_frame_status=drawn?1:-12;

@@ -15,6 +15,8 @@ typedef struct PharaohWindowsCheatCells {
     int32_t *treasury;        /* current player record +0x0C (0x00EA187C) */
     int32_t *player_value;    /* current player record +0x44A0 (0x00EA5D10) */
     struct PharaohCityWarningContext *warnings; /* 0x004E2970 */
+    /* The god, disaster, crime and mummy cheats; NULL leaves them unhosted. */
+    const struct PharaohCheatEventOperations *events;
 } PharaohWindowsCheatCells;
 
 /* The command-line switch -debug clears the release lock byte 0x00578C68
@@ -29,6 +31,20 @@ void pharaoh_windows_cheats_set_debug(int32_t enabled);
    keyboard of text field 7. Returns 1 when the message was consumed. */
 int32_t pharaoh_windows_cheats_window_message(struct PharaohWindowsStartupHost *host,
     uint8_t *window, uint32_t message, uintptr_t wparam);
+
+/* The city cells of the -debug keys of 0x00414CD0's key switch 0x004158D4:
+   Ctrl+G/H/J cycle the god 0x00605A08 (0..4), the unused argument
+   0x00605A04 (1..3) and the effect 0x00605A00 (0..4), Ctrl+K runs the god
+   effect 0x004C47A0 with them, Ctrl+A toggles 0x00605A0C (every building
+   allowed) and refreshes the build menu (0x00404350, 0x004051A0). NULL
+   leaves those keys inert, as outside a city. */
+typedef struct PharaohWindowsCheatCity {
+    void *user_data;
+    int32_t *allow_all; /* 0x00605A0C */
+    void (*god_effect)(void *user_data, int32_t god, int32_t unused, int32_t forced);
+    void (*refresh_build_menu)(void *user_data);
+} PharaohWindowsCheatCity;
+void pharaoh_windows_cheats_bind_city(const PharaohWindowsCheatCity *city);
 
 /* The prompt action 0x0041D3D0 the hotkey runs; diagnostics call it directly. */
 void pharaoh_windows_cheats_open(struct PharaohWindowsStartupHost *host, uint8_t *window);

@@ -139,6 +139,21 @@ static void dispatch_boot_frame(void *user_data)
                     (void)pharaoh_windows_cheats_window_message(&startup_host,
                         &dispatch->refresh.current_window_id,WM_KEYDOWN,(uintptr_t)(VK_F1+keys[i]-'1'));
         }
+        /* LOSTTOMB_DIAGNOSTIC_DEBUG_KEYS: letters as virtual keys, '^' toggles
+           Ctrl and '2' is the numeric-pad 2, through the key path at frame 40. */
+        if(diagnostic_game_frames==40) {
+            char keys[32];
+            int32_t ctrl=0;
+            const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_DEBUG_KEYS",keys,sizeof(keys));
+            for(DWORD i=0;n<sizeof(keys)&&i<n;++i) {
+                uint32_t message=WM_KEYDOWN;
+                uintptr_t key=(uintptr_t)(uint8_t)keys[i];
+                if(keys[i]=='^') {ctrl=!ctrl;message=ctrl?WM_KEYDOWN:WM_KEYUP;key=VK_CONTROL;}
+                else if(keys[i]=='2') key=VK_NUMPAD2;
+                (void)pharaoh_windows_cheats_window_message(&startup_host,
+                    &dispatch->refresh.current_window_id,message,key);
+            }
+        }
     } else if(diagnostic_game_navigation==4&&dispatch->refresh.current_window_id==WindowCheatInput) {
         /* One character a frame: field 7 recounts its length only when the
            prompt input 0x0041D310 activates it. */

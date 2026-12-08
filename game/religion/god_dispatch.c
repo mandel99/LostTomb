@@ -503,7 +503,8 @@ static void ReligionManagerMinorWrath(PharaohGodEffectContext *c, int32_t god)
 
 /* 0x004C47A0: apply a god's blessing or curse. `forced` -1 evaluates the
    god's state; 1..4 force major blessing, minor blessing, major curse,
-   minor curse. The native third stack argument is unused. */
+   minor curse. `forced` is the native third stack argument (ESP+0x3C at
+   0x004C47C9); the second is unused. */
 void ReligionManagerCheckBlessingWrathTrigger(PharaohGodEffectContext *c, int32_t god, int32_t forced)
 {
     PharaohGodEffectCity *p;
