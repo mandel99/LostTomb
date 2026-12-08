@@ -1289,6 +1289,9 @@ def run(args):
                 traps.setdefault(na, {'id': None, 'native': na, 'args': 0, 'ret': 0})
         direct = {}
         ptr_ret = {t['native'] for t in rec['traps'] if t.get('ptr')}
+        # spec "ptr_ret": ["0xCALLEE_OR_IAT_SLOT"] - the stub returns scratch
+        # pointers (or NULL), as for HeapAlloc 0x0056F084.
+        ptr_ret |= {int(x, 16) for x in spec_of(rec).get('ptr_ret', [])}
         # A callback returning float/double returns in ST(0) natively; the C shim
         # converts the same unsigned model value.
         float_ret = {t['native'] for t in rec['traps'] if t.get('float')}

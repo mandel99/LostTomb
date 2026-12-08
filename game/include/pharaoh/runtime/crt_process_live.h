@@ -12,9 +12,9 @@ typedef struct PharaohCrtExitContext {
     PharaohCrtInitializer *pre_terminators; /* 0x00576098, 2 entries */
     PharaohCrtInitializer *terminators; /* 0x005760A4, 2 entries */
     void *user_data;
-    void *(*get_current_process)(void *);
-    int32_t (*terminate_process)(void *,void *,uint32_t);
-    void (*exit_process)(void *,uint32_t);
+    void *(*get_current_process)(void *); /* GetCurrentProcess, IAT 0x0056F0AC */
+    int32_t (*terminate_process)(void *,void *,uint32_t); /* TerminateProcess, IAT 0x0056F0B4 */
+    void (*exit_process)(void *,uint32_t); /* ExitProcess, IAT 0x0056F0A0 */
 } PharaohCrtExitContext;
 void pharaoh_crt_cleanup_and_exit(const PharaohCrtExitContext *c,
     uint32_t exit_code, int32_t quick, int32_t return_to_caller); /* 0x0056470F */
@@ -30,7 +30,7 @@ typedef struct PharaohCrtArgumentsContext {
     PharaohCrtHeapAllocContext *heap;
     void *user_data;
     void (*initialize_multibyte)(void *); /* 0x00569BF5 */
-    uint32_t (*get_module_filename)(void *,void *,uint8_t *,uint32_t);
+    uint32_t (*get_module_filename)(void *,void *,uint8_t *,uint32_t); /* GetModuleFileNameA, IAT 0x0056F114 */
     void (*fatal_error)(void *,int32_t); /* 0x005630E0 */
 } PharaohCrtArgumentsContext;
 void pharaoh_crt_initialize_arguments(const PharaohCrtArgumentsContext *c); /* 0x00567A4D */
