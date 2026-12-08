@@ -1675,6 +1675,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004AF7C0,pharaoh_walker_bedouin_action_live,game/walker/bedouin_live.c,game/include/pharaoh/walker/bedouin_live.h,complete-C,,equal,40/40,2026-12-08,
 0x004AF970,pharaoh_egyptian_warship_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004AFC40,pharaoh_egyptian_transport_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
+0x004B0EC0,pharaoh_walker_mummy_action_live,game/walker/mummy_live.c,game/include/pharaoh/walker/mummy_live.h,complete-C,,equal,60/60,2026-12-08,
 0x004B1210,pharaoh_walker_contact_chain,game/walker/contact.c,game/include/pharaoh/walker/contact.h,complete-C,963 pinned instructions across8 owners; live Ghidra types/selectors and compiled ABI; s...,equal,38/38 (2 both fault),2026-12-07,
 0x004B1700,pharaoh_walker_scan_neighbor_contacts,game/walker/contact.c,game/include/pharaoh/walker/contact.h,complete-C,963 pinned instructions across8 owners; live Ghidra types/selectors and compiled ABI; s...,equal,26/26 (14 both fault),2026-12-07,
 0x004B17D0,pharaoh_walker_melee_tick,game/walker/combat_steps.c,game/include/pharaoh/walker/combat_steps.h,complete-C,918 pinned instructions; live Ghidra types/pseudocode; compiled definitions and archive...,equal,30/30,2026-12-08,scratch-unbound 2

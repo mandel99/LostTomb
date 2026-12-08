@@ -195,24 +195,20 @@ int32_t pharaoh_crt_drive_is_valid(uint32_t drive_index,
     return type != 0 && type != 1;
 }
 
-static PharaohCrtLowioLeafRecord *lowio_record(PharaohCrtLowioLeafState *state,
-    uint32_t descriptor)
-{
-    return state->blocks[descriptor >> 5] + (descriptor & 31u);
-}
-
-/* Complete typed lowio translation of Pharaoh.exe 0x00562517. */
+/* Complete typed lowio translation of Pharaoh.exe 0x00562517 (_commit). An
+   out-of-range or closed descriptor reports errno 9 without a DOS error. */
 int32_t pharaoh_crt_flush_descriptor(PharaohCrtLowioLeafState *state, uint32_t descriptor)
 {
-    uint32_t error = 0;
-    if (descriptor < state->capacity) {
-        PharaohCrtLowioLeafRecord *record = lowio_record(state, descriptor);
-        if ((record->flags & 1u) != 0)
-            error = (uint32_t)state->flush_handle(state->context, record->handle);
+    PharaohCrtLowioState *lowio = state->lowio;
+    if (descriptor < lowio->capacity
+            && (lowio->blocks[(int32_t)descriptor >> 5][descriptor & 31u].flags & 1u) != 0) {
+        uint32_t handle = pharaoh_crt_get_os_handle(lowio, descriptor);
+        uint32_t error = state->flush_buffers(state->context, handle) != 0
+            ? 0u : state->last_error(state->context);
+        if (error == 0) return 0;
+        *lowio->dos_error = error;
     }
-    if (error == 0) return 0;
-    *state->dos_error = error;
-    *state->error_number = 9;
+    *lowio->error_number = 9;
     return -1;
 }
 

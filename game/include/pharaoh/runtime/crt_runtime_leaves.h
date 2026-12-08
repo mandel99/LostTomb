@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/runtime/crt_lowio.h"
+
 typedef int32_t (*PharaohCrtIntCallback)(void *context);
 typedef void (*PharaohCrtVoidCallback)(void *context);
 typedef void (*PharaohCrtFreeCallback)(void *context, void *pointer);
@@ -104,13 +106,13 @@ typedef struct PharaohCrtLowioLeafRecord {
     uint16_t reserved;
 } PharaohCrtLowioLeafRecord;
 
+/* _commit context: the descriptor table and errno globals, plus the two
+   imports the native calls after resolving the OS handle. */
 typedef struct PharaohCrtLowioLeafState {
-    PharaohCrtLowioLeafRecord **blocks;
-    uint32_t capacity;
-    uint32_t *dos_error;
-    int32_t *error_number;
-    int32_t (*flush_handle)(void *context, intptr_t handle);
+    PharaohCrtLowioState *lowio;
     void *context;
+    int32_t (*flush_buffers)(void *context, uint32_t handle); /* FlushFileBuffers, IAT 0x0056F088 */
+    uint32_t (*last_error)(void *context); /* GetLastError, IAT 0x0056F100 */
 } PharaohCrtLowioLeafState;
 
 typedef struct PharaohCrtFileLeaf {
