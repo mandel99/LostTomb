@@ -148,10 +148,13 @@ static void cheat_hippo_stomp(void) /* 0x0041CD00 */
         unhosted("Hippo Stomp");
 }
 
-#define UNHOSTED_CHEAT(function, name) \
-    static void function(void) { unhosted(name); }
-UNHOSTED_CHEAT(cheat_ancient_astronauts, "Ancient Astronauts") /* 0x0041CC80 */
-#undef UNHOSTED_CHEAT
+static void cheat_ancient_astronauts(void) /* 0x0041CC80 */
+{
+    const PharaohWindowsCheatCity *const city = cheats.city;
+    if (city == NULL || city->ancient_astronauts == NULL ||
+            city->ancient_astronauts(city->user_data) == 0)
+        unhosted("Ancient Astronauts");
+}
 
 /* The names of 0x0057C3C8 are stored XOR 3; these are the shipped bytes. */
 #define ENCODED(...) (const uint8_t[]){ __VA_ARGS__, 0 }

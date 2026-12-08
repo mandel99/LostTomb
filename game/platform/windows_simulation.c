@@ -1777,6 +1777,20 @@ static void cheat_spawn_effect(void *data, int32_t effect) /* 0x004E7AC0 */
     god_effects_store(s, &b);
 }
 
+/* Ancient Astronauts 0x0041CC80: two months of pyramid work when the most
+   advanced pyramid is below 75 % (0x004F5340, 0x004F3AA0). */
+int pharaoh_windows_simulation_ancient_astronauts(PharaohWindowsSimulation *s)
+{
+    GodEffectBinding b;
+    if (s == NULL || !god_effects_bind(s, &b)) {
+        if (s != NULL) s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return 0;
+    }
+    if (pharaoh_pyramid_progress_band(&b.c) != 0) MonumentHurryWork(&b.c, 2);
+    god_effects_store(s, &b);
+    return 1;
+}
+
 int pharaoh_windows_simulation_cheat_operations(PharaohWindowsSimulation *s,
     PharaohCheatEventOperations *o)
 {

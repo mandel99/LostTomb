@@ -926,6 +926,11 @@ static int cheat_city_hippo_stomp(void *data)
     return pharaoh_windows_simulation_hippo_stomp(r->simulation,r->window,
         &r->mouse_tile_x,&r->mouse_tile_y);
 }
+static int cheat_city_ancient_astronauts(void *data)
+{
+    return pharaoh_windows_simulation_ancient_astronauts(
+        ((PharaohWindowsMissionRuntime *)data)->simulation);
+}
 static void cheat_city_refresh_build_menu(void *data) /* 0x00404350, 0x004051A0 */
 {
     PharaohBuildMenuContext *const menu=
@@ -950,7 +955,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     r->cheat_city=(PharaohWindowsCheatCity){.user_data=r,
         .allow_all=pharaoh_mission_scene_cheat_allow_all(r->scene),
         .god_effect=cheat_city_god_effect,.refresh_build_menu=cheat_city_refresh_build_menu,
-        .hippo_stomp=cheat_city_hippo_stomp};
+        .hippo_stomp=cheat_city_hippo_stomp,.ancient_astronauts=cheat_city_ancient_astronauts};
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;

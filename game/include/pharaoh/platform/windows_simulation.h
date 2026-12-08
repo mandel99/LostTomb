@@ -171,6 +171,8 @@ int pharaoh_windows_simulation_god_effect(PharaohWindowsSimulation *simulation,
 struct PharaohCheatEventOperations;
 int pharaoh_windows_simulation_cheat_operations(PharaohWindowsSimulation *simulation,
     struct PharaohCheatEventOperations *operations);
+/* Ancient Astronauts 0x0041CC80; 0 when the god-effect inputs are unbound. */
+int pharaoh_windows_simulation_ancient_astronauts(PharaohWindowsSimulation *simulation);
 /* Hippo Stomp 0x0041CD00 at the hovered tile 0x00BCA2C8/0x00BCA2CC; 0 when
    the herd owners are unbound. */
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *simulation,
