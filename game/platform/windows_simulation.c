@@ -192,6 +192,12 @@
 #include "pharaoh/core/ring_queue.h"
 #include "pharaoh/map/entertainer_distances.h"
 #include "pharaoh/monuments/scenario_slots.h"
+#include "pharaoh/military/boat_dock_states.h"
+#include "pharaoh/walker/warship_helpers_live.h"
+#include "pharaoh/walker/warship_patrol_live.h"
+#include "pharaoh/platform/windows_ship_targets.h"
+#include "pharaoh/core/dynamic_queue_growth.h"
+#include "pharaoh/simulation/flood_end.h"
 #include "pharaoh/ui/walker_phrase_live.h"
 #include "pharaoh/commerce/storage_gathering_rank.h"
 #include "pharaoh/walker/fireman_live.h"
@@ -318,6 +324,9 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t gather_resource;        /* 0x0078D58C when not saved */
     int32_t priest_names[5];        /* 0x00D056A0..0x00D056B0 */
     int32_t flood_state;            /* copy of 0x00D386D4 for the laborer search */
+    /* Command-window ship selection 0x00D05700/04/08/0C: owned by the city
+       construction host; no selection reaches the simulation yet. */
+    int32_t selected_transport, selected_warship, transport_selected, warship_selected;
     int32_t house_cursor, house_status, routing_dirty; /* 0x0078D838/0x0078D7E4/0x0078D588 */
     int32_t image_refresh_enabled;  /* 0x00978D70 when not saved */
     uint32_t negative_influence;    /* 0x00EADCD4 when not saved */
@@ -485,6 +494,11 @@ struct PharaohWindowsSimulation {
     PharaohLaborerWorkLive gen_laborer;                /* 0x004BEEB0 */
     PharaohLaborerWorkOperations gen_laborer_ops;
     PharaohWalkerGenerationLive generation;            /* 0x00462180 */
+    PharaohBoatDockContext boat_dock;                  /* 0x004A4950/0x004A4A80 */
+    PharaohWarshipHelpersLive warship_helpers;
+    PharaohWarshipPatrolLive warship_patrol;           /* 0x004A6300 */
+    PharaohTransportShipLive transport_ship;           /* type 77 */
+    PharaohWarshipLive warship;                        /* type 78 */
     int generation_bound;
     int32_t *gen_image_grid;                           /* 0x00B7482C */
     const int32_t (*gen_groups)[2];                    /* 0x00F55BB4 */
@@ -7401,6 +7415,20 @@ static int32_t gen_storage_source(void *data, int32_t building, int32_t resource
     return warehouse_find_source(data, building, resource, flags);
 }
 
+/* The shipwright order slots: five 0x1C-byte dynamic queues at 0x009783C0
+   (the repair queue cells). 0x004A4340 indexes them from 0x009783A4 and
+   0x004069E0 reads each count from 0x009783B0, both with 1-based queue ids. */
+static uint8_t *ship_queue_cells(PharaohWindowsSimulation *s)
+{
+    return (uint8_t *)(void *)s->allocation.repair_queue;
+}
+
+static const PharaohShipwrightOrderRecord *ship_orders(PharaohWindowsSimulation *s)
+{
+    return (const PharaohShipwrightOrderRecord *)(const void *)
+        (ship_queue_cells(s) + 0x0c - sizeof(PharaohShipwrightOrderRecord)); /* 0x009783B0 */
+}
+
 static int32_t gen_boat_destination(void *data, uint32_t type) /* 0x00460EA0 */
 {
     const PharaohSavedSceneViews *v = &SIM(data)->saved->view;
@@ -7420,7 +7448,7 @@ static uint8_t gen_boat_order_pop(void *data, int32_t building, int32_t *value) 
 {
     PharaohWindowsSimulation *s = data;
     return pharaoh_building_queue_pop((const PharaohBuildingQueueSelectorRecord *)(const void *)
-        s->saved->view.buildings, building, (PharaohDynamicQueueSlot *)(void *)s->g.repair_queue,
+        s->saved->view.buildings, building, (PharaohDynamicQueueSlot *)(void *)ship_queue_cells(s),
         value);
 }
 
@@ -7704,6 +7732,233 @@ static void bind_walker_generation(PharaohWindowsSimulation *s, const int32_t (*
         s->generation.market_foods != NULL && s->gen_laborer.pyramid_style != NULL;
 }
 
+/* ---- transport ship 77 (0x004A4FD0), warship 78 (0x004A7030) ---- */
+
+static void *ship_allocate(void *user, uint32_t bytes)
+{
+    (void)user;
+    return malloc(bytes);
+}
+
+static void ship_release(void *user, void *allocation)
+{
+    (void)user;
+    free(allocation);
+}
+
+static const PharaohHistoryMemory ship_memory = {NULL, ship_allocate, ship_release};
+
+static void ship_dock_tile(void *context, int32_t x, int32_t y, uint8_t size, int16_t *result_x,
+    int16_t *result_y) /* 0x004806C0 through the shared result cells */
+{
+    PharaohWindowsSimulation *s = context;
+    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    ferry_water_next_to(s, x, y, size);
+    *result_x = (int16_t)*surface->area_x;
+    *result_y = (int16_t)*surface->area_y;
+}
+
+static void ship_assign_dock(void *data, int32_t walker) /* 0x004A45D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_transport_assign_dock(s->saved->view.buildings, s->saved->view.walkers, ship_orders(s),
+        s->ferry.slot_walkers, *s->walker_cycle.current_walker, walker, ship_dock_tile, s);
+}
+
+static int32_t ship_order_rank(void *data, int32_t building) /* 0x004069E0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_shipwright_order_rank(s->saved->view.buildings, building, ship_orders(s));
+}
+
+static int32_t ship_best_dock(void *data, int32_t walker) /* 0x00406A30 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_ship_find_best_dock(s->saved->view.buildings, s->saved->view.walkers,
+        ship_orders(s), walker);
+}
+
+static void ship_enqueue(void *data, int32_t walker, int32_t building) /* 0x004A4340 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohWalkerQueueBindings c = {
+        .buildings = (const PharaohBuildingQueueSelectorRecord *)(const void *)s->saved->view.buildings,
+        .walkers = (const uint8_t *)(const void *)s->saved->view.walkers,
+        .queues = (PharaohDynamicQueueSlot *)(void *)
+            (ship_queue_cells(s) - sizeof(PharaohDynamicQueueSlot)), /* 0x009783A4 */
+        .memory = &ship_memory};
+    (void)pharaoh_walker_enqueue_for_building(&c, walker, building);
+}
+
+static int32_t ship_find_enemy(void *data, int32_t walker, int32_t range) /* 0x004BCAE0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const int32_t found = naval_find_enemy(data, walker, range);
+    *surface->area_x = s->g.ranged_target_x; /* one native pair 0x00D3B4E4/0x00D3B4E0 */
+    *surface->area_y = s->g.ranged_target_y;
+    return found;
+}
+
+static int32_t ship_nearest_enemy(void *data, int32_t walker, int32_t distance) /* 0x004BCD60 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    return pharaoh_windows_ship_nearest_enemy(s->saved->view.walkers, &s->projectile_path,
+        &s->g.ranged_limit, &s->g.distance_x, &s->g.distance_y, surface->area_x, surface->area_y,
+        walker, distance);
+}
+
+static uint32_t ship_water_next(void *data, int32_t x, int32_t y, int32_t size) /* 0x004806C0 */
+{
+    return gen_water_next(data, x, y, (uint32_t)size);
+}
+
+static uint32_t ship_general_direction(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y)
+{
+    return naval_direction(data, x, y, to_x, to_y); /* 0x0051CBA0 */
+}
+
+static void ship_flood_move(void *data, void *world, int32_t walker) /* 0x004BE4A0 */
+{
+    (void)world;
+    pharaoh_flood_move_walker_to_dry_tile(&SIM(data)->flood_end, walker);
+}
+
+static void ship_transport_sink(void *data, int32_t walker) /* 0x004A46F0 */
+{
+    pharaoh_transport_sink(&SIM(data)->naval_transport, walker);
+}
+
+static void ship_wait_at_building(void *data, int32_t walker, int32_t building, int32_t *moving) /* 0x004A4770 */
+{
+    (void)moving;
+    pharaoh_fishing_wait_at_building(&SIM(data)->dock_export, walker, building);
+}
+
+#define SHIP_STEP(name, function, context) \
+    static void name(void *data, int32_t walker, int32_t *moving) \
+    { function(&SIM(data)->context, walker, moving); }
+SHIP_STEP(ship_move_to_dock, pharaoh_boat_move_to_dock, boat_dock)            /* 0x004A4950 */
+SHIP_STEP(ship_evade, pharaoh_boat_evade, boat_dock)                          /* 0x004A4A80 */
+SHIP_STEP(ship_sail_to_dock, pharaoh_transport_sail_to_dock, naval_transport) /* 0x004A4C40 */
+SHIP_STEP(ship_sail_to_legion, pharaoh_transport_sail_to_legion, naval_transport) /* 0x004A4D00 */
+SHIP_STEP(ship_sail_to_landing, pharaoh_transport_sail_to_landing, naval_transport) /* 0x004A4E10 */
+SHIP_STEP(ship_wait_at_wharf, pharaoh_warship_wait_at_wharf_live, warship_helpers) /* 0x004A58E0 */
+SHIP_STEP(ship_sail_to_destination, pharaoh_warship_sail_to_destination, naval) /* 0x004A6890 */
+SHIP_STEP(ship_move_to_attack, pharaoh_warship_move_to_attack, naval)         /* 0x004A6160 */
+SHIP_STEP(ship_patrol, pharaoh_warship_patrol_live, warship_patrol)           /* 0x004A6300 */
+SHIP_STEP(ship_warship_evade, pharaoh_warship_evade, naval)                   /* 0x004A6970 */
+SHIP_STEP(ship_return_to_dock, pharaoh_warship_return_to_dock_live, warship_helpers) /* 0x004A6B40 */
+SHIP_STEP(ship_attack_ship, pharaoh_warship_attack_ship, naval)               /* 0x004A6D40 */
+#undef SHIP_STEP
+
+static void ship_docked(void *data, int32_t walker) /* 0x004A4F60 */
+{
+    pharaoh_transport_docked(&SIM(data)->naval_transport, walker);
+}
+
+static void ship_fire(void *data, int32_t walker) /* 0x004A6BF0 */
+{
+    pharaoh_warship_fire_at_enemy_live(&SIM(data)->warship_helpers, walker);
+}
+
+static void ship_face_enemy(void *data, int32_t walker) /* 0x004A6CC0 */
+{
+    pharaoh_warship_face_enemy_live(&SIM(data)->warship_helpers, walker);
+}
+
+static void ship_refresh_route(void *data, int32_t walker) /* 0x004B3340 */
+{
+    (void)pharaoh_walker_peek_route_direction_live(&SIM(data)->warship_helpers, walker);
+}
+
+static void transport_ship_action(void *data)
+{
+    pharaoh_walker_transport_ship_action_live(&SIM(data)->transport_ship);
+}
+
+static void warship_action(void *data)
+{
+    pharaoh_walker_warship_action_live(&SIM(data)->warship);
+}
+
+static void bind_ships(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const uint8_t *exit_x = cell(s, 0x00784c8cu, 1), *exit_y = cell(s, 0x00784c8eu, 1);
+    uint8_t *route_bytes = native(s, PHARAOH_SCENE_NATIVE_ROUTE_BYTES, 500000);
+    const PharaohWalkerTypeProperties *properties =
+        (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models; /* 0x007090CC */
+    const int32_t *stats = (const int32_t *)(const void *)
+        ((const uint8_t *)s->host->figure_models + 4); /* 0x007090D0 */
+    if (exit_x == NULL || exit_y == NULL || route_bytes == NULL || s->naval.walkers == NULL ||
+        s->naval_transport.walkers == NULL || s->flood_end.walkers == NULL ||
+        s->dock_export.walkers == NULL || s->allocation.repair_queue == NULL) return;
+    s->boat_dock = (PharaohBoatDockContext){.walkers = v->walkers, .properties = properties,
+        .buildings = (PharaohBoatDockBuilding *)(void *)v->buildings,
+        .map_result_x = surface->area_x, .map_result_y = surface->area_y, .user_data = s,
+        .move_ticks = gatherer_move, .remove_route = walker_detach_slot, .is_docked = naval_docked,
+        .water_tile_next_to = ferry_water_next_to, .find_closest = naval_closest,
+        .general_direction = ship_general_direction, .pick_escape_point = naval_escape};
+    s->warship_helpers = (PharaohWarshipHelpersLive){.user_data = s,
+        .water_tile_next_to = ship_water_next, .detach_slot = walker_detach_slot,
+        .update_boat_speed = naval_move_ship, .order_rank = ship_order_rank,
+        .find_best_dock = ship_best_dock, .assign_dock = ship_assign_dock, .enqueue = ship_enqueue,
+        .find_enemy = ship_find_enemy, .fire_projectile = hunter_projectile,
+        .nearest_enemy = ship_nearest_enemy, .target_direction = soldier_target_direction,
+        .general_direction = naval_direction, .result_x = surface->area_x,
+        .result_y = surface->area_y, .walker_type_stats = stats, .route_bytes = route_bytes,
+        .buildings = v->buildings, .walkers = v->walkers};
+    s->warship_patrol = (PharaohWarshipPatrolLive){.walkers = v->walkers, .properties = properties,
+        .projectiles = &s->projectiles, .slot_walkers = s->ferry.slot_walkers,
+        .distance_dx = &s->g.distance_x, .distance_dy = &s->g.distance_y,
+        .enemy_x = &s->g.ranged_target_x, .enemy_y = &s->g.ranged_target_y,
+        .enemy_best_distance = &s->g.ranged_limit, .user_data = s, .move_ship = naval_move_ship,
+        .move_to_attack = ship_move_to_attack};
+    s->transport_ship = (PharaohTransportShipLive){.user_data = s,
+        .flood_move_to_dry = ship_flood_move, .water_tile_next_to = ferry_water_next_to,
+        .scale_to_percent = naval_percent, .assign_dock = ship_assign_dock,
+        .sink = ship_transport_sink, .wait_at_building = ship_wait_at_building,
+        .move_to_dock = ship_move_to_dock, .evade = ship_evade,
+        .sail_to_dock = ship_sail_to_dock, .sail_to_legion = ship_sail_to_legion,
+        .sail_to_landing = ship_sail_to_landing, .docked = ship_docked,
+        .move_ticks = gatherer_move, .remove_route = walker_detach_slot,
+        .sweep_has_passed = ferry_swept, .flood_world = s->flood_end.world,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = surface->area_x, .result_y = surface->area_y,
+        .exit_point_x = exit_x, .exit_point_y = exit_y, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction,
+        .selected_transport = &s->g.selected_transport,
+        .selected_transport_active = &s->g.transport_selected,
+        .sail_image = &groups[73][0], .sink_image = &groups[74][0], .idle_image = &groups[75][0],
+        .wreck_image = &groups[588][0], .marker_image = &groups[495][0],
+        .swept_sail_image = &groups[702][0], .swept_sink_image = &groups[703][0],
+        .swept_idle_image = &groups[704][0], .walker_type_stats = stats,
+        .buildings = v->buildings, .walkers = v->walkers};
+    s->warship = (PharaohWarshipLive){.user_data = s, .remove_route = walker_detach_slot,
+        .water_tile_next_to = ferry_water_next_to, .scale_to_percent = naval_percent,
+        .assign_dock = ship_assign_dock, .sink = naval_sink, .wait_at_wharf = ship_wait_at_wharf,
+        .fire_at_enemy = ship_fire, .sail_to_destination = ship_sail_to_destination,
+        .move_to_attack = ship_move_to_attack, .patrol = ship_patrol,
+        .evade = ship_warship_evade, .return_to_dock = ship_return_to_dock,
+        .face_enemy = ship_face_enemy, .attack_ship = ship_attack_ship,
+        .move_ticks = gatherer_move, .refresh_route = ship_refresh_route,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players,
+        .result_x = surface->area_x, .result_y = surface->area_y,
+        .exit_point_x = exit_x, .exit_point_y = exit_y, .orientation = surface->orientation,
+        .selected_warship = &s->g.selected_warship,
+        .selected_warship_active = &s->g.warship_selected,
+        .sail_image = &groups[180][0], .sink_image = &groups[181][0], .idle_image = &groups[182][0],
+        .wreck_image = &groups[588][0], .marker_image = &groups[495][0],
+        .walker_type_stats = stats, .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[77] = transport_ship_action;
+    walker_actions[78] = warship_action;
+}
+
 static int walker_generation_step(PharaohWindowsSimulation *s)
 {
     const uint8_t *player;
@@ -7772,6 +8027,7 @@ static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
     bind_dock_pusher(s, groups, storages);
     bind_walker_generation(s, groups, storages, native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4),
         native(s, PHARAOH_SCENE_NATIVE_LEGION_COUNT, 4));
+    bind_ships(s, groups);
 }
 
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
