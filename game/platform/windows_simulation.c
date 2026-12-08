@@ -154,6 +154,8 @@
 #include "pharaoh/walker/mummy_live.h"
 #include "pharaoh/walker/plague_citizen_live.h"
 #include "pharaoh/walker/frog_live.h"
+#include "pharaoh/walker/law_walkers_live.h"
+#include "pharaoh/walker/festival_priest_live.h"
 #include "pharaoh/walker/cross_country_setup.h"
 #include "pharaoh/military/enemy_ship_queries.h"
 #include "pharaoh/military/transport_boats.h"
@@ -289,6 +291,9 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t lift_orientation, lift_raw_orientation; /* 0x00BC96DC/0x00BC96D8 scratch */
     int32_t canal_queue[1000], canal_head, canal_tail; /* 0x0078C414/410/40C */
     int32_t candidate_count;        /* 0x0096E6B0 search scratch */
+    int32_t enemy_count;            /* 0x00BCA844 constable scratch */
+    int32_t enemy_ids[100];         /* 0x00BCA6B4 constable scratch */
+    int32_t enemy_offsets[100];     /* 0x00BCA524 constable scratch */
     int32_t candidate_tiles[4000];  /* 0x0096E6B4 search scratch */
     int32_t candidate_buildings[4000]; /* 0x00972534 search scratch */
     int32_t route_source, route_tail, route_head; /* 0x00EAE004/008/00C search scratch */
@@ -447,6 +452,9 @@ struct PharaohWindowsSimulation {
     PharaohShowmanRetireLive showman_retire;
     PharaohFrogLive frog;
     const int32_t (*misc_groups)[2];
+    PharaohConstableLive constable;
+    PharaohMagistrateLive magistrate;
+    PharaohFestivalPriestLive festival_priest;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -3345,6 +3353,7 @@ static void fishing_spot_action(void *data) /* type 95 */
 
 static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -3605,6 +3614,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_hunters(s, groups);
     bind_naval(s, groups);
     bind_misc(s, groups);
+    bind_law(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
@@ -5990,6 +6000,91 @@ static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     walker_actions[98] = plague_citizen_action;
     walker_actions[106] = frog_action;
     walker_actions[109] = mummy_action;
+}
+
+/* ---- constable 88 (0x004ABE40), magistrate 89 (0x004AC450), festival
+   priest 91 (0x004ACEB0) ---- */
+
+static int32_t law_first_target(void *data, int32_t x, int32_t y, const int32_t *offsets,
+    int32_t count) /* 0x00518B30 */
+{
+    return pharaoh_map_routing_citizen_find_first_of_any(
+        pharaoh_mission_scene_route_search(sim(data)->scene), x, y, offsets, count);
+}
+
+static void law_engage(void *data, int32_t walker) /* 0x0048E6F0 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    const uint8_t *player = (const uint8_t *)(const void *)s->saved->view.players +
+        (size_t)*s->tick.current_player * 0x49d8u;
+    int32_t breach;
+    memcpy(&breach, player + 0x4544, sizeof breach); /* 0x00EA5DB4 */
+    (void)pharaoh_constable_try_engage_enemy(s->saved->view.walkers, s->ferry.slot_walkers,
+        walker, breach, (int32_t)*s->soldier_formations.totals[3], &s->g.enemy_count,
+        &s->g.ranged_limit, s->g.enemy_ids, s->g.enemy_offsets, &s->g.distance_x,
+        &s->g.distance_y, law_first_target, s);
+}
+
+static int32_t law_target_lost(void *data, int32_t walker) /* 0x004B46B0 */
+{
+    return (int32_t)pharaoh_walker_linked_target_valid(sim(data)->saved->view.walkers, walker);
+}
+
+static void constable_action(void *data)
+{
+    walker_sound_refresh(sim(data));
+    pharaoh_walker_constable_action_live(&sim(data)->constable);
+}
+
+static void magistrate_action(void *data)
+{
+    walker_sound_refresh(sim(data));
+    pharaoh_walker_magistrate_action_live(&sim(data)->magistrate);
+}
+
+static void festival_priest_action(void *data)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    const uint8_t *player = (const uint8_t *)(const void *)s->saved->view.players +
+        (size_t)*s->tick.current_player * 0x49d8u;
+    s->festival_priest.festival_x = (const int32_t *)(const void *)(player + 0x47a0);
+    s->festival_priest.festival_y = (const int32_t *)(const void *)(player + 0x47a4);
+    pharaoh_walker_festival_priest_action_live(&s->festival_priest);
+}
+
+static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const uint8_t *models = (const uint8_t *)s->host->figure_models; /* 0x007090CC */
+    if (s->soldier_formations.totals[3] == NULL ||
+        pharaoh_mission_scene_route_search(s->scene) == NULL) return;
+    s->constable = (PharaohConstableLive){.user_data = s, .look_for_criminals = law_engage,
+        .play_sound = soldier_sound, .melee = walker_melee, .corpse_tick = gatherer_wait,
+        .road_within = criminal_road_within, .set_cross_country = misc_cross_country,
+        .move_cross_country = spear_advance, .init_roaming = misc_patrol,
+        .roam_ticks = roam_update, .remove_route = walker_detach_slot,
+        .move_ticks = gatherer_move, .target_lost = law_target_lost,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .building_grid = routing->building_ids, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .walk_image = &groups[59][0],
+        .death_image = &groups[60][0], .attack_image = &groups[61][0],
+        .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)(models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    s->magistrate = (PharaohMagistrateLive){.common = s->constable,
+        .walk_image = &groups[251][0], .death_image = &groups[252][0]};
+    s->festival_priest = (PharaohFestivalPriestLive){.user_data = s, .move_ticks = gatherer_move,
+        .remove_route = walker_detach_slot, .temple_god = tick_group, .crt_random = s->random,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .image_groups = &groups[0][0],
+        .walker_type_speeds = (const int32_t *)(const void *)(models + 0x20), /* 0x007090EC */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[88] = constable_action;
+    walker_actions[89] = magistrate_action;
+    walker_actions[91] = festival_priest_action;
 }
 
 static void invasion_capacity_warning(void *data) /* 0x004CE6E0 of 0x005DA174 */
