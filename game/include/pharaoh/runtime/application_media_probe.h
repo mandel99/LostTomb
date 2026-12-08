@@ -34,21 +34,27 @@ typedef struct PharaohStartupMediaDriveState {
 
 typedef struct PharaohStartupMediaProbeOperations {
     void *user_data;
+    /* GetDriveTypeA, IAT 0x0056F038 */
     uint32_t (*get_drive_type)(void *user_data, const char *root_path);
+    /* GetVolumeInformationA, IAT 0x0056F034 */
     int32_t (*get_volume_information)(
         void *user_data, const char *root_path, char *volume_label,
         uint32_t volume_label_capacity, uint32_t *volume_serial_number,
         uint32_t *maximum_component_length, uint32_t *filesystem_flags,
         char *filesystem_name, uint32_t filesystem_name_capacity);
+    /* GetDiskFreeSpaceA, IAT 0x0056F048 */
     int32_t (*get_disk_free_space)(
         void *user_data, const char *root_path,
         PharaohStartupMediaDiskSpace *disk_space);
+    /* CreateFileA, IAT 0x0056F04C */
     uintptr_t (*create_file)(
         void *user_data, const char *path, uint32_t desired_access,
         uint32_t share_mode, void *security_attributes,
         uint32_t creation_disposition, uint32_t flags_and_attributes,
         uintptr_t template_file);
+    /* GetFileSize, IAT 0x0056F054 */
     uint32_t (*get_file_size)(void *user_data, uintptr_t file_handle);
+    /* CloseHandle, IAT 0x0056F050 */
     int32_t (*close_handle)(void *user_data, uintptr_t handle);
 } PharaohStartupMediaProbeOperations;
 
