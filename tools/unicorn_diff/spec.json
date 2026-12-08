@@ -1837,5 +1837,7 @@
   "0x00542A80": {"native_pad": 2, "real": ["0x005421D0"], "callees": ["0x00420430", "0x0045BB50"], "fields": {"abu_simbel": "0x006DE650"}, "fill": {"0x007999D8": [48, 0, 1, 1, 264], "0x007999E8": [48, 212, 213, 1, 264], "0x007999EA": [48, 0, 3, 1, 264], "0x00799A34": [48, 0, 99, 1, 264], "0x00BCD600": [100, 5177344, 7077888, 65536, 388]}, "ranges": {"walker_id": [1, 99]}},
   "0x00409D10": {"callees": ["0x004DDEC0", "0x004DE080", "0x0047D350", "0x0053B090"], "arg_map": {"0x004DDEC0": {"native": [], "c": []}, "0x004DE080": {"native": [], "c": []}, "0x0053B090": {"native": [0], "c": [2]}}},
   "0x00416AC0": {"callees": ["0x00430CD0"], "arg_map": {"0x00430CD0": {"native": [0], "c": [1]}}, "ranges": {"bookmark": [-1, 5]}},
-  "0x00407320": {"params": {"secondary_parameter": "0x00D3B194", "redraw": "0x00E38DCA"}, "callees": ["0x004C5BF0"], "arg_map": {"0x004C5BF0": {"native": [0, 1], "c": [1, 2]}}}
+  "0x00407320": {"params": {"secondary_parameter": "0x00D3B194", "redraw": "0x00E38DCA"}, "callees": ["0x004C5BF0"], "arg_map": {"0x004C5BF0": {"native": [0, 1], "c": [1, 2]}}},
+  "0x00538920": {"bind": ["PharaohMessageBoxState"], "fields": {"activated": "*0x00F535C0", "selected_index": "*0x00F535C4"}, "params": {"selected_index": "=*(volatile int32_t *)(uintptr_t)0x00D3B198u"}},
+  "0x00539220": {"bind": ["PharaohSmackerWindowVideoState", "PharaohGraphicsRefreshState"], "fields": {"video_system_state": "*0x00F54118", "playback_active": "*0x00F54054", "return_window_id": "*0x00F53FFC", "redraw_requested": "0x00E38DCA", "graphics_refresh_state.smacker_video_playing": "*0x00F54054", "graphics_refresh_state.current_window_id": "*0x00E38DDA"}, "memory": {"0x00F54118": [0, 3, 1]}}
 }
