@@ -34,18 +34,19 @@ typedef struct PharaohVictoryDialogState {
     int32_t *view_y;
     int32_t *view_width;
     int32_t *view_height;
+    uint8_t *label_focused;     /* 0x00E2079A, set before each label */
 } PharaohVictoryDialogState;
 
 typedef struct PharaohVictoryDialogOperations {
     void *user_data;
     void (*draw_panel)(void *user_data, int32_t x, int32_t y,
-        int32_t width_blocks, int32_t height_blocks);
+        int32_t width_blocks, int32_t height_blocks);       /* 0x00536820 */
     void (*draw_large_label)(void *user_data, int32_t label,
-        int32_t x, int32_t y, int32_t width_blocks, int32_t focused);
+        int32_t x, int32_t y, int32_t width_blocks, int32_t focused); /* 0x00536710 */
     void (*draw_language_centered)(void *user_data, int32_t group,
         int32_t entry, int32_t x, int32_t y, int32_t width,
-        int32_t font, int32_t color);
-    int32_t (*defeat_options)(void *user_data);
+        int32_t font, int32_t color);                      /* 0x004CCB30 */
+    int32_t (*defeat_options)(void *user_data);            /* 0x004EA880 */
 } PharaohVictoryDialogOperations;
 
 /* Complete typed translations of native 0x004191F0 and 0x00419DB0. */

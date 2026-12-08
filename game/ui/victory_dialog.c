@@ -61,8 +61,10 @@ static void draw_button(const PharaohVictoryDialogState *state,
 {
     const int32_t x = *state->panel_x + dx;
     const int32_t y = *state->panel_y + dy;
+    const uint8_t focused = state->focused_button == button;
+    *state->label_focused = focused;
     operations->draw_large_label(operations->user_data, VICTORY_LABEL,
-        x, y, width_blocks, state->focused_button == button);
+        x, y, width_blocks, focused);
     operations->draw_language_centered(operations->user_data,
         VICTORY_TEXT_GROUP, text, x, y + 6, width_blocks * 16,
         state->black_font, 0);
