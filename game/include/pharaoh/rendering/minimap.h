@@ -16,8 +16,15 @@ typedef struct PharaohMinimap {
     /* Native group first-image DWORDs F56884,8C,94,A4,AC,B4,C4,D4,DC,F56B14. */
     const int32_t *land,*rock,*trees,*water,*road,*building,*overlay_image,*garden,*black,*special;
     const int32_t *terrain_02000000_image; /*F56AB4, distinct from roadF568AC*/
-    int32_t origin_x,origin_y,scan_x,scan_y,left,right,top,bottom;
-    uint32_t tile;
+    int32_t origin_x; /* native 0x0070E3DC */
+    int32_t origin_y; /* native 0x0070E3D8 */
+    int32_t scan_x;   /* native 0x0070E480 */
+    int32_t scan_y;   /* native 0x0070E47C */
+    int32_t left;     /* native 0x0070E3D4 */
+    int32_t right;    /* native 0x0070E3CC */
+    int32_t top;      /* native 0x0070E3D0 */
+    int32_t bottom;   /* native 0x0070E3C8 */
+    uint32_t tile;    /* native 0x0070E488 */
     int32_t pixel_x,pixel_y;
     void *user_data;
     int32_t (*walker_land_kind)(void *,int32_t walker); /*0043EE10*/

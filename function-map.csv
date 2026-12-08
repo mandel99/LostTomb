@@ -101,7 +101,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00406140,pharaoh_dropdown_reset_three_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,30/30,2026-12-07,
 0x00406170,pharaoh_dropdown_reset_sixteen_word_pairs,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,30/30,2026-12-07,
 0x00406190,pharaoh_build_sidebar_hover_update,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,100/100,2026-12-05,
-0x004061E0,pharaoh_minimap_sidebar_click,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,DIFF,38/40,2026-12-07,"the C inlines its same-file minimap hit test 0x0043EF10 (pharaoh_minimap_mouse_grid, an open DIFF of its own) while the native side stubs that callee; the C copy then reads the unbound C minimap state. Every case that returns before the hit test is equal"
+0x004061E0,pharaoh_minimap_sidebar_click,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,equal,60/60,2026-12-08,scratch-unbound 8
 0x00406250,pharaoh_top_menu_hover_index,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-06,"Harness binding: the native reads the three top-info left edges from 0x00F53DC4, 0x00F53DC0 and 0x00F53DBC (descending); the C takes them as one ascending array, which a single pointer cannot bind. The C logic matches the disassembly."
 0x004062D0,pharaoh_selection_toggle_borrowed,game/ui/selection_button_actions.c,game/include/pharaoh/ui/selection_button_actions.h,complete-C-algorithm,,equal,60/60,2026-12-06,
 0x004062F0,pharaoh_building_info_show_orders,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C-algorithm,,equal,100/100,2026-12-05,
@@ -739,7 +739,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0043E810,pharaoh_minimap_draw,game/rendering/minimap.c,game/include/pharaoh/rendering/minimap.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
 0x0043EE10,pharaoh_minimap_walker_land_kind,game/rendering/minimap_walkers.c,game/include/pharaoh/rendering/minimap_walkers.h,translated,,equal,39/39 (1 both fault),2026-12-07,
 0x0043EEB0,pharaoh_minimap_walker_ship_kind,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,54/54 (6 both fault),2026-12-05,
-0x0043EF10,pharaoh_minimap_mouse_grid,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,DIFF,0/39 (1 both fault),2026-12-07,PharaohMinimap holds the native scan globals (0x0070E3C8-0x0070E47C) by value and the projection origin in its own fields; the C view is not bindable to the native layout yet
+0x0043EF10,pharaoh_minimap_mouse_grid,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,equal,60/60,2026-12-08,scratch-unbound 8
 0x0043F060,pharaoh_ferry_update_tiles,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,23/23 (37 both fault),2026-12-06,
 0x0043F250,pharaoh_construction_venue_is_crossing,game/building/venue_geometry.c,game/include/pharaoh/building/venue_geometry.h,translated,,equal,37/37 (23 both fault),2026-12-05,
 0x0043F3A0,pharaoh_construction_venue_pattern,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,60/60,2026-12-05,
