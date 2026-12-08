@@ -121,9 +121,9 @@ void pharaoh_crt_build_dst_transition(
     int32_t minute,
     int32_t second,
     int32_t millisecond);
-bool pharaoh_crt_utc_breakdown(
+PharaohCrtBrokenDownTime *pharaoh_crt_utc_breakdown(
     const PharaohCrtCalendarState *state,
-    int32_t seconds,
+    const int32_t *time_value,
     PharaohCrtBrokenDownTime *output);
 uint32_t pharaoh_crt_is_daylight(
     PharaohCrtCalendarState *state,
@@ -136,12 +136,12 @@ void pharaoh_crt_initialize_timezone(
     PharaohCrtTimezoneState *state,
     const PharaohCrtTimezoneOperations *operations,
     void *user_data);
-bool pharaoh_crt_local_time(
+PharaohCrtBrokenDownTime *pharaoh_crt_local_time(
     PharaohCrtTimezoneState *state,
     const PharaohCrtTimezoneOperations *operations,
     void *user_data,
     uint32_t *timezone_initialized,
-    int32_t seconds,
+    const int32_t *time_value,
     PharaohCrtBrokenDownTime *output);
 int32_t pharaoh_crt_make_time(
     PharaohCrtTimezoneState *state,

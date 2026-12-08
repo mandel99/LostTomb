@@ -87,12 +87,15 @@ void pharaoh_crt_build_dst_transition(
     }
 }
 
-/* Complete zero-callee C translation of Pharaoh.exe 0x0056710D. */
-bool pharaoh_crt_utc_breakdown(
+/* Complete zero-callee C translation of Pharaoh.exe 0x0056710D (gmtime):
+   it reads the time through a pointer and returns the filled record, the
+   native static 0x01266570, or NULL for a negative time. */
+PharaohCrtBrokenDownTime *pharaoh_crt_utc_breakdown(
     const PharaohCrtCalendarState *state,
-    int32_t seconds,
+    const int32_t *time_value,
     PharaohCrtBrokenDownTime *output)
 {
+    const int32_t seconds = *time_value;
     const int32_t four_year_seconds = 126230400;
     const int32_t common_year_seconds = 31536000;
     int32_t remaining;
@@ -103,7 +106,7 @@ bool pharaoh_crt_utc_breakdown(
     const int32_t *month_ends;
 
     if (seconds < 0)
-        return false;
+        return NULL;
 
     remaining = seconds % four_year_seconds;
     year = (seconds / four_year_seconds) * 4 + 70;
@@ -139,7 +142,7 @@ bool pharaoh_crt_utc_breakdown(
     output->minute = remaining / 60;
     output->second = remaining % 60;
     output->daylight = 0;
-    return true;
+    return output;
 }
 
 static void build_system_transition(
@@ -367,38 +370,39 @@ static void ensure_timezone_initialized(
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00562644. */
-bool pharaoh_crt_local_time(
+PharaohCrtBrokenDownTime *pharaoh_crt_local_time(
     PharaohCrtTimezoneState *state,
     const PharaohCrtTimezoneOperations *operations,
     void *user_data,
     uint32_t *timezone_initialized,
-    int32_t seconds,
+    const int32_t *time_value,
     PharaohCrtBrokenDownTime *output)
 {
+    const int32_t seconds = *time_value;
     int32_t scratch;
     int32_t value;
     int32_t remainder;
     int32_t days;
 
     if (seconds < 0)
-        return false;
+        return NULL;
     ensure_timezone_initialized(state, operations, user_data,
         timezone_initialized);
 
     if (seconds > 0x3f480 && seconds < 0x7ffc0b7f) {
         scratch = (int32_t)((uint32_t)seconds - state->timezone_seconds);
-        pharaoh_crt_utc_breakdown(state->calendar, scratch, output);
+        pharaoh_crt_utc_breakdown(state->calendar, &scratch, output);
         if (state->calendar->daylight_enabled != 0 &&
             pharaoh_crt_is_daylight(state->calendar, output) != 0) {
             scratch = (int32_t)((uint32_t)scratch -
                 (uint32_t)state->calendar->daylight_seconds);
-            pharaoh_crt_utc_breakdown(state->calendar, scratch, output);
+            pharaoh_crt_utc_breakdown(state->calendar, &scratch, output);
             output->daylight = 1;
         }
-        return true;
+        return output;
     }
 
-    pharaoh_crt_utc_breakdown(state->calendar, seconds, output);
+    pharaoh_crt_utc_breakdown(state->calendar, &seconds, output);
     value = output->second;
     if (pharaoh_crt_is_daylight(state->calendar, output) != 0) {
         value = (int32_t)((uint32_t)value -
@@ -438,13 +442,13 @@ bool pharaoh_crt_local_time(
             output->day = add32(output->day, 31);
             output->yearday = 364;
             output->month = 11;
-            return true;
+            return output;
         }
     } else {
-        return true;
+        return output;
     }
     output->yearday = add32(output->yearday, days);
-    return true;
+    return output;
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00567206. The caller-owned
