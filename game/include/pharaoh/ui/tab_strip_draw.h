@@ -20,7 +20,7 @@ void pharaoh_tab_strip_draw_tab(const PharaohTabStripContext *c, int32_t tab);
 void pharaoh_tab_strip_draw_all(const PharaohTabStripContext *c);
 
 typedef struct PharaohSpriteColumnContext {
-    PharaohImageDrawContext *drawing; /* 0x00F55BB0 */
+    PharaohImageDrawContext *drawing; /* C view of the native blitter state F55BB0 */
     const int32_t *base_image;        /* 0x00F56A04 */
 } PharaohSpriteColumnContext;
 

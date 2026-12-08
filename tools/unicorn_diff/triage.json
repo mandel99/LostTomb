@@ -67,7 +67,6 @@
   "0x004F6790": "native copies destination-capacity DWORDs (rep movsd) and reads past the smaller source after growth; the C copies only the words both buffers hold",
   "0x004F6900": "growth goes through the PharaohHistoryMemory allocator callbacks; the native calls 0x004F6A50 and the C runtime allocator - allocator not bindable yet",
   "0x004F6A50": "the C inlines the copy constructor 0x004F66C0 and destructor 0x004F66F0 of the temporary queue, so the recorded call list differs; allocator via PharaohHistoryMemory",
-  "0x004F77E0": "draws through the PharaohSpriteColumnContext callbacks; the native calls the sprite blitter 0x0053E590 on 0x00F55BB0 - rendering context not bound yet",
   "0x004F2230": "equal 56/56 when run alone; in the full batch run 5 cases fault only on the C side (state left by an earlier shim) - harness isolation, not translation",
   "0x00565F66": "the result is read from the stack buffer that 0x00569335 (GetStringTypeA path) fills; the stub does not write it, so both sides read uninitialised stack - harness, not translation",
   "0x00566682": "the result is read from the stack buffer that 0x0056947E (LCMapStringA path) fills; the stub does not write it, so both sides read uninitialised stack - harness, not translation",
