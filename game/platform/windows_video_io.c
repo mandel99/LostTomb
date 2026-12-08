@@ -90,10 +90,10 @@ static PharaohMovieProbeFile *open_probe_file(void *user_data,
     return (PharaohMovieProbeFile *)file;
 }
 
-static void close_probe_file(void *user_data, PharaohMovieProbeFile *file)
+static int32_t close_probe_file(void *user_data, PharaohMovieProbeFile *file)
 {
     (void)user_data;
-    (void)fclose((FILE *)file);
+    return fclose((FILE *)file);
 }
 
 static void output_debug_string(void *user_data, const char *message)
@@ -113,4 +113,6 @@ void pharaoh_windows_video_io_bind(
     open->open_probe_file = open_probe_file;
     open->close_probe_file = close_probe_file;
     open->output_debug_string = output_debug_string;
+    open->probe_mode = "rb";
+    open->open_error = "Unable to load BINK!\n";
 }

@@ -66,10 +66,12 @@ static void *open_movie(void *user_data, const char *filename, uint32_t flags)
     return ((PharaohWindowsBink *)user_data)->open(filename, flags);
 }
 
-static void set_sound_device(void *user_data, uint32_t sound_device)
+static int32_t set_sound_system(void *user_data, const void *open_miles,
+                                uint32_t sound_device)
 {
     PharaohWindowsBink *const backend = (PharaohWindowsBink *)user_data;
-    (void)backend->set_sound_system(backend->open_miles, sound_device);
+    return backend->set_sound_system((FARPROC)(uintptr_t)open_miles,
+        sound_device);
 }
 
 static void do_frame(void *user_data, void *movie)
@@ -279,5 +281,6 @@ void pharaoh_windows_bink_bind_video_operations(
     open->loop_operations = loop;
     open->bink_user_data = backend;
     open->bink_open = open_movie;
-    open->set_movie_sound_device = set_sound_device;
+    open->open_miles = (const void *const *)&backend->open_miles;
+    open->set_sound_system = set_sound_system;
 }

@@ -19,8 +19,6 @@ _Static_assert(sizeof(void *) != 4 || sizeof(PharaohVideoMessage) == 28,
     "video message retains the 32-bit Win32 MSG field layout");
 
 static const char video_bink_error_prefix[] = "ERR: Bink error: ";
-static const char video_bink_open_error[] = "Unable to load BINK!\n";
-static const char video_movie_probe_mode[] = "rb";
 static const char video_movie_filename_format[] = "%s";
 static const char video_movie_drive_path_format[] = "%c:\\%s";
 
@@ -180,33 +178,33 @@ uint8_t pharaoh_video_player_play(PharaohVideoPlayer *player,
             player->movie);
     }
 
-    if (operations->sound_manager_active != 0) {
+    if (*operations->sound_device != NULL) {
         pharaoh_digital_sound_stream_close(operations->sound_manager,
             PHARAOH_VIDEO_STREAM_MUSIC, operations->sound_operations);
         pharaoh_digital_sound_stream_close(operations->sound_manager,
             PHARAOH_VIDEO_STREAM_CITY, operations->sound_operations);
         pharaoh_digital_sound_stream_close(operations->sound_manager,
             PHARAOH_VIDEO_STREAM_SPEECH, operations->sound_operations);
-        operations->set_movie_sound_device(operations->bink_user_data,
-            operations->sound_manager->wave_device);
+        (void)operations->set_sound_system(operations->bink_user_data,
+            *operations->open_miles, (*operations->sound_device)->wave_device);
     }
 
     (void)snprintf(movie_path, sizeof(movie_path),
         video_movie_filename_format, filename);
     PharaohMovieProbeFile *probe = operations->open_probe_file(
-        operations->user_data, movie_path, video_movie_probe_mode);
+        operations->user_data, movie_path, operations->probe_mode);
     if (probe == NULL) {
         (void)snprintf(movie_path, sizeof(movie_path),
             video_movie_drive_path_format, (int)state->movie_drive_letter,
             filename);
     } else {
-        operations->close_probe_file(operations->user_data, probe);
+        (void)operations->close_probe_file(operations->user_data, probe);
     }
 
     player->movie = operations->bink_open(operations->bink_user_data, movie_path, 0);
     if (player->movie == NULL) {
         operations->output_debug_string(operations->user_data,
-            video_bink_open_error);
+            operations->open_error);
         return UINT8_C(0);
     }
 

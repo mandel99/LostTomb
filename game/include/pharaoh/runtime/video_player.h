@@ -94,17 +94,24 @@ typedef struct PharaohVideoOpenOperations {
     void *user_data;
     void *bink_user_data;
     const PharaohVideoLoopOperations *loop_operations;
-    int32_t sound_manager_active;
-    PharaohDigitalSoundDeviceState *sound_manager;
+    /* The open sound device, or NULL without digital sound. */
+    PharaohDigitalSoundDeviceState *const *sound_device; /* 0x012663AC */
+    PharaohDigitalSoundDeviceState *sound_manager; /* 0x00E92BF8 */
     const PharaohDigitalSoundStreamCloseOperations *sound_operations;
-    void (*set_movie_sound_device)(void *user_data, uint32_t sound_device);
+    const void *const *open_miles; /* 0x0056F23C: the BinkOpenMiles import */
+    const char *probe_mode; /* 0x005763BC "rb" */
+    const char *open_error; /* 0x0057639C */
+    int32_t (*set_sound_system)(void *user_data, const void *open_miles,
+                                uint32_t sound_device); /* IAT 0x0056F238 */
     PharaohMovieProbeFile *(*open_probe_file)(void *user_data,
                                                const char *filename,
-                                               const char *mode);
-    void (*close_probe_file)(void *user_data, PharaohMovieProbeFile *file);
+                                               const char *mode); /* 0x00561A0A */
+    int32_t (*close_probe_file)(void *user_data,
+                                PharaohMovieProbeFile *file); /* 0x00561994 */
     void *(*bink_open)(void *user_data, const char *filename,
-                       uint32_t flags);
-    void (*output_debug_string)(void *user_data, const char *message);
+                       uint32_t flags); /* IAT 0x0056F24C */
+    void (*output_debug_string)(void *user_data,
+                                const char *message); /* IAT 0x0056F0F8 */
 } PharaohVideoOpenOperations;
 
 enum PharaohVideoMessageId {

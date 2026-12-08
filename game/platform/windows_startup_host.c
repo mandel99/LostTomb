@@ -2691,7 +2691,8 @@ static int32_t play_movie(PharaohWindowsStartupHost *host,
     host->video_loop.clear_surfaces = clear_video_surfaces;
     host->video_loop.report_bink_error = report_bink_error;
     host->video_open.user_data = host;
-    host->video_open.sound_manager_active = host->sound.ready;
+    host->video_sound_device = host->sound.ready != 0 ? &host->sound.state : NULL;
+    host->video_open.sound_device = &host->video_sound_device;
     host->video_open.sound_manager = &host->sound.state;
     host->video_open.sound_operations = &host->sound.stream_operations;
 

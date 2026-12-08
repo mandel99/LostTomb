@@ -105,6 +105,7 @@ typedef struct PharaohWindowsStartupHost {
     PharaohVideoLoopOperations video_loop;
     PharaohVideoOpenOperations video_open;
     PharaohWindowsVideoBlit video_blit;
+    PharaohDigitalSoundDeviceState *video_sound_device;
     PharaohGraphicsWindowRect video_screen_bounds;
     PharaohVideoRuntimeState video_runtime;
     uint32_t video_transition_active;
