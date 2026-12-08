@@ -48,9 +48,9 @@ void pharaoh_political_set_salary_rank(PharaohPoliticalContext *c) {
   c->update_kingdom_explanation(c->user_data);
   old = s->window_id;
   s->redraw_request = 1;
-  s->window_id = old == c->rules->window_set_salary
+  s->window_id = (uint8_t)(old == c->rules->window_set_salary
                      ? c->rules->window_advisors
-                     : c->rules->window_building_info;
+                     : c->rules->window_building_info);
 }
 void pharaoh_political_select_gift(PharaohPoliticalContext *c) {
   PharaohPoliticalState *s = c->state;
@@ -66,7 +66,7 @@ void pharaoh_political_send_gift(PharaohPoliticalContext *c) {
   if (s->gift_cost[0] > s->personal_savings)
     return;
   c->send_gift(c->user_data);
-  s->window_id = c->rules->window_advisors;
+  s->window_id = (uint8_t)c->rules->window_advisors;
   s->redraw_request = 1;
 }
 
