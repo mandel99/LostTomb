@@ -112,6 +112,11 @@
    "address": "0x004A3B70",
    "name": "pharaoh_walker_ferry_action_live",
    "facts": "home landing = building_id, far landing = home +0xC4, queues indexed by landing +0xCA in 0x00EAAF68 (224-byte rows, ring size thiscall 0x004F6630); crossing wait (100 - labor percent)/10; boards up to 4 once the queue holds 4, waited 100 ticks or the far ferry is crossing; both landings abandoned (state 2) or a landing without workers sink it (wait -1, path +0x11C active = 0); sinking kills the ferry and its passengers from the path record; sail frames only in actions 9 and 10"
+  },
+  {
+   "address": "0x004A7600",
+   "name": "pharaoh_walker_carpenter_action_live",
+   "facts": "dies unless its guild (type 0xB1) is in use; roams like the tomb artisan and asks the monument job search 0x004BC140; at a pyramid (0xB7) resets travel and takes action 12 (ramp walk 0x004F04D0 with 1, 11, 10); works sphinx, obelisks, sun temple and mausoleum (phase 8, then rest 10) by cdecl and caesareum 0x006FD368, lighthouse 0x006DE548, library 0x006FD5D8, Abu Simbel 0x006DE650 by thiscall, phase 11; Abu Simbel retries the part search up to 4 times through +0x154; action 11 walks home and dies, 13 walks back and resumes roaming; images 0x00F56174/0x00F5617C/0x00F56184"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
