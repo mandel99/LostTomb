@@ -164,6 +164,7 @@
 #include "pharaoh/walker/route_closest.h"
 #include "pharaoh/walker/hunter_live.h"
 #include "pharaoh/walker/spear_live.h"
+#include "pharaoh/walker/arrow_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
 #include "pharaoh/walker/herd_target_live.h"
 #include "pharaoh/walker/fishing_spot_live.h"
@@ -485,6 +486,7 @@ struct PharaohWindowsSimulation {
     PharaohHerdTargetContext hunter_prey;
     PharaohHunterLive hunter;
     PharaohSpearLive spear;
+    PharaohArrowLive arrow;                       /* type 61 */
     PharaohWalkerChainCallbackContext chain_callbacks;
     PharaohFishingSpotLive fishing_spot;
     PharaohExplosionLive explosion;
@@ -3423,6 +3425,23 @@ static void hunter_action(void *data)
     pharaoh_walker_hunter_action_live(&((PharaohWindowsSimulation *)data)->hunter);
 }
 
+static int32_t arrow_victim(void *data, int32_t walker) /* 0x004B56D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_find_combat_target_on_tile(s->saved->view.walkers,
+        s->saved->view.walker_ids, walker);
+}
+
+static void arrow_action(void *data)
+{
+    pharaoh_walker_arrow_action_live(&((PharaohWindowsSimulation *)data)->arrow);
+}
+
+static void enemy_arrow_action(void *data)
+{
+    pharaoh_walker_enemy_arrow_action_live(&((PharaohWindowsSimulation *)data)->arrow);
+}
+
 static void spear_action(void *data)
 {
     walker_sound_refresh(data);
@@ -3597,6 +3616,17 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .enemy_spear_image = &groups[621][0], .enemy_spear_shadow = &groups[620][0],
         .spear_image = &groups[39][0], .spear_shadow = &groups[40][0],
         .formations = formations, .walkers = v->walkers};
+    s->arrow = (PharaohArrowLive){.user_data = s, .move_cross_country = spear_advance,
+        .find_invader = arrow_victim, .find_player_walker = spear_hit,
+        .facing_away = spear_facing, .die = herd_die_sound,
+        .contact_loss = spear_killed, .play_sound = spear_sound,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .walker_type_stats = stats, .image_groups = groups,
+        .formations = formations, .walkers = v->walkers};
+    walker_actions[59] = enemy_arrow_action;
+    walker_actions[61] = arrow_action;
     s->chain_callbacks = (PharaohWalkerChainCallbackContext){.motion = &s->walker_motion,
         .buildings = v->buildings, .current_walker_id = s->walker_cycle.current_walker,
         .orientation = (const volatile uint32_t *)(const void *)surface->orientation,

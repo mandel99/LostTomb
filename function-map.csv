@@ -1669,6 +1669,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004999E0,pharaoh_walker_find_nearest_enemy_candidate,game/walker/navigation_live2.c,game/include/pharaoh/walker/navigation_live2.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00499B50,pharaoh_walker_combat_target_live,game/walker/combat_target_live.c,game/include/pharaoh/walker/combat_target_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,
 0x00499E50,pharaoh_walker_select_projectile_target,game/walker/projectile_target_live.c,game/include/pharaoh/walker/projectile_target_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
+0x0049A5A0,pharaoh_walker_enemy_arrow_action_live,game/walker/arrow_live.c,game/include/pharaoh/walker/arrow_live.h,complete-C,,equal,200/200,2026-12-08,
+0x0049AC00,pharaoh_walker_arrow_action_live,game/walker/arrow_live.c,game/include/pharaoh/walker/arrow_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0049B280,pharaoh_walker_static_image_action_live,game/walker/service_roamers_live.c,game/include/pharaoh/walker/service_roamers_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0049B2A0,pharaoh_walker_missionary_action_live,game/walker/service_roamers_live.c,game/include/pharaoh/walker/service_roamers_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0049B390,pharaoh_figure_seagulls_action,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,23/23 (37 both fault),2026-12-07,
