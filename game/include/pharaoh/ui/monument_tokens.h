@@ -77,21 +77,21 @@ typedef const char *(*PharaohMonumentResourceNameFunction)(
     void *user_data, int32_t resource);
 
 typedef struct PharaohMonumentTokenContext {
-    int32_t building_id;
-    int16_t building_type;
-    uint8_t sphinx_stage;
-    int32_t obelisk_progress;
+    int32_t building_id;               /* 0x00EADD6C */
+    int16_t building_type;             /* type of building_id */
+    int16_t sphinx_stage;              /* current city word +433A */
+    int32_t obelisk_progress;          /* building byte +45 */
     PharaohMonumentResources resources;
     PharaohPyramidProgress pyramid;
     PharaohScriptedMonumentProgress caesareum;
     PharaohScriptedMonumentProgress lighthouse;
     PharaohScriptedMonumentProgress mausoleum;
     PharaohMonumentStockProgress library;
-    int32_t abu_simbel_percent;
-    int32_t sun_temple_material;
-    int32_t sun_temple_percent;
-    int32_t sun_temple_material_total;
-    int32_t tomb_percent;
+    int32_t abu_simbel_percent;        /* 0x00EADBD4 */
+    int32_t sun_temple_material;       /* 0x00EADC3C */
+    int32_t sun_temple_percent;        /* 0x00EADC40 */
+    int32_t sun_temple_material_total; /* 0x00EADC44 */
+    int32_t tomb_percent;              /* 0x00EADB4C */
     PharaohTextLookupFunction lookup_text;              /* 0x004CC110 */
     PharaohMonumentNameFunction monument_name;          /* 0x00510DC0 */
     PharaohMonumentResourceNameFunction resource_name;  /* 0x00510F90 */
