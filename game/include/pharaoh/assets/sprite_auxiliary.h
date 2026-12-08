@@ -67,9 +67,9 @@ typedef char PharaohSpriteAuxiliaryListNativeSize[
 typedef struct PharaohSpriteAuxiliaryReleaseOperations {
     void *user_data;
     void (*dispose_child)(void *user_data, void *child, int32_t flags);
-    void (*release_private_heap_block)(void *user_data, void *allocation);
-    void **shared_allocation_slot;
-    uint32_t *shared_allocation_units;
+    void (*release_private_heap_block)(void *user_data, void *allocation); /* operator delete 0x00561A2B */
+    void **shared_allocation_slot; /* 0x012652F8 */
+    uint32_t *shared_allocation_units; /* 0x012652F4 */
 } PharaohSpriteAuxiliaryReleaseOperations;
 
 /* Native 0x0055D8B0 destroys nested members in field order. */

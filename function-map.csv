@@ -3100,11 +3100,11 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0055D7B0,pharaoh_sprite_cycle_hold_last_frame,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,9/9 (51 both fault),2026-12-06,
 0x0055D810,pharaoh_sprite_cycle_next_action,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,26/26 (34 both fault),2026-12-06,
 0x0055D840,pharaoh_sprite_cycle_direction,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,equal,10/10 (50 both fault),2026-12-06,
-0x0055D8B0,pharaoh_sprite_auxiliary_destroy,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,skipped,0/2 (28 both fault),2026-12-07,scratch-unbound 4; DIFF with scratch: fault native=Invalid memory read at 0x0055D8C4 addr 0x00000000 c=None
+0x0055D8B0,pharaoh_sprite_auxiliary_destroy,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,equal,30/30,2026-12-08,
 0x0055D960,pharaoh_sprite_auxiliary_release_slot,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,equal,5/5 (25 both fault),2026-12-07,scratch-unbound 4
 0x0055D990,pharaoh_sprite_auxiliary_return_record,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,equal,6/6 (54 both fault),2026-12-06,
 0x0055D9C0,pharaoh_sprite_direction_from_angle,game/rendering/sprite_cycle.c,game/include/pharaoh/rendering/sprite_cycle.h,translated,,DIFF,18/40,2026-12-07,"native copies the whole DWORD [ESP+8] (index word plus two uninitialised stack bytes) into the output; the C writes the WORD index and mirrored flag, which match in every case"
-0x0055DB90,pharaoh_sprite_auxiliary_destroy_record,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,skipped,5/10 (20 both fault),2026-12-07,scratch-unbound 4; DIFF with scratch: fault native=Invalid memory fetch at 0x00174E2E addr 0x00174E2E c=None
+0x0055DB90,pharaoh_sprite_auxiliary_destroy_record,game/assets/sprite_auxiliary.c,game/include/pharaoh/assets/sprite_auxiliary.h,translated,,equal,30/30,2026-12-08,scratch-unbound 1
 0x0055DBC0,pharaoh_sound_file_table_construct,game/runtime/sound_file_table.c,game/include/pharaoh/runtime/sound_file_table.h,translated,,equal,40/40,2026-12-07,
 0x0055DBF8,pharaoh_sound_file_table_destroy,game/runtime/sound_file_table.c,game/include/pharaoh/runtime/sound_file_table.h,translated,,equal,40/40,2026-12-07,
 0x0055DC18,pharaoh_sound_file_table_clear,game/runtime/sound_file_table.c,game/include/pharaoh/runtime/sound_file_table.h,translated,,equal,40/40,2026-12-07,
