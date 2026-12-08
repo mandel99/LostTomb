@@ -101,3 +101,81 @@ void pharaoh_cheat_mummys_revenge(const PharaohCheatEventOperations *o)
     }
     *o->mummy_revenge = 1;
 }
+
+enum { HippoType = 0x54, HippoAllocationMode = 5, HippoCount = 8, HippoAttempts = 8,
+    HippoFormationWait = 0x18, HippoAction = 0x19, HippoWait = 1000, HippoCombatProperty = 7,
+    MapRowStride = 228 };
+
+/* The generator step 0x004D7090 inlines: the 7-bit value enters the pool,
+   then both 31-step LFSR seeds advance. */
+static void cheat_random_advance(const PharaohRandomGeneratorContext *r)
+{
+    int32_t i = *r->pool_index;
+    r->pool[i] = r->values->random_1_7_bit;
+    *r->pool_index = ++i;
+    if (i >= PHARAOH_RANDOM_POOL_LENGTH) *r->pool_index = 0;
+    PharaohRandomGeneratorValues *const v = r->values;
+    uint32_t a = v->seed_1, b = v->seed_2;
+    for (int32_t step = 0; step < 31; ++step) {
+        a = (a >> 1) | (((a ^ (a >> 4)) & 1u) << 30);
+        b = (b >> 1) | (((b ^ (b >> 4)) & 1u) << 30);
+    }
+    v->seed_1 = a; v->random_1_15_bit = a & 0x7fff; v->random_1_7_bit = a & 0x7f;
+    v->random_1_3_bit = a & 7; v->seed_2 = b; v->random_2_15_bit = b & 0x7fff;
+    v->random_2_7_bit = b & 0x7f; v->random_2_3_bit = b & 7;
+}
+
+void pharaoh_cheat_hippo_stomp(const PharaohCheatHippoStompContext *c)
+{
+    if (*c->current_window != 1) return;
+    const int32_t formation = c->allocate(c->user_data, HippoType, HippoAllocationMode, 0,
+        *c->tile_x, *c->tile_y);
+    if (formation <= 0) return;
+    PharaohArmyFormation *const f = &c->formations[formation];
+    f->herd_kind = 1;
+    f->wait_ticks = HippoFormationWait;
+    f->maximum_walkers = HippoCount;
+    for (int32_t ordinal = 0; ordinal < HippoCount; ++ordinal) {
+        cheat_random_advance(c->random);
+        int32_t n = ordinal;
+        for (int32_t attempt = 0; attempt < HippoAttempts; ++attempt) {
+            /* The native adds the hovered row without the row stride. */
+            const int32_t tile = (int32_t)((uint32_t)c->offsets[n].x +
+                (uint32_t)c->offsets[n].y * MapRowStride + (uint32_t)*c->grid_origin +
+                (uint32_t)*c->tile_x + (uint32_t)*c->tile_y);
+            const uint8_t blocked = (uint8_t)c->terrain_allowed(c->user_data, c->terrain[tile], 0);
+            /* The index advances before the test, so the walker takes the
+               offset after the accepted tile. */
+            if (++n >= HippoAttempts) n = 0;
+            if (blocked == 0) break;
+        }
+        cheat_random_advance(c->random);
+        const int32_t walker = c->create(c->user_data, 1, HippoType,
+            c->offsets[n].x + *c->tile_x, c->offsets[n].y + *c->tile_y,
+            (int8_t)(c->random->values->seed_1 & 7));
+        PharaohWalkerQueryRecord *const w = &c->walkers[walker];
+        w->action_state = HippoAction;
+        w->formation_id_60 = (int16_t)formation;
+        w->wait_ticks = HippoWait;
+        w->reserved_062[0] = (uint8_t)ordinal;
+        w->combat_property_144 = HippoCombatProperty;
+        c->search_target(c->user_data, walker);
+    }
+}
+
+enum { MockInvasionTarget = 0, MockInvasionEvent = 0x8c, MockAttackMessage = 0x7a,
+    MockDistantMessage = 0x139, MockDistantEnemy = 12 };
+
+static void mock_attack(const PharaohCheatMockAttackOperations *o, int32_t size,
+    int32_t point)
+{
+    const int32_t tile = o->launch(o->user_data, *o->enemy_type, size, point,
+        MockInvasionTarget, MockInvasionEvent);
+    if (tile == 0) return;
+    *o->message_urgent = 1;
+    o->post_message(o->user_data, *o->enemy_type < MockDistantEnemy ? MockAttackMessage :
+        MockDistantMessage, *o->invasion_counter, tile, 0, 0);
+}
+
+void pharaoh_cheat_mock_attack_1(const PharaohCheatMockAttackOperations *o) { mock_attack(o, 0xf, 8); }
+void pharaoh_cheat_mock_attack_2(const PharaohCheatMockAttackOperations *o) { mock_attack(o, 0x10, 9); }

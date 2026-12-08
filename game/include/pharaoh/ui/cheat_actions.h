@@ -2,6 +2,7 @@
 #define PHARAOH_UI_CHEAT_ACTIONS_H
 
 #include <stdint.h>
+#include "pharaoh/military/herd_initialize_live.h"
 
 typedef struct PharaohTreasureChestState {
     int32_t *treasury;        /* current player record +0x0C (0x00EA187C) */
@@ -65,5 +66,41 @@ void pharaoh_cheat_hail_to_the_chief(const PharaohCheatEventOperations *o); /* 0
 void pharaoh_cheat_crimson_tide(const PharaohCheatEventOperations *o); /* 0x0041CC50 */
 void pharaoh_cheat_jail_break(const PharaohCheatEventOperations *o); /* 0x0041CCA0 */
 void pharaoh_cheat_mummys_revenge(const PharaohCheatEventOperations *o); /* 0x0041CCB0 */
+
+/* 0x0041CD00 Hippo Stomp: in the city window, a herd formation of eight
+   hippos (walker type 0x54) at the hovered tile. */
+typedef struct PharaohCheatHippoStompContext {
+    const uint8_t *current_window;     /* 0x00E38DDA */
+    const int32_t *tile_x, *tile_y;    /* 0x00BCA2C8, 0x00BCA2CC */
+    const int32_t *grid_origin;        /* 0x00BCA2D8 */
+    const uint32_t *terrain;           /* 0x00AF598C */
+    const PharaohHerdSpawnOffset *offsets; /* 0x005CD978 */
+    PharaohArmyFormation *formations;  /* 0x00BCB9C8 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const PharaohRandomGeneratorContext *random;
+    void *user_data;
+    int32_t (*allocate)(void *, int32_t type, int32_t mode, int32_t orientation,
+        int32_t x, int32_t y); /* 0x004B6FF0 */
+    uint32_t (*terrain_allowed)(void *, uint32_t terrain, int8_t mode); /* 0x004EC410 */
+    int32_t (*create)(void *, uint8_t owner, int32_t type, int32_t x, int32_t y,
+        int8_t direction); /* 0x004B4800 */
+    void (*search_target)(void *, int32_t walker); /* 0x004EC990 */
+} PharaohCheatHippoStompContext;
+void pharaoh_cheat_hippo_stomp(const PharaohCheatHippoStompContext *c); /* 0x0041CD00 */
+
+/* 0x00446530 mockattack1 and 0x004465A0 mockattack2: launch an invasion of
+   the scenario enemy and announce it. */
+typedef struct PharaohCheatMockAttackOperations {
+    void *user_data;
+    int32_t (*launch)(void *, int32_t kind, int32_t size, int32_t point, int32_t target,
+        int32_t event); /* 0x00446A30 */
+    void (*post_message)(void *, int32_t message, int32_t a, int32_t b, int32_t c,
+        int32_t d); /* 0x004E0CF0 */
+    const int16_t *enemy_type;       /* 0x007848FC */
+    const int16_t *invasion_counter; /* 0x00775900 */
+    int32_t *message_urgent;         /* 0x00E950DC */
+} PharaohCheatMockAttackOperations;
+void pharaoh_cheat_mock_attack_1(const PharaohCheatMockAttackOperations *o); /* 0x00446530 */
+void pharaoh_cheat_mock_attack_2(const PharaohCheatMockAttackOperations *o); /* 0x004465A0 */
 
 #endif

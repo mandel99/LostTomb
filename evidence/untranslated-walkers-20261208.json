@@ -307,6 +307,21 @@
    "address": "0x0041D3A0",
    "name": "pharaoh_cheat_window_disable",
    "facts": "Left action of the cheat prompt button 0x0057C560: warning 0x004E2970(0xDA, 0, 0) when byte 0x007027E0 is set, clear it, tail-jump to the submit 0x0041D3F0"
+  },
+  {
+   "address": "0x0041CD00",
+   "name": "pharaoh_cheat_hippo_stomp",
+   "facts": "City window only: formation 0x004B6FF0(0x54, 5, 0, x 0x00BCA2C8, y 0x00BCA2CC); kind +0x69=1, wait +0x4E=0x18, size +0x29=8; eight walkers each after two inlined generator steps, up to eight 0x005CD978 offsets tested with 0x004EC410(terrain, 0) until it returns 0 (tile adds the hovered row unscaled; the index advances before the test), create 0x004B4800(1, 0x54, x, y, seed_1 & 7), walker +0x38=0x19, +0x60=formation, +0x36=1000, +0x62=ordinal, +0x144=7, then 0x004EC990. Mutation of the index order detected (58/100)."
+  },
+  {
+   "address": "0x00446530",
+   "name": "pharaoh_cheat_mock_attack_1",
+   "facts": "0x00446A30(word 0x007848FC, 0xF, 8, 0, 0x8C); nonzero: 0x00E950DC=1, message 0x7A (enemy < 12) or 0x139 with (word 0x00775900, tile, 0, 0)"
+  },
+  {
+   "address": "0x004465A0",
+   "name": "pharaoh_cheat_mock_attack_2",
+   "facts": "As mockattack1 with 0x00446A30 size 0x10 and point 9"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
