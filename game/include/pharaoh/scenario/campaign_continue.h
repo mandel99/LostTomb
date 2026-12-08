@@ -25,10 +25,10 @@ typedef struct PharaohCampaignContinueState {
 
 typedef struct PharaohCampaignContinueOperations {
     void *user_data;
-    void (*create_player)(void *user_data);
-    void (*store_mission_records)(void *user_data);
-    void (*begin_briefing)(void *user_data);
-    void (*fade_music)(void *user_data, int32_t value);
+    void (*create_player)(void *user_data);          /* 0x00516C80 */
+    void (*store_mission_records)(void *user_data);  /* 0x004188F0 */
+    void (*begin_briefing)(void *user_data);         /* 0x004181E0 */
+    void (*fade_music)(void *user_data, int32_t value); /* 0x0053B690 */
     void (*selection_failure)(void *user_data, uint32_t origin);
 } PharaohCampaignContinueOperations;
 
@@ -42,22 +42,29 @@ void pharaoh_campaign_continue(PharaohCampaignContinueState *state,
 void pharaoh_campaign_briefing_back(PharaohCampaignContinueState *state);
 
 typedef struct PharaohMissionReplayAvailabilityState {
-    int32_t scenario_mode;
-    uint8_t game_is_replay;
-    const char *scenario_filename;
-    const char *player_save_path;
+    int32_t scenario_mode;              /* 0x00E38EBC */
+    uint8_t game_is_replay;             /* 0x007027B4 */
+    const char *scenario_filename;      /* 0x00E37078 */
+    const char *maps_prefix;            /* 0x0057626C */
+    const char *path_separator;         /* 0x005761D0 */
+    const char *replay_save_name;       /* 0x0057BFC4 */
+    const char *read_mode;              /* 0x005763BC */
 } PharaohMissionReplayAvailabilityState;
 
 typedef struct PharaohMissionReplayAvailabilityOperations {
     void *user_data;
     int32_t (*custom_map_replay_available)(void *user_data,
-        const char *map_path);
-    void *(*open_file)(void *user_data, const char *path);
-    void (*close_file)(void *user_data, void *file);
+        const char *map_path);                               /* 0x005409D0 */
+    const char *(*player_directory)(void *user_data);        /* 0x005169C0 */
+    void *(*open_file)(void *user_data, const char *path,
+        const char *mode);                                   /* 0x00561A0A */
+    int32_t (*close_file)(void *user_data, void *file);      /* 0x00561994 */
 } PharaohMissionReplayAvailabilityOperations;
 
-/* Complete typed translation of native 0x004183D0. Native inputs guarantee
-   that the assembled path fits its 100-byte stack buffer. */
+/* Complete typed translation of native 0x004183D0. A custom map asks whether
+   its map exists; a replayed campaign mission needs its replay autosave in
+   the player directory. Native inputs guarantee that the assembled path fits
+   its 100-byte stack buffer. */
 uint8_t pharaoh_mission_replay_available(
     const PharaohMissionReplayAvailabilityState *state,
     const PharaohMissionReplayAvailabilityOperations *operations);

@@ -107,7 +107,9 @@ typedef struct PharaohWindowsStartupDispatch {
     void *campaign_intro_player;
     PharaohBriefingState briefing;
     struct PharaohWindowsMissionRuntime *mission_runtime;
-    uint8_t timed_transition_next_window;
+    uint32_t timed_transition_next_window;
+    int32_t timed_transition_deadline;
+    int32_t timed_transition_started;
     int32_t menu_focused_button;
     int32_t main_menu_focused_button;
     int32_t campaign_menu_focused_button;

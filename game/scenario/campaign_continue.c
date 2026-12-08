@@ -2,6 +2,8 @@
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
+#include <stddef.h>
+
 enum {
     CAMPAIGN_CONTINUE_CITY_WINDOW = 0x01,
     CAMPAIGN_CONTINUE_CHOICE_WINDOW = 0x34,
@@ -89,20 +91,25 @@ uint8_t pharaoh_mission_replay_available(
     const PharaohMissionReplayAvailabilityState *state,
     const PharaohMissionReplayAvailabilityOperations *operations)
 {
-    char path[100] = { 0 };
+    char path[100];
+
     if (state->scenario_mode != 0) {
-        append_string(path, "maps\\");
+        path[0] = '\0';
+        append_string(path, state->maps_prefix);
         append_string(path, state->scenario_filename);
         return operations->custom_map_replay_available(
             operations->user_data, path) != 0;
     }
     if (state->game_is_replay == 1) {
-        append_string(path, state->player_save_path);
-        append_string(path, "\\");
-        append_string(path, "autosave_replay.sav");
-        void *const file = operations->open_file(operations->user_data, path);
-        if (file == 0) return 0;
-        operations->close_file(operations->user_data, file);
+        path[0] = '\0';
+        append_string(path,
+            operations->player_directory(operations->user_data));
+        append_string(path, state->path_separator);
+        append_string(path, state->replay_save_name);
+        void *const file = operations->open_file(operations->user_data, path,
+            state->read_mode);
+        if (file == NULL) return 0;
+        (void)operations->close_file(operations->user_data, file);
     }
     return 1;
 }

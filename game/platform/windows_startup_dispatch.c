@@ -1271,8 +1271,13 @@ int32_t pharaoh_windows_startup_dispatch_bind(
         &dispatch->input.mouse_right_went_up;
     dispatch->timed_transition.current_window_id =
         &dispatch->refresh.current_window_id;
+    dispatch->timed_transition.deadline_tick =
+        &dispatch->timed_transition_deadline;
+    dispatch->timed_transition.started_tick =
+        &dispatch->timed_transition_started;
+    /* The window is the low byte of the native DWORD. */
     dispatch->timed_transition.next_window_id =
-        &dispatch->timed_transition_next_window;
+        (const uint8_t *)&dispatch->timed_transition_next_window;
     dispatch->timed_transition.redraw_requested =
         &host->graphics.redraw_requested;
     dispatch->timed_transition.clock_user_data = dispatch;
