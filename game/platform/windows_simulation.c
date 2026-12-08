@@ -430,6 +430,9 @@ struct PharaohWindowsSimulation {
     int32_t trade_scratch[2][36];                  /* 0x00775780, 0x007756F0 */
     const PharaohTradePrice *trade_prices;         /* 0x005D2C48 */
     PharaohTraderWalkerLive trader;                /* types 19 and 58 */
+    PharaohWaterTargetContext ship_water;          /* 0x004808A0, 0x004809B0 */
+    int32_t ship_blocked_messages;                 /* 0x00E95184 */
+    PharaohTradeShipLive trade_ship;               /* type 20 */
     PharaohFerryMapContext ferry_shore;
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
@@ -6571,6 +6574,74 @@ static void ferry_action(void *data)
     pharaoh_walker_ferry_action_live(&((PharaohWindowsSimulation *)data)->ferry_walker);
 }
 
+/* ---- trade ship 20 (0x00491A90) ---- */
+
+#define SHIP(data) ((PharaohWindowsSimulation *)(data))
+
+static int32_t ship_claim(void *data, int32_t walker) /* 0x004808A0 */
+{
+    return pharaoh_dock_claim_position(&SHIP(data)->ship_water, walker);
+}
+
+static int32_t ship_waiting_position(void *data, int32_t walker) /* 0x004809B0 */
+{
+    return pharaoh_dock_find_waiting_position(&SHIP(data)->ship_water, walker);
+}
+
+static int32_t ship_dock_index(void *data, int32_t building) /* 0x00480860 */
+{
+    const PharaohWaterTargetContext *w = &SHIP(data)->ship_water;
+    return pharaoh_dock_registry_index(*w->dock_count,
+        (const int16_t *)(uintptr_t)w->players[*w->current_player].dock_ids, building);
+}
+
+static uint32_t ship_assignment_invalid(void *data, int32_t walker) /* 0x00495AF0 */
+{
+    const PharaohSavedSceneViews *v = &SHIP(data)->saved->view;
+    return pharaoh_trade_ship_assignment_invalid(v->walkers, v->buildings, walker);
+}
+
+static int32_t ship_can_leave(void *data, int32_t walker) /* 0x00495A40 */
+{
+    const PharaohSavedSceneViews *v = &SHIP(data)->saved->view;
+    return pharaoh_trade_ship_can_leave_dock(v->walkers, v->buildings, walker);
+}
+
+static void trade_ship_action(void *data)
+{
+    pharaoh_walker_trade_ship_action_live(&SHIP(data)->trade_ship);
+}
+#undef SHIP
+
+static void bind_trade_ship(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohCityBuildingCounts *counts = pharaoh_mission_scene_counts(s->scene);
+    if (counts == NULL || s->fishing_water.walkers == NULL) return;
+    s->ship_water = s->fishing_water;
+    s->ship_water.current_player = s->tick.current_player;
+    s->ship_water.dock_count = (const int32_t *)(const void *)&counts->total[75];                      /* 0x00705C1C */
+    s->ship_water.players = (const PharaohNativeDockPlayer *)(const void *)
+        ((const uint8_t *)(const void *)v->players + 0x4460u);            /* 0x00EA5CD0 */
+    s->trade_ship = (PharaohTradeShipLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .move = gatherer_move, .detach_slot = walker_detach_slot,
+        .water_next_to = ferry_water_next_to, .claim_dock = ship_claim,
+        .waiting_position = ship_waiting_position, .dock_index = ship_dock_index,
+        .assignment_invalid = ship_assignment_invalid, .can_leave_dock = ship_can_leave,
+        .post_message = bailout_post, .sweep_passed = ferry_swept,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = surface->area_x, .result_y = surface->area_y, .walker_heads = v->walker_ids,
+        .river_exit_x = metadata(s, 0x00784c90u), .river_exit_y = metadata(s, 0x00784c92u),
+        .event_popup = &s->g.event_popup, .blocked_messages = &s->ship_blocked_messages,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .image_groups = groups,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[20] = trade_ship_action;
+}
+
 static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -6633,6 +6704,7 @@ static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .labor_models = &s->host->building_models[0].laborers, /* 0x00705EB8 */
         .image_groups = groups, .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[25] = fishing_boat_action;
+    bind_trade_ship(s, groups);
 }
 
 /* ---- cart pusher 4 (0x0048B620) ---- */

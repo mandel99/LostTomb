@@ -41,6 +41,39 @@ typedef struct PharaohTraderWalkerLive {
     PharaohWalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
 } PharaohTraderWalkerLive;
 
+/* Trade ship (Pharaoh.exe 0x00491A90, type 20). Dock and water searches
+   leave their tile in result_x/result_y. */
+typedef struct PharaohTradeShipLive {
+    void *user_data;
+    void (*melee)(void *, int32_t);                                        /* 0x004B17D0 */
+    void (*corpse_tick)(void *, int32_t);                                  /* 0x004B1D50 */
+    void (*move)(void *, int32_t, int32_t);                                /* 0x004A5DA0 */
+    void (*detach_slot)(void *, int32_t);                                  /* 0x004B3250 */
+    void (*water_next_to)(void *, int32_t x, int32_t y, int32_t size);     /* 0x004806C0 */
+    int32_t (*claim_dock)(void *, int32_t walker);                         /* 0x004808A0 */
+    int32_t (*waiting_position)(void *, int32_t walker);                   /* 0x004809B0 */
+    int32_t (*dock_index)(void *, int32_t building);                       /* 0x00480860 */
+    uint32_t (*assignment_invalid)(void *, int32_t walker);                /* 0x00495AF0 */
+    int32_t (*can_leave_dock)(void *, int32_t walker);                     /* 0x00495A40 */
+    void (*post_message)(void *, int32_t message);                         /* 0x004E0CF0 */
+    int32_t (*sweep_passed)(void *, int32_t x, int32_t y);                 /* 0x0047A1C0, AL */
+    const int32_t *current_walker;     /* 0x00D056F8 */
+    const int32_t *result_x;           /* 0x00D3B4E4 */
+    const int32_t *result_y;           /* 0x00D3B4E0 */
+    const int16_t *walker_heads;       /* 0x00B350DC */
+    const uint8_t *river_exit_x;       /* 0x00784C90, low BYTE read */
+    const uint8_t *river_exit_y;       /* 0x00784C92, low BYTE read */
+    uint32_t *event_popup;             /* 0x00E950DC */
+    int32_t *blocked_messages;         /* 0x00E95184 */
+    const int32_t *orientation;        /* 0x00BCA2E0 */
+    int32_t *image_direction;          /* 0x00E94E00 */
+    const int32_t (*image_groups)[2];  /* 0x00F55BB4, stride 8 */
+    const int32_t *walker_type_stats;  /* 0x007090D0, 56-byte entries */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
+} PharaohTradeShipLive;
+
+void pharaoh_walker_trade_ship_action_live(const PharaohTradeShipLive *c); /* 0x00491A90 */
 void pharaoh_walker_trade_caravan_action_live(const PharaohTraderWalkerLive *c); /* 0x00491420 */
 void pharaoh_walker_native_trader_action_live(const PharaohTraderWalkerLive *c); /* 0x0049A150 */
 #endif
