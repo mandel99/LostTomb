@@ -4,7 +4,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004013F0,pharaoh_abu_simbel_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x00401400,pharaoh_abu_simbel_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00401420,pharaoh_abu_simbel_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x00401430,pharaoh_abu_simbel_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x00401430,pharaoh_abu_simbel_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x00401440,pharaoh_abu_simbel_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00401480,pharaoh_abu_simbel_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00401540,pharaoh_abu_simbel_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,60/60,2026-12-06,
@@ -240,7 +240,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040D7F0,pharaoh_library_set_completed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x0040D850,pharaoh_library_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x0040D870,pharaoh_library_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x0040D880,pharaoh_library_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x0040D880,pharaoh_library_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x0040D890,pharaoh_library_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x0040D940,pharaoh_library_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,30/30 (30 both fault),2026-12-06,
 0x0040DA90,pharaoh_library_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 49; no-coverage with scratch: 0/0 (30 both fault)
@@ -338,7 +338,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00416F60,pharaoh_caesareum_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x00416F70,pharaoh_caesareum_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00416F90,pharaoh_caesareum_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x00416FA0,pharaoh_caesareum_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x00416FA0,pharaoh_caesareum_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x00416FB0,pharaoh_caesareum_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00417050,pharaoh_caesareum_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,21/21 (39 both fault),2026-12-06,
 0x00417180,pharaoh_caesareum_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 49; no-coverage with scratch: 0/0 (30 both fault)
@@ -2277,7 +2277,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E65F0,pharaoh_lighthouse_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E6610,pharaoh_projection_update_second,game/building/special_access.c,game/include/pharaoh/building/special_access.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004E6620,pharaoh_lighthouse_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
-0x004E6650,pharaoh_lighthouse_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x004E6650,pharaoh_lighthouse_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x004E6660,pharaoh_lighthouse_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x004E6710,pharaoh_lighthouse_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,27/27 (33 both fault),2026-12-06,
 0x004E6840,pharaoh_lighthouse_construct_live,game/monuments/construction_live.c,game/include/pharaoh/monuments/construction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (60 both fault),2026-12-06,
@@ -2958,7 +2958,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x005456A0,pharaoh_small_tomb_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x005456C0,pharaoh_small_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x005456E0,pharaoh_preview_draw_tiles_a7,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
-0x00545700,pharaoh_small_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x00545700,pharaoh_small_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x00545720,pharaoh_small_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00545740,pharaoh_small_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,14/14 (16 both fault),2026-12-07,
 0x00545760,pharaoh_small_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
@@ -2989,7 +2989,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0054F3D0,pharaoh_grand_tomb_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x0054F3F0,pharaoh_grand_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x0054F410,pharaoh_preview_draw_tiles_201,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
-0x0054F430,pharaoh_grand_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x0054F430,pharaoh_grand_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x0054F450,pharaoh_grand_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x0054F470,pharaoh_grand_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,13/13 (17 both fault),2026-12-07,
 0x0054F490,pharaoh_grand_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
@@ -3003,7 +3003,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00555DE0,pharaoh_large_tomb_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x00555E00,pharaoh_large_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00555E20,pharaoh_preview_draw_tiles_1b5,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
-0x00555E40,pharaoh_large_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x00555E40,pharaoh_large_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x00555E60,pharaoh_large_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00555E80,pharaoh_large_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,13/13 (17 both fault),2026-12-07,
 0x00555EA0,pharaoh_large_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
@@ -3017,7 +3017,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00558B40,pharaoh_medium_tomb_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x00558B60,pharaoh_medium_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00558B80,pharaoh_preview_draw_tiles_9e,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
-0x00558BA0,pharaoh_medium_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x00558BA0,pharaoh_medium_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x00558BC0,pharaoh_medium_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00558BE0,pharaoh_medium_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,15/15 (15 both fault),2026-12-07,
 0x00558C00,pharaoh_medium_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
