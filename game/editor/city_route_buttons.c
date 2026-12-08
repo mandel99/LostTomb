@@ -90,7 +90,7 @@ void pharaoh_editor_route_cycle_permission(
 
 void pharaoh_editor_city_route_clamp(PharaohEditorCityRouteState *state)
 {
-    PharaohEditorRouteCityRecord *city = &state->cities[state->selected_city];
+    PharaohEmpireObjectRecord *city = &state->cities[state->selected_city];
     if (city->route_id >= ROUTE_LIMIT) {
         city->route_id = ROUTE_LIMIT - 1;
     }
