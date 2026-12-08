@@ -19,19 +19,19 @@ typedef struct PharaohHealthPlayerLive {
 } PharaohHealthPlayerLive;
 _Static_assert(sizeof(PharaohHealthPlayerLive)==0x49d8 && offsetof(PharaohHealthPlayerLive,plague_house_count)==0x4750 && offsetof(PharaohHealthPlayerLive,temple_id)==0x472c,"native player layout");
 typedef struct PharaohHealthRatingLive {
-    PharaohHealthPlayerLive *players; /* 00EA1870 */
-    PharaohBuildingTypeRecord *buildings; /* 007999D8 */
-    const uint32_t *current_player; /* 00EAAC28 */
-    const int8_t *robber_warning; /* 00E38EA8 */
-    const int32_t *scenario_penalty; /* 00E38EBC */
-    uint8_t *recalculate; /* 00EAAC2C */
-    const int32_t (*population_bonus)[2]; /* 005E4B8C, 10 pairs, writable native table */
+    PharaohHealthPlayerLive *players; /* 0x00EA1870 */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
+    const int8_t *robber_warning; /* 0x00E38EA8 */
+    const int32_t *scenario_penalty; /* 0x00E38EBC */
+    uint8_t *recalculate; /* 0x00EAAC2C */
+    const int32_t (*population_bonus)[2]; /* 0x005E4B8C, 10 pairs, writable native table */
     PharaohHouseHealthContext *house;
     PharaohDiseaseUpdateContext *disease;
     PharaohGodEffectContext *gods;
     PharaohRandomGeneratorContext *random;
     void *user;
-    void (*post_message)(void *,int32_t,int32_t,int32_t); /* 004E2970 */
+    void (*post_message)(void *,int32_t,int32_t,int32_t); /* 0x004E2970 */
     /* Preserve native IDIV exception if percentage status is overflow. */
     void (*divide_fault)(void *);
 } PharaohHealthRatingLive;
