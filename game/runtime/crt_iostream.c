@@ -34,12 +34,6 @@ enum {
 #define VTABLE_ISTREAM_IOS UINT32_C(0x005705C8)
 #define VTABLE_IOSTREAM_IOS UINT32_C(0x005705D8)
 
-static const PharaohCrtVbtable strstream_istream_vbtable = { 0, 0x14 };  /* 0x00570578 */
-static const PharaohCrtVbtable strstream_ostream_vbtable = { 0, 0x08 };  /* 0x00570570 */
-static const PharaohCrtVbtable ostream_vbtable = { 0, 0x08 };            /* 0x0057058C */
-static const PharaohCrtVbtable istream_vbtable = { 0, 0x0c };            /* 0x005705CC */
-static const PharaohCrtVbtable iostream_istream_vbtable = { 0, 0x14 };   /* 0x005705E4 */
-static const PharaohCrtVbtable iostream_ostream_vbtable = { 0, 0x08 };   /* 0x005705DC */
 static const char empty_leader[1] = { 0 };                               /* 0x007027D4 */
 
 PharaohCrtIos *pharaoh_crt_ios_of(void *object)
@@ -216,8 +210,8 @@ PharaohCrtIostream *pharaoh_crt_strstream_construct(const PharaohCrtIostreamHost
     PharaohCrtIos *ios;
 
     if (most_derived) {
-        stream->istream.vbtable = &strstream_istream_vbtable;
-        stream->ostream.vbtable = &strstream_ostream_vbtable;
+        stream->istream.vbtable = host->strstream_istream_vbtable;
+        stream->ostream.vbtable = host->strstream_ostream_vbtable;
         host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 0x14));
     }
     buffer = (PharaohCrtStrstreambuf *)host->allocate(host->context, 0x48);
@@ -330,7 +324,7 @@ PharaohCrtOstream *pharaoh_crt_ostream_construct(const PharaohCrtIostreamHost *h
     PharaohCrtIos *ios;
 
     if (most_derived) {
-        stream->vbtable = &ostream_vbtable;
+        stream->vbtable = host->ostream_vbtable;
         host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 8));
     }
     ios = pharaoh_crt_ios_of(stream);
@@ -419,7 +413,7 @@ PharaohCrtIstream *pharaoh_crt_istream_construct(const PharaohCrtIostreamHost *h
     PharaohCrtIos *ios;
 
     if (most_derived) {
-        stream->vbtable = &istream_vbtable;
+        stream->vbtable = host->istream_vbtable;
         host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 0x0c));
     }
     ios = pharaoh_crt_ios_of(stream);
@@ -436,8 +430,8 @@ PharaohCrtIostream *pharaoh_crt_iostream_construct(const PharaohCrtIostreamHost 
     PharaohCrtIostream *stream, PharaohCrtStreambuf *buffer, int32_t most_derived)
 {
     if (most_derived) {
-        stream->istream.vbtable = &iostream_istream_vbtable;
-        stream->ostream.vbtable = &iostream_ostream_vbtable;
+        stream->istream.vbtable = host->iostream_istream_vbtable;
+        stream->ostream.vbtable = host->iostream_ostream_vbtable;
         host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 0x14));
     }
     pharaoh_crt_istream_construct(host, &stream->istream, buffer, 0);

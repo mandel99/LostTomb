@@ -95,6 +95,12 @@ typedef struct PharaohCrtIostreamHost {
     int32_t (*flush_file)(void *context, void *file);                   /* 0x00562BEA */
     void *standard_output;                                              /* 0x006049C0 */
     void *standard_error;                                               /* 0x006049E0 */
+    const PharaohCrtVbtable *strstream_istream_vbtable;                 /* 0x00570578 */
+    const PharaohCrtVbtable *strstream_ostream_vbtable;                 /* 0x00570570 */
+    const PharaohCrtVbtable *ostream_vbtable;                           /* 0x0057058C */
+    const PharaohCrtVbtable *istream_vbtable;                           /* 0x005705CC */
+    const PharaohCrtVbtable *iostream_istream_vbtable;                  /* 0x005705E4 */
+    const PharaohCrtVbtable *iostream_ostream_vbtable;                  /* 0x005705DC */
     void (*streambuf_construct)(void *context, PharaohCrtStreambuf *buffer); /* 0x00560F02 */
     void (*streambuf_destroy)(void *context, PharaohCrtStreambuf *buffer);   /* 0x00560F4B */
     void (*ios_construct)(void *context, PharaohCrtIos *ios);           /* 0x005605FA */
