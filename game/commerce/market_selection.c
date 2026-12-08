@@ -47,17 +47,20 @@ static void market_fetch(const PharaohMarketSelectionContext *c,
     market_building(c, building_id)[MARKET_FETCH_SLOT_OFFSET] = (uint8_t)slot;
 }
 
-bool pharaoh_market_update_image(const PharaohBazaarImage *bazaar,
-    const int8_t *desirability, int8_t fancy_threshold,
-    int32_t normal_image, int32_t fancy_image,
-    void (*place_tiles)(void *, const PharaohBazaarImage *, int32_t),
-    void *user_data)
+/* Complete C translation of Pharaoh.exe 0x004673C0. */
+uint8_t pharaoh_market_update_image(const PharaohMarketImageContext *c,
+    int32_t building_id)
 {
-    bool fancy;
-    if (!bazaar->in_use) return false;
-    fancy = desirability[bazaar->grid_offset] > fancy_threshold;
-    place_tiles(user_data, bazaar, fancy ? fancy_image : normal_image);
-    return fancy;
+    const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
+    if (b->state != 1) return 0;
+    if (c->desirability[b->grid_offset] > 30) {
+        pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id,
+            b->x, b->y, b->size, b->size, (uint32_t)*c->fancy_image, 8);
+        return 1;
+    }
+    pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id,
+        b->x, b->y, b->size, b->size, (uint32_t)*c->normal_image, 8);
+    return 0;
 }
 
 bool pharaoh_market_list_contains(int32_t item, const int32_t *list,

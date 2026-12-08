@@ -17,7 +17,7 @@ typedef struct PharaohStatusLogAppendOperations {
 
 typedef struct PharaohStatusLogAppendState {
     /* Native 0x00E92E48: zero selects truncate/create; success sets it to one. */
-    uint32_t status_file_initialized;
+    uint32_t status_file_initialized; /* 0x00E92E48 */
 } PharaohStatusLogAppendState;
 
 /* Native entry 0x004CE860. `bytes` is the already formatted buffer supplied

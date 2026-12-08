@@ -17,17 +17,17 @@ enum {
 
 typedef struct PharaohStatusLogFormatState {
     PharaohStatusLogAppendState *append_state;
-    /* Reuse one state object to retain the native process-global scratch text
-       between calls, including the stale value used for negative details. */
-    uint8_t record_buffer[PHARAOH_STATUS_LOG_RECORD_CAPACITY];
-    char integer_text[PHARAOH_STATUS_LOG_INTEGER_TEXT_CAPACITY];
-    char timestamp_text[PHARAOH_STATUS_LOG_TIMESTAMP_TEXT_LENGTH];
+    /* Process-global scratch buffers. They retain text between calls,
+       including the stale integer text used for negative details. */
+    uint8_t *record_buffer; /* 0x00E36C90 */
+    char *integer_text; /* 0x00E34238 */
+    char *timestamp_text; /* 0x00E36F10 */
 } PharaohStatusLogFormatState;
 
 typedef struct PharaohStatusLogFormatOperations {
     void *user_data;
     /* Supplies the 26 bytes produced by the native CRT time conversion chain. */
-    void (*refresh_timestamp_text)(void *user_data,
+    void (*refresh_timestamp_text)(void *user_data, /* 0x004CE8E0 */
         char timestamp_text[PHARAOH_STATUS_LOG_TIMESTAMP_TEXT_LENGTH]);
     const PharaohStatusLogAppendOperations *append_operations;
 } PharaohStatusLogFormatOperations;

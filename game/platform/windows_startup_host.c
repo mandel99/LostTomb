@@ -2331,6 +2331,14 @@ PharaohApplicationConfigurationResult pharaoh_windows_startup_host_load(
     pharaoh_windows_status_log_format_operations_initialize(
         &host->log_format_operations, &host->log_append_operations);
     host->log_format_state.append_state = &host->log_append_state;
+    {
+        static uint8_t record_buffer[PHARAOH_STATUS_LOG_RECORD_CAPACITY];
+        static char integer_text[PHARAOH_STATUS_LOG_INTEGER_TEXT_CAPACITY];
+        static char timestamp_text[PHARAOH_STATUS_LOG_TIMESTAMP_TEXT_LENGTH];
+        host->log_format_state.record_buffer = record_buffer;
+        host->log_format_state.integer_text = integer_text;
+        host->log_format_state.timestamp_text = timestamp_text;
+    }
     host->file_status.state = &host->log_format_state;
     host->file_status.operations = &host->log_format_operations;
 
