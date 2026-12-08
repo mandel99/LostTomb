@@ -12,13 +12,13 @@ typedef struct PharaohMenuLayoutSlot {
 } PharaohMenuLayoutSlot;
 
 typedef struct PharaohLayoutHighlightState {
-    int32_t edit_mode;
-    int32_t mouse_x, mouse_y;
-    int32_t marked_x, marked_y;
-    int32_t marked_key_x, marked_key_y;
-    int32_t marked_width, marked_height;
+    int32_t edit_mode; /* 0x00E94D98 */
+    int32_t mouse_x, mouse_y; /* 0x00E38E34/E38E30 */
+    int32_t marked_x, marked_y; /* 0x00E94600/04 */
+    int32_t marked_key_x, marked_key_y; /* 0x00E945F8/FC */
+    int32_t marked_width, marked_height; /* 0x00E94608/0C */
     void *user_data;
-    void (*clear_highlight)(void *user_data);
+    void (*clear_highlight)(void *user_data); /* 0x004D6050 */
     void (*draw_border)(void *user_data, int32_t style, int32_t x,
         int32_t y, int32_t width, int32_t height, uint32_t color);
 } PharaohLayoutHighlightState;

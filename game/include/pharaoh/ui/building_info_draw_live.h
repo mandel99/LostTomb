@@ -8,8 +8,8 @@
 
 typedef struct PharaohInfoLayoutDrawContext {
     const PharaohUiLayoutContext *layout;
-    const uint8_t *window_id;
-    const int32_t *window_seven_layout_base;
+    const uint8_t *window_id; /* 0x00E38DDA */
+    const int32_t *window_seven_layout_base; /* 0x00605A44 */
     PharaohLayoutHighlightState *highlight;
     const PharaohButtonBorderContext *border;
     const PharaohPanelFrameNativeContext *inner_panel;
@@ -28,9 +28,9 @@ void pharaoh_info_layout_draw_inner_panel(const PharaohInfoLayoutDrawContext *,
 
 typedef struct PharaohInfoSquareDrawContext {
     PharaohImageDrawContext *drawing;
-    uint32_t *current_image;
-    int32_t *draw_x,*draw_y;
-    uint8_t *ui_redraw;
+    uint32_t *current_image; /* 0x00D3B5C0 */
+    int32_t *draw_x,*draw_y; /* 0x00D3B5E0/D3B5DC */
+    uint8_t *ui_redraw; /* 0x00E38DC8 */
 } PharaohInfoSquareDrawContext;
 /* Complete4256A0. The saved square records retain their24-byte native layout. */
 void pharaoh_info_square_buttons_draw(const PharaohInfoSquareDrawContext *,

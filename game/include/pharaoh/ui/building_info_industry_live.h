@@ -13,13 +13,13 @@ typedef struct PharaohInfoIndustryLiveContext {
     const PharaohFoodSupplyQueryContext *food;
     const PharaohMapHouseWaterContext *house_water;
     const PharaohScenarioPlayerRuntime *players;
-    const uint32_t *current_player; /* actualEAAC28 */
-    const int32_t *farm_progress_max; /* actualBCA34C */
-    const int32_t *month,*flood_season_month; /*78D7C0/D386D0 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
+    const int32_t *farm_progress_max; /* 0x00BCA34C */
+    const int32_t *month,*flood_season_month; /* 0x0078D7C0/D386D0 */
     /* Actual56F5B8 schedule. Backing includes the four preceding DWORDs:
      * the Native non-farm/default crop -1 reads them without a guard. */
-    const int32_t *harvest_months;
-    const char *percent_suffix; /* actual5E03FC, percent sign and NUL */
+    const int32_t *harvest_months; /* 0x0056F5B8 */
+    const char *percent_suffix; /* 0x005E03FC, percent sign and NUL */
 } PharaohInfoIndustryLiveContext;
 
 /* Full real drawing providers. All nested contexts borrow the same actual
