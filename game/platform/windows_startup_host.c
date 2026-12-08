@@ -2717,15 +2717,14 @@ static int32_t play_movie(PharaohWindowsStartupHost *host,
     /* Native 00413470 decodes into primary, leaving the cleared scene back
        buffer untouched. Use a private decode surface for the windowed blit:
        a shared scene surface would replay the last frame after Bink returns. */
-    host->video_blit.video_surface = movie_surface;
-    host->video_blit.video_surface_width =
+    host->video_blit.movie_surface = movie_surface;
+    host->video_blit.movie_surface_width =
         (uint32_t)host->graphics.render_width;
-    host->video_blit.video_surface_height =
+    host->video_blit.movie_surface_height =
         (uint32_t)host->graphics.render_height;
     host->video_blit.screen_bounds = &host->video_screen_bounds;
     host->video_blit.screen_bounds_user_data = host;
     host->video_blit.refresh_screen_bounds = refresh_video_screen_bounds;
-    host->video_blit.write_to_primary_active = &host->video_write_to_primary;
     host->video_blit.status_state = &host->log_format_state;
     host->video_blit.status_operations = &host->log_format_operations;
 
@@ -2738,7 +2737,7 @@ static int32_t play_movie(PharaohWindowsStartupHost *host,
     (void)presentation_surface->lpVtbl->Release(presentation_surface);
     host->bink.presentation_surface = NULL;
     (void)movie_surface->lpVtbl->Release(movie_surface);
-    host->video_blit.video_surface = NULL;
+    host->video_blit.movie_surface = NULL;
     pharaoh_windows_bink_close_library(&host->bink);
     return played;
 }

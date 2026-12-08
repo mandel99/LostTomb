@@ -1,7 +1,14 @@
 #include "pharaoh/platform/windows_bink.h"
 
+#include <stddef.h>
 #include <string.h>
 #include <ddraw.h>
+
+_Static_assert(sizeof(DDSURFACEDESC) == sizeof(PharaohVideoSurfaceDesc) &&
+    offsetof(DDSURFACEDESC, lPitch) == offsetof(PharaohVideoSurfaceDesc, pitch) &&
+    offsetof(DDSURFACEDESC, lpSurface) ==
+        offsetof(PharaohVideoSurfaceDesc, surface),
+    "DirectDraw surface description layout");
 
 int32_t pharaoh_windows_bink_open_library(PharaohWindowsBink *backend)
 {
@@ -90,35 +97,24 @@ static const char *last_error(void *user_data)
     return ((PharaohWindowsBink *)user_data)->get_error();
 }
 
-static int32_t lock_primary_surface(void *user_data, void *surface,
-                                    void **pixels, int32_t *pitch)
+static int32_t lock_surface(void *surface, const void *rect,
+    PharaohVideoSurfaceDesc *desc, uint32_t flags, void *event)
 {
     LPDIRECTDRAWSURFACE draw_surface = (LPDIRECTDRAWSURFACE)surface;
-    DDSURFACEDESC description;
-    (void)user_data;
-    memset(&description, 0, sizeof(description));
-    description.dwSize = sizeof(description);
-    const HRESULT result = draw_surface->lpVtbl->Lock(draw_surface, NULL,
-        &description, DDLOCK_WAIT, NULL);
-    if (result == DD_OK) {
-        *pixels = description.lpSurface;
-        *pitch = description.lPitch;
-    }
-    return (int32_t)result;
+    return (int32_t)draw_surface->lpVtbl->Lock(draw_surface, (LPRECT)rect,
+        (LPDDSURFACEDESC)desc, flags, (HANDLE)event);
 }
 
-static int32_t restore_primary_surface(void *user_data, void *surface)
+static int32_t restore_surface(void *surface)
 {
     LPDIRECTDRAWSURFACE draw_surface = (LPDIRECTDRAWSURFACE)surface;
-    (void)user_data;
     return (int32_t)draw_surface->lpVtbl->Restore(draw_surface);
 }
 
-static void unlock_primary_surface(void *user_data, void *surface, void *pixels)
+static int32_t unlock_surface(void *surface, void *pixels)
 {
     LPDIRECTDRAWSURFACE draw_surface = (LPDIRECTDRAWSURFACE)surface;
-    (void)user_data;
-    (void)draw_surface->lpVtbl->Unlock(draw_surface, pixels);
+    return (int32_t)draw_surface->lpVtbl->Unlock(draw_surface, pixels);
 }
 
 static int32_t present_video_surface(void *user_data, void *primary_surface,
@@ -183,38 +179,91 @@ static int32_t present_video_surface(void *user_data, void *primary_surface,
 
 static uint32_t bink_surface_type(void *user_data, void *surface)
 {
-    return ((PharaohWindowsBink *)user_data)->surface_type(surface);
+    const PharaohWindowsVideoBlit *const blit = user_data;
+    return blit->backend->surface_type(surface);
 }
 
-static void bink_copy_to_buffer(void *user_data, void *movie,
-                                void *destination, int32_t pitch,
-                                uint32_t height, uint32_t surface_type)
+static int32_t bink_copy_to_buffer(void *user_data, void *movie,
+    void *destination, int32_t pitch, uint32_t height, uint32_t x,
+    uint32_t y, uint32_t flags)
 {
-    PharaohWindowsBink *const backend = (PharaohWindowsBink *)user_data;
-    (void)backend->copy_to_buffer(movie, destination, pitch, height,
-        0, 0, surface_type);
+    const PharaohWindowsVideoBlit *const blit = user_data;
+    return blit->backend->copy_to_buffer(movie, destination, pitch, height,
+        (int32_t)x, (int32_t)y, flags);
 }
 
+static void report_blit_error(void *user_data, const char *message,
+    const char *detail, int32_t code)
+{
+    const PharaohWindowsVideoBlit *const blit = user_data;
+    pharaoh_status_log_format(message, detail, code, blit->status_state,
+        blit->status_operations);
+}
+
+static const char video_present_error[] = "ERR:SMK video frame blit failed:";
+
+/* The native blit, then the window present of the movie rectangle. */
 static void blit_movie(void *user_data, PharaohVideoPlayer *player)
 {
-    (void)pharaoh_video_player_blit((const PharaohVideoBlitContext *)user_data,
-        player);
+    PharaohWindowsVideoBlit *const blit = user_data;
+    const PharaohBinkMovieHeader *const movie =
+        (const PharaohBinkMovieHeader *)player->movie;
+    int32_t result;
+
+    /* The movie surface has the render size; a frame outside it is skipped
+       instead of written past the surface. */
+    if (movie != NULL && (player->x < 0 || player->y < 0 ||
+            (uint32_t)player->x + movie->width > blit->movie_surface_width ||
+            (uint32_t)player->y + movie->height > blit->movie_surface_height)) {
+        return;
+    }
+    if (blit->refresh_screen_bounds != NULL) {
+        (void)blit->refresh_screen_bounds(blit->screen_bounds_user_data,
+            blit->screen_bounds);
+    }
+    blit->write_to_primary = 1;
+    if (pharaoh_video_player_blit(&blit->context, player) == 0 ||
+        blit->write_to_primary == 0) {
+        return;
+    }
+    result = present_video_surface(blit->backend, blit->primary_surface,
+        blit->movie_surface, blit->screen_bounds, player->x, player->y,
+        movie->width, movie->height);
+    if (result == (int32_t)DDERR_SURFACELOST &&
+        restore_surface(blit->primary_surface) == DD_OK) {
+        result = present_video_surface(blit->backend, blit->primary_surface,
+            blit->movie_surface, blit->screen_bounds, player->x, player->y,
+            movie->width, movie->height);
+    }
+    if (result != DD_OK) {
+        pharaoh_status_log_format(video_present_error, NULL,
+            (int32_t)pharaoh_graphics_hresult_error_character(result) + 1,
+            blit->status_state, blit->status_operations);
+    }
 }
 
 void pharaoh_windows_bink_bind_video_operations(
     PharaohWindowsBink *backend, PharaohVideoPlayerBackend *player,
     PharaohVideoLoopOperations *loop, PharaohVideoOpenOperations *open,
-    PharaohVideoBlitContext *blit)
+    PharaohWindowsVideoBlit *blit)
 {
-    backend->blit_operations.surface_user_data = backend;
-    backend->blit_operations.bink_user_data = backend;
-    backend->blit_operations.lock_video_surface = lock_primary_surface;
-    backend->blit_operations.restore_surface = restore_primary_surface;
-    backend->blit_operations.unlock_video_surface = unlock_primary_surface;
-    backend->blit_operations.bink_surface_type = bink_surface_type;
-    backend->blit_operations.bink_copy_to_buffer = bink_copy_to_buffer;
-    backend->blit_operations.present_video_surface = present_video_surface;
-    blit->operations = &backend->blit_operations;
+    static const char lock_error[] =
+        "ERR:SMK releasing write_to_primary, surface lock error:";
+    blit->backend = backend;
+    blit->operations.user_data = blit;
+    blit->operations.lock = lock_surface;
+    blit->operations.restore = restore_surface;
+    blit->operations.unlock = unlock_surface;
+    blit->operations.bink_surface_type = bink_surface_type;
+    blit->operations.bink_copy_to_buffer = bink_copy_to_buffer;
+    blit->operations.report_error = report_blit_error;
+    memset(&blit->movie_origin, 0, sizeof(blit->movie_origin));
+    blit->context.surface = &blit->movie_surface;
+    blit->context.screen_bounds = &blit->movie_origin;
+    blit->context.surface_desc = &blit->surface_desc;
+    blit->context.write_to_primary = &blit->write_to_primary;
+    blit->context.lock_error = lock_error;
+    blit->context.operations = &blit->operations;
     player->user_data = backend;
     player->close_movie = close_movie;
     player->close_buffer = close_buffer;

@@ -104,7 +104,7 @@ typedef struct PharaohWindowsStartupHost {
     PharaohVideoPlayerBackend bink_player;
     PharaohVideoLoopOperations video_loop;
     PharaohVideoOpenOperations video_open;
-    PharaohVideoBlitContext video_blit;
+    PharaohWindowsVideoBlit video_blit;
     PharaohGraphicsWindowRect video_screen_bounds;
     PharaohVideoRuntimeState video_runtime;
     uint32_t video_transition_active;
@@ -113,7 +113,6 @@ typedef struct PharaohWindowsStartupHost {
     uint8_t shutdown_requested;
     uint8_t startup_video_started;
     uint8_t current_window_id;
-    uint8_t video_write_to_primary;
     uint8_t game_frame_locked;
     uint8_t *game_frame_pixels;
     int32_t game_frame_pitch_bytes;
