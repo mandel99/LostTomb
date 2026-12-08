@@ -3066,7 +3066,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0055BE50,pharaoh_codec_write,game/core/compression_io.c,game/include/pharaoh/core/compression_io.h,translated,,equal,6/6 (54 both fault),2026-12-06,
 0x0055BF10,pharaoh_pk_compress,game/runtime/compression_buffer.c,game/include/pharaoh/core/compression_io.h,complete-C,pinned-REA-pseudocode-Ghidra-static-and-Release; dynamic comparison deferred at user re...,equal,30/30,2026-12-08,
 0x0055C000,pharaoh_pk_decompress,game/runtime/compression_buffer.c,game/include/pharaoh/core/pk_explode.h,translated,,equal,30/30,2026-12-08,
-0x0055C0E0,pharaoh_directdraw_create_import,game/platform/directdraw_import.c,game/include/pharaoh/platform/directdraw_import.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (60 both fault),2026-12-06,
+0x0055C0E0,pharaoh_directdraw_create_import,game/platform/directdraw_import.c,game/include/pharaoh/platform/directdraw_import.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,
 0x0055C0F0,pharaoh_compression_crc_update,game/core/compression_tables.c,game/include/pharaoh/core/compression_tables.h,translated,,equal,40/40,2026-12-07,
 0x0055C130,pharaoh_pk_implode,game/core/pk_implode.c,game/include/pharaoh/core/pk_implode.h,complete-C,pinned-REA-pseudocode-Ghidra-static-and-Release; dynamic comparison deferred at user re...,equal,30/30,2026-12-08,
 0x0055C2D0,pharaoh_pk_implode_encode,game/core/pk_implode.c,game/include/pharaoh/core/pk_implode.h,complete-C,pinned-REA-pseudocode-Ghidra-static-and-Release; dynamic comparison deferred at user re...,equal,20/20 (10 both fault),2026-12-08,

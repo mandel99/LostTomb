@@ -14,7 +14,7 @@ struct IUnknown;
 /* Exact imported DirectDrawCreate ABI; Windows supplies the actual implementation. */
 typedef int32_t (PHARAOH_DDRAW_STDCALL *PharaohDirectDrawCreateProc)(struct _GUID *,struct IDirectDraw **,struct IUnknown *);
 typedef struct PharaohDirectDrawImport {
-    PharaohDirectDrawCreateProc const *create; /* IAT 56F000 */
+    PharaohDirectDrawCreateProc const *create; /* IAT 0x0056F000 */
 } PharaohDirectDrawImport;
-int32_t pharaoh_directdraw_create_import(const PharaohDirectDrawImport *,struct _GUID *,struct IDirectDraw **,struct IUnknown *); /* 0055C0E0 */
+int32_t pharaoh_directdraw_create_import(const PharaohDirectDrawImport *c,struct _GUID *guid,struct IDirectDraw **out,struct IUnknown *outer); /* 0x0055C0E0 */
 #endif
