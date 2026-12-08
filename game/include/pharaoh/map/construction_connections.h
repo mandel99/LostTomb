@@ -11,13 +11,16 @@ typedef struct PharaohConstructionConnectionContext {
     const PharaohConstructionUndoContext *backup;
     const PharaohConstructionRouteContext *routes;
     const PharaohRouteWalkContext *walk;
-    const PharaohBuildingModelRecord *models;
-    const PharaohMapTileAreaOffset (*footprints)[6]; /* Native5CC8C0. */
-    const int32_t (*endpoints)[2]; /* Native5DC188,4 pairs. */
-    uint8_t *cleared; /* AE8E7C. */
-    const uint32_t *drag_started; /* 6059E4. */
-    int32_t *start_status,*end_status; /* BC970C/BC9708. */
-    uint32_t *delta_x,*delta_y,*preview_cost; /* D3B4F8/FC,BC9724. */
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4 */
+    const PharaohMapTileAreaOffset (*footprints)[6]; /* 0x005CC8C0 */
+    const int32_t (*endpoints)[2]; /* 0x005DC188, 4 pairs */
+    uint8_t *cleared; /* 0x00AE8E7C */
+    const uint32_t *drag_started; /* 0x006059E4 */
+    int32_t *start_status; /* 0x00BC970C */
+    int32_t *end_status; /* 0x00BC9708 */
+    uint32_t *delta_x; /* 0x00D3B4FC */
+    uint32_t *delta_y; /* 0x00D3B4F8 */
+    uint32_t *preview_cost; /* 0x00BC9724 */
 } PharaohConstructionConnectionContext;
 
 /* Whole0047CA50 and0047EDA0. Borrow the actual EED760 distance grid,
