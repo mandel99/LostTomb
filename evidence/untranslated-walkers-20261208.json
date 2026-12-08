@@ -77,6 +77,11 @@
    "address": "0x00492770",
    "name": "pharaoh_walker_thief_action_live",
    "facts": "lurks 40 ticks, walks to the criminal target at double speed; steals {3,6,9,12,15}% (difficulty) of player savings from a mansion or of building funds +0xB8 from a treasury holder; warnings 0x67/0xC5/0xC6/0x66; an unseen theft of 100 posts 0xCB; images 0x00F55DEC/0x00F55DF4"
+  },
+  {
+   "address": "0x004930B0",
+   "name": "pharaoh_walker_tomb_robber_action_live",
+   "facts": "lurks 40 ticks, walks at double speed to the entry tile of the robber target (mausoleum 0xDE, pyramid 0xB7, royal tombs 0xE5/0xEA/0xEB/0xEC); a finished monument (+0x16 == -1) costs {2,4,6,8,10} kingdom (warnings 0xFC/0xFB), a site half that and one resource (0xFD); a caught robber with +0x90 > 0 gives +1 kingdom (0xFE); images 0x00F5712C/0x00F57134; callback out indexes exclude user_data"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

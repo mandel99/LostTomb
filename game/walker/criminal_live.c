@@ -122,3 +122,113 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
     else
         w->image_id = *c->walk_image + w->animation_frame * 8 + direction;
 }
+
+enum { RobberLurking = 8, RobberGoingToTarget = 9, RobberTerrainUsage = 3,
+    PyramidType = 0xb7, MausoleumType = 0xde, SmallTombType = 0xe5, MediumTombType = 0xea,
+    LargeTombType = 0xeb, GrandTombType = 0xec, MonumentFinished = -1,
+    TombRobbedWarning = 0xfb, MausoleumRobbedWarning = 0xfc, MonumentSiteRobbedWarning = 0xfd,
+    RobberCaughtWarning = 0xfe };
+
+static const int32_t TombRobberKingdomPenalty[5] = { -2, -4, -6, -8, -10 };
+
+static int32_t is_royal_tomb(int32_t type)
+{
+    return type == SmallTombType || type == LargeTombType || type == GrandTombType || type == MediumTombType;
+}
+
+/* The robbery counts even for a building that is no monument, then without a penalty. */
+static void tomb_robber_rob(const PharaohTombRobberLive *c, int32_t building_id)
+{
+    const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
+    int32_t type, penalty = 0;
+    uint8_t *p;
+    if (building_id == 0 || b->state != BuildingInUse) return;
+    type = b->building_type;
+    if (type == MausoleumType && b->runtime_value_016 == MonumentFinished) {
+        c->post_warning(c->user_data, MausoleumRobbedWarning, 0, 0);
+        penalty = TombRobberKingdomPenalty[*c->difficulty];
+    } else if (is_royal_tomb(type) && b->runtime_value_016 == MonumentFinished) {
+        c->post_warning(c->user_data, TombRobbedWarning, 0, 0);
+        penalty = TombRobberKingdomPenalty[*c->difficulty];
+    } else if (type == PyramidType || type == MausoleumType || is_royal_tomb(type)) {
+        c->post_warning(c->user_data, MonumentSiteRobbedWarning, 0, 0);
+        c->consume_resource(c->user_data);
+        penalty = TombRobberKingdomPenalty[*c->difficulty] / 2;
+    }
+    p = c->players + (size_t)*c->current_player * P_STRIDE;
+    pharaoh_nv_set_i16(p, P_ROBBERIES, (int16_t)(pharaoh_nv_i16(p, P_ROBBERIES) + 1));
+    add_player(p, P_CRIME, 1);
+    add_player(p, P_THEFTS_4418, 1);
+    c->change_kingdom(c->user_data, penalty);
+}
+
+static void tomb_robber_entry(const PharaohTombRobberLive *c, int32_t building_id, int32_t *x, int32_t *y)
+{
+    switch (c->buildings[building_id].building_type) {
+    case MausoleumType: c->mausoleum_entry(c->user_data, building_id, x, y); break;
+    case PyramidType: c->pyramid_entry(c->user_data, building_id, x, y); break;
+    case SmallTombType: c->small_tomb_entry(c->user_data, building_id, x, y); break;
+    case MediumTombType: c->medium_tomb_entry(c->user_data, building_id, x, y); break;
+    case LargeTombType: c->large_tomb_entry(c->user_data, building_id, x, y); break;
+    case GrandTombType: c->grand_tomb_entry(c->user_data, building_id, x, y); break;
+    default: break;
+    }
+}
+
+void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
+{
+    int32_t id = *c->current_walker, speed, target, direction, x, y;
+    PharaohWalkerQueryRecord *w = &c->walkers[id];
+    w->terrain_usage = RobberTerrainUsage;
+    w->cart_image_id = 0;
+    speed = c->walker_type_stats[w->type * 14 + 7];
+    if (++w->animation_frame >= ThiefFrames) w->animation_frame = 0;
+    switch (w->action_state) {
+    case Corpse:
+        c->corpse_tick(c->user_data, id);
+        w = &c->walkers[*c->current_walker];
+        if (w->state == WalkerStateDead && w->combat_value_090 > 0) {
+            c->change_kingdom(c->user_data, 1);
+            c->post_warning(c->user_data, RobberCaughtWarning, 0, 0);
+        }
+        break;
+    case Fighting: c->melee(c->user_data, id); break;
+    case RobberLurking:
+        if (++w->wait_ticks <= LurkTicks) break;
+        target = c->find_target(c->user_data, id);
+        w = &c->walkers[*c->current_walker];
+        if (target == 0) { w->state = WalkerStateDead; break; }
+        x = y = 0;
+        w->action_state = RobberGoingToTarget;
+        w->criminal_target_id = (int16_t)target;
+        tomb_robber_entry(c, target, &x, &y);
+        w = &c->walkers[*c->current_walker];
+        w->destination_x = (int16_t)x;
+        w->destination_y = (int16_t)y;
+        w->wait_ticks = 0;
+        break;
+    case RobberGoingToTarget:
+        c->move_ticks(c->user_data, id, speed * 2);
+        w = &c->walkers[*c->current_walker];
+        if (w->direction == Arrived) {
+            tomb_robber_rob(c, w->criminal_target_id);
+            w = &c->walkers[*c->current_walker];
+            w->state = WalkerStateDead;
+        } else if (w->direction == Blocked || w->direction == Lost) {
+            w->state = WalkerStateDead;
+        }
+        break;
+    default:
+        w->action_state = RobberLurking;
+        pharaoh_random_generator_advance(&c->random);
+        w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % 10u);
+        break;
+    }
+    w = &c->walkers[*c->current_walker];
+    direction = (int8_t)w->direction - *c->orientation;
+    if (direction < 0) direction += 8;
+    if (w->action_state == Corpse)
+        w->image_id = *c->death_image + c->corpse_offsets[w->wait_ticks / 2];
+    else
+        w->image_id = *c->walk_image + w->animation_frame * 8 + direction;
+}
