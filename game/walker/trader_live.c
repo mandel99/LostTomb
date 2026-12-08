@@ -607,3 +607,287 @@ void pharaoh_walker_trade_ship_action_live(const PharaohTradeShipLive *c) /* 0x0
         w->image_id = c->image_groups[swept ? ShipSweptIdleGroup : ShipIdleGroup][0] + *c->image_direction;
     }
 }
+
+/* ---- dock pusher, type 38 ---- */
+
+_Static_assert(offsetof(PharaohBuildingTypeRecord,dock_walker_ids)==0xae &&
+    offsetof(PharaohBuildingTypeRecord,building_type)==0x10 &&
+    offsetof(PharaohWalkerQueryRecord,building_id)==0x5a, "dock pusher layout");
+
+enum { DockIdle = 8, DockWaitUnload = 9, DockWaitLoad = 10, DockToImportYard = 11,
+    DockToExportYard = 12, DockToShip = 13, DockReturn = 14, DockUnloadAtYard = 15,
+    DockLoadAtYard = 16, TradeShip = 20, ShipLeaving = 13, Dock = 0x4b, DockUpgraded = 0x4c,
+    DockRiver = 0xc0, StorageYardType = 0x48, StorageYardSpaceType = 0xc1, Navigable = 0x40,
+    DockGroup = 165, DockCorpseGroup = 166 /* 0x00F560DC, 0x00F560E4 */ };
+
+static PharaohWalkerQueryRecord *pusher(const PharaohDockPusherLive *c)
+{
+    return &c->walkers[*c->current_walker];
+}
+
+static int dock_heavy_cart(uint8_t resource)
+{
+    return resource == 12 || resource == 24 || resource == 25 || resource == 26 ||
+        resource == 30 || resource == 35;
+}
+
+static int32_t pusher_ship_city(const PharaohDockPusherLive *c, int32_t ship)
+{
+    return ship != 0 ? c->walkers[ship].reserved_06e[0] : 0;
+}
+
+static void pusher_return(PharaohWalkerQueryRecord *w)
+{
+    w->action_state = DockReturn;
+    w->wait_ticks = 0;
+    w->destination_x = w->source_x;
+    w->destination_y = w->source_y;
+}
+
+static void pusher_moved(const PharaohDockPusherLive *c, int32_t id, int32_t speed)
+{
+    c->cart_image(c->user_data, id);
+    c->move(c->user_data, id, speed);
+}
+
+static void pusher_target_check(const PharaohDockPusherLive *c)
+{
+    PharaohWalkerQueryRecord *w = pusher(c);
+    if (c->buildings[w->entertainment_building_id].state != BuildingInUse) w->state = WalkerDead;
+}
+
+static void pusher_wait_unload(const PharaohDockPusherLive *c, int32_t id, PharaohBuildingTypeRecord *dock)
+{
+    PharaohWalkerQueryRecord *w = pusher(c);
+
+    w->cart_image_id = 0;
+    w->animation_frame = 0;
+    if (dock->farm_progress <= 0) {
+        dock->farm_progress = (int16_t)id;
+        w->wait_ticks = 0;
+    }
+    if (dock->farm_progress == id) {
+        ++w->wait_ticks;
+        dock->runtime_value_a7 = 120;
+        if (w->wait_ticks < 80) return;
+        w->action_state = DockToImportYard;
+        w->wait_ticks = 0;
+        c->cart_image(c->user_data, id);
+        dock->farm_progress = 0;
+    } else {
+        int found = 0;
+        for (int k = 0; k < 3; ++k) {
+            const int32_t other = dock->dock_walker_ids[k];
+            const PharaohWalkerQueryRecord *o;
+            if (other == 0) continue;
+            o = &c->walkers[other];
+            if (o->state == BuildingInUse && (o->action_state == DockWaitUnload ||
+                    o->action_state == DockWaitLoad) && dock->farm_progress == other) found = 1;
+        }
+        if (found != 1) dock->farm_progress = 0;
+    }
+}
+
+static void pusher_wait_load(const PharaohDockPusherLive *c, int32_t id, PharaohBuildingTypeRecord *dock)
+{
+    PharaohWalkerQueryRecord *w;
+
+    c->cart_image(c->user_data, id);
+    w = pusher(c);
+    if (dock->farm_progress <= 0) {
+        dock->farm_progress = (int16_t)id;
+        w->wait_ticks = 0;
+    }
+    if (dock->farm_progress == id) {
+        dock->runtime_value_a7 = 120;
+        if (++w->wait_ticks >= 80) {
+            w->action_state = DockIdle;
+            w->wait_ticks = 0;
+            w->image_id = 0;
+            w->cart_image_id = 0;
+            dock->farm_progress = 0;
+        }
+    }
+    if (++w->wait_ticks >= 20) {
+        w->action_state = DockIdle;
+        w->wait_ticks = 0;
+    }
+    w->animation_frame = 0;
+}
+
+static void pusher_unload_at_yard(const PharaohDockPusherLive *c, int32_t id, int32_t dock_id,
+    const PharaohBuildingTypeRecord *dock)
+{
+    PharaohWalkerQueryRecord *w;
+
+    c->cart_image(c->user_data, id);
+    w = pusher(c);
+    if (++w->wait_ticks > 10) {
+        const int32_t ship = dock->runtime_value_b4, city = pusher_ship_city(c, ship);
+        const int32_t yard = w->entertainment_building_id;
+        const int16_t type = c->buildings[yard].building_type;
+        if ((type == StorageYardType || type == StorageYardSpaceType) &&
+                c->buy_into_yard(c->user_data, yard, w->resource_id, city, ship) != 0) {
+            w = pusher(c);
+            pusher_return(w);
+            w->resource_id = 0;
+            c->export_destination(c->user_data, dock_id);
+        } else {
+            pusher_return(pusher(c));
+        }
+        pusher(c)->wait_ticks = 0;
+    }
+    pusher(c)->animation_frame = 0;
+}
+
+static void pusher_load_at_yard(const PharaohDockPusherLive *c, int32_t id, int32_t dock_id,
+    const PharaohBuildingTypeRecord *dock)
+{
+    const int32_t ship = dock->runtime_value_b4;
+    int32_t city;
+    PharaohWalkerQueryRecord *w;
+
+    c->cart_image(c->user_data, id);
+    city = pusher_ship_city(c, ship);
+    w = pusher(c);
+    if (++w->wait_ticks > 10) {
+        pusher_return(w);
+        w->wait_ticks = 0;
+        if (c->sell_from_yard(c->user_data, w->entertainment_building_id, w->resource_id, city,
+                ship) != 0) {
+            pusher(c)->action_state = DockToShip;
+        } else {
+            c->export_destination(c->user_data, dock_id);
+        }
+    }
+    pusher(c)->animation_frame = 0;
+}
+
+void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c) /* 0x00494F70 */
+{
+    const int32_t id = *c->current_walker;
+    PharaohWalkerQueryRecord *w = pusher(c);
+    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t dock_id = w->building_id;
+    PharaohBuildingTypeRecord *dock = &c->buildings[dock_id];
+    int32_t dir;
+
+    if (++w->animation_frame >= 12) w->animation_frame = 0;
+    w->cart_image_id = 0;
+    w->is_ghost = 0;
+    if (dock->state != BuildingInUse) w->state = WalkerDead;
+    if (dock->building_type != Dock && dock->building_type != DockUpgraded &&
+        dock->building_type != DockRiver) w->state = WalkerDead;
+    if (dock->runtime_value_a7 != 0) --dock->runtime_value_a7;
+    if (dock->runtime_value_b4 != 0) {
+        const PharaohWalkerQueryRecord *ship = &c->walkers[dock->runtime_value_b4];
+        if (ship->state != BuildingInUse || ship->type != TradeShip || ship->action_state == ShipLeaving)
+            dock->runtime_value_b4 = 0;
+    }
+    w->terrain_usage = 1;
+    switch (w->action_state) {
+    case Melee:
+        c->melee(c->user_data, id);
+        break;
+    case Corpse:
+        c->corpse_tick(c->user_data, id);
+        break;
+    case DockIdle:
+        w->resource_id = 0;
+        w->cart_image_id = 0;
+        if (c->import_destination(c->user_data, dock_id) == 0)
+            c->export_destination(c->user_data, dock_id);
+        w = pusher(c);
+        w->animation_frame = 0;
+        if ((c->terrain[w->grid_offset] & Navigable) == 0) w->state = WalkerDead;
+        break;
+    case DockWaitUnload:
+        pusher_wait_unload(c, id, dock);
+        break;
+    case DockWaitLoad:
+        pusher_wait_load(c, id, dock);
+        break;
+    case DockToImportYard:
+        pusher_moved(c, id, speed);
+        w = pusher(c);
+        if (w->direction == RouteReached) w->action_state = DockUnloadAtYard;
+        else if (w->direction == RouteFinished) c->detach_slot(c->user_data, id);
+        else if (w->direction == RouteLost) w->state = WalkerDead;
+        pusher_target_check(c);
+        break;
+    case DockToExportYard:
+        pusher_moved(c, id, speed);
+        w = pusher(c);
+        if (w->direction == RouteReached) w->action_state = DockLoadAtYard;
+        else if (w->direction == RouteFinished) c->detach_slot(c->user_data, id);
+        else if (w->direction == RouteLost) w->state = WalkerDead;
+        pusher_target_check(c);
+        break;
+    case DockToShip:
+        pusher_moved(c, id, speed);
+        w = pusher(c);
+        if (w->direction == RouteReached) {
+            w->action_state = DockWaitLoad;
+            w->wait_ticks = 0;
+        } else if (w->direction == RouteFinished) {
+            c->detach_slot(c->user_data, id);
+        } else if (w->direction == RouteLost) {
+            w->state = WalkerDead;
+        }
+        pusher_target_check(c);
+        break;
+    case DockUnloadAtYard:
+        pusher_unload_at_yard(c, id, dock_id, dock);
+        break;
+    case DockLoadAtYard:
+        pusher_load_at_yard(c, id, dock_id, dock);
+        break;
+    case DockReturn:
+        pusher_moved(c, id, speed);
+        w = pusher(c);
+        if (w->direction == RouteReached) w->action_state = DockIdle;
+        else if (w->direction == RouteFinished) c->detach_slot(c->user_data, id);
+        else if (w->direction == RouteLost) w->state = WalkerDead;
+        break;
+    case Ferry:
+        w->image_id = c->image_groups[DockGroup][0] + *c->image_direction + 1;
+        w->animation_frame = 0;
+        c->cart_image(c->user_data, id);
+        w = pusher(c);
+        if (++w->wait_ticks > 100) {
+            w->wait_ticks = 0;
+            if (c->queued_for_ferry(c->user_data, id) == 0) pusher(c)->action_state = DockIdle;
+        }
+        break;
+    case Hidden:
+        w->image_id = 0;
+        if (w->cart_image_id != 0) w->cart_image_id = 0;
+        break;
+    default:
+        w->action_state = DockIdle;
+        break;
+    }
+    w = pusher(c);
+    dir = (int8_t)w->direction < 8 ? (int8_t)w->direction : (int8_t)w->previous_direction;
+    dir -= *c->orientation;
+    *c->image_direction = dir;
+    if (dir < 0) *c->image_direction = dir += 8;
+    if (w->action_state == Corpse) {
+        w->image_id = c->image_groups[DockCorpseGroup][0] + c->corpse_offsets[w->wait_ticks / 2];
+        w->cart_image_id = 0;
+    } else if (w->action_state != Hidden) {
+        w->image_id = c->image_groups[DockGroup][0] + w->animation_frame * 8 + dir;
+    }
+    if (w->cart_image_id == 0) {
+        w->image_id = 0; /* the pusher is drawn only with its cart (0x00495814) */
+    } else {
+        int32_t index = dir;
+        w->cart_image_id += dir;
+        if (dock_heavy_cart(w->resource_id)) {
+            index += 4;
+            if (index >= 8) index -= 8;
+        }
+        w->cart_offset_x = c->cart_offsets[index][0];
+        w->cart_offset_y = c->cart_offsets[index][1];
+    }
+}

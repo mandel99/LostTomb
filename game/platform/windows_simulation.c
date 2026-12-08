@@ -173,6 +173,11 @@
 #include "pharaoh/walker/trader_live.h"
 #include "pharaoh/commerce/export_yard_search.h"
 #include "pharaoh/commerce/trader_records.h"
+#include "pharaoh/commerce/ship_buy_from_yard.h"
+#include "pharaoh/commerce/ship_sell_from_yard.h"
+#include "pharaoh/commerce/yard_import_capacity.h"
+#include "pharaoh/walker/fishing_live.h"
+#include "pharaoh/walker/fishing_trade_live.h"
 #include "pharaoh/ui/walker_phrase_live.h"
 #include "pharaoh/commerce/storage_gathering_rank.h"
 #include "pharaoh/walker/fireman_live.h"
@@ -433,6 +438,18 @@ struct PharaohWindowsSimulation {
     PharaohWaterTargetContext ship_water;          /* 0x004808A0, 0x004809B0 */
     int32_t ship_blocked_messages;                 /* 0x00E95184 */
     PharaohTradeShipLive trade_ship;               /* type 20 */
+    PharaohImportYardContext import_yard;          /* 0x00445670 */
+    PharaohImportYardOperations import_yard_ops;
+    PharaohExportYardContext export_yard;          /* 0x00445AC0 */
+    PharaohExportYardOperations export_yard_ops;
+    PharaohYardImportContext yard_import;          /* 0x004454D0 */
+    PharaohFishingTradeLive dock_import;           /* 0x00495840 */
+    PharaohFishingContext dock_export;             /* 0x00495950 */
+    PharaohShipBuyContext ship_buy;                /* 0x00445980 */
+    PharaohShipBuyOperations ship_buy_ops;
+    PharaohShipSellContext ship_sell;              /* 0x00445E50 */
+    PharaohShipSellOperations ship_sell_ops;
+    PharaohDockPusherLive dock_pusher;             /* type 38 */
     PharaohFerryMapContext ferry_shore;
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
@@ -7079,6 +7096,147 @@ static void native_trader_action(void *data)
 }
 #undef TRADE
 
+/* ---- dock pusher 38 (0x00494F70) ---- */
+
+#define SIM(data) ((PharaohWindowsSimulation *)(data))
+
+static int32_t dock_import_capacity(void *data, int32_t yard, int32_t resource, int32_t amount)
+{
+    return pharaoh_yard_import_capacity(&SIM(data)->yard_import, yard, resource, amount); /* 0x004454D0 */
+}
+
+static int32_t dock_import_yard(void *data, int32_t x, int32_t y, uint8_t trader, int32_t region,
+    uint8_t network) /* 0x00445670 */
+{
+    return pharaoh_import_yard_search(&SIM(data)->import_yard, &SIM(data)->import_yard_ops, x, y,
+        trader, region, network);
+}
+
+static int32_t dock_export_yard(void *data, int32_t x, int32_t y, uint8_t trader, int32_t region,
+    uint8_t network) /* 0x00445AC0 */
+{
+    return pharaoh_export_yard_search(&SIM(data)->export_yard, &SIM(data)->export_yard_ops, x, y,
+        trader, region, network);
+}
+
+static int32_t dock_import_destination(void *data, int32_t dock) /* 0x00495840 */
+{
+    return pharaoh_fishing_trade_select_destination(&SIM(data)->dock_import, dock);
+}
+
+static int32_t dock_export_destination(void *data, int32_t dock) /* 0x00495950 */
+{
+    return pharaoh_fishing_select_destination(&SIM(data)->dock_export, dock);
+}
+
+static int32_t dock_ra_adjust(void *data, int32_t limit) /* 0x004C5240 */
+{
+    const PharaohWalkerPhraseContext *t = &SIM(data)->trade_checks;
+    const volatile PharaohWalkerPhrasePlayer *p = &t->players[*t->current_player];
+    return pharaoh_gods_ra_adjust_value(limit, p->native_ea61f4, p->native_ea61f6,
+        p->native_ea61f8);
+}
+
+static void dock_deliver(void *data, uint32_t player, int32_t yard, int32_t resource,
+    int32_t amount) /* 0x0045B2A0 */
+{
+    (void)cart_storage_deliver(data, (int32_t)player, yard, resource, amount);
+}
+
+static void dock_withdraw(void *data, uint32_t player, int32_t yard, int32_t resource,
+    int32_t amount) /* 0x0045B570 */
+{
+    (void)warehouse_withdraw(data, (int32_t)player, yard, resource, amount);
+}
+
+static int32_t dock_buy_into_yard(void *data, int32_t yard, int32_t resource, int32_t city,
+    int32_t ship) /* 0x00445980 */
+{
+    return pharaoh_ship_buy_into_yard(&SIM(data)->ship_buy, &SIM(data)->ship_buy_ops, yard,
+        resource, city, ship);
+}
+
+static int32_t dock_sell_from_yard(void *data, int32_t yard, int32_t resource, int32_t city,
+    int32_t ship) /* 0x00445E50 */
+{
+    return pharaoh_ship_sell_from_yard(&SIM(data)->ship_sell, &SIM(data)->ship_sell_ops, yard,
+        resource, city, ship);
+}
+
+static void dock_pusher_action(void *data)
+{
+    pharaoh_walker_dock_pusher_action_live(&SIM(data)->dock_pusher);
+}
+
+static void bind_dock_pusher(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohBuildingStorageRecord *storages)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    uint8_t *players = (uint8_t *)(void *)v->players;
+    if (s->ferry_shore.terrain == NULL || s->ferry.slot_walkers == NULL) return;
+    s->yard_import = (PharaohYardImportContext){.buildings = v->buildings, .storages = storages,
+        .players = players, .current_player = s->tick.current_player,
+        .import_limits = s->trade_checks.export_keep}; /* 0x00775810 */
+    s->import_yard_ops = (PharaohImportYardOperations){.user_data = s,
+        .can_import = trade_can_import, .storage_amount = cart_storage_amount,
+        .import_capacity = dock_import_capacity, .distance = warehouse_distance,
+        .road_access = cart_road_access};
+    s->import_yard = (PharaohImportYardContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+        .players = players, .current_player = s->tick.current_player,
+        .storage_policies = s->trader_yard.storage_policies, .importable = s->trader_yard.importable,
+        .road_x = surface->area_x, .road_y = surface->area_y};
+    s->export_yard_ops = (PharaohExportYardOperations){.user_data = s,
+        .can_export = trade_can_export, .storage_amount = cart_storage_amount,
+        .distance = warehouse_distance, .road_access = cart_road_access};
+    s->export_yard = (PharaohExportYardContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+        .players = players, .current_player = s->tick.current_player,
+        .exportable = s->trader_yard.exportable, .road_x = surface->area_x, .road_y = surface->area_y};
+    s->dock_import = (PharaohFishingTradeLive){.walkers = v->walkers, .buildings = v->buildings,
+        .resources = (const PharaohWalkerPhraseResource *)(const void *)s->walker_create.trader_records,
+        .players = players, .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .result_x = surface->area_x, .result_y = surface->area_y, .user = s,
+        .select_destination = dock_import_yard};
+    s->dock_export = (PharaohFishingContext){.walkers = v->walkers, .buildings = v->buildings,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .players = players, .result_x = surface->area_x, .result_y = surface->area_y,
+        .map = &s->ferry_shore, .slot_walkers = s->ferry.slot_walkers, .user_data = s,
+        .select_destination = dock_export_yard};
+    s->ship_buy_ops = (PharaohShipBuyOperations){.user_data = s, .ra_adjust = dock_ra_adjust,
+        .deliver = dock_deliver, .record_sold = trader_sold};
+    s->ship_buy = (PharaohShipBuyContext){.import = &s->yard_import, .walkers = v->walkers,
+        .cities = (const PharaohEmpireCityRecord *)(const void *)v->empire_cities, /* 0x0077DE00 */
+        .route_limits = s->trade_checks.route_limits,
+        .route_traded = (int32_t *)(uintptr_t)s->trade_checks.route_traded,
+        .buy_prices = (const int32_t *)(const void *)s->trade_prices, .players = players,
+        .current_player = s->tick.current_player};
+    s->ship_sell_ops = (PharaohShipSellOperations){.user_data = s, .stock = cart_storage_amount,
+        .withdraw = dock_withdraw, .record_bought = trader_bought};
+    s->ship_sell = (PharaohShipSellContext){.buildings = v->buildings, .walkers = v->walkers,
+        .cities = (const PharaohEmpireCityRecord *)(const void *)v->empire_cities,
+        .route_traded = (int32_t *)(uintptr_t)s->trade_checks.route_traded,
+        .export_limits = s->trade_checks.export_keep,
+        .trade_prices = (const int32_t *)(const void *)s->trade_prices, .players = players,
+        .current_player = s->tick.current_player};
+    s->dock_pusher = (PharaohDockPusherLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .move = gatherer_move, .detach_slot = walker_detach_slot,
+        .queued_for_ferry = cart_ferry, .cart_image = cart_image,
+        .import_destination = dock_import_destination,
+        .export_destination = dock_export_destination,
+        .buy_into_yard = dock_buy_into_yard, .sell_from_yard = dock_sell_from_yard,
+        .current_walker = s->walker_cycle.current_walker, .terrain = s->ferry_shore.terrain,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .image_groups = groups, .corpse_offsets = walker_corpse_offsets,
+        .cart_offsets = warehouse_cart_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[38] = dock_pusher_action;
+}
+#undef SIM
+
 static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
     const PharaohBuildingStorageRecord *storages)
 {
@@ -7130,6 +7288,7 @@ static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[19] = trade_caravan_action;
     walker_actions[58] = native_trader_action;
+    bind_dock_pusher(s, groups, storages);
 }
 
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])

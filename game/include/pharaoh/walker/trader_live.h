@@ -74,6 +74,35 @@ typedef struct PharaohTradeShipLive {
 } PharaohTradeShipLive;
 
 void pharaoh_walker_trade_ship_action_live(const PharaohTradeShipLive *c); /* 0x00491A90 */
+/* Dock pusher (Pharaoh.exe 0x00494F70, type 38): carries goods between a
+   docked trade ship and storage yards. */
+typedef struct PharaohDockPusherLive {
+    void *user_data;
+    void (*melee)(void *, int32_t);                                        /* 0x004B17D0 */
+    void (*corpse_tick)(void *, int32_t);                                  /* 0x004B1D50 */
+    void (*move)(void *, int32_t, int32_t);                                /* 0x004A5DA0 */
+    void (*detach_slot)(void *, int32_t);                                  /* 0x004B3250 */
+    uint8_t (*queued_for_ferry)(void *, int32_t);                          /* 0x004A35E0 */
+    void (*cart_image)(void *, int32_t);                                   /* 0x0048B4A0 */
+    int32_t (*import_destination)(void *, int32_t dock);                   /* 0x00495840 */
+    int32_t (*export_destination)(void *, int32_t dock);                   /* 0x00495950 */
+    int32_t (*buy_into_yard)(void *, int32_t yard, int32_t resource, int32_t city,
+        int32_t ship);                                                     /* 0x00445980 */
+    int32_t (*sell_from_yard)(void *, int32_t yard, int32_t resource, int32_t city,
+        int32_t ship);                                                     /* 0x00445E50 */
+    const int32_t *current_walker;     /* 0x00D056F8 */
+    const uint32_t *terrain;           /* 0x00AF598C */
+    const int32_t *orientation;        /* 0x00BCA2E0 */
+    int32_t *image_direction;          /* 0x00E94E00 */
+    const int32_t (*image_groups)[2];  /* 0x00F55BB4, stride 8 */
+    const uint8_t *corpse_offsets;     /* 0x005D048C */
+    const int8_t (*cart_offsets)[2];   /* 0x005DC23C, 8 pairs */
+    const int32_t *walker_type_stats;  /* 0x007090D0, 56-byte entries */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
+} PharaohDockPusherLive;
+
+void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c); /* 0x00494F70 */
 void pharaoh_walker_trade_caravan_action_live(const PharaohTraderWalkerLive *c); /* 0x00491420 */
 void pharaoh_walker_native_trader_action_live(const PharaohTraderWalkerLive *c); /* 0x0049A150 */
 #endif
