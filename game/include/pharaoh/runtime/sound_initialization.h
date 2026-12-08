@@ -13,26 +13,27 @@ enum {
     PHARAOH_SOUND_INITIALIZATION_FORCE_TRACK_SELECTION = 1
 };
 
+/* The two native result cells are not adjacent. */
 typedef struct PharaohSoundInitializationState {
-    int32_t digital_output_result;
-    int32_t post_configuration_sentinel;
+    int32_t *digital_output_result; /* 0x00F55B88 */
+    int32_t *post_configuration_sentinel; /* 0x00F55B80 */
 } PharaohSoundInitializationState;
 
 typedef struct PharaohSoundInitializationOperations {
     void *user_data;
     void (*load_music_configuration)(void *user_data,
-                                     PharaohMusicManager *music_manager);
-    void (*register_object_sound_files)(void *user_data);
-    void (*register_environment_sound_files)(void *user_data);
-    void (*register_figure_sound_files)(void *user_data);
+                                     PharaohMusicManager *music_manager); /* 0x00539250 */
+    void (*register_object_sound_files)(void *user_data); /* 0x00539D60 */
+    void (*register_environment_sound_files)(void *user_data); /* 0x0053BCF0 */
+    void (*register_figure_sound_files)(void *user_data); /* 0x0053B130 */
 } PharaohSoundInitializationOperations;
 
 typedef struct PharaohSoundInitializationContext {
     PharaohSoundInitializationState *state;
     const PharaohDigitalSoundDeviceContext *digital_sound;
-    PharaohSoundFileTable *sound_file_table;
+    PharaohSoundFileTable *sound_file_table; /* 0x00E92BF8 */
     const PharaohSoundFileMemoryOperations *file_memory;
-    PharaohMusicManager *music_manager;
+    PharaohMusicManager *music_manager; /* 0x00E39180 */
     int32_t music_category;
     int32_t city_population;
     PharaohSoundEffectFileIds *interface_sound_file_ids;
