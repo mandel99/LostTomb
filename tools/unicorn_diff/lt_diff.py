@@ -146,6 +146,26 @@ def direct_indexes(da, side):
     return range(da[0]) if side == 'native' else range(da[1], da[1] + da[0])
 
 
+def direct_word(u, sp, i, spec, callee, side):
+    """Stack argument i of a stubbed direct callee. spec "str_args":
+    {"0xCALLEE": {"native": [...], "c": [...]}} compares those arguments
+    as NUL-terminated strings (a C literal against the native one)."""
+    v = int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+    sa = spec.get('str_args', {}).get('0x%08X' % callee)
+    if not sa or i not in sa.get(side, []):
+        return v
+    text = b''
+    try:
+        while len(text) < 260:
+            ch = bytes(u.mem_read(v + len(text), 1))
+            if ch == b'\0':
+                break
+            text += ch
+    except Exception:
+        return v
+    return int(hashlib.sha256(text).hexdigest()[:8], 16)
+
+
 def prefer_structs(headers, header):
     """Resolve a struct name defined in several headers to the definition the
     function's header reaches through its includes (an inactive header may
@@ -1445,7 +1465,7 @@ def run(args):
                             write_outs(u, a, 'native', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                                         for i in range(NATIVE_ARGS)])
                         # The dict form {"native": [...], "c": [...]} pairs argument indexes.
-                        calls.append((a, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                        calls.append((a, [direct_word(u, sp, i, spec, a, 'native')
                                           for i in direct_indexes(da, 'native')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         value = model(a)
@@ -1519,7 +1539,7 @@ def run(args):
                         if na in outs:
                             write_outs(u, na, 'c', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
                                                     for i in range(max([NATIVE_ARGS - 1] + outs[na].get('c', [])) + 1)])
-                        calls.append((na, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                        calls.append((na, [direct_word(u, sp, i, spec, na, 'c')
                                            for i in direct_indexes(da, 'c')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         if na in status_pair:

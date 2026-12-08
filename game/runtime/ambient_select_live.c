@@ -13,7 +13,7 @@ void pharaoh_ambient_select_live(PharaohAmbientSelectContext *c){
     const char *path=0;
     switch(index){
     case 1:{int32_t p=*c->population;path=p<500?AMB "housing1.mp3":p<2000?AMB "housing2.mp3":p<5000?AMB "housing3.mp3":p<8000?AMB "housing4.mp3":AMB "housing5.mp3";break;}
-    case 2:c->industrial_compare(c->user,c->scores[2],*c->total);path=AMB "industrial.mp3";break;
+    case 2:path=AMB "industrial.mp3";break; /* the native x87 score/total compare selects the same file either way */
     case 3:case 7:path=AMB "meadow.mp3";break;
     case 4:path=*c->monument_value<1000?AMB "monument_b.mp3":AMB "monument_f.mp3";break;
     case 6:path=AMB "desert.mp3";break;
