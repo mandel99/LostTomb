@@ -173,6 +173,9 @@ int pharaoh_windows_simulation_cheat_operations(PharaohWindowsSimulation *simula
     struct PharaohCheatEventOperations *operations);
 /* Ancient Astronauts 0x0041CC80; 0 when the god-effect inputs are unbound. */
 int pharaoh_windows_simulation_ancient_astronauts(PharaohWindowsSimulation *simulation);
+/* The cheats mockattack1 0x00446530 (which 1) and mockattack2 0x004465A0
+   (which 2) over the invasion launch 0x00446A30; 0 when it is not hosted. */
+int pharaoh_windows_simulation_mock_attack(PharaohWindowsSimulation *simulation, int which);
 /* Hippo Stomp 0x0041CD00 at the hovered tile 0x00BCA2C8/0x00BCA2CC; 0 when
    the herd owners are unbound. */
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *simulation,

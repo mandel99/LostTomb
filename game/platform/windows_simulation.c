@@ -3,6 +3,7 @@
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_game_input.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,6 +61,20 @@
 #include "pharaoh/city/food_rate.h"
 #include "pharaoh/population/criminals.h"
 #include "pharaoh/ui/cheat_actions.h"
+#include "pharaoh/city/cell_collapse.h"
+#include "pharaoh/editor/event_list.h"
+#include "pharaoh/events/event_actions.h"
+#include "pharaoh/events/event_followup.h"
+#include "pharaoh/events/invasion_event.h"
+#include "pharaoh/map/construction_region_images.h"
+#include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/military/invasion_launch.h"
+#include "pharaoh/runtime/city_rotation.h"
+#include "pharaoh/runtime/native_leaf_queries.h"
+#include "pharaoh/runtime/sound_effect_request.h"
+#include "pharaoh/ui/city_message_publish.h"
+#include "pharaoh/walker/combat_init.h"
 #include "pharaoh/building/special_access.h"
 #include "pharaoh/religion/effect_spawn_live.h"
 #include "pharaoh/walker/target_extensions.h"
@@ -1286,12 +1301,11 @@ static int events_step(PharaohWindowsSimulation *s)
     return 1;
 }
 
-/* 0x00451540 has no host owner; only missions with invasions reach it. */
-static void invasion_unbound(void *data, PharaohScenarioEvent *event)
-{
-    (void)event;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_INVASION;
-}
+/* 0x00451540, 0x0044C490 and 0x0044EF90 over the live city, below. */
+static void invasion_event(void *data, PharaohScenarioEvent *e);
+static void invasion_followup(void *data, PharaohScenarioEvent *e, int32_t linked,
+    int16_t phrase);
+static void invasion_called_off(void *data, PharaohScenarioEvent *e);
 
 static int invasions_step(PharaohWindowsSimulation *s)
 {
@@ -1302,7 +1316,7 @@ static int invasions_step(PharaohWindowsSimulation *s)
         .editor_active = &s->host->editor_flag_605a3c,
         .invasion_search_flag = &s->g.invasion_search_flag,
         .current_event_index = &s->g.current_event_index, .user_data = s,
-        .process_invasion = invasion_unbound};
+        .process_invasion = invasion_event};
     pharaoh_events_process_invasions(&c);
     return 1;
 }
@@ -1400,14 +1414,6 @@ static void bailout_prosperity(void *data)
         player_cell(data, 0xea5ca8u));
 }
 
-/* 0x0044C490/0x0044EF90: only a pending kingdom invasion reaches them. */
-static void bailout_followup(void *data, PharaohScenarioEvent *event, int32_t linked,
-    int16_t phrase)
-{
-    (void)linked; (void)phrase;
-    invasion_unbound(data, event);
-}
-
 static int bailout_step(PharaohWindowsSimulation *s)
 {
     uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4);
@@ -1423,8 +1429,8 @@ static int bailout_step(PharaohWindowsSimulation *s)
         .current_event_index = &s->g.current_event_index};
     const PharaohDebtBailoutOperations o = {.user_data = s, .finance_totals = bailout_totals,
         .finance_tribute = bailout_tribute, .post = bailout_post,
-        .reduce_prosperity = bailout_prosperity, .schedule_followup = bailout_followup,
-        .called_off = invasion_unbound};
+        .reduce_prosperity = bailout_prosperity, .schedule_followup = invasion_followup,
+        .called_off = invasion_called_off};
     pharaoh_city_debt_bailout_tick(&c, &o);
     return 1;
 }
@@ -4374,4 +4380,393 @@ void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *s,
     out->invasion_search_flag = &s->g.invasion_search_flag;
     out->current_event_index = &s->g.current_event_index;
     for (uint32_t i = 0; i < 4; ++i) out->tick47[i] = &s->g.tick47[i];
+}
+
+/* ---- the invasion launch 0x00446A30 and its tile collapse 0x00469140 ---- */
+
+static void collapse_kill_sentries(void *data, int32_t x, int32_t y) /* 0x004B7510 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_walker_kill_tower_sentries_at((PharaohWalkerQueryRecord *)(void *)s->saved->view.walkers,
+        x, y, (uint32_t *)(void *)&s->g.distance_x, (uint32_t *)(void *)&s->g.distance_y);
+}
+static void collapse_clear_rect(void *data, int32_t id, int32_t x, int32_t y, int32_t w,
+    int32_t h)
+{ pharaoh_map_clear_building_rect(&sim(data)->lifecycle, id, x, y, w, h); }
+static void collapse_complex_parts(void *data, int32_t id)
+{ pharaoh_building_complex_clear_parts(&sim(data)->lifecycle, id); }
+static void collapse_undo_venue(void *data, int32_t id, int32_t kind)
+{ pharaoh_city_undo_venue_remove(&sim(data)->undo_live, id, kind); }
+static void collapse_money_values(void *data) /* 0x004684E0 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    pharaoh_building_refresh_money_values(s->saved->view.buildings,
+        s->lifecycle.highest_building_id, money_value, s);
+}
+static void collapse_dust(void *data, int32_t x, int32_t y, int32_t size, uint8_t collapse)
+{ pharaoh_building_spawn_dust(&sim(data)->lifecycle, x, y, size, collapse); }
+static void collapse_linked_parts(void *data, int32_t id, int32_t flag)
+{ pharaoh_building_destroy_linked_parts(&sim(data)->lifecycle, id, flag); }
+
+/* 0x00497B90: sentries left on a marked wall tile move to a free tile or
+   return to their tower. The scan cells 0x00BC9768 and 0x00D3B4E4/E0 are
+   the shared native scratch. */
+static void collapse_repair_sentries(void *data)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    PharaohCityRotationWalkerContext c = {.tile_chain = &s->tile_chain,
+        .buildings = s->saved->view.buildings, .slot_walkers = s->ferry.slot_walkers,
+        .marked_tiles = pharaoh_mission_scene_routing(s->scene)->walls, /* 0x00EBAB20 */
+        .origin = &g->grid_start, .width = &g->width, .height = &g->height,
+        .current_walker = (const volatile uint32_t *)(const void *)s->lifecycle.current_walker_id,
+        .search_tile = (int32_t *)(void *)&s->g.service_cursor,
+        .result_x = (int32_t *)(void *)&s->g.service_column,
+        .result_y = (int32_t *)(void *)&s->g.service_row};
+    pharaoh_city_rotation_repair_sentries(&c);
+}
+static void collapse_wall_region(void *data, int32_t x, int32_t y, int32_t size)
+{ pharaoh_map_refresh_wall_region(pharaoh_mission_scene_surface(sim(data)->scene), x, y, size); }
+static void collapse_channel_region(void *data, int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+    int32_t flag)
+{
+    pharaoh_map_refresh_channel_region(pharaoh_mission_scene_surface(sim(data)->scene),
+        x0, y0, x1, y1, (uint32_t)flag);
+}
+static void collapse_routing_citizen(void *data)
+{ pharaoh_map_routing_initialize_citizen(pharaoh_mission_scene_routing(sim(data)->scene)); }
+static void collapse_routing_noncitizen(void *data)
+{ pharaoh_map_routing_initialize_noncitizen(pharaoh_mission_scene_routing(sim(data)->scene)); }
+static void collapse_routing_walls(void *data)
+{ pharaoh_map_routing_initialize_walls(pharaoh_mission_scene_routing(sim(data)->scene)); }
+static void collapse_sound(void *data, int32_t id)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    pharaoh_sound_effect_request(&s->messages.sound, &s->messages.sound_operations, id);
+}
+
+static int collapse_context(PharaohWindowsSimulation *s, PharaohCellCollapseContext *c)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    const PharaohMapBuildingUndo *undo = pharaoh_mission_scene_undo(s->scene);
+    if (!lifecycle_bound_ok(s) || s->undo_live.load == NULL || !s->messages_bound ||
+        undo == NULL || v->heat_grid == NULL || s->ferry.slot_walkers == NULL)
+        return 0;
+    *c = (PharaohCellCollapseContext){.buildings = (uint8_t *)(void *)v->buildings,
+        .highest_building = s->lifecycle.highest_building_id, .building_ids = v->building_ids,
+        .terrain = v->terrain, .players = (uint8_t *)(void *)v->players,
+        .current_player = s->tick.current_player,
+        .difficulty = (const uint32_t *)(const void *)&s->host->settings.difficulty,
+        .undo_venue_flag = (int32_t *)(void *)s->undo_live.paved_refresh_pending, /* 0x0077567C */
+        .money_popup = (int32_t *)(void *)&s->g.event_popup,
+        .heat = (int16_t *)(void *)v->heat_grid, .grid_start = &g->grid_start,
+        .routing_dirty = (int32_t *)(void *)undo->available, /* 0x00BC9694 */
+        .user = s, .kill_sentries_at = collapse_kill_sentries,
+        .clear_building_rect = collapse_clear_rect, .complex_clear_parts = collapse_complex_parts,
+        .undo_venue_remove = collapse_undo_venue, .refresh_money_values = collapse_money_values,
+        .post_warning = sentiment_post_warning, .spawn_dust = collapse_dust,
+        .destroy_linked_parts = collapse_linked_parts, .repair_sentries = collapse_repair_sentries,
+        .refresh_wall_region = collapse_wall_region,
+        .refresh_channel_region = collapse_channel_region,
+        .routing_init_citizen = collapse_routing_citizen,
+        .routing_init_noncitizen = collapse_routing_noncitizen,
+        .routing_init_walls = collapse_routing_walls, .play_sound = collapse_sound,
+        .routing_update_citizen_rect = merge_citizen_rect,
+        .routing_update_noncitizen_rect = merge_noncitizen_rect};
+    return 1;
+}
+
+static int32_t invasion_create(void *data, uint8_t owner, int32_t type, int32_t x, int32_t y,
+    int32_t direction) /* 0x004B4800 */
+{ return herd_create(data, owner, type, x, y, (int8_t)direction); }
+static void invasion_free_water(void *data, int32_t *x, int32_t *y) /* 0x004467A0 */
+{ (void)pharaoh_map_water_find_free_tile(&sim(data)->flood_search, x, y); }
+static void invasion_name(void *data, int32_t walker) /* 0x004B5AF0 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_walker_name_set((PharaohWalkerQueryRecord *)(void *)s->saved->view.walkers,
+        native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u), &s->name_counters, walker);
+}
+static void invasion_combat(void *data, int32_t walker) /* 0x00446650 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohWalkerCombatInitContext c = {
+        .walkers = (PharaohWalkerQueryRecord *)(void *)s->saved->view.walkers,
+        .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
+        .players = (uint8_t *)(void *)s->saved->view.players,
+        .current_player = s->tick.current_player};
+    pharaoh_walker_init_combat(&c, walker);
+}
+static void invasion_transport(void *data, int32_t walker) /* 0x004620C0 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_boat_init_transport((PharaohWalkerQueryRecord *)(void *)s->saved->view.walkers,
+        walker, (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models);
+}
+static void invasion_collapse(void *data, int32_t x, int32_t y, int32_t tile) /* 0x00469140 */
+{
+    PharaohCellCollapseContext c;
+    if (collapse_context(data, &c)) pharaoh_city_cell_collapse(&c, x, y, tile);
+}
+
+/* The difficulty table 0x005D19B0, read from the pinned EXE. */
+static const int32_t invasion_difficulty_percent[5] = {40, 60, 80, 100, 120};
+
+static int invasion_bind(PharaohWindowsSimulation *s, PharaohInvasionLaunchContext *c,
+    PharaohInvasionLaunchOperations *o)
+{
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4u + 150u * 0x7cu);
+    uint8_t *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    const uint8_t *models = (const uint8_t *)(const void *)s->host->figure_models; /* 0x007090CC, stride 0x38 */
+    PharaohCellCollapseContext probe;
+    if (manager == NULL || formations == NULL || models == NULL || !walker_create_ready(s) ||
+        s->flood_search.water == NULL || s->day.month == NULL || !collapse_context(s, &probe))
+        return 0;
+#define PERCENT(address) ((const int32_t *)(const void *)(models + ((address) - 0x007090ccu)))
+    *c = (PharaohInvasionLaunchContext){.events = manager + 4,
+        .event_count = (const int32_t *)(const void *)manager,
+        .invasion_counter = cell(s, 0x00775900u, 2),
+        .point_x = cell(s, 0x00784bc0u, 32), .point_y = cell(s, 0x00784be0u, 32),
+        .sea_points = cell(s, 0x00784dc4u, 24),
+        .entry_x = cell(s, 0x00784c68u, 2), .entry_y = cell(s, 0x00784c6au, 2),
+        .exit_x = cell(s, 0x00784c64u, 2), .exit_y = cell(s, 0x00784c66u, 2),
+        .map_width = cell(s, 0x00784904u, 4), .map_height = cell(s, 0x00784908u, 4),
+        .map_grid_start = &pharaoh_mission_scene_geometry(s->scene)->grid_start,
+        .terrain = s->saved->view.terrain,
+        .difficulty = (const int32_t *)(const void *)&s->host->settings.difficulty,
+        .difficulty_percent = invasion_difficulty_percent,
+        .enemy_percent_a = PERCENT(0x00709a90u), .enemy_percent_b = PERCENT(0x00709a58u),
+        .enemy_percent_c = PERCENT(0x00709ac8u), .kingdom_percent_a = PERCENT(0x00709cc0u),
+        .kingdom_percent_b = PERCENT(0x00709cf8u), .kingdom_percent_c = PERCENT(0x00709d30u),
+        .pharaoh_percent = PERCENT(0x0070a698u),
+        .walkers = (uint8_t *)(void *)s->saved->view.walkers,
+        .formation_fields = formations + 0x38, /* 0x00BCBA00 */
+        .month = s->day.month, .random = s->host->game_random_generator};
+#undef PERCENT
+    *o = (PharaohInvasionLaunchOperations){.user_data = s, .create_walker = invasion_create,
+        .free_water_tile = invasion_free_water, .name_walker = invasion_name,
+        .init_combat = invasion_combat, .init_transport = invasion_transport,
+        .collapse_cell = invasion_collapse, .allocate_formation = herd_allocate};
+    return c->invasion_counter != NULL && c->point_x != NULL && c->point_y != NULL &&
+        c->sea_points != NULL && c->entry_x != NULL && c->entry_y != NULL &&
+        c->exit_x != NULL && c->exit_y != NULL && c->map_width != NULL &&
+        c->map_height != NULL;
+}
+
+/* 0x00446A30; 0 when the city cannot host it (the native "no tile"). */
+static int32_t invasion_launch(void *data, int32_t kind, int32_t size, int32_t point,
+    int32_t target, int32_t event)
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohInvasionLaunchContext c;
+    PharaohInvasionLaunchOperations o;
+    int32_t tile;
+    if (!invasion_bind(s, &c, &o)) {
+        s->unbound_callbacks |= MISSING_INVASION;
+        return 0;
+    }
+    names_load(s);
+    tile = pharaoh_invasion_launch(&c, &o, kind, size, point, target, event);
+    names_store(s);
+    {
+        char line[96];
+        (void)snprintf(line, sizeof line, "LostTomb: invasion kind %d size %d point %d -> tile %d\n",
+            (int)kind, (int)size, (int)point, (int)tile);
+        pharaoh_windows_diagnostic_log(line);
+    }
+    return tile;
+}
+
+static void invasion_post_message(void *data, int32_t message, int32_t a, int32_t b,
+    int32_t parameters, int32_t force) /* 0x004E0CF0 */
+{
+    pharaoh_city_message_post(&sim(data)->messages.publish, message, (uint32_t)a, (uint32_t)b,
+        (const int16_t *)(uintptr_t)(uint32_t)parameters, (uint8_t)force);
+}
+
+int pharaoh_windows_simulation_mock_attack(PharaohWindowsSimulation *s, int which)
+{
+    PharaohInvasionLaunchContext c;
+    PharaohInvasionLaunchOperations o;
+    if (s == NULL || s->saved == NULL || !s->messages_bound || !invasion_bind(s, &c, &o))
+        return 0;
+    const PharaohCheatMockAttackOperations m = {.user_data = s, .launch = invasion_launch,
+        .post_message = invasion_post_message,
+        .enemy_type = cell(s, 0x007848fcu, 2), .invasion_counter = c.invasion_counter,
+        .message_urgent = (int32_t *)(void *)&s->g.event_popup};
+    if (m.enemy_type == NULL) return 0;
+    if (which == 2) pharaoh_cheat_mock_attack_2(&m);
+    else pharaoh_cheat_mock_attack_1(&m);
+    return 1;
+}
+
+/* ---- the scenario invasion event 0x00451540 ---- */
+
+_Static_assert(offsetof(PharaohEditorEventList, events) == 4,
+    "the event list starts with the native manager 0x00785D70");
+
+static uint8_t *invasion_manager(PharaohWindowsSimulation *s)
+{ return native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4u + 150u * 0x7cu); }
+
+static PharaohEventCalendarView invasion_calendar(PharaohWindowsSimulation *s)
+{
+    return (PharaohEventCalendarView){
+        .scenario_start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2),
+        .current_year = s->day.year, .current_month = s->day.month};
+}
+
+static PharaohEventQueryContext invasion_query(PharaohWindowsSimulation *s)
+{
+    const uint8_t *manager = invasion_manager(s);
+    int32_t count;
+    memcpy(&count, manager, sizeof count);
+    return (PharaohEventQueryContext){
+        .events = (const PharaohScenarioEvent *)(const void *)(manager + 4),
+        .event_count = (size_t)count, .reason_phrases = &s->host->event_reason_table};
+}
+
+static void invasion_capacity_warning(void *data) /* 0x004CE6E0 of 0x005DA174 */
+{
+    (void)data;
+    pharaoh_windows_diagnostic_log("LostTomb: the event list is full\n");
+}
+
+/* The editor list owner over a copy of the native manager; year and month
+   are the live calendar. */
+static PharaohEditorEventList *invasion_list(PharaohWindowsSimulation *s)
+{
+    static PharaohEditorEventList list;
+    const uint8_t *manager = invasion_manager(s);
+    const int16_t *start = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2);
+    memcpy(&list.count, manager, 4u + sizeof list.events);
+    list.current_year = *s->day.year;
+    list.current_month = *s->day.month;
+    list.scenario_start_year = *start;
+    list.formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    list.walkers = (const PharaohWalkerQueryRecord *)(const void *)s->saved->view.walkers;
+    list.capacity_warning = invasion_capacity_warning;
+    list.user_data = s;
+    return &list;
+}
+
+static uint8_t invasion_due(void *data, PharaohScenarioEvent *e, int32_t mode) /* 0x0044D680 */
+{ return pharaoh_editor_event_due(invasion_list(data), e, mode != 0); }
+
+static PharaohScenarioEvent *invasion_append(void *data, int32_t flags) /* 0x00448D10 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohEditorEventList *list = invasion_list(s);
+    uint8_t *manager = invasion_manager(s);
+    PharaohScenarioEvent *e = pharaoh_editor_event_append(list, flags != 0);
+    memcpy(manager, &list->count, 4u + sizeof list->events);
+    return e != NULL ? (PharaohScenarioEvent *)(void *)(manager + 4) + (e - list->events) : NULL;
+}
+
+static void invasion_reset(void *data, PharaohScenarioEvent *e) /* 0x00448A90 */
+{
+    PharaohWindowsSimulation *s = data;
+    const int16_t *x = cell(s, 0x00784c60u, 2), *y = cell(s, 0x00784c62u, 2);
+    (void)pharaoh_scenario_event_reset(e, &s->host->game_random_generator,
+        x != NULL ? *x : 0, y != NULL ? *y : 0);
+}
+
+static uint8_t invasion_resource_in_range(void *data, PharaohScenarioEvent *e, int32_t resource)
+{ (void)data; return pharaoh_event_resource_in_range(e, resource); }
+
+static uint8_t invasion_deferred(void *data, int32_t id) /* 0x0044C430 */
+{
+    PharaohWindowsSimulation *s = data;
+    const uint8_t *manager = invasion_manager(s);
+    const PharaohDeferredEventFilter f = {.minimum_index = &s->g.current_event_index,
+        .event_count = (const volatile int32_t *)(const void *)manager,
+        .events = (const volatile PharaohScenarioEvent *)(const void *)(manager + 4),
+        .phase = &s->g.invasion_search_flag};
+    return pharaoh_event_deferred_allows(&f, id);
+}
+
+/* 0x0044C660 needs PharaohEventActionContext, which has no host owner. */
+static void invasion_followup_unbound(void *data, PharaohScenarioEvent *e)
+{
+    (void)e;
+    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_INVASION;
+}
+
+static void invasion_followup(void *data, PharaohScenarioEvent *e, int32_t linked,
+    int16_t phrase) /* 0x0044C490 */
+{
+    PharaohWindowsSimulation *s = data;
+    const uint8_t *manager = invasion_manager(s);
+    const PharaohEventFollowupContext c = {
+        .events = (const PharaohScenarioEvent *)(const void *)(manager + 4),
+        .event_count = (const int32_t *)(const void *)manager,
+        .month = s->day.month, .year = s->day.year,
+        .start_year = native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2)};
+    const PharaohEventFollowupOperations o = {.user_data = s, .append = invasion_append,
+        .reset = invasion_reset, .resource_in_range = invasion_resource_in_range,
+        .deferred_allows = invasion_deferred, .process_invasion = invasion_event,
+        .process = invasion_followup_unbound};
+    pharaoh_event_schedule_followup(&c, &o, e, linked, phrase);
+}
+
+static uint8_t invasion_by_favour(void *data, PharaohScenarioEvent *e) /* 0x0044EF60 */
+{
+    const PharaohEventQueryContext q = invasion_query(data);
+    return pharaoh_event_parent_by_favour(&q, e);
+}
+static void invasion_payload(void *data, PharaohScenarioEvent *e, PharaohEventMessagePayload *p)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohEventQueryContext q = invasion_query(s);
+    const PharaohEventCalendarView calendar = invasion_calendar(s);
+    pharaoh_event_build_message_payload(e, p,
+        (const PharaohEmpireCityRecord *)(const void *)s->saved->view.empire_cities,
+        q.events, q.event_count, &calendar);
+}
+static uint8_t invasion_running(void *data, PharaohScenarioEvent *e) /* 0x0044D700 */
+{
+    const PharaohEventCalendarView calendar = invasion_calendar(data);
+    return pharaoh_event_is_running(e, &calendar);
+}
+static void invasion_event_post(void *data, int32_t message, int32_t a0, int32_t a1,
+    PharaohEventMessagePayload *p) /* 0x004E0CF0 (.., 0) */
+{
+    pharaoh_city_message_post(&sim(data)->messages.publish, message, (uint32_t)a0, (uint32_t)a1,
+        (const int16_t *)(const void *)p, 0);
+}
+static void invasion_called_off(void *data, PharaohScenarioEvent *e) /* 0x0044EF90 */
+{ (void)data; pharaoh_event_invasion_called_off(e); }
+static int32_t invasion_months(void *data, PharaohScenarioEvent *e) /* 0x0044D750 */
+{
+    const PharaohEventCalendarView calendar = invasion_calendar(data);
+    return pharaoh_event_months_remaining(e, &calendar);
+}
+static int32_t invasion_reason(void *data, PharaohScenarioEvent *e, int32_t reason)
+{
+    const PharaohEventQueryContext q = invasion_query(data);
+    return pharaoh_event_reason_phrase(&q, e, reason);
+}
+
+static void invasion_event(void *data, PharaohScenarioEvent *e) /* 0x00451540 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohInvasionLaunchContext c;
+    PharaohInvasionLaunchOperations launch;
+    const PharaohInvasionEventState state = {
+        .players = (const uint8_t *)(const void *)s->saved->view.players,
+        .current_player = s->tick.current_player, .event_popup = &s->g.event_popup,
+        .enemy_kind = cell(s, 0x007848fcu, 2), .invasion_point = cell(s, 0x00775900u, 2)};
+    const PharaohInvasionEventOperations o = {.user_data = s,
+        .parent_by_favour = invasion_by_favour, .build_payload = invasion_payload,
+        .is_running = invasion_running, .post = invasion_event_post,
+        .called_off = invasion_called_off, .months_remaining = invasion_months,
+        .launch = invasion_launch, .reason_phrase = invasion_reason,
+        .schedule_followup = invasion_followup, .due = invasion_due};
+    if (!s->messages_bound || state.enemy_kind == NULL || state.invasion_point == NULL ||
+        native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL ||
+        !invasion_bind(s, &c, &launch)) {
+        s->unbound_callbacks |= MISSING_INVASION;
+        return;
+    }
+    pharaoh_invasion_event_process(&state, &o, e);
 }

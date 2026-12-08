@@ -47,6 +47,8 @@ typedef struct PharaohWindowsCheatCity {
     int (*hippo_stomp)(void *user_data);
     /* Ancient Astronauts 0x0041CC80; 0 when unbound. */
     int (*ancient_astronauts)(void *user_data);
+    /* mockattack1 0x00446530 (1) and mockattack2 0x004465A0 (2); 0 when unbound. */
+    int (*mock_attack)(void *user_data, int which);
 } PharaohWindowsCheatCity;
 void pharaoh_windows_cheats_bind_city(const PharaohWindowsCheatCity *city);
 

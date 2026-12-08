@@ -101,11 +101,14 @@ static void cheat_frame_counter(void) /* 0x0051F780, the empty RET */
 {
 }
 
-#define UNHOSTED_CHEAT(function, name) \
-    static void function(void) { unhosted(name); }
-UNHOSTED_CHEAT(cheat_mock_attack_1, "mockattack1")        /* 0x00446530 */
-UNHOSTED_CHEAT(cheat_mock_attack_2, "mockattack2")        /* 0x004465A0 */
-#undef UNHOSTED_CHEAT
+static void mock_attack(int which, const char *name)
+{
+    const PharaohWindowsCheatCity *const city = cheats.city;
+    if (city == NULL || city->mock_attack == NULL || city->mock_attack(city->user_data, which) == 0)
+        unhosted(name);
+}
+static void cheat_mock_attack_1(void) { mock_attack(1, "mockattack1"); } /* 0x00446530 */
+static void cheat_mock_attack_2(void) { mock_attack(2, "mockattack2"); } /* 0x004465A0 */
 
 /* 0x0041CA80..0x0041CCB0 over the live city's event operations. */
 #define EVENT_CHEAT(function, action, name) \
