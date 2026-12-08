@@ -92,7 +92,7 @@ static void walker_work_tick(PharaohMonumentWorkSpotContext *context,
     if (entry->spot->work_remaining >= 1) return;
     check_stage_done(context, building_id, kind);
     if (kind == WORK_SPOT_CAESAREUM)
-        context->stage_context->buildings[building_id].work_flags = 0;
+        context->stage_context->buildings[building_id].tomb_worker_id = 0; /* native DWORD +0x5C */
 
 complete:
     walker->action_state = done_action;
