@@ -834,6 +834,7 @@ add_library(pharaoh_game STATIC
     game/walker/fishing_spot_live.c
     game/walker/mummy_live.c
     game/walker/plague_citizen_live.c
+    game/walker/reed_gatherer_live.c
     game/walker/sled_live.c
     game/walker/spear_live.c
     game/walker/sled_puller_live.c

@@ -57,6 +57,11 @@
    "address": "0x004A3070",
    "name": "pharaoh_walker_lumberjack_action_live",
    "facts": "dies when the home building is not active; states 4 corpse, 5 melee, 6 ghost, 7 rest 100 ticks (0x004A35E0), 8 look for a full tree 0x004867E0, 9 walk, 10 cut 300 ticks then clear 0x00A43EAC and refresh 0x00486600, 11 carry home and add 25 to building +0x3C; default resets to 8 with wait 10"
+  },
+  {
+   "address": "0x004AC9F0",
+   "name": "pharaoh_walker_reed_gatherer_action_live",
+   "facts": "like the lumberjack, but: home 0 is allowed; search waits 10 ticks, stops when 0x0078D7B0 is set or no reeds (flag 0x40000) and then dies via 0x004B5420 without an image update; blocked moves kill; 300 gather ticks; adds 50 to building +0x3C; animation advances after the state (15 frames while gathering, else 12); corpse image is 0x00F55E1C + min(wait,7)"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
