@@ -24,13 +24,14 @@ typedef struct PharaohCityRotationWalkerContext {
 
 typedef struct PharaohCityRotationContext {
     PharaohCityViewContext *view;
-    int32_t *city_orientation; /* actual saved NativeE94E04, chunk33 */
-    int32_t *map_orientation; /* NativeBCA2E0 */
-    const volatile uint32_t *button_parameter; /* NativeD3B198 */
-    uint32_t *bridge_turn; /* NativeBC96C8 */
-    uint32_t *undo_available; /* NativeBC9694 */
-    uint8_t *redraw_requested; /* NativeE38DCA, BYTE */
-    int32_t *result_x, *result_y; /* NativeD3B4E4/E0 */
+    int32_t *city_orientation;      /* 0x00E94E04, saved in chunk 33 */
+    int32_t *map_orientation;       /* 0x00BCA2E0 */
+    const volatile uint32_t *button_parameter; /* 0x00D3B198 */
+    uint32_t *bridge_turn;          /* 0x00BC96C8 */
+    uint32_t *undo_available;       /* 0x00BC9694 */
+    uint8_t *redraw_requested;      /* 0x00E38DCA, BYTE */
+    int32_t *result_x;              /* 0x00D3B4E4 */
+    int32_t *result_y;              /* 0x00D3B4E0 */
     PharaohMapSurfaceContext *surface;
     const PharaohNativeMapLeafContext *map_leaf;
     PharaohRotatedBuildingContext *rotated_buildings;
