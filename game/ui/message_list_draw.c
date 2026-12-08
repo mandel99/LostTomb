@@ -120,7 +120,7 @@ void pharaoh_message_list_draw_messages(PharaohMessageListForegroundState *s)
     }
 
     pharaoh_button_border_draw(s->button_border, 0,
-        (l->width_blocks * 16) / 2 - 140 + l->x,
+        (int32_t)((uint32_t)l->width_blocks * 16u) / 2 - 140 + l->x,
         l->height_blocks * 16 - 40 + l->y, 280, 28,
         *s->focus_secondary != 0 ? UINT32_C(0xf800) : 0);
     if (*s->scroll_position > 0) {

@@ -61,19 +61,28 @@ typedef struct PharaohMessageLanguageRecord {
 } PharaohMessageLanguageRecord;
 
 typedef struct PharaohMessageListForegroundState {
-    const PharaohMessageListLayout *layout;
+    const PharaohMessageListLayout *layout;         /* 0x00E950F4 */
     PharaohMessageListRecord *messages;             /* 0x00E95228 */
-    const PharaohMessageLanguageRecord *language_messages;
-    const uint8_t *language_message_data;
-    int32_t *message_count, *scroll_position, *scroll;
-    int32_t *thumb_dragged, *thumb_y;
-    int32_t *focus_primary, *focus_secondary;
-    int32_t *shown_type, *shown_index;
-    uint8_t *ui_redraw;
-    const int32_t *message_icon_base, *panel_button_base;
-    const int32_t *font_red, *font_white;
-    PharaohImageButtonRecord *help_button, *close_button;
-    PharaohImageButtonRecord *scroll_up_button, *scroll_down_button;
+    const PharaohMessageLanguageRecord *language_messages; /* 0x00E209B8 */
+    const uint8_t *language_message_data;           /* value of 0x00E36C74 */
+    int32_t *message_count;                         /* 0x00E951EC */
+    int32_t *scroll_position;                       /* 0x00E9511C */
+    int32_t *scroll;                                /* 0x00E95120 */
+    int32_t *thumb_dragged;                         /* 0x00E95118 */
+    int32_t *thumb_y;                               /* 0x00E95114 */
+    int32_t *focus_primary;                         /* 0x007056C8 */
+    int32_t *focus_secondary;                       /* 0x007056C4 */
+    int32_t *shown_type;                            /* 0x00E951DC */
+    int32_t *shown_index;                           /* 0x00E951E4 */
+    uint8_t *ui_redraw;                             /* 0x00E38DC9 */
+    const int32_t *message_icon_base;               /* 0x00F566EC */
+    const int32_t *panel_button_base;               /* 0x00F56494 */
+    const int32_t *font_red;                        /* 0x00F56FA4 */
+    const int32_t *font_white;                      /* 0x00F56F9C */
+    PharaohImageButtonRecord *help_button;          /* 0x005C7E98 */
+    PharaohImageButtonRecord *close_button;         /* 0x005C80F0 */
+    PharaohImageButtonRecord *scroll_up_button;     /* 0x005C8118 */
+    PharaohImageButtonRecord *scroll_down_button;   /* 0x005C8140 */
     PharaohImageButtonDrawState *button_drawing;
     PharaohImageDrawContext *image_drawing;
     const PharaohButtonBorderContext *button_border;
