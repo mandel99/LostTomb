@@ -21,27 +21,27 @@ typedef struct PharaohEditorCityValueRequest {
 } PharaohEditorCityValueRequest;
 
 typedef struct PharaohEditorCityDetailState {
-    PharaohEditorCityRecord *cities;
-    int32_t selected_city;
-    int32_t cursor_y;
+    PharaohEditorCityRecord *cities; /* 0x0077F748 */
+    int32_t selected_city; /* 0x0077591C */
+    int32_t cursor_y; /* 0x00E38DAC */
     int32_t alternate_text;
     int32_t selection_active;
-    uint8_t current_window;
-    uint8_t redraw_requested;
-    uint32_t resources[PHARAOH_EDITOR_RESOURCE_COUNT];
+    uint8_t current_window; /* 0x00E38DDA */
+    uint8_t redraw_requested; /* 0x00E38DCA */
+    uint32_t *resources; /* 0x00705650, 16 entries */
     void (*open_value)(void *user_data,
         const PharaohEditorCityValueRequest *request);
     void (*open_byte)(void *user_data, int32_t x, int32_t y,
         uint8_t *target);
     void (*open_int16)(void *user_data, int32_t x, int32_t y,
         int16_t *target);
-    int32_t (*trade_amount)(void *user_data, int32_t city,
+    int32_t (*trade_amount)(void *user_data, int32_t city, /* 0x00444A00 */
         int32_t resource);
-    int32_t (*city_sells)(void *user_data, int32_t city,
+    int32_t (*city_sells)(void *user_data, int32_t city, /* 0x00443000 */
         int32_t resource);
-    int32_t (*city_buys)(void *user_data, int32_t city,
+    int32_t (*city_buys)(void *user_data, int32_t city, /* 0x00443040 */
         int32_t resource);
-    void (*permission_set)(void *user_data, int32_t city,
+    void (*permission_set)(void *user_data, int32_t city, /* 0x00444A40 */
         int32_t resource, int32_t value);
     void *user_data;
 } PharaohEditorCityDetailState;

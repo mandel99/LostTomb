@@ -136,7 +136,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004081F0,pharaoh_editor_route_select_mode_image,game/editor/city_route_buttons.c,game/include/pharaoh/editor/city_route_buttons.h,translated,,equal,40/40,2026-12-08,
 0x00408290,pharaoh_editor_route_cycle_permission,game/editor/city_route_buttons.c,game/include/pharaoh/editor/city_route_buttons.h,translated,,equal,40/40,2026-12-08,
 0x004084B0,pharaoh_editor_city_route_clamp,game/editor/city_route_buttons.c,game/include/pharaoh/editor/city_route_buttons.h,translated,,equal,40/40,2026-12-08,
-0x00408540,pharaoh_editor_city_show_resources,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 15; DIFF with scratch: fault native=Invalid memory read at 0x0044301C addr 0x0139AB66 c=None
+0x00408540,pharaoh_editor_city_show_resources,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,30/30,2026-12-08,scratch-unbound 5
 0x00408AC0,pharaoh_editor_open_first_number,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
 0x00408B00,pharaoh_editor_open_second_number,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
 0x00408B40,pharaoh_editor_open_third_number,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
@@ -801,7 +801,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004449D0,pharaoh_empire_city_for_trade_route,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-05,
 0x00444A00,pharaoh_empire_object_trade_amount,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-06,
 0x00444A40,pharaoh_editor_permission_set,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,skipped,28/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=None c=Invalid memory read at 0x10001C4C addr 0x1004E4D4
-0x00444A80,pharaoh_editor_city_normalize_permissions,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,skipped,12/30,2026-12-07,"scratch-unbound 15; DIFF with scratch: mem 23 bytes, first 0x0078042D native=00 c=02; 0078042D:00/02 007804..."
+0x00444A80,pharaoh_editor_city_normalize_permissions,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,30/30,2026-12-08,scratch-unbound 5
 0x00444B10,pharaoh_editor_record_pool_clear,game/editor/map_reset.c,game/include/pharaoh/editor/map_reset.h,translated,,equal,10/10,2026-12-07,
 0x00444B30,pharaoh_trader_create,game/commerce/trader_records.c,game/include/pharaoh/commerce/trader_records.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,40/40,2026-12-05,
 0x00444B80,pharaoh_trader_record_sold_resource,game/commerce/trader_records.c,game/include/pharaoh/commerce/trader_records.h,translated,,equal,60/60,2026-12-07,
