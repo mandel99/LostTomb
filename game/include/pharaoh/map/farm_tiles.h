@@ -8,18 +8,24 @@ typedef struct PharaohFarmTileDrawContext {
     PharaohMapSurfaceContext *surface;
     PharaohImageDrawContext *draw;
     int32_t meadow_farm_image_first;
-    int32_t tile_half_width, tile_half_height, tile_height;
+    int32_t tile_half_width;
+    int32_t tile_half_height;
+    int32_t tile_height;
     void *user_data;
     int32_t (*has_water_access)(void *user_data, int32_t building_id);
-    const uint8_t *sprites;
+    const uint8_t *sprites;           /* 0x00ADC36C */
     int32_t floodplain_farm_image_first;
     int32_t laborer_work_image_first;
     int32_t laborer_grown_image_first;
     int32_t laborer_harvest_image_first;
     int32_t farm_max_progress;
-    int32_t flood_state, game_day, game_tick, locusts_countdown;
-    int32_t reed_gatherer_image_first, cattle_ranch_image_first;
-    int32_t crop_image_first[10];
+    int32_t flood_state;
+    int32_t game_day;
+    int32_t game_tick;
+    int32_t locusts_countdown;
+    int32_t reed_gatherer_image_first;
+    int32_t cattle_ranch_image_first;
+    const PharaohSpriteGroupRecord *groups; /* 0x00F55BB0, crop groups by farm kind */
     int32_t (*is_on_floodplain)(void *user_data, int32_t building_id);
     int32_t (*is_near_water)(void *user_data, int32_t building_id);
 } PharaohFarmTileDrawContext;

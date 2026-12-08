@@ -45,9 +45,10 @@ static int32_t flood_farm_tile(const PharaohFarmTileDrawContext *c,
         building->y * 228;
     const int32_t size = building->size;
     switch (*c->surface->orientation) {
-    case 0: return base + size - 1;
+    /* Native corner tables 0x005CC890/0x005CC8C0/0x005CC8B8/0x005CC888. */
+    case 0: return base + (size - 1) * 228;
     case 2: return base;
-    case 4: return base + (size - 1) * 228;
+    case 4: return base + size - 1;
     case 6: return base + (size - 1) * 229;
     default: return 0;
     }
@@ -178,7 +179,9 @@ void pharaoh_map_draw_farm(const PharaohFarmTileDrawContext *c,
     }
     crop = farm_crop_index(type);
     if (crop < 0) return;
-    const int32_t image = c->crop_image_first[crop];
+    /* The native builds this group table on its stack (0x00488C20). */
+    static const uint16_t crop_groups[10] = {369,463,325,282,322,324,384,384,384,715};
+    const int32_t image = (int32_t)c->groups[crop_groups[crop]].first_image;
     const int32_t parts = building->farm_progress / 10;
     if (c->is_on_floodplain(c->user_data, building_id) == 0) {
         pharaoh_map_farm_tiles_meadow(c, building_id, x, y,

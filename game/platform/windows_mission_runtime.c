@@ -1250,12 +1250,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .locusts_countdown=*(const int32_t *)saved->destinations[40],
             .reed_gatherer_image_first=(int32_t)groups[293].first_image,
             .cattle_ranch_image_first=(int32_t)groups[374].first_image,
-            .crop_image_first={
-                (int32_t)groups[369].first_image,(int32_t)groups[463].first_image,
-                (int32_t)groups[325].first_image,(int32_t)groups[282].first_image,
-                (int32_t)groups[322].first_image,(int32_t)groups[324].first_image,
-                (int32_t)groups[384].first_image,(int32_t)groups[384].first_image,
-                (int32_t)groups[384].first_image,(int32_t)groups[715].first_image},
+            .groups=groups,
             .is_on_floodplain=farm_is_on_floodplain,
             .is_near_water=top_farm_near_water};
         memset(&r->top_operations,0,sizeof(r->top_operations));
@@ -1393,12 +1388,12 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->overlay_top=(PharaohOverlayTopContext){&r->top,&r->overlay_top_operations};
         pharaoh_city_render_bind_overlay_top(&r->city_render_operations,&r->overlay_top);
         pharaoh_city_render_bind_object_layers(&r->city_render_operations,&r->high_walkers);
-            .saved_camera_x=view->state->camera_x,.saved_camera_y=view->state->camera_y,
         r->city_render_operations.draw_footprint=draw_city_footprint;
         r->city_render_operations.pass_user_data[PHARAOH_CITY_PASS_FOOTPRINT]=r;
         r->city_render=(PharaohCityRenderContext){
             .viewport=view->state->viewport,.view=view->state,
             .grid_origin=&pharaoh_mission_scene_geometry(r->scene)->grid_start,
+            .saved_camera_x=view->state->camera_x,.saved_camera_y=view->state->camera_y,
             .current_tick=&h->game_input->mouse.current_time,
             .overlay=pharaoh_mission_scene_current_overlay(r->scene),
             .alternate_base=&r->alternate_overlay,.screen_width=&h->graphics.render_width,
