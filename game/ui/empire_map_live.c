@@ -15,7 +15,7 @@ static void tick(int32_t *p){*p=add(*p,1);if(*p>100)*p=0;}
 static void draw_path(const PharaohEmpireMapLive *c,const PharaohEmpireRouteRecord *r){
     if(r->path_length<=0||!r->path)return;
     for(int32_t i=0;i<r->path_length;i++){
-        const uint8_t *p=c->resolve_path(c->draw->user_data,r->path)+(size_t)i*6;
+        const uint8_t *p=(const uint8_t *)(uintptr_t)r->path+(size_t)i*6;
         sprite(c,add(*c->dots,1),sx(c,word(p,0)),sy(c,word(p,2)));
     }
 }
@@ -24,7 +24,7 @@ static void path_position(const PharaohEmpireMapLive *c,const PharaohEmpireRoute
     if(len<1){*x=*y=0;return;}
     int32_t i=add(mul(len,clamp_progress(progress))/100,offset);
     if(i>=len)i=len-1;
-    const uint8_t *p=c->resolve_path(c->draw->user_data,r->path)+(ptrdiff_t)i*6;
+    const uint8_t *p=(const uint8_t *)(uintptr_t)r->path+(ptrdiff_t)i*6;
     *x=sx(c,word(p,0));*y=sy(c,word(p,2));
 }
 static void event_marker(const PharaohEmpireMapLive *c,PharaohScenarioEvent *e,int32_t image,int32_t x,int32_t y){

@@ -25,21 +25,26 @@ typedef struct PharaohEmpireCityTradeOperations {
 } PharaohEmpireCityTradeOperations;
 
 typedef struct PharaohEmpireCityTradeLive {
-    const int32_t *selected_object; /* 00784F14, 1-based */
-    const int32_t *selected_city; /* 00784F18 */
-    const int32_t *screen_width, *screen_height; /* 00E38DB0, 00E38DAC */
-    const int32_t *origin_x, *origin_y; /* 00E38DA8, 00E38DA4 */
-    const int32_t *font_black, *font_small; /* 00F56F8C, 00F56F84 */
-    const int32_t *resource_images, *arrow_images; /* 00F571FC, 00F56974 */
-    const int32_t *focus_secondary; /* 007056C4 */
-    int32_t *text_width; /* 00E20778 */
-    const PharaohEmpireObjectRecord *objects; /* 0077F748 */
-    const PharaohEmpireCityRecord *cities; /* 0077DE00, stride 0x6A */
-    const PharaohEmpireTradeAmounts *limits, *traded; /* 0077646C, 0077592C */
-    const PharaohEmpireRouteRecord *routes; /* 00776FB0, kind at +0x140 */
-    const uint8_t *players; /* 00EA1870, stride 0x49D8 */
-    const int32_t *current_player; /* 00EAAC28 */
-    const char *number_suffix; /* 007027D4 */
+    const int32_t *selected_object; /* 0x00784F14, 1-based */
+    const int32_t *selected_city; /* 0x00784F18 */
+    const int32_t *screen_width; /* 0x00E38DB0 */
+    const int32_t *screen_height; /* 0x00E38DAC */
+    const int32_t *origin_x; /* 0x00E38DA8 */
+    const int32_t *origin_y; /* 0x00E38DA4 */
+    const int32_t *font_black; /* 0x00F56F8C */
+    const int32_t *font_small; /* 0x00F56F84 */
+    const int32_t *resource_images; /* 0x00F571FC */
+    const int32_t *arrow_images; /* 0x00F56974 */
+    const int32_t *focus_secondary; /* 0x007056C4 */
+    int32_t *text_width; /* 0x00E20778 */
+    const PharaohEmpireObjectRecord *objects; /* 0x0077F748 */
+    const PharaohEmpireCityRecord *cities; /* 0x0077DE00, stride 0x6A */
+    const PharaohEmpireTradeAmounts *limits; /* 0x0077646C */
+    const PharaohEmpireTradeAmounts *traded; /* 0x0077592C */
+    const PharaohEmpireRouteRecord *routes; /* 0x00776FB0, kind at +0x140 */
+    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    const char *number_suffix; /* 0x007027D4 */
     const PharaohEmpireCityTradeOperations *draw;
 } PharaohEmpireCityTradeLive;
 

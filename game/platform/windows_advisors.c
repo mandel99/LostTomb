@@ -2825,8 +2825,6 @@ static uint8_t world_next_frame(void *d,int32_t image,uint8_t frame) /* 0x0052F7
         (int32_t)a->host->loaded_libraries->next_image,a->animation_due,image,frame);
 }
 /* Route samples are the heap block the route rebuild allocated (32-bit pointer). */
-static const uint8_t *world_route_path(void *d,uint32_t path)
-{(void)d;return (const uint8_t *)(uintptr_t)path;}
 static PharaohEventCalendarView world_calendar(PharaohWindowsAdvisors *a)
 {
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
@@ -2922,7 +2920,7 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
         .marker_count=&a->world_marker_count,.suffix=world_object_suffix,
         .dash_blink=world_dash_blink,.dashed_rect=world_dashed_rect,
         .city_route_probe=world_city_for_object,.text_measure=world_text_width,
-        .next_frame=world_next_frame,.resolve_path=world_route_path,
+        .next_frame=world_next_frame,
         .next_invasion=world_next_invasion,.event_running=world_event_running,
         .months_remaining=world_months_remaining,.next_request=world_next_request,
         .request_progress=world_request_progress};
