@@ -90,7 +90,11 @@ void pharaoh_high_scores_scroll_button(PharaohHighScoresState *state,
         *state->redraw_request = 2;
         return;
     }
-    if (action != 1) return;
+    if (action != 1) {
+        /* Native 0x004C542E: any other action still requests a redraw. */
+        *state->redraw_request = 2;
+        return;
+    }
     if (state->first_visible + PHARAOH_HIGH_SCORE_VISIBLE_ROWS >=
             state->valid_count) {
         return;

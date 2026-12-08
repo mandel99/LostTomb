@@ -23,22 +23,22 @@ typedef struct PharaohHighScoreRecord {
 } PharaohHighScoreRecord;
 
 typedef struct PharaohHighScoresState {
-    PharaohHighScoreRecord records[PHARAOH_HIGH_SCORE_CAPACITY];
+    PharaohHighScoreRecord records[PHARAOH_HIGH_SCORE_CAPACITY]; /* 0x00D38708 */
     const char (*mission_names)[PHARAOH_HIGH_SCORE_MISSION_CAPACITY];
-    int32_t record_count;
-    int32_t valid_count;
-    int32_t first_visible;
-    int32_t origin_x;
-    int32_t origin_y;
-    int32_t panel_image_base;
+    int32_t record_count; /* 0x00700994 */
+    int32_t valid_count; /* 0x00D3A4BC */
+    int32_t first_visible; /* 0x00D3A4B8 */
+    int32_t origin_x; /* 0x00E38DA8 */
+    int32_t origin_y; /* 0x00E38DA4 */
+    int32_t panel_image_base; /* 0x00F56494 */
     int32_t scroll_button_image_base;
     int32_t focused_button;
-    int32_t title_font;
-    int32_t normal_font;
-    int32_t small_font;
-    int32_t empty_font;
-    uint8_t *redraw_request;
-    uint8_t *current_window_id;
+    int32_t title_font; /* 0x00F56FB4 */
+    int32_t normal_font; /* 0x00F56F8C */
+    int32_t small_font; /* 0x00F56F84 */
+    int32_t empty_font; /* 0x00F56F94 */
+    uint8_t *redraw_request; /* 0x00E38DCA */
+    uint8_t *current_window_id; /* 0x00E38DDA */
 } PharaohHighScoresState;
 
 typedef struct PharaohHighScoresOperations {
@@ -46,19 +46,19 @@ typedef struct PharaohHighScoresOperations {
     int32_t (*read_records)(void *user_data, const char *path,
         void *destination, size_t byte_count);
     void (*draw_panel)(void *user_data, int32_t x, int32_t y,
-        int32_t width_blocks, int32_t height_blocks);
+        int32_t width_blocks, int32_t height_blocks); /* 0x00536820 */
     void (*draw_inner_panel)(void *user_data, int32_t x, int32_t y,
-        int32_t width_blocks, int32_t height_blocks);
+        int32_t width_blocks, int32_t height_blocks); /* 0x00536A30 */
     void (*draw_centered_language)(void *user_data, int32_t group,
         int32_t entry, int32_t x, int32_t y, int32_t width,
-        int32_t font, int32_t color);
+        int32_t font, int32_t color); /* 0x004CCB30 */
     int32_t (*draw_language)(void *user_data, int32_t group, int32_t entry,
-        int32_t x, int32_t y, int32_t font, int32_t color);
+        int32_t x, int32_t y, int32_t font, int32_t color); /* 0x004CCBB0 */
     void (*draw_text)(void *user_data, const char *text, int32_t x,
-        int32_t y, int32_t font, int32_t color);
+        int32_t y, int32_t font, int32_t color); /* 0x004CC770 */
     void (*draw_number)(void *user_data, int32_t value, int32_t prefix,
-        int32_t x, int32_t y, int32_t font, int32_t color);
-    void (*draw_sprite)(void *user_data, int32_t image, int32_t x, int32_t y);
+        int32_t x, int32_t y, int32_t font, int32_t color); /* 0x004CCE00 */
+    void (*draw_sprite)(void *user_data, int32_t image, int32_t x, int32_t y); /* 0x0053E590, receiver 0x00F55BB0 */
 } PharaohHighScoresOperations;
 
 typedef struct PharaohHighScoresInput {
