@@ -139,11 +139,12 @@ void pharaoh_pyramid_mark_corners(PharaohPyramidPartsContext *c, int32_t root)
     }
 }
 
+/* Native 0x004EE7D4/0x004EE7DF read the entry's second DWORD (+4), its layers. */
 static uint8_t layout_layers(const PharaohPyramidPartsContext *c, int32_t variant, int32_t part)
 {
     const PharaohPyramidSummaryContext *s = c->entry->pyramid->summary;
-    return (uint8_t)(pyramid_style(c) == MASTABA_STYLE ? s->mastaba_layout[variant][part].kind :
-        s->pyramid_layout[variant][part].kind);
+    return (uint8_t)(pyramid_style(c) == MASTABA_STYLE ? s->mastaba_layout[variant][part].layers :
+        s->pyramid_layout[variant][part].layers);
 }
 
 /* Work state shared by every new pyramid part (+0x54..+0x68). */

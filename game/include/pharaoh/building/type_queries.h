@@ -17,16 +17,16 @@ typedef struct PharaohSunTemplePartDefinition {
 } PharaohSunTemplePartDefinition;
 
 typedef struct PharaohConstructionCancelState {
-    uint8_t current_window;
-    int32_t editor_construction_tool;
-    int32_t canal_connector_drag_started;
-    int32_t field_6059dc;
-    int32_t field_6059e0;
-    int32_t monument_selections;
-    int32_t field_6059d8;
-    int32_t ferry_state;
-    int32_t ferry_first_building;
-    uint8_t redraw_requested;
+    uint8_t current_window; /* 0x00E38DDA */
+    int32_t editor_construction_tool; /* 0x006059E8 */
+    int32_t canal_connector_drag_started; /* 0x006059E4 */
+    int32_t field_6059dc; /* 0x006059DC */
+    int32_t field_6059e0; /* 0x006059E0 */
+    int32_t monument_selections; /* 0x006059D4 */
+    int32_t field_6059d8; /* 0x006059D8 */
+    int32_t ferry_state; /* 0x00BCA310 */
+    int32_t ferry_first_building; /* 0x00BC9800 */
+    uint8_t redraw_requested; /* 0x00E38DCA */
 } PharaohConstructionCancelState;
 
 typedef struct PharaohBuildingTypeRecord {
