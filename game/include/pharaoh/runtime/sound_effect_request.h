@@ -24,9 +24,9 @@ _Static_assert(sizeof(PharaohSoundEffectPlayRequest) == 0x14,
 typedef struct PharaohSoundEffectRequestState {
     int32_t digital_sound_available;
     uint8_t native_sound_gate;
-    const int32_t *sound_file_ids;
+    const int32_t *sound_file_ids; /* 0x00F543B8 */
     int32_t request_volume;
-    PharaohSoundEffectPlayRequest *request;
+    PharaohSoundEffectPlayRequest *request; /* 0x00E92DA8 */
 } PharaohSoundEffectRequestState;
 
 typedef struct PharaohSoundEffectRequestOperations {
