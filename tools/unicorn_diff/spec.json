@@ -1905,5 +1905,6 @@
   "0x004684E0": {"params": {"buildings": "0x007999D8", "highest_id": "0x0078D790", "money_value_for_building": "0x0045A140", "user_data": "=0"}, "memory": {"0x0078D790": [0, 40]}},
   "0x005624E0": {"params": {"drive_type": "0x0056F038", "context": "=0"}},
   "0x004CB970": {"params": {"open_selection": "0x00516BB0"}},
-  "0x005687A7": {"params": {"function": "0x00401000"}, "callback_args": ["function"], "imports": {"IsBadCodePtr": 1}}
+  "0x005687A7": {"params": {"function": "0x00401000"}, "callback_args": ["function"], "imports": {"IsBadCodePtr": 1}},
+  "0x00425430": {"scratch_unbound": true, "fields": {"header_items": "@(const PharaohMenuDropdownRow *const *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)0x00705724u + 8u)", "header_count": "@(const int16_t *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)0x00705724u + 12u)"}}
 }

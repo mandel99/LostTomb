@@ -12,9 +12,9 @@ typedef struct PharaohMenuDropdownDrawContext {
        Native VA tokens in the old raw header must never be executed. */
     const PharaohMenuDropdownRow *const *header_items;
     const int16_t *header_count;
-    const PharaohMenuDropdownRow **current_item; /* actual705720 */
-    const int32_t *menu_widths; /* six measured selector cells E945D0..E945E4 */
-    int16_t *scratch_height,*scratch_width; /* D3B5BC/D3B5BE */
+    const PharaohMenuDropdownRow **current_item; /* 0x00705720 */
+    const int32_t *menu_widths; /* 0x00E945D0, six measured selector cells */
+    int16_t *scratch_height,*scratch_width; /* 0x00D3B5BC, 0x00D3B5BE */
     const PharaohPanelFrameNativeContext *panel;
     const PharaohBitmapFont *normal_font,*highlight_font; /* tags635/638 */
     PharaohBitmapTextDrawState *drawing;

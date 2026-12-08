@@ -552,7 +552,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004250B0,pharaoh_royal_tomb_work_table_23_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
 0x004251F0,pharaoh_royal_tomb_work_table_24_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
 0x00425330,pharaoh_city_menu_bar_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,skipped,,2026-12-06,unbound: PharaohCityChromeDrawContext.PharaohImageButtonRecord *menu_button (pointer me...
-0x00425430,pharaoh_menu_dropdown_draw,game/ui/menu_dropdown_draw.c,game/include/pharaoh/ui/menu_dropdown_draw.h,translated,,skipped,29/30,2026-12-08,"scratch-unbound 49; DIFF with scratch: mem 5 bytes, first 0x00705720 native=00 c=ff; 00705720:00/ff 0070572..."
+0x00425430,pharaoh_menu_dropdown_draw,game/ui/menu_dropdown_draw.c,game/include/pharaoh/ui/menu_dropdown_draw.h,translated,,equal,40/40,2026-12-08,scratch-unbound 44
 0x00425570,pharaoh_popup_message_draw_background,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00425640,pharaoh_popup_message_draw_foreground,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004256A0,pharaoh_info_square_buttons_draw,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,skipped,9/30,2026-12-07,scratch-unbound 67; DIFF with scratch: fault native=Invalid memory read at 0x0053E658 addr 0xBA8DA538 c=None
