@@ -1087,7 +1087,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00459070,PopulationManagerHandleHouseOverpopulation,game/population/migration.c,game/include/pharaoh/population/migration.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,42/42 (18 both fault),2026-12-06,
 0x00459100,pharaoh_city_labor_rebuild_demand,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
 0x00459240,pharaoh_building_resource_is_permitted,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,17/17 (43 both fault),2026-12-05,
-0x00459350,pharaoh_city_labor_update_unemployment,game/city/labor_unemployment.c,game/include/pharaoh/city/labor_unemployment.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/8 (22 both fault),2026-12-07,"scratch-unbound 96; DIFF with scratch: mem 2 bytes, first 0x00EA4470 native=64 c=fb; 00EA4470:64/fb 00EA447..."
+0x00459350,pharaoh_city_labor_update_unemployment,game/city/labor_unemployment.c,game/include/pharaoh/city/labor_unemployment.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-08,scratch-unbound 33
 0x00459400,pharaoh_city_labor_allocate_categories,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
 0x004595A0,pharaoh_city_labor_rebuild_building_shares,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
 0x00459670,pharaoh_city_labor_assign_buildings,game/city/labor.c,game/include/pharaoh/city/labor.h,translated,,equal,80/80,2026-12-07,
@@ -1203,7 +1203,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046A280,pharaoh_building_repair_queue_add,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,40/40,2026-12-08,
 0x0046A2E0,pharaoh_building_repair_queue_remove,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x0046A320,pharaoh_city_undo_repair_reset_links,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,31/31 (29 both fault),2026-12-06,
-0x0046A400,pharaoh_building_allocate,game/building/allocation.c,game/include/pharaoh/building/allocation.h,translated,,skipped,,2026-12-07,unbound: PharaohBuildingAllocationContext.const PharaohBuildingAllocationDefinition *de...
+0x0046A400,pharaoh_building_allocate,game/building/allocation.c,game/include/pharaoh/building/allocation.h,translated,,equal,31/31 (9 both fault),2026-12-08,
 0x0046AC10,pharaoh_building_delete,game/building/lifecycle.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
 0x0046AC50,pharaoh_building_release_links,game/building/lifecycle.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
 0x0046B0E0,pharaoh_building_storage_clear_all,game/commerce/storage_queries.c,game/include/pharaoh/commerce/storage_queries.h,translated,,equal,60/60,2026-12-07,

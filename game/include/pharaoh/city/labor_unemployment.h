@@ -22,12 +22,12 @@ _Static_assert(sizeof(PharaohUnemploymentCity) == 0x49d8 &&
     "native unemployment city fields");
 
 typedef struct PharaohUnemploymentContext {
-    PharaohUnemploymentCity *cities;
-    const uint32_t *current_player;
+    PharaohUnemploymentCity *cities;        /* 0x00EA1870 */
+    const uint32_t *current_player;         /* 0x00EAAC28 */
     const PharaohCityLaborContext *labor;
-    const int16_t *scenario_start_year;
-    const int32_t *current_year;
-    int32_t *workers_message_delay;
+    const int16_t *scenario_start_year;     /* 0x007848D8 */
+    const int32_t *current_year;            /* 0x0078D7BC */
+    int32_t *workers_message_delay;         /* 0x00E95144 */
     const PharaohCityMessagePublishContext *messages;
 } PharaohUnemploymentContext;
 
