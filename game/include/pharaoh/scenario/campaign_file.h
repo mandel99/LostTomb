@@ -39,11 +39,15 @@ typedef struct PharaohCampaignTokenContext {
 
 typedef struct PharaohCampaignFileOperations {
     void *user_data;
+    /* 0x00561A0A */
     void *(*open)(void *user_data, const char *filename, const char *mode,
                   uint32_t share_flags);
+    /* 0x00561E4D */
     char *(*read_line)(void *user_data, char *buffer, int32_t buffer_capacity,
                        void *stream);
+    /* 0x00561DB1 */
     int32_t (*close)(void *user_data, void *stream);
+    /* 0x004CE6E0 */
     void (*report_message)(void *user_data, const char *message,
                            int32_t first_argument,
                            int32_t second_argument);
