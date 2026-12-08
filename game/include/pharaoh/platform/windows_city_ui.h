@@ -280,4 +280,12 @@ typedef struct PharaohWindowsTooltipOwner {
 void pharaoh_windows_city_ui_tooltip_frame(struct PharaohWindowsStartupHost *host,
     const PharaohWindowsTooltipOwner *owner);
 
+/* The text owners of the debug panels (0x00534610, 0x00534DF0, 0x00535080,
+   0x00536120). Returns 0 before the city UI exists. */
+struct PharaohDebugInfoText;
+struct PharaohPanelBlocksContext;
+int32_t pharaoh_windows_city_ui_bind_debug_text(struct PharaohWindowsStartupHost *host,
+    struct PharaohDebugInfoText *text,struct PharaohBitmapTextCenteredNativeContext *centered,
+    struct PharaohPanelBlocksContext *panel);
+
 #endif

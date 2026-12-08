@@ -1,4 +1,6 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/ui/debug_info.h"
+#include "pharaoh/ui/label_text.h"
 #include "pharaoh/ui/menu_panels_live.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/popup_message.h"
@@ -2554,4 +2556,29 @@ const int32_t *pharaoh_windows_city_ui_collapsed_cell(PharaohWindowsStartupHost 
 {
     const struct PharaohWindowsCityUi *const u = h != NULL ? h->city_ui : NULL;
     return u != NULL ? &u->collapsed : NULL;
+}
+
+/* The text owners of the debug panels 0x00534610/0x00534DF0/0x00535080/
+   0x00536120: the city UI text layout, the centered drawing over the small
+   font 0x00F56F84 and the label blocks over the panel images 0x00F56494. */
+int32_t pharaoh_windows_city_ui_bind_debug_text(PharaohWindowsStartupHost *h,
+    PharaohDebugInfoText *text,PharaohBitmapTextCenteredNativeContext *centered,
+    PharaohPanelBlocksContext *panel)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->images==NULL||text==NULL||centered==NULL||panel==NULL) return 0;
+    const PharaohBitmapFont *const small=font(u,(int32_t)h->sprite_tags[634].image_index);
+    if(small==NULL) return 0;
+    *centered=(PharaohBitmapTextCenteredNativeContext){small,u->text.drawing,
+        u->text.glyph_map,u->text.center_offset};
+    *panel=(PharaohPanelBlocksContext){.animations=u->label_animations,
+        .image_base=(const int32_t *)(const void *)&h->sprite_tags[284].image_index,
+        .opening_frames=pharaoh_label_opening_frames,.draw_x=&u->build_label_cells[0],
+        .draw_y=&u->build_label_cells[1],
+        .current_image=(uint32_t *)(void *)&u->build_label_cells[2],.drawing=u->images};
+    *text=(PharaohDebugInfoText){.ui=&u->text,.centered=centered,.small_font=small,
+        .small_image=(const int32_t *)(const void *)&h->sprite_tags[634].image_index,
+        .normal_image=(const int32_t *)(const void *)&h->sprite_tags[635].image_index,
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,.panel=panel};
+    return 1;
 }

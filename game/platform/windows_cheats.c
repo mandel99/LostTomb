@@ -4,6 +4,7 @@
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_debug_panels.h"
 #include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/runtime/city_warning.h"
@@ -244,6 +245,11 @@ int32_t pharaoh_windows_cheats_window_message(PharaohWindowsStartupHost *host,
     /* 0x004158E1/0x004162D9: VK_CONTROL down and up. */
     if (message == WM_KEYDOWN && wparam == VK_CONTROL) cheats.ctrl_held = 1;
     if (message == WM_KEYUP && wparam == VK_CONTROL) cheats.ctrl_held = 0;
+    if (cheats.cheats_disabled == 0 && message == WM_KEYDOWN &&
+            pharaoh_windows_debug_panels_key(wparam) != 0) {
+        host->graphics.redraw_requested = 1;
+        return 1;
+    }
     if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN) {
         const uint8_t campaign_loaded = 1;
         const PharaohCityHotkeyState state = { window, &cheats.ctrl_held,

@@ -6,6 +6,7 @@
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/platform/windows_debug_panels.h"
 #include "pharaoh/scenario/scenario_start_mission.h"
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/runtime/game_tick_gate.h"
@@ -1439,6 +1440,10 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             r->diagnostic_frame_status=-10;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
     } else pharaoh_windows_city_ui_draw_foreground(h);
+    /* 0x004D75D0 window 1: the debug panels after the sidebar (-debug only). */
+    if(*r->window==WindowCity)
+        pharaoh_windows_debug_panels_draw(h,saved,view,
+            (int32_t *)(void *)pharaoh_mission_scene_surface(r->scene)->current_tile);
     if(*r->window==WindowCity||*r->window==WindowBuildingInfo) {
         /* Mouse help after the city input, as 0x004D6B60 orders it. The surface's
            current tile is the host's 0x00BCA2C4, as the pyramid preview uses it. */

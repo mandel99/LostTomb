@@ -130,6 +130,15 @@ static void dispatch_boot_frame(void *user_data)
            LOSTTOMB_DIAGNOSTIC_CHEAT_TEXT through the field-7 key path. */
         if(diagnostic_game_navigation==4&&diagnostic_game_frames==5)
             pharaoh_windows_cheats_open(&startup_host,&dispatch->refresh.current_window_id);
+        /* LOSTTOMB_DIAGNOSTIC_DEBUG_PANELS="1234": F1..F4 through the key path. */
+        if(diagnostic_game_frames==6) {
+            char keys[8];
+            const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_DEBUG_PANELS",keys,sizeof(keys));
+            for(DWORD i=0;n<sizeof(keys)&&i<n;++i)
+                if(keys[i]>='1'&&keys[i]<='4')
+                    (void)pharaoh_windows_cheats_window_message(&startup_host,
+                        &dispatch->refresh.current_window_id,WM_KEYDOWN,(uintptr_t)(VK_F1+keys[i]-'1'));
+        }
     } else if(diagnostic_game_navigation==4&&dispatch->refresh.current_window_id==WindowCheatInput) {
         /* One character a frame: field 7 recounts its length only when the
            prompt input 0x0041D310 activates it. */
