@@ -15,26 +15,26 @@ typedef struct PharaohUnitPanelFont {
  * match images' surface/pitch; layout.outer_panel's tile_x/y alias images.clip draw_x/y.
  * No replacement draw hooks. */
 typedef struct PharaohUnitPanelLiveContext {
-    volatile PharaohBuildingInfoLiveState *window;
-    const PharaohBuildingTypeRecord *buildings;
-    const PharaohWalkerQueryRecord *walkers;
-    const PharaohNativeLegionRecord *formations;
+    volatile PharaohBuildingInfoLiveState *window; /* 0x00EADCB8 */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const PharaohNativeLegionRecord *formations; /* 0x00BCB9C8 */
     const PharaohInfoLayoutDrawContext *layout;
     const PharaohUiTextLayoutContext *text;
     const PharaohBitmapTextCatalogWrappedNativeContext *wrapped;
     PharaohImageDrawContext *images;
     PharaohGraphicsPrimitives *pixels;
     const volatile uint32_t *pixel_format; /* actual entire DWORD E3914C */
-    uint32_t *pixel_read_scratch; /*605B70*/
-    volatile int32_t *text_width; /*E20778; aliases text.drawing.cursor_x*/
-    const volatile int32_t *focus_primary,*focus_secondary; /*7056C8/C4*/
-    const volatile int32_t *transport_button_base,*warship_button_base; /*F55CE4/CDC*/
-    const volatile int32_t *experience_icon_base; /*F5642C*/
-    PharaohUnitPanelFont normal,title,heading,description; /*F56F8C/FB4/F9C/F94*/
-    const volatile int32_t *legion_badge_base,*legion_type_base; /*F56814/80C*/
-    const volatile int32_t *legion_morale_base,*legion_experience_base; /*F565CC/6B1C*/
-    const volatile int32_t *charioteer_button_base,*archer_button_base,*infantry_button_base; /*F55CD4/CCC/CC4*/
-    const volatile int32_t *map_orientation; /*BCA2E0, entire DWORD*/
+    uint32_t *pixel_read_scratch; /*0x00605B70*/
+    volatile int32_t *text_width; /*0x00E20778; aliases text.drawing.cursor_x*/
+    const volatile int32_t *focus_primary,*focus_secondary; /* 0x007056C8, 0x007056C4 */
+    const volatile int32_t *transport_button_base,*warship_button_base; /* 0x00F55CE4, 0x00F55CDC */
+    const volatile int32_t *experience_icon_base; /*0x00F5642C*/
+    PharaohUnitPanelFont normal,title,heading,description; /* F56F8C/FB4/F9C/F94 */
+    const volatile int32_t *legion_badge_base,*legion_type_base; /* 0x00F56814, 0x00F5680C */
+    const volatile int32_t *legion_morale_base,*legion_experience_base; /* 0x00F565CC, 0x00F56B1C */
+    const volatile int32_t *charioteer_button_base,*archer_button_base,*infantry_button_base; /* 0x00F55CD4, 0x00F55CCC, 0x00F55CC4 */
+    const volatile int32_t *map_orientation; /*0x00BCA2E0, entire DWORD*/
     const volatile int32_t *native_7058b8; /*entire DWORD: no-soldiers text selector*/
 } PharaohUnitPanelLiveContext;
 
@@ -52,16 +52,16 @@ void pharaoh_unit_panel_grey_rect(const PharaohUnitPanelLiveContext *,
 
 /* Normal return is VALUE. Other status is the actual004CDE60#DE boundary;
  * host bindings must raise it immediately, retaining prior graphics/state. */
-PharaohPercentageScaleStatus pharaoh_unit_panel_draw_transport(const PharaohUnitPanelLiveContext *); /*50F320*/
+PharaohPercentageScaleStatus pharaoh_unit_panel_draw_transport(const PharaohUnitPanelLiveContext *); /*0x0050F320*/
 PharaohPercentageScaleStatus pharaoh_unit_panel_draw_transport_orders(
-    const PharaohUnitPanelLiveContext *,int32_t walker_id); /*50F890*/
-PharaohPercentageScaleStatus pharaoh_unit_panel_draw_warship(const PharaohUnitPanelLiveContext *); /*50FCA0*/
+    const PharaohUnitPanelLiveContext *,int32_t walker_id); /*0x0050F890*/
+PharaohPercentageScaleStatus pharaoh_unit_panel_draw_warship(const PharaohUnitPanelLiveContext *); /*0x0050FCA0*/
 PharaohPercentageScaleStatus pharaoh_unit_panel_draw_warship_orders(
-    const PharaohUnitPanelLiveContext *,int32_t walker_id); /*50FE50*/
+    const PharaohUnitPanelLiveContext *,int32_t walker_id); /*0x0050FE50*/
 void pharaoh_unit_panel_draw_legion_foreground(const PharaohUnitPanelLiveContext *,
-    int32_t formation_id); /*510B00*/
+    int32_t formation_id); /*0x00510B00*/
 PharaohPercentageScaleStatus pharaoh_unit_panel_draw_legion(const PharaohUnitPanelLiveContext *,
-    int32_t formation_id); /*5101B0*/
+    int32_t formation_id); /*0x005101B0*/
 
 /* The actual row input is already the complete4F96E0 implementation in
  * building_info_live.c, including modes4/5/6 and the legion return row. Bind
