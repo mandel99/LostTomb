@@ -194,7 +194,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040AA50,pharaoh_building_info_actions_modal_40aa50,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,12/12 (18 both fault),2026-12-07,scratch-unbound 333
 0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x0040AAE0,pharaoh_small_button_select_secondary_window,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
-0x0040AD30,pharaoh_building_info_actions_modal_40ad30,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,skipped,,2026-12-07,unbound: [selection_voice.ui.operations] PharaohBuildingInfoLiveOperations.void (*const...
+0x0040AD30,pharaoh_building_info_actions_modal_40ad30,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 96
 0x0040AE00,MonumentsOverseerBurialGoodsShow,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040AE10,pharaoh_political_request_button,game/ui/political_actions.c,game/include/pharaoh/ui/political_actions.h,translated,,equal,60/60,2026-12-08,
 0x0040AF30,pharaoh_political_set_salary_rank,game/ui/political_actions.c,game/include/pharaoh/ui/political_actions.h,translated,,equal,60/60,2026-12-08,

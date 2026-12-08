@@ -2018,6 +2018,7 @@
   "0x004072C0": {"params": {"hovered": "0x0070569C", "redraw": "0x00E38DCA"}, "scratch_unbound": true, "memory": {"0x0070569C": [0, 4]}, "direct": ["0x004C5BF0"], "direct_args": {"0x004C5BF0": {"native": [0, 1], "c": [1, 2]}}, "callees": ["0x004C5BF0"]},
   "0x00407A10": {"scratch_unbound": true, "fields": {"markers": "0x00F535D0", "marker_count": "0x00F53FDC", "objects": "0x0077F748", "mouse_x": "0x00E38E34", "mouse_y": "0x00E38E30", "horizontal_inset": "0x005D2A18", "top_inset": "0x005D2A1C", "scroll_x": "0x00775910", "scroll_y": "0x0077590C", "distance_x": "0x00D3B4FC", "distance_y": "0x00D3B4F8"}, "memory": {"0x00F53FDC": [0, 6]}},
   "0x004099B0": {"memory": {"0x00D3B198": [0, 3], "0x00D3B1C0": [0, 3]}},
+  "0x0040AD30": {"scratch_unbound": true, "fields": {"players": "0x00EA1870", "current_player": "0x00EAAC28", "button_parameter": "0x00D3B198", "current_window": "0x00E38DDA", "redraw": "0x00E38DCA", "native_e38da8": "0x00E38DA8", "native_e38da4": "0x00E38DA4", "native_f53f0c": "0x00F53F0C", "native_f53f08": "0x00F53F08"}, "memory": {"0x00EAAC28": [0, 2], "0x00D3B198": [0, 2], "0x00EA620C": [0, 2], "0x00EAABE4": [0, 2]}, "callees": ["0x004CF1F0"], "direct": ["0x004CF1F0"], "direct_args": {"0x004CF1F0": {"native": [], "c": []}}},
   "0x0040C440": {"bind": ["PharaohTransportCursorGrid"], "scratch": ["shipwright_orders"]},
   "0x0040C830": {"memory": {"0x00E20768": "0x005761D8", "0x00D3B198": [0, 20]}},
   "0x00413420": {"bind": ["PharaohVideoPlayerBackend"]},
