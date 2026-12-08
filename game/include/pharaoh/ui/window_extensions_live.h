@@ -23,17 +23,20 @@ typedef struct PharaohWindowExtensionsLive {
     const PharaohPanelExtensions *panel;
     PharaohGraphicsPrimitives *graphics;
     const PharaohResourceAvailabilityContext *availability;
-    const int32_t *animation; /* F53F48 */
-    int32_t *panel_x,*panel_y,*panel_width,*panel_height; /* F53F0C,08,04,00 */
-    const int32_t *resource_icon_base; /* F5681C */
+    const int32_t *animation; /* 0x00F53F48 */
+    int32_t *panel_x; /* 0x00F53F0C */
+    int32_t *panel_y; /* 0x00F53F08 */
+    int32_t *panel_width; /* 0x00F53F04 */
+    int32_t *panel_height; /* 0x00F53F00 */
+    const int32_t *resource_icon_base; /* 0x00F5681C */
     const PharaohEmpireWindowState *empire;
     const PharaohEmpireWindowOperations *empire_ops;
-    void (*draw_empire_controls)(void); /* 0052E6F0 */
-    void (*draw_empire_details)(void); /* 0052EC50 */
+    void (*draw_empire_controls)(void); /* 0x0052E6F0 */
+    void (*draw_empire_details)(void); /* 0x0052EC50 */
     PharaohTextInputState *text_input;
     PharaohBitmapTextDrawState *bitmap_text;
-    const uint8_t *name; /* E38E74 */
-    void (*draw_caret)(int32_t,int32_t,uint16_t); /* 00537140 */
+    const uint8_t *name; /* 0x00E38E74 */
+    void (*draw_caret)(int32_t,int32_t,uint16_t); /* 0x00537140 */
 } PharaohWindowExtensionsLive;
 void pharaoh_ui_resource_availability_panel(const PharaohWindowExtensionsLive *); /* 00559E10 */
 void pharaoh_ui_empire_trade_window(const PharaohWindowExtensionsLive *); /* 0052D4E0 */

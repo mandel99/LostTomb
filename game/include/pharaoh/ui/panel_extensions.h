@@ -16,10 +16,16 @@ typedef struct PharaohPanelExtensions {
     PharaohImageDrawContext *image;
     const PharaohBitmapFont *(*resolve_font)(void *, int32_t);
     void *font_context;
-    const int32_t *origin_x, *origin_y; /* 0x00E38DA8, 0x00E38DA4 */
-    const int32_t *panel_x, *panel_y; /* 0x00F53F0C, 0x00F53F08 */
+    const int32_t *origin_x; /* 0x00E38DA8 */
+    const int32_t *origin_y; /* 0x00E38DA4 */
+    const int32_t *panel_x; /* 0x00F53F0C */
+    const int32_t *panel_y; /* 0x00F53F08 */
     const int32_t *focused; /* 0x007056C8 */
-    const int32_t *font_normal, *font_alt, *font_white, *font_selected, *font_title; /* 0x00F56F8C, 0x00F56F94, 0x00F56F9C, 0x00F56FA4, 0x00F56FB4 */
+    const int32_t *font_normal; /* 0x00F56F8C */
+    const int32_t *font_alt; /* 0x00F56F94 */
+    const int32_t *font_white; /* 0x00F56F9C */
+    const int32_t *font_selected; /* 0x00F56FA4 */
+    const int32_t *font_title; /* 0x00F56FB4 */
     const int32_t *icon_base; /* 0x00F571FC */
     int32_t *text_width; /* 0x00E20778, shared with text drawing */
     const int32_t *current_player; /* 0x00EAAC28 */
