@@ -1449,7 +1449,8 @@ def run(args):
                         sp = u.reg_read(UC_X86_REG_ESP)
                         stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(max(t['args'], NATIVE_ARGS))]
                         if slot in spec_import_slots:
-                            calls.append((slot, stack[:t['args']], None))
+                            # spec "str_args" keyed by the IAT slot compares string arguments by content.
+                            calls.append((slot, [direct_word(u, sp, i, spec, slot, 'native') for i in range(t['args'])], None))
                         else:
                             calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
@@ -1554,7 +1555,7 @@ def run(args):
                     def on_cimport(u, a, size, user, calls=calls):
                         slot = slot_of[a]; t = traps[slot]
                         sp = u.reg_read(UC_X86_REG_ESP)
-                        calls.append((slot, [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                        calls.append((slot, [direct_word(u, sp, i, spec, slot, 'c')
                                              for i in range(t['args'])], None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(slot))
