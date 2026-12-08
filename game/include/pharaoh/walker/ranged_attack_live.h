@@ -4,8 +4,9 @@
 #include "pharaoh/walker/projectile_create.h"
 typedef struct PharaohRangedAttackLive {
     PharaohWalkerQueryRecord *walkers;
-    const PharaohWalkerTypeProperties *properties;
-    const int32_t *target_x,*target_y; /* D3B4E4 / D3B4E0 */
+    const PharaohWalkerTypeProperties *properties; /* 0x007090CC, stride 0x38 */
+    const int32_t *target_x;        /* 0x00D3B4E4 */
+    const int32_t *target_y;        /* 0x00D3B4E0 */
     PharaohProjectileCreateContext *projectiles;
     int32_t (*find_target)(int32_t,int32_t); /* 004BCF40 */
     void (*divide_fault)(void); /* nonreturning */
