@@ -9,7 +9,7 @@ typedef struct PharaohBuildingSoundBank {
 } PharaohBuildingSoundBank;
 
 typedef struct PharaohBuildingSoundFileContext {
-    PharaohBuildingSoundBank *banks; /* Actual F54670,20-byte rows. */
+    PharaohBuildingSoundBank *banks; /* 0x00F54670, 20-byte rows */
     const PharaohSoundFileIdLoadContext *loader;
 } PharaohBuildingSoundFileContext;
 
