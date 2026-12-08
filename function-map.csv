@@ -324,7 +324,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004147F0,pharaoh_settings_load,game/runtime/settings_load.c,game/include/pharaoh/runtime/settings_load.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 17; no-coverage with scratch: 0/0 (30 both fault)
 0x004149D0,pharaoh_settings_load_default_names,game/runtime/settings_default_names.c,game/include/pharaoh/runtime/settings_default_names.h,translated,,equal,40/40,2026-12-08,
 0x00414A90,pharaoh_settings_read_ini,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 9; DIFF with scratch: fault native=Invalid memory fetch at 0x00174E22 addr 0x00174E22 c=None
-0x00414BD0,pharaoh_graphics_screen_resize,game/runtime/graphics_screen_resize.c,game/include/pharaoh/runtime/graphics_screen_resize.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 69; DIFF with scratch: fault native=Invalid memory fetch at 0x00174E2E addr 0x00174E2E c=None
+0x00414BD0,pharaoh_graphics_screen_resize,game/runtime/graphics_screen_resize.c,game/include/pharaoh/runtime/graphics_screen_resize.h,translated,,equal,60/60,2026-12-08,scratch-unbound 9
 0x00414C40,pharaoh_fast_forward_note_draw,game/runtime/fast_forward_note.c,game/include/pharaoh/runtime/fast_forward_note.h,translated,,equal,60/60,2026-12-08,
 0x004168E0,pharaoh_city_hotkey_toggle_overlay,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 105
 0x00416990,pharaoh_city_hotkey_show_advisor,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,34/34 (6 both fault),2026-12-08,scratch-unbound 105
