@@ -224,7 +224,6 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t win_house_count;        /* 0x00EADB28, stored by 0x004F6AD0, not saved */
     /* The god-effect cells outside the saved chunks. */
     int32_t plague_house, plague_active; /* 0x0070E12C/0x0070E138 */
-    int32_t pyramid_hurry_flag;          /* 0x00EAAF5C */
     int32_t workshop_gold[2];            /* gold delivered/total; Ptah never adds gold */
     uint8_t mummy_revenge;               /* 0x00EA137C when not saved */
 } PharaohSimulationRuntimeGlobals;
@@ -1629,7 +1628,7 @@ static int god_effects_bind(PharaohWindowsSimulation *s, GodEffectBinding *b)
         .road_access = road, .active_building_counts = b->active_counts,
         .celebrant_percent = festival_percent, .celebrant_types = festival_types,
         .celebrant_counters = b->counters,
-        .pyramid_hurry_flag = &s->g.pyramid_hurry_flag,
+        .pyramid_hurry_flag = (uint8_t *)&s->saved->pyramid_speedup_active, /* 0x00EAAF5C */
         .pyramid_hurry_parts = cell(s, 0x0078d7a4u, 4)};
 #undef GROUP
     const PharaohGodEffectContext *c = &b->c;

@@ -295,7 +295,7 @@ typedef struct PharaohGodEffectContext {
     const int32_t *celebrant_percent; /* 0x005DA544, 4 DWORDs */
     const int32_t (*celebrant_types)[12]; /* 0x005DA554, 4 zero-terminated lists */
     int32_t *celebrant_counters; /* 0x00D0569C..0x00D056E0 DWORDs */
-    int32_t *pyramid_hurry_flag; /* 0x00EAAF5C */
+    uint8_t *pyramid_hurry_flag; /* 0x00EAAF5C, a byte */
     int32_t *pyramid_hurry_parts; /* 0x0078D7A4 */
 } PharaohGodEffectContext;
 
