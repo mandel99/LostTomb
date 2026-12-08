@@ -165,6 +165,7 @@
 #include "pharaoh/walker/hunter_live.h"
 #include "pharaoh/walker/spear_live.h"
 #include "pharaoh/walker/arrow_live.h"
+#include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
 #include "pharaoh/walker/herd_target_live.h"
 #include "pharaoh/walker/fishing_spot_live.h"
@@ -486,7 +487,10 @@ struct PharaohWindowsSimulation {
     PharaohHerdTargetContext hunter_prey;
     PharaohHunterLive hunter;
     PharaohSpearLive spear;
-    PharaohArrowLive arrow;                       /* type 61 */
+    PharaohArrowLive arrow;                       /* types 59 and 61 */
+    PharaohJavelinLive javelin;                   /* type 60 */
+    PharaohBallistaLive ballista;                 /* type 62 */
+    PharaohCombatTargetContext combat_target;
     PharaohWalkerChainCallbackContext chain_callbacks;
     PharaohFishingSpotLive fishing_spot;
     PharaohExplosionLive explosion;
@@ -3437,6 +3441,34 @@ static void arrow_action(void *data)
     pharaoh_walker_arrow_action_live(&((PharaohWindowsSimulation *)data)->arrow);
 }
 
+static uint8_t javelin_dangerous_animal(void *data, int32_t type) /* 0x004EA9C0 */
+{
+    (void)data;
+    return WalkerTypeIsDangerousAnimal(type);
+}
+
+static uint8_t javelin_herd_animal(void *data, int32_t type) /* 0x004EA9A0 */
+{
+    (void)data;
+    return WalkerTypeIsHerdAnimal(type);
+}
+
+static void javelin_action(void *data)
+{
+    pharaoh_walker_javelin_action_live(&((PharaohWindowsSimulation *)data)->javelin);
+}
+
+static int32_t ballista_target(void *data, int32_t walker, int32_t distance) /* 0x00499B50 */
+{
+    return pharaoh_walker_combat_target_live(&((PharaohWindowsSimulation *)data)->combat_target,
+        walker, distance);
+}
+
+static void ballista_action(void *data)
+{
+    pharaoh_walker_ballista_action_live(&((PharaohWindowsSimulation *)data)->ballista);
+}
+
 static void enemy_arrow_action(void *data)
 {
     pharaoh_walker_enemy_arrow_action_live(&((PharaohWindowsSimulation *)data)->arrow);
@@ -3625,7 +3657,16 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
         .walker_type_stats = stats, .image_groups = groups,
         .formations = formations, .walkers = v->walkers};
+    s->javelin = (PharaohJavelinLive){.user_data = s, .move_cross_country = spear_advance,
+        .find_invader = arrow_victim, .die = herd_die_sound, .contact_loss = spear_killed,
+        .is_dangerous_animal = javelin_dangerous_animal, .is_herd_animal = javelin_herd_animal,
+        .play_sound = spear_sound, .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .walker_type_stats = stats, .image_groups = groups,
+        .formations = formations, .walkers = v->walkers};
     walker_actions[59] = enemy_arrow_action;
+    walker_actions[60] = javelin_action;
     walker_actions[61] = arrow_action;
     s->chain_callbacks = (PharaohWalkerChainCallbackContext){.motion = &s->walker_motion,
         .buildings = v->buildings, .current_walker_id = s->walker_cycle.current_walker,
@@ -3810,6 +3851,22 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .distance_limit = &s->g.ranged_limit, .distance_dx = &s->g.distance_x,
         .distance_dy = &s->g.distance_y, .result_x = &s->g.ranged_target_x,
         .result_y = &s->g.ranged_target_y, .path = &s->projectile_path};
+    s->combat_target = (PharaohCombatTargetContext){.walkers = v->walkers,
+        .formations = (const PharaohArmyFormation *)(const void *)formations,
+        .projectile = &s->projectile_path, .distance_limit = &s->g.ranged_limit,
+        .distance_dx = &s->g.distance_x, .distance_dy = &s->g.distance_y,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y};
+    s->ballista = (PharaohBallistaLive){.user_data = s, .detach_from_tile = walker_detach_tile,
+        .attach_to_tile = tick_attach, .find_target = ballista_target,
+        .target_direction = hunter_direction, .create_projectile = hunter_projectile,
+        .play_sound = spear_sound, .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .image_groups = groups, .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[62] = ballista_action;
     s->soldier = (PharaohSoldierTickContext){.walkers = v->walkers,
         .current_walker = s->walker_cycle.current_walker, .current_player = current,
         .players = (PharaohSoldierTickPlayer *)(void *)v->players, .formations = formations,
