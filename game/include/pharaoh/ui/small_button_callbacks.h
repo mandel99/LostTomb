@@ -31,26 +31,27 @@ void pharaoh_small_button_commit_map_view_borrowed(
     const PharaohSmallButtonMapViewBorrowedState *);
 
 typedef struct PharaohSmallButtonState {
-    uint32_t secondary_parameter;
-    int32_t custom_scenario; /* Native settings E38EBC, not timer activity. */
-    uint32_t timer_first;
-    uint32_t timer_mode;
-    uint32_t timer_value;
-    uint32_t timer_last;
-    int32_t message_id;
-    uint32_t map_view_commit_enabled;
-    uint32_t selected_map_point;
-    int16_t hit_scroll_x;
-    int16_t hit_scroll_y;
-    int16_t committed_map_point;
-    PharaohMapViewPoint *map_points;
-    uint8_t current_window;
-    uint8_t redraw_requested;
+    uint32_t secondary_parameter; /* 0x00D3B194 */
+    /* Native settings 0x00E38EBC, not timer activity. */
+    int32_t custom_scenario; /* 0x00E38EBC */
+    uint32_t timer_first; /* 0x00D3B130 */
+    uint32_t timer_mode; /* 0x00D3B138 */
+    uint32_t timer_value; /* 0x00D3A6E4 */
+    uint32_t timer_last; /* 0x00D3B128 */
+    int32_t message_id; /* 0x00EADD54 */
+    uint32_t map_view_commit_enabled; /* 0x00605A3C */
+    uint32_t selected_map_point; /* 0x00784F10 */
+    int16_t hit_scroll_x; /* 0x00775910 */
+    int16_t hit_scroll_y; /* 0x0077590C */
+    int16_t committed_map_point; /* 0x007848DC */
+    PharaohMapViewPoint *map_points; /* 0x007843D8 */
+    uint8_t current_window; /* 0x00E38DDA */
+    uint8_t redraw_requested; /* 0x00E38DCA */
     void (*open_message)(void *user_data, int32_t message,
-        int32_t background, int32_t templated);
+        int32_t background, int32_t templated); /* 0x004C5BF0 */
     void (*start_timer)(void *user_data, int32_t first, int32_t mode,
-        int32_t duration);
-    void (*refresh_map_point)(void *user_data);
+        int32_t duration); /* 0x0041AA20 */
+    void (*refresh_map_point)(void *user_data); /* 0x00442800 */
     void *user_data;
 } PharaohSmallButtonState;
 
