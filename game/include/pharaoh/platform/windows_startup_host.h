@@ -142,6 +142,7 @@ typedef struct PharaohWindowsStartupHost {
        the map and city code read 1 as the editor. */
     uint32_t editor_flag_605a3c;
     PharaohSettingsMenuIndexes menu_indexes;
+    int16_t menu_index_cells[6];
     PharaohTextCatalogStorage text_storage;
     PharaohTextCatalog text_catalog;
     PharaohTextSelection text_selection;
@@ -164,7 +165,7 @@ typedef struct PharaohWindowsStartupHost {
     char default_name_3[PHARAOH_WINDOWS_DEFAULT_NAME_CAPACITY];
     char default_name_4[PHARAOH_WINDOWS_DEFAULT_NAME_CAPACITY];
     uint8_t campaign_status;
-    uint8_t startup_finalization_flag;
+    uint32_t startup_finalization_flag;
     uint8_t detected_drive_letter;
     /* The native file-path scratch is one set of globals: the stored extension
        and the 40-byte fallback path 0x004CE100 reads, the CRT error cell and

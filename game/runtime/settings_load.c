@@ -67,20 +67,20 @@ int32_t pharaoh_settings_load(const PharaohSettingsLoadContext *context)
     settings->paused = 0;
 
     if (settings->tooltips == 2) {
-        context->menu_indexes->tooltips_primary = 4;
-        context->menu_indexes->tooltips_secondary = 4;
+        *context->menu_indexes->tooltips_primary = 4;
+        *context->menu_indexes->tooltips_secondary = 4;
     } else if (settings->tooltips == 1) {
-        context->menu_indexes->tooltips_primary = 3;
-        context->menu_indexes->tooltips_secondary = 3;
+        *context->menu_indexes->tooltips_primary = 3;
+        *context->menu_indexes->tooltips_secondary = 3;
     }
     if (settings->warnings == 1) {
-        context->menu_indexes->warnings = 6;
+        *context->menu_indexes->warnings = 6;
     }
-    context->menu_indexes->monthly_autosave =
-        (settings->autosave != 0) + 9;
-    context->menu_indexes->pyramid_speedup =
-        (settings->pyramid_speedup != 0) + 4;
-    context->menu_indexes->classical_names =
-        (settings->classical_names != 0) + 7;
+    *context->menu_indexes->monthly_autosave =
+        (int16_t)((settings->autosave != 0) + 9);
+    *context->menu_indexes->pyramid_speedup =
+        (int16_t)((settings->pyramid_speedup != 0) + 4);
+    *context->menu_indexes->classical_names =
+        (int16_t)((settings->classical_names != 0) + 7);
     return 1;
 }

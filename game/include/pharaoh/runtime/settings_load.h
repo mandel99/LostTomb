@@ -11,13 +11,14 @@ enum {
     PHARAOH_SETTINGS_SCREEN_WIDTH_MEDIUM = 1024
 };
 
+/* The options menu rows' selected-entry words. */
 typedef struct PharaohSettingsMenuIndexes {
-    int32_t tooltips_primary;
-    int32_t tooltips_secondary;
-    int32_t warnings;
-    int32_t monthly_autosave;
-    int32_t pyramid_speedup;
-    int32_t classical_names;
+    int16_t *tooltips_primary;      /* 0x005C9022 */
+    int16_t *tooltips_secondary;    /* 0x005C9062 */
+    int16_t *warnings;              /* 0x005C9032 */
+    int16_t *monthly_autosave;      /* 0x005C8FF2 */
+    int16_t *pyramid_speedup;       /* 0x005C9002 */
+    int16_t *classical_names;       /* 0x005C8FD2 */
 } PharaohSettingsMenuIndexes;
 
 typedef struct PharaohSettingsLoadContext {
@@ -25,9 +26,9 @@ typedef struct PharaohSettingsLoadContext {
     const PharaohFileReadContext *files;
     void *ini_user_data;
     PharaohSettingsFile *settings;
-    PharaohSettingsMenuIndexes *menu_indexes;
+    const PharaohSettingsMenuIndexes *menu_indexes;
     PharaohCampaignStartContext campaign;
-    uint8_t *startup_finalization_flag;
+    uint32_t *startup_finalization_flag;    /* 0x00E36C6C */
 } PharaohSettingsLoadContext;
 
 int32_t pharaoh_settings_load(const PharaohSettingsLoadContext *context);

@@ -321,7 +321,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00414420,pharaoh_startup_asset_setup,game/runtime/startup_asset_loading.c,game/include/pharaoh/runtime/startup_asset_loading.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 60; no-coverage with scratch: 0/0 (30 both fault)
 0x00414730,pharaoh_editor_apply_palette,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
 0x00414750,pharaoh_application_settings_shutdown,game/runtime/application_settings_shutdown.c,game/include/pharaoh/runtime/application_settings_shutdown.h,translated,,equal,60/60,2026-12-08,scratch-unbound 9
-0x004147F0,pharaoh_settings_load,game/runtime/settings_load.c,game/include/pharaoh/runtime/settings_load.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 17; no-coverage with scratch: 0/0 (30 both fault)
+0x004147F0,pharaoh_settings_load,game/runtime/settings_load.c,game/include/pharaoh/runtime/settings_load.h,translated,,equal,60/60,2026-12-08,scratch-unbound 8
 0x004149D0,pharaoh_settings_load_default_names,game/runtime/settings_default_names.c,game/include/pharaoh/runtime/settings_default_names.h,translated,,equal,40/40,2026-12-08,
 0x00414A90,pharaoh_settings_read_ini,game/runtime/settings_ini.c,game/include/pharaoh/runtime/settings_ini.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 9; DIFF with scratch: fault native=Invalid memory fetch at 0x00174E22 addr 0x00174E22 c=None
 0x00414BD0,pharaoh_graphics_screen_resize,game/runtime/graphics_screen_resize.c,game/include/pharaoh/runtime/graphics_screen_resize.h,translated,,equal,60/60,2026-12-08,scratch-unbound 9

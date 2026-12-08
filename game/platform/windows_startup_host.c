@@ -2349,6 +2349,10 @@ PharaohApplicationConfigurationResult pharaoh_windows_startup_host_load(
     host->settings_context.files = &host->files;
     host->settings_context.ini_user_data = &host->file_status;
     host->settings_context.settings = &host->settings;
+    host->menu_indexes=(PharaohSettingsMenuIndexes){&host->menu_index_cells[0],
+        &host->menu_index_cells[1],&host->menu_index_cells[2],
+        &host->menu_index_cells[3],&host->menu_index_cells[4],
+        &host->menu_index_cells[5]};
     host->settings_context.menu_indexes = &host->menu_indexes;
     host->settings_context.campaign.index = &host->campaign_index;
     host->settings_context.campaign.starting_favor_by_difficulty =
