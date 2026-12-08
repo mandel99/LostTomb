@@ -385,6 +385,8 @@ bool pharaoh_construction_cancel(PharaohConstructionCancelState *state,
 void pharaoh_building_repair_queue_remove(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id,
     PharaohBuildingRepairQueueEntry repair_queue[10]);
+/* The native debug string at 0x005DBBA0. */
+extern const char pharaoh_building_repair_queue_full_message[];
 typedef void (*PharaohBuildingRepairDebugOutput)(
     void *user_data, const char *message);
 void pharaoh_building_repair_queue_add(

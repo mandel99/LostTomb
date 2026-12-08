@@ -1885,5 +1885,10 @@
   "0x00563320": {"params": {"release": "0x00561BDC", "type_info_vtable": "=0x00570630u", "context": "=0"}},
   "0x00563335": {"params": {"release": "0x00561BDC", "type_info_vtable": "=0x00570630u", "context": "=0"}},
   "0x00562069": {"params": {"compare": "0x0041CA50"}, "callback_args": ["compare"], "ranges": {"count": [0, 12], "element_size": [1, 16]}},
-  "0x005621BD": {"params": {"compare": "0x0041CA50"}, "callback_args": ["compare"], "ranges": {"element_size": [1, 16]}}
+  "0x005621BD": {"params": {"compare": "0x0041CA50"}, "callback_args": ["compare"], "ranges": {"element_size": [1, 16]}},
+  "0x004E1830": {"params": {"get_time": "0x0056F22C", "state": "0x00E951D0", "user_data": "=0"}},
+  "0x0041CA10": {"params": {"compare": "0x0041CA50"}},
+  "0x00402DA0": {"params": {"clock": "0x0056F22C", "clock_user_data": "=0"}, "fields": {"main_window": "*0x00E39140"}},
+  "0x00402DE0": {"params": {"post_message": "0x0056F174", "post_user_data": "=0"}, "fields": {"main_window": "*0x00E39140"}},
+  "0x0046A280": {"params": {"repair_queue": "0x009783C0", "buildings": "0x007999D8", "output_debug": "0x0056F0F8", "user_data": "=0"}, "aliases": {"pharaoh_building_repair_queue_full_message": "0x005DBBA0"}, "fill": {"0x009783C0": [9, 1, 1, 1, 28], "0x0097849C": [1, 0, 1, 1, 28]}}
 }

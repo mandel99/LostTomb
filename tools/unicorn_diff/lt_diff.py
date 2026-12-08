@@ -988,6 +988,10 @@ def prepare(args):
         scalar = [(i, lv, t, a) for i, (lv, t, a) in enumerate(g.loads) if t != '&' and t[0] != '=']
         saves = ''.join('%s lt_o%d = %s; ' % (t, i, lv) for i, lv, t, a in scalar)
         aliases.extend('(const void *)&%s, (const void *)(uintptr_t)0x%08X' % (lv, a) for i, lv, t, a in scalar)
+        # spec "aliases": {"C expression": "0xNATIVE"} - C data the native
+        # has at a fixed address (a named debug string) compares as that address.
+        aliases.extend('(const void *)(%s), (const void *)(uintptr_t)0x%08X' % (ex, int(na, 16))
+                       for ex, na in SPEC.get('0x%08X' % addr, {}).get('aliases', {}).items())
         stores = ''.join('if (%s != lt_o%d) *(%s volatile *)(uintptr_t)0x%08X = %s; ' % (lv, i, t, a, lv)
                          for i, lv, t, a in scalar)
         if stores:

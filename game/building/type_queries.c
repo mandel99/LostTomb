@@ -650,6 +650,9 @@ void pharaoh_building_repair_queue_remove(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0046A280. */
+const char pharaoh_building_repair_queue_full_message[] =
+    "unable to find a repair queue for this shipyard!\n";
+
 void pharaoh_building_repair_queue_add(
     PharaohBuildingTypeRecord *buildings, int32_t building_id,
     PharaohBuildingRepairQueueEntry repair_queue[10],
@@ -665,8 +668,7 @@ void pharaoh_building_repair_queue_add(
         }
     }
     if (output_debug != 0) {
-        output_debug(user_data,
-            "unable to find a repair queue for this shipyard!\n");
+        output_debug(user_data, pharaoh_building_repair_queue_full_message);
     }
 }
 

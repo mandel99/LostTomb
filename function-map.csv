@@ -43,8 +43,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00402C10,pharaoh_settings_post_fullscreen,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402C40,pharaoh_settings_post_display_mode,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402CC0,pharaoh_settings_option_toggle,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
-0x00402DA0,pharaoh_display_confirmation_open,game/ui/display_confirmation.c,game/include/pharaoh/ui/display_confirmation.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohDisplayConfirmationClock clock
-0x00402DE0,pharaoh_display_confirmation_timeout,game/ui/display_confirmation.c,game/include/pharaoh/ui/display_confirmation.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohDisplayConfirmationPostMessage post_message
+0x00402DA0,pharaoh_display_confirmation_open,game/ui/display_confirmation.c,game/include/pharaoh/ui/display_confirmation.h,translated,,equal,30/30,2026-12-08,
+0x00402DE0,pharaoh_display_confirmation_timeout,game/ui/display_confirmation.c,game/include/pharaoh/ui/display_confirmation.h,translated,,equal,30/30,2026-12-08,
 0x00402E10,pharaoh_display_check_button_ok,game/ui/display_confirmation.c,game/include/pharaoh/ui/display_confirmation.h,translated,,equal,40/40,2026-12-07,
 0x00402E30,pharaoh_settings_difficulty_open,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
 0x00402E50,pharaoh_map_selection_adjust_difficulty,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,equal,40/40,2026-12-08,
@@ -420,7 +420,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041C710,pharaoh_file_list_destroy,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,equal,40/40,2026-12-07,
 0x0041C740,pharaoh_file_list_load,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
 0x0041C8F0,pharaoh_file_list_scan,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
-0x0041CA10,pharaoh_file_list_sort_with_compare,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohFileNameCompare compare
+0x0041CA10,pharaoh_file_list_sort_with_compare,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,equal,20/20 (10 both fault),2026-12-08,
 0x0041CC80,pharaoh_cheat_ancient_astronauts,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,20/20,2026-12-07,
 0x0041CCF0,pharaoh_cheat_side_show,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
 0x0041CFC0,pharaoh_cheat_pharaohs_tomb,game/ui/cheat_actions.c,game/include/pharaoh/ui/cheat_actions.h,translated,,equal,30/30,2026-12-07,
@@ -1200,7 +1200,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046A140,pharaoh_map_desirability_add_terrain,game/map/desirability_rebuild.c,game/include/pharaoh/map/desirability_rebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,23/23 (17 both fault),2026-12-05,
 0x0046A230,pharaoh_building_clear_all,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x0046A260,pharaoh_native_ship_records_reset_0046a260,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
-0x0046A280,pharaoh_building_repair_queue_add,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohBuildingRepairDebugOutput output_debug
+0x0046A280,pharaoh_building_repair_queue_add,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,40/40,2026-12-08,
 0x0046A2E0,pharaoh_building_repair_queue_remove,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x0046A320,pharaoh_city_undo_repair_reset_links,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,31/31 (29 both fault),2026-12-06,
 0x0046A400,pharaoh_building_allocate,game/building/allocation.c,game/include/pharaoh/building/allocation.h,translated,,skipped,,2026-12-07,unbound: PharaohBuildingAllocationContext.const PharaohBuildingAllocationDefinition *de...
@@ -2189,7 +2189,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E1640,pharaoh_city_messages_sort,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,2/2,2026-12-06,
 0x004E1750,pharaoh_city_message_new_id,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,40/40,2026-12-07,
 0x004E1770,pharaoh_city_message_initialize_scenario,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,60/60,2026-12-06,
-0x004E1830,pharaoh_city_message_initialize_problem_areas,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohCityMessageGetTime get_time
+0x004E1830,pharaoh_city_message_initialize_problem_areas,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,30/30,2026-12-08,
 0x004E1850,pharaoh_native_positive_counters_decrement_004e1850,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004E1870,pharaoh_message_list_draw_background,game/ui/message_list_draw.c,game/include/pharaoh/ui/message_list_draw.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004E1A50,pharaoh_message_list_draw_messages,game/ui/message_list_draw.c,game/include/pharaoh/ui/message_list_draw.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohButtonBorderContext.const int32_t *image_base (pointer image_base witho...
