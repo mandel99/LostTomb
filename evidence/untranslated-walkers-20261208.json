@@ -92,6 +92,11 @@
    "address": "0x004B0760",
    "name": "pharaoh_walker_tomb_artisan_action_live",
    "facts": "dies unless its guild (type 0xE7) is in use; roams (max 0x200) and after random%30+30 ticks asks the paint task 0x004BC2E0 then the lamp task 0x004BC3B0; works tombs through thiscall 0x00547E20 phase 13 with receivers 0x006F9320 small, 0x006F5648 medium and grand, 0x006DE9E0 large; death and return decrement guild +0xA6, death clears +0x5C; images 0x00F57164/0x00F5716C/0x00F5717C"
+  },
+  {
+   "address": "0x004AFEB0",
+   "name": "pharaoh_walker_frog_action_live",
+   "facts": "dies unless its house (+0x5C) is in use, has a house size and holds the frog in +0x2E; waits as a ghost, hops on a 50% roll, crosses country onto the house, spawns displaced residents 0x00459020, clears the population, sets house +0x87 = 2 and +0xF0 = max(countdown 0x0078D7A8 / 51 / 16, 1); debug texts through OutputDebugStringA; 9 frames; images 0x00F570FC/0x00F57114"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
