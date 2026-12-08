@@ -172,6 +172,136 @@
    "address": "0x0056B240",
    "name": "pharaoh_crt_compare_case_insensitive_n",
    "facts": "CRT _strnicmp: compares exactly count bytes without stopping at NUL; ASCII A-Z folding without a locale (0x0126648C), otherwise 0x00566682 on registers that keep the previous upper bits"
+  },
+  {
+   "address": "0x0041CA80",
+   "name": "pharaoh_cheat_life_from_death",
+   "facts": "Cheat record callback: 0x004C47A0(god 0, forced 1, effect 1)"
+  },
+  {
+   "address": "0x0041CA90",
+   "name": "pharaoh_cheat_bounty",
+   "facts": "Cheat record callback: 0x004C47A0(god 0, forced 1, effect 2)"
+  },
+  {
+   "address": "0x0041CAA0",
+   "name": "pharaoh_cheat_mummys_curse",
+   "facts": "Cheat record callback: 0x004C47A0(god 0, forced 1, effect 3)"
+  },
+  {
+   "address": "0x0041CAB0",
+   "name": "pharaoh_cheat_underworld",
+   "facts": "Cheat record callback: 0x004C47A0(god 0, forced 1, effect 4)"
+  },
+  {
+   "address": "0x0041CAC0",
+   "name": "pharaoh_cheat_pharaohs_glory",
+   "facts": "Cheat record callback: 0x004C47A0(god 1, forced 1, effect 1)"
+  },
+  {
+   "address": "0x0041CAD0",
+   "name": "pharaoh_cheat_sun_disk",
+   "facts": "Cheat record callback: 0x004C47A0(god 1, forced 1, effect 2)"
+  },
+  {
+   "address": "0x0041CAE0",
+   "name": "pharaoh_cheat_mesektet",
+   "facts": "Cheat record callback: 0x004C47A0(god 1, forced 1, effect 3)"
+  },
+  {
+   "address": "0x0041CAF0",
+   "name": "pharaoh_cheat_bird_of_prey",
+   "facts": "Cheat record callback: 0x004C47A0(god 1, forced 1, effect 4)"
+  },
+  {
+   "address": "0x0041CB00",
+   "name": "pharaoh_cheat_supreme_craftsman",
+   "facts": "Cheat record callback: 0x004C47A0(god 2, forced 1, effect 1)"
+  },
+  {
+   "address": "0x0041CB10",
+   "name": "pharaoh_cheat_noble_djed",
+   "facts": "Cheat record callback: 0x004C47A0(god 2, forced 1, effect 2)"
+  },
+  {
+   "address": "0x0041CB20",
+   "name": "pharaoh_cheat_big_dave",
+   "facts": "Cheat record callback: 0x004C47A0(god 2, forced 1, effect 3)"
+  },
+  {
+   "address": "0x0041CB30",
+   "name": "pharaoh_cheat_grenow",
+   "facts": "Cheat record callback: 0x004C47A0(god 2, forced 1, effect 4)"
+  },
+  {
+   "address": "0x0041CB40",
+   "name": "pharaoh_cheat_spirit_of_typhon",
+   "facts": "Cheat record callback: 0x004C47A0(god 3, forced 1, effect 1)"
+  },
+  {
+   "address": "0x0041CB50",
+   "name": "pharaoh_cheat_typhonian_relief",
+   "facts": "Cheat record callback: 0x004C47A0(god 3, forced 1, effect 2)"
+  },
+  {
+   "address": "0x0041CB60",
+   "name": "pharaoh_cheat_fury_of_seth",
+   "facts": "Cheat record callback: 0x004C47A0(god 3, forced 1, effect 3)"
+  },
+  {
+   "address": "0x0041CB70",
+   "name": "pharaoh_cheat_seth_strikes",
+   "facts": "Cheat record callback: 0x004C47A0(god 3, forced 1, effect 4)"
+  },
+  {
+   "address": "0x0041CB80",
+   "name": "pharaoh_cheat_cat_nip",
+   "facts": "Cheat record callback: 0x004C47A0(god 4, forced 1, effect 1)"
+  },
+  {
+   "address": "0x0041CB90",
+   "name": "pharaoh_cheat_meow",
+   "facts": "Cheat record callback: 0x004C47A0(god 4, forced 1, effect 2)"
+  },
+  {
+   "address": "0x0041CBA0",
+   "name": "pharaoh_cheat_cat_fight",
+   "facts": "Cheat record callback: 0x004C47A0(god 4, forced 1, effect 3)"
+  },
+  {
+   "address": "0x0041CBB0",
+   "name": "pharaoh_cheat_kitty_litter",
+   "facts": "Cheat record callback: 0x004C47A0(god 4, forced 1, effect 4)"
+  },
+  {
+   "address": "0x0041CBC0",
+   "name": "pharaoh_cheat_crop_busters",
+   "facts": "Sets 0x00E950DC, posts message 0x1E3, tail-jumps to the locust event 0x004E6EB0"
+  },
+  {
+   "address": "0x0041CBF0",
+   "name": "pharaoh_cheat_amphibious_assault",
+   "facts": "Sets 0x00E950DC, posts message 0x1E4, frog plague 0x004E70B0(6)"
+  },
+  {
+   "address": "0x0041CC20",
+   "name": "pharaoh_cheat_hail_to_the_chief",
+   "facts": "Sets 0x00E950DC, posts message 0x1E5, tail-jumps to the hailstorm 0x004E6ED0"
+  },
+  {
+   "address": "0x0041CC50",
+   "name": "pharaoh_cheat_crimson_tide",
+   "facts": "Sets 0x00E950DC, posts message 0x1E6, health sweep 0x004E7200(5)"
+  },
+  {
+   "address": "0x0041CCA0",
+   "name": "pharaoh_cheat_jail_break",
+   "facts": "Criminal spawn 0x00469C60(3)"
+  },
+  {
+   "address": "0x0041CCB0",
+   "name": "pharaoh_cheat_mummys_revenge",
+   "facts": "When 0x00605A3C is not 1: 0x00E950DC = 1, message 0x1F0, effect 0x004E7AC0(10); always sets byte 0x00EA137C"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
