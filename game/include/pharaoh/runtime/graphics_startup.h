@@ -84,8 +84,8 @@ typedef struct PharaohGraphicsStartupState {
     int32_t surface_pixel_format_selection;
     uint8_t mode_status_byte;
     void *main_window;
-    int32_t render_width;
-    int32_t render_height;
+    int32_t render_width; /* 0x00E38DB0 */
+    int32_t render_height; /* 0x00E38DAC */
     int32_t ui_origin_x;
     int32_t ui_origin_y;
     int32_t rgb565_pitch_bytes;

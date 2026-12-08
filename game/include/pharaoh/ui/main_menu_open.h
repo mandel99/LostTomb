@@ -5,12 +5,12 @@
 #include "pharaoh/scenario/campaign_start.h"
 
 typedef struct PharaohMainMenuWindowState {
-    uint8_t campaign_period_open;
-    uint8_t menu_active;
-    uint8_t save_directory_has_files;
-    uint8_t selected_save_available;
-    uint8_t active_window;
-    uint8_t redraw_requested;
+    uint8_t campaign_period_open;     /* 0x00D3B189 */
+    uint8_t menu_active;              /* 0x00D3B188 */
+    uint8_t save_directory_has_files; /* 0x00D3B18A */
+    uint8_t selected_save_available;  /* 0x00D3B18B */
+    uint8_t active_window;            /* 0x00E38DDA */
+    uint8_t redraw_requested;         /* 0x00E38DCA */
 } PharaohMainMenuWindowState;
 
 typedef struct PharaohMainMenuOpenOperations {
@@ -32,34 +32,34 @@ typedef struct PharaohMainMenuOpenContext {
 
 typedef struct PharaohMainMenuActionState {
     PharaohMainMenuWindowState *window_state;
-    uint8_t *current_window_id;
-    uint8_t *redraw_requested;
-    uint32_t *selection_flag_605a3c;
-    uint8_t *selection_flag_6de515;
-    uint32_t *main_menu_field_7027ac;
-    uint32_t *main_menu_field_7027b0;
-    uint32_t *campaign_mode_6fdc98;
-    uint32_t *campaign_mode_e38ebc;
-    uint32_t *map_mode_704dac;
-    uint32_t *map_changed_704db0;
-    uint32_t *load_dialog_return_window;
+    uint8_t *current_window_id;            /* 0x00E38DDA */
+    uint8_t *redraw_requested;             /* 0x00E38DCA */
+    uint32_t *selection_flag_605a3c;       /* 0x00605A3C */
+    uint8_t *selection_flag_6de515;        /* 0x006DE515 */
+    uint32_t *main_menu_field_7027ac;      /* 0x007027AC */
+    uint32_t *main_menu_field_7027b0;      /* 0x007027B0 */
+    uint32_t *campaign_mode_6fdc98;        /* 0x006FDC98 */
+    uint32_t *campaign_mode_e38ebc;        /* 0x00E38EBC */
+    uint32_t *map_mode_704dac;             /* 0x00704DAC */
+    uint32_t *map_changed_704db0;          /* 0x00704DB0 */
+    uint32_t *load_dialog_return_window;   /* 0x00D3B1BC */
 } PharaohMainMenuActionState;
 
 typedef struct PharaohMainMenuActionOperations {
     void *user_data;
-    void (*stop_sound)(void *user_data);
-    void (*load_selected_save)(void *user_data, const char *path);
-    int32_t (*has_campaign_history)(void *user_data);
-    int32_t (*confirm_campaign_restart)(void *user_data);
-    void (*open_map_selection)(void *user_data);
-    void (*open_saved_game_dialog)(void *user_data);
-    void (*open_player_selection)(void *user_data);
+    void (*stop_sound)(void *user_data); /* 0x0055F561, receiver 0x00E92BF8 */
+    void (*load_selected_save)(void *user_data, const char *path); /* 0x004D5100 */
+    int32_t (*has_campaign_history)(void *user_data); /* 0x0041BA80, receiver 0x006FDD08 */
+    int32_t (*confirm_campaign_restart)(void *user_data); /* 0x00538CD0 */
+    void (*open_map_selection)(void *user_data); /* 0x0041F870 */
+    void (*open_saved_game_dialog)(void *user_data); /* 0x00402450 */
+    void (*open_player_selection)(void *user_data); /* 0x00516BB0 */
 } PharaohMainMenuActionOperations;
 
 typedef struct PharaohMainMenuActionContext {
     PharaohMainMenuActionState *state;
     const PharaohMainMenuActionOperations *operations;
-    const char *selected_save_path;
+    const char *selected_save_path; /* 0x00700998 */
 } PharaohMainMenuActionContext;
 
 /* Native entry 0x004CB6A0. Updates menu availability and opens screen 0x30. */
