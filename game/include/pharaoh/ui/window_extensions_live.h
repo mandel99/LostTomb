@@ -7,13 +7,16 @@
 #include "pharaoh/rendering/primitives.h"
 #include "pharaoh/runtime/text_input_state.h"
 typedef struct PharaohSidebarTooltipsLive {
-    const int32_t *rows,*x,*y; /* EADD84,EADD90,EADD8C */
-    const int32_t *available; /* EADCE8,15 DWORDs */
-    const uint8_t *enabled; /* 6FDC60 */
-    PharaohImageButtonRecord *const *buttons; /* 5F78F0 */
+    const int32_t *rows; /* 0x00EADD84 */
+    const int32_t *x; /* 0x00EADD90 */
+    const int32_t *y; /* 0x00EADD8C */
+    const int32_t *available; /* 0x00EADCE8,15 DWORDs */
+    const uint8_t *enabled; /* 0x006FDC60 */
+    PharaohImageButtonRecord *const *buttons; /* 0x005F78F0 */
     /* Native trailing trigger immediately after each single-record list. */
     const int16_t *(*trailing_trigger)(const PharaohImageButtonRecord *);
-    uint8_t *active,*hover; /* E38DC9,E38DC8 */
+    uint8_t *active; /* 0x00E38DC9 */
+    uint8_t *hover; /* 0x00E38DC8 */
     const int32_t *cursor_x,*cursor_y;
     PharaohButtonHitState *hit;
     PharaohImageButtonInputState *input;

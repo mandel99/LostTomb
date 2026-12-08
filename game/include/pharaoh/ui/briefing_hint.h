@@ -4,12 +4,13 @@
 #include "pharaoh/scenario/scenario_init_custom.h"
 
 typedef struct PharaohBriefingHintContext {
-    const int32_t *scenario_mode, *current_player;
-    const int8_t *mission_id;
-    const uint8_t *tutorial_flags; /*native7027B8, at least14 bytes*/
-    const int32_t *active_buildings; /*native70573C,237 signed DWORD counts*/
-    const PharaohScenarioPlayerRuntime *players;
-    const int32_t *monument_goal;
+    const int32_t *scenario_mode; /* 0x00E38EBC */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    const int8_t *mission_id; /* 0x00E38EA8 */
+    const uint8_t *tutorial_flags; /* 0x007027B8, at least 14 bytes */
+    const int32_t *active_buildings; /* 0x0070573C, 237 signed DWORD counts */
+    const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const int32_t *monument_goal; /* 0x00784C2C */
     PharaohTextSelection *selection;
 } PharaohBriefingHintContext;
 
