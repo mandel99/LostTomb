@@ -128,36 +128,46 @@ typedef struct PharaohBuildingInfoLiveContext {
 typedef void (*PharaohBuildingInfoLiveProgress)(void *,int32_t);
 typedef struct PharaohBuildingInfoLiveInitOperations {
     void *user_data;
-    void (*reset_warning)(void *); /* 4E2AB0 */
-    void (*rebuild_resources)(void *); /* 5596D0 */
-    int32_t (*pyramid_from_complex)(void *,int32_t); /* 4F5D90 */
-    int32_t (*building_main)(void *,int32_t); /* 475B50 */
-    int32_t (*percentage)(void *,int32_t,int32_t); /* 4CDE60 */
-    int32_t (*any_legion_with_soldiers)(void *);
-    void (*house_worst_desirability)(void *);
-    void (*house_evolve_text)(void *,int32_t); /* 454190 */
-    int32_t (*road)(void *,int32_t,int32_t,int32_t);
-    int32_t (*granary_road)(void *,int32_t,int32_t);
-    int32_t (*nearby_road)(void *,int32_t,int32_t);
-    int32_t (*temple_road)(void *,int32_t,int32_t,int32_t);
-    void (*walker_message)(void *,int32_t); /* 53C100 */
-    void (*advisor_buttons)(void *,uint32_t[15]); /* 515130 */
+    void (*reset_warning)(void *); /* 0x004E2AB0 */
+    void (*rebuild_resources)(void *); /* 0x005596D0 */
+    int32_t (*pyramid_from_complex)(void *,int32_t); /* 0x004F5D90 */
+    int32_t (*building_main)(void *,int32_t); /* 0x00475B50 */
+    int32_t (*percentage)(void *,int32_t,int32_t); /* 0x004CDE60 */
+    int32_t (*any_legion_with_soldiers)(void *); /* 0x004B7590 */
+    void (*house_worst_desirability)(void *); /* 0x0050F0F0 */
+    void (*house_evolve_text)(void *,int32_t); /* 0x00454190 */
+    int32_t (*road)(void *,int32_t,int32_t,int32_t); /* 0x00480180 */
+    int32_t (*granary_road)(void *,int32_t,int32_t); /* 0x004806A0 */
+    int32_t (*nearby_road)(void *,int32_t,int32_t); /* 0x004802C0 */
+    int32_t (*temple_road)(void *,int32_t,int32_t,int32_t); /* 0x00480460 */
+    void (*walker_message)(void *,int32_t); /* 0x0053C100 */
+    void (*advisor_buttons)(void *,uint32_t[15]); /* 0x00515130 */
     /* pyramid,sun,library,AbuSimbel,Caesareum,lighthouse,mausoleum,4 tombs */
-    PharaohBuildingInfoLiveProgress progress[11];
+    PharaohBuildingInfoLiveProgress progress[11]; /* 0x004F1310, 0x00542AD0, 0x0040D940, 0x00401540, 0x00417050, 0x004E6710, 0x004DF040, 0x00545740, 0x00558BE0, 0x00555E80, 0x0054F470 */
 } PharaohBuildingInfoLiveInitOperations;
 
 typedef struct PharaohBuildingInfoLiveInitContext {
     PharaohBuildingInfoLiveContext *ui;
-    const PharaohBuildingModelRecord *models; /* Actual705EA4, stride40 */
-    const int32_t *editor_active,*pending_warning_count;
-    const int32_t *cursor_tile_x,*cursor_tile_y,*grid_start;
-    const int16_t *building_ids,*walker_ids;
-    const uint8_t *rubble_types,*canals,*bitfields;
-    const uint16_t *sprites;
-    const uint32_t *terrain;
-    const int32_t *entry_flag,*exit_flag,*neighbours;
-    const int32_t *sentry_request;
-    const int32_t *display_height,*mouse_y,*panel_position_mode;
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4, actual stride40 */
+    const int32_t *editor_active; /* 0x00605A3C */
+    const int32_t *pending_warning_count; /* 0x00E950D8 */
+    const int32_t *cursor_tile_x; /* 0x00BCA2C8 */
+    const int32_t *cursor_tile_y; /* 0x00BCA2CC */
+    const int32_t *grid_start; /* 0x00BCA2D8 */
+    const int16_t *building_ids; /* 0x00B4E6FC */
+    const int16_t *walker_ids; /* 0x00B350DC */
+    const uint8_t *rubble_types; /* 0x00A9010C */
+    const uint8_t *canals; /* 0x00AE8E7C */
+    const uint8_t *bitfields; /* 0x00B285CC */
+    const uint8_t *sprites; /* 0x00ADC36C, native BYTE grid */
+    const uint32_t *terrain; /* 0x00AF598C */
+    const int32_t *entry_flag; /* 0x00BC96C4 */
+    const int32_t *exit_flag; /* 0x00BC96C0 */
+    const int32_t *neighbours; /* 0x005F76C4 */
+    const int32_t *sentry_request; /* 0x00BCB9AC */
+    const int32_t *display_height; /* 0x00E38DAC */
+    const int32_t *mouse_y; /* 0x00E38E30 */
+    const int32_t *panel_position_mode; /* 0x00F53F78 */
     const PharaohBuildingInfoLiveInitOperations *operations;
 } PharaohBuildingInfoLiveInitContext;
 

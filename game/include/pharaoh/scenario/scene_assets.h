@@ -6,12 +6,12 @@
 #include "pharaoh/walker/model_types.h"
 
 typedef struct PharaohSceneMonumentAssets {
-    const PharaohSpriteLibraryLoadContext *libraries;
+    const PharaohSpriteLibraryLoadContext *libraries; /* 0x00F55BB0 */
     const int16_t *goal_definition_ids;
-    uint8_t *animation_set;
-    const int8_t *mission_id;
+    uint8_t *animation_set; /* 0x00784CBC */
+    const int8_t *mission_id; /* 0x00E38EA8 */
     const char *scenario_name;
-    int32_t *pyramid_style;
+    int32_t *pyramid_style; /* 0x005E4EF4 */
     int32_t *extra_script_monument;
     int32_t *mausoleum_size;
 } PharaohSceneMonumentAssets;
