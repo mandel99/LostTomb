@@ -32,7 +32,7 @@ void pharaoh_message_window_draw_live(const PharaohMessageWindowLive *c){
         int32_t request=*c->argument;const PharaohMessageRequestLive *r=request>=0&&request<*c->request_count?&c->requests[request]:0;
         const PharaohMessageEventLive *e=&c->events[*c->event_index];int32_t resource=e->resource,amount=e->amount,duration=e->duration;
         if(!raw_special(resource)&&resource!=28&&resource!=10&&resource!=36)amount*=100;
-        d->number(d->user_data,amount,'@',c->suffix,*c->x+8,*c->y+384,*c->heading_font,0,0,0);
+        c->number(u,amount,'@',c->suffix,*c->x+8,*c->y+384,*c->heading_font,0);
         d->sprite(d->user_data,*c->resource_base+(resource==36?21:resource),*c->x+70,*c->y+379);
         int plural=raw_special(resource)||((resource==28||resource==10)&&amount>1);
         c->selection(u,23,resource+(plural?54:0),*c->x+100,*c->y+384,*c->heading_font,0);

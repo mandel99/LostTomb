@@ -6,15 +6,15 @@ typedef struct PharaohMessageEventLive { int16_t body,subtitle,extra; uint8_t re
 typedef struct PharaohMessageRequestLive { uint8_t reserved00[48]; int16_t status; uint8_t reserved32[74]; } PharaohMessageRequestLive;
 typedef struct PharaohMessageWindowLive {
     const PharaohWindowDrawOperations *draw;
-    const PharaohMessageDefinitionLive *definitions; /* E209B8 */
-    const uint8_t *const volatile *blob; /* E36C74 */
-    const PharaohMessageEventLive *events; /* E95238 */
-    const PharaohMessageRequestLive *requests; /* 785D74; native request ID must be valid */
-    const volatile int32_t *request_count; /* 785D70 */
-    const volatile int32_t *id,*event_index,*origin_x,*origin_y,*normal_font,*heading_font,*highlight_font,*image_base,*resource_base;
-    const volatile uint8_t *event_mode,*redraw,*state;
-    volatile int32_t *x,*y,*heading,*highlight,*background_mode,*city_id,*year,*argument,*text_width,*text_height,*scroll_y,*scroll_offset,*lines,*lines_minus_one,*line_width;
-    const char *suffix; /* 57C048 */
+    const PharaohMessageDefinitionLive *definitions; /* 0x00E209B8 */
+    const uint8_t *const volatile *blob; /* 0x00E36C74 */
+    const PharaohMessageEventLive *events; /* 0x00E95238 */
+    const PharaohMessageRequestLive *requests; /* 0x00785D74; native request ID must be valid */
+    const volatile int32_t *request_count; /* 0x00785D70 */
+    const volatile int32_t *id,*event_index,*origin_x,*origin_y,*normal_font,*heading_font,*highlight_font,*image_base,*resource_base; /* 0x00D3B124 0x00E951E4 0x00E38DA8 0x00E38DA4 0x00F56F8C 0x00F56F9C 0x00F56FA4 0x00F55C34 0x00F571FC */
+    const volatile uint8_t *event_mode,*redraw,*state; /* 0x00D3B184 0x00E38DCA 0x00E38DDA */
+    volatile int32_t *x,*y,*heading,*highlight,*background_mode,*city_id,*year,*argument,*text_width,*text_height,*scroll_y,*scroll_offset,*lines,*lines_minus_one,*line_width; /* 0x00D3B160 0x00D3B15C 0x00D3B168 0x00D3B164 0x00D3B140 0x00D3B174 0x00D3B178 0x00D3B170 0x00E20778 0x00E20774 0x00D3B144 0x00D3B150 0x00D3B148 0x00D3B13C 0x00D3B14C */
+    const char *suffix; /* 0x0057C048 */
     void *user;
     void (*format)(void *,int32_t,char *,int32_t); /* 448330 */
     void (*city)(void *); /* 4DDDC0 */
@@ -27,6 +27,7 @@ typedef struct PharaohMessageWindowLive {
     void (*selection)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t); /* 4CCBB0 */
     void (*draw_year)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t); /* 4CCCB0 */
     void (*amount)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t); /* 4CCC30 */
+    void (*number)(void *,int32_t,char,const char *,int32_t,int32_t,int32_t,uint16_t); /* 4CCE00 */
     const char *(*player_name)(void *); /* 447840 */
     void (*rich)(void *,const uint8_t *,int32_t,int32_t,int32_t,int32_t,int32_t); /* 4C8070 */
     void (*finish)(void *); /* 4C7340 */
