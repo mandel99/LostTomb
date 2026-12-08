@@ -114,7 +114,7 @@ int32_t pharaoh_empire_trade_tooltip_resource(
 
 static int32_t trade_price_tooltip_resource(
     const PharaohEmpireTradeTooltipView *view, int32_t object,
-    const PharaohTradePriceButton *rows, int32_t bought)
+    const PharaohGenericButton *rows, int32_t bought)
 {
     int32_t resource;
     int32_t row = 0;
@@ -126,7 +126,8 @@ static int32_t trade_price_tooltip_resource(
                 view->objects, object, (uint32_t)resource);
         if (trades == 0u) continue;
         if (pharaoh_mouse_inside_rect(view->mouse_x, view->mouse_y,
-            rows[row].x + 223, rows[row].y + view->screen_height - 114,
+            rows[row].bounds.left + 223,
+            rows[row].bounds.top + view->screen_height - 114,
             26, 26)) return resource;
         ++row;
     }
@@ -136,8 +137,8 @@ static int32_t trade_price_tooltip_resource(
 /* Complete mapped-callee C translation of Pharaoh.exe 0x004C95D0. */
 int32_t pharaoh_editor_trade_prices_tooltip_resource(
     const PharaohEmpireTradeTooltipView *view,
-    const PharaohTradePriceButton our_city_sold_rows[8],
-    const PharaohTradePriceButton trade_rows[16], uint8_t *bought)
+    const PharaohGenericButton our_city_sold_rows[8],
+    const PharaohGenericButton trade_rows[16], uint8_t *bought)
 {
     const int32_t object = view->selected_object;
     const uint8_t type = view->objects[object].city_type;

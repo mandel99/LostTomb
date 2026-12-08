@@ -17,7 +17,7 @@ typedef struct PharaohActiveTooltipLive {
     const PharaohLuxuryGoodsTooltipContext *luxury;
     const PharaohWalkerGoodsTooltipContext *walker;
     const PharaohEmpireTradeTooltipView *trade;
-    const PharaohTradePriceButton *sold_rows,*trade_rows;
+    const PharaohGenericButton *sold_rows,*trade_rows; /* 0x005C3EC0, 0x005C4048 */
     const PharaohBriefingTradeGoods *briefing;
     const PharaohEmpireHitObject *hit_objects;
     const PharaohTooltipResourcePairLive *resource_text; /* 5D2A3C */

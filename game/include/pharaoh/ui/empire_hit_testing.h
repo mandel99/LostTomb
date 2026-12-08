@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/ui/generic_button_input.h"
 
 typedef struct PharaohEmpireHitObject {
     uint8_t type;
@@ -47,25 +48,22 @@ typedef struct PharaohEmpireHitTestView {
     volatile uint8_t *redraw_requested;
 } PharaohEmpireHitTestView;
 
-typedef struct PharaohTradePriceButton {
-    int16_t x;
-    int16_t y;
-} PharaohTradePriceButton;
-
 typedef struct PharaohEmpireTradeTooltipView {
-    const PharaohEmpireObjectRecord *objects;
-    const PharaohEmpireCityRecord *cities;
+    /* Empire map: objects 0x0077F748, selected object 0x00784F14.
+       The editor price tooltip uses the editor selection 0x0077591C. */
+    const PharaohEmpireObjectRecord *objects; /* 0x0077F748 */
+    const PharaohEmpireCityRecord *cities; /* 0x0077DE00 */
     const PharaohEmpireTradeAmounts *route_limits;
-    int32_t selected_object;
-    int32_t selected_city;
-    int32_t screen_width;
-    int32_t screen_height;
-    int32_t mouse_x;
-    int32_t mouse_y;
+    int32_t selected_object; /* 0x00784F14 */
+    int32_t selected_city; /* 0x00784F18 */
+    int32_t screen_width; /* 0x00E38DB0 */
+    int32_t screen_height; /* 0x00E38DAC */
+    int32_t mouse_x; /* 0x00E38E34 */
+    int32_t mouse_y; /* 0x00E38E30 */
     int16_t ra_bonus;
     int16_t ra_penalty;
     int16_t ra_minor_penalty;
-    int32_t *text_width;
+    int32_t *text_width; /* 0x00E20778 */
 } PharaohEmpireTradeTooltipView;
 
 int32_t pharaoh_empire_pick_object_on_right_press(
@@ -76,8 +74,8 @@ int32_t pharaoh_empire_trade_tooltip_resource(
     const PharaohEmpireTradeTooltipView *view, uint8_t *bought);
 int32_t pharaoh_editor_trade_prices_tooltip_resource(
     const PharaohEmpireTradeTooltipView *view,
-    const PharaohTradePriceButton our_city_sold_rows[8],
-    const PharaohTradePriceButton trade_rows[16], uint8_t *bought);
+    const PharaohGenericButton our_city_sold_rows[8], /* 0x005C3EC0 */
+    const PharaohGenericButton trade_rows[16], uint8_t *bought); /* 0x005C4048 */
 
 /* Complete typed C translations of Pharaoh.exe entries. */
 uint8_t pharaoh_empire_object_resource_sold_and_bought(
