@@ -131,10 +131,14 @@ void pharaoh_empire_file_open(const PharaohEmpireFileContext *c,
     const PharaohEmpireFileOperations *o, int32_t second)
 {
     const char *file = second == 0 ? *c->first_file_name : *c->file_name;
-    int32_t size;
+    void *const stream = o->open(o->user_data, file, c->read_mode);
+    int32_t size = 0;
 
-    if (o->file_size(o->user_data, file, &size) != 0 && size != 0x185790 && size != 0x1d2860
-            && size < 0x185790) {
+    if (stream != NULL) {
+        size = o->file_length(o->user_data, o->file_number(o->user_data, stream));
+        o->close(o->user_data, stream);
+    }
+    if (stream != NULL && size != 0x185790 && size != 0x1d2860 && size < 0x185790) {
         const int32_t whole = (size - 0x500) / 0x4c90;
         const int32_t rest = (size - 0x500) % 0x4c90;
         int32_t blocks = 0x28 - whole;

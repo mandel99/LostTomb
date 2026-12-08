@@ -14,9 +14,10 @@ typedef struct PharaohEmpireFileOperations {
     void (*bind_cities)(void *, uint8_t *route);                            /* 0x00407F90 */
     void (*refresh_object_images)(void *);                                  /* 0x00442660 */
     void (*refresh_city_dimensions)(void *);                                /* 0x004426C0 */
-    /* 0x00561A0A fopen(name, mode string at 0x005D2EC0), length 0x0056B22E/0x0056B1B6, close
-       0x00561994; returns 0 when the file does not open. */
-    int32_t (*file_size)(void *, const char *file, int32_t *size);
+    void *(*open)(void *, const char *file, const char *mode);              /* 0x00561A0A */
+    int32_t (*file_number)(void *, void *stream);                           /* 0x0056B22E */
+    int32_t (*file_length)(void *, int32_t handle);                         /* 0x0056B1B6 */
+    int32_t (*close)(void *, void *stream);                                 /* 0x00561994 */
     void (*append)(void *, const char *file, const void *buffer, int32_t size); /* 0x004CE980 */
 } PharaohEmpireFileOperations;
 
@@ -27,6 +28,7 @@ typedef struct PharaohEmpireFileContext {
     const int32_t *current_slot;       /* 0x00784F10 */
     uint8_t *objects;                  /* 0x0077F748, 200 x 0x62 (0x4C stored) */
     uint8_t *routes;                   /* 0x00776FB0, 50 x 0x144 (0x4C90 stored) */
+    const char *read_mode;             /* 0x005D2EC0 */
 } PharaohEmpireFileContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. Route records keep
