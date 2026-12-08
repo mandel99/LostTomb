@@ -16,12 +16,12 @@ typedef struct PharaohMonumentResourceDemand {
 typedef struct PharaohExportKeepContext {
     PharaohSavedGameInitializeContext *initialize;
     PharaohMonumentResourceDemand *monuments;
-    PharaohScenarioEvent *events;
-    const int32_t *event_count, *highest_building;
-    const uint32_t *produced, *consumed; /*36 DWORDs, indexed by resource*/
-    const uint32_t *categories; /*six native categories*/
-    const uint32_t (*population_limits)[6]; /*four population bands*/
-    int32_t *export_keep; /*36 DWORDs*/
+    PharaohScenarioEvent *events; /* 0x00785D74 */
+    const int32_t *event_count, *highest_building; /* 0x00785D70, 0x0078D790 */
+    const uint32_t *produced, *consumed; /* 0x00784DE8, 0x00784E78; 36 DWORDs by resource */
+    const uint32_t *categories; /* 0x005D2E8C, six native categories */
+    const uint32_t (*population_limits)[6]; /* 0x007758A0, four population bands */
+    int32_t *export_keep; /* 0x00775810, 36 DWORDs */
 } PharaohExportKeepContext;
 
 int32_t pharaoh_monument_resources_needed(PharaohMonumentResourceDemand *c,
