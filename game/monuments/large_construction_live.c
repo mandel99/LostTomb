@@ -35,8 +35,9 @@ static void construct_parts(PharaohLargeConstructionContext *c,uint8_t *r,int32_
     pharaoh_map_building_undo_capture(c->undo,id);
     write32(r+8,0);
     int32_t prev=id;
-    /* Native allocates count children, but updates only count consecutive IDs including the primary. */
-    for(uint32_t i=1;i<=l->count;++i){
+    /* The primary plus count-1 children make count parts; the native then
+       updates count consecutive IDs starting at the primary. */
+    for(uint32_t i=1;i<l->count;++i){
         const uint8_t *g=r+l->geometry+52*i;
         int32_t child=pharaoh_building_allocate(c->allocation,*c->player,l->kind,
             (int32_t)((uint32_t)x+read32(g)),(int32_t)((uint32_t)y+read32(g+4)),0,(int32_t)((uint32_t)prev+1));
