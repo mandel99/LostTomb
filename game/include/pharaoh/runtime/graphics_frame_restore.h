@@ -36,10 +36,10 @@ typedef struct PharaohGraphicsFramePresentOperations {
 typedef struct PharaohGraphicsFramePresentContext {
     void *front_surface;
     void *back_surface;
-    const PharaohGraphicsWindowRect *screen_bounds;
-    int32_t screen_width;
-    int32_t screen_height;
-    int32_t use_fast_blit;
+    const PharaohGraphicsWindowRect *screen_bounds; /* 0x00E39130 */
+    int32_t screen_width; /* 0x00E38DB0 */
+    int32_t screen_height; /* 0x00E38DAC */
+    int32_t use_fast_blit; /* 0x00E38E5C */
     const PharaohGraphicsFramePresentOperations *operations;
 } PharaohGraphicsFramePresentContext;
 

@@ -1,4 +1,6 @@
 {
+  "0x004CFFE0": {"fields": {"front_surface": "*0x00E39178", "back_surface": "*0x00E39174", "restore_surface": "0x004F6790"}, "scratch": ["status_state", "status_operations"], "callees": ["0x004CE6E0"], "direct": ["0x004CE6E0"], "direct_args": {"0x004CE6E0": {"native": [0, 1, 2], "c": [0, 1, 2]}}, "str_args": {"0x004CE6E0": {"native": [0], "c": [0]}}, "memory": {"0x00E39178": [0, 19267840, 19267840], "0x00E39174": [0, 19267968, 19267968], "0x01260100": "0x01260200", "0x01260180": "0x01260200", "0x0126026C": "0x004F6790"}},
+  "0x004D03F0": {"real": ["0x004CBEA0"], "fields": {"front_surface": "*0x00E39178", "back_surface": "*0x00E39174", "blit": "0x00488840", "blit_fast": "0x005395E0"}, "memory": {"0x00E39178": [0, 19267840, 19267840], "0x00E39174": [0, 19267968, 19267968], "0x01260100": "0x01260200", "0x01260214": "0x00488840", "0x0126021C": "0x005395E0", "0x00E38E5C": [0, 1]}},
   "0x0056536D": {"direct_args": {"0x00565307": [3, 0]}, "scratch": ["flush"]},
   "0x0056533C": {"direct_args": {"0x00565307": [3, 0]}, "scratch": ["flush"]},
   "0x004484B0": {"fields": {"mouse_x": "=0", "mouse_y": "=0", "mouse_left_down": "=0", "redraw_requested": "=NULL"}, "scratch": ["user_data"]},
