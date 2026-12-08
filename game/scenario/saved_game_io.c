@@ -31,10 +31,15 @@ static void message(void *data,int32_t group,int32_t id)
     PharaohSavedGameIo *io=data;
     io->external.set_message(io->external.user_data,group,id);
 }
-static void error(void *data,uint32_t x,uint32_t y,int32_t argument)
+static void secondary_message(void *data,int32_t group,int32_t id)
 {
     PharaohSavedGameIo *io=data;
-    io->external.show_error(io->external.user_data,x,y,argument);
+    io->external.set_secondary_message(io->external.user_data,group,id);
+}
+static void error(void *data,const char *title,const char *body,int32_t argument)
+{
+    PharaohSavedGameIo *io=data;
+    io->external.show_error(io->external.user_data,title,body,argument);
 }
 void pharaoh_saved_game_io_bind(PharaohSavedGameIo *io,
     PharaohSavedGameReadContext *read,void *const destinations[181],
@@ -52,6 +57,7 @@ void pharaoh_saved_game_io_bind(PharaohSavedGameIo *io,
     io->chunks.allocate=allocate;
     io->chunks.free=release;
     io->chunks.set_message=message;
+    io->chunks.set_secondary_message=secondary_message;
     io->chunks.show_error=error;
     io->chunks.user_data=io;
     io->compressed=*compressed;

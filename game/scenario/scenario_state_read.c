@@ -71,9 +71,11 @@ void pharaoh_scenario_state_read(PharaohScenarioStateReadContext *context,
     if (context->validate_header(context->user_data, context->header,
             context->descriptor_count) != 0) {
         context->chunk_io->set_message(context->chunk_io->user_data, 5, 0x18);
-        context->chunk_io->set_message(context->chunk_io->user_data, 5, 0x19);
+        context->chunk_io->set_secondary_message(
+            context->chunk_io->user_data, 5, 0x19);
         context->chunk_io->show_error(context->chunk_io->user_data,
-            context->chunk_io->error_x, context->chunk_io->error_y, 0);
+            *context->chunk_io->message_title,
+            *context->chunk_io->message_body, 0);
         return;
     }
 

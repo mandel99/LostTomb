@@ -152,9 +152,9 @@ uint8_t pharaoh_chunk_read_migrate(const PharaohChunkIoContext *context,
 version_check:
     if (context->file_version < 0x73) {
         context->set_message(context->user_data, 5, 0x18);
-        context->set_message(context->user_data, 5, 0x19);
-        context->show_error(context->user_data, context->error_x,
-            context->error_y, 0);
+        context->set_secondary_message(context->user_data, 5, 0x19);
+        context->show_error(context->user_data, *context->message_title,
+            *context->message_body, 0);
         return 0;
     }
     return 1;

@@ -2081,7 +2081,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D0630,pharaoh_int32_clamp,game/core/integer_clamp.c,game/include/pharaoh/core/integer_clamp.h,translated,,equal,60/60,2026-12-06,
 0x004D0650,pharaoh_frame_pixel_effect_live,game/runtime/frame_pixel_effect_live.c,game/include/pharaoh/runtime/frame_pixel_effect_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,PharaohFramePixelEffect is not bound to the native effect globals (0x00D3B1C4..0x00D3B384); random sizes drive the native pixel loop past the instruction limit
 0x004D0A40,pharaoh_saved_histories_transfer,game/scenario/saved_history.c,game/include/pharaoh/scenario/saved_history.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
-0x004D0E10,pharaoh_chunk_read_migrate,game/runtime/chunk_io.c,game/include/pharaoh/runtime/chunk_io.h,translated,,skipped,0/8 (22 both fault),2026-12-07,scratch-unbound 13; DIFF with scratch: fault native=Invalid memory read at 0x00566120 addr 0x00000114 c=None
+0x004D0E10,pharaoh_chunk_read_migrate,game/runtime/chunk_io.c,game/include/pharaoh/runtime/chunk_io.h,translated,,equal,170/170 (30 both fault),2026-12-08,
 0x004D1340,pharaoh_saved_game_schema_start,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,equal,20/20,2026-12-07,
 0x004D1350,pharaoh_saved_game_schema_finish,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,equal,20/20,2026-12-07,
 0x004D17E0,pharaoh_game_file_upgrade_empire_object_states,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,

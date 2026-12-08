@@ -475,10 +475,15 @@ static void select_message(void *data,int32_t group,int32_t id)
     PharaohWindowsMissionRuntime *r=data;
     pharaoh_text_select(&r->host->text_selection,group,id);
 }
-static void read_error(void *data,uint32_t x,uint32_t y,int32_t argument)
+static void select_secondary_message(void *data,int32_t group,int32_t id)
 {
     PharaohWindowsMissionRuntime *r=data;
-    (void)x;(void)y;(void)argument;r->io_failed=1;
+    pharaoh_text_select_secondary(&r->host->text_selection,group,id);
+}
+static void read_error(void *data,const char *title,const char *body,int32_t argument)
+{
+    PharaohWindowsMissionRuntime *r=data;
+    (void)title;(void)body;(void)argument;r->io_failed=1;
     OutputDebugStringA("LostTomb: saved scene read failed\n");
 }
 static void codec_error(void *data,const char *message)
@@ -661,7 +666,9 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
         .random_seed=GetTickCount(),.screen_width=host->graphics.render_width,
         .custom_map_exists=&r->custom_map_exists};
     inputs.reader.io=(PharaohChunkIoContext){.read_raw=read_file,.allocate=allocate,.free=release,
-        .move=move,.set_message=select_message,.show_error=read_error,.user_data=r};
+        .move=move,.set_message=select_message,
+        .set_secondary_message=select_secondary_message,.show_error=read_error,.user_data=r,
+        .message_body=&host->text_selection.current,.message_title=&host->text_selection.current};
     inputs.reader.compressed=(PharaohCompressedChunkState){.explode_tables=&pharaoh_pk_explode_tables,
         .crc_table=pharaoh_compression_crc_table,.report_error=codec_error,.error_user_data=r};
     inputs.reader.route_images=r->route_images;inputs.reader.route_image_count=r->image_count;
