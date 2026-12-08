@@ -185,7 +185,7 @@ void pharaoh_file_list_sort_with_compare(
     }
 }
 
-static int32_t compare_names_case_insensitive(
+int32_t pharaoh_file_list_compare_case_insensitive(
     const char *left, const char *right)
 {
     return _stricmp(left, right);
@@ -193,7 +193,8 @@ static int32_t compare_names_case_insensitive(
 
 void pharaoh_file_list_sort(PharaohFileList *list)
 {
-    pharaoh_file_list_sort_with_compare(list, compare_names_case_insensitive);
+    pharaoh_file_list_sort_with_compare(list,
+        pharaoh_file_list_compare_case_insensitive);
 }
 
 const char *pharaoh_file_list_name(const PharaohFileList *list, int32_t index)

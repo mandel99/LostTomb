@@ -144,8 +144,9 @@ int32_t pharaoh_square_buttons_handle_mouse(
     PharaohSquareButtonInputState *state);
 int32_t pharaoh_menu_bar_focus(const PharaohMenuBarFocusRecord *entries,
     int32_t entry_count, int32_t cursor_x, int32_t cursor_y);
+/* Native 0x00504630 reads the building info origin cells itself. */
 void pharaoh_building_info_draw_palace_foreground(
-    int32_t building_info_x, int32_t building_info_y,
+    const int32_t *building_info_x, const int32_t *building_info_y,
     PharaohSquareButtonRecord tax_arrow_buttons[2],
     PharaohButtonHitState *hit_state,
     PharaohSquareButtonInputState *input_state);

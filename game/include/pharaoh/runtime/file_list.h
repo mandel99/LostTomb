@@ -42,6 +42,10 @@ uint8_t pharaoh_file_list_scan(PharaohFileList *list, const char *pattern,
 void pharaoh_file_list_sort(PharaohFileList *list);
 void pharaoh_file_list_sort_with_compare(
     PharaohFileList *list, PharaohFileNameCompare compare);
+/* The case-insensitive name order; the native passes CRT _stricmp
+   0x00562370 to 0x0041CA10. */
+int32_t pharaoh_file_list_compare_case_insensitive(
+    const char *left, const char *right);
 const char *pharaoh_file_list_name(const PharaohFileList *list,
     int32_t index);
 

@@ -51,9 +51,9 @@ typedef struct PharaohPlayerDeleteOperations {
    sort names case-insensitively and restore the previous profile index. */
 int32_t pharaoh_player_selection_load_profiles(
     PharaohPlayerSelectionState *state, int32_t previous_profile);
-/* Complete typed translation of native list loader 0x00516B50. */
+/* Complete typed translation of native list loader 0x00516B50 (pattern). */
 void pharaoh_player_selection_load_profile_list(
-    PharaohPlayerSelectionState *state);
+    PharaohPlayerSelectionState *state, const char *pattern);
 int32_t pharaoh_player_selection_image_button_count(void);
 
 /* Stateful selection helpers; native 0x00516890 scrolls the profile list. */

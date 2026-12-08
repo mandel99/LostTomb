@@ -283,17 +283,16 @@ int32_t pharaoh_menu_bar_focus(const PharaohMenuBarFocusRecord *entries,
 
 /* Complete two-callee C translation of Pharaoh.exe 0x00504630. */
 void pharaoh_building_info_draw_palace_foreground(
-    int32_t building_info_x, int32_t building_info_y,
+    const int32_t *building_info_x, const int32_t *building_info_y,
     PharaohSquareButtonRecord tax_arrow_buttons[2],
     PharaohButtonHitState *hit_state,
     PharaohSquareButtonInputState *input_state)
 {
-    const int32_t x = building_info_x + 226;
-    const int32_t y = building_info_y - 37;
-    pharaoh_square_buttons_get_focus(x, y, tax_arrow_buttons, 2, 10,
+    pharaoh_square_buttons_get_focus(*building_info_x + 226,
+        *building_info_y - 37, tax_arrow_buttons, 2, 10,
         input_state->cursor_x, input_state->cursor_y, hit_state);
-    (void)pharaoh_square_buttons_handle_mouse(
-        x, y, tax_arrow_buttons, 2, input_state);
+    (void)pharaoh_square_buttons_handle_mouse(*building_info_x + 226,
+        *building_info_y - 37, tax_arrow_buttons, 2, input_state);
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00515BF0. */

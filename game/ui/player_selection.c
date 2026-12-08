@@ -83,7 +83,7 @@ int32_t pharaoh_player_selection_load_profiles(
     memset(state->player_name, 0, PHARAOH_PLAYER_NAME_CAPACITY);
     state->selected_profile = -1;
     state->first_visible_profile = 0;
-    (void)pharaoh_player_selection_load_profile_list(state);
+    pharaoh_player_selection_load_profile_list(state, profile_pattern);
 
     if (previous_profile >= 0 && previous_profile < profiles->count) {
         state->selected_profile = previous_profile;
@@ -93,16 +93,17 @@ int32_t pharaoh_player_selection_load_profiles(
 }
 
 void pharaoh_player_selection_load_profile_list(
-    PharaohPlayerSelectionState *state)
+    PharaohPlayerSelectionState *state, const char *pattern)
 {
     PharaohFileList *const profiles = state->profiles;
 
-    (void)pharaoh_file_list_load(profiles, profile_pattern, 0);
+    (void)pharaoh_file_list_load(profiles, pattern, 0);
     for (int32_t index = 0; index < profiles->count; ++index) {
         char *name = (char *)pharaoh_file_list_name(profiles, index);
         pharaoh_file_remove_extension(name);
     }
-    pharaoh_file_list_sort(profiles);
+    pharaoh_file_list_sort_with_compare(profiles,
+        pharaoh_file_list_compare_case_insensitive);
 }
 
 int32_t pharaoh_player_selection_select_visible(

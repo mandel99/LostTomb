@@ -75,7 +75,7 @@ typedef struct PharaohCityBuildPopupDrawContext {
     const int32_t *origin_x, *origin_y;
     const uint8_t *window_id;
     const int32_t *window_seven_layout_base;
-    int32_t *menu_animation; /* F53F30, label animation counter 8 (array F53F10) */
+    int32_t *menu_animation; /* 0x00F53F30, label animation counter 8 (array 0x00F53F10) */
     const char *money_postfix;
     /* Optional: receives PHARAOH_POPUP_SKIP_* bits for rows or layers left undrawn. */
     uint32_t *skip_reasons;
@@ -106,8 +106,10 @@ typedef struct PharaohCityPendingBackgroundContext {
     const PharaohSidebarBackgroundOperations *sidebar_operations;
     PharaohCityRenderContext *city;
     const PharaohCityBuildPopupDrawContext *popup;
-    uint8_t *current_window, *redraw;
-    const uint32_t *modal_active, *modal_return_window; /* D3A6E4/D3A6C4 */
+    uint8_t *current_window; /* 0x00E38DDA */
+    uint8_t *redraw; /* 0x00E38DCA */
+    const uint32_t *modal_active; /* 0x00D3A6E4 */
+    const uint32_t *modal_return_window; /* 0x00D3A6C4 */
 } PharaohCityPendingBackgroundContext;
 
 void pharaoh_city_build_popup_draw_background(
