@@ -70,7 +70,9 @@ static void draw_startup_stage(const PharaohStartupAssetLoadContext *context,
     draw_startup_text(context, text_entry);
     context->operations->process_loading_updates(
         context->operations->user_data, 1);
-    draw_startup_text(context, text_entry);
+    /* The native redraws the selected text without selecting it again. */
+    context->operations->draw_status_text(context->operations->user_data,
+        context->text_selection->current);
 }
 
 int32_t pharaoh_startup_asset_setup(
@@ -82,9 +84,9 @@ int32_t pharaoh_startup_asset_setup(
         PHARAOH_STARTUP_CAMPAIGN_SELECTION;
     context->state->startup_asset_setup_flag = 1;
     context->operations->create_directory(context->operations->user_data,
-        "Save");
+        "Save", NULL);
     context->operations->create_directory(context->operations->user_data,
-        "Maps");
+        "Maps", NULL);
 
     const uint32_t pixel_buffer_bytes = startup_pixel_buffer_bytes(
         context->screen_width, context->screen_height);
@@ -123,11 +125,12 @@ int32_t pharaoh_startup_asset_setup(
     draw_startup_text(context, PHARAOH_STARTUP_TEXT_FIRST_ENTRY + 4);
     context->operations->process_loading_updates(
         context->operations->user_data, 1);
-    draw_startup_text(context, PHARAOH_STARTUP_TEXT_FIRST_ENTRY + 4);
+    context->operations->draw_status_text(context->operations->user_data,
+        context->text_selection->current);
     pharaoh_loading_screen_draw_background(context);
     context->operations->process_loading_updates(
         context->operations->user_data, 1);
     context->operations->write_startup_status(context->operations->user_data,
-        "OK: Setup loaded DAT files");
+        "OK :Setup loaded DAT files.");
     return 0;
 }

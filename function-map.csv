@@ -318,7 +318,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00413E80,pharaoh_screen_fade_initialize,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x00413ED0,pharaoh_game_main,game/runtime/game_main.c,game/include/pharaoh/runtime/game_main.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/29 (1 both fault),2026-12-07,"scratch-unbound 8; DIFF with scratch: args 0x004CEC40 native=['0x579044', '0x579058'] c=['0x1001d9d8', '0x..."
 0x004143C0,pharaoh_frame_gate_run,game/runtime/frame_gate.c,game/include/pharaoh/runtime/frame_gate.h,translated,,equal,60/60,2026-12-08,
-0x00414420,pharaoh_startup_asset_setup,game/runtime/startup_asset_loading.c,game/include/pharaoh/runtime/startup_asset_loading.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 60; no-coverage with scratch: 0/0 (30 both fault)
+0x00414420,pharaoh_startup_asset_setup,game/runtime/startup_asset_loading.c,game/include/pharaoh/runtime/startup_asset_loading.h,translated,,equal,60/60,2026-12-08,scratch-unbound 36
 0x00414730,pharaoh_editor_apply_palette,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
 0x00414750,pharaoh_application_settings_shutdown,game/runtime/application_settings_shutdown.c,game/include/pharaoh/runtime/application_settings_shutdown.h,translated,,equal,60/60,2026-12-08,scratch-unbound 9
 0x004147F0,pharaoh_settings_load,game/runtime/settings_load.c,game/include/pharaoh/runtime/settings_load.h,translated,,equal,60/60,2026-12-08,scratch-unbound 8

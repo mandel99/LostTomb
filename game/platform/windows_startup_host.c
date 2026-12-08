@@ -302,10 +302,11 @@ static void *allocate_startup_pixels(void *user_data, size_t byte_count)
     return malloc(byte_count);
 }
 
-static void create_startup_directory(void *user_data, const char *path)
+static void create_startup_directory(void *user_data, const char *path,
+    void *security_attributes)
 {
     (void)user_data;
-    (void)CreateDirectoryA(path, NULL);
+    (void)CreateDirectoryA(path, (LPSECURITY_ATTRIBUTES)security_attributes);
 }
 
 static void clear_loading_surface(void *user_data)
