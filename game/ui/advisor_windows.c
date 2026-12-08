@@ -26,7 +26,9 @@ void pharaoh_advisor_frame_draw(const PharaohAdvisorFrameContext *c)
     x = OX;
     y = OY + 0x1b0;
     o->sprite(o->user_data, *c->button_bar_image, x, y);
-    for (int32_t i = 0; i < PHARAOH_ADVISOR_BUTTON_COUNT; ++i) {
+    /* The native refreshes the availability of the first 13 records only;
+       the last record keeps its state while all 14 are drawn. */
+    for (int32_t i = 0; i < PHARAOH_ADVISOR_BUTTON_COUNT - 1; ++i) {
         int32_t parameter;
         memcpy(&parameter, c->buttons[i].reserved_1c, sizeof parameter);
         c->buttons[i].enabled = c->advisor_available[parameter] != 0;
@@ -45,9 +47,24 @@ void pharaoh_advisor_frame_draw(const PharaohAdvisorFrameContext *c)
 
 void pharaoh_advisor_window_draw(const PharaohAdvisorFrameContext *c)
 {
-    const int32_t tab = *c->current_advisor;
     pharaoh_advisor_frame_draw(c);
-    if (tab >= 1 && tab <= 14 && c->draw_advisor[tab] != 0) c->draw_advisor[tab](c->user_data);
+    switch (*c->current_advisor) {
+    case 1: c->draw_labor(c->user_data); break;
+    case 2: c->draw_military(c->user_data); break;
+    case 3: c->draw_navy(c->user_data); break;
+    case 4: c->draw_request(c->user_data); break;
+    case 5: c->draw_ratings(c->user_data); break;
+    case 6: c->draw_resources(c->user_data); break;
+    case 7: c->draw_population(c->user_data); break;
+    case 8: c->draw_health(c->user_data); break;
+    case 9: c->draw_education(c->user_data); break;
+    case 10: c->draw_entertainment(c->user_data); break;
+    case 11: c->draw_religion(c->user_data); break;
+    case 12: c->draw_finance(c->user_data); break;
+    case 13: c->draw_summary(c->user_data); break;
+    case 14: c->draw_monuments(c->user_data); break;
+    default: break;
+    }
 }
 
 static int32_t player_dword(const PharaohLaborAdvisorContext *c, uint32_t address)

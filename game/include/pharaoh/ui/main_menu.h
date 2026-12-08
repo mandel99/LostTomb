@@ -28,15 +28,18 @@ typedef struct PharaohMenuRenderer {
 typedef struct PharaohMainMenuState {
     int32_t focused_button; /* Native one-based focus index. */
     int32_t font;
-    int32_t digital_sound_ok;
-    uint8_t music_enabled, can_start, has_saves, can_continue;
+    int32_t digital_sound_ok; /* 0x00F55B88 */
+    uint8_t music_enabled; /* 0x00E38E64 */
+    uint8_t can_start, has_saves, can_continue;
 } PharaohMainMenuState;
 
 typedef struct PharaohMainMenuSound {
     void *context;
     void (*update)(void *, int32_t mode);
-    int32_t (*is_playing)(void *, int32_t channel);
-    void (*play)(void *, const char *path, int32_t channel, int32_t flags);
+    /* Native receiver 0x00E92BF8. */
+    int32_t (*is_playing)(void *, int32_t channel); /* 0x0055F5A1 */
+    void (*play)(void *, const char *path, int32_t channel,
+        int32_t flags); /* 0x0055F449 */
 } PharaohMainMenuSound;
 
 void pharaoh_menu_draw_centered_rect(const PharaohMenuRenderer *renderer,

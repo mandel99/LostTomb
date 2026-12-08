@@ -54,6 +54,8 @@ void pharaoh_main_menu_draw_background(const PharaohMenuScreenContext *c)
         c->game_menu_rects);
 }
 
+const char pharaoh_logo_window_music_path[] = "audio\\music\\setup.mp3";
+
 void pharaoh_logo_window_draw(const PharaohMenuScreenContext *c)
 {
     const PharaohMenuScreenState *s = c->screen;
@@ -62,7 +64,7 @@ void pharaoh_logo_window_draw(const PharaohMenuScreenContext *c)
 
     if (c->menu->digital_sound_ok &&
         !c->sound->is_playing(c->sound->context, 0) && c->menu->music_enabled)
-        c->sound->play(c->sound->context, "audio\\music\\setup.mp3", 0, 0);
+        c->sound->play(c->sound->context, pharaoh_logo_window_music_path, 0, 0);
     clear_screen(s);
     ops->draw_sprite(ops->context, s->logo_image, labels->origin_x, labels->origin_y);
     ops->draw_centered_language_ui(ops->context, PROMPT_GROUP, PROMPT_ENTRY,

@@ -8,17 +8,31 @@ enum { PHARAOH_ADVISOR_BUTTON_COUNT = 14 };
 typedef struct PharaohAdvisorFrameContext {
     const PharaohWindowGlobals *g;
     const PharaohWindowDrawOperations *o;
-    int32_t *view_x, *view_width, *view_y, *view_height; /* 0x00D3B56C/74/68/70 */
+    int32_t *view_x;      /* 0x00D3B56C */
+    int32_t *view_width;  /* 0x00D3B574 */
+    int32_t *view_y;      /* 0x00D3B568 */
+    int32_t *view_height; /* 0x00D3B570 */
     const int32_t *background_image;   /* 0x00F55C0C */
     const int32_t *button_bar_image;   /* 0x00F5691C */
     const int32_t *button_highlight_image; /* 0x00F56914 */
     PharaohImageButtonRecord *buttons; /* 0x005F8320, 14 records */
     const uint8_t *advisor_available;  /* 0x006FDC88, indexed by button parameter */
     const int32_t *current_advisor;    /* 0x00605A44 */
-    /* Per-advisor draw entry points 1..14: 0x00521080, 0x00521B50, 0x00522E10,
-       0x00523EA0, 0x004F6AF0, 0x00559E10, 0x00525CB0, 0x00527BF0, 0x00528360,
-       0x00528950, 0x005298E0, 0x0052A250, 0x0052C570, 0x0052B520. */
-    void (*draw_advisor[15])(void *user_data);
+    /* Per-advisor draw entry points for advisors 1..14. */
+    void (*draw_labor)(void *user_data);         /* 0x00521080 */
+    void (*draw_military)(void *user_data);      /* 0x00521B50 */
+    void (*draw_navy)(void *user_data);          /* 0x00522E10 */
+    void (*draw_request)(void *user_data);       /* 0x00523EA0 */
+    void (*draw_ratings)(void *user_data);       /* 0x004F6AF0 */
+    void (*draw_resources)(void *user_data);     /* 0x00559E10 */
+    void (*draw_population)(void *user_data);    /* 0x00525CB0 */
+    void (*draw_health)(void *user_data);        /* 0x00527BF0 */
+    void (*draw_education)(void *user_data);     /* 0x00528360 */
+    void (*draw_entertainment)(void *user_data); /* 0x00528950 */
+    void (*draw_religion)(void *user_data);      /* 0x005298E0 */
+    void (*draw_finance)(void *user_data);       /* 0x0052A250 */
+    void (*draw_summary)(void *user_data);       /* 0x0052C570 */
+    void (*draw_monuments)(void *user_data);     /* 0x0052B520 */
     void *user_data;
 } PharaohAdvisorFrameContext;
 

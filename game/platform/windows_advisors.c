@@ -1727,20 +1727,20 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         .buttons=a->tabs,.advisor_available=a->diagnostic_override?diagnostic_available:
             a->open.tutorial_advisors,
         .current_advisor=(const int32_t *)(const void *)&a->current_advisor,.user_data=a};
-    a->frame.draw_advisor[1]=draw_labor;
-    a->frame.draw_advisor[2]=draw_military;
-    a->frame.draw_advisor[3]=draw_navy;
-    a->frame.draw_advisor[4]=draw_request;
-    a->frame.draw_advisor[12]=draw_finance;
-    a->frame.draw_advisor[8]=draw_health;
-    a->frame.draw_advisor[9]=draw_education;
-    a->frame.draw_advisor[10]=draw_entertainment;
-    a->frame.draw_advisor[7]=draw_population;
-    a->frame.draw_advisor[5]=draw_ratings;
-    a->frame.draw_advisor[6]=draw_resources;
-    a->frame.draw_advisor[11]=draw_religion;
-    a->frame.draw_advisor[13]=draw_summary;
-    a->frame.draw_advisor[14]=draw_monuments;
+    a->frame.draw_labor=draw_labor;
+    a->frame.draw_military=draw_military;
+    a->frame.draw_navy=draw_navy;
+    a->frame.draw_request=draw_request;
+    a->frame.draw_finance=draw_finance;
+    a->frame.draw_health=draw_health;
+    a->frame.draw_education=draw_education;
+    a->frame.draw_entertainment=draw_entertainment;
+    a->frame.draw_population=draw_population;
+    a->frame.draw_ratings=draw_ratings;
+    a->frame.draw_resources=draw_resources;
+    a->frame.draw_religion=draw_religion;
+    a->frame.draw_summary=draw_summary;
+    a->frame.draw_monuments=draw_monuments;
     a->labor=(PharaohLaborAdvisorContext){.g=&a->globals,.o=&a->draw,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,

@@ -55,11 +55,15 @@ typedef struct PharaohWindowDrawOperations {
 /* Shared window globals. fonts[] is the font id table at 0x00F56F8C
    (index = (address - 0x00F56F8C) / 4). */
 typedef struct PharaohWindowGlobals {
-    int32_t *origin_x, *origin_y;     /* 0x00E38DA8/0x00E38DA4 */
-    int32_t *screen_width, *screen_height; /* 0x00E38DB0/0x00E38DAC */
+    int32_t *origin_x;                /* 0x00E38DA8 */
+    int32_t *origin_y;                /* 0x00E38DA4 */
+    int32_t *screen_width;            /* 0x00E38DB0 */
+    int32_t *screen_height;           /* 0x00E38DAC */
     int32_t *focus;                   /* 0x007056C8 */
-    int32_t *panel_x, *panel_y;       /* 0x00F53F0C/0x00F53F08 */
-    int32_t *panel_width, *panel_height; /* 0x00F53F04/0x00F53F00 */
+    int32_t *panel_x;                 /* 0x00F53F0C */
+    int32_t *panel_y;                 /* 0x00F53F08 */
+    int32_t *panel_width;             /* 0x00F53F04 */
+    int32_t *panel_height;            /* 0x00F53F00 */
     int32_t *open_ticks;              /* 0x00F53F48 */
     int32_t *text_width;              /* 0x00E20778 */
     const int32_t *fonts;             /* 0x00F56F8C */

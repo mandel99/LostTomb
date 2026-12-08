@@ -7,8 +7,8 @@
 typedef struct PharaohTitleMenuBackgroundContext {
     PharaohStartupAssetState *asset_state;
     const PharaohStartupAssetOperations *operations;
-    uint32_t screen_width;  /* 0x00E38DAC */
-    uint32_t screen_height; /* 0x00E38DB0 */
+    uint32_t screen_width;  /* 0x00E38DB0 */
+    uint32_t screen_height; /* 0x00E38DAC */
     uint32_t background_image; /* 0x00F55C24 */
     int32_t image_x; /* 0x00E38DA8 */
     int32_t image_y; /* 0x00E38DA4 */
