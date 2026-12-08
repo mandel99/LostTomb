@@ -30,7 +30,7 @@ typedef enum PharaohCursorSelector {
 
 typedef struct PharaohCursorSelectionOperations {
     void *context;
-    void *(*set_cursor)(void *context, void *cursor_handle);
+    void *(*set_cursor)(void *context, void *cursor_handle); /* IAT 0x0056F1BC */
 } PharaohCursorSelectionOperations;
 
 /* Native entry 0x004CF460. Selector values map to named handles loaded by

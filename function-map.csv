@@ -2056,7 +2056,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CF1C0,pharaoh_video_clear_display_buffer,game/ui/menu_screens.c,game/include/pharaoh/ui/menu_screens.h,translated,,equal,60/60,2026-12-08,
 0x004CF1F0,pharaoh_input_transient_reset,game/runtime/input_transient_reset.c,game/include/pharaoh/runtime/input_transient_reset.h,translated,,equal,20/20,2026-12-07,
 0x004CF210,pharaoh_mouse_update,game/runtime/mouse_update.c,game/include/pharaoh/runtime/mouse_update.h,translated,,skipped,,2026-12-07,"unbound: PharaohMouseUpdateOperations.void (*query_cursor_position)(void *context, Phar..."
-0x004CF460,pharaoh_cursor_select,game/runtime/cursor_selection.c,game/include/pharaoh/runtime/cursor_selection.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 5; DIFF with scratch: fault native=Invalid memory fetch at 0x00174616 addr 0x00174616 c=None
+0x004CF460,pharaoh_cursor_select,game/runtime/cursor_selection.c,game/include/pharaoh/runtime/cursor_selection.h,translated,,equal,150/150,2026-12-08,scratch-unbound 2
 0x004CF620,pharaoh_mouse_inside_rect,game/runtime/mouse_update.c,game/include/pharaoh/runtime/mouse_update.h,translated,,equal,40/40,2026-12-07,
 0x004CF660,pharaoh_camera_scroll_direction,game/runtime/camera_scroll.c,game/include/pharaoh/runtime/camera_scroll.h,translated,,equal,60/60,2026-12-06,
 0x004CF7B0,pharaoh_loading_text_draw,game/runtime/loading_text.c,game/include/pharaoh/runtime/loading_text.h,translated,,equal,19/19 (11 both fault),2026-12-07,scratch-unbound 53
