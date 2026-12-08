@@ -69,7 +69,10 @@ void pharaoh_editor_select_monument(PharaohEditorMonumentState *state,
         }
         const int32_t parameter = state->button_parameter;
         const int32_t other_a = saved_ids[parameter == 0 ? 1 : 0];
-        const int32_t other_b = saved_ids[parameter == 2 ? 1 : 2];
+        /* The native compares the parameter with 0 and 1 only; every other
+         * value, not just 2, checks slots 0 and 1. */
+        const int32_t other_b =
+            saved_ids[parameter == 0 || parameter == 1 ? 2 : 1];
         const int32_t check_other_slots = !(
             definition->kind == MONUMENT_KIND_OTHER &&
             definition->subkind >= MONUMENT_SUBKIND_LIGHTHOUSE);
