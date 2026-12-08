@@ -73,7 +73,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00403870,pharaoh_editor_numeric_show_int16,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,30/30,2026-12-08,
 0x00403C00,pharaoh_editor_select_list_open,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohEditorSelectCallback no_action; by-value stru...
 0x00403D70,pharaoh_city_sidebar_build_click,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 57
-0x00403E00,pharaoh_city_build_menu_handle_input,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,2/30,2026-12-07,scratch-unbound 76; DIFF with scratch: fault native=instruction limit c=None
+0x00403E00,pharaoh_city_build_menu_handle_input,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 55
 0x00403EF0,pharaoh_mission_is_unlocked,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,60/60,2026-12-06,
 0x00403F10,pharaoh_city_build_menu_next_item,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-06,
 0x00404120,pharaoh_build_menu_count_items,game/ui/build_menu.c,game/include/pharaoh/ui/build_menu.h,translated,,equal,27/27 (33 both fault),2026-12-08,
