@@ -19,12 +19,20 @@ typedef struct PharaohActiveTooltipLive {
     const PharaohEmpireTradeTooltipView *trade;
     const PharaohGenericButton *sold_rows,*trade_rows; /* 0x005C3EC0, 0x005C4048 */
     const PharaohBriefingTradeGoods *briefing;
-    const PharaohEmpireHitObject *hit_objects;
-    const PharaohTooltipResourcePairLive *resource_text; /* 5D2A3C */
-    const int32_t *kind,*text_id,*selected_object,*editor_object; /* D3A6C0,D3A6E4,784F14,77591C */
-    const uint32_t *small_font; /* F56F84 */
-    const uint8_t *window; /* E38DDA */
-    const int32_t *origin_x,*origin_y,*empire_mode; /* E38DA8,E38DA4,605A44 */
+    const PharaohEmpireHitObject *hit_objects; /* 0x0077F748 */
+    const PharaohTooltipResourcePairLive *resource_text; /* 0x005D2A3C */
+    const int32_t *kind; /* 0x00D3A6C0 */
+    const int32_t *text_id; /* 0x00D3A6E4 */
+    const int32_t *selected_object; /* 0x00784F14 */
+    const int32_t *editor_object; /* 0x0077591C */
+    const uint32_t *small_font; /* 0x00F56F84 */
+    const uint8_t *window; /* 0x00E38DDA */
+    const int32_t *origin_x; /* 0x00E38DA8 */
+    const int32_t *origin_y; /* 0x00E38DA4 */
+    const int32_t *empire_mode; /* 0x00605A44 */
+    /* The box follows the button hit coordinates, not the live cursor. */
+    const int32_t *hit_mouse_x; /* 0x00E38E2C */
+    const int32_t *hit_mouse_y; /* 0x00E38E28 */
 } PharaohActiveTooltipLive;
 void pharaoh_tooltip_draw_active_live(const PharaohActiveTooltipLive *); /* 004CABD0 */
 #endif

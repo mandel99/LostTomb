@@ -2129,7 +2129,8 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .text_id=&u->tip_text,.selected_object=o->selected_object!=NULL?o->selected_object:zero,
             .editor_object=zero,.small_font=&small_font,.window=u->current_window,
             .origin_x=o->origin_x!=NULL?o->origin_x:zero,.origin_y=o->origin_y!=NULL?o->origin_y:zero,
-            .empire_mode=o->advisor!=NULL?o->advisor:zero};
+            .empire_mode=o->advisor!=NULL?o->advisor:zero,
+            .hit_mouse_x=&u->city_tooltip.hit_mouse_x,.hit_mouse_y=&u->city_tooltip.hit_mouse_y};
         /* Panel 2 (0x004CB0B0): the current player's record 0x00EA1870 + 0x49D8 *
            [0x00EAAC28], unemployment +0x2BFC, ratings +0x42CC..+0x42D8, tax +0x8. */
         static const uint8_t no_city_record[0x49d8]={0};

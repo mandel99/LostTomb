@@ -27,7 +27,7 @@ void pharaoh_tooltip_draw_active_live(const PharaohActiveTooltipLive *c){
     if(c->rich->line_count>2){*d->box_width=300;c->rich->scroll_position=0;c->rich->viewport_lines=30;
         pharaoh_text_select(d->text_selection,0x44,*c->text_id);rich_draw(c,5,1);
         h=(int32_t)(((uint32_t)c->rich->line_count<<4)+10u);*d->box_height=h;}
-    int32_t w=*d->box_width,mx=*d->mouse_x,my=*d->mouse_y;
+    int32_t w=*d->box_width,mx=*c->hit_mouse_x,my=*c->hit_mouse_y;
     int left=mx<add(add(*c->origin_x,w),100),above=my<add(*c->origin_y,200);
     uint8_t window=*c->window;int32_t x,y;
     x=left?add(mx,window==WindowAdvisors?50:20):(int32_t)((uint32_t)mx-(uint32_t)w-20u);*d->box_x=x;
