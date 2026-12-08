@@ -125,7 +125,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00407340,pharaoh_native_empire_free_slot_00407340,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,complete-C,,equal,40/40,2026-12-05,
 0x00407620,pharaoh_empire_object_place,game/ui/empire_object_place.c,game/include/pharaoh/ui/empire_object_place.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00407870,pharaoh_empire_pick_object_on_right_press,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,equal,30/30,2026-12-07,scratch-unbound 17
-0x00407A10,pharaoh_empire_find_nearest_target,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,skipped,,2026-12-07,unbound: PharaohEmpireHitTestView.const volatile PharaohEmpireEventMarker *markers (poi...
+0x00407A10,pharaoh_empire_find_nearest_target,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,equal,60/60,2026-12-08,scratch-unbound 6
 0x00407C10,pharaoh_editor_empire_nudge_object,game/editor/empire_object_nudge.c,game/include/pharaoh/editor/empire_object_nudge.h,translated,,equal,30/30,2026-12-07,scratch-unbound 6
 0x00407F90,pharaoh_editor_route_bind_cities,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,40/40,2026-12-07,
 0x004080A0,pharaoh_editor_route_open_spacing,game/editor/city_route_buttons.c,game/include/pharaoh/editor/city_route_buttons.h,translated,,equal,40/40,2026-12-08,
