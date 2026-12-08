@@ -6,15 +6,22 @@
 
 typedef struct PharaohDigitalSoundStreamCloseOperations {
     void *user_data;
+    /* _AIL_close_stream@4, IAT 0x0056F2D0 */
     void (*ail_close_stream)(void *user_data, uint32_t stream_handle);
+    /* _AIL_stream_status@4, IAT 0x0056F298 */
     int32_t (*ail_stream_status)(void *user_data, uint32_t stream_handle);
+    /* _AIL_stream_volume@4, IAT 0x0056F28C */
     int32_t (*ail_stream_volume)(void *user_data, uint32_t stream_handle);
+    /* _AIL_set_stream_volume@8, IAT 0x0056F29C */
     void (*ail_set_stream_volume)(void *user_data, uint32_t stream_handle,
                                    int32_t volume);
+    /* _AIL_open_stream@12, IAT 0x0056F290 */
     uint32_t (*ail_open_stream)(void *user_data, uint32_t wave_device,
                                 const char *filename, int32_t flags);
+    /* _AIL_set_stream_loop_count@8, IAT 0x0056F300 */
     void (*ail_set_stream_loop_count)(void *user_data,
                                       uint32_t stream_handle, uint32_t loops);
+    /* _AIL_start_stream@4, IAT 0x0056F304 */
     void (*ail_start_stream)(void *user_data, uint32_t stream_handle);
 } PharaohDigitalSoundStreamCloseOperations;
 
