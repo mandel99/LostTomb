@@ -125,19 +125,6 @@ void pharaoh_video_player_play_loop(PharaohVideoPlayer *player,
             PharaohVideoMessage message;
             while (operations->peek_remove_message(operations->user_data,
                        &message) != 0) {
-                if (message.message_id == PHARAOH_VIDEO_MESSAGE_CLOSE) {
-                    (void)pharaoh_video_player_end(player, state,
-                        operations->player_backend);
-                    operations->dispatch_message(operations->user_data,
-                        &message);
-                    if (switch_mode != 0) {
-                        change_video_display_mode(state, operations,
-                            previous_mode);
-                    }
-                    stopped_by_input = 1;
-                    break;
-                }
-
                 if (message.message_id == PHARAOH_VIDEO_MESSAGE_KEY_DOWN ||
                     message.message_id == PHARAOH_VIDEO_MESSAGE_SYSTEM_KEY_DOWN ||
                     message.message_id == PHARAOH_VIDEO_MESSAGE_LEFT_BUTTON_DOWN) {
