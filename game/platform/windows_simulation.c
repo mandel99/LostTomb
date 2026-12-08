@@ -141,6 +141,9 @@
 #include "pharaoh/walker/terrain_check_live.h"
 #include "pharaoh/walker/bedouin_live.h"
 #include "pharaoh/walker/enemy_soldier_live.h"
+#include "pharaoh/walker/lumberjack_live.h"
+#include "pharaoh/walker/reed_gatherer_live.h"
+#include "pharaoh/map/terrain_target_search.h"
 #include "pharaoh/walker/projectile_target_live.h"
 #include "pharaoh/walker/soldier_tick_live.h"
 #include "pharaoh/walker/sound.h"
@@ -384,6 +387,9 @@ struct PharaohWindowsSimulation {
     PharaohLegionNativeContext army_legion;
     PharaohArmyOperations army_operations;
     PharaohArmyUpdateContext army;
+    PharaohTerrainTargetSearch terrain_targets;
+    PharaohLumberjackLive lumberjack;
+    PharaohReedGathererLive reed_gatherer;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -2780,11 +2786,11 @@ static void walker_move_next(void *data, int32_t walker)
     pharaoh_walker_move_to_next_tile(&((PharaohWindowsSimulation *)data)->walker_motion, walker);
 }
 
-static void walker_melee(void *data, int32_t walker)
+static void walker_melee(void *data, int32_t walker) /* 0x004B17D0 */
 {
-    /* 0x004B17D0 needs the combat sound and formation owners. */
-    (void)walker;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WALKER;
+    PharaohWindowsSimulation *s = data;
+    walker_sound_refresh(s);
+    pharaoh_walker_melee_tick(&s->roam_melee, walker);
 }
 
 static void migrant_house_type(void *data, int32_t house, int16_t type)
@@ -3061,6 +3067,90 @@ SOLDIER_ACTION(kingdom_chariot_action, pharaoh_walker_kingdom_chariot_action_liv
 SOLDIER_ACTION(bedouin_action, pharaoh_walker_bedouin_action_live, bedouin)
 
 /* Types 43-56 and 99 of table 0x005DC28C share the soldier tick 0x004991A0. */
+/* ---- gatherers: lumberjack 75 (0x004A3070), reed gatherer 90 (0x004AC9F0) ---- */
+
+static void gatherer_wait(void *data, int32_t walker) /* 0x004B1D50 */
+{
+    pharaoh_walker_wait_tick(((PharaohWindowsSimulation *)data)->saved->view.walkers, walker);
+}
+
+static int32_t gatherer_find(void *data, int32_t x, int32_t y, int32_t reserved,
+    int32_t mask) /* 0x004867E0 */
+{
+    return (int32_t)pharaoh_map_find_terrain_target(
+        &((PharaohWindowsSimulation *)data)->terrain_targets, x, y, (uint32_t)reserved,
+        (uint32_t)mask);
+}
+
+static void gatherer_move(void *data, int32_t walker, int32_t speed) /* 0x004A5DA0 */
+{
+    pharaoh_walker_speed_schedule_live(&((PharaohWindowsSimulation *)data)->walker_speed, walker,
+        (uint32_t)speed);
+}
+
+static uint8_t gatherer_resting(void *data, int32_t walker) /* 0x004A35E0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_is_queued_for_ferry(s->saved->view.walkers,
+        s->walker_create.ferry_queues, walker) ? 1u : 0u;
+}
+
+static void lumberjack_action(void *data)
+{
+    pharaoh_walker_lumberjack_action_live(&((PharaohWindowsSimulation *)data)->lumberjack);
+}
+
+static void reed_gatherer_action(void *data)
+{
+    pharaoh_walker_reed_gatherer_action_live(&((PharaohWindowsSimulation *)data)->reed_gatherer);
+}
+
+static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    const int32_t *stats = (const int32_t *)(const void *)
+        ((const uint8_t *)s->host->figure_models + 4); /* 0x007090D0 */
+    const int32_t *blocked = native(s, PHARAOH_SCENE_NATIVE_SWEEP_COUNTDOWN, 4); /* 0x0078D7B0 */
+    if (s->walker_create.ferry_queues == NULL || blocked == NULL) return;
+    s->terrain_targets = (PharaohTerrainTargetSearch){
+        .available_40000 = &s->g.vegetation_found[2], .available_other = &s->g.vegetation_found[0],
+        .row_left = surface->row_x_start, .row_right = surface->row_x_end,
+        .row_start = (const uint32_t *)(const void *)surface->row_start_offset,
+        .origin = &geometry->grid_start, .map_width = &s->g.map_width,
+        .map_height = &s->g.map_height, .terrain = v->terrain, .walker_ids = v->walker_ids,
+        .walkers = v->walkers, .native_tile_bytes = v->variation_tag,
+        .candidates = s->g.candidate_tiles, .result_x = &s->g.ranged_target_x,
+        .result_y = &s->g.ranged_target_y, .routing = &s->land_routing};
+    s->lumberjack = (PharaohLumberjackLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .melee = walker_melee, .find_tree = gatherer_find, .move_ticks = gatherer_move,
+        .update_tree_image = vegetation_image, .remove_route = walker_detach_slot,
+        .keep_resting = gatherer_resting, .current_walker = s->walker_cycle.current_walker,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .grid_base = &geometry->grid_start, .tree_growth = v->variation_tag,
+        .walker_grid = v->walker_ids, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction,
+        .walk_image = &groups[112][0], .death_image = &groups[113][0],
+        .work_image = &groups[114][0], .carry_image = &groups[115][0],
+        .corpse_offsets = walker_corpse_offsets, .walker_type_stats = stats,
+        .buildings = v->buildings, .walkers = v->walkers};
+    s->reed_gatherer = (PharaohReedGathererLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .melee = walker_melee, .find_reeds = gatherer_find, .detach_tile = walker_detach_tile,
+        .move_ticks = gatherer_move, .update_reed_image = vegetation_image,
+        .remove_route = walker_detach_slot, .keep_resting = gatherer_resting,
+        .current_walker = s->walker_cycle.current_walker, .gathering_blocked = blocked,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .grid_base = &geometry->grid_start, .reed_growth = v->variation_tag,
+        .walker_grid = v->walker_ids, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction,
+        .walk_image = &groups[76][0], .death_image = &groups[77][0],
+        .work_image = &groups[78][0], .carry_image = &groups[79][0],
+        .walker_type_stats = stats, .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[75] = lumberjack_action;
+    walker_actions[90] = reed_gatherer_action;
+}
+
 static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3218,6 +3308,7 @@ static void bind_services(PharaohWindowsSimulation *s)
         }
     }
     bind_soldiers(s, groups);
+    bind_gatherers(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
