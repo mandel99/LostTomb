@@ -32,7 +32,8 @@ void pharaoh_scenario_monument_draw_live(const PharaohScenarioMonumentLive *c) {
     d->border(u,1,add(ox,10),add(oy,166),270,100,0,ox,oy);
     ox=*c->origin_x;oy=*c->origin_y;
     d->centered(u,199,11,add(ox,10),add(oy,190),270,*c->normal_font,0,ox,oy);
-    int32_t rating=c->rating(c->user,1);
+    /* 56133C truncates through a 64-bit fistp and keeps the low DWORD. */
+    int32_t rating=(int32_t)(int64_t)c->rating(c->user,1);
     c->number_centered(c->user,rating,'@',c->rating_suffix,add(*c->origin_x,10),add(*c->origin_y,214),270,*c->title_font,0);
     int32_t focus=*c->focus;
     *c->rating_enabled=(uint8_t)(rating!=0); *c->rating_goal=rating;
