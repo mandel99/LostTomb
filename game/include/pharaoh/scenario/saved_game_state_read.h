@@ -45,13 +45,13 @@ enum PharaohSavedGameUpgrade {
 
 typedef struct PharaohSavedGameReadOperations {
     void *user_data;
-    PharaohScenarioRouteFree free_route_samples;
-    PharaohScenarioRouteRebuild rebuild_route;
-    PharaohSavedGameStep reset_mission_records; /* 004D3C40 */
-    void (*apply_loaded_settings)(void *user_data, int32_t mode); /* 004D0A40 */
+    PharaohScenarioRouteFree free_route_samples; /* 0x00561A2B */
+    PharaohScenarioRouteRebuild rebuild_route; /* 0x004D4720 */
+    PharaohSavedGameStep reset_mission_records; /* 0x004D3C40 */
+    void (*apply_loaded_settings)(void *user_data, int32_t mode); /* 0x004D0A40 */
     PharaohSavedGameStep upgrade[PHARAOH_SAVE_UPGRADE_COUNT];
     /* Caesareum, lighthouse, library, Abu Simbel, royal tombs. */
-    PharaohSavedGameStep reset_work_spots[5];
+    PharaohSavedGameStep reset_work_spots[5]; /* 0x00420D10 0x00421010 0x004206A0 0x004209E0 0x004212F0 */
     /* C integration contexts; a null override retains the shared user_data. */
     void *upgrade_user_data[PHARAOH_SAVE_UPGRADE_COUNT];
     void *settings_user_data;
@@ -62,28 +62,28 @@ typedef struct PharaohSavedGameReadOperations {
 
 typedef struct PharaohSavedGameReadContext {
     PharaohChunkIoContext *chunk_io;
-    PharaohChunkDescriptor *descriptors;
-    PharaohEditorRoute *routes; /* 50 native records */
-    PharaohBuildingTypeRecord *buildings; /* 4000 native records */
-    PharaohMonumentSpotAnimation *work_spots[4]; /* 10,18,22,13 records */
-    PharaohSettingsFile *settings;
-    PharaohScenarioPlayerRuntime *players;
-    const int32_t *current_player;
-    uint16_t *allowed_buildings; /* 100 words; first50 default to1 */
-    uint16_t *predator_variant;
-    void *service_visit_grid; /* 0x32c40 bytes */
-    uint8_t *game_is_replay;
-    PharaohFloodplainSettings *floodplain_settings;
-    void *allowed_buildings_tail; /* 110 bytes from native 00784D3A */
-    int32_t *map_sweep_countdown;
-    int32_t *frogs_countdown;
-    int32_t *pyramid_speedup_countdown;
-    int32_t *map_sweep_total;
-    int32_t *locusts_countdown;
-    int32_t *mummies_max;
-    int32_t *hailstorm_countdown;
-    uint8_t *animation_set_bytes; /* two separately written bytes */
-    uint8_t *pyramid_speedup_active;
+    PharaohChunkDescriptor *descriptors; /* 0x005E09A0 */
+    PharaohEditorRoute *routes; /* 0x00776FB0, 50 native records */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8, 4000 native records */
+    PharaohMonumentSpotAnimation *work_spots[4]; /* 0x005E45B0 0x005E46A0 0x005C1140 0x005C1350: 10,18,22,13 records */
+    PharaohSettingsFile *settings; /* 0x00E38E58 */
+    PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const int32_t *current_player; /* 0x00EAAC28 */
+    uint16_t *allowed_buildings; /* 0x00784CE0, 100 words; first50 default to1 */
+    uint16_t *predator_variant; /* 0x00784B94 */
+    void *service_visit_grid; /* 0x00978D9C, 0x32c40 bytes */
+    uint8_t *game_is_replay; /* 0x007027B4 */
+    PharaohFloodplainSettings *floodplain_settings; /* 0x00D38360 */
+    void *allowed_buildings_tail; /* 0x00784D3A, 110 bytes */
+    int32_t *map_sweep_countdown; /* 0x0078D7B0 */
+    int32_t *frogs_countdown; /* 0x0078D7A8 */
+    int32_t *pyramid_speedup_countdown; /* 0x0078D7A4 */
+    int32_t *map_sweep_total; /* 0x0078D7AC */
+    int32_t *locusts_countdown; /* 0x0078D79C */
+    int32_t *mummies_max; /* 0x0078D798 */
+    int32_t *hailstorm_countdown; /* 0x0078D7A0 */
+    uint8_t *animation_set_bytes; /* 0x00784CBC, two separately written bytes */
+    uint8_t *pyramid_speedup_active; /* 0x00EAAF5C */
     const PharaohSavedGameReadOperations *operations;
 } PharaohSavedGameReadContext;
 

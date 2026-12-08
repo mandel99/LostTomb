@@ -423,7 +423,11 @@ class Generator:
             constant_over = over and isinstance(self.overrides.get(okey), str) \
                 and self.overrides[okey].startswith('=') and addrs \
                 and re.search(r'\*\s*%s\s*$' % re.escape(over.group(1)), decl)
-            if over and okey in self.overrides and not several and not constant_over:
+            if over and isinstance(self.overrides.get(okey), list):
+                # spec "fields": {"member": ["0xADDR", ...]} names the native
+                # callee of each element of a callback array.
+                addrs = [int(x, 16) for x in self.overrides[okey]]
+            elif over and okey in self.overrides and not several and not constant_over:
                 value = self.overrides[okey]
                 if isinstance(value, dict):
                     # spec "fields": {"member": "0xADDR[:type]"} binds a C-only
@@ -468,6 +472,20 @@ class Generator:
                     continue
                 addrs = [int(value, 16)]
             # A member of a function-pointer typedef is a callback like (*name)(...).
+            fa = re.match(r'^(\w+)\s+(\w+)\s*\[(\w+)\]$', decl)
+            if fa and fa.group(1) in self.h.fn_types:
+                # An array of a callback typedef: one trap per element, in
+                # the order of its native callees.
+                n = int(fa.group(3), 0) if fa.group(3).isdigit() else self.h.consts.get(fa.group(3))
+                text = [a for a in addrs if TEXT_START <= a < TEXT_END]
+                # (an implicit enum count takes the spec list's length)
+                if text and (n is None or len(text) == n):
+                    ret, params = self.h.fn_types[fa.group(1)]
+                    inits.append('.%s = {%s}' % (fa.group(2), ', '.join(
+                        self.trap(ret, params, a, '%s[%d]' % (where, i)) for i, a in enumerate(text))))
+                else:
+                    self.unbound.append(where + ' (callback array needs %s addresses)' % n)
+                continue
             ft = re.match(r'^(\w+)\s+(\w+)$', decl)
             if ft and ft.group(1) in self.h.fn_types:
                 decl = '%s (*%s)(%s)' % (self.h.fn_types[ft.group(1)][0], ft.group(2), self.h.fn_types[ft.group(1)][1])
@@ -1424,7 +1442,32 @@ def run(args):
                     h = int.from_bytes(hashlib.blake2b(b'%d:%d:%d' % (seed, target, k), digest_size=4).digest(), 'little')
                     if target in ptr_ret:
                         return [0, SCRATCH + 0x8000, SCRATCH + 0x8000, SCRATCH + 0x9000][h % 4]
+                    weighted = spec.get('returns', {}).get('0x%08X' % target)
+                    if weighted:
+                        # spec "returns": {"0xCALLEE": [[value, weight], ...]}
+                        # (a chunk read that rarely fails across 181 calls).
+                        pick = h % sum(w for _, w in weighted)
+                        for value, w in weighted:
+                            if pick < w:
+                                return value
+                            pick -= w
                     return [0, 1, 1, 0, 2, h & 0xff, h & 7, 0xffffffff][h % 8]
+
+                def stub_write(u, target, where, counters=counters):
+                    # spec "stub_writes": {"0xCALLEE": {"native": "0xADDR",
+                    # "c_arg": i, "c_offset": n, "values": [...]}} - a stubbed
+                    # callee stores a modelled DWORD (the chunk read's file version)
+                    # at a native global and at the C context it receives.
+                    sw = spec.get('stub_writes', {}).get('0x%08X' % target)
+                    if not sw:
+                        return
+                    k = counters.get(('w', target), 0); counters[('w', target)] = k + 1
+                    h = int.from_bytes(hashlib.blake2b(b'w%d:%d:%d' % (seed, target, k), digest_size=4).digest(), 'little')
+                    value = sw['values'][h % len(sw['values'])]
+                    try:
+                        u.mem_write(where(sw), (value & 0xffffffff).to_bytes(4, 'little'))
+                    except Exception:
+                        pass
 
                 bad = []
 
@@ -1484,6 +1527,7 @@ def run(args):
                         calls.append((a, [direct_word(u, sp, i, spec, a, 'native')
                                           for i in direct_indexes(da, 'native')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        stub_write(u, a, lambda sw: int(sw['native'], 16))
                         value = model(a)
                         u.reg_write(UC_X86_REG_EAX, value); u.reg_write(UC_X86_REG_EDX_, 0)
                         ret_global(u, a, value)
@@ -1562,6 +1606,8 @@ def run(args):
                         calls.append((na, [direct_word(u, sp, i, spec, na, 'c')
                                            for i in direct_indexes(da, 'c')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
+                        stub_write(u, na, lambda sw: int.from_bytes(u.mem_read(sp + 4 + 4 * sw['c_arg'], 4),
+                                                                   'little') + sw.get('c_offset', 0))
                         if na in status_pair:
                             u.reg_write(UC_X86_REG_EAX, 0); u.reg_write(UC_X86_REG_EDX_, model(na))
                         elif na in status_only:
