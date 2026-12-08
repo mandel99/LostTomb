@@ -559,40 +559,44 @@ __declspec(noinline) void pharaoh_info_draw_walker_list(const PharaohInfoWalkerC
     pharaoh_info_draw_walker(c,w->walker_ids[w->selected_walker_index]);w->selection=1;
 }
 
-/* These adapters bind the existing complete terrain leaves to their actual
- * panel, text, capture and list children; none replaces an artwork operation. */
-static void terrain_title(void *data,int32_t group,int32_t entry)
+/* These adapters bind the terrain leaves' native children to the panel,
+ * text and walker-list providers; none replaces an artwork operation. */
+static void terrain_panel(void *data,int32_t x,int32_t y,int32_t width,int32_t height)
 {
     const PharaohInfoWalkerContentContext *c=data;
-    outer(c->content);centered(c->content,group,entry,walker_ui(c)->window->y+10,
-        c->content->drawing->font_title,*walker_ui(c)->font_title);
+    pharaoh_panel_frame_draw_native(c->content->drawing->layout->outer_panel,x,y,width,height);
 }
-static void terrain_text(void *data,int32_t group,int32_t entry,int32_t y)
-{ description(((const PharaohInfoWalkerContentContext *)data)->content,group,entry,y); }
+static void terrain_centered(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,int32_t color,int32_t origin_x,int32_t origin_y)
+{
+    const PharaohInfoWalkerContentContext *c=data;
+    pharaoh_ui_text_draw_centered_language(c->content->drawing->text,c->content->drawing->font_title,
+        group,entry,x,y,width,font,(uint16_t)color,origin_x,origin_y);
+}
+static void terrain_multiline(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,int32_t color,int32_t origin_x,int32_t origin_y)
+{
+    const PharaohStorageInfoDrawContext *d=((const PharaohInfoWalkerContentContext *)data)->content->drawing;
+    pharaoh_info_ui_draw_multiline(d->layout,d->wrapped,d->font_black,group,entry,x,y,width,
+        font,(uint16_t)color,origin_x,origin_y);
+}
+static void terrain_language(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t font,int32_t color,int32_t origin_x,int32_t origin_y)
+{
+    const PharaohStorageInfoDrawContext *d=((const PharaohInfoWalkerContentContext *)data)->content->drawing;
+    pharaoh_ui_text_draw_language(d->text,d->font_black,group,entry,x,y,font,(uint16_t)color,
+        origin_x,origin_y);
+}
 static void terrain_prepare(void *data)
 { pharaoh_info_prepare_walker_pictures(((const PharaohInfoWalkerContentContext *)data)->content->previews); }
 static void terrain_walkers(void *data)
 { pharaoh_info_draw_walker_list(data); }
-static void terrain_type(void *data,int32_t type,int32_t x,int32_t y)
-{
-    const PharaohInfoWalkerContentContext *c=data;
-    const PharaohStorageInfoDrawContext *d=c->content->drawing;
-    const PharaohBuildingInfoLiveState *w=walker_ui(c)->window;
-    pharaoh_ui_text_draw_language(d->text,d->font_black,41,type,x,y,
-        *walker_ui(c)->font_black,0,w->x,w->y);
-}
 static void terrain_leaf(const PharaohInfoWalkerContentContext *c,int32_t kind)
 {
-    PharaohBuildingInfoLiveState *w=walker_ui(c)->window;
-    static const int32_t help_ids[4]={79,59,79,0};
-    PharaohTerrainPanelContext p={0};
-    p.panel_x=w->x;p.panel_y=w->y;p.panel_height_blocks=w->height_blocks;
-    p.block_height=16;p.text_x=32;p.canal_has_water=w->details.canal;
-    p.rubble_building_type=w->details.rubble_type;p.help_gardens=0;p.help_canal=1;
-    p.help_plaza=2;p.help_ruins=3;p.help_messages=help_ids;
-    p.draw_title=terrain_title;p.draw_text=terrain_text;p.prepare_walker_list=terrain_prepare;
-    p.draw_walker_list=terrain_walkers;p.draw_building_type=terrain_type;p.user_data=(void *)c;
-    w->help_id=help_ids[kind];reset_first_draw(c->content);
+    PharaohBuildingInfoLiveContext *u=walker_ui(c);
+    const PharaohTerrainPanelContext p={u->window,u->font_title,u->font_black,
+        terrain_panel,terrain_centered,terrain_multiline,terrain_language,
+        terrain_prepare,terrain_walkers,(void *)c};
     if(kind==0)pharaoh_draw_gardens_panel(&p);
     else if(kind==1)pharaoh_draw_canal_panel(&p);
     else if(kind==2)pharaoh_draw_plaza_panel(&p);
