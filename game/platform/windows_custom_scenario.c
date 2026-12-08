@@ -419,12 +419,13 @@ static void initialize_text_field(void *user_data, int32_t field,
         (char *)(uintptr_t)text, max_length, width, (uint8_t)restrict_punctuation, font);
 }
 
-static void calculate_lookup(void *user_data, uint32_t orientation)
+static void calculate_lookup(void *user_data, int32_t orientation,
+    int32_t argument)
 {
     const PharaohSavedGameInitializeOperations *const ops =
         pharaoh_mission_scene_initialize(
             ((PharaohWindowsCustomScenario *)user_data)->inputs.scene)->operations;
-    ops->calculate_lookup(ops->user_data, (int32_t)orientation, 1); /* 0x00430530 */
+    ops->calculate_lookup(ops->user_data, orientation, argument); /* 0x00430530 */
 }
 
 /* The editor arm of 0x004DE600 (0x004BB090, then 0x004BBD40 on the editor
@@ -549,8 +550,8 @@ static int32_t bind_load_map(PharaohWindowsCustomScenario *c)
         .title = cell(c, 0x00784914u, 64),
         .description = cell(c, 0x00784954u, 512),
         .text_color = &host->sprite_tags[634].image_index, /* 0x00F56F84 */
-        .set_scenario_id = calculate_lookup,
-        .scenario_id = (const uint32_t *)(const void *)init->city_view_orientation, /* 0x00E94E04 */
+        .calculate_lookup = calculate_lookup,
+        .orientation = (const uint32_t *)(const void *)init->city_view_orientation, /* 0x00E94E04 */
         .editor_mode = c->inputs.editor_mode,
         .editor_prepare = editor_prepare,
         .editor_bounds = cell(c, 0x00784c8cu, 8),

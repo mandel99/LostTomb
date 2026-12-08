@@ -48,7 +48,8 @@ void pharaoh_scenario_load_map(PharaohScenarioLoadMapContext *context)
         24, 280, 0, *context->text_color);
     context->draw_text(context->user_data, 6, context->description,
         500, 400, 0, *context->text_color);
-    context->set_scenario_id(context->user_data, *context->scenario_id);
+    context->calculate_lookup(context->user_data,
+        (int32_t)*context->orientation, 1);
 
     if (*context->editor_mode == 1) {
         context->editor_prepare(context->user_data);
