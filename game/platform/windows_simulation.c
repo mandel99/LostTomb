@@ -51,6 +51,10 @@
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/building/temple_images.h"
 #include "pharaoh/map/ferry_routing.h"
+#include "pharaoh/map/surface_queries.h"
+#include "pharaoh/walker/naval_walkers_live.h"
+#include "pharaoh/walker/ferry_boarding.h"
+#include "pharaoh/walker/transport_unload_live.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/population/house_image_refresh.h"
 #include "pharaoh/scenario/scene_routing.h"
@@ -383,6 +387,11 @@ struct PharaohWindowsSimulation {
     PharaohHouseEvolveContext evolve;
     PharaohHouseConsumptionContext consumption;
     PharaohFerryContext ferry;
+    PharaohFerryLive ferry_walker;                 /* type 76 */
+    PharaohFerryMapContext ferry_shore;
+    PharaohFerryBoardingContext ferry_boarding;
+    PharaohTransportUnloadLive ferry_unload;
+    const PharaohFormationValueRow *ferry_rows;    /* 0x009784DC */
     PharaohRouteTilePlacementContext roads;
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
@@ -2950,6 +2959,21 @@ static void service_action(void *data)
     pharaoh_walker_service_action(&((PharaohWindowsSimulation *)data)->services);
 }
 
+static void water_carrier_roam(void *data, int32_t primary_owner) /* 0x00493610 */
+{
+    (void)primary_owner;
+    pharaoh_walker_update_service_roaming(&((PharaohWindowsSimulation *)data)->roaming);
+}
+
+static void water_carrier_action(void *data) /* type 87, 0x004ABD50 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohServiceActionContext *c = &s->services;
+    (void)pharaoh_walker_update_water_carrier(c->walkers, c->buildings, c->current_walker,
+        *c->view_orientation, c->image_groups[98][0], c->image_groups[99][0],
+        s->service_roamer.corpse_offsets, c->image_direction, water_carrier_roam, s);
+}
+
 static void schoolchild_action(void *data)
 {
     PharaohWindowsSimulation *s = data;
@@ -3460,14 +3484,14 @@ static void dentist_action(void *data) /* type 31 */
     pharaoh_walker_dentist_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
 }
 
-static void apothecary_action(void *data) /* type 32 */
-{
-    pharaoh_walker_apothecary_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
-}
-
-static void physician_action(void *data) /* type 33 */
+static void physician_action(void *data) /* type 32 */
 {
     pharaoh_walker_physician_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void apothecary_action(void *data) /* type 33 */
+{
+    pharaoh_walker_apothecary_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
 }
 
 static void embalmer_action(void *data) /* type 34 */
@@ -3475,9 +3499,9 @@ static void embalmer_action(void *data) /* type 34 */
     pharaoh_walker_embalmer_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
 }
 
-static void short_roamer_action(void *data) /* type 64 */
+static void missionary_action(void *data) /* type 64 */
 {
-    pharaoh_walker_short_roamer_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+    pharaoh_walker_missionary_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
 }
 
 static void static_image_action(void *data) /* type 63 */
@@ -3494,6 +3518,7 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_sleds(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -3612,10 +3637,10 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
     walker_actions[29] = teacher_action;
     walker_actions[30] = librarian_action;
     walker_actions[31] = dentist_action;
-    walker_actions[32] = apothecary_action;
-    walker_actions[33] = physician_action;
+    walker_actions[32] = physician_action;
+    walker_actions[33] = apothecary_action;
     walker_actions[34] = embalmer_action;
-    walker_actions[64] = short_roamer_action;
+    walker_actions[64] = missionary_action;
     s->static_image = (PharaohStaticImageLive){.current_walker = s->walker_cycle.current_walker,
         .image = &groups[62][0], .walkers = v->walkers};
     walker_actions[63] = static_image_action;
@@ -3831,8 +3856,9 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_misc(s, groups);
     bind_law(s, groups);
     bind_sleds(s, groups);
-    walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
-    for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
+    bind_ferry(s, groups);
+    walker_actions[5] = service_action;
+    walker_actions[87] = water_carrier_action;
     walker_actions[28] = schoolchild_action;
     walker_actions[35] = worker_action;
     walker_actions[65] = seagulls_action;
@@ -6162,6 +6188,100 @@ MISC_ACTION(plague_citizen_action, pharaoh_walker_plague_citizen_action_live, pl
 MISC_ACTION(showman_retire_action, pharaoh_walker_showman_retire_live, showman_retire)
 MISC_ACTION(frog_action, pharaoh_walker_frog_action_live, frog)
 #undef MISC_ACTION
+
+/* ---- ferry 76 (0x004A3B70) ---- */
+
+static int32_t ferry_passengers(void *data, int32_t walker) /* 0x004A34B0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_formation_positive_count(s->saved->view.walkers, walker, s->ferry_rows);
+}
+
+static int32_t ferry_queue_size(void *data, const PharaohFerryQueueRecord *queue) /* 0x004F6630 */
+{
+    (void)data;
+    return pharaoh_ring_queue_size(&queue->queue);
+}
+
+static void ferry_board(void *data, int32_t ferry, int32_t building, int32_t count) /* 0x004A36E0 */
+{
+    pharaoh_ferry_board_passengers(&((PharaohWindowsSimulation *)data)->ferry_boarding, ferry,
+        building, count);
+}
+
+static void ferry_water_next_to(void *data, int32_t x, int32_t y, int32_t size) /* 0x004806C0 */
+{
+    (void)pharaoh_map_water_tile_next_to(&((PharaohWindowsSimulation *)data)->ferry_shore, x, y,
+        (uint32_t)size);
+}
+
+static void ferry_unload(void *data, int32_t walker, int32_t building) /* 0x004A38A0 */
+{
+    pharaoh_transport_unload_live(&((PharaohWindowsSimulation *)data)->ferry_unload, walker,
+        building);
+}
+
+static void ferry_wait_schedule(void *data, int32_t walker, int32_t interval) /* 0x004A3B00 */
+{
+    (void)pharaoh_walker_wait_schedule_live(&((PharaohWindowsSimulation *)data)->walker_speed,
+        walker, interval);
+}
+
+/* 0x0047A1C0 reads only the column argument; the row is unused. */
+static int32_t ferry_swept(void *data, int32_t x, int32_t y)
+{
+    const PharaohMapSurfaceContext *surface =
+        pharaoh_mission_scene_surface(((PharaohWindowsSimulation *)data)->scene);
+    (void)y;
+    return pharaoh_map_sweep_has_passed(*surface->sweep_countdown, *surface->sweep_start, x);
+}
+
+static void ferry_action(void *data)
+{
+    pharaoh_walker_ferry_action_live(&((PharaohWindowsSimulation *)data)->ferry_walker);
+}
+
+static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohRoadAccessContext *road = pharaoh_mission_scene_road_access(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohFerryQueueRecord *queues = native(s, PHARAOH_SCENE_NATIVE_FERRY_QUEUES,
+        50u * (uint32_t)sizeof(PharaohFerryQueueRecord));
+    PharaohFerryPathRecord *paths = native(s, PHARAOH_SCENE_NATIVE_GROUP_CHILDREN,
+        50u * (uint32_t)sizeof(PharaohFerryPathRecord));
+    int16_t *slots = native(s, PHARAOH_SCENE_NATIVE_SLOT_WALKERS, 2);
+    if (surface == NULL || road == NULL || geometry == NULL || queues == NULL || paths == NULL ||
+        slots == NULL || surface->sweep_countdown == NULL || surface->sweep_start == NULL) return;
+    s->ferry_rows = (const PharaohFormationValueRow *)(const void *)((const uint8_t *)paths + 4);
+    s->ferry_shore = (PharaohFerryMapContext){
+        .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .terrain = v->terrain, .ring_offsets = road->ring_offsets,
+        .ring_xy = (const int32_t (*)[2])(const void *)road->ring_xy,
+        .current_tile = surface->current_tile, .adjacent_flags = surface->adjacent,
+        .result_x = surface->area_x, .result_y = surface->area_y};
+    s->ferry_boarding = (PharaohFerryBoardingContext){.walkers = v->walkers,
+        .buildings = v->buildings, .queues = queues, .paths = paths, .slot_walkers = slots,
+        .tile_chain = &s->tile_chain};
+    s->ferry_unload = (PharaohTransportUnloadLive){.walkers = v->walkers,
+        .buildings = v->buildings, .passengers = (int32_t (*)[11])(void *)((uint8_t *)paths + 4),
+        .grid_origin = &geometry->grid_start, .road = road, .tile_chain = &s->tile_chain};
+    s->ferry_walker = (PharaohFerryLive){.user_data = s, .scale_to_percent = naval_percent,
+        .passenger_count = ferry_passengers, .queue_size = ferry_queue_size,
+        .board_passengers = ferry_board, .water_tile_next_to = ferry_water_next_to,
+        .unload = ferry_unload, .wait_schedule = ferry_wait_schedule, .corpse_tick = gatherer_wait,
+        .sweep_has_passed = ferry_swept, .current_walker = s->walker_cycle.current_walker,
+        .result_x = surface->area_x, .result_y = surface->area_y,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .labor_models = &s->host->building_models[0].laborers, /* 0x00705EB8 */
+        .ferry_queues = queues, .paths = paths,
+        .sail_image = &groups[177][0], .sink_image = &groups[178][0],
+        .idle_image = &groups[179][0], .wreck_image = &groups[588][0],
+        .swept_sail_image = &groups[705][0], .swept_sink_image = &groups[706][0],
+        .swept_idle_image = &groups[707][0], .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[76] = ferry_action;
+}
 
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {

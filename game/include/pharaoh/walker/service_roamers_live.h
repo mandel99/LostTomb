@@ -20,10 +20,10 @@ typedef struct PharaohServiceRoamerLive {
 void pharaoh_walker_teacher_action_live(const PharaohServiceRoamerLive *c); /* 0x00494200, type 29 */
 void pharaoh_walker_librarian_action_live(const PharaohServiceRoamerLive *c); /* 0x004942F0, type 30 */
 void pharaoh_walker_dentist_action_live(const PharaohServiceRoamerLive *c); /* 0x004943E0, type 31 */
-void pharaoh_walker_apothecary_action_live(const PharaohServiceRoamerLive *c); /* 0x004944D0, type 32 */
-void pharaoh_walker_physician_action_live(const PharaohServiceRoamerLive *c); /* 0x004945C0, type 33 */
+void pharaoh_walker_physician_action_live(const PharaohServiceRoamerLive *c); /* 0x004944D0, type 32 */
+void pharaoh_walker_apothecary_action_live(const PharaohServiceRoamerLive *c); /* 0x004945C0, type 33 */
 void pharaoh_walker_embalmer_action_live(const PharaohServiceRoamerLive *c); /* 0x004946B0, type 34 */
-void pharaoh_walker_short_roamer_action_live(const PharaohServiceRoamerLive *c); /* 0x0049B2A0, type 64 */
+void pharaoh_walker_missionary_action_live(const PharaohServiceRoamerLive *c); /* 0x0049B2A0, type 64 */
 
 /* 0x0049B280, type 63: only shows the first image of group 62. */
 typedef struct PharaohStaticImageLive {

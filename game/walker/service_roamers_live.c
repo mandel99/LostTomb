@@ -33,13 +33,13 @@ void pharaoh_walker_librarian_action_live(const PharaohServiceRoamerLive *c)
 { service_roamer(c, LongRoam, 240); }
 void pharaoh_walker_dentist_action_live(const PharaohServiceRoamerLive *c)
 { service_roamer(c, LongRoam, 221); }
-void pharaoh_walker_apothecary_action_live(const PharaohServiceRoamerLive *c)
-{ service_roamer(c, LongRoam, 110); }
 void pharaoh_walker_physician_action_live(const PharaohServiceRoamerLive *c)
+{ service_roamer(c, LongRoam, 110); }
+void pharaoh_walker_apothecary_action_live(const PharaohServiceRoamerLive *c)
 { service_roamer(c, LongRoam, 219); }
 void pharaoh_walker_embalmer_action_live(const PharaohServiceRoamerLive *c)
 { service_roamer(c, LongRoam, 234); }
-void pharaoh_walker_short_roamer_action_live(const PharaohServiceRoamerLive *c)
+void pharaoh_walker_missionary_action_live(const PharaohServiceRoamerLive *c)
 { service_roamer(c, ShortRoam, 245); }
 
 void pharaoh_walker_static_image_action_live(const PharaohStaticImageLive *c)
