@@ -9,22 +9,23 @@
 
 typedef struct PharaohSimulationTickOperations {
     void *user_data;
-    void (*reduce_undo_time)(void *user_data);
-    void (*dispatch_city_simulation)(void *user_data);
-    void (*update_floods)(void *user_data);
-    void (*update_walkers)(void *user_data);
-    void (*animate_monuments)(void *user_data);
-    void (*process_earthquakes)(void *user_data);
-    void (*check_city_victory)(void *user_data);
+    void (*reduce_undo_time)(void *user_data);         /* 0x00485DC0 */
+    void (*dispatch_city_simulation)(void *user_data); /* 0x00451C50 */
+    void (*update_floods)(void *user_data);    /* 0x004BE770, receiver 0x00D05720 */
+    void (*update_walkers)(void *user_data);   /* 0x00489B70 */
+    void (*animate_monuments)(void *user_data); /* 0x0041FF60 */
+    void (*process_earthquakes)(void *user_data); /* 0x0044BCA0, receiver 0x00785D70 */
+    void (*check_city_victory)(void *user_data); /* 0x004EA2C0 */
 } PharaohSimulationTickOperations;
 
 typedef struct PharaohSimulationTickContext {
     const PharaohRandomGeneratorContext *random_generator;
-    PharaohAnimationTickCounters *animation_counters;
-    const int32_t *suppress_flood_event;
-    const int32_t *flood_state;
+    PharaohAnimationTickCounters *animation_counters; /* 0x00D3B40C */
+    const int32_t *suppress_flood_event;              /* 0x00605A3C */
+    const int32_t *flood_state;                       /* 0x00D386D4 */
+    /* The current player's record field (0x00EA6208 + player * 0x49D8). */
     int32_t *osiris_flood_destroys_farms;
-    int16_t *city_player_one_countdown;
+    int16_t *city_player_one_countdown;               /* 0x00EA89DC */
     const PharaohSimulationTickOperations *operations;
 } PharaohSimulationTickContext;
 
