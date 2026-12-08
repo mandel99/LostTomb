@@ -165,6 +165,7 @@
 #include "pharaoh/walker/hunter_live.h"
 #include "pharaoh/walker/spear_live.h"
 #include "pharaoh/walker/arrow_live.h"
+#include "pharaoh/walker/bird_live.h"
 #include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
 #include "pharaoh/walker/herd_target_live.h"
@@ -488,6 +489,7 @@ struct PharaohWindowsSimulation {
     PharaohHunterLive hunter;
     PharaohSpearLive spear;
     PharaohArrowLive arrow;                       /* types 59 and 61 */
+    PharaohBirdLive bird;                         /* type 68 */
     PharaohJavelinLive javelin;                   /* type 60 */
     PharaohBallistaLive ballista;                 /* type 62 */
     PharaohCombatTargetContext combat_target;
@@ -3094,6 +3096,18 @@ static void antelope_action(void *data)
     pharaoh_walker_antelope_action(&((PharaohWindowsSimulation *)data)->herd);
 }
 
+static int32_t bird_spot(void *data, int32_t x, int32_t y, int32_t start, int32_t from_x,
+    int32_t from_y, int32_t flag) /* 0x004EAB10 */
+{
+    return pharaoh_animal_find_candidate(&((PharaohWindowsSimulation *)data)->animal_candidate,
+        x, y, start, from_x, from_y, (int8_t)flag);
+}
+
+static void bird_action(void *data)
+{
+    pharaoh_walker_bird_action_live(&((PharaohWindowsSimulation *)data)->bird);
+}
+
 /* Native 0x00705EC8: service reduction, DWORD +0x24 of each building model. */
 static const int32_t *model_service(const PharaohWindowsSimulation *s, int32_t type)
 {
@@ -4027,6 +4041,19 @@ static void bind_services(PharaohWindowsSimulation *s)
                 .random = s->host->game_random_generator, .slot_walkers = s->ferry.slot_walkers,
                 .speed = &s->walker_speed, .candidate = &s->animal_candidate, .user = s,
                 .melee = walker_melee, .react = herd_react, .die_sound = herd_die_sound};
+            s->bird = (PharaohBirdLive){.user_data = s, .corpse_tick = gatherer_wait,
+                .melee = walker_melee, .move = gatherer_move, .detach_slot = walker_detach_slot,
+                .react = herd_react, .die = herd_die_sound, .find_spot = bird_spot,
+                .current_walker = s->walker_cycle.current_walker,
+                .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+                .players = (uint8_t *)(void *)v->players, .orientation = surface->orientation,
+                .image_direction = &s->g.walker_direction,
+                .walker_type_stats = (const int32_t *)(const void *)
+                    ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+                .image_groups = groups, .spot_offsets = s->animal_candidate.offsets,
+                .random = s->host->game_random_generator, .formations = formations,
+                .buildings = v->buildings, .walkers = v->walkers};
+            walker_actions[68] = bird_action;
             walker_actions[69] = ostrich_action;
             walker_actions[70] = antelope_action;
         }
