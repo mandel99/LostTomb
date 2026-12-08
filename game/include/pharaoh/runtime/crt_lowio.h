@@ -10,11 +10,11 @@ typedef struct PharaohCrtLowioRecord {
 } PharaohCrtLowioRecord;
 
 typedef struct PharaohCrtLowioState {
-    PharaohCrtLowioRecord **blocks;
-    uint32_t capacity;
-    uint32_t standard_handle_mode;
-    uint32_t *dos_error;
-    int32_t *error_number;
+    PharaohCrtLowioRecord **blocks; /* 0x01266960 */
+    uint32_t capacity; /* 0x01266A60 */
+    uint32_t standard_handle_mode; /* 0x0060496C */
+    uint32_t *dos_error; /* 0x01266434 */
+    int32_t *error_number; /* 0x01266430 */
 } PharaohCrtLowioState;
 
 typedef struct PharaohCrtFileStream {
