@@ -32,20 +32,20 @@ void pharaoh_dynamic_queue_destroy(PharaohDynamicQueueHeader *q, const PharaohHi
     pharaoh_history_release(q, memory);
 }
 
-/* The EXE copies destination-capacity DWORDs (rep movsd); after the growth in
-   0x004F6A50 that reads past the smaller source buffer. C copies only the
-   words both buffers hold and keeps the zero fill of the reserve. */
+/* Like the EXE (rep movsd), copy destination-capacity DWORDs: after the
+   growth in 0x004F6A50 this reads past the smaller source buffer, so the
+   new tail holds whatever heap bytes follow the old items. */
 void pharaoh_dynamic_queue_assign(PharaohDynamicQueueHeader *q,
     const PharaohDynamicQueueHeader *source, const PharaohHistoryMemory *memory)
 {
-    int32_t words;
+    uint32_t words;
     (void)pharaoh_history_reserve(q, source->capacity, memory);
     q->count = source->count;
     q->head = source->head;
     q->tail = source->tail;
     ((uint8_t *)&q->reserved_00)[0] = ((const uint8_t *)&source->reserved_00)[0];
-    words = q->capacity < source->capacity ? q->capacity : source->capacity;
-    for (int32_t i = 0; i < words; ++i) q->items[i] = source->items[i];
+    words = ((uint32_t)q->capacity * 4u) >> 2;
+    for (uint32_t i = 0; i < words; ++i) q->items[i] = source->items[i];
 }
 
 int32_t pharaoh_dynamic_queue_grow(PharaohDynamicQueueHeader *q, int32_t capacity,
