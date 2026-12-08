@@ -16,8 +16,8 @@ typedef struct PharaohMausoleumImageContext {
     void (*unlink_tile)(void *user_data,int32_t walker);
     void (*link_tile)(void *user_data,int32_t walker);
     const PharaohSpriteLibraryLoadContext *libraries;
-    const int32_t *mausoleum_size;
-    const uint8_t *animation_set;
+    const int32_t *mausoleum_size; /* 0x00E94E18 */
+    const uint8_t *animation_set; /* 0x00784CBC */
     void *query_user_data; /* NULL retains user_data. */
     void *movement_user_data; /* NULL retains user_data. */
 } PharaohMausoleumImageContext;
