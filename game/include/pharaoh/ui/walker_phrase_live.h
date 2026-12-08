@@ -74,27 +74,27 @@ typedef struct PharaohWalkerPhraseResult {
 } PharaohWalkerPhraseResult;
 
 typedef struct PharaohWalkerPhraseContext {
-    PharaohWalkerQueryRecord *walkers; /* actual388-byte saved walkers */
-    PharaohBuildingTypeRecord *buildings; /* actual264-byte buildings */
-    volatile PharaohWalkerPhrasePlayer *players; /* actual49D8 profiles */
-    const volatile uint32_t *current_player; /*EAAC28*/
-    const PharaohBuildingModelRecord *models; /*705EA4,40-byte rows*/
-    const PharaohBuildingStorageRecord *storages; /*7900B8,196-byte rows*/
-    const PharaohWalkerPhraseTrader *traders; /*77DE00,106-byte rows*/
-    const PharaohWalkerPhraseResource *resources; /*77AF00,88-byte rows*/
-    const int32_t *route_limits,*route_traded,*export_keep; /*77646C/77592C/775810*/
-    PharaohScenarioEvent *events; /*785D74,124-byte records*/
-    const volatile int32_t *event_count; /*785D70*/
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, 388-byte saved walkers */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8, 264-byte buildings */
+    volatile PharaohWalkerPhrasePlayer *players; /* 0x00EA1870, 0x49D8-byte profiles */
+    const volatile uint32_t *current_player; /* 0x00EAAC28 */
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4, 40-byte rows */
+    const PharaohBuildingStorageRecord *storages; /* 0x007900B8, 196-byte rows */
+    const PharaohWalkerPhraseTrader *traders; /* 0x0077DE00, 106-byte rows */
+    const PharaohWalkerPhraseResource *resources; /* 0x0077AF00, 88-byte rows */
+    const int32_t *route_limits,*route_traded,*export_keep; /* 0x0077646C, 0x0077592C, 0x00775810 */
+    PharaohScenarioEvent *events; /* 0x00785D74, 124-byte records */
+    const volatile int32_t *event_count; /* 0x00785D70 */
     uint8_t *invasion_search_flag;
     int32_t *current_event_index;
     const PharaohEventCalendarView *calendar;
     PharaohOccupancyState *occupancy; /* actual grids/objects; buildings view unused */
-    const volatile uint32_t *processing_mode; /*D05720+32FB4=D386D4*/
-    const volatile uint32_t *native_bcb9b4,*random_second_7; /*BCB9B4/D3B374*/
+    const volatile uint32_t *processing_mode; /* 0x00D386D4 */
+    const volatile uint32_t *native_bcb9b4,*random_second_7; /* 0x00BCB9B4, 0x00D3B374 */
     const volatile int32_t *native_d38374;
     const volatile uint8_t *native_d386dc;
-    volatile uint8_t *weights; /*F55BA4,8 bytes*/
-    volatile uint32_t *shared_result,*distance_x,*distance_y; /*EADCDC/D3B4FC/F8*/
+    volatile uint8_t *weights; /* 0x00F55BA4, 8 bytes */
+    volatile uint32_t *shared_result,*distance_x,*distance_y; /* 0x00EADCDC, 0x00D3B4FC, 0x00D3B4F8 */
 } PharaohWalkerPhraseContext;
 
 /* Complete53D3A0: fullDWORD total is consumed directly by53C060's IDIV.
