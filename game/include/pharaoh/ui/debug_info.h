@@ -74,16 +74,18 @@ typedef struct PharaohDebugCityContext {
 
 typedef struct PharaohDebugBuildingContext {
     const PharaohDebugInfoText *text;
-    const int32_t *enabled, *mouse_x, *mouse_y, *grid_overlay;
+    const int32_t *enabled; /* 0x0078D7D8 */
+    const int32_t *mouse_x, *mouse_y;
+    const int32_t *grid_overlay; /* 0x00E38E94 */
     const PharaohCityViewContext *city;
     PharaohCityPixelHit *hit;
-    int32_t *selected_grid;
-    const int16_t *building_ids, *undo_ids;
-    const PharaohDebugBuilding *buildings, *undo_buildings;
-    const PharaohHouseModel *models;
-    const int32_t *undo_ready, *undo_available, *undo_count, *direction_deltas;
-    const int8_t *water_routing;
-    const uint8_t *redraw;
+    int32_t *selected_grid; /* 0x00BCA2C4 */
+    const int16_t *building_ids, *undo_ids; /* 0x00B4E6FC, 0x00BA746C */
+    const PharaohDebugBuilding *buildings, *undo_buildings; /* 0x007999D8, 0x00BA7888 */
+    const PharaohHouseModel *models; /* 0x0070CDCC */
+    const int32_t *undo_ready, *undo_available, *undo_count, *direction_deltas; /* 0x00BC968C, 0x00BC9694, 0x00BC95F0, 0x005F80FC */
+    const int8_t *water_routing; /* 0x00ED4140 */
+    const uint8_t *redraw; /* 0x00E38DC9 */
 } PharaohDebugBuildingContext;
 
 /* Native00534DF0/00536120. All font/text/glyph/panel slots must be shared
