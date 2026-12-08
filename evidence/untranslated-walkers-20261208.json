@@ -72,6 +72,11 @@
    "address": "0x004AC450",
    "name": "pharaoh_walker_magistrate_action_live",
    "facts": "constable states without the criminal search and sounds; fights with its walking frames; images 0x00F5638C/0x00F56394"
+  },
+  {
+   "address": "0x00492770",
+   "name": "pharaoh_walker_thief_action_live",
+   "facts": "lurks 40 ticks, walks to the criminal target at double speed; steals {3,6,9,12,15}% (difficulty) of player savings from a mansion or of building funds +0xB8 from a treasury holder; warnings 0x67/0xC5/0xC6/0x66; an unseen theft of 100 posts 0xCB; images 0x00F55DEC/0x00F55DF4"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

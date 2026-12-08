@@ -77,7 +77,7 @@ typedef struct PharaohWalkerQueryRecord {
     };
     union { int16_t building_id, owner_walker_id; };
     int16_t related_building_id_5c;
-    union { int16_t entertainment_building_id,hunter_prey_id; };
+    union { int16_t entertainment_building_id,hunter_prey_id,criminal_target_id; };
     union { int16_t herd_target_id_60, formation_id_60; };
     union {
         uint8_t reserved_062[0x65 - 0x62];
