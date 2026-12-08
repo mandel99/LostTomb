@@ -10,16 +10,11 @@ _Static_assert(sizeof(PharaohCityMessageMediaLayout) == 80 &&
     offsetof(PharaohMenuMessageRecord, sequence) == 12,
     "native queued message layouts");
 
-/* Bind the actual native selectors for the real004C5BF0 child. Only
-   pointer views are copied; all game state still aliases the caller. */
+/* The 0x004C5BF0 dialog reads its layout row and the shown message itself. */
 void pharaoh_city_message_dialog_show(const PharaohCityMessageQueueContext *c,
     int32_t message,uint8_t templated)
 {
-    PharaohMessageDialogOpenState dialog=*c->dialog;
-    dialog.message_record_value=&c->layouts[message].media_offset;
-    dialog.current_message_phrase_count=templated!=0?
-        &c->messages[*c->shown_index].native_26:NULL;
-    pharaoh_message_dialog_show(&dialog,message,0,templated);
+    pharaoh_message_dialog_show(c->dialog,message,0,templated);
 }
 
 void pharaoh_city_message_queue_process(const PharaohCityMessageQueueContext *c)

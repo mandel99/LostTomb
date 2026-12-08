@@ -21,7 +21,7 @@ void pharaoh_message_dialog_show(PharaohMessageDialogOpenState *state,
     if (has_phrases == 0) {
         *state->phrase_count = 0;
     } else {
-        *state->phrase_count = *state->current_message_phrase_count;
+        *state->phrase_count = state->messages[*state->shown_index].native_26;
     }
 
     pharaoh_memory_fill_bytes(state->dialog_words_a, 200u * 4u, 0);
@@ -31,7 +31,7 @@ void pharaoh_message_dialog_show(PharaohMessageDialogOpenState *state,
     *state->dialog_state_aae0 = 0;
     *state->dialog_state_b130 = 0;
     *state->dialog_state_b138 = 0;
-    *state->dialog_visible = *state->message_record_value != 0u;
+    *state->dialog_visible = state->layouts[message_id].media_offset != 0u;
     if (*state->event54_popup != 1u) *state->dialog_visible = 0;
     *state->dialog_state_b12c = 0;
 

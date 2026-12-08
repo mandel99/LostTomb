@@ -4,13 +4,6 @@
 #include "pharaoh/ui/city_message_text.h"
 #include "pharaoh/runtime/file_exists_media_fallback.h"
 
-typedef struct PharaohCityMessageMediaLayout {
-    union { uint8_t reserved_00[0x38];
-        struct { int16_t native_00,subtype; uint8_t reserved_04[0x34]; }; };
-    uint32_t native_38, media_offset;
-    uint8_t reserved_40[0x10];
-} PharaohCityMessageMediaLayout;
-
 typedef struct PharaohCityMessageQueueContext {
     const uint8_t *window_id;              /* 0x00E38DDA */
     int32_t *delay;                        /* 0x00EA0DA8 */

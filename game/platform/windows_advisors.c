@@ -3182,8 +3182,6 @@ static void world_map_help(PharaohWindowsAdvisors *a)
         return;
     }
     PharaohMessageDialogOpenState dialog=*q->dialog;
-    dialog.message_record_value=&q->layouts[0x20].media_offset;
-    dialog.current_message_phrase_count=NULL;
     a->host->current_window_id=*a->current_window;
     pharaoh_message_dialog_show(&dialog,0x20,1,0);
     *a->current_window=a->host->current_window_id;

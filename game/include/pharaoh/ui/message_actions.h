@@ -61,24 +61,34 @@ typedef struct PharaohMessageDialogCloseState {
     void *user_data;
 } PharaohMessageDialogCloseState;
 
+typedef struct PharaohCityMessageMediaLayout {
+    union { uint8_t reserved_00[0x38];
+        struct { int16_t native_00,subtype; uint8_t reserved_04[0x34]; }; };
+    uint32_t native_38, media_offset;
+    uint8_t reserved_40[0x10];
+} PharaohCityMessageMediaLayout;
+
 typedef struct PharaohMessageDialogOpenState {
-    uint8_t *has_phrases;
-    uint16_t *phrase_count;
-    uint32_t *dialog_words_a; /* 200 dwords */
-    uint32_t *dialog_words_b; /* 200 dwords */
-    int32_t *message_id;
-    uint32_t *message_parameter;
-    uint32_t *dialog_state_aae0;
-    uint32_t *dialog_state_b130;
-    uint32_t *dialog_state_b138;
-    uint32_t *dialog_state_b12c;
-    uint32_t *dialog_visible;
-    uint32_t *previous_window_id;
-    const uint32_t *message_record_value;
-    const uint32_t *event54_popup;
-    const uint16_t *current_message_phrase_count;
-    uint8_t *redraw_requested;
-    uint8_t *current_window_id;
+    uint8_t *has_phrases;         /* 0x00D3B184 */
+    uint16_t *phrase_count;       /* 0x00D3B186 */
+    uint32_t *dialog_words_a;     /* 0x00D3AE04, 200 dwords */
+    uint32_t *dialog_words_b;     /* 0x00D3AAE4, 200 dwords */
+    int32_t *message_id;          /* 0x00D3B124 */
+    uint32_t *message_parameter;  /* 0x00D3B140 */
+    uint32_t *dialog_state_aae0;  /* 0x00D3AAE0 */
+    uint32_t *dialog_state_b130;  /* 0x00D3B130 */
+    uint32_t *dialog_state_b138;  /* 0x00D3B138 */
+    uint32_t *dialog_state_b12c;  /* 0x00D3B12C */
+    uint32_t *dialog_visible;     /* 0x00D3B180 */
+    uint32_t *previous_window_id; /* 0x00D3B17C */
+    /* The dialog reads the shown message's phrase count and the media
+       offset of its own layout row. */
+    const PharaohCityMessageMediaLayout *layouts; /* 0x00E209B8, 0x50-byte rows */
+    const PharaohMenuMessageRecord *messages;     /* 0x00E95228 */
+    const int32_t *shown_index;                   /* 0x00E951E4 */
+    const uint32_t *event54_popup; /* 0x00E950DC */
+    uint8_t *redraw_requested;     /* 0x00E38DCA */
+    uint8_t *current_window_id;    /* 0x00E38DDA */
     PharaohRichTextState *rich_text;
 } PharaohMessageDialogOpenState;
 

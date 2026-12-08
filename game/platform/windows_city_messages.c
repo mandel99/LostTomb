@@ -47,6 +47,9 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
         .dialog_state_aae0 = &m->dialog_aae0, .dialog_state_b130 = &m->dialog_b130,
         .dialog_state_b138 = &m->dialog_b138, .dialog_state_b12c = &m->dialog_b12c,
         .dialog_visible = &m->dialog_visible, .previous_window_id = &m->previous_window,
+        .layouts = (const PharaohCityMessageMediaLayout *)(const void *)
+            (host->text_catalog.media_index + 0x20),
+        .messages = saved->messages, .shown_index = saved->shown_index,
         .event54_popup = &m->popup, .redraw_requested = clock->redraw,
         .current_window_id = &host->current_window_id, .rich_text = rich_text};
     m->queue = (PharaohCityMessageQueueContext){
