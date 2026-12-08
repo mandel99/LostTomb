@@ -168,6 +168,7 @@
 #include "pharaoh/walker/bird_live.h"
 #include "pharaoh/walker/locust_live.h"
 #include "pharaoh/walker/fishing_boat_live.h"
+#include "pharaoh/walker/wall_sentry_live.h"
 #include "pharaoh/walker/fireman_live.h"
 #include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
@@ -409,6 +410,8 @@ struct PharaohWindowsSimulation {
     PharaohFerryLive ferry_walker;                 /* type 76 */
     PharaohWaterTargetContext fishing_water;
     PharaohFishingBoatLive fishing_boat;           /* type 25 */
+    PharaohWalkerTargetLive wall_target;
+    PharaohWallSentryLive wall_sentry;             /* type 42 */
     PharaohFerryMapContext ferry_shore;
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
@@ -3881,6 +3884,30 @@ static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[
     walker_actions[90] = reed_gatherer_action;
 }
 
+static int32_t wall_check_target(void *data, int32_t walker) /* 0x00497CF0 */
+{
+    return pharaoh_walker_check_target_live(&((PharaohWindowsSimulation *)data)->wall_target, walker);
+}
+
+static int32_t wall_roam_tile(void *data, int32_t walker) /* 0x00497A30 */
+{
+    return pharaoh_walker_find_roam_tile(&((PharaohWindowsSimulation *)data)->naval_navigation, walker);
+}
+
+static void wall_advance_ticks(void *data, int32_t walker, int32_t ticks) /* 0x004B28A0 */
+{
+    pharaoh_tower_sentry_movement_ticks((PharaohWalkerMovementRecord *)(void *)
+        ((PharaohWindowsSimulation *)data)->saved->view.walkers, walker, ticks);
+}
+
+static void wall_sentry_action(void *data)
+{
+    pharaoh_walker_wall_sentry_action_live(&((PharaohWindowsSimulation *)data)->wall_sentry);
+}
+
+/* Native 0x005D050C, read from the pinned EXE. */
+static const uint8_t walker_shot_offsets[128] = {0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4};
+
 static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3922,6 +3949,26 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
             ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
         .image_groups = groups, .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[62] = ballista_action;
+    s->wall_target = (PharaohWalkerTargetLive){.walkers = v->walkers,
+        .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
+        .enabled = (const int32_t *)(const void *)s->soldier_formations.totals[3], /* 0x00D0563C */
+        .distance = &s->g.ranged_limit, .user = s, .find_target = ballista_target};
+    s->wall_sentry = (PharaohWallSentryLive){.user_data = s, .check_target = wall_check_target,
+        .play_sound = soldier_sound, .melee = walker_melee, .corpse_tick = gatherer_wait,
+        .find_roam_tile = wall_roam_tile, .move = gatherer_move,
+        .detach_from_tile = walker_detach_tile, .attach_to_tile = tick_attach,
+        .detach_slot = walker_detach_slot, .advance_ticks = wall_advance_ticks,
+        .find_target = ballista_target, .target_direction = hunter_direction,
+        .create_projectile = hunter_projectile, .queued_for_ferry = hunter_ferry,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
+        .terrain = v->terrain, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .corpse_offsets = walker_corpse_offsets, .shot_offsets = walker_shot_offsets,
+        .image_groups = groups, .buildings = v->buildings, .walkers = v->walkers};
     s->soldier = (PharaohSoldierTickContext){.walkers = v->walkers,
         .current_walker = s->walker_cycle.current_walker, .current_player = current,
         .players = (PharaohSoldierTickPlayer *)(void *)v->players, .formations = formations,
@@ -6320,6 +6367,9 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .distance_y = &s->g.distance_y,
         .models = (const PharaohFigureModelRecord *)(const void *)s->host->figure_models,
         .user_data = s, .move = gatherer_move};
+    /* The wall sentry roams through the navigation context bound here. */
+    if (s->wall_sentry.walkers != NULL && s->wall_target.enabled != NULL)
+        walker_actions[42] = wall_sentry_action;
     s->naval_scan = (PharaohCombatTargetScanContext){.walkers = v->walkers,
         .formations = (const PharaohNativeLegionRecord *)formations,
         .properties = s->walker_contact.properties,

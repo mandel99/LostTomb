@@ -1649,6 +1649,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00496DE0,pharaoh_buyer_load_goods,game/commerce/buyer_load.c,game/include/pharaoh/commerce/buyer_load.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,33/33 (7 both fault),2026-12-07,
 0x00496F20,pharaoh_walker_noble_action_live,game/walker/noble_live.c,game/include/pharaoh/walker/noble_live.h,complete-C,,equal,200/200,2026-12-08,
 0x00497010,pharaoh_walker_tower_sentry_action_live,game/walker/tower_sentry_live.c,game/include/pharaoh/walker/tower_sentry_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00497450,pharaoh_walker_wall_sentry_action_live,game/walker/wall_sentry_live.c,game/include/pharaoh/walker/wall_sentry_live.h,complete-C,,equal,200/200,2026-12-08,
 0x00497A30,pharaoh_walker_find_roam_tile,game/walker/navigation_live2.c,game/include/pharaoh/walker/navigation_live2.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00497B90,pharaoh_city_rotation_repair_sentries,game/runtime/city_rotation.c,game/include/pharaoh/runtime/city_rotation.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,equal,60/60,2026-12-06,
 0x00497CF0,pharaoh_walker_check_target_live,game/walker/target_herd_live.c,game/include/pharaoh/walker/target_herd_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
