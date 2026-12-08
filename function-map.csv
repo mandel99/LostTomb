@@ -353,10 +353,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004179F0,pharaoh_tutorial_mission_menu_flags,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/tutorial_rules.h,translated,,equal,60/60,2026-12-05,
 0x00417A70,pharaoh_tutorial_menu_counts_store,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,equal,60/60,2026-12-06,
 0x00417AA0,pharaoh_tutorial_menu_counts_compare,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,equal,60/60,2026-12-06,
-0x00417AE0,pharaoh_tutorial_set_flag,game/scenario/tutorial_complete.c,game/include/pharaoh/scenario/tutorial_complete.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 94; DIFF with scratch: mem 3 bytes, first 0x007027BA native=01 c=00; 007027BA:01/00 1267F4F..."
-0x00417B40,pharaoh_tutorial_update_mission_messages,game/scenario/tutorial_messages.c,game/include/pharaoh/scenario/tutorial_messages.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 92; DIFF with scratch: mem 2 bytes, first 0x124328E0 native=00 c=04; 124328E0:00/04 12C510A..."
+0x00417AE0,pharaoh_tutorial_set_flag,game/scenario/tutorial_complete.c,game/include/pharaoh/scenario/tutorial_complete.h,translated,,equal,60/60,2026-12-08,scratch-unbound 17
+0x00417B40,pharaoh_tutorial_update_mission_messages,game/scenario/tutorial_messages.c,game/include/pharaoh/scenario/tutorial_messages.h,translated,,equal,60/60,2026-12-08,scratch-unbound 14
 0x00417DD0,pharaoh_settings_start_campaign,game/scenario/campaign_start.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,51/51 (9 both fault),2026-12-08,
-0x00417E70,pharaoh_mission_briefing_set_started,game/ui/briefing.c,game/include/pharaoh/ui/briefing.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: mem 1 bytes, first 0x007027A8 native=01 c=00; 007027A8:01/00"
+0x00417E70,pharaoh_mission_briefing_set_started,game/ui/briefing.c,game/include/pharaoh/ui/briefing.h,translated,,equal,60/60,2026-12-08,
 0x00417E80,pharaoh_fullscreen_image_e4_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00417EB0,pharaoh_fullscreen_image_dc_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00417EE0,pharaoh_fullscreen_image_d4_draw,game/ui/fullscreen_images.c,game/include/pharaoh/ui/fullscreen_images.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
@@ -365,7 +365,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004180C0,pharaoh_front_menu_draw,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 4; no-coverage with scratch: 0/0 (30 both fault)
 0x00418140,pharaoh_campaign_briefing_message_id,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,60/60,2026-12-05,
 0x004181A0,pharaoh_mission_transition_text_id,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,equal,60/60,2026-12-05,
-0x004181E0,pharaoh_campaign_begin_briefing,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 34; DIFF with scratch: mem 2 bytes, first 0x007027AB native=00 c=01; 007027AB:00/01 00D3B12..."
+0x004181E0,pharaoh_campaign_begin_briefing,game/ui/campaign_menu.c,game/include/pharaoh/ui/campaign_menu.h,translated,,equal,60/60,2026-12-08,
 0x00418220,pharaoh_campaign_continue,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 17; DIFF with scratch: fault native=Invalid memory fetch at 0x00174AA6 addr 0x00174AA6 c=None
 0x00418350,pharaoh_campaign_briefing_back,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,translated,,equal,40/40,2026-12-07,
 0x00418390,pharaoh_small_button_start_timer,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,

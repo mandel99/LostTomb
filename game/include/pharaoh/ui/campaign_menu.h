@@ -103,9 +103,9 @@ typedef struct PharaohCampaignMenuOperations {
 } PharaohCampaignMenuOperations;
 
 typedef struct PharaohCampaignBriefingContext {
-    const PharaohCampaignIndex *index;
-    const PharaohSettingsFile *settings;
-    uint32_t campaign_mode;
+    const PharaohCampaignIndex *index;            /* 0x006FDD08 */
+    const PharaohSettingsFile *settings;          /* 0x00E38E58 */
+    uint32_t campaign_mode;                       /* 0x00E38EBC */
     PharaohTimedWindowTransitionStartContext transition;
     PharaohBriefingState *briefing;
 } PharaohCampaignBriefingContext;
