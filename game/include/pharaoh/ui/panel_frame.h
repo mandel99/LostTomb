@@ -21,8 +21,9 @@ void pharaoh_inner_panel_frame_draw(
 typedef struct PharaohPanelFrameNativeContext {
     PharaohImageDrawContext *drawing;
     const int32_t *image_base;
-    uint32_t *current_image_00d3b5c0;
-    int32_t *tile_x_00d3b5e0, *tile_y_00d3b5dc;
+    uint32_t *current_image_00d3b5c0; /* 0x00D3B5C0 */
+    int32_t *tile_x_00d3b5e0; /* 0x00D3B5E0 */
+    int32_t *tile_y_00d3b5dc; /* 0x00D3B5DC */
 } PharaohPanelFrameNativeContext;
 
 /* Complete native 0x00536820/0x00536A30, with their shared image/glyph

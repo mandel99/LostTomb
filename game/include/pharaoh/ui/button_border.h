@@ -7,8 +7,9 @@
 
 typedef struct PharaohButtonBorderContext {
     PharaohImageDrawContext *drawing;
-    const int32_t *image_base;
-    int32_t *tile_x_00d3b5e0, *tile_y_00d3b5dc;
+    const int32_t *image_base; /* 0x00F5698C */
+    int32_t *tile_x_00d3b5e0; /* 0x00D3B5E0 */
+    int32_t *tile_y_00d3b5dc; /* 0x00D3B5DC */
 } PharaohButtonBorderContext;
 
 /* Complete native 0x00536C30. style has no effect in this executable. */

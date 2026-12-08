@@ -8,10 +8,12 @@ typedef struct PharaohPanelOpeningFrame {
 _Static_assert(sizeof(PharaohPanelOpeningFrame) == 12, "native opening frame stride");
 
 typedef struct PharaohPanelBlocksContext {
-    const int32_t *animations, *image_base;
-    const PharaohPanelOpeningFrame *opening_frames; /* ten native rows005F81E4 */
-    int32_t *draw_x, *draw_y;
-    uint32_t *current_image;
+    const int32_t *animations; /* 0x00F53F10 */
+    const int32_t *image_base; /* 0x00F56494 */
+    const PharaohPanelOpeningFrame *opening_frames; /* ten native rows 0x005F81E4 */
+    int32_t *draw_x; /* 0x00D3B5E0 */
+    int32_t *draw_y; /* 0x00D3B5DC */
+    uint32_t *current_image; /* 0x00D3B5C0 */
     PharaohImageDrawContext *drawing;
 } PharaohPanelBlocksContext;
 
