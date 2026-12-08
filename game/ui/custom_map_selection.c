@@ -1,5 +1,10 @@
 #include "pharaoh/ui/custom_map_selection.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/core/memory_fill.h"
+#include "pharaoh/core/memory_strings.h"
+#include "pharaoh/runtime/file_extension_operations.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -16,6 +21,9 @@ _Static_assert(sizeof(PharaohNativeImageButton) == 0x24 &&
     offsetof(PharaohMapSelectionNativeButtonLayout,
         campaign_list_buttons) == 0x330,
     "native map-selection button table layout");
+_Static_assert(sizeof(((PharaohCustomMapSelectionState *)0)->mission_ids) ==
+    PHARAOH_CAMPAIGN_INDEX_CAPACITY * sizeof(int32_t),
+    "one mission ID per campaign index record");
 
 static const char custom_map_pattern[] = "maps\\*.map";
 
@@ -48,6 +56,7 @@ int32_t pharaoh_custom_map_selection_load(
     pharaoh_file_list_sort(state->files);
     state->first_visible_file = 0;
     state->visible_rows = 15;
+    state->file_count = state->files->count;
     state->campaign_mode = 0;
     state->selected_name[0] = '\0';
     state->preview.valid = 0;
@@ -69,6 +78,7 @@ int32_t pharaoh_campaign_mission_selection_load(
     }
     state->first_visible_file = 0;
     state->visible_rows = 13;
+    state->file_count = state->files->count;
     state->campaign_mode = 1;
     state->selected_name[0] = '\0';
     state->preview.valid = 0;
@@ -117,7 +127,11 @@ int32_t pharaoh_map_selection_entry_kind(
 const char *pharaoh_map_selection_entry_name(
     const PharaohCustomMapSelectionState *state, int32_t index)
 {
-    return pharaoh_file_list_name(state->files, index);
+    if (index < 0 || index >= state->files->count) return NULL;
+    if (state->campaign_mode == 0) {
+        return state->files->strings + state->files->offsets[index];
+    }
+    return state->campaign->mission_names[state->mission_ids[index]];
 }
 
 int32_t pharaoh_map_selection_difficulty_buttons_visible(
@@ -172,50 +186,52 @@ const PharaohNativeGenericButton *pharaoh_map_selection_buttons(
         layout->custom_list_buttons;
 }
 
-int32_t pharaoh_map_selection_activate(
+void pharaoh_map_selection_activate(
     PharaohCustomMapSelectionState *state, int32_t visible_row,
     const PharaohMapSelectionOperations *operations,
     uint8_t *redraw_requested)
 {
-    char path[100] = "maps\\";
-    const int32_t selected = state->first_visible_file + visible_row;
+    static const char map_extension[3] = { 'm', 'a', 'p' };
+    char path[100];
     const char *name;
     int32_t kind;
+    int32_t selected;
 
-    if (visible_row < 0 || selected < 0 || selected >= state->files->count)
-        return 0;
+    if (visible_row >= state->file_count) return;
+    selected = visible_row + state->first_visible_file;
     state->selected_file = selected;
     name = pharaoh_map_selection_entry_name(state, selected);
-    if (name == NULL) return 0;
+    if (name == NULL) return;
 
     /* The native destination is 64 bytes and relies on the file-list name
        capacity. Preserve that caller precondition instead of truncating. */
-    memset(state->selected_name, 0, sizeof(state->selected_name));
+    pharaoh_memory_fill_bytes((uint32_t *)(void *)state->selected_name,
+        sizeof(state->selected_name), 0);
     copy_string(state->selected_name, name);
-    remove_extension(state->selected_name);
+    pharaoh_file_remove_extension(state->selected_name);
     kind = pharaoh_map_selection_entry_kind(state, selected);
     if (kind == 0) {
-        copy_string(path + 5, state->selected_name);
-        copy_string(path + strlen(path), ".map");
+        pharaoh_memory_copy_forward((const unsigned char *)map_extension,
+            (unsigned char *)state->file_paths->extension, 3);
+        pharaoh_file_append_extension(state->file_paths, state->selected_name);
+        copy_string(path, "maps\\");
+        copy_string(path + strlen(path), state->selected_name);
         (void)operations->load_custom_map(operations->user_data, path, 1);
-        remove_extension(state->selected_name);
+        pharaoh_file_remove_extension(state->selected_name);
         *redraw_requested = 1;
-        return 1;
+        return;
     }
-    if (kind > 0 && kind < 3) {
-        state->warning_text_id =
-            pharaoh_map_selection_entry_mission(state, selected);
-        (void)operations->load_campaign_mission(
-            operations->user_data, 0, 1);
-        copy_string(state->selected_name, name);
-        remove_extension(state->selected_name);
-        *redraw_requested = 1;
-        return 1;
-    }
-    return 0;
+    if (kind < 0 || kind > 2) return;
+    /* The native keeps the mission in the byte 0x00E38EA8 around the load. */
+    state->warning_text_id =
+        (int8_t)pharaoh_map_selection_entry_mission(state, selected);
+    (void)operations->load_campaign_mission(operations->user_data, 0, 1);
+    copy_string(state->selected_name, name);
+    pharaoh_file_remove_extension(state->selected_name);
+    *redraw_requested = 1;
 }
 
-int32_t pharaoh_map_selection_start(
+void pharaoh_map_selection_start(
     const PharaohCustomMapSelectionState *selection,
     const PharaohMapSelectionOperations *operations,
     const PharaohMapSelectionStartState *state)
@@ -224,7 +240,7 @@ int32_t pharaoh_map_selection_start(
         selection->selected_file);
 
     operations->play_restore_sound(operations->user_data);
-    if (kind > 1) return 0;
+    if (kind > 1) return;
     *state->game_is_replay = kind != 0 ? 3 : 0;
     operations->prepare_start(operations->user_data, 1);
     operations->load_selected_scenario(operations->user_data,
@@ -236,7 +252,6 @@ int32_t pharaoh_map_selection_start(
         *state->transition_mode = 2;
     }
     *state->redraw_requested = 1;
-    return 1;
 }
 
 void pharaoh_map_selection_back(
@@ -354,6 +369,27 @@ int32_t pharaoh_map_selection_scroll_thumb_offset(
     } else percent = 100;
     *offset = (state->visible_rows * 16 - 0x4c) * percent / 100;
     return 1;
+}
+
+void pharaoh_map_selection_draw_scroll_thumb(
+    const PharaohMapSelectionThumbContext *context)
+{
+    enum { THUMB_IMAGE = 0x27, THUMB_X = 0x121, THUMB_INSET = 0x19 };
+    const int32_t rows = *context->campaign_mode == 1 ? 13 : 15;
+    const int32_t remaining = *context->file_count - rows;
+    const int32_t first = *context->first_visible_file;
+    int32_t percent;
+    if (remaining <= 0) return;
+    if (first < 1) percent = 0;
+    else if (first + rows >= *context->file_count) percent = 100;
+    else percent = pharaoh_scale_value_to_percent(first, remaining).value;
+    const int32_t track_top = *context->campaign_mode == 1 ? 0xFC : 0xDC;
+    const int32_t position = pharaoh_adjust_by_percentage(
+        rows * 16 - 0x4c, percent);
+    context->draw_image(context->user_data,
+        *context->panel_button_images + THUMB_IMAGE,
+        *context->origin_x + THUMB_X,
+        *context->origin_y + position + track_top + THUMB_INSET);
 }
 
 int32_t pharaoh_custom_map_selection_drag_scrollbar(

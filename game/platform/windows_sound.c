@@ -4,18 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int32_t windows_version(void *data, uint32_t *platform, uint32_t *major)
+_Static_assert(sizeof(PharaohDigitalSoundVersionInfo) == sizeof(OSVERSIONINFOA),
+    "native GetVersionExA record");
+static int32_t windows_version(void *data, PharaohDigitalSoundVersionInfo *info)
 {
-    OSVERSIONINFOA version = { 0 };
     (void)data;
-    version.dwOSVersionInfoSize = sizeof(version);
 #pragma warning(push)
 #pragma warning(disable:4996)
-    const BOOL result = GetVersionExA(&version);
+    return GetVersionExA((OSVERSIONINFOA *)(void *)info) != 0;
 #pragma warning(pop)
-    *platform = version.dwPlatformId;
-    *major = version.dwMajorVersion;
-    return result != 0;
 }
 static void startup(void *data) { (void)((PharaohWindowsSound *)data)->startup(); }
 static int32_t preference(void *data, uint32_t id, uint32_t value)

@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/commerce/empire_queries.h"
+
 enum PharaohMessagePhraseSlot {
     PHARAOH_MESSAGE_PHRASE_CITY = 3,
     PHARAOH_MESSAGE_PHRASE_AMOUNT = 4,
@@ -61,14 +63,12 @@ typedef const void *(*PharaohNextInvasionFunction)(
     void *user_data, const void *previous_event);
 typedef bool (*PharaohEventRunningFunction)(
     void *user_data, const void *event);
-typedef int32_t (*PharaohCityNameIdFunction)(
-    void *user_data, int32_t city_index);
 
 /* Native cells of the shown message. The shown record is the 48-byte
  * payload selected by the shown message index (the spec binds message).
  * lookup_text is the text selection, which leaves its result in the
- * current text cell read back by every native token. city_name_id models
- * the empire city name byte read inline (no native call). player_rank is
+ * current text cell read back by every native token. cities is the empire
+ * city table, whose name byte the city token reads inline. player_rank is
  * the current player's rank cell (player 0 here). The PharaohTextBuffer
  * members are the native token buffers: title 0x785424 (128 bytes),
  * amount 0x78541C, request amount 0x785414, time allotted 0x78540C,
@@ -80,7 +80,7 @@ typedef struct PharaohMessageTokenContext {
     PharaohEventTextFormatFunction format_event_text;  /* 0x00448330 */
     PharaohNextInvasionFunction next_invasion;         /* 0x0044BB90 */
     PharaohEventRunningFunction event_is_running;      /* 0x0044D700 */
-    PharaohCityNameIdFunction city_name_id;
+    const PharaohEmpireCityRecord *cities;             /* 0x0077DE00 */
     void *user_data;
     const char *player_name;                           /* 0x00E38E74 */
     const char *player_title_format;                   /* 0x005D9A10 */

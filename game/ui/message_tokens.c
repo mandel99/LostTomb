@@ -95,8 +95,7 @@ const char *pharaoh_message_token_city_name(
 {
     int32_t group = context->classical_city_names ?
         PHARAOH_TEXT_GROUP_CITY_NAMES_CLASSICAL : PHARAOH_TEXT_GROUP_CITY_NAMES;
-    int32_t name_id = context->city_name_id(
-        context->user_data, shown_message_city(context));
+    int32_t name_id = context->cities[shown_message_city(context)].name_id;
     return context->lookup_text(context->user_data, group, name_id);
 }
 

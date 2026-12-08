@@ -117,7 +117,7 @@ static int32_t map_selection_load_campaign_preview(void *user_data,
     return result;
 }
 
-static int32_t map_selection_activate_row(
+static void map_selection_activate_row(
     PharaohWindowsStartupDispatch *dispatch, int32_t visible_row)
 {
     const PharaohMapSelectionOperations operations = {
@@ -126,7 +126,7 @@ static int32_t map_selection_activate_row(
         map_selection_load_campaign_preview,
         NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
     };
-    return pharaoh_map_selection_activate(&dispatch->custom_map_selection,
+    pharaoh_map_selection_activate(&dispatch->custom_map_selection,
         visible_row, &operations,
         &dispatch->host->graphics.redraw_requested);
 }
@@ -1166,6 +1166,8 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->player_selection.redraw = &dispatch->host->graphics.redraw_requested;
     pharaoh_file_list_initialize(&dispatch->custom_map_files);
     dispatch->custom_map_selection.files = &dispatch->custom_map_files;
+    dispatch->custom_map_selection.campaign = &host->campaign;
+    dispatch->custom_map_selection.file_paths = &host->file_path;
     dispatch->custom_map_selection.selected_file = 0;
     pharaoh_high_scores_bind_campaign(&dispatch->high_scores,
         &host->campaign);
@@ -2122,10 +2124,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->input.mouse_x < origin_x + 280 &&
             dispatch->input.mouse_y >= list_top &&
             dispatch->input.mouse_y < list_top +
-                dispatch->custom_map_selection.visible_rows * 16 &&
+                dispatch->custom_map_selection.visible_rows * 16) {
+            /* A successful row selection requests the redraw itself. */
             map_selection_activate_row(dispatch,
-                (dispatch->input.mouse_y - list_top) / 16) != 0) {
-            dispatch->host->graphics.redraw_requested = 1;
+                (dispatch->input.mouse_y - list_top) / 16);
         }
         if (dispatch->left_pressed_this_frame != 0 &&
             dispatch->left_press_window == WindowMapSelection &&

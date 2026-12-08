@@ -12,6 +12,16 @@ typedef struct PharaohDigitalSoundWaveFormat {
     uint16_t bits_per_sample;
 } PharaohDigitalSoundWaveFormat;
 
+/* The OSVERSIONINFOA record 0x0055E6C4 passes to GetVersionExA. */
+typedef struct PharaohDigitalSoundVersionInfo {
+    uint32_t size;
+    uint32_t major_version;
+    uint32_t minor_version;
+    uint32_t build_number;
+    uint32_t platform_id;
+    char service_pack[128];
+} PharaohDigitalSoundVersionInfo;
+
 typedef struct PharaohDigitalSoundSample {
     /* The native reset writes ten dwords; their individual meanings remain
        unresolved, so retain their observed positional identity. */
@@ -88,37 +98,41 @@ typedef struct PharaohDigitalSoundDeviceState {
 typedef struct PharaohDigitalSoundDeviceOperations {
     void *user_data;
     int32_t (*get_windows_version)(void *user_data,
-        uint32_t *platform_id, uint32_t *major_version);
-    void (*ail_startup)(void *user_data);
+        PharaohDigitalSoundVersionInfo *info); /* GetVersionExA, IAT 0x0056F124 */
+    void (*ail_startup)(void *user_data); /* IAT 0x0056F2DC */
     int32_t (*ail_set_preference)(void *user_data,
-        uint32_t preference_id, uint32_t value);
+        uint32_t preference_id, uint32_t value); /* IAT 0x0056F2E0 */
     int32_t (*wave_out_open)(void *user_data, uint32_t *wave_device,
         uint32_t device_id, uint32_t flags,
-        const PharaohDigitalSoundWaveFormat *format);
-    void (*output_debug_string)(void *user_data, const char *message);
-    void (*end_sample)(void *user_data, uint32_t sample_handle);
-    void (*end_spatial_sample)(void *user_data, uint32_t sample_handle);
-    void *(*allocate_bytes)(void *user_data, uint32_t byte_count);
-    void (*deallocate_bytes)(void *user_data, void *allocation);
+        const PharaohDigitalSoundWaveFormat *format); /* IAT 0x0056F2E4 */
+    void (*output_debug_string)(void *user_data, const char *message); /* OutputDebugStringA, IAT 0x0056F0F8 */
+    void (*end_sample)(void *user_data, uint32_t sample_handle); /* IAT 0x0056F2CC */
+    void (*end_spatial_sample)(void *user_data, uint32_t sample_handle); /* IAT 0x0056F2C8 */
+    void *(*allocate_bytes)(void *user_data, uint32_t byte_count); /* operator new 0x00561A1D */
+    void (*deallocate_bytes)(void *user_data, void *allocation); /* operator delete 0x00561A2B */
     uint32_t (*allocate_sample_handle)(void *user_data,
-        uint32_t wave_device);
-    void (*release_sample_handle)(void *user_data, uint32_t sample_handle);
-    void (*free_locked_memory)(void *user_data, uint32_t locked_data);
-    int32_t (*sample_status)(void *user_data, uint32_t sample_handle);
-    uint32_t (*file_read)(void *user_data, const char *name, uint32_t flags);
-    void (*initialize_sample)(void *user_data, uint32_t sample_handle);
+        uint32_t wave_device); /* IAT 0x0056F2F4 */
+    void (*release_sample_handle)(void *user_data, uint32_t sample_handle); /* IAT 0x0056F2F0 */
+    void (*free_locked_memory)(void *user_data, uint32_t locked_data); /* IAT 0x0056F308 */
+    int32_t (*sample_status)(void *user_data, uint32_t sample_handle); /* IAT 0x0056F2C0 */
+    uint32_t (*file_read)(void *user_data, const char *name, uint32_t flags); /* IAT 0x0056F2B4 */
+    void (*initialize_sample)(void *user_data, uint32_t sample_handle); /* IAT 0x0056F2B8 */
     void (*set_sample_file)(void *user_data, uint32_t sample_handle,
-        uint32_t locked_data, uint32_t flags);
+        uint32_t locked_data, uint32_t flags); /* IAT 0x0056F2BC */
     void (*set_sample_loop_count)(void *user_data, uint32_t sample_handle,
-        uint32_t loop_count);
+        uint32_t loop_count); /* IAT 0x0056F2A0 */
     void (*set_sample_pan)(void *user_data, uint32_t sample_handle,
-        uint32_t pan);
+        uint32_t pan); /* IAT 0x0056F2A4 */
     void (*set_sample_volume)(void *user_data, uint32_t sample_handle,
-        uint32_t volume);
+        uint32_t volume); /* IAT 0x0056F2F8 */
     void (*set_sample_reverb)(void *user_data, uint32_t sample_handle,
-        uint32_t level, uint32_t reflect_time, uint32_t decay_time);
-    void (*start_sample)(void *user_data, uint32_t sample_handle);
+        uint32_t level, uint32_t reflect_time, uint32_t decay_time); /* IAT 0x0056F2FC */
+    void (*start_sample)(void *user_data, uint32_t sample_handle); /* IAT 0x0056F2B0 */
 } PharaohDigitalSoundDeviceOperations;
+
+/* AIL_sample_loop_count, IAT 0x0056F2C4. */
+typedef int32_t (*PharaohDigitalSoundLoopCountFunction)(
+    void *user_data, uint32_t sample_handle);
 
 typedef struct PharaohDigitalSoundDeviceContext {
     PharaohDigitalSoundDeviceState *state;
@@ -145,7 +159,7 @@ int32_t pharaoh_digital_sound_stop_spatial_sample(
 int32_t pharaoh_digital_sound_stop_looping_samples(
     PharaohDigitalSoundDeviceState *state,
     const PharaohDigitalSoundDeviceOperations *operations,
-    int32_t (*sample_loop_count)(void *user_data, uint32_t sample_handle),
+    PharaohDigitalSoundLoopCountFunction sample_loop_count,
     void *loop_count_user_data); /* 0x0055EC0F */
 
 /* Native entry 0x0055DEA2: replace the device's four sample-pool arrays. */

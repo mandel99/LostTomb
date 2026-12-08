@@ -2,6 +2,7 @@
 #define PHARAOH_UI_CUSTOM_MAP_SELECTION_H
 
 #include "pharaoh/runtime/file_list.h"
+#include "pharaoh/runtime/file_path_state.h"
 #include "pharaoh/scenario/campaign_file.h"
 #include "pharaoh/scenario/scenario_preview.h"
 
@@ -28,14 +29,23 @@ typedef struct PharaohMapSelectionNativeButtonLayout {
 } PharaohMapSelectionNativeButtonLayout;
 
 typedef struct PharaohCustomMapSelectionState {
-    PharaohFileList *files;
-    int32_t selected_file;
-    int32_t first_visible_file;
+    PharaohFileList *files; /* 0x00704C00 */
+    /* The loaded campaign (native 0x006FDD08): a campaign row names the
+       mission at its mission ID in mission_names (0x006FF60C). */
+    const PharaohCampaign *campaign; /* 0x006FDD08 */
+    /* The file count copied at each load. */
+    int32_t file_count; /* 0x00704DB4 */
+    int32_t selected_file; /* 0x00704DBC */
+    int32_t first_visible_file; /* 0x00704DB8 */
     int32_t visible_rows;
-    int32_t campaign_mode;
-    int32_t warning_text_id;
-    char selected_name[64];
-    int32_t mission_ids[PHARAOH_CAMPAIGN_INDEX_CAPACITY];
+    int32_t campaign_mode; /* 0x00704DB0 */
+    /* The stored extension the custom map path appends. */
+    PharaohFilePathState *file_paths; /* 0x00E38AEC */
+    /* The selected campaign mission, a signed byte natively. */
+    int8_t warning_text_id; /* 0x00E38EA8 */
+    char selected_name[64]; /* 0x00E37078 */
+    /* Native: the 100 DWORDs after the file list. */
+    int32_t mission_ids[100]; /* 0x00704C1C */
     PharaohScenarioPreview preview;
     int32_t preview_invasion_count;
     int32_t preview_current_event;
@@ -47,27 +57,29 @@ typedef struct PharaohCustomMapSelectionState {
 typedef struct PharaohMapSelectionOperations {
     void *user_data;
     int32_t (*load_custom_map)(void *user_data, const char *path,
-                              int32_t mode);
+                              int32_t mode); /* 0x004D5820 */
     int32_t (*load_campaign_mission)(void *user_data, int32_t package_index,
-                                    int32_t skip_initialize);
-    void (*play_restore_sound)(void *user_data);
-    void (*prepare_start)(void *user_data, int32_t value);
+                                    int32_t skip_initialize); /* 0x004D58B0 */
+    /* The stream close 0x0055F561 of channel 0 on the sound device. */
+    void (*play_restore_sound)(void *user_data); /* 0x0055F561 */
+    void (*prepare_start)(void *user_data, int32_t value); /* 0x0051F780 */
     void (*load_selected_scenario)(void *user_data, const char *name,
-                                  int32_t campaign_kind);
-    void (*enter_campaign)(void *user_data);
-    void (*refresh_difficulty_a)(void *user_data);
-    void (*refresh_difficulty_b)(void *user_data);
-    void (*refresh_difficulty_c)(void *user_data);
-    void (*reload_map_assets)(void *user_data);
+                                  int32_t campaign_kind); /* 0x005405B0 */
+    void (*enter_campaign)(void *user_data); /* 0x004181E0 */
+    void (*refresh_difficulty_a)(void *user_data); /* 0x00540C90 */
+    void (*refresh_difficulty_b)(void *user_data); /* 0x00540ED0 */
+    void (*refresh_difficulty_c)(void *user_data); /* 0x00541160 */
+    void (*reload_map_assets)(void *user_data); /* 0x004BC720 */
+    /* The percentage adjustment 0x004CDE40. */
     int32_t (*adjust_value)(void *user_data, int32_t value,
-                           int32_t difficulty_value);
+                           int32_t difficulty_value); /* 0x004CDE40 */
 } PharaohMapSelectionOperations;
 
 typedef struct PharaohMapSelectionStartState {
-    uint8_t *game_is_replay;
-    uint8_t *current_window_id;
-    uint8_t *transition_mode;
-    uint8_t *redraw_requested;
+    uint8_t *game_is_replay; /* 0x007027B4 */
+    uint8_t *current_window_id; /* 0x00E38DDA */
+    uint8_t *transition_mode; /* 0x00E38DD6 */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
 } PharaohMapSelectionStartState;
 
 typedef struct PharaohMapSelectionBackOperations {
@@ -120,13 +132,13 @@ const PharaohNativeGenericButton *pharaoh_map_selection_buttons(
     int32_t campaign_mode);
 
 /* Complete typed C translation of native 0x0041F670. */
-int32_t pharaoh_map_selection_activate(
+void pharaoh_map_selection_activate(
     PharaohCustomMapSelectionState *state, int32_t visible_row,
     const PharaohMapSelectionOperations *operations,
     uint8_t *redraw_requested);
 
 /* Complete typed C translation of native 0x0041F5C0. */
-int32_t pharaoh_map_selection_start(
+void pharaoh_map_selection_start(
     const PharaohCustomMapSelectionState *selection,
     const PharaohMapSelectionOperations *operations,
     const PharaohMapSelectionStartState *state);
@@ -172,10 +184,30 @@ typedef struct PharaohMapSelectionScrollCells {
 void pharaoh_map_selection_scroll_button(
     const PharaohMapSelectionScrollCells *cells);
 
-/* Complete typed C translation of native 0x0041E1B0 position arithmetic.
-   Returns zero when no thumb is drawn. */
+/* Host helper over the C list state: the thumb position arithmetic of
+   0x0041E1B0. Returns zero when no thumb is drawn. */
 int32_t pharaoh_map_selection_scroll_thumb_offset(
     const PharaohCustomMapSelectionState *state, int32_t *offset);
+
+/* Native cells of the scrollbar thumb draw 0x0041E1B0. */
+typedef struct PharaohMapSelectionThumbContext {
+    const int32_t *file_count; /* 0x00704DB4 */
+    /* 1 lists the campaign missions in 13 rows, otherwise 15 rows. */
+    const int32_t *campaign_mode; /* 0x00704DB0 */
+    const int32_t *first_visible_file; /* 0x00704DB8 */
+    const int32_t *origin_x; /* 0x00E38DA8 */
+    const int32_t *origin_y; /* 0x00E38DA4 */
+    const int32_t *panel_button_images; /* 0x00F56494 */
+    void *user_data;
+    /* The image draw 0x0053E590 on the screen object 0x00F55BB0. */
+    void (*draw_image)(void *user_data, int32_t image_id, int32_t x,
+                       int32_t y); /* 0x0053E590 */
+} PharaohMapSelectionThumbContext;
+
+/* Complete C translation of native 0x0041E1B0: draws the list scrollbar
+   thumb when the list has more files than rows. */
+void pharaoh_map_selection_draw_scroll_thumb(
+    const PharaohMapSelectionThumbContext *context);
 
 /* Native scrollbar callback 0x0041F4D0, for custom-map mode (0). */
 int32_t pharaoh_custom_map_selection_drag_scrollbar(

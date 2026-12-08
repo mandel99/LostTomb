@@ -126,7 +126,7 @@ int32_t pharaoh_digital_sound_stop_spatial_sample(
 int32_t pharaoh_digital_sound_stop_looping_samples(
     PharaohDigitalSoundDeviceState *state,
     const PharaohDigitalSoundDeviceOperations *operations,
-    int32_t (*sample_loop_count)(void *user_data, uint32_t sample_handle),
+    PharaohDigitalSoundLoopCountFunction sample_loop_count,
     void *loop_count_user_data)
 {
     int32_t index;
@@ -246,15 +246,15 @@ int32_t pharaoh_digital_sound_device_initialize(
     PharaohDigitalSoundDeviceState *const state = context->state;
     const PharaohDigitalSoundDeviceOperations *const operations =
         context->operations;
-    uint32_t platform_id;
-    uint32_t major_version;
+    PharaohDigitalSoundVersionInfo version;
 
+    version.size = sizeof(version);
     if (operations->get_windows_version(operations->user_data,
-            &platform_id, &major_version) == 0) {
+            &version) == 0) {
         return 0;
     }
-    if (platform_id == DIGITAL_SOUND_NT_PLATFORM_ID &&
-        major_version < DIGITAL_SOUND_MINIMUM_NT_MAJOR) {
+    if (version.platform_id == DIGITAL_SOUND_NT_PLATFORM_ID &&
+        version.major_version < DIGITAL_SOUND_MINIMUM_NT_MAJOR) {
         state->sound_disabled = 1;
         return 0;
     }
