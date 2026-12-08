@@ -62,10 +62,10 @@ typedef struct PharaohGraphicsSurfaceContext {
 } PharaohGraphicsSurfaceContext;
 
 typedef struct PharaohGraphicsStartupState {
-    uint32_t display_initialization_in_progress;
+    uint32_t display_initialization_in_progress; /* 0x005E06B0 */
     int32_t display_session_active; /* 0x00E390E0 */
-    uint32_t frame_rendering_enabled;
-    uint8_t redraw_requested;
+    uint32_t frame_rendering_enabled; /* 0x00E3912C */
+    uint8_t redraw_requested; /* 0x00E38DCA */
     PharaohGraphicsSurfaceContext surface_context;
     void *graphics_interface;
     void *graphics_clipper;
