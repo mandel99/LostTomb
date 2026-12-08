@@ -168,7 +168,8 @@ int32_t pharaoh_building_info_live_height_class(const PharaohBuildingInfoLiveIni
 void pharaoh_building_info_live_draw_background(PharaohBuildingInfoLiveContext *);
 void pharaoh_building_info_live_draw_foreground(PharaohBuildingInfoLiveContext *);
 void pharaoh_building_info_live_handle_input(PharaohBuildingInfoLiveContext *);
-void pharaoh_building_info_live_toggle_resource(PharaohBuildingInfoLiveContext *,uint32_t ordinal);
+/* Native 0x00406300: the resource row is the button parameter. */
+void pharaoh_building_info_live_toggle_resource(PharaohBuildingInfoLiveContext *);
 void pharaoh_building_info_live_draw_bazaar_orders(PharaohBuildingInfoLiveContext *);
 void pharaoh_building_info_live_draw_granary_orders(PharaohBuildingInfoLiveContext *);
 void pharaoh_building_info_live_draw_storage_orders(PharaohBuildingInfoLiveContext *);

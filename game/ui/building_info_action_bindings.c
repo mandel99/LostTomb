@@ -179,7 +179,7 @@ static void run_action(const PharaohBuildingInfoActionProviders *p,uint32_t toke
     switch(token) {
     case 0x004062d0u:case 0x00406620u:case 0x00406680u:selection_action(p,token);break;
     case 0x004062f0u:pharaoh_building_info_show_orders(&p->ui->window->orders_shown,p->ui->redraw_requested);break;
-    case 0x00406300u:pharaoh_building_info_live_toggle_resource(p->ui,(uint32_t)*p->live->button_parameter);break;
+    case 0x00406300u:pharaoh_building_info_live_toggle_resource(p->ui);break;
     case 0x00406460u:storage_limit(p);break;
     case 0x00406700u:pharaoh_building_info_actions_select_walker(p->actions);break;
     case 0x00406720u:pharaoh_unit_legion_order_button(p->units);break;

@@ -92,9 +92,9 @@ void pharaoh_building_info_live_draw_storage_orders(PharaohBuildingInfoLiveConte
 
 /* Complete406300. Native UI publishes one-based ordinals for enabled rows.
  * The availability producer clears36 resource slots; keep that whole scan. */
-void pharaoh_building_info_live_toggle_resource(PharaohBuildingInfoLiveContext *c,
-    uint32_t ordinal)
+void pharaoh_building_info_live_toggle_resource(PharaohBuildingInfoLiveContext *c)
 {
+    const uint32_t ordinal=(uint32_t)*c->button_parameter;
     PharaohBuildingTypeRecord *b=info_building(c);
     const uint8_t owner=b->storage_id;
     int32_t resource;
