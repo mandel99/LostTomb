@@ -945,7 +945,8 @@ def prepare(args):
         # the value, the others model the native idiv fault).
         scale_status = ret.replace('const ', '').strip() in (
             'PharaohPercentageScaleStatus', 'PharaohWalkerPhraseStatus',
-            'PharaohCityBuildingGhostResult')  # a void native with a binding report
+            'PharaohCityBuildingGhostResult',  # a void native with a binding report
+            'PharaohMouseUpdateStatus')
         # A {status, value} result carries the native EAX in its value member.
         scale_result = {'PharaohPercentageScaleResult': 'value', 'PharaohWalkerPhraseResult': 'value',
                         'PharaohFoodSupplyQueryResult': 'value',
@@ -1466,6 +1467,7 @@ def run(args):
                             calls.append((slot, [direct_word(u, sp, i, spec, slot, 'native') for i in range(t['args'])], None))
                         else:
                             calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
+                        write_outs(u, slot, 'native', stack)  # spec "out" keyed by the IAT slot
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(slot))
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + 4 * t['args'])
