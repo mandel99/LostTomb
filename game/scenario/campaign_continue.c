@@ -164,7 +164,8 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
         const int32_t selected = state->settings->campaign_link;
         if (selected >= 0 && selected < state->index->count) {
             state->index->records[selected].link.played = 1;
-            operations->save_profile(operations->user_data);
+            (void)operations->save_profile(state->campaign,
+                operations->record_path(operations->user_data));
         }
 
         next = pharaoh_campaign_find_mission(state->index,
@@ -186,13 +187,25 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
                 }
             }
         } else if (state->settings->mission_id == 0x28) {
-            operations->update_special_marker(operations->user_data);
-            operations->save_profile(operations->user_data);
+            /* Record the large royal tomb position; the native loop has no
+               active check. */
+            for (int32_t index = 1; index < state->building_count; ++index) {
+                const PharaohMissionBuildingRecord *const building =
+                    &state->buildings[index];
+                if (building->type == 0xeb) {
+                    state->special_positions->type_eb_x =
+                        (uint16_t)(building->x + 1u);
+                    state->special_positions->type_eb_y =
+                        (uint16_t)(building->y + 17u);
+                }
+            }
+            (void)operations->save_profile(state->campaign,
+                operations->record_path(operations->user_data));
         }
     }
 
     for (int32_t value = 0; value < 3; ++value) {
-        *state->city_end_values[value] = 0;
+        state->city_end_values[value] = 0;
     }
 
     if (state->scenario_mode != 0) {
@@ -218,9 +231,8 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
         *state->latest_period = (uint32_t)chapter;
         if (chapter == 5) {
             const char *const movie = state->settings->cpu < 233 ?
-                "Binks\\low\\win_grand_small.bik" :
-                "Binks\\high\\win_grand_big.bik";
-            operations->play_video(operations->user_data, movie,
+                state->win_movie_small : state->win_movie_big;
+            operations->play_video(state->video_player, movie,
                 (state->screen_width - 480) / 2,
                 (state->screen_height - 286) / 2);
         } else if (chapter < 9) {

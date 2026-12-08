@@ -2,6 +2,7 @@
 #define PHARAOH_SCENARIO_CAMPAIGN_CONTINUE_H
 
 #include "pharaoh/runtime/settings_ini.h"
+#include "pharaoh/scenario/campaign_records.h"
 #include "pharaoh/scenario/campaign_start.h"
 
 #include <stdint.h>
@@ -101,42 +102,54 @@ void pharaoh_mission_replay(PharaohMissionReplayState *state,
     const PharaohMissionReplayOperations *operations);
 
 typedef struct PharaohMissionAdvanceState {
-    PharaohCampaignIndex *index;
-    PharaohSettingsFile *settings;
+    PharaohCampaignIndex *index;                   /* 0x006FDD08 */
+    PharaohSettingsFile *settings;                 /* 0x00E38E58 */
+    /* The current player's cells at player*0x49D8 + 0x00EA5B48 and
+       + 0x00EA5CC0. */
     uint32_t current_city_value_a;
     uint32_t current_city_value_b;
-    uint32_t *last_city_value_a;
-    uint32_t *last_city_value_b;
-    uint32_t *mission_run_count;
-    int32_t scenario_mode;
-    uint8_t *game_is_replay;
-    uint32_t *city_end_values[3];
-    uint32_t *selection_flag;
-    uint8_t *selection_byte;
-    uint32_t *map_campaign_mode;
-    uint32_t *map_mode;
-    uint8_t *selected_choice;
-    uint32_t *latest_period;
-    uint32_t *selected_period;
-    uint32_t *campaign_menu_mode;
-    uint8_t *current_window_id;
-    uint8_t *redraw_requested;
-    uint32_t *simulation_flag_a;
-    uint32_t *simulation_flag_b;
-    int32_t screen_width;
-    int32_t screen_height;
+    uint32_t *last_city_value_a;                   /* 0x00E38EB0 */
+    uint32_t *last_city_value_b;                   /* 0x00E38EB4 */
+    uint32_t *mission_run_count;                   /* 0x00E38EB8 */
+    int32_t scenario_mode;                         /* 0x00E38EBC */
+    uint8_t *game_is_replay;                       /* 0x007027B4 */
+    /* Three DWORDs at player*0x49D8 + 0x00EA5D40. */
+    uint32_t *city_end_values;
+    uint32_t *selection_flag;                      /* 0x00605A3C */
+    uint8_t *selection_byte;                       /* 0x006DE515 */
+    uint32_t *map_campaign_mode;                   /* 0x00704DB0 */
+    uint32_t *map_mode;                            /* 0x00704DAC */
+    uint8_t *selected_choice;                      /* 0x007027A4 */
+    uint32_t *latest_period;                       /* 0x007027B0 */
+    uint32_t *selected_period;                     /* 0x007027AC */
+    uint32_t *campaign_menu_mode;                  /* 0x006FDC98 */
+    uint8_t *current_window_id;                    /* 0x00E38DDA */
+    uint8_t *redraw_requested;                     /* 0x00E38DCA */
+    uint32_t *simulation_flag_a;                   /* 0x00BC9694 */
+    uint32_t *simulation_flag_b;                   /* 0x00E94E0C */
+    int32_t screen_width;                          /* 0x00E38DB0 */
+    int32_t screen_height;                         /* 0x00E38DAC */
+    void *campaign;                                /* 0x006FDD08 */
+    const PharaohMissionBuildingRecord *buildings; /* 0x007999D8 */
+    int32_t building_count;
+    PharaohMissionSpecialPositions *special_positions; /* 0x0070278C */
+    void *video_player;                            /* 0x006FDC54 */
+    const char *win_movie_small;                   /* 0x0057BFF8 */
+    const char *win_movie_big;                     /* 0x0057BFD8 */
 } PharaohMissionAdvanceState;
 
 typedef struct PharaohMissionAdvanceOperations {
     void *user_data;
-    void (*save_profile)(void *user_data);
-    void (*store_mission_records)(void *user_data);
-    void (*update_special_marker)(void *user_data);
-    void (*show_map_selection)(void *user_data);
-    void (*begin_briefing)(void *user_data);
-    void (*play_video)(void *user_data, const char *path,
-        int32_t x, int32_t y);
-    void (*show_main_menu)(void *user_data);
+    const char *(*record_path)(void *user_data);   /* 0x00516A20 */
+    /* Profile save on the campaign (thiscall); its result is unused. */
+    uint8_t (*save_profile)(void *campaign, const char *path); /* 0x0041B8A0 */
+    void (*store_mission_records)(void *user_data); /* 0x004188F0 */
+    void (*show_map_selection)(void *user_data);   /* 0x0041F870 */
+    void (*begin_briefing)(void *user_data);       /* 0x004181E0 */
+    /* Video play on the player (thiscall). */
+    void (*play_video)(void *player, const char *path,
+        int32_t x, int32_t y);                     /* 0x00413580 */
+    void (*show_main_menu)(void *user_data);       /* 0x004CB6A0 */
 } PharaohMissionAdvanceOperations;
 
 /* Complete typed translation of native 0x00418640. A nonnegative result from
