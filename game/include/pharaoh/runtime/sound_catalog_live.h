@@ -2,7 +2,7 @@
 #define PHARAOH_SOUND_CATALOG_LIVE_H
 #include "pharaoh/runtime/sound_effect_files.h"
 typedef struct PharaohWalkerCatalogLive {
-    uint32_t *channels; /* F54120, 165 DWORDs */
+    uint32_t *channels; /* 0x00F54120, 165 DWORDs */
     const char *paths[51];
     /* paths[0] = 005FAB40: audio\wavs\hyena_r.wav */
     /* paths[1] = 005FAB24: audio\wavs\hyenaroam.wav */
@@ -59,7 +59,7 @@ typedef struct PharaohWalkerCatalogLive {
 } PharaohWalkerCatalogLive;
 void pharaoh_walker_sound_initialize_catalog(const PharaohWalkerCatalogLive *); /* 0053B130 */
 typedef struct PharaohPhraseCatalogLive {
-    uint32_t *channels; /* F54550, 6 x 12 DWORDs */
+    uint32_t *channels; /* 0x00F54550, 6 x 12 DWORDs */
     const char *paths[48];
     /* paths[0] = 005FB154: audio\wavs\desert_r.wav */
     /* paths[1] = 005FB13C: audio\wavs\desert1.wav */
