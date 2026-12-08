@@ -7,12 +7,12 @@
 typedef struct PharaohUiTextLayoutContext {
     const PharaohUiLayoutContext *layout;
     PharaohLayoutHighlightState *highlight;
-    const uint8_t *window_id;                /* 0x00E38DDA */
-    const int32_t *window_seven_layout_base; /* 0x00605A44 */
-    PharaohTextSelection *selection;         /* 0x00E20764 */
+    const uint8_t *window_id;
+    const int32_t *window_seven_layout_base;
+    PharaohTextSelection *selection;
     PharaohBitmapTextDrawState *drawing;
     const uint8_t *glyph_map;
-    const char **current_text;               /* 0x00E20768 */
+    const char **current_text;
     int32_t *center_offset;
     uint32_t *reset_flag;
     char *number_text; /* native 256-byte formatter buffer */

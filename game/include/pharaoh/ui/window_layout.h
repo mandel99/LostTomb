@@ -21,10 +21,9 @@ typedef struct PharaohUiLayoutIo {
 
 typedef struct PharaohUiLayoutState {
     PharaohUiLayoutEntry entries[PHARAOH_UI_LAYOUT_ENTRY_COUNT];
-    int32_t initialized;      /* 0x00E94D9C */
-    int32_t column_widths[6]; /* 0x00E945D0 */
-    int32_t label_columns;    /* 0x00E94DB0 */
-    int32_t label_width;      /* 0x00E94DAC */
+    int32_t initialized;
+    int32_t column_widths[6];
+    int32_t label_columns, label_width;
 } PharaohUiLayoutState;
 
 typedef struct PharaohUiLayoutContext {

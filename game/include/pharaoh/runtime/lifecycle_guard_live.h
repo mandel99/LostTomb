@@ -9,4 +9,8 @@ typedef struct PharaohLifecycleGuardLive {
     void (*run)(void *user_data, PharaohLifecycleAction body,
                 PharaohLifecycleAction cleanup, void *frame);
 } PharaohLifecycleGuardLive;
+/* Runs body only: C code raises no exceptions, so the unwind cleanup never
+   runs. A guard for hosts without native exception unwinding. */
+void pharaoh_lifecycle_guard_run_direct(void *user_data,
+    PharaohLifecycleAction body, PharaohLifecycleAction cleanup, void *frame);
 #endif

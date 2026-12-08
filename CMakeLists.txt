@@ -405,6 +405,7 @@ add_library(pharaoh_game STATIC
     game/runtime/building_model_loading.c
     game/runtime/figure_model_loading.c
     game/runtime/game_state_initialization.c
+    game/runtime/lifecycle_guard_live.c
     game/runtime/city_view.c
     game/runtime/city_rotation.c
     game/runtime/city_warning_clear.c
@@ -832,6 +833,7 @@ add_library(pharaoh_game STATIC
     game/walker/criminal_live.c
     game/walker/hunter_live.c
     game/walker/tomb_artisan_live.c
+    game/walker/frog_live.c
     game/walker/lumberjack_live.c
     game/walker/bedouin_live.c
     game/walker/festival_priest_live.c
