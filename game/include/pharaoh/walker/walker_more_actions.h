@@ -26,13 +26,19 @@ typedef struct PharaohWalkerFireDispatchContext {
 int32_t pharaoh_walker_dispatch_to_fire(const PharaohWalkerFireDispatchContext *,int32_t); /* 0048E5E0 */
 
 typedef struct PharaohFloodWalkerSpawnContext {
-    const int32_t *suppressed; /* 605A3C */
-    const int16_t *spawn_x,*spawn_y; /* 784B74,784B84, 8 each */
-    int32_t *pool_index; /* D3B1C4 */
-    uint32_t *pool; /* D3B1C8,100 DWORDs */
-    uint32_t *iv1,*iv2; /* D3B384,D3B380 */
-    uint32_t *random1_15,*random1_7,*random1_3; /* D3B370,D3B374,D3B378 */
-    uint32_t *random2_15,*random2_7,*random2_3; /* D3B364,D3B368,D3B36C */
+    const int32_t *suppressed;      /* 0x00605A3C */
+    const int16_t *spawn_x;         /* 0x00784B74, 8 entries */
+    const int16_t *spawn_y;         /* 0x00784B84, 8 entries */
+    int32_t *pool_index;            /* 0x00D3B1C4 */
+    uint32_t *pool;                 /* 0x00D3B1C8, 100 DWORDs */
+    uint32_t *iv1;                  /* 0x00D3B384 */
+    uint32_t *iv2;                  /* 0x00D3B380 */
+    uint32_t *random1_15;           /* 0x00D3B370 */
+    uint32_t *random1_7;            /* 0x00D3B374 */
+    uint32_t *random1_3;            /* 0x00D3B378 */
+    uint32_t *random2_15;           /* 0x00D3B364 */
+    uint32_t *random2_7;            /* 0x00D3B368 */
+    uint32_t *random2_3;            /* 0x00D3B36C */
     PharaohWalkerCreateContext *create;
     PharaohCrtRandom *crt_random; /* 0x00604950 */
     PharaohWalkerQueryRecord *walkers;

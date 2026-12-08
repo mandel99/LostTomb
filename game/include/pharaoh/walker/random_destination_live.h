@@ -13,9 +13,11 @@ uint32_t pharaoh_walker_random_destination_live(const PharaohRandomDestinationCo
 #include "pharaoh/walker/create.h"
 #include "pharaoh/building/lifecycle.h"
 typedef struct PharaohFloodEffectsContext {
-    const int32_t *suppressed,*current_walker;
-    const uint8_t *scenario_flag;
-    const int16_t *spawn_x,*spawn_y;
+    const int32_t *suppressed;      /* 0x00605A3C */
+    const int32_t *current_walker;  /* 0x00D056F8 */
+    const uint8_t *scenario_flag;   /* 0x00784CB1 */
+    const int16_t *spawn_x;         /* 0x00784B74, 8 entries */
+    const int16_t *spawn_y;         /* 0x00784B84, 8 entries */
     PharaohRandomGeneratorContext random;
     PharaohCrtRandom *crt_random; /* 0x00604950 */
     PharaohWalkerCreateContext *create;
