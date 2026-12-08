@@ -1,4 +1,5 @@
 {
+  "0x0041BB70": "the native plays the period intro inline through the video object at 0x006FDC54 (thiscall 0x00413580 with the video path and centred position) before 0x00417DD0 and 0x004181E0; the C exposes it as one play_period_intro(period) operation, and the random video object faults the native",
   "0x004C54C0": "the native zeroes the text-width global 0x00E20778 before the 0x004CCBB0 label and places the family name at that width + origin_x + 224, and passes 0x004CCE00 the extra string 0x0057C048; the C takes the label call's return value and has no string argument. The host text operations need the native width global first",
   "0x004C5660": "the C also draws the two scroll buttons; the native draws them after this function through the image button table 0x005E01D0 (0x00425730 in the state-0x53 redraw at 0x004D8298)",
   "0x0041B8A0": "file I/O: the native writes the 0x4A9C-byte profile through its own CRT fopen/fwrite (0x0055xxxx), the C through the host CRT fopen_s/fwrite, whose DLL imports the emulator does not map; the comparison needs a file model and stays open",

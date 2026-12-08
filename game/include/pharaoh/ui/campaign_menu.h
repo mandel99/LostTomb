@@ -14,19 +14,19 @@
 #include <stdint.h>
 
 typedef struct PharaohCampaignMenuState {
-    uint8_t *current_window_id;
-    uint8_t *redraw_requested;
-    uint32_t *selected_period;
-    uint32_t *latest_period;
-    uint32_t *campaign_mode;
-    uint32_t *map_changed;
-    uint32_t *returns_to_front_menu;
-    uint8_t *selection_flag;
-    uint32_t *map_mode;
-    uint32_t *campaign_started;
-    int8_t *mission_id;
-    uint8_t *selection_kind;
-    uint32_t *scenario_mode;
+    uint8_t *current_window_id; /* 0x00E38DDA */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
+    uint32_t *selected_period; /* 0x007027AC */
+    uint32_t *latest_period; /* 0x007027B0 */
+    uint32_t *campaign_mode; /* 0x006FDC98 */
+    uint32_t *map_changed; /* 0x00704DB0 */
+    uint32_t *returns_to_front_menu; /* 0x00605A3C */
+    uint8_t *selection_flag; /* 0x006DE515 */
+    uint32_t *map_mode; /* 0x00704DAC */
+    uint32_t *campaign_started; /* 0x005D2A2C */
+    int8_t *mission_id; /* 0x00E38EA8 */
+    uint8_t *selection_kind; /* 0x007027B4 */
+    uint32_t *scenario_mode; /* 0x00E38EBC */
 } PharaohCampaignMenuState;
 
 typedef struct PharaohCampaignMenuRenderRecord {
@@ -93,7 +93,7 @@ int32_t pharaoh_campaign_menu_period_video(uint32_t period, int32_t cpu,
 
 typedef struct PharaohCampaignMenuOperations {
     void *user_data;
-    void (*show_individual_missions)(void *user_data);
+    void (*show_individual_missions)(void *user_data); /* 0x0041F870 */
     void (*play_period_intro)(void *user_data, uint32_t period);
     void (*start_campaign)(void *user_data, int8_t period);
     void (*begin_briefing)(void *user_data);
