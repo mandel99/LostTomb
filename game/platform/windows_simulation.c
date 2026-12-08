@@ -150,6 +150,18 @@
 #include "pharaoh/walker/chain_callbacks.h"
 #include "pharaoh/walker/herd_target_live.h"
 #include "pharaoh/walker/fishing_spot_live.h"
+#include "pharaoh/military/naval_behavior.h"
+#include "pharaoh/military/enemy_ship_queries.h"
+#include "pharaoh/military/transport_boats.h"
+#include "pharaoh/events/invasion_warning.h"
+#include "pharaoh/walker/follow_and_attack_live.h"
+#include "pharaoh/walker/ranged_attack_live.h"
+#include "pharaoh/walker/navigation_live2.h"
+#include "pharaoh/walker/combat_target_scan_live.h"
+#include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/criminal_live.h"
 #include "pharaoh/walker/target_extensions.h"
 #include "pharaoh/map/reachability_variants.h"
@@ -414,6 +426,17 @@ struct PharaohWindowsSimulation {
     PharaohSpearLive spear;
     PharaohWalkerChainCallbackContext chain_callbacks;
     PharaohFishingSpotLive fishing_spot;
+    PharaohNavalContext naval;
+    PharaohEnemyShipContext enemy_ship;
+    PharaohTransportContext naval_transport;
+    PharaohWalkerNavigationLive2 naval_navigation;
+    PharaohCombatTargetScanContext naval_scan;
+    PharaohEnemyWarshipAttackLive naval_attack;
+    PharaohRangedAttackLive naval_ranged;
+    PharaohEventQueryContext naval_query;
+    PharaohEventCalendarView naval_calendar;
+    PharaohInvasionWarningContext naval_warning;
+    PharaohNativeLegionOrderContext naval_orders;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -3310,6 +3333,8 @@ static void fishing_spot_action(void *data) /* type 95 */
     pharaoh_walker_fishing_spot_action_live(&((PharaohWindowsSimulation *)data)->fishing_spot);
 }
 
+static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3567,6 +3592,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_gatherers(s, groups);
     bind_criminals(s, groups);
     bind_hunters(s, groups);
+    bind_naval(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
@@ -5529,6 +5555,333 @@ static PharaohEventQueryContext invasion_query(PharaohWindowsSimulation *s)
     return (PharaohEventQueryContext){
         .events = (const PharaohScenarioEvent *)(const void *)(manager + 4),
         .event_count = (size_t)count, .reason_phrases = &s->host->event_reason_table};
+}
+
+/* ---- ships: enemy transport 92 (0x004ADF60), enemy warship 93 (0x004AEE10),
+   Egyptian warship 100 (0x004AF970), Egyptian transport 101 (0x004AFC40) ---- */
+
+/* 0x005DC24C, [target facing][ship direction], read from the pinned EXE. */
+static const uint8_t naval_ram_divisors[64] = {
+    5, 3, 1, 2, 4, 2, 1, 3, 3, 5, 3, 1, 2, 4, 2, 1, 1, 3, 5, 3, 1, 2, 4, 2,
+    2, 1, 3, 5, 3, 1, 2, 4, 4, 2, 1, 3, 5, 3, 1, 2, 2, 4, 2, 1, 3, 5, 3, 1,
+    1, 2, 4, 2, 1, 3, 4, 3, 3, 1, 2, 4, 3, 1, 3, 5};
+
+/* Three native callees take no user argument; one simulation owns them. */
+static PharaohWindowsSimulation *naval_owner;
+
+static void naval_refresh(PharaohWindowsSimulation *s)
+{
+    walker_sound_refresh(s);
+    /* The water line 0x0040C180 shares the route search scalars. */
+    (void)pharaoh_windows_simulation_bind_legion_orders(s, &s->naval_orders);
+    s->naval_query = invasion_query(s);
+    s->naval_calendar = invasion_calendar(s);
+    naval_owner = s;
+}
+
+static void naval_warning(void *data, int32_t event, int32_t grid) /* 0x004463C0 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    if (!s->messages_bound) {
+        s->unbound_callbacks |= MISSING_WALKER;
+        return;
+    }
+    pharaoh_invasion_warning_post(&s->naval_warning, event, (uint32_t)grid);
+}
+
+static int32_t naval_adjust(void *data, int32_t value, int32_t percent) /* 0x004CDE40 */
+{
+    (void)data;
+    return pharaoh_adjust_by_percentage(value, percent);
+}
+
+static int32_t naval_percent(void *data, int32_t value, int32_t total) /* 0x004CDE60 */
+{
+    (void)data;
+    return pharaoh_scale_value_to_percent(value, total).value;
+}
+
+static int32_t naval_create(void *data, int32_t owner, int32_t type, int32_t x, int32_t y,
+    int32_t direction) /* 0x004B4800 */
+{
+    return create_walker(data, (uint8_t)owner, type, x, y, (int8_t)direction);
+}
+
+static void naval_move_ship(void *data, int32_t walker, int32_t cautious) /* 0x004A5680 */
+{
+    pharaoh_walker_update_boat_speed(&sim(data)->naval_navigation, walker, cautious);
+}
+
+static int32_t naval_warship_ram_target(void *data, int32_t walker) /* 0x004A5A80 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_warship_find_ram_target(s->saved->view.walkers, s->saved->view.walker_ids,
+        pharaoh_mission_scene_geometry(s->scene)->grid_start, walker);
+}
+
+static int32_t naval_enemy_ram_target(void *data, int32_t walker) /* 0x004A5C10 */
+{
+    return pharaoh_enemy_ship_find_ram_target(&sim(data)->enemy_ship, walker);
+}
+
+static void naval_ram_sound(void *data, int32_t divisor) /* 0x004A5880 */
+{
+    pharaoh_enemy_ship_play_ram_sound(&sim(data)->enemy_ship, divisor);
+}
+
+static void naval_dust(void *data, int32_t x, int32_t y, int32_t size, int32_t collapse)
+{
+    collapse_dust(data, x, y, size, (uint8_t)collapse); /* 0x0048C0E0 */
+}
+
+static uint8_t naval_docked(void *data, int32_t walker) /* 0x004A4300 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_ship_is_docked(s->saved->view.walkers, s->saved->view.buildings, walker)
+        ? 1u : 0u;
+}
+
+static int32_t naval_find_enemy(void *data, int32_t walker, int32_t range) /* 0x004BCAE0 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_warship_find_enemy(s->saved->view.walkers, s->walker_contact.properties,
+        walker, range, &s->g.ranged_target_x, &s->g.ranged_target_y, &s->g.ranged_limit,
+        &s->g.distance_x, &s->g.distance_y);
+}
+
+static void naval_projectile(void *data, int32_t walker, int32_t x, int32_t y, int32_t to_x,
+    int32_t to_y, int32_t kind) /* 0x004B45C0 */
+{
+    (void)hunter_projectile(data, walker, x, y, to_x, to_y, kind);
+}
+
+static int32_t naval_closest(void *data, int32_t walker, int32_t size, int32_t any) /* 0x004A5560 */
+{
+    return pharaoh_ship_find_closest(&sim(data)->enemy_ship, walker, size, any);
+}
+
+static uint8_t naval_direction(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y)
+{
+    (void)data;
+    return pharaoh_map_general_direction(x, y, to_x, to_y); /* 0x0051CBA0 */
+}
+
+static void naval_escape(void *data, int32_t *x, int32_t *y, int32_t dx0, int32_t dy0,
+    int32_t dx1, int32_t dy1, int32_t dx2, int32_t dy2, int32_t walker) /* 0x004A4850 */
+{
+    pharaoh_enemy_ship_pick_escape_point(&sim(data)->enemy_ship, x, y, dx0, dy0, dx1, dy1, dx2,
+        dy2, walker);
+}
+
+static uint8_t naval_landing(void *data, int32_t *x, int32_t *y) /* 0x004AEAB0 */
+{
+    return pharaoh_enemy_ship_landing_water_tile(&sim(data)->enemy_ship, x, y);
+}
+
+static void naval_reroute(void *data) /* 0x004AECE0 */
+{
+    pharaoh_enemy_ship_reroute_tick(&sim(data)->enemy_ship);
+}
+
+static void naval_sink(void *data, int32_t walker) /* 0x004AD340 */
+{
+    pharaoh_enemy_ship_sink(sim(data)->saved->view.walkers, walker);
+}
+
+static int32_t naval_water_line(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y,
+    int32_t *out_x, int32_t *out_y) /* 0x0040C180 */
+{
+    return pharaoh_legion_water_farthest_on_line(&sim(data)->naval_orders.line, x, y, to_x, to_y,
+        out_x, out_y);
+}
+
+static void naval_ship_move(void *data, int32_t walker, int32_t mode) /* 0x004A5680 */
+{
+    naval_move_ship(data, walker, mode);
+}
+
+static void naval_transport_wait(void *data, int32_t walker, int32_t *moving) /* 0x004AD350 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    const int16_t *exit = s->naval.river_exit;
+    pharaoh_enemy_transport_wait(s->saved->view.walkers, s->ferry.slot_walkers, walker, moving,
+        exit[0], exit[1], naval_water_line, s);
+}
+
+static void naval_transport_move(void *data, int32_t walker, int32_t *moving) /* 0x004AD450 */
+{
+    pharaoh_transport_enemy_move(&sim(data)->naval_transport, walker, moving);
+}
+
+static void naval_warship_wait(void *data, int32_t walker, int32_t *moving) /* 0x004AE1F0 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    const int16_t *entry = s->naval.river_entry;
+    (void)moving;
+    pharaoh_enemy_warship_wait(s->saved->view.walkers, s->ferry.slot_walkers, walker, entry[0],
+        entry[1]);
+}
+
+static void naval_warship_move(void *data, int32_t walker, int32_t *moving) /* 0x004AE270 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    pharaoh_enemy_warship_move(s->saved->view.walkers, s->ferry.slot_walkers, walker, moving,
+        naval_ship_move, s);
+}
+
+static void naval_warship_attack(void *data, int32_t walker, int32_t *moving) /* 0x004AE650 */
+{
+    pharaoh_enemy_warship_attack_live(&sim(data)->naval_attack, walker, moving);
+}
+
+static void naval_warship_leave(void *data, int32_t walker, int32_t *moving) /* 0x004AEC80 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    pharaoh_enemy_warship_leave(s->saved->view.walkers, s->ferry.slot_walkers, walker,
+        *s->walker_cycle.current_walker, moving, naval_ship_move, s);
+}
+
+static void naval_warship_shoot(void *data, int32_t walker) /* 0x004AED10 */
+{
+    pharaoh_walker_ranged_attack_live(&sim(data)->naval_ranged, walker);
+}
+
+static int32_t naval_target_at(void *data, int32_t grid, int32_t walker) /* 0x004A5A20 */
+{
+    PharaohWindowsSimulation *s = sim(data);
+    return pharaoh_warship_find_target_at(s->saved->view.walkers, s->saved->view.walker_ids,
+        grid, walker);
+}
+
+static void naval_sound(void *data, int32_t sound) /* 0x0053B090 */
+{
+    collapse_sound(data, sound);
+}
+
+static int32_t naval_combat_target(int32_t walker, int32_t distance) /* 0x004BCF40 */
+{
+    return pharaoh_walker_combat_target_from_walker(&naval_owner->naval_scan, walker, distance);
+}
+
+static int32_t naval_water_route(int32_t slot, int32_t x, int32_t y, int32_t to_x, int32_t to_y,
+    int32_t mode) /* 0x0051DC10 */
+{
+    return path_water(naval_owner, slot, x, y, to_x, to_y, mode);
+}
+
+static void naval_ram(int32_t walker, int32_t *moving) /* 0x004AE2C0 */
+{
+    pharaoh_enemy_warship_ram(&naval_owner->naval, walker, moving);
+}
+
+#define NAVAL_ACTION(name, function) \
+    static void name(void *data) { naval_refresh(sim(data)); function(&sim(data)->naval); }
+NAVAL_ACTION(enemy_transport_action, pharaoh_enemy_transport_action)
+NAVAL_ACTION(enemy_warship_action, pharaoh_enemy_warship_action)
+NAVAL_ACTION(egyptian_warship_action, pharaoh_egyptian_warship_action)
+NAVAL_ACTION(egyptian_transport_action, pharaoh_egyptian_transport_action)
+#undef NAVAL_ACTION
+
+static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    void *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    const int16_t *entry = cell(s, 0x00784c8cu, 4), *exit = cell(s, 0x00784c90u, 4);
+    const int32_t *landing_x = cell(s, 0x00784dc4u, 12), *landing_y = cell(s, 0x00784dd0u, 12);
+    int16_t *sequence = cell(s, 0x00775900u, 2);
+    PharaohNavalWalker *ships = (PharaohNavalWalker *)(void *)v->walkers;
+    if (formations == NULL || entry == NULL || exit == NULL || landing_x == NULL ||
+        landing_y == NULL || sequence == NULL) return;
+    s->naval_warning = (PharaohInvasionWarningContext){.query = &s->naval_query,
+        .cities = (const PharaohEmpireCityRecord *)(const void *)v->empire_cities,
+        .calendar = &s->naval_calendar, .warning_argument = sequence,
+        .event_popup = &s->g.event_popup, .messages = &s->messages.publish};
+    s->enemy_ship = (PharaohEnemyShipContext){.walkers = ships, .walker_grid = v->walker_ids,
+        .grid_origin = &geometry->grid_start, .current_walker_id = s->walker_cycle.current_walker,
+        .landing_x = landing_x, .landing_y = landing_y, .warship_find_target_at = naval_target_at,
+        .water_farthest_on_line = naval_water_line, .water_find_free_tile = invasion_free_water,
+        .play_sound = naval_sound, .remove_route = walker_detach_slot, .user_data = s};
+    s->naval_transport = (PharaohTransportContext){.walkers = ships,
+        .formations = (PharaohTransportFormation *)formations,
+        .properties = s->walker_contact.properties, .grid_origin = &geometry->grid_start,
+        .move_ticks = gatherer_move, .remove_route = walker_detach_slot, .user_data = s};
+    s->naval_navigation = (PharaohWalkerNavigationLive2){.walkers = v->walkers,
+        .buildings = v->buildings, .marks = (const uint8_t *)(const void *)routing->walls,
+        .origin = &geometry->grid_start, .width = &s->g.map_width, .height = &s->g.map_height,
+        .result_tile = (int32_t *)(void *)&s->g.service_cursor,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .formation_targets = (const uint8_t *)formations + 0x8c, /* 0x00BCBA54 */
+        .best_distance = &s->g.ranged_limit, .distance_x = &s->g.distance_x,
+        .distance_y = &s->g.distance_y,
+        .models = (const PharaohFigureModelRecord *)(const void *)s->host->figure_models,
+        .user_data = s, .move = gatherer_move};
+    s->naval_scan = (PharaohCombatTargetScanContext){.walkers = v->walkers,
+        .formations = (const PharaohNativeLegionRecord *)formations,
+        .properties = s->walker_contact.properties,
+        .current_walker_id = s->walker_cycle.current_walker, .best_distance = &s->g.ranged_limit,
+        .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
+        .result_y = &s->g.ranged_target_y, .result_x = &s->g.ranged_target_x,
+        .projectile = &s->projectile_path};
+    s->naval_attack = (PharaohEnemyWarshipAttackLive){.walkers = v->walkers,
+        .properties = s->walker_contact.properties, .random = s->random,
+        .projectiles = &s->projectiles, .water = s->water_routing.routing_tiles,
+        .map_base = &geometry->grid_start, .month = (const int32_t *)(const void *)s->day.month,
+        .distance_dx = &s->g.distance_x, .distance_dy = &s->g.distance_y,
+        .route_owners = s->ferry.slot_walkers, .find_target = naval_combat_target,
+        .water_route = naval_water_route, .ram_live = naval_ram};
+    s->naval_ranged = (PharaohRangedAttackLive){.walkers = v->walkers,
+        .properties = s->walker_contact.properties, .target_x = &s->g.ranged_target_x,
+        .target_y = &s->g.ranged_target_y, .projectiles = &s->projectiles,
+        .find_target = naval_combat_target, .divide_fault = animal_divide_fault};
+    s->naval = (PharaohNavalContext){.walkers = ships,
+        .formations = (PharaohNavalFormation *)formations,
+        .properties = s->walker_contact.properties,
+        .current_walker_id = s->walker_cycle.current_walker,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .enemy_ship_ticks = (int32_t *)(void *)((uint8_t *)(void *)v->players + 0x4634),
+        .game_month = (const int32_t *)(const void *)s->day.month,
+        .random_value = (const int32_t *)(const void *)
+            ((const uint8_t *)(const void *)s->host->game_random_generator.values + 0x10),
+        .crt_random = s->random, .invasion_sequence = sequence, .river_entry = entry,
+        .river_exit = exit, .terrain = v->terrain, .grid_origin = &geometry->grid_start,
+        .view_orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .ram_divisors = naval_ram_divisors, .target_distance_x = &s->g.distance_x,
+        .target_distance_y = &s->g.distance_y, .sinking_image = &groups[588][0],
+        .enemy_transport_moving_image = &groups[260][0],
+        .enemy_transport_corpse_image = &groups[261][0],
+        .enemy_transport_idle_image = &groups[262][0],
+        .enemy_warship_moving_image = &groups[263][0],
+        .enemy_warship_corpse_image = &groups[264][0],
+        .enemy_warship_idle_image = &groups[265][0],
+        .egyptian_warship_moving_image = &groups[642][0],
+        .egyptian_warship_corpse_image = &groups[643][0],
+        .egyptian_warship_idle_image = &groups[644][0],
+        .egyptian_transport_moving_image = &groups[646][0],
+        .egyptian_transport_corpse_image = &groups[647][0],
+        .egyptian_transport_idle_image = &groups[648][0],
+        .move_ticks = gatherer_move, .remove_route = walker_detach_slot,
+        .nearest_free_land = walker_nearest, .collapse_cell = invasion_collapse,
+        .invasion_warning = naval_warning, .adjust_by_percentage = naval_adjust,
+        .percent_of = naval_percent, .allocate_formation = herd_allocate,
+        .create_walker = naval_create, .name_walker = invasion_name,
+        .move_ship = naval_move_ship, .warship_find_ram_target = naval_warship_ram_target,
+        .enemy_find_ram_target = naval_enemy_ram_target, .play_ram_sound = naval_ram_sound,
+        .spawn_dust = naval_dust, .ship_is_docked = naval_docked, .find_enemy = naval_find_enemy,
+        .create_projectile = naval_projectile, .find_closest_ship = naval_closest,
+        .general_direction = naval_direction, .pick_escape = naval_escape,
+        .landing_water_tile = naval_landing, .reroute_tick = naval_reroute, .sink = naval_sink,
+        .transport_wait = naval_transport_wait, .transport_move = naval_transport_move,
+        .warship_wait = naval_warship_wait, .warship_move = naval_warship_move,
+        .warship_attack = naval_warship_attack, .warship_leave = naval_warship_leave,
+        .warship_shoot = naval_warship_shoot, .user_data = s};
+    naval_owner = s;
+    walker_actions[92] = enemy_transport_action;
+    walker_actions[93] = enemy_warship_action;
+    walker_actions[100] = egyptian_warship_action;
+    walker_actions[101] = egyptian_transport_action;
 }
 
 static void invasion_capacity_warning(void *data) /* 0x004CE6E0 of 0x005DA174 */
