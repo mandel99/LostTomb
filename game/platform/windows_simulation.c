@@ -55,6 +55,15 @@
 #include "pharaoh/walker/naval_walkers_live.h"
 #include "pharaoh/walker/ferry_boarding.h"
 #include "pharaoh/walker/transport_unload_live.h"
+#include "pharaoh/walker/cart_pusher_live.h"
+#include "pharaoh/walker/cart_image_live.h"
+#include "pharaoh/commerce/delivery_finish_live.h"
+#include "pharaoh/commerce/industry_delivery.h"
+#include "pharaoh/commerce/storage_delivery_destination.h"
+#include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/commerce/granary_repair.h"
+#include "pharaoh/building/occupancy_query.h"
+#include "pharaoh/map/road_access.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/population/house_image_refresh.h"
 #include "pharaoh/scenario/scene_routing.h"
@@ -392,6 +401,21 @@ struct PharaohWindowsSimulation {
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
     const PharaohFormationValueRow *ferry_rows;    /* 0x009784DC */
+    struct {                                       /* type 4 */
+        PharaohCartPusherLive live;
+        PharaohCartImageContext image;
+        PharaohDeliveryDestinationLive destination;
+        PharaohDeliveryFinishLive finish;
+        PharaohIndustryDeliveryContext industry;
+        PharaohIndustryDeliveryOperations industry_ops;
+        PharaohFoodDestinationContext food;        /* .base: storage yard search */
+        PharaohStorageDestinationOperations storage_ops;
+        PharaohFoodDestinationOperations food_ops;
+        PharaohStorageWithdrawContext stock;
+        PharaohCityUndoStorageContext storage;
+        uint8_t *tutorial_flags;                   /* 0x007027B8 */
+        int32_t understaffed;                      /* 0x00D05628 */
+    } cart;
     PharaohRouteTilePlacementContext roads;
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
@@ -3519,6 +3543,7 @@ static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_sleds(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -3857,6 +3882,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_law(s, groups);
     bind_sleds(s, groups);
     bind_ferry(s, groups);
+    bind_cart(s, groups);
     walker_actions[5] = service_action;
     walker_actions[87] = water_carrier_action;
     walker_actions[28] = schoolchild_action;
@@ -6282,6 +6308,241 @@ static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .swept_idle_image = &groups[707][0], .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[76] = ferry_action;
 }
+
+/* ---- cart pusher 4 (0x0048B620) ---- */
+
+#define CART(data) (&((PharaohWindowsSimulation *)(data))->cart)
+
+static void cart_image(void *data, int32_t walker) /* 0x0048B4A0 */
+{
+    pharaoh_walker_cart_image_live(&CART(data)->image, walker);
+}
+
+static int32_t cart_nearest(void *data, uint32_t walker, const int32_t *tiles, int32_t count)
+{
+    return pharaoh_walker_route_to_closest(&((PharaohWindowsSimulation *)data)->closest_route,
+        (int32_t)walker, tiles, count); /* 0x004B28F0 */
+}
+
+static int32_t cart_food_nearest(void *data, int32_t walker, const int32_t *tiles, int32_t count)
+{
+    return cart_nearest(data, (uint32_t)walker, tiles, count);
+}
+
+static int32_t cart_road_access(void *data, int32_t x, int32_t y, int32_t size) /* 0x00480180 */
+{
+    return pharaoh_map_has_road_access(((PharaohWindowsSimulation *)data)->lifecycle.road_access,
+        x, y, size);
+}
+
+static int32_t cart_granary_road_access(void *data, int32_t x, int32_t y) /* 0x004806A0 */
+{
+    return pharaoh_map_has_road_access_granary(
+        ((PharaohWindowsSimulation *)data)->lifecycle.road_access, x, y);
+}
+
+static int32_t cart_follow_link(void *data, int32_t building) /* 0x00475B50 */
+{
+    return pharaoh_building_follow_link(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        building);
+}
+
+static int32_t cart_storage_amount(void *data, int32_t building, int32_t resource) /* 0x0045D510 */
+{
+    return pharaoh_storageyard_resource_amount(
+        ((PharaohWindowsSimulation *)data)->saved->view.buildings, building, resource);
+}
+
+static uint32_t cart_industry_city(void *data, int32_t x, int32_t y, uint32_t resource,
+    uint32_t network) /* 0x0045F7B0 */
+{
+    return (uint32_t)pharaoh_industry_monument_destination(&CART(data)->industry,
+        &CART(data)->industry_ops, (uint32_t)x, (uint32_t)y, (int32_t)resource, network);
+}
+
+static uint32_t cart_industry(void *data, uint32_t walker, uint32_t resource, uint32_t network)
+{
+    return (uint32_t)pharaoh_industry_delivery_destination(&CART(data)->industry,
+        &CART(data)->industry_ops, walker, (int32_t)resource, network); /* 0x0045EAB0 */
+}
+
+static uint32_t cart_storage_yard(void *data, uint32_t source, uint32_t walker, uint32_t resource,
+    uint32_t network) /* 0x0045ACF0 */
+{
+    return (uint32_t)pharaoh_storage_delivery_destination(&CART(data)->food.base,
+        &CART(data)->storage_ops, (int32_t)source, walker, (int32_t)resource, network);
+}
+
+static uint32_t cart_granary(void *data, uint32_t force, uint32_t walker, uint32_t resource,
+    uint32_t network) /* 0x0045D9E0 */
+{
+    return (uint32_t)pharaoh_food_delivery_destination(&CART(data)->food, &CART(data)->food_ops,
+        (int32_t)force, (int32_t)walker, (int32_t)resource, network);
+}
+
+static uint32_t cart_choose(void *data, int32_t walker, int32_t network) /* 0x0048AE50 */
+{
+    return pharaoh_delivery_choose_destination_live(&CART(data)->destination, (uint32_t)walker,
+        (uint32_t)network);
+}
+
+static void cart_finish(void *data, int32_t amount, int32_t walker, int32_t network)
+{
+    pharaoh_delivery_finish_live(&CART(data)->finish, amount, (uint32_t)walker,
+        (uint32_t)network); /* 0x0048AEF0 */
+}
+
+static int32_t cart_storage_deliver(void *data, int32_t player, int32_t building,
+    int32_t resource, int32_t amount) /* 0x0045B2A0 */
+{
+    return pharaoh_city_undo_storage_deliver(&CART(data)->storage, (uint32_t)player, building,
+        resource, amount);
+}
+
+static int32_t cart_granary_add(void *data, int32_t building, int32_t resource, int32_t produced,
+    int32_t amount) /* 0x0045E220 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_granary_add_resource(s->saved->view.buildings, s->cart.storage.storages,
+        building, resource, produced, amount, player_cell(s, 0x00ea5e54u));
+}
+
+static int32_t cart_workshop_add(void *data, int32_t building, int32_t amount, int32_t resource)
+{
+    PharaohWindowsSimulation *s = data;
+    static const uint32_t gold_tutorial = 1; /* 0x00579520, read from the pinned EXE */
+    PharaohWorkshopInputState state = {.treasury = player_cell(s, 0x00ea187cu),
+        .gold_delivered = player_cell(s, 0x00ea5b50u),
+        .gold_delivery_total = player_cell(s, 0x00ea6020u),
+        .scenario_mode = (int32_t)s->host->settings.is_custom_scenario, /* 0x00E38EBC */
+        .tutorial_scenario = gold_tutorial,
+        .mission_id = (uint8_t)s->host->settings.mission_id,      /* 0x00E38EA8 */
+        .tutorial_gold_complete = s->cart.tutorial_flags + 4,      /* 0x007027BC */
+        .set_tutorial_flag = mood_tutorial, .user_data = s};
+    return pharaoh_building_workshop_add_input(s->saved->view.buildings, building, amount,
+        resource, &state); /* 0x0045FE20 */
+}
+
+static int32_t cart_recruiter_add(void *data, int32_t building, int32_t amount, int32_t resource)
+{
+    return pharaoh_building_recruiter_add_input(
+        (PharaohHouseEconomyRecord *)(void *)((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        building, amount, resource); /* 0x00460890 */
+}
+
+static uint8_t cart_is_farm(void *data, int32_t building) /* 0x00488030 */
+{
+    return pharaoh_building_is_farm(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        building);
+}
+
+static uint8_t cart_farm_occupied(void *data, int32_t building) /* 0x004894A0 */
+{
+    return (uint8_t)pharaoh_building_has_active_occupant(
+        pharaoh_mission_scene_occupancy(((PharaohWindowsSimulation *)data)->scene), building);
+}
+
+static uint8_t cart_ferry(void *data, int32_t walker) /* 0x004A35E0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_is_queued_for_ferry(s->saved->view.walkers,
+        s->walker_create.ferry_queues, walker) ? 1u : 0u;
+}
+
+static void cart_action(void *data)
+{
+    pharaoh_walker_cart_pusher_action_live(&CART(data)->live);
+}
+
+static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    const PharaohCityBuildingCounts *counts = pharaoh_mission_scene_counts(s->scene);
+    struct PharaohFloodWorld *world = pharaoh_mission_scene_flood_world(s->scene);
+    const int32_t *highest = native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4);
+    const int32_t *legions = native(s, PHARAOH_SCENE_NATIVE_LEGION_COUNT, 4);
+    const uint8_t *networks = pharaoh_mission_scene_road_regions(s->scene); /* 0x00A76AEC */
+    const PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const PharaohBuildingStorageRecord *storages = cell(s, 0x007900b8u, 0xc4u);
+    uint8_t *flags = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS, 26);
+    uint8_t *const p0 = (uint8_t *)(void *)v->players; /* player 0, 0x00EA1870 */
+    const uint32_t *const sprite = (const uint32_t *)(const void *)&s->host->sprite_tags[0].image_index;
+    if (surface == NULL || geometry == NULL || counts == NULL || world == NULL || highest == NULL ||
+        legions == NULL || networks == NULL || routing == NULL || storages == NULL || flags == NULL ||
+        s->lifecycle.road_access == NULL || s->walker_create.ferry_queues == NULL) return;
+    s->cart.tutorial_flags = flags;
+    s->cart.image = (PharaohCartImageContext){.walkers = v->walkers,
+        .groups = (const PharaohCartImageGroup *)(const void *)groups,
+        .default_image = &groups[116][0], .special_image = &groups[145][0]};
+    s->cart.industry_ops = (PharaohIndustryDeliveryOperations){.user_data = s,
+        .resource_blocked = production_resource_blocked, .nearest = cart_nearest,
+        .road_access = cart_road_access};
+    s->cart.industry = (PharaohIndustryDeliveryContext){.buildings = (uint8_t *)(void *)v->buildings,
+        .highest_building = highest, .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player, .map_grid_start = &geometry->grid_start,
+        .candidate_count = &s->g.candidate_count, .candidate_tiles = s->g.candidate_tiles,
+        .candidate_buildings = s->g.candidate_buildings,
+        .road_x = surface->area_x, .road_y = surface->area_y,
+        .workshop_count = (const int32_t *)(const void *)&counts->active[95], /* 0x007058B8 */
+        .monument_sites = legions};
+    s->cart.storage_ops = (PharaohStorageDestinationOperations){.user_data = s,
+        .follow_link = cart_follow_link, .storage_amount = cart_storage_amount,
+        .road_access = cart_road_access, .nearest = cart_nearest};
+    s->cart.food_ops = (PharaohFoodDestinationOperations){.user_data = s,
+        .granary_road_access = cart_granary_road_access, .nearest = cart_food_nearest};
+    s->cart.food = (PharaohFoodDestinationContext){
+        .base = {.buildings = (const uint8_t *)(const void *)v->buildings,
+            .highest_building = highest,
+            .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+            .model_workers = &s->host->building_models[0].laborers,        /* 0x00705EB8 */
+            .understaffed = &s->cart.understaffed,
+            .road_x = surface->area_x, .road_y = surface->area_y,
+            .map_grid_start = &geometry->grid_start, .candidate_count = &s->g.candidate_count,
+            .candidate_tiles = s->g.candidate_tiles,
+            .candidate_buildings = s->g.candidate_buildings},
+        .editor_active = native_or(s, PHARAOH_SCENE_NATIVE_FOOD_EDITOR, 4, &s->g.food_editor_active),
+        .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player, .walkers = (uint8_t *)(void *)v->walkers,
+        .granaries = (uint8_t *)(void *)v->buildings};
+    s->cart.destination = (PharaohDeliveryDestinationLive){.walkers = v->walkers, .user_data = s,
+        .industry_city = cart_industry_city, .industry_delivery = cart_industry,
+        .storage_delivery = cart_storage_yard, .food_delivery = cart_granary};
+    s->cart.finish = (PharaohDeliveryFinishLive){.buildings = v->buildings,
+        .destination = &s->cart.destination, .result_x = surface->area_x,
+        .result_y = surface->area_y};
+#define CART_GROUP(address) (sprite + ((address) - 0x00f55bb4u) / 4u)
+    s->cart.stock = (PharaohStorageWithdrawContext){.buildings = v->buildings,
+        .withdrawn = (uint32_t *)(void *)(p0 + 0x4860), .stored = (uint32_t *)(void *)(p0 + 0x48f0),
+        .tile_images = surface->image_ids, .pile_image_first = CART_GROUP(0x00f566bcu),
+        .extended_pile_image_first = CART_GROUP(0x00f57204u),
+        .empty_image = CART_GROUP(0x00f566b4u), .city_cursor = (int16_t *)(void *)(p0 + 0x2752)};
+#undef CART_GROUP
+    s->cart.storage = (PharaohCityUndoStorageContext){.buildings = v->buildings,
+        .storages = storages, .highest_building_id = highest,
+        .current_player = s->tick.current_player, .stock = &s->cart.stock};
+    s->cart.live = (PharaohCartPusherLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .cart_image = cart_image, .remove_route = walker_detach_slot,
+        .choose_destination = cart_choose, .move_ticks = gatherer_move,
+        .follow_link = cart_follow_link, .storage_deliver = cart_storage_deliver,
+        .granary_add = cart_granary_add, .workshop_add = cart_workshop_add,
+        .recruiter_add = cart_recruiter_add, .finish = cart_finish, .is_farm = cart_is_farm,
+        .farm_occupied = cart_farm_occupied, .queued_for_ferry = cart_ferry,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .flood_state = &world->state,
+        .understaffed = &s->cart.understaffed, .result_x = surface->area_x,
+        .result_y = surface->area_y, .road_networks = networks,
+        .land_routing = routing->citizen, /* 0x00EE0C50 */
+        .players = (const uint8_t *)(const void *)v->players,
+        .current_player = s->tick.current_player, .image_groups = groups,
+        .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[4] = cart_action;
+}
+#undef CART
 
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {

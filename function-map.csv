@@ -1591,6 +1591,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0048AEF0,pharaoh_delivery_finish_live,game/commerce/delivery_finish_live.c,game/include/pharaoh/commerce/delivery_finish_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0048B320,pharaoh_cart_resource_sprite_group,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,
 0x0048B4A0,pharaoh_walker_cart_image_live,game/walker/cart_image_live.c,game/include/pharaoh/walker/cart_image_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
+0x0048B620,pharaoh_walker_cart_pusher_action_live,game/walker/cart_pusher_live.c,game/include/pharaoh/walker/cart_pusher_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0048C0E0,pharaoh_building_spawn_dust,game/building/fire.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
 0x0048C200,pharaoh_walker_explosion_action_live,game/walker/explosion_live.c,game/include/pharaoh/walker/explosion_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0048E5E0,pharaoh_walker_dispatch_to_fire,game/walker/walker_more_actions.c,game/include/pharaoh/walker/walker_more_actions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,

@@ -852,6 +852,7 @@ add_library(pharaoh_game STATIC
     game/walker/caravan_donkey_live.c
     game/walker/standard_bearer_live.c
     game/walker/service_roamers_live.c
+    game/walker/cart_pusher_live.c
     game/walker/mummy_live.c
     game/walker/plague_citizen_live.c
     game/walker/reed_gatherer_live.c
