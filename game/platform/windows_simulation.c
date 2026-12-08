@@ -80,6 +80,8 @@
 #include "pharaoh/commerce/undo_store_probe.h"
 #include "pharaoh/events/flood_change_event.h"
 #include "pharaoh/events/gift_event.h"
+#include "pharaoh/events/earthquake_tile.h"
+#include "pharaoh/events/earthquake_step.h"
 #include "pharaoh/events/request_due_months.h"
 #include "pharaoh/military/legion_requests.h"
 #include "pharaoh/military/request_recall_live.h"
@@ -2530,12 +2532,8 @@ static void native_monuments(void *data)
     if (!monuments_step(s)) s->unbound_callbacks |= MISSING_MONUMENT_ANIMATION;
 }
 
-static uint8_t earthquake_unbound(void *data, PharaohScenarioEvent *event)
-{
-    (void)event;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_EARTHQUAKE;
-    return 0;
-}
+/* 0x0044BE30 over the live city, below. */
+static uint8_t earthquake_step(void *data, PharaohScenarioEvent *event);
 
 static void native_earthquakes(void *data)
 {
@@ -2546,7 +2544,7 @@ static void native_earthquakes(void *data)
     PharaohEventScanContext c = {.events = (PharaohScenarioEvent *)(void *)(manager + 4),
         .event_count = (const int32_t *)(const void *)manager, .manager = manager,
         .editor_active = &s->host->editor_flag_605a3c, .entry_point_x = entry,
-        .entry_point_y = entry + 1, .user_data = s, .earthquake_due = earthquake_unbound};
+        .entry_point_y = entry + 1, .user_data = s, .earthquake_due = earthquake_step};
     pharaoh_events_check_earthquakes(&c);
 }
 
@@ -5066,4 +5064,67 @@ static void events_process(void *data, PharaohScenarioEvent *e) /* 0x0044C660 */
         return;
     }
     pharaoh_event_process(&c, e);
+}
+
+/* ---- the earthquake step 0x0044BE30 and its tile break 0x0044BD50 ---- */
+
+static void quake_destroy_by_fire(void *data, int32_t building, uint8_t origin) /* 0x0046D100 */
+{ pharaoh_building_destroy_by_fire(&sim(data)->lifecycle, building, origin); }
+static void quake_fault_image(void *data, int32_t x, int32_t y, int32_t value) /* 0x004798E0 */
+{ pharaoh_map_set_fault_image(pharaoh_mission_scene_surface(sim(data)->scene), x, y, value); }
+static void quake_refresh_roads(void *data) /* 0x0047B570 */
+{ pharaoh_map_refresh_roads(pharaoh_mission_scene_surface(sim(data)->scene)); }
+static void quake_refresh_paved(void *data, int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+    int32_t mode) /* 0x00475720 */
+{
+    pharaoh_map_refresh_paved_region(pharaoh_mission_scene_surface(sim(data)->scene),
+        x0, y0, x1, y1, (uint32_t)mode);
+}
+
+static void quake_break_tile(void *data, int32_t x, int32_t y) /* 0x0044BD50 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    const PharaohEarthquakeTileState state = {.buildings = s->saved->view.buildings,
+        .building_ids = s->saved->view.building_ids, .terrain = s->saved->view.terrain,
+        .grid_start = &g->grid_start, .map_width = &g->width, .map_height = &g->height};
+    const PharaohEarthquakeTileOperations o = {.user_data = s,
+        .destroy_by_fire = quake_destroy_by_fire, .destroy_linked = collapse_linked_parts,
+        .sound = collapse_sound, .set_fault_image = quake_fault_image,
+        .refresh_gardens = refresh_gardens, .refresh_roads = quake_refresh_roads,
+        .refresh_paved = quake_refresh_paved, .routing_citizen = merge_citizen_rect,
+        .routing_noncitizen = merge_noncitizen_rect, .routing_walls = collapse_routing_walls,
+        .spawn_dust = collapse_dust};
+    pharaoh_earthquake_break_tile(&state, &o, x, y);
+}
+
+static int32_t quake_tile_free(void *data, int32_t x, int32_t y) /* 0x0044BD20 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_scenario_earthquake_tile_free(s->saved->view.terrain,
+        pharaoh_mission_scene_geometry(s->scene)->grid_start, x, y) ? 1 : 0;
+}
+
+static void quake_post(void *data, int32_t message, int32_t tile, PharaohEventMessagePayload *p)
+{ invasion_event_post(data, message, 0, tile, p); }
+
+static uint8_t earthquake_step(void *data, PharaohScenarioEvent *event)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    const PharaohEarthquakeStepState state = {.event_popup = &s->g.event_popup,
+        .map_grid_start = &g->grid_start, .map_width = &g->width, .map_height = &g->height,
+        .random = &s->host->game_random_generator.values->random_1_7_bit}; /* 0x00D3B374 */
+    const PharaohEarthquakeStepOperations o = {.user_data = s, .due = invasion_due,
+        .break_tile = quake_break_tile, .tile_free = quake_tile_free,
+        .announcement_text = events_announcement32, .build_payload = invasion_payload,
+        .post = quake_post};
+    if (!s->messages_bound || !lifecycle_bound_ok(s) ||
+        pharaoh_mission_scene_surface(s->scene) == NULL ||
+        s->host->game_random_generator.values == NULL ||
+        native(s, PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR, 2) == NULL) {
+        s->unbound_callbacks |= MISSING_EARTHQUAKE;
+        return 0;
+    }
+    return pharaoh_earthquake_step(&state, &o, event);
 }
