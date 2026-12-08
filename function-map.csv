@@ -71,7 +71,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00403770,pharaoh_editor_numeric_cancel,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
 0x00403790,pharaoh_editor_numeric_show,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
 0x00403870,pharaoh_editor_numeric_show_int16,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,30/30,2026-12-08,
-0x00403C00,pharaoh_editor_select_list_open,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohEditorSelectCallback no_action; by-value stru...
+0x00403C00,pharaoh_editor_select_list_open,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,translated,,equal,60/60,2026-12-08,
 0x00403D70,pharaoh_city_sidebar_build_click,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 57
 0x00403E00,pharaoh_city_build_menu_handle_input,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 55
 0x00403EF0,pharaoh_mission_is_unlocked,game/scenario/campaign_availability.c,game/include/pharaoh/scenario/campaign_start.h,translated,,equal,60/60,2026-12-06,
@@ -171,7 +171,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00409520,pharaoh_small_button_commit_map_view_borrowed,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,40/40,2026-12-07,
 0x00409580,pharaoh_menu_custom_maps_open,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409820,pharaoh_empire_editor_food_kinds_valid,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-06,
-0x004099B0,pharaoh_editor_map_dialog_action,game/editor/map_dialog_action.c,game/include/pharaoh/editor/map_dialog_action.h,translated,,skipped,20/30,2026-12-07,"scratch-unbound 13; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DD..."
+0x004099B0,pharaoh_editor_map_dialog_action,game/editor/map_dialog_action.c,game/include/pharaoh/editor/map_dialog_action.h,translated,,equal,60/60,2026-12-08,
 0x00409AC0,pharaoh_editor_city_tool_select,game/ui/editor_city_tools.c,game/include/pharaoh/ui/editor_city_tools.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 8
 0x00409CF0,pharaoh_editor_city_preview_select,game/ui/editor_city_tools.c,game/include/pharaoh/ui/editor_city_tools.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 8
 0x00409D10,pharaoh_city_sidebar_collapse,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 44
@@ -376,7 +376,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00418F70,pharaoh_mission_briefing_draw_scroll,game/ui/mission_views.c,game/include/pharaoh/ui/mission_views.h,translated,,equal,40/40,2026-12-07,
 0x00418FE0,pharaoh_briefing_handle_input,game/ui/briefing.c,game/include/pharaoh/ui/briefing.h,translated,,equal,30/30,2026-12-07,scratch-unbound 3
 0x00419090,pharaoh_icon_row_pick,game/ui/icon_row_pick.c,game/include/pharaoh/ui/icon_row_pick.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,native dereferences NULL for an out-of-range row; the C returns (unreachable in play)
-0x00419140,pharaoh_mission_choice_draw_markers,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,skipped,20/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x0053E73D addr 0xF4F57BF4 c=None
+0x00419140,pharaoh_mission_choice_draw_markers,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,equal,60/60,2026-12-08,
 0x004191F0,pharaoh_victory_dialog_draw_background,game/ui/victory_dialog.c,game/include/pharaoh/ui/victory_dialog.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 21; DIFF with scratch: fault native=Invalid memory read at 0x004CCB6C addr 0x03000000 c=None
 0x004192B0,pharaoh_victory_count_finished_monuments,game/ui/victory_dialog.c,game/include/pharaoh/ui/victory_dialog.h,translated,,equal,40/40,2026-12-07,
 0x004194C0,pharaoh_victory_screen_draw,game/ui/victory_dialog.c,game/include/pharaoh/ui/victory_dialog.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 37; DIFF with scratch: fault native=Invalid memory read at 0x004CCB50 addr 0x0400F0FF c=None
@@ -385,7 +385,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041A850,pharaoh_mission_speech_screen_draw,game/ui/mission_speech_screen.c,game/include/pharaoh/ui/mission_speech_screen.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041AA20,pharaoh_timed_window_transition_start,game/runtime/timed_window_transition.c,game/include/pharaoh/runtime/timed_window_transition.h,translated,,equal,60/60,2026-12-08,
 0x0041AA60,pharaoh_timed_window_transition_dispatch,game/runtime/timed_window_transition.c,game/include/pharaoh/runtime/timed_window_transition.h,translated,,equal,60/60,2026-12-08,
-0x0041AAA0,pharaoh_mission_choice_draw,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,skipped,18/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x004CCBD0 addr 0x03020200 c=None
+0x0041AAA0,pharaoh_mission_choice_draw,game/ui/mission_intermezzo.c,game/include/pharaoh/ui/mission_intermezzo.h,complete-C-algorithm,,equal,60/60,2026-12-08,
 0x0041AC00,pharaoh_campaign_link_initialize,game/scenario/campaign_file.c,game/include/pharaoh/scenario/campaign_file.h,translated,,equal,60/60,2026-12-06,
 0x0041AC50,pharaoh_campaign_initialize,game/scenario/campaign_file.c,game/include/pharaoh/scenario/campaign_file.h,translated,,equal,60/60,2026-12-06,
 0x0041AC90,pharaoh_campaign_add_link,game/scenario/campaign_file.c,game/include/pharaoh/scenario/campaign_file.h,translated,,equal,56/56 (4 both fault),2026-12-06,
@@ -445,7 +445,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0041E070,pharaoh_static_exit_map_file_list,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state
 0x0041E090,pharaoh_file_list_destroy_thunk,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0041E0A0,pharaoh_mission_file_list_initialize,game/runtime/file_list.c,game/include/pharaoh/runtime/file_list.h,translated,,equal,60/60,2026-12-06,
-0x0041E0C0,pharaoh_file_list_delete_thunk,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (60 both fault),2026-12-06,
+0x0041E0C0,pharaoh_file_list_delete_thunk,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,23/23 (37 both fault),2026-12-08,
 0x0041E0E0,pharaoh_map_selection_toggle_mode,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,equal,40/40,2026-12-07,
 0x0041E100,pharaoh_map_selection_row_buttons,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,equal,60/60,2026-12-06,
 0x0041E120,pharaoh_map_selection_toggle_buttons,game/ui/custom_map_selection.c,game/include/pharaoh/ui/custom_map_selection.h,translated,,equal,60/60,2026-12-06,

@@ -89,14 +89,15 @@ typedef struct PharaohMissionChoiceRenderState {
 typedef struct PharaohMissionChoiceRenderOperations {
     void *user_data;
     int32_t (*mouse_inside)(void *user_data, int32_t x, int32_t y,
-        int32_t width, int32_t height);
+        int32_t width, int32_t height);                 /* 0x004CF620 */
+    /* Sprite draw 0x0053E590 on the graphics object 0x00F55BB0. */
     void (*draw_sprite)(void *user_data, int32_t image,
-        int32_t x, int32_t y);
+        int32_t x, int32_t y);                          /* 0x0053E590 */
     void (*draw_language)(void *user_data, int32_t group, int32_t entry,
-        int32_t x, int32_t y, int32_t font, int32_t color);
+        int32_t x, int32_t y, int32_t font, int32_t color); /* 0x004CCBB0 */
     void (*draw_language_multiline)(void *user_data, int32_t group,
         int32_t entry, int32_t x, int32_t y, int32_t width,
-        int32_t font, int32_t color);
+        int32_t font, int32_t color);                   /* 0x004CCFD0 */
 } PharaohMissionChoiceRenderOperations;
 
 /* Complete typed translations of native 0x00419140 and 0x0041AAA0. */

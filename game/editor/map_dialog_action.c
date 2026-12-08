@@ -22,7 +22,8 @@ void pharaoh_editor_map_dialog_action(PharaohEditorMapDialogContext *context)
     if (*context->button_parameter != 1) return;
 
     context->normalize_name(context->user_data, context->map_name);
-    context->prepare_extension(context->user_data);
+    context->set_extension(context->user_data, context->extension,
+        context->file_name, 3);
     context->finalize_name(context->user_data, context->map_name);
     copy_and_append(path, context->path_prefix, context->map_name);
 
