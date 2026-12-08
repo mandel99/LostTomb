@@ -1,22 +1,19 @@
 #include "pharaoh/ui/title_menu_background.h"
 
-#include <string.h>
+#include "pharaoh/ui/menu_screens.h"
 
 enum {
-    TITLE_MENU_BACKGROUND_PROGRESS_VALUE = 100,
-    TITLE_MENU_PIXEL_BYTES_PER_PIXEL = 2
+    TITLE_MENU_BACKGROUND_PROGRESS_VALUE = 100
 };
 
 void pharaoh_title_menu_background_draw(
     const PharaohTitleMenuBackgroundContext *context,
     int32_t skip_surface_clear)
 {
-    if (skip_surface_clear == 0 &&
-        context->asset_state->screen_pixel_buffer != NULL) {
-        const uint32_t screen_pixel_byte_count = context->screen_width *
-            context->screen_height * TITLE_MENU_PIXEL_BYTES_PER_PIXEL;
-        memset(context->asset_state->screen_pixel_buffer, 0,
-            screen_pixel_byte_count);
+    if (skip_surface_clear == 0) {
+        pharaoh_video_clear_display_buffer(
+            (uint16_t *)(void *)context->asset_state->screen_pixel_buffer,
+            context->screen_width, context->screen_height);
     }
 
     context->operations->draw_sprite(context->operations->user_data,

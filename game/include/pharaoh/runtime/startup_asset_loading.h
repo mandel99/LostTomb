@@ -17,8 +17,8 @@ enum {
 
 typedef struct PharaohStartupAssetState {
     uint8_t *map_info_file_buffer;
-    uint8_t *screen_pixel_buffer;
-    uint32_t loading_progress_percent;
+    uint8_t *screen_pixel_buffer; /* 0x00E92E18 */
+    uint32_t loading_progress_percent; /* 0x00F53F28 */
     int32_t selected_campaign_id;
     uint32_t startup_asset_setup_flag;
 } PharaohStartupAssetState;
@@ -27,9 +27,9 @@ typedef struct PharaohStartupAssetOperations {
     void *user_data;
     void (*create_directory)(void *user_data, const char *path);
     void *(*allocate)(void *user_data, size_t byte_count);
-    void (*clear_loading_surface)(void *user_data);
+    void (*clear_loading_surface)(void *user_data); /* 0x004CF1C0 */
     void (*draw_sprite)(void *user_data, uint32_t image_id, int32_t x,
-                        int32_t y);
+                        int32_t y); /* 0x0053E590 */
     void (*draw_status_text)(void *user_data, const char *text);
     void (*process_loading_updates)(void *user_data, int32_t force_update);
     void (*write_startup_status)(void *user_data, const char *text);
@@ -43,10 +43,10 @@ typedef struct PharaohStartupAssetLoadContext {
     const PharaohStartupAssetOperations *operations;
     uint32_t screen_width;
     uint32_t screen_height;
-    int32_t loading_image_x;
-    int32_t loading_image_y;
-    uint32_t loading_stage_image_base;
-    uint32_t loading_background_image;
+    int32_t loading_image_x; /* 0x00E38DA8 */
+    int32_t loading_image_y; /* 0x00E38DA4 */
+    uint32_t loading_stage_image_base; /* 0x00F55C3C */
+    uint32_t loading_background_image; /* 0x00F5732C */
 } PharaohStartupAssetLoadContext;
 
 void pharaoh_loading_screen_draw_stage(
