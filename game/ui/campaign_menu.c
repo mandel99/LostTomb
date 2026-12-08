@@ -56,37 +56,28 @@ int32_t pharaoh_campaign_menu_open_campaigns(
     return 1;
 }
 
-int32_t pharaoh_campaign_menu_period_video(uint32_t period, int32_t cpu,
-    int32_t screen_width, int32_t screen_height, PharaohCampaignPeriodVideo *video)
-{
-    static const char *const movies[5][2] = {
-        {"Binks\\low\\pre_dynastic_small.bik",
-         "Binks\\high\\pre_dynastic_big.bik"},
-        {"Binks\\low\\archaic_small.bik",
-         "Binks\\high\\archaic_big.bik"},
-        {"Binks\\low\\old_kingdom_small.bik",
-         "Binks\\high\\old_kingdom_big.bik"},
-        {"Binks\\low\\middle_kingdom_small.bik",
-         "Binks\\high\\middle_kingdom_big.bik"},
-        {"Binks\\low\\new_king_small.bik",
-         "Binks\\high\\new_king_big.bik"}
-    };
-    if (period >= 5) return 0;
-    video->path = movies[period][cpu >= 233];
-    video->x = (screen_width - 480) / 2;
-    video->y = (screen_height - 286) / 2;
-    return 1;
-}
+const char *const pharaoh_campaign_period_movies[5][2] = {
+    {"Binks\\low\\pre_dynastic_small.bik",
+     "Binks\\high\\pre_dynastic_big.bik"},
+    {"Binks\\low\\archaic_small.bik",
+     "Binks\\high\\archaic_big.bik"},
+    {"Binks\\low\\old_kingdom_small.bik",
+     "Binks\\high\\old_kingdom_big.bik"},
+    {"Binks\\low\\middle_kingdom_small.bik",
+     "Binks\\high\\middle_kingdom_big.bik"},
+    {"Binks\\low\\new_king_small.bik",
+     "Binks\\high\\new_king_big.bik"}
+};
 
 /* Typed logical callback 0x0041BB70; native entry is stored in the button table. */
-int32_t pharaoh_campaign_menu_start_selected(
+void pharaoh_campaign_menu_start_selected(
     PharaohCampaignMenuState *state,
     const PharaohCampaignMenuOperations *operations)
 {
     const uint32_t period = *state->selected_period;
     const uint32_t mode = *state->campaign_mode;
 
-    if (mode == 0 && period != *state->latest_period) return 0;
+    if (mode == 0 && period != *state->latest_period) return;
 
     *state->mission_id = 0;
     *state->returns_to_front_menu = 0;
@@ -97,15 +88,18 @@ int32_t pharaoh_campaign_menu_start_selected(
     *state->selection_kind = (mode != 0) + 1;
 
     if (period < 5) {
-        operations->play_period_intro(operations->user_data, period);
+        /* The low or high resolution movie, centred as a 480x286 frame. */
+        (void)operations->play_video(*state->video_player,
+            state->period_movies[period][*state->video_memory >= 0xe9],
+            (*state->screen_width - 480) / 2,
+            (*state->screen_height - 286) / 2);
     }
-    operations->start_campaign(operations->user_data, (int8_t)period);
+    operations->start_campaign(operations->user_data, *state->selected_period);
     if ((uint8_t)*state->mission_id == UINT8_C(0x7f)) {
         *state->current_window_id = UINT8_C(0x34);
     } else {
         operations->begin_briefing(operations->user_data);
     }
-    return 1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00418140. */

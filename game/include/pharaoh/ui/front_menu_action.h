@@ -16,15 +16,19 @@ typedef struct PharaohFrontMenuActionState {
     uint32_t *map_selection_campaign_mode;           /* 0x00704DB0 */
     uint32_t *map_selection_mode;                    /* 0x00704DAC */
     uint8_t *current_window_id;                      /* 0x00E38DDA */
+    void *const *window;                             /* 0x00E39140 */
+    const char *open_operation;                      /* 0x005761D8 "open" */
+    const char *support_website;                     /* 0x0057BFB0 */
 } PharaohFrontMenuActionState;
 
 typedef struct PharaohFrontMenuActionOperations {
     void *user_data;
     void (*open_player_selection)(void *user_data);     /* 0x00516BB0 */
-    void (*show_support_website)(void *user_data);
+    int32_t (*show_window)(void *user_data, void *window, int32_t command); /* IAT 0x0056F178 */
+    uintptr_t (*shell_execute)(void *user_data, void *window, const char *operation, const char *filename, const char *parameters, const char *directory, int32_t show); /* IAT 0x0056F16C */
     void (*open_custom_map_selection)(void *user_data); /* 0x0041F870 */
     void (*open_high_scores)(void *user_data);          /* 0x004C5920 */
-    void (*request_window_exit)(void *user_data);
+    int32_t (*post_message)(void *user_data, void *window, uint32_t message, uintptr_t wparam, intptr_t lparam); /* IAT 0x0056F174 */
 } PharaohFrontMenuActionOperations;
 
 typedef struct PharaohFrontMenuActionContext {

@@ -189,15 +189,20 @@ static void front_menu_open_player_selection(void *user_data)
     dispatch->host->graphics.redraw_requested = 1;
 }
 
-static void front_menu_show_support(void *user_data)
+static int32_t front_menu_show_window(void *user_data, void *window,
+                                      int32_t command)
 {
-    PharaohWindowsStartupDispatch *const dispatch = user_data;
-    HWND window = (HWND)dispatch->host->window_startup.window.window;
-    (void)ShowWindow(window, SW_MINIMIZE);
-    /* 0x00418026: ShowWindow(SW_MINIMIZE), then ShellExecuteA with show
-       command 5 (SW_SHOW). */
-    (void)ShellExecuteA(window, "open", "www.gog.com", NULL, NULL,
-        SW_SHOW);
+    (void)user_data;
+    return ShowWindow((HWND)window, command);
+}
+
+static uintptr_t front_menu_shell_execute(void *user_data, void *window,
+    const char *operation, const char *filename, const char *parameters,
+    const char *directory, int32_t show)
+{
+    (void)user_data;
+    return (uintptr_t)ShellExecuteA((HWND)window, operation, filename,
+        parameters, directory, show);
 }
 
 static void front_menu_open_custom_maps(void *user_data)
@@ -218,11 +223,12 @@ static void front_menu_open_high_scores(void *user_data)
     dispatch->host->graphics.redraw_requested = 1;
 }
 
-static void front_menu_request_exit(void *user_data)
+static int32_t front_menu_post_message(void *user_data, void *window,
+    uint32_t message, uintptr_t wparam, intptr_t lparam)
 {
-    PharaohWindowsStartupDispatch *const dispatch = user_data;
-    (void)PostMessageA((HWND)dispatch->host->window_startup.window.window,
-        WM_KEYDOWN, VK_ESCAPE, 0);
+    (void)user_data;
+    return PostMessageA((HWND)window, message, (WPARAM)wparam,
+        (LPARAM)lparam);
 }
 
 static void exit_box_stop_video(void *user_data)
@@ -638,28 +644,27 @@ static void map_selection_back(PharaohWindowsStartupDispatch *dispatch)
         dispatch->refresh.current_window_id;
 }
 
-static void campaign_menu_play_period_intro(void *user_data, uint32_t period)
+static int32_t campaign_menu_play_video(void *player, const char *path,
+                                        int32_t x, int32_t y)
 {
-    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupDispatch *const dispatch = player;
     PharaohWindowsStartupHost *const host = dispatch->host;
-    PharaohCampaignPeriodVideo video;
+    int32_t played;
 
-    if (pharaoh_campaign_menu_period_video(period, host->settings.cpu,
-            host->graphics.screen_width, host->graphics.screen_height, &video)) {
-        host->current_window_id = dispatch->refresh.current_window_id;
-        (void)pharaoh_windows_startup_host_play_movie(host,
-            video.path, video.x, video.y);
-        dispatch->refresh.current_window_id = host->current_window_id;
-    }
+    host->current_window_id = dispatch->refresh.current_window_id;
+    played = pharaoh_windows_startup_host_play_movie(host, path, x, y);
+    dispatch->refresh.current_window_id = host->current_window_id;
+    return played;
 }
 
-static void campaign_menu_start_campaign(void *user_data, int8_t period)
+static void campaign_menu_start_campaign(void *user_data, uint32_t period)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     PharaohCampaignStartContext context =
         dispatch->host->settings_context.campaign;
     context.settings = &dispatch->host->settings;
-    pharaoh_settings_start_campaign(&context, period);
+    /* 0x00417DD0 takes the period as a signed byte. */
+    pharaoh_settings_start_campaign(&context, (int8_t)period);
 }
 
 static void campaign_menu_begin_briefing(void *user_data)
@@ -700,8 +705,14 @@ static PharaohCampaignMenuState campaign_menu_state(
         &dispatch->campaign_started,
         &dispatch->host->settings.mission_id,
         &dispatch->campaign_selection_kind,
-        (uint32_t *)(void *)&dispatch->host->settings.is_custom_scenario
+        (uint32_t *)(void *)&dispatch->host->settings.is_custom_scenario,
+        &dispatch->host->settings.cpu,
+        &dispatch->host->graphics.screen_width,
+        &dispatch->host->graphics.screen_height,
+        &dispatch->campaign_intro_player,
+        pharaoh_campaign_period_movies
     };
+    dispatch->campaign_intro_player = dispatch;
     return state;
 }
 
@@ -1092,10 +1103,11 @@ static void dispatch_front_menu_action(
     const PharaohFrontMenuActionOperations operations = {
         dispatch,
         front_menu_open_player_selection,
-        front_menu_show_support,
+        front_menu_show_window,
+        front_menu_shell_execute,
         front_menu_open_custom_maps,
         front_menu_open_high_scores,
-        front_menu_request_exit
+        front_menu_post_message
     };
     PharaohFrontMenuActionContext context;
 
@@ -1111,6 +1123,9 @@ static void dispatch_front_menu_action(
     state.map_selection_campaign_mode = &dispatch->menu_map_changed_704db0;
     state.map_selection_mode = &dispatch->menu_map_mode_704dac;
     state.current_window_id = &dispatch->refresh.current_window_id;
+    state.window = &dispatch->host->window_startup.window.window;
+    state.open_operation = "open";
+    state.support_website = "www.gog.com";
     context.state = &state;
     context.operations = &operations;
     dispatch->front_menu_action_active = 1;
@@ -1879,7 +1894,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                     campaign_menu_state(dispatch);
                 const PharaohCampaignMenuOperations operations = {
                     dispatch, main_menu_open_map_selection,
-                    campaign_menu_play_period_intro,
+                    campaign_menu_play_video,
                     campaign_menu_start_campaign,
                     campaign_menu_begin_briefing
                 };
@@ -1890,12 +1905,11 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                     campaign_menu_state(dispatch);
                 const PharaohCampaignMenuOperations operations = {
                     dispatch, main_menu_open_map_selection,
-                    campaign_menu_play_period_intro,
+                    campaign_menu_play_video,
                     campaign_menu_start_campaign,
                     campaign_menu_begin_briefing
                 };
-                (void)pharaoh_campaign_menu_start_selected(
-                    &state, &operations);
+                pharaoh_campaign_menu_start_selected(&state, &operations);
             } else if (focused == 13 && mode == 1) {
                 map_selection_back(dispatch);
             }
@@ -2322,6 +2336,7 @@ int32_t pharaoh_windows_startup_dispatch_diagnostic_begin_period(PharaohWindowsS
     pharaoh_windows_startup_dispatch_frame(d); /* Real period menu before movie. */
     PharaohCampaignMenuState state=campaign_menu_state(d);
     const PharaohCampaignMenuOperations operations={d,main_menu_open_map_selection,
-        campaign_menu_play_period_intro,campaign_menu_start_campaign,campaign_menu_begin_briefing};
-    return pharaoh_campaign_menu_start_selected(&state,&operations);
+        campaign_menu_play_video,campaign_menu_start_campaign,campaign_menu_begin_briefing};
+    pharaoh_campaign_menu_start_selected(&state,&operations);
+    return 1;
 }

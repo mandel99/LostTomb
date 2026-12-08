@@ -27,6 +27,13 @@ typedef struct PharaohCampaignMenuState {
     int8_t *mission_id; /* 0x00E38EA8 */
     uint8_t *selection_kind; /* 0x007027B4 */
     uint32_t *scenario_mode; /* 0x00E38EBC */
+    const int32_t *video_memory; /* 0x00E38EDC: high-resolution intro above 0xE8 */
+    const int32_t *screen_width; /* 0x00E38DB0 */
+    const int32_t *screen_height; /* 0x00E38DAC */
+    void *const *video_player; /* 0x006FDC54 */
+    /* Low and high resolution intro movie of each of the five periods
+       (pharaoh_campaign_period_movies). */
+    const char *const (*period_movies)[2];
 } PharaohCampaignMenuState;
 
 typedef struct PharaohCampaignMenuRenderRecord {
@@ -82,21 +89,17 @@ typedef struct PharaohCampaignMenuDrawContext {
 _Static_assert(sizeof(PharaohCampaignMenuRenderRecord) == 0x1c,
     "native campaign menu geometry stride");
 
-typedef struct PharaohCampaignPeriodVideo {
-    const char *path;
-    int32_t x, y;
-} PharaohCampaignPeriodVideo;
-
-/* Inlined video selection from callback 0x0041BB70. */
-int32_t pharaoh_campaign_menu_period_video(uint32_t period, int32_t cpu,
-    int32_t screen_width, int32_t screen_height, PharaohCampaignPeriodVideo *video);
+/* The period intro movies the native 0x0041BB70 names inline. */
+extern const char *const pharaoh_campaign_period_movies[5][2];
 
 typedef struct PharaohCampaignMenuOperations {
     void *user_data;
     void (*show_individual_missions)(void *user_data); /* 0x0041F870 */
-    void (*play_period_intro)(void *user_data, uint32_t period);
-    void (*start_campaign)(void *user_data, int8_t period);
-    void (*begin_briefing)(void *user_data);
+    /* Video player method on the player object (thiscall). */
+    int32_t (*play_video)(void *player, const char *path, int32_t x,
+        int32_t y); /* 0x00413580 */
+    void (*start_campaign)(void *user_data, uint32_t period); /* 0x00417DD0 */
+    void (*begin_briefing)(void *user_data); /* 0x004181E0 */
 } PharaohCampaignMenuOperations;
 
 typedef struct PharaohCampaignBriefingContext {
@@ -134,7 +137,7 @@ void pharaoh_campaign_menu_draw_background(PharaohImageDrawContext *drawing,
     int32_t *loading_progress, uint8_t *menu_redraw);
 
 /* Typed logical callback 0x0041BB70 with explicit child operations. */
-int32_t pharaoh_campaign_menu_start_selected(
+void pharaoh_campaign_menu_start_selected(
     PharaohCampaignMenuState *state,
     const PharaohCampaignMenuOperations *operations);
 

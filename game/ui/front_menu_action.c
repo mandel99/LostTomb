@@ -1,5 +1,7 @@
 #include "pharaoh/ui/front_menu_action.h"
 
+#include <stddef.h>
+
 enum {
     FRONT_MENU_ACTION_PLAYER_SELECTION = 0,
     FRONT_MENU_ACTION_SUPPORT = 1,
@@ -28,7 +30,10 @@ void pharaoh_front_menu_dispatch_action(void *user_data)
         break;
 
     case FRONT_MENU_ACTION_SUPPORT:
-        operations->show_support_website(operations->user_data);
+        /* SW_MINIMIZE, then the support site with SW_SHOW. */
+        (void)operations->show_window(operations->user_data, *state->window, 6);
+        (void)operations->shell_execute(operations->user_data, *state->window,
+            state->open_operation, state->support_website, NULL, NULL, 5);
         break;
 
     case FRONT_MENU_ACTION_CUSTOM_MAPS:
@@ -47,7 +52,9 @@ void pharaoh_front_menu_dispatch_action(void *user_data)
         break;
 
     case FRONT_MENU_ACTION_EXIT:
-        operations->request_window_exit(operations->user_data);
+        /* WM_KEYDOWN with VK_ESCAPE. */
+        (void)operations->post_message(operations->user_data, *state->window,
+            0x100u, 0x1bu, 0);
         break;
 
     default:
