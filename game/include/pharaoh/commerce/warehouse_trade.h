@@ -54,9 +54,9 @@ _Static_assert(sizeof(PharaohWarehouseCity) == 0x49d8 &&
     "native warehouse city fields");
 
 typedef struct PharaohWarehouseTradeContext {
-    PharaohBuildingTypeRecord *buildings;
-    const int32_t *highest_building_id;
-    PharaohWarehouseCity *cities;
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const int32_t *highest_building_id; /* 0x0078D790 */
+    PharaohWarehouseCity *cities; /* 0x00EA1870 */
     const uint32_t *current_player;
     const PharaohTradePrice *prices;
     PharaohRoadAccessContext *road_access;
