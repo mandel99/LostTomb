@@ -2919,7 +2919,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0053D0B0,pharaoh_info_walker_selection_voice,game/ui/building_info_init_support.c,game/include/pharaoh/ui/building_info_init_support.h,complete-C-algorithm,,equal,14/14 (16 both fault),2026-12-08,scratch-unbound 65
 0x0053D280,pharaoh_info_walker_portrait_code,game/ui/building_info_init_support.c,game/include/pharaoh/ui/building_info_init_support.h,complete-C-algorithm,,equal,40/40,2026-12-07,
 0x0053D3A0,pharaoh_walker_phrase_build_weights,game/ui/walker_phrase_live.c,game/include/pharaoh/ui/walker_phrase_live.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 2
-0x0053D730,pharaoh_building_info_actions_next_phrase,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,skipped,,2026-12-07,unbound: [selection_voice.ui.operations] PharaohBuildingInfoLiveOperations.void (*const...
+0x0053D730,pharaoh_building_info_actions_next_phrase,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 86
 0x0053D820,pharaoh_sphinx_advance_stage,game/monuments/sphinx_work.c,game/include/pharaoh/monuments/sphinx_work.h,translated,,equal,40/40,2026-12-08,scratch-unbound 38
 0x0053D850,pharaoh_sphinx_load_stage_libraries,game/assets/sprite_libraries.c,game/include/pharaoh/assets/sprite_libraries.h,translated,,skipped,0/4 (26 both fault),2026-12-07,scratch-unbound 35; DIFF with scratch: fault native=Invalid memory read at 0x0053D85D addr 0xB0EAA582 c=None
 0x0053D8E0,pharaoh_scenario_get_extra_script_monument,game/monuments/definitions.c,game/include/pharaoh/monuments/definitions.h,translated,,equal,60/60,2026-12-07,
