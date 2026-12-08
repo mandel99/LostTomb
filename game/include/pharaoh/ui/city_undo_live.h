@@ -54,11 +54,13 @@ void pharaoh_city_undo_mausoleum_images(PharaohMausoleumImageContext *,
     int32_t building); /*4E0C80*/
 
 typedef struct PharaohCityUndoPlayerExtras {
-    int32_t *festival_x, *festival_y; /* EA6010/14 + player*49D8; DWORDs */
-    uint32_t *recruiter_placed; /* EA5D20 + player*49D8 */
-    const int16_t *sphinx_stage_before_delete; /* WORD EA6244 + player*49D8 */
-    uint16_t *temple_complex_upgrades; /* WORD EA5CFA + player*49D8 */
-    uint32_t *temple_god_bonus; /* DWORD EA6200 + player*49D8 */
+    /* Each member is the native global plus player * 0x49D8. */
+    int32_t *festival_x;            /* 0x00EA6010 */
+    int32_t *festival_y;            /* 0x00EA6014 */
+    uint32_t *recruiter_placed;     /* 0x00EA5D20 */
+    const int16_t *sphinx_stage_before_delete; /* 0x00EA6244, WORD */
+    uint16_t *temple_complex_upgrades; /* 0x00EA5CFA, WORD */
+    uint32_t *temple_god_bonus;     /* 0x00EA6200 */
 } PharaohCityUndoPlayerExtras;
 
 typedef struct PharaohCityUndoFormation {
@@ -69,21 +71,31 @@ typedef struct PharaohCityUndoFormation {
 } PharaohCityUndoFormation;
 
 typedef struct PharaohCityUndoState {
-    const uint32_t *ready; /* BC968C */
-    uint32_t *available, *cost, *count; /* BC9694/BC9684/BC95F0 */
-    const int32_t *saved_tool; /* BC9690 */
-    const uint32_t *resources; /* BC95F4[36] */
-    const int16_t *building_ids; /* BA746C[525] */
-    const PharaohBuildingTypeRecord *building_backup; /* BA7888[525] */
+    const uint32_t *ready;          /* 0x00BC968C */
+    uint32_t *available;            /* 0x00BC9694 */
+    uint32_t *cost;                 /* 0x00BC9684 */
+    uint32_t *count;                /* 0x00BC95F0 */
+    const int32_t *saved_tool;      /* 0x00BC9690 */
+    const uint32_t *resources;      /* 0x00BC95F4, 36 entries */
+    const int16_t *building_ids;    /* 0x00BA746C, 525 entries */
+    const PharaohBuildingTypeRecord *building_backup; /* 0x00BA7888, 525 records */
 } PharaohCityUndoState;
 
 enum { PHARAOH_CITY_UNDO_GRID_CELLS = 51984 };
 typedef struct PharaohCityUndoMaps {
-    uint32_t *terrain, *images; /* AF598C/B7482C */
-    uint8_t *canals, *bitfields, *sprites, *edges; /* AE8E7C/B285CC/ADC36C/B67D1C */
-    const uint32_t *saved_terrain, *saved_images; /* 9DE62C/A1126C */
-    const uint8_t *saved_canals, *saved_bitfields, *saved_sprites, *saved_edges;
-    /* Saved BYTE layers:9D1B1C/9B84FC/9C500C/9AB9EC. All layers51984 cells. */
+    uint32_t *terrain;              /* 0x00AF598C */
+    uint32_t *images;               /* 0x00B7482C */
+    uint8_t *canals;                /* 0x00AE8E7C */
+    uint8_t *bitfields;             /* 0x00B285CC */
+    uint8_t *sprites;               /* 0x00ADC36C */
+    uint8_t *edges;                 /* 0x00B67D1C */
+    const uint32_t *saved_terrain;  /* 0x009DE62C */
+    const uint32_t *saved_images;   /* 0x00A1126C */
+    const uint8_t *saved_canals;    /* 0x009D1B1C */
+    const uint8_t *saved_bitfields; /* 0x009B84FC */
+    const uint8_t *saved_sprites;   /* 0x009C500C */
+    const uint8_t *saved_edges;     /* 0x009AB9EC */
+    /* All layers hold 51984 cells. */
 } PharaohCityUndoMaps;
 
 typedef struct PharaohCityUndoLiveContext {
@@ -97,9 +109,9 @@ typedef struct PharaohCityUndoLiveContext {
     const PharaohFarmTileDrawContext *farms;
     PharaohMausoleumImageContext *mausoleum;
     const PharaohCityUndoPlayerExtras *player_extras; /* one real view per player */
-    const PharaohCityUndoFormation *formations; /* BCB9C8[50] */
-    const PharaohConstructionSavedLegion *finished_legions; /* 6FDCBC[3] */
-    PharaohConstructionSavedLegion *started_legions; /* 6FDCE4[3] */
+    const PharaohCityUndoFormation *formations; /* 0x00BCB9C8, 50 records */
+    const PharaohConstructionSavedLegion *finished_legions; /* 0x006FDCBC, 3 records */
+    PharaohConstructionSavedLegion *started_legions; /* 0x006FDCE4, 3 records */
     const PharaohRouteTilePlacementContext *roads;
     PharaohEditorTerrainKindState *terrain_kind;
     PharaohFerryContext *ferry;

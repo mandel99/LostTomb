@@ -81,7 +81,8 @@ typedef struct PharaohMapSurfaceContext {
     const int32_t *sweep_countdown, *sweep_start; /* 0x0078D7B0 0x0078D7AC */
     const uint32_t *pyramid_style; /* 0x005E4EF4 */
     const PharaohPyramidSpecialStageTable *pyramid_regular, *pyramid_style_five; /* 0x005F6CD0 0x005F6D58 */
-    uint32_t *pyramid_queue_count, *pyramid_queue; /* 0x00EAAF64 0x00EAAC30, four roots */
+    uint32_t *pyramid_queue_count;  /* 0x00EAAF64 */
+    uint32_t *pyramid_queue;        /* 0x00EAAC30, four roots */
     const uint32_t *pyramid_stage3_offset; /* 0x00EAAF60 */
     const int32_t *pyramid_complex_offsets; /* 0x005F5D08 */
     PharaohPyramidTilePlacement *pyramid_placement; /* 0x00EAAE84 */
