@@ -1304,7 +1304,10 @@ def run(args):
         for nm, nargs in spec.get('imports', {}).items():
             slot = exe_imports[nm]
             traps[slot] = {'id': None, 'native': slot, 'args': nargs, 'ret': 4}
-            dll_patch[dll_imports[nm]] = stub_of[slot]; spec_import_slots.add(slot)
+            # A C context callback (no DLL import) traps the same native slot.
+            if nm in dll_imports:
+                dll_patch[dll_imports[nm]] = stub_of[slot]
+            spec_import_slots.add(slot)
         traps_now.clear(); traps_now.update(t for t in traps if t in stub_of)
         shim = dll[5].get(rec['shim']); trap_addr = dll[5].get('lt_trap')
         nat, cee = machine(), machine()
