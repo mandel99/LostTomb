@@ -1240,6 +1240,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046E930,pharaoh_city_ratings_kingdom_clear_yearly,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,21/21 (39 both fault),2026-12-05,
 0x0046E970,pharaoh_city_ratings_update_kingdom,game/city/rating_updates.c,game/include/pharaoh/city/rating_updates.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,13/13 (47 both fault),2026-12-05,
 0x0046EC70,pharaoh_city_ratings_kingdom_explanation,game/simulation/culture_ratings.c,game/include/pharaoh/simulation/culture_ratings.h,translated,,equal,40/40,2026-12-07,
+0x0046EDD0,pharaoh_request_apply_gift,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,complete-C,,equal,60/60,2026-12-08,scratch-unbound 4
 0x0046EF50,pharaoh_city_ratings_update_monument,game/city/rating_updates.c,game/include/pharaoh/city/rating_updates.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,22/22 (38 both fault),2026-12-05,
 0x0046EFB0,pharaoh_ferry_queues_clear_all,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x0046EFD0,pharaoh_construction_ferry_queue_allocate,game/building/construction_support.c,game/include/pharaoh/building/construction_support.h,translated,,equal,30/30,2026-12-07,scratch-unbound 46
@@ -1670,6 +1671,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004AF140,pharaoh_walker_fishing_spot_action_live,game/walker/fishing_spot_live.c,game/include/pharaoh/walker/fishing_spot_live.h,complete-C,,equal,30/30,2026-12-08,
 0x004AF4C0,pharaoh_walker_showman_retire_live,game/walker/showman_live.c,game/include/pharaoh/walker/plague_citizen_live.h,complete-C,,equal,30/30,2026-12-08,
 0x004AF4E0,pharaoh_walker_plague_citizen_action_live,game/walker/plague_citizen_live.c,game/include/pharaoh/walker/plague_citizen_live.h,complete-C,,equal,30/30,2026-12-08,
+0x004AF7C0,pharaoh_walker_bedouin_action_live,game/walker/bedouin_live.c,game/include/pharaoh/walker/bedouin_live.h,complete-C,,equal,40/40,2026-12-08,
 0x004AF970,pharaoh_egyptian_warship_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004AFC40,pharaoh_egyptian_transport_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004B1210,pharaoh_walker_contact_chain,game/walker/contact.c,game/include/pharaoh/walker/contact.h,complete-C,963 pinned instructions across8 owners; live Ghidra types/selectors and compiled ABI; s...,equal,38/38 (2 both fault),2026-12-07,

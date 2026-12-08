@@ -22,6 +22,16 @@
    "address": "0x004ACEB0",
    "name": "pharaoh_walker_festival_priest_action_live",
    "facts": "states 8 created (target festival square +2, wait 10), 9 pick random tile within 5 of the square (dies with image 0 when the square is -1), 10 move with the walker type speed 0x007090EC, 11 dance countdown at +0x164; image group from the home building type and temple god 0x004C5120; appearance byte +0x0B"
+  },
+  {
+   "address": "0x004AF7C0",
+   "name": "pharaoh_walker_bedouin_action_live",
+   "facts": "removed on terrain 0x10004; 12 frames; formation byte 0x69 kills; soldier tick 0x004991A0; attack state 5 plays sound (id,10,2) and uses fight frames from +0x6A; images 0x00F56E24/0x00F56E2C/0x00F56E34"
+  },
+  {
+   "address": "0x0046EDD0",
+   "name": "pharaoh_request_apply_gift",
+   "facts": "existing C owner in window_state_actions.c; native kingdom change 0x004E96C0 clamps the player rating at 0x00EA5B48"
   }
  ]
 }
