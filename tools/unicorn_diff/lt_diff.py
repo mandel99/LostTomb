@@ -547,7 +547,9 @@ class Generator:
                         # a header comment "[scratch]" marks a C-only object
                         # that only a stubbed callee receives
                         inits.append('.%s = (void *)lt_scratch' % field)
-                    elif field in NAME_DEFAULTS:
+                    elif field in NAME_DEFAULTS and not btype.endswith('Context'):
+                        # a context pointer named like a native pool (the walker
+                        # content of the terrain/house info views) stays generated
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, NAME_DEFAULTS[field]))
                     elif btype in TYPE_COPIES and m.group(1) == '*':
                         copy = 'lt_g%d' % Generator.counter
@@ -749,6 +751,17 @@ def prepare(args):
             t = type_of(p)
             bt = t.replace('const ', '').replace('*', '').strip()
             fn_type = headers.fn_types.get(bt) if '*' not in t else None
+            inline_fn = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', ' '.join(p.split()))
+            if inline_fn and fn_type is None and isinstance(spec_params.get(inline_fn.group(2)), int):
+                # An inline function-pointer parameter, void (*callback)(void),
+                # trapped onto the native callee spec "params" names for it.
+                name, at = inline_fn.group(2), spec_params[inline_fn.group(2)]
+                call_args.append(g.trap(inline_fn.group(1).strip(), inline_fn.group(3).strip(), at,
+                                        'parameter ' + name))
+                if name in SPEC.get('0x%08X' % addr, {}).get('callback_args', []):
+                    native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'const': at})
+                    aliases.append('(const void *)%s, (const void *)(uintptr_t)0x%08X' % (call_args[-1], at))
+                continue
             if fn_type and isinstance(spec_params.get(param_name(p)), int):
                 # spec "params": {"callback": "0xADDR"} traps a function-pointer
                 # parameter onto the native method (a virtual slot, for example).

@@ -168,7 +168,8 @@ void pharaoh_menu_bar_clear(const PharaohMenuBarState *);
 
 typedef struct PharaohPopupWindowState {
     uint8_t current_window;   /* 0x00E38DDA */
-    uint8_t previous_window;  /* 0x0070570C */
+    /* 0x004264E9 stores the zero-extended window; the buttons read its low byte. */
+    uint32_t previous_window; /* 0x0070570C */
     int32_t origin_x;         /* 0x00E38DA8, left edge of the 640x480 area */
     int32_t origin_y;         /* 0x00E38DA4 */
     int32_t popup_x;          /* 0x00705718 */
@@ -185,8 +186,10 @@ typedef struct PharaohPopupWindowState {
     const void *callback_context;
 } PharaohPopupWindowState;
 
+/* The popup's native callback, stored at 0x00705704. */
+typedef void (*PharaohPopupCallback)(void);
 void pharaoh_popup_window_open(PharaohPopupWindowState *state,
-    uint32_t key, void (*callback)(void), uint32_t mode);
+    uint32_t key, PharaohPopupCallback callback, uint32_t mode);
 /* Relocated callbacks borrow persistent scene state. The union still holds
  * the actual callable procedure, never an original-code token or stub. */
 void pharaoh_popup_window_open_context(PharaohPopupWindowState *,uint32_t key,

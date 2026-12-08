@@ -427,7 +427,7 @@ void PopUpValidationConfirm(PharaohPopupWindowState *state)
     state->popup_flag = 1;
     pharaoh_popup_window_invoke_callback(state);
     state->redraw_requested = 1;
-    state->current_window = state->previous_window;
+    state->current_window = (uint8_t)state->previous_window;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004265B0. */
@@ -436,7 +436,7 @@ void PopUpValidationCancel(PharaohPopupWindowState *state)
     state->popup_flag = 0;
     pharaoh_popup_window_invoke_callback(state);
     state->redraw_requested = 1;
-    state->current_window = state->previous_window;
+    state->current_window = (uint8_t)state->previous_window;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040A6C0. */

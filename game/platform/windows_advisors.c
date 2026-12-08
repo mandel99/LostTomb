@@ -2740,7 +2740,7 @@ static int32_t popup_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mou
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     const int32_t text_id=(int32_t)a->popup.key,button_count=(int32_t)a->popup.mode;
     const PharaohPopupMessageState s={&a->popup.popup_x,&a->popup.popup_y,&text_id,
-        &button_count,&a->popup.callback,&a->popup.previous_window,a->popup_buttons,
+        &button_count,&a->popup.callback,(const uint8_t *)&a->popup.previous_window,a->popup_buttons,
         a->globals.fonts+PHARAOH_FONT_TITLE,a->globals.fonts+PHARAOH_FONT_NORMAL,
         &mouse->right_button_released,&a->popup_mouse_handled,&h->graphics.redraw_requested,
         a->current_window};
