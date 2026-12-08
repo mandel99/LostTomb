@@ -10,6 +10,7 @@
 #include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/runtime/file_exists_media_fallback.h"
@@ -1556,6 +1557,33 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
     }
     /* Window-zero drawing and hover; the full menu action chain remains a
        separate owner and is not replaced with invented campaign behavior. */
+    /* Window 4 (0x0041AA60): wait for the deadline or a right release, then
+       open the stored window; nothing is drawn meanwhile. */
+    if (dispatch->refresh.current_window_id == 4 && dispatch->mission_runtime != NULL) {
+        pharaoh_windows_timed_window_frame(&dispatch->refresh.current_window_id,
+            &dispatch->host->graphics.redraw_requested,
+            dispatch->game_input.mouse.right_button_released);
+        dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+        dispatch->left_pressed_this_frame = 0;
+        dispatch->input.mouse_left_went_up = 0;
+        dispatch->input.mouse_right_went_up = 0;
+        return;
+    }
+    /* The ankh's mission review 0x3B shares the briefing owner. */
+    if (dispatch->refresh.current_window_id == WindowMissionBriefingAlt &&
+        dispatch->mission_runtime != NULL) {
+        pharaoh_windows_mission_runtime_briefing(dispatch->mission_runtime,
+            dispatch->input.mouse_x, dispatch->input.mouse_y,
+            dispatch->left_press_window == WindowMissionBriefingAlt ?
+                dispatch->left_pressed_this_frame : 0,
+            dispatch->mouse_button_state == 0xf3, dispatch->left_press_active);
+        dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+        dispatch->left_pressed_this_frame = 0;
+        dispatch->input.mouse_left_went_up = 0;
+        dispatch->input.mouse_right_went_up = 0;
+        pharaoh_graphics_refresh_screen(&dispatch->refresh, &dispatch->refresh_operations, 0);
+        return;
+    }
     if (dispatch->refresh.current_window_id == WindowMissionBriefing) {
         if (dispatch->mission_runtime == NULL) {
             static int32_t create_reported;

@@ -30,6 +30,7 @@
 #include "pharaoh/ui/city_input_actions.h"
 #include "pharaoh/ui/city_input_program_data.h"
 #include "pharaoh/ui/city_input_action_bindings.h"
+#include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/ui/sidebar_content.h"
 #include "pharaoh/ui/sidebar_layout.h"
@@ -206,6 +207,7 @@ struct PharaohWindowsCityUi {
     PharaohCityInputProgramData input_program;
     PharaohCityIngameButtonTables input_tables;
     PharaohCityInputActionBindings input_actions;
+    PharaohSmallButtonState small_buttons; /* the sidebar ankh, 0x00418390 */
     PharaohImageButtonInputState city_image_input;
     PharaohGenericButtonInputState city_generic_input;
     PharaohCitySidebarActionContext sidebar_action;
@@ -968,6 +970,14 @@ static void append_gap(char *text,size_t size,const char *name,int32_t *count)
    dispatcher skips it (no invented owner); the missing names are logged once.
    Returns 1 only when the dispatcher handled the frame; 0 keeps the legacy
    navigation path. */
+/* 0x0041AA20 for the ankh: window 4 waits a second, then opens the mission
+   review 0x3B. */
+static void small_timer_start(void *data,int32_t first,int32_t mode,int32_t duration)
+{
+    PharaohWindowsStartupHost *const h=data;
+    pharaoh_windows_timed_window_start(&h->current_window_id,&h->graphics.redraw_requested,
+        (uint32_t)first,(uint8_t)mode,duration);
+}
 int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y,const PharaohCameraScrollInput *scroll_input,
     const PharaohCameraScrollContext *scroll,const PharaohCityMapInputContext *map,
@@ -1071,7 +1081,10 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             .message_help=complete?queue:NULL,
             .button_parameter=(uint32_t *)(void *)&h->button_parameter,
             .button_secondary_parameter=(uint32_t *)(void *)&h->button_secondary_parameter,
-            .image_input=&u->city_image_input,.generic_input=&u->city_generic_input};
+            .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
+            .timer=&u->small_buttons};
+        u->small_buttons.custom_scenario=(int32_t)h->settings.is_custom_scenario;
+        u->small_buttons.start_timer=small_timer_start;u->small_buttons.user_data=h;
         if(pharaoh_city_input_action_bindings_bind(&u->input_actions,&providers)!=
             PHARAOH_CITY_INPUT_ACTION_READY)return 0;
     }
@@ -1161,6 +1174,12 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
     if(h->current_window_id!=window_before)
         *u->current_window=(uint8_t)h->current_window_id;
+    if(window_before!=4&&h->current_window_id==4&&c->messages!=NULL) {
+        /* 0x00418390 clears 0x00D3B130/0x00D3B138 (message dialog cells) and the
+           tooltip 0x00D3A6E4; 0x00D3B128 has no host owner yet. */
+        *c->messages->dialog->dialog_state_b130=0;*c->messages->dialog->dialog_state_b138=0;
+        *c->messages->tooltip_id=0;
+    }
     if(window==WindowCityBuildMenu) {
         /* The popup stores the chosen item in the button parameter (native D3B198). */
         static int32_t last_item=0;

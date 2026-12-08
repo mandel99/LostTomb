@@ -3,6 +3,7 @@
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/ui/city_message_queue.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
 #include "pharaoh/platform/windows_cheats.h"
@@ -755,10 +756,12 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
     r->input.right_pressed=right_pressed;r->input.left_down=left_down;
     const PharaohBriefingWindowInputOperations input={r,handle_buttons,has_choices,handle_scroll};
     pharaoh_briefing_window_input(*r->window,b->panel_x,b->panel_y,&input);
-    if(*r->window!=WindowMissionBriefing) return;
+    /* 0x004D75D0 draws the start briefing 0x35 and the mission review 0x3B
+       alike; only the start has the back button. */
+    if(*r->window!=WindowMissionBriefing&&*r->window!=WindowMissionBriefingAlt) return;
     pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+564,b->panel_y+410,r->accept,1);
     pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+110,b->panel_y+416,r->difficulty,2);
-    if(has_choices(r)) pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+10,b->panel_y+412,r->back,1);
+    if(*r->window==WindowMissionBriefing&&has_choices(r)) pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+10,b->panel_y+412,r->back,1);
     if(b->scroll_maximum>0) {
         pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+554,b->panel_y+168,r->up,1);
         pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+554,b->panel_y+382,r->down,1);
@@ -1490,6 +1493,17 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     if(*r->window==WindowCity)
         pharaoh_windows_debug_panels_draw(h,saved,view,
             (int32_t *)(void *)pharaoh_mission_scene_surface(r->scene)->current_tile);
+    /* 0x004D75D0 window 1 (editor off): 0x004E1320 opens the next queued
+       message. Its dialog writes the host copy of E38DDA; take that back. */
+    if(*r->window==WindowCity&&h->editor_flag_605a3c==0) {
+        const PharaohCityMessageQueueContext *const queue=
+            pharaoh_windows_simulation_message_queue(r->simulation);
+        if(queue!=NULL) {
+            h->current_window_id=*r->window;
+            pharaoh_city_message_queue_process(queue);
+            if(h->current_window_id!=*r->window)*r->window=h->current_window_id;
+        }
+    }
     if(*r->window==WindowCity||*r->window==WindowBuildingInfo) {
         /* Mouse help after the city input, as 0x004D6B60 orders it. The surface's
            current tile is the host's 0x00BCA2C4, as the pyramid preview uses it. */
