@@ -20,9 +20,9 @@ typedef struct PharaohMenuRenderer {
     void *context;
     /* Native centered language text and button border raster endpoints. */
     void (*draw_centered)(void *, int32_t group, int32_t text,
-        int32_t x, int32_t y, int32_t width, int32_t font, int32_t color);
+        int32_t x, int32_t y, int32_t width, int32_t font, int32_t color); /* 0x004CCB30 */
     void (*draw_border)(void *, int32_t style, int32_t x, int32_t y,
-        int32_t width, int32_t height, int32_t selected);
+        int32_t width, int32_t height, int32_t selected); /* 0x00536C30 */
 } PharaohMenuRenderer;
 
 typedef struct PharaohMainMenuState {

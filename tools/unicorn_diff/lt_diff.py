@@ -749,7 +749,7 @@ def prepare(args):
                 native.append({'type': 'int32_t', 'pointer': False, 'width': 4,
                                'name': 'unused_%d' % len(native)})
             t = type_of(p)
-            bt = t.replace('const ', '').replace('*', '').strip()
+            bt = re.sub(r'^struct\s+', '', t.replace('const ', '').replace('*', '').strip())
             fn_type = headers.fn_types.get(bt) if '*' not in t else None
             inline_fn = re.match(r'^(.*?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\)$', ' '.join(p.split()))
             if inline_fn and fn_type is None and isinstance(spec_params.get(inline_fn.group(2)), int):

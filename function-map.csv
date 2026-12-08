@@ -747,7 +747,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0043F5B0,pharaoh_venue_ghost_draw,game/rendering/venue_ghost.c,game/include/pharaoh/rendering/venue_ghost.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0043FD00,pharaoh_city_undo_venue_remove,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohCityUndoLiveContext.PharaohConstructionSavedLegion *started_legions (po...
 0x00440060,pharaoh_map_add_venue_plaza_tiles,game/map/venue_tiles.c,game/include/pharaoh/map/venue_tiles.h,translated,,skipped,6/30,2026-12-07,"scratch-unbound 13; DIFF with scratch: mem 8 bytes, first 0x00AF5990 native=28 c=00; 00AF5990:28/00 00B4E6F..."
-0x00440540,pharaoh_map_publish_venue_adjacent_images,game/building/venue_images.c,game/include/pharaoh/building/venue_images.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x00440540,pharaoh_map_publish_venue_adjacent_images,game/building/venue_images.c,game/include/pharaoh/building/venue_images.h,translated,,equal,37/37 (23 both fault),2026-12-08,
 0x004405C0,pharaoh_venue_orientation_images,game/building/venue_images.c,game/include/pharaoh/building/venue_images.h,translated,,equal,40/40,2026-12-07,
 0x00440700,pharaoh_entertainment_build_booth,game/building/entertainment_construction.c,game/include/pharaoh/building/entertainment_construction.h,translated,,equal,40/40,2026-12-07,scratch-unbound 8
 0x00440850,pharaoh_entertainment_build_bandstand,game/building/entertainment_construction.c,game/include/pharaoh/building/entertainment_construction.h,translated,,equal,40/40,2026-12-07,scratch-unbound 8
@@ -1971,10 +1971,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CCFD0,pharaoh_bitmap_text_draw_catalog_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CD010,pharaoh_bitmap_text_draw_wrapped_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-06,
 0x004CD120,pharaoh_bitmap_wrapped_word_width_native,game/ui/bitmap_font.c,game/include/pharaoh/ui/bitmap_font.h,translated,,equal,60/60,2026-12-07,scratch-unbound 25
-0x004CD1A0,pharaoh_menu_draw_border_rect,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x004CD1A0,pharaoh_menu_draw_border_rect,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,equal,60/60,2026-12-08,
 0x004CD1F0,pharaoh_bitmap_draw_relative_selection,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x004CD240,pharaoh_menu_draw_centered_rect,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
-0x004CD290,pharaoh_text_draw_number_rect,game/ui/label_text.c,game/include/pharaoh/ui/label_text.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x004CD240,pharaoh_menu_draw_centered_rect,game/ui/main_menu.c,game/include/pharaoh/ui/main_menu.h,translated,,equal,60/60,2026-12-08,
+0x004CD290,pharaoh_text_draw_number_rect,game/ui/label_text.c,game/include/pharaoh/ui/label_text.h,translated,,equal,60/60,2026-12-08,
 0x004CD2E0,pharaoh_bitmap_draw_relative_number_centered,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004CD340,pharaoh_bitmap_draw_relative_year,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004CD390,pharaoh_bitmap_draw_relative_text,game/ui/relative_draw_wrappers.c,game/include/pharaoh/ui/relative_draw_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -2119,7 +2119,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D6070,pharaoh_view_invalidate_if_editing,game/ui/view_invalidation.c,game/include/pharaoh/ui/view_invalidation.h,translated,,equal,40/40,2026-12-07,
 0x004D6090,pharaoh_ui_layout_highlight,game/ui/button_layout.c,game/include/pharaoh/ui/button_layout.h,translated,,equal,30/30,2026-12-07,scratch-unbound 7
 0x004D6160,pharaoh_info_ui_draw_multiline,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 247; no-coverage with scratch: 0/0 (30 both fault)
-0x004D6200,pharaoh_text_draw_language_rect,game/ui/label_text.c,game/include/pharaoh/ui/label_text.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x004D6200,pharaoh_text_draw_language_rect,game/ui/label_text.c,game/include/pharaoh/ui/label_text.h,translated,,equal,60/60,2026-12-08,
 0x004D6250,pharaoh_ui_text_draw_centered_language,game/ui/ui_text_layout.c,game/include/pharaoh/ui/ui_text_layout.h,translated,,skipped,6/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: calls native=['0x4d5d70', '0x4d5fe0', '0x4d6090', '0x4ccb30'] c=['0x..."
 0x004D62F0,pharaoh_ui_text_draw_language,game/ui/ui_text_layout.c,game/include/pharaoh/ui/ui_text_layout.h,translated,,skipped,4/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: calls native=['0x4d5d70', '0x4d5fe0', '0x4d6090', '0x4ccbb0'] c=['0x..."
 0x004D6380,pharaoh_ui_text_draw_centered_in_rect,game/ui/ui_text_layout.c,game/include/pharaoh/ui/ui_text_layout.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 22; no-coverage with scratch: 0/0 (30 both fault)
@@ -2419,7 +2419,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004F2BA0,pharaoh_monument_worker_route_has_gap,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,51/51 (9 both fault),2026-12-06,
 0x004F2CF0,pharaoh_pyramid_laborer_pair_with_mason,game/monuments/pyramid_workers.c,game/include/pharaoh/monuments/pyramid_workers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,41/41 (19 both fault),2026-12-06,
 0x004F3000,pharaoh_laborer_pyramid_set_layout_target,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,55/55 (5 both fault),2026-12-06,
-0x004F30B0,pharaoh_building_special_entry,game/map/building_access_queries.c,game/include/pharaoh/map/building_access_queries.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x004F30B0,pharaoh_building_special_entry,game/map/building_access_queries.c,game/include/pharaoh/map/building_access_queries.h,translated,,equal,60/60,2026-12-08,
 0x004F31F0,pharaoh_pyramid_add_block,game/monuments/pyramid_construction.c,game/include/pharaoh/monuments/pyramid_construction.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004F3360,pharaoh_pyramid_level_stage_next,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004F3370,pharaoh_pyramid_find_level_tile,game/monuments/pyramid_construction.c,game/include/pharaoh/monuments/pyramid_construction.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -2687,7 +2687,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x005178E0,pharaoh_map_routing_initialize_walls,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,28/28 (32 both fault),2026-12-06,
 0x00517A20,pharaoh_native_dwords_set_minus_one_00517a20,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x00517A40,pharaoh_map_routing_citizen_access,game/map/access_routing.c,game/include/pharaoh/map/access_routing.h,translated,,equal,30/30,2026-12-07,
-0x00517C20,pharaoh_map_routing_clear_first_blocker,game/map/access_routing.c,game/include/pharaoh/map/access_routing.h,translated,,no-coverage,0/0 (60 both fault),2026-12-06,
+0x00517C20,pharaoh_map_routing_clear_first_blocker,game/map/access_routing.c,game/include/pharaoh/map/access_routing.h,translated,,equal,60/60,2026-12-08,
 0x00517F20,pharaoh_map_reachable_land_extended,game/map/reachability_variants.c,game/include/pharaoh/map/reachability_variants.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,44/44 (16 both fault),2026-12-06,
 0x005181C0,pharaoh_map_routing_animal_can_travel,game/map/animal_routing.c,game/include/pharaoh/map/animal_routing.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,38/38 (22 both fault),2026-12-06,
 0x00518400,pharaoh_legion_citizen_route_no_ferry,game/military/native_orders.c,game/include/pharaoh/military/native_orders.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",skipped,,2026-12-07,"the C routes through the shared routing search state (PharaohRoutingSearchState: tile query callbacks such as no_fighting_friendly and the land tables) that has no native addresses; binding it belongs to the routing code in game/map, not to the military pass"
