@@ -20,10 +20,10 @@ typedef struct PharaohMonumentJobObject {
 } PharaohMonumentJobObject;
 
 typedef struct PharaohMonumentLaborerContext {
-    PharaohBuildingTypeRecord *buildings;
-    PharaohWalkerQueryRecord *walkers;
+    PharaohBuildingTypeRecord *buildings;      /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers;         /* 0x00BCD5F8 */
     const PharaohMonumentWorkAssignment *abu_simbel_assignments; /* 56 rows, 0x00420C40 */
-    PharaohMonumentJobObject *abu_simbel;      /* 0x006DE650 */
+    PharaohMonumentJobObject *abu_simbel;      /* C view of native object 006DE650 */
     PharaohMonumentJobObject *tombs[4];        /* types 0xE5, 0xEA, 0xEB, 0xEC:
                                                   0x006F9320 0x006F5648 0x006DE9E0 0x006E9188 */
     PharaohStorageSourceContext *storage;      /* 0x0045BB50, result 0x00D3B4E4/0x00D3B4E0 */
