@@ -63,24 +63,22 @@ void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime,
     }
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560648. */
-void pharaoh_crt_ios_leaf_destroy(PharaohCrtIosLeaf *stream,
-    uintptr_t ios_vtable, PharaohCrtVoidCallback release_stream, void *context)
+/* Complete typed translation of Pharaoh.exe 0x00560648 (ios::~ios). */
+void pharaoh_crt_ios_destroy(PharaohCrtIos *ios)
 {
-    stream->vtable = ios_vtable;
-    if (stream->owns_stream_buffer && stream->stream_buffer) release_stream(context);
-    stream->stream_buffer = NULL;
-    stream->state_flags = 4;
+    ios->vtable = UINT32_C(0x00570534);
+    if (ios->delbuf != 0 && ios->bp != NULL) (void)ios->bp->vtable->scalar_delete(ios->bp, 1);
+    ios->bp = NULL;
+    ios->state = 4;
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560671. */
-void pharaoh_crt_ios_leaf_attach(PharaohCrtIosLeaf *stream, void *buffer,
-    PharaohCrtVoidCallback release_stream, void *context)
+/* Complete typed translation of Pharaoh.exe 0x00560671 (ios::init). */
+void pharaoh_crt_ios_init(PharaohCrtIos *ios, PharaohCrtStreambuf *buffer)
 {
-    if (stream->owns_stream_buffer && stream->stream_buffer) release_stream(context);
-    stream->stream_buffer = buffer;
-    if (buffer) stream->state_flags &= ~4u;
-    else stream->state_flags |= 4u;
+    if (ios->delbuf != 0 && ios->bp != NULL) (void)ios->bp->vtable->scalar_delete(ios->bp, 1);
+    ios->bp = buffer;
+    if (buffer != NULL) ios->state &= ~4u;
+    else ios->state |= 4u;
 }
 
 /* Complete typed translation of Pharaoh.exe 0x00560B2A (streambuf::sputc):
@@ -139,15 +137,15 @@ int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,
     return written;
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00561178. */
-int32_t pharaoh_crt_byte_stream_putback(PharaohCrtByteStream *stream, uint8_t value,
-    int32_t (*putback)(void *context, uint8_t value))
+/* Complete typed translation of Pharaoh.exe 0x00561178 (streambuf::sputbackc):
+   the character comes back sign-extended, as the native MOVSX. */
+int32_t pharaoh_crt_streambuf_putback(PharaohCrtStreambuf *buffer, char character)
 {
-    if (stream->read_begin < stream->read_current) {
-        *--stream->read_current = value;
-        return value;
+    if (buffer->eback < buffer->gptr) {
+        *--buffer->gptr = character;
+        return (int8_t)character;
     }
-    return putback(stream->context, value);
+    return buffer->vtable->pbackfail(buffer, (int8_t)character);
 }
 
 /* Complete typed initialization ordering translation of Pharaoh.exe 0x00561896.

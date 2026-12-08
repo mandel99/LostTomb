@@ -308,6 +308,7 @@
     {"address":"0x004A1EF0","name":"pharaoh_walker_spear_action_live","source":"game/walker/spear_live.c","header":"game/include/pharaoh/walker/spear_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only; callees trapped to native.","native_callees":["0x004B3FF0","0x004B5770","0x004B1D10","0x004B5050","0x004B7AB0","0x0047D350"],"C_dependencies":[]},
     {"address":"0x004A3070","name":"pharaoh_walker_lumberjack_action_live","source":"game/walker/lumberjack_live.c","header":"game/include/pharaoh/walker/lumberjack_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only; callees trapped to native.","native_callees":["0x004B1D50","0x004B17D0","0x004867E0","0x004A5DA0","0x00486600","0x004B3250","0x004A35E0"],"C_dependencies":[]},
     {"address":"0x004AB980","name":"pharaoh_walker_sled_action_live","source":"game/walker/sled_live.c","header":"game/include/pharaoh/walker/sled_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only; callees trapped to native.","native_callees":["0x004A34F0","0x004B23C0"],"C_dependencies":[]},
+    {"address":"0x004ABE40","name":"pharaoh_walker_constable_action_live","source":"game/walker/law_walkers_live.c","header":"game/include/pharaoh/walker/law_walkers_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only; callees trapped to native.","native_callees":["0x0048E6F0","0x0053B4A0","0x004B17D0","0x004B1D50","0x0047FE60","0x004B4220","0x004B3FF0","0x004B1DF0","0x004B1EF0","0x004B3250","0x004A5DA0","0x004B46B0"],"C_dependencies":[]},
     {"address":"0x004AC9F0","name":"pharaoh_walker_reed_gatherer_action_live","source":"game/walker/reed_gatherer_live.c","header":"game/include/pharaoh/walker/reed_gatherer_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only; callees trapped to native.","native_callees":["0x004B1D50","0x004B17D0","0x004867E0","0x004B5420","0x004A5DA0","0x00486600","0x004B3250","0x004A35E0"],"C_dependencies":[]},
     {"address":"0x004ACEB0","name":"pharaoh_walker_festival_priest_action_live","source":"game/walker/festival_priest_live.c","header":"game/include/pharaoh/walker/festival_priest_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only; callees trapped to native.","native_callees":["0x004A5DA0","0x004B3250","0x004C5120","0x00562348"],"C_dependencies":[]},
     {"address":"0x004AF140","name":"pharaoh_walker_fishing_spot_action_live","source":"game/walker/fishing_spot_live.c","header":"game/include/pharaoh/walker/fishing_spot_live.h","origin":"Complete C from the pinned EXE disassembly (capstone); native cells bound through the context's address comments.","mapping_evidence":"evidence/untranslated-walkers-20261208.json","translation_status":"complete-C","known_limitations":"Finite Unicorn cases only.","native_callees":["0x00562348"],"C_dependencies":[]},
@@ -7943,7 +7944,7 @@
     },
     {
       "address": "0x00560648",
-      "name": "pharaoh_crt_ios_leaf_destroy",
+      "name": "pharaoh_crt_ios_destroy",
       "source": "game/runtime/crt_runtime_leaves.c",
       "header": "game/include/pharaoh/runtime/crt_runtime_leaves.h",
       "origin": "Complete typed CRT stream leaf reconstructed from cached and live Ghidra decompilation.",
@@ -7951,7 +7952,7 @@
     },
     {
       "address": "0x00560671",
-      "name": "pharaoh_crt_ios_leaf_attach",
+      "name": "pharaoh_crt_ios_init",
       "source": "game/runtime/crt_runtime_leaves.c",
       "header": "game/include/pharaoh/runtime/crt_runtime_leaves.h",
       "origin": "Complete typed CRT stream leaf reconstructed from cached and live Ghidra decompilation.",
@@ -7999,7 +8000,7 @@
     },
     {
       "address": "0x00561178",
-      "name": "pharaoh_crt_byte_stream_putback",
+      "name": "pharaoh_crt_streambuf_putback",
       "source": "game/runtime/crt_runtime_leaves.c",
       "header": "game/include/pharaoh/runtime/crt_runtime_leaves.h",
       "origin": "Complete typed CRT stream leaf reconstructed from old LostTomb C and live Ghidra decompilation.",

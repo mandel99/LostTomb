@@ -65,14 +65,6 @@ typedef struct PharaohCrtSpatialOperations {
     const char *environment_preference; /* 0x006047E8, "EAX environment selection" */
 } PharaohCrtSpatialOperations;
 
-typedef struct PharaohCrtIosLeaf {
-    uintptr_t vtable;
-    void *stream_buffer;
-    uint32_t state_flags;
-    uint32_t output_width;
-    uint32_t owns_stream_buffer;
-} PharaohCrtIosLeaf;
-
 typedef struct PharaohCrtByteStream {
     uintptr_t vtable;
     uint32_t buffer_owned;
@@ -147,10 +139,10 @@ void pharaoh_crt_spatial_set_orientation(PharaohCrtSpatialRuntime *runtime,
     uint32_t up_x, uint32_t up_y, uint32_t up_z); /* 0x00560150 */
 void pharaoh_crt_spatial_update_active(PharaohCrtSpatialRuntime *runtime,
     const PharaohCrtSpatialOperations *o); /* 0x00560199 */
-void pharaoh_crt_ios_leaf_destroy(PharaohCrtIosLeaf *stream,
-    uintptr_t ios_vtable, PharaohCrtVoidCallback release_stream, void *context);
-void pharaoh_crt_ios_leaf_attach(PharaohCrtIosLeaf *stream, void *buffer,
-    PharaohCrtVoidCallback release_stream, void *context);
+/* ios::~ios and ios::init: an owned buffer is deleted through its virtual
+   scalar deleting destructor. */
+void pharaoh_crt_ios_destroy(PharaohCrtIos *ios);                                  /* 0x00560648 */
+void pharaoh_crt_ios_init(PharaohCrtIos *ios, PharaohCrtStreambuf *buffer);        /* 0x00560671 */
 /* streambuf::sputc, ostream::opfx and ostream::flush over the native objects. */
 int32_t pharaoh_crt_streambuf_put(PharaohCrtStreambuf *buffer, int32_t character); /* 0x00560B2A */
 int32_t pharaoh_crt_ostream_prefix(PharaohCrtOstream *stream);                     /* 0x00560BFD */
@@ -159,8 +151,7 @@ void pharaoh_crt_byte_stream_destroy(PharaohCrtByteStream *stream,
     uintptr_t stream_vtable, PharaohCrtFreeCallback release, void *context);
 int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,
     const uint8_t *bytes, int32_t count);
-int32_t pharaoh_crt_byte_stream_putback(PharaohCrtByteStream *stream, uint8_t value,
-    int32_t (*putback)(void *context, uint8_t value));
+int32_t pharaoh_crt_streambuf_putback(PharaohCrtStreambuf *buffer, char character); /* 0x00561178 */
 int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,
     PharaohCrtIntCallback detect_cpu, PharaohCrtIntCallback initialize_control,
     int32_t *floating_point_present, void *context);

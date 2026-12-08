@@ -9,7 +9,7 @@
 typedef struct PharaohCrtStreambuf PharaohCrtStreambuf;
 
 typedef struct PharaohCrtStreambufVtable {
-    void *scalar_delete;                                                        /* +0x00 */
+    void *(*scalar_delete)(PharaohCrtStreambuf *self, uint32_t flags);         /* +0x00 */
     int32_t (*sync)(PharaohCrtStreambuf *self);                                 /* +0x04 */
     void *slot_08;
     int32_t (*seekoff)(PharaohCrtStreambuf *self, int32_t offset,
@@ -18,6 +18,8 @@ typedef struct PharaohCrtStreambufVtable {
     int32_t (*xsputn)(PharaohCrtStreambuf *self, const char *text, int32_t count); /* +0x14 */
     void *slot_18;
     int32_t (*overflow)(PharaohCrtStreambuf *self, int32_t character);          /* +0x1C */
+    void *slot_20;
+    int32_t (*pbackfail)(PharaohCrtStreambuf *self, int32_t character);         /* +0x24 */
 } PharaohCrtStreambufVtable;
 
 struct PharaohCrtStreambuf {
