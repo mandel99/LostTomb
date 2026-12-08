@@ -5,6 +5,7 @@
 #include "pharaoh/runtime/sound_file_table.h"
 #include "pharaoh/runtime/sound_effect_initialization.h"
 #include "pharaoh/runtime/building_sound_files.h"
+#include "pharaoh/runtime/sprite_sound_leaves.h"
 
 struct PharaohWindowsStartupHost;
 
@@ -13,6 +14,8 @@ typedef struct PharaohWindowsGameInput {
     PharaohSoundFileTable files;
     PharaohSoundEffectFileIds effects;
     PharaohBuildingSoundBank building_sounds[PHARAOH_BUILDING_SOUND_BANK_COUNT];
+    uint32_t walker_sounds[165];             /* 0x00F54120 */
+    PharaohSoundVariants environment_sounds[6]; /* 0x00F54550 */
     PharaohSoundEffectPlayRequest request;
     uint32_t table_bytes;
     uint8_t files_initialized,left_message;
@@ -28,6 +31,8 @@ void pharaoh_windows_game_input_effect(PharaohWindowsGameInput *,
 void pharaoh_windows_game_input_bind_sound(PharaohWindowsGameInput *,
     struct PharaohWindowsStartupHost *,PharaohSoundEffectRequestState *,
     PharaohDigitalSoundDeviceContext *);
+/* The walker sample channels of 0x0053B130 (0x00F54120), or NULL before they load. */
+const int32_t *pharaoh_windows_game_input_walker_sounds(const PharaohWindowsGameInput *);
 void pharaoh_windows_game_input_close(PharaohWindowsGameInput *,
     struct PharaohWindowsStartupHost *);
 

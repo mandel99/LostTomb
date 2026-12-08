@@ -1,6 +1,7 @@
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/runtime/sound_initialization.h"
+#include "pharaoh/runtime/sound_catalog_live.h"
 #include <mmsystem.h>
 #include <share.h>
 #include <stddef.h>
@@ -54,6 +55,68 @@ static const PharaohSoundFileIdFileOperations input_file_operations={
 
 /* Reuse the actual500-entry table and19 interface registrations. Other sound
  * categories remain with their respective owners; this is not5394F0 credit. */
+/* The paths of 0x0053B130, read from the pinned EXE. */
+static const char *const walker_sound_paths[51] = {
+    "audio\\wavs\\hyena_r.wav", "audio\\wavs\\hyenaroam.wav", "audio\\wavs\\hyenaatk.wav",
+    "audio\\wavs\\hyenadie.wav", "audio\\wavs\\lion_r.wav", "audio\\wavs\\liondie.wav",
+    "audio\\wavs\\scorpion_r.wav", "audio\\wavs\\scorpiondie.wav", "audio\\wavs\\asp_r.wav",
+    "audio\\wavs\\aspdie.wav", "audio\\wavs\\ostrich_r.wav", "audio\\wavs\\ostrichroam.wav",
+    "audio\\wavs\\ostrichdie.wav", "audio\\wavs\\ostrichrun.wav", "audio\\wavs\\antelop_r.wav",
+    "audio\\wavs\\anteloproam.wav", "audio\\wavs\\antelopdie.wav", "audio\\wavs\\anteloprun.wav",
+    "audio\\wavs\\hippo_r.wav", "audio\\wavs\\hippoatk.wav", "audio\\wavs\\hippodie.wav",
+    "audio\\wavs\\croc_r.wav", "audio\\wavs\\crocatk.wav", "audio\\wavs\\crocdie.wav",
+    "audio\\wavs\\bird_r.wav", "audio\\wavs\\birdroam.wav", "audio\\wavs\\birddie.wav",
+    "audio\\wavs\\sentry_atk.wav", "audio\\wavs\\police_atk.wav", "audio\\wavs\\arch_atk.wav",
+    "audio\\wavs\\spear_atk.wav", "audio\\wavs\\chariot_atk.wav", "audio\\wavs\\chariot_die.wav",
+    "audio\\wavs\\hunt_ant_atk.wav", "audio\\wavs\\hunt_ost_atk.wav", "audio\\wavs\\hunt_bird_atk.wav",
+    "audio\\wavs\\sword_atk.wav", "audio\\wavs\\ship_arrow.wav", "audio\\wavs\\ship_die.wav",
+    "audio\\wavs\\die1.wav", "audio\\wavs\\die2.wav", "audio\\wavs\\die3.wav",
+    "audio\\wavs\\die4.wav", "audio\\wavs\\die5.wav", "audio\\wavs\\die6.wav",
+    "audio\\wavs\\die7.wav", "audio\\wavs\\die8.wav", "audio\\wavs\\dieg1.wav",
+    "audio\\wavs\\dieg2.wav", "audio\\wavs\\dieg3.wav", "audio\\wavs\\dieg4.wav",
+};
+
+/* The paths of 0x0053BCF0, read from the pinned EXE. */
+static const char *const environment_sound_paths[48] = {
+    "audio\\wavs\\desert_r.wav", "audio\\wavs\\desert1.wav", "audio\\wavs\\desert2.wav",
+    "audio\\wavs\\desert3.wav", "audio\\wavs\\desert4.wav", "audio\\wavs\\desert5.wav",
+    "audio\\wavs\\desert6.wav", "audio\\wavs\\desert7.wav", "audio\\wavs\\water_r.wav",
+    "audio\\wavs\\water1.wav", "audio\\wavs\\water2.wav", "audio\\wavs\\water3.wav",
+    "audio\\wavs\\water4.wav", "audio\\wavs\\water5.wav", "audio\\wavs\\water6.wav",
+    "audio\\wavs\\water7.wav", "audio\\wavs\\rock_r.wav", "audio\\wavs\\rock1.wav",
+    "audio\\wavs\\rock2.wav", "audio\\wavs\\rock3.wav", "audio\\wavs\\rock4.wav",
+    "audio\\wavs\\rock5.wav", "audio\\wavs\\rock6.wav", "audio\\wavs\\rock7.wav",
+    "audio\\wavs\\farm_r.wav", "audio\\wavs\\farm1.wav", "audio\\wavs\\farm2.wav",
+    "audio\\wavs\\farm3.wav", "audio\\wavs\\farm4.wav", "audio\\wavs\\farm5.wav",
+    "audio\\wavs\\farm6.wav", "audio\\wavs\\farm7.wav", "audio\\wavs\\flood_r.wav",
+    "audio\\wavs\\flood1.wav", "audio\\wavs\\flood2.wav", "audio\\wavs\\flood3.wav",
+    "audio\\wavs\\flood4.wav", "audio\\wavs\\flood5.wav", "audio\\wavs\\flood6.wav",
+    "audio\\wavs\\flood7.wav", "audio\\wavs\\forest_r.wav", "audio\\wavs\\forest1.wav",
+    "audio\\wavs\\forest2.wav", "audio\\wavs\\forest3.wav", "audio\\wavs\\forest4.wav",
+    "audio\\wavs\\forest5.wav", "audio\\wavs\\forest6.wav", "audio\\wavs\\forest7.wav",
+};
+
+/* 0x0053BC80 takes no context: the catalog runs with this binding set. */
+static const PharaohSoundVariantBindings *environment_binding;
+static void environment_bind(int32_t id,const char *path,int32_t mode)
+{
+    pharaoh_sound_load_variant(environment_binding,id,path,mode);
+}
+/* 0x0053BCF0 and 0x0053B130 follow the object sounds 0x00539D60 natively. */
+static void input_bind_catalogs(PharaohWindowsGameInput *input,
+    const PharaohSoundFileIdLoadContext *load)
+{
+    const PharaohSoundVariantBindings variants={input->environment_sounds,load};
+    PharaohPhraseCatalogLive environment={.channels=(uint32_t *)(void *)input->environment_sounds,
+        .bind=environment_bind};
+    PharaohWalkerCatalogLive walkers={.channels=input->walker_sounds,.load=load};
+    memcpy((void *)environment.paths,environment_sound_paths,sizeof environment.paths);
+    memcpy((void *)walkers.paths,walker_sound_paths,sizeof walkers.paths);
+    environment_binding=&variants;
+    pharaoh_phrase_sound_initialize_catalog(&environment);
+    environment_binding=NULL;
+    pharaoh_walker_sound_initialize_catalog(&walkers);
+}
 static void input_bind_sound_files(PharaohWindowsGameInput *input,
     PharaohWindowsStartupHost *host)
 {
@@ -65,6 +128,7 @@ static void input_bind_sound_files(PharaohWindowsGameInput *input,
             PHARAOH_SOUND_INITIALIZATION_FILE_CAPACITY,&input_file_memory);
         const PharaohBuildingSoundFileContext buildings={input->building_sounds,&load};
         pharaoh_building_sound_files_initialize(&buildings);
+        input_bind_catalogs(input,&load);
         pharaoh_sound_effect_files_initialize(&input->effects,&load);
         input->files_initialized=1;
     }
@@ -276,6 +340,11 @@ void pharaoh_windows_game_input_bind_sound(PharaohWindowsGameInput *input,
     input_bind_sound_files(input,host);
     *state=input_sound_state(input,host);
     *player=(PharaohDigitalSoundDeviceContext){&host->sound.state,&host->sound.device_operations};
+}
+const int32_t *pharaoh_windows_game_input_walker_sounds(const PharaohWindowsGameInput *input)
+{
+    return input!=NULL&&input->files_initialized?
+        (const int32_t *)(const void *)input->walker_sounds:NULL;
 }
 void pharaoh_windows_game_input_close(PharaohWindowsGameInput *input,
     PharaohWindowsStartupHost *host)

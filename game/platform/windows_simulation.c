@@ -144,6 +144,9 @@
 #include "pharaoh/walker/projectile_target_live.h"
 #include "pharaoh/walker/soldier_tick_live.h"
 #include "pharaoh/walker/sound.h"
+#include "pharaoh/ui/sidebar_layout.h"
+#include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/military/formation_counts.h"
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/military/enemy_queries.h"
@@ -270,7 +273,10 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t legion_move_offsets[16];     /* 0x00BCA360 */
     int32_t legion_result_x, legion_result_y; /* 0x00BCB9A8/0x00BCB9A4 */
     uint32_t soldier_distance;           /* nearest unassigned soldier scratch */
-    uint32_t walker_sound_enabled;       /* walker sound catalog not loaded yet */
+    uint32_t walker_sound_enabled;       /* closed gate while the walker catalog is not loaded */
+    PharaohSidebarClipPositions sidebar_edges; /* 0x00F53F64/0x00F53F60 */
+    int32_t sidebar_expanded;            /* 0x00F53F78 before the city UI exists */
+    PharaohDigitalSoundRequest walker_sound_request; /* 0x00E92DA8 */
     uint32_t math_bypass;                /* 0x012663C0 */
     int32_t math_errno;                  /* 0x01266430 */
 } PharaohSimulationRuntimeGlobals;
@@ -2399,10 +2405,12 @@ static void tick_gods(void *data, int32_t flag)
 }
 
 static int army_bind(PharaohWindowsSimulation *s);
+static void walker_sound_refresh(PharaohWindowsSimulation *s);
 
 static void tick_armies(void *data, int32_t second)
 {
     PharaohWindowsSimulation *s = data;
+    walker_sound_refresh(s);
     if (!army_bind(s)) {
         s->unbound_callbacks |= MISSING_ARMIES;
         return;
@@ -3001,8 +3009,35 @@ static void soldier_remove(void *data, int32_t walker)
     pharaoh_walker_set_state_dead(((PharaohWindowsSimulation *)data)->saved->view.walkers, walker);
 }
 
+/* 0x0053B4A0 reads the sidebar state, the city view and the walker catalog 0x00F54120;
+   the gate stays closed until the catalog is loaded. */
+static void walker_sound_refresh(PharaohWindowsSimulation *s)
+{
+    const PharaohCityViewContext *view = pharaoh_mission_scene_view(s->scene);
+    const int32_t *samples = pharaoh_windows_game_input_walker_sounds(s->host->game_input);
+    const int32_t *collapsed = pharaoh_windows_city_ui_collapsed_cell(s->host);
+    PharaohWindowsStartupHost *h = s->host;
+
+    pharaoh_sidebar_init_positions((uint32_t)h->graphics.render_width, &s->g.sidebar_edges);
+    if (samples == NULL || view == NULL) {
+        s->walker_sound = (PharaohWalkerSoundContext){.walkers = s->saved->view.walkers,
+            .enabled = (const int32_t *)(const void *)&s->g.walker_sound_enabled};
+        return;
+    }
+    s->walker_sound = (PharaohWalkerSoundContext){.walkers = s->saved->view.walkers,
+        .city_view = view->state, .projection = view->projection, .map_bounds = view->map_bounds,
+        .enabled = &h->sound.ready, .effects_enabled = &h->settings.sound_effects_enabled,
+        .fullscreen = collapsed != NULL ? collapsed : &s->g.sidebar_expanded,
+        .fullscreen_width = (const int32_t *)(const void *)&s->g.sidebar_edges.selector_one_right_edge,
+        .window_width = (const int32_t *)(const void *)&s->g.sidebar_edges.selector_other_right_edge,
+        .screen_height = &h->graphics.render_height, .volume = &h->settings.sound_effects_volume,
+        .sample_ids = samples, .request = &s->g.walker_sound_request,
+        .device = &h->sound.state, .operations = &h->sound.device_operations};
+}
+
 static void soldier_sound(void *data, int32_t walker, int32_t sound, int32_t variant)
 {
+    walker_sound_refresh(data);
     pharaoh_walker_sound_play(&((PharaohWindowsSimulation *)data)->walker_sound, walker, sound,
         variant);
 }
@@ -3039,9 +3074,7 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
     if (formations == NULL || manager == NULL || open_play == NULL || s->walker_create.walkers == NULL)
         return;
     s->soldier_formations = formation_counts(s, manager);
-    /* The walker sound catalog 0x0053B130 is not loaded yet: the gate stays closed. */
-    s->walker_sound = (PharaohWalkerSoundContext){.walkers = v->walkers,
-        .enabled = (const int32_t *)(const void *)&s->g.walker_sound_enabled};
+    walker_sound_refresh(s);
     s->walker_math = (PharaohCrtMathEnvironment){&s->g.math_bypass, &walker_math_hook,
         &s->g.math_errno};
     s->projectiles = (PharaohProjectileCreateContext){&s->walker_create, &s->walker_sound,
