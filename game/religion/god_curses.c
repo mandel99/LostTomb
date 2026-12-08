@@ -46,7 +46,7 @@ static void destroy_with_routing(PharaohGodEffectContext *c, int32_t id)
 }
 
 /* 0x0042FCF0: start a plague in the chosen (or a random occupied) house. */
-uint32_t pharaoh_city_start_plague(PharaohGodEffectContext *c, uint8_t force)
+uint8_t pharaoh_city_start_plague(PharaohGodEffectContext *c, uint8_t force)
 {
     int32_t house = pharaoh_city_health_find_plague_house(records(c), *c->highest_building_id);
 

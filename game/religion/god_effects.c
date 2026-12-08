@@ -78,8 +78,8 @@ void pharaoh_walker_patrol_set_target(PharaohGodEffectContext *c, int32_t walker
     w->no_destination = 1;
 }
 
-/* 0x0042FE90 */
-uint32_t pharaoh_house_plague_spawn(PharaohGodEffectContext *c, int32_t building_id)
+/* 0x0042FE90: the native result is the byte in AL. */
+uint8_t pharaoh_house_plague_spawn(PharaohGodEffectContext *c, int32_t building_id)
 {
     uint32_t player;
     int32_t walker_id;
@@ -197,8 +197,8 @@ int32_t pharaoh_pyramid_progress_band(PharaohGodEffectContext *c)
     return 0;
 }
 
-/* 0x004F53D0 */
-int32_t pharaoh_pyramid_ready_for_completion(PharaohGodEffectContext *c, int32_t building_id)
+/* 0x004F53D0: the native result is the byte in AL. */
+uint8_t pharaoh_pyramid_ready_for_completion(PharaohGodEffectContext *c, int32_t building_id)
 {
     const PharaohGodEffectBuilding *b = &c->buildings[building_id];
     uint8_t variant;

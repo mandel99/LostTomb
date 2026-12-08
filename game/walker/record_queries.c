@@ -78,7 +78,7 @@ uint32_t pharaoh_walker_update_water_carrier(
     int32_t corpse_image_base,
     const uint8_t *corpse_frame_offsets,
     int32_t *walker_image_direction,
-    void (*update_service_roaming)(void *user_data, int32_t primary_owner),
+    PharaohServiceRoamingUpdate update_service_roaming,
     void *user_data)
 {
     int32_t walker_id = *current_walker_id;
@@ -124,8 +124,8 @@ int32_t pharaoh_constable_find_closest_enemy(
     int32_t x, int32_t y, int32_t max_distance,
     int32_t *candidate_count, int32_t *search_best_distance,
     int32_t candidate_ids[100], int32_t candidate_offsets[100],
-    int32_t (*find_first_target)(void *user_data, int32_t x, int32_t y,
-        const int32_t *offsets, int32_t count),
+    int32_t *distance_x, int32_t *distance_y, /* 0x00D3B4FC/0x00D3B4F8 */
+    PharaohConstableFindFirstTarget find_first_target,
     void *user_data)
 {
     int32_t count = 0;
@@ -158,8 +158,10 @@ int32_t pharaoh_constable_find_closest_enemy(
         }
         dx = x - walker->x;
         if (dx < 0) dx = -dx;
+        *distance_x = dx;
         dy = y - walker->y;
         if (dy < 0) dy = -dy;
+        *distance_y = dy;
         distance = (dx > dy ? dx : dy) * multiplier;
         if (distance < max_distance) {
             candidate_ids[count] = id;
@@ -184,8 +186,8 @@ int32_t pharaoh_constable_try_engage_enemy(
     int32_t enemy_formation_count,
     int32_t *candidate_count, int32_t *search_best_distance,
     int32_t candidate_ids[100], int32_t candidate_offsets[100],
-    int32_t (*find_first_target)(void *user_data, int32_t x, int32_t y,
-        const int32_t *offsets, int32_t count),
+    int32_t *distance_x, int32_t *distance_y, /* 0x00D3B4FC/0x00D3B4F8 */
+    PharaohConstableFindFirstTarget find_first_target,
     void *user_data)
 {
     PharaohWalkerQueryRecord *const walker = &walkers[walker_id];
@@ -214,7 +216,8 @@ int32_t pharaoh_constable_try_engage_enemy(
     enemy_id = pharaoh_constable_find_closest_enemy(
         walkers, walker->x, walker->y, 30,
         candidate_count, search_best_distance,
-        candidate_ids, candidate_offsets, find_first_target, user_data);
+        candidate_ids, candidate_offsets, distance_x, distance_y,
+        find_first_target, user_data);
     if (enemy_id < 1) return 0;
     walker->wait_ticks_next_target = 0;
     walker->action_state = 14;
@@ -1202,8 +1205,7 @@ void pharaoh_enemy_transport_wait(
     PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,
     int32_t walker_id, int32_t *moving, int16_t river_exit_x,
     int16_t river_exit_y,
-    int32_t (*water_farthest_on_line)(void *, int32_t, int32_t,
-        int32_t, int32_t, int32_t *, int32_t *), void *user_data)
+    PharaohWaterFarthestOnLine water_farthest_on_line, void *user_data)
 {
     PharaohWalkerQueryRecord *walker = &walkers[walker_id];
     int32_t x;
@@ -1284,7 +1286,7 @@ void pharaoh_enemy_warship_leave(
 /* Complete C translation of Pharaoh.exe 0x004A34B0. */
 int32_t pharaoh_walker_formation_positive_count(
     const PharaohWalkerQueryRecord *walkers, int32_t walker_id,
-    const int32_t (*formation_values)[11])
+    const PharaohFormationValueRow *formation_values)
 {
     int32_t index, count = 0;
     const int32_t formation = walkers[walker_id].formation_id;

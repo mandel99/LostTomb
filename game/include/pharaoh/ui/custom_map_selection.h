@@ -50,8 +50,8 @@ typedef struct PharaohCustomMapSelectionState {
     int32_t preview_invasion_count;
     int32_t preview_current_event;
     uint8_t preview_invasion_search;
-    uint8_t show_flag_a;
-    uint8_t show_flag_b;
+    uint8_t show_flag_a; /* 0x00D3B1B3 */
+    uint8_t show_flag_b; /* 0x00D3B1C0 */
 } PharaohCustomMapSelectionState;
 
 typedef struct PharaohMapSelectionOperations {
@@ -96,12 +96,19 @@ int32_t pharaoh_custom_map_selection_load(
 int32_t pharaoh_campaign_mission_selection_load(
     PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign);
 
+/* Native 0x0041F810: loads the list of the current mode (custom maps or
+   the campaign missions). */
+void pharaoh_map_selection_load(
+    PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign);
+
 /* Complete typed C translation of native 0x0041F870, including the retained
-   selected index and initial 0x0041F670 activation. */
+   selected index and initial 0x0041F670 activation. The selected index
+   passes through the button parameter cell, which the activation reads. */
 void pharaoh_map_selection_show(
     PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign,
     const PharaohMapSelectionOperations *operations,
-    uint8_t *current_window_id, uint8_t *redraw_requested);
+    uint8_t *current_window_id, uint8_t *redraw_requested,
+    int32_t *button_parameter);
 
 /* Complete typed C translations of native 0x0041DFC0, 0x0041DFE0 and
    0x0041E010 for the clean list representation. */

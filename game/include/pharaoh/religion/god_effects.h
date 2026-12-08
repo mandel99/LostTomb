@@ -301,15 +301,16 @@ typedef struct PharaohGodEffectContext {
 
 /* Complete typed C translations of Pharaoh.exe entries. */
 void pharaoh_house_plague_clear(PharaohGodEffectContext *c, int32_t building_id);          /* 0x0042FB30 */
-uint32_t pharaoh_house_plague_spawn(PharaohGodEffectContext *c, int32_t building_id);      /* 0x0042FE90 */
+uint8_t pharaoh_house_plague_spawn(PharaohGodEffectContext *c, int32_t building_id);       /* 0x0042FE90, AL */
 void pharaoh_walker_patrol_set_target(PharaohGodEffectContext *c, int32_t walker_id);      /* 0x004B1DF0 */
 void pharaoh_frog_try_spawn(PharaohGodEffectContext *c, int32_t building_id);              /* 0x004E7300 */
 void pharaoh_frog_spawn(PharaohGodEffectContext *c, int32_t building_id, int32_t x, int32_t y); /* 0x004E7410 */
 int32_t pharaoh_frog_find_water(PharaohGodEffectContext *c, int32_t building_id,
     int32_t *x, int32_t *y);                                                               /* 0x004E75A0 */
 int32_t pharaoh_pyramid_progress_band(PharaohGodEffectContext *c);                          /* 0x004F5340 */
-int32_t pharaoh_pyramid_ready_for_completion(PharaohGodEffectContext *c, int32_t building_id); /* 0x004F53D0 */
-uint32_t pharaoh_city_start_plague(PharaohGodEffectContext *c, uint8_t force);              /* 0x0042FCF0 */
+uint8_t pharaoh_pyramid_ready_for_completion(PharaohGodEffectContext *c, int32_t building_id); /* 0x004F53D0, AL */
+/* The native result is the byte in AL: 1 when the plague started. */
+uint8_t pharaoh_city_start_plague(PharaohGodEffectContext *c, uint8_t force);               /* 0x0042FCF0 */
 int32_t pharaoh_seth_storage_curse(PharaohGodEffectContext *c);                             /* 0x004C3950 */
 uint32_t pharaoh_seth_destroy_strongest_fort(PharaohGodEffectContext *c);                   /* 0x004C41B0 */
 void pharaoh_destroy_best_houses(PharaohGodEffectContext *c);                               /* 0x004C45E0 */

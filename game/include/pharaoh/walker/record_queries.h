@@ -173,6 +173,16 @@ void pharaoh_walker_step_field_4c_toward_50(
 void pharaoh_tower_sentry_movement_ticks(
     PharaohWalkerMovementRecord walkers[PHARAOH_WALKER_RECORD_COUNT],
     int32_t walker_id, int32_t ticks);
+/* Callbacks of the walker records: the native callees are named. */
+typedef void (*PharaohServiceRoamingUpdate)(void *user_data,
+    int32_t primary_owner);                               /* 0x00493610 */
+typedef int32_t (*PharaohConstableFindFirstTarget)(void *user_data,
+    int32_t x, int32_t y, const int32_t *offsets, int32_t count); /* 0x00518B30 */
+typedef int32_t (*PharaohWaterFarthestOnLine)(void *, int32_t, int32_t,
+    int32_t, int32_t, int32_t *, int32_t *);              /* 0x0040C180 */
+/* One formation row of 11 DWORDs (native 0x009784DC, stride 0x2C). */
+typedef int32_t PharaohFormationValueRow[11];
+
 uint32_t pharaoh_walker_update_water_carrier(
     PharaohWalkerQueryRecord *walkers,
     const PharaohBuildingTypeRecord *buildings,
@@ -182,15 +192,15 @@ uint32_t pharaoh_walker_update_water_carrier(
     int32_t corpse_image_base,
     const uint8_t *corpse_frame_offsets,
     int32_t *walker_image_direction,
-    void (*update_service_roaming)(void *user_data, int32_t primary_owner),
+    PharaohServiceRoamingUpdate update_service_roaming,
     void *user_data);
 int32_t pharaoh_constable_find_closest_enemy(
     const PharaohWalkerQueryRecord *walkers,
     int32_t x, int32_t y, int32_t max_distance,
     int32_t *candidate_count, int32_t *search_best_distance,
     int32_t candidate_ids[100], int32_t candidate_offsets[100],
-    int32_t (*find_first_target)(void *user_data, int32_t x, int32_t y,
-        const int32_t *offsets, int32_t count),
+    int32_t *distance_x, int32_t *distance_y, /* 0x00D3B4FC/0x00D3B4F8 */
+    PharaohConstableFindFirstTarget find_first_target,
     void *user_data);
 int32_t pharaoh_constable_try_engage_enemy(
     PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,
@@ -198,8 +208,8 @@ int32_t pharaoh_constable_try_engage_enemy(
     int32_t enemy_formation_count,
     int32_t *candidate_count, int32_t *search_best_distance,
     int32_t candidate_ids[100], int32_t candidate_offsets[100],
-    int32_t (*find_first_target)(void *user_data, int32_t x, int32_t y,
-        const int32_t *offsets, int32_t count),
+    int32_t *distance_x, int32_t *distance_y, /* 0x00D3B4FC/0x00D3B4F8 */
+    PharaohConstableFindFirstTarget find_first_target,
     void *user_data);
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord) == PHARAOH_WALKER_RECORD_SIZE,
@@ -410,8 +420,7 @@ void pharaoh_enemy_transport_wait(
     PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,
     int32_t walker_id, int32_t *moving, int16_t river_exit_x,
     int16_t river_exit_y,
-    int32_t (*water_farthest_on_line)(void *, int32_t, int32_t,
-        int32_t, int32_t, int32_t *, int32_t *), void *user_data);
+    PharaohWaterFarthestOnLine water_farthest_on_line, void *user_data);
 void pharaoh_enemy_warship_wait(
     PharaohWalkerQueryRecord *walkers, int16_t *slot_walkers,
     int32_t walker_id, int16_t river_entry_x, int16_t river_entry_y);
@@ -427,7 +436,7 @@ void pharaoh_enemy_warship_leave(
     PharaohShipMove ship_move, void *user_data);
 int32_t pharaoh_walker_formation_positive_count(
     const PharaohWalkerQueryRecord *walkers, int32_t walker_id,
-    const int32_t (*formation_values)[11]);
+    const PharaohFormationValueRow *formation_values);
 void pharaoh_walker_wait_tick(
     PharaohWalkerQueryRecord *walkers, int32_t walker_id);
 void pharaoh_protestor_action(PharaohWalkerQueryRecord *walkers,
