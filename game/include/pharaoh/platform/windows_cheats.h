@@ -43,6 +43,8 @@ typedef struct PharaohWindowsCheatCity {
     int32_t *allow_all; /* 0x00605A0C */
     void (*god_effect)(void *user_data, int32_t god, int32_t unused, int32_t forced);
     void (*refresh_build_menu)(void *user_data);
+    /* Hippo Stomp 0x0041CD00 at the hovered tile; 0 when unbound. */
+    int (*hippo_stomp)(void *user_data);
 } PharaohWindowsCheatCity;
 void pharaoh_windows_cheats_bind_city(const PharaohWindowsCheatCity *city);
 

@@ -103,7 +103,6 @@ static void cheat_frame_counter(void) /* 0x0051F780, the empty RET */
 
 #define UNHOSTED_CHEAT(function, name) \
     static void function(void) { unhosted(name); }
-UNHOSTED_CHEAT(cheat_hippo_stomp, "Hippo Stomp")          /* 0x0041CD00 */
 UNHOSTED_CHEAT(cheat_mock_attack_1, "mockattack1")        /* 0x00446530 */
 UNHOSTED_CHEAT(cheat_mock_attack_2, "mockattack2")        /* 0x004465A0 */
 #undef UNHOSTED_CHEAT
@@ -142,6 +141,13 @@ EVENT_CHEAT(cheat_crimson_tide, pharaoh_cheat_crimson_tide, "Crimson Tide")
 EVENT_CHEAT(cheat_jail_break, pharaoh_cheat_jail_break, "Jail Break")
 EVENT_CHEAT(cheat_mummys_revenge, pharaoh_cheat_mummys_revenge, "Mummys Revenge")
 #undef EVENT_CHEAT
+static void cheat_hippo_stomp(void) /* 0x0041CD00 */
+{
+    const PharaohWindowsCheatCity *const city = cheats.city;
+    if (city == NULL || city->hippo_stomp == NULL || city->hippo_stomp(city->user_data) == 0)
+        unhosted("Hippo Stomp");
+}
+
 #define UNHOSTED_CHEAT(function, name) \
     static void function(void) { unhosted(name); }
 UNHOSTED_CHEAT(cheat_ancient_astronauts, "Ancient Astronauts") /* 0x0041CC80 */

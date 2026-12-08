@@ -63,6 +63,10 @@
 #include "pharaoh/building/special_access.h"
 #include "pharaoh/religion/effect_spawn_live.h"
 #include "pharaoh/walker/target_extensions.h"
+#include "pharaoh/walker/target_search_live.h"
+#include "pharaoh/walker/tile_target_live.h"
+#include "pharaoh/walker/animal_choices.h"
+#include "pharaoh/walker/water_destination_live.h"
 #include "pharaoh/map/building_access_queries.h"
 #include "pharaoh/city/finance_money.h"
 #include "pharaoh/population/house_services.h"
@@ -4079,6 +4083,100 @@ static int32_t herd_create(void *data, uint8_t owner, int32_t type, int32_t x,
 {
     return pharaoh_walker_create(&((PharaohWindowsSimulation *)data)->walker_create,
         owner, type, x, y, direction);
+}
+
+/* ---- the animal target search 0x004EC990 ----
+   Its predicate 0x004EAE20 and fallback 0x004EC7C0 (and that one's action
+   setter 0x004EC4A0) take no context, so the searching simulation is kept
+   for the length of the search. The range rows 0x005E4CD4 are the predator
+   rows 0x005E4CB4 from +0x20. */
+static const int32_t animal_actions[4] = {19, 18, 26, 25}; /* 0x005E4E70 */
+static const int32_t animal_directions[8] = {-228, -227, 1, 229, 228, 227, -1, -229}; /* 0x005E4E0C */
+static const PharaohDirectionPair32 animal_coordinates[8] = { /* 0x005E4E30 */
+    {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
+static PharaohWindowsSimulation *animal_owner;
+static void animal_search_target(void *data, int32_t walker);
+
+static uint8_t animal_is_boat(void *data, int32_t type) /* 0x004EADA0 */
+{
+    (void)data;
+    return WalkerTypeIsBoat(type);
+}
+
+static int32_t animal_target_predicate(uint32_t tile, uint32_t self) /* 0x004EAE20 */
+{
+    PharaohWindowsSimulation *const s = animal_owner;
+    const PharaohTileTargetLive c = {.user_data = s, .is_boat = animal_is_boat,
+        .walker_grid = s->saved->view.walker_ids,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090CC + 4 */
+        .walkers = s->saved->view.walkers};
+    return pharaoh_walker_tile_target_live(&c, (int32_t)tile, (int32_t)self);
+}
+
+/* 0x004EC4A0 reaches 0x004EC990 again for the other actions; the chooser
+   0x004EC7C0 discards the destination it returns. */
+static uint32_t animal_other_destination(void *data, int32_t walker)
+{
+    animal_search_target(data, walker);
+    return 0;
+}
+
+static void animal_set_action(int32_t walker, int32_t action) /* 0x004EC4A0 */
+{
+    PharaohWindowsSimulation *const s = animal_owner;
+    const PharaohWaterDestinationLive c = {.walkers = s->saved->view.walkers,
+        .random = s->host->game_random_generator, .terrain = s->saved->view.terrain,
+        .directions = animal_directions, .coordinates = animal_coordinates,
+        .search = &s->animal_search, .user = s, .other_destination = animal_other_destination};
+    (void)pharaoh_walker_water_destination_live(&c, walker, (uint32_t)action);
+}
+
+static void animal_fallback(int32_t walker) /* 0x004EC7C0 */
+{
+    const PharaohAnimalActionContext c = {.walkers = animal_owner->saved->view.walkers,
+        .random = &animal_owner->host->game_random_generator, .actions = animal_actions,
+        .set_action = animal_set_action};
+    pharaoh_animal_choose_action(&c, walker);
+}
+
+static void animal_search_target(void *data, int32_t walker) /* 0x004EC990 */
+{
+    PharaohWindowsSimulation *const s = data;
+    PharaohWindowsSimulation *const previous = animal_owner;
+    const PharaohWalkerTargetSearchContext c = {.walkers = s->saved->view.walkers,
+        .scenario_index = cell(s, 0x00784b94u, 2), .scenario_mode = cell(s, 0x00784cb0u, 4),
+        .range_table = (const uint8_t *)(const void *)predator_terrain + 0x20,
+        .search = &s->animal_search, .target_predicate = animal_target_predicate,
+        .fallback = animal_fallback};
+    if (c.scenario_index == NULL || c.scenario_mode == NULL || s->animal_search.tile_flags == NULL) {
+        s->unbound_callbacks |= MISSING_GOD_EFFECT;
+        return;
+    }
+    animal_owner = s;
+    pharaoh_walker_search_target(&c, walker);
+    animal_owner = previous;
+}
+
+int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *s,
+    const uint8_t *window, const int32_t *tile_x, const int32_t *tile_y)
+{
+    const PharaohSavedGameGeometry *geometry;
+    if (s == NULL || !walker_create_ready(s) || s->animal_terrain.mode_allowed == NULL ||
+            (geometry = pharaoh_mission_scene_geometry(s->scene)) == NULL)
+        return 0;
+    const PharaohCheatHippoStompContext c = {.current_window = window,
+        .tile_x = tile_x, .tile_y = tile_y, .grid_origin = &geometry->grid_start,
+        .terrain = s->saved->view.terrain, .offsets = herd_short_offsets,
+        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+        .walkers = s->saved->view.walkers, .random = &s->host->game_random_generator,
+        .user_data = s, .allocate = herd_allocate, .terrain_allowed = herd_terrain_allowed,
+        .create = herd_create, .search_target = animal_search_target};
+    if (c.formations == NULL) return 0;
+    names_load(s);
+    pharaoh_cheat_hippo_stomp(&c);
+    names_store(s);
+    return 1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00482A90 (set, ORs 0x80) and

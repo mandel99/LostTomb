@@ -171,5 +171,9 @@ int pharaoh_windows_simulation_god_effect(PharaohWindowsSimulation *simulation,
 struct PharaohCheatEventOperations;
 int pharaoh_windows_simulation_cheat_operations(PharaohWindowsSimulation *simulation,
     struct PharaohCheatEventOperations *operations);
+/* Hippo Stomp 0x0041CD00 at the hovered tile 0x00BCA2C8/0x00BCA2CC; 0 when
+   the herd owners are unbound. */
+int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *simulation,
+    const uint8_t *window, const int32_t *tile_x, const int32_t *tile_y);
 
 #endif
