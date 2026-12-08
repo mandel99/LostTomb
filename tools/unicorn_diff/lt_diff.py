@@ -1317,6 +1317,15 @@ def run(args):
             if at:
                 u.mem_write(int(at, 16), struct.pack('<I', value & 0xFFFFFFFF))
 
+        # spec "noreturn": ["0xCALLEE"] - a trapped callee that never returns
+        # (_exit): both sides end the case there instead of running on.
+        noreturn = {int(x, 16) for x in spec_of(rec).get('noreturn', [])}
+
+        def stop_if_noreturn(u, na):
+            if na in noreturn:
+                u.reg_write(UC_X86_REG_EIP, SENTINEL)
+                u.emu_stop()
+
         def write_outs(u, na, side, argv):
             for n, idx in enumerate(outs.get(na, {}).get(side, [])):
                 if idx < len(argv):
@@ -1443,6 +1452,7 @@ def run(args):
                             ret = FLOAT_THUNK
                         u.reg_write(UC_X86_REG_ESP, sp_after)
                         u.reg_write(UC_X86_REG_EIP, ret)
+                        stop_if_noreturn(u, a)
 
                     def on_import(u, a, size, user, calls=calls):
                         slot = slot_of[a]; t = traps[slot]
@@ -1531,6 +1541,7 @@ def run(args):
                         u.reg_write(UC_X86_REG_EAX, model(native_addr))
                         u.reg_write(UC_X86_REG_ESP, sp + 4)
                         u.reg_write(UC_X86_REG_EIP, ret)
+                        stop_if_noreturn(u, native_addr)
                     hooks.append(uc.hook_add(UC_HOOK_CODE, on_trap, begin=trap_addr, end=trap_addr))
 
                     def on_cdirect(u, a, size, user, calls=calls):
