@@ -847,6 +847,7 @@ add_library(pharaoh_game STATIC
     game/walker/explosion_live.c
     game/walker/noble_live.c
     game/walker/tower_sentry_live.c
+    game/walker/market_buyer_live.c
     game/walker/market_trader_live.c
     game/walker/priest_live.c
     game/walker/caravan_donkey_live.c

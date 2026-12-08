@@ -171,6 +171,10 @@
 #include "pharaoh/walker/wall_sentry_live.h"
 #include "pharaoh/walker/warehouseman_live.h"
 #include "pharaoh/walker/trader_live.h"
+#include "pharaoh/walker/market_buyer_live.h"
+#include "pharaoh/commerce/buyer_next_stop.h"
+#include "pharaoh/commerce/buyer_load.h"
+#include "pharaoh/commerce/bazaar_sources.h"
 #include "pharaoh/commerce/export_yard_search.h"
 #include "pharaoh/commerce/trader_records.h"
 #include "pharaoh/commerce/ship_buy_from_yard.h"
@@ -479,6 +483,13 @@ struct PharaohWindowsSimulation {
     PharaohShipSellContext ship_sell;              /* 0x00445E50 */
     PharaohShipSellOperations ship_sell_ops;
     PharaohDockPusherLive dock_pusher;             /* type 38 */
+    PharaohBazaarSourceContext bazaar_sources;     /* 0x00456760 */
+    PharaohBazaarSourceOperations bazaar_source_ops;
+    PharaohBuyerLoadContext buyer_load;            /* 0x00496C70/0x00496DE0 */
+    PharaohBuyerDispatchContext buyer_dispatch;    /* 0x00495CF0 */
+    PharaohBuyerDestinationContext buyer_destination; /* 0x00495C10 */
+    PharaohBuyerNextStopBindings buyer_next;       /* 0x00496060 */
+    PharaohMarketBuyerLive market_buyer;           /* type 39 */
     PharaohWorkCampContext gen_camp;
     PharaohGuildSpawnContext gen_guild;
     PharaohFarmHarvestContext gen_farm;
@@ -7973,6 +7984,80 @@ static int walker_generation_step(PharaohWindowsSimulation *s)
 }
 #undef SIM
 
+/* ---- bazaar buyer, type 39 ---- */
+
+static PharaohWindowsSimulation *buyer_owner;
+
+static void buyer_find_sources(int32_t walker, int32_t building) /* 0x00456760 */
+{
+    pharaoh_bazaar_find_sources(&buyer_owner->bazaar_sources, &buyer_owner->bazaar_source_ops,
+        walker, building);
+}
+
+static void buyer_shop(void *data, int32_t walker, int32_t bazaar, int32_t source) /* 0x00496060 */
+{
+    pharaoh_buyer_dispatch_and_choose_next(&((PharaohWindowsSimulation *)data)->buyer_next,
+        walker, bazaar, source);
+}
+
+static void market_buyer_action(void *data)
+{
+    pharaoh_walker_market_buyer_action_live(&((PharaohWindowsSimulation *)data)->market_buyer);
+}
+
+static void bind_market_buyer(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohBuildingStorageRecord *storages)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    uint8_t *players = (uint8_t *)(void *)v->players;
+    const PharaohMarketStorageSearchContext *m = &s->gen_market_search;
+    if (m->slot_count == NULL || s->ferry.slot_walkers == NULL) return;
+    buyer_owner = s;
+    s->bazaar_sources = (PharaohBazaarSourceContext){.buildings = (uint8_t *)(void *)v->buildings,
+        .walkers = (const uint8_t *)(const void *)v->walkers,
+        .storages = (const uint8_t *)(const void *)storages + 4, /* 0x007900BC */
+        .storage_count = m->slot_count, .players = players,
+        .current_player = s->tick.current_player,
+        .editor_active = &s->g.food_editor_active,
+        .distance_x = m->distance_x, .distance_y = m->distance_y,
+        .map_grid_start = m->grid_start, .counts = s->market_scratch.counts,
+        .tiles = (int32_t (*)[4000])(void *)s->market_scratch.tiles,
+        .sources = (int32_t (*)[4000])(void *)s->market_scratch.storages,
+        .selected = s->market_scratch.nearest};
+    s->bazaar_source_ops = (PharaohBazaarSourceOperations){.user_data = s,
+        .storage_amount = cart_storage_amount, .nearest_tile = closest_road,
+        .follow_link = cart_follow_link};
+    s->buyer_load = (PharaohBuyerLoadContext){.walkers = v->walkers, .buildings = v->buildings,
+        .bazaars = (const PharaohBazaarStockRecord *)(const void *)v->buildings,
+        .players = (const PharaohBuyerPlayerStockpile *)(const void *)players,
+        .current_player = s->tick.current_player, .create = &s->walker_create,
+        .storage = &s->cart.stock,
+        .granaries = (volatile PharaohHouseEconomyRecord *)(void *)v->buildings,
+        .granary_banks = (volatile PharaohGranaryResourceBank *)(void *)
+            (players + 0x483cu)}; /* 0x00EA60AC */
+    s->buyer_dispatch = (PharaohBuyerDispatchContext){.walkers = v->walkers,
+        .slot_walkers = s->ferry.slot_walkers,
+        .current_walker = s->walker_cycle.current_walker, .user_data = &s->buyer_load,
+        .load_food = pharaoh_buyer_load_food_callback,
+        .load_goods = pharaoh_buyer_load_goods_callback};
+    s->buyer_destination = (PharaohBuyerDestinationContext){.walkers = v->walkers,
+        .buildings = v->buildings, .road = pharaoh_mission_scene_road_access(s->scene)};
+    s->buyer_next = (PharaohBuyerNextStopBindings){.dispatch = &s->buyer_dispatch,
+        .destination = &s->buyer_destination, .buildings = v->buildings,
+        .source_by_resource = s->market_scratch.nearest, .release_previous = buyer_find_sources};
+    s->market_buyer = (PharaohMarketBuyerLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .move = gatherer_move, .detach_slot = walker_detach_slot,
+        .queued_for_ferry = cart_ferry, .shop = buyer_shop,
+        .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .image_groups = groups, .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[39] = market_buyer_action;
+}
+
 static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
     const PharaohBuildingStorageRecord *storages)
 {
@@ -8028,6 +8113,7 @@ static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
     bind_walker_generation(s, groups, storages, native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4),
         native(s, PHARAOH_SCENE_NATIVE_LEGION_COUNT, 4));
     bind_ships(s, groups);
+    bind_market_buyer(s, groups, storages);
 }
 
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
