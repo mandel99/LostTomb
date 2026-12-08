@@ -24,7 +24,7 @@ enum PharaohEditorPermissionCompletion {
 };
 
 typedef struct PharaohEditorPermissionState {
-    PharaohEditorPermissionRecord *records;
+    PharaohEditorPermissionRecord *records; /* 0x0077F748, 98-byte empire object rows */
     int32_t current_record;
     int32_t button_parameter;
     const int32_t *building_kind_by_button;
