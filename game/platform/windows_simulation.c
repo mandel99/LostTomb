@@ -59,6 +59,7 @@
 #include "pharaoh/walker/cross_country_roamers_live.h"
 #include "pharaoh/walker/entertainer_live.h"
 #include "pharaoh/walker/entertainer_destination.h"
+#include "pharaoh/walker/marker_walkers_live.h"
 #include "pharaoh/walker/cart_image_live.h"
 #include "pharaoh/commerce/delivery_finish_live.h"
 #include "pharaoh/commerce/industry_delivery.h"
@@ -496,6 +497,10 @@ struct PharaohWindowsSimulation {
     PharaohServiceRoamerLive service_roamer;
     PharaohStaticImageLive static_image;
     PharaohWaterTargetContext sentry_tiles;
+    PharaohMapFlagLive map_flag;                  /* type 36 */
+    PharaohWaterDriftLive water_drift;            /* type 67 */
+    PharaohWaterTargetContext drift_water;
+    PharaohFormationSentryLive formation_sentry;  /* type 57 */
     PharaohNavalContext naval;
     PharaohEnemyShipContext enemy_ship;
     PharaohTransportContext naval_transport;
@@ -3210,6 +3215,14 @@ SOLDIER_ACTION(kingdom_infantry_action, pharaoh_walker_kingdom_infantry_action_l
 SOLDIER_ACTION(kingdom_archer_action, pharaoh_walker_kingdom_archer_action_live, enemy_soldier)
 SOLDIER_ACTION(kingdom_chariot_action, pharaoh_walker_kingdom_chariot_action_live, enemy_soldier)
 SOLDIER_ACTION(bedouin_action, pharaoh_walker_bedouin_action_live, bedouin)
+SOLDIER_ACTION(formation_sentry_action, pharaoh_walker_formation_sentry_action_live, formation_sentry)
+SOLDIER_ACTION(map_flag_action, pharaoh_walker_map_flag_action_live, map_flag)
+SOLDIER_ACTION(water_drift_action, pharaoh_walker_water_drift_action_live, water_drift)
+
+static int32_t drift_free_water(void *data, int32_t walker) /* 0x00480E90 */
+{
+    return pharaoh_water_find_unoccupied_cross(&((PharaohWindowsSimulation *)data)->drift_water, walker);
+}
 
 /* Types 43-56 and 99 of table 0x005DC28C share the soldier tick 0x004991A0. */
 /* ---- gatherers: lumberjack 75 (0x004A3070), reed gatherer 90 (0x004AC9F0) ---- */
@@ -3611,6 +3624,24 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .corpse_image = &groups[239][0], .corpse_offsets = walker_corpse_offsets,
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[40] = noble_action;
+    s->map_flag = (PharaohMapFlagLive){.user_data = s, .detach_from_tile = walker_detach_tile,
+        .attach_to_tile = tick_attach, .current_walker = s->walker_cycle.current_walker,
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
+        .scenario = metadata(s, 0x007848d8u), .image_groups = groups, .walkers = v->walkers};
+    walker_actions[36] = map_flag_action;
+    s->drift_water = (PharaohWaterTargetContext){.walkers = v->walkers,
+        .walker_heads = v->walker_ids, .terrain = v->terrain,
+        .width = &s->g.map_width, .height = &s->g.map_height,
+        .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .result_x = (uint32_t *)(void *)&s->g.ranged_target_x,
+        .result_y = (uint32_t *)(void *)&s->g.ranged_target_y};
+    s->water_drift = (PharaohWaterDriftLive){.user_data = s, .detach_from_tile = walker_detach_tile,
+        .attach_to_tile = tick_attach, .find_free_water = drift_free_water,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
+        .image_groups = groups, .walkers = v->walkers};
+    walker_actions[67] = water_drift_action;
     {
         const PharaohRoadAccessContext *road = pharaoh_mission_scene_road_access(s->scene);
         if (road == NULL) return;
@@ -3777,6 +3808,13 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .walk_image = &groups[590][0], .death_image = &groups[591][0],
         .fight_image = &groups[592][0], .corpse_offsets = walker_corpse_offsets,
         .formations = formations, .walkers = v->walkers};
+    s->formation_sentry = (PharaohFormationSentryLive){.user_data = s, .set_dead = soldier_remove,
+        .soldier_tick = soldier_tick_action, .current_walker = s->walker_cycle.current_walker,
+        .terrain = v->terrain, .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .image_groups = groups,
+        .corpse_offsets = walker_corpse_offsets, .walkers = v->walkers};
+    walker_actions[57] = formation_sentry_action;
     walker_actions[43] = enemy_archer_action;
     walker_actions[44] = enemy_infantry_action;
     walker_actions[45] = enemy_chariot_action;
