@@ -2760,7 +2760,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0051F0A0,pharaoh_city_draw_topbar,game/ui/city_topbar.c,game/include/pharaoh/ui/city_topbar.h,translated,,equal,100/100,2026-12-07,
 0x0051F680,pharaoh_sidebar_draw_message_count,game/ui/sidebar_content.c,game/include/pharaoh/ui/sidebar_content.h,translated,,equal,60/60,2026-12-06,
 0x0051F780,pharaoh_actor_walking_no_operation,game/runtime/figure_action_none.c,game/include/pharaoh/runtime/platform_measure_speed.h,translated,,equal,60/60,2026-12-06,
-0x0051F790,pharaoh_city_draw_mission_status,game/ui/city_mission_status.c,game/include/pharaoh/ui/city_mission_status.h,translated,,skipped,1/12 (18 both fault),2026-12-07,"scratch-unbound 101; DIFF with scratch: calls native=['0x4d6860', '0x4d6860', '0x4d6860', '0x4d6860'] c=[]"
+0x0051F790,pharaoh_city_draw_mission_status,game/ui/city_mission_status.c,game/include/pharaoh/ui/city_mission_status.h,translated,,equal,30/30,2026-12-08,scratch-unbound 51
 0x0051FD60,pharaoh_city_sidebar_slide,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,0/30,2026-12-07,scratch-unbound 164; DIFF with scratch: ret native=0x0 c=0x1
 0x0051FFD0,pharaoh_city_build_popup_draw_background,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 60
 0x00520000,pharaoh_city_build_popup_draw_foreground,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,skipped,0/30,2026-12-07,scratch-unbound 36; DIFF with scratch: ret native=0xFFFFFFFF c=0x0
