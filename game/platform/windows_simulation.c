@@ -504,6 +504,7 @@ struct PharaohWindowsSimulation {
     PharaohStaticImageLive static_image;
     PharaohWaterTargetContext sentry_tiles;
     PharaohMapFlagLive map_flag;                  /* type 36 */
+    PharaohRiverBoatLive river_boat;              /* type 37 */
     PharaohWaterDriftLive water_drift;            /* type 67 */
     PharaohWaterTargetContext drift_water;
     PharaohFormationSentryLive formation_sentry;  /* type 57 */
@@ -3224,6 +3225,18 @@ SOLDIER_ACTION(bedouin_action, pharaoh_walker_bedouin_action_live, bedouin)
 SOLDIER_ACTION(formation_sentry_action, pharaoh_walker_formation_sentry_action_live, formation_sentry)
 SOLDIER_ACTION(map_flag_action, pharaoh_walker_map_flag_action_live, map_flag)
 SOLDIER_ACTION(water_drift_action, pharaoh_walker_water_drift_action_live, water_drift)
+SOLDIER_ACTION(river_boat_action, pharaoh_walker_river_boat_action_live, river_boat)
+
+static const int32_t river_boat_sail_frames[12] = {0, 1, 2, 3, 4, 4, 4, 3, 2, 1, 0, 0}; /* 0x005DC7EC */
+static const int32_t river_boat_row_frames[24] = {0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 3, 2,
+    1, 0, 0, 1, 1, 2, 2, 1, 1, 0, 0, 0}; /* 0x005DC81C */
+static const int32_t river_boat_raft_frames[24] = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}; /* 0x005DC87C */
+
+static int32_t river_boat_random(void *data) /* 0x00562348 */
+{
+    return (int32_t)pharaoh_crt_random_next(((PharaohWindowsSimulation *)data)->random);
+}
 
 static int32_t drift_free_water(void *data, int32_t walker) /* 0x00480E90 */
 {
@@ -3700,6 +3713,19 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
         .scenario = metadata(s, 0x007848d8u), .image_groups = groups, .walkers = v->walkers};
     walker_actions[36] = map_flag_action;
+    s->river_boat = (PharaohRiverBoatLive){.user_data = s, .detach_from_tile = walker_detach_tile,
+        .move = gatherer_move, .random = river_boat_random,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players, .editor_active = &s->host->editor_flag_605a3c,
+        .scenario = metadata(s, 0x007848d8u),
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
+        .image_groups = groups, .sail_frames = river_boat_sail_frames,
+        .row_frames = river_boat_row_frames, .raft_frames = river_boat_raft_frames,
+        .walkers = v->walkers};
+    walker_actions[37] = river_boat_action;
     s->drift_water = (PharaohWaterTargetContext){.walkers = v->walkers,
         .walker_heads = v->walker_ids, .terrain = v->terrain,
         .width = &s->g.map_width, .height = &s->g.map_height,

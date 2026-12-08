@@ -1621,6 +1621,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004946B0,pharaoh_walker_embalmer_action_live,game/walker/service_roamers_live.c,game/include/pharaoh/walker/service_roamers_live.h,complete-C,,equal,200/200,2026-12-08,
 0x004947A0,pharaoh_worker_update,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,32/32 (28 both fault),2026-12-07,
 0x00494800,pharaoh_walker_map_flag_action_live,game/walker/marker_walkers_live.c,game/include/pharaoh/walker/marker_walkers_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00494B30,pharaoh_walker_river_boat_action_live,game/walker/marker_walkers_live.c,game/include/pharaoh/walker/marker_walkers_live.h,complete-C,,equal,200/200,2026-12-08,
 0x00495840,pharaoh_fishing_trade_select_destination,game/walker/fishing_trade_live.c,game/include/pharaoh/walker/fishing_trade_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,56/56 (4 both fault),2026-12-06,
 0x00495950,pharaoh_fishing_select_destination,game/walker/fishing_live.c,game/include/pharaoh/walker/fishing_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00495A40,pharaoh_trade_ship_can_leave_dock,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-06,

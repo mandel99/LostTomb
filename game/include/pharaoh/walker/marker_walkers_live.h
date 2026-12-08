@@ -50,4 +50,26 @@ typedef struct PharaohFormationSentryLive {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PharaohFormationSentryLive;
 void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLive *c); /* 0x00499010 */
+/* River boat walker (Pharaoh.exe 0x00494B30, type 37): a hidden boat waits at
+   the boat entry point, sails at half speed to the boat exit point and starts
+   over; the longer the trip, the shorter the next wait. */
+typedef struct PharaohRiverBoatLive {
+    void *user_data;
+    void (*detach_from_tile)(void *,int32_t); /* 0x004B5420 */
+    void (*move)(void *,int32_t,int32_t); /* 0x004A5DA0 */
+    int32_t (*random)(void *); /* 0x00562348 */
+    const int32_t *current_walker; /* 0x00D056F8 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
+    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const uint32_t *editor_active; /* 0x00605A3C */
+    const uint8_t *scenario; /* 0x007848D8, scenario metadata chunk */
+    const int32_t *walker_type_stats; /* 0x007090D0, 56-byte entries */
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
+    const int32_t (*image_groups)[2]; /* 0x00F55BB4, stride 8 */
+    const int32_t *sail_frames; /* 0x005DC7EC, 12 entries */
+    const int32_t *row_frames; /* 0x005DC81C, 24 entries */
+    const int32_t *raft_frames; /* 0x005DC87C, 24 entries, -1 hides */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+} PharaohRiverBoatLive;
+void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c); /* 0x00494B30 */
 #endif

@@ -157,3 +157,99 @@ void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLiv
         w->image_id = base + w->animation_frame * 8 + 0x30 + d;
     }
 }
+
+enum { BoatWaiting = 8, BoatSailing = 9, BoatArrived = 10, ScenarioEditorShowsBoats = 0x3D9, /* 0x00784CB1 */
+    SailGroup = 422, FlagshipSailGroup = 432, RowGroup = 423, BargeGroup = 424, RaftGroup = 425 };
+
+static int16_t scenario_word(const uint8_t *m, int32_t offset)
+{
+    return (int16_t)(m[offset] | m[offset + 1] << 8);
+}
+
+static int32_t next_wait(const PharaohRiverBoatLive *c, int16_t trip)
+{
+    if (trip >= 400) return c->random(c->user_data) & 7;
+    if (trip >= 200) return (c->random(c->user_data) & 15) + 50;
+    if (trip >= 100) return (c->random(c->user_data) & 31) + 100;
+    if (trip >= 50) return (c->random(c->user_data) & 63) + 200;
+    return c->random(c->user_data) + 300;
+}
+
+void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c)
+{
+    PharaohWalkerQueryRecord *w = &c->walkers[*c->current_walker];
+    const uint8_t *m = c->scenario;
+    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+
+    w->is_boat = 2;
+    if (scenario_word(m, BoatExitPoint) == -1 || scenario_word(m, BoatExitPoint + 2) == -1) return;
+    w->is_ghost = 0;
+    w->cart_image_id = 0;
+    w->terrain_usage = 0;
+    if (w->action_state == BoatWaiting) {
+        w->is_ghost = 1;
+        if (--w->wait_ticks <= 0) {
+            uint32_t *pending = (uint32_t *)(void *)(c->players + *c->current_player * 0x49D8u + 0x4700u);
+            w->action_state = BoatSailing;
+            w->wait_ticks = 0;
+            if (*pending != 0 && w->resource_id == 0) {
+                w->reserved_066[0] = 1;
+                *pending = 0;
+            }
+            w->destination_x = m[BoatExitPoint];
+            w->destination_y = m[BoatExitPoint + 2];
+        }
+    } else if (w->action_state == BoatSailing) {
+        if (!w->reserved_003) {
+            w->reserved_003 = 1;
+            ++w->wait_ticks;
+            c->move(c->user_data, *c->current_walker, speed);
+            w = &c->walkers[*c->current_walker];
+            w->is_ghost = 0;
+            w->high_layer_077 = 0;
+            if (w->direction == 8 || w->direction == 9 || w->direction == 10) w->action_state = BoatArrived;
+        } else {
+            w->reserved_003 = 0;
+        }
+    } else if (w->action_state == BoatArrived) {
+        int32_t wait;
+        w->is_ghost = 1;
+        w->reserved_066[0] = 0;
+        w->action_state = BoatWaiting;
+        wait = next_wait(c, w->wait_ticks);
+        w = &c->walkers[*c->current_walker];
+        w->wait_ticks = (int16_t)wait;
+        c->detach_from_tile(c->user_data, *c->current_walker);
+        w = &c->walkers[*c->current_walker];
+        w->x = m[BoatEntryPoint];
+        w->y = m[BoatEntryPoint + 2];
+        w->grid_offset = *c->grid_origin + w->x + w->y * GridWidth;
+        w->cross_country_x = (int16_t)(w->x * 15);
+        w->cross_country_y = (int16_t)(w->y * 15);
+    } else {
+        w->action_state = BoatWaiting;
+    }
+    switch (w->resource_id) {
+    case 0:
+        if (++w->animation_frame >= 12) w->animation_frame = 0;
+        w->image_id = c->sail_frames[w->animation_frame] +
+            group(c->image_groups, w->reserved_066[0] ? FlagshipSailGroup : SailGroup);
+        break;
+    case 1:
+    case 2:
+        if (++w->animation_frame >= 24) w->animation_frame = 0;
+        w->image_id = c->row_frames[w->animation_frame] +
+            group(c->image_groups, w->resource_id == 1 ? RowGroup : BargeGroup);
+        break;
+    case 3: {
+        int32_t frame;
+        if (++w->animation_frame >= 24) w->animation_frame = 0;
+        frame = c->raft_frames[w->animation_frame];
+        w->image_id = frame == -1 ? 0 : frame + group(c->image_groups, RaftGroup);
+        break;
+    }
+    default:
+        break;
+    }
+    if (*c->editor_active == 1 && m[ScenarioEditorShowsBoats] == 0) w->image_id = 0;
+}
