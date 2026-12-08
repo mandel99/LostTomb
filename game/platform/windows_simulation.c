@@ -173,6 +173,7 @@
 #include "pharaoh/walker/trader_live.h"
 #include "pharaoh/walker/market_buyer_live.h"
 #include "pharaoh/walker/predator_live.h"
+#include "pharaoh/walker/soldier_live.h"
 #include "pharaoh/walker/hunter_target_live.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/commerce/buyer_next_stop.h"
@@ -608,6 +609,7 @@ struct PharaohWindowsSimulation {
     PharaohArrowLive arrow;                       /* types 59 and 61 */
     PharaohBirdLive bird;                         /* type 68 */
     PharaohPredatorLive predator;                 /* types 82-84, 102-104 */
+    PharaohSoldierLive player_soldier;            /* types 11-13 */
     PharaohLocustLive locust;                     /* type 107 */
     PharaohFiremanLive fireman;                   /* type 10 */
     PharaohWalkerFireDispatchContext fire_dispatch;
@@ -3236,6 +3238,9 @@ static void bird_action(void *data)
 
 static void bind_predators(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
     const uint8_t *formations, const PharaohMapSurfaceContext *surface);
+static void bind_player_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    uint8_t *formations, const PharaohMapSurfaceContext *surface,
+    const PharaohSavedGameGeometry *geometry, const uint8_t *alternate_images);
 
 static void locust_action(void *data)
 {
@@ -4121,6 +4126,7 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .image_direction = &s->g.walker_direction, .image_groups = groups,
         .corpse_offsets = walker_corpse_offsets, .walkers = v->walkers};
     walker_actions[57] = formation_sentry_action;
+    bind_player_soldiers(s, groups, (uint8_t *)(void *)formations, surface, geometry, open_play);
     walker_actions[43] = enemy_archer_action;
     walker_actions[44] = enemy_infantry_action;
     walker_actions[45] = enemy_chariot_action;
@@ -5884,6 +5890,73 @@ static void bind_predators(PharaohWindowsSimulation *s, const int32_t (*groups)[
     walker_actions[102] = asp_action;
     walker_actions[103] = lion_action;
     walker_actions[104] = scorpion_action;
+}
+
+static void player_soldier_refresh_tile(void *data, int32_t walker) /* 0x004B53B0 */
+{
+    pharaoh_walker_refresh_tile_ordinal(&((PharaohWindowsSimulation *)data)->tile_chain, walker);
+}
+
+static int32_t player_soldier_nearest_enemy(void *data, int32_t x, int32_t y, int32_t range,
+    int32_t walker) /* 0x004999E0 */
+{
+    return pharaoh_walker_find_nearest_enemy_candidate(
+        &((PharaohWindowsSimulation *)data)->naval_navigation, x, y, range, walker);
+}
+
+static void player_soldier_fire(void *data, int32_t walker, int32_t x, int32_t y,
+    int32_t to_x, int32_t to_y, int32_t kind) /* 0x004B45C0 */
+{
+    (void)hunter_projectile(data, walker, x, y, to_x, to_y, kind);
+}
+
+static void player_soldier_scan(void *data, int32_t walker) /* 0x004B1700 */
+{
+    pharaoh_walker_scan_neighbor_contacts(&((PharaohWindowsSimulation *)data)->walker_contact,
+        walker);
+}
+
+static char player_soldier_ferry(void *data, int32_t walker) /* 0x004A35E0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_is_queued_for_ferry(s->saved->view.walkers,
+        s->walker_create.ferry_queues, walker) ? 1 : 0;
+}
+
+static void player_soldier_action(void *data)
+{
+    pharaoh_walker_soldier_action_live(&((PharaohWindowsSimulation *)data)->player_soldier);
+}
+
+static void bind_player_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    uint8_t *formations, const PharaohMapSurfaceContext *surface,
+    const PharaohSavedGameGeometry *geometry, const uint8_t *alternate_images)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    s->player_soldier = (PharaohSoldierLive){.user_data = s, .ferry_drown = soldier_remove,
+        .melee = walker_melee, .corpse_tick = gatherer_wait,
+        .refresh_tile = player_soldier_refresh_tile, .move = gatherer_move,
+        .detach_slot = walker_detach_slot, .combat_target = ballista_target,
+        .nearest_enemy = player_soldier_nearest_enemy,
+        .target_direction = soldier_target_direction, .fire = player_soldier_fire,
+        .scan_contacts = player_soldier_scan, .queued_for_ferry = player_soldier_ferry,
+        .leave_tile = walker_detach_tile,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players, .terrain = v->terrain,
+        .grid_start = (const int32_t *)(const void *)&geometry->grid_start,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
+        .alternate_images = (const char *)(const void *)alternate_images, /* 0x00784CBD */
+        .image_groups = groups, .turn_offsets = pharaoh_soldier_turn_offsets,
+        .formation_spots = pharaoh_soldier_formation_spots,
+        .frame_tables = pharaoh_soldier_frame_tables,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .formations = formations, .walkers = v->walkers};
+    walker_actions[11] = player_soldier_action;
+    walker_actions[12] = player_soldier_action;
+    walker_actions[13] = player_soldier_action;
 }
 
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *s,
