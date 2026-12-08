@@ -19,8 +19,10 @@ void pharaoh_family_close_name_choices(PharaohFamilyMenuState *state)
 /* Complete typed C translation of native callback 0x0040C830. */
 void pharaoh_family_choose_name(PharaohFamilyMenuState *state)
 {
-    const char *name = state->select_text(state->user_data, 197,
-        (int32_t)state->selected_row);
+    const char *name;
+
+    state->select_text(state->user_data, 197, (int32_t)state->selected_row);
+    name = *state->current_text;
     memcpy(state->family_name, name, strlen(name) + 1u);
     state->prepare_text_editor(state->user_data, 1);
     state->prepare_text_cursor(state->user_data);

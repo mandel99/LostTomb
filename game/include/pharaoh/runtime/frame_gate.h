@@ -2,24 +2,21 @@
 #define PHARAOH_RUNTIME_FRAME_GATE_H
 
 #include <stdbool.h>
-
-typedef enum PharaohDisplaySurface {
-    PHARAOH_DISPLAY_SURFACE_FRONT = 0,
-    PHARAOH_DISPLAY_SURFACE_BACK = 1
-} PharaohDisplaySurface;
+#include <stdint.h>
 
 typedef struct PharaohFrameGateState {
-    bool front_surface_available;
-    bool back_surface_available;
+    void *const *front_surface;     /* 0x00E39178 */
+    void *const *back_surface;      /* 0x00E39174 */
+    const uint8_t *quit_requested;  /* 0x00D3B43D */
 } PharaohFrameGateState;
 
 typedef struct PharaohFrameGateHooks {
     void *context;
-    bool (*surface_is_lost)(void *context, PharaohDisplaySurface surface);
-    bool (*restore_surfaces)(void *context);
-    void (*pause_game)(void *context);
-    bool (*quit_requested)(void *context);
-    void (*dispatch_frame)(void *context);
+    /* IDirectDrawSurface::IsLost (vtable slot 0x60) on the surface. */
+    int32_t (*surface_is_lost)(void *surface);
+    int32_t (*restore_surfaces)(void *context);     /* 0x004CFFE0 */
+    void (*pause_game)(void *context);              /* 0x004CFF90 */
+    void (*dispatch_frame)(void *context);          /* 0x004D6B60 */
 } PharaohFrameGateHooks;
 
 /* Original address 0x004143C0. Returns true only when a frame was dispatched. */
