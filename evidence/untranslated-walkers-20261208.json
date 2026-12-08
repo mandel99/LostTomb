@@ -107,6 +107,11 @@
    "address": "0x004A7030",
    "name": "pharaoh_walker_warship_action_live",
    "facts": "an event request (+0x132 >= 0) sends the ship to the exit (action 17, then 18 ghost and return); each tick adds one to player +0x4678; marks dock +0xB4 like the transport; sinking sets wait_ticks -1 once; damaged (1..15%) ships outside actions 4/13/15 get a dock; helpers 0x004A58E0, 0x004A6B40, 0x004A6BF0, 0x004A6CC0, 0x004B3340 have no C owner yet; image direction stays local (0x00E94E00 untouched); hold state +0x154 == 2 draws the idle hull; selected warship 0x00D05704/0x00D0570C marker anim*8/12"
+  },
+  {
+   "address": "0x004A3B70",
+   "name": "pharaoh_walker_ferry_action_live",
+   "facts": "home landing = building_id, far landing = home +0xC4, queues indexed by landing +0xCA in 0x00EAAF68 (224-byte rows, ring size thiscall 0x004F6630); crossing wait (100 - labor percent)/10; boards up to 4 once the queue holds 4, waited 100 ticks or the far ferry is crossing; both landings abandoned (state 2) or a landing without workers sink it (wait -1, path +0x11C active = 0); sinking kills the ferry and its passengers from the path record; sail frames only in actions 9 and 10"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

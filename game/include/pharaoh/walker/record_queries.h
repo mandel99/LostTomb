@@ -121,7 +121,7 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_0ac[0xbc - 0xac];
     int32_t buyer_amounts[4];
     uint8_t reserved_0cc[0x11c - 0xcc];
-    int32_t formation_id;
+    union { int32_t formation_id, ferry_path_id; };
     union { int16_t monument_action_120, pyramid_walk_mode; };
     uint8_t reserved_122[2];
     int32_t transport_state_124;

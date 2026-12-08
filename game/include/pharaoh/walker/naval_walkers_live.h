@@ -2,6 +2,7 @@
 #define PHARAOH_NAVAL_WALKERS_LIVE_H
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/core/ring_queue.h"
 
 /* Transport ship walker (Pharaoh.exe 0x004A4FD0): dispatches the transport sailing
    helpers by action state and draws the hull, sinking and wreck frames. */
@@ -87,4 +88,37 @@ typedef struct PharaohWarshipLive {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PharaohWarshipLive;
 void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c); /* 0x004A7030 */
+
+/* Ferry walker (Pharaoh.exe 0x004A3B70): shuttles queued walkers between its two
+   linked landings, waiting longer when the landing is short of laborers. */
+typedef struct PharaohFerryLive {
+    void *user_data;
+    int32_t (*scale_to_percent)(void *,int32_t,int32_t); /* 0x004CDE60 */
+    int32_t (*passenger_count)(void *,int32_t); /* 0x004A34B0 */
+    int32_t (*queue_size)(void *,const PharaohFerryQueueRecord *); /* 0x004F6630, receiver first */
+    void (*board_passengers)(void *,int32_t,int32_t,int32_t); /* 0x004A36E0 */
+    void (*water_tile_next_to)(void *,int32_t,int32_t,int32_t); /* 0x004806C0 */
+    void (*unload)(void *,int32_t,int32_t); /* 0x004A38A0 */
+    void (*wait_schedule)(void *,int32_t,int32_t); /* 0x004A3B00 */
+    void (*corpse_tick)(void *,int32_t); /* 0x004B1D50 */
+    int32_t (*sweep_has_passed)(void *,int32_t,int32_t); /* 0x0047A1C0 */
+    const int32_t *current_walker; /* 0x00D056F8 */
+    const int32_t *result_x; /* 0x00D3B4E4 */
+    const int32_t *result_y; /* 0x00D3B4E0 */
+    const int32_t *orientation; /* 0x00BCA2E0 */
+    int32_t *image_direction; /* 0x00E94E00 */
+    const int32_t *labor_models; /* 0x00705EB8, 40-byte entries, laborers first */
+    PharaohFerryQueueRecord *ferry_queues; /* 0x00EAAF68 */
+    PharaohFerryPathRecord *paths; /* 0x009784D8, index walker +0x11C */
+    const int32_t *sail_image; /* 0x00F5613C */
+    const int32_t *sink_image; /* 0x00F56144 */
+    const int32_t *idle_image; /* 0x00F5614C */
+    const int32_t *wreck_image; /* 0x00F56E14 */
+    const int32_t *swept_sail_image; /* 0x00F571BC */
+    const int32_t *swept_sink_image; /* 0x00F571C4 */
+    const int32_t *swept_idle_image; /* 0x00F571CC */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+} PharaohFerryLive;
+void pharaoh_walker_ferry_action_live(const PharaohFerryLive *c); /* 0x004A3B70 */
 #endif
