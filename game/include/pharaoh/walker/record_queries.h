@@ -87,7 +87,7 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_066[2];
     int16_t leading_walker_id;
     union { uint8_t reserved_06a[2];
-        struct { uint8_t combat_delay; union { uint8_t reserved_06b,laborer_cycle; }; }; };
+        struct { uint8_t combat_delay; union { uint8_t reserved_06b,laborer_cycle,attack_timer; }; }; };
     int8_t cart_offset_x;
     int8_t cart_offset_y;
     uint8_t reserved_06e[2];

@@ -836,6 +836,7 @@ add_library(pharaoh_game STATIC
     game/walker/frog_live.c
     game/walker/carpenter_live.c
     game/walker/laborer_live.c
+    game/walker/warship_helpers_live.c
     game/walker/naval_walkers_live.c
     game/walker/lumberjack_live.c
     game/walker/bedouin_live.c

@@ -122,6 +122,31 @@
    "address": "0x004A98B0",
    "name": "pharaoh_walker_laborer_action_live",
    "facts": "action states 4..36 dispatched through 0x004AB7AC; 16 withdraws 400 goods (resource 34 hauls a sled straight to a royal tomb, state 36, which logs 'Laborer at x,y: %d, %d' and adds 400 to the main part's +0x98); other sites spawn five alternating sled pullers (type 0x60) and a sled (type 0x56); pyramid 0xB7, sun temple 0xD5, mausoleum 0xDE, library 0xE1, caesareum 0xE3, lighthouse 0xE4; caesareum/lighthouse/library count blocks in object +8 against +4; walker +0x6B cycles 0..0x77; image bases 0x00F5608C walk, 0x00F560B4 haul, 0x00F5609C work (frame/2), 0x00F56094 corpse; image switch 0x004AB93C indexed by 0x004AB958"
+  },
+  {
+   "address": "0x004A58E0",
+   "name": "pharaoh_warship_wait_at_wharf_live",
+   "facts": "after 50 ticks (+0x36) claims the wharf's +0xB4, action 11, destination = water tile beside the wharf via 0x004806C0 while the result tile globals are saved and restored"
+  },
+  {
+   "address": "0x004A6B40",
+   "name": "pharaoh_warship_return_to_dock_live",
+   "facts": "0x004A5680(id,0); direction 8 queues at +0x5E (action 15) unless the shipwright rank is >=1 and 0x00406A30 picks another dock (0x004A45D0); 9 detaches, 10 sets action 4"
+  },
+  {
+   "address": "0x004A6BF0",
+   "name": "pharaoh_warship_fire_at_enemy_live",
+   "facts": "+0x6B timer against type stat +0x18, enemy search with stat +0x14; +0x6A volley counter launches projectile type 60 on tick 1 and wraps after 100"
+  },
+  {
+   "address": "0x004A6CC0",
+   "name": "pharaoh_warship_face_enemy_live",
+   "facts": "every 20 ticks unless +0x154 == 2, +0x12 = direction to the nearest kind-5 walker"
+  },
+  {
+   "address": "0x004B3340",
+   "name": "pharaoh_walker_peek_route_direction_live",
+   "facts": "routed walkers read 0x00C8AD38[slot*500+progress], 8 at route end; unrouted walkers return 8 when the general direction is 8, else 10"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
