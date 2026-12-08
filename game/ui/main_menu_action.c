@@ -55,7 +55,7 @@ void pharaoh_main_menu_action_campaign(
         *state->selection_flag_6de515 = 0;
         *state->map_mode_704dac = 2;
         *state->map_changed_704db0 = 1;
-        /* The map selection opener switches to its window itself. */
+        *state->current_window_id = MAIN_MENU_WINDOW_MAP_SELECTION;
         operations->open_map_selection(operations->user_data);
     }
     *state->redraw_requested = 1;
@@ -88,8 +88,9 @@ void pharaoh_main_menu_action_custom_maps(
     *state->selection_flag_6de515 = 0;
     *state->map_changed_704db0 = 0;
     *state->map_mode_704dac = 3;
-    /* Tail call: the opener selects its window and requests the redraw. */
+    *state->current_window_id = MAIN_MENU_WINDOW_MAP_SELECTION;
     operations->open_map_selection(operations->user_data);
+    *state->redraw_requested = 1;
 }
 
 void pharaoh_main_menu_dispatch_action(
