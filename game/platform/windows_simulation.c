@@ -166,6 +166,7 @@
 #include "pharaoh/walker/spear_live.h"
 #include "pharaoh/walker/arrow_live.h"
 #include "pharaoh/walker/bird_live.h"
+#include "pharaoh/walker/locust_live.h"
 #include "pharaoh/walker/fireman_live.h"
 #include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
@@ -491,6 +492,7 @@ struct PharaohWindowsSimulation {
     PharaohSpearLive spear;
     PharaohArrowLive arrow;                       /* types 59 and 61 */
     PharaohBirdLive bird;                         /* type 68 */
+    PharaohLocustLive locust;                     /* type 107 */
     PharaohFiremanLive fireman;                   /* type 10 */
     PharaohWalkerFireDispatchContext fire_dispatch;
     PharaohFireSearchState fire_search;           /* 0x0078D7F8/0x0078D800 scratch */
@@ -3112,6 +3114,11 @@ static void bird_action(void *data)
     pharaoh_walker_bird_action_live(&((PharaohWindowsSimulation *)data)->bird);
 }
 
+static void locust_action(void *data)
+{
+    pharaoh_walker_locust_action_live(&((PharaohWindowsSimulation *)data)->locust);
+}
+
 /* Native 0x00705EC8: service reduction, DWORD +0x24 of each building model. */
 static const int32_t *model_service(const PharaohWindowsSimulation *s, int32_t type)
 {
@@ -4059,6 +4066,16 @@ static void bind_services(PharaohWindowsSimulation *s)
                 .random = s->host->game_random_generator, .formations = formations,
                 .buildings = v->buildings, .walkers = v->walkers};
             walker_actions[68] = bird_action;
+            s->locust = (PharaohLocustLive){.user_data = s, .corpse_tick = gatherer_wait,
+                .route_start = walker_route_start, .move = gatherer_move,
+                .detach_slot = walker_detach_slot, .current_walker = s->walker_cycle.current_walker,
+                .locust_countdown = native(s, PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN, 4),
+                .map_width = &s->g.map_width,
+                .walker_type_stats = (const int32_t *)(const void *)
+                    ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+                .image_groups = groups, .random = s->host->game_random_generator,
+                .buildings = v->buildings, .walkers = v->walkers};
+            if (s->locust.locust_countdown != NULL) walker_actions[107] = locust_action;
             walker_actions[69] = ostrich_action;
             walker_actions[70] = antelope_action;
         }

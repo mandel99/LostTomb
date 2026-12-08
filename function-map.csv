@@ -1769,6 +1769,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004AF970,pharaoh_egyptian_warship_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004AFC40,pharaoh_egyptian_transport_action,game/military/naval_behavior.c,game/include/pharaoh/military/naval_behavior.h,translated,,equal,40/40,2026-12-07,
 0x004AFEB0,pharaoh_walker_frog_action_live,game/walker/frog_live.c,game/include/pharaoh/walker/frog_live.h,complete-C,,equal,200/200,2026-12-08,
+0x004B03B0,pharaoh_walker_locust_action_live,game/walker/locust_live.c,game/include/pharaoh/walker/locust_live.h,complete-C,,equal,200/200,2026-12-08,
 0x004B0760,pharaoh_walker_tomb_artisan_action_live,game/walker/tomb_artisan_live.c,game/include/pharaoh/walker/tomb_artisan_live.h,complete-C,,equal,200/200,2026-12-08,
 0x004B0EC0,pharaoh_walker_mummy_action_live,game/walker/mummy_live.c,game/include/pharaoh/walker/mummy_live.h,complete-C,,equal,80/80,2026-12-08,
 0x004B1210,pharaoh_walker_contact_chain,game/walker/contact.c,game/include/pharaoh/walker/contact.h,complete-C,963 pinned instructions across8 owners; live Ghidra types/selectors and compiled ABI; s...,equal,38/38 (2 both fault),2026-12-07,
