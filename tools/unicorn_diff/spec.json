@@ -1900,5 +1900,10 @@
   "0x004ED0D0": {"params": {"geometry": "=&(PharaohMapGridGeometry){*(const int32_t *)(uintptr_t)0x00BCA2D0u, *(const int32_t *)(uintptr_t)0x00BCA2D4u, {{*(const int32_t *)(uintptr_t)0x00BCA2E8u, *(const int32_t *)(uintptr_t)0x00BCA2ECu, *(const int32_t *)(uintptr_t)0x00BCA2F0u, *(const int32_t *)(uintptr_t)0x00BCA2F4u, *(const int32_t *)(uintptr_t)0x00BCA2F8u, *(const int32_t *)(uintptr_t)0x00BCA2FCu}}}", "visitor": "0x004ED310"}, "callback_args": ["visitor"], "ranges": {"radius": [0, 4]}},
   "0x004EC0F0": {"params": {"callback": "0x004EC410"}, "callback_args": ["callback"], "ranges": {"remaining_rings": [0, 4]}},
   "0x00566BAE": {"params": {"initialized": "0x01266568", "initialize": "0x00566BC3", "user_data": "=0"}, "memory": {"0x01266568": [0, 1]}},
-  "0x00561896": {"params": {"bind_formats": "0x005618AE", "detect_cpu": "0x0056413C", "initialize_control": "0x005640EC", "floating_point_present": "0x012663C4", "context": "=0"}}
+  "0x00561896": {"params": {"bind_formats": "0x005618AE", "detect_cpu": "0x0056413C", "initialize_control": "0x005640EC", "floating_point_present": "0x012663C4", "context": "=0"}},
+  "0x00568EAB": {"params": {"open_shared": "0x00568EC2"}},
+  "0x004684E0": {"params": {"buildings": "0x007999D8", "highest_id": "0x0078D790", "money_value_for_building": "0x0045A140", "user_data": "=0"}, "memory": {"0x0078D790": [0, 40]}},
+  "0x005624E0": {"params": {"drive_type": "0x0056F038", "context": "=0"}},
+  "0x004CB970": {"params": {"open_selection": "0x00516BB0"}},
+  "0x005687A7": {"params": {"function": "0x00401000"}, "callback_args": ["function"], "imports": {"IsBadCodePtr": 1}}
 }

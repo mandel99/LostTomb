@@ -761,10 +761,10 @@ def prepare(args):
             if inline_fn and fn_type is None and isinstance(spec_params.get(inline_fn.group(2)), int):
                 # An inline function-pointer parameter, void (*callback)(void),
                 # trapped onto the native callee spec "params" names for it.
-                name, at = inline_fn.group(2), spec_params[inline_fn.group(2)]
+                cb_name, at = inline_fn.group(2), spec_params[inline_fn.group(2)]
                 call_args.append(g.trap(inline_fn.group(1).strip(), inline_fn.group(3).strip(), at,
-                                        'parameter ' + name))
-                if name in SPEC.get('0x%08X' % addr, {}).get('callback_args', []):
+                                        'parameter ' + cb_name))
+                if cb_name in SPEC.get('0x%08X' % addr, {}).get('callback_args', []):
                     native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'const': at})
                     aliases.append('(const void *)%s, (const void *)(uintptr_t)0x%08X' % (call_args[-1], at))
                 continue

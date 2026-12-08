@@ -88,6 +88,8 @@ uint32_t pharaoh_crt_convert_extended_to_float(const PharaohCrtFloatConversionBi
 void pharaoh_crt_initialize_codepage_once(const PharaohCrtCodepageInitBindings *c);
 /* 0x00561D89 */
 uint32_t pharaoh_crt_character_mask_four(const PharaohCrtCharacterBindings *c,int32_t ch);
+/* The shared low-level open: path, flags, sharing mode, permission. */
+typedef uint32_t (*PharaohCrtOpenShared)(const char *path,uint32_t flags,uint32_t sharing,uint32_t mode);
 /* 0x00568EAB */
-uint32_t pharaoh_crt_open_default_sharing(uint32_t (*open_shared)(const char *,uint32_t,uint32_t,uint32_t),const char *path,uint32_t flags,uint32_t mode);
+uint32_t pharaoh_crt_open_default_sharing(PharaohCrtOpenShared open_shared,const char *path,uint32_t flags,uint32_t mode);
 #endif
