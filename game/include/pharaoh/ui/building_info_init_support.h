@@ -51,7 +51,7 @@ int32_t pharaoh_info_walker_portrait_code(
 
 typedef struct PharaohInfoVoiceStreamContext {
     const volatile int32_t *enabled,*volume; /* F55B88/E38ECC */
-    const volatile uint8_t *voice_enabled; /* E38E65 */
+    const volatile uint8_t *voice_enabled; /* 0x00E38E65 */
     const char *prefix; /* actual5F90A4 */
     char *filename_scratch; /* actual sharedF55A20 */
     PharaohDigitalSoundDeviceState *device;
