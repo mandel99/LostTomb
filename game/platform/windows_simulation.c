@@ -155,6 +155,8 @@
 #include "pharaoh/walker/tower_sentry_live.h"
 #include "pharaoh/walker/market_trader_live.h"
 #include "pharaoh/walker/priest_live.h"
+#include "pharaoh/walker/caravan_donkey_live.h"
+#include "pharaoh/walker/standard_bearer_live.h"
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/walker/mummy_live.h"
 #include "pharaoh/walker/plague_citizen_live.h"
@@ -449,6 +451,8 @@ struct PharaohWindowsSimulation {
     PharaohTowerSentryLive tower_sentry;
     PharaohMarketTraderLive market_trader;
     PharaohPriestLive priest;
+    PharaohCaravanDonkeyLive caravan_donkey;
+    PharaohStandardBearerLive standard_bearer;
     PharaohWaterTargetContext sentry_tiles;
     PharaohNavalContext naval;
     PharaohEnemyShipContext enemy_ship;
@@ -3416,6 +3420,28 @@ static void priest_action(void *data) /* type 27 */
     pharaoh_walker_priest_action_live(&((PharaohWindowsSimulation *)data)->priest);
 }
 
+static int32_t donkey_caravan(void *data, int32_t walker) /* 0x00492360 */
+{
+    return pharaoh_caravan_leader_of_donkey(((PharaohWindowsSimulation *)data)->saved->view.walkers,
+        walker);
+}
+
+static void donkey_follow(void *data, int32_t walker, int32_t leader, int32_t steps) /* 0x004B22E0 */
+{
+    pharaoh_walker_follow_chain_steps(&((PharaohWindowsSimulation *)data)->walker_motion, walker,
+        leader, steps);
+}
+
+static void caravan_donkey_action(void *data) /* type 21 */
+{
+    pharaoh_walker_caravan_donkey_action_live(&((PharaohWindowsSimulation *)data)->caravan_donkey);
+}
+
+static void standard_bearer_action(void *data) /* type 14 */
+{
+    pharaoh_walker_standard_bearer_action_live(&((PharaohWindowsSimulation *)data)->standard_bearer);
+}
+
 static void tower_sentry_action(void *data) /* type 41 */
 {
     pharaoh_walker_tower_sentry_action_live(&((PharaohWindowsSimulation *)data)->tower_sentry);
@@ -3522,6 +3548,19 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .image_groups = &groups[0][0], .corpse_offsets = walker_corpse_offsets,
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[27] = priest_action;
+    s->caravan_donkey = (PharaohCaravanDonkeyLive){.user_data = s,
+        .caravan_leader = donkey_caravan, .follow = donkey_follow,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .walk_image = &groups[91][0],
+        .corpse_image = &groups[92][0], .corpse_offsets = walker_corpse_offsets,
+        .walkers = v->walkers};
+    walker_actions[21] = caravan_donkey_action;
+    s->standard_bearer = (PharaohStandardBearerLive){.user_data = s,
+        .detach_tile = walker_detach_tile, .attach_tile = tick_attach,
+        .current_walker = s->walker_cycle.current_walker, .grid_start = &geometry->grid_start,
+        .flag_image = &groups[323][0], .pole_image = &groups[395][0],
+        .formations = formations, .walkers = v->walkers};
+    walker_actions[14] = standard_bearer_action;
 }
 
 static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
