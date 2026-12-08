@@ -53,37 +53,37 @@ typedef struct PharaohCityBuildingGhostOperations {
 } PharaohCityBuildingGhostOperations;
 
 typedef struct PharaohCityBuildingGhostContext {
-    const int32_t *tool,*native_605994,*native_e38dcc,*editor;
-    const uint8_t *placement_byte; /*605A5C*/
-    uint8_t *special_tool; /*6DE514, stored before all entry gates*/
-    const int32_t *selected_tile,*tile_x,*tile_y; /*BCA300/304/308*/
-    const int32_t *orientation,*view_origin_x,*view_origin_y,*map_origin; /*BCA2E0/E8/EC/D8*/
+    const int32_t *tool,*native_605994,*native_e38dcc,*editor; /* 0x006059E8, 0x00605994, 0x00E38DCC */
+    const uint8_t *placement_byte; /* 0x00605A5C */
+    uint8_t *special_tool; /* 0x006DE514, stored before all entry gates*/
+    const int32_t *selected_tile,*tile_x,*tile_y; /* 0x00BCA300, 0x00BCA304, 0x00BCA308 */
+    const int32_t *orientation,*view_origin_x,*view_origin_y,*map_origin; /* 0x00BCA2E0, 0x00BCA2E8, 0x00BCA2EC, 0x00BCA2D8 */
     const PharaohMapGridGeometry *geometry;
     const PharaohMapTerrainView *map;
-    const int16_t *walker_ids; /*B350DC signedWORD walker grid*/
-    const uint8_t *property_flags,*tile_direction; /*B285CC/ADC36C*/
-    const int32_t *image_ids; /*B7482C DWORD grid*/
+    const int16_t *walker_ids; /* 0x00B350DC, signed WORD walker grid*/
+    const uint8_t *property_flags,*tile_direction; /* 0x00B285CC, 0x00ADC36C */
+    const int32_t *image_ids; /* 0x00B7482C, DWORD grid */
     const PharaohGhostMapObject *const *objects; /*D05720 pointer grid*/
     const PharaohConstructionCommitCity *cities; /*same actualEA1870,49D8 bank*/
     const PharaohConstructionPreviewCity *preview_cities; /*same bank,+4600 view*/
     const uint32_t *current_player;
     const PharaohConstructionRequirements *requirements; /*6059B4..CF DWORDs*/
-    const uint32_t *terrain_rule_token; /*605A48 DWORD; zero or405B40/60/80*/
+    const uint32_t *terrain_rule_token; /* 0x00605A48, DWORD; zero or405B40/60/80*/
     PharaohConstructionTerrainRule terrain_predicate; /*actual C body for selected token*/
     const int32_t *native_6059e4,*native_bc9724,*native_605a28,*native_576144,*native_705c6c;
-    int32_t *variant; /*BC9714, Native R-key toggle stores a DWORD*/
-    PharaohBridgePlacementState *bridge; /*BC96F4*/
+    int32_t *variant; /* 0x00BC9714, native R-key toggle stores a DWORD*/
+    PharaohBridgePlacementState *bridge; /* 0x00BC96F4 */
     const PharaohGhostDefinition *definitions;
     const PharaohGhostImageGroup *image_groups;
-    const int32_t *footprint_counts; /*5CFCD4, DWORD counts indexed by size*/
-    const int32_t (*footprint_offsets)[36]; /*5CFE10,4x144 bytes*/
-    const PharaohGhostScreenOffset *screen_offsets; /*5CFCF0,8-byte rows*/
-    const int32_t *half_height,*bridge_height,*half_width; /*70E44C/448/45C*/
+    const int32_t *footprint_counts; /* 0x005CFCD4, DWORD counts indexed by size*/
+    const int32_t (*footprint_offsets)[36]; /* 0x005CFE10, 4x144 bytes */
+    const PharaohGhostScreenOffset *screen_offsets; /* 0x005CFCF0, 8-byte rows */
+    const int32_t *half_height,*bridge_height,*half_width; /* 0x0070E44C, 0x0070E448, 0x0070E45C */
     const int32_t *group_f56c94,*group_f56c34,*group_f56b84,*group_f56c44,*group_f56be4;
     const int32_t *group_f56d34,*group_f564dc,*group_f56764,*group_f56544,*group_f56b24;
     const int32_t *group_f56d54,*group_f56d5c,*group_f56d64,*group_f566ac,*group_f566b4,*group_f5653c;
-    uint16_t *tint; /*70E120 WORD, aliases image context tint*/
-    uint32_t *draw_count; /*70E13C DWORD*/
+    uint16_t *tint; /* 0x0070E120, WORD, aliases image context tint*/
+    uint32_t *draw_count; /* 0x0070E13C, DWORD */
     PharaohGhostDrawQueueEntry *draw_queue;
     PharaohImageDrawContext *images;
     const PharaohUpperSpriteDrawContext *upper;

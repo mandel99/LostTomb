@@ -918,7 +918,8 @@ def prepare(args):
         # The walker phrase status and result have the same shape (status 0 is
         # the value, the others model the native idiv fault).
         scale_status = ret.replace('const ', '').strip() in (
-            'PharaohPercentageScaleStatus', 'PharaohWalkerPhraseStatus')
+            'PharaohPercentageScaleStatus', 'PharaohWalkerPhraseStatus',
+            'PharaohCityBuildingGhostResult')  # a void native with a binding report
         # A {status, value} result carries the native EAX in its value member.
         scale_result = {'PharaohPercentageScaleResult': 'value', 'PharaohWalkerPhraseResult': 'value',
                         'PharaohFoodSupplyQueryResult': 'value',
