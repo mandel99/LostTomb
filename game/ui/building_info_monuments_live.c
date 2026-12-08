@@ -924,7 +924,7 @@ static const PyramidProgress *monument_pyramid_report(const PharaohInfoMonuments
 
 static int32_t monument_road_tile_blocked(const PharaohInfoMonumentsLiveContext *c,int32_t id)
 {
-    (void)c; const PharaohBuildingTypeRecord *b=mon_get_building(c,id); return c->land_citizen[4*(b->road_access_x+228*b->road_access_y)]<0; }
+    (void)c; const PharaohBuildingTypeRecord *b=mon_get_building(c,id); return c->land_citizen[b->road_access_x+228*b->road_access_y]<0; }
 
 static int32_t monument_tomb_goals_reached(const PharaohInfoMonumentsLiveContext *c)
 {

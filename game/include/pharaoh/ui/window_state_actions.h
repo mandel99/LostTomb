@@ -174,13 +174,13 @@ typedef struct PharaohPopupWindowState {
     int32_t popup_x;          /* 0x00705718 */
     int32_t popup_y;          /* 0x00705714 */
     uint8_t popup_flag;       /* 0x00D3B439, 1 after the accept button */
-    union {
-        void (*callback)(void);
-        void (*context_callback)(const void *);
-    };
-    uint32_t key;
-    uint32_t mode;
-    uint8_t redraw_requested;
+    /* The native callback 0x00705704; a relocated callback takes the
+       context form below instead. */
+    void (*callback)(void);
+    void (*context_callback)(const void *);
+    uint32_t key;             /* 0x00705710 */
+    uint32_t mode;            /* 0x00705708 */
+    uint8_t redraw_requested; /* 0x00E38DCA */
     uint8_t callback_uses_context;
     const void *callback_context;
 } PharaohPopupWindowState;

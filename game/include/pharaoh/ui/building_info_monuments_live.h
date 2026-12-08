@@ -50,41 +50,42 @@ typedef struct PharaohInfoMonumentsLiveContext {
     const PharaohInfoServicesLiveContext *services;
     const PharaohInfoIndustryLiveContext *industry;
     PharaohRoadAccessContext *road_access;
-    const int32_t *map_sweep_countdown; /* actual78D7B0 */
-    const PharaohInfoMonumentPlayerRecord *players; /* actual EA1870/49D8 */
-    const uint32_t *current_player; /* actual EAAC28, shared with services/industry */
+    const int32_t *map_sweep_countdown; /* 0x0078D7B0 */
+    const PharaohInfoMonumentPlayerRecord *players; /* 0x00EA1870, stride 0x49D8 */
+    const uint32_t *current_player; /* 0x00EAAC28, shared with services/industry */
     PharaohPyramidSummaryContext *pyramid;
     PharaohComplexProgressContext *complex;
     PharaohBaseMonumentProgress *library_progress;
     PharaohBuildingAccessContext *kingdom_access;
-    const PharaohMonumentDefinition *definitions; /* actual5D19C8,16B */
-    const int16_t *goal_definition_ids; /* actual784DE0 */
-    const int32_t *building_count_total,*building_count_active; /*705AF0/70573C */
-    const int32_t *flood_state; /* actualD386D4, values1/2/3 mean running */
-    /* Actual EE0C50 plus the BYTE offset read from BCA2D8. One land-citizen
-     * routing byte per4B cell; indices here are x+228*y without that origin. */
+    const PharaohMonumentDefinition *definitions; /* 0x005D19C8, 16 bytes */
+    const int16_t *goal_definition_ids; /* 0x00784DE0 */
+    const int32_t *building_count_total,*building_count_active; /* 0x00705AF0/0x0070573C */
+    const int32_t *flood_state; /* 0x00D386D4, values 1/2/3 mean running */
+    /* Native land-citizen routing table advanced by the grid origin cell count
+     * (spec binds it); one signed byte per cell, indexed x+228*y. */
     const int8_t *land_citizen;
     const int16_t *tile_building_ids;
     const PharaohSphinxAssignment *sphinx_assignments; /* actual16B stage/type/pointer/reserved rows */
     const PharaohSphinxWorkSpot *sphinx_percent_spots; /* same actual16B rows, first8B view */
     const PharaohMonumentWorkAssignment *sun_temple_spots,*library_spots,*abu_simbel_spots;
     const PharaohMonumentWorkAssignment *caesareum_spots,*lighthouse_spots;
-    const PharaohMonumentWorkAssignment *small_obelisk_spots,*large_obelisk_spots;
+    const PharaohMonumentWorkAssignment *small_obelisk_spots; /* 0x00586B08, 10 rows */
+    const PharaohMonumentWorkAssignment *large_obelisk_spots; /* 0x0058FE48, 18 rows */
     /* Immutable projection of each real16B obelisk row's type/assignment,
      * retaining pointers into the same actual mutable assignment records. */
     const PharaohObeliskWorkSpot *small_obelisk_counts,*large_obelisk_counts;
-    PharaohInfoMonumentTextResources *text_resources; /* actualEADB30 */
-    const PharaohPyramidProgressReport *pyramid_report; /* actualEADC48,112B */
-    const int32_t *sun_temple_report; /* EADC10,14DWORD */
-    const PharaohInfoLibraryReport *library_report; /* EADBD8,56B */
-    const PharaohInfoScriptedMonumentReport *caesareum_report,*lighthouse_report; /* EADBA8/EADB88 */
-    const PharaohInfoAbuSimbelReport *abu_simbel_report; /* EADBC8,16B */
-    const PharaohInfoMausoleumReport *mausoleum_report; /* EADB58,48B */
-    const int32_t *tomb_report; /* EADB38,8DWORD view */
+    PharaohInfoMonumentTextResources *text_resources; /* 0x00EADB30 */
+    const PharaohPyramidProgressReport *pyramid_report; /* 0x00EADC48, 112 bytes */
+    const int32_t *sun_temple_report; /* 0x00EADC10, 14 DWORDs */
+    const PharaohInfoLibraryReport *library_report; /* 0x00EADBD8, 56 bytes */
+    const PharaohInfoScriptedMonumentReport *caesareum_report,*lighthouse_report; /* 0x00EADBA8/0x00EADB88 */
+    const PharaohInfoAbuSimbelReport *abu_simbel_report; /* 0x00EADBC8, 16 bytes */
+    const PharaohInfoMausoleumReport *mausoleum_report; /* 0x00EADB58, 48 bytes */
+    const int32_t *tomb_report; /* 0x00EADB38, 8 DWORD view */
     const int32_t *victory_stored,*victory_required; /* genuine545FB0/4EA930 resource arrays */
     const PharaohTokenExpansionEntry *token_entries;
     const PharaohTokenExpansionOperations *token_operations;
-    int32_t *draw_y_accum; /* actualE20774; aliases shared text drawing.cursor_y */
+    int32_t *draw_y_accum; /* 0x00E20774; aliases shared text drawing.cursor_y */
 } PharaohInfoMonumentsLiveContext;
 
 void pharaoh_info_monuments_draw_bullfight_school(const PharaohInfoMonumentsLiveContext *);

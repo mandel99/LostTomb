@@ -16,17 +16,23 @@ typedef struct PharaohInfoPreviewContext {
     PharaohBuildingInfoLiveContext *ui;
     PharaohCityViewContext *view;
     PharaohCityRenderContext *render;
-    const int32_t *grid_origin,*panel_position_mode;
-    int32_t *projected_x,*projected_y; /* actual D3B4E4/E0 outputs */
-    const PharaohSpriteImageRecord *images; /* Actual10D69F8, stride64 */
-    const int32_t *image_count,*menu_bar_images; /* 126517C/F567E4 */
-    const int32_t *capture_x,*capture_y; /* actual70E3E4/E0 */
-    int32_t *draw_x,*draw_y;
-    uint16_t *draw_width,*draw_height; /* D3B5BE/BC, WORD stores */
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
+    const int32_t *panel_position_mode; /* 0x00F53F78 */
+    int32_t *projected_x; /* 0x00D3B4E4, output */
+    int32_t *projected_y; /* 0x00D3B4E0, output */
+    const PharaohSpriteImageRecord *images; /* 0x010D69F8, stride 64 */
+    const int32_t *image_count; /* 0x0126517C */
+    const int32_t *menu_bar_images; /* 0x00F567E4 */
+    const int32_t *capture_x; /* 0x0070E3E4 */
+    const int32_t *capture_y; /* 0x0070E3E0 */
+    int32_t *draw_x; /* 0x00D3B5E0 */
+    int32_t *draw_y; /* 0x00D3B5DC */
+    uint16_t *draw_width; /* 0x00D3B5BE, WORD store */
+    uint16_t *draw_height; /* 0x00D3B5BC, WORD store */
     uint8_t *surface_pixels;
-    const int32_t *surface_pitch;
-    uint8_t *preview_base;
-    const uint32_t *preview_offsets; /* actual5F76E8, BYTE offsets */
+    const int32_t *surface_pitch; /* 0x00E38D94 */
+    uint8_t *preview_base; /* pointer value stored in the native preview buffer global */
+    const uint32_t *preview_offsets; /* 0x005F76E8, BYTE offsets */
 } PharaohInfoPreviewContext;
 
 /* Whole430E60,4FA330,4FA3C0. Render/view/viewport/clip/pass contexts share
@@ -57,12 +63,15 @@ void pharaoh_info_draw_burning_ruin(const PharaohInfoContentDrawContext *);
 
 typedef struct PharaohInfoWorstDesirabilityContext {
     PharaohBuildingInfoLiveContext *ui;
-    const PharaohBuildingModelRecord *models; /* Actual705EA4 */
-    const int16_t *building_ids;
-    const int32_t *map_width,*map_height,*grid_origin;
-    int32_t *worst_desirability_building; /* alias window.worst_desirability_building, EADCD4 */
-    int32_t *worst_desirability_score; /* alias window.worst_desirability_score, EADCD8 */
-    int32_t *distance_x,*distance_y; /* D3B4FC/F8 */
+    const PharaohBuildingModelRecord *models; /* 0x00705EA4 */
+    const int16_t *building_ids; /* 0x00B4E6FC */
+    const int32_t *map_width; /* 0x00BCA2D0 */
+    const int32_t *map_height; /* 0x00BCA2D4 */
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
+    int32_t *worst_desirability_building; /* 0x00EADCD4, alias window.worst_desirability_building */
+    int32_t *worst_desirability_score; /* 0x00EADCD8, alias window.worst_desirability_score */
+    int32_t *distance_x; /* 0x00D3B4FC */
+    int32_t *distance_y; /* 0x00D3B4F8 */
 } PharaohInfoWorstDesirabilityContext;
 void pharaoh_info_house_find_worst_desirability(const PharaohInfoWorstDesirabilityContext *);
 

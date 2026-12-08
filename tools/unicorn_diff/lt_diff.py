@@ -426,7 +426,10 @@ class Generator:
                     # native global (a pointer the native keeps there): it is
                     # loaded at call time and a changed value is stored back.
                     mt = re.match(r'^(.*?)\b%s\s*$' % re.escape(over.group(1)), decl)
-                    self._pending.append((over.group(1), mt.group(1).strip(), int(value[1:], 16)))
+                    # A function pointer member (a stored native callback)
+                    # travels as the DWORD its global holds.
+                    self._pending.append((over.group(1), mt.group(1).strip() if mt else 'uint32_t',
+                                          int(value[1:], 16)))
                     continue
                 if value.startswith('@'):
                     # spec "fields": "@EXPR" assigns a C expression at call
@@ -835,6 +838,17 @@ def prepare(args):
                     and t.count('*') == 1:
                 call_args.append('&' + g.instance(bt))
             else:
+                # spec "byval": {"param": DWORDS} - a struct passed by value
+                # fills that many native stack DWORDs (0x0040CB40's 16-byte
+                # menu option); the C receives the same bytes.
+                byval = SPEC.get('0x%08X' % addr, {}).get('byval', {}).get(param_name(p))
+                if byval and '*' not in t:
+                    idx = len(native)
+                    for k in range(byval):
+                        native.append({'type': 'uint32_t', 'pointer': False, 'width': 4,
+                                       'name': '%s_%d' % (param_name(p), k)})
+                    call_args.append('*(const %s *)(const void *)&a[%d]' % (bt, idx))
+                    continue
                 # A typedef enum passes as an int like any scalar.
                 if bt.startswith('Pharaoh') and '*' not in t and bt not in headers.enums:
                     g.unbound.append('by-value struct parameter ' + p)
@@ -897,11 +911,14 @@ def prepare(args):
         # spec "real": native leaf callees the C inlines; they run for real on the
         # native side instead of being stubbed.
         real = {int(x, 16) for x in SPEC.get('0x%08X' % addr, {}).get('real', [])}
+        # spec "direct": callees a context callback also names but the C calls
+        # as its own C owner; they are stubbed as direct callees, not trapped.
+        forced = {int(x, 16) for x in SPEC.get('0x%08X' % addr, {}).get('direct', [])}
         for c in e.get('native_callees', []):
             ca = int(c, 16)
             if ca in real:
                 continue
-            if ca == addr or ca in trap_addrs or 0x00560000 <= ca < 0x00570000:
+            if ca == addr or (ca in trap_addrs and ca not in forced) or 0x00560000 <= ca < 0x00570000:
                 continue  # self, callbacks, native CRT (runs for real on both sides)
             cn = cname_of.get(ca, '')
             if re.search(r'no_?op|noop|x87|_crt_', cn):
@@ -1253,7 +1270,8 @@ def run(args):
                                                         for k in range(outs[na].get('bytes', 4) // 4)))
                     except Exception:
                         pass
-        for na in [a for a, t in traps.items() if t.get('id') is None and a in direct]:
+        forced = {int(x, 16) for x in SPEC.get(rec['address'].upper().replace('0X', '0x'), {}).get('direct', [])}
+        for na in [a for a, t in traps.items() if (t.get('id') is None or a in forced) and a in direct]:
             del traps[na]  # a step callee already stubbed as a direct callee
         spec = SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
         # spec "imports": {"Name": stdcall_args} - a Win32 import the C calls
@@ -1326,7 +1344,8 @@ def run(args):
                 written, calls, counters = set(), [], {}
 
                 def on_write(u, access, a, size, value, user, written=written):
-                    if not (STACK <= a < STACK + 0x100000 or DLL_BASE <= a < DLL_BASE + 0x2000000):
+                    # The whole shim image is C-side state (its statics can pass 32 MB).
+                    if not (STACK <= a < STACK + 0x100000 or DLL_BASE <= a < DLL_BASE + max(0x2000000, dll[2])):
                         written.update(range(a, a + size))
 
                 def model(target, counters=counters):
