@@ -341,7 +341,7 @@ class Generator:
         call = 'lt_trap(%d, %d%s)' % (tid, len(args), ''.join(', ' + a for a in args))
         if ret == 'void':
             body = call + ';'
-        elif ret.startswith('Pharaoh') and '*' not in ret:
+        elif ret.startswith('Pharaoh') and '*' not in ret and ret not in self.h.fn_types:
             self.unbound.append(where + ' (struct return)')
             body = '%s r; memset(&r, 0, sizeof r); (void)%s; return r;' % (ret, call)
         else:
@@ -1538,6 +1538,9 @@ def run(args):
                         if st:
                             native_addr = st[argv[0]] if argv and argv[0] < len(st) else None
                             argv = []
+                        if native_addr is not None and '0x%08X' % native_addr in spec.get('str_args', {}):
+                            # spec "str_args" also compares a bound field's string arguments.
+                            argv = [direct_word(u, sp + 8, i, spec, native_addr, 'c') for i in range(len(argv))]
                         write_outs(u, native_addr, 'c', argv)
                         calls.append((native_addr, argv, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
