@@ -47,6 +47,11 @@
    "address": "0x004AB980",
    "name": "pharaoh_walker_sled_action_live",
    "facts": "same follow logic as the sled puller with leader state 0x24 added and gap position*7-wait+5 clamped 1..12 (default 12); image group from the carried resource +0x0B, moving groups 0xD5-0xDA while +0x120 is set and +0x4C < +0x50, else static groups 0xCE-0xD3, 0x2AE, 0x2BA; no animation frame"
+  },
+  {
+   "address": "0x004A1EF0",
+   "name": "pharaoh_walker_spear_action_live",
+   "facts": "flight limit 120 ticks on +0x39; cross-country move speed 4; target 0x004B5770; defense = type stat +0x0C plus own-company bonus (strength+10)/20, capped 20, adjusted by formation layout +0x5A, class 11..13 and facing 0x004B1D10; damage = (30-defense)/20 * attack stat +0x10; boats 0x4D/0x4E/0x19 lose hit points, others take +0x1D damage up to the max (type stat +0 or +0x12C) and mark the formation missile timeout 6; sound 0x18; 32-direction image, enemy type 4 ship spears use 0x00F56F1C/14"
   }
  ]
 }

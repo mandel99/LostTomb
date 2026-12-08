@@ -38,7 +38,8 @@ typedef struct PharaohNativeLegionRecord {
     union { uint8_t reserved_048[8];
         struct { int16_t morale_leader_id; uint8_t reserved_04a[6]; }; };
     int16_t recent_fight;
-    uint8_t reserved_052[0x0a];
+    union { uint8_t reserved_052[0x0a];
+        struct { uint8_t reserved_052a[8]; int16_t layout_active_05a; }; };
     int16_t missile_fired;
     int16_t missile_attack_timeout;
     int16_t missile_attack_formation_id;
