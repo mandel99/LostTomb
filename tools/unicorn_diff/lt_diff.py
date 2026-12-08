@@ -915,8 +915,12 @@ def prepare(args):
         # A PharaohPercentageScaleStatus return models the native idiv fault
         # (status 1); the native returns nothing, so it is compared as void.
         # A PharaohPercentageScaleResult carries the native EAX in .value.
-        scale_status = ret.replace('const ', '').strip() == 'PharaohPercentageScaleStatus'
-        scale_result = ret.replace('const ', '').strip() == 'PharaohPercentageScaleResult'
+        # The walker phrase status and result have the same shape (status 0 is
+        # the value, the others model the native idiv fault).
+        scale_status = ret.replace('const ', '').strip() in (
+            'PharaohPercentageScaleStatus', 'PharaohWalkerPhraseStatus')
+        scale_result = ret.replace('const ', '').strip() in (
+            'PharaohPercentageScaleResult', 'PharaohWalkerPhraseResult')
         if scale_status:
             width = 0
         trap_addrs = {tr['native'] for tr in g.traps}

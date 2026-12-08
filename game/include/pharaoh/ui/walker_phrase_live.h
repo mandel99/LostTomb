@@ -76,7 +76,7 @@ typedef struct PharaohWalkerPhraseResult {
 typedef struct PharaohWalkerPhraseContext {
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, 388-byte saved walkers */
     PharaohBuildingTypeRecord *buildings; /* 0x007999D8, 264-byte buildings */
-    volatile PharaohWalkerPhrasePlayer *players; /* 0x00EA1870, 0x49D8-byte profiles */
+    volatile PharaohWalkerPhrasePlayer *players; /* 0x00EA187C, 0x49D8-byte profiles */
     const volatile uint32_t *current_player; /* 0x00EAAC28 */
     const PharaohBuildingModelRecord *models; /* 0x00705EA4, 40-byte rows */
     const PharaohBuildingStorageRecord *storages; /* 0x007900B8, 196-byte rows */
@@ -85,8 +85,8 @@ typedef struct PharaohWalkerPhraseContext {
     const int32_t *route_limits,*route_traded,*export_keep; /* 0x0077646C, 0x0077592C, 0x00775810 */
     PharaohScenarioEvent *events; /* 0x00785D74, 124-byte records */
     const volatile int32_t *event_count; /* 0x00785D70 */
-    uint8_t *invasion_search_flag;
-    int32_t *current_event_index;
+    uint8_t *invasion_search_flag; /* 0x0078A634 */
+    int32_t *current_event_index; /* 0x005D9A40 */
     const PharaohEventCalendarView *calendar;
     PharaohOccupancyState *occupancy; /* actual grids/objects; buildings view unused */
     const volatile uint32_t *processing_mode; /* 0x00D386D4 */
