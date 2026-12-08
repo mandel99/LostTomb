@@ -298,6 +298,10 @@ class Generator:
             named.append(decl)
             if i == 0 and type_of(p).replace(' ', '') in ('void*',):
                 continue
+            # spec "trap_skip": ["user_data"] - a later C-only context
+            # parameter the native callback does not take.
+            if type_of(p).replace(' ', '') == 'void*' and name in getattr(self, 'trap_skip', ()):
+                continue
             if re.search(r'\b(float|double)\b', p) and '*' not in p:
                 self.unbound.append(where + ' (floating argument)')
             sbody = self.h.structs.get(type_of(p).replace('const ', '').strip())
@@ -725,6 +729,7 @@ def prepare(args):
                       SPEC.get('0x%08X' % addr, {}).get('bind'),
                       SPEC.get('0x%08X' % addr, {}).get('host'))
         g.scratch_unbound = args.scratch_unbound or SPEC.get('0x%08X' % addr, {}).get('scratch_unbound', False)
+        g.trap_skip = set(SPEC.get('0x%08X' % addr, {}).get('trap_skip', []))
         call_args, native = [], []
         # spec "context": a struct name for a `void *` parameter that is really
         # that bound context (table entries such as the house evolve functions).

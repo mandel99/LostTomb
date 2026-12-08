@@ -1443,7 +1443,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004824B0,pharaoh_map_terrain_or_area,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,50/50 (10 both fault),2026-12-06,
 0x00482580,pharaoh_map_terrain_and_area,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,44/44 (16 both fault),2026-12-07,
 0x00482650,pharaoh_map_terrain_exists_in_area_with,game/map/surface_queries.c,game/include/pharaoh/map/surface_queries.h,translated,,equal,54/54 (6 both fault),2026-12-07,
-0x00482720,pharaoh_map_region_matches_predicate,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMapTerrainPredicate predicate
+0x00482720,pharaoh_map_region_matches_predicate,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,25/25 (5 both fault),2026-12-08,
 0x00482810,pharaoh_map_find_free_terrain,game/map/surface_queries.c,game/include/pharaoh/map/surface_queries.h,translated,,equal,53/53 (7 both fault),2026-12-07,
 0x004828E0,pharaoh_map_terrain_all_in_area_are,game/map/surface_queries.c,game/include/pharaoh/map/surface_queries.h,translated,,equal,51/51 (9 both fault),2026-12-07,
 0x004829B0,pharaoh_map_region_terrain_count_reached,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,51/51 (9 both fault),2026-12-06,
@@ -2361,7 +2361,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004EB4C0,pharaoh_map_find_reachable_animal_tile,game/map/animal_routing.c,game/include/pharaoh/map/animal_routing.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,48/48 (12 both fault),2026-12-06,
 0x004EB800,pharaoh_map_ring_actor_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,37/37 (3 both fault),2026-12-07,
 0x004EBC90,pharaoh_map_ring_actor_state_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,29/29 (11 both fault),2026-12-07,
-0x004EC0F0,pharaoh_map_spiral_callback_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMapRingTileCallback callback
+0x004EC0F0,pharaoh_map_spiral_callback_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,27/27 (3 both fault),2026-12-08,
 0x004EC410,pharaoh_editor_terrain_kind_result,game/editor/validation.c,game/include/pharaoh/editor/validation.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004EC4A0,pharaoh_walker_water_destination_live,game/walker/water_destination_live.c,game/include/pharaoh/walker/water_destination_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004EC7C0,pharaoh_animal_choose_action,game/walker/animal_choices.c,game/include/pharaoh/walker/animal_choices.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,34/34 (26 both fault),2026-12-06,
@@ -2370,7 +2370,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004ECD40,pharaoh_walker_choose_random_action,game/walker/target_extensions.c,game/include/pharaoh/walker/target_extensions.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,36/36 (24 both fault),2026-12-06,
 0x004ECEA0,pharaoh_pyramid_has_complex_temple,game/monuments/pyramid_tile_query.c,game/include/pharaoh/monuments/pyramid_tile_query.h,translated,,equal,40/40,2026-12-07,
 0x004ECEC0,pharaoh_pyramid_preview_is_allowed,game/monuments/pyramid_preview.c,game/include/pharaoh/monuments/pyramid_preview.h,translated,,equal,50/50 (10 both fault),2026-12-06,
-0x004ED0D0,pharaoh_map_visit_diamond_rings,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMapRingVisitor visitor
+0x004ED0D0,pharaoh_map_visit_diamond_rings,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,30/30,2026-12-08,
 0x004ED2D0,pharaoh_pyramid_preview_try_tile,game/monuments/pyramid_preview.c,game/include/pharaoh/monuments/pyramid_preview.h,translated,,equal,60/60,2026-12-06,
 0x004ED330,pharaoh_pyramid_preview_find_place,game/monuments/pyramid_preview.c,game/include/pharaoh/monuments/pyramid_preview.h,translated,,equal,60/60,2026-12-06,
 0x004ED360,pharaoh_pyramid_map_segment_update,game/map/pyramid_surface.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,29/29 (1 both fault),2026-12-07,
