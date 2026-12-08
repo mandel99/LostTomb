@@ -16,16 +16,19 @@ typedef struct PharaohScreenshotLive {
 } PharaohScreenshotLive;
 int32_t pharaoh_screenshot_write_bitmap(const PharaohScreenshotLive *,const char *); /* 004CEED0 */
 typedef struct PharaohMissionSpeechLive {
-    const int32_t *enabled; /* F55B88 */
-    const uint8_t *speech_enabled,*drive; /* E38E65,E38E62 */
-    const int32_t *volume; /* E38ECC */
-    char *path; /* F558F4 */
-    const char *prefix,*mode,*fallback_format; /* 5F90B8,5763BC,5763B4 */
+    const int32_t *enabled; /* 0x00F55B88 */
+    const uint8_t *speech_enabled; /* 0x00E38E65 */
+    const uint8_t *drive; /* 0x00E38E62 */
+    const int32_t *volume; /* 0x00E38ECC */
+    char *path; /* 0x00F558F4 */
+    const char *prefix; /* 0x005F90B8 */
+    const char *mode; /* 0x005763BC */
+    const char *fallback_format; /* 0x005763B4 */
     const PharaohCrtStreamOpenContext *open;
     /* Adapt the LegacyStream record to the already ported close_stream_live owner. */
-    int32_t (*close)(PharaohLegacyStream *); /* 561994 */
-    PharaohDigitalSoundDeviceState *sound;
+    int32_t (*close)(PharaohLegacyStream *); /* fclose 0x00561994 */
+    PharaohDigitalSoundDeviceState *sound; /* 0x00E92BF8 */
     const PharaohDigitalSoundStreamCloseOperations *ops;
 } PharaohMissionSpeechLive;
-int32_t pharaoh_mission_speech_play(const PharaohMissionSpeechLive *,const char *); /* 00539B20 */
+int32_t pharaoh_mission_speech_play(const PharaohMissionSpeechLive *c,const char *name); /* 0x00539B20 */
 #endif
