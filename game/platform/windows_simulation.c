@@ -157,6 +157,7 @@
 #include "pharaoh/walker/priest_live.h"
 #include "pharaoh/walker/caravan_donkey_live.h"
 #include "pharaoh/walker/standard_bearer_live.h"
+#include "pharaoh/walker/service_roamers_live.h"
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/walker/mummy_live.h"
 #include "pharaoh/walker/plague_citizen_live.h"
@@ -453,6 +454,8 @@ struct PharaohWindowsSimulation {
     PharaohPriestLive priest;
     PharaohCaravanDonkeyLive caravan_donkey;
     PharaohStandardBearerLive standard_bearer;
+    PharaohServiceRoamerLive service_roamer;
+    PharaohStaticImageLive static_image;
     PharaohWaterTargetContext sentry_tiles;
     PharaohNavalContext naval;
     PharaohEnemyShipContext enemy_ship;
@@ -3442,6 +3445,46 @@ static void standard_bearer_action(void *data) /* type 14 */
     pharaoh_walker_standard_bearer_action_live(&((PharaohWindowsSimulation *)data)->standard_bearer);
 }
 
+static void teacher_action(void *data) /* type 29 */
+{
+    pharaoh_walker_teacher_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void librarian_action(void *data) /* type 30 */
+{
+    pharaoh_walker_librarian_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void dentist_action(void *data) /* type 31 */
+{
+    pharaoh_walker_dentist_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void apothecary_action(void *data) /* type 32 */
+{
+    pharaoh_walker_apothecary_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void physician_action(void *data) /* type 33 */
+{
+    pharaoh_walker_physician_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void embalmer_action(void *data) /* type 34 */
+{
+    pharaoh_walker_embalmer_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void short_roamer_action(void *data) /* type 64 */
+{
+    pharaoh_walker_short_roamer_action_live(&((PharaohWindowsSimulation *)data)->service_roamer);
+}
+
+static void static_image_action(void *data) /* type 63 */
+{
+    pharaoh_walker_static_image_action_live(&((PharaohWindowsSimulation *)data)->static_image);
+}
+
 static void tower_sentry_action(void *data) /* type 41 */
 {
     pharaoh_walker_tower_sentry_action_live(&((PharaohWindowsSimulation *)data)->tower_sentry);
@@ -3561,6 +3604,21 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .flag_image = &groups[323][0], .pole_image = &groups[395][0],
         .formations = formations, .walkers = v->walkers};
     walker_actions[14] = standard_bearer_action;
+    s->service_roamer = (PharaohServiceRoamerLive){.user_data = s, .roam = noble_roam,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .image_groups = &groups[0][0],
+        .corpse_offsets = walker_corpse_offsets, .buildings = v->buildings,
+        .walkers = v->walkers};
+    walker_actions[29] = teacher_action;
+    walker_actions[30] = librarian_action;
+    walker_actions[31] = dentist_action;
+    walker_actions[32] = apothecary_action;
+    walker_actions[33] = physician_action;
+    walker_actions[34] = embalmer_action;
+    walker_actions[64] = short_roamer_action;
+    s->static_image = (PharaohStaticImageLive){.current_walker = s->walker_cycle.current_walker,
+        .image = &groups[62][0], .walkers = v->walkers};
+    walker_actions[63] = static_image_action;
 }
 
 static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
