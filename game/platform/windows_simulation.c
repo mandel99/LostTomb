@@ -178,6 +178,20 @@
 #include "pharaoh/commerce/yard_import_capacity.h"
 #include "pharaoh/walker/fishing_live.h"
 #include "pharaoh/walker/fishing_trade_live.h"
+#include "pharaoh/building/walker_generation_live.h"
+#include "pharaoh/walker/combat_reset.h"
+#include "pharaoh/commerce/market_selection.h"
+#include "pharaoh/commerce/market_storage_search.h"
+#include "pharaoh/military/recruitment_live.h"
+#include "pharaoh/military/academy_queries.h"
+#include "pharaoh/military/shipwright_demand.h"
+#include "pharaoh/walker/laborer_work_live.h"
+#include "pharaoh/rendering/overlay_metrics.h"
+#include "pharaoh/building/occupancy_query.h"
+#include "pharaoh/simulation/industry_production.h"
+#include "pharaoh/core/ring_queue.h"
+#include "pharaoh/map/entertainer_distances.h"
+#include "pharaoh/monuments/scenario_slots.h"
 #include "pharaoh/ui/walker_phrase_live.h"
 #include "pharaoh/commerce/storage_gathering_rank.h"
 #include "pharaoh/walker/fireman_live.h"
@@ -298,6 +312,12 @@ typedef struct PharaohSimulationRuntimeGlobals {
     PharaohBuildingRepairQueueEntry repair_queue[10]; /* 0x009783C0 when not saved */
     int32_t expansion_x, expansion_y; /* 0x0078D770/0x0078D76C */
     uint32_t stock_totals[12];      /* 0x0078D590 */
+    int32_t soldiers_available;     /* 0x00BCB9AC when not saved */
+    int32_t special_spawned;        /* 0x0078D584 when not saved */
+    uint8_t generation_reset;       /* 0x00BCA348 when not saved */
+    int32_t gather_resource;        /* 0x0078D58C when not saved */
+    int32_t priest_names[5];        /* 0x00D056A0..0x00D056B0 */
+    int32_t flood_state;            /* copy of 0x00D386D4 for the laborer search */
     int32_t house_cursor, house_status, routing_dirty; /* 0x0078D838/0x0078D7E4/0x0078D588 */
     int32_t image_refresh_enabled;  /* 0x00978D70 when not saved */
     uint32_t negative_influence;    /* 0x00EADCD4 when not saved */
@@ -450,6 +470,29 @@ struct PharaohWindowsSimulation {
     PharaohShipSellContext ship_sell;              /* 0x00445E50 */
     PharaohShipSellOperations ship_sell_ops;
     PharaohDockPusherLive dock_pusher;             /* type 38 */
+    PharaohWorkCampContext gen_camp;
+    PharaohGuildSpawnContext gen_guild;
+    PharaohFarmHarvestContext gen_farm;
+    PharaohMapTerrainView gen_map;
+    PharaohWaterSupplyImageContext gen_water_supply;
+    PharaohRecruiterSpawnContext gen_recruiter;
+    PharaohWalkerCombatResetContext gen_combat_reset;  /* 0x00461F90 */
+    PharaohMarketImageContext gen_market_image;        /* 0x004673C0 */
+    PharaohMarketStorageSearchContext gen_market_search; /* 0x00456FC0 */
+    PharaohYardDispatchContext gen_yard;               /* 0x0045BF00 */
+    PharaohYardDispatchOperations gen_yard_ops;
+    PharaohRecruitmentLiveContext gen_recruitment;     /* 0x004B70C0 */
+    PharaohLaborerWorkLive gen_laborer;                /* 0x004BEEB0 */
+    PharaohLaborerWorkOperations gen_laborer_ops;
+    PharaohWalkerGenerationLive generation;            /* 0x00462180 */
+    int generation_bound;
+    int32_t *gen_image_grid;                           /* 0x00B7482C */
+    const int32_t (*gen_groups)[2];                    /* 0x00F55BB4 */
+    const PharaohBuildingStorageRecord *gen_yard_storages; /* 0x007900B8 */
+    struct {                                           /* 0x00456FC0 search scratch */
+        int32_t counts[27], nearest[27];               /* 0x0096E644, 0x0089B6D8 */
+        int32_t tiles[27 * 4000], storages[27 * 4000]; /* 0x0089B744, 0x00904EC4 */
+    } market_scratch;
     PharaohFerryMapContext ferry_shore;
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
@@ -1534,6 +1577,7 @@ static int health_step(PharaohWindowsSimulation *s)
 /* The event processor 0x0044C660 over the live city, below. */
 static int events_bind(PharaohWindowsSimulation *s, PharaohEventActionContext *c);
 static void *cell(const PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes);
+static int walker_generation_step(PharaohWindowsSimulation *s);
 
 static int events_step(PharaohWindowsSimulation *s)
 {
@@ -2553,6 +2597,9 @@ static void tick_step(void *data, PharaohTickStep step)
         break;
     case TickStepTraders:
         if (traders_step(s)) return;
+        break;
+    case TickStepWalkerGeneration:
+        if (walker_generation_step(s)) return;
         break;
     case TickStepMonuments:
         if (monuments_step(s)) return;
@@ -6746,8 +6793,15 @@ static int32_t cart_food_nearest(void *data, int32_t walker, const int32_t *tile
 
 static int32_t cart_road_access(void *data, int32_t x, int32_t y, int32_t size) /* 0x00480180 */
 {
-    return pharaoh_map_has_road_access(((PharaohWindowsSimulation *)data)->lifecycle.road_access,
-        x, y, size);
+    PharaohWindowsSimulation *s = data;
+    const int32_t found = pharaoh_map_has_road_access(s->lifecycle.road_access, x, y, size);
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    /* One native result pair 0x00D3B4E4/0x00D3B4E0: keep the surface copy in step. */
+    if (found != 0 && surface != NULL && surface->area_x != NULL && surface->area_y != NULL) {
+        *surface->area_x = s->lifecycle.road_access->result_x;
+        *surface->area_y = s->lifecycle.road_access->result_y;
+    }
+    return found;
 }
 
 static int32_t cart_granary_road_access(void *data, int32_t x, int32_t y) /* 0x004806A0 */
@@ -7235,6 +7289,433 @@ static void bind_dock_pusher(PharaohWindowsSimulation *s, const int32_t (*groups
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[38] = dock_pusher_action;
 }
+
+/* ---- walker generation 0x00462180 ---- */
+
+/* The native result cells 0x00D3B4E4/0x00D3B4E0 are one global: the map
+   surface copy follows every road access query. */
+static int32_t gen_road_access(void *data, int32_t x, int32_t y, int32_t size) /* 0x00480180 */
+{
+    return cart_road_access(data, x, y, size);
+}
+
+static const int32_t gen_tutorial_mission = 4; /* 0x00579600, read from the pinned EXE */
+
+static void *gen_cell(PharaohWindowsSimulation *s, uint32_t address, uint32_t bytes, void *fallback)
+{
+    void *p = cell(s, address, bytes);
+    return p != NULL ? p : fallback;
+}
+
+static void gen_floodplain_walker(void *data, int32_t building) /* 0x00467220 */
+{
+    pharaoh_work_camp_spawn_floodplain_walker(&SIM(data)->gen_camp, building);
+}
+
+/* Monument job objects (pyramids, tombs, sun temples) are not hosted yet:
+   these owners find no monument work. */
+static int32_t gen_no_monument_job(void *data, int32_t x, int32_t y, int32_t walker)
+{
+    (void)data; (void)x; (void)y; (void)walker;
+    return 0;
+}
+
+static int32_t gen_no_artisan_task(void *data, int32_t x, int32_t y, int32_t walker)
+{
+    (void)data; (void)x; (void)y; (void)walker;
+    return 0;
+}
+
+static int32_t gen_no_mason(void *data, int32_t building, uint8_t flag)
+{
+    (void)data; (void)building; (void)flag;
+    return 0;
+}
+
+static uint8_t gen_no_level_tile(void *data, int32_t building, int32_t *x, int32_t *y, uint8_t flag)
+{
+    (void)data; (void)building; (void)x; (void)y; (void)flag;
+    return 0;
+}
+
+static uint8_t gen_no_pending_piece(void *data, int32_t building)
+{
+    (void)data; (void)building;
+    return 0;
+}
+
+static int32_t gen_no_pyramid_target(void *data, int32_t walker, int32_t building)
+{
+    (void)data; (void)walker; (void)building;
+    return 0;
+}
+
+static int32_t gen_farm_growth(void *data, int32_t building) /* 0x004883D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_overlay_farm_progress_percent(s->saved->view.buildings, building,
+        *pharaoh_mission_scene_program(s->scene)->farm_progress_max);
+}
+
+static void gen_start_production(void *data, int32_t building) /* 0x00455C30 */
+{
+    pharaoh_industry_start_new_production(SIM(data)->saved->view.buildings, building);
+}
+
+static int32_t gen_produced(void *data, int32_t building) /* 0x00455BF0 */
+{
+    return pharaoh_industry_has_produced_resource(SIM(data)->saved->view.buildings, building);
+}
+
+static void gen_place_farm(void *data, int32_t building, int32_t value) /* 0x00488E60 */
+{
+    PharaohWindowsSimulation *s = data;
+    if (s->farm_growth.draw != NULL) pharaoh_city_undo_place_farm(s->farm_growth.draw, building,
+        (uint8_t)value);
+}
+
+static uint8_t gen_farm_water(void *data, int32_t building) /* 0x004890F0 */
+{
+    return (uint8_t)pharaoh_farm_has_water_access(SIM(data)->saved->view.buildings, building);
+}
+
+static void gen_reduce_fertility(void *data, int32_t building, int32_t percent) /* 0x00489180 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_farm_reduce_fertility(pharaoh_mission_scene_occupancy(s->scene), building, percent,
+        s->saved->view.fertility);
+}
+
+static void gen_laborer_find_work(void *data, int32_t walker) /* 0x004BEEB0 */
+{
+    pharaoh_laborer_find_work_live(&SIM(data)->gen_laborer, walker);
+}
+
+static int32_t gen_route_exists(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y) /* 0x00519840 */
+{
+    return (int32_t)reach_road(data, x, y, to_x, to_y);
+}
+
+static int32_t gen_storage_source(void *data, int32_t building, int32_t resource, int8_t flags) /* 0x0045BB50 */
+{
+    return warehouse_find_source(data, building, resource, flags);
+}
+
+static int32_t gen_boat_destination(void *data, uint32_t type) /* 0x00460EA0 */
+{
+    const PharaohSavedSceneViews *v = &SIM(data)->saved->view;
+    return pharaoh_shipwright_boat_destination(v->buildings, v->walkers, type);
+}
+
+static uint8_t gen_boat_needed(void *data, int32_t *type) /* 0x00460FB0 */
+{
+    const PharaohSavedSceneViews *v = &SIM(data)->saved->view;
+    return pharaoh_shipwright_boat_needed(v->buildings, v->walkers, type);
+}
+
+_Static_assert(sizeof(PharaohBuildingRepairQueueEntry) == sizeof(PharaohDynamicQueueSlot),
+    "the 0x009783C0 buffers hold 0x1C-byte queue slots");
+
+static uint8_t gen_boat_order_pop(void *data, int32_t building, int32_t *value) /* 0x00460F70 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_building_queue_pop((const PharaohBuildingQueueSelectorRecord *)(const void *)
+        s->saved->view.buildings, building, (PharaohDynamicQueueSlot *)(void *)s->g.repair_queue,
+        value);
+}
+
+static uint32_t gen_water_next(void *data, int32_t x, int32_t y, uint32_t size) /* 0x004806C0 */
+{
+    return pharaoh_map_water_tile_next_to(&SIM(data)->ferry_shore, x, y, size);
+}
+
+static void gen_boat_combat(void *data, int32_t walker) /* 0x00461F90 */
+{
+    pharaoh_walker_reset_combat(&SIM(data)->gen_combat_reset, walker);
+}
+
+static int32_t gen_ferry_allocate(void *data) /* 0x0046F140 */
+{
+    return pharaoh_ferry_path_allocate((PharaohFerryPathRecord *)(void *)
+        SIM(data)->generation.ferry_path_words);
+}
+
+static int32_t gen_temple_road(void *data, int32_t x, int32_t y, int32_t orientation) /* 0x00480460 */
+{
+    return pharaoh_map_has_road_access_temple_complex(SIM(data)->lifecycle.road_access, x, y,
+        orientation);
+}
+
+static uint8_t gen_market_image(void *data, int32_t building) /* 0x004673C0 */
+{
+    return pharaoh_market_update_image(&SIM(data)->gen_market_image, building);
+}
+
+static void gen_market_supply(void *data, int32_t building, int32_t radius) /* 0x00455CC0 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_bazaar_update_supply(s->saved->view.buildings, *s->lifecycle.highest_building_id,
+        s->host->house_models, building, radius, &s->g.distance_x, &s->g.distance_y);
+}
+
+static int32_t gen_market_destination(void *data, int32_t building, uint8_t goods, int32_t *items,
+    uint8_t *ready) /* 0x00456FC0 */
+{
+    return pharaoh_market_find_storage_destination(&SIM(data)->gen_market_search, building, goods,
+        items, ready);
+}
+
+static void gen_market_distances(void *data, int32_t x, int32_t y) /* 0x00519A30 */
+{
+    pharaoh_map_routing_entertainer_distances(&SIM(data)->land_routing, x, y);
+}
+
+static int32_t gen_storage_send(void *data, int32_t building, int32_t wanted, bool granary)
+{
+    PharaohWindowsSimulation *s = data;
+    if (granary)
+        return pharaoh_granary_resource_to_send((const PharaohGranaryDispatchBuilding *)(const void *)
+            s->saved->view.buildings, s->host->building_models, s->gen_yard_storages, building,
+            wanted); /* 0x0045CE90 */
+    return pharaoh_storage_yard_dispatch(&s->gen_yard, &s->gen_yard_ops, building, wanted); /* 0x0045BF00 */
+}
+
+static void gen_storage_remove(void *data, int32_t player, int32_t building, int32_t resource,
+    int32_t amount, bool granary)
+{
+    if (granary) (void)warehouse_granary_remove(data, player, building, resource, amount); /* 0x0045E360 */
+    else (void)warehouse_withdraw(data, player, building, resource, amount); /* 0x0045B570 */
+}
+
+static int32_t gen_storage_count(void *data, int32_t first, int32_t second) /* 0x0045BB30 */
+{
+    (void)data;
+    return pharaoh_storage_count_wanted(first, second);
+}
+
+static void gen_storage_choose(void *data, int32_t first, int32_t second, int32_t count,
+    uint8_t *choose_second, uint8_t *prefer_first, uint32_t *action) /* 0x004611D0 */
+{
+    (void)data;
+    pharaoh_storage_choose_wanted(first, second, count, choose_second, prefer_first, action);
+}
+
+static uint32_t gen_time(void *data) /* timeGetTime: profiling only, result unused */
+{
+    (void)data;
+    return 0;
+}
+
+static void gen_native_crops(void *data, int32_t building) /* 0x0047C260 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_native_crops_advance(s->saved->view.buildings, building, s->gen_image_grid,
+        s->gen_groups[325][0]); /* 0x00F565DC */
+}
+
+static void gen_recruit_type(void *data, int32_t building) /* 0x004B76B0 */
+{
+    /* The legion context binds with the army step, after the walker hosts. */
+    if (SIM(data)->army_legion.buildings != NULL)
+        pharaoh_formation_update_recruit_type(&SIM(data)->army_legion, building);
+}
+
+static void gen_recruit_soldier(void *data, int32_t building) /* 0x004B70C0 */
+{
+    (void)pharaoh_recruiter_create_soldier_live(&SIM(data)->gen_recruitment, building);
+}
+
+static int32_t gen_find_academy(void *data, int32_t formation) /* 0x004B75C0 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_find_closest_academy(s->saved->view.buildings, s->host->building_models,
+        (const PharaohArmyFormation *)(const void *)s->soldier_formations.formations, formation,
+        &s->g.distance_x, &s->g.distance_y);
+}
+
+static int32_t gen_training_bonus(void *data, int32_t academy) /* 0x004C4160, full EAX */
+{
+    PharaohWindowsSimulation *s = data;
+    const uint8_t *player = (const uint8_t *)(const void *)s->saved->view.players +
+        *s->tick.current_player * 0x49d8u;
+    int16_t special;
+    int32_t building;
+    memcpy(&special, player + 0x4478, sizeof special);   /* 0x00EA5CE8 */
+    memcpy(&building, player + 0x472c, sizeof building); /* 0x00EA5F9C */
+    if (special != 0 && pharaoh_building_group_index(s->saved->view.buildings, building) == 3)
+        return academy != 0 ? 35 : 10;
+    return academy != 0 ? 25 : 0;
+}
+
+static void bind_walker_generation(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohBuildingStorageRecord *storages, const int32_t *highest, const int32_t *legions)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohConstructionSupportContext *support = pharaoh_mission_scene_construction_support(s->scene);
+    const PharaohCityBuildingCounts *counts = pharaoh_mission_scene_counts(s->scene);
+    PharaohRoadAccessContext *road = s->lifecycle.road_access;
+    uint8_t *players = (uint8_t *)(void *)v->players;
+    const int8_t *desirability = cell(s, 0x00ac2d4cu, 228u * 228u);
+    PharaohFerryPathRecord *paths = native(s, PHARAOH_SCENE_NATIVE_GROUP_CHILDREN,
+        50u * (uint32_t)sizeof(PharaohFerryPathRecord)); /* 0x009784DC */
+    uint8_t *reset = gen_cell(s, 0x00bca348u, 1, &s->g.generation_reset);
+    int32_t *soldiers = gen_cell(s, 0x00bcb9acu, 4, &s->g.soldiers_available);
+    s->gen_image_grid = cell(s, 0x00b7482cu, 228u * 228u * 4u);
+    s->gen_groups = groups;
+    s->gen_yard_storages = storages;
+    if (road == NULL || support == NULL || counts == NULL || highest == NULL || legions == NULL ||
+        desirability == NULL || paths == NULL || s->gen_image_grid == NULL ||
+        s->tutorial.flags == NULL || s->gathering.buildings == NULL ||
+        s->soldier_formations.formations == NULL) return;
+    s->gen_camp = (PharaohWorkCampContext){.buildings = v->buildings, .walkers = v->walkers,
+        .walker_create = &s->walker_create, .road_access = road,
+        .industry = pharaoh_mission_scene_farm_query(s->scene), .patrol = &s->patrol,
+        .models = s->labor_models, .players = (const PharaohFloodPlayer *)(const void *)v->players,
+        .current_player = s->tick.current_player};
+    s->gen_guild = (PharaohGuildSpawnContext){.buildings = (uint8_t *)(void *)v->buildings,
+        .walkers = (uint8_t *)(void *)v->walkers,
+        .models = (const uint8_t *)(const void *)s->host->building_models,
+        .road_x = &road->result_x, .road_y = &road->result_y,
+        .current_walker = s->walker_cycle.current_walker, .user = s,
+        .has_road_access = gen_road_access, .spawn_floodplain_walker = gen_floodplain_walker,
+        .create_walker = create_walker, .set_patrol_target = misc_patrol,
+        .detach_slot_link = walker_detach_slot, .find_monument_job = gen_no_monument_job,
+        .find_paint_task = gen_no_artisan_task, .find_lamp_task = gen_no_artisan_task};
+    s->gen_laborer_ops = (PharaohLaborerWorkOperations){.user_data = s, .is_farm = cart_is_farm,
+        .active_occupant = cart_farm_occupied, .resource_permitted = production_resource_blocked,
+        .road_access = gen_road_access, .route_exists = gen_route_exists,
+        .road_nearby = criminal_road_within, .waiting_mason = gen_no_mason,
+        .level_tile = gen_no_level_tile, .pending_piece = gen_no_pending_piece,
+        .storage_source = gen_storage_source, .pyramid_target = gen_no_pyramid_target,
+        .detach_slot = walker_detach_slot};
+    s->gen_laborer = (PharaohLaborerWorkLive){.flood_state = &s->g.flood_state,
+        .highest_building = highest, .locust_countdown = cell(s, 0x0078d79cu, 4),
+        .pyramid_style = pharaoh_mission_scene_pyramid_style(s->scene),
+        .pyramid_parts = (const int32_t *)(const void *)pharaoh_pyramid_part_counts,
+        .mastaba_parts = (const int32_t *)(const void *)pharaoh_mastaba_part_counts,
+        .candidate_count = gen_cell(s, 0x0078d7f0u, 4, &s->g.well_count),
+        .candidate_cursor = gen_cell(s, 0x0078d7f4u, 4, &s->g.well_index),
+        .candidate_ids = cell(s, 0x0078d9a8u, 1000u), .distance_dx = &s->g.distance_x,
+        .distance_dy = &s->g.distance_y, .result_x = &road->result_x, .result_y = &road->result_y,
+        .current_walker = s->walker_cycle.current_walker, .building_grid = v->building_ids,
+        .buildings = v->buildings, .walkers = v->walkers, .ops = &s->gen_laborer_ops};
+    if (s->gen_laborer.locust_countdown == NULL || s->gen_laborer.candidate_ids == NULL) return;
+    s->gen_farm = (PharaohFarmHarvestContext){.crop_harvest_enabled = s->g.farm_schedule,
+        .buildings = v->buildings, .walkers = v->walkers, .osiris_double_yield_used = reset,
+        .operations = {.is_farm = cart_is_farm, .is_on_floodplain = cart_farm_occupied,
+            .growth_percentage = gen_farm_growth, .start_new_production = gen_start_production,
+            .place_farm = gen_place_farm, .has_water_access = gen_farm_water,
+            .reduce_fertility = gen_reduce_fertility, .laborer_find_work = gen_laborer_find_work},
+        .user_data = s};
+    s->gen_map = (PharaohMapTerrainView){.terrain = v->terrain, .origin = geometry->grid_start,
+        .width = s->g.map_width, .height = s->g.map_height};
+    s->gen_water_supply = (PharaohWaterSupplyImageContext){.buildings = v->buildings,
+        .map = &s->gen_map, .surface = surface, .desirability = desirability,
+        .image_base = &groups[338][0]}; /* 0x00F56644 */
+    s->gen_recruiter = (PharaohRecruiterSpawnContext){.buildings = v->buildings,
+        .walkers = v->walkers, .walker_create = &s->walker_create, .road_access = road,
+        .highest_building_id = highest,
+        .soldiers_available = soldiers,
+        .result_x = &road->result_x, .result_y = &road->result_y};
+    s->gen_combat_reset = (PharaohWalkerCombatResetContext){.walkers = v->walkers,
+        .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models};
+    s->gen_market_image = (PharaohMarketImageContext){.surface = surface,
+        .buildings = v->buildings, .desirability = desirability,
+        .fancy_image = &groups[314][0], .normal_image = &groups[291][0]}; /* 0x00F56584/0x00F564CC */
+    s->gen_market_search = (PharaohMarketStorageSearchContext){.buildings = v->buildings,
+        .slots = (const PharaohStorageSourceSlot *)(const void *)
+            ((const uint8_t *)(const void *)storages + 4), /* 0x007900BC */
+        .slot_count = support->highest_storage, .players = players,
+        .current_player = s->tick.current_player,
+        .kingdom_supplies_grain = (const int32_t *)(const void *)&s->g.food_editor_active,
+        .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
+        .counts = s->market_scratch.counts, .tiles = s->market_scratch.tiles,
+        .storages = s->market_scratch.storages, .nearest = s->market_scratch.nearest,
+        .grid_start = (const int32_t *)(const void *)&geometry->grid_start,
+        .route_distance = s->land_routing.distance, .calculate_distances = gen_market_distances,
+        .user_data = s, .food_count = pharaoh_mission_scene_food_count(s->scene),
+        .foods = pharaoh_mission_scene_food_ids(s->scene)};
+    s->gen_yard_ops = (PharaohYardDispatchOperations){.user_data = s,
+        .storage_amount = cart_storage_amount, .resource_blocked = production_resource_blocked};
+    s->gen_yard = (PharaohYardDispatchContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+        .highest_building = highest,
+        .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+        .model_workers = &s->host->building_models[0].laborers, /* 0x00705EB8 */
+        .players = players, .current_player = s->tick.current_player,
+        .road_networks = pharaoh_mission_scene_road_regions(s->scene),
+        .map_grid_start = (const int32_t *)(const void *)&geometry->grid_start,
+        .workshop_count = (const int32_t *)(const void *)&counts->active[95], /* 0x007058B8 */
+        .monument_sites = legions,
+        .gather_resource = gen_cell(s, 0x0078d58cu, 4, &s->g.gather_resource)};
+    s->gen_recruitment = (PharaohRecruitmentLiveContext){
+        .formations = (PharaohFormationCountRecord *)(void *)s->soldier_formations.formations,
+        .buildings = v->buildings, .walkers = v->walkers, .create = &s->walker_create,
+        .road = road, .counts = &s->soldier_formations, .result_x = &road->result_x,
+        .result_y = &road->result_y, .distance_dx = &s->g.distance_x,
+        .distance_dy = &s->g.distance_y,
+        .grid_origin = (const int32_t *)(const void *)&geometry->grid_start, .user_data = s,
+        .find_academy = gen_find_academy, .training_bonus_eax = gen_training_bonus};
+    s->generation = (PharaohWalkerGenerationLive){.buildings = v->buildings, .walkers = v->walkers,
+        .models = s->host->building_models, .highest_building = highest,
+        .soldiers_available = soldiers,
+        .special_spawned = gen_cell(s, 0x0078d584u, 4, &s->g.special_spawned),
+        .reset_player_flag = reset, .players = players,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .road = road, .create = &s->walker_create, .camp = &s->gen_camp, .patrol = &s->patrol,
+        .guild = &s->gen_guild, .farm = &s->gen_farm, .water_supply = &s->gen_water_supply,
+        .recruiter = &s->gen_recruiter, .water = &s->fishing_water, .surface = surface,
+        .tutorial = &s->tutorial, .desirability = desirability,
+        .water_image_flags = cell(s, 0x00acf85cu, 228u * 228u), .image_grid = (uint32_t *)(void *)s->gen_image_grid,
+        .water_image_base = &groups[452][0], /* 0x00F569D4 */
+        .tutorial_override = (const int32_t *)(const void *)&s->host->settings.is_custom_scenario,
+        .mission_id = &s->host->settings.mission_id, .tutorial_mission = &gen_tutorial_mission,
+        .tutorial_blocked = s->tutorial.flags + 12, .tutorial_ready = s->tutorial.flags + 11,
+        .tutorial_counter = cell(s, 0x0078d828u, 4),
+        .gatherer_enabled_4b = &s->g.vegetation_found[0], /* 0x00978D98 */
+        .gatherer_enabled_5a = &s->g.vegetation_found[2], /* 0x00978D9A */
+        .random = &s->host->game_random_generator,
+        .free_boats = pharaoh_mission_scene_cheat_allow_all(s->scene), /* 0x00605A0C */
+        .fishing_boat_work = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4 + 25 * 56), /* 0x00709648 */
+        .ferry_path_words = (int32_t *)(void *)paths,
+        .boat_destination = gen_boat_destination, .boat_needed = gen_boat_needed,
+        .boat_order_pop = gen_boat_order_pop, .water_next = gen_water_next,
+        .boat_init_transport = invasion_transport, .boat_init_combat = gen_boat_combat,
+        .ferry_allocate = gen_ferry_allocate,
+        .priest_name_counters = gen_cell(s, 0x00d056a0u, 20, s->g.priest_names),
+        .temple_road = gen_temple_road,
+        .market_food_count = pharaoh_mission_scene_food_count(s->scene),
+        .market_foods = pharaoh_mission_scene_food_ids(s->scene),
+        .market_tick = cell(s, 0x0078d7c4u, 4), .market_image = gen_market_image,
+        .market_supply = gen_market_supply, .market_destination = gen_market_destination,
+        .storage_resource_states = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+        .granary_road = cart_granary_road_access, .storage_requests = warehouse_gathering_rank,
+        .storage_send = gen_storage_send, .yard_amount = cart_storage_amount,
+        .storage_remove = gen_storage_remove, .storage_count = gen_storage_count,
+        .storage_choose = gen_storage_choose, .user = s, .time_get_time = gen_time,
+        .produced = gen_produced, .start_production = gen_start_production,
+        .native_crops = gen_native_crops, .recruit_type = gen_recruit_type,
+        .recruit_soldier = gen_recruit_soldier};
+    s->generation_bound = s->generation.water_image_flags != NULL &&
+        s->generation.tutorial_counter != NULL && s->generation.market_tick != NULL &&
+        s->generation.free_boats != NULL && s->generation.market_food_count != NULL &&
+        s->generation.market_foods != NULL && s->gen_laborer.pyramid_style != NULL;
+}
+
+static int walker_generation_step(PharaohWindowsSimulation *s)
+{
+    const uint8_t *player;
+    if (!s->generation_bound) return 0;
+    player = (const uint8_t *)(const void *)s->saved->view.players + *s->tick.current_player * 0x49d8u;
+    s->g.flood_state = pharaoh_mission_scene_flood_state(s->scene); /* 0x00D386D4 */
+    s->gen_farm.day = *s->generation.market_tick;                     /* 0x0078D7C4 */
+    s->gen_farm.flood_state = s->g.flood_state;
+    memcpy(&s->gen_farm.osiris_double_farm_yield, player + 0x4994, 4); /* 0x00EA6204 */
+    pharaoh_walker_generation_live(&s->generation);
+    return 1;
+}
 #undef SIM
 
 static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
@@ -7289,6 +7770,8 @@ static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
     walker_actions[19] = trade_caravan_action;
     walker_actions[58] = native_trader_action;
     bind_dock_pusher(s, groups, storages);
+    bind_walker_generation(s, groups, storages, native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4),
+        native(s, PHARAOH_SCENE_NATIVE_LEGION_COUNT, 4));
 }
 
 static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
