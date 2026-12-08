@@ -9,9 +9,9 @@ typedef struct PharaohHistoryGraphLive {
     PharaohAdvisorGraphsLive *graph;
     const PharaohPopulationGraphContext *calendar;
     const PharaohPopulationHistory *const *histories;
-    int32_t *text_width;
+    int32_t *text_width; /* 0x00E20778 */
     void *user;
-    void (*year)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t);
+    void (*year)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t); /* 0x004CCCB0 */
 } PharaohHistoryGraphLive;
 void pharaoh_advisor_population_history_live(const PharaohHistoryGraphLive *,int32_t,int32_t,int32_t); /* 00527360 */
 

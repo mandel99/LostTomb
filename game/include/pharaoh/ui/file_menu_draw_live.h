@@ -84,20 +84,30 @@ void pharaoh_ui_editor_status_draw_live(const PharaohEditorStatusDrawContext *);
 /* Typed views of the original 0x49D8-stride player records. Each field
  * is a separate array view bound by the caller; no duplicate record layout. */
 typedef struct PharaohGiftPlayerView {
-    const int32_t *savings,*costs,*variants,*selected;
+    const int32_t *savings; /* 0x00EA5CC0, player 0 +0x4450 */
+    const int32_t *costs; /* 0x00EA5DE4, three gifts */
+    const int32_t *variants; /* 0x00EA5DD8, three gifts */
+    const int32_t *selected; /* 0x00EA5DC8 */
 } PharaohGiftPlayerView;
 typedef struct PharaohGiftDrawContext {
-    const int32_t *player_id,*panel_x,*panel_y,*origin_x,*origin_y;
-    const int32_t *highlight,*normal_font,*selected_font,*button_font;
-    int32_t *text_width;
-    const PharaohGiftPlayerView *players;
-    const char *suffix;
+    const int32_t *player_id; /* 0x00EAAC28 */
+    const int32_t *panel_x; /* 0x00F53F0C */
+    const int32_t *panel_y; /* 0x00F53F08 */
+    const int32_t *origin_x; /* 0x00E38DA8 */
+    const int32_t *origin_y; /* 0x00E38DA4 */
+    const int32_t *highlight; /* 0x007056C8 */
+    const int32_t *normal_font; /* 0x00F56F9C */
+    const int32_t *selected_font; /* 0x00F56FA4 */
+    const int32_t *button_font; /* 0x00F56F8C */
+    int32_t *text_width; /* 0x00E20778 */
+    const PharaohGiftPlayerView *player_views;
+    const char *suffix; /* 0x005F89CC */
     void *user_data;
-    void (*language)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t);
-    void (*centered)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t);
-    void (*multiline)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t);
-    void (*number)(void *,int32_t,char,const char *,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t);
-    void (*border)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t);
+    void (*language)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 0x004D62F0 */
+    void (*centered)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 0x004D6250 */
+    void (*multiline)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 0x004D6160 */
+    void (*number)(void *,int32_t,char,const char *,int32_t,int32_t,int32_t,uint16_t,int32_t,int32_t); /* 0x004D6860 */
+    void (*border)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t); /* 0x004D63D0 */
 } PharaohGiftDrawContext;
 void pharaoh_ui_gift_draw_live(const PharaohGiftDrawContext *); /* 00525720 */
 #endif

@@ -105,7 +105,7 @@ void pharaoh_ui_editor_status_draw_live(const PharaohEditorStatusDrawContext *c)
     editor_line(c,44,a&&b?67:a||b?226:66,x,267,a&&b?0x7e0:0xf800);
     c->noop(c->user_data);c->noop(c->user_data);
 }
-static const PharaohGiftPlayerView *gift_player(const PharaohGiftDrawContext *c) {return &c->players[*c->player_id];}
+static const PharaohGiftPlayerView *gift_player(const PharaohGiftDrawContext *c) {return &c->player_views[*c->player_id];}
 static int gift_affordable(const PharaohGiftDrawContext *c,int i) {
     const PharaohGiftPlayerView *p=gift_player(c); return p->costs[i]<=*p->savings;
 }
