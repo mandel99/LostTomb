@@ -160,8 +160,8 @@ int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,
 int32_t pharaoh_crt_byte_stream_putback(PharaohCrtByteStream *stream, uint8_t value,
     int32_t (*putback)(void *context, uint8_t value));
 int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,
-    PharaohCrtIntCallback detect_cpu, PharaohCrtVoidCallback initialize_control,
-    void *context);
+    PharaohCrtIntCallback detect_cpu, PharaohCrtIntCallback initialize_control,
+    int32_t *floating_point_present, void *context);
 int32_t pharaoh_crt_exit_registry_append(PharaohCrtExitRegistry *registry, uintptr_t callback);
 int32_t pharaoh_crt_register_exit_callback(PharaohCrtExitRegistry *registry, uintptr_t callback);
 int32_t pharaoh_crt_drive_is_valid(uint32_t drive_index,

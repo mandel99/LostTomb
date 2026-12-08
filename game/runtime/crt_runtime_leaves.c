@@ -146,17 +146,17 @@ int32_t pharaoh_crt_byte_stream_putback(PharaohCrtByteStream *stream, uint8_t va
     return putback(stream->context, value);
 }
 
-/* Complete typed initialization ordering translation of Pharaoh.exe 0x00561896. */
+/* Complete typed initialization ordering translation of Pharaoh.exe 0x00561896.
+   The floating-point detection result goes to the CRT global 0x012663C4; EAX
+   is the control-word setup's result, as the native returns it unchanged.
+   The trailing FNCLEX that clears pending x87 exceptions is not modelled. */
 int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,
-    PharaohCrtIntCallback detect_cpu, PharaohCrtVoidCallback initialize_control,
-    void *context)
+    PharaohCrtIntCallback detect_cpu, PharaohCrtIntCallback initialize_control,
+    int32_t *floating_point_present, void *context)
 {
     bind_formats(context);
-    {
-        int32_t result = detect_cpu(context);
-        initialize_control(context);
-        return result;
-    }
+    *floating_point_present = detect_cpu(context);
+    return initialize_control(context);
 }
 
 /* Complete typed callback-table translation of Pharaoh.exe 0x005618E6. */
