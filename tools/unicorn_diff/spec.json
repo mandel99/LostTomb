@@ -1,4 +1,5 @@
 {
+  "0x004C0160": {"scratch_unbound": true, "bind": ["PharaohTempleAnnexDrawContext", "PharaohImageDrawContext"], "scratch": ["user_data"], "memory": {"0x00BCA2E0": [0, 7]}, "ranges": {"building_id": [1, 1999]}, "out": {"0x004F0BA0": {"native": [2, 3], "c": [2, 3]}}, "callees": ["0x0053E590", "0x0053F250"], "direct": ["0x0053E590", "0x0053F250"], "direct_args": {"0x0053E590": {"native": [0, 1, 2], "c": [1, 2, 3]}, "0x0053F250": {"native": [0, 1, 2], "c": [1, 2, 3]}}},
   "0x004BE640": {"scratch_unbound": true, "ecx": "0x00D05720"},
   "0x004BEB90": {"scratch_unbound": true, "ecx": "0x00D05720", "memory": {"0x00D386C0": "0x00000000", "0x00D386CC": [0, 35]}, "fill": {"0x00D38394": [30, 0, 0, 1, 28]}},
   "0x0047D6E0": {"scratch_unbound": true},

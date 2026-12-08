@@ -1176,7 +1176,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
                 &pharaoh_temple_image_tables.gate_order[0][0],
             .god_image_groups=(const int32_t *)(const void *)
                 pharaoh_temple_image_tables.gate_gods,
-            .image_group_first=r->image_group_first,.draw=&r->image_draw,
+            .groups=groups,.draw=&r->image_draw,
             .map_orientation=*saved->view.city_orientation,
             .statue_image_first=(int32_t)groups[489].first_image,
             .tint=&r->tint,.user_data=r,

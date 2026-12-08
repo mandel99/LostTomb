@@ -65,7 +65,7 @@ void pharaoh_temple_complex_draw_annex(PharaohTempleAnnexDrawContext *c,
             else if(c->map_orientation==4) {
                 tile_x=add_i32(tile_x,delta);tile_y=add_i32(tile_y,delta);
             } else if(c->map_orientation!=0) tile_y=add_i32(tile_y,delta);
-            image=add_i32(c->image_group_first[god_group],flip);
+            image=add_i32((int32_t)c->groups[god_group].first_image,flip);
         }
         int32_t pixel_x=0,pixel_y=0;
         c->project_tile(c->user_data,tile_x,tile_y,&pixel_x,&pixel_y);
