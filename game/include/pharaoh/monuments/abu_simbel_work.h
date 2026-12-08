@@ -17,10 +17,10 @@ typedef struct PharaohAbuSimbelWorkEntry {
 
 typedef struct PharaohAbuSimbelWorkContext {
     PharaohMonumentStageContext *stage_context;
-    PharaohWalkerQueryRecord *walkers;
-    void *monument_object;
-    PharaohAbuSimbelWorkEntry *entries;
-    const PharaohMonumentAnimScript *scripts;
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    void *monument_object; /* 0x006DE650 */
+    PharaohAbuSimbelWorkEntry *entries; /* 0x005A8140, 56 rows of 16 bytes */
+    const PharaohMonumentAnimScript *scripts; /* 0x005BE9B8 */
     int32_t script_count;
     PharaohCrtRandom *random; /* 0x00604950 */
 } PharaohAbuSimbelWorkContext;
