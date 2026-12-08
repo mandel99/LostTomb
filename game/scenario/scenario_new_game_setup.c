@@ -19,7 +19,7 @@ static void store_u32(uint8_t *destination, uint32_t offset, uint32_t value)
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004E9EE0. */
-static void pharaoh_scenario_player_gods_init(uint8_t *player)
+void pharaoh_scenario_player_gods_init(uint8_t *player)
 {
     uint32_t god;
 

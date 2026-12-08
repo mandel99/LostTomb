@@ -18,6 +18,10 @@ typedef struct PharaohScenarioPlayerInitContext {
 void pharaoh_scenario_player_custom_init(
     PharaohScenarioPlayerInitContext *context);
 
+/* Native 0x004E9EE0 resets the god state of player record 1 (0x00EA6248),
+ * a fixed address; the C takes that record. */
+void pharaoh_scenario_player_gods_init(uint8_t *player);
+
 typedef struct PharaohScenarioInvasionResetContext {
     PharaohScenarioEvent *events; /* 0x00785D74 */
     const int32_t *event_count; /* 0x00785D70 */
