@@ -1551,7 +1551,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00489970,pharaoh_walker_route_get_first_available,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x00489A50,pharaoh_walker_action_profile_begin,game/runtime/walker_action_profile.c,game/include/pharaoh/runtime/walker_action_profile.h,translated,,equal,40/40,2026-12-07,
 0x00489A80,pharaoh_walker_action_profile_end,game/runtime/walker_action_profile.c,game/include/pharaoh/runtime/walker_action_profile.h,translated,,equal,40/40,2026-12-07,
-0x00489B40,pharaoh_walker_action_profile_initialize,game/runtime/walker_action_profile.c,game/include/pharaoh/runtime/walker_action_profile.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohProfileQueryCounter query_frequency
+0x00489B40,pharaoh_walker_action_profile_initialize,game/runtime/walker_action_profile.c,game/include/pharaoh/runtime/walker_action_profile.h,translated,,equal,30/30,2026-12-08,
 0x00489B70,pharaoh_walker_update_cycle_live,game/walker/update_cycle_live.c,game/include/pharaoh/walker/update_cycle_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-07,unbound: PharaohWalkerUpdateCycleLive.void (*const *actions)(void *user) (unparsed)
 0x0048AE50,pharaoh_delivery_choose_destination_live,game/commerce/delivery_destination_live.c,game/include/pharaoh/commerce/delivery_destination_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0048AEF0,pharaoh_delivery_finish_live,game/commerce/delivery_finish_live.c,game/include/pharaoh/commerce/delivery_finish_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -2513,9 +2513,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004FA780,pharaoh_info_draw_walker_list,game/ui/building_info_content_live.c,game/include/pharaoh/ui/building_info_content_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 258
 0x004FA8C0,pharaoh_building_info_walker_big_image,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,equal,60/60,2026-12-06,
 0x004FAB20,pharaoh_info_draw_walker,game/ui/building_info_content_live.c,game/include/pharaoh/ui/building_info_content_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 259
-0x004FBF00,pharaoh_building_info_draw_resource_icon,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,skipped,,2026-12-06,unbound: by-value struct parameter PharaohBuildingInfoDrawSprite draw_sprite
-0x004FBF30,pharaoh_building_info_draw_carried_goods,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,skipped,,2026-12-06,unbound: by-value struct parameter PharaohBuildingInfoDrawSprite draw_sprite
-0x004FC040,pharaoh_building_info_draw_walker_goods,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,skipped,,2026-12-06,unbound: by-value struct parameter PharaohBuildingInfoDrawSprite draw_sprite
+0x004FBF00,pharaoh_building_info_draw_resource_icon,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,equal,30/30,2026-12-08,
+0x004FBF30,pharaoh_building_info_draw_carried_goods,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,equal,30/30,2026-12-08,
+0x004FC040,pharaoh_building_info_draw_walker_goods,game/ui/walker_portrait.c,game/include/pharaoh/ui/walker_portrait.h,translated,,equal,30/30,2026-12-08,
 0x004FC150,pharaoh_info_draw_house_population,game/ui/building_info_content_live.c,game/include/pharaoh/ui/building_info_content_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 278
 0x004FC2D0,pharaoh_info_draw_house_taxes,game/ui/building_info_content_live.c,game/include/pharaoh/ui/building_info_content_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 278
 0x004FC3B0,pharaoh_info_draw_house_crime,game/ui/building_info_content_live.c,game/include/pharaoh/ui/building_info_content_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 105

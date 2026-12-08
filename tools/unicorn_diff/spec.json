@@ -1890,5 +1890,9 @@
   "0x0041CA10": {"params": {"compare": "0x0041CA50"}},
   "0x00402DA0": {"params": {"clock": "0x0056F22C", "clock_user_data": "=0"}, "fields": {"main_window": "*0x00E39140"}},
   "0x00402DE0": {"params": {"post_message": "0x0056F174", "post_user_data": "=0"}, "fields": {"main_window": "*0x00E39140"}},
-  "0x0046A280": {"params": {"repair_queue": "0x009783C0", "buildings": "0x007999D8", "output_debug": "0x0056F0F8", "user_data": "=0"}, "aliases": {"pharaoh_building_repair_queue_full_message": "0x005DBBA0"}, "fill": {"0x009783C0": [9, 1, 1, 1, 28], "0x0097849C": [1, 0, 1, 1, 28]}}
+  "0x0046A280": {"params": {"repair_queue": "0x009783C0", "buildings": "0x007999D8", "output_debug": "0x0056F0F8", "user_data": "=0"}, "aliases": {"pharaoh_building_repair_queue_full_message": "0x005DBBA0"}, "fill": {"0x009783C0": [9, 1, 1, 1, 28], "0x0097849C": [1, 0, 1, 1, 28]}},
+  "0x00489B40": {"params": {"query_frequency": "0x0056F028"}},
+  "0x004FBF00": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0"}},
+  "0x004FBF30": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0", "walkers": "0x00BCD5F8"}},
+  "0x004FC040": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0", "walkers": "0x00BCD5F8"}}
 }
