@@ -219,7 +219,7 @@ struct PharaohWindowsCityUi {
     /* The overlay menu cells 0x00409D40 sets beside the popup size. */
     int32_t overlay_7056e0,overlay_submenu_count,overlay_7056d4,overlay_submenu_index,
         overlay_7056cc; /* 7056E0, 7056D8, 7056D4, 7056D0, 7056CC */
-    const int32_t *overlay_submenu_open; /* 7056DC */
+    int32_t overlay_submenu_open; /* 7056DC, open submenu id */
     /* Window 8 input (0x004D8C00) and draw (0x005208F0): the row and submenu
        buttons (0x005C2BF0, 0x005C2D08), their layout results 7056C8/7056C4,
        the submenu id 7056DC the draw reads and the focus tick 605790. */
@@ -2338,12 +2338,7 @@ int32_t pharaoh_windows_city_ui_options_input(PharaohWindowsStartupHost *h,
 /* ---- Overlay menu (window 8) ------------------------------------------- */
 /* 0x00576180 maps the focused row to its submenu id; 0x00405170 counts the
    id's row of 0x005CF75C. Row 0 is unused (373) and ids 0 hold no entries. */
-static const int32_t *const overlay_submenu_tables[11]={NULL,
-    pharaoh_overlay_menu_submenus[0],pharaoh_overlay_menu_submenus[0],
-    pharaoh_overlay_menu_submenus[0],pharaoh_overlay_menu_submenus[1],
-    pharaoh_overlay_menu_submenus[2],pharaoh_overlay_menu_submenus[3],
-    pharaoh_overlay_menu_submenus[4],pharaoh_overlay_menu_submenus[5],
-    pharaoh_overlay_menu_submenus[0],pharaoh_overlay_menu_submenus[0]};
+static const int32_t overlay_submenu_ids[11]={373,0,0,0,1,2,3,4,5,0,0};
 static void overlay_menu_select(struct PharaohWindowsCityUi *u,int32_t submenu)
 {
     PharaohWindowsStartupHost *const h=u->host;
@@ -2404,13 +2399,13 @@ int32_t pharaoh_windows_city_ui_overlay_menu_input(PharaohWindowsStartupHost *h,
         WindowCityOverlayMenu);
     if(overlay_menu_buttons(u,x,y,u->overlay_rows,10,mouse_x,mouse_y)!=0) return 1;
     PharaohOverlaySubmenuState s={u->overlay_focus,u->overlay_sub_focus,
-        (int32_t)m->current_time,u->overlay_focus_tick,overlay_submenu_tables,
-        u->overlay_submenu_index,u->overlay_submenu_open,u->overlay_submenu_count};
+        (int32_t)m->current_time,u->overlay_focus_tick,overlay_submenu_ids,
+        pharaoh_overlay_menu_submenus,u->overlay_submenu_index,
+        u->overlay_submenu_open,u->overlay_submenu_count};
     (void)pharaoh_overlay_menu_handle_submenu(&s); /* 0x00409E40 */
     u->overlay_focus_tick=s.last_focus_tick;u->overlay_submenu_index=s.submenu_index;
     u->overlay_submenu_open=s.submenu_open;u->overlay_submenu_count=s.submenu_count;
-    u->overlay_submenu=s.submenu_open!=NULL?
-        (int32_t)((s.submenu_open-pharaoh_overlay_menu_submenus[0])/30):0;
+    u->overlay_submenu=s.submenu_open;
     if(u->overlay_submenu!=0) {
         const int32_t sx=*u->content.sidebar_x-348,sy=y+u->overlay_submenu_index*24;
         u->overlay_sub_focus=pharaoh_windows_city_ui_generic_focus(h,sx,sy,

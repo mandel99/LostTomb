@@ -185,11 +185,10 @@ static const int32_t PreviewPixelOffsets[36][2]={
     {-90,75},{90,75},{-60,90},{60,90},{-30,105},{30,105},{0,120},{-150,75},{150,75},
     {-120,90},{120,90},{-90,105},{90,105},{-60,120},{60,120},{-30,135},{30,135},{0,150}};
 
-static const char *select_record_text(void *data,int32_t group,int32_t entry)
+static void select_record_text(void *data,int32_t group,int32_t entry)
 {
     PharaohMissionScene *r=data;
     pharaoh_text_select(&r->text,group,entry);
-    return r->text.current;
 }
 static void finalize_records(void *data)
 { pharaoh_map_refresh_all_tiles(&((PharaohMissionScene *)data)->surface); }
@@ -512,6 +511,7 @@ static void configure(PharaohMissionScene *r)
         .reserved1=&r->message_reserved[0],.reserved2=&r->message_reserved[1],.count_problem=&r->message_problem_count,
         .queue_reserved=&r->message_reserved[2],.problem=&r->message_problem,.get_time=in->get_time,.clock_user_data=in->clock_user_data};
     r->record_apply.special_positions=&r->special_positions;
+    r->record_apply.current_text=&r->text.current;
     r->record_operations=(PharaohMissionRecordApplyOperations){.user_data=r,.select_text=select_record_text,.finalize_records=finalize_records};
     r->profile=(PharaohWalkerActionProfileState){.entries=r->profiles,.query_counter=in->query_counter,.get_tick_count=in->get_tick,.clock_user_data=in->clock_user_data};
     pharaoh_walker_action_profile_bind_cells(&r->profile,&r->profile_cells);

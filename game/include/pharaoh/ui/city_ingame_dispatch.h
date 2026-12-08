@@ -79,7 +79,7 @@ typedef struct PharaohCitySidebarActionContext {
     const PharaohDigitalSoundDeviceContext *sound_device;
     int32_t *popup_count, *popup_y_offset, *popup_width; /* 0x007056F0, 0x007056E8, 0x007056E4 */
     int32_t *native_7056e0; /* 0x007056E0 */
-    const int32_t **overlay_submenu_open; /* 0x007056DC, relocated native pointer */
+    int32_t *overlay_submenu_open; /* 0x007056DC, open submenu id */
     int32_t *overlay_submenu_count; /* 0x007056D8 */
     int32_t *native_7056d4, *overlay_submenu_index, *native_7056cc; /* 0x007056D4, 0x007056D0, 0x007056CC */
 } PharaohCitySidebarActionContext;

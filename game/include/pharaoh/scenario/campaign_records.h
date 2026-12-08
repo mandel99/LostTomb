@@ -63,22 +63,28 @@ typedef struct PharaohMissionSpecialPositions {
 } PharaohMissionSpecialPositions;
 
 typedef struct PharaohMissionRecordState {
-    const PharaohSettingsFile *settings;
+    const PharaohSettingsFile *settings;                 /* 0x00E38E58 */
+    /* The current player's savings, player*0x49D8 + 0x00EA5CC0. */
     uint32_t current_personal_savings;
-    uint32_t *stored_personal_savings;
-    const PharaohMissionMonumentRecord *monuments;
-    int32_t monument_count;
-    const PharaohMissionBuildingRecord *buildings;
-    int32_t building_count;
-    PharaohMissionWinner *winners;
-    PharaohMissionSpecialPositions *special_positions;
+    uint32_t *stored_personal_savings;                   /* 0x006FDCB8 */
+    const PharaohMissionMonumentRecord *monuments;       /* 0x00BCB9C8 */
+    int32_t monument_count;                              /* 50 */
+    const PharaohMissionBuildingRecord *buildings;       /* 0x007999D8 */
+    int32_t building_count;                              /* 4000 */
+    PharaohMissionWinner *winners;                       /* 0x006FDCBC */
+    PharaohMissionSpecialPositions *special_positions;   /* 0x0070278C */
+    /* The text selected by select_text. */
+    const char *const *current_text;                     /* 0x00E20768 */
+    void *campaign;                                      /* 0x006FDD08 */
 } PharaohMissionRecordState;
 
 typedef struct PharaohMissionRecordOperations {
     void *user_data;
-    const char *(*select_text)(void *user_data, int32_t group,
-        int32_t entry);
-    void (*save_profile)(void *user_data);
+    void (*select_text)(void *user_data, int32_t group,
+        int32_t entry);                                  /* 0x004CC110 */
+    const char *(*record_path)(void *user_data);         /* 0x00516A20 */
+    /* Profile save on the campaign (thiscall); its result is unused. */
+    uint8_t (*save_profile)(void *campaign, const char *path); /* 0x0041B8A0 */
 } PharaohMissionRecordOperations;
 
 _Static_assert(sizeof(PharaohMissionMonumentRecord) == 0x90,
@@ -102,22 +108,44 @@ void pharaoh_mission_records_store(PharaohMissionRecordState *state,
     const PharaohMissionRecordOperations *operations);
 
 typedef struct PharaohMissionRecordApplyState {
-    PharaohSettingsFile *settings;
-    const PharaohMissionCarryRecords *finished;
-    PharaohMissionCarryRecords *started;
-    const PharaohMissionSpecialPositions *special_positions;
-    uint8_t *tutorial_legions_message_posted;
+    PharaohSettingsFile *settings;                       /* 0x00E38E58 */
+    const PharaohMissionCarryRecords *finished;          /* 0x006FDCB8 */
+    PharaohMissionCarryRecords *started;                 /* 0x006FDCE0 */
+    const PharaohMissionSpecialPositions *special_positions; /* 0x0070278C */
+    uint8_t *tutorial_legions_message_posted;            /* 0x006FDCB4 */
+    /* The text selected by select_text. */
+    const char *const *current_text;                     /* 0x00E20768 */
+    const int32_t *current_player;                       /* 0x00EAAC28 */
+    /* Receivers of the monument completion calls. */
+    void *library;                                       /* 0x006FD5D8 */
+    void *lighthouse;                                    /* 0x006DE548 */
+    void *small_royal_tomb;                              /* 0x006F9320 */
+    void *medium_royal_tomb;                             /* 0x006F5648 */
+    void *large_royal_tomb;                              /* 0x006DE9E0 */
 } PharaohMissionRecordApplyState;
 
 typedef struct PharaohMissionRecordApplyOperations {
     void *user_data;
-    const char *(*select_text)(void *user_data, int32_t group,
-        int32_t entry);
-    int32_t (*recreate_monument)(void *user_data, int32_t type,
-        int32_t x, int32_t y);
-    void (*complete_monument)(void *user_data, int32_t type,
-        int32_t building_id);
-    void (*finalize_records)(void *user_data);
+    void (*select_text)(void *user_data, int32_t group,
+        int32_t entry);                                  /* 0x004CC110 */
+    int32_t (*create_building)(void *user_data, int32_t player,
+        int32_t type, int32_t x, int32_t y, int32_t reserved_a,
+        int32_t reserved_b);                             /* 0x0046A400 */
+    void (*place_building)(void *user_data, int32_t player, int32_t type,
+        int32_t building_id, int32_t x, int32_t y, int32_t complete_a,
+        int32_t complete_b, int32_t complete_c);         /* 0x00470990 */
+    void (*complete_mausoleum)(void *user_data,
+        int32_t building_id);                            /* 0x004DF2C0 */
+    /* thiscall on the library. */
+    void (*complete_library)(void *library,
+        int32_t building_id);                            /* 0x0040D7F0 */
+    /* thiscall on the lighthouse. */
+    void (*complete_lighthouse)(void *lighthouse,
+        int32_t building_id);                            /* 0x004E65A0 */
+    /* thiscall on the royal tomb. */
+    void (*complete_royal_tomb)(void *tomb,
+        int32_t building_id);                            /* 0x00547AD0 */
+    void (*finalize_records)(void *user_data);           /* 0x004DEA50 */
 } PharaohMissionRecordApplyOperations;
 
 _Static_assert(sizeof(PharaohMissionLegionRecord) == 12 &&

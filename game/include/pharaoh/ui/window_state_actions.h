@@ -23,27 +23,30 @@ typedef struct PharaohCityShipSelectionState {
 } PharaohCityShipSelectionState;
 
 typedef struct PharaohOverlaySubmenuState {
-    int32_t focused_formation;
-    int32_t focused_walker;
-    int32_t current_tick;
-    int32_t last_focus_tick;
-    const int32_t *const *submenu_tables;
-    int32_t submenu_index;
-    const int32_t *submenu_open;
-    int32_t submenu_count;
+    int32_t focused_formation;           /* 0x007056C8, focused overlay row */
+    int32_t focused_walker;              /* 0x007056C4, focused submenu row */
+    int32_t current_tick;                /* 0x00E92E0C */
+    int32_t last_focus_tick;             /* 0x00605790 */
+    /* The submenu id of each overlay row. */
+    const int32_t *submenu_ids;          /* 0x00576180 */
+    /* The submenu rows that 0x00405170 counts. */
+    const int32_t (*submenu_rows)[30];   /* 0x005CF75C */
+    int32_t submenu_index;               /* 0x007056D0 */
+    int32_t submenu_open;                /* 0x007056DC, open submenu id or 0 */
+    int32_t submenu_count;               /* 0x007056D8 */
 } PharaohOverlaySubmenuState;
 
 typedef struct PharaohTransportShipButtonState {
-    PharaohWalkerQueryRecord *walkers;
-    int32_t transport_id;
-    uint8_t input_locked;
-    uint32_t button_parameter;
-    int32_t selected_transport_id;
-    int32_t selected_transport_active;
-    uint8_t current_window;
-    uint8_t redraw_requested;
+    PharaohWalkerQueryRecord *walkers;       /* 0x00BCD5F8 */
+    int32_t transport_id;                    /* 0x00EADCC8 */
+    uint8_t input_locked;                    /* 0x00E38E60 */
+    uint32_t button_parameter;               /* 0x00D3B198 */
+    int32_t selected_transport_id;           /* 0x00D05700 */
+    int32_t selected_transport_active;       /* 0x00D05708 */
+    uint8_t current_window;                  /* 0x00E38DDA */
+    uint8_t redraw_requested;                /* 0x00E38DCA */
     void *callback_context;
-    void (*assign_building)(void *context, int32_t walker_id);
+    void (*assign_building)(void *context, int32_t walker_id); /* 0x004A45D0 */
 } PharaohTransportShipButtonState;
 
 void pharaoh_editor_menu_exit(

@@ -203,7 +203,7 @@ uint32_t pharaoh_overlay_menu_handle_submenu(
     if (state->focused_formation == 0 && state->focused_walker == 0) {
         if ((int32_t)((uint32_t)state->current_tick -
             (uint32_t)state->last_focus_tick) > 500) {
-            state->submenu_open = NULL;
+            state->submenu_open = 0;
             state->submenu_count = 0;
         }
         return 0;
@@ -211,11 +211,9 @@ uint32_t pharaoh_overlay_menu_handle_submenu(
     state->last_focus_tick = state->current_tick;
     if (state->focused_formation != 0) {
         state->submenu_index = state->focused_formation - 1;
-        state->submenu_open =
-            state->submenu_tables[state->focused_formation];
-        state->submenu_count =
-            pharaoh_submenu_item_count(
-                (const int32_t (*)[30])(const void *)state->submenu_open, 0);
+        state->submenu_open = state->submenu_ids[state->focused_formation];
+        state->submenu_count = pharaoh_submenu_item_count(
+            state->submenu_rows, state->submenu_open);
     }
     return 0;
 }

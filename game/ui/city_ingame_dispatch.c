@@ -458,7 +458,7 @@ void pharaoh_city_overlay_menu_open(const PharaohCitySidebarActionContext *c)
     *c->popup_y_offset = 40;
     *c->popup_width = 12;
     *c->native_7056e0 = 0;
-    *c->overlay_submenu_open = NULL;
+    *c->overlay_submenu_open = 0;
     *c->overlay_submenu_count = 0;
     *c->native_7056d4 = 0;
     *c->overlay_submenu_index = 40;
