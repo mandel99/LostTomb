@@ -4,11 +4,11 @@
 #include "pharaoh/runtime/digital_sound_stream.h"
 
 typedef struct PharaohSoundStreamFadeContext {
-    PharaohDigitalSoundDeviceState *sound;
+    PharaohDigitalSoundDeviceState *sound; /* 0x00E92BF8 */
     const PharaohDigitalSoundStreamCloseOperations *stream_operations;
-    const int32_t *sound_backend_active;
-    int32_t *music_fade_active;
-    int32_t *speech_fade_active;
+    const int32_t *sound_backend_active; /* 0x00F55B88 */
+    int32_t *music_fade_active; /* 0x00F55B8C */
+    int32_t *speech_fade_active; /* 0x00F55B90 */
 } PharaohSoundStreamFadeContext;
 
 /* Native entry 0x0053B690. Complete fade and close, without frame stepping. */

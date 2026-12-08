@@ -1906,5 +1906,7 @@
   "0x005624E0": {"params": {"drive_type": "0x0056F038", "context": "=0"}},
   "0x004CB970": {"params": {"open_selection": "0x00516BB0"}},
   "0x005687A7": {"params": {"function": "0x00401000"}, "callback_args": ["function"], "imports": {"IsBadCodePtr": 1}},
-  "0x00425430": {"scratch_unbound": true, "fields": {"header_items": "@(const PharaohMenuDropdownRow *const *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)0x00705724u + 8u)", "header_count": "@(const int16_t *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)0x00705724u + 12u)"}}
+  "0x00425430": {"scratch_unbound": true, "fields": {"header_items": "@(const PharaohMenuDropdownRow *const *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)0x00705724u + 8u)", "header_count": "@(const int16_t *)(uintptr_t)(*(volatile uint32_t *)(uintptr_t)0x00705724u + 12u)"}},
+  "0x0053B690": {"callees": ["0x0055F5A1", "0x0055F5F4", "0x0055F639", "0x0055F561"], "direct": ["0x0055F5A1", "0x0055F5F4", "0x0055F639", "0x0055F561"], "direct_args": {"0x0055F5A1": {"native": [0], "c": [1]}, "0x0055F5F4": {"native": [0], "c": [1]}, "0x0055F639": {"native": [0, 1], "c": [1, 2]}, "0x0055F561": {"native": [0], "c": [1]}}, "ranges": {"channel": [0, 3]}},
+  "0x0053B6F0": {"callees": ["0x0055F5A1", "0x0055F5F4", "0x0055F639", "0x0055F561"], "direct": ["0x0055F5A1", "0x0055F5F4", "0x0055F639", "0x0055F561"], "direct_args": {"0x0055F5A1": {"native": [0], "c": [1]}, "0x0055F5F4": {"native": [0], "c": [1]}, "0x0055F639": {"native": [0, 1], "c": [1, 2]}, "0x0055F561": {"native": [0], "c": [1]}}, "ranges": {"channel": [0, 3]}}
 }
