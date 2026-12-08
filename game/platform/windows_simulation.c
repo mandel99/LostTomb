@@ -57,6 +57,8 @@
 #include "pharaoh/walker/transport_unload_live.h"
 #include "pharaoh/walker/cart_pusher_live.h"
 #include "pharaoh/walker/cross_country_roamers_live.h"
+#include "pharaoh/walker/entertainer_live.h"
+#include "pharaoh/walker/entertainer_destination.h"
 #include "pharaoh/walker/cart_image_live.h"
 #include "pharaoh/commerce/delivery_finish_live.h"
 #include "pharaoh/commerce/industry_delivery.h"
@@ -418,6 +420,8 @@ struct PharaohWindowsSimulation {
         int32_t understaffed;                      /* 0x00D05628 */
     } cart;
     PharaohCrossCountryRoamerLive cross_roamer;   /* types 7 and 8 */
+    PharaohEntertainerLive entertainer;           /* types 15-18 and 105 */
+    PharaohEntertainerDestinationContext entertainer_venue;
     PharaohRouteTilePlacementContext roads;
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
@@ -6560,6 +6564,23 @@ static void architect_action(void *data)
     pharaoh_walker_architect_action_live(&((PharaohWindowsSimulation *)data)->cross_roamer);
 }
 
+static int32_t entertainer_venue(void *data, int32_t walker) /* 0x00467450 */
+{
+    return pharaoh_entertainer_determine_destination(
+        &((PharaohWindowsSimulation *)data)->entertainer_venue, walker);
+}
+
+static void entertainer_show_days(void *data, int32_t walker) /* 0x00468530 */
+{
+    PharaohWindowsSimulation *s = data;
+    pharaoh_entertainer_update_show_days(s->saved->view.walkers, s->saved->view.buildings, walker);
+}
+
+static void entertainer_action(void *data)
+{
+    pharaoh_walker_entertainer_action_live(&((PharaohWindowsSimulation *)data)->entertainer);
+}
+
 static void bind_cross_roamers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -6579,6 +6600,32 @@ static void bind_cross_roamers(PharaohWindowsSimulation *s, const int32_t (*grou
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[7] = tax_collector_action;
     walker_actions[8] = architect_action;
+    {
+        const int32_t *highest = native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4);
+        const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+        if (highest == NULL || geometry == NULL || s->walker_create.ferry_queues == NULL) return;
+        s->entertainer_venue = (PharaohEntertainerDestinationContext){.walkers = v->walkers,
+            .buildings = v->buildings, .highest_building_id = highest,
+            .small_list_count = native_or(s, PHARAOH_SCENE_NATIVE_WELL_COUNT, 4,
+                &s->g.well_count), /* 0x0078D7F0 */
+            .candidate_count = &s->g.candidate_count, .candidate_tiles = s->g.candidate_tiles,
+            .candidate_buildings = s->g.candidate_buildings,
+            .grid_origin = &geometry->grid_start, .routing = &s->land_routing, .user_data = s,
+            .add_route_to_closest = cart_food_nearest};
+        s->entertainer = (PharaohEntertainerLive){.user_data = s, .melee = walker_melee,
+            .corpse_tick = gatherer_wait, .road_within = criminal_road_within,
+            .cross_country_setup = misc_cross_country, .cross_country_advance = spear_advance,
+            .find_venue = entertainer_venue, .update_show_days = entertainer_show_days,
+            .remove_route = walker_detach_slot, .roam_ticks = roam_update,
+            .move_ticks = gatherer_move, .queued_for_ferry = cart_ferry,
+            .current_walker = s->walker_cycle.current_walker, .result_x = surface->area_x,
+            .result_y = surface->area_y, .orientation = surface->orientation,
+            .image_direction = &s->g.walker_direction, .image_groups = groups,
+            .walker_type_stats = s->cross_roamer.walker_type_stats,
+            .buildings = v->buildings, .walkers = v->walkers};
+        walker_actions[15] = walker_actions[16] = walker_actions[17] = walker_actions[18] =
+            walker_actions[105] = entertainer_action;
+    }
 }
 
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
