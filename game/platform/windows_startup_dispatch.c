@@ -57,6 +57,17 @@ static void *profile_file_open(const char *path, const char *mode)
     return file;
 }
 
+static uint32_t profile_file_read(PharaohCampaignProfileFile *profile,
+                                  uint32_t size, uint32_t count, void *file)
+{
+    return (uint32_t)fread(profile, size, count, (FILE *)file);
+}
+
+static int32_t profile_file_seek(void *file, int32_t offset, int32_t origin)
+{
+    return fseek((FILE *)file, offset, origin);
+}
+
 static uint32_t profile_file_write(const void *data, uint32_t size,
                                    uint32_t count, void *file)
 {
@@ -69,7 +80,8 @@ static int32_t profile_file_close(void *file)
 }
 
 static const PharaohCampaignProfileFileOps campaign_profile_files = {
-    "wb", profile_file_open, profile_file_write, profile_file_close
+    "rb", "wb", profile_file_open, profile_file_read, profile_file_write,
+    profile_file_seek, profile_file_close
 };
 
 static void map_selection_adjust_difficulty_ui(
@@ -488,8 +500,8 @@ static void load_selected_family(PharaohWindowsStartupDispatch *dispatch)
     if (pharaoh_player_profile_paths(
             dispatch->player_selection.player_name,
             directory, sizeof(directory), profile, sizeof(profile)) != 0) {
-        (void)pharaoh_campaign_profile_load(&dispatch->host->files,
-            &dispatch->host->campaign,
+        (void)pharaoh_campaign_profile_load(&dispatch->host->campaign,
+            &campaign_profile_files,
             dispatch->host->campaign_profile_suffix, profile);
     }
 }
@@ -1340,8 +1352,8 @@ static void load_clicked_player_profile(
 
     pharaoh_file_remove_extension(selection->player_name);
     pharaoh_player_record_path(profile_path, selection->player_name);
-    (void)pharaoh_campaign_profile_load(&dispatch->host->files,
-        &dispatch->host->campaign, dispatch->host->campaign_profile_suffix,
+    (void)pharaoh_campaign_profile_load(&dispatch->host->campaign,
+        &campaign_profile_files, dispatch->host->campaign_profile_suffix,
         profile_path);
     dispatch->host->graphics.redraw_requested = 1;
 }

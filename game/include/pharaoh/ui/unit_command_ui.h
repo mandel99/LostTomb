@@ -13,7 +13,7 @@
 typedef struct PharaohUnitCommandUiContext {
     const PharaohNativeLegionOrderContext *orders;
     const PharaohBuildingTypeRecord *buildings;
-    const int16_t *building_grid;
+    const int16_t *building_grid; /* 0x00B4E6FC */
     const PharaohShipwrightOrderRecord *shipwright_orders;
     PharaohFerryMapContext *shore;
     const PharaohTransportCursorGrid *tile_walkers;

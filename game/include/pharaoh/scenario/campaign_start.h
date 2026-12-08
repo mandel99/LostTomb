@@ -65,12 +65,12 @@ _Static_assert(PHARAOH_CAMPAIGN_CITY_STATE_STRIDE_WORDS * sizeof(uint32_t) ==
                "campaign city-state byte and word stride");
 
 typedef struct PharaohCampaignStartContext {
-    const PharaohCampaignIndex *index;
-    const int32_t *starting_favor_by_difficulty;
-    PharaohSettingsFile *settings;
-    uint32_t *city_state_words;
-    uint32_t city_state_slot;
-    uint8_t *campaign_status;
+    const PharaohCampaignIndex *index;            /* 0x006FDD08 */
+    const int32_t *starting_favor_by_difficulty;  /* 0x005D1988 */
+    PharaohSettingsFile *settings;                /* 0x00E38E58 */
+    uint32_t *city_state_words;                   /* 0x00EA5CC0 */
+    uint32_t city_state_slot;                     /* 0x00EAAC28 */
+    uint8_t *campaign_status;                     /* 0x007027A4 */
 } PharaohCampaignStartContext;
 
 /* Complete typed translation of native 0x0041B920. */
