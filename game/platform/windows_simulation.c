@@ -2914,11 +2914,11 @@ static uint8_t herd_meeting_tile(void *data, int32_t x, int32_t y, int32_t to_x,
 
 static void animal_divide_fault(void) { flood_divide_fault(NULL); }
 
-static void herd_die_sound(void *data, int32_t walker)
+static void herd_die_sound(void *data, int32_t walker) /* 0x004B5050 */
 {
-    /* 0x004B5050 needs the walker sound context. */
-    (void)walker;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_SOUND;
+    PharaohWindowsSimulation *s = data;
+    walker_sound_refresh(s);
+    pharaoh_walker_kind_sound(&s->walker_contact, walker);
 }
 
 static void ostrich_action(void *data)
