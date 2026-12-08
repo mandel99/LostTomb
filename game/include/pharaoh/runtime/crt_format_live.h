@@ -3,10 +3,10 @@
 #include "pharaoh/runtime/crt_varargs.h"
 #include "pharaoh/runtime/crt_numeric_bits.h"
 #include <stddef.h>
+#include "pharaoh/runtime/crt_runtime_leaves.h"
 typedef struct PharaohCrtFormatLive {
-    uint8_t **output_cursor;
-    int32_t *output_remaining;
-    int32_t (*output_overflow)(void *,uint32_t); /* 00564AB1 */
+    PharaohCrtFileLeaf *stream; /* native first argument */
+    const struct PharaohLowioWriteLive *flush; /* _flsbuf 0x00564AB1 binding */
     void *user;
     const uint16_t *const *character_types; /* 00604C58; native lead flag 0x8000 */
     const uint8_t *const *null_narrow; /* 00604C48 */

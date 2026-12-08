@@ -2,7 +2,7 @@
 
 void pharaoh_menu_table_reset(PharaohMenuTableState *state)
 {
-    PharaohMenuTablePlayer *player = &state->players[state->current_player];
+    PharaohMenuTablePlayer *player = state->player;
     player->value_0 = 0;
     player->value_1 = 0;
     player->value_2 = 0;
@@ -18,7 +18,7 @@ void pharaoh_menu_table_secondary(PharaohMenuTableState *state)
 
 void pharaoh_menu_table_decrement(PharaohMenuTableState *state)
 {
-    PharaohMenuTablePlayer *player = &state->players[state->current_player];
+    PharaohMenuTablePlayer *player = state->player;
     uint32_t value = player->adjustable - 1u;
     state->selected_value = value;
     if ((int32_t)value > 1) {

@@ -8,20 +8,20 @@ enum PharaohFamilyDialogAction {
 };
 
 typedef struct PharaohFamilyMenuState {
-    uint8_t current_screen;
-    uint8_t redraw_requested;
-    uint32_t text_edit_state;
+    uint8_t current_screen; /* 0x00E38DDA */
+    uint8_t redraw_requested; /* 0x00E38DCA */
+    uint32_t text_edit_state; /* 0x00E20998 */
     uint32_t selected_row;
     uint32_t highlighted_row;
-    uint32_t input_window;
-    char family_name[32];
+    uint32_t input_window; /* 0x00E94DC0 */
+    char family_name[32]; /* 0x00E38E74 */
     const char *(*select_text)(void *user_data, int32_t group,
-        int32_t index);
-    void (*prepare_text_editor)(void *user_data, int32_t mode);
-    void (*prepare_text_cursor)(void *user_data);
-    void (*prepare_text_selection)(void *user_data);
+        int32_t index); /* 0x004CC110 */
+    void (*prepare_text_editor)(void *user_data, int32_t mode); /* 0x004CC500 */
+    void (*prepare_text_cursor)(void *user_data); /* 0x004CC3C0 */
+    void (*prepare_text_selection)(void *user_data); /* 0x004CC3E0 */
     void (*show_dialog)(void *user_data, int32_t message,
-        enum PharaohFamilyDialogAction action, int32_t style);
+        enum PharaohFamilyDialogAction action, int32_t style); /* 0x004264D0 */
     void *user_data;
 } PharaohFamilyMenuState;
 

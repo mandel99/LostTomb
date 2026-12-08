@@ -1021,15 +1021,15 @@ void pharaoh_building_adjust_active_rating_004e8e80(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004EA280: occupied houses whose
-   level (type - 10) is at least the given level. The native loop also
-   reads id 4000, one record past the pool (0x0089B5D8); the C stops at
-   the last record. */
+   level (type - 10) is at least the given level. Like the native loop it
+   also reads id 4000, the record-sized cells right after the pool
+   (0x0089B5D8), so the pool must be followed by that native memory. */
 int32_t LevelMapGetHouseCountForLevel(
     const PharaohBuildingTypeRecord *buildings, int32_t threshold)
 {
     int32_t count=0;
-    for(int32_t id=1;id<PHARAOH_BUILDING_RECORD_COUNT;++id){
-        const PharaohBuildingTypeRecord *b=&buildings[id];
+    for(int32_t id=1;id<=PHARAOH_BUILDING_RECORD_COUNT;++id){
+        const PharaohBuildingTypeRecord *b=buildings+id;
         if(b->state!=0 && b->house_size!=0 && b->house_population!=0 &&
             threshold<=(int32_t)b->building_type-10) ++count;
     }

@@ -26,10 +26,12 @@ void pharaoh_dynamic_queue_push_thunk(PharaohDynamicQueueHeader *q, int32_t valu
 
 /* Native 0x004F64D0: static initializer registering the destructor of the
    ferry queue array 0x00EAAF68 (0x004F64E0) through the CRT atexit 0x00561953. */
+typedef void (*PharaohFerryQueueDestructor)(void);
 typedef struct PharaohFerryQueueStaticInitContext {
     void *user_data;
-    int32_t (*register_exit)(void *user_data, void (*destructor)(void));
-    void (*array_destructor)(void); /* 0x004F64E0 */
+    int32_t (*register_exit)(void *user_data,
+        PharaohFerryQueueDestructor destructor); /* 0x00561953 */
+    PharaohFerryQueueDestructor array_destructor; /* 0x004F64E0 */
 } PharaohFerryQueueStaticInitContext;
 void pharaoh_ferry_queue_static_init(const PharaohFerryQueueStaticInitContext *c);
 

@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/crt_runtime_leaves.h"
+#include "pharaoh/runtime/lowio_write_live.h"
 
 #include <string.h>
 
@@ -160,26 +161,26 @@ int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,
 }
 
 /* Complete typed callback-table translation of Pharaoh.exe 0x005618E6. */
-int32_t pharaoh_crt_exit_registry_append(PharaohCrtExitRegistry *registry, uintptr_t callback)
+uintptr_t pharaoh_crt_exit_registry_append(PharaohCrtExitRegistry *registry, uintptr_t callback)
 {
-    size_t used = (size_t)(registry->next - registry->begin);
-    if (used >= registry->capacity) {
-        uintptr_t *grown = registry->resize(registry->context, registry->begin,
-            registry->capacity + 4u);
-        if (!grown) return 0;
+    const size_t size = registry->block_size(registry->begin);
+    if (size < (size_t)((uint8_t *)registry->next - (uint8_t *)registry->begin) + 4u) {
+        uintptr_t *grown = (uintptr_t *)registry->resize(registry->begin,
+            registry->block_size(registry->begin) + 16u);
+        if (grown == NULL) return 0;
+        registry->next = grown + (registry->next - registry->begin);
         registry->begin = grown;
-        registry->next = grown + used;
-        registry->capacity += 4u;
     }
-    *registry->next++ = callback;
-    return 1;
+    *registry->next = callback;
+    registry->next++;
+    return callback;
 }
 
 /* Complete one-callee translation of Pharaoh.exe 0x00561953. */
 int32_t pharaoh_crt_register_exit_callback(PharaohCrtExitRegistry *registry,
     uintptr_t callback)
 {
-    return pharaoh_crt_exit_registry_append(registry, callback) ? 0 : -1;
+    return pharaoh_crt_exit_registry_append(registry, callback) != 0 ? 0 : -1;
 }
 
 /* Complete typed drive classification translation of Pharaoh.exe 0x005624E0. */
@@ -279,13 +280,13 @@ void pharaoh_crt_move_string_by(char *text, size_t offset)
 }
 
 /* Complete typed character-output translation of Pharaoh.exe 0x00565307. */
-void pharaoh_crt_output_character(uint32_t value, uint8_t **cursor, int32_t *remaining,
-    int32_t *written, int32_t (*overflow)(void *context, uint32_t value), void *context)
+void pharaoh_crt_output_character(uint32_t value, PharaohCrtFileLeaf *stream,
+    int32_t *written, const struct PharaohLowioWriteLive *flush)
 {
     int32_t result;
-    --*remaining;
-    if (*remaining < 0) result = overflow(context, value);
-    else { *(*cursor)++ = (uint8_t)value; result = (int32_t)(value & 0xffu); }
+    if (--stream->count < 0)
+        result = (int32_t)pharaoh_crt_flush_put_byte_live(flush, value, stream);
+    else { *stream->current++ = (uint8_t)value; result = (int32_t)(value & 0xffu); }
     if (result == -1) *written = -1;
     else ++*written;
 }

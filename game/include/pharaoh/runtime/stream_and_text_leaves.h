@@ -6,12 +6,6 @@
 #include "pharaoh/runtime/crt_iostream.h"
 #include "pharaoh/runtime/crt_heap_alloc.h"
 
-typedef struct PharaohCrtCharacterOutput {
-    uint8_t **cursor;
-    int32_t *remaining;
-    int32_t (*overflow)(void *context,uint32_t value);
-    void *context;
-} PharaohCrtCharacterOutput;
 typedef struct PharaohCrtBufferAllocation {
     uint32_t *allocation_count; /* 0x0126640C */
     PharaohCrtHeapAllocContext *heap;
@@ -26,9 +20,9 @@ typedef struct PharaohCrtWideCharBindings {
 /* 0x0053DFD0 */
 void pharaoh_crt_strstream_destroy_at_14(const PharaohCrtIostreamHost *host,void *object);
 /* 0x0056533C */
-void pharaoh_crt_output_repeat(const PharaohCrtCharacterOutput *out,uint32_t value,int32_t count,int32_t *written);
+void pharaoh_crt_output_repeat(uint32_t value,int32_t count,PharaohCrtFileLeaf *stream,int32_t *written,const struct PharaohLowioWriteLive *flush);
 /* 0x0056536D */
-void pharaoh_crt_output_span(const PharaohCrtCharacterOutput *out,const int8_t *text,int32_t count,int32_t *written);
+void pharaoh_crt_output_span(const int8_t *text,int32_t count,PharaohCrtFileLeaf *stream,int32_t *written,const struct PharaohLowioWriteLive *flush);
 /* 0x0056917B */
 uint8_t *pharaoh_crt_allocate_file_buffer(const PharaohCrtBufferAllocation *c,PharaohCrtFileLeaf *file);
 /* 0x005691E5 */

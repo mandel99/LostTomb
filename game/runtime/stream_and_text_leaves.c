@@ -12,22 +12,22 @@ void pharaoh_crt_strstream_destroy_at_14(const PharaohCrtIostreamHost *host,void
 }
 
 /* 0x0056533C */
-void pharaoh_crt_output_repeat(const PharaohCrtCharacterOutput *out,uint32_t value,int32_t count,int32_t *written)
+void pharaoh_crt_output_repeat(uint32_t value,int32_t count,PharaohCrtFileLeaf *stream,int32_t *written,const struct PharaohLowioWriteLive *flush)
 {
     while (count>0) {
         --count;
-        pharaoh_crt_output_character(value,out->cursor,out->remaining,written,out->overflow,out->context);
+        pharaoh_crt_output_character(value,stream,written,flush);
         if (*written==-1) break;
     }
 }
 
 /* 0x0056536D */
-void pharaoh_crt_output_span(const PharaohCrtCharacterOutput *out,const int8_t *text,int32_t count,int32_t *written)
+void pharaoh_crt_output_span(const int8_t *text,int32_t count,PharaohCrtFileLeaf *stream,int32_t *written,const struct PharaohLowioWriteLive *flush)
 {
     while (count>0) {
         --count;
         uint32_t value=(uint32_t)(int32_t)*text++;
-        pharaoh_crt_output_character(value,out->cursor,out->remaining,written,out->overflow,out->context);
+        pharaoh_crt_output_character(value,stream,written,flush);
         if (*written==-1) break;
     }
 }

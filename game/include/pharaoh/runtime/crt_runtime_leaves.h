@@ -88,13 +88,13 @@ typedef struct PharaohCrtByteStream {
     void *context;
 } PharaohCrtByteStream;
 
+/* The atexit table: begin and next pointers; its capacity is the heap
+   block size, which grows by four entries through realloc. */
 typedef struct PharaohCrtExitRegistry {
     uintptr_t *begin;
     uintptr_t *next;
-    size_t capacity;
-    uintptr_t *(*resize)(void *context, uintptr_t *old_values,
-        size_t new_capacity);
-    void *context;
+    size_t (*block_size)(void *block);
+    void *(*resize)(void *block, size_t size);
 } PharaohCrtExitRegistry;
 
 typedef struct PharaohCrtLowioLeafRecord {
@@ -162,7 +162,8 @@ int32_t pharaoh_crt_byte_stream_putback(PharaohCrtByteStream *stream, uint8_t va
 int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,
     PharaohCrtIntCallback detect_cpu, PharaohCrtIntCallback initialize_control,
     int32_t *floating_point_present, void *context);
-int32_t pharaoh_crt_exit_registry_append(PharaohCrtExitRegistry *registry, uintptr_t callback);
+/* Returns the stored callback, or 0 when the table cannot grow. */
+uintptr_t pharaoh_crt_exit_registry_append(PharaohCrtExitRegistry *registry, uintptr_t callback);
 int32_t pharaoh_crt_register_exit_callback(PharaohCrtExitRegistry *registry, uintptr_t callback);
 int32_t pharaoh_crt_drive_is_valid(uint32_t drive_index,
     int32_t (*drive_type)(void *context, const char root[4]), void *context);
@@ -178,7 +179,10 @@ PharaohCrtTypeInfoLeaf *pharaoh_crt_type_info_scalar_delete(PharaohCrtTypeInfoLe
 uint32_t pharaoh_crt_cpu_feature_fallback(void);
 uint32_t pharaoh_crt_detect_floating_point(PharaohCrtIntCallback detect, void *context);
 void pharaoh_crt_move_string_by(char *text, size_t offset);
-void pharaoh_crt_output_character(uint32_t value, uint8_t **cursor, int32_t *remaining,
-    int32_t *written, int32_t (*overflow)(void *context, uint32_t value), void *context);
+struct PharaohLowioWriteLive;
+/* 0x00565307: native (value, FILE, written); flush is the C-only binding of
+   _flsbuf 0x00564AB1. */
+void pharaoh_crt_output_character(uint32_t value, PharaohCrtFileLeaf *stream,
+    int32_t *written, const struct PharaohLowioWriteLive *flush);
 
 #endif

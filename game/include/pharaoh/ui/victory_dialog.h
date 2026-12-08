@@ -148,13 +148,26 @@ void pharaoh_victory_screen_draw(PharaohVictoryScreenState *state,
     const PharaohVictoryScreenOperations *operations);
 
 
+/* One 0x1C-byte generic button record of a defeat dialog button table. */
+typedef struct PharaohDefeatButton {
+    uint8_t bytes[0x1c];
+} PharaohDefeatButton;
+
+/* housing_goal is the current player's cell 0x00EA6018 in its 0x49D8-byte
+   player record. The tables are the dialog's native button records. */
 typedef struct PharaohDefeatOptionState {
-    uint8_t lost_by_population;
-    uint8_t can_replay;
-    int32_t housing_goal_enabled;
+    uint8_t lost_by_population; /* 0x00EA17FC */
+    uint8_t can_replay; /* 0x00EA1380 */
+    int32_t housing_goal_enabled; /* 0x00784C48 */
     int32_t housing_goal;
+    const PharaohDefeatButton *new_game_buttons; /* 0x005C6628 */
+    const PharaohDefeatButton *replay_buttons; /* 0x005C6648 */
+    const PharaohDefeatButton *lower_difficulty_buttons; /* 0x005C6680 */
 } PharaohDefeatOptionState;
 
-int32_t pharaoh_defeat_options(const PharaohDefeatOptionState *state);
+/* Native 0x004EA8D0: the button table of the defeat dialog
+   (PharaohDefeatOptions names the three choices). */
+const PharaohDefeatButton *pharaoh_defeat_options(
+    const PharaohDefeatOptionState *state);
 
 #endif

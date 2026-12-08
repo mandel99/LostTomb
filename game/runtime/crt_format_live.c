@@ -26,7 +26,7 @@ static uint16_t read16(const uint8_t *p){return (uint16_t)((uint16_t)p[0]|((uint
 static uint32_t read32(const uint8_t *p){return (uint32_t)read16(p)|((uint32_t)read16(p+2)<<16);}
 static void write_count(uint8_t *p,int32_t count,int bytes){for(int i=0;i<bytes;i++)p[i]=(uint8_t)((uint32_t)count>>(8*i));}
 static void put(const PharaohCrtFormatLive *c,uint8_t ch,int32_t *count){
-    pharaoh_crt_output_character((uint32_t)(int32_t)(int8_t)ch,c->output_cursor,c->output_remaining,count,c->output_overflow,c->user);
+    pharaoh_crt_output_character((uint32_t)(int32_t)(int8_t)ch,c->stream,count,c->flush);
 }
 static void repeat(const PharaohCrtFormatLive *c,uint8_t ch,int32_t n,int32_t *count){
     for(int32_t i=0;i<n;i++){put(c,ch,count);if(*count==-1)break;}
