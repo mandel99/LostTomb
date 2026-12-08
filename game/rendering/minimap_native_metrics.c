@@ -51,10 +51,12 @@ int32_t pharaoh_minimap_tax_income_height(
     const PharaohMinimapNativeMetrics *context, int32_t building_id)
 {
     const PharaohBuildingTypeRecord *building = &context->buildings[building_id];
-    int32_t total = 0;
+    uint32_t total = 0;
     if (building->house_size == 0) return 0;
-    for (int32_t index = 0; index < 5; ++index)
-        total += context->active_tax_building_counts[index];
+    for (int32_t index = 0; index < 3; ++index)
+        total += (uint32_t)context->active_tax_building_counts[index];
+    for (int32_t index = 0; index < 2; ++index)
+        total += (uint32_t)context->active_tax_building_counts_2[index];
     if (total == 0) return 0;
     return pharaoh_building_house_tax_income(context->buildings, building_id) / 25;
 }
@@ -97,7 +99,7 @@ bool pharaoh_minimap_storage_delivery_missing(
         set_missing = delivery_walker_is_active(context, building->walker_id);
     } else if (type_uses_idle_delivery_rule(building->building_type)) {
         set_missing = delivery_walker_is_active(context, building->walker_id) ||
-            building->loads_stored <= 0;
+            building->loads_stored_render <= 0; /* native +0x3C */
     }
     if (set_missing) building->native_c3 = 1;
     return building->native_c3 != 0;
@@ -105,21 +107,24 @@ bool pharaoh_minimap_storage_delivery_missing(
 
 static int32_t resource_height_from_amount(int32_t amount)
 {
-    /* The EXE loads the 0x39A3D70A single, then multiplies in x87 extended
-     * precision by -9. Both products fit exactly in binary64 for int16 input. */
+    /* The EXE multiplies by the 0x39A3D70A single and by -9 at the process
+     * x87 precision (control word 0x027F, 53 bits: binary64 rounding), and
+     * 0x0056133C truncates to a QWORD whose low DWORD is used. */
     const double scaled = (double)amount * (double)0.0003125f * -9.0;
-    const int32_t level = 4 - (int32_t)scaled;
+    const int32_t truncated = (int32_t)(uint32_t)(uint64_t)(int64_t)scaled;
+    const int32_t level = (int32_t)(4u - (uint32_t)truncated);
     return level < 10 ? level : 9;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00433AE0. The two raw stock views
- * retain the native index expression (building*0x420 + selector). */
+ * retain the native index expression (building*0x84 + selector):
+ * 0x84 int16 values are one 264-byte building record. */
 int32_t pharaoh_minimap_resource_height(
     const PharaohMinimapNativeMetrics *context, int32_t building_id,
     int32_t resource, int32_t slot)
 {
     const PharaohBuildingTypeRecord *building = &context->buildings[building_id];
-    const uint32_t base = (uint32_t)building_id * 0x420u;
+    const uint32_t base = (uint32_t)building_id * 0x84u;
     int32_t amount;
 
     switch (building->building_type) {

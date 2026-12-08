@@ -1153,7 +1153,8 @@ def run(args):
     from unicorn import (Uc, UcError, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_PROT_ALL,
                          UC_HOOK_MEM_INVALID)
     from unicorn.x86_const import (UC_X86_REG_ESP, UC_X86_REG_EIP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX,
-                                   UC_X86_REG_FS, UC_X86_REG_GDTR, UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_GS, UC_X86_REG_EDX as UC_X86_REG_EDX_)
+                                   UC_X86_REG_FS, UC_X86_REG_GDTR, UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_GS, UC_X86_REG_EDX as UC_X86_REG_EDX_,
+                                   UC_X86_REG_FPCW)
     import capstone
     exe = load_pe(EXE)
     assert hashlib.sha256(exe[0]).hexdigest() == EXE_SHA, 'unexpected Pharaoh.exe'
@@ -1528,6 +1529,9 @@ def run(args):
                     sp -= 4; uc.mem_write(sp, v.to_bytes(4, 'little'))
                 sp -= 4; uc.mem_write(sp, SENTINEL.to_bytes(4, 'little'))
                 uc.reg_write(UC_X86_REG_ESP, sp)
+                # The game runs with the MSVC default x87 control word 0x027F
+                # (53-bit precision); Unicorn otherwise starts at 24-bit precision.
+                uc.reg_write(UC_X86_REG_FPCW, 0x27F)
                 fault = None
                 try:
                     uc.emu_start(entry, SENTINEL, count=int(spec.get('limit', 3_000_000)))
