@@ -105,34 +105,34 @@ typedef struct PharaohStaticObjectInit {
 void pharaoh_static_init_library(const PharaohStaticObjectInit *init);          /* 0x00413C80, 0x006FD5D8 */
 void pharaoh_static_init_caesareum(const PharaohStaticObjectInit *init);        /* 0x00413CC0, 0x006FD368 */
 void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInit *init); /* 0x00413D00, 0x006F9320 */
-void pharaoh_static_init_monument_5567d0(const PharaohStaticObjectInit *init);  /* 0x00413D40, 0x006F5648 */
-void pharaoh_static_init_monument_5480e0(const PharaohStaticObjectInit *init);  /* 0x00413D80, 0x006E9188 */
-void pharaoh_static_init_monument_54fef0(const PharaohStaticObjectInit *init);  /* 0x00413DC0, 0x006DE9E0 */
+void pharaoh_static_init_medium_royal_tomb(const PharaohStaticObjectInit *init);  /* 0x00413D40, 0x006F5648 */
+void pharaoh_static_init_grand_royal_tomb(const PharaohStaticObjectInit *init);  /* 0x00413D80, 0x006E9188 */
+void pharaoh_static_init_large_royal_tomb(const PharaohStaticObjectInit *init);  /* 0x00413DC0, 0x006DE9E0 */
 void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInit *init);       /* 0x00413E00, 0x006DE650 */
 void pharaoh_static_init_lighthouse(const PharaohStaticObjectInit *init);       /* 0x00413E40, 0x006DE548 */
 
 /* atexit registration of the native destructor stub (label address). Each
    returns the registration result discarded by the native caller. */
 enum {
-    PHARAOH_EXIT_STUB_00402390 = 0x00402390, /* 0x006057C8 -> 0x0041C710 */
-    PHARAOH_EXIT_STUB_00413CA0 = 0x00413CA0, /* library   -> 0x0040D780 */
-    PHARAOH_EXIT_STUB_00413CE0 = 0x00413CE0, /* caesareum -> 0x00416F00 */
-    PHARAOH_EXIT_STUB_00413D20 = 0x00413D20, /* 0x006F9320 -> 0x00545630 */
-    PHARAOH_EXIT_STUB_00413D60 = 0x00413D60, /* 0x006F5648 -> 0x00558AD0 */
-    PHARAOH_EXIT_STUB_00413DA0 = 0x00413DA0, /* 0x006E9188 -> 0x0054F360 */
-    PHARAOH_EXIT_STUB_00413DE0 = 0x00413DE0, /* 0x006DE9E0 -> 0x00555D70 */
-    PHARAOH_EXIT_STUB_00413E20 = 0x00413E20, /* abu simbel -> 0x00401390 */
-    PHARAOH_EXIT_STUB_00413E60 = 0x00413E60  /* lighthouse -> 0x004E6530 */
+    PHARAOH_EXIT_STUB_FILE_LIST = 0x00402390, /* 0x006057C8 -> 0x0041C710 */
+    PHARAOH_EXIT_STUB_LIBRARY = 0x00413CA0, /* library   -> 0x0040D780 */
+    PHARAOH_EXIT_STUB_CAESAREUM = 0x00413CE0, /* caesareum -> 0x00416F00 */
+    PHARAOH_EXIT_STUB_SMALL_ROYAL_TOMB = 0x00413D20, /* 0x006F9320 -> 0x00545630 */
+    PHARAOH_EXIT_STUB_MEDIUM_ROYAL_TOMB = 0x00413D60, /* 0x006F5648 -> 0x00558AD0 */
+    PHARAOH_EXIT_STUB_GRAND_ROYAL_TOMB = 0x00413DA0, /* 0x006E9188 -> 0x0054F360 */
+    PHARAOH_EXIT_STUB_LARGE_ROYAL_TOMB = 0x00413DE0, /* 0x006DE9E0 -> 0x00555D70 */
+    PHARAOH_EXIT_STUB_ABU_SIMBEL = 0x00413E20, /* abu simbel -> 0x00401390 */
+    PHARAOH_EXIT_STUB_LIGHTHOUSE = 0x00413E60  /* lighthouse -> 0x004E6530 */
 };
 
-void pharaoh_static_exit_00402380(PharaohCrtExitRegistry *registry);  /* 0x00402380 */
-void pharaoh_static_exit_00413c90(PharaohCrtExitRegistry *registry);  /* 0x00413C90 */
-void pharaoh_static_exit_00413cd0(PharaohCrtExitRegistry *registry);  /* 0x00413CD0 */
-void pharaoh_static_exit_00413d10(PharaohCrtExitRegistry *registry);  /* 0x00413D10 */
-void pharaoh_static_exit_00413d50(PharaohCrtExitRegistry *registry);  /* 0x00413D50 */
-void pharaoh_static_exit_00413d90(PharaohCrtExitRegistry *registry);  /* 0x00413D90 */
-void pharaoh_static_exit_00413dd0(PharaohCrtExitRegistry *registry);  /* 0x00413DD0 */
-void pharaoh_static_exit_00413e10(PharaohCrtExitRegistry *registry);  /* 0x00413E10 */
-void pharaoh_static_exit_00413e50(PharaohCrtExitRegistry *registry);  /* 0x00413E50 */
+void pharaoh_static_exit_file_list(PharaohCrtExitRegistry *registry);  /* 0x00402380 */
+void pharaoh_static_exit_library(PharaohCrtExitRegistry *registry);  /* 0x00413C90 */
+void pharaoh_static_exit_caesareum(PharaohCrtExitRegistry *registry);  /* 0x00413CD0 */
+void pharaoh_static_exit_small_royal_tomb(PharaohCrtExitRegistry *registry);  /* 0x00413D10 */
+void pharaoh_static_exit_medium_royal_tomb(PharaohCrtExitRegistry *registry);  /* 0x00413D50 */
+void pharaoh_static_exit_grand_royal_tomb(PharaohCrtExitRegistry *registry);  /* 0x00413D90 */
+void pharaoh_static_exit_large_royal_tomb(PharaohCrtExitRegistry *registry);  /* 0x00413DD0 */
+void pharaoh_static_exit_abu_simbel(PharaohCrtExitRegistry *registry);  /* 0x00413E10 */
+void pharaoh_static_exit_lighthouse(PharaohCrtExitRegistry *registry);  /* 0x00413E50 */
 
 #endif

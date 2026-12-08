@@ -42,12 +42,12 @@ void pharaoh_empire_route_destroy(PharaohCrtHeapAllocContext *heap, PharaohEmpir
     }
 }
 
-void pharaoh_static_init_table_784f20(const PharaohStaticPoolOperations *ops, void *object)
+void pharaoh_static_init_quoted_settings(const PharaohStaticPoolOperations *ops, void *object)
 {
-    ops->construct_table_784f20(ops->user_data, object, 0x005d9a2cu, 0x005d3010u);
+    ops->construct_quoted_settings(ops->user_data, object, 0x005d9a2cu, 0x005d3010u);
 }
 
-void pharaoh_static_init_buffers_9783c0(const PharaohStaticPoolOperations *ops,
+void pharaoh_static_init_repair_queues(const PharaohStaticPoolOperations *ops,
     uint8_t buffers[5][0x1c], uint8_t records[5][0x1c])
 {
     for (int32_t i = 0; i < 5; ++i)
@@ -57,13 +57,13 @@ void pharaoh_static_init_buffers_9783c0(const PharaohStaticPoolOperations *ops,
         ops->construct_record(ops->user_data, records[i]);
 }
 
-void pharaoh_static_exit_0041e070(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_0041E080); }
-void pharaoh_static_exit_004424d0(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_004424E0); }
-void pharaoh_static_exit_00448310(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00448320); }
-void pharaoh_static_exit_004483b0(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_004483C0); }
-void pharaoh_static_exit_00451ae0(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00451AF0); }
+void pharaoh_static_exit_map_file_list(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_MAP_FILE_LIST); }
+void pharaoh_static_exit_empire_routes(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_EMPIRE_ROUTES); }
+void pharaoh_static_exit_quoted_settings(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_QUOTED_SETTINGS); }
+void pharaoh_static_exit_event_manager(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_EVENT_MANAGER); }
+void pharaoh_static_exit_repair_queues(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_REPAIR_QUEUES); }

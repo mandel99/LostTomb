@@ -28,12 +28,19 @@ typedef struct PharaohEventEditOperations {
         const PharaohNativeGenericButton *b, int32_t font, int32_t color, int32_t dx, int32_t dy); /* 0x004CD290 */
     void (*button_year)(void *, int32_t flag, int32_t year, const PharaohNativeGenericButton *b,
         int32_t font, int32_t color, int32_t dx, int32_t dy);                  /* 0x004CD340 */
-    /* Event predicates (AL): 0x00449690 festival request, 0x004496B0 request or
-       gift, 0x00449640 subtype choices, 0x00449370 uses route, 0x00449380 route
-       kind, 0x00449620 amount, 0x00449630 invasion, 0x004493B0 resource,
-       0x004495D0 request or invasion, 0x00449660 phrase number, 0x004495F0 chain,
-       0x00449600 military request. */
-    uint8_t (*is)(void *, const PharaohScenarioEvent *e, uint32_t predicate);
+    /* Event predicates (AL). */
+    uint8_t (*is_festival)(void *, const PharaohScenarioEvent *e);             /* 0x00449690 festival request */
+    uint8_t (*is_request_or_gift)(void *, const PharaohScenarioEvent *e);      /* 0x004496B0 request or gift */
+    uint8_t (*has_subtypes)(void *, const PharaohScenarioEvent *e);            /* 0x00449640 subtype choices */
+    uint8_t (*uses_route)(void *, const PharaohScenarioEvent *e);              /* 0x00449370 uses route */
+    uint8_t (*has_route_kind)(void *, const PharaohScenarioEvent *e);          /* 0x00449380 route kind */
+    uint8_t (*has_amount)(void *, const PharaohScenarioEvent *e);              /* 0x00449620 amount */
+    uint8_t (*is_invasion)(void *, const PharaohScenarioEvent *e);             /* 0x00449630 invasion */
+    uint8_t (*uses_resource)(void *, const PharaohScenarioEvent *e);           /* 0x004493B0 resource */
+    uint8_t (*is_request_or_invasion)(void *, const PharaohScenarioEvent *e);  /* 0x004495D0 request or invasion */
+    uint8_t (*has_phrase)(void *, const PharaohScenarioEvent *e);              /* 0x00449660 phrase number */
+    uint8_t (*has_chain)(void *, const PharaohScenarioEvent *e);               /* 0x004495F0 chain */
+    uint8_t (*is_military)(void *, const PharaohScenarioEvent *e);             /* 0x00449600 military request */
     int32_t (*subtype_group)(void *, const PharaohScenarioEvent *e);           /* 0x00449B30 */
     int32_t (*resource_group)(void *, const PharaohScenarioEvent *e);          /* 0x004495C0 */
     uint8_t (*resource_in_range)(void *, const PharaohScenarioEvent *e, int32_t resource); /* 0x00449550 */

@@ -23,7 +23,6 @@
   "0x0041C600": "native faults in a CRT routine (0x00564A55) on random state where the C does not; 29 of 40 cases fault on both sides",
   "0x00443EA0": "editor only; one file_size callback models fopen, filelength and close",
   "0x00444270": "editor only; empire file slot load, stubbed reads leave the route buffers differing",
-  "0x0044AAF0": "editor only; event edit window draws in a different stubbed call order",
   "0x00448F60": "native strlen faults on a NULL resource name when the random current text pointer (0x00E20768) is NULL; the game always sets it. 11 of 13 non-faulting cases equal",
   "0x0041E070": "CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state",
   "0x004424D0": "CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state",

@@ -224,27 +224,27 @@ static void run_static_init(const PharaohStaticObjectInit *init)
 void pharaoh_static_init_library(const PharaohStaticObjectInit *init) { run_static_init(init); }
 void pharaoh_static_init_caesareum(const PharaohStaticObjectInit *init) { run_static_init(init); }
 void pharaoh_static_init_small_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_monument_5567d0(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_monument_5480e0(const PharaohStaticObjectInit *init) { run_static_init(init); }
-void pharaoh_static_init_monument_54fef0(const PharaohStaticObjectInit *init) { run_static_init(init); }
+void pharaoh_static_init_medium_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
+void pharaoh_static_init_grand_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
+void pharaoh_static_init_large_royal_tomb(const PharaohStaticObjectInit *init) { run_static_init(init); }
 void pharaoh_static_init_abu_simbel(const PharaohStaticObjectInit *init) { run_static_init(init); }
 void pharaoh_static_init_lighthouse(const PharaohStaticObjectInit *init) { run_static_init(init); }
 
-void pharaoh_static_exit_00402380(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00402390); }
-void pharaoh_static_exit_00413c90(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413CA0); }
-void pharaoh_static_exit_00413cd0(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413CE0); }
-void pharaoh_static_exit_00413d10(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413D20); }
-void pharaoh_static_exit_00413d50(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413D60); }
-void pharaoh_static_exit_00413d90(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413DA0); }
-void pharaoh_static_exit_00413dd0(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413DE0); }
-void pharaoh_static_exit_00413e10(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413E20); }
-void pharaoh_static_exit_00413e50(PharaohCrtExitRegistry *registry)
-{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_00413E60); }
+void pharaoh_static_exit_file_list(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_FILE_LIST); }
+void pharaoh_static_exit_library(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_LIBRARY); }
+void pharaoh_static_exit_caesareum(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_CAESAREUM); }
+void pharaoh_static_exit_small_royal_tomb(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_SMALL_ROYAL_TOMB); }
+void pharaoh_static_exit_medium_royal_tomb(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_MEDIUM_ROYAL_TOMB); }
+void pharaoh_static_exit_grand_royal_tomb(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_GRAND_ROYAL_TOMB); }
+void pharaoh_static_exit_large_royal_tomb(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_LARGE_ROYAL_TOMB); }
+void pharaoh_static_exit_abu_simbel(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_ABU_SIMBEL); }
+void pharaoh_static_exit_lighthouse(PharaohCrtExitRegistry *registry)
+{ (void)pharaoh_crt_register_exit_callback(registry, PHARAOH_EXIT_STUB_LIGHTHOUSE); }

@@ -3,13 +3,6 @@
 
 #include <stddef.h>
 
-enum {
-    IS_FESTIVAL = 0x00449690, IS_REQUEST_OR_GIFT = 0x004496B0, HAS_SUBTYPES = 0x00449640,
-    USES_ROUTE = 0x00449370, ROUTE_KIND = 0x00449380, HAS_AMOUNT = 0x00449620,
-    IS_INVASION = 0x00449630, USES_RESOURCE = 0x004493B0, REQUEST_OR_INVASION = 0x004495D0,
-    HAS_PHRASE = 0x00449660, HAS_CHAIN = 0x004495F0, IS_MILITARY = 0x00449600
-};
-
 typedef struct Frame {
     const PharaohEventEditContext *c;
     const PharaohEventEditOperations *o;
@@ -99,7 +92,7 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
         o->delete_event(o->user_data, id);
         o->close(o->user_data);
     }
-    if (o->is(o->user_data, e, IS_FESTIVAL) != 0 && e->phrase_variant > 4) {
+    if (o->is_festival(o->user_data, e) != 0 && e->phrase_variant > 4) {
         e->phrase_variant = 0;
     }
     f.c = c;
@@ -115,14 +108,14 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
         *c->title_font, 0);
     border(&f, 1, 0);
     o->button_text(o->user_data, 0x9c, e->type, button(&f, 0), f.font, 0, 4, 7);
-    if (o->is(o->user_data, e, IS_REQUEST_OR_GIFT) != 0) {
+    if (o->is_request_or_gift(o->user_data, e) != 0) {
         border(&f, 1, 0x14);
         o->button_text(o->user_data, 0x2c, 0xa2 - (e->sender_faction != 0), button(&f, 0x14), f.font, 0, 4, 7);
     }
     border(&f, 1, 0x11);
     entry = (e->flags & 1u) != 0 ? 0x9f : (e->flags & 2u) != 0 ? 0x9e : (e->flags & 0x10u) != 0 ? 0xa0 : 0x9d;
     o->button_text(o->user_data, 0x2c, entry, button(&f, 0x11), f.font, 0, 4, 7);
-    if (o->is(o->user_data, e, HAS_SUBTYPES) != 0) {
+    if (o->has_subtypes(o->user_data, e) != 0) {
         border(&f, 1, 0x18);
         o->button_text(o->user_data, o->subtype_group(o->user_data, e), e->subtype, button(&f, 0x18), f.font, 0, 4, 7);
     }
@@ -137,28 +130,28 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
         year(&f, low, 2, 100, 0x8d);
         year(&f, high, 3, 0xad, 0x8e);
     }
-    if (o->is(o->user_data, e, USES_ROUTE) != 0) {
+    if (o->uses_route(o->user_data, e) != 0) {
         range_of(e->route_value, e->route_min, e->route_max, &low, &high);
-        label(&f, 0x2c, (o->is(o->user_data, e, ROUTE_KIND) != 0) + 0x8f, 0xa0, 0x68);
+        label(&f, 0x2c, (o->has_route_kind(o->user_data, e) != 0) + 0x8f, 0xa0, 0x68);
         number(&f, low, 10);
         label(&f, 0x2c, 0x91, 0x180, 0x68);
         number(&f, high, 11);
     }
-    if (o->is(o->user_data, e, HAS_AMOUNT) != 0) {
+    if (o->has_amount(o->user_data, e) != 0) {
         range_of(e->amount_value, e->amount_min, e->amount_max, &low, &high);
         label(&f, 0x2c, 0x92 + (e->type == 3), 0x153, 0x94);
         number(&f, low, 7);
         label(&f, 0x2c, 0x91, 0x1e8, 0x94);
         number(&f, high, 8);
     }
-    if (o->is(o->user_data, e, IS_INVASION) != 0) {
+    if (o->is_invasion(o->user_data, e) != 0) {
         range_of(e->invasion.fixed, e->invasion.min, e->invasion.max, &low, &high);
         label(&f, 0x2c, 0x20, 0x153, 0xba);
         number(&f, low, 0x15);
         label(&f, 0x2c, 0x91, 0x1e8, 0xba);
         number(&f, high, 0x16);
     }
-    if (o->is(o->user_data, e, USES_RESOURCE) != 0) {
+    if (o->uses_resource(o->user_data, e) != 0) {
         const int16_t items[3] = {e->item_value, e->item_min, e->item_max};
         int32_t group;
         for (int32_t i = 0; i < 3; ++i) {
@@ -176,7 +169,7 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
             label(&f, 0x2c, 0xd5, 0x122, 0xa8);
         }
     }
-    if (o->is(o->user_data, e, REQUEST_OR_INVASION) != 0) {
+    if (o->is_request_or_invasion(o->user_data, e) != 0) {
         border(&f, 0, 0x12);
         *c->text_width = 0;
         o->button_number_left(o->user_data, e->months_initial, 0x40, c->number_suffix, button(&f, 0x12),
@@ -184,30 +177,30 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
         o->button_text_left(o->user_data, 0x2c, e->months_initial != 1 ? 0x96 : 0x8c, button(&f, 0x12),
             f.font, 0, *c->text_width + 4, 4);
     }
-    if (o->is(o->user_data, e, IS_INVASION) != 0) {
+    if (o->is_invasion(o->user_data, e) != 0) {
         border(&f, 0, 0x13);
         o->button_text_left(o->user_data, 0x24, e->attack_target, button(&f, 0x13), f.font, 0, 4, 7);
     }
-    if (o->is(o->user_data, e, HAS_PHRASE) != 0) {
+    if (o->has_phrase(o->user_data, e) != 0) {
         label(&f, 0x2c, 0xa3, 0x184, 0xda);
         number(&f, e->phrase_variant, 0x19);
     }
-    if (o->is(o->user_data, e, IS_FESTIVAL) != 0) {
+    if (o->is_festival(o->user_data, e) != 0) {
         label(&f, 0x2c, 0xd4, 0x184, 0xda);
         border(&f, 0, 0x19);
         o->button_text(o->user_data, 0x9d, e->phrase_variant, button(&f, 0x19), f.font, 0, 4, 7);
     }
-    if (o->is(o->user_data, e, HAS_CHAIN) != 0) {
-        link(&f, o->is(o->user_data, e, IS_REQUEST_OR_GIFT) != 0 ? 0x97 : 0x9c, 0xf8, e->on_completed, 0x0d,
+    if (o->has_chain(o->user_data, e) != 0) {
+        link(&f, o->is_request_or_gift(o->user_data, e) != 0 ? 0x97 : 0x9c, 0xf8, e->on_completed, 0x0d,
             0x1a, e->reason[0]);
     }
-    if (o->is(o->user_data, e, IS_REQUEST_OR_GIFT) != 0) {
+    if (o->is_request_or_gift(o->user_data, e) != 0) {
         link(&f, 0x98, 0x118, e->on_refusal, 0x0e, 0x1b, e->reason[1]);
     }
-    if (o->is(o->user_data, e, IS_REQUEST_OR_GIFT) != 0) {
+    if (o->is_request_or_gift(o->user_data, e) != 0) {
         link(&f, e->type == 0x17 ? 0x9a : 0x99, 0x138, e->on_too_late, 0x0f, 0x1c, e->reason[2]);
     }
-    if (o->is(o->user_data, e, IS_MILITARY) != 0) {
+    if (o->is_military(o->user_data, e) != 0) {
         link(&f, 0x9b, 0x158, e->on_defeat, 0x10, 0x1d, e->reason[3]);
     }
 }
