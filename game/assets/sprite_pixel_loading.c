@@ -17,7 +17,7 @@ static char *append_text(char *destination, const char *source)
 }
 
 void pharaoh_sprite_release_pixels(const PharaohSpritePixelLoadContext *context,
-    uint8_t **pixels, int32_t preserve_shared_buffer)
+    uint8_t **pixels, uint8_t preserve_shared_buffer)
 {
     uint8_t *allocation = *pixels;
     if (allocation == NULL) {
