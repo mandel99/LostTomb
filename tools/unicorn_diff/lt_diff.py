@@ -713,6 +713,7 @@ def prepare(args):
         prefer_structs(headers, proto[1] if proto else own)
         record = {'address': '0x%08X' % addr, 'name': name, 'skip': None}
         meta.append(record)
+        alias_mark = len(aliases)
         if not proto:
             record['skip'] = 'prototype not found'
             continue
@@ -970,6 +971,8 @@ def prepare(args):
             g.unbound.append('struct return')
         if g.unbound:
             record['skip'] = 'unbound: ' + '; '.join(sorted(set(g.unbound))[:4])
+            # A skipped function's traps are not emitted, nor are its aliases.
+            del aliases[alias_mark:]
             continue
         if g.scratched:
             record['scratched'] = len(set(g.scratched))

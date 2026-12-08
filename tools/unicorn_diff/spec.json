@@ -1894,5 +1894,6 @@
   "0x00489B40": {"params": {"query_frequency": "0x0056F028"}},
   "0x004FBF00": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0"}},
   "0x004FBF30": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0", "walkers": "0x00BCD5F8"}},
-  "0x004FC040": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0", "walkers": "0x00BCD5F8"}}
+  "0x004FC040": {"params": {"resource_sprite_base": "=*(const int32_t *)(uintptr_t)0x00F571FCu", "text_width": "0x00E20778", "draw_sprite": "0x0053E590", "user_data": "=0", "walkers": "0x00BCD5F8"}},
+  "0x00403870": {"bind": ["PharaohEditorNumericDialog"], "fields": {"target8": "*0x00605964", "target16": "*0x00605960", "target32": "*0x0060595C", "completion": "*0x00605A4C"}, "scratch": ["completion_data", "user_data"], "params": {"completion": "0x0047D350", "completion_data": "=0"}, "callback_args": ["completion"], "memory": {"0x0060596C": [1, 4], "0x00605968": [0, 2], "0x00605964": [805306368, 805306624, 4], "0x00605960": [805306368, 805306624, 4], "0x0060595C": [805306368, 805306624, 4], "0x00605A4C": [0, 4707152, 4707152], "0x00605A14": [0, 40], "0x00605A10": [0, 60], "0x00605978": [0, 6], "0x0060597C": [0, 99999]}}
 }
