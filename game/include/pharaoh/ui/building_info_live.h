@@ -54,39 +54,39 @@ typedef struct PharaohBuildingInfoLiveImageRow {
 typedef struct PharaohBuildingInfoLiveOperations {
     void *user_data;
     void (*border)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,
-        int32_t,int32_t,int32_t); /* 4D63D0 */
+        int32_t,int32_t,int32_t); /* 0x004D63D0 */
     void (*text)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,
-        int32_t,int32_t,int32_t); /* 4D62F0 */
+        int32_t,int32_t,int32_t); /* 0x004D62F0 */
     void (*centered)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,
-        int32_t,int32_t,int32_t,int32_t); /* 4D6250 */
-    void (*outer_panel)(void *,int32_t,int32_t,int32_t,int32_t); /* 536820 */
+        int32_t,int32_t,int32_t,int32_t); /* 0x004D6250 */
+    void (*outer_panel)(void *,int32_t,int32_t,int32_t,int32_t); /* 0x00536820 */
     void (*inner_panel)(void *,int32_t,int32_t,int32_t,int32_t,
-        int32_t,int32_t); /* 4D65B0 */
-    void (*image)(void *,int32_t,int32_t,int32_t); /* 53E590 */
+        int32_t,int32_t); /* 0x004D65B0 */
+    void (*image)(void *,int32_t,int32_t,int32_t); /* 0x0053E590 */
     void (*arrow_draw)(void *,int32_t,int32_t,PharaohSquareButtonRecord *,int32_t); /* 0x004256A0 */
     void (*image_draw)(void *,int32_t,int32_t,PharaohImageButtonRecord *,int32_t); /* 0x00425730 */
-    void (*city_background)(void *); /* 4DDDC0 */
-    void (*play_sample)(void *,int32_t,int32_t,int32_t,int32_t,int32_t); /* 55F0E8 */
-    void (*no_info)(void *); /* 4FA4A0, full provider required */
-    void (*terrain)(void *); /* 4FA530 */
-    void (*legion)(void *,int32_t); /* 5101B0 */
-    void (*transport)(void *,int32_t); /* 50F320 */
-    void (*warship)(void *,int32_t); /* 50FCA0 */
-    void (*legion_foreground)(void *,int32_t); /* 510B00 */
-    void (*mansion_foreground)(void *); /* 503E10 */
-    void (*palace_foreground)(void *); /* 504630 */
+    void (*city_background)(void *); /* 0x004DDDC0 */
+    void (*play_sample)(void *,int32_t,int32_t,int32_t,int32_t,int32_t); /* 0x0055F0E8 */
+    void (*no_info)(void *); /* 0x004FA4A0, full provider required */
+    void (*terrain)(void *); /* 0x004FA530 */
+    void (*legion)(void *,int32_t); /* 0x005101B0 */
+    void (*transport)(void *,int32_t); /* 0x0050F320 */
+    void (*warship)(void *,int32_t); /* 0x0050FCA0 */
+    void (*legion_foreground)(void *,int32_t); /* 0x00510B00 */
+    void (*mansion_foreground)(void *); /* 0x00503E10 */
+    void (*palace_foreground)(void *); /* 0x00504630 */
     void (*temple)(void *,int32_t); /* 0x00505560 */
     void (*quarry)(void *,int32_t); /* 0x00508E00 */
     /* Relocated native per-type draw catalogue. Required for a dispatched type;
      * NULL entries are only valid for native default/no-draw cases. */
     void (*const *building_background)(void *);
-    void (*bazaar)(void *); /* 500A40 */
-    void (*granary)(void *); /* 5014A0 */
-    void (*storage_yard)(void *); /* 501FD0 */
-    void (*advisor_input)(void *); /* 515C60 */
-    void (*festival_input)(void *); /* 516020 */
-    int32_t (*storage_scrollbar)(void *); /* 40D1B0 */
-    void (*legion_order)(void *); /* 406720 */
+    void (*bazaar)(void *); /* 0x00500A40 */
+    void (*granary)(void *); /* 0x005014A0 */
+    void (*storage_yard)(void *); /* 0x00501FD0 */
+    void (*advisor_input)(void *); /* 0x00515C60 */
+    void (*festival_input)(void *); /* 0x00516020 */
+    int32_t (*storage_scrollbar)(void *); /* 0x0040D1B0 */
+    void (*legion_order)(void *); /* 0x00406720 */
 } PharaohBuildingInfoLiveOperations;
 
 typedef struct PharaohBuildingInfoLiveContext {
@@ -106,9 +106,10 @@ typedef struct PharaohBuildingInfoLiveContext {
     const uint8_t *tutorial_flags; /* 0x006FDC88 */
     PharaohBuildingInfoLiveImageRow *tutorial_buttons;
     PharaohBuildingInfoLiveImageRow help_close;
-    PharaohImageButtonRecord *limit_buttons; /* actual60 counted records */
+    PharaohImageButtonRecord *limit_buttons; /* 0x005C81F8, actual60 counted records */
     int16_t limit_trailing_trigger;
-    PharaohSquareButtonRecord *scroll_up,*scroll_down;
+    PharaohSquareButtonRecord *scroll_up; /* 0x005C5B60 */
+    PharaohSquareButtonRecord *scroll_down; /* 0x005C5B48 */
     PharaohSquareButtonInputState *square_input;
     PharaohImageButtonInputState *image_input;
     PharaohButtonHitState *image_focus;

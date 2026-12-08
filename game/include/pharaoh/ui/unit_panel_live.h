@@ -24,7 +24,7 @@ typedef struct PharaohUnitPanelLiveContext {
     const PharaohBitmapTextCatalogWrappedNativeContext *wrapped;
     PharaohImageDrawContext *images;
     PharaohGraphicsPrimitives *pixels;
-    const volatile uint32_t *pixel_format; /* actual entire DWORD E3914C */
+    const volatile uint32_t *pixel_format; /* 0x00E3914C, actual entire DWORD */
     uint32_t *pixel_read_scratch; /*0x00605B70*/
     volatile int32_t *text_width; /*0x00E20778; aliases text.drawing.cursor_x*/
     const volatile int32_t *focus_primary,*focus_secondary; /* 0x007056C8, 0x007056C4 */
@@ -35,7 +35,7 @@ typedef struct PharaohUnitPanelLiveContext {
     const volatile int32_t *legion_morale_base,*legion_experience_base; /* 0x00F565CC, 0x00F56B1C */
     const volatile int32_t *charioteer_button_base,*archer_button_base,*infantry_button_base; /* 0x00F55CD4, 0x00F55CCC, 0x00F55CC4 */
     const volatile int32_t *map_orientation; /*0x00BCA2E0, entire DWORD*/
-    const volatile int32_t *native_7058b8; /*entire DWORD: no-soldiers text selector*/
+    const volatile int32_t *native_7058b8; /* 0x007058B8, entire DWORD: no-soldiers text selector */
 } PharaohUnitPanelLiveContext;
 
 /* Native50FC10 returns complete EAX3..8, not a partial-register char.
