@@ -19,7 +19,7 @@ typedef struct PharaohLayoutHighlightState {
     int32_t marked_width, marked_height; /* 0x00E94608/0C */
     void *user_data;
     void (*clear_highlight)(void *user_data); /* 0x004D6050 */
-    void (*draw_border)(void *user_data, int32_t style, int32_t x,
+    void (*draw_border)(void *user_data, int32_t style, int32_t x, /* 0x00536C30 */
         int32_t y, int32_t width, int32_t height, uint32_t color);
 } PharaohLayoutHighlightState;
 

@@ -73,8 +73,8 @@ typedef struct PharaohCityBuildPopupDrawContext {
     const PharaohUiTextLayoutContext *text;
     const PharaohLabelRenderer *labels;
     const int32_t *origin_x, *origin_y;
-    const uint8_t *window_id;
-    const int32_t *window_seven_layout_base;
+    const uint8_t *window_id; /* 0x00E38DDA */
+    const int32_t *window_seven_layout_base; /* 0x00605A44 */
     int32_t *menu_animation; /* 0x00F53F30, label animation counter 8 (array 0x00F53F10) */
     const char *money_postfix;
     /* Optional: receives PHARAOH_POPUP_SKIP_* bits for rows or layers left undrawn. */
