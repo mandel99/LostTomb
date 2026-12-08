@@ -27,7 +27,7 @@ typedef struct PharaohSpatialSoundOps {
     int32_t (*find_available)(void *,PharaohDigitalSoundDeviceState *);
     void (*refresh_cache_users)(void *,PharaohDigitalSoundDeviceState *);
 } PharaohSpatialSoundOps;
-PharaohDigitalSoundDeviceState *pharaoh_digital_sound_construct_live(PharaohDigitalSoundDeviceState *,uint32_t *,const uint32_t [26][3],PharaohDigitalSoundDeviceState **);
+PharaohDigitalSoundDeviceState *pharaoh_digital_sound_construct_live(PharaohDigitalSoundDeviceState *s,uint32_t *live_bytes,const uint32_t defaults[26][3],PharaohDigitalSoundDeviceState **current); /* 0x0055E38B */
 int32_t pharaoh_spatial_sound_resize(PharaohDigitalSoundDeviceState *,int32_t,const PharaohSpatialSoundOps *);
 int32_t pharaoh_digital_sound_shutdown_live(PharaohDigitalSoundDeviceState *,const PharaohSpatialSoundOps *);
 int32_t pharaoh_spatial_sound_load_cache(PharaohDigitalSoundDeviceState *,const PharaohSpatialSoundRequest *,int32_t,const PharaohSpatialSoundOps *);
