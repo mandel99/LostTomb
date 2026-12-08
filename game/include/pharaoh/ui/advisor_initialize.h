@@ -26,8 +26,8 @@ typedef struct PharaohAdvisorInitializeContext {
     const PharaohProsperityExplanationContext *prosperity;
     const PharaohKingdomExplanationContext *kingdom;
     const PharaohBuildingTypeRecord *buildings;
-    const int32_t *win_house_threshold; /*784C38*/
-    int32_t *win_house_count; /*EADB28*/
+    const int32_t *win_house_threshold; /*0x00784C38*/
+    int32_t *win_house_count; /*0x00EADB28*/
 } PharaohAdvisorInitializeContext;
 
 /* Complete0040A160. All children borrow the actual shared pools, scratch and
