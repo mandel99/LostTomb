@@ -129,40 +129,7 @@ typedef struct PharaohCrtEhHost {
     int32_t (*unwind_filter)(void *context, void *exception_pointers);    /* 0x00563C7F */
 } PharaohCrtEhHost;
 
-void pharaoh_crt_terminate(const PharaohCrtEhHost *host);                                  /* 0x005637EE */
-void pharaoh_crt_inconsistency(const PharaohCrtEhHost *host);                              /* 0x00563844 */
-uint32_t pharaoh_crt_internal_cxx_frame_handler(const PharaohCrtEhHost *host,
-    PharaohCrtEhRecord *record, PharaohCrtEhRegistration *frame, void *context,
-    void *dispatcher, const PharaohCrtEhFuncInfo *info, int32_t catch_depth,
-    PharaohCrtEhRegistration *marker, uint32_t recursive);                                 /* 0x0056389A */
-void pharaoh_crt_find_handler(const PharaohCrtEhHost *host, PharaohCrtEhRecord *record,
-    PharaohCrtEhRegistration *frame, void *context, void *dispatcher,
-    const PharaohCrtEhFuncInfo *info, uint8_t recursive, int32_t catch_depth,
-    PharaohCrtEhRegistration *marker);                                                     /* 0x00563935 */
-void pharaoh_crt_find_foreign_handler(const PharaohCrtEhHost *host, PharaohCrtEhRecord *record,
-    PharaohCrtEhRegistration *frame, void *context, void *dispatcher,
-    const PharaohCrtEhFuncInfo *info, int32_t state, int32_t catch_depth,
-    PharaohCrtEhRegistration *marker);                                                     /* 0x00563ADC */
-void pharaoh_crt_frame_unwind_to_state(const PharaohCrtEhHost *host,
-    PharaohCrtEhRegistration *frame, void *dispatcher, const PharaohCrtEhFuncInfo *info,
-    int32_t target_state);                                                                 /* 0x00563BE1 */
-void pharaoh_crt_catch_it(const PharaohCrtEhHost *host, PharaohCrtEhRecord *record,
-    PharaohCrtEhRegistration *frame, void *context, void *dispatcher,
-    const PharaohCrtEhFuncInfo *info, const PharaohCrtEhHandlerType *handler,
-    const PharaohCrtEhCatchableType *conversion, const PharaohCrtEhTryBlock *entry,
-    int32_t catch_depth, PharaohCrtEhRegistration *marker);                                /* 0x00563C95 */
-void *pharaoh_crt_call_catch_block(const PharaohCrtEhHost *host, PharaohCrtEhRecord *record,
-    PharaohCrtEhRegistration *frame, void *context, const PharaohCrtEhFuncInfo *info,
-    void *handler, int32_t catch_depth, uint32_t code);                                    /* 0x00563D10 */
-void pharaoh_crt_build_catch_object(const PharaohCrtEhHost *host, PharaohCrtEhRecord *record,
-    PharaohCrtEhRegistration *frame, const PharaohCrtEhHandlerType *handler,
-    const PharaohCrtEhCatchableType *conversion);                                          /* 0x00563E46 */
-void pharaoh_crt_destruct_exception_object(const PharaohCrtEhHost *host,
-    PharaohCrtEhRecord *record, uint8_t throw_not_allowed);                                /* 0x0056400A */
-const PharaohCrtEhTryBlock *pharaoh_crt_get_range_of_trys(const PharaohCrtEhHost *host,
-    const PharaohCrtEhFuncInfo *info, int32_t catch_depth, int32_t state,
-    uint32_t *start, uint32_t *end);                                                       /* 0x0056172C */
-uint32_t pharaoh_crt_catch_guard_handler(const PharaohCrtEhHost *host,
-    PharaohCrtEhRecord *record, PharaohCrtEhCatchGuard *guard, void *context);             /* 0x005615DE */
+/* The handler search, catch and unwind owners take the live contexts of
+   crt_eh_control_live.h, crt_eh_search_live.h and eh_dispatch_live.h. */
 
 #endif
