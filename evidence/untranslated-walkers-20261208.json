@@ -82,6 +82,11 @@
    "address": "0x004930B0",
    "name": "pharaoh_walker_tomb_robber_action_live",
    "facts": "lurks 40 ticks, walks at double speed to the entry tile of the robber target (mausoleum 0xDE, pyramid 0xB7, royal tombs 0xE5/0xEA/0xEB/0xEC); a finished monument (+0x16 == -1) costs {2,4,6,8,10} kingdom (warnings 0xFC/0xFB), a site half that and one resource (0xFD); a caught robber with +0x90 > 0 gives +1 kingdom (0xFE); images 0x00F5712C/0x00F57134; callback out indexes exclude user_data"
+  },
+  {
+   "address": "0x004A2430",
+   "name": "pharaoh_walker_hunter_action_live",
+   "facts": "dies when its lodge is not in use; search range 1000, chase re-search 6 on frame wrap or arrival, shoots within distance 2 (globals 0x00D3B4FC/0x00D3B4F8), arrow projectile 0x4A at tick 9 with palette sound 0x10/0x0E/0x0F, packs 18 ticks (0 on palette 0), adds 100 to lodge +0x3C; prey +0x138 holds the lodge id; image groups per palette 0x00784CB0"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."

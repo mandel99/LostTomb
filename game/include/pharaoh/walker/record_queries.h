@@ -131,7 +131,8 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_131;
     int16_t request_event_id;
     union { uint8_t reserved_134[0x13c - 0x134];
-        struct { int32_t combat_action_counter_134; uint8_t reserved_138[4]; }; };
+        struct { int32_t combat_action_counter_134;
+            union { uint8_t reserved_138[4]; int32_t hunter_building_id; }; }; };
     int32_t movement_speed;
     uint8_t reserved_140[0x0c];
     int16_t saved_source_x;
