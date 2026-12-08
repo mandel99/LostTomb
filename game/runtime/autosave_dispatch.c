@@ -38,7 +38,6 @@ void pharaoh_autosave_dispatch(
     const PharaohAutosaveDispatchOperations *operations)
 {
     int32_t save_state;
-    int32_t replay_mode;
     const char *filename;
     char path[AUTOSAVE_PATH_CAPACITY];
     char *path_end;
@@ -57,7 +56,6 @@ void pharaoh_autosave_dispatch(
         return;
     }
 
-    replay_mode = *state->replay_save_mode;
     if (*state->replay_save_mode == 1) {
         filename = save_state == AUTOSAVE_STATE_REPLAY
             ? autosave_replay_filename
@@ -73,8 +71,9 @@ void pharaoh_autosave_dispatch(
     (void)append_native_string(path_end, filename);
     operations->write_mission_save(operations->user_data, path);
 
-    if (replay_mode == 1) {
-        operations->store_replay_save_path(operations->user_data, path);
+    /* The mode is read again after the save. */
+    if (*state->replay_save_mode == 1) {
+        (void)copy_native_string(state->replay_save_path, path);
         operations->commit_replay_save_resource(operations->user_data,
             operations->get_replay_save_resource(operations->user_data));
     }

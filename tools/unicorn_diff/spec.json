@@ -1,4 +1,5 @@
 {
+  "0x004D5C30": {"fields": {"current_player_save_state": "0x00EA5F8C"}, "memory": {"0x00EAAC28": "0x00000000", "0x00605A3C": [0, 1], "0x00EA5F8C": [0, 3], "0x00E38EEC": [0, 1], "0x007027B4": [0, 2]}},
   "0x00569C11": {"imports": {"LoadLibraryA": 1, "GetProcAddress": 2}, "str_args": {"0x0056F10C": {"native": [0], "c": [0]}, "0x0056F118": {"native": [1], "c": [1]}}, "memory": {"0x012666E8": [0, 1, 1]}},
   "0x004D7090": {"bind": ["PharaohRandomGeneratorContext"], "fields": {"osiris_flood_destroys_farms": "0x00EA6208"}, "real": ["0x004CDC70", "0x004E7E40"], "memory": {"0x00EAAC28": "0x00000000", "0x00605A3C": [0, 1], "0x00D386D4": [2, 4], "0x00EA6208": [1, 3], "0x00D3B1C4": [0, 99]}},
   "0x00567C9A": {"imports": {"GetEnvironmentStringsW": 0, "GetEnvironmentStrings": 0, "FreeEnvironmentStringsW": 1, "FreeEnvironmentStringsA": 1, "WideCharToMultiByte": 8, "HeapAlloc": 3, "HeapReAlloc": 4, "VirtualAlloc": 4, "VirtualFree": 3, "HeapFree": 3}, "ptr_ret": ["0x0056F084", "0x0056F108", "0x0056F0F4"], "memory": {"0x0126669C": [0, 3, 1], "0x01266A74": "0", "0x01266A64": "0", "0x01266A78": "0x30000F00", "0x01266A7C": "0x00450000", "0x00604C54": "0"}},
