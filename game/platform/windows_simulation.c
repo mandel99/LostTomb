@@ -151,6 +151,10 @@
 #include "pharaoh/walker/herd_target_live.h"
 #include "pharaoh/walker/fishing_spot_live.h"
 #include "pharaoh/military/naval_behavior.h"
+#include "pharaoh/walker/mummy_live.h"
+#include "pharaoh/walker/plague_citizen_live.h"
+#include "pharaoh/walker/frog_live.h"
+#include "pharaoh/walker/cross_country_setup.h"
 #include "pharaoh/military/enemy_ship_queries.h"
 #include "pharaoh/military/transport_boats.h"
 #include "pharaoh/events/invasion_warning.h"
@@ -437,6 +441,12 @@ struct PharaohWindowsSimulation {
     PharaohEventCalendarView naval_calendar;
     PharaohInvasionWarningContext naval_warning;
     PharaohNativeLegionOrderContext naval_orders;
+    PharaohGodEffectContext patrol;
+    PharaohMummyLive mummy;
+    PharaohPlagueCitizenLive plague_citizen;
+    PharaohShowmanRetireLive showman_retire;
+    PharaohFrogLive frog;
+    const int32_t (*misc_groups)[2];
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -3334,6 +3344,7 @@ static void fishing_spot_action(void *data) /* type 95 */
 }
 
 static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
+static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 
 static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
@@ -3593,6 +3604,7 @@ static void bind_services(PharaohWindowsSimulation *s)
     bind_criminals(s, groups);
     bind_hunters(s, groups);
     bind_naval(s, groups);
+    bind_misc(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
@@ -5882,6 +5894,102 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     walker_actions[93] = enemy_warship_action;
     walker_actions[100] = egyptian_warship_action;
     walker_actions[101] = egyptian_transport_action;
+}
+
+/* ---- protestor 22 (0x00492580), showman retire 97 (0x004AF4C0), plague
+   citizen 98 (0x004AF4E0), frog 106 (0x004AFEB0), mummy 109 (0x004B0EC0) ---- */
+
+static void misc_patrol(void *data, int32_t walker) /* 0x004B1DF0 */
+{
+    pharaoh_walker_patrol_set_target(&sim(data)->patrol, walker);
+}
+
+static void misc_cross_country(void *data, int32_t walker, int32_t x, int32_t y, int32_t to_x,
+    int32_t to_y, int32_t mode) /* 0x004B4220 */
+{
+    pharaoh_walker_cross_country_setup(&sim(data)->saved->view.walkers[walker], x, y, to_x, to_y,
+        mode);
+}
+
+static void misc_displaced(void *data, int32_t player, int32_t x, int32_t y, int32_t people)
+{
+    pharaoh_city_spawn_displaced_population(&sim(data)->displaced, player, x, y, people);
+}
+
+static void misc_debug(void *data, const char *text) /* OutputDebugStringA */
+{
+    (void)data;
+    pharaoh_windows_diagnostic_log(text);
+}
+
+static void protestor_action(void *data)
+{
+    PharaohWindowsSimulation *s = sim(data);
+    pharaoh_protestor_action(s->saved->view.walkers, *s->walker_cycle.current_walker,
+        walker_corpse_offsets, s->misc_groups[72][0], s->misc_groups[71][0]);
+}
+
+#define MISC_ACTION(name, function, context) \
+    static void name(void *data) { walker_sound_refresh(sim(data)); function(&sim(data)->context); }
+MISC_ACTION(mummy_action, pharaoh_walker_mummy_action_live, mummy)
+MISC_ACTION(plague_citizen_action, pharaoh_walker_plague_citizen_action_live, plague_citizen)
+MISC_ACTION(showman_retire_action, pharaoh_walker_showman_retire_live, showman_retire)
+MISC_ACTION(frog_action, pharaoh_walker_frog_action_live, frog)
+#undef MISC_ACTION
+
+static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohSceneRouting *routing = pharaoh_mission_scene_routing(s->scene);
+    const int32_t *limit = cell(s, 0x0078d798u, 4), *plague = cell(s, 0x0078d7a8u, 4);
+    const int32_t *stats = (const int32_t *)(const void *)
+        ((const uint8_t *)s->host->figure_models + 4); /* 0x007090D0 */
+    if (limit == NULL || plague == NULL) return;
+    s->misc_groups = groups;
+    s->patrol = (PharaohGodEffectContext){
+        .buildings = (PharaohGodEffectBuilding *)(void *)v->buildings,
+        .walkers = (PharaohGodEffectWalker *)(void *)v->walkers,
+        .road_map = pharaoh_mission_scene_access_map(s->scene),
+        .map_width = &s->g.map_width, .map_height = &s->g.map_height};
+    s->mummy = (PharaohMummyLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .create = naval_create, .init_roaming = misc_patrol, .melee = walker_melee,
+        .road_within = criminal_road_within, .roam_ticks = roam_update,
+        .random = s->host->game_random_generator,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .mummy_limit = limit, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .walk_image = &groups[699][0],
+        .death_image = &groups[700][0], .attack_image = &groups[701][0], .walkers = v->walkers};
+    s->plague_citizen = (PharaohPlagueCitizenLive){.user_data = s,
+        .road_within = criminal_road_within, .set_cross_country = misc_cross_country,
+        .move_cross_country = spear_advance, .init_roaming = misc_patrol,
+        .roam_ticks = roam_update, .current_walker = s->walker_cycle.current_walker,
+        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .shadow_image = &groups[116][0], .citizen_image = &groups[242][0],
+        .death_image = &groups[244][0], .corpse_offsets = walker_corpse_offsets,
+        .building_grid = routing->building_ids, .buildings = v->buildings,
+        .walkers = v->walkers};
+    s->showman_retire = (PharaohShowmanRetireLive){
+        .current_walker = s->walker_cycle.current_walker, .walkers = v->walkers};
+    s->frog = (PharaohFrogLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .road_within = criminal_road_within, .move_ticks = gatherer_move,
+        .remove_route = walker_detach_slot, .set_cross_country = misc_cross_country,
+        .move_cross_country = spear_advance, .spawn_displaced = misc_displaced,
+        .output_debug = misc_debug, .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .plague_countdown = plague, .result_x = &s->g.ranged_target_x,
+        .result_y = &s->g.ranged_target_y, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .walk_image = &groups[681][0],
+        .death_image = &groups[684][0], .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = stats, .random = s->host->game_random_generator,
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[22] = protestor_action;
+    walker_actions[97] = showman_retire_action;
+    walker_actions[98] = plague_citizen_action;
+    walker_actions[106] = frog_action;
+    walker_actions[109] = mummy_action;
 }
 
 static void invasion_capacity_warning(void *data) /* 0x004CE6E0 of 0x005DA174 */
