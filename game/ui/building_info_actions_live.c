@@ -96,31 +96,11 @@ void pharaoh_building_info_actions_modal_40ad30(
     }
 }
 
-static void close_native_message(void *user)
-{
-    const PharaohBuildingInfoActionsLiveContext *c = user;
-    pharaoh_message_dialog_close_live(c->dialog_close);
-}
-
-static void show_native_message(void *user, int32_t message,
-    int32_t parameter, uint8_t templated)
-{
-    const PharaohBuildingInfoActionsLiveContext *c = user;
-    /* This private provider is called only by the whole4E2360 core, which
-       supplies parameter0. The genuine catalogue adapter binds message10's
-       native DWORD60 before invoking the complete4C5BF0 algorithm. */
-    (void)parameter;
-    pharaoh_city_message_dialog_show(c->messages, message, templated);
-}
-
 void pharaoh_building_info_actions_show_message_help(
     const PharaohBuildingInfoActionsLiveContext *c)
 {
-    PharaohMenuMessageState state = {0};
-    state.close_message_panel = close_native_message;
-    state.show_message = show_native_message;
-    state.user_data = (void *)c;
-    pharaoh_menu_message_ten(&state);
+    pharaoh_message_dialog_close_live(c->dialog_close);
+    pharaoh_city_message_dialog_show(c->messages, 10, 0);
 }
 
 void pharaoh_building_info_actions_next_phrase(
