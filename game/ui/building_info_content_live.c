@@ -16,7 +16,7 @@ static void *pass_data(const PharaohCityRenderOperations *ops,enum PharaohCityRe
 
 /* Whole430E60. Unlike430D30 this selected-actor pass does not advance the
  * animation tick, invoke overlays/footprints or decay the highlight count. */
-void pharaoh_info_render_selected_scene(PharaohCityRenderContext *c,
+__declspec(noinline) void pharaoh_info_render_selected_scene(PharaohCityRenderContext *c,
     int32_t x,int32_t y,int32_t grid_origin,int32_t actor)
 {
     const PharaohCityRenderLiveBindings *const l=c->live;
@@ -39,7 +39,7 @@ void pharaoh_info_render_selected_scene(PharaohCityRenderContext *c,
 }
 /* Whole4FA330. The three renderer endpoints above are their genuine full
  * city C providers, drawing into the same framebuffer as the normal view. */
-void pharaoh_info_prepare_walker_preview(const PharaohInfoPreviewContext *c,int32_t grid,int32_t actor)
+__declspec(noinline) void pharaoh_info_prepare_walker_preview(const PharaohInfoPreviewContext *c,int32_t grid,int32_t actor)
 {
     const int32_t saved_x=*c->view->state->camera_x,saved_y=*c->view->state->camera_y;
     pharaoh_city_view_grid_offset_to_xy_view(c->view->projection,grid,c->projected_x,c->projected_y);
@@ -57,7 +57,7 @@ void pharaoh_info_prepare_walker_preview(const PharaohInfoPreviewContext *c,int3
 _Static_assert(sizeof(PharaohSpriteImageRecord)==64&&
     offsetof(PharaohSpriteImageRecord,height)==0x16,"native preview image metadata");
 /* Whole4FA3C0: width12 counts96 raw bytes, not12 pixels. */
-void pharaoh_info_prepare_walker_pictures(const PharaohInfoPreviewContext *c)
+__declspec(noinline) void pharaoh_info_prepare_walker_pictures(const PharaohInfoPreviewContext *c)
 {
     if(c->ui->window->walker_count<=0)return;
     int32_t frame=add32(*c->menu_bar_images,8);
@@ -128,7 +128,7 @@ void pharaoh_info_draw_no_info(const PharaohInfoContentDrawContext *c)
         c->drawing->font_green,*ui(c)->font_green);
 }
 /* Whole4FC150. */
-void pharaoh_info_draw_house_population(const PharaohInfoContentDrawContext *c,int32_t y)
+__declspec(noinline) void pharaoh_info_draw_house_population(const PharaohInfoContentDrawContext *c,int32_t y)
 {
     *ui(c)->text_width=0;
     (void)pharaoh_image_draw(c->drawing->layout->inner_panel->drawing,*c->drawing->context_icons+13,
@@ -147,7 +147,7 @@ void pharaoh_info_draw_house_population(const PharaohInfoContentDrawContext *c,i
 }
 /* Whole4FC2D0. Amount resets its own width; Native restores the saved label
  * advance by addition before drawing the final tax phrase. */
-void pharaoh_info_draw_house_taxes(const PharaohInfoContentDrawContext *c,int32_t y)
+__declspec(noinline) void pharaoh_info_draw_house_taxes(const PharaohInfoContentDrawContext *c,int32_t y)
 {
     *ui(c)->text_width=0;
     if(building(c)->tax_collector_service==0) {
@@ -162,7 +162,7 @@ void pharaoh_info_draw_house_taxes(const PharaohInfoContentDrawContext *c,int32_
     label(c,127,25,ui(c)->window->x+36+*ui(c)->text_width,y);
 }
 /* Whole4FC3B0: Native sentiment is a signed BYTE at building+C2. */
-void pharaoh_info_draw_house_crime(const PharaohInfoContentDrawContext *c,int32_t y)
+__declspec(noinline) void pharaoh_info_draw_house_crime(const PharaohInfoContentDrawContext *c,int32_t y)
 {
     const uint8_t bits=building(c)->native_c2;
     const int32_t sentiment=bits<128?bits:(int32_t)bits-256;
@@ -189,7 +189,7 @@ static void simple_terrain(const PharaohInfoContentDrawContext *c,int32_t help,i
     outer(c);centered(c,group,title,ui(c)->window->y+10,c->drawing->font_title,*ui(c)->font_title);
     description(c,group,entry,ui(c)->window->height_blocks*16-158+ui(c)->window->y);
 }
-void pharaoh_info_draw_mud_wall(const PharaohInfoContentDrawContext *c)
+__declspec(noinline) void pharaoh_info_draw_mud_wall(const PharaohInfoContentDrawContext *c)
 { simple_terrain(c,85,139,0,1,0); }
 void pharaoh_info_draw_brick_wall(const PharaohInfoContentDrawContext *c)
 { simple_terrain(c,85,165,0,1,0); }
@@ -265,7 +265,7 @@ static int trade_limit(const PharaohInfoHouseTradeContext *c,int32_t city)
         city,19,p->ra_trade_bonus_months,p->ra_trade_penalty_months,p->ra_trade_minor_penalty_months);
 }
 /* Whole50E3C0. The import selector is the low BYTE; counters are not reset. */
-int32_t pharaoh_info_house_trade_goods(const PharaohInfoHouseTradeContext *c,int32_t counts[16],int32_t imports)
+__declspec(noinline) int32_t pharaoh_info_house_trade_goods(const PharaohInfoHouseTradeContext *c,int32_t counts[16],int32_t imports)
 {
     if((uint8_t)imports==0) {
         if(pharaoh_empire_can_produce_resource_potentially(c->supply,18))counts[0]=1;
@@ -464,7 +464,7 @@ static void walker_goods(const PharaohInfoWalkerContentContext *c,
 }
 /* Whole4FAB20. The helper split follows the existing complete Window.c;
  * constants, saved-pool overlays and fonts are pinned to the Native body. */
-void pharaoh_info_draw_walker(const PharaohInfoWalkerContentContext *c,int32_t walker)
+__declspec(noinline) void pharaoh_info_draw_walker(const PharaohInfoWalkerContentContext *c,int32_t walker)
 {
     PharaohBuildingInfoLiveContext *u=walker_ui(c);
     const PharaohBuildingInfoLiveState *w=u->window;
@@ -533,7 +533,7 @@ void pharaoh_info_draw_walker(const PharaohInfoWalkerContentContext *c,int32_t w
 
 /* Whole4FA780. EADCE4 is the selected list index, independent of the
  * minimum-desirability score atEADCD8. Picture offsets are raw BYTE offsets. */
-void pharaoh_info_draw_walker_list(const PharaohInfoWalkerContentContext *c)
+__declspec(noinline) void pharaoh_info_draw_walker_list(const PharaohInfoWalkerContentContext *c)
 {
     PharaohBuildingInfoLiveContext *u=walker_ui(c);
     PharaohBuildingInfoLiveState *w=u->window;

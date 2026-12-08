@@ -92,13 +92,13 @@ int32_t pharaoh_info_house_trade_goods(const PharaohInfoHouseTradeContext *,
 typedef struct PharaohInfoWalkerContentContext {
     const PharaohInfoContentDrawContext *content;
     const PharaohInfoWalkerPortraitCodeContext *portrait_codes;
-    const PharaohClimatePreyRecord *portrait_scripts; /* actual5E4C20,48-byte script rows */
+    const PharaohClimatePreyRecord *portrait_scripts; /* 0x005E4C20, 48-byte script rows */
     const PharaohWalkerPortraitImages *portrait_images;
     const PharaohBitmapFont *font_name;
-    const int32_t *font_name_id; /* actual F56FBC */
+    const int32_t *font_name_id; /* 0x00F56FBC */
     const PharaohEmpireSupplyContext *supply;
-    const PharaohTraderRecord *traders; /* actual77AF00, stride88 */
-    const uint8_t *classical_names; /* actualE39088 */
+    const PharaohTraderRecord *traders; /* 0x0077AF00, stride 88 */
+    const uint8_t *classical_names; /* 0x00E39088 */
     PharaohImageButtonDrawState *image_buttons;
 } PharaohInfoWalkerContentContext;
 
@@ -116,8 +116,8 @@ void pharaoh_info_draw_terrain(const PharaohInfoTerrainContentContext *);
 
 typedef struct PharaohInfoHouseContentContext {
     const PharaohInfoWalkerContentContext *walkers;
-    const PharaohHouseEconomyRecord *houses; /* alias actual7999D8 pool */
-    const PharaohHouseModel *models; /* actual70CDCC */
+    const PharaohHouseEconomyRecord *houses; /* 0x007999D8, alias of the building pool */
+    const PharaohHouseModel *models; /* 0x0070CDCC */
     const PharaohRoadAccessMap *roads;
     const PharaohInfoHouseTradeContext *trade;
     const uint8_t *list_or,*comma,*close_parenthesis; /* 5F7E74/5E0400/5F7E78 */

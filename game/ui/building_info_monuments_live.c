@@ -250,7 +250,7 @@ static const PharaohInfoMonumentPlayerRecord *monument_player(const PharaohInfoM
 static uint8_t resource_unavailable(const PharaohInfoMonumentsLiveContext *c,int32_t resource,int32_t amount)
 { return pharaoh_monument_resource_unavailable(monument_player(c)->available,monument_player(c)->stockpiled,resource,amount); }
 /* Whole4F5580. The default only clears AL; all Native UI consumers test AL. */
-uint8_t pharaoh_info_monuments_guild_serves(const PharaohInfoMonumentsLiveContext *c,int32_t guild,int32_t definition)
+__declspec(noinline) uint8_t pharaoh_info_monuments_guild_serves(const PharaohInfoMonumentsLiveContext *c,int32_t guild,int32_t definition)
 {
     const int32_t *resources;int32_t count;
     static const int32_t carpenter[]={20},bricklayer[]={12},stonemason[]={24,25,26,30,34},artisan[]={33,11};
@@ -260,7 +260,7 @@ uint8_t pharaoh_info_monuments_guild_serves(const PharaohInfoMonumentsLiveContex
     return 0;
 }
 /* Whole4F5BD0, including genuine whole progress children and local reports. */
-uint8_t pharaoh_info_monuments_needs_resource(const PharaohInfoMonumentsLiveContext *c,int32_t id,int32_t resource)
+__declspec(noinline) uint8_t pharaoh_info_monuments_needs_resource(const PharaohInfoMonumentsLiveContext *c,int32_t id,int32_t resource)
 {
     const int32_t type=ui(c)->buildings[id].building_type;
     if(type==183) {
@@ -279,7 +279,7 @@ uint8_t pharaoh_info_monuments_needs_resource(const PharaohInfoMonumentsLiveCont
 }
 /* Whole4F56D0. Its historical 'can build next/available' name obscured that
  * Native returns1 for a currently needed material blocked by4F5770. */
-uint8_t pharaoh_info_monuments_pyramid_material_blocked(const PharaohInfoMonumentsLiveContext *c,
+__declspec(noinline) uint8_t pharaoh_info_monuments_pyramid_material_blocked(const PharaohInfoMonumentsLiveContext *c,
     int32_t definition,const PharaohPyramidProgressReport *report,int32_t id)
 {
     for(int32_t k=0;k<3;++k) {
@@ -291,7 +291,7 @@ uint8_t pharaoh_info_monuments_pyramid_material_blocked(const PharaohInfoMonumen
 }
 /* Whole4F5D10. The loop's logical result is AL; native unused high EAX bits
  * from counts/slot results do not become another argument or return value. */
-uint8_t pharaoh_info_monuments_has_ramp_work(const PharaohInfoMonumentsLiveContext *c,int32_t id)
+__declspec(noinline) uint8_t pharaoh_info_monuments_has_ramp_work(const PharaohInfoMonumentsLiveContext *c,int32_t id)
 {
     if(*c->pyramid->style==5)return 0;
     const uint8_t initial=ui(c)->buildings[id].pyramid_size_variant;
@@ -311,7 +311,7 @@ _Static_assert(offsetof(PharaohInfoObeliskSlotState,work_remaining)==0xc&&
     offsetof(PharaohInfoObeliskSlotState,walker_id)==0x12,"native obelisk slot state fields");
 /* Whole4E6150. Stage/type metadata rows are the actual16-byte rows; their
  * pointer refers to the real mutable slot record, not a copied assignment. */
-uint8_t pharaoh_info_monuments_obelisk_has_free_spot(const PharaohInfoMonumentsLiveContext *c,int32_t walker_type,int32_t id)
+__declspec(noinline) uint8_t pharaoh_info_monuments_obelisk_has_free_spot(const PharaohInfoMonumentsLiveContext *c,int32_t walker_type,int32_t id)
 {
     for(int32_t i=0;;++i) {
         const int small=ui(c)->buildings[id].building_type==207;
@@ -396,7 +396,7 @@ static void mon_sphinx_percentages(const PharaohInfoMonumentsLiveContext *c,int3
 { pharaoh_sphinx_get_work_percentages(c->sphinx_percent_spots,monument_player(c)->sphinx_stage,
     cp,mp,carpenters,carpenters_done,masons,masons_done); }
 static void mon_obelisk_count(const PharaohInfoMonumentsLiveContext *c,int32_t type,int32_t *count,int32_t id)
-{ pharaoh_obelisk_count_assigned_for_type(type,count,ui(c)->buildings[id].building_type,c->small_obelisk_counts,c->large_obelisk_counts); }
+{ pharaoh_obelisk_count_assigned_walkers(type,count,id,ui(c)->buildings,c->small_obelisk_counts,c->large_obelisk_counts); }
 static int32_t mon_chambers(const PharaohInfoMonumentsLiveContext *c,int32_t type)
 {
     (void)c;
@@ -668,9 +668,9 @@ static int32_t monument_obelisk_waiting_text(const PharaohInfoMonumentsLiveConte
 static int32_t monument_monument_def_of_info_building(const PharaohInfoMonumentsLiveContext *c)
 {
     (void)c;
-    int32_t mainId = mon_building_main(c,ui(c)->window->building_id);
+    /* Native re-resolves the main part for every slot. */
     for (int32_t slot = 0; slot < 3; slot++) {
-        if (monument_player(c)->monument_buildings[slot] == mainId) {
+        if (monument_player(c)->monument_buildings[slot] == mon_building_main(c,ui(c)->window->building_id)) {
             return c->goal_definition_ids[slot];
         }
     }
@@ -1428,7 +1428,8 @@ void pharaoh_info_monuments_draw_obelisk(const PharaohInfoMonumentsLiveContext *
         monument_draw_text(c,text, x, y);
         return;
     }
-    if (building(c)->abu_simbel_stage >= 100) {
+    /* Native tests the unsigned obelisk progress BYTE at building+0x55. */
+    if (building(c)->pyramid_work_phase >= 100) {
         monument_draw_label(c,MonumentTextObeliskComplete, x, y);
         return;
     }
@@ -1451,6 +1452,9 @@ void pharaoh_info_monuments_draw_sun_temple(const PharaohInfoMonumentsLiveContex
     const PharaohBuildingTypeRecord *b = building(c);
     uint8_t carpenterSpotFree = (uint8_t) mon_sun_free(c,79, b->monument_stage);
     uint8_t stonemasonSpotFree = (uint8_t) mon_sun_free(c,81, b->monument_stage);
+    /* Native still runs the monument slot search here; its slot is unused. */
+    for (int32_t slot = 0; slot < 3 &&
+        monument_player(c)->monument_buildings[slot] != mon_building_main(c,ui(c)->window->building_id); ++slot) {}
     uint32_t flags = (uint32_t) b->complex_progress_flags;
     int32_t sandstoneOk = monument_sandstone_available(c,report[8]);
     (*c->draw_y_accum) = 0;

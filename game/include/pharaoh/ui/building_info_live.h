@@ -103,7 +103,7 @@ typedef struct PharaohBuildingInfoLiveContext {
     int32_t *button_parameter,*text_width; /* 0x00D3B198, 0x00E20778 */
     const int32_t *resource_images,*panel_button_images; /* 0x00F571FC, 0x00F56494 */
     const int32_t *font_black,*font_green,*font_white,*font_red,*font_title; /* 0x00F56F8C/94/9C/A4/B4 */
-    const uint8_t *tutorial_flags;
+    const uint8_t *tutorial_flags; /* 0x006FDC88 */
     PharaohBuildingInfoLiveImageRow *tutorial_buttons;
     PharaohBuildingInfoLiveImageRow help_close;
     PharaohImageButtonRecord *limit_buttons; /* actual60 counted records */
