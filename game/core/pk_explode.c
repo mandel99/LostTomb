@@ -2,7 +2,6 @@
 #include "pharaoh/core/compression_io.h"
 #include "pharaoh/core/compression_tables.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 enum { PK_EXPLODE_DECODE_ERROR = 0x306 };
@@ -177,36 +176,49 @@ uint32_t pharaoh_pk_explode_data(PharaohPkExplodeContext *context)
     return token;
 }
 
-static void build_length_decode_tables(PharaohPkExplodeContext *context,
+/* The native fills each table with a do-while: its first store precedes
+ * the bound test, so an out-of-range code still stores once at its offset
+ * from the context base. */
+static void fill_decode_table(PharaohPkExplodeContext *context, size_t table,
+    uint32_t index, uint32_t limit, uint8_t step_bits, uint8_t symbol)
+{
+    uint8_t *const base = (uint8_t *)context + table;
+    do {
+        base[index] = symbol;
+        index += 1u << (step_bits & 31u);
+    } while (index < limit);
+}
+
+void pharaoh_pk_explode_build_length_tables(PharaohPkExplodeContext *context,
     const uint16_t code_table[256])
 {
     for (int32_t symbol = 255; symbol >= 0; --symbol) {
         uint8_t length = context->length_bit_count[symbol];
         const uint16_t code = code_table[symbol];
         if (length < 9u) {
-            for (uint32_t index = code; index < 0x100u;
-                 index += 1u << (length & 31u))
-                context->length_code[index] = (uint8_t)symbol;
+            fill_decode_table(context,
+                offsetof(PharaohPkExplodeContext, length_code), code, 0x100u,
+                length, (uint8_t)symbol);
         } else if ((code & 0xffu) == 0) {
             length = (uint8_t)(length - 8u);
             context->length_bit_count[symbol] = length;
-            for (uint32_t index = code >> 8; index < 0x100u;
-                 index += 1u << (length & 31u))
-                context->literal_code_direct[index] = (uint8_t)symbol;
+            fill_decode_table(context,
+                offsetof(PharaohPkExplodeContext, literal_code_direct),
+                (uint32_t)code >> 8, 0x100u, length, (uint8_t)symbol);
         } else {
             context->length_code[code & 0xffu] = 0xffu;
             if ((code & 0x3fu) == 0) {
                 length = (uint8_t)(length - 6u);
                 context->length_bit_count[symbol] = length;
-                for (uint32_t index = code >> 6; index < 0x80u;
-                     index += 1u << (length & 31u))
-                    context->length_code_6[index] = (uint8_t)symbol;
+                fill_decode_table(context,
+                    offsetof(PharaohPkExplodeContext, length_code_6),
+                    (uint32_t)code >> 6, 0x80u, length, (uint8_t)symbol);
             } else {
                 length = (uint8_t)(length - 4u);
                 context->length_bit_count[symbol] = length;
-                for (uint32_t index = code >> 4; index < 0x100u;
-                     index += 1u << (length & 31u))
-                    context->length_code_4[index] = (uint8_t)symbol;
+                fill_decode_table(context,
+                    offsetof(PharaohPkExplodeContext, length_code_4),
+                    (uint32_t)code >> 4, 0x100u, length, (uint8_t)symbol);
             }
         }
     }
@@ -239,7 +251,7 @@ uint8_t pharaoh_pk_explode(PharaohPkExplodeRead read,
     if (context->literal_mode != 0) {
         if (context->literal_mode != 1) return 2;
         memcpy(context->length_bit_count, tables->length_bit_count, 0x100);
-        build_length_decode_tables(context, tables->length_code);
+        pharaoh_pk_explode_build_length_tables(context, tables->length_code);
     }
     memcpy(context->literal_bit_count, tables->literal_bit_count, 0x10);
     pharaoh_decompression_build_decode_table(0x10,
@@ -255,39 +267,4 @@ uint8_t pharaoh_pk_explode(PharaohPkExplodeRead read,
         context->distance_code);
 
     return pharaoh_pk_explode_data(context) == PK_EXPLODE_DECODE_ERROR ? 4 : 0;
-}
-
-/* Complete allocation/callback parent translation of Pharaoh.exe 0x0055C000. */
-uint32_t pharaoh_pk_decompress(uint32_t *checksum, const void *input,
-    uint32_t input_size, void *output, uint32_t output_capacity,
-    const PharaohPkExplodeTables *tables, const uint32_t crc_table[256],
-    PharaohPkExplodeError report_error, void *error_user_data)
-{
-    static const char UNCOMPRESS_ERROR[] =
-        "ERR:COMP Error uncompressing.";
-    PharaohPkExplodeContext *work = calloc(1, sizeof(*work));
-    PharaohCodecContext context = {0};
-    uint32_t result = 1;
-    uint8_t status;
-    if (work == NULL) return 0;
-
-    context.encoded.data = (uint8_t *)(uintptr_t)input;
-    context.encoded.capacity = input_size;
-    context.decoded.data = output;
-    context.decoded.capacity = output_capacity;
-    context.mode = 2;
-    context.crc = 0xffffffffu;
-    context.crc_table = crc_table;
-    context.report_error = report_error;
-    context.error_user_data = error_user_data;
-    status = pharaoh_pk_explode(pharaoh_codec_read, pharaoh_codec_write,
-        work, &context, tables);
-    if (status == 0 && context.error == 0) {
-        *checksum = ~context.crc;
-    } else {
-        report_error(error_user_data, UNCOMPRESS_ERROR);
-        result = 0;
-    }
-    free(work);
-    return result;
 }

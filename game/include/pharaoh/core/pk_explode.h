@@ -69,6 +69,8 @@ typedef void (*PharaohPkExplodeError)(void *user_data,
 uint32_t pharaoh_pk_explode_decode_next_token(
     PharaohPkExplodeContext *context);
 uint32_t pharaoh_pk_explode_data(PharaohPkExplodeContext *context);
+void pharaoh_pk_explode_build_length_tables(PharaohPkExplodeContext *context,
+    const uint16_t code_table[256]); /* 0x0055D150 */
 uint32_t pharaoh_pk_explode_get_copy_offset(
     PharaohPkExplodeContext *context, uint32_t length);
 int32_t pharaoh_pk_explode_consume_bits(

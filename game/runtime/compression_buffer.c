@@ -3,6 +3,7 @@
 
 #include "pharaoh/core/compression_io.h"
 #include "pharaoh/core/pk_implode.h"
+#include "pharaoh/core/pk_explode.h"
 
 /* The encoder's mutable callback ABI forwards to the shared, complete C
  * owners of0055BDB0/0055BE50. No original-code entrypoints are retained. */
@@ -51,6 +52,49 @@ uint32_t pharaoh_pk_compress(uint32_t *checksum, uint32_t *encoded_size,
         *encoded_size = context.encoded_size;
     } else {
         report_error(error_user_data, COMPRESS_ERROR);
+        result = 0;
+    }
+    GlobalUnlock(memory);
+    GlobalFree(memory);
+    return result;
+}
+
+/* Complete allocation/callback parent translation of Pharaoh.exe 0x0055C000.
+ * Like the encoder, the native takes a zeroed 0x8DD8-byte global block. */
+uint32_t pharaoh_pk_decompress(uint32_t *checksum, const void *input,
+    uint32_t input_size, void *output, uint32_t output_capacity,
+    const PharaohPkExplodeTables *tables, const uint32_t crc_table[256],
+    PharaohPkExplodeError report_error, void *error_user_data)
+{
+    static const char UNCOMPRESS_ERROR[] =
+        "ERR:COMP Error uncompressing.";
+    HGLOBAL memory = GlobalAlloc(0x42, 0x8dd8);
+    PharaohPkExplodeContext *work;
+    PharaohCodecContext context = {0};
+    uint32_t result = 1;
+    uint8_t status;
+    if (memory == NULL) return 0;
+    work = GlobalLock(memory);
+    if (work == NULL) {
+        GlobalFree(memory);
+        return 0;
+    }
+
+    context.encoded.data = (uint8_t *)(uintptr_t)input;
+    context.encoded.capacity = input_size;
+    context.decoded.data = output;
+    context.decoded.capacity = output_capacity;
+    context.mode = 2;
+    context.crc = 0xffffffffu;
+    context.crc_table = crc_table;
+    context.report_error = report_error;
+    context.error_user_data = error_user_data;
+    status = pharaoh_pk_explode(pharaoh_codec_read, pharaoh_codec_write,
+        work, &context, tables);
+    if (status == 0 && context.error == 0) {
+        *checksum = ~context.crc;
+    } else {
+        report_error(error_user_data, UNCOMPRESS_ERROR);
         result = 0;
     }
     GlobalUnlock(memory);
