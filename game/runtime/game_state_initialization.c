@@ -39,8 +39,10 @@ void pharaoh_game_state_initialize(const PharaohGameStateInitContext *c)
         pharaoh_city_view_set_viewport_with_sidebar(c->city_view);
     }
 
-    *c->city_view->state->camera_x = 109;
-    *c->city_view->state->camera_y = 218;
+    *(state->saved_camera_x != NULL ? state->saved_camera_x :
+        c->city_view->state->camera_x) = 109;
+    *(state->saved_camera_y != NULL ? state->saved_camera_y :
+        c->city_view->state->camera_y) = 218;
     if (state->map_view_orientation != NULL) *state->map_view_orientation = 0;
     pharaoh_city_view_calculate_map_bounds(c->city_view);
     pharaoh_city_view_check_camera_boundaries(c->city_view);

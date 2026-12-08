@@ -31,6 +31,10 @@ typedef struct PharaohGameStateInitState {
     int32_t *debug_cell_78d7d4;      /* 0x0078D7D4 */
     int32_t *city_view_orientation;  /* 0x00E94E04, then 0x00430530(0, 1) */
     int32_t *map_view_orientation;   /* 0x00BCA2E0 */
+    /* The saved camera 0x004DE080 clamps. NULL when the caller keeps one
+       camera: the start position then goes to the view camera. */
+    int32_t *saved_camera_x;         /* 0x00BCA2BC */
+    int32_t *saved_camera_y;         /* 0x00BCA2C0 */
 } PharaohGameStateInitState;
 
 typedef struct PharaohGameStateInitTextBuffers {

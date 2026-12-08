@@ -87,11 +87,6 @@
    "address": "0x004A2430",
    "name": "pharaoh_walker_hunter_action_live",
    "facts": "dies when its lodge is not in use; search range 1000, chase re-search 6 on frame wrap or arrival, shoots within distance 2 (globals 0x00D3B4FC/0x00D3B4F8), arrow projectile 0x4A at tick 9 with palette sound 0x10/0x0E/0x0F, packs 18 ticks (0 on palette 0), adds 100 to lodge +0x3C; prey +0x138 holds the lodge id; image groups per palette 0x00784CB0"
-  },
-  {
-   "address": "0x004B0760",
-   "name": "pharaoh_walker_tomb_artisan_action_live",
-   "facts": "dies unless its guild (type 0xE7) is in use; roams (max 0x200) and after random%30+30 ticks asks the paint task 0x004BC2E0 then the lamp task 0x004BC3B0; works tombs through thiscall 0x00547E20 phase 13 with receivers 0x006F9320 small, 0x006F5648 medium and grand, 0x006DE9E0 large; death and return decrement guild +0xA6, death clears +0x5C; images 0x00F57164/0x00F5716C/0x00F5717C"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
