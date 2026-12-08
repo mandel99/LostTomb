@@ -48,7 +48,10 @@ typedef struct PharaohCityRenderContext {
     PharaohCityRenderClip *clip;
     const PharaohCityViewportGeometry *viewport;
     const PharaohCityViewState *view;
-    const int32_t *grid_origin;
+    const int32_t *grid_origin; /* 0x00BCA2D8 */
+    /* The saved camera the current-view entry renders from. */
+    const int32_t *saved_camera_x; /* 0x00BCA2BC */
+    const int32_t *saved_camera_y; /* 0x00BCA2C0 */
     const uint32_t *current_tick;
     const int32_t *overlay;
     const uint8_t *alternate_base; /* native006DE515; keep its exact byte test */

@@ -93,8 +93,8 @@ void pharaoh_city_render(PharaohCityRenderContext *c,
 void pharaoh_city_render_current_view(PharaohCityRenderContext *c)
 {
     const int32_t origin = *c->grid_origin;
-    const int32_t y = *c->view->camera_y;
-    const int32_t x = *c->view->camera_x;
+    const int32_t y = *c->saved_camera_y;
+    const int32_t x = *c->saved_camera_x;
     pharaoh_city_render(c, x, y, origin);
 }
 

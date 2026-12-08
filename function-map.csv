@@ -2161,7 +2161,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004DDBD0,pharaoh_editor_route_point_at,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,27/27 (33 both fault),2026-12-06,
 0x004DDCB0,pharaoh_game_tick_gate_poll,game/runtime/game_tick_gate.c,game/include/pharaoh/runtime/game_tick_gate.h,translated,,skipped,29/30,2026-12-07,scratch-unbound 9; DIFF with scratch: ret native=0x2710 c=0x0
 0x004DDD60,pharaoh_city_scroll_tick_gate_poll,game/runtime/game_tick_gate.c,game/include/pharaoh/runtime/game_tick_gate.h,translated,,equal,60/60,2026-12-06,
-0x004DDDC0,pharaoh_city_render_current_view,game/rendering/city_render.c,game/include/pharaoh/rendering/city_render.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 15; DIFF with scratch: mem 16 bytes, first 0x0070E3C0 native=03 c=00; 0070E3C0:03/00 0070E3..."
+0x004DDDC0,pharaoh_city_render_current_view,game/rendering/city_render.c,game/include/pharaoh/rendering/city_render.h,translated,,equal,30/30,2026-12-08,scratch-unbound 14
 0x004DDDE0,pharaoh_camera_scroll_apply,game/runtime/camera_scroll.c,game/include/pharaoh/runtime/camera_scroll.h,translated,,equal,60/60,2026-12-06,
 0x004DDEA0,pharaoh_city_view_width_tiles,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x004DDEB0,pharaoh_city_view_height_tiles,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,

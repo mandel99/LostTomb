@@ -1393,6 +1393,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->overlay_top=(PharaohOverlayTopContext){&r->top,&r->overlay_top_operations};
         pharaoh_city_render_bind_overlay_top(&r->city_render_operations,&r->overlay_top);
         pharaoh_city_render_bind_object_layers(&r->city_render_operations,&r->high_walkers);
+            .saved_camera_x=view->state->camera_x,.saved_camera_y=view->state->camera_y,
         r->city_render_operations.draw_footprint=draw_city_footprint;
         r->city_render_operations.pass_user_data[PHARAOH_CITY_PASS_FOOTPRINT]=r;
         r->city_render=(PharaohCityRenderContext){
