@@ -167,6 +167,7 @@
 #include "pharaoh/walker/arrow_live.h"
 #include "pharaoh/walker/bird_live.h"
 #include "pharaoh/walker/locust_live.h"
+#include "pharaoh/walker/fishing_boat_live.h"
 #include "pharaoh/walker/fireman_live.h"
 #include "pharaoh/walker/combat_target_live.h"
 #include "pharaoh/walker/chain_callbacks.h"
@@ -406,6 +407,8 @@ struct PharaohWindowsSimulation {
     PharaohHouseConsumptionContext consumption;
     PharaohFerryContext ferry;
     PharaohFerryLive ferry_walker;                 /* type 76 */
+    PharaohWaterTargetContext fishing_water;
+    PharaohFishingBoatLive fishing_boat;           /* type 25 */
     PharaohFerryMapContext ferry_shore;
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
@@ -6471,6 +6474,28 @@ static int32_t ferry_swept(void *data, int32_t x, int32_t y)
     return pharaoh_map_sweep_has_passed(*surface->sweep_countdown, *surface->sweep_start, x);
 }
 
+static int32_t fishing_wharf(void *data, int32_t walker) /* 0x00480B80 */
+{
+    return pharaoh_water_find_available_building(&((PharaohWindowsSimulation *)data)->fishing_water,
+        walker);
+}
+
+static int32_t fishing_point(void *data, int32_t walker) /* 0x00480C60 */
+{
+    return pharaoh_water_find_nearest_waypoint(&((PharaohWindowsSimulation *)data)->fishing_water,
+        walker);
+}
+
+static int32_t fishing_blocked(void *data, int32_t walker) /* 0x00480D60 */
+{
+    return pharaoh_water_space_blocked(&((PharaohWindowsSimulation *)data)->fishing_water, walker);
+}
+
+static void fishing_boat_action(void *data)
+{
+    pharaoh_walker_fishing_boat_action_live(&((PharaohWindowsSimulation *)data)->fishing_boat);
+}
+
 static void ferry_action(void *data)
 {
     pharaoh_walker_ferry_action_live(&((PharaohWindowsSimulation *)data)->ferry_walker);
@@ -6516,6 +6541,28 @@ static void bind_ferry(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .swept_sail_image = &groups[705][0], .swept_sink_image = &groups[706][0],
         .swept_idle_image = &groups[707][0], .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[76] = ferry_action;
+    s->fishing_water = (PharaohWaterTargetContext){.walkers = v->walkers, .buildings = v->buildings,
+        .walker_heads = v->walker_ids, .terrain = v->terrain,
+        .width = &s->g.map_width, .height = &s->g.map_height,
+        .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .point_x = metadata(s, 0x00784b74u), .point_y = metadata(s, 0x00784b84u),
+        .result_x = (uint32_t *)(void *)surface->area_x,
+        .result_y = (uint32_t *)(void *)surface->area_y,
+        .difference_x = (uint32_t *)(void *)&s->g.distance_x,
+        .difference_y = (uint32_t *)(void *)&s->g.distance_y};
+    s->fishing_boat = (PharaohFishingBoatLive){.user_data = s, .find_wharf = fishing_wharf,
+        .water_tile_next_to = ferry_water_next_to, .detach_slot = walker_detach_slot,
+        .move = gatherer_move, .space_blocked = fishing_blocked, .corpse_tick = gatherer_wait,
+        .scale_to_percent = naval_percent, .find_fishing_point = fishing_point,
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = surface->area_x, .result_y = surface->area_y,
+        .sweep_countdown = surface->sweep_countdown, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .labor_models = &s->host->building_models[0].laborers, /* 0x00705EB8 */
+        .image_groups = groups, .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[25] = fishing_boat_action;
 }
 
 /* ---- cart pusher 4 (0x0048B620) ---- */

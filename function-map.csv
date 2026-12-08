@@ -1611,6 +1611,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00492FC0,pharaoh_monument_consume_most_valuable_resource,game/monuments/resource_consumption_live.c,game/include/pharaoh/monuments/resource_consumption_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,52/52 (8 both fault),2026-12-06,
 0x004930B0,pharaoh_walker_tomb_robber_action_live,game/walker/criminal_live.c,game/include/pharaoh/walker/criminal_live.h,complete-C,,equal,150/150,2026-12-08,
 0x00493610,pharaoh_walker_update_service_roaming,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-08,scratch-unbound 51
+0x004937A0,pharaoh_walker_fishing_boat_action_live,game/walker/fishing_boat_live.c,game/include/pharaoh/walker/fishing_boat_live.h,complete-C,,equal,200/200,2026-12-08,
 0x00493EC0,pharaoh_walker_market_trader_action_live,game/walker/market_trader_live.c,game/include/pharaoh/walker/market_trader_live.h,complete-C,,equal,200/200,2026-12-08,
 0x00494010,pharaoh_walker_priest_action_live,game/walker/priest_live.c,game/include/pharaoh/walker/priest_live.h,complete-C,,equal,200/200,2026-12-08,
 0x004941B0,pharaoh_schoolchild_update,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,29/29 (31 both fault),2026-12-07,
