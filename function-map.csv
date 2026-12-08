@@ -3163,7 +3163,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00560D96,pharaoh_crt_ostream_writepad,game/runtime/crt_iostream.c,game/include/pharaoh/runtime/crt_iostream.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (60 both fault),2026-12-06,
 0x00560F02,pharaoh_crt_stream_buffer_construct,game/runtime/crt_stream_buffer.c,game/include/pharaoh/runtime/crt_stream_buffer.h,translated,,equal,60/60,2026-12-06,
 0x00560F2F,pharaoh_crt_streambuf_scalar_delete,game/runtime/crt_iostream.c,game/include/pharaoh/runtime/crt_iostream.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x00560F4B,pharaoh_crt_byte_stream_destroy,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohCrtFreeCallback release
+0x00560F4B,pharaoh_crt_byte_stream_destroy,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,equal,30/30,2026-12-08,
 0x00560FA3,pharaoh_crt_byte_stream_write,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,equal,9/9 (51 both fault),2026-12-06,
 0x00560FF9,pharaoh_crt_stream_buffer_read,game/runtime/crt_stream_buffer.c,game/include/pharaoh/runtime/crt_stream_buffer.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohCrtStreamReadNext read_next
 0x00561090,pharaoh_crt_stream_buffer_pending,game/runtime/crt_stream_buffer.c,game/include/pharaoh/runtime/crt_stream_buffer.h,translated,,equal,60/60,2026-12-06,
@@ -3208,8 +3208,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00561EA4,pharaoh_crt_seek_stream_live,game/runtime/crt_stream_operations_live.c,game/include/pharaoh/runtime/crt_stream_operations_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 5
 0x00561F30,pharaoh_crt_stack_probe,game/runtime/crt_stack_probe.c,game/include/pharaoh/runtime/crt_stack_probe.h,translated,,DIFF,0/1 (39 both fault),2026-12-07,fault native=None c=Invalid memory read at 0x10004949 addr 0xFFFFF0E0
 0x00561F5F,pharaoh_crt_write_blocks,game/runtime/block_io_live.c,game/include/pharaoh/runtime/block_io_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,36/36 (4 both fault),2026-12-07,
-0x00562069,pharaoh_crt_qsort,game/core/crt_qsort.c,game/include/pharaoh/core/crt_qsort.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMemoryCompare compare
-0x005621BD,pharaoh_memory_selection_sort,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMemoryCompare compare
+0x00562069,pharaoh_crt_qsort,game/core/crt_qsort.c,game/include/pharaoh/core/crt_qsort.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,
+0x005621BD,pharaoh_memory_selection_sort,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,27/27 (3 both fault),2026-12-08,
 0x0056220B,pharaoh_memory_swap,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,55/55 (5 both fault),2026-12-06,
 0x00562240,pharaoh_string_copy_bounded,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,53/53 (7 both fault),2026-12-06,
 0x0056233E,pharaoh_crt_random_seed,game/core/crt_random.c,game/include/pharaoh/core/crt_random.h,translated,,equal,40/40,2026-12-07,
@@ -3239,8 +3239,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x005631B0,pharaoh_string_compare,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
 0x00563240,pharaoh_memory_set,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,56/56 (4 both fault),2026-12-06,
 0x005632A0,pharaoh_string_find,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
-0x00563320,pharaoh_crt_type_info_destroy,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohCrtFreeCallback release
-0x00563335,pharaoh_crt_type_info_scalar_delete,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohCrtFreeCallback release
+0x00563320,pharaoh_crt_type_info_destroy,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,equal,30/30,2026-12-08,
+0x00563335,pharaoh_crt_type_info_scalar_delete,game/runtime/crt_runtime_leaves.c,game/include/pharaoh/runtime/crt_runtime_leaves.h,translated,,equal,30/30,2026-12-08,
 0x00563380,pharaoh_string_length,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
 0x00563400,pharaoh_memory_move,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,50/50 (10 both fault),2026-12-06,
 0x005637EE,pharaoh_crt_terminate_live,game/runtime/crt_eh_control_live.c,game/include/pharaoh/runtime/crt_eh_control_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,scratch-unbound 2; DIFF with scratch: fault native=Invalid memory fetch at 0x00010001 addr 0x00010001 c=None

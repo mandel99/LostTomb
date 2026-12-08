@@ -1880,5 +1880,10 @@
   "0x00527BF0": {"bind": ["PharaohBitmapTextDrawState"], "scratch_unbound": true, "memory": {"0x00EAAC28": [0, 1, 1]}},
   "0x005298E0": {"scratch_unbound": true, "memory": {"0x00EAAC28": [0, 1, 1]}},
   "0x00533470": {"bind": ["PharaohBitmapTextDrawState"], "scratch_unbound": true},
-  "0x00539A70": {"callees": ["0x0055F639", "0x0055F32F", "0x0055F449"], "direct": ["0x0055F639", "0x0055F32F", "0x0055F449"], "direct_args": {"0x0055F639": {"native": [0, 1], "c": [1, 2]}, "0x0055F32F": {"native": [0], "c": [1]}, "0x0055F449": {"native": [0, 1, 2], "c": [1, 2, 3]}}}
+  "0x00539A70": {"callees": ["0x0055F639", "0x0055F32F", "0x0055F449"], "direct": ["0x0055F639", "0x0055F32F", "0x0055F449"], "direct_args": {"0x0055F639": {"native": [0, 1], "c": [1, 2]}, "0x0055F32F": {"native": [0], "c": [1]}, "0x0055F449": {"native": [0, 1, 2], "c": [1, 2, 3]}}},
+  "0x00560F4B": {"params": {"release": "0x00561A2B", "stream_vtable": "=0x00570598u", "context": "=0"}},
+  "0x00563320": {"params": {"release": "0x00561BDC", "type_info_vtable": "=0x00570630u", "context": "=0"}},
+  "0x00563335": {"params": {"release": "0x00561BDC", "type_info_vtable": "=0x00570630u", "context": "=0"}},
+  "0x00562069": {"params": {"compare": "0x0041CA50"}, "callback_args": ["compare"], "ranges": {"count": [0, 12], "element_size": [1, 16]}},
+  "0x005621BD": {"params": {"compare": "0x0041CA50"}, "callback_args": ["compare"], "ranges": {"element_size": [1, 16]}}
 }
