@@ -144,6 +144,20 @@
 #include "pharaoh/walker/lumberjack_live.h"
 #include "pharaoh/walker/reed_gatherer_live.h"
 #include "pharaoh/map/terrain_target_search.h"
+#include "pharaoh/walker/route_closest.h"
+#include "pharaoh/walker/hunter_live.h"
+#include "pharaoh/walker/spear_live.h"
+#include "pharaoh/walker/chain_callbacks.h"
+#include "pharaoh/walker/herd_target_live.h"
+#include "pharaoh/walker/fishing_spot_live.h"
+#include "pharaoh/walker/criminal_live.h"
+#include "pharaoh/walker/target_extensions.h"
+#include "pharaoh/map/reachability_variants.h"
+#include "pharaoh/map/route_extensions.h"
+#include "pharaoh/map/weighted_target_live.h"
+#include "pharaoh/map/route_targets_and_paths.h"
+#include "pharaoh/map/native_leaf_queries.h"
+#include "pharaoh/map/routing_search.h"
 #include "pharaoh/walker/projectile_target_live.h"
 #include "pharaoh/walker/soldier_tick_live.h"
 #include "pharaoh/walker/sound.h"
@@ -258,7 +272,9 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t lift_count, lift_cursor; /* 0x0078D83C/0x0078D840 */
     int32_t lift_orientation, lift_raw_orientation; /* 0x00BC96DC/0x00BC96D8 scratch */
     int32_t canal_queue[1000], canal_head, canal_tail; /* 0x0078C414/410/40C */
+    int32_t candidate_count;        /* 0x0096E6B0 search scratch */
     int32_t candidate_tiles[4000];  /* 0x0096E6B4 search scratch */
+    int32_t candidate_buildings[4000]; /* 0x00972534 search scratch */
     int32_t route_source, route_tail, route_head; /* 0x00EAE004/008/00C search scratch */
     uint8_t deferred_visits[PHARAOH_ANIMAL_ROUTING_QUEUE_LENGTH]; /* 0x00EAE010 */
     int32_t formation_event_ids[49]; /* 0x00BCA45C scratch of 0x004B7C80 */
@@ -390,6 +406,14 @@ struct PharaohWindowsSimulation {
     PharaohTerrainTargetSearch terrain_targets;
     PharaohLumberjackLive lumberjack;
     PharaohReedGathererLive reed_gatherer;
+    PharaohClosestRouteContext closest_route;
+    PharaohCriminalTargetLive criminal_target;
+    PharaohThiefLive thief;
+    PharaohHerdTargetContext hunter_prey;
+    PharaohHunterLive hunter;
+    PharaohSpearLive spear;
+    PharaohWalkerChainCallbackContext chain_callbacks;
+    PharaohFishingSpotLive fishing_spot;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -3105,6 +3129,238 @@ static void reed_gatherer_action(void *data)
     pharaoh_walker_reed_gatherer_action_live(&((PharaohWindowsSimulation *)data)->reed_gatherer);
 }
 
+/* ---- route to the closest target 0x004B28F0 ---- */
+
+#define CLOSEST_FIND(name, function, context) \
+    static int32_t name(void *data, int32_t x, int32_t y, const int32_t *targets, int32_t count) \
+    { return function(&((PharaohWindowsSimulation *)data)->context, x, y, targets, count); }
+CLOSEST_FIND(closest_road, pharaoh_map_route_find_road, land_routing)              /* 0x00519E30 */
+CLOSEST_FIND(closest_secondary, pharaoh_map_find_secondary_road_target, secondary_road) /* 0x0051A220 */
+CLOSEST_FIND(closest_fallback3, pharaoh_map_route_find_land_fallback, land_routing) /* 0x005190A0 */
+CLOSEST_FIND(closest_fallback2, pharaoh_map_route_find_citizen_fallback, land_routing) /* 0x0051B220 */
+CLOSEST_FIND(closest_mode9, pharaoh_map_find_land_extended_target, land_routing)   /* 0x00518DD0 */
+CLOSEST_FIND(closest_mode10, pharaoh_map_find_land_cost_six_target, land_routing)  /* 0x0051D6D0 */
+#undef CLOSEST_FIND
+
+static int32_t closest_weighted(void *data, int32_t x, int32_t y, const int32_t *targets,
+    int32_t count, int32_t building, int32_t steps) /* 0x0051A9D0 */
+{
+    return pharaoh_map_find_weighted_target_live(&((PharaohWindowsSimulation *)data)->land_routing,
+        x, y, targets, count, building, steps);
+}
+
+static void closest_water_distances(void *data, int32_t x, int32_t y) /* 0x0051D160 */
+{
+    (void)path_water_eight(data, x, y);
+}
+
+static int32_t closest_special_ship(void *data, int32_t slot, int32_t x, int32_t y,
+    int32_t to_x, int32_t to_y, uint32_t payload) /* 0x0051D980 */
+{
+    return path_directional(data, slot, x, y, to_x, to_y, (int32_t)payload);
+}
+
+static int32_t search_no_fighting(void *data, int32_t tile) /* 0x0051AFF0 */
+{
+    return (int32_t)pharaoh_map_no_fighting_friendly(&((PharaohWindowsSimulation *)data)->fighting,
+        tile);
+}
+
+/* ---- thief 23 (0x00492770) ---- */
+
+static void collapse_money_values(void *data);
+
+static int32_t thief_target(void *data, int32_t walker) /* 0x00492650 */
+{
+    return pharaoh_criminal_find_target(&((PharaohWindowsSimulation *)data)->criminal_target,
+        walker);
+}
+
+static void thief_action(void *data)
+{
+    pharaoh_walker_thief_action_live(&((PharaohWindowsSimulation *)data)->thief);
+}
+
+static void bind_criminals(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohRoutingSearchState *search = pharaoh_mission_scene_route_search(s->scene);
+    const int16_t *river = native(s, PHARAOH_SCENE_NATIVE_RIVER_ENTRY, 4);
+    if (search == NULL || river == NULL) return;
+    search->grid_start = geometry->grid_start;
+    search->no_fighting_friendly = search_no_fighting;
+    search->user_data = s;
+    s->closest_route = (PharaohClosestRouteContext){.walkers = v->walkers,
+        .route_owners = s->ferry.slot_walkers, .grid_origin = &geometry->grid_start,
+        .suppress_flood = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
+        .river_x = river, .river_y = river + 1, .citizen = search, .water = &s->water_routing,
+        .user_data = s, .find_road = closest_road, .find_mode4 = closest_secondary,
+        .find_fallback3 = closest_fallback3, .find_fallback2 = closest_fallback2,
+        .find_mode9 = closest_mode9, .find_mode10 = closest_mode10,
+        .find_mode2 = closest_weighted, .build_land = path_land,
+        .build_water_distances = closest_water_distances, .build_water = path_water,
+        .build_special_ship = closest_special_ship};
+    s->criminal_target = (PharaohCriminalTargetLive){.players = (const uint8_t *)v->players,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .buildings = v->buildings, .count = &s->g.candidate_count, .tiles = s->g.candidate_tiles,
+        .building_ids = s->g.candidate_buildings, .grid_origin = &geometry->grid_start,
+        .route = &s->closest_route};
+    s->thief = (PharaohThiefLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .melee = walker_melee, .find_target = thief_target, .move_ticks = gatherer_move,
+        .refresh_money_values = collapse_money_values, .post_warning = sentiment_post_warning,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .difficulty = (const uint32_t *)(const void *)&s->host->settings.difficulty,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players,
+        .money_popup = (int32_t *)(void *)&s->g.event_popup,
+        .walk_image = &groups[71][0], .death_image = &groups[72][0],
+        .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .random = s->host->game_random_generator, .buildings = v->buildings,
+        .walkers = v->walkers};
+    walker_actions[23] = thief_action;
+}
+
+/* ---- hunter 73 (0x004A2430), hunter spear 74 (0x004A2E90), carrier 66
+   (0x0049B400), spear 71 (0x004A1EF0) ---- */
+
+static int32_t hunter_prey(void *data, int32_t x, int32_t y, int32_t length) /* 0x004A2320 */
+{
+    return pharaoh_herd_find_reachable_target(&((PharaohWindowsSimulation *)data)->hunter_prey,
+        x, y, length);
+}
+
+static int32_t hunter_direction(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y)
+{
+    return (int32_t)soldier_target_direction(data, x, y, to_x, to_y); /* 0x0051CD80 */
+}
+
+static int32_t hunter_projectile(void *data, int32_t owner, int32_t x, int32_t y,
+    int32_t to_x, int32_t to_y, int32_t kind) /* 0x004B45C0 */
+{
+    PharaohWindowsSimulation *s = data;
+    walker_sound_refresh(s);
+    return pharaoh_walker_projectile_create(&s->projectiles, owner, x, y, to_x, to_y, kind);
+}
+
+static int32_t hunter_ferry(void *data, int32_t walker) /* 0x004A35E0 */
+{
+    return (int32_t)gatherer_resting(data, walker);
+}
+
+static int32_t spear_advance(void *data, int32_t walker, int32_t steps) /* 0x004B3FF0 */
+{
+    return pharaoh_walker_cross_country_advance(&((PharaohWindowsSimulation *)data)->walker_motion,
+        walker, steps);
+}
+
+static int32_t spear_hit(void *data, int32_t walker) /* 0x004B5770 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_walker_find_projectile_victim_on_tile(s->saved->view.walkers,
+        s->saved->view.walker_ids, walker);
+}
+
+static int32_t spear_facing(void *data, int32_t first, int32_t second) /* 0x004B1D10 */
+{
+    (void)data;
+    return pharaoh_direction_is_same_or_adjacent(first, second);
+}
+
+static void spear_killed(void *data, int32_t formation) /* 0x004B7AB0 */
+{
+    PharaohWindowsSimulation *s = data;
+    walker_sound_refresh(s);
+    pharaoh_formation_contact_loss(&s->walker_contact, formation);
+}
+
+static void spear_sound(void *data, int32_t walker) /* 0x0047D350 returns at once */
+{
+    (void)data;
+    (void)walker;
+}
+
+static void hunter_action(void *data)
+{
+    walker_sound_refresh(data);
+    pharaoh_walker_hunter_action_live(&((PharaohWindowsSimulation *)data)->hunter);
+}
+
+static void spear_action(void *data)
+{
+    walker_sound_refresh(data);
+    pharaoh_walker_spear_action_live(&((PharaohWindowsSimulation *)data)->spear);
+}
+
+static void hunter_spear_action(void *data)
+{
+    pharaoh_walker_hunter_spear_tick(&((PharaohWindowsSimulation *)data)->chain_callbacks);
+}
+
+static void carrier_action(void *data)
+{
+    pharaoh_walker_carrier_tick(&((PharaohWindowsSimulation *)data)->chain_callbacks);
+}
+
+static void fishing_spot_action(void *data) /* type 95 */
+{
+    pharaoh_walker_fishing_spot_action_live(&((PharaohWindowsSimulation *)data)->fishing_spot);
+}
+
+static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    const uint8_t *climate = native(s, PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY, 1); /* 0x00784CB0 */
+    PharaohNativeLegionRecord *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    const int32_t *stats = (const int32_t *)(const void *)
+        ((const uint8_t *)s->host->figure_models + 4); /* 0x007090D0 */
+    if (climate == NULL || formations == NULL || s->walker_create.ferry_queues == NULL) return;
+    s->hunter_prey = (PharaohHerdTargetContext){.walkers = v->walkers,
+        .current_walker = s->walker_cycle.current_walker, .map_origin = &geometry->grid_start,
+        .slot_walkers = s->ferry.slot_walkers, .routing = &s->land_routing};
+    s->hunter = (PharaohHunterLive){.user_data = s, .melee = walker_melee,
+        .corpse_tick = gatherer_wait, .find_prey = hunter_prey, .remove_route = walker_detach_slot,
+        .move_ticks = gatherer_move, .target_direction = hunter_direction,
+        .play_sound = soldier_sound, .create_projectile = hunter_projectile,
+        .queued_for_ferry = hunter_ferry, .current_walker = s->walker_cycle.current_walker,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .palette = climate, .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
+        .image_groups = &groups[0][0], .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = stats, .buildings = v->buildings, .walkers = v->walkers};
+    s->spear = (PharaohSpearLive){.user_data = s, .move_cross_country = spear_advance,
+        .hit_target = spear_hit, .facing_away = spear_facing, .die = herd_die_sound,
+        .killed = spear_killed, .play_sound = spear_sound,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .walker_type_stats = stats,
+        .enemy_spear_image = &groups[621][0], .enemy_spear_shadow = &groups[620][0],
+        .spear_image = &groups[39][0], .spear_shadow = &groups[40][0],
+        .formations = formations, .walkers = v->walkers};
+    s->chain_callbacks = (PharaohWalkerChainCallbackContext){.motion = &s->walker_motion,
+        .buildings = v->buildings, .current_walker_id = s->walker_cycle.current_walker,
+        .orientation = (const volatile uint32_t *)(const void *)surface->orientation,
+        .relative_direction = &s->g.walker_direction, .rotate_spear = climate,
+        .spear_sprite = (const volatile uint32_t *)(const void *)&groups[50][0],
+        .spear_rotated_sprite = (const volatile uint32_t *)(const void *)&groups[39][0],
+        .spear_rotated_cart = (const volatile uint32_t *)(const void *)&groups[40][0],
+        .carrier_sprite = (const volatile uint32_t *)(const void *)&groups[48][0],
+        .corpse_frames = walker_corpse_offsets};
+    walker_actions[66] = carrier_action;
+    walker_actions[71] = spear_action;
+    walker_actions[73] = hunter_action;
+    walker_actions[74] = hunter_spear_action;
+    s->fishing_spot = (PharaohFishingSpotLive){.current_walker = s->walker_cycle.current_walker,
+        .spot_image = &groups[585][0], .random = s->host->game_random_generator,
+        .crt_random = s->random, .walkers = v->walkers};
+    walker_actions[95] = fishing_spot_action;
+}
+
 static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3309,6 +3565,8 @@ static void bind_services(PharaohWindowsSimulation *s)
     }
     bind_soldiers(s, groups);
     bind_gatherers(s, groups);
+    bind_criminals(s, groups);
+    bind_hunters(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
