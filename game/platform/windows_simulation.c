@@ -151,6 +151,8 @@
 #include "pharaoh/walker/herd_target_live.h"
 #include "pharaoh/walker/fishing_spot_live.h"
 #include "pharaoh/walker/explosion_live.h"
+#include "pharaoh/walker/noble_live.h"
+#include "pharaoh/walker/tower_sentry_live.h"
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/walker/mummy_live.h"
 #include "pharaoh/walker/plague_citizen_live.h"
@@ -441,6 +443,9 @@ struct PharaohWindowsSimulation {
     PharaohWalkerChainCallbackContext chain_callbacks;
     PharaohFishingSpotLive fishing_spot;
     PharaohExplosionLive explosion;
+    PharaohNobleLive noble;
+    PharaohTowerSentryLive tower_sentry;
+    PharaohWaterTargetContext sentry_tiles;
     PharaohNavalContext naval;
     PharaohEnemyShipContext enemy_ship;
     PharaohTransportContext naval_transport;
@@ -3366,6 +3371,27 @@ static void explosion_action(void *data) /* type 6 */
     pharaoh_walker_explosion_action_live(&((PharaohWindowsSimulation *)data)->explosion);
 }
 
+static void noble_roam(void *data) /* 0x00493610 */
+{
+    pharaoh_walker_update_service_roaming(&((PharaohWindowsSimulation *)data)->roaming);
+}
+
+static void noble_action(void *data) /* type 40 */
+{
+    pharaoh_walker_noble_action_live(&((PharaohWindowsSimulation *)data)->noble);
+}
+
+static int32_t sentry_free_tile(void *data, int32_t x, int32_t y, int32_t size) /* 0x004807D0 */
+{
+    return pharaoh_map_find_permitted_neighbor(&((PharaohWindowsSimulation *)data)->sentry_tiles,
+        x, y, size);
+}
+
+static void tower_sentry_action(void *data) /* type 41 */
+{
+    pharaoh_walker_tower_sentry_action_live(&((PharaohWindowsSimulation *)data)->tower_sentry);
+}
+
 static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
 static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2]);
@@ -3424,6 +3450,36 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .current_walker = s->walker_cycle.current_walker, .image_groups = &groups[0][0],
         .walkers = v->walkers};
     walker_actions[6] = explosion_action;
+    s->noble = (PharaohNobleLive){.user_data = s, .roam = noble_roam,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction, .walk_image = &groups[238][0],
+        .corpse_image = &groups[239][0], .corpse_offsets = walker_corpse_offsets,
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[40] = noble_action;
+    {
+        const PharaohRoadAccessContext *road = pharaoh_mission_scene_road_access(s->scene);
+        if (road == NULL) return;
+        s->sentry_tiles = (PharaohWaterTargetContext){.terrain = v->terrain,
+            .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+            .perimeter_offsets = (const int32_t (*)[24])(const void *)road->ring_offsets,
+            .coordinate_offsets = (const int32_t (*)[24][2])(const void *)road->ring_xy,
+            .result_x = (uint32_t *)(void *)&s->g.ranged_target_x,
+            .result_y = (uint32_t *)(void *)&s->g.ranged_target_y};
+    }
+    s->tower_sentry = (PharaohTowerSentryLive){.user_data = s, .set_dead = soldier_remove,
+        .melee = walker_melee, .wait = gatherer_wait, .move = gatherer_move,
+        .detach = walker_detach_slot, .find_free_tile = sentry_free_tile,
+        .current_walker = s->walker_cycle.current_walker,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .sentry_image = &groups[257][0], .corpse_offsets = walker_corpse_offsets,
+        .terrain = (const uint32_t *)(const void *)v->terrain,
+        .free_tile_x = &s->g.ranged_target_x, .free_tile_y = &s->g.ranged_target_y,
+        .alert_point = (const int16_t *)(const void *)((const uint8_t *)formations + 0x3A), /* 0x00BCBA02 */
+        .players = (uint8_t *)(void *)v->players,
+        .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
+        .buildings = v->buildings, .walkers = v->walkers};
+    walker_actions[41] = tower_sentry_action;
 }
 
 static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
