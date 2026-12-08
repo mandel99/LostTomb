@@ -83,32 +83,35 @@ void pharaoh_crt_ios_leaf_attach(PharaohCrtIosLeaf *stream, void *buffer,
     else stream->state_flags |= 4u;
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560B2A. */
-uint32_t pharaoh_crt_byte_stream_put(PharaohCrtByteStream *stream, uint32_t value)
+/* Complete typed translation of Pharaoh.exe 0x00560B2A (streambuf::sputc):
+   store below epptr, otherwise the virtual overflow. */
+int32_t pharaoh_crt_streambuf_put(PharaohCrtStreambuf *buffer, int32_t character)
 {
-    if (stream->write_current < stream->buffer_end) {
-        *stream->write_current++ = (uint8_t)value;
-        return value & 0xffu;
+    if (buffer->pptr < buffer->epptr) {
+        *buffer->pptr++ = (char)character;
+        return (uint8_t)character;
     }
-    return (uint32_t)stream->write_one(stream->context, value);
+    return buffer->vtable->overflow(buffer, character);
 }
 
-/* Complete typed one-callee translation of Pharaoh.exe 0x00560BFD. */
-uint32_t pharaoh_crt_ios_prefix(PharaohCrtIosLeaf *stream, PharaohCrtByteStream *buffer)
+/* Complete typed translation of Pharaoh.exe 0x00560BFD (ostream::opfx): a
+   failed stream gains the fail bit; otherwise its tied stream is flushed. */
+int32_t pharaoh_crt_ostream_prefix(PharaohCrtOstream *stream)
 {
-    if (stream->state_flags != 0) {
-        stream->state_flags |= 2u;
+    PharaohCrtIos *ios = pharaoh_crt_ios_of(stream);
+    if (ios->state != 0) {
+        ios->state |= 2u;
         return 0;
     }
-    if (stream->output_width != 0) pharaoh_crt_ios_sync(stream, buffer);
+    if (ios->tie != NULL) pharaoh_crt_ostream_flush((PharaohCrtOstream *)ios->tie);
     return 1;
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560CCF. */
-PharaohCrtIosLeaf *pharaoh_crt_ios_sync(PharaohCrtIosLeaf *stream,
-    PharaohCrtByteStream *buffer)
+/* Complete typed translation of Pharaoh.exe 0x00560CCF (ostream::flush). */
+PharaohCrtOstream *pharaoh_crt_ostream_flush(PharaohCrtOstream *stream)
 {
-    if (buffer->sync(buffer->context) == -1) stream->state_flags |= 2u;
+    PharaohCrtIos *ios = pharaoh_crt_ios_of(stream);
+    if (ios->bp->vtable->sync(ios->bp) == -1) pharaoh_crt_ios_of(stream)->state |= 2u;
     return stream;
 }
 

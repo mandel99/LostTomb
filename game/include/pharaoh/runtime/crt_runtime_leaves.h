@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pharaoh/runtime/crt_iostream.h"
 #include "pharaoh/runtime/crt_lowio.h"
 
 typedef int32_t (*PharaohCrtIntCallback)(void *context);
@@ -150,11 +151,10 @@ void pharaoh_crt_ios_leaf_destroy(PharaohCrtIosLeaf *stream,
     uintptr_t ios_vtable, PharaohCrtVoidCallback release_stream, void *context);
 void pharaoh_crt_ios_leaf_attach(PharaohCrtIosLeaf *stream, void *buffer,
     PharaohCrtVoidCallback release_stream, void *context);
-uint32_t pharaoh_crt_byte_stream_put(PharaohCrtByteStream *stream, uint32_t value);
-uint32_t pharaoh_crt_ios_prefix(PharaohCrtIosLeaf *stream,
-    PharaohCrtByteStream *buffer);
-PharaohCrtIosLeaf *pharaoh_crt_ios_sync(PharaohCrtIosLeaf *stream,
-    PharaohCrtByteStream *buffer);
+/* streambuf::sputc, ostream::opfx and ostream::flush over the native objects. */
+int32_t pharaoh_crt_streambuf_put(PharaohCrtStreambuf *buffer, int32_t character); /* 0x00560B2A */
+int32_t pharaoh_crt_ostream_prefix(PharaohCrtOstream *stream);                     /* 0x00560BFD */
+PharaohCrtOstream *pharaoh_crt_ostream_flush(PharaohCrtOstream *stream);           /* 0x00560CCF */
 void pharaoh_crt_byte_stream_destroy(PharaohCrtByteStream *stream,
     uintptr_t stream_vtable, PharaohCrtFreeCallback release, void *context);
 int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,

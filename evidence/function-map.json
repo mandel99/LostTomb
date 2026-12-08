@@ -7958,7 +7958,7 @@
     },
     {
       "address": "0x00560B2A",
-      "name": "pharaoh_crt_byte_stream_put",
+      "name": "pharaoh_crt_streambuf_put",
       "source": "game/runtime/crt_runtime_leaves.c",
       "header": "game/include/pharaoh/runtime/crt_runtime_leaves.h",
       "origin": "Complete typed CRT stream leaf reconstructed from old LostTomb C and live Ghidra decompilation.",
@@ -7966,7 +7966,7 @@
     },
     {
       "address": "0x00560BFD",
-      "name": "pharaoh_crt_ios_prefix",
+      "name": "pharaoh_crt_ostream_prefix",
       "source": "game/runtime/crt_runtime_leaves.c",
       "header": "game/include/pharaoh/runtime/crt_runtime_leaves.h",
       "origin": "Complete typed CRT stream leaf reconstructed from old LostTomb C and live Ghidra decompilation.",
@@ -7974,7 +7974,7 @@
     },
     {
       "address": "0x00560CCF",
-      "name": "pharaoh_crt_ios_sync",
+      "name": "pharaoh_crt_ostream_flush",
       "source": "game/runtime/crt_runtime_leaves.c",
       "header": "game/include/pharaoh/runtime/crt_runtime_leaves.h",
       "origin": "Complete typed CRT stream leaf reconstructed from old LostTomb C and live Ghidra decompilation.",
