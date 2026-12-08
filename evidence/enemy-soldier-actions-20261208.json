@@ -1,0 +1,21 @@
+{
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "method": "capstone disassembly of the pinned EXE; walker action table 0x005DC28C",
+  "functions": [
+    {"address": "0x00497DC0", "walker_type": 43, "route_mode": 1, "image_groups": [100, 253], "volley_state": 9, "missile_fired_facing": true, "cart": false, "sound": null},
+    {"address": "0x00497FC0", "walker_type": 44, "route_mode": 1, "image_groups": [103, 257], "cart": false, "sound": null},
+    {"address": "0x00498160", "walker_type": 45, "route_mode": 1, "image_groups": [106, 266], "cart": true, "sound": null},
+    {"address": "0x00498AD0", "walker_type": 54, "route_mode": 2, "image_groups": [653], "cart": false, "sound": [12, 2, "before the facing"]},
+    {"address": "0x00498C60", "walker_type": 55, "route_mode": 2, "image_groups": [649], "cart": false, "sound": [11, 2, "after the facing"]},
+    {"address": "0x00498DF0", "walker_type": 56, "route_mode": 2, "image_groups": [656], "cart": true, "sound": [13, 2, "after the facing"]}
+  ],
+  "shared": {
+    "callees": ["0x004BD250", "0x004991A0", "0x0053B4A0"],
+    "image_group_base": "0x00F55BB4 (walk, death, fight at +0/+8/+0x10; first set when BYTE 0x00784CBD is set)",
+    "cart_group": "152 (0x00F56074)",
+    "cart_offsets": "stack bytes {22,-18},{27,-3},{23,17},{0,11},{-21,17},{-25,-1},{-17,-17},{0,-12} stored at walker +0x6C/+0x6D",
+    "corpse_offsets": "0x005D048C indexed by wait_ticks/2",
+    "missile_offsets": "0x005D058C indexed by combat_delay>>1 (type 43, action state 9)",
+    "formation_layouts": "0x005CD6F8, 17 x 16 DWORD pairs, copied into the host simulation"
+  }
+}

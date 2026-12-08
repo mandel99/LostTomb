@@ -1631,6 +1631,12 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00497A30,pharaoh_walker_find_roam_tile,game/walker/navigation_live2.c,game/include/pharaoh/walker/navigation_live2.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00497B90,pharaoh_city_rotation_repair_sentries,game/runtime/city_rotation.c,game/include/pharaoh/runtime/city_rotation.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,equal,60/60,2026-12-06,
 0x00497CF0,pharaoh_walker_check_target_live,game/walker/target_herd_live.c,game/include/pharaoh/walker/target_herd_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
+0x00497DC0,pharaoh_walker_enemy_archer_action_live,game/walker/enemy_soldier_live.c,game/include/pharaoh/walker/enemy_soldier_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00497FC0,pharaoh_walker_enemy_infantry_action_live,game/walker/enemy_soldier_live.c,game/include/pharaoh/walker/enemy_soldier_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00498160,pharaoh_walker_enemy_chariot_action_live,game/walker/enemy_soldier_live.c,game/include/pharaoh/walker/enemy_soldier_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00498AD0,pharaoh_walker_kingdom_infantry_action_live,game/walker/enemy_soldier_live.c,game/include/pharaoh/walker/enemy_soldier_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00498C60,pharaoh_walker_kingdom_archer_action_live,game/walker/enemy_soldier_live.c,game/include/pharaoh/walker/enemy_soldier_live.h,complete-C,,equal,200/200,2026-12-08,
+0x00498DF0,pharaoh_walker_kingdom_chariot_action_live,game/walker/enemy_soldier_live.c,game/include/pharaoh/walker/enemy_soldier_live.h,complete-C,,equal,200/200,2026-12-08,
 0x004991A0,pharaoh_soldier_tick_live,game/walker/soldier_tick_live.c,game/include/pharaoh/walker/soldier_tick_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,5/5 (25 both fault),2026-12-07,scratch-unbound 157
 0x004998F0,pharaoh_walker_find_nearest_unassigned_soldier,game/walker/record_queries.c,game/include/pharaoh/walker/record_queries.h,translated,,equal,60/60,2026-12-07,
 0x004999E0,pharaoh_walker_find_nearest_enemy_candidate,game/walker/navigation_live2.c,game/include/pharaoh/walker/navigation_live2.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,

@@ -139,6 +139,13 @@
 #include "pharaoh/walker/route_to_destination_live.h"
 #include "pharaoh/walker/service_dispatch_live.h"
 #include "pharaoh/walker/terrain_check_live.h"
+#include "pharaoh/walker/bedouin_live.h"
+#include "pharaoh/walker/enemy_soldier_live.h"
+#include "pharaoh/walker/projectile_target_live.h"
+#include "pharaoh/walker/soldier_tick_live.h"
+#include "pharaoh/walker/sound.h"
+#include "pharaoh/military/formation_counts.h"
+#include "pharaoh/ui/unit_command_ui.h"
 #include "pharaoh/map/reachability_variants.h"
 #include "pharaoh/map/route_extensions.h"
 #include "pharaoh/events/event_month_tick.h"
@@ -253,6 +260,13 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t plague_house, plague_active; /* 0x0070E12C/0x0070E138 */
     int32_t workshop_gold[2];            /* gold delivered/total; Ptah never adds gold */
     uint8_t mummy_revenge;               /* 0x00EA137C when not saved */
+    int32_t ranged_target_x, ranged_target_y; /* 0x00D3B4E4/0x00D3B4E0 soldier scratch */
+    int32_t ranged_limit;                /* 0x00BCD5EC */
+    int32_t weighted_route_count;        /* 0x00EADFD8, weighted route searches */
+    uint32_t soldier_distance;           /* nearest unassigned soldier scratch */
+    uint32_t walker_sound_enabled;       /* walker sound catalog not loaded yet */
+    uint32_t math_bypass;                /* 0x012663C0 */
+    int32_t math_errno;                  /* 0x01266430 */
 } PharaohSimulationRuntimeGlobals;
 
 struct PharaohWindowsSimulation {
@@ -345,6 +359,15 @@ struct PharaohWindowsSimulation {
     PharaohServiceRoamingOperations roam_ops;
     PharaohServiceRoamingContext roaming;
     PharaohWalkerMeleeContext roam_melee;
+    PharaohFormationCountContext soldier_formations;
+    PharaohWalkerSoundContext walker_sound;
+    PharaohCrtMathEnvironment walker_math;
+    PharaohProjectileCreateContext projectiles;
+    PharaohProjectilePathContext projectile_path;
+    PharaohProjectileTargetLive ranged_target;
+    PharaohSoldierTickContext soldier;
+    PharaohEnemySoldierLive enemy_soldier;
+    PharaohBedouinLive bedouin;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -2891,6 +2914,158 @@ static const int32_t *model_service(const PharaohWindowsSimulation *s, int32_t t
         ((const uint8_t *)(const void *)&s->host->building_models[type] + 0x24);
 }
 
+/* 0x004B7C80. The totals D05630..D0563C are four separate saved DWORD chunks. */
+static PharaohFormationCountContext formation_counts(PharaohWindowsSimulation *s,
+    uint8_t *manager)
+{
+    return (PharaohFormationCountContext){
+        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+        .walkers = s->saved->view.walkers,
+        .models = (const PharaohFormationUnitModel *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090CC + 4 */
+        .totals = {native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_0, 4),
+            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_1, 4),
+            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2, 4),
+            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3, 4)},
+        .event_ids = s->g.formation_event_ids, .event_flags = s->g.formation_event_flags,
+        .player_counters = (uint8_t *)(void *)player_cell(s, 0xea5ed5u),
+        .events = manager != NULL ? (PharaohScenarioEvent *)(void *)(manager + 4) : NULL,
+        .event_count = (const int32_t *)(const void *)manager};
+}
+
+/* Native 0x005CD6F8: 17 formation layouts of 16 spots, DWORD x and y. */
+static const int32_t soldier_layouts[17 * 16][2] = {
+    {0,0},{1,0},{0,1},{1,1},{-1,0},{-1,1},{0,-1},{1,-1},{-1,-1},{2,-1},{2,0},{2,1},{0,2},{1,2},{-1,2},{2,2},
+    {0,0},{0,1},{-1,0},{1,0},{-1,1},{1,1},{-2,0},{-2,1},{2,0},{2,1},{-3,0},{-3,1},{3,0},{3,1},{-4,0},{-4,1},
+    {0,0},{0,-1},{0,1},{1,0},{1,-1},{1,1},{0,-2},{1,-2},{0,2},{1,2},{0,-3},{1,-3},{0,3},{1,3},{0,-4},{1,-4},
+    {0,0},{2,0},{-2,0},{1,1},{-1,1},{3,1},{-3,1},{4,0},{-4,0},{5,1},{6,0},{-5,1},{-6,0},{7,1},{8,0},{-7,1},
+    {0,0},{0,-2},{0,2},{1,-1},{1,1},{1,-3},{1,3},{0,-4},{0,4},{1,-5},{0,-6},{1,5},{0,6},{1,-7},{0,-8},{1,7},
+    {0,0},{0,-1},{1,0},{0,1},{-1,0},{1,-1},{1,1},{-1,1},{-1,-1},{1,-1},{1,1},{-1,1},{-1,-1},{1,0},{-1,0},{0,0},
+    {0,0},{1,0},{0,1},{1,1},{2,0},{2,1},{1,2},{0,2},{2,2},{3,0},{3,1},{3,2},{1,3},{2,3},{0,3},{3,3},
+    {0,0},{1,0},{0,1},{1,1},{2,0},{2,1},{1,2},{0,2},{2,2},{3,0},{3,1},{3,2},{1,3},{2,3},{0,3},{3,3},
+    {0,0},{1,-1},{0,1},{0,0},{1,0},{-1,1},{2,1},{-1,-1},{1,-1},{0,1},{1,0},{0,2},{1,1},{-1,1},{1,-2},{-1,1},
+    {0,0},{2,1},{-1,-1},{1,1},{1,0},{-1,1},{3,1},{-2,-1},{0,2},{-4,0},{-1,3},{0,3},{1,4},{4,0},{2,3},{-3,2},
+    {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+    {0,0},{2,0},{0,2},{2,2},{-2,0},{-2,2},{0,-2},{2,-2},{-2,-2},{4,-2},{4,0},{4,2},{0,4},{2,4},{-2,4},{4,4},
+    {0,0},{1,0},{0,1},{1,1},{2,0},{2,1},{1,2},{0,2},{2,2},{3,0},{3,1},{3,2},{1,3},{2,3},{0,3},{3,3},
+    {0,0},{0,2},{-1,0},{1,0},{-1,2},{1,2},{-2,0},{-2,2},{2,0},{2,2},{-3,0},{-3,2},{3,0},{3,2},{-4,0},{-4,2},
+    {0,0},{0,-1},{0,1},{2,0},{2,-1},{2,1},{0,-2},{2,-2},{0,2},{2,2},{0,-3},{2,-3},{0,3},{2,3},{0,-4},{2,-4},
+    {0,0},{1,0},{0,1},{1,1},{2,0},{2,1},{1,2},{0,2},{2,2},{3,0},{3,1},{3,2},{1,3},{2,3},{0,3},{3,3},
+    {0,0},{1,0},{0,1},{1,1},{2,0},{2,1},{1,2},{0,2},{2,2},{3,0},{3,1},{3,2},{1,3},{2,3},{0,3},{3,3},
+};
+/* Native 0x005D048C and 0x005D058C, read from the pinned EXE. */
+static const uint8_t walker_corpse_offsets[64] = {
+    0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+    5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6};
+static const uint8_t walker_missile_offsets[128] = {0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5};
+/* Native 0x00605490 holds 9876; only the error path of the CRT asin reads it. */
+static const uint32_t walker_math_hook = 9876;
+
+static void soldier_tick_action(void *data)
+{
+    pharaoh_soldier_tick_live(&((PharaohWindowsSimulation *)data)->soldier);
+}
+
+static int32_t soldier_find_target(void *data, int32_t walker, int32_t distance)
+{
+    return pharaoh_walker_select_projectile_target(&((PharaohWindowsSimulation *)data)->ranged_target,
+        walker, distance);
+}
+
+static uint8_t soldier_target_direction(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y)
+{
+    (void)data;
+    return pharaoh_unit_target_direction(x, y, to_x, to_y).direction;
+}
+
+static void soldier_remove(void *data, int32_t walker)
+{
+    pharaoh_walker_set_state_dead(((PharaohWindowsSimulation *)data)->saved->view.walkers, walker);
+}
+
+static void soldier_sound(void *data, int32_t walker, int32_t sound, int32_t variant)
+{
+    pharaoh_walker_sound_play(&((PharaohWindowsSimulation *)data)->walker_sound, walker, sound,
+        variant);
+}
+
+#define SOLDIER_ACTION(name, function, context) \
+    static void name(void *data) { function(&((PharaohWindowsSimulation *)data)->context); }
+SOLDIER_ACTION(enemy_archer_action, pharaoh_walker_enemy_archer_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy_infantry_action, pharaoh_walker_enemy_infantry_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy_chariot_action, pharaoh_walker_enemy_chariot_action_live, enemy_soldier)
+SOLDIER_ACTION(kingdom_infantry_action, pharaoh_walker_kingdom_infantry_action_live, enemy_soldier)
+SOLDIER_ACTION(kingdom_archer_action, pharaoh_walker_kingdom_archer_action_live, enemy_soldier)
+SOLDIER_ACTION(kingdom_chariot_action, pharaoh_walker_kingdom_chariot_action_live, enemy_soldier)
+SOLDIER_ACTION(bedouin_action, pharaoh_walker_bedouin_action_live, bedouin)
+
+/* Types 43-45, 54-56 and 99 of table 0x005DC28C share the soldier tick 0x004991A0. */
+static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    const PharaohSavedGameGeometry *geometry = pharaoh_mission_scene_geometry(s->scene);
+    PharaohNativeLegionRecord *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
+    uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4);
+    const uint8_t *open_play = metadata(s, 0x00784cbdu);
+    const int32_t *current = (const int32_t *)(const void *)s->tick.current_player;
+
+    if (formations == NULL || manager == NULL || open_play == NULL || s->walker_create.walkers == NULL)
+        return;
+    s->soldier_formations = formation_counts(s, manager);
+    /* The walker sound catalog 0x0053B130 is not loaded yet: the gate stays closed. */
+    s->walker_sound = (PharaohWalkerSoundContext){.walkers = v->walkers,
+        .enabled = (const int32_t *)(const void *)&s->g.walker_sound_enabled};
+    s->walker_math = (PharaohCrtMathEnvironment){&s->g.math_bypass, &walker_math_hook,
+        &s->g.math_errno};
+    s->projectiles = (PharaohProjectileCreateContext){&s->walker_create, &s->walker_sound,
+        &s->walker_math, current};
+    s->projectile_path = (PharaohProjectilePathContext){v->walkers, v->terrain,
+        pharaoh_mission_scene_routing(s->scene)->footprints, &geometry->grid_start};
+    s->ranged_target = (PharaohProjectileTargetLive){.walkers = v->walkers,
+        .players = (const PharaohArmyPlayer *)(const void *)v->players, .current_player = current,
+        .distance_limit = &s->g.ranged_limit, .distance_dx = &s->g.distance_x,
+        .distance_dy = &s->g.distance_y, .result_x = &s->g.ranged_target_x,
+        .result_y = &s->g.ranged_target_y, .path = &s->projectile_path};
+    s->soldier = (PharaohSoldierTickContext){.walkers = v->walkers,
+        .current_walker = s->walker_cycle.current_walker, .current_player = current,
+        .players = (PharaohSoldierTickPlayer *)(void *)v->players, .formations = formations,
+        .properties = (const PharaohSoldierTickProperty *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 0x18), /* 0x007090E4 */
+        .layout = (const PharaohSoldierLayoutSpot *)(const void *)soldier_layouts,
+        .target_x = &s->g.ranged_target_x, .target_y = &s->g.ranged_target_y,
+        .slot_walkers = s->ferry.slot_walkers, .melee = &s->roam_melee,
+        .tile_chain = &s->tile_chain, .projectiles = &s->projectiles,
+        .best_distance = &s->g.soldier_distance,
+        .distance_dx = (uint32_t *)(void *)&s->g.distance_x,
+        .distance_dy = (uint32_t *)(void *)&s->g.distance_y, .user = s,
+        .find_ranged_target = soldier_find_target, .move = roam_move,
+        .target_direction = soldier_target_direction};
+    s->enemy_soldier = (PharaohEnemySoldierLive){.user_data = s, .remove_walker = soldier_remove,
+        .soldier_tick = soldier_tick_action, .play_sound = soldier_sound,
+        .current_walker = s->walker_cycle.current_walker, .terrain = v->terrain,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .open_play = open_play, .image_groups = groups,
+        .corpse_offsets = walker_corpse_offsets, .missile_offsets = walker_missile_offsets,
+        .formations = formations, .walkers = v->walkers};
+    s->bedouin = (PharaohBedouinLive){.user_data = s, .remove_walker = soldier_remove,
+        .soldier_tick = soldier_tick_action, .play_sound = soldier_sound,
+        .current_walker = s->walker_cycle.current_walker, .terrain = v->terrain,
+        .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
+        .walk_image = &groups[590][0], .death_image = &groups[591][0],
+        .fight_image = &groups[592][0], .corpse_offsets = walker_corpse_offsets,
+        .formations = formations, .walkers = v->walkers};
+    walker_actions[43] = enemy_archer_action;
+    walker_actions[44] = enemy_infantry_action;
+    walker_actions[45] = enemy_chariot_action;
+    walker_actions[54] = kingdom_infantry_action;
+    walker_actions[55] = kingdom_archer_action;
+    walker_actions[56] = kingdom_chariot_action;
+    walker_actions[99] = bedouin_action;
+}
+
 static void bind_services(PharaohWindowsSimulation *s)
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -2977,6 +3152,7 @@ static void bind_services(PharaohWindowsSimulation *s)
             walker_actions[70] = antelope_action;
         }
     }
+    bind_soldiers(s, groups);
     walker_actions[5] = walker_actions[64] = walker_actions[87] = service_action;
     for (int32_t type = 29; type <= 34; ++type) walker_actions[type] = service_action;
     walker_actions[28] = schoolchild_action;
@@ -3002,6 +3178,8 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         .players = (PharaohWalkerContactPlayerRecord *)(void *)
             ((uint8_t *)(void *)v->players + 0x4418), /* 0x00EA5C88 */
         .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+        .formation_counts = &s->soldier_formations, .sound = &s->walker_sound,
         .random = s->random, .grid_heads = v->walker_ids, .adjacent_grid_offsets = walker_steps};
     s->walker_motion = (PharaohWalkerMotionContext){.tile_chain = &s->tile_chain,
         .terrain = v->terrain, .bridge_sprites = v->building_damage_grid, /* 0x00ADC36C */
@@ -3596,6 +3774,7 @@ static void bind(PharaohWindowsSimulation *s)
             .distance=search->distance,.queue=search->queue_items,
             .source=&s->g.route_source,.queue_tail=&s->g.route_tail,.queue_head=&s->g.route_head,
             .search_count=native(s,PHARAOH_SCENE_NATIVE_ROUTE_SEARCH_COUNT,4),
+            .weighted_count=&s->g.weighted_route_count,
             .land_routes=(const int8_t *)(const void *)routing->citizen,        /* 0x00EE0C50 */
             .citizen_routes=(const int8_t *)(const void *)routing->noncitizen,  /* 0x00EC7630 */
             .building_grid=v->building_ids,.grid_origin=&geometry->grid_start,
@@ -3949,20 +4128,7 @@ int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simul
         .houses_missing_religion = player_cell(s, 0xea5bc0u),
         .houses_missing_second_religion = player_cell(s, 0xea5bc4u),
         .houses_missing_third_religion = player_cell(s, 0xea5bc8u)};
-    /* 0x004B7C80. The totals D05630..D0563C are four separate saved DWORD chunks. */
-    s->advisor_formations = (PharaohFormationCountContext){
-        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
-        .walkers = s->saved->view.walkers,
-        .models = (const PharaohFormationUnitModel *)(const void *)
-            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090CC + 4 */
-        .totals = {native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_0, 4),
-            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_1, 4),
-            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_2, 4),
-            native(s, PHARAOH_SCENE_NATIVE_FORMATION_TOTAL_3, 4)},
-        .event_ids = s->g.formation_event_ids, .event_flags = s->g.formation_event_flags,
-        .player_counters = (uint8_t *)(void *)player_cell(s, 0xea5ed5u),
-        .events = manager != NULL ? (PharaohScenarioEvent *)(void *)(manager + 4) : NULL,
-        .event_count = (const int32_t *)(const void *)manager};
+    s->advisor_formations = formation_counts(s, manager);
     s->advisor_monuments = ratings_monuments(s);
     s->advisor_culture = culture_context(s);
     s->advisor_prosperity = prosperity_context(s, &s->advisor_monuments);
