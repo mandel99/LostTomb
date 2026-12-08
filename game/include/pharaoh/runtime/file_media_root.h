@@ -8,7 +8,7 @@
 
 typedef struct PharaohFileMediaRootContext {
     PharaohFilePathState *path_state;
-    char media_drive_letter;
+    char media_drive_letter; /* 0x00E38E62 */
     PharaohCrtErrorState *crt_error_state;
 } PharaohFileMediaRootContext;
 
