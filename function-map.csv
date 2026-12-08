@@ -6,13 +6,13 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00401420,pharaoh_abu_simbel_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00401430,pharaoh_abu_simbel_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
 0x00401440,pharaoh_abu_simbel_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
-0x00401480,pharaoh_abu_simbel_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,4/19 (11 both fault),2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=Invalid memory read at 0x00476907 addr 0x0000001B c=None
+0x00401480,pharaoh_abu_simbel_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00401540,pharaoh_abu_simbel_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,60/60,2026-12-06,
 0x004015A0,pharaoh_abu_simbel_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 49; no-coverage with scratch: 0/0 (30 both fault)
 0x004017A0,pharaoh_monument_update_image_parts,game/monuments/image_updates.c,game/include/pharaoh/monuments/image_updates.h,translated,,equal,33/33 (7 both fault),2026-12-07,
 0x00401800,pharaoh_abu_simbel_query_image,game/monuments/image_queries.c,game/include/pharaoh/monuments/image_queries.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 37; DIFF with scratch: fault native=Invalid memory read at 0x00401817 addr 0x807DB9EA c=None
 0x00401AF0,pharaoh_monument_entrance_offset_6_minus_8,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
-0x00401BE0,pharaoh_abu_simbel_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,11/29 (1 both fault),2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00401CEE addr 0x04000218 c=None
+0x00401BE0,pharaoh_abu_simbel_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00401D30,pharaoh_native_noop_00401d30,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-06,
 0x00401D40,pharaoh_abu_simbel_check_worker_assignment,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/3 (27 both fault),2026-12-07,scratch-unbound 44; DIFF with scratch: fault native=Invalid memory read at 0x00401D72 addr 0xFFFCC05A c=None
 0x00401ED0,pharaoh_abu_simbel_find_building_for_walker,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,19/22 (8 both fault),2026-12-07,scratch-unbound 44; DIFF with scratch: fault native=Invalid memory read at 0x00401D72 addr 0x00000057 c=None
@@ -228,7 +228,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040C8A0,pharaoh_editor_open_monuments,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 10; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DD..."
 0x0040C8B0,pharaoh_building_requirements_met,game/building/building_requirements.c,game/include/pharaoh/building/building_requirements.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x0040C920,pharaoh_editor_select_monument,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 17; DIFF with scratch: mem 34 bytes, first 0x006057EC native=01 c=00; 006057EC:01/00 006059..."
-0x0040CB40,pharaoh_monument_menu_option_allowed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-live-Ghidra-static-and-Release; dynamic comparison deferred,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentMenuOption option
+0x0040CB40,pharaoh_monument_menu_option_allowed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-live-Ghidra-static-and-Release; dynamic comparison deferred,equal,40/40,2026-12-08,
 0x0040CBE0,pharaoh_editor_set_monument_era,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,skipped,0/30,2026-12-07,"scratch-unbound 17; DIFF with scratch: mem 101 bytes, first 0x006057EC native=02 c=00; 006057EC:02/00 00605..."
 0x0040CC40,pharaoh_monument_count_provision_kinds,game/monuments/provision_kinds.c,game/include/pharaoh/monuments/provision_kinds.h,complete-C,,equal,100/100,2026-12-05,
 0x0040CD30,MonumentsOverseerBurialGoodsResourceAt,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
@@ -237,21 +237,21 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040D280,pharaoh_library_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0040D780,pharaoh_placement_destroy_0040d780,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
 0x0040D7E0,pharaoh_library_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
-0x0040D7F0,pharaoh_library_set_completed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x0040D82C addr 0xFD00001C c=None
+0x0040D7F0,pharaoh_library_set_completed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x0040D850,pharaoh_library_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x0040D870,pharaoh_library_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0040D880,pharaoh_library_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x0040D890,pharaoh_library_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,0/21 (9 both fault),2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=instruction limit c=None
+0x0040D890,pharaoh_library_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x0040D940,pharaoh_library_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,30/30 (30 both fault),2026-12-06,
 0x0040DA90,pharaoh_library_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 49; no-coverage with scratch: 0/0 (30 both fault)
 0x0040DCA0,pharaoh_library_update_map,game/monuments/image_updates.c,game/include/pharaoh/monuments/image_updates.h,translated,,equal,36/36 (4 both fault),2026-12-07,
 0x0040DE80,pharaoh_library_query_image,game/monuments/image_queries.c,game/include/pharaoh/monuments/image_queries.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 37; DIFF with scratch: fault native=Invalid memory read at 0x0040DE91 addr 0x807DBA30 c=None
 0x0040EB90,pharaoh_library_work_tile,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x0040EC20,pharaoh_library_monument_worker_active,game/monuments/base_progress.c,game/include/pharaoh/building/type_queries.h,translated,,equal,29/29 (31 both fault),2026-12-06,
-0x0040ECF0,pharaoh_library_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,11/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: mem 45 bytes, first 0x007999EC native=00 c=01; 007999EC:00/01 00799A..."
+0x0040ECF0,pharaoh_library_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x0040ED70,pharaoh_library_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
-0x0040F070,pharaoh_library_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentCheckBuildingWork check_work
-0x0040F0D0,pharaoh_library_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,1/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: mem 2 bytes, first 0x00BCD4AC native=08 c=01; 00BCD4AC:08/01 00BCD5E..."
+0x0040F070,pharaoh_library_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
+0x0040F0D0,pharaoh_library_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x0040F250,pharaoh_native_tables_clear_0040f250,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x0040F270,pharaoh_animation_frame_state_update,game/runtime/animation_frame_state.c,game/include/pharaoh/runtime/animation_frame_state.h,translated,,equal,40/40,2026-12-07,
 0x0040F2C0,pharaoh_building_animation_offset,game/rendering/building_animation_offset.c,game/include/pharaoh/rendering/building_animation_offset.h,translated,,equal,30/30,2026-12-07,
@@ -339,7 +339,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00416F70,pharaoh_caesareum_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00416F90,pharaoh_caesareum_update_part_views,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00416FA0,pharaoh_caesareum_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-05,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x00416FB0,pharaoh_caesareum_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,0/21 (9 both fault),2026-12-07,"scratch-unbound 26; DIFF with scratch: mem 4 bytes, first 0x00BC9738 native=01 c=00; 00BC9738:01/00 00BC973..."
+0x00416FB0,pharaoh_caesareum_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00417050,pharaoh_caesareum_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,21/21 (39 both fault),2026-12-06,
 0x00417180,pharaoh_caesareum_place,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 49; no-coverage with scratch: 0/0 (30 both fault)
 0x00417310,pharaoh_caesareum_query_image,game/monuments/image_queries.c,game/include/pharaoh/monuments/image_queries.h,translated,,skipped,0/14 (16 both fault),2026-12-07,scratch-unbound 37; DIFF with scratch: fault native=Invalid memory read at 0x004173BB addr 0x807DB9EA c=None
@@ -347,8 +347,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00417590,pharaoh_caesareum_monument_worker_active,game/monuments/base_progress.c,game/include/pharaoh/building/type_queries.h,translated,,equal,25/25 (35 both fault),2026-12-06,
 0x00417640,pharaoh_caesareum_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-07,
 0x004176A0,pharaoh_caesareum_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
-0x004178E0,pharaoh_caesareum_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentCheckBuildingWork check_work
-0x00417940,pharaoh_caesareum_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,19/30,2026-12-07,"scratch-unbound 22; DIFF with scratch: mem 2 bytes, first 0x00BCD7B4 native=0d c=00; 00BCD7B4:0d/00 00BCD7E..."
+0x004178E0,pharaoh_caesareum_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
+0x00417940,pharaoh_caesareum_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x004179A0,pharaoh_tutorial_find_available_advisor,game/scenario/tutorial_advisors.c,game/include/pharaoh/scenario/tutorial_advisors.h,translated,,equal,60/60 (20 both fault),2026-12-06,
 0x004179F0,pharaoh_tutorial_mission_menu_flags,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/tutorial_rules.h,translated,,equal,60/60,2026-12-05,
 0x00417A70,pharaoh_tutorial_menu_counts_store,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,equal,60/60,2026-12-06,
@@ -524,33 +524,33 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004212F0,pharaoh_royal_tomb_reset_work_spots,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,equal,40/40,2026-12-07,
 0x004216D0,pharaoh_royal_tomb_animate_work_spots,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,equal,40/40,2026-12-07,
 0x00421920,pharaoh_royal_tomb_draw_work_spots,game/rendering/monument_spot_draw.c,game/include/pharaoh/rendering/monument_spot_draw.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 17; DIFF with scratch: fault native=None c=Invalid memory read at 0x10001AFB addr 0x00000000
-0x004223F0,pharaoh_royal_tomb_part_check_stage_done,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,30/30,2026-12-07,scratch-unbound 22
+0x004223F0,pharaoh_royal_tomb_part_check_stage_done,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00422A90,pharaoh_royal_tomb_part_find_spot,game/monuments/laborer_jobs.c,game/include/pharaoh/monuments/laborer_jobs.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,40/40,2026-12-07,
-0x004233F0,pharaoh_royal_tomb_work_table_00_tick,game/monuments/stages.c,,translated,,,,,
-0x00423530,pharaoh_royal_tomb_work_table_01_tick,game/monuments/stages.c,,translated,,,,,
-0x00423670,pharaoh_royal_tomb_work_table_02_tick,game/monuments/stages.c,,translated,,,,,
-0x004237B0,pharaoh_royal_tomb_work_table_12_tick,game/monuments/stages.c,,translated,,,,,
-0x004238F0,pharaoh_royal_tomb_work_table_13_tick,game/monuments/stages.c,,translated,,,,,
-0x00423A30,pharaoh_royal_tomb_work_table_03_tick,game/monuments/stages.c,,translated,,,,,
-0x00423B70,pharaoh_royal_tomb_work_table_04_tick,game/monuments/stages.c,,translated,,,,,
-0x00423CB0,pharaoh_royal_tomb_work_table_05_tick,game/monuments/stages.c,,translated,,,,,
-0x00423DF0,pharaoh_royal_tomb_work_table_06_tick,game/monuments/stages.c,,translated,,,,,
-0x00423F30,pharaoh_royal_tomb_work_table_14_tick,game/monuments/stages.c,,translated,,,,,
-0x00424070,pharaoh_royal_tomb_work_table_15_tick,game/monuments/stages.c,,translated,,,,,
-0x004241B0,pharaoh_royal_tomb_work_table_07_tick,game/monuments/stages.c,,translated,,,,,
-0x004242F0,pharaoh_royal_tomb_work_table_08_tick,game/monuments/stages.c,,translated,,,,,
-0x00424430,pharaoh_royal_tomb_work_table_19_tick,game/monuments/stages.c,,translated,,,,,
-0x00424570,pharaoh_royal_tomb_work_table_16_tick,game/monuments/stages.c,,translated,,,,,
-0x004246B0,pharaoh_royal_tomb_work_table_20_tick,game/monuments/stages.c,,translated,,,,,
-0x004247F0,pharaoh_royal_tomb_work_table_21_tick,game/monuments/stages.c,,translated,,,,,
-0x00424930,pharaoh_royal_tomb_work_table_09_tick,game/monuments/stages.c,,translated,,,,,
-0x00424A70,pharaoh_royal_tomb_work_table_10_tick,game/monuments/stages.c,,translated,,,,,
-0x00424BB0,pharaoh_royal_tomb_work_table_11_tick,game/monuments/stages.c,,translated,,,,,
-0x00424CF0,pharaoh_royal_tomb_work_table_17_tick,game/monuments/stages.c,,translated,,,,,
-0x00424E30,pharaoh_royal_tomb_work_table_18_tick,game/monuments/stages.c,,translated,,,,,
-0x00424F70,pharaoh_royal_tomb_work_table_22_tick,game/monuments/stages.c,,translated,,,,,
-0x004250B0,pharaoh_royal_tomb_work_table_23_tick,game/monuments/stages.c,,translated,,,,,
-0x004251F0,pharaoh_royal_tomb_work_table_24_tick,game/monuments/stages.c,,translated,,,,,
+0x004233F0,pharaoh_royal_tomb_work_table_00_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423530,pharaoh_royal_tomb_work_table_01_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423670,pharaoh_royal_tomb_work_table_02_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004237B0,pharaoh_royal_tomb_work_table_12_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004238F0,pharaoh_royal_tomb_work_table_13_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423A30,pharaoh_royal_tomb_work_table_03_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423B70,pharaoh_royal_tomb_work_table_04_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423CB0,pharaoh_royal_tomb_work_table_05_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423DF0,pharaoh_royal_tomb_work_table_06_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00423F30,pharaoh_royal_tomb_work_table_14_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424070,pharaoh_royal_tomb_work_table_15_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004241B0,pharaoh_royal_tomb_work_table_07_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004242F0,pharaoh_royal_tomb_work_table_08_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424430,pharaoh_royal_tomb_work_table_19_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424570,pharaoh_royal_tomb_work_table_16_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004246B0,pharaoh_royal_tomb_work_table_20_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004247F0,pharaoh_royal_tomb_work_table_21_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424930,pharaoh_royal_tomb_work_table_09_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424A70,pharaoh_royal_tomb_work_table_10_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424BB0,pharaoh_royal_tomb_work_table_11_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424CF0,pharaoh_royal_tomb_work_table_17_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424E30,pharaoh_royal_tomb_work_table_18_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x00424F70,pharaoh_royal_tomb_work_table_22_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004250B0,pharaoh_royal_tomb_work_table_23_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004251F0,pharaoh_royal_tomb_work_table_24_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
 0x00425330,pharaoh_city_menu_bar_draw,game/ui/city_chrome_draw.c,game/include/pharaoh/ui/city_chrome_draw.h,translated,,skipped,,2026-12-06,unbound: PharaohCityChromeDrawContext.PharaohImageButtonRecord *menu_button (pointer me...
 0x00425430,pharaoh_menu_dropdown_draw,game/ui/menu_dropdown_draw.c,game/include/pharaoh/ui/menu_dropdown_draw.h,translated,,skipped,29/30,2026-12-07,"scratch-unbound 74; DIFF with scratch: mem 5 bytes, first 0x00705720 native=00 c=ff; 00705720:00/ff 0070572..."
 0x00425570,pharaoh_popup_message_draw_background,game/ui/popup_message.c,game/include/pharaoh/ui/popup_message.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -2250,7 +2250,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E5310,pharaoh_monument_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E5330,pharaoh_monument_placement_check,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,50/50 (10 both fault),2026-12-06,
 0x004E5490,pharaoh_monument_preview_parts_live,game/monuments/placement_preview_live.c,game/include/pharaoh/monuments/placement_preview_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-06,unbound: PharaohFileMediaRootContext.char media_drive_letter (scalar media_drive_letter...
-0x004E5790,pharaoh_monument_object_has_incomplete,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
+0x004E5790,pharaoh_monument_object_has_incomplete,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,
 0x004E57F0,pharaoh_construction_obelisk_create,game/building/construction_support.c,game/include/pharaoh/building/construction_support.h,translated,,skipped,0/12 (18 both fault),2026-12-07,scratch-unbound 46; DIFF with scratch: fault native=None c=Invalid memory read at 0x10004341 addr 0x00000008
 0x004E5830,pharaoh_monument_unlink_thunk,game/building/lifecycle.c,game/include/pharaoh/building/lifecycle.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
 0x004E5840,pharaoh_construction_obelisk_update_image,game/building/construction_support.c,game/include/pharaoh/building/construction_support.h,translated,,skipped,0/18 (12 both fault),2026-12-07,scratch-unbound 46; DIFF with scratch: fault native=Invalid memory fetch at 0x00174E2E addr 0x00174E2E c=None
@@ -2273,22 +2273,22 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E6400,pharaoh_placement_houses_construct_live,game/runtime/placement_construct_live.c,game/include/pharaoh/runtime/placement_construct_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,scratch-unbound 24; DIFF with scratch: fault native=Invalid memory write at 0x004E50FA addr 0x0000000C c=None
 0x004E6530,pharaoh_placement_destroy_004e6530,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
 0x004E6590,pharaoh_lighthouse_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
-0x004E65A0,pharaoh_lighthouse_complete_instant,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x004E65DF addr 0x00000019 c=None
+0x004E65A0,pharaoh_lighthouse_complete_instant,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x004E65F0,pharaoh_lighthouse_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E6610,pharaoh_projection_update_second,game/building/special_access.c,game/include/pharaoh/building/special_access.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004E6620,pharaoh_lighthouse_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004E6650,pharaoh_lighthouse_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-06,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x004E6660,pharaoh_lighthouse_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,5/26 (4 both fault),2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=None c=instruction limit
+0x004E6660,pharaoh_lighthouse_remove_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x004E6710,pharaoh_lighthouse_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,27/27 (33 both fault),2026-12-06,
 0x004E6840,pharaoh_lighthouse_construct_live,game/monuments/construction_live.c,game/include/pharaoh/monuments/construction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (60 both fault),2026-12-06,
 0x004E69C0,pharaoh_lighthouse_update_map,game/monuments/image_updates.c,game/include/pharaoh/monuments/image_updates.h,translated,,skipped,,2026-12-07,unbound: PharaohMonumentImageContext.const PharaohMonumentImagePart *parts (pointer par...
 0x004E6A70,pharaoh_lighthouse_query_image,game/monuments/image_queries.c,game/include/pharaoh/monuments/image_queries.h,translated,,skipped,,2026-12-07,"unbound: PharaohFileReadOperations.PharaohReadOnlyFile *(*open)(void *user_data, const ..."
 0x004E6AE0,pharaoh_lighthouse_work_tile,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004E6B20,pharaoh_lighthouse_monument_worker_active,game/monuments/base_progress.c,game/include/pharaoh/building/type_queries.h,translated,,equal,26/26 (34 both fault),2026-12-06,
-0x004E6BD0,pharaoh_lighthouse_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,,2026-12-07,unbound: PharaohMonumentStageContext.PharaohMonumentImageFunction update_image (callbac...
+0x004E6BD0,pharaoh_lighthouse_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x004E6C10,pharaoh_lighthouse_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
-0x004E6E10,pharaoh_lighthouse_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentCheckBuildingWork check_work
-0x004E6E70,pharaoh_lighthouse_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,17/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x004E6E8A addr 0x2FFDC458 c=None
+0x004E6E10,pharaoh_lighthouse_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
+0x004E6E70,pharaoh_lighthouse_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x004E6EB0,pharaoh_city_locusts_start,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x004E6ED0,pharaoh_hailstorm,game/religion/god_curses.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/19 (11 both fault),2026-12-07,"scratch-unbound 1311; DIFF with scratch: mem 446 bytes, first 0x120BA5D3 native=00 c=01; 120BA5D3:00/01 121E3..."
 0x004E70B0,pharaoh_frog_plague,game/religion/god_curses.c,game/include/pharaoh/religion/god_effects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/14 (16 both fault),2026-12-07,"scratch-unbound 1311; DIFF with scratch: mem 170 bytes, first 0x121DAF0D native=00 c=fa; 121DAF0D:00/fa 12302..."
@@ -2949,7 +2949,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x005421D0,pharaoh_sun_temple_check_work_for_walker,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x00542A80,pharaoh_sun_temple_find_work_for_laborer,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,,2026-12-07,unbound: PharaohMonumentLaborerContext.PharaohMonumentJobObject *tombs[4] (array elemen...
 0x00542AD0,pharaoh_sun_temple_progress,game/monuments/complex_progress.c,game/include/pharaoh/monuments/progress_reports.h,translated,,equal,40/40,2026-12-07,
-0x00542DD0,pharaoh_sun_temple_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00542DDE addr 0x80799A30 c=None
+0x00542DD0,pharaoh_sun_temple_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00542E10,pharaoh_sun_temple_draw_stage_blocks,game/rendering/sun_temple_draw.c,game/include/pharaoh/rendering/sun_temple_draw.h,translated,,equal,40/40,2026-12-07,
 0x00542EE0,pharaoh_sun_temple_has_completed,game/building/construction_site_checks.c,game/include/pharaoh/building/construction_site_checks.h,translated,finite_Ghidra_pcode_native_C_compared,equal,30/30,2026-12-07,scratch-unbound 4
 0x00542F40,pharaoh_sun_temple_access_tile,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
@@ -2959,11 +2959,11 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x005456C0,pharaoh_small_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x005456E0,pharaoh_preview_draw_tiles_a7,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
 0x00545700,pharaoh_small_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x00545720,pharaoh_small_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,,2026-12-07,unbound: PharaohMonumentTileContext.PharaohRemoveBuildingTileFunction remove_tile (call...
+0x00545720,pharaoh_small_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00545740,pharaoh_small_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,14/14 (16 both fault),2026-12-07,
 0x00545760,pharaoh_small_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
 0x00545A30,pharaoh_small_royal_tomb_get_access_tile,game/monuments/royal_tomb_queries.c,game/include/pharaoh/monuments/royal_tomb_queries.h,translated,,equal,60/60,2026-12-06,
-0x00545BC0,pharaoh_small_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547887 addr 0x807999EA c=None
+0x00545BC0,pharaoh_small_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00545BE0,pharaoh_tomb_find_work_e5,game/monuments/tomb_work_search.c,game/include/pharaoh/monuments/tomb_work_search.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x00545C30,pharaoh_monument_construct_e5,game/monuments/large_construction_live.c,game/include/pharaoh/monuments/large_construction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,scratch-unbound 50; DIFF with scratch: fault native=Invalid memory read at 0x00545F3F addr 0x00000018 c=None
 0x00545F60,pharaoh_small_royal_tomb_chamber_count,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
@@ -2972,29 +2972,29 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00545FB0,pharaoh_monument_resources_complete_thunk,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,60/60,2026-12-06,
 0x00545FC0,pharaoh_monument_preview_special_parts_live,game/monuments/placement_preview_live.c,game/include/pharaoh/monuments/placement_preview_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/8 (22 both fault),2026-12-07,scratch-unbound 75; DIFF with scratch: fault native=Invalid memory read at 0x00546249 addr 0x00000010 c=None
 0x005463E0,pharaoh_royal_tomb_placement_check,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-07,
-0x00546660,pharaoh_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,0/12 (18 both fault),2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=Invalid memory read at 0x0054667F addr 0x807DB9EA c=None
+0x00546660,pharaoh_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00546790,pharaoh_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,18/18 (12 both fault),2026-12-07,
 0x005468D0,pharaoh_royal_tomb_update_map,game/monuments/image_updates.c,game/include/pharaoh/monuments/image_updates.h,translated,,equal,38/38 (22 both fault),2026-12-06,
 0x005477E0,pharaoh_royal_tomb_worker_active,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,28/28 (32 both fault),2026-12-06,
-0x00547870,pharaoh_royal_tomb_part_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,8/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547921 addr 0x0201FF18 c=None
+0x00547870,pharaoh_royal_tomb_part_advance_stage,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00547A60,pharaoh_city_refresh_tomb_overlay,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,28/28 (32 both fault),2026-12-06,
-0x00547AD0,pharaoh_royal_tomb_set_completed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547AF0 addr 0x0002003E c=None
-0x00547B60,pharaoh_royal_tomb_update_part_images,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547B80 addr 0x00000038 c=None
+0x00547AD0,pharaoh_royal_tomb_set_completed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
+0x00547B60,pharaoh_royal_tomb_update_part_images,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00547BA0,pharaoh_royal_tomb_is_idle,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,60/60,2026-12-06,
 0x00547C10,pharaoh_royal_tomb_check_work_for_walker,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 44; no-coverage with scratch: 0/0 (30 both fault)
 0x00547DE0,pharaoh_royal_tomb_terrain_allowed,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-07,
-0x00547E20,pharaoh_royal_tomb_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547E2B addr 0x80799A40 c=None
+0x00547E20,pharaoh_royal_tomb_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x005480E0,pharaoh_preview_construct_201_live,game/rendering/preview_construct_live.c,game/include/pharaoh/rendering/preview_construct_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,"scratch-unbound 5; DIFF with scratch: mem 14372 bytes, first 0x00604950 native=a0 c=01; 00604950:a0/01 006..."
 0x0054F360,pharaoh_placement_destroy_0054f360,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
 0x0054F3D0,pharaoh_grand_tomb_part_geometry_initialize,game/monuments/startup_geometry.c,game/include/pharaoh/monuments/startup_geometry.h,translated,,equal,60/60,2026-12-07,
 0x0054F3F0,pharaoh_grand_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x0054F410,pharaoh_preview_draw_tiles_201,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
 0x0054F430,pharaoh_grand_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x0054F450,pharaoh_grand_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=Invalid memory read at 0x005466B6 addr 0x0000C51E c=None
+0x0054F450,pharaoh_grand_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x0054F470,pharaoh_grand_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,13/13 (17 both fault),2026-12-07,
 0x0054F490,pharaoh_grand_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
 0x0054F8A0,pharaoh_grand_royal_tomb_get_access_tile,game/monuments/royal_tomb_queries.c,game/include/pharaoh/monuments/royal_tomb_queries.h,translated,,equal,60/60,2026-12-06,
-0x0054FB20,pharaoh_grand_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547887 addr 0x807999EA c=None
+0x0054FB20,pharaoh_grand_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x0054FB40,pharaoh_tomb_find_work_ec,game/monuments/tomb_work_search.c,game/include/pharaoh/monuments/tomb_work_search.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x0054FBA0,pharaoh_monument_construct_ec,game/monuments/large_construction_live.c,game/include/pharaoh/monuments/large_construction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,scratch-unbound 50; DIFF with scratch: fault native=Invalid memory read at 0x0054FEB3 addr 0x04F60107 c=None
 0x0054FED0,pharaoh_grand_royal_tomb_chamber_count,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
@@ -3004,11 +3004,11 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00555E00,pharaoh_large_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00555E20,pharaoh_preview_draw_tiles_1b5,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
 0x00555E40,pharaoh_large_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x00555E60,pharaoh_large_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=Invalid memory read at 0x005466B6 addr 0x0000831C c=None
+0x00555E60,pharaoh_large_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00555E80,pharaoh_large_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,13/13 (17 both fault),2026-12-07,
 0x00555EA0,pharaoh_large_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
 0x00556230,pharaoh_large_royal_tomb_get_access_tile,game/monuments/royal_tomb_queries.c,game/include/pharaoh/monuments/royal_tomb_queries.h,translated,,equal,60/60,2026-12-06,
-0x00556410,pharaoh_large_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547887 addr 0x807999EA c=None
+0x00556410,pharaoh_large_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00556430,pharaoh_tomb_find_work_eb,game/monuments/tomb_work_search.c,game/include/pharaoh/monuments/tomb_work_search.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x00556480,pharaoh_monument_construct_eb,game/monuments/large_construction_live.c,game/include/pharaoh/monuments/large_construction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,scratch-unbound 50; DIFF with scratch: fault native=Invalid memory read at 0x0055678F addr 0xEE02031C c=None
 0x005567B0,pharaoh_large_royal_tomb_chamber_count,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
@@ -3018,11 +3018,11 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00558B60,pharaoh_medium_royal_tomb_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00558B80,pharaoh_preview_draw_tiles_9e,game/rendering/preview_wrappers.c,game/include/pharaoh/rendering/preview_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 1
 0x00558BA0,pharaoh_medium_royal_tomb_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,skipped,,2026-12-07,unbound: by-value struct parameter PharaohMonumentExistingProgress progress
-0x00558BC0,pharaoh_medium_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 26; DIFF with scratch: fault native=Invalid memory read at 0x005466B6 addr 0x000050C3 c=None
+0x00558BC0,pharaoh_medium_royal_tomb_clear_tiles,game/monuments/tile_removal.c,game/include/pharaoh/monuments/tile_removal.h,translated,,equal,40/40,2026-12-08,
 0x00558BE0,pharaoh_medium_royal_tomb_progress,game/monuments/base_progress.c,game/include/pharaoh/monuments/base_progress.h,translated,,equal,15/15 (15 both fault),2026-12-07,
 0x00558C00,pharaoh_medium_royal_tomb_query_image,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,60/60,2026-12-06,
 0x00558F00,pharaoh_medium_royal_tomb_get_access_tile,game/monuments/royal_tomb_queries.c,game/include/pharaoh/monuments/royal_tomb_queries.h,translated,,equal,60/60,2026-12-06,
-0x005590A0,pharaoh_medium_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,skipped,0/29 (1 both fault),2026-12-07,scratch-unbound 22; DIFF with scratch: fault native=Invalid memory read at 0x00547887 addr 0x807999EA c=None
+0x005590A0,pharaoh_medium_royal_tomb_part_advance,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x005590C0,pharaoh_tomb_find_work_ea,game/monuments/tomb_work_search.c,game/include/pharaoh/monuments/tomb_work_search.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x00559110,pharaoh_royal_tomb_check_work,game/monuments/monument_laborer_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 44
 0x00559130,pharaoh_monument_construct_ea,game/monuments/large_construction_live.c,game/include/pharaoh/monuments/large_construction_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/30,2026-12-07,scratch-unbound 50; DIFF with scratch: fault native=Invalid memory read at 0x00559443 addr 0xF500F41B c=None

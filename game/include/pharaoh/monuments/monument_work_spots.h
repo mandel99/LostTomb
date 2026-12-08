@@ -6,13 +6,6 @@
 
 #include <stdint.h>
 
-typedef struct PharaohMonumentWorkEntry {
-    int32_t stage;
-    int32_t walker_type;
-    PharaohMonumentSpotAnimation *spot;
-    int32_t reserved;
-} PharaohMonumentWorkEntry;
-
 typedef struct PharaohMonumentWorkSpotContext {
     PharaohMonumentStageContext *stage_context;
     PharaohWalkerQueryRecord *walkers;

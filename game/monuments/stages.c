@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/rendering/monument_scene_data.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -461,7 +462,7 @@ void pharaoh_caesareum_walker_work_tick(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t done)
 {
     (void)object;
-    if (c->caesareum_part_kinds[c->buildings[building].subtype] == PART_KIND_WORKED)
+    if (c->caesareum_parts[c->buildings[building].subtype].kind == PART_KIND_WORKED)
         c->caesareum_spot_tick(c->user_data, building, walker, done);
 }
 
@@ -469,7 +470,7 @@ void pharaoh_library_walker_work_tick(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t done)
 {
     PharaohMonumentStageBuilding *b = &c->buildings[building];
-    PharaohMonumentWalker *w = &c->walkers[walker];
+    PharaohWalkerQueryRecord *w = &c->walkers[walker];
     int32_t main = building - b->subtype;
     int32_t id;
     if (all_parts_prepared(c, main)) {
@@ -478,6 +479,7 @@ void pharaoh_library_walker_work_tick(PharaohMonumentStageContext *c,
     if (w->type != WALKER_LABORER || b->stage >= LIBRARY_PREPARED) {
         w->action_state = done; return;
     }
+    /* 0x0040F0D0 increments the signed WORD counter before its test. */
     if (++w->wait_ticks <= LIBRARY_WORK_TICKS) return;
     w->wait_ticks = 0; w->action_state = ACTION_LABORER_IDLE; b->stage++;
     c->update_image(c->user_data, object, building);
@@ -497,7 +499,7 @@ void pharaoh_lighthouse_walker_work_tick(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t done)
 {
     (void)object;
-    if (c->lighthouse_part_kinds[c->buildings[building].subtype] == PART_KIND_TOWER)
+    if (c->lighthouse_parts[c->buildings[building].subtype].kind == PART_KIND_TOWER)
         c->lighthouse_spot_tick(c->user_data, building, walker, done);
 }
 
@@ -592,54 +594,71 @@ void pharaoh_lighthouse_advance_stage(PharaohMonumentStageContext *c,
 
 static void tomb_advance_for_type(PharaohMonumentStageContext *c, int32_t building)
 {
-    PharaohMonumentStageBuilding *b = &c->buildings[building];
-    if (b->type == TYPE_SMALL_TOMB)
+    switch (c->buildings[building].type) {
+    case TYPE_SMALL_TOMB:
         pharaoh_small_royal_tomb_part_advance(c, c->small_tomb_object, building);
-    else if (b->type == TYPE_MEDIUM_TOMB)
+        break;
+    case TYPE_MEDIUM_TOMB:
         pharaoh_medium_royal_tomb_part_advance(c, c->medium_tomb_object, building);
-    else if (b->type == TYPE_LARGE_TOMB)
+        break;
+    case TYPE_LARGE_TOMB:
         pharaoh_large_royal_tomb_part_advance(c, c->large_tomb_object, building);
-    else if (b->type == TYPE_GRAND_TOMB)
+        break;
+    case TYPE_GRAND_TOMB:
         pharaoh_grand_royal_tomb_part_advance(c, c->grand_tomb_object, building);
+        break;
+    default:
+        break;
+    }
 }
 
+/* Complete C translation of Pharaoh.exe 0x004223F0: the part's stage is
+ * done once no row of its chamber table still has work for that stage. */
 void pharaoh_royal_tomb_part_check_stage_done(
     PharaohMonumentStageContext *c, int32_t building)
 {
     PharaohMonumentStageBuilding *b = &c->buildings[building];
-    int32_t table = c->tomb_spot_table(c->user_data, b->tomb_chamber_kind), s;
+    int32_t stage = b->tomb_stage;
+    int32_t table = pharaoh_royal_tomb_spot_table(b->tomb_chamber_kind), s;
     if (table >= 0) for (s = 0; s < SPOTS_PER_TABLE; ++s)
-        if (c->tomb_spot_has_work(c->user_data,
-            &c->tomb_work_spots[table * SPOTS_PER_TABLE + s], b, b->tomb_stage)) return;
+        if (c->tomb_work_entries[table * SPOTS_PER_TABLE + s].stage == stage &&
+            b->tomb_remaining_work[stage - 1] > 0) return;
     tomb_advance_for_type(c, building);
 }
 
+/* Shared body of the 25 native table callbacks (0x004233F0 for table 0):
+ * the walker keeps its own row while the stage holds, otherwise it takes a
+ * free row of its type that still has work for the part's stage. */
 void pharaoh_royal_tomb_work_table_tick(PharaohMonumentStageContext *c,
     int32_t table, int32_t building, int32_t walker, uint8_t next)
 {
-    PharaohMonumentWalker *w = &c->walkers[walker];
+    PharaohWalkerQueryRecord *w = &c->walkers[walker];
     PharaohMonumentStageBuilding *b = &c->buildings[building];
-    PharaohTombWorkSpot *spots = &c->tomb_work_spots[table * SPOTS_PER_TABLE];
-    PharaohTombWorkSpot *entry = NULL;
+    PharaohMonumentWorkEntry *rows = &c->tomb_work_entries[table * SPOTS_PER_TABLE];
+    PharaohMonumentWorkEntry *entry = NULL;
     int32_t s, stage = b->tomb_stage;
     w->is_ghost = 1;
     for (s = 0; s < SPOTS_PER_TABLE; ++s)
-        if (spots[s].walker_id == walker) { entry = &spots[s]; break; }
+        if (rows[s].spot->walker_id == walker) { entry = &rows[s]; break; }
     if (entry != NULL) {
         if (entry->stage != stage) { w->action_state = next; return; }
     } else {
         for (s = 0; s < SPOTS_PER_TABLE; ++s)
-            if (spots[s].walker_id == 0 && spots[s].walker_type == w->type &&
-                c->tomb_spot_has_work(c->user_data, &spots[s], b, stage)) {
-                entry = &spots[s]; break;
+            if (rows[s].spot->walker_id == 0 && rows[s].stage == stage &&
+                rows[s].walker_type == (int32_t)w->type &&
+                b->tomb_remaining_work[stage - 1] >= 1) {
+                entry = &rows[s]; break;
             }
         if (entry == NULL) { w->action_state = next; return; }
     }
-    if (entry->walker_id == 0) {
-        entry->walker_id = walker; c->start_spot_animation(c->user_data, entry);
+    if (entry->spot->walker_id == 0) {
+        pharaoh_monument_spot_attach_figure(
+            (PharaohMonumentSpotAssignment *)(void *)entry->spot,
+            c->walkers, walker);
+        pharaoh_monument_spot_start(entry->spot, 0, c->scripts,
+            c->script_count, c->random);
     }
-    b->tomb_remaining_work[stage - 1]--;
-    if (b->tomb_remaining_work[stage - 1] >= 1) return;
+    if (--b->tomb_remaining_work[stage - 1] > 0) return;
     b->tomb_worker_id = 0;
     pharaoh_royal_tomb_part_check_stage_done(c, building);
     w->action_state = next;
@@ -679,21 +698,26 @@ DEFINE_TOMB_WORK_TICK(23, 23)
 DEFINE_TOMB_WORK_TICK(24, 24)
 #undef DEFINE_TOMB_WORK_TICK
 
+/* Complete C translation of Pharaoh.exe 0x00547E20 (the royal tomb virtual
+ * walker work tick; its receiver is unused). */
 void pharaoh_royal_tomb_walker_work_tick(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t next)
 {
     int32_t table;
     (void)object;
-    table = c->tomb_spot_table(c->user_data, c->buildings[building].tomb_chamber_kind);
+    table = pharaoh_royal_tomb_spot_table(c->buildings[building].tomb_chamber_kind);
     if (table >= 0)
         pharaoh_royal_tomb_work_table_tick(c, table, building, walker, next);
 }
 
+/* Complete C translation of Pharaoh.exe 0x00547870. */
 void pharaoh_royal_tomb_part_advance_stage(PharaohMonumentStageContext *c,
     void *object, int32_t building, int32_t part_count)
 {
     PharaohMonumentStageBuilding *b = &c->buildings[building];
     int32_t main = building - b->subtype, i;
+    void *tomb;
+    PharaohTombProgressFunction progress;
     if (b->tomb_stage < TOMB_DONE) {
         b->tomb_stage++;
         if (b->tomb_stage == TOMB_OPENS_NEIGHBOURS) {
@@ -709,13 +733,25 @@ void pharaoh_royal_tomb_part_advance_stage(PharaohMonumentStageContext *c,
         for (i = 0; i < part_count; ++i)
             c->update_image(c->user_data, object, main + i);
     }
-    if (b->tomb_can_take_workers != 0u ||
+    if (b->tomb_can_take_workers != 0 ||
         !c->victory_goals_reached(c->user_data)) return;
     main = building - b->subtype;
-    if (c->tomb_progress(c->user_data, main, c->buildings[main].type) ==
-        PROGRESS_COMPLETE) {
+    switch (c->buildings[main].type) {
+    case TYPE_SMALL_TOMB:
+        tomb = c->small_tomb_object; progress = c->small_tomb_progress; break;
+    case TYPE_MEDIUM_TOMB:
+        tomb = c->medium_tomb_object; progress = c->medium_tomb_progress; break;
+    case TYPE_LARGE_TOMB:
+        tomb = c->large_tomb_object; progress = c->large_tomb_progress; break;
+    case TYPE_GRAND_TOMB:
+        tomb = c->grand_tomb_object; progress = c->grand_tomb_progress; break;
+    default:
+        return;
+    }
+    if (progress(c->user_data, tomb, main, 0) == PROGRESS_COMPLETE) {
         c->buildings[main].tomb_completed = 1;
-        c->update_tomb_final_image(c->user_data, main, c->buildings[main].type);
+        /* The native calls the tomb image update 0x005468D0 directly. */
+        c->update_image(c->user_data, tomb, main);
     }
 }
 

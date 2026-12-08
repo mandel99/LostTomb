@@ -582,6 +582,7 @@ typedef struct UndoMonumentTileAdapter {
     const PharaohCityUndoLiveContext *live;
     PharaohMonumentTileContext *method;
     int32_t building;
+    int32_t rows, columns;
 } UndoMonumentTileAdapter;
 
 /* Concrete adapters to the existing47C480 and477A40 implementations.
@@ -593,11 +594,11 @@ static void monument_remove_tile(void *user, int32_t relative_building,
     UndoMonumentTileAdapter *a = user;
     PharaohMapBuildingTilesContext *tiles = a->live->load->building_tiles;
     (void)relative_building;
-    *tiles->rows = (uint32_t)a->method->tile_size_x;
-    *tiles->columns = (uint32_t)a->method->tile_size_y;
+    *tiles->rows = (uint32_t)a->rows;
+    *tiles->columns = (uint32_t)a->columns;
     pharaoh_map_clear_building_tiles(tiles, a->building, x, y);
-    a->method->tile_size_x = signed_bits(*tiles->rows);
-    a->method->tile_size_y = signed_bits(*tiles->columns);
+    a->rows = signed_bits(*tiles->rows);
+    a->columns = signed_bits(*tiles->columns);
 }
 
 static void monument_set_terrain(void *user, int32_t x, int32_t y,
@@ -614,17 +615,19 @@ static void monument_remove_actual(const PharaohCityUndoLiveContext *c,
     const PharaohMonumentImagePart *part =
         &c->load->monument_images[kind]->parts[b->subtype];
     const PharaohMonumentPartDesc selected_part = { part->size, part->kind };
-    PharaohMonumentBuilding selected_building = {0};
+    PharaohMonumentStageBuilding selected_building = {0};
+    PharaohMapBuildingTilesContext *tiles = c->load->building_tiles;
     selected_building.x = b->x;
     selected_building.y = b->y;
     selected_building.subtype = 0;
     PharaohMonumentTileContext method = {0};
     method.buildings = &selected_building;
-    method.open_ground_kind = 9;
-    method.lighthouse_tower_kind = 0;
-    method.monument_rock_terrain = UINT32_C(0x20000002);
-    method.rock_terrain = 2;
-    UndoMonumentTileAdapter adapter = {c, &method, building};
+    UndoMonumentTileAdapter adapter = {c, &method, building,
+        signed_bits(*tiles->rows), signed_bits(*tiles->columns)};
+    /* The removal size cells pass through the adapter to 47C480; the
+       lighthouse leaves them as the caller had them. */
+    method.tile_rows = &adapter.rows;
+    method.tile_columns = &adapter.columns;
     method.remove_tile = monument_remove_tile;
     method.set_terrain = monument_set_terrain;
     method.user_data = &adapter;
@@ -650,8 +653,9 @@ static void royal_tomb_clear_actual(const PharaohCityUndoLiveContext *c,
     const PharaohMonumentImagePart *part = &image->parts[b->subtype];
     const int32_t size = part->size, x = b->x, y = b->y;
     const int32_t selected_last = b->subtype == *image->last_part ? 0 : 1;
-    const PharaohMonumentPartDesc one_cell = {1, part->kind};
-    PharaohMonumentBuilding selected_building = {0};
+    const PharaohRoyalTombPartDesc one_cell = {{0, 0}, 1};
+    const int32_t projected_grid_start = 0;
+    PharaohMonumentStageBuilding selected_building = {0};
     /*546660 has no children. Its normalized canonical owner uses a widened
       property cell and omits the Native origin. A one-cell projection lets
       that same algorithm run with the actual origin and BYTE/WORD stores;
@@ -660,17 +664,13 @@ static void royal_tomb_clear_actual(const PharaohCityUndoLiveContext *c,
         for (int32_t dy = 0; dy < size; ++dy) {
             const uint32_t tile = surface->map->origin +
                 (uint32_t)add(x, dx) + (uint32_t)add(y, dy) * 228u;
-            uint16_t building_id = 0, sprite = 0;
-            uint32_t terrain = 0, bitfields = surface->property_flags[tile];
+            int16_t building_id = 0, sprite = 0;
+            uint32_t terrain = 0;
+            uint8_t bitfields = surface->property_flags[tile];
             uint8_t canals = 0, damage = 0, edge = surface->edge_flags[tile];
             PharaohMonumentTileContext method = {0};
             method.buildings = &selected_building;
-            method.grid_width = 1;
-            method.monument_rock_terrain = UINT32_C(0x20000002);
-            method.groundwater_terrain = UINT32_C(0x80);
-            method.destroyed_bitfield_keep = UINT32_C(0xe0);
-            method.destroyed_edge_keep = 0xc0;
-            method.edge_draw_tile = 0x40;
+            method.map_grid_start = &projected_grid_start;
             method.building_ids = &building_id;
             method.terrain = &terrain;
             method.bitfields = &bitfields;
@@ -699,9 +699,9 @@ static void royal_tomb_clear_actual(const PharaohCityUndoLiveContext *c,
             }
             /* Store order and widths from pinned546660, including the
                intermediate terrain clear and distinct WORD sprite grid. */
-            surface->building_ids[tile] = (int16_t)building_id;
+            surface->building_ids[tile] = building_id;
             surface->map->terrain[tile] = 0;
-            surface->property_flags[tile] = (uint8_t)bitfields;
+            surface->property_flags[tile] = bitfields;
             surface->canal_water[tile] = canals;
             c->load->building_tiles->native_a9cc1c[tile] = sprite;
             surface->edge_flags[tile] = edge;
