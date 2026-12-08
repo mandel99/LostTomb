@@ -77,7 +77,7 @@ typedef struct PharaohWalkerQueryRecord {
     };
     union { int16_t building_id, owner_walker_id; };
     int16_t related_building_id_5c;
-    union { int16_t entertainment_building_id,hunter_prey_id,criminal_target_id; };
+    union { int16_t entertainment_building_id,hunter_prey_id,criminal_target_id,laborer_site_id; };
     union { int16_t herd_target_id_60, formation_id_60; };
     union {
         uint8_t reserved_062[0x65 - 0x62];
@@ -87,7 +87,7 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_066[2];
     int16_t leading_walker_id;
     union { uint8_t reserved_06a[2];
-        struct { uint8_t combat_delay,reserved_06b; }; };
+        struct { uint8_t combat_delay; union { uint8_t reserved_06b,laborer_cycle; }; }; };
     int8_t cart_offset_x;
     int8_t cart_offset_y;
     uint8_t reserved_06e[2];

@@ -117,6 +117,11 @@
    "address": "0x004A7600",
    "name": "pharaoh_walker_carpenter_action_live",
    "facts": "dies unless its guild (type 0xB1) is in use; roams like the tomb artisan and asks the monument job search 0x004BC140; at a pyramid (0xB7) resets travel and takes action 12 (ramp walk 0x004F04D0 with 1, 11, 10); works sphinx, obelisks, sun temple and mausoleum (phase 8, then rest 10) by cdecl and caesareum 0x006FD368, lighthouse 0x006DE548, library 0x006FD5D8, Abu Simbel 0x006DE650 by thiscall, phase 11; Abu Simbel retries the part search up to 4 times through +0x154; action 11 walks home and dies, 13 walks back and resumes roaming; images 0x00F56174/0x00F5617C/0x00F56184"
+  },
+  {
+   "address": "0x004A98B0",
+   "name": "pharaoh_walker_laborer_action_live",
+   "facts": "action states 4..36 dispatched through 0x004AB7AC; 16 withdraws 400 goods (resource 34 hauls a sled straight to a royal tomb, state 36, which logs 'Laborer at x,y: %d, %d' and adds 400 to the main part's +0x98); other sites spawn five alternating sled pullers (type 0x60) and a sled (type 0x56); pyramid 0xB7, sun temple 0xD5, mausoleum 0xDE, library 0xE1, caesareum 0xE3, lighthouse 0xE4; caesareum/lighthouse/library count blocks in object +8 against +4; walker +0x6B cycles 0..0x77; image bases 0x00F5608C walk, 0x00F560B4 haul, 0x00F5609C work (frame/2), 0x00F56094 corpse; image switch 0x004AB93C indexed by 0x004AB958"
   }
  ],
  "fill_note": "Spec fill entries are sorted by address: a 4-byte fill of wait_ticks (+0x36) otherwise overwrote action_state (+0x38). All walker verdicts were rerun with 80 cases after the fix."
