@@ -2,15 +2,153 @@
   "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
   "method": "capstone disassembly of the pinned EXE; walker action table 0x005DC28C",
   "functions": [
-    {"address": "0x00497DC0", "walker_type": 43, "route_mode": 1, "image_groups": [100, 253], "volley_state": 9, "missile_fired_facing": true, "cart": false, "sound": null},
-    {"address": "0x00497FC0", "walker_type": 44, "route_mode": 1, "image_groups": [103, 257], "cart": false, "sound": null},
-    {"address": "0x00498160", "walker_type": 45, "route_mode": 1, "image_groups": [106, 266], "cart": true, "sound": null},
-    {"address": "0x00498AD0", "walker_type": 54, "route_mode": 2, "image_groups": [653], "cart": false, "sound": [12, 2, "before the facing"]},
-    {"address": "0x00498C60", "walker_type": 55, "route_mode": 2, "image_groups": [649], "cart": false, "sound": [11, 2, "after the facing"]},
-    {"address": "0x00498DF0", "walker_type": 56, "route_mode": 2, "image_groups": [656], "cart": true, "sound": [13, 2, "after the facing"]}
+    {
+      "address": "0x00497DC0",
+      "walker_type": 43,
+      "route_mode": 1,
+      "image_groups": [
+        100,
+        253
+      ],
+      "volley_state": 9,
+      "missile_fired_facing": true,
+      "cart": false,
+      "sound": null
+    },
+    {
+      "address": "0x00497FC0",
+      "walker_type": 44,
+      "route_mode": 1,
+      "image_groups": [
+        103,
+        257
+      ],
+      "cart": false,
+      "sound": null
+    },
+    {
+      "address": "0x00498160",
+      "walker_type": 45,
+      "route_mode": 1,
+      "image_groups": [
+        106,
+        266
+      ],
+      "cart": true,
+      "sound": null
+    },
+    {
+      "address": "0x00498370",
+      "walker_type": 46,
+      "route_mode": 1,
+      "terrain_check": false,
+      "sheet_group": 257,
+      "volley_facing": true,
+      "images": "walk/11 +frame*8, attack +0, volley +0x60, corpse +0x90"
+    },
+    {
+      "address": "0x004984A0",
+      "walker_type": 47,
+      "route_mode": 1,
+      "terrain_check": false,
+      "sheet_group": 257,
+      "images": "corpse +0x68, otherwise walk +frame*8"
+    },
+    {
+      "address": "0x00498590",
+      "walker_type": 48,
+      "route_mode": 3,
+      "terrain_check": false,
+      "sheet_group": 266,
+      "images": "facing 11 or attack +0x60+(frame>>1)*8, corpse +0x90, walk +frame*8"
+    },
+    {
+      "address": "0x004986B0",
+      "walker_type": 49,
+      "route_mode": 2,
+      "terrain_check": false,
+      "images": "facing only"
+    },
+    {
+      "address": "0x00498750",
+      "walker_type": 50,
+      "route_mode": 1,
+      "terrain_check": false,
+      "images": "facing only"
+    },
+    {
+      "address": "0x004987F0",
+      "walker_type": 51,
+      "route_mode": 2,
+      "terrain_check": false,
+      "volley_facing": true,
+      "images": "facing only"
+    },
+    {
+      "address": "0x004988B0",
+      "walker_type": 52,
+      "route_mode": 3,
+      "terrain_check": true,
+      "sheet_group": 257,
+      "volley_facing": true,
+      "images": "as type 46"
+    },
+    {
+      "address": "0x00498A10",
+      "walker_type": 53,
+      "route_mode": 1,
+      "terrain_check": true,
+      "images": "facing only"
+    },
+    {
+      "address": "0x00498AD0",
+      "walker_type": 54,
+      "route_mode": 2,
+      "image_groups": [
+        653
+      ],
+      "cart": false,
+      "sound": [
+        12,
+        2,
+        "before the facing"
+      ]
+    },
+    {
+      "address": "0x00498C60",
+      "walker_type": 55,
+      "route_mode": 2,
+      "image_groups": [
+        649
+      ],
+      "cart": false,
+      "sound": [
+        11,
+        2,
+        "after the facing"
+      ]
+    },
+    {
+      "address": "0x00498DF0",
+      "walker_type": 56,
+      "route_mode": 2,
+      "image_groups": [
+        656
+      ],
+      "cart": true,
+      "sound": [
+        13,
+        2,
+        "after the facing"
+      ]
+    }
   ],
   "shared": {
-    "callees": ["0x004BD250", "0x004991A0", "0x0053B4A0"],
+    "callees": [
+      "0x004BD250",
+      "0x004991A0",
+      "0x0053B4A0"
+    ],
     "image_group_base": "0x00F55BB4 (walk, death, fight at +0/+8/+0x10; first set when BYTE 0x00784CBD is set)",
     "cart_group": "152 (0x00F56074)",
     "cart_offsets": "stack bytes {22,-18},{27,-3},{23,17},{0,11},{-21,17},{-25,-1},{-17,-17},{0,-12} stored at walker +0x6C/+0x6D",

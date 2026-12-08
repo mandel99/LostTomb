@@ -24,6 +24,14 @@ typedef struct PharaohEnemySoldierLive {
 void pharaoh_walker_enemy_archer_action_live(const PharaohEnemySoldierLive *c); /* 0x00497DC0, type 43 */
 void pharaoh_walker_enemy_infantry_action_live(const PharaohEnemySoldierLive *c); /* 0x00497FC0, type 44 */
 void pharaoh_walker_enemy_chariot_action_live(const PharaohEnemySoldierLive *c); /* 0x00498160, type 45 */
+void pharaoh_walker_enemy46_action_live(const PharaohEnemySoldierLive *c); /* 0x00498370, type 46 */
+void pharaoh_walker_enemy47_action_live(const PharaohEnemySoldierLive *c); /* 0x004984A0, type 47 */
+void pharaoh_walker_enemy48_action_live(const PharaohEnemySoldierLive *c); /* 0x00498590, type 48 */
+void pharaoh_walker_enemy49_action_live(const PharaohEnemySoldierLive *c); /* 0x004986B0, type 49 */
+void pharaoh_walker_enemy50_action_live(const PharaohEnemySoldierLive *c); /* 0x00498750, type 50 */
+void pharaoh_walker_enemy51_action_live(const PharaohEnemySoldierLive *c); /* 0x004987F0, type 51 */
+void pharaoh_walker_enemy52_action_live(const PharaohEnemySoldierLive *c); /* 0x004988B0, type 52 */
+void pharaoh_walker_enemy53_action_live(const PharaohEnemySoldierLive *c); /* 0x00498A10, type 53 */
 void pharaoh_walker_kingdom_infantry_action_live(const PharaohEnemySoldierLive *c); /* 0x00498AD0, type 54 */
 void pharaoh_walker_kingdom_archer_action_live(const PharaohEnemySoldierLive *c); /* 0x00498C60, type 55 */
 void pharaoh_walker_kingdom_chariot_action_live(const PharaohEnemySoldierLive *c); /* 0x00498DF0, type 56 */

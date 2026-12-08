@@ -3012,12 +3012,20 @@ static void soldier_sound(void *data, int32_t walker, int32_t sound, int32_t var
 SOLDIER_ACTION(enemy_archer_action, pharaoh_walker_enemy_archer_action_live, enemy_soldier)
 SOLDIER_ACTION(enemy_infantry_action, pharaoh_walker_enemy_infantry_action_live, enemy_soldier)
 SOLDIER_ACTION(enemy_chariot_action, pharaoh_walker_enemy_chariot_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy46_action, pharaoh_walker_enemy46_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy47_action, pharaoh_walker_enemy47_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy48_action, pharaoh_walker_enemy48_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy49_action, pharaoh_walker_enemy49_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy50_action, pharaoh_walker_enemy50_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy51_action, pharaoh_walker_enemy51_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy52_action, pharaoh_walker_enemy52_action_live, enemy_soldier)
+SOLDIER_ACTION(enemy53_action, pharaoh_walker_enemy53_action_live, enemy_soldier)
 SOLDIER_ACTION(kingdom_infantry_action, pharaoh_walker_kingdom_infantry_action_live, enemy_soldier)
 SOLDIER_ACTION(kingdom_archer_action, pharaoh_walker_kingdom_archer_action_live, enemy_soldier)
 SOLDIER_ACTION(kingdom_chariot_action, pharaoh_walker_kingdom_chariot_action_live, enemy_soldier)
 SOLDIER_ACTION(bedouin_action, pharaoh_walker_bedouin_action_live, bedouin)
 
-/* Types 43-45, 54-56 and 99 of table 0x005DC28C share the soldier tick 0x004991A0. */
+/* Types 43-56 and 99 of table 0x005DC28C share the soldier tick 0x004991A0. */
 static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3076,6 +3084,14 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
     walker_actions[43] = enemy_archer_action;
     walker_actions[44] = enemy_infantry_action;
     walker_actions[45] = enemy_chariot_action;
+    walker_actions[46] = enemy46_action;
+    walker_actions[47] = enemy47_action;
+    walker_actions[48] = enemy48_action;
+    walker_actions[49] = enemy49_action;
+    walker_actions[50] = enemy50_action;
+    walker_actions[51] = enemy51_action;
+    walker_actions[52] = enemy52_action;
+    walker_actions[53] = enemy53_action;
     walker_actions[54] = kingdom_infantry_action;
     walker_actions[55] = kingdom_archer_action;
     walker_actions[56] = kingdom_chariot_action;
