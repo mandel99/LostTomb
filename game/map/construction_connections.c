@@ -47,7 +47,7 @@ uint32_t pharaoh_construction_plan_connection(
     pharaoh_memory_copy_forward_words64(c->backup->saved_terrain,s->map->terrain,0x32c40);
     pharaoh_memory_copy_forward_words64(c->backup->saved_bytes[0],c->cleared,0xcb10);
     pharaoh_map_restore_free_tile_images(s,c->backup->saved_images);
-    *c->delta_x=distance32(x1,x2);*c->delta_y=distance32(y1,y2);
+    *c->delta_y=distance32(y1,y2);*c->delta_x=distance32(x1,x2);
     int32_t distance=(int32_t)*c->delta_x;
     if(distance<=(int32_t)*c->delta_y)distance=(int32_t)*c->delta_y;
     if(preview==0 || *c->drag_started!=0) {

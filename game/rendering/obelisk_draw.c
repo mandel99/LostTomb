@@ -15,7 +15,8 @@ void pharaoh_obelisk_draw_overlay(const PharaohObeliskDrawContext *c,
     int32_t amount = 0;
     int32_t dx = small ? 90 : 152;
     int32_t dy = small ? 18 : 14;
-    uint8_t progress = c->progress(c->user_data, building_id);
+    /* Obelisk construction progress shares the native byte at +0x55. */
+    const uint8_t progress = c->buildings[building_id].pyramid_work_phase;
     float drawn = 0.0f;
     float step = small ? 25.0f : 12.5f;
 

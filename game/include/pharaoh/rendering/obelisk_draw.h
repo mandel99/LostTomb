@@ -5,13 +5,12 @@
 #include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohObeliskDrawContext {
-    const PharaohBuildingTypeRecord *buildings;
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
     const PharaohMonumentSpotDrawContext *spot_draw;
-    const PharaohMonumentWorkSpotBinding *small_spots, *large_spots;
+    const PharaohMonumentWorkSpotBinding *small_spots; /* 0x00586B08 */
+    const PharaohMonumentWorkSpotBinding *large_spots; /* 0x0058FE48 */
     const PharaohMonumentSpotDrawOperations *operations;
-    void *user_data;
-    uint8_t (*progress)(void *user_data, int32_t building_id);
-    int32_t ground_image_first;
+    int32_t ground_image_first; /* value of 0x00F56D74 */
 } PharaohObeliskDrawContext;
 
 void pharaoh_obelisk_draw_overlay(const PharaohObeliskDrawContext *context,

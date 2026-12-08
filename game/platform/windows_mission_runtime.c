@@ -359,11 +359,6 @@ static void top_royal_tomb_spots(void *data,int32_t x,int32_t y,int32_t building
 {pharaoh_royal_tomb_draw_work_spots(&((PharaohWindowsMissionRuntime *)data)->monument_spots,x,y,building);}
 static void top_sun_temple_blocks(void *data,int32_t building,int32_t x,int32_t y)
 {pharaoh_sun_temple_draw_stage_blocks(&((PharaohWindowsMissionRuntime *)data)->sun_temple,building,x,y);}
-static uint8_t top_obelisk_progress(void *data,int32_t building)
-{
-    const PharaohWindowsMissionRuntime *const r=data;
-    return pharaoh_mission_scene_storage(r->scene)->view.buildings[building].pyramid_size_variant;
-}
 static void top_obelisk(void *data,int32_t building,int32_t x,int32_t y)
 {pharaoh_obelisk_draw_overlay(&((PharaohWindowsMissionRuntime *)data)->obelisk,building,x,y);}
 static void top_abu_simbel_built(void *data,int32_t building,int32_t x,int32_t y)
@@ -1159,8 +1154,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .buildings=saved->view.buildings,.spot_draw=&r->monument_spot_draw,
             .small_spots=saved->monument_data.small_obelisk,
             .large_spots=saved->monument_data.large_obelisk,
-            .operations=&r->monument_spot_operations,.user_data=r,
-            .progress=top_obelisk_progress,.ground_image_first=(int32_t)groups[568].first_image};
+            .operations=&r->monument_spot_operations,
+            .ground_image_first=(int32_t)groups[568].first_image};
         r->abu_simbel=(PharaohAbuSimbelDrawContext){
             .buildings=saved->view.buildings,.map_orientation=*saved->view.city_orientation,
             .part_a_image_first=(int32_t)groups[826].first_image,
