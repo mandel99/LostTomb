@@ -17,6 +17,7 @@ typedef struct PharaohServiceRoamerLive {
     const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PharaohServiceRoamerLive;
+void pharaoh_walker_labor_seeker_action_live(const PharaohServiceRoamerLive *c); /* 0x0048BFF0, type 5 */
 void pharaoh_walker_teacher_action_live(const PharaohServiceRoamerLive *c); /* 0x00494200, type 29 */
 void pharaoh_walker_librarian_action_live(const PharaohServiceRoamerLive *c); /* 0x004942F0, type 30 */
 void pharaoh_walker_dentist_action_live(const PharaohServiceRoamerLive *c); /* 0x004943E0, type 31 */

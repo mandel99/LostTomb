@@ -3,8 +3,8 @@
 enum { TerrainUsageRoads = 1, BuildingInUse = 1, WalkerStateDead = 2, AnimationFrames = 12,
     ActionDying = 4, Directions = 8, LongRoam = 384, ShortRoam = 192 };
 
-static void service_roamer(const PharaohServiceRoamerLive *c, int16_t roam_length,
-    int32_t walk_group)
+static void roamer_with_home_walker(const PharaohServiceRoamerLive *c, int16_t roam_length,
+    int32_t walk_group, int32_t second_walker)
 {
     int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
@@ -13,7 +13,8 @@ static void service_roamer(const PharaohServiceRoamerLive *c, int16_t roam_lengt
     w->terrain_usage = TerrainUsageRoads;
     w->use_cross_country = 0;
     w->max_roam_length = roam_length;
-    if (b->state != BuildingInUse || b->walker_id != id) w->state = WalkerStateDead;
+    if (b->state != BuildingInUse || (second_walker ? b->walker_id2 : b->walker_id) != id)
+        w->state = WalkerStateDead;
     w->animation_frame = (uint8_t)(w->animation_frame + 1);
     if (w->animation_frame >= AnimationFrames) w->animation_frame = 0;
     c->roam(c->user_data);
@@ -27,6 +28,15 @@ static void service_roamer(const PharaohServiceRoamerLive *c, int16_t roam_lengt
         w->image_id = c->image_groups[walk_group * 2] + w->animation_frame * 8 + direction;
 }
 
+static void service_roamer(const PharaohServiceRoamerLive *c, int16_t roam_length,
+    int32_t walk_group)
+{
+    roamer_with_home_walker(c, roam_length, walk_group, 0);
+}
+
+/* The labor seeker is the home building's second walker (native +0x2C). */
+void pharaoh_walker_labor_seeker_action_live(const PharaohServiceRoamerLive *c)
+{ roamer_with_home_walker(c, LongRoam, 245, 1); }
 void pharaoh_walker_teacher_action_live(const PharaohServiceRoamerLive *c)
 { service_roamer(c, LongRoam, 96); }
 void pharaoh_walker_librarian_action_live(const PharaohServiceRoamerLive *c)
