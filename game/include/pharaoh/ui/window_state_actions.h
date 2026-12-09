@@ -247,6 +247,30 @@ typedef struct PharaohFestivalDialogContext {
     /* 0x0045B4D0 (player, resource, amount); NULL skips the beer withdrawal. */
     void (*withdraw_city)(void *, int32_t player, int32_t resource, int32_t amount);
 } PharaohFestivalDialogContext;
+/* Monument advisor go-to (0x0040CF20). The progress callees of the
+   class-object monuments run as thiscall on their fixed native object. */
+typedef struct PharaohMonumentGotoContext {
+    const uint8_t *player;      /* EA1870 + current*0x49D8 */
+    int32_t button_parameter;   /* D3B198 */
+    const uint8_t *buildings;   /* 7999D8, 0x108-byte records */
+    uint8_t *current_window;    /* E38DDA */
+    uint8_t *redraw_requested;  /* E38DCA */
+    void *user_data;
+    void (*pyramid_report)(void *, int32_t building, uint8_t *report);   /* 0x004F1310 */
+    int32_t (*sun_temple_progress)(void *, int32_t building, int32_t z); /* 0x00542AD0 */
+    int32_t (*library_progress)(void *, int32_t building, int32_t z);    /* 0x0040D940 */
+    int32_t (*caesareum_progress)(void *, int32_t building, int32_t z);  /* 0x00417050 */
+    int32_t (*lighthouse_progress)(void *, int32_t building, int32_t z); /* 0x004E6710 */
+    int32_t (*mausoleum_progress)(void *, int32_t building, int32_t z);  /* 0x004DF040 */
+    int32_t (*small_tomb_progress)(void *, int32_t building, int32_t z); /* 0x00545740 */
+    int32_t (*medium_tomb_progress)(void *, int32_t building, int32_t z); /* 0x00558BE0 */
+    int32_t (*large_tomb_progress)(void *, int32_t building, int32_t z); /* 0x00555E80 */
+    int32_t (*grand_tomb_progress)(void *, int32_t building, int32_t z); /* 0x0054F470 */
+    int32_t (*abu_simbel_progress)(void *, int32_t building, int32_t z); /* 0x00401540 */
+    void (*focus_tile)(void *, int32_t grid_offset);                     /* 0x00430CD0 */
+} PharaohMonumentGotoContext;
+void pharaoh_monument_advisor_goto(const PharaohMonumentGotoContext *); /* 0x0040CF20 */
+
 /* Player record buttons: player is EA1870 + current*0x49D8. */
 void pharaoh_ratings_advisor_select(uint8_t *player, int32_t button_parameter,
     uint8_t *redraw_requested); /* 0x0040ACE0 */

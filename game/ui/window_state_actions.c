@@ -637,6 +637,42 @@ void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
     *c->redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0040CF20: an unfinished monument
+   (progress below 100) centres the city view on it. The player's monument
+   list is +0x473C; the building type selects the progress check. */
+void pharaoh_monument_advisor_goto(const PharaohMonumentGotoContext *c)
+{
+    int32_t building, type, grid_offset, progress = 0;
+    int16_t word;
+    uint8_t report[0x68];
+    memcpy(&building, c->player + 0x473c + 4u * (uint32_t)c->button_parameter, 4);
+    const uint8_t *const b = c->buildings + (uint32_t)building * 0x108u;
+    memcpy(&word, b + 0x10, 2);
+    type = word;
+    void *const u = c->user_data;
+    switch (type) {
+    case 183: c->pyramid_report(u, building, report); memcpy(&progress, report + 0x34, 4); break;
+    case 207: case 208: progress = b[0x55]; break;
+    case 210: memcpy(&word, c->player + 0x433a, 2); progress = word >= 16 ? 100 : 0; break;
+    case 213: progress = c->sun_temple_progress(u, building, 0); break;
+    case 222: progress = c->mausoleum_progress(u, building, 0); break;
+    case 225: progress = c->library_progress(u, building, 0); break;
+    case 227: progress = c->caesareum_progress(u, building, 0); break;
+    case 228: progress = c->lighthouse_progress(u, building, 0); break;
+    case 229: progress = c->small_tomb_progress(u, building, 0); break;
+    case 230: progress = c->abu_simbel_progress(u, building, 0); break;
+    case 234: progress = c->medium_tomb_progress(u, building, 0); break;
+    case 235: progress = c->large_tomb_progress(u, building, 0); break;
+    case 236: progress = c->grand_tomb_progress(u, building, 0); break;
+    default: return;
+    }
+    if (progress >= 100) return;
+    memcpy(&grid_offset, b + 0xc, 4);
+    c->focus_tile(u, grid_offset);
+    *c->current_window = WindowCity;
+    *c->redraw_requested = 1;
+}
+
 /* Complete C translation of Pharaoh.exe 0x0040ACE0: the selected rating. */
 void pharaoh_ratings_advisor_select(uint8_t *player, int32_t button_parameter,
     uint8_t *redraw_requested)
