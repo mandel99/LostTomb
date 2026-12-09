@@ -98,7 +98,7 @@ struct PharaohMissionScene {
     PharaohRoadAccessMap access;
     PharaohSpecialEntryMap special_entry;
     PharaohAccessRepairMap repair;
-    int32_t access_x,access_y,last_access_tile;
+    int32_t last_access_tile;
     PharaohOccupancyState occupancy;
     PharaohSceneCounts counts_context;
     PharaohCityBuildingCounts counts;
@@ -453,7 +453,7 @@ static void configure(PharaohMissionScene *r)
     r->road_access=(PharaohRoadAccessContext){.ring_offsets=p->road_tables!=NULL?p->road_tables->ring_offsets:NULL,.ring_xy=p->road_tables!=NULL?p->road_tables->ring_xy:NULL};
     r->access=(PharaohRoadAccessMap){.routing_distance=r->route_distance,.region_color=r->regions,
         .perimeter_offsets=p->access_tables!=NULL?p->access_tables->perimeter_offsets:NULL,.coordinate_offsets=p->access_tables!=NULL?p->access_tables->coordinate_offsets:NULL,
-        .result_x=&r->access_x,.result_y=&r->access_y,.last_tile=&r->last_access_tile};
+        .result_x=&r->area_x,.result_y=&r->area_y,.last_tile=&r->last_access_tile}; /* one native pair 0x00D3B4E4/0x00D3B4E0 */
     r->special_entry=(PharaohSpecialEntryMap){.mastaba_entries=p->entrance_tables!=NULL?p->entrance_tables->mastaba_entries:NULL,
         .pyramid_entries=p->entrance_tables!=NULL?p->entrance_tables->pyramid_entries:NULL,.layout_directions=p->entrance_tables!=NULL?p->entrance_tables->layout_directions:NULL,
         .pyramid_style=&r->pyramid_style,.origin=&r->geometry.grid_start};

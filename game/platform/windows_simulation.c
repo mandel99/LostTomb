@@ -1016,6 +1016,20 @@ static void criminal_select_text(void *data, int32_t group, int32_t entry)
     pharaoh_text_select(&((PharaohWindowsSimulation *)data)->host->text_selection, group, entry);
 }
 
+/* 0x00D3B4E4/0x00D3B4E0 is one native result pair: the scene's area cells, which the
+   road access map writes too. The host scratch pair stands in only without a surface. */
+static int32_t *result_cell_x(PharaohWindowsSimulation *s)
+{
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    return surface != NULL && surface->area_x != NULL ? surface->area_x : &s->g.ranged_target_x;
+}
+
+static int32_t *result_cell_y(PharaohWindowsSimulation *s)
+{
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    return surface != NULL && surface->area_y != NULL ? surface->area_y : &s->g.ranged_target_y;
+}
+
 static int32_t criminal_road_within(void *data, int32_t x, int32_t y, int32_t size,
     int32_t distance)
 {
@@ -4030,12 +4044,12 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .walker_heads = v->walker_ids, .terrain = v->terrain,
         .width = &s->g.map_width, .height = &s->g.map_height,
         .origin = (const uint32_t *)(const void *)&geometry->grid_start,
-        .result_x = (uint32_t *)(void *)&s->g.ranged_target_x,
-        .result_y = (uint32_t *)(void *)&s->g.ranged_target_y};
+        .result_x = (uint32_t *)(void *)result_cell_x(s),
+        .result_y = (uint32_t *)(void *)result_cell_y(s)};
     s->water_drift = (PharaohWaterDriftLive){.user_data = s, .detach_from_tile = walker_detach_tile,
         .attach_to_tile = tick_attach, .find_free_water = drift_free_water,
         .current_walker = s->walker_cycle.current_walker,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
         .image_groups = groups, .walkers = v->walkers};
     walker_actions[67] = water_drift_action;
@@ -4046,8 +4060,8 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
             .origin = (const uint32_t *)(const void *)&geometry->grid_start,
             .perimeter_offsets = (const int32_t (*)[24])(const void *)road->ring_offsets,
             .coordinate_offsets = (const int32_t (*)[24][2])(const void *)road->ring_xy,
-            .result_x = (uint32_t *)(void *)&s->g.ranged_target_x,
-            .result_y = (uint32_t *)(void *)&s->g.ranged_target_y};
+            .result_x = (uint32_t *)(void *)result_cell_x(s),
+            .result_y = (uint32_t *)(void *)result_cell_y(s)};
     }
     s->tower_sentry = (PharaohTowerSentryLive){.user_data = s, .set_dead = soldier_remove,
         .melee = walker_melee, .wait = gatherer_wait, .move = gatherer_move,
@@ -4057,7 +4071,7 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
         .sentry_image = &groups[257][0], .corpse_offsets = walker_corpse_offsets,
         .terrain = (const uint32_t *)(const void *)v->terrain,
-        .free_tile_x = &s->g.ranged_target_x, .free_tile_y = &s->g.ranged_target_y,
+        .free_tile_x = result_cell_x(s), .free_tile_y = result_cell_y(s),
         .alert_point = (const int16_t *)(const void *)((const uint8_t *)formations + 0x3A), /* 0x00BCBA02 */
         .players = (uint8_t *)(void *)v->players,
         .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
@@ -4122,13 +4136,13 @@ static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[
         .origin = &geometry->grid_start, .map_width = &s->g.map_width,
         .map_height = &s->g.map_height, .terrain = v->terrain, .walker_ids = v->walker_ids,
         .walkers = v->walkers, .native_tile_bytes = v->variation_tag,
-        .candidates = s->g.candidate_tiles, .result_x = &s->g.ranged_target_x,
-        .result_y = &s->g.ranged_target_y, .routing = &s->land_routing};
+        .candidates = s->g.candidate_tiles, .result_x = result_cell_x(s),
+        .result_y = result_cell_y(s), .routing = &s->land_routing};
     s->lumberjack = (PharaohLumberjackLive){.user_data = s, .corpse_tick = gatherer_wait,
         .melee = walker_melee, .find_tree = gatherer_find, .move_ticks = gatherer_move,
         .update_tree_image = vegetation_image, .remove_route = walker_detach_slot,
         .keep_resting = gatherer_resting, .current_walker = s->walker_cycle.current_walker,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .grid_base = &geometry->grid_start, .tree_growth = v->variation_tag,
         .walker_grid = v->walker_ids, .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction,
@@ -4141,7 +4155,7 @@ static void bind_gatherers(PharaohWindowsSimulation *s, const int32_t (*groups)[
         .move_ticks = gatherer_move, .update_reed_image = vegetation_image,
         .remove_route = walker_detach_slot, .keep_resting = gatherer_resting,
         .current_walker = s->walker_cycle.current_walker, .gathering_blocked = blocked,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .grid_base = &geometry->grid_start, .reed_growth = v->variation_tag,
         .walker_grid = v->walker_ids, .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction,
@@ -4199,20 +4213,20 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
     s->ranged_target = (PharaohProjectileTargetLive){.walkers = v->walkers,
         .players = (const PharaohArmyPlayer *)(const void *)v->players, .current_player = current,
         .distance_limit = &s->g.ranged_limit, .distance_dx = &s->g.distance_x,
-        .distance_dy = &s->g.distance_y, .result_x = &s->g.ranged_target_x,
-        .result_y = &s->g.ranged_target_y, .path = &s->projectile_path};
+        .distance_dy = &s->g.distance_y, .result_x = result_cell_x(s),
+        .result_y = result_cell_y(s), .path = &s->projectile_path};
     s->combat_target = (PharaohCombatTargetContext){.walkers = v->walkers,
         .formations = (const PharaohArmyFormation *)(const void *)formations,
         .projectile = &s->projectile_path, .distance_limit = &s->g.ranged_limit,
         .distance_dx = &s->g.distance_x, .distance_dy = &s->g.distance_y,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y};
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s)};
     s->ballista = (PharaohBallistaLive){.user_data = s, .detach_from_tile = walker_detach_tile,
         .attach_to_tile = tick_attach, .find_target = ballista_target,
         .target_direction = hunter_direction, .create_projectile = hunter_projectile,
         .play_sound = spear_sound, .current_walker = s->walker_cycle.current_walker,
         .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
         .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .walker_type_stats = (const int32_t *)(const void *)
             ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
         .image_groups = groups, .buildings = v->buildings, .walkers = v->walkers};
@@ -4229,7 +4243,7 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .find_target = ballista_target, .target_direction = hunter_direction,
         .create_projectile = hunter_projectile, .queued_for_ferry = hunter_ferry,
         .current_walker = s->walker_cycle.current_walker,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .grid_origin = (const int32_t *)(const void *)&geometry->grid_start,
         .terrain = v->terrain, .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction,
@@ -4243,7 +4257,7 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .properties = (const PharaohSoldierTickProperty *)(const void *)
             ((const uint8_t *)s->host->figure_models + 0x18), /* 0x007090E4 */
         .layout = (const PharaohSoldierLayoutSpot *)(const void *)soldier_layouts,
-        .target_x = &s->g.ranged_target_x, .target_y = &s->g.ranged_target_y,
+        .target_x = result_cell_x(s), .target_y = result_cell_y(s),
         .slot_walkers = s->ferry.slot_walkers, .melee = &s->roam_melee,
         .tile_chain = &s->tile_chain, .projectiles = &s->projectiles,
         .best_distance = &s->g.soldier_distance,
@@ -5785,7 +5799,7 @@ static int army_bind(PharaohWindowsSimulation *s)
         .soldier_strength = strength, .walker_grid = v->walker_ids,
         .routing_distance = search->distance, .map_width = &s->g.map_width,
         .map_height = &s->g.map_height, .grid_origin = &geometry->grid_start,
-        .map_result_x = &s->g.ranged_target_x, .map_result_y = &s->g.ranged_target_y,
+        .map_result_x = result_cell_x(s), .map_result_y = result_cell_y(s),
         .target_distance_x = &s->g.distance_x, .target_distance_y = &s->g.distance_y,
         .current_player = current,
         .enemies_to_leave = (int32_t *)(void *)(players + 0x45d0u), /* 0x00EA5E40 */
@@ -5818,7 +5832,7 @@ static int army_bind(PharaohWindowsSimulation *s)
         .current_event_index = &s->g.current_event_index,
         .players = (const PharaohArmyPlayer *)(const void *)v->players, .current_player = current,
         .formation_totals = s->g.army_totals, .soldier_strength_ticks = &s->g.soldier_strength_ticks,
-        .map_result_x = &s->g.ranged_target_x, .map_result_y = &s->g.ranged_target_y,
+        .map_result_x = result_cell_x(s), .map_result_y = result_cell_y(s),
         .move_result_x = &s->g.legion_result_x, .move_result_y = &s->g.legion_result_y,
         .regroup_offsets = army_regroup_offsets, .routing = &s->land_routing,
         .difficulty = metadata(s, 0x00784cb0u), .herd_variant = variant,
@@ -6792,7 +6806,7 @@ static int32_t naval_find_enemy(void *data, int32_t walker, int32_t range) /* 0x
 {
     PharaohWindowsSimulation *s = sim(data);
     return pharaoh_warship_find_enemy(s->saved->view.walkers, s->walker_contact.properties,
-        walker, range, &s->g.ranged_target_x, &s->g.ranged_target_y, &s->g.ranged_limit,
+        walker, range, result_cell_x(s), result_cell_y(s), &s->g.ranged_limit,
         &s->g.distance_x, &s->g.distance_y);
 }
 
@@ -6959,7 +6973,7 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .buildings = v->buildings, .marks = (const uint8_t *)(const void *)routing->walls,
         .origin = &geometry->grid_start, .width = &s->g.map_width, .height = &s->g.map_height,
         .result_tile = (int32_t *)(void *)&s->g.service_cursor,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .formation_targets = (const uint8_t *)formations + 0x8c, /* 0x00BCBA54 */
         .best_distance = &s->g.ranged_limit, .distance_x = &s->g.distance_x,
         .distance_y = &s->g.distance_y,
@@ -6973,7 +6987,7 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .properties = s->walker_contact.properties,
         .current_walker_id = s->walker_cycle.current_walker, .best_distance = &s->g.ranged_limit,
         .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
-        .result_y = &s->g.ranged_target_y, .result_x = &s->g.ranged_target_x,
+        .result_y = result_cell_y(s), .result_x = result_cell_x(s),
         .projectile = &s->projectile_path};
     s->naval_attack = (PharaohEnemyWarshipAttackLive){.walkers = v->walkers,
         .properties = s->walker_contact.properties, .random = s->random,
@@ -6983,8 +6997,8 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .route_owners = s->ferry.slot_walkers, .find_target = naval_combat_target,
         .water_route = naval_water_route, .ram_live = naval_ram};
     s->naval_ranged = (PharaohRangedAttackLive){.walkers = v->walkers,
-        .properties = s->walker_contact.properties, .target_x = &s->g.ranged_target_x,
-        .target_y = &s->g.ranged_target_y, .projectiles = &s->projectiles,
+        .properties = s->walker_contact.properties, .target_x = result_cell_x(s),
+        .target_y = result_cell_y(s), .projectiles = &s->projectiles,
         .find_target = naval_combat_target, .divide_fault = animal_divide_fault};
     s->naval = (PharaohNavalContext){.walkers = ships,
         .formations = (PharaohNavalFormation *)formations,
@@ -8299,12 +8313,8 @@ static void ship_enqueue(void *data, int32_t walker, int32_t building) /* 0x004A
 
 static int32_t ship_find_enemy(void *data, int32_t walker, int32_t range) /* 0x004BCAE0 */
 {
-    PharaohWindowsSimulation *s = data;
-    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
-    const int32_t found = naval_find_enemy(data, walker, range);
-    *surface->area_x = s->g.ranged_target_x; /* one native pair 0x00D3B4E4/0x00D3B4E0 */
-    *surface->area_y = s->g.ranged_target_y;
-    return found;
+    /* The warship search writes the shared result pair 0x00D3B4E4/0x00D3B4E0 itself. */
+    return naval_find_enemy(data, walker, range);
 }
 
 static int32_t ship_nearest_enemy(void *data, int32_t walker, int32_t distance) /* 0x004BCD60 */
@@ -8421,7 +8431,7 @@ static void bind_ships(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     s->warship_patrol = (PharaohWarshipPatrolLive){.walkers = v->walkers, .properties = properties,
         .projectiles = &s->projectiles, .slot_walkers = s->ferry.slot_walkers,
         .distance_dx = &s->g.distance_x, .distance_dy = &s->g.distance_y,
-        .enemy_x = &s->g.ranged_target_x, .enemy_y = &s->g.ranged_target_y,
+        .enemy_x = result_cell_x(s), .enemy_y = result_cell_y(s),
         .enemy_best_distance = &s->g.ranged_limit, .user_data = s, .move_ship = naval_move_ship,
         .move_to_attack = ship_move_to_attack};
     s->transport_ship = (PharaohTransportShipLive){.user_data = s,
@@ -8808,7 +8818,7 @@ static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .road_within = criminal_road_within, .set_cross_country = misc_cross_country,
         .move_cross_country = spear_advance, .init_roaming = misc_patrol,
         .roam_ticks = roam_update, .current_walker = s->walker_cycle.current_walker,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
         .shadow_image = &groups[116][0], .citizen_image = &groups[242][0],
         .death_image = &groups[244][0], .corpse_offsets = walker_corpse_offsets,
@@ -8822,8 +8832,8 @@ static void bind_misc(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .move_cross_country = spear_advance, .spawn_displaced = misc_displaced,
         .output_debug = misc_debug, .current_walker = s->walker_cycle.current_walker,
         .current_player = (const int32_t *)(const void *)s->tick.current_player,
-        .plague_countdown = plague, .result_x = &s->g.ranged_target_x,
-        .result_y = &s->g.ranged_target_y, .orientation = surface->orientation,
+        .plague_countdown = plague, .result_x = result_cell_x(s),
+        .result_y = result_cell_y(s), .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction, .walk_image = &groups[681][0],
         .death_image = &groups[684][0], .corpse_offsets = walker_corpse_offsets,
         .walker_type_stats = stats, .random = s->host->game_random_generator,
@@ -8900,7 +8910,7 @@ static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .roam_ticks = roam_update, .remove_route = walker_detach_slot,
         .move_ticks = gatherer_move, .target_lost = law_target_lost,
         .current_walker = s->walker_cycle.current_walker,
-        .result_x = &s->g.ranged_target_x, .result_y = &s->g.ranged_target_y,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
         .building_grid = routing->building_ids, .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction, .walk_image = &groups[59][0],
         .death_image = &groups[60][0], .attack_image = &groups[61][0],
