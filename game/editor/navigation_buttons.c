@@ -90,3 +90,31 @@ void pharaoh_editor_brief_image_cycle(PharaohEditorNavigationState *state)
     else if (*state->brief_image > 26) *state->brief_image = 0;
     *state->redraw_requested = 1;
 }
+
+/* Complete C translation of native 0x0040CE70: a resource no city trades
+   shows popup 0x2E; otherwise the numeric dialog edits its buy or sell
+   price. */
+void pharaoh_editor_trade_price_edit(const PharaohEditorTradePriceButtons *b)
+{
+    const int32_t resource = b->resources[*b->row];
+    if (b->sells(b->user_data, resource) == 0 &&
+        b->buys(b->user_data, resource) == 0) {
+        b->open_popup(b->user_data, 0x2e, b->no_operation, 1);
+        *b->redraw_requested = 1;
+        return;
+    }
+    b->numeric_show(b->user_data, *b->origin_x + 0x2d, *b->origin_y + 0x2d,
+        4, NULL, NULL, &b->prices[*b->button_parameter + resource * 2], 0);
+    *b->redraw_requested = 1;
+}
+
+/* Complete C translation of native 0x0040CEF0: every listed resource gets
+   its default buy and sell price. */
+void pharaoh_editor_trade_prices_reset(const PharaohEditorTradePriceButtons *b)
+{
+    for (int32_t i = 0; i < 36; ++i) {
+        const int32_t resource = b->resources[i];
+        b->prices[resource * 2] = b->default_prices[resource * 2];
+        b->prices[resource * 2 + 1] = b->default_prices[resource * 2 + 1];
+    }
+}

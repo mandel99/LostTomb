@@ -307,3 +307,33 @@ void pharaoh_dropdown_reset_sixteen_word_pairs(
         second[i] = UINT16_MAX;
     }
 }
+
+static int32_t player_word(const PharaohAdvisorWindowButtons *b, uint32_t offset)
+{
+    int32_t v;
+    memcpy(&v, b->players + (uint32_t)*b->current_player * 0x49d8u + offset, 4);
+    return v;
+}
+
+/* Complete C translation of native 0x0040D130. Button 0 skips the advice
+   while the city value at +0x10 is 100; button 1 skips it while the value
+   at +0x2740 is zero and the two at +0x4634 and +0x4644 sum above 3. */
+void pharaoh_advisor_open_summary_advice(const PharaohAdvisorWindowButtons *b)
+{
+    const int32_t button = *b->button_parameter;
+    if (button == 1) {
+        if (player_word(b, 0x2740u) == 0 &&
+            player_word(b, 0x4644u) + player_word(b, 0x4634u) > 3) return;
+    } else if (button == 0) {
+        if (player_word(b, 0x10u) == 100) return;
+    }
+    *b->current_window = WindowSummaryAdvice;
+    *b->redraw_requested = 1;
+}
+
+/* Complete C translation of native 0x0040D1A0. */
+void pharaoh_advisor_open_god_help(const PharaohAdvisorWindowButtons *b)
+{
+    *b->current_window = WindowGodHelp;
+    *b->redraw_requested = 1;
+}

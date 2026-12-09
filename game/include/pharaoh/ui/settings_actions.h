@@ -68,4 +68,17 @@ void pharaoh_dropdown_reset_three_pairs(uint32_t first[3], uint32_t second[3]);
 void pharaoh_dropdown_reset_sixteen_word_pairs(
     uint16_t first[16], uint16_t second[16]);
 
+/* Two advisor buttons that open the summary advice and god help windows.
+   The player's city record is 0x49D8 bytes. */
+typedef struct PharaohAdvisorWindowButtons {
+    const int32_t *button_parameter;  /* 0x00D3B198 */
+    const int32_t *current_player;    /* 0x00EAAC28 */
+    const uint8_t *players;           /* 0x00EA1870 */
+    uint8_t *current_window;          /* 0x00E38DDA */
+    uint8_t *redraw_requested;        /* 0x00E38DCA */
+} PharaohAdvisorWindowButtons;
+
+void pharaoh_advisor_open_summary_advice(const PharaohAdvisorWindowButtons *b); /* 0x0040D130 */
+void pharaoh_advisor_open_god_help(const PharaohAdvisorWindowButtons *b); /* 0x0040D1A0 */
+
 #endif

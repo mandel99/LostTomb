@@ -36,4 +36,27 @@ void pharaoh_editor_start_year_open_input(PharaohEditorNavigationState *state); 
 void pharaoh_editor_start_year_toggle_era(PharaohEditorNavigationState *state); /* 0x00409410 */
 void pharaoh_editor_brief_image_cycle(PharaohEditorNavigationState *state); /* 0x00409430 */
 
+/* The editor's trade price buttons. */
+typedef struct PharaohEditorTradePriceButtons {
+    const int32_t *row;               /* 0x00D3B194 */
+    const int32_t *button_parameter;  /* 0x00D3B198: 0 buy, 1 sell */
+    const int32_t *resources;         /* 0x005760BC, 36 resources */
+    int32_t *prices;                  /* 0x005D2C48, {buy, sell} rows */
+    const int32_t *default_prices;    /* 0x005D2D68, {buy, sell} rows */
+    const int32_t *origin_x;          /* 0x00E38DA8 */
+    const int32_t *origin_y;          /* 0x00E38DA4 */
+    uint8_t *redraw_requested;        /* 0x00E38DCA */
+    const void *no_operation;         /* the empty popup callback, native 0051F780 */
+    void *user_data;
+    int32_t (*sells)(void *, int32_t resource);                           /* 0x00443A80 */
+    int32_t (*buys)(void *, int32_t resource);                            /* 0x00443AD0 */
+    void (*open_popup)(void *, int32_t key, const void *callback, int32_t mode); /* 0x004264D0 */
+    void (*numeric_show)(void *user_data, int32_t x, int32_t y,          /* 0x00403790 */
+        int32_t width, uint8_t *target8, int16_t *target16, int32_t *target32,
+        int32_t mode);
+} PharaohEditorTradePriceButtons;
+
+void pharaoh_editor_trade_price_edit(const PharaohEditorTradePriceButtons *b); /* 0x0040CE70 */
+void pharaoh_editor_trade_prices_reset(const PharaohEditorTradePriceButtons *b); /* 0x0040CEF0 */
+
 #endif

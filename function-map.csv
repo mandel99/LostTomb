@@ -264,6 +264,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040CC40,pharaoh_monument_count_provision_kinds,game/monuments/provision_kinds.c,game/include/pharaoh/monuments/provision_kinds.h,complete-C,,equal,100/100,2026-12-05,
 0x0040CD30,MonumentsOverseerBurialGoodsResourceAt,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040CD70,MonumentsOverseerBurialGoodsOpen,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040CE70,pharaoh_editor_trade_price_edit,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,60/60,2026-12-09,
+0x0040CEF0,pharaoh_editor_trade_prices_reset,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,60/60,2026-12-09,
+0x0040D130,pharaoh_advisor_open_summary_advice,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,60/60,2026-12-09,
+0x0040D1A0,pharaoh_advisor_open_god_help,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040D1B0,pharaoh_info_storage_scrollbar,game/ui/building_info_draw_live.c,game/include/pharaoh/ui/building_info_draw_live.h,complete-C-algorithm,,equal,30/30,2026-12-07,scratch-unbound 70
 0x0040D280,pharaoh_library_object_construct,game/monuments/monument_objects.c,game/include/pharaoh/monuments/monument_objects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0040D780,pharaoh_placement_destroy_0040d780,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
