@@ -320,7 +320,7 @@ class Generator:
                 continue
             # spec "trap_skip": ["user_data"] - a later C-only context
             # parameter the native callback does not take.
-            if type_of(p).replace(' ', '') == 'void*' and name in getattr(self, 'trap_skip', ()):
+            if '*' in type_of(p) and name in getattr(self, 'trap_skip', ()):
                 continue
             if re.search(r'\b(float|double)\b', p) and '*' not in p:
                 self.unbound.append(where + ' (floating argument)')

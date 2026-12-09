@@ -68,6 +68,11 @@ uint8_t pharaoh_caesareum_has_incomplete(void *object,
     PharaohMonumentExistingProgress progress);
 
 /* Native004E65F0: actual descriptors self+4C, 2 rows. */
+uint8_t pharaoh_monument_base_can_place(const PharaohMonumentPlacementContext *c,
+    const PharaohMonumentPlacementObject *self,uint32_t cell); /* 0x004E52E0 */
+uint8_t pharaoh_monument_base_has_incomplete(void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    PharaohMonumentExistingProgress progress); /* 0x004E5320 */
 uint8_t pharaoh_lighthouse_can_place(const PharaohMonumentPlacementContext *c,
     const PharaohMonumentPlacementObject *self,uint32_t cell);
 uint8_t pharaoh_lighthouse_has_incomplete(void *object,

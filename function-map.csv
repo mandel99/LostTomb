@@ -2408,7 +2408,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E5290,pharaoh_placement_base_destroy,game/runtime/placement_destructors.c,game/include/pharaoh/runtime/placement_destructors.h,translated,,equal,60/60,2026-12-06,
 0x004E52B0,pharaoh_projection_records_update,game/core/record_geometry.c,game/include/pharaoh/core/record_geometry.h,translated,,equal,40/40,2026-12-07,
 0x004E52D0,pharaoh_monument_no_progress,game/monuments/royal_tomb_queries.c,game/include/pharaoh/monuments/royal_tomb_queries.h,translated,,equal,60/60,2026-12-06,
+0x004E52E0,pharaoh_monument_base_can_place,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,,equal,60/60,2026-12-09,scratch-unbound 1
 0x004E5310,pharaoh_monument_tile_is_free,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
+0x004E5320,pharaoh_monument_base_has_incomplete,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,,equal,60/60,2026-12-09,
 0x004E5330,pharaoh_monument_placement_check,game/monuments/placement.c,game/include/pharaoh/monuments/placement.h,translated,finite_Ghidra_pcode_native_C_compared,equal,50/50 (10 both fault),2026-12-06,
 0x004E5490,pharaoh_monument_preview_parts_live,game/monuments/placement_preview_live.c,game/include/pharaoh/monuments/placement_preview_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 40
 0x004E5790,pharaoh_monument_object_has_incomplete,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-08,

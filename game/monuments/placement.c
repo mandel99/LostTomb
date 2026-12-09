@@ -160,6 +160,22 @@ uint8_t pharaoh_caesareum_has_incomplete(void *object,
     return pharaoh_monument_object_has_incomplete(object,buildings,0xe3,9,progress);
 }
 
+/* Native 0x004E52E0, the base placement object's default: one part at
+   object+0x0C. */
+uint8_t pharaoh_monument_base_can_place(const PharaohMonumentPlacementContext *c,
+    const PharaohMonumentPlacementObject *self,uint32_t cell)
+{
+    return pharaoh_monument_placement_check(c,self,cell,self->parts,1);
+}
+
+/* Native 0x004E5320, the base default: building type 0 and no parts. */
+uint8_t pharaoh_monument_base_has_incomplete(void *object,
+    const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
+    PharaohMonumentExistingProgress progress)
+{
+    return pharaoh_monument_object_has_incomplete(object,buildings,0,0,progress);
+}
+
 /* Native004E65F0; reuse the real shared C query. */
 uint8_t pharaoh_lighthouse_can_place(const PharaohMonumentPlacementContext *c,
     const PharaohMonumentPlacementObject *self,uint32_t cell)
