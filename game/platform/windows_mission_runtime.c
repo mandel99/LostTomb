@@ -885,7 +885,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
             (unsigned long)(pharaoh_windows_simulation_unbound_day_steps(r->simulation)>>32),
             (unsigned long)pharaoh_windows_simulation_unbound_day_steps(r->simulation),
             (unsigned long)pharaoh_windows_simulation_unbound_callbacks(r->simulation));
-        OutputDebugStringA(text);
+        pharaoh_windows_diagnostic_log(text);
     }
     {
         /* Optional diagnostic log: date after every tick plus the report above. */

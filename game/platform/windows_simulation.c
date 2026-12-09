@@ -397,6 +397,8 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t win_house_count;        /* 0x00EADB28, stored by 0x004F6AD0, not saved */
     /* The god-effect cells outside the saved chunks. */
     int32_t plague_house, plague_active; /* 0x0070E12C/0x0070E138 */
+    int32_t malaria_house, disease_house; /* 0x0070E128/0x0070E124 */
+    int32_t malaria_pending, disease_pending; /* 0x0070E134/0x0070E130 */
     int32_t workshop_gold[2];            /* gold delivered/total; Ptah never adds gold */
     uint8_t mummy_revenge;               /* 0x00EA137C when not saved */
     int32_t ranged_target_x, ranged_target_y; /* 0x00D3B4E4/0x00D3B4E0 soldier scratch */
@@ -591,6 +593,8 @@ struct PharaohWindowsSimulation {
     PharaohWalkerServiceDispatch walker_service;
     PharaohWallServiceLive walker_wall;
     PharaohNearbyServiceContext walker_nearby;
+    PharaohDiseaseUpdateContext disease;
+    struct GodEffectBinding *active_gods; /* the binding of a running health update */
     PharaohWalkerRouteTickLive route_tick;
     PharaohSpeedScheduleContext walker_speed;
     PharaohMigrantActionContext migrants;
@@ -1629,20 +1633,6 @@ static int ratings_step(PharaohWindowsSimulation *s, int32_t yearly)
     return 1;
 }
 
-/* 0x004E81D0. Missions 0 and 1 outside custom scenarios take the fixed-health
-   path; every other mission needs the disease and god-effect owners. */
-static int health_step(PharaohWindowsSimulation *s)
-{
-    if (s->host->settings.mission_id >= 2 || s->host->settings.is_custom_scenario != 0) return 0;
-    PharaohHealthRatingLive c = {
-        .players = (PharaohHealthPlayerLive *)(void *)s->saved->view.players,
-        .buildings = s->saved->view.buildings,.current_player = s->tick.current_player,
-        .robber_warning = &s->host->settings.mission_id,
-        .scenario_penalty = &s->host->settings.is_custom_scenario, .user = s};
-    pharaoh_city_health_update_rating_live(&c);
-    return 1;
-}
-
 /* ---- scenario events 0x0044BA90 and invasions 0x004464F0 ---- */
 
 /* The event processor 0x0044C660 over the live city, below. */
@@ -2033,6 +2023,92 @@ static void god_effects_store(PharaohWindowsSimulation *s, GodEffectBinding *b)
 {
     for (int32_t i = 0; i < 18; i++) *b->counter_slots[i] = b->counters[i];
     (void)s;
+}
+
+static void invasion_post_message(void *data, int32_t message, int32_t a, int32_t b,
+    int32_t parameters, int32_t force);
+
+/* 0x0042FB30 through the god-effect owners; the health update lends its own. */
+static void disease_infect(void *data, int32_t building)
+{
+    PharaohWindowsSimulation *s = data;
+    GodEffectBinding b;
+    if (s->active_gods != NULL) { pharaoh_house_plague_clear(&s->active_gods->c, building); return; }
+    if (!god_effects_bind(s, &b)) { s->unbound_callbacks |= MISSING_GOD_EFFECT; return; }
+    names_load(s);
+    pharaoh_house_plague_clear(&b.c, building);
+    names_store(s);
+    god_effects_store(s, &b);
+}
+
+static void disease_publish(void *data, int32_t message, int32_t building_type,
+    int32_t grid_offset, int32_t zero_a, int32_t zero_b) /* 0x004E0CF0 */
+{
+    invasion_post_message(data, message, building_type, grid_offset, zero_a, zero_b);
+}
+
+static void health_post_message(void *data, int32_t message, int32_t a, int32_t b) /* 0x004E2970 */
+{
+    sentiment_post_warning(data, message, a, b);
+}
+
+/* The native IDIV raises the processor fault here. */
+static void health_divide_fault(void *data)
+{
+    volatile int32_t zero = 0, one = 1;
+    (void)data;
+    one = one / zero;
+}
+
+/* 0x004834D0 and 0x004835E0 read only x and y: the venue mode their caller
+   pushes as a third argument is left on the stack unread. */
+static int32_t musician_service(const PharaohHouseServiceContext *c, int32_t x, int32_t y,
+    int32_t mode)
+{
+    (void)mode;
+    return pharaoh_house_service_musician(c, x, y);
+}
+
+static int32_t dancer_service(const PharaohHouseServiceContext *c, int32_t x, int32_t y,
+    int32_t mode)
+{
+    (void)mode;
+    return pharaoh_house_service_dancer(c, x, y);
+}
+
+/* 0x005E4B8C: the health bonus of each population limit, read only by 0x004E81D0. */
+static const int32_t health_population_bonus[10][2] = {{200, 100}, {400, 90}, {600, 80},
+    {800, 70}, {1000, 60}, {1100, 50}, {1200, 40}, {1300, 30}, {1400, 20}, {1500, 10}};
+
+/* 0x004E81D0. Missions 0 and 1 outside custom scenarios take the fixed-health
+   path without disease; every other mission spreads plague and malaria. */
+static int health_step(PharaohWindowsSimulation *s)
+{
+    const int fixed = s->host->settings.mission_id < 2 && s->host->settings.is_custom_scenario == 0;
+    GodEffectBinding b;
+    PharaohHealthRatingLive c = {
+        .players = (PharaohHealthPlayerLive *)(void *)s->saved->view.players,
+        .buildings = s->saved->view.buildings,.current_player = s->tick.current_player,
+        .robber_warning = &s->host->settings.mission_id,
+        .scenario_penalty = &s->host->settings.is_custom_scenario, .user = s};
+    if (!fixed) {
+        if (s->health.buildings == NULL || s->disease.buildings == NULL ||
+            !god_effects_bind(s, &b)) return 0;
+        c.recalculate = &s->g.recalculate_health;
+        c.population_bonus = health_population_bonus;
+        c.house = &s->health; c.disease = &s->disease; c.gods = &b.c;
+        c.random = &s->host->game_random_generator;
+        c.post_message = health_post_message; c.divide_fault = health_divide_fault;
+        names_load(s);
+        s->active_gods = &b;
+    }
+    pharaoh_city_health_update_rating_live(&c);
+    if (!fixed) {
+        s->active_gods = NULL;
+        names_store(s);
+        god_effects_store(s, &b);
+    }
+    return 1;
 }
 
 /* 0x004C47A0 with `forced` its third stack argument; the second is unused. */
@@ -4352,6 +4428,24 @@ static void bind_services(PharaohWindowsSimulation *s)
     s->walker_service.wall = &s->walker_wall;
     s->walker_service.nearby = &s->walker_nearby;
     s->walker_service.wall_max = &s->g.maximum_wall;
+    /* Plague, malaria and disease spread 0x004302B0 family. */
+    s->disease = (PharaohDiseaseUpdateContext){.buildings = v->buildings,
+        .building_grid = v->building_ids,
+        .highest_building_id = native(s, PHARAOH_SCENE_NATIVE_HIGHEST_BUILDING, 4),
+        .map_width = &s->g.map_width, .map_height = &s->g.map_height,
+        .map_origin = &geometry->grid_start,
+        .current_month = (const uint8_t *)(const void *)s->day.month,
+        .scan_x = result_cell_x(s), .scan_y = result_cell_y(s),
+        .scan_tile = (int32_t *)(void *)surface->current_tile,
+        .plague_house = &s->g.plague_house, .malaria_house = &s->g.malaria_house,
+        .disease_house = &s->g.disease_house, .plague_pending = &s->g.plague_active,
+        .malaria_pending = &s->g.malaria_pending, .disease_pending = &s->g.disease_pending,
+        .message_popup = (int32_t *)(void *)&s->g.event_popup, .infect_house = disease_infect,
+        .city_health = (const int32_t *)(const void *)((const uint8_t *)(const void *)v->players + 0x18),
+        .current_player = s->tick.current_player, .publish_message = disease_publish, .user_data = s};
+    s->walker_service.disease = &s->disease;
+    s->walker_service.musician_with_mode = musician_service;
+    s->walker_service.dancer_with_mode = dancer_service;
     s->roam_melee = (PharaohWalkerMeleeContext){&s->walker_contact, s->ferry.slot_walkers};
     s->roam_choices = (PharaohServiceChoicesContext){v->walkers, v->buildings, v->terrain,
         v->building_ids, s->g.roam_choices, v->service_visits, walker_service_channels};
