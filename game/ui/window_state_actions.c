@@ -765,6 +765,19 @@ void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionCont
     }
     *c->redraw_requested = 1;
 }
+/* Complete C translation of Pharaoh.exe 0x005598F0: none, import, export in
+   turn, skipping a direction the resource cannot trade; export clears the
+   stockpile flag. */
+void pharaoh_resource_settings_cycle_trade(const PharaohResourceSettingsActionContext *c)
+{
+    W(PHARAOH_PLAYER_TRADE_MODE) = (int16_t)(W(PHARAOH_PLAYER_TRADE_MODE) + 1);
+    if (W(PHARAOH_PLAYER_TRADE_MODE) >= 3) W(PHARAOH_PLAYER_TRADE_MODE) = 0;
+    if (W(PHARAOH_PLAYER_TRADE_MODE) == 1 && !c->can_import(c->user_data, c->resource))
+        W(PHARAOH_PLAYER_TRADE_MODE) = 2;
+    if (W(PHARAOH_PLAYER_TRADE_MODE) != 2) return;
+    if (!c->can_export(c->user_data, c->resource)) W(PHARAOH_PLAYER_TRADE_MODE) = 0;
+    D(PHARAOH_PLAYER_STOCKPILED) = 0;
+}
 #undef W
 #undef D
 #undef P

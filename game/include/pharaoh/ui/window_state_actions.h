@@ -283,5 +283,6 @@ void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext
 void pharaoh_resource_settings_export(const PharaohResourceSettingsActionContext *);  /* 0x00559B50 */
 void pharaoh_resource_settings_amount(const PharaohResourceSettingsActionContext *);  /* 0x00559CD0 */
 void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionContext *); /* 0x00559D70 */
+void pharaoh_resource_settings_cycle_trade(const PharaohResourceSettingsActionContext *); /* 0x005598F0 */
 
 #endif
