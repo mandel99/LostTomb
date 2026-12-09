@@ -138,3 +138,9 @@ void MilitaryOverseerToggleShipKingdomService(const MilitaryOverseerActionContex
     c->recount_naval(c->user_data);
     *c->redraw_requested = 1;
 }
+
+/* Native 0x0040A550 is JMP 0x0040A450. */
+void MilitaryOverseerDispatchKingdomRequestsThunk(const MilitaryOverseerActionContext *c)
+{
+    MilitaryOverseerDispatchKingdomRequests(c);
+}

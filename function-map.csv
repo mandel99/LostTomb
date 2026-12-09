@@ -227,6 +227,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040A350,MilitaryOverseerReturnCompanyToFort,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A390,MilitaryOverseerToggleKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A450,MilitaryOverseerDispatchKingdomRequests,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
+0x0040A550,MilitaryOverseerDispatchKingdomRequestsThunk,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,translated,,equal,80/80,2026-12-09,
 0x0040A560,MilitaryOverseerGoToShip,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A5C0,MilitaryOverseerReturnShipToDock,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A600,MilitaryOverseerToggleShipKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
@@ -283,6 +284,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040CB40,pharaoh_monument_menu_option_allowed,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,complete-C,pinned-live-Ghidra-static-and-Release; dynamic comparison deferred,equal,40/40,2026-12-08,
 0x0040CBE0,pharaoh_editor_set_monument_era,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,equal,60/60,2026-12-08,scratch-unbound 1
 0x0040CC40,pharaoh_monument_count_provision_kinds,game/monuments/provision_kinds.c,game/include/pharaoh/monuments/provision_kinds.h,complete-C,,equal,100/100,2026-12-05,
+0x0040CC80,pharaoh_editor_edit_burial_provision,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,equal,80/80,2026-12-09,scratch-unbound 1
 0x0040CD30,MonumentsOverseerBurialGoodsResourceAt,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040CD70,MonumentsOverseerBurialGoodsOpen,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040CE70,pharaoh_editor_trade_price_edit,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,60/60,2026-12-09,

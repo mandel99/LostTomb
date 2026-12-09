@@ -67,6 +67,8 @@ void MilitaryOverseerReturnCompanyToFort(const MilitaryOverseerActionContext *c)
 void MilitaryOverseerToggleKingdomService(const MilitaryOverseerActionContext *c);
 /* 0x0040A450: dispatch the companies on kingdom service. */
 void MilitaryOverseerDispatchKingdomRequests(const MilitaryOverseerActionContext *c);
+/* 0x0040A550: the button table's five-byte jump to 0x0040A450. */
+void MilitaryOverseerDispatchKingdomRequestsThunk(const MilitaryOverseerActionContext *c);
 /* 0x0040A560: centre the city view on the warship and return to the city. */
 void MilitaryOverseerGoToShip(const MilitaryOverseerActionContext *c);
 /* 0x0040A5C0: send the warship back to its dock. */
