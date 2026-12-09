@@ -73,3 +73,27 @@ void pharaoh_editor_open_category_choice(PharaohEditorPopupState *state)
     };
     open_selection(state, &request);
 }
+
+/* Natives 0x004092B0 and 0x00409300: return to the previous window and
+   reopen the alternate choice list with mode 1 or 0. */
+static void reopen_alternate_choice(PharaohEditorPopupState *state,
+    uint32_t mode)
+{
+    state->alternate_mode = mode;
+    state->current_window = state->previous_window;
+    const PharaohSelectionPopupRequest request = {
+        0, 0, mode ? 62 : 63, 151, mode ? 63 : 0,
+        NULL, NULL, &state->alternate_choice, 0, 4, 0, 0, 0, 22, 0
+    };
+    open_selection(state, &request);
+}
+
+void pharaoh_editor_open_alternate_choice_from_first(PharaohEditorPopupState *state)
+{
+    reopen_alternate_choice(state, 1);
+}
+
+void pharaoh_editor_open_alternate_choice_from_second(PharaohEditorPopupState *state)
+{
+    reopen_alternate_choice(state, 0);
+}

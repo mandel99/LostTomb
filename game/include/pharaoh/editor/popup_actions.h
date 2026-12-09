@@ -52,6 +52,8 @@ typedef struct PharaohEditorPopupState {
     int32_t category_choice; /* 0x00784F0C */
     uint32_t popup_result; /* 0x0070570C */
     uint8_t redraw_requested; /* 0x00E38DCA */
+    uint8_t current_window; /* 0x00E38DDA */
+    uint8_t previous_window; /* 0x00605958, low byte */
     const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
     const uint8_t *route_kinds;    /* 0x007770F0, BYTE per 0x144-byte route */
     void (*apply_finance)(void *user_data, int32_t player, int32_t amount); /* 0x004E9680 */
@@ -69,5 +71,7 @@ void pharaoh_editor_request_city_payment(PharaohEditorPopupState *state);
 void pharaoh_editor_open_word_choice(PharaohEditorPopupState *state);
 void pharaoh_editor_open_alternate_choice(PharaohEditorPopupState *state);
 void pharaoh_editor_open_category_choice(PharaohEditorPopupState *state);
+void pharaoh_editor_open_alternate_choice_from_first(PharaohEditorPopupState *state); /* 0x004092B0 */
+void pharaoh_editor_open_alternate_choice_from_second(PharaohEditorPopupState *state); /* 0x00409300 */
 
 #endif

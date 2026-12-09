@@ -180,6 +180,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00409100,pharaoh_editor_option_edit_enabled,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
 0x00409150,pharaoh_editor_toggle_temple_complex,game/editor/god_buttons.c,game/include/pharaoh/editor/god_buttons.h,translated,,equal,60/60,2026-12-07,
 0x004091B0,pharaoh_editor_next_god_status,game/editor/god_buttons.c,game/include/pharaoh/editor/god_buttons.h,translated,,equal,60/60,2026-12-07,
+0x004092B0,pharaoh_editor_open_alternate_choice_from_first,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,50/50,2026-12-09,
+0x00409300,pharaoh_editor_open_alternate_choice_from_second,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,50/50,2026-12-09,
 0x00409200,pharaoh_editor_open_word_choice,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409240,pharaoh_editor_open_alternate_choice,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409350,pharaoh_editor_open_category_choice,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
