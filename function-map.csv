@@ -2091,6 +2091,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004C7340,pharaoh_message_dialog_draw_controls_live,game/ui/dialog_controls_live.c,game/include/pharaoh/ui/dialog_controls_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,27/27 (3 both fault),2026-12-08,scratch-unbound 37
 0x004C7770,pharaoh_message_dialog_handle_controls_live,game/ui/dialog_controls_live.c,game/include/pharaoh/ui/dialog_controls_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,28/28 (2 both fault),2026-12-08,scratch-unbound 37
 0x004C7DB0,pharaoh_rich_text_handle_scrollbar,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,30/30,2026-12-07,scratch-unbound 41
+0x004C7E90,pharaoh_message_dialog_scroll_line,game/ui/dialog_controls_live.c,game/include/pharaoh/ui/dialog_controls_live.h,translated,,equal,100/100,2026-12-10,
+0x004C7EE0,pharaoh_message_dialog_back,game/ui/dialog_controls_live.c,game/include/pharaoh/ui/dialog_controls_live.h,translated,,equal,100/100,2026-12-10,
 0x004C7F30,pharaoh_message_dialog_close_live,game/ui/message_dialog_live.c,game/include/pharaoh/ui/message_dialog_live.h,translated,,equal,30/30,2026-12-08,scratch-unbound 34
 0x004C7F70,pharaoh_message_input_hit_test,game/ui/message_actions.c,game/include/pharaoh/ui/message_actions.h,translated,,equal,40/40,2026-12-07,
 0x004C7FD0,pharaoh_rich_text_add_link,game/ui/rich_text.c,game/include/pharaoh/ui/rich_text.h,translated,,equal,60/60,2026-12-08,
@@ -2404,6 +2406,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E2290,pharaoh_city_message_list_delete_read,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C,,equal,3/3,2026-12-07,
 0x004E2300,pharaoh_city_message_list_delete_row,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C,,equal,3/3,2026-12-07,
 0x004E2360,pharaoh_building_info_actions_show_message_help,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 135
+0x004E2380,pharaoh_message_dialog_go_to,game/ui/dialog_controls_live.c,game/include/pharaoh/ui/dialog_controls_live.h,translated,,equal,100/100,2026-12-10,
 0x004E23E0,pharaoh_city_problem_locate,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,33/33 (27 both fault),2026-12-07,
 0x004E2530,pharaoh_briefing_select_tutorial_hint,game/ui/briefing_hint.c,game/include/pharaoh/ui/briefing_hint.h,translated,,equal,30/30,2026-12-08,scratch-unbound 1
 0x004E2720,pharaoh_warning_draw_live,game/ui/warning_draw_live.c,game/include/pharaoh/ui/warning_draw_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 1

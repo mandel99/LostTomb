@@ -58,5 +58,30 @@ typedef struct PharaohDialogControlsLive {
     int32_t (*link_hit)(void *); /* 0x004C7F70 */
 } PharaohDialogControlsLive;
 void pharaoh_message_dialog_draw_controls_live(const PharaohDialogControlsLive *c); /* 004C7340 */
+
+/* The message dialog's line scroll, back and go-to buttons. */
+typedef struct PharaohDialogButtonActions {
+    int32_t button_parameter;       /* 0x00D3B198 */
+    int32_t *scroll;                /* 0x00D3B130 */
+    const int32_t *scroll_maximum;  /* 0x00D3B134 */
+    int32_t *page;                  /* 0x00D3B124 */
+    int32_t *history_count;         /* 0x00D3AAE0 */
+    const int32_t *history_page;    /* 0x00D3AE04, entry count-1 */
+    const int32_t *history_scroll;  /* 0x00D3AAE4, entry count-1 */
+    int32_t *drag;                  /* 0x00D3B138 */
+    int32_t *link_state;            /* 0x00D3B12C */
+    const uint8_t *pages;           /* 0x00E209B8, 0x50-byte page records */
+    const uint8_t *messages;        /* 0x00E95228, 0x30-byte city messages */
+    int32_t current_message;        /* 0x00E951E4 */
+    uint8_t *current_window;        /* 0x00E38DDA */
+    uint8_t *redraw;                /* 0x00E38DCA */
+    void *user_data;
+    void (*reset_links)(void *);                        /* 0x004C8040 */
+    int32_t (*problem_tile)(void *, int32_t group);     /* 0x004B80B0 */
+    void (*focus_tile)(void *, int32_t grid_offset);    /* 0x00430CD0 */
+} PharaohDialogButtonActions;
+void pharaoh_message_dialog_scroll_line(const PharaohDialogButtonActions *c); /* 0x004C7E90 */
+void pharaoh_message_dialog_back(const PharaohDialogButtonActions *c);        /* 0x004C7EE0 */
+void pharaoh_message_dialog_go_to(const PharaohDialogButtonActions *c);       /* 0x004E2380 */
 void pharaoh_message_dialog_handle_controls_live(const PharaohDialogControlsLive *c); /* 004C7770 */
 #endif

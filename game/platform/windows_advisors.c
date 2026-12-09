@@ -2426,7 +2426,7 @@ static void controls_dispatch(void *data,uint32_t action)
         struct PharaohRichTextState *const rich=
             pharaoh_windows_city_ui_rich_text(a->host);
         if(rich!=NULL) pharaoh_rich_text_reset_links(rich);
-        a->dialog_line_count=0;
+        a->dialog_thumb_override=0; /* D3B12C, as native 0x004C7E90 */
         a->host->graphics.redraw_requested=2;
         return;
     }

@@ -1,4 +1,8 @@
 #include "pharaoh/ui/dialog_controls_live.h"
+
+#include "pharaoh/ui/window_ids.h"
+
+#include <string.h>
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t blocks(int32_t n){return (int32_t)((uint32_t)n*16u);}
 static const PharaohDialogPageControls *page(const PharaohDialogControlsLive *c){return c->pages+*c->page;}
@@ -96,4 +100,51 @@ void pharaoh_message_dialog_handle_controls_live(const PharaohDialogControlsLive
     *c->scroll=0;*c->drag=0;*c->link_state=0;
     pharaoh_rich_text_reset_links(c->rich);
     *c->redraw=1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004C7E90: parameter 0 scrolls up
+   a line and 1 down, within 0..maximum. */
+void pharaoh_message_dialog_scroll_line(const PharaohDialogButtonActions *c)
+{
+    if (c->button_parameter == 0) {
+        if (*c->scroll > 0) --*c->scroll;
+    } else if (c->button_parameter == 1) {
+        if (*c->scroll < *c->scroll_maximum) ++*c->scroll;
+    }
+    c->reset_links(c->user_data);
+    *c->link_state = 0;
+    *c->redraw = 2;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004C7EE0: pop the page history. */
+void pharaoh_message_dialog_back(const PharaohDialogButtonActions *c)
+{
+    const int32_t count = *c->history_count;
+    if (count <= 0) return;
+    *c->page = c->history_page[count - 1];
+    *c->history_count = count - 1;
+    *c->scroll = c->history_scroll[count - 1];
+    c->reset_links(c->user_data);
+    *c->drag = 0;
+    *c->link_state = 0;
+    *c->redraw = 1;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004E2380: centre the city on the
+   message's tile; a page of type 7 asks the problem group (+0) first. */
+void pharaoh_message_dialog_go_to(const PharaohDialogButtonActions *c)
+{
+    int16_t type;
+    int32_t tile, group;
+    const uint8_t *const message = c->messages + (uint32_t)c->current_message * 0x30u;
+    memcpy(&type, c->pages + (uint32_t)*c->page * 0x50u + 2u, 2);
+    memcpy(&tile, message + 4, 4);
+    if (type == 7) {
+        memcpy(&group, message, 4);
+        const int32_t problem = c->problem_tile(c->user_data, group);
+        if (problem > 0) tile = problem;
+    }
+    if (tile > 0 && tile < 0xcb10) c->focus_tile(c->user_data, tile);
+    *c->current_window = WindowCity;
+    *c->redraw = 1;
 }
