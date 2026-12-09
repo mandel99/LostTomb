@@ -208,7 +208,7 @@ void PopUpValidationCancel(PharaohPopupWindowState *);
    into the current player's 0x49D8 record (native EA1870 bank). */
 typedef struct PharaohRequestDialogContext {
     uint8_t *player;           /* EA1870 + current*0x49D8 */
-    int32_t *kingdom_rating;   /* 0x004E96C0 target */
+    int32_t *kingdom_rating;   /* rating changed by native 004E96C0 */
     uint8_t *current_window;   /* E38DDA */
     uint8_t *redraw_requested; /* E38DCA */
     int32_t button_parameter;  /* D3B198 */
