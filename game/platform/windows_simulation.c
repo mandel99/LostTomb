@@ -174,6 +174,10 @@
 #include "pharaoh/walker/market_buyer_live.h"
 #include "pharaoh/walker/predator_live.h"
 #include "pharaoh/walker/soldier_live.h"
+#include "pharaoh/walker/service_choices_live.h"
+#include "pharaoh/monuments/royal_tomb_queries.h"
+#include "pharaoh/monuments/resource_consumption_live.h"
+#include "pharaoh/monuments/pyramid_entrance_tables.h"
 #include "pharaoh/walker/hunter_target_live.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/commerce/buyer_next_stop.h"
@@ -603,6 +607,11 @@ struct PharaohWindowsSimulation {
     PharaohClosestRouteContext closest_route;
     PharaohCriminalTargetLive criminal_target;
     PharaohThiefLive thief;
+    PharaohTombRobberLive tomb_robber;            /* type 24 */
+    PharaohRobberTargetContext robber_target;
+    PharaohSpecialEntryMap robber_pyramid;
+    PharaohWindowsTombImageBinder tomb_images;
+    void *tomb_images_data;
     PharaohHerdTargetContext hunter_prey;
     PharaohHunterLive hunter;
     PharaohSpearLive spear;
@@ -3487,6 +3496,126 @@ static void thief_action(void *data)
     pharaoh_walker_thief_action_live(&((PharaohWindowsSimulation *)data)->thief);
 }
 
+static void robber_kingdom(void *data, int32_t amount) /* 0x004E96C0 */
+{
+    pharaoh_city_ratings_change_kingdom(player_cell(data, 0x00ea5b48u), amount);
+}
+
+static int32_t robber_target(void *data, int32_t walker) /* 0x00492D20 */
+{
+    return pharaoh_walker_robber_target_live(&((PharaohWindowsSimulation *)data)->robber_target,
+        walker);
+}
+
+static void robber_consume(void *data) /* 0x00492FC0 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohWindowsTombImages tombs[4];
+    for (int32_t k = 0; k < 4; ++k)
+        if (s->tomb_images == NULL || !s->tomb_images(s->tomb_images_data, k, &tombs[k])) {
+            pharaoh_windows_diagnostic_log("LostTomb: tomb robber consume skipped (tomb images unbound)\n");
+            return;
+        }
+    const PharaohMonumentResourceConsumeContext c = {
+        .amounts = native(s, PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED, 36u * 4u),
+        .required = native(s, PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED, 36u * 4u),
+        .prices = s->trade_prices, .buildings = s->saved->view.buildings,
+        .highest_building_id = s->lifecycle.highest_building_id,
+        .tomb_e5 = &tombs[0].images, .tomb_ea = &tombs[1].images,
+        .tomb_eb = &tombs[2].images, .tomb_ec = &tombs[3].images};
+    if (c.amounts == NULL || c.required == NULL || c.prices == NULL ||
+            c.highest_building_id == NULL) return;
+    pharaoh_monument_consume_most_valuable_resource(&c);
+}
+
+static void robber_mausoleum_entry(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004E0CC0 */
+{
+    pharaoh_mausoleum_entry_tile(((PharaohWindowsSimulation *)data)->saved->view.buildings, id, x, y);
+}
+
+static void robber_pyramid_entry(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004F6420 */
+{
+    pharaoh_pyramid_entry_road_coordinates(&((PharaohWindowsSimulation *)data)->robber_pyramid,
+        id, x, y);
+}
+
+static void robber_small_tomb_entry(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00545A30 */
+{
+    (void)pharaoh_small_royal_tomb_get_access_tile(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        id, x, y);
+}
+
+static void robber_medium_tomb_entry(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00558F00 */
+{
+    (void)pharaoh_medium_royal_tomb_get_access_tile(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        id, x, y);
+}
+
+static void robber_large_tomb_entry(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00556230 */
+{
+    (void)pharaoh_large_royal_tomb_get_access_tile(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        id, x, y);
+}
+
+static void robber_grand_tomb_entry(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x0054F8A0 */
+{
+    (void)pharaoh_grand_royal_tomb_get_access_tile(((PharaohWindowsSimulation *)data)->saved->view.buildings,
+        id, x, y);
+}
+
+static void tomb_robber_action(void *data)
+{
+    pharaoh_walker_tomb_robber_action_live(&((PharaohWindowsSimulation *)data)->tomb_robber);
+}
+
+void pharaoh_windows_simulation_set_tomb_images(PharaohWindowsSimulation *simulation,
+    PharaohWindowsTombImageBinder binder, void *data)
+{
+    if (simulation == NULL) return;
+    simulation->tomb_images = binder;
+    simulation->tomb_images_data = data;
+}
+
+static void bind_tomb_robber(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohMapSurfaceContext *surface, const PharaohSavedGameGeometry *geometry)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    const int32_t *style = pharaoh_mission_scene_pyramid_style(s->scene); /* 0x005E4EF4 */
+    const int32_t *delivered = native(s, PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED, 36u * 4u);
+    if (style == NULL || delivered == NULL || s->lifecycle.highest_building_id == NULL) return;
+    s->robber_pyramid = (PharaohSpecialEntryMap){.buildings = v->buildings,
+        .mastaba_entries = (const PharaohMastabaEntranceRow *)(const void *)
+            &pharaoh_pyramid_entrance_words[PHARAOH_MASTABA_ENTRANCE_FIRST_WORD], /* 0x005F5498 */
+        .pyramid_entries = (const PharaohPyramidEntranceRow *)(const void *)
+            pharaoh_pyramid_entrance_words, /* 0x005F3878 */
+        .pyramid_style = style, .origin = &geometry->grid_start};
+    s->robber_target = (PharaohRobberTargetContext){.buildings = v->buildings,
+        .highest = (const int32_t *)(const void *)s->lifecycle.highest_building_id,
+        .warning_entry = &s->host->settings.mission_id, .resource_amounts = delivered,
+        .count = &s->g.candidate_count, .tiles = s->g.candidate_tiles,
+        .building_targets = s->g.candidate_buildings, .grid_origin = &geometry->grid_start,
+        .text = &s->host->text_selection, .pyramid = &s->robber_pyramid,
+        .route = &s->closest_route};
+    s->tomb_robber = (PharaohTombRobberLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .melee = walker_melee, .find_target = robber_target, .move_ticks = gatherer_move,
+        .change_kingdom = robber_kingdom, .post_warning = sentiment_post_warning,
+        .consume_resource = robber_consume, .mausoleum_entry = robber_mausoleum_entry,
+        .pyramid_entry = robber_pyramid_entry, .small_tomb_entry = robber_small_tomb_entry,
+        .medium_tomb_entry = robber_medium_tomb_entry, .large_tomb_entry = robber_large_tomb_entry,
+        .grand_tomb_entry = robber_grand_tomb_entry,
+        .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
+        .difficulty = (const uint32_t *)(const void *)&s->host->settings.difficulty,
+        .current_player = (const uint32_t *)(const void *)s->tick.current_player,
+        .players = (uint8_t *)(void *)v->players,
+        .walk_image = &groups[687][0], .death_image = &groups[688][0], /* 0x00F5712C, 0x00F57134 */
+        .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .random = s->host->game_random_generator, .buildings = v->buildings,
+        .walkers = v->walkers};
+    walker_actions[24] = tomb_robber_action;
+}
+
 static void bind_criminals(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3528,6 +3657,7 @@ static void bind_criminals(PharaohWindowsSimulation *s, const int32_t (*groups)[
         .random = s->host->game_random_generator, .buildings = v->buildings,
         .walkers = v->walkers};
     walker_actions[23] = thief_action;
+    bind_tomb_robber(s, groups, surface, geometry);
 }
 
 /* ---- hunter 73 (0x004A2430), hunter spear 74 (0x004A2E90), carrier 66

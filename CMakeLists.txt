@@ -685,6 +685,7 @@ add_library(pharaoh_game STATIC
     game/monuments/pyramid_level_wait_live.c
     game/monuments/pyramid_worker_dispatch.c
     game/monuments/resource_consumption_live.c
+    game/monuments/pyramid_entrance_tables.c
     game/monuments/temple_worker_live.c
     game/monuments/tomb_work_search.c
     game/monuments/undo_mausoleum_parts.c

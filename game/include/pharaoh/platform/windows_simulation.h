@@ -10,6 +10,7 @@
 #include "pharaoh/scenario/tutorial_messages.h"
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/ui/advisor_initialize.h"
+#include "pharaoh/monuments/royal_tomb_images.h"
 
 /* Host binding of the city simulation tick (0x00451C50) and day tick
    (0x00452370) to a loaded mission scene. Saved globals are resolved into
@@ -180,5 +181,18 @@ int pharaoh_windows_simulation_mock_attack(PharaohWindowsSimulation *simulation,
    the herd owners are unbound. */
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *simulation,
     const uint8_t *window, const int32_t *tile_x, const int32_t *tile_y);
+
+/* Storage for one royal tomb image binding: small, medium, large or grand tomb. */
+typedef struct PharaohWindowsTombImages {
+    PharaohMonumentImageContext images;
+    PharaohRoyalTombImageContext query;
+    PharaohMapRockVariantContext rock;
+} PharaohWindowsTombImages;
+/* The advisor host owns the tomb objects' idle state (+0x54); the simulation
+   binds the tomb image receivers 0x006F9320/0x006F5648/0x006DE9E0/0x006E9188
+   through this binder. */
+typedef int (*PharaohWindowsTombImageBinder)(void *data, int32_t kind, PharaohWindowsTombImages *out);
+void pharaoh_windows_simulation_set_tomb_images(PharaohWindowsSimulation *simulation,
+    PharaohWindowsTombImageBinder binder, void *data);
 
 #endif

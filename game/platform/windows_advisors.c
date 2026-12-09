@@ -1358,27 +1358,36 @@ static int32_t burial_grand_progress(void *d,int32_t b,int32_t *out) /* 0x0054F4
 /* Special part (+0x50) each tomb object's constructor stores: 0x0054314B,
    0x00556837, 0x0054FF57 and 0x00548147 (vtables 570160/570268/570228/5701E8). */
 static const int32_t tomb_last_part[4]={166,10,436,31};
-static void burial_tomb_update_map(void *d,int32_t building) /* 0x005468D0 */
+static int burial_tomb_images(void *d,int32_t k,PharaohWindowsTombImages *t)
 {
     PharaohWindowsAdvisors *const a=d;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
     const int32_t *const overlay=pharaoh_mission_scene_current_overlay(a->scene);
-    if(surface==NULL||overlay==NULL) {advisor_unhosted(a,1u<<21,"0x005468D0 (map surface unbound)");return;}
+    if(surface==NULL||overlay==NULL||k<0||k>3) return 0;
+    t->query=(PharaohRoyalTombImageContext){.surface=surface,.walkers=saved->view.walkers,
+        .last_part=&tomb_last_part[k],.idle=&a->tomb_idle[k],
+        .stored_resources=a->burial_delivered,.required_resources=a->burial_required};
+    t->rock=(PharaohMapRockVariantContext){.adjacent=surface->adjacent,.current_tile=surface->current_tile,
+        .terrain=surface->map->terrain,.building_ids=surface->building_ids,
+        .buildings=surface->buildings,.random=surface->random};
+    t->images=(PharaohMonumentImageContext){.surface=surface,.city_overlay=overlay,
+        .last_part=&tomb_last_part[k],.idle=&a->tomb_idle[k],.rock=&t->rock,.user_data=a};
+    pharaoh_royal_tomb_bind_image_query(&t->images,(enum PharaohRoyalTombImageClass)k,&t->query);
+    return 1;
+}
+static void burial_tomb_update_map(void *d,int32_t building) /* 0x005468D0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
+    PharaohWindowsTombImages tomb;
+    if(surface==NULL||pharaoh_mission_scene_current_overlay(a->scene)==NULL) {
+        advisor_unhosted(a,1u<<21,"0x005468D0 (map surface unbound)");return;}
     const int32_t kind=surface->buildings[building].building_type-PHARAOH_MONUMENT_SMALL_ROYAL_TOMB;
     static const int32_t kinds[8]={0,-1,-1,-1,-1,1,2,3}; /* types 229, 234, 235, 236 */
     if(kind<0||kind>=8||kinds[kind]<0) return;
-    const int32_t k=kinds[kind];
-    PharaohRoyalTombImageContext query={.surface=surface,.walkers=saved->view.walkers,
-        .last_part=&tomb_last_part[k],.idle=&a->tomb_idle[k],
-        .stored_resources=a->burial_delivered,.required_resources=a->burial_required};
-    PharaohMapRockVariantContext rock={.adjacent=surface->adjacent,.current_tile=surface->current_tile,
-        .terrain=surface->map->terrain,.building_ids=surface->building_ids,
-        .buildings=surface->buildings,.random=surface->random};
-    PharaohMonumentImageContext images={.surface=surface,.city_overlay=overlay,
-        .last_part=&tomb_last_part[k],.idle=&a->tomb_idle[k],.rock=&rock,.user_data=a};
-    pharaoh_royal_tomb_bind_image_query(&images,(enum PharaohRoyalTombImageClass)k,&query);
-    pharaoh_royal_tomb_update_map(&images,building);
+    if(!burial_tomb_images(a,kinds[kind],&tomb)) return;
+    pharaoh_royal_tomb_update_map(&tomb.images,building);
 }
 static void burial_map_refresh(void *d) /* 0x004DEA50 */
 {
@@ -1597,6 +1606,7 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     memcpy(&a->resource_down,native_resource_down,sizeof a->resource_down);
     labor_bind_inputs(a);
     a->initialize_bound=pharaoh_windows_simulation_bind_advisors(simulation,&a->initialize);
+    pharaoh_windows_simulation_set_tomb_images(simulation,burial_tomb_images,a);
     {
         char flag[4];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_ADVISORS",flag,sizeof flag);
