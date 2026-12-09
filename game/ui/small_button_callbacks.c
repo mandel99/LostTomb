@@ -89,3 +89,38 @@ void pharaoh_small_button_commit_map_view_duplicate(
 {
     pharaoh_small_button_commit_map_view(state);
 }
+
+/* Complete C translation of native 0x00407290: the help message of the
+   open advisor 1..14. */
+void pharaoh_small_button_advisor_help(PharaohSmallButtonState *state)
+{
+    const int32_t advisor = state->active_advisor;
+    if (advisor <= 0 || advisor > 14) return;
+    state->open_message(state->user_data,
+        state->advisor_help_topics[advisor], 1, 0);
+    state->redraw_requested = 1;
+}
+
+static void open_window(PharaohSmallButtonState *state, uint8_t window)
+{
+    state->current_window = window;
+    state->redraw_requested = 1;
+}
+
+/* Native 0x00409130. */
+void pharaoh_small_button_open_editor_event_list(PharaohSmallButtonState *state)
+{
+    open_window(state, WindowEditorEventList);
+}
+
+/* Native 0x00409140. */
+void pharaoh_small_button_open_editor_gods(PharaohSmallButtonState *state)
+{
+    open_window(state, WindowEditorGods);
+}
+
+/* Native 0x00409530. */
+void pharaoh_small_button_open_world_map(PharaohSmallButtonState *state)
+{
+    open_window(state, WindowWorldMap);
+}

@@ -125,6 +125,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00406FB0,pharaoh_legion_return_button_native,game/military/native_orders.c,game/include/pharaoh/military/native_orders.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,14/14 (16 both fault),2026-12-07,scratch-unbound 9
 0x00407110,pharaoh_legion_order_toggle_borrowed,game/military/legion_orders.c,game/include/pharaoh/military/legion_orders.h,complete-C-algorithm,,skipped,,2026-12-07,"the C reads the formation and walker fields through borrowed pointers (PharaohLegionOrderToggleBorrowedState) that the UI bindings in game/ui fill; binding them to native cells needs a native-record context and changes those UI callers, so the military pass leaves it unbound"
 0x004071C0,pharaoh_unit_legion_exit,game/ui/unit_command_ui.c,game/include/pharaoh/ui/unit_command_ui.h,complete-C-algorithm,,equal,30/30,2026-12-07,scratch-unbound 13
+0x00407290,pharaoh_small_button_advisor_help,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,50/50,2026-12-09,
 0x004072C0,pharaoh_city_top_menu_help,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,equal,60/60,2026-12-08,scratch-unbound 10
 0x00407320,pharaoh_city_button_message_help,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 28
 0x00407340,pharaoh_native_empire_free_slot_00407340,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,complete-C,,equal,40/40,2026-12-05,
@@ -178,6 +179,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004090B0,pharaoh_editor_option_edit_second,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
 0x004090E0,pharaoh_editor_option_toggle_enabled,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
 0x00409100,pharaoh_editor_option_edit_enabled,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
+0x00409130,pharaoh_small_button_open_editor_event_list,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,50/50,2026-12-09,
+0x00409140,pharaoh_small_button_open_editor_gods,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,50/50,2026-12-09,
 0x00409150,pharaoh_editor_toggle_temple_complex,game/editor/god_buttons.c,game/include/pharaoh/editor/god_buttons.h,translated,,equal,60/60,2026-12-07,
 0x004091B0,pharaoh_editor_next_god_status,game/editor/god_buttons.c,game/include/pharaoh/editor/god_buttons.h,translated,,equal,60/60,2026-12-07,
 0x004092B0,pharaoh_editor_open_alternate_choice_from_first,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,50/50,2026-12-09,
@@ -194,6 +197,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00409490,pharaoh_editor_request_city_payment,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409510,pharaoh_small_button_show_message_32,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x00409520,pharaoh_small_button_commit_map_view_borrowed,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,40/40,2026-12-07,
+0x00409530,pharaoh_small_button_open_world_map,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,50/50,2026-12-09,
 0x00409540,pharaoh_menu_new_map_open,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-09,
 0x00409580,pharaoh_menu_custom_maps_open,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
 0x004095C0,pharaoh_editor_validate_road_points,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
