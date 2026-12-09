@@ -9,7 +9,7 @@ typedef struct PharaohWalkerSoundContext {
     const PharaohWalkerQueryRecord *walkers;      /* 0x00BCD5F8 */
     const PharaohCityViewState *city_view;
     const PharaohCityProjectionLookup *projection;
-    const PharaohCityMapBounds *map_bounds;
+    const PharaohCityMapBounds *map_bounds; /* 0x00BCA2E8 */
     const volatile int32_t *enabled;             /* 0x00F55B88 */
     const volatile uint8_t *effects_enabled;     /* 0x00E38E63 */
     const volatile int32_t *fullscreen;          /* 0x00F53F78 */
