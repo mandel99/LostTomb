@@ -25,31 +25,31 @@ enum PharaohEditorPermissionCompletion {
 
 typedef struct PharaohEditorPermissionState {
     PharaohEditorPermissionRecord *records; /* 0x0077F748, 98-byte empire object rows */
-    int32_t current_record;
-    int32_t button_parameter;
-    const int32_t *building_kind_by_button;
-    uint16_t *allowed_buildings;
-    int32_t *selected_slot;
-    uint32_t *previous_choice;
-    int32_t *selection_mode;
-    int32_t *select_items;
-    uint8_t *redraw_requested;
+    int32_t current_record;            /* 0x0077591C */
+    int32_t button_parameter;          /* 0x00D3B198 */
+    const int32_t *building_kind_by_button; /* 0x005CF58C */
+    uint16_t *allowed_buildings;       /* 0x00784CE0 */
+    int32_t *selected_slot;            /* 0x00605990 */
+    uint32_t *previous_choice;         /* 0x00605794 */
+    int32_t *selection_mode;           /* 0x005D2A2C */
+    int32_t *select_items;             /* 0x006057F4 */
+    uint8_t *redraw_requested;         /* 0x00E38DCA */
 } PharaohEditorPermissionState;
 
 typedef struct PharaohEditorPermissionOperations {
     void *user_data;
     void (*open_list)(void *user_data, int32_t x, int32_t y,
         int32_t count, int32_t language_group, uint8_t *target,
-        enum PharaohEditorPermissionCompletion completion, int32_t rows);
+        enum PharaohEditorPermissionCompletion completion, int32_t rows); /* 0x00403C00 */
     int32_t (*has_special_assignment)(void *user_data,
-        int32_t record, int32_t kind);
+        int32_t record, int32_t kind); /* 0x00444A00 */
     int32_t (*find_primary_assignment)(void *user_data,
-        int32_t record, int32_t kind);
+        int32_t record, int32_t kind); /* 0x00443040 */
     int32_t (*find_secondary_assignment)(void *user_data,
-        int32_t record, int32_t kind);
+        int32_t record, int32_t kind); /* 0x00443000 */
     int32_t (*requirement_available)(void *user_data,
-        int32_t requirement);
-    void (*show_popup)(void *user_data, int32_t message);
+        int32_t requirement); /* 0x00442870 */
+    void (*show_popup)(void *user_data, int32_t message); /* 0x004264D0 */
 } PharaohEditorPermissionOperations;
 
 /* Complete typed translations of native 0x00408610, 0x00408840 and

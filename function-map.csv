@@ -153,6 +153,12 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004084E0,pharaoh_editor_city_open_route,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,19/19 (21 both fault),2026-12-09,
 0x00408540,pharaoh_editor_city_show_resources,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,30/30,2026-12-08,scratch-unbound 5
 0x004085B0,pharaoh_editor_city_open_value,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,22/22 (18 both fault),2026-12-09,
+0x00408610,pharaoh_editor_open_restricted_primary_permission,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
+0x00408710,pharaoh_editor_permission_update,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
+0x00408820,pharaoh_editor_primary_permission_selected,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
+0x00408830,pharaoh_editor_secondary_permission_selected,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
+0x00408840,pharaoh_editor_open_primary_permission,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
+0x00408920,pharaoh_editor_open_secondary_permission,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
 0x00408A00,pharaoh_editor_city_open_invasion_path,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,23/23 (17 both fault),2026-12-09,
 0x00408A60,pharaoh_editor_city_open_invasion_years,game/editor/city_detail_buttons.c,game/include/pharaoh/editor/city_detail_buttons.h,translated,,equal,26/26 (14 both fault),2026-12-09,
 0x00408AC0,pharaoh_editor_open_first_number,game/editor/modal_actions.c,game/include/pharaoh/editor/modal_actions.h,translated,,equal,40/40,2026-12-07,
@@ -166,6 +172,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00408C70,pharaoh_editor_flood_cycle_duration,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,40/40,2026-12-09,scratch-unbound 1
 0x00408CB0,pharaoh_editor_flood_cycle_quality,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,40/40,2026-12-09,scratch-unbound 1
 0x00408CD0,pharaoh_editor_open_allowed_buildings,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
+0x00408CE0,pharaoh_editor_toggle_building_permission,game/editor/permission_buttons.c,game/include/pharaoh/editor/permission_buttons.h,translated,,equal,100/100,2026-12-09,
 0x00408F00,pharaoh_editor_open_win_criteria,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,30/30,2026-12-07,
 0x00408F10,pharaoh_editor_option_toggle_checkbox,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,
 0x00408F30,pharaoh_editor_option_edit_byte,game/editor/option_buttons.c,game/include/pharaoh/editor/option_buttons.h,translated,,equal,40/40,2026-12-07,

@@ -118,6 +118,8 @@ void pharaoh_editor_permission_update(PharaohEditorPermissionState *state,
     const PharaohEditorPermissionOperations *operations,
     int32_t secondary)
 {
+    /* Native 0x00408710 tests only the low byte of its flag. */
+    secondary = (uint8_t)secondary;
     PharaohEditorPermissionRecord *const record =
         &state->records[state->current_record];
     const int32_t slot = *state->selected_slot;
@@ -179,31 +181,31 @@ void pharaoh_editor_toggle_building_permission(
     const int32_t kind =
         state->building_kind_by_button[state->button_parameter];
     if (kind == 22) {
-        if (operations->requirement_available(operations->user_data, 17) ==
+        if ((uint8_t)operations->requirement_available(operations->user_data, 17) ==
             0) {
             reject_permission(state, operations, 22, 48);
             return;
         }
     } else if (kind == 14) {
-        if (operations->requirement_available(operations->user_data, 15) ==
+        if ((uint8_t)operations->requirement_available(operations->user_data, 15) ==
             0) {
             reject_permission(state, operations, 14, 50);
             return;
         }
     } else if (kind == 16 || kind == 17) {
-        if (operations->requirement_available(operations->user_data, 23) ==
+        if ((uint8_t)operations->requirement_available(operations->user_data, 23) ==
             0) {
             reject_permission(state, operations, kind, 52);
             return;
         }
     } else if (kind == 41) {
-        if (operations->requirement_available(operations->user_data, 29) ==
+        if ((uint8_t)operations->requirement_available(operations->user_data, 29) ==
             0) {
             reject_permission(state, operations, 41, 62);
             return;
         }
     } else if (kind == 42) {
-        if (operations->requirement_available(operations->user_data, 20) ==
+        if ((uint8_t)operations->requirement_available(operations->user_data, 20) ==
             0) {
             reject_permission(state, operations, 42, 66);
             return;
@@ -214,13 +216,13 @@ void pharaoh_editor_toggle_building_permission(
             return;
         }
         if (kind == 37 && state->allowed_buildings[41] == 0 &&
-            operations->requirement_available(operations->user_data, 10) ==
+            (uint8_t)operations->requirement_available(operations->user_data, 10) ==
                 0) {
             reject_permission(state, operations, 37, 84);
             return;
         }
         if (kind == 39 && state->allowed_buildings[42] == 0 &&
-            operations->requirement_available(operations->user_data, 28) ==
+            (uint8_t)operations->requirement_available(operations->user_data, 28) ==
                 0) {
             reject_permission(state, operations, 39, 86);
             return;
