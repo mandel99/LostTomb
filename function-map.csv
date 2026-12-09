@@ -137,6 +137,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00407870,pharaoh_empire_pick_object_on_right_press,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,equal,30/30,2026-12-07,scratch-unbound 17
 0x00407A10,pharaoh_empire_find_nearest_target,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,equal,60/60,2026-12-08,scratch-unbound 6
 0x00407C10,pharaoh_editor_empire_nudge_object,game/editor/empire_object_nudge.c,game/include/pharaoh/editor/empire_object_nudge.h,translated,,equal,30/30,2026-12-07,scratch-unbound 6
+0x00407D40,pharaoh_editor_route_apply_spacing_live,game/editor/route_remove_point_live.c,game/include/pharaoh/editor/route_remove_point_live.h,translated,,equal,157/157 (43 both fault),2026-12-10,
 0x00407F90,pharaoh_editor_route_bind_cities,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,40/40,2026-12-07,
 0x004080A0,pharaoh_editor_route_open_spacing,game/editor/city_route_buttons.c,game/include/pharaoh/editor/city_route_buttons.h,translated,,equal,40/40,2026-12-08,
 0x004080E0,pharaoh_editor_route_remove,game/editor/city_route_buttons.c,game/include/pharaoh/editor/city_route_buttons.h,translated,,equal,40/40,2026-12-08,
@@ -2354,7 +2355,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004DD900,pharaoh_editor_route_set_in_use,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,60/60,2026-12-06,
 0x004DD910,pharaoh_editor_route_start_object,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,60/60,2026-12-06,
 0x004DD920,pharaoh_editor_route_end_object,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,60/60,2026-12-06,
-0x004DD930,pharaoh_editor_route_remove_point_live,game/editor/route_remove_point_live.c,game/include/pharaoh/editor/route_remove_point_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,39/39 (1 both fault),2026-12-07,
+0x004DD930,pharaoh_editor_route_remove_point_live,game/editor/route_remove_point_live.c,game/include/pharaoh/editor/route_remove_point_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,189/189 (11 both fault),2026-12-10,
 0x004DDBD0,pharaoh_editor_route_point_at,game/editor/route_geometry.c,game/include/pharaoh/editor/route_geometry.h,translated,,equal,27/27 (33 both fault),2026-12-06,
 0x004DDCB0,pharaoh_game_tick_gate_poll,game/runtime/game_tick_gate.c,game/include/pharaoh/runtime/game_tick_gate.h,translated,,equal,30/30,2026-12-08,
 0x004DDD60,pharaoh_city_scroll_tick_gate_poll,game/runtime/game_tick_gate.c,game/include/pharaoh/runtime/game_tick_gate.h,translated,,equal,60/60,2026-12-06,

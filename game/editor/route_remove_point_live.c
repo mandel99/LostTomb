@@ -1,10 +1,9 @@
 #include "pharaoh/editor/route_remove_point_live.h"
 #include "pharaoh/core/x87_numeric.h"
 static int32_t magnitude(int32_t v) {return v<0?-v:v;}
-uint8_t pharaoh_editor_route_remove_point_live(const PharaohRouteRemoveContext *c,PharaohEditorRoute *route,int32_t point) {
-    if(point<0 || point>=route->point_count) return 0;
-    --route->point_count;
-    for(int32_t i=point;i<route->point_count;++i) route->points[i]=route->points[i+1];
+/* Shared resampling body of 0x004DD930 and 0x00407D40. It returns 0 when
+   the samples outgrow the estimate, before the cities are bound. */
+static uint8_t resample_route(const PharaohRouteRemoveContext *c,PharaohEditorRoute *route) {
     int32_t estimate=0;
     const uint8_t count=route->point_count;
     for(int32_t i=1;i<count;++i) {
@@ -47,4 +46,15 @@ uint8_t pharaoh_editor_route_remove_point_live(const PharaohRouteRemoveContext *
     route->sample_count=written;
     pharaoh_editor_route_bind_cities(route,c->objects,c->images,c->image_count);
     return 1;
+}
+uint8_t pharaoh_editor_route_remove_point_live(const PharaohRouteRemoveContext *c,PharaohEditorRoute *route,int32_t point) {
+    if(point<0 || point>=route->point_count) return 0;
+    --route->point_count;
+    for(int32_t i=point;i<route->point_count;++i) route->points[i]=route->points[i+1];
+    return resample_route(c,route);
+}
+void pharaoh_editor_route_apply_spacing_live(const PharaohRouteSpacingContext *c) {
+    const PharaohRouteRemoveContext resample={c->heap,c->objects,c->images,c->image_count};
+    (void)resample_route(&resample,&c->routes[*c->selected_route]);
+    *c->route_edit_active=0;
 }
