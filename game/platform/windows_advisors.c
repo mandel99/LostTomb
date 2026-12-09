@@ -1573,7 +1573,7 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     memcpy(a->trade_arrows,trade_sq,sizeof trade_sq);
 #undef ROW
     a->labor_actions=(PharaohLaborActionOperations){a,labor_estimate_wages,labor_finance_totals,
-        labor_finance_tribute,labor_allocate,labor_rebuild,labor_assign};
+        labor_finance_tribute,labor_allocate,labor_rebuild,labor_assign,labor_no_action};
 }
 
 PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHost *h,

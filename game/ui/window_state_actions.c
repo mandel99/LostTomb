@@ -520,6 +520,8 @@ void pharaoh_labor_advisor_set_priority(int32_t *category_records,
 #undef PRIORITY
     operations->allocate_categories(operations->user_data);
     operations->rebuild_shares(operations->user_data);
+    operations->no_operation(operations->user_data);
+    operations->no_operation(operations->user_data);
     operations->assign_buildings(operations->user_data);
 }
 

@@ -113,6 +113,7 @@ typedef struct PharaohLaborActionOperations {
     void (*allocate_categories)(void *); /* 0x00459400 */
     void (*rebuild_shares)(void *);   /* 0x004595A0 */
     void (*assign_buildings)(void *); /* 0x00459670 */
+    void (*no_operation)(void *);     /* 0x0051F780, called twice before assign */
 } PharaohLaborActionOperations;
 void pharaoh_labor_advisor_change_wages(int32_t button_parameter, int32_t *wage_rate,
     const PharaohLaborActionOperations *operations, uint8_t *redraw_requested);

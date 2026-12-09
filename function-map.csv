@@ -221,6 +221,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040A090,pharaoh_small_button_commit_map_view_duplicate,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,40/40,2026-12-08,
 0x0040A0E0,pharaoh_advisors_show_checked,game/ui/advisor_open.c,game/include/pharaoh/ui/advisor_open.h,translated,,equal,40/40,2026-12-07,
 0x0040A160,pharaoh_advisors_initialize,game/ui/advisor_initialize.c,game/include/pharaoh/ui/advisor_initialize.h,translated,,equal,30/30,2026-12-08,scratch-unbound 91
+0x0040A1D0,pharaoh_labor_advisor_change_wages,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
+0x0040A260,pharaoh_finance_advisor_change_tax,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040A2F0,MilitaryOverseerGoToCompany,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A350,MilitaryOverseerReturnCompanyToFort,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A390,MilitaryOverseerToggleKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
@@ -228,6 +230,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040A560,MilitaryOverseerGoToShip,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A5C0,MilitaryOverseerReturnShipToDock,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A600,MilitaryOverseerToggleShipKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
+0x0040A6C0,pharaoh_labor_advisor_open_priority,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
+0x0040A730,pharaoh_labor_advisor_set_priority,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040AA50,pharaoh_building_info_actions_modal_40aa50,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,12/12 (18 both fault),2026-12-07,scratch-unbound 333
 0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x0040AAE0,pharaoh_small_button_select_secondary_window,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
