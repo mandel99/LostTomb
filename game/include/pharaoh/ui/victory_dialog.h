@@ -171,4 +171,27 @@ typedef struct PharaohDefeatOptionState {
 const PharaohDefeatButton *pharaoh_defeat_options(
     const PharaohDefeatOptionState *state);
 
+/* The victory dialog's "continue governing" and the dialogs' exit button.
+   The player's record holds the reign extension at +0x1838 (active),
+   +0x183C (months granted in all) and +0x1840 (months of this term). */
+typedef struct PharaohVictoryContinueState {
+    const int32_t *current_player;   /* 0x00EAAC28 */
+    uint8_t *player_records;         /* 0x00EA4508, 0x49D8 bytes each */
+    const int32_t *button_parameter; /* 0x00D3B198: 1 two years, 2 five */
+    uint8_t *force_win;              /* 0x00E38DD8 */
+    uint8_t *outcome;                /* 0x00E38DD9 */
+    uint8_t *victory_cheated;        /* 0x00E38DD7 */
+    uint8_t *current_window;         /* 0x00E38DDA */
+    uint8_t *redraw_requested;       /* 0x00E38DCA */
+    uint32_t *simulation_mode;       /* 0x00BC9694 */
+    void *user_data;
+    void (*estimate_salary)(void *user_data); /* 0x0045A970 */
+    void (*show_main_menu)(void *user_data);  /* 0x004CB6A0 */
+} PharaohVictoryContinueState;
+
+void pharaoh_victory_continue_governing(
+    const PharaohVictoryContinueState *state); /* 0x004EA770 */
+void pharaoh_victory_exit_to_menu(
+    const PharaohVictoryContinueState *state); /* 0x004EA7F0 */
+
 #endif

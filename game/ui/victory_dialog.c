@@ -399,3 +399,46 @@ const PharaohDefeatButton *pharaoh_defeat_options(
         return state->lower_difficulty_buttons;
     return state->can_replay ? state->replay_buttons : state->new_game_buttons;
 }
+
+static uint32_t *reign_cells(const PharaohVictoryContinueState *state)
+{
+    return (uint32_t *)(void *)(state->player_records +
+        (uint32_t)*state->current_player * 0x49d8u + 0x1838u);
+}
+
+/* Complete C translation of native 0x004EA770. Another button parameter
+   only marks the extension active and closes the dialog. */
+void pharaoh_victory_continue_governing(
+    const PharaohVictoryContinueState *state)
+{
+    uint8_t *const record = state->player_records +
+        (uint32_t)*state->current_player * 0x49d8u;
+    uint32_t *const reign = reign_cells(state);
+    uint32_t months = 0;
+    reign[0] = 1;
+    if (*state->button_parameter == 1) months = 24;
+    else if (*state->button_parameter == 2) months = 60;
+    if (months != 0) {
+        reign[1] += months;
+        reign[2] = months;
+        memset(record, 0, 8);
+        state->estimate_salary(state->user_data);
+    }
+    *state->force_win = 0;
+    *state->outcome = 0;
+    *state->victory_cheated = 0;
+    *state->current_window = 1;
+    *state->redraw_requested = 1;
+}
+
+/* Complete C translation of native 0x004EA7F0. */
+void pharaoh_victory_exit_to_menu(const PharaohVictoryContinueState *state)
+{
+    uint32_t *const reign = reign_cells(state);
+    reign[0] = 0;
+    reign[1] = 0;
+    reign[2] = 0;
+    state->show_main_menu(state->user_data);
+    *state->simulation_mode = 0;
+    *state->redraw_requested = 1;
+}

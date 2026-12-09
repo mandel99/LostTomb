@@ -100,6 +100,10 @@ typedef struct PharaohMissionReplayOperations {
    0x00418632 was verified with the REA/Ghidra listing decoder. */
 void pharaoh_mission_replay(PharaohMissionReplayState *state,
     const PharaohMissionReplayOperations *operations);
+/* Native 0x004EA830, the defeat dialog's replay button: a jump to
+   0x00418510. */
+void pharaoh_defeat_replay_mission(PharaohMissionReplayState *state,
+    const PharaohMissionReplayOperations *operations);
 
 typedef struct PharaohMissionAdvanceState {
     PharaohCampaignIndex *index;                   /* 0x006FDD08 */

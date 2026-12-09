@@ -250,3 +250,9 @@ done:
     *state->simulation_flag_b = 0;
     *state->redraw_requested = 1;
 }
+
+void pharaoh_defeat_replay_mission(PharaohMissionReplayState *state,
+    const PharaohMissionReplayOperations *operations)
+{
+    pharaoh_mission_replay(state, operations);
+}

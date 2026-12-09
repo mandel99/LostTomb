@@ -2507,6 +2507,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004EA2C0,pharaoh_mission_evaluate_outcome_live,game/scenario/mission_outcome_live.c,game/include/pharaoh/scenario/mission_outcome_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 25
 0x004EA740,pharaoh_native_active_counter_decrement_004ea740,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,17/17 (43 both fault),2026-12-07,
 0x004EA760,pharaoh_settings_return_to_city,game/ui/settings_actions.c,game/include/pharaoh/ui/settings_actions.h,translated,,equal,40/40,2026-12-07,
+0x004EA770,pharaoh_victory_continue_governing,game/ui/victory_dialog.c,game/include/pharaoh/ui/victory_dialog.h,translated,,equal,60/60,2026-12-09,
+0x004EA7F0,pharaoh_victory_exit_to_menu,game/ui/victory_dialog.c,game/include/pharaoh/ui/victory_dialog.h,translated,,equal,60/60,2026-12-09,
+0x004EA830,pharaoh_defeat_replay_mission,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,translated,,equal,59/59 (1 both fault),2026-12-09,
 0x004EA840,pharaoh_menu_table_decrement,game/ui/table_actions.c,game/include/pharaoh/ui/table_actions.h,translated,,equal,40/40,2026-12-08,scratch-unbound 3
 0x004EA880,pharaoh_native_scenario_state_004ea880,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,40/40,2026-12-07,"the housing goal value is a parameter read from the current player record (0x00EA6018 + 0x49D8 * [0x00EAAC28]) before the call; the native reads it only when both flags and the goal flag allow it. Every differing case has a random current player index past the mapped records, where the eager C read faults; all in-range cases are equal"
 0x004EA8D0,pharaoh_defeat_options,game/ui/victory_dialog.c,game/include/pharaoh/ui/victory_dialog.h,translated,,equal,40/40,2026-12-08,
