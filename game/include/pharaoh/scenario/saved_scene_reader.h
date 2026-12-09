@@ -42,4 +42,8 @@ void pharaoh_saved_scene_reader_bind(PharaohSavedSceneReader *reader,
  * them. Does not release the borrowed scene, IO or codec scratch. */
 void pharaoh_saved_scene_reader_close(PharaohSavedSceneReader *reader);
 
+/* Chunk record migrations of old saved games (PharaohChunkMigration). */
+void pharaoh_city_message_upgrade_record(void *record, int32_t existed);  /* 0x004D0D40 */
+void pharaoh_event_manager_upgrade_record(void *record, int32_t existed); /* 0x004D0C60 */
+
 #endif

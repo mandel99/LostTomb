@@ -1,13 +1,89 @@
 #include "pharaoh/scenario/saved_scene_reader.h"
 #include "pharaoh/core/pk_explode_data.h"
+#include "pharaoh/events/event_manager_init.h"
 
 #include <string.h>
 
+/* Complete C translation of Pharaoh.exe 0x004D0D40: a 44-byte city message
+   of a file before version 0x88 becomes the 48-byte record. The native
+   builds it on the stack, whose last two bytes it never writes; they are
+   zero here. A record past the stored count is cleared. */
+void pharaoh_city_message_upgrade_record(void *record, int32_t existed)
+{
+    uint8_t *const r = record;
+    if ((uint8_t)existed == 0) {
+        memset(r, 0, 48);
+        return;
+    }
+    uint8_t message[48] = {0};
+    int16_t word;
+    memcpy(message, r, 44);
+    memcpy(&word, r + 6, 2);
+    int32_t value = word;
+    if (value < 0) value += 0x10000;
+    memcpy(message + 4, &value, 4);
+    memcpy(message + 8, r + 4, 2);
+    memcpy(message + 0xa, r + 8, 2);
+    memcpy(message + 0xc, r + 0xa, 2);
+    message[0xe] = r[0xc];
+    message[0xf] = r[0xd];
+    memcpy(message + 0x10, r + 0xe, 30);
+    memcpy(r, message, 48);
+}
+
+static void upgrade_event_construct(void *context, void *element)
+{
+    (void)context;
+    (void)pharaoh_editor_event_initialize(element);
+}
+static void upgrade_event_destroy(void *context, void *element) /* 0x0051F780 */
+{
+    (void)context;
+    (void)element;
+}
+
+/* Complete C translation of Pharaoh.exe 0x004D0C60: the 0x3D0C-byte event
+   manager of a file before version 0x82 becomes the 0x48C4-byte manager. A
+   constructed manager (0x0044BA20) is overlaid with the old bytes, each of
+   the 150 events moves from its 0x68-byte slot to its 0x7C-byte slot with
+   WORDs +0x66/+0x68 cleared, and the trailer moves from +0x3CF4. Of the
+   native's unwritten stack bytes after +0x48B5, the last DWORD holds the
+   return address 0x004D0C6A of its stack probe call and the one before it
+   the caller's ECX saved by the probe; that and the rest are zero here. */
+void pharaoh_event_manager_upgrade_record(void *record, int32_t existed)
+{
+    static const PharaohCrtEhVectorHost host = {NULL, NULL};
+    static const PharaohEventManagerInitContext init = {
+        &host, upgrade_event_construct, upgrade_event_destroy, NULL};
+    uint8_t manager[0x48c4];
+    uint8_t *const r = record;
+    const uint32_t probe_return = 0x004d0c6au;
+    memset(manager, 0, sizeof manager);
+    memcpy(manager + 0x48c0, &probe_return, 4);
+    (void)pharaoh_event_manager_construct(&init, manager);
+    if ((uint8_t)existed != 0) {
+        memcpy(manager, r, 0x3d0c);
+        for (int32_t i = 0; i < 150; ++i) {
+            uint8_t *const event = manager + 4 + 0x7c * i;
+            memcpy(event, r + 4 + 0x68 * i, 0x68);
+            memset(event + 0x68, 0, 2);
+            memset(event + 0x66, 0, 2);
+        }
+        memcpy(manager + 0x48ac, r + 0x3cf4, 8);
+        manager[0x48b4] = r[0x3cfc];
+        manager[0x48b5] = r[0x3cfd];
+        memcpy(r, manager, sizeof manager);
+    } else {
+        memset(r, 0, sizeof manager);
+    }
+    pharaoh_crt_ehvec_dtor(&host, manager + 4, 0x7c, 150, upgrade_event_destroy, NULL);
+}
+
 static const PharaohChunkMigrationRecord message_migrations[2] = {
-    {44,1000,0x88,NULL},{0,0,0,NULL}
+    {44,1000,0x88,pharaoh_city_message_upgrade_record},{0,0,0,NULL}
 };
 static const PharaohChunkMigrationRecord event_migrations[2] = {
-    {15628,1,0x82,NULL},{0,0,0,NULL}
+    {15628,1,0x82,pharaoh_event_manager_upgrade_record},{0,0,0,NULL}
 };
 
 /* The player index is loaded by the reader. Resolve this destination when
