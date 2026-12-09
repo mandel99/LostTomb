@@ -395,6 +395,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00418350,pharaoh_campaign_briefing_back,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,translated,,equal,40/40,2026-12-07,
 0x00418390,pharaoh_small_button_start_timer,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x004183D0,pharaoh_mission_replay_available,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,56/56 (4 both fault),2026-12-08,
+0x00418510,pharaoh_mission_replay,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,translated,,equal,55/55 (5 both fault),2026-12-09,
 0x00418640,pharaoh_mission_advance,game/scenario/campaign_continue.c,game/include/pharaoh/scenario/campaign_continue.h,translated,,equal,60/60,2026-12-08,
 0x004188F0,pharaoh_mission_records_store,game/scenario/campaign_records.c,game/include/pharaoh/scenario/campaign_records.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 10; DIFF with scratch: fault native=Invalid memory read at 0x004CC14C addr 0x02020000 c=None
 0x00418BF0,pharaoh_mission_records_apply,game/scenario/campaign_records.c,game/include/pharaoh/scenario/campaign_records.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 9; DIFF with scratch: fault native=Invalid memory read at 0x004CC14C addr 0xED020100 c=None

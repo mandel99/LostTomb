@@ -127,7 +127,8 @@ void pharaoh_mission_replay(PharaohMissionReplayState *state,
             return;
         }
 
-        append_string(path, state->player_save_path);
+        append_string(path, operations->player_directory(
+            operations->user_data));
         append_string(path, "\\");
         append_string(path, "autosave_replay.sav");
         void *const file = operations->open_file(

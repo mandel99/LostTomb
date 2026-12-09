@@ -1022,6 +1022,13 @@ static void replay_show_main_menu(void *user_data)
     dispatch->refresh.current_window_id = host->current_window_id;
 }
 
+static const char *replay_player_directory(void *user_data)
+{
+    PharaohWindowsStartupDispatch *dispatch = user_data;
+    return pharaoh_player_directory_path(dispatch->file_dialog_directory,
+        dispatch->player_selection.player_name);
+}
+
 static void *replay_open_file(void *user_data, const char *path,
     const char *mode)
 {
@@ -1059,9 +1066,6 @@ void pharaoh_windows_startup_dispatch_mission_replay(
            restores; the dialog copy stands in only before a scene loads. */
         .scenario_filename = map_name != NULL ? map_name :
             (const char *)(const void *)dispatch->file_dialog_alternate_name,
-        .player_save_path = pharaoh_player_directory_path(
-            dispatch->file_dialog_directory,
-            dispatch->player_selection.player_name),
         .pending_load = (uint32_t *)(void *)(tool != NULL ? tool :
             (int32_t *)(void *)&dispatch->file_dialog_tool_fallback),
         .briefing_flag = &dispatch->mission_briefing_flag_6fdcb4,
@@ -1077,7 +1081,8 @@ void pharaoh_windows_startup_dispatch_mission_replay(
         .load_saved_game = replay_load_saved_game,
         .show_main_menu = replay_show_main_menu,
         .begin_briefing = replay_begin_briefing,
-        .load_custom_map = replay_load_custom_map
+        .load_custom_map = replay_load_custom_map,
+        .player_directory = replay_player_directory
     };
     pharaoh_mission_replay(&state, &operations);
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;

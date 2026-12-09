@@ -1483,7 +1483,12 @@ def run(args):
                         count = max([t['args'], NATIVE_ARGS] + [i + 1 for v in ([am] if isinstance(am, dict) else am or [])
                                                                  for i in v['native']])
                         stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(count)]
-                        calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
+                        if '0x%08X' % a in spec.get('str_args', {}):
+                            # spec "str_args" compares a bound field's string arguments.
+                            calls.append((a, [direct_word(u, sp, i, spec, a, 'native') for i in range(count)],
+                                          u.reg_read(UC_X86_REG_ECX)))
+                        else:
+                            calls.append((a, stack, u.reg_read(UC_X86_REG_ECX)))
                         write_outs(u, a, 'native', stack)
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         value = model(a)

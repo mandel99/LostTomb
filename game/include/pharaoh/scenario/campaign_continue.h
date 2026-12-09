@@ -71,28 +71,28 @@ uint8_t pharaoh_mission_replay_available(
     const PharaohMissionReplayAvailabilityOperations *operations);
 
 typedef struct PharaohMissionReplayState {
-    int32_t scenario_mode;
-    uint8_t *game_is_replay;
-    const char *scenario_filename;
-    const char *player_save_path;
-    uint32_t *pending_load;
-    uint8_t *briefing_flag;
-    uint32_t *selection_flag;
-    uint8_t *selection_byte;
-    uint8_t *current_window_id;
-    uint8_t *redraw_requested;
+    int32_t scenario_mode;            /* 0x00E38EBC */
+    uint8_t *game_is_replay;          /* 0x007027B4 */
+    const char *scenario_filename;    /* 0x00E37078 */
+    uint32_t *pending_load;           /* 0x006059E8 */
+    uint8_t *briefing_flag;           /* 0x006FDCB4 */
+    uint32_t *selection_flag;         /* 0x00605A3C */
+    uint8_t *selection_byte;          /* 0x006DE515 */
+    uint8_t *current_window_id;       /* 0x00E38DDA */
+    uint8_t *redraw_requested;        /* 0x00E38DCA */
 } PharaohMissionReplayState;
 
 typedef struct PharaohMissionReplayOperations {
     void *user_data;
-    void *(*open_file)(void *user_data, const char *path,
+    void *(*open_file)(void *user_data, const char *path, /* 0x00561A0A */
         const char *mode);
-    void (*close_file)(void *user_data, void *file);
-    void (*load_saved_game)(void *user_data, const char *path);
-    void (*show_main_menu)(void *user_data);
-    void (*begin_briefing)(void *user_data);
-    void (*load_custom_map)(void *user_data, const char *filename,
+    void (*close_file)(void *user_data, void *file); /* 0x00561994 */
+    void (*load_saved_game)(void *user_data, const char *path); /* 0x004D51B0 */
+    void (*show_main_menu)(void *user_data); /* 0x004CB6A0 */
+    void (*begin_briefing)(void *user_data); /* 0x004181E0 */
+    void (*load_custom_map)(void *user_data, const char *filename, /* 0x005405B0 */
         int32_t mode);
+    const char *(*player_directory)(void *user_data); /* 0x005169C0 */
 } PharaohMissionReplayOperations;
 
 /* Complete typed translation of native 0x00418510. Ghidra has no function
