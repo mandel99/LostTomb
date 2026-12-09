@@ -126,6 +126,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004072C0,pharaoh_city_top_menu_help,game/ui/city_input_actions.c,game/include/pharaoh/ui/city_input_actions.h,translated,,equal,60/60,2026-12-08,scratch-unbound 10
 0x00407320,pharaoh_city_button_message_help,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 28
 0x00407340,pharaoh_native_empire_free_slot_00407340,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,complete-C,,equal,40/40,2026-12-05,
+0x00407370,pharaoh_empire_editor_tool,game/ui/empire_object_place.c,game/include/pharaoh/ui/empire_object_place.h,translated,,equal,80/80,2026-12-09,
+0x004074C0,pharaoh_empire_editor_load,game/ui/empire_object_place.c,game/include/pharaoh/ui/empire_object_place.h,translated,,equal,80/80,2026-12-09,
+0x004074E0,pharaoh_empire_editor_step_image,game/ui/empire_object_place.c,game/include/pharaoh/ui/empire_object_place.h,translated,,equal,80/80,2026-12-09,
+0x004075A0,pharaoh_empire_editor_step_object,game/ui/empire_object_place.c,game/include/pharaoh/ui/empire_object_place.h,translated,,equal,80/80,2026-12-09,
 0x00407620,pharaoh_empire_object_place,game/ui/empire_object_place.c,game/include/pharaoh/ui/empire_object_place.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00407870,pharaoh_empire_pick_object_on_right_press,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,equal,30/30,2026-12-07,scratch-unbound 17
 0x00407A10,pharaoh_empire_find_nearest_target,game/ui/empire_hit_testing.c,game/include/pharaoh/ui/empire_hit_testing.h,translated,,equal,60/60,2026-12-08,scratch-unbound 6

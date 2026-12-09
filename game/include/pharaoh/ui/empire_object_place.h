@@ -39,4 +39,37 @@ typedef struct PharaohEmpireObjectPlaceContext {
 void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
     const PharaohEmpireObjectPlaceOperations *o, int32_t index, int32_t keep_primary);
 
+/* The empire editor's tool, image and object buttons. Objects are the
+   200 records of 0x0077F748 (kind 0 ornament, 1 city). */
+typedef struct PharaohEmpireEditorButtons {
+    int32_t *button_parameter;          /* 0x00D3B198 */
+    const int32_t *object_count;        /* 0x00775918 */
+    int32_t *selected_object;           /* 0x0077591C */
+    int32_t *selected_image;            /* 0x00775924 */
+    int32_t *tool;                      /* 0x00775928 */
+    int32_t *new_object;                /* 0x005D2A30 */
+    uint8_t *objects;                   /* 0x0077F748, 0x62 bytes each */
+    uint8_t *placements;                /* 0x00776FB0, 0x144 bytes each */
+    const int32_t *image_base;          /* 0x00F56A0C */
+    const int32_t *image_limit;         /* 0x00F56A14 */
+    const uint8_t *current_window;      /* 0x00E38DDA */
+    uint8_t *redraw_requested;          /* 0x00E38DCA */
+    const void *no_operation;           /* the empty popup callback, native 0051F780 */
+    void *user_data;
+    uint8_t (*food_kinds_valid)(void *);                                  /* 0x00409820 */
+    void (*open_popup)(void *, int32_t key, const void *callback, int32_t mode); /* 0x004264D0 */
+    void (*city_return)(void *);                                          /* 0x0040B590 */
+    int32_t (*free_slot)(void *);                                         /* 0x00407340 */
+    void (*remove_object)(void *, int32_t index);                         /* 0x00442540 */
+    void (*update_hit_index)(void *);                                     /* 0x00442500 */
+    void (*init_cities)(void *);                                          /* 0x00444720 */
+    uint16_t (*city_image)(void *, int32_t index);                        /* 0x004425C0 */
+    void (*load_empire)(void *, int32_t slot);                            /* 0x00444270 */
+} PharaohEmpireEditorButtons;
+
+void pharaoh_empire_editor_tool(const PharaohEmpireEditorButtons *b); /* 0x00407370 */
+void pharaoh_empire_editor_load(const PharaohEmpireEditorButtons *b); /* 0x004074C0 */
+void pharaoh_empire_editor_step_image(const PharaohEmpireEditorButtons *b); /* 0x004074E0 */
+void pharaoh_empire_editor_step_object(const PharaohEmpireEditorButtons *b); /* 0x004075A0 */
+
 #endif
