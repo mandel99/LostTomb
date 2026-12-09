@@ -178,6 +178,11 @@
 #include "pharaoh/monuments/royal_tomb_queries.h"
 #include "pharaoh/monuments/resource_consumption_live.h"
 #include "pharaoh/monuments/pyramid_entrance_tables.h"
+#include "pharaoh/monuments/monument_laborer_checks.h"
+#include "pharaoh/monuments/base_progress.h"
+#include "pharaoh/monuments/build_requirements.h"
+#include "pharaoh/rendering/monument_scene_data.h"
+#include "pharaoh/walker/tomb_artisan_live.h"
 #include "pharaoh/walker/hunter_target_live.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/commerce/buyer_next_stop.h"
@@ -612,6 +617,13 @@ struct PharaohWindowsSimulation {
     PharaohSpecialEntryMap robber_pyramid;
     PharaohWindowsTombImageBinder tomb_images;
     void *tomb_images_data;
+    /* Royal tomb job objects 0x006F9320/0x006F5648/0x006DE9E0/0x006E9188: the
+       host keeps their fetch flag (+0x4C); the rest is the bound C below. */
+    PharaohMonumentJobObject tomb_jobs[4];
+    uint8_t tomb_fetch[4];
+    PharaohMonumentLaborerContext monument_laborer;
+    PharaohMonumentStageContext monument_stage;
+    PharaohTombArtisanLive tomb_artisan;          /* type 108 */
     PharaohHerdTargetContext hunter_prey;
     PharaohHunterLive hunter;
     PharaohSpearLive spear;
@@ -3616,6 +3628,9 @@ static void bind_tomb_robber(PharaohWindowsSimulation *s, const int32_t (*groups
     walker_actions[24] = tomb_robber_action;
 }
 
+static void bind_tomb_works(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohMapSurfaceContext *surface);
+
 static void bind_criminals(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -3658,6 +3673,7 @@ static void bind_criminals(PharaohWindowsSimulation *s, const int32_t (*groups)[
         .walkers = v->walkers};
     walker_actions[23] = thief_action;
     bind_tomb_robber(s, groups, surface, geometry);
+    bind_tomb_works(s, groups, surface);
 }
 
 /* ---- hunter 73 (0x004A2430), hunter spear 74 (0x004A2E90), carrier 66
@@ -6089,6 +6105,156 @@ static void bind_player_soldiers(PharaohWindowsSimulation *s, const int32_t (*gr
     walker_actions[13] = player_soldier_action;
 }
 
+static int32_t tomb_kind_of(const PharaohWindowsSimulation *s, const void *object)
+{
+    for (int32_t k = 0; k < 4; ++k) if (object == &s->tomb_jobs[k]) return k;
+    return -1;
+}
+
+static uint8_t tomb_blocked(void *self, int32_t building) /* vtable +0x24, 0x005477E0 */
+{
+    PharaohWindowsSimulation *s = self;
+    return pharaoh_royal_tomb_worker_active(s->saved->view.buildings, s->saved->view.walkers,
+        building);
+}
+
+static void tomb_update_image(void *data, void *object, int32_t building) /* 0x005468D0 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohWindowsTombImages tomb;
+    const int32_t k = tomb_kind_of(s, object);
+    if (k < 0 || s->tomb_images == NULL || !s->tomb_images(s->tomb_images_data, k, &tomb)) {
+        pharaoh_windows_diagnostic_log("LostTomb: royal tomb image update skipped (tomb images unbound)\n");
+        return;
+    }
+    pharaoh_royal_tomb_update_map(&tomb.images, building);
+}
+
+static uint8_t tomb_goods_complete(void *data) /* 0x004EA930 */
+{
+    PharaohWindowsSimulation *s = data;
+    const int32_t *delivered = native(s, PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED, 36u * 4u);
+    const int32_t *required = native(s, PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED, 36u * 4u);
+    if (delivered == NULL || required == NULL) return 0;
+    return pharaoh_monument_resources_complete(delivered, required);
+}
+
+static PharaohBaseMonumentProgress *tomb_progress_context(PharaohWindowsSimulation *s)
+{
+    PharaohBuildMenuContext *menu = pharaoh_mission_scene_build_menu_live(s->scene);
+    return menu != NULL && menu->monuments != NULL ? menu->monuments->royal_tombs : NULL;
+}
+
+static int32_t tomb_progress(void *data, void *object, int32_t building, int32_t mode)
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohBaseMonumentProgress *c = tomb_progress_context(s);
+    int32_t *out = (int32_t *)(intptr_t)mode; /* the stage owners pass no output */
+    if (c == NULL) return 0;
+    switch (tomb_kind_of(s, object)) {
+    case 0: return pharaoh_small_royal_tomb_progress(c, building, out);   /* 0x00545740 */
+    case 1: return pharaoh_medium_royal_tomb_progress(c, building, out);  /* 0x00558BE0 */
+    case 2: return pharaoh_large_royal_tomb_progress(c, building, out);   /* 0x00555E80 */
+    case 3: return pharaoh_grand_royal_tomb_progress(c, building, out);   /* 0x0054F470 */
+    default: return 0;
+    }
+}
+
+static int32_t tomb_chamber_count(void *data, void *object) /* vtable +0x38 */
+{
+    switch (tomb_kind_of(data, object)) {
+    case 0: return pharaoh_small_royal_tomb_chamber_count();
+    case 1: return pharaoh_medium_royal_tomb_chamber_count();
+    case 2: return pharaoh_large_royal_tomb_chamber_count();
+    case 3: return pharaoh_grand_royal_tomb_chamber_count();
+    default: return 0;
+    }
+}
+
+static int32_t tomb_part_count(void *data, void *object) /* vtable +0x3C */
+{
+    switch (tomb_kind_of(data, object)) {
+    case 0: return pharaoh_small_royal_tomb_part_count();
+    case 1: return pharaoh_medium_royal_tomb_part_count();
+    case 2: return pharaoh_large_royal_tomb_part_count();
+    case 3: return pharaoh_grand_royal_tomb_part_count();
+    default: return 0;
+    }
+}
+
+static int32_t artisan_paint_task(void *data, int32_t x, int32_t y, int32_t walker) /* 0x004BC2E0 */
+{
+    PharaohWindowsSimulation *s = data;
+    (void)x; (void)y;
+    return pharaoh_tomb_artisan_find_paint_task(&s->monument_laborer, walker);
+}
+
+static int32_t artisan_lamp_task(void *data, int32_t x, int32_t y, int32_t walker) /* 0x004BC3B0 */
+{
+    PharaohWindowsSimulation *s = data;
+    (void)x; (void)y;
+    return pharaoh_tomb_artisan_find_lamp_task(&s->monument_laborer, walker);
+}
+
+static void artisan_work_tick(void *data, void *object, int32_t building, int32_t walker,
+    int32_t phase) /* 0x00547E20 */
+{
+    pharaoh_royal_tomb_walker_work_tick(&((PharaohWindowsSimulation *)data)->monument_stage,
+        object, building, walker, (uint8_t)phase);
+}
+
+static void tomb_artisan_action(void *data)
+{
+    pharaoh_walker_tomb_artisan_action_live(&((PharaohWindowsSimulation *)data)->tomb_artisan);
+}
+
+static void bind_tomb_works(PharaohWindowsSimulation *s, const int32_t (*groups)[2],
+    const PharaohMapSurfaceContext *surface)
+{
+    const PharaohSavedSceneViews *v = &s->saved->view;
+    PharaohMonumentWorkEntry *entries = (PharaohMonumentWorkEntry *)(void *)(uintptr_t)
+        s->saved->monument_data.royal_tomb; /* 0x005BE508 bindings */
+    PharaohCrtRandom *random = pharaoh_mission_scene_random(s->scene); /* 0x00604950 */
+    const PharaohRoadAccessMap *access = pharaoh_mission_scene_access_map(s->scene);
+    if (random == NULL || access == NULL) return;
+    for (int32_t k = 0; k < 4; ++k)
+        s->tomb_jobs[k] = (PharaohMonumentJobObject){.self = s, .blocked = tomb_blocked,
+            .fetch_flag = &s->tomb_fetch[k], .entries = entries};
+    s->monument_laborer = (PharaohMonumentLaborerContext){.buildings = v->buildings,
+        .walkers = v->walkers, .tombs = {&s->tomb_jobs[0], &s->tomb_jobs[1],
+            &s->tomb_jobs[2], &s->tomb_jobs[3]}, .storage = &s->storage_source};
+    s->monument_stage = (PharaohMonumentStageContext){
+        .buildings = (PharaohMonumentStageBuilding *)(void *)v->buildings, .walkers = v->walkers,
+        .tomb_work_entries = entries, .scripts = pharaoh_monument_animation_scripts,
+        .script_count = PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT, .random = random,
+        .small_tomb_object = &s->tomb_jobs[0], .medium_tomb_object = &s->tomb_jobs[1],
+        .large_tomb_object = &s->tomb_jobs[2], .grand_tomb_object = &s->tomb_jobs[3],
+        .update_image = tomb_update_image, .victory_goals_reached = tomb_goods_complete,
+        .small_tomb_progress = tomb_progress, .medium_tomb_progress = tomb_progress,
+        .large_tomb_progress = tomb_progress, .grand_tomb_progress = tomb_progress,
+        .object_part_count = tomb_part_count, .object_chamber_count = tomb_chamber_count,
+        .user_data = s};
+    s->tomb_artisan = (PharaohTombArtisanLive){.user_data = s, .corpse_tick = gatherer_wait,
+        .melee = walker_melee, .queued_for_ferry = hunter_ferry,
+        .find_paint_task = artisan_paint_task, .find_lamp_task = artisan_lamp_task,
+        .remove_route = walker_detach_slot, .road_within = criminal_road_within,
+        .roam_ticks = roam_update, .move_ticks = gatherer_move, .work_tick = artisan_work_tick,
+        .small_tomb = &s->tomb_jobs[0], .medium_tomb = &s->tomb_jobs[1],
+        .large_tomb = &s->tomb_jobs[2],
+        .current_walker = s->walker_cycle.current_walker,
+        .result_x = access->result_x, .result_y = access->result_y, /* 0x0047FE60 results */
+        .building_grid = v->building_ids, .orientation = surface->orientation,
+        .image_direction = &s->g.walker_direction,
+        .walk_image = &groups[694][0], .death_image = &groups[695][0], /* 0x00F57164, 0x00F5716C */
+        .work_image = &groups[697][0], /* 0x00F5717C */
+        .corpse_offsets = walker_corpse_offsets,
+        .walker_type_stats = (const int32_t *)(const void *)
+            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
+        .random = s->host->game_random_generator, .buildings = v->buildings,
+        .walkers = v->walkers};
+    walker_actions[108] = tomb_artisan_action;
+}
+
 int pharaoh_windows_simulation_hippo_stomp(PharaohWindowsSimulation *s,
     const uint8_t *window, const int32_t *tile_x, const int32_t *tile_y)
 {
@@ -7665,10 +7831,20 @@ static int32_t gen_no_monument_job(void *data, int32_t x, int32_t y, int32_t wal
     return 0;
 }
 
-static int32_t gen_no_artisan_task(void *data, int32_t x, int32_t y, int32_t walker)
+static int32_t gen_paint_task(void *data, int32_t x, int32_t y, int32_t walker) /* 0x004BC2E0 */
 {
-    (void)data; (void)x; (void)y; (void)walker;
-    return 0;
+    PharaohWindowsSimulation *s = data;
+    (void)x; (void)y;
+    if (s->monument_laborer.buildings == NULL) return 0;
+    return pharaoh_tomb_artisan_find_paint_task(&s->monument_laborer, walker);
+}
+
+static int32_t gen_lamp_task(void *data, int32_t x, int32_t y, int32_t walker) /* 0x004BC3B0 */
+{
+    PharaohWindowsSimulation *s = data;
+    (void)x; (void)y;
+    if (s->monument_laborer.buildings == NULL) return 0;
+    return pharaoh_tomb_artisan_find_lamp_task(&s->monument_laborer, walker);
 }
 
 static int32_t gen_no_mason(void *data, int32_t building, uint8_t flag)
@@ -7941,7 +8117,7 @@ static void bind_walker_generation(PharaohWindowsSimulation *s, const int32_t (*
         .has_road_access = gen_road_access, .spawn_floodplain_walker = gen_floodplain_walker,
         .create_walker = create_walker, .set_patrol_target = misc_patrol,
         .detach_slot_link = walker_detach_slot, .find_monument_job = gen_no_monument_job,
-        .find_paint_task = gen_no_artisan_task, .find_lamp_task = gen_no_artisan_task};
+        .find_paint_task = gen_paint_task, .find_lamp_task = gen_lamp_task};
     s->gen_laborer_ops = (PharaohLaborerWorkOperations){.user_data = s, .is_farm = cart_is_farm,
         .active_occupant = cart_farm_occupied, .resource_permitted = production_resource_blocked,
         .road_access = gen_road_access, .route_exists = gen_route_exists,

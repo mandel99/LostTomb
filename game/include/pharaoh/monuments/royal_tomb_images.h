@@ -18,6 +18,10 @@ int32_t pharaoh_small_royal_tomb_chamber_count(void); /* 00545F60 */
 int32_t pharaoh_medium_royal_tomb_chamber_count(void); /* 00559460 */
 int32_t pharaoh_large_royal_tomb_chamber_count(void); /* 005567B0 */
 int32_t pharaoh_grand_royal_tomb_chamber_count(void); /* 0054FED0 */
+int32_t pharaoh_small_royal_tomb_part_count(void); /* 00545F70 */
+int32_t pharaoh_medium_royal_tomb_part_count(void); /* 00559470 */
+int32_t pharaoh_large_royal_tomb_part_count(void); /* 005567C0 */
+int32_t pharaoh_grand_royal_tomb_part_count(void); /* 0054FEE0 */
 uint32_t pharaoh_small_royal_tomb_query_image(PharaohRoyalTombImageContext *c,
     int32_t building,uint32_t *flags); /* 00545760 */
 uint32_t pharaoh_medium_royal_tomb_query_image(PharaohRoyalTombImageContext *c,

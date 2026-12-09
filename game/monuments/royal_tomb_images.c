@@ -202,6 +202,23 @@ int32_t pharaoh_grand_royal_tomb_chamber_count(void)
 {
     return 31;
 }
+/* Virtual slot +0x3C: the projection part count each tomb constructor builds. */
+int32_t pharaoh_small_royal_tomb_part_count(void)
+{
+    return 167;
+}
+int32_t pharaoh_medium_royal_tomb_part_count(void)
+{
+    return 158;
+}
+int32_t pharaoh_large_royal_tomb_part_count(void)
+{
+    return 437;
+}
+int32_t pharaoh_grand_royal_tomb_part_count(void)
+{
+    return 513;
+}
 
 static int32_t chambers(enum PharaohRoyalTombImageClass kind)
 {
