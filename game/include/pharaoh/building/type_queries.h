@@ -346,6 +346,9 @@ uint8_t pharaoh_sun_temple_monument_worker_active(
 uint8_t pharaoh_lighthouse_monument_worker_active(
     PharaohBuildingTypeRecord *buildings,
     const PharaohWalkerQueryRecord *walkers, int32_t building_id);
+uint8_t pharaoh_abu_simbel_monument_worker_active(
+    PharaohBuildingTypeRecord *buildings,
+    const PharaohWalkerQueryRecord *walkers, int32_t building_id); /* 0x00401B40 */
 void pharaoh_building_destination_counters_rebuild(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     const PharaohWalkerQueryRecord walkers[PHARAOH_WALKER_RECORD_COUNT]);

@@ -77,6 +77,15 @@ uint8_t pharaoh_abu_simbel_check_worker_assignment(PharaohMonumentLaborerContext
     return 1;
 }
 
+/* Native 0x00401EB0, Abu Simbel's vtable slot 11: the assignment check of
+   0x00401D40 in mode 0. */
+uint8_t pharaoh_abu_simbel_check_work_for_walker(PharaohMonumentLaborerContext *c,
+    int32_t building_id, int32_t walker_id, uint8_t assign)
+{
+    return pharaoh_abu_simbel_check_worker_assignment(c, building_id,
+        walker_id, assign, 0);
+}
+
 /* 0x00401ED0 */
 int32_t pharaoh_abu_simbel_find_building_for_walker(PharaohMonumentLaborerContext *c,
     int32_t walker_id, uint8_t mode)

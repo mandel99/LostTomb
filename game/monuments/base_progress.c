@@ -64,6 +64,30 @@ uint8_t pharaoh_lighthouse_monument_worker_active(
         buildings, walkers, building_id, 35u, 0u, 0u, 0);
 }
 
+/* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x00401B40.
+   Abu Simbel always asks its main building; only a carpenter or a
+   stonemason counts, and a laborer clears the assignment. */
+uint8_t pharaoh_abu_simbel_monument_worker_active(
+    PharaohBuildingTypeRecord *buildings,
+    const PharaohWalkerQueryRecord *walkers, int32_t building_id)
+{
+    building_id -= buildings[building_id].subtype;
+    const int32_t walker_id = buildings[building_id].monument_worker_id;
+    if (walker_id == 0) return 0;
+    if (walkers[walker_id].state == 0) {
+        buildings[building_id].monument_worker_id = 0;
+        return 0;
+    }
+    uint8_t action = walkers[walker_id].action_state;
+    if (action == 6u || action == 7u)
+        action = walkers[walker_id].action_state_before_6_7;
+    const uint8_t type = walkers[walker_id].type;
+    if (type == 79u) return action == 9u || action == 10u;
+    if (type == 81u) return action == 9u || action == 11u;
+    buildings[building_id].monument_worker_id = 0;
+    return 0;
+}
+
 typedef uint8_t (*WorkerPredicate)(PharaohBuildingTypeRecord *,
     const PharaohWalkerQueryRecord *,int32_t);
 

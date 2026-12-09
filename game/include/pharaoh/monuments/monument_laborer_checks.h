@@ -50,6 +50,8 @@ typedef struct PharaohLaborerDispatchContext {
 /* Complete typed C translations of Pharaoh.exe entries (native x/y arguments unused). */
 uint8_t pharaoh_abu_simbel_check_worker_assignment(PharaohMonumentLaborerContext *c,
     int32_t building_id, int32_t walker_id, uint8_t assign, uint8_t mode);                 /* 0x00401D40 */
+uint8_t pharaoh_abu_simbel_check_work_for_walker(PharaohMonumentLaborerContext *c,
+    int32_t building_id, int32_t walker_id, uint8_t assign);                                 /* 0x00401EB0 */
 int32_t pharaoh_abu_simbel_find_building_for_walker(PharaohMonumentLaborerContext *c,
     int32_t walker_id, uint8_t mode);                                                      /* 0x00401ED0 */
 int32_t pharaoh_abu_simbel_find_work_for_laborer(PharaohMonumentLaborerContext *c,
