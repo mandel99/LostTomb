@@ -139,6 +139,7 @@ struct PharaohMissionScene {
     PharaohConstructionLoadContext construction;
     PharaohConstructionLoadOperations construction_operations;
     PharaohConstructionSupportContext construction_support;
+    PharaohTempleImageContext temple_images;
     PharaohMonumentAnimationRegistry animations;
     PharaohTextSelection text;
     PharaohCityMessageScenarioReset messages;
@@ -308,6 +309,15 @@ static void bind_live(PharaohMissionScene *r)
     r->construction.operations=&r->construction_operations;
     r->construction.resources=&r->resources;
     r->construction.random=&r->random;
+    /* Rebuilding the tiles of buildings already placed in a mission (0x004D41E0)
+     * publishes their images before the city construction host exists. */
+    r->construction.house_images=&pharaoh_house_image_initial_data;
+    r->temple_images=(PharaohTempleImageContext){.surface=&r->surface,
+        .players=v->players,.current_player=v->current_player,
+        .god_status=r->ui.god_status, /* 0x007848E2 */
+        .tables=&pharaoh_temple_image_tables};
+    pharaoh_temple_bind_wall_images(&r->temple_images);
+    r->construction.temple_images=&r->temple_images;
     r->start.players=v->players;r->start.current_player=v->current_player;
     r->start.scenario_initial_rank=(const int16_t *)(const void *)(metadata+0x28a);
     r->start.scenario_animation_flag=metadata+0x3e4;
