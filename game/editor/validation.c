@@ -1,5 +1,4 @@
 #include "pharaoh/editor/validation.h"
-#include "pharaoh/ui/window_ids.h"
 
 enum {
     MAP_ROW_STRIDE = 228,
@@ -7,12 +6,10 @@ enum {
     WINDOW_EDITOR_VALID = 16
 };
 
-static uint32_t terrain_at(const PharaohEditorValidationState *state,
+static uint32_t terrain_at(const PharaohEditorValidationMap *map,
     int32_t x, int32_t y)
 {
-    const uint32_t index = state->grid_base + (uint32_t)x +
-        (uint32_t)y * MAP_ROW_STRIDE;
-    return state->terrain[index];
+    return map->terrain[(uint32_t)(*map->grid_base + x + y * MAP_ROW_STRIDE)];
 }
 
 bool pharaoh_editor_terrain_allowed(uint32_t terrain)
@@ -50,110 +47,126 @@ uint32_t pharaoh_editor_terrain_kind_result(
 }
 
 bool pharaoh_editor_validate_terrain_kinds(
-    const PharaohEditorValidationState *state)
+    const PharaohEditorValidationMap *map)
 {
     for (int32_t i = 0; i < 4; ++i) {
-        const PharaohEditorPoint16 point = state->terrain_kind_points16[i];
-        if (point.x >= 0 && point.y >= 0 &&
-            !state->terrain_kind_valid(state->user_data,
-                terrain_at(state, point.x, point.y), 0)) return false;
+        const int16_t x = map->kind_points[i];
+        const int16_t y = map->kind_points[i + 4];
+        if (x >= 0 && y >= 0 && (uint8_t)pharaoh_editor_terrain_kind_result(
+                map->kinds, terrain_at(map, x, y), 0) == 0u) return false;
     }
     for (int32_t i = 0; i < 4; ++i) {
-        const PharaohEditorPoint32 point = state->terrain_kind_points32[i];
-        if (point.x >= 0 && point.y >= 0 &&
-            !state->terrain_kind_valid(state->user_data,
-                terrain_at(state, point.x, point.y), 1)) return false;
+        const int32_t x = map->kind_points32[i];
+        const int32_t y = map->kind_points32[i + 4];
+        if (x >= 0 && y >= 0 && (uint8_t)pharaoh_editor_terrain_kind_result(
+                map->kinds, terrain_at(map, x, y), 1) == 0u) return false;
     }
     return true;
 }
 
-static bool validate_roads(const PharaohEditorValidationState *state,
-    const PharaohEditorPoint16 *points, int32_t count, bool positive_pair)
+/* Lists keep count x values, then count y values (stride words apart). */
+static bool roads_present(const PharaohEditorValidationMap *map,
+    const int16_t *x_values, int32_t count, int32_t stride)
 {
     for (int32_t i = 0; i < count; ++i) {
-        const PharaohEditorPoint16 point = points[i];
-        const bool present = positive_pair
-            ? point.x > 0 || point.y > 0
-            : point.x >= 0 && point.y >= 0;
-        if (present &&
-            (terrain_at(state, point.x, point.y) & TERRAIN_ROAD) == 0u) {
-            return false;
-        }
+        const int16_t x = x_values[i];
+        const int16_t y = x_values[i + stride];
+        if (x >= 0 && y >= 0 &&
+            (terrain_at(map, x, y) & TERRAIN_ROAD) == 0u) return false;
     }
     return true;
 }
 
 bool pharaoh_editor_validate_road_points(
-    const PharaohEditorValidationState *state)
+    const PharaohEditorValidationMap *map)
 {
-    return validate_roads(state, state->road_points, 8, false);
+    return roads_present(map, map->road_points, 8, 8);
 }
 
 bool pharaoh_editor_validate_allowed_pair(
-    const PharaohEditorValidationState *state)
+    const PharaohEditorValidationMap *map)
 {
     for (int32_t i = 0; i < 2; ++i) {
-        const PharaohEditorPoint16 point = state->allowed_pair[i];
-        if ((point.x > 0 || point.y > 0) &&
-            !pharaoh_editor_terrain_allowed(
-                terrain_at(state, point.x, point.y))) return false;
+        const int16_t x = map->allowed_pair[i * 2];
+        const int16_t y = map->allowed_pair[i * 2 + 1];
+        if ((x > 0 || y > 0) &&
+            !pharaoh_editor_terrain_allowed(terrain_at(map, x, y)))
+            return false;
     }
     return true;
 }
 
 bool pharaoh_editor_validate_road_pair(
-    const PharaohEditorValidationState *state)
+    const PharaohEditorValidationMap *map)
 {
-    return validate_roads(state, state->road_pair, 2, true);
+    for (int32_t i = 0; i < 2; ++i) {
+        const int16_t x = map->road_pair[i * 2];
+        const int16_t y = map->road_pair[i * 2 + 1];
+        if ((x > 0 || y > 0) &&
+            (terrain_at(map, x, y) & TERRAIN_ROAD) == 0u) return false;
+    }
+    return true;
 }
 
 bool pharaoh_editor_validate_allowed_points(
-    const PharaohEditorValidationState *state)
+    const PharaohEditorValidationMap *map)
 {
     for (int32_t i = 0; i < 8; ++i) {
-        const PharaohEditorPoint16 point = state->allowed_points[i];
-        if (point.x >= 0 && point.y >= 0 &&
-            !pharaoh_editor_terrain_allowed(
-                terrain_at(state, point.x, point.y))) return false;
+        const int16_t x = map->points[i];
+        const int16_t y = map->points[i + 16];
+        if (x >= 0 && y >= 0 &&
+            !pharaoh_editor_terrain_allowed(terrain_at(map, x, y)))
+            return false;
     }
     return true;
 }
 
 bool pharaoh_editor_validate_second_road_points(
-    const PharaohEditorValidationState *state)
+    const PharaohEditorValidationMap *map)
 {
-    return validate_roads(state, state->road_points_second, 8, false);
+    return roads_present(map, map->points + 8, 8, 16);
 }
 
-static bool reject(PharaohEditorValidationState *state,
-    int32_t first, int32_t second)
+static void reject(const PharaohEditorValidationMap *map,
+    int32_t title, int32_t body)
 {
-    state->show_message(state->user_data, first, second);
-    return false;
+    const PharaohEditorValidationOperations *o = map->operations;
+    o->select_text(o->user_data, 5, title);
+    o->select_text_secondary(o->user_data, 5, body);
+    (void)o->message_box(o->user_data, *map->current_text,
+        *map->secondary_text, 0);
 }
 
-bool pharaoh_editor_validate_and_commit(PharaohEditorValidationState *state)
+/* Shows the first failed rule's message, or accepts the map and opens the
+   file selector for saving it as a map. */
+void pharaoh_editor_validate_and_commit(const PharaohEditorValidationMap *map)
 {
-    if (!pharaoh_editor_validate_terrain_kinds(state))
-        return reject(state, 0x6c, 0x6d);
-    if (!pharaoh_editor_validate_road_points(state))
-        return reject(state, 0x7f, 0x80);
-    if (!pharaoh_editor_validate_allowed_pair(state))
-        return reject(state, 0x81, 0x82);
-    if (!pharaoh_editor_validate_road_pair(state))
-        return reject(state, 0x83, 0x84);
-    if (!pharaoh_editor_validate_allowed_points(state))
-        return reject(state, 0x85, 0x86);
-    if (!pharaoh_editor_validate_second_road_points(state))
-        return reject(state, 0x87, 0x88);
-    if (!state->extra_check(state->user_data))
-        return reject(state, 0x79, 0x7a);
-
-    state->commit_valid_map(state->user_data, 1);
-    state->input_pending = 0;
-    state->current_window = WINDOW_EDITOR_VALID;
-    state->return_window = WindowFrontMenu;
-    state->final_state = 0;
-    state->redraw_requested = 1;
-    return true;
+    const PharaohEditorValidationOperations *o = map->operations;
+    if (!pharaoh_editor_validate_terrain_kinds(map)) {
+        reject(map, 0x6c, 0x6d); return;
+    }
+    if (!pharaoh_editor_validate_road_points(map)) {
+        reject(map, 0x7f, 0x80); return;
+    }
+    if (!pharaoh_editor_validate_allowed_pair(map)) {
+        reject(map, 0x81, 0x82); return;
+    }
+    if (!pharaoh_editor_validate_road_pair(map)) {
+        reject(map, 0x83, 0x84); return;
+    }
+    if (!pharaoh_editor_validate_allowed_points(map)) {
+        reject(map, 0x85, 0x86); return;
+    }
+    if (!pharaoh_editor_validate_second_road_points(map)) {
+        reject(map, 0x87, 0x88); return;
+    }
+    if (!o->food_kinds_valid(o->user_data)) {
+        reject(map, 0x79, 0x7a); return;
+    }
+    o->initialize_file_selector(o->user_data, 1);
+    *map->input_pending = 0;
+    *map->current_window = WINDOW_EDITOR_VALID;
+    *map->dialog_mode = 0;
+    *map->final_state = 0;
+    *map->redraw = 1;
 }

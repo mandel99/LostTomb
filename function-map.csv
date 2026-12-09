@@ -186,7 +186,14 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00409510,pharaoh_small_button_show_message_32,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x00409520,pharaoh_small_button_commit_map_view_borrowed,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,40/40,2026-12-07,
 0x00409580,pharaoh_menu_custom_maps_open,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
+0x004095C0,pharaoh_editor_validate_road_points,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
+0x00409620,pharaoh_editor_terrain_allowed,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
+0x00409650,pharaoh_editor_validate_allowed_pair,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
+0x004096E0,pharaoh_editor_validate_road_pair,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
+0x00409760,pharaoh_editor_validate_allowed_points,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
+0x004097C0,pharaoh_editor_validate_second_road_points,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
 0x00409820,pharaoh_empire_editor_food_kinds_valid,game/commerce/empire_queries.c,game/include/pharaoh/commerce/empire_queries.h,translated,,equal,60/60,2026-12-06,
+0x00409830,pharaoh_editor_validate_and_commit,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
 0x004099B0,pharaoh_editor_map_dialog_action,game/editor/map_dialog_action.c,game/include/pharaoh/editor/map_dialog_action.h,translated,,equal,60/60,2026-12-08,
 0x00409AC0,pharaoh_editor_city_tool_select,game/ui/editor_city_tools.c,game/include/pharaoh/ui/editor_city_tools.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 8
 0x00409CF0,pharaoh_editor_city_preview_select,game/ui/editor_city_tools.c,game/include/pharaoh/ui/editor_city_tools.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 8
@@ -2514,6 +2521,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004EB800,pharaoh_map_ring_actor_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,37/37 (3 both fault),2026-12-07,
 0x004EBC90,pharaoh_map_ring_actor_state_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,29/29 (11 both fault),2026-12-07,
 0x004EC0F0,pharaoh_map_spiral_callback_search,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,27/27 (3 both fault),2026-12-08,
+0x004EC360,pharaoh_editor_validate_terrain_kinds,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
 0x004EC410,pharaoh_editor_terrain_kind_result,game/editor/validation.c,game/include/pharaoh/editor/validation.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x004EC4A0,pharaoh_walker_water_destination_live,game/walker/water_destination_live.c,game/include/pharaoh/walker/water_destination_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004EC7C0,pharaoh_animal_choose_action,game/walker/animal_choices.c,game/include/pharaoh/walker/animal_choices.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,34/34 (26 both fault),2026-12-06,
