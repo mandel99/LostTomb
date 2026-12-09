@@ -28,7 +28,6 @@ typedef struct PharaohMissionSceneProgram {
     const PharaohMapSurfaceContext *surface_tables; /*footprints/rings/distance_offsets*/
     const PharaohRoadAccessContext *road_tables; /*ring_offsets/ring_xy*/
     const PharaohRoadAccessMap *access_tables; /*perimeter/coordinate offsets*/
-    const PharaohSpecialEntryMap *entrance_tables; /*optional: inactive mission0 never queries entrances*/
     const PharaohComplexProgressContext *complex_tables; /*constant data; scene supplies live pools/targets*/
     const PharaohPyramidSummaryContext *pyramid_tables; /*constant data; scene supplies live pools/work fields*/
     const PharaohBuildMenuContext *menu_tables; /*types/tutorial_rules/sidebar initial rows/final mission*/

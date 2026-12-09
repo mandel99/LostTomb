@@ -178,6 +178,9 @@
 #include "pharaoh/monuments/royal_tomb_queries.h"
 #include "pharaoh/monuments/resource_consumption_live.h"
 #include "pharaoh/monuments/pyramid_entrance_tables.h"
+#include "pharaoh/monuments/completion_live.h"
+#include "pharaoh/monuments/pyramid_tile_query.h"
+#include "pharaoh/monuments/scenario_slots.h"
 #include "pharaoh/monuments/monument_laborer_checks.h"
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/monuments/build_requirements.h"
@@ -535,6 +538,7 @@ struct PharaohWindowsSimulation {
         int32_t tiles[27 * 4000], storages[27 * 4000]; /* 0x0089B744, 0x00904EC4 */
     } market_scratch;
     PharaohFerryMapContext ferry_shore;
+    PharaohFerryMapContext ferry_map; /* landing routes of 0x0047CBD0 */
     PharaohFerryBoardingContext ferry_boarding;
     PharaohTransportUnloadLive ferry_unload;
     const PharaohFormationValueRow *ferry_rows;    /* 0x009784DC */
@@ -1852,21 +1856,61 @@ static int traders_step(PharaohWindowsSimulation *s)
     return 1;
 }
 
-/* 0x0046F200 skips every building that is not a standing monument. Monument
-   progress contexts have no host owner, so a monument leaves it unbound. */
-static int monuments_step(const PharaohWindowsSimulation *s)
+/* 0x004F6020 asks 0x004ECEA0 whether the pyramid size keeps a complex
+   temple and then whether 0x004ED360 mode 3 leaves its tile free (0x00EAAE90). */
+static uint8_t completion_has_temple(void *data, int32_t size)
 {
-    for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        const PharaohBuildingTypeRecord *b = &s->saved->view.buildings[id];
-        if (b->state != 1) continue;
-        switch (b->building_type) {
-        case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5: case 0xde: case 0xe1: case 0xe3:
-        case 0xe4: case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
-            return 0;
-        default:
-            break;
-        }
-    }
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(sim(data)->scene);
+    return (uint8_t)pharaoh_pyramid_has_complex_temple((int32_t)*surface->pyramid_style,
+        surface->pyramid_complex_offsets, size);
+}
+
+static int32_t completion_temple_free_tile(void *data, const PharaohBuildingTypeRecord *main,
+    int32_t size)
+{
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(sim(data)->scene);
+    const int32_t relative = (int32_t)((uint32_t)surface->pyramid_complex_offsets[size] +
+        (uint32_t)main->grid_offset - (uint32_t)surface->map->origin);
+    pharaoh_pyramid_map_segment_update(surface, relative % 228, relative / 228, 3, 0);
+    return (int32_t)surface->pyramid_placement->missing_tile;
+}
+
+/* 0x0046F200: one completed monument per tick posts its message. */
+static int monuments_step(PharaohWindowsSimulation *s)
+{
+    PharaohBuildMenuContext *menu = pharaoh_mission_scene_build_menu_live(s->scene);
+    PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohWindowsTombImages tombs[4];
+    PharaohCityOverlayRefreshContext overlay;
+    const PharaohPyramidCompletionOperations pyramid = {.user_data = s,
+        .has_complex_temple = completion_has_temple,
+        .complex_temple_free_tile = completion_temple_free_tile};
+    if (!s->messages_bound || menu == NULL || menu->monuments == NULL || surface == NULL ||
+            surface->pyramid_placement == NULL || surface->pyramid_complex_offsets == NULL)
+        return 0;
+    for (int32_t k = 0; k < 4; ++k)
+        if (s->tomb_images == NULL || !s->tomb_images(s->tomb_images_data, k, &tombs[k])) return 0;
+    overlay = (PharaohCityOverlayRefreshContext){
+        .highest_building_id = (const int32_t *)(const void *)s->lifecycle.highest_building_id,
+        .buildings = s->saved->view.buildings,
+        .tombs = {&tombs[0].images, &tombs[1].images, &tombs[2].images, &tombs[3].images}};
+    const PharaohMonumentBuildRequirements *m = menu->monuments;
+#pragma push_macro("complex")
+#undef complex
+    PharaohComplexProgressContext *complex_progress = m->demand->complex;
+#pragma pop_macro("complex")
+    const PharaohMonumentCompletionContext c = {.buildings = s->saved->view.buildings,
+        .players = (PharaohMonumentCompletionPlayer *)(void *)s->saved->view.players,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .pyramid_style = (const int32_t *)(const void *)surface->pyramid_style,
+        .mastaba_parts = (const int32_t *)(const void *)pharaoh_mastaba_part_counts,
+        .pyramid_parts = (const int32_t *)(const void *)pharaoh_pyramid_part_counts,
+        .pyramid = &pyramid, .complex = complex_progress,
+        .library = m->library, .caesareum = m->caesareum, .lighthouse = m->lighthouse,
+        .tombs = {m->royal_tombs, m->royal_tombs, m->royal_tombs, m->royal_tombs},
+        .overlay = &overlay, .surface = surface, .message = &s->messages.publish,
+        .event54_popup = (int32_t *)(void *)&s->g.event_popup};
+    pharaoh_monument_check_completion_live(&c);
     return 1;
 }
 
@@ -2938,7 +2982,7 @@ static void walker_action_none(void *data) { (void)data; }
 /* Native 0x005DC28C. The action functions are not translated yet. */
 static void (*walker_actions[256])(void *);
 
-static int monuments_step(const PharaohWindowsSimulation *s);
+static int monuments_step(PharaohWindowsSimulation *s);
 
 static void native_undo(void *data)
 {
@@ -3695,6 +3739,8 @@ static void bind_tomb_robber(PharaohWindowsSimulation *s, const int32_t (*groups
             &pharaoh_pyramid_entrance_words[PHARAOH_MASTABA_ENTRANCE_FIRST_WORD], /* 0x005F5498 */
         .pyramid_entries = (const PharaohPyramidEntranceRow *)(const void *)
             pharaoh_pyramid_entrance_words, /* 0x005F3878 */
+        .layout_directions = (const PharaohPyramidEntranceDirection *)(const void *)
+            &pharaoh_pyramid_image_initial_data.regular[0][0], /* 0x005E4EF8 */
         .pyramid_style = style, .origin = &geometry->grid_start};
     s->robber_target = (PharaohRobberTargetContext){.buildings = v->buildings,
         .highest = (const int32_t *)(const void *)s->lifecycle.highest_building_id,
@@ -4945,6 +4991,38 @@ static void bind(PharaohWindowsSimulation *s)
             if (load->building_tiles == NULL) load->building_tiles = &s->tiles;
             s->ferry=(PharaohFerryContext){v->buildings,v->walkers,native(s,PHARAOH_SCENE_NATIVE_SLOT_WALKERS,2),
                 native(s,PHARAOH_SCENE_NATIVE_FERRY_QUEUES,50u*(uint32_t)sizeof(PharaohFerryQueueRecord)),NULL};
+            {
+                PharaohSceneRouting *routing=pharaoh_mission_scene_routing(s->scene);
+                PharaohRoutingSearchState *search=pharaoh_mission_scene_route_search(s->scene);
+                const PharaohRoadAccessContext *road=pharaoh_mission_scene_road_access(s->scene);
+                uint8_t *route_bytes=native(s,PHARAOH_SCENE_NATIVE_ROUTE_BYTES,500000);
+                if(road!=NULL&&search!=NULL&&route_bytes!=NULL) {
+                    s->ferry_map=(PharaohFerryMapContext){
+                        .origin=(const uint32_t *)(const void *)&geometry->grid_start,
+                        .orientation=(const uint32_t *)(const void *)v->city_orientation,
+                        .terrain=v->terrain,.water_cost=routing->water,.tile_random=v->random,
+                        .land_routing=routing->citizen,
+                        .shore_patterns=pharaoh_construction_footprint_tables.water_size2,
+                        .corner_offsets=(const int32_t *)(const void *)
+                            pharaoh_construction_footprint_tables.offsets_size2,
+                        .ring_offsets=road->ring_offsets,
+                        .ring_xy=(const int32_t (*)[2])(const void *)road->ring_xy,
+                        .direction_offsets=pharaoh_lifecycle_neighbour_offsets,
+                        .current_tile=surface_live->current_tile,
+                        .adjacent_flags=surface_live->adjacent,
+                        .result_x=surface_live->area_x,.result_y=surface_live->area_y,
+                        .distances=(uint32_t *)(void *)search->distance,
+                        .queue=(uint32_t *)(void *)search->queue_items,
+                        .active_tile=(uint32_t *)(void *)&s->g.route_source,
+                        .queue_head=(uint32_t *)(void *)&s->g.route_head,
+                        .queue_tail=(uint32_t *)(void *)&s->g.route_tail,
+                        .random_second_7=&s->host->game_random_generator.values->random_1_7_bit,
+                        .temporary_path=s->g.reverse_path,.route_slots=route_bytes};
+                    s->ferry.map=&s->ferry_map;
+                }
+                /* Route rebuilds 0x00517370 update and release ferry landings 0x004A36B0. */
+                pharaoh_ferry_bind_scene_routing(routing,&s->ferry);
+            }
             s->roads=(PharaohRouteTilePlacementContext){surface_live,
                 &surface_live->geometry->diamond_x_min,  /* 0x00BCA2E8/EC */
                 &surface_live->geometry->diamond_y_min,&s->g.roads_placed};

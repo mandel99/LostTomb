@@ -2,6 +2,7 @@
 #include "pharaoh/monuments/goal_score_live.h"
 #include "pharaoh/monuments/scenario_slots.h"
 #include "pharaoh/monuments/pyramid_images.h"
+#include "pharaoh/monuments/pyramid_entrance_tables.h"
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/city_debug_grid.h"
 #include "pharaoh/ui/building_info_industry_live.h"
@@ -350,23 +351,10 @@ static void read_state(void *data,int32_t file)
      * campaign mission reads from the same package the mission0 path uses and
      * the scenario name only reaches the custom-map branch of 0x005405B0.
      * What this factory cannot host is a custom scenario, whose branch needs
-     * map_exists and setup_new_game, and a scene with a monument already
-     * placed, whose image and work providers are still unbound; those stay
-     * rejected. Other placed buildings are rebuilt by the load (0x00485F70).*/
+     * map_exists and setup_new_game. Placed buildings and monuments are rebuilt
+     * by the load (0x00485F70).*/
     if(r->inputs.settings->is_custom_scenario!=0 ||
         *r->saved.view.current_player<0 || *r->saved.view.current_player>1) {
-        r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
-    }
-    for(int32_t i=1;i<4000;++i) if((r->saved.view.buildings[i].state==1 ||
-        r->saved.view.buildings[i].state==3) &&
-        pharaoh_building_type_is_monument(r->saved.view.buildings[i].building_type)) {
-        r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
-    }
-    /* A mission's planned monuments (three WORDs at metadata+0x508) are admitted while
-     * none is placed: only the advisors read them, and the construction host keeps the
-     * monument tools unbound. A placed monument still needs its unbound providers. */
-    const PharaohScenarioPlayerRuntime *player=&r->saved.view.players[*r->saved.view.current_player];
-    for(int32_t i=0;i<3;++i) if(player->monument_building_ids[i]!=0 || player->monument_definition_ids[i]!=0) {
         r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
     }
     bind_live(r);
@@ -484,8 +472,14 @@ static void configure(PharaohMissionScene *r)
     r->access=(PharaohRoadAccessMap){.routing_distance=r->route_distance,.region_color=r->regions,
         .perimeter_offsets=p->access_tables!=NULL?p->access_tables->perimeter_offsets:NULL,.coordinate_offsets=p->access_tables!=NULL?p->access_tables->coordinate_offsets:NULL,
         .result_x=&r->area_x,.result_y=&r->area_y,.last_tile=&r->last_access_tile}; /* one native pair 0x00D3B4E4/0x00D3B4E0 */
-    r->special_entry=(PharaohSpecialEntryMap){.mastaba_entries=p->entrance_tables!=NULL?p->entrance_tables->mastaba_entries:NULL,
-        .pyramid_entries=p->entrance_tables!=NULL?p->entrance_tables->pyramid_entries:NULL,.layout_directions=p->entrance_tables!=NULL?p->entrance_tables->layout_directions:NULL,
+    /* 0x00481210 reads the entrance rows 0x005F3878/0x005F5498 and the pyramid
+     * layout directions 0x005E4EF8 for every placed monument. */
+    r->special_entry=(PharaohSpecialEntryMap){.buildings=r->saved.view.buildings,
+        .mastaba_entries=(const PharaohMastabaEntranceRow *)(const void *)
+            &pharaoh_pyramid_entrance_words[PHARAOH_MASTABA_ENTRANCE_FIRST_WORD],
+        .pyramid_entries=(const PharaohPyramidEntranceRow *)(const void *)pharaoh_pyramid_entrance_words,
+        .layout_directions=(const PharaohPyramidEntranceDirection *)(const void *)
+            &pharaoh_pyramid_image_initial_data.regular[0][0],
         .pyramid_style=&r->pyramid_style,.origin=&r->geometry.grid_start};
     r->route_search=(PharaohRoutingSearchState){.distance=r->route_distance,.queue_items=r->route_queue,.land_citizen=(const int8_t *)r->routing_cells[0]};
     r->repair.routing=&r->route_search;
@@ -531,6 +525,7 @@ static void configure(PharaohMissionScene *r)
     pharaoh_rotated_bind_temple_images(&r->rotated_operations,&r->temple_images);
     r->construction.libraries=in->libraries; /* 0x00F55BB0 */
     r->construction.temple_scripts=pharaoh_temple_complex_library_names;
+    r->construction.pyramid_images=&r->bindings.pyramid_images; /* bound by 0x0046F7B0 setup */
     r->rotated=(PharaohRotatedBuildingContext){.venue=&r->venue,
         .water_footprint=&r->rotated_footprint,.water_lift=&r->rotated_water_lift,
         .properties=p->building_properties,.operations=&r->rotated_operations};
