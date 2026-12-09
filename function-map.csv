@@ -266,6 +266,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040B3B0,MonumentsOverseerBurialGoodsSelectAll,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040B420,MonumentsOverseerBurialGoodsIncrease,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040B4B0,MonumentsOverseerBurialGoodsDecrease,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040B4E0,pharaoh_small_button_select_advisor,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,100/100,2026-12-10,
 0x0040B520,pharaoh_advisors_show_last,game/ui/advisor_open.c,game/include/pharaoh/ui/advisor_open.h,translated,,equal,40/40,2026-12-07,
 0x0040B590,pharaoh_editor_city_return,game/ui/editor_city_route_actions_live.c,game/include/pharaoh/ui/editor_city_route_actions_live.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 35
 0x0040B5E0,pharaoh_formation_legion_is_on_ship,game/military/transport_boats.c,game/include/pharaoh/military/transport_boats.h,complete-C,,equal,40/40,2026-12-05,
@@ -295,6 +296,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040CC80,pharaoh_editor_edit_burial_provision,game/editor/monument_buttons.c,game/include/pharaoh/editor/monument_buttons.h,translated,,equal,80/80,2026-12-09,scratch-unbound 1
 0x0040CD30,MonumentsOverseerBurialGoodsResourceAt,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
 0x0040CD70,MonumentsOverseerBurialGoodsOpen,game/monuments/burial_goods.c,game/include/pharaoh/monuments/burial_goods.h,complete-C,strict Release compilation; translated from the pinned EXE disassembly; Unicorn replay ...,equal,60/60,2026-12-06,
+0x0040CE60,pharaoh_small_button_open_editor_trade_prices,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,100/100,2026-12-10,
 0x0040CE70,pharaoh_editor_trade_price_edit,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,60/60,2026-12-09,
 0x0040CEF0,pharaoh_editor_trade_prices_reset,game/editor/navigation_buttons.c,game/include/pharaoh/editor/navigation_buttons.h,translated,,equal,60/60,2026-12-09,
 0x0040CF20,pharaoh_monument_advisor_goto,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,200/200,2026-12-09,

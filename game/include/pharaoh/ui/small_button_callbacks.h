@@ -49,6 +49,9 @@ typedef struct PharaohSmallButtonState {
     uint8_t redraw_requested; /* 0x00E38DCA */
     int32_t active_advisor; /* 0x00605A44 */
     const int32_t *advisor_help_topics; /* 0x00576148, 15 messages */
+    uint32_t button_parameter; /* 0x00D3B198 */
+    int32_t shown_advisor; /* 0x00E38EA4 */
+    const uint8_t *advisor_available; /* 0x006FDC88, one byte per advisor */
     void (*open_message)(void *user_data, int32_t message,
         int32_t background, int32_t templated); /* 0x004C5BF0 */
     void (*start_timer)(void *user_data, int32_t first, int32_t mode,
@@ -61,6 +64,8 @@ void pharaoh_small_button_show_message_29(PharaohSmallButtonState *state);
 void pharaoh_small_button_advisor_help(PharaohSmallButtonState *state); /* 0x00407290 */
 void pharaoh_small_button_open_editor_event_list(PharaohSmallButtonState *state); /* 0x00409130 */
 void pharaoh_small_button_open_editor_gods(PharaohSmallButtonState *state); /* 0x00409140 */
+void pharaoh_small_button_select_advisor(PharaohSmallButtonState *state); /* 0x0040B4E0 */
+void pharaoh_small_button_open_editor_trade_prices(PharaohSmallButtonState *state); /* 0x0040CE60 */
 void pharaoh_small_button_open_world_map(PharaohSmallButtonState *state); /* 0x00409530 */
 void pharaoh_small_button_resource_settings_help(PharaohSmallButtonState *state); /* 0x00559DE0 */
 void pharaoh_small_button_select_secondary_window(

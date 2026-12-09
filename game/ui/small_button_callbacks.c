@@ -119,6 +119,29 @@ void pharaoh_small_button_open_editor_gods(PharaohSmallButtonState *state)
     open_window(state, WindowEditorGods);
 }
 
+/* Native 0x0040B4E0: parameter 0 leaves for the city; an advisor opens
+   when it is available or the scenario is custom. */
+void pharaoh_small_button_select_advisor(PharaohSmallButtonState *state)
+{
+    const uint32_t advisor = state->button_parameter;
+    if (advisor == 0) {
+        state->current_window = WindowCity;
+        state->redraw_requested = 1;
+        return;
+    }
+    if (state->custom_scenario != 0 || state->advisor_available[advisor] != 0) {
+        state->active_advisor = (int32_t)advisor;
+        state->shown_advisor = (int32_t)advisor;
+        state->redraw_requested = 1;
+    }
+}
+
+/* Native 0x0040CE60. */
+void pharaoh_small_button_open_editor_trade_prices(PharaohSmallButtonState *state)
+{
+    open_window(state, WindowEditorTradePrices);
+}
+
 /* Native 0x00409530. */
 void pharaoh_small_button_open_world_map(PharaohSmallButtonState *state)
 {
