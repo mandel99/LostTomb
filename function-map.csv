@@ -1773,6 +1773,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0049B400,pharaoh_walker_carrier_tick,game/walker/chain_callbacks.c,game/include/pharaoh/walker/chain_callbacks.h,complete-C,918 pinned instructions; live Ghidra types/pseudocode; compiled definitions and archive...,equal,12/12 (18 both fault),2026-12-08,scratch-unbound 2
 0x0049B610,pharaoh_walker_water_drift_action_live,game/walker/marker_walkers_live.c,game/include/pharaoh/walker/marker_walkers_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0049B750,pharaoh_walker_bird_action_live,game/walker/bird_live.c,game/include/pharaoh/walker/bird_live.h,complete-C,,equal,200/200,2026-12-08,
+0x0049BD40,pharaoh_walker_ostrich_action,game/walker/herd_actions_live.c,game/include/pharaoh/walker/herd_actions_live.h,translated,,equal,80/80,2026-12-10,
+0x0049C750,pharaoh_walker_antelope_action,game/walker/herd_actions_live.c,game/include/pharaoh/walker/herd_actions_live.h,translated,,equal,80/80,2026-12-10,
 0x0049D0F0,pharaoh_walker_crocodile_action_live,game/walker/predator_live.c,game/include/pharaoh/walker/predator_live.h,complete-C,,equal,300/300,2026-12-08,
 0x0049DC50,pharaoh_walker_hyena_action_live,game/walker/predator_live.c,game/include/pharaoh/walker/predator_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0049E8B0,pharaoh_walker_hippo_action_live,game/walker/predator_live.c,game/include/pharaoh/walker/predator_live.h,complete-C,,equal,200/200,2026-12-08,
