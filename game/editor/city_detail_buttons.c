@@ -10,6 +10,8 @@ enum {
     CITY_TEXT = 25,
     CITY_ROUTE = 26,
     CITY_VALUE = 28,
+    CITY_INVASION_PATH = 60,
+    CITY_INVASION_YEARS = 61,
     CITY_EDIT_STATE = 51,
     CITY_EDITING = 10,
     RESOURCE_FIRST = 1,
@@ -36,14 +38,21 @@ static int32_t begin_edit(PharaohEditorCityDetailState *state,
     return 1;
 }
 
-static void open_value_request(PharaohEditorCityDetailState *state,
-    int32_t x, int32_t y, int32_t width, int32_t text_id,
-    uint8_t *target)
+/* 0x00403C00 with the editor's text-list arguments: no item base, no
+   16/32-bit targets, byte target kind 1, all rows and no heading. */
+static void open_text_list(PharaohEditorCityDetailState *state,
+    int32_t x, int32_t y, int32_t count, int32_t group, uint8_t *target)
 {
-    const PharaohEditorCityValueRequest request = {
-        x, y, width, text_id, target
-    };
-    state->open_value(state->user_data, &request);
+    state->select_list_open(state->user_data, x, y, count, group, 0, target,
+        NULL, NULL, 0, 1, 0, NULL, 0, -1, 0);
+    state->redraw_requested = 1;
+}
+
+/* 0x00403790 for one-byte city fields at x 453. */
+static void open_city_byte(PharaohEditorCityDetailState *state, uint8_t *target)
+{
+    state->numeric_show(state->user_data, 453, state->cursor_y - 314, 1, target,
+        NULL, NULL, 0);
     state->redraw_requested = 1;
 }
 
@@ -51,7 +60,7 @@ void pharaoh_editor_city_open_name(PharaohEditorCityDetailState *state)
 {
     PharaohEditorCityRecord *city;
     if (!begin_edit(state, &city)) return;
-    open_value_request(state, 443, state->cursor_y - 314, 7, 39,
+    open_text_list(state, 443, state->cursor_y - 314, 7, 39,
         city->bytes + CITY_NAME);
 }
 
@@ -59,7 +68,7 @@ void pharaoh_editor_city_open_text(PharaohEditorCityDetailState *state)
 {
     PharaohEditorCityRecord *city;
     if (!begin_edit(state, &city)) return;
-    open_value_request(state, 20, state->cursor_y - 534, 66,
+    open_text_list(state, 20, state->cursor_y - 534, 66,
         state->alternate_text != 0 ? 21 : 195, city->bytes + CITY_TEXT);
 }
 
@@ -76,7 +85,7 @@ void pharaoh_editor_city_open_alt_text(PharaohEditorCityDetailState *state)
 {
     PharaohEditorCityRecord *city;
     if (!begin_edit(state, &city)) return;
-    open_value_request(state, 373, state->cursor_y - 534, 17, 196,
+    open_text_list(state, 373, state->cursor_y - 534, 17, 196,
         city->bytes + CITY_TEXT);
 }
 
@@ -84,8 +93,8 @@ void pharaoh_editor_city_open_route(PharaohEditorCityDetailState *state)
 {
     PharaohEditorCityRecord *city;
     if (!begin_edit(state, &city)) return;
-    state->open_byte(state->user_data, 453, state->cursor_y - 314,
-        city->bytes + CITY_ROUTE);
+    state->numeric_show_int8(state->user_data, 453, state->cursor_y - 314,
+        city->bytes + CITY_ROUTE, state->route_clamp);
     state->redraw_requested = 1;
 }
 
@@ -93,9 +102,21 @@ void pharaoh_editor_city_open_value(PharaohEditorCityDetailState *state)
 {
     PharaohEditorCityRecord *city;
     if (!begin_edit(state, &city)) return;
-    state->open_int16(state->user_data, 653, state->cursor_y - 314,
-        (int16_t *)(void *)(city->bytes + CITY_VALUE));
+    state->numeric_show(state->user_data, 653, state->cursor_y - 314, 2, NULL,
+        (int16_t *)(void *)(city->bytes + CITY_VALUE), NULL, 0);
     state->redraw_requested = 1;
+}
+
+void pharaoh_editor_city_open_invasion_path(PharaohEditorCityDetailState *state)
+{
+    PharaohEditorCityRecord *city;
+    if (begin_edit(state, &city)) open_city_byte(state, city->bytes + CITY_INVASION_PATH);
+}
+
+void pharaoh_editor_city_open_invasion_years(PharaohEditorCityDetailState *state)
+{
+    PharaohEditorCityRecord *city;
+    if (begin_edit(state, &city)) open_city_byte(state, city->bytes + CITY_INVASION_YEARS);
 }
 
 /* Complete C translation of Pharaoh.exe 0x00444A80. */
