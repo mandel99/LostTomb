@@ -204,25 +204,39 @@ bool pharaoh_editor_event_erase(PharaohEditorEventList *list, int32_t index)
     return true;
 }
 
-void pharaoh_editor_event_open_detail(PharaohEditorEventList *list)
+/* Opens the detail window of a valid selection unless it is already open;
+   the previous window is kept as a DWORD for the back button 0x00448CF0. */
+void pharaoh_editor_event_open_detail(const PharaohEditorEventListWindow *w)
 {
+    const PharaohEditorEventList *list = w->list;
     if (list->selected < 0 || list->selected >= list->count ||
-        list->current_window == EVENT_DETAIL_WINDOW) return;
-    const uint8_t previous = list->current_window;
-    list->current_window = EVENT_DETAIL_WINDOW;
-    list->redraw_requested = 1;
-    list->previous_window = previous;
+        *w->current_window == EVENT_DETAIL_WINDOW) return;
+    const uint8_t previous = *w->current_window;
+    *w->current_window = EVENT_DETAIL_WINDOW;
+    *w->redraw_requested = 1;
+    *w->previous_window = previous;
 }
 
-void pharaoh_editor_event_select_visible(PharaohEditorEventList *list)
+void pharaoh_editor_event_select_visible(const PharaohEditorEventListWindow *w)
 {
-    const int32_t selected = list->button_parameter + list->first_visible;
-    if (selected < 0 || selected >= list->count) {
-        list->selected = -1;
+    const int32_t selected = *w->button_parameter + w->list->first_visible;
+    if (selected < 0 || selected >= w->list->count) {
+        w->list->selected = -1;
         return;
     }
-    list->selected = selected;
-    pharaoh_editor_event_open_detail(list);
+    w->list->selected = selected;
+    pharaoh_editor_event_open_detail(w);
+}
+
+/* Button parameter 0 scrolls up, 1 down while an event remains below. */
+void pharaoh_editor_event_list_scroll(const PharaohEditorEventListWindow *w)
+{
+    PharaohEditorEventList *list = w->list;
+    if (*w->button_parameter == 0) {
+        if (list->first_visible > 0) --list->first_visible;
+    } else if (*w->button_parameter == 1) {
+        if (list->first_visible < list->count - 1) ++list->first_visible;
+    }
 }
 
 void pharaoh_editor_event_create(PharaohEditorEventList *list)

@@ -21,10 +21,6 @@ typedef struct PharaohEditorEventList {
     int32_t current_year;          /* 0x0078D7BC */
     int16_t scenario_start_year;   /* 0x007848D8 */
     int32_t current_month;         /* 0x0078D7C0, compared as a DWORD */
-    uint8_t current_window;
-    uint8_t previous_window;
-    uint8_t redraw_requested;
-    int32_t button_parameter;
     /* An invasion event stays referenced while a formation or a ship walker
      * of that invasion is alive. */
     const PharaohArmyFormation *formations;      /* 0x00BCB9C8, 50 records */
@@ -33,6 +29,15 @@ typedef struct PharaohEditorEventList {
     void (*capacity_warning)(void *user_data);
     void *user_data;
 } PharaohEditorEventList;
+
+/* The event list window's native cells. */
+typedef struct PharaohEditorEventListWindow {
+    PharaohEditorEventList *list;      /* 0x00785D70 */
+    int32_t *previous_window;          /* 0x00785D6C */
+    uint8_t *current_window;           /* 0x00E38DDA */
+    uint8_t *redraw_requested;         /* 0x00E38DCA */
+    const int32_t *button_parameter;   /* 0x00D3B198 */
+} PharaohEditorEventListWindow;
 
 PharaohScenarioEvent *pharaoh_editor_event_initialize(
     PharaohScenarioEvent *event);
@@ -43,10 +48,11 @@ bool pharaoh_editor_event_due(const PharaohEditorEventList *list,
 PharaohScenarioEvent *pharaoh_editor_event_append(
     PharaohEditorEventList *list, bool limited);
 bool pharaoh_editor_event_erase(PharaohEditorEventList *list, int32_t index);
-void pharaoh_editor_event_open_detail(PharaohEditorEventList *list);
-void pharaoh_editor_event_select_visible(PharaohEditorEventList *list);
-void pharaoh_editor_event_create(PharaohEditorEventList *list);
-void pharaoh_editor_event_delete_selected(PharaohEditorEventList *list);
+void pharaoh_editor_event_list_scroll(const PharaohEditorEventListWindow *w); /* 0x00448520 */
+void pharaoh_editor_event_select_visible(const PharaohEditorEventListWindow *w); /* 0x00448560 */
+void pharaoh_editor_event_create(PharaohEditorEventList *list); /* 0x00448590 */
+void pharaoh_editor_event_delete_selected(PharaohEditorEventList *list); /* 0x00448620 */
+void pharaoh_editor_event_open_detail(const PharaohEditorEventListWindow *w); /* 0x00448CA0 */
 const char *pharaoh_editor_event_type_name(PharaohTextSelection *selection,
     int32_t type);
 

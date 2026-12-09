@@ -910,14 +910,19 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004483B0,pharaoh_static_exit_event_manager,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-08,"CRT static exit registration: the native runs atexit 0x00561953 -> _onexit 0x005618E6 over the CRT onexit table 0x01266A88/0x01266A8C with heap _msize/realloc, which faults on random heap state; the C models the table in PharaohCrtExitRegistry without the heap - compare the registered callback address, not here"
 0x004483F0,pharaoh_event_list_drag_scrollbar,game/ui/event_list_scroll.c,game/include/pharaoh/ui/event_list_scroll.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,scratch-unbound 8
 0x004484B0,pharaoh_event_list_draw_scroll_dot,game/ui/event_list_scroll.c,game/include/pharaoh/ui/event_list_scroll.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-08,
+0x00448520,pharaoh_editor_event_list_scroll,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-09,
+0x00448560,pharaoh_editor_event_select_visible,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-09,
+0x00448590,pharaoh_editor_event_create,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-09,
+0x00448620,pharaoh_editor_event_delete_selected,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-09,
 0x00448640,pharaoh_event_list_window_draw,game/editor/event_list_window.c,game/include/pharaoh/editor/event_list_window.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,37/37 (3 both fault),2026-12-05,
 0x004487F0,pharaoh_scenario_value_choose,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
 0x00448960,pharaoh_editor_event_initialize,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-06,
 0x004489C0,pharaoh_editor_event_reset,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-06,
 0x00448A60,pharaoh_editor_event_reset_invasion_data,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-05,
 0x00448A90,pharaoh_scenario_event_reset,game/events/event_queries.c,game/include/pharaoh/events/event_queries.h,translated,,equal,300/300,2026-12-07,
+0x00448CA0,pharaoh_editor_event_open_detail,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-09,
 0x00448CF0,pharaoh_event_editor_back,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-07,
-0x00448D10,pharaoh_editor_event_append,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,40/40,2026-12-07,
+0x00448D10,pharaoh_editor_event_append,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,60/60,2026-12-09,
 0x00448E30,pharaoh_editor_event_erase,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,40/40,2026-12-07,
 0x00448F20,pharaoh_editor_event_type_name,game/editor/event_list.c,game/include/pharaoh/editor/event_list.h,translated,,equal,40/40,2026-12-07,
 0x00448F60,pharaoh_event_summary_text,game/editor/event_summary.c,game/include/pharaoh/editor/event_summary.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,DIFF,11/13 (27 both fault),2026-12-07,native strlen faults on a NULL resource name when the random current text pointer (0x00E20768) is NULL; the game always sets it. 11 of 13 non-faulting cases equal
