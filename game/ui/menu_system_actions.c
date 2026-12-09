@@ -81,6 +81,24 @@ void pharaoh_menu_restart(PharaohMenuSystemState *state)
 
 /* Complete hot-C owner of native 0x00409580. Native 004CDFF0 does not read
  * its first DWORD parameter; its maps BYTE is retained by the endpoint. */
+/* Complete C translation of native 0x00403580: writes the edited map back
+   into its region of the map atlas. */
+void pharaoh_menu_save_region_bitmap(PharaohMenuSystemState *state)
+{
+    state->save_region_bitmap(state->user_data, *state->map_region);
+    state->no_operation(state->user_data);
+    state->ui->redraw_requested = 1;
+}
+
+/* Complete C translation of native 0x00409540: the seven map sizes of text
+   group 33; choosing one resets the map (0x00403C00 use 2). */
+void pharaoh_menu_new_map_open(PharaohMenuSystemState *state)
+{
+    state->open_select_list(state->user_data, 50, 50, 7, 33, 0, NULL, NULL,
+        state->new_map_size, 2, 4, 0, NULL, 0, -1, 0);
+    state->ui->redraw_requested = 1;
+}
+
 void pharaoh_menu_custom_maps_open(PharaohMenuSystemState *state)
 {
     state->initialize_file_selector(state->user_data, 1);

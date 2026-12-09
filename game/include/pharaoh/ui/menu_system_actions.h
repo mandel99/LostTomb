@@ -48,6 +48,15 @@ typedef struct PharaohMenuSystemState {
     void (*show_main_menu_window)(void *user_data); /* 0x004CB6A0 */
     void (*initialize_file_selector)(void *user_data,
         uint8_t maps); /* 0x004CDFF0 */
+    int32_t *new_map_size; /* 0x00605A18 */
+    const int32_t *map_region; /* 0x00BCA2B8 */
+    void (*open_select_list)(void *user_data, int32_t x, int32_t y, /* 0x00403C00 */
+        int32_t count, int32_t group, int32_t text_base, uint8_t *target8,
+        int16_t *target16, int32_t *target32, int32_t use, int32_t target_kind,
+        uint8_t keep_items, void *on_choose, uint8_t in_editor, int32_t rows,
+        int32_t heading);
+    void (*save_region_bitmap)(void *user_data, int32_t region); /* 0x004DE2C0 */
+    void (*no_operation)(void *user_data); /* 0x0051F780 */
 } PharaohMenuSystemState;
 
 void pharaoh_menu_request_escape(PharaohMenuSystemState *state);
@@ -55,6 +64,8 @@ void pharaoh_menu_help(PharaohMenuSystemState *state);
 void pharaoh_menu_about(PharaohMenuSystemState *state);
 void pharaoh_menu_open_editor_guide(PharaohMenuSystemState *state);
 void pharaoh_menu_restart(PharaohMenuSystemState *state);
+void pharaoh_menu_save_region_bitmap(PharaohMenuSystemState *state); /* 0x00403580 */
+void pharaoh_menu_new_map_open(PharaohMenuSystemState *state); /* 0x00409540 */
 void pharaoh_menu_custom_maps_open(PharaohMenuSystemState *state);
 void pharaoh_menu_cycle_tooltips(PharaohMenuSystemState *state);
 void pharaoh_menu_toggle_warnings(PharaohMenuSystemState *state);

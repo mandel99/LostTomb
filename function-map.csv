@@ -66,6 +66,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004034D0,pharaoh_menu_open_editor_guide,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
 0x00403500,pharaoh_menu_toggle_autosave,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
 0x00403540,pharaoh_menu_toggle_pyramid_speedup,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
+0x00403580,pharaoh_menu_save_region_bitmap,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-09,
 0x004035A0,pharaoh_editor_numeric_digit,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
 0x004035F0,pharaoh_editor_numeric_confirm,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,the C PharaohEditorNumericDialog gathers the dialog globals (0x0060595C..0x0060597C) and callbacks into one struct whose layout is not the native one - not bindable yet
 0x00403770,pharaoh_editor_numeric_cancel,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,40/40,2026-12-07,
@@ -185,6 +186,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00409490,pharaoh_editor_request_city_payment,game/editor/popup_actions.c,game/include/pharaoh/editor/popup_actions.h,translated,,equal,40/40,2026-12-07,
 0x00409510,pharaoh_small_button_show_message_32,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x00409520,pharaoh_small_button_commit_map_view_borrowed,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,40/40,2026-12-07,
+0x00409540,pharaoh_menu_new_map_open,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-09,
 0x00409580,pharaoh_menu_custom_maps_open,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
 0x004095C0,pharaoh_editor_validate_road_points,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
 0x00409620,pharaoh_editor_terrain_allowed,game/editor/validation.c,game/include/pharaoh/editor/validation.h,translated,,equal,80/80,2026-12-09,
@@ -2317,6 +2319,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004DE140,pharaoh_native_pairs_set_minus_one_004de140,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-07,
 0x004DE160,pharaoh_editor_region_bitmap_load_live,game/editor/region_bitmap_live.c,game/include/pharaoh/editor/region_bitmap_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 15; no-coverage with scratch: 0/0 (30 both fault)
 0x004DE200,pharaoh_editor_apply_region_mask,game/editor/map_reset.c,game/include/pharaoh/editor/map_reset.h,translated,,equal,100/100,2026-12-07,
+0x004DE2C0,pharaoh_editor_region_bitmap_save_live,game/editor/region_bitmap_live.c,game/include/pharaoh/editor/region_bitmap_live.h,translated,,equal,60/60,2026-12-09,
 0x004DE430,pharaoh_editor_map_reset,game/editor/map_reset.c,game/include/pharaoh/editor/map_reset.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 25; DIFF with scratch: fault native=Invalid memory read at 0x004BD6B8 addr 0x0000020C c=None
 0x004DE600,pharaoh_scenario_load_map,game/scenario/scenario_load_map.c,game/include/pharaoh/scenario/scenario_load_map.h,translated,,equal,200/200,2026-12-08,
 0x004DE820,pharaoh_scenario_init_custom,game/scenario/scenario_init_custom.c,game/include/pharaoh/scenario/scenario_init_custom.h,translated,,equal,200/200,2026-12-08,
