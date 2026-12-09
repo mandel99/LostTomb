@@ -266,8 +266,12 @@ typedef struct PharaohResourceSettingsActionContext {
     uint32_t (*can_export)(void *, int32_t);       /* 0x00443B20 */
     uint32_t (*potential_export)(void *, int32_t); /* 0x00443A20 */
     void (*export_keep_update)(void *);            /* 0x00443330 */
-    /* 0x004CC110(5,title) + 0x004CC160(5,body) + 0x00538CD0 message box; NULL skips. */
-    void (*warning)(void *, int32_t title, int32_t body);
+    /* The trade warning: group 5 title and body texts, then a message box. */
+    void (*select_text)(void *, int32_t group, int32_t entry);           /* 0x004CC110 */
+    void (*select_text_secondary)(void *, int32_t group, int32_t entry); /* 0x004CC160 */
+    int32_t (*message_box)(void *, const char *title, const char *body, uint32_t type); /* 0x00538CD0 */
+    const char **current_text;   /* 0x00E20768 */
+    const char **secondary_text; /* 0x00E20764 */
 } PharaohResourceSettingsActionContext;
 void pharaoh_resource_settings_toggle_industry(const PharaohResourceSettingsActionContext *); /* 0x005598A0 */
 void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext *);  /* 0x00559A60 */

@@ -930,8 +930,13 @@ static void settings_amount(void *data,int32_t group,int32_t entry,int32_t value
 {PharaohWindowsAdvisors *const a=data;a->festival.amount(a->draw.user_data,group,entry,value,x,y,font,color);}
 static void settings_export_keep(void *data) /* 0x00443330 */
 {PharaohWindowsAdvisors *const a=data;(void)pharaoh_mission_scene_run_init_step(a->scene,PHARAOH_INIT_EXPORT_KEEP);}
-static void settings_warning(void *data,int32_t title,int32_t body)
-{(void)title;(void)body;advisor_unhosted(data,65536u,"0x00538CD0 (trade warning message box)");}
+static void settings_select_text(void *data,int32_t group,int32_t entry)
+{(void)group;(void)entry;advisor_unhosted(data,65536u,"0x004CC110 (trade warning title)");}
+static void settings_select_text_secondary(void *data,int32_t group,int32_t entry)
+{(void)data;(void)group;(void)entry;}
+static int32_t settings_message_box(void *data,const char *title,const char *body,uint32_t type)
+{(void)data;(void)title;(void)body;(void)type;return 0;}
+static const char *const settings_no_text="";
 static PharaohResourceSettingsActionContext settings_context(PharaohWindowsAdvisors *a)
 {
     return (PharaohResourceSettingsActionContext){.player=labor_player(a),
@@ -941,7 +946,9 @@ static PharaohResourceSettingsActionContext settings_context(PharaohWindowsAdvis
         .redraw_requested=&a->host->graphics.redraw_requested,.user_data=a,
         .can_import=settings_can_import,.potential_import=settings_potential_import,
         .can_export=settings_can_export,.potential_export=settings_potential_export,
-        .export_keep_update=settings_export_keep,.warning=settings_warning};
+        .export_keep_update=settings_export_keep,.select_text=settings_select_text,
+        .select_text_secondary=settings_select_text_secondary,.message_box=settings_message_box,
+        .current_text=(const char **)&settings_no_text,.secondary_text=(const char **)&settings_no_text};
 }
 #define SETTINGS_ACTION(name,owner) static void name(void *data) \
 { PharaohWindowsAdvisors *const a=data; \

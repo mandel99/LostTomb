@@ -687,14 +687,20 @@ static void trade_amount_from_keep(const PharaohResourceSettingsActionContext *c
     c->export_keep_update(c->user_data);
     W(PHARAOH_PLAYER_TRADE_AMOUNT) = (int16_t)(c->export_keep[c->resource] / 100);
 }
+static void trade_warning(const PharaohResourceSettingsActionContext *c, int32_t title, int32_t body)
+{
+    c->select_text(c->user_data, 5, title);
+    c->select_text_secondary(c->user_data, 5, body);
+    (void)c->message_box(c->user_data, *c->current_text, *c->secondary_text, 0);
+}
 void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext *c)
 {
     if (!c->potential_import(c->user_data, c->resource)) {
-        if (c->warning != NULL) c->warning(c->user_data, 0x70, 0x71);
+        trade_warning(c, 0x70, 0x71);
         return;
     }
     if (!c->can_import(c->user_data, c->resource)) {
-        if (c->warning != NULL) c->warning(c->user_data, 0x74, 0x76);
+        trade_warning(c, 0x74, 0x76);
         return;
     }
     switch (W(PHARAOH_PLAYER_TRADE_MODE)) {
@@ -707,11 +713,11 @@ void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext
 void pharaoh_resource_settings_export(const PharaohResourceSettingsActionContext *c)
 {
     if (!c->potential_export(c->user_data, c->resource)) {
-        if (c->warning != NULL) c->warning(c->user_data, 0x72, 0x73);
+        trade_warning(c, 0x72, 0x73);
         return;
     }
     if (!c->can_export(c->user_data, c->resource)) {
-        if (c->warning != NULL) c->warning(c->user_data, 0x74, 0x75);
+        trade_warning(c, 0x74, 0x75);
         return;
     }
     switch (W(PHARAOH_PLAYER_TRADE_MODE)) {
