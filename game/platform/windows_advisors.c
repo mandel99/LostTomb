@@ -892,16 +892,14 @@ static void resource_filter_action(void *data) /* 0x00559860 */
 {
     PharaohWindowsAdvisors *const a=data;
     a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
-    a->host->graphics.redraw_requested=1;
-    uint8_t *const flag=labor_player(a)+0x49cc;
-    *flag=(uint8_t)(*flag==0);
+    pharaoh_resource_advisor_toggle_filter(labor_player(a),&a->host->graphics.redraw_requested);
 }
 static void ratings_choice_action(void *data) /* 0x0040ACE0 */
 {
     PharaohWindowsAdvisors *const a=data;
     a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
-    a->host->graphics.redraw_requested=1;
-    memcpy(labor_player(a)+0x4430,&a->host->button_parameter,4);
+    pharaoh_ratings_advisor_select(labor_player(a),a->host->button_parameter,
+        &a->host->graphics.redraw_requested);
 }
 /* 0x0040A0E0 from the footers: parameter 3 opens the navy page, 2 the army page. */
 static void military_page_action(void *d)

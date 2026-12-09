@@ -232,10 +232,12 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040A600,MilitaryOverseerToggleShipKingdomService,game/ui/military_overseer_actions.c,game/include/pharaoh/ui/military_overseer_actions.h,complete-C,Release compilation; Unicorn replay,equal,60/60,2026-12-06,
 0x0040A6C0,pharaoh_labor_advisor_open_priority,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040A730,pharaoh_labor_advisor_set_priority,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
+0x0040A8A0,pharaoh_economy_trade_direction,game/ui/economy_actions.c,game/include/pharaoh/ui/economy_actions.h,translated,,equal,60/60,2026-12-09,scratch-unbound 15
 0x0040AA50,pharaoh_building_info_actions_modal_40aa50,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,12/12 (18 both fault),2026-12-07,scratch-unbound 333
 0x0040AB00,pharaoh_festival_hold,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x0040AC50,pharaoh_festival_select_god,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x0040AC80,pharaoh_festival_select_size,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
+0x0040ACE0,pharaoh_ratings_advisor_select,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040AD00,pharaoh_request_open_donate,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x0040AAE0,pharaoh_small_button_select_secondary_window,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
@@ -3232,6 +3234,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00559470,pharaoh_medium_royal_tomb_part_count,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,50/50,2026-12-09,
 0x00559480,pharaoh_city_resource_available_from_events,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,equal,17/17 (13 both fault),2026-12-07,scratch-unbound 4
 0x005596D0,pharaoh_city_resource_determine_available,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,equal,30/30,2026-12-08,
+0x00559860,pharaoh_resource_advisor_toggle_filter,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x005598A0,pharaoh_resource_settings_toggle_industry,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x005599C0,pharaoh_trade_disable_unavailable_mode,game/commerce/trade_mode_live.c,game/include/pharaoh/commerce/trade_mode_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,24/24 (36 both fault),2026-12-06,
 0x00559A60,pharaoh_resource_settings_import,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
@@ -3239,6 +3242,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00559C60,pharaoh_city_resource_cap_amount,game/commerce/export_keep.c,game/include/pharaoh/ui/economy_actions.h,translated,,equal,60/60,2026-12-06,
 0x00559CD0,pharaoh_resource_settings_amount,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x00559D70,pharaoh_resource_settings_stockpile,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
+0x00559DE0,pharaoh_small_button_resource_settings_help,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,60/60,2026-12-09,
 0x00559E00,pharaoh_request_dialog_back,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x00559E10,pharaoh_ui_resource_availability_panel,game/ui/window_extensions_live.c,game/include/pharaoh/ui/window_extensions_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 234
 0x00559FC0,pharaoh_empire_count_luxury_goods_kinds,game/commerce/luxury_goods.c,game/include/pharaoh/commerce/luxury_goods.h,complete-C-algorithm,,equal,40/40,2026-12-07,

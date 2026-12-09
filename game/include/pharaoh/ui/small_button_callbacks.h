@@ -62,6 +62,7 @@ void pharaoh_small_button_advisor_help(PharaohSmallButtonState *state); /* 0x004
 void pharaoh_small_button_open_editor_event_list(PharaohSmallButtonState *state); /* 0x00409130 */
 void pharaoh_small_button_open_editor_gods(PharaohSmallButtonState *state); /* 0x00409140 */
 void pharaoh_small_button_open_world_map(PharaohSmallButtonState *state); /* 0x00409530 */
+void pharaoh_small_button_resource_settings_help(PharaohSmallButtonState *state); /* 0x00559DE0 */
 void pharaoh_small_button_select_secondary_window(
     PharaohSmallButtonState *state);
 void pharaoh_small_button_show_message_32(PharaohSmallButtonState *state);

@@ -124,3 +124,10 @@ void pharaoh_small_button_open_world_map(PharaohSmallButtonState *state)
 {
     open_window(state, WindowWorldMap);
 }
+
+/* Native 0x00559DE0: the resource settings help message 46. */
+void pharaoh_small_button_resource_settings_help(PharaohSmallButtonState *state)
+{
+    state->open_message(state->user_data, 46, 1, 0);
+    state->redraw_requested = 1;
+}

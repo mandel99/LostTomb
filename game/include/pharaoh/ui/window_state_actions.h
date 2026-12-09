@@ -247,6 +247,11 @@ typedef struct PharaohFestivalDialogContext {
     /* 0x0045B4D0 (player, resource, amount); NULL skips the beer withdrawal. */
     void (*withdraw_city)(void *, int32_t player, int32_t resource, int32_t amount);
 } PharaohFestivalDialogContext;
+/* Player record buttons: player is EA1870 + current*0x49D8. */
+void pharaoh_ratings_advisor_select(uint8_t *player, int32_t button_parameter,
+    uint8_t *redraw_requested); /* 0x0040ACE0 */
+void pharaoh_resource_advisor_toggle_filter(uint8_t *player,
+    uint8_t *redraw_requested); /* 0x00559860 */
 void pharaoh_festival_select_god(const PharaohFestivalDialogContext *);  /* 0x0040AC50 */
 void pharaoh_festival_select_size(const PharaohFestivalDialogContext *); /* 0x0040AC80 */
 void pharaoh_festival_hold(const PharaohFestivalDialogContext *);        /* 0x0040AB00 */

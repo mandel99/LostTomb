@@ -637,6 +637,20 @@ void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
     *c->redraw_requested = 1;
 }
 
+/* Complete C translation of Pharaoh.exe 0x0040ACE0: the selected rating. */
+void pharaoh_ratings_advisor_select(uint8_t *player, int32_t button_parameter,
+    uint8_t *redraw_requested)
+{
+    *redraw_requested = 1;
+    memcpy(player + 0x4430, &button_parameter, sizeof button_parameter);
+}
+/* Complete C translation of Pharaoh.exe 0x00559860: the resource list filter byte. */
+void pharaoh_resource_advisor_toggle_filter(uint8_t *player, uint8_t *redraw_requested)
+{
+    *redraw_requested = 1;
+    player[0x49cc] = (uint8_t)(player[0x49cc] == 0);
+}
+
 void pharaoh_festival_select_god(const PharaohFestivalDialogContext *c)
 {
     if (c->gods_enabled[c->button_parameter] != 0) P(PHARAOH_PLAYER_FESTIVAL_GOD_CHOICE) = c->button_parameter;
