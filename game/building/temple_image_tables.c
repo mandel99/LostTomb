@@ -103,3 +103,6 @@ const PharaohTempleImageTables pharaoh_temple_image_tables={
     .origins={{0,-2},{4,2},{2,4},{-2,0}},
     .views={{0,6,4,2},{2,0,6,4},{4,2,0,6},{6,4,2,0}}
 };
+
+const char *const pharaoh_temple_complex_library_names[5]={
+    "TEMPLE_NILE","TEMPLE_RA","TEMPLE_PTAH","TEMPLE_SETH","TEMPLE_BAST"};

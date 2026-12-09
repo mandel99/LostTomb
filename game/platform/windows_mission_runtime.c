@@ -618,6 +618,13 @@ static uint8_t has_choices(void *data)
     PharaohWindowsMissionRuntime *r=data;
     return r->draw.campaign_has_choices(r->draw.user_data);
 }
+static void create_city_hosts(PharaohWindowsMissionRuntime *r);
+static void bind_city_owners(void *user)
+{
+    PharaohWindowsMissionRuntime *const r=user;
+    if(!r->simulation_checked) create_city_hosts(r);
+}
+
 static void handle_scroll(void *data)
 {
     PharaohWindowsMissionRuntime *r=data;PharaohBriefingState *b=r->briefing;
@@ -681,6 +688,7 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     r->scene=pharaoh_mission_scene_create(&inputs);
     if(r->scene==NULL) {pharaoh_windows_mission_runtime_destroy(r);return NULL;}
     pharaoh_mission_scene_bind_briefing_hint(r->scene,&r->hint,&host->text_selection);
+    pharaoh_mission_scene_bind_owners_hook(r->scene,r,bind_city_owners);
     pharaoh_campaign_mission_bind_entry(pharaoh_mission_scene_entry(r->scene),&r->draw);
     pharaoh_windows_startup_host_bind_briefing_renderer(&r->renderer,host,briefing,
         (const uint32_t *)(const void *)&host->settings.is_custom_scenario,&r->hint,
@@ -805,6 +813,52 @@ static int32_t simulation_due(PharaohWindowsMissionRuntime *r)
 
 static void diagnostic_custom_map(PharaohWindowsMissionRuntime *r);
 
+/* The native construction, image and simulation owners are globals, so a
+   mission that starts with placed buildings rebuilds their tiles while it
+   loads. The scene creates the host owners once its views are bound for the
+   first load (bind_city_owners); otherwise the first city frame does. */
+static void create_city_hosts(PharaohWindowsMissionRuntime *r)
+{
+    const PharaohCityViewContext *const view=pharaoh_mission_scene_view(r->scene);
+    char flag[8];
+    const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
+    r->simulation_checked=1;
+    r->simulation_enabled=(uint8_t)!(n>0&&n<sizeof flag&&flag[0]=='0');
+    r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
+    if(r->simulation!=NULL)
+    {
+        (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->host->media_root,&r->host->directory_reset,
+            &r->renderer.text);
+        pharaoh_windows_simulation_bind_farm_draw(r->simulation,&r->farm_tiles);
+        {
+            const PharaohWindowsCityConstructionCells cells={.tool=&r->construction_tool,
+                .place_ok=&r->construction_place_ok,.anchor_tile=&r->anchor_tile,
+                .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y,
+                .map_x=&r->mouse_tile_x,.map_y=&r->mouse_tile_y,
+                .selection_locked=&r->selection_locked,
+                .drag_started=&r->construction_drag_started,
+                .start_x=&r->construction_start_x,.end_x=&r->construction_end_x,
+                .start_y=&r->construction_start_y,.end_y=&r->construction_end_y,
+                .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
+                .editor_active=view->event_54_suppress_flood,
+                .current_window=r->window};
+            r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
+                r->simulation,&cells);
+            pharaoh_windows_diagnostic_log(r->construction!=NULL?
+                "LostTomb: city construction host bound\n":
+                "LostTomb: city construction host unavailable (no message channel)\n");
+        }
+    }
+    r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
+    pharaoh_windows_advisors_bind_runtime_cells(r->advisors,r->animation_frames.update_due,
+        &r->image_draw_state,&r->image_clip);
+    r->simulation_ticks_per_frame=0;
+    if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
+        const long ticks=strtol(flag,NULL,10);
+        if(ticks>0&&ticks<=10000) r->simulation_ticks_per_frame=(int32_t)ticks;
+    }
+}
+
 /* Initialize the shared city owners on the first city frame, then run the
    simulation at the native game speed. LOSTTOMB_SIMULATION=0 disables it;
    LOSTTOMB_SIMULATION_TICKS_PER_FRAME forces ticks for diagnostics. */
@@ -812,46 +866,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
 {
     char text[160]="";
     uint64_t unbound;
-    const PharaohCityViewContext *const view=pharaoh_mission_scene_view(r->scene);
-    if(!r->simulation_checked) {
-        char flag[8];
-        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
-        r->simulation_checked=1;
-        r->simulation_enabled=(uint8_t)!(n>0&&n<sizeof flag&&flag[0]=='0');
-        r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
-        if(r->simulation!=NULL)
-        {
-            (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->host->media_root,&r->host->directory_reset,
-                &r->renderer.text);
-            pharaoh_windows_simulation_bind_farm_draw(r->simulation,&r->farm_tiles);
-            {
-                const PharaohWindowsCityConstructionCells cells={.tool=&r->construction_tool,
-                    .place_ok=&r->construction_place_ok,.anchor_tile=&r->anchor_tile,
-                    .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y,
-                    .map_x=&r->mouse_tile_x,.map_y=&r->mouse_tile_y,
-                    .selection_locked=&r->selection_locked,
-                    .drag_started=&r->construction_drag_started,
-                    .start_x=&r->construction_start_x,.end_x=&r->construction_end_x,
-                    .start_y=&r->construction_start_y,.end_y=&r->construction_end_y,
-                    .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
-                    .editor_active=view->event_54_suppress_flood,
-                    .current_window=r->window};
-                r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
-                    r->simulation,&cells);
-                pharaoh_windows_diagnostic_log(r->construction!=NULL?
-                    "LostTomb: city construction host bound\n":
-                    "LostTomb: city construction host unavailable (no message channel)\n");
-            }
-        }
-        r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
-        pharaoh_windows_advisors_bind_runtime_cells(r->advisors,r->animation_frames.update_due,
-            &r->image_draw_state,&r->image_clip);
-        r->simulation_ticks_per_frame=0;
-        if(GetEnvironmentVariableA("LOSTTOMB_SIMULATION_TICKS_PER_FRAME",flag,sizeof flag)>0) {
-            const long ticks=strtol(flag,NULL,10);
-            if(ticks>0&&ticks<=10000) r->simulation_ticks_per_frame=(int32_t)ticks;
-        }
-    }
+    if(!r->simulation_checked) create_city_hosts(r);
     if(r->custom_diagnostic_done==0) diagnostic_custom_map(r);
     if(r->simulation==NULL||r->simulation_enabled==0) return;
     const int32_t ticks=r->simulation_ticks_per_frame>0?r->simulation_ticks_per_frame:

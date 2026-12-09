@@ -1297,7 +1297,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046FDE0,BuildingTypeAllowedOnFloodplain,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-05,
 0x0046FEF0,pharaoh_construction_preview,game/building/construction_preview.c,game/include/pharaoh/building/construction_preview.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-06,unbound: PharaohComplexProgressContext.const PharaohComplexPartDefinition *mausoleum_pa...
 0x00470900,pharaoh_construction_area_has_entry_point,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-05,
-0x00470990,pharaoh_building_construction_add_to_map,game/building/construction_load.c,game/include/pharaoh/building/construction_load.h,translated,,equal,28/28 (2 both fault),2026-12-07,scratch-unbound 151
+0x00470990,pharaoh_building_construction_add_to_map,game/building/construction_load.c,game/include/pharaoh/building/construction_load.h,translated,,equal,96/96 (4 both fault),2026-12-09,scratch-unbound 111
 0x00472790,pharaoh_formation_spawn_members,game/military/formation_spawn_live.c,game/include/pharaoh/military/formation_spawn_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,12/12 (18 both fault),2026-12-07,scratch-unbound 18
 0x004728A0,pharaoh_construction_commit,game/building/construction_commit.c,game/include/pharaoh/building/construction_commit.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,skipped,,2026-12-07,unbound: PharaohConstructionCommitContext.PharaohWaterOrientationMap *water_orientation...
 0x00474130,pharaoh_construction_build_housing_rectangle,game/building/housing_construction.c,game/include/pharaoh/building/housing_construction.h,complete-C,pinned-Ghidra-static-and-Release; joint dynamic cohort pending,equal,26/26 (14 both fault),2026-12-08,
@@ -1405,7 +1405,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047CBD0,pharaoh_map_shore_pattern,game/map/ferry_routing.c,game/include/pharaoh/map/ferry_routing.h,translated,,equal,60/60,2026-12-06,
 0x0047CC70,pharaoh_map_water_determine_orientation_size2,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,43/43 (17 both fault),2026-12-06,
 0x0047CF00,pharaoh_map_building_tiles_add_water_size2,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,30/30,2026-12-07,
-0x0047D060,pharaoh_map_water_determine_orientation_size3,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,40/40,2026-12-07,
+0x0047D060,pharaoh_map_water_determine_orientation_size3,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,200/200,2026-12-09,
 0x0047D1F0,pharaoh_map_building_tiles_add_water_size3,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,30/30,2026-12-07,
 0x0047D350,pharaoh_native_return_zero_0047d350,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-05,
 0x0047D360,pharaoh_construction_mark_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,60/60,2026-12-06,

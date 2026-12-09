@@ -117,16 +117,19 @@ typedef struct PharaohConstructionEntryPoints {
 typedef struct PharaohWaterOrientationMap {
     const uint32_t *terrain;                 /* 0x00AF598C */
     const struct PharaohFloodTile *const *flood_tiles; /* 0x00D05720 */
-    int32_t origin;                          /* 0x00BCA2D8 */
-    int32_t width;                           /* 0x00BCA2D0 */
-    int32_t height;                          /* 0x00BCA2D4 */
-    int32_t view_orientation;                /* 0x00BCA2E0 */
+    const int32_t *origin;                   /* 0x00BCA2D8 */
+    const int32_t *width;                    /* 0x00BCA2D0 */
+    const int32_t *height;                   /* 0x00BCA2D4 */
+    const int32_t *view_orientation;         /* 0x00BCA2E0 */
     const int32_t *footprint_offsets;        /* 0x005CCCEC */
     const int32_t (*orientation_masks)[9];   /* 0x005DBE48 */
     const int32_t (*access_offsets)[2];      /* 0x005DBED8 */
     int32_t *raw_orientation;                /* 0x00BC96D8 */
     int32_t *adjusted_orientation;           /* 0x00BC96DC */
 } PharaohWaterOrientationMap;
+extern const int32_t pharaoh_water_size3_footprint_offsets[9];    /* 0x005CCCEC */
+extern const int32_t pharaoh_water_size3_orientation_masks[4][9]; /* 0x005DBE48 */
+extern const int32_t pharaoh_water_size3_access_offsets[4][2];    /* 0x005DBED8 */
 
 typedef struct PharaohFerryLandingQueries {
     const int16_t *building_ids; /* 0x00B4E6FC */

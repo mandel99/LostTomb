@@ -138,6 +138,10 @@ uint32_t *pharaoh_mission_scene_derived_flag(PharaohMissionScene *scene);
    until then that call stays NULL and 0x005405B0 keeps the loaded game. */
 void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *scene,
     void *user, int32_t (*setup)(void *user));
+/* Called once the scene views are bound for a load and before its building
+   tiles are rebuilt, so the host can create the owners the rebuild uses. */
+void pharaoh_mission_scene_bind_owners_hook(PharaohMissionScene *scene,
+    void *user, void (*bind_owners)(void *user));
 int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
     const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user));

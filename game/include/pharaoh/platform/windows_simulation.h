@@ -109,6 +109,9 @@ void pharaoh_windows_simulation_kingdom_explanation(PharaohWindowsSimulation *si
 int32_t *pharaoh_windows_simulation_cell_775678(PharaohWindowsSimulation *simulation);
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation);
+/* The undo context whose temple complex creation 0x004C3420 the loader uses. */
+struct PharaohCityUndoLiveContext *pharaoh_windows_simulation_undo_live(
+    PharaohWindowsSimulation *simulation);
 
 /* Fills every member of the 0x0040A160 context from the live simulation; returns 0 if a member has no owner. */
 /* Native 0x004E9890 and 0x004550E0 for the entertainment advisor page. */

@@ -364,6 +364,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t walker_move_mode;       /* 0x00BCD5E8 */
     uint32_t service_row, service_column, service_cursor; /* 0x00D3B4E0/E4, 0x00BC9768 scratch */
     int32_t maximum_crime, maximum_tax; /* 0x009AB9DC/0x009AB9E8 */
+    int32_t maximum_wall, maximum_nearby; /* 0x009AB9E0/0x009AB9E4 */
     uint32_t roam_choices[8];       /* 0x00BC97C0 */
     int32_t animal_result_y;        /* 0x00D3B4E0 search scratch */
     int32_t distance_x, distance_y; /* 0x00D3B4FC/0x00D3B4F8 distance scratch */
@@ -556,6 +557,7 @@ struct PharaohWindowsSimulation {
     PharaohRouteTilePlacementContext roads;
     PharaohConstructionCommitContext undo_commit;
     PharaohCityUndoLiveContext undo_live;
+    PharaohCityUndoPlayerExtras undo_extras[8];
     PharaohWaterRoutingContext water_routing;
     PharaohWaterRoutingContext legion_water; /* water line over the route search scalars */
     PharaohDockAccessContext dock_access;
@@ -583,9 +585,12 @@ struct PharaohWindowsSimulation {
     PharaohRoutePathBindings route_paths;
     PharaohRouteBacktrackContext route_backtrack;
     PharaohRouteDestinationLive route_destination;
+    PharaohNativeOrderRouteContext legion_route; /* 0x00518400 for terrain usage 9 */
     PharaohWalkerRouteDirectionContext route_direction;
     PharaohTerrainCheckLive terrain_check;
     PharaohWalkerServiceDispatch walker_service;
+    PharaohWallServiceLive walker_wall;
+    PharaohNearbyServiceContext walker_nearby;
     PharaohWalkerRouteTickLive route_tick;
     PharaohSpeedScheduleContext walker_speed;
     PharaohMigrantActionContext migrants;
@@ -4332,6 +4337,21 @@ static void bind_services(PharaohWindowsSimulation *s)
     s->walker_service.crime_59 = model_service(s, 184);          /* 0x00707B88 */
     s->walker_service.tax_metric = &s->g.maximum_tax;
     s->walker_service.crime_metric = (const uint8_t *)(const void *)&s->g.maximum_crime;
+    /* Architect 0x00482C10 and firefighter 0x00483000 service reductions. */
+    s->walker_wall = (PharaohWallServiceLive){.width = &s->g.map_width,
+        .height = &s->g.map_height, .origin = &geometry->grid_start, .terrain = v->terrain,
+        .building_ids = v->building_ids, .wall_values = (int16_t *)(void *)v->heat_grid,
+        .buildings = v->buildings, .models = s->host->building_models,
+        .maximum = &s->g.maximum_wall, .tile = (int32_t *)(void *)surface->current_tile,
+        .x = result_cell_x(s), .y = result_cell_y(s)};
+    s->walker_nearby = (PharaohNearbyServiceContext){.buildings = v->buildings,
+        .models = s->host->building_models, .building_grid = v->building_ids,
+        .width = &s->g.map_width, .height = &s->g.map_height, .origin = &geometry->grid_start,
+        .result_x = result_cell_x(s), .result_y = result_cell_y(s),
+        .cursor = (int32_t *)(void *)surface->current_tile, .maximum = &s->g.maximum_nearby};
+    s->walker_service.wall = &s->walker_wall;
+    s->walker_service.nearby = &s->walker_nearby;
+    s->walker_service.wall_max = &s->g.maximum_wall;
     s->roam_melee = (PharaohWalkerMeleeContext){&s->walker_contact, s->ferry.slot_walkers};
     s->roam_choices = (PharaohServiceChoicesContext){v->walkers, v->buildings, v->terrain,
         v->building_ids, s->g.roam_choices, v->service_visits, walker_service_channels};
@@ -4479,7 +4499,8 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         .land_extended = reach_extended, .land_extended_exclude_three = reach_extended_three,
         .land_open_terrain = reach_open, .unrestricted = reach_any, .land_cost_six = reach_cost_six,
         .water_eight = path_water_eight, .land_path = path_land, .water_path = path_water,
-        .directional_path = path_directional};
+        .directional_path = path_directional, .legion = &s->legion_route};
+    s->legion_route = (PharaohNativeOrderRouteContext){search, &s->fighting};
     s->route_direction = (PharaohWalkerRouteDirectionContext){v->walkers, s->ferry.slot_walkers,
         route_bytes};
     s->terrain_check = (PharaohTerrainCheckLive){.walkers = v->walkers, .buildings = v->buildings,
@@ -4842,6 +4863,19 @@ static void bind(PharaohWindowsSimulation *s)
             s->undo_live.roads=&s->roads;
             s->undo_live.paved_refresh_pending=native_or(s,PHARAOH_SCENE_NATIVE_PAVED_REFRESH,4,&s->g.paved_refresh_pending);
             s->undo_live.redraw=&s->host->graphics.redraw_requested;
+            /* Player record 0x00EA1870 + player * 0x49D8 cells. */
+            for (uint32_t i = 0; i < 8u; ++i) {
+                const uint32_t record = 0x00EA1870u + i * 0x49D8u;
+                s->undo_extras[i] = (PharaohCityUndoPlayerExtras){
+                    .festival_x = pharaoh_saved_scene_native_address(s->saved, record + 0x47A0u, 4),
+                    .festival_y = pharaoh_saved_scene_native_address(s->saved, record + 0x47A4u, 4),
+                    .recruiter_placed = pharaoh_saved_scene_native_address(s->saved, record + 0x44B0u, 4),
+                    .sphinx_stage_before_delete = pharaoh_saved_scene_native_address(s->saved, record + 0x49D4u, 2),
+                    .temple_complex_upgrades = pharaoh_saved_scene_native_address(s->saved, record + 0x448Au, 2),
+                    .temple_god_bonus = pharaoh_saved_scene_native_address(s->saved, record + 0x4990u, 4)};
+            }
+            s->undo_live.player_extras=s->undo_extras;
+            s->undo_live.support=pharaoh_mission_scene_construction_support(s->scene);
             l->walkers=(PharaohLifecycleWalker *)(void *)v->walkers;
             l->current_walker_id=native_or(s,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4,&s->g.current_walker_id); /* not saved */
             l->formations=native(s,PHARAOH_SCENE_NATIVE_FORMATIONS,
@@ -5323,6 +5357,11 @@ PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL && simulation->messages_bound ? &simulation->messages : NULL;
+}
+
+PharaohCityUndoLiveContext *pharaoh_windows_simulation_undo_live(PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->undo_live.load != NULL ? &simulation->undo_live : NULL;
 }
 
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(

@@ -20,6 +20,8 @@ typedef struct PharaohTempleImageTables {
 } PharaohTempleImageTables;
 
 extern const PharaohTempleImageTables pharaoh_temple_image_tables;
+/* 0x005E018C: the sprite library of each temple complex god. */
+extern const char *const pharaoh_temple_complex_library_names[5];
 
 typedef struct PharaohTempleImageContext {
     PharaohMapSurfaceContext *surface;

@@ -1142,21 +1142,28 @@ void pharaoh_construction_mark_current_square(
 
 /* Complete C translation of Pharaoh.exe 0x0047D060, verified against REA and
  * the prior LostTomb MenuDragFootprint.c owner. */
+/* 3x3 grid offsets, the shore edge of each of the four orientations, and
+ * the two tiles beyond that edge which must also be water. */
+const int32_t pharaoh_water_size3_footprint_offsets[9]={0,1,2,228,229,230,456,457,458};
+const int32_t pharaoh_water_size3_orientation_masks[4][9]={
+    {1,1,1,0,0,0,0,0,0},{0,0,1,0,0,1,0,0,1},{0,0,0,0,0,0,1,1,1},{1,0,0,1,0,0,1,0,0}};
+const int32_t pharaoh_water_size3_access_offsets[4][2]={{-1,3},{-226,686},{459,455},{-228,684}};
+
 int32_t pharaoh_map_water_determine_orientation_size3(
     PharaohWaterOrientationMap *map, int32_t x, int32_t y,
     uint8_t rotate_with_view)
 {
     int32_t candidate;
-    if (rotate_with_view == 1 && map->view_orientation != 0) {
-        if (map->view_orientation == 6) y -= 2;
-        else if (map->view_orientation == 4) {
+    if (rotate_with_view == 1 && *map->view_orientation != 0) {
+        if (*map->view_orientation == 6) y -= 2;
+        else if (*map->view_orientation == 4) {
             x -= 2;
             y -= 2;
-        } else if (map->view_orientation == 2) x -= 2;
+        } else if (*map->view_orientation == 2) x -= 2;
     }
-    if (x < 0 || y < 0 || x + 2 >= map->width || y + 2 >= map->height)
+    if (x < 0 || y < 0 || x + 2 >= *map->width || y + 2 >= *map->height)
         return 999;
-    const int32_t base = map->origin + y * PHARAOH_MAP_GRID_WIDTH + x;
+    const int32_t base = *map->origin + y * PHARAOH_MAP_GRID_WIDTH + x;
     *map->adjusted_orientation = 0;
     for (candidate = 0; candidate < 4; ++candidate) {
         int32_t valid_cells = 0;
@@ -1185,7 +1192,7 @@ int32_t pharaoh_map_water_determine_orientation_size3(
             (map->terrain[base + map->access_offsets[candidate][1]] & 4u) == 0)
             valid_cells = 0;
         if (valid_cells == 9) {
-            int32_t adjusted = candidate - map->view_orientation / 2;
+            int32_t adjusted = candidate - *map->view_orientation / 2;
             if (adjusted < 0) adjusted += 4;
             *map->raw_orientation = candidate;
             *map->adjusted_orientation = adjusted;

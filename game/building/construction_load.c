@@ -319,6 +319,13 @@ enum ConstructionRule {
     ConstructionNativeHutVariantMask = 1,
     ConstructionHalfTurnVariantMask = 1
 };
+/* The native footprint helpers read the live map globals; the typed view is
+ * refreshed from the surface before each use, as rotated buildings do. */
+static PharaohBuildingFootprintMap *construction_water_footprint(PharaohConstructionLoadContext *c)
+{
+    pharaoh_map_bind_water_footprint(c->water_footprint,c->surface);
+    return c->water_footprint;
+}
 static void construction_publish(PharaohConstructionLoadContext *c,int32_t id,int32_t x,int32_t y,int32_t size,uint32_t image,uint32_t terrain)
 {pharaoh_map_place_surface_square(c->surface,(uint16_t)id,x,y,size,size,image,terrain);}
 static void construction_clear_selections(PharaohConstructionLoadContext *c)
@@ -622,8 +629,8 @@ static void construction_publish_waterfront(PharaohConstructionLoadContext *c,in
     }
     image+=(*c->water_image_offset);
     if (kind==BuildingFishingWharf||kind==BuildingTransportWharf||kind==BuildingFerryLanding)
-        pharaoh_map_building_tiles_add_water_size2(c->water_footprint,(int16_t)id,x,y,image);
-    else pharaoh_map_building_tiles_add_water_size3(c->water_footprint,(int16_t)id,x,y,image);
+        pharaoh_map_building_tiles_add_water_size2(construction_water_footprint(c),(int16_t)id,x,y,image);
+    else pharaoh_map_building_tiles_add_water_size3(construction_water_footprint(c),(int16_t)id,x,y,image);
 }
 
 void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,uint32_t owner,int32_t kind,int32_t id,
@@ -698,7 +705,7 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
             construction_building(c,id)->reserved_aa[0]=(uint8_t)*c->water_orientation;
             uint32_t blood=(uint8_t)pharaoh_map_sweep_has_passed(*c->surface->sweep_countdown,*c->surface->sweep_start,x);
             image=construction_image(c,blood?ImageGroupDockBlood:ImageGroupDock)+(*c->water_image_offset);
-            pharaoh_map_building_tiles_add_water_size3(c->water_footprint,(int16_t)id,x,y,image);
+            pharaoh_map_building_tiles_add_water_size3(construction_water_footprint(c),(int16_t)id,x,y,image);
         } else construction_publish_waterfront(c,kind,id,x,y);
         if (kind==BuildingWarshipWharf&&creating) ++(*c->warship_wharf_count);
         return;
@@ -808,7 +815,7 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
     case BuildingCauseway:
         construction_publish(c,id,x,y,size,construction_image(c,ImageGroupCauseway)+((uint32_t)((*c->surface->orientation)/2)&ConstructionHalfTurnVariantMask),TerrainBuilding);return;
     case BuildingValleyTemple:
-        pharaoh_map_building_tiles_add_water_size2(c->water_footprint,(int16_t)id,x,y,construction_image(c,ImageGroupValleyTemple)+(uint32_t)((*c->surface->orientation)/2));return;
+        pharaoh_map_building_tiles_add_water_size2(construction_water_footprint(c),(int16_t)id,x,y,construction_image(c,ImageGroupValleyTemple)+(uint32_t)((*c->surface->orientation)/2));return;
     case BuildingMausoleum:
         if (!creating) {pharaoh_mausoleum_update_map(c->mausoleum_images,id);return;}
         c->operations->mausoleum_place(c->operations->user_data,x,y,id,(uint8_t)mode);construction_clear_selections(c);return;

@@ -19,6 +19,7 @@
 #include "pharaoh/building/demolition.h"
 #include "pharaoh/map/water_building_images.h"
 #include "pharaoh/map/rotated_buildings.h"
+#include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/map/farm_tiles.h"
 #include "pharaoh/monuments/definitions.h"
@@ -89,6 +90,7 @@ struct PharaohWindowsCityConstruction {
     PharaohConstructionFootprintContext footprint;
     PharaohBuildingFootprintMap water_footprint;
     PharaohWaterLiftImageState water_lift_images;
+    PharaohWaterOrientationMap water_orientation; /* 0x0047D060 */
     PharaohBridgePlacementState bridge_state;
     PharaohBridgePlacementContext bridge;
     PharaohBridgeRemovalContext bridge_removal;
@@ -205,6 +207,15 @@ static void construction_water_determine_orientation_size2(void *data,int32_t x,
     PharaohWindowsCityConstruction *const m=data;
     (void)pharaoh_map_water_determine_orientation_size2(&m->footprint,x,y,
         (uint32_t)rotate_with_view,(uint8_t)water_lift);
+}
+
+/* Construction load 0x00470990 creates a temple complex through 0x004C3420. */
+static void construction_temple_complex_create(void *data,int32_t building,int32_t x,int32_t y,
+    uint32_t owner,int32_t kind,uint32_t creating)
+{
+    PharaohWindowsCityConstruction *const m=data;
+    const PharaohCityUndoLiveContext *const undo=pharaoh_windows_simulation_undo_live(m->simulation);
+    if(undo!=NULL) pharaoh_city_undo_temple_complex_create(undo,building,x,y,owner,kind,creating);
 }
 
 static PharaohWindowsCityMessages *city_messages(PharaohWindowsSimulation *simulation)
@@ -418,6 +429,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
             pharaoh_mission_scene_construction_operations(scene);
         operations->user_data=m;
         operations->farm_update_image=farm_update_image;
+        operations->temple_complex_create=construction_temple_complex_create;
         operations->water_determine_orientation_size2=
             construction_water_determine_orientation_size2;
         load->allocation=&m->allocation;
@@ -428,10 +440,20 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         load->water_image_offset=(const uint32_t *)(const void *)shared->adjusted_orientation;
         load->water_footprint=&m->water_footprint;
         load->water_lift_images=&m->water_lift_images;
+        m->water_orientation=(PharaohWaterOrientationMap){.terrain=v->terrain,
+            .flood_tiles=(const struct PharaohFloodTile *const *)(const void *)surface->flood_tiles,
+            .origin=&geometry->grid_start,.width=&geometry->width,.height=&geometry->height,
+            .view_orientation=surface->orientation,
+            .footprint_offsets=pharaoh_water_size3_footprint_offsets,
+            .orientation_masks=pharaoh_water_size3_orientation_masks,
+            .access_offsets=pharaoh_water_size3_access_offsets,
+            .raw_orientation=shared->raw_orientation,.adjusted_orientation=shared->adjusted_orientation};
+        load->water_orientation_map=&m->water_orientation;
         load->dock_count=(uint32_t *)(void *)shared->dock_count;
         load->ferry_state=cells->ferry_state;load->first_ferry=cells->ferry_first_building;
     }
     m->commit=(PharaohConstructionCommitContext){.allocation=&m->allocation,.creation=load,
+        .water_orientation=&m->water_orientation,
         .cities=(PharaohConstructionCommitCity *)(void *)v->players,
         .models=h->building_models,.backup=&m->undo,.entry_points=&m->entry_points,
         .requirements=&m->requirements,.terrain_rule=&m->terrain_rule,

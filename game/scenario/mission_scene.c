@@ -140,6 +140,12 @@ struct PharaohMissionScene {
     PharaohConstructionLoadOperations construction_operations;
     PharaohConstructionSupportContext construction_support;
     PharaohTempleImageContext temple_images;
+    PharaohRotatedBuildingOperations rotated_operations;
+    void *owners_user;
+    void (*bind_owners)(void *user);
+    PharaohSavedGameStepBinding building_tiles_step;
+    PharaohBuildingFootprintMap rotated_footprint;
+    PharaohWaterLiftImageState rotated_water_lift;
     PharaohMonumentAnimationRegistry animations;
     PharaohTextSelection text;
     PharaohCityMessageScenarioReset messages;
@@ -344,14 +350,16 @@ static void read_state(void *data,int32_t file)
      * campaign mission reads from the same package the mission0 path uses and
      * the scenario name only reaches the custom-map branch of 0x005405B0.
      * What this factory cannot host is a custom scenario, whose branch needs
-     * map_exists and setup_new_game, and a scene whose buildings are already
-     * placed; those stay rejected. */
+     * map_exists and setup_new_game, and a scene with a monument already
+     * placed, whose image and work providers are still unbound; those stay
+     * rejected. Other placed buildings are rebuilt by the load (0x00485F70).*/
     if(r->inputs.settings->is_custom_scenario!=0 ||
         *r->saved.view.current_player<0 || *r->saved.view.current_player>1) {
         r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
     }
-    for(int32_t i=1;i<4000;++i) if(r->saved.view.buildings[i].state==1 ||
-        r->saved.view.buildings[i].state==3) {
+    for(int32_t i=1;i<4000;++i) if((r->saved.view.buildings[i].state==1 ||
+        r->saved.view.buildings[i].state==3) &&
+        pharaoh_building_type_is_monument(r->saved.view.buildings[i].building_type)) {
         r->status=PHARAOH_MISSION_SCENE_UNSUPPORTED;return;
     }
     /* A mission's planned monuments (three WORDs at metadata+0x508) are admitted while
@@ -368,6 +376,15 @@ static void reset_floodplain(void *data)
     PharaohMissionScene *r=data;
     pharaoh_floodplain_settings_initialize(r->saved.view.floodplain_settings);
 }
+/* 0x00485F70 publishes the images of the buildings already placed, through
+ * the host's construction owners: let the host create them first. */
+static void building_tiles_with_owners(void *data)
+{
+    PharaohMissionScene *r=data;
+    if(r->bind_owners!=NULL) r->bind_owners(r->owners_user);
+    if(r->building_tiles_step.apply!=NULL) r->building_tiles_step.apply(r->building_tiles_step.user_data);
+}
+
 static void initialize_state(void *data)
 {
     PharaohMissionScene *r=data;
@@ -378,6 +395,9 @@ static void initialize_state(void *data)
     r->access.origin=g->grid_start;r->access.width=g->width;r->access.height=g->height;
     r->special_entry.origin=&r->geometry.grid_start;
     pharaoh_saved_game_bind_scene(&r->initialize_operations,&r->bindings);
+    r->building_tiles_step=r->initialize_operations.step[PHARAOH_INIT_BUILDING_TILES];
+    r->initialize_operations.step[PHARAOH_INIT_BUILDING_TILES]=
+        (PharaohSavedGameStepBinding){r,building_tiles_with_owners};
     pharaoh_saved_game_initialize(&r->initialize);
     r->status=PHARAOH_MISSION_SCENE_INITIALIZED;
 }
@@ -506,7 +526,14 @@ static void configure(PharaohMissionScene *r)
     r->export_keep=(PharaohExportKeepContext){.monuments=&r->demand,.categories=p->export_categories,.population_limits=p->export_limits,.export_keep=r->export_amounts};
     r->kingdom=(PharaohBuildingAccessContext){.access=&r->access,.pyramid=&r->special_entry,.repair=&r->repair,
         .event_popup=&r->event_popup,.removal_undo=&r->removal_undo.value,.operations=&r->kingdom_operations};
-    r->rotated=(PharaohRotatedBuildingContext){.venue=&r->venue};
+    /* 0x0046D840 refreshes gatehouses, temple complexes and water buildings
+     * already placed by the mission while it loads. */
+    pharaoh_rotated_bind_temple_images(&r->rotated_operations,&r->temple_images);
+    r->construction.libraries=in->libraries; /* 0x00F55BB0 */
+    r->construction.temple_scripts=pharaoh_temple_complex_library_names;
+    r->rotated=(PharaohRotatedBuildingContext){.venue=&r->venue,
+        .water_footprint=&r->rotated_footprint,.water_lift=&r->rotated_water_lift,
+        .properties=p->building_properties,.operations=&r->rotated_operations};
     r->flood_memory=(PharaohFloodMemory){r->memory.user_data,r->memory.allocate,r->memory.release};
     r->flood_lists=(PharaohFloodListsContext){.world=&r->flood_world,.memory=&r->flood_memory};
     r->flood_build=(PharaohFloodBuildContext){.map=&r->map,.surface=&r->surface};
@@ -811,6 +838,9 @@ void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *r,
     r->custom_setup_user=user;r->custom_setup=setup;
     r->start.setup_new_game=setup!=NULL?scene_setup_new_game:NULL;
 }
+void pharaoh_mission_scene_bind_owners_hook(PharaohMissionScene *r,
+    void *user, void (*bind_owners)(void *user))
+{r->owners_user=user;r->bind_owners=bind_owners;}
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *r)
 {return &r->view;}
 const PharaohEmpireImagesContext *pharaoh_mission_scene_empire_images(const PharaohMissionScene *r)
