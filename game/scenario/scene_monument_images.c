@@ -4,6 +4,10 @@
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include <string.h>
 
+/* Special part (+0x50) each tomb object's constructor stores: 0x0054314B,
+   0x00556837, 0x0054FF57 and 0x00548147 (vtables 570160/570268/570228/5701E8). */
+static const int32_t tomb_last_part[4] = {166, 10, 436, 31};
+
 /* The base constructor 0x004E5210 fills the header (vtable, mode, base part
    and names); the image and work paths read only the derived part records. */
 static void construct_base(void *user_data, PharaohMonumentObjectHeader *object)
@@ -71,6 +75,26 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     pharaoh_mausoleum_bind_tile_chains(&m->mausoleum, &m->tile_chain);
     pharaoh_rotated_bind_mausoleum_image(rotated, &m->mausoleum);
 
+    m->tomb_rock = (PharaohMapRockVariantContext){.adjacent = in->surface->adjacent,
+        .current_tile = in->surface->current_tile, .terrain = in->surface->map->terrain,
+        .building_ids = in->surface->building_ids, .buildings = in->surface->buildings,
+        .random = in->surface->random};
+    {
+        PharaohMonumentImageContext *images[4];
+        PharaohRoyalTombImageContext *tomb_queries[4];
+        for (int32_t k = 0; k < 4; ++k) {
+            m->tomb_query[k] = (PharaohRoyalTombImageContext){.surface = in->surface,
+                .walkers = in->walkers, .last_part = &tomb_last_part[k], .idle = &m->tomb_idle[k],
+                .stored_resources = in->tombs_delivered, .required_resources = in->tombs_required};
+            m->tomb[k] = (PharaohMonumentImageContext){.surface = in->surface,
+                .city_overlay = in->overlay, .last_part = &tomb_last_part[k],
+                .idle = &m->tomb_idle[k], .rock = &m->tomb_rock};
+            images[k] = &m->tomb[k];
+            tomb_queries[k] = &m->tomb_query[k];
+            load->monument_images[PHARAOH_ROTATED_SMALL_TOMB + k] = &m->tomb[k];
+        }
+        pharaoh_rotated_bind_royal_tomb_images(rotated, images, tomb_queries);
+    }
     load->sun_temple_images = &m->sun_temple;
     load->mausoleum_images = &m->mausoleum;
     for (int32_t k = 0; k < PHARAOH_SCENE_MONUMENT_COUNT; ++k)

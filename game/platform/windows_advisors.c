@@ -64,6 +64,7 @@
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/monuments/stages.h"
 #include "pharaoh/monuments/royal_tomb_images.h"
+#include "pharaoh/scenario/scene_monument_images.h"
 #include "pharaoh/ui/monument_tokens.h"
 #include "pharaoh/commerce/storage_withdraw.h"
 #include "pharaoh/ui/objective_panel_live.h"
@@ -326,7 +327,6 @@ struct PharaohWindowsAdvisors {
     PharaohGenericButton burial_buttons[3]; /* 0x005C5710 */
     PharaohSquareButtonRecord burial_arrows[2]; /* 0x005C5768 */
     int32_t *burial_required,*burial_delivered; /* 0x00784DE8, 0x00784E78 */
-    uint32_t tomb_idle[4]; /* +0x54 of the small/medium/large/grand tomb objects */
     /* World map (window 0x14). Cells the original keeps outside the saved game. */
     PharaohImageButtonRecord trade_opened_buttons[2]; /* 0x005C7D60 */
     PharaohImageButtonRecord world_buttons[3]; /* 0x005C7CE8 help, 0x005C7D10 exit, 0x005C7D38 commerce */
@@ -1370,14 +1370,16 @@ static int burial_tomb_images(void *d,int32_t k,PharaohWindowsTombImages *t)
     PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
     const int32_t *const overlay=pharaoh_mission_scene_current_overlay(a->scene);
     if(surface==NULL||overlay==NULL||k<0||k>3) return 0;
+    /* The tomb objects' idle words are shared with the loader and the work. */
+    uint32_t *const idle=pharaoh_mission_scene_monument_images(a->scene)->tomb_idle;
     t->query=(PharaohRoyalTombImageContext){.surface=surface,.walkers=saved->view.walkers,
-        .last_part=&tomb_last_part[k],.idle=&a->tomb_idle[k],
+        .last_part=&tomb_last_part[k],.idle=&idle[k],
         .stored_resources=a->burial_delivered,.required_resources=a->burial_required};
     t->rock=(PharaohMapRockVariantContext){.adjacent=surface->adjacent,.current_tile=surface->current_tile,
         .terrain=surface->map->terrain,.building_ids=surface->building_ids,
         .buildings=surface->buildings,.random=surface->random};
     t->images=(PharaohMonumentImageContext){.surface=surface,.city_overlay=overlay,
-        .last_part=&tomb_last_part[k],.idle=&a->tomb_idle[k],.rock=&t->rock,.user_data=a};
+        .last_part=&tomb_last_part[k],.idle=&idle[k],.rock=&t->rock,.user_data=a};
     pharaoh_royal_tomb_bind_image_query(&t->images,(enum PharaohRoyalTombImageClass)k,&t->query);
     return 1;
 }

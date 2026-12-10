@@ -6,6 +6,7 @@
 #include "pharaoh/monuments/image_queries.h"
 #include "pharaoh/monuments/mausoleum_images.h"
 #include "pharaoh/monuments/monument_objects.h"
+#include "pharaoh/monuments/royal_tomb_images.h"
 #include "pharaoh/scenario/scene_assets.h"
 #include "pharaoh/walker/tile_chain.h"
 
@@ -33,6 +34,11 @@ typedef struct PharaohSceneMonumentImages {
     PharaohMausoleumProjectionContext mausoleum_projection;
     PharaohMausoleumImageContext mausoleum; /* 0x004DFBB0, 0x004DFD90 */
     PharaohWalkerTileChainContext tile_chain;
+    /* Small, medium, large and grand royal tombs (0x005468D0). */
+    uint32_t tomb_idle[4]; /* +0x54 of the tomb objects 0x006F9320/0x006F5648/0x006DE9E0/0x006E9188 */
+    PharaohRoyalTombImageContext tomb_query[4];
+    PharaohMapRockVariantContext tomb_rock;
+    PharaohMonumentImageContext tomb[4];
 } PharaohSceneMonumentImages;
 
 typedef struct PharaohSceneMonumentImageInputs {
@@ -42,12 +48,15 @@ typedef struct PharaohSceneMonumentImageInputs {
     int16_t *walker_grid;                 /* 0x00B350DC */
     int16_t *slot_walkers;                /* native slot walker WORDs */
     const int32_t *current_walker;        /* 0x00D056F8 */
+    const int32_t *overlay;               /* current overlay */
+    const int32_t *tombs_delivered;       /* 0x00784E78 */
+    const int32_t *tombs_required;        /* 0x00784DE8 */
 } PharaohSceneMonumentImageInputs;
 
 /* Constructs the caesareum, library and Abu Simbel objects through their C
    constructors, binds every image query and publishes the contexts to the
-   construction loader and the rotated-building operations. The royal tomb
-   contexts stay with their own owners. */
+   construction loader and the rotated-building operations. Bound again after
+   every read, because the surface's grid pointers follow the loaded scene. */
 void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     const PharaohSceneMonumentImageInputs *in, PharaohConstructionLoadContext *load,
     PharaohRotatedBuildingOperations *rotated);

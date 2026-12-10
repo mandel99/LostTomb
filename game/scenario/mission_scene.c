@@ -270,7 +270,17 @@ static void bind_live(PharaohMissionScene *r)
     r->resources.event_count=r->saved.destinations[136];
     r->monument_assets.goal_definition_ids=(const int16_t *)(const void *)(metadata+0x508);
     r->monument_assets.animation_set=metadata+0x3e4;
-    r->monument_images.mausoleum.animation_set=r->monument_assets.animation_set;
+    /* Sun temple, mausoleum, royal tomb, caesareum, lighthouse, library and
+     * Abu Simbel images for the loader 0x00470990 and the rotated refresh
+     * 0x0046D840 of the city that was just read. */
+    pharaoh_scene_bind_monument_images(&r->monument_images,&(PharaohSceneMonumentImageInputs){
+        .surface=&r->surface,.assets=&r->monument_assets,.walkers=v->walkers,.walker_grid=v->walker_ids,
+        .slot_walkers=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_SLOT_WALKERS,2),
+        .current_walker=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4),
+        .overlay=&r->overlay,
+        .tombs_delivered=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u),
+        .tombs_required=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u)},
+        &r->construction,&r->rotated_operations);
     r->enemy_assets.enemy_type=(int16_t *)(void *)(metadata+0x24);
     r->menu.allowed_buildings=r->supply.allowed_buildings;
     r->menu.complexes_allowed=(const int16_t *)(const void *)(metadata+0x4d8);
@@ -526,13 +536,6 @@ static void configure(PharaohMissionScene *r)
     /* 0x0046D840 refreshes gatehouses, temple complexes and water buildings
      * already placed by the mission while it loads. */
     pharaoh_rotated_bind_temple_images(&r->rotated_operations,&r->temple_images);
-    /* Sun temple, mausoleum, caesareum, lighthouse, library and Abu Simbel
-     * images for the loader 0x00470990 and the rotated refresh 0x0046D840. */
-    pharaoh_scene_bind_monument_images(&r->monument_images,&(PharaohSceneMonumentImageInputs){
-        .surface=&r->surface,.assets=&r->monument_assets,.walkers=v->walkers,.walker_grid=v->walker_ids,
-        .slot_walkers=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_SLOT_WALKERS,2),
-        .current_walker=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4)},
-        &r->construction,&r->rotated_operations);
     r->construction.libraries=in->libraries; /* 0x00F55BB0 */
     r->construction.temple_scripts=pharaoh_temple_complex_library_names;
     r->construction.pyramid_images=&r->bindings.pyramid_images; /* bound by 0x0046F7B0 setup */
