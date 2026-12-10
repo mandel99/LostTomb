@@ -3181,7 +3181,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0053F660,pharaoh_sprite_load_pixels,game/assets/sprite_pixel_loading.c,game/include/pharaoh/assets/sprite_pixel_loading.h,translated,,equal,30/30,2026-12-08,scratch-unbound 7
 0x0053F790,pharaoh_sprite_release_pixels,game/assets/sprite_pixel_loading.c,game/include/pharaoh/assets/sprite_pixel_loading.h,translated,,equal,30/30,2026-12-08,scratch-unbound 8
 0x0053F7D0,pharaoh_sprite_fetch_rows,game/assets/sprite_fetch_rows.c,game/include/pharaoh/assets/sprite_fetch_rows.h,translated,,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 22; no-coverage with scratch: 0/0 (30 both fault)
-0x0053FA40,pharaoh_image_draw_mirrored,game/rendering/image_draw.c,game/include/pharaoh/rendering/image_draw.h,complete-C-algorithm,,skipped,0/30,2026-12-07,scratch-unbound 64; DIFF with scratch: fault native=Invalid memory read at 0x0053FA71 addr 0x0030FDF8 c=None
+0x0053FA40,pharaoh_image_draw_mirrored,game/rendering/image_draw.c,game/include/pharaoh/rendering/image_draw.h,complete-C-algorithm,,equal,200/200,2026-12-10,scratch-unbound 22
 0x005404B0,pharaoh_intrusive_list_append,game/core/intrusive_list.c,game/include/pharaoh/core/intrusive_list.h,translated,,equal,13/13 (27 both fault),2026-12-07,
 0x00540500,pharaoh_sprite_entry_release,game/runtime/sprite_sound_leaves.c,game/include/pharaoh/runtime/sprite_sound_leaves.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00540540,pharaoh_intrusive_list_prepend,game/core/intrusive_list.c,game/include/pharaoh/core/intrusive_list.h,translated,,equal,12/12 (28 both fault),2026-12-07,
