@@ -35,10 +35,12 @@ typedef struct PharaohWalkerRandomActionLive {
 void pharaoh_walker_choose_random_action(const PharaohWalkerRandomActionLive *,int32_t); /* 004ECD40 */
 #include "pharaoh/monuments/monument_laborer_checks.h"
 #include "pharaoh/monuments/laborer_job_finders.h"
+typedef int32_t (*PharaohLaborerTombFinder)(void *tomb, int32_t x, int32_t y, int32_t walker);
 typedef struct PharaohLaborerPriorityLive {
     PharaohLaborerDispatchContext *dispatch;
-    int32_t (*pyramid)(int32_t,int32_t,int32_t); /* 004F0190 */
-    int32_t (*tomb[4])(void *,int32_t,int32_t,int32_t); /* 545BE0,5590C0,556430,54FB40 */
+    int32_t (*pyramid)(int32_t,int32_t,int32_t); /* 0x004F0190 */
+    /* Small, medium, large and grand royal tomb finders (thiscall on the tomb). */
+    PharaohLaborerTombFinder tomb[4]; /* 0x00545BE0 0x005590C0 0x00556430 0x0054FB40 */
 } PharaohLaborerPriorityLive;
 int32_t pharaoh_laborer_find_priority_job(const PharaohLaborerPriorityLive *,int32_t,int32_t,int32_t); /* 004BC1E0 */
 typedef struct PharaohPyramidRetargetLive {
