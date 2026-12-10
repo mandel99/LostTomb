@@ -60,21 +60,21 @@ typedef void (*PharaohSquareButtonDispatch)(
     void *user_data, uint32_t callback_token);
 
 typedef struct PharaohSquareButtonInputState {
-    uint32_t last_repeat_tick;
-    int32_t cursor_x;
-    int32_t cursor_y;
-    int32_t editor_map_preview;
-    uint8_t current_window_id;
-    uint32_t editor_mode;
-    uint8_t left_went_down;
-    uint8_t left_clicked;
-    uint8_t left_down;
-    const uint8_t *repeat_schedule;
-    int32_t focused_building;
-    uint32_t primary_parameter;
-    uint32_t secondary_parameter;
-    uint32_t repeat_value;
-    PharaohSquareButtonClock clock;
+    uint32_t last_repeat_tick; /* 0x00705690 */
+    int32_t cursor_x; /* 0x00E38E34 */
+    int32_t cursor_y; /* 0x00E38E30 */
+    int32_t editor_map_preview; /* 0x00605A38 */
+    uint8_t current_window_id; /* 0x00E38DDA */
+    uint32_t editor_mode; /* 0x00605A3C */
+    uint8_t left_went_down; /* 0x00E38E03 */
+    uint8_t left_clicked; /* 0x00E38E02 */
+    uint8_t left_down; /* 0x00E38E00 */
+    const uint8_t *repeat_schedule; /* 0x005C9268 */
+    int32_t focused_building; /* 0x007056B8 */
+    uint32_t primary_parameter; /* 0x00D3B198 */
+    uint32_t secondary_parameter; /* 0x00D3B194 */
+    uint32_t repeat_value; /* 0x00D3B190 */
+    PharaohSquareButtonClock clock; /* timeGetTime, IAT 0x0056F22C */
     PharaohSquareButtonDispatch dispatch;
     void *user_data;
 } PharaohSquareButtonInputState;
