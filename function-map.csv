@@ -3288,7 +3288,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00559470,pharaoh_medium_royal_tomb_part_count,game/monuments/royal_tomb_images.c,game/include/pharaoh/monuments/royal_tomb_images.h,translated,,equal,50/50,2026-12-09,
 0x00559480,pharaoh_city_resource_available_from_events,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,equal,17/17 (13 both fault),2026-12-07,scratch-unbound 4
 0x005596D0,pharaoh_city_resource_determine_available,game/commerce/resource_supply.c,game/include/pharaoh/commerce/resource_supply.h,translated,,equal,30/30,2026-12-08,
+0x00559820,pharaoh_resource_advisor_select,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,100/100,2026-12-10,
 0x00559860,pharaoh_resource_advisor_toggle_filter,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
+0x00559890,pharaoh_resource_settings_return,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,100/100,2026-12-10,
 0x005598A0,pharaoh_resource_settings_toggle_industry,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x005598F0,pharaoh_resource_settings_cycle_trade,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,100/100,2026-12-09,
 0x005599C0,pharaoh_trade_disable_unavailable_mode,game/commerce/trade_mode_live.c,game/include/pharaoh/commerce/trade_mode_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,24/24 (36 both fault),2026-12-06,

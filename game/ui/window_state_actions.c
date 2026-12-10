@@ -817,3 +817,20 @@ void pharaoh_resource_settings_cycle_trade(const PharaohResourceSettingsActionCo
 #undef W
 #undef D
 #undef P
+
+void pharaoh_resource_advisor_select(const PharaohResourceSelectContext *c)
+{
+    int32_t scroll;
+    memcpy(&scroll, c->player + 0x4834, sizeof scroll);
+    const int32_t resource = c->resource_list[scroll + c->button_parameter];
+    *c->resource = resource;
+    (void)c->trade_status_update(c->user_data, resource);
+    *c->current_window = WindowResourceSettings;
+    *c->redraw_requested = 1;
+}
+
+void pharaoh_resource_settings_return(const PharaohResourceSelectContext *c)
+{
+    c->enter_city(c->user_data);
+    *c->redraw_requested = 1;
+}

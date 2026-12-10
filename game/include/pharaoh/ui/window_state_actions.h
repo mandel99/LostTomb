@@ -309,4 +309,20 @@ void pharaoh_resource_settings_amount(const PharaohResourceSettingsActionContext
 void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionContext *); /* 0x00559D70 */
 void pharaoh_resource_settings_cycle_trade(const PharaohResourceSettingsActionContext *); /* 0x005598F0 */
 
+/* Resource advisor row click 0x00559820 and the settings window's return to
+   the city 0x00559890. */
+typedef struct PharaohResourceSelectContext {
+    const uint8_t *player;         /* EA1870 + current*0x49D8; list scroll at +0x4834 */
+    int32_t button_parameter;      /* 0x00D3B198 */
+    const int32_t *resource_list;  /* 0x00F53E6C: count, then the listed resources */
+    int32_t *resource;             /* 0x0060598C */
+    uint8_t *current_window;       /* 0x00E38DDA */
+    uint8_t *redraw_requested;     /* 0x00E38DCA */
+    void *user_data;
+    uint32_t (*trade_status_update)(void *, int32_t); /* 0x005599C0 */
+    void (*enter_city)(void *);                       /* 0x00409FA0 */
+} PharaohResourceSelectContext;
+void pharaoh_resource_advisor_select(const PharaohResourceSelectContext *); /* 0x00559820 */
+void pharaoh_resource_settings_return(const PharaohResourceSelectContext *); /* 0x00559890 */
+
 #endif
