@@ -48,8 +48,9 @@ typedef struct PharaohCustomMapSelectionState {
     /* The selected campaign mission, a signed byte natively. */
     int8_t warning_text_id; /* 0x00E38EA8 */
     char selected_name[64]; /* 0x00E37078 */
-    /* Native: the 100 DWORDs after the file list. */
-    int32_t mission_ids[100]; /* 0x00704C1C */
+    /* Native: the 100 DWORDs after the file list, where 0x0041DF70 stores
+       the campaign's mission indexes (at the list + 0x1C). */
+    int32_t *mission_ids; /* 0x00704C1C */
     PharaohScenarioPreview preview;
     int32_t preview_invasion_count;
     int32_t preview_current_event;
@@ -90,15 +91,6 @@ typedef struct PharaohMapSelectionBackOperations {
     void *user_data;
     void (*show_main_menu)(void *user_data); /* 0x004CB6A0 */
 } PharaohMapSelectionBackOperations;
-
-/* Native 0x0041F810 in custom-map mode: load maps\\*.map and sort names. */
-int32_t pharaoh_custom_map_selection_load(
-    PharaohCustomMapSelectionState *state);
-
-/* Native 0x0041F810 / 0x0041DF70 path stores campaign names in source order;
-   each row's selected index is its mission ID. */
-int32_t pharaoh_campaign_mission_selection_load(
-    PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign);
 
 /* Native 0x0041F810: loads the pattern, or in campaign mode the mission
    indexes, through 0x0041DF70 into the list, copies its count, and in

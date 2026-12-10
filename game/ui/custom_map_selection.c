@@ -21,9 +21,6 @@ _Static_assert(sizeof(PharaohNativeImageButton) == 0x24 &&
     offsetof(PharaohMapSelectionNativeButtonLayout,
         campaign_list_buttons) == 0x330,
     "native map-selection button table layout");
-_Static_assert(sizeof(((PharaohCustomMapSelectionState *)0)->mission_ids) ==
-    PHARAOH_CAMPAIGN_INDEX_CAPACITY * sizeof(int32_t),
-    "one mission ID per campaign index record");
 
 static const char custom_map_pattern[] = "maps\\*.map";
 
@@ -41,54 +38,6 @@ static void remove_extension(char *text)
         }
         ++text;
     }
-}
-
-int32_t pharaoh_custom_map_selection_load(
-    PharaohCustomMapSelectionState *state)
-{
-    (void)pharaoh_file_list_load(state->files, custom_map_pattern, 0);
-    /* 0041F810 calls 004CE3A0 for each filename before sorting. */
-    for (int32_t index = 0; index < state->files->count; ++index) {
-        char *name = state->files->strings + state->files->offsets[index];
-        char *extension = strchr(name, '.');
-        if (extension != NULL) *extension = '\0';
-    }
-    pharaoh_file_list_sort(state->files);
-    state->first_visible_file = 0;
-    state->visible_rows = 15;
-    state->file_count = state->files->count;
-    state->campaign_mode = 0;
-    state->selected_name[0] = '\0';
-    state->preview.valid = 0;
-    state->preview_invasion_count = 0;
-    state->preview_current_event = 0;
-    state->preview_invasion_search = 0;
-    return state->files->count;
-}
-
-int32_t pharaoh_campaign_mission_selection_load(
-    PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign)
-{
-    if (campaign->mission_name_count < 0 ||
-        campaign->mission_name_count > PHARAOH_CAMPAIGN_INDEX_CAPACITY ||
-        pharaoh_mission_file_list_copy_names(state->files,
-            &campaign->mission_names[0][0], campaign->mission_name_count,
-            sizeof(campaign->mission_names[0])) == 0) {
-        return 0;
-    }
-    state->first_visible_file = 0;
-    state->visible_rows = 13;
-    state->file_count = state->files->count;
-    state->campaign_mode = 1;
-    state->selected_name[0] = '\0';
-    state->preview.valid = 0;
-    state->preview_invasion_count = 0;
-    state->preview_current_event = 0;
-    state->preview_invasion_search = 0;
-    for (int32_t index = 0; index < state->files->count; ++index) {
-        state->mission_ids[index] = index;
-    }
-    return state->files->count;
 }
 
 /* A separate call, as native 0x0041F870 calls 0x0041F810. */

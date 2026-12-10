@@ -219,14 +219,33 @@ static uintptr_t front_menu_shell_execute(void *user_data, void *window,
         parameters, directory, show);
 }
 
+/* Native 0x0041F870 for every caller (the front menu 0x00417FF0, the main
+   menu 0x004CB860, 0x00418640): the caller has set the mode 0x00704DB0. */
+static void map_selection_show(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohCustomMapSelectionState *const state =
+        &dispatch->custom_map_selection;
+    const PharaohMapSelectionOperations operations = {
+        dispatch,
+        map_selection_load_custom_preview,
+        map_selection_load_campaign_preview,
+        NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
+    };
+    /* The host's list helpers keep the rows the native draw derives from
+       the mode (13 campaign rows, 15 custom-map rows). */
+    state->visible_rows = state->campaign_mode == 1 ? 13 : 15;
+    pharaoh_map_selection_show(state, &dispatch->host->campaign,
+        &operations, &dispatch->refresh.current_window_id,
+        &dispatch->host->graphics.redraw_requested,
+        &dispatch->host->button_parameter);
+    dispatch->host->current_window_id = WindowMapSelection;
+    dispatch->map_selection_focused_button = 0;
+    dispatch->map_selection_hovered_row = -1;
+}
+
 static void front_menu_open_custom_maps(void *user_data)
 {
-    PharaohWindowsStartupDispatch *const dispatch = user_data;
-    (void)pharaoh_custom_map_selection_load(&dispatch->custom_map_selection);
-    (void)map_selection_activate_row(dispatch,
-        dispatch->custom_map_selection.selected_file);
-    dispatch->refresh.current_window_id = WindowMapSelection;
-    dispatch->host->graphics.redraw_requested = 1;
+    map_selection_show(user_data);
 }
 
 static void front_menu_open_high_scores(void *user_data)
@@ -629,21 +648,7 @@ static int32_t main_menu_confirm_campaign_restart(void *user_data)
 
 static void main_menu_open_map_selection(void *user_data)
 {
-    PharaohWindowsStartupDispatch *const dispatch = user_data;
-    if (dispatch->menu_map_mode_704dac == 2) {
-        (void)pharaoh_campaign_mission_selection_load(
-            &dispatch->custom_map_selection, &dispatch->host->campaign);
-    } else if (dispatch->menu_map_mode_704dac == 3) {
-        (void)pharaoh_custom_map_selection_load(
-            &dispatch->custom_map_selection);
-    }
-    (void)map_selection_activate_row(dispatch,
-        dispatch->custom_map_selection.selected_file);
-    dispatch->refresh.current_window_id = WindowMapSelection;
-    dispatch->host->current_window_id = WindowMapSelection;
-    dispatch->map_selection_focused_button = 0;
-    dispatch->map_selection_hovered_row = -1;
-    dispatch->host->graphics.redraw_requested = 1;
+    map_selection_show(user_data);
 }
 
 static void map_selection_back(PharaohWindowsStartupDispatch *dispatch)
@@ -712,7 +717,7 @@ static PharaohCampaignMenuState campaign_menu_state(
         &dispatch->menu_field_7027ac,
         &dispatch->menu_field_7027b0,
         &dispatch->menu_campaign_mode_6fdc98,
-        &dispatch->menu_map_changed_704db0,
+        (uint32_t *)(void *)&dispatch->custom_map_selection.campaign_mode,
         dispatch->menu_selection_flag_605a3c,
         &dispatch->menu_selection_flag_6de515,
         &dispatch->menu_map_mode_704dac,
@@ -1122,7 +1127,7 @@ static void dispatch_main_menu_action(
     state.campaign_mode_6fdc98 = &dispatch->menu_campaign_mode_6fdc98;
     state.campaign_mode_e38ebc = (uint32_t *)(void *)&dispatch->host->settings.is_custom_scenario;
     state.map_mode_704dac = &dispatch->menu_map_mode_704dac;
-    state.map_changed_704db0 = &dispatch->menu_map_changed_704db0;
+    state.map_changed_704db0 = (uint32_t *)(void *)&dispatch->custom_map_selection.campaign_mode;
     state.load_dialog_return_window = &dispatch->menu_load_return_window;
     pharaoh_main_menu_dispatch_action(&context, action);
     if (action == 4 && dispatch->player_profile_files.count == 0) {
@@ -1156,7 +1161,7 @@ static void dispatch_front_menu_action(
     state.map_selection_returns_to_front_menu =
         dispatch->menu_selection_flag_605a3c;
     state.save_selection_mode = &dispatch->save_selection_mode;
-    state.map_selection_campaign_mode = &dispatch->menu_map_changed_704db0;
+    state.map_selection_campaign_mode = (uint32_t *)(void *)&dispatch->custom_map_selection.campaign_mode;
     state.map_selection_mode = &dispatch->menu_map_mode_704dac;
     state.current_window_id = &dispatch->refresh.current_window_id;
     state.window = &dispatch->host->window_startup.window.window;
@@ -1254,6 +1259,14 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->player_selection.redraw = &dispatch->host->graphics.redraw_requested;
     pharaoh_file_list_initialize(&dispatch->custom_map_files);
     dispatch->custom_map_selection.files = &dispatch->custom_map_files;
+    dispatch->custom_map_selection.mission_ids =
+        dispatch->custom_map_mission_ids;
+    dispatch->custom_map_file_index.use_builtin =
+        &dispatch->custom_map_selection.campaign_mode;
+    dispatch->custom_map_file_index.builtin_count =
+        &host->campaign.mission_name_count;
+    dispatch->custom_map_selection.file_index =
+        &dispatch->custom_map_file_index;
     dispatch->custom_map_selection.campaign = &host->campaign;
     dispatch->custom_map_selection.file_paths = &host->file_path;
     dispatch->custom_map_selection.selected_file = 0;
@@ -2180,7 +2193,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         const int32_t difficulty_visible =
             pharaoh_map_selection_difficulty_buttons_visible(
                 *dispatch->menu_selection_flag_605a3c,
-                dispatch->menu_map_changed_704db0,
+                dispatch->custom_map_selection.campaign_mode,
                 dispatch->menu_map_mode_704dac);
         if (dispatch->input.mouse_x >= origin_x + 24 &&
             dispatch->input.mouse_x < origin_x + 280 &&
@@ -2221,17 +2234,17 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->input.mouse_y < origin_y + 409 &&
             dispatch->input.mouse_x >= origin_x + 385 &&
             dispatch->input.mouse_x < origin_x + 402) focused_button = 6;
-        else if (dispatch->menu_map_changed_704db0 == 1 &&
+        else if (dispatch->custom_map_selection.campaign_mode == 1 &&
             dispatch->input.mouse_x >= origin_x + 350 &&
             dispatch->input.mouse_x < origin_x + 600 &&
             dispatch->input.mouse_y >= origin_y + 410 &&
             dispatch->input.mouse_y < origin_y + 433) focused_button = 9;
-        else if (dispatch->menu_map_changed_704db0 == 1 &&
+        else if (dispatch->custom_map_selection.campaign_mode == 1 &&
             dispatch->input.mouse_x >= origin_x + 32 &&
             dispatch->input.mouse_x < origin_x + 192 &&
             dispatch->input.mouse_y >= origin_y + 208 &&
             dispatch->input.mouse_y < origin_y + 233) focused_button = 7;
-        else if (dispatch->menu_map_changed_704db0 == 1 &&
+        else if (dispatch->custom_map_selection.campaign_mode == 1 &&
             dispatch->input.mouse_x >= origin_x + 195 &&
             dispatch->input.mouse_x < origin_x + 288 &&
             dispatch->input.mouse_y >= origin_y + 208 &&
@@ -2290,7 +2303,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         }
         if (dispatch->left_pressed_this_frame != 0 &&
             dispatch->left_press_window == WindowMapSelection &&
-            dispatch->menu_map_changed_704db0 == 1 &&
+            dispatch->custom_map_selection.campaign_mode == 1 &&
             dispatch->input.mouse_x >= origin_x + 350 &&
             dispatch->input.mouse_x < origin_x + 600 &&
             dispatch->input.mouse_y >= origin_y + 410 &&
@@ -2320,7 +2333,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             pharaoh_windows_startup_host_draw_custom_map_list(dispatch->host,
                 dispatch->player_selection.player_name,
                 &dispatch->custom_map_selection,
-                dispatch->menu_map_changed_704db0 == 1,
+                dispatch->custom_map_selection.campaign_mode == 1,
                 *dispatch->menu_selection_flag_605a3c,
                 dispatch->menu_map_mode_704dac,
                 dispatch->map_selection_focused_button,
@@ -2406,6 +2419,15 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
     dispatch->left_pressed_this_frame = 0;
     pharaoh_graphics_refresh_screen(&dispatch->refresh,
         &dispatch->refresh_operations, 0);
+}
+
+void pharaoh_windows_startup_dispatch_diagnostic_open_map_selection(
+    PharaohWindowsStartupDispatch *dispatch, int32_t campaign_mode)
+{
+    /* The callers set 0x00704DB0 and 0x00704DAC (3 custom, 2 campaign). */
+    dispatch->custom_map_selection.campaign_mode = campaign_mode != 0;
+    dispatch->menu_map_mode_704dac = campaign_mode != 0 ? 2u : 3u;
+    map_selection_show(dispatch);
 }
 
 int32_t pharaoh_windows_startup_dispatch_diagnostic_begin_period(PharaohWindowsStartupDispatch *d)

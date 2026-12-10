@@ -72,7 +72,11 @@ typedef struct PharaohWindowsStartupDispatch {
     char file_dialog_record_path[260];        /* 0x00EADDA0 */
     uint8_t file_dialog_save_reported;
     const char *file_dialog_secondary_text; /* 0x00E20764 */
+    /* 0x00704C00: the map list and the 100 DWORDs after it (0x00704C1C),
+       where 0x0041DF70 stores the campaign's mission indexes. */
     PharaohFileList custom_map_files;
+    int32_t custom_map_mission_ids[100];
+    PharaohFileListIndexContext custom_map_file_index;
     PharaohCustomMapSelectionState custom_map_selection;
     int32_t entry_results[4];
     int32_t mouse_x_ui, mouse_y_ui, input_mode, dialog_active;
@@ -87,7 +91,7 @@ typedef struct PharaohWindowsStartupDispatch {
     uint32_t menu_field_7027ac;
     uint32_t menu_field_7027b0, menu_campaign_mode_6fdc98;
     uint32_t menu_campaign_mode_e38ebc, menu_map_mode_704dac;
-    uint32_t menu_map_changed_704db0, menu_load_return_window;
+    uint32_t menu_load_return_window;
     uint8_t menu_selection_flag_6de515;
     /* 0x006FDCB4: the briefing flag 0x00418510 clears before 0x004181E0.
        No other owner was found for it, so the dispatch holds the one cell. */
@@ -144,6 +148,10 @@ void pharaoh_windows_startup_dispatch_escape(
     PharaohWindowsStartupDispatch *dispatch);
 
 int32_t pharaoh_windows_startup_dispatch_diagnostic_begin_period(PharaohWindowsStartupDispatch *dispatch);
+/* Diagnostic: opens the map selection as the front menu (custom maps) or
+   the main menu (campaign missions) does, through 0x0041F870. */
+void pharaoh_windows_startup_dispatch_diagnostic_open_map_selection(
+    PharaohWindowsStartupDispatch *dispatch, int32_t campaign_mode);
 
 /* The campaign unlock 0x0041BAE0 and profile save of Ctrl+Alt+F (0x0041D110)
    and the -debug Ctrl+A key. */

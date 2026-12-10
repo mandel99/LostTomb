@@ -417,6 +417,13 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                 if(pharaoh_windows_startup_dispatch_diagnostic_begin_period(&startup_dispatch))
                     diagnostic_period_path=1;
             }
+            if(window_id==WindowMapSelection){
+                char map_mode[16];
+                const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_MAP_MODE",map_mode,sizeof(map_mode));
+                pharaoh_windows_startup_dispatch_diagnostic_open_map_selection(&startup_dispatch,
+                    n>0&&n<sizeof(map_mode)&&strcmp(map_mode,"campaign")==0);
+                if(capture_length>0&&capture_length<sizeof(diagnostic_capture_path))diagnostic_capture_countdown=3;
+            }
             if(window_id==WindowCity){
                 startup_dispatch.refresh.current_window_id=WindowMissionBriefing;
                 startup_host.current_window_id=WindowMissionBriefing;
