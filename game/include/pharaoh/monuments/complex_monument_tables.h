@@ -2,12 +2,12 @@
 #define PHARAOH_MONUMENTS_COMPLEX_MONUMENT_TABLES_H
 #include <stdint.h>
 #include "pharaoh/monuments/image_updates.h"
+#include "pharaoh/monuments/startup_geometry.h"
 
 enum {
     PHARAOH_ABU_SIMBEL_STAGE_BYTES = 224,
     PHARAOH_CAESAREUM_STAGE_NAME_COUNT = 20,
-    PHARAOH_LIGHTHOUSE_STAGE_NAME_COUNT = 10,
-    PHARAOH_LIGHTHOUSE_PART_COUNT = 2
+    PHARAOH_LIGHTHOUSE_STAGE_NAME_COUNT = 10
 };
 
 /* Pharaoh.exe 0x0056F348: the 56 four-byte Abu Simbel stage steps that
@@ -19,6 +19,6 @@ extern const char *const pharaoh_caesareum_stage_names[PHARAOH_CAESAREUM_STAGE_N
 extern const char *const pharaoh_lighthouse_stage_names[PHARAOH_LIGHTHOUSE_STAGE_NAME_COUNT];
 /* The lighthouse object's two part records (+0x4C) as its constructor
    0x004E6400 seeds them through 0x004E5120: offset, size and kind. */
-extern const PharaohMonumentImagePart pharaoh_lighthouse_parts[PHARAOH_LIGHTHOUSE_PART_COUNT];
+extern PharaohMonumentImagePart pharaoh_lighthouse_parts[PHARAOH_LIGHTHOUSE_PART_COUNT];
 
 #endif

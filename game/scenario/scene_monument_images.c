@@ -3,6 +3,7 @@
 #include "pharaoh/monuments/mausoleum_parts.h"
 #include "pharaoh/monuments/royal_tomb_queries.h"
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/monuments/startup_geometry.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include <string.h>
 
@@ -100,6 +101,19 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     (void)pharaoh_caesareum_object_construct(&ops, &m->caesareum_object);
     (void)pharaoh_library_object_construct(&ops, &m->library_object);
     (void)pharaoh_abu_simbel_object_construct(&ops, &m->abu_simbel_object);
+    {
+        /* Startup 0x004141D3..0x00414223 (after the viewport 0x004303A0):
+           each part's tile offset and view offsets from the tile size. */
+        const PharaohProjectionSettings settings = {(uint32_t)in->viewport->tile_half_height,
+            (uint32_t)in->viewport->tile_half_width};
+        pharaoh_abu_simbel_part_geometry_initialize(m->abu_simbel_object.parts, &settings);
+        pharaoh_library_part_geometry_initialize(m->library_object.parts, &settings);
+        pharaoh_caesareum_part_geometry_initialize(m->caesareum_object.parts, &settings);
+        pharaoh_lighthouse_part_geometry_initialize(
+            (PharaohProjectionRecord *)(void *)pharaoh_lighthouse_parts, &settings);
+        pharaoh_sun_temple_part_geometry_initialize(
+            (PharaohProjectionRecord *)(void *)pharaoh_sun_temple_parts, &settings);
+    }
     parts[PHARAOH_SCENE_MONUMENT_CAESAREUM] =
         (const PharaohMonumentImagePart *)(const void *)m->caesareum_object.parts;
     parts[PHARAOH_SCENE_MONUMENT_LIGHTHOUSE] = pharaoh_lighthouse_parts;

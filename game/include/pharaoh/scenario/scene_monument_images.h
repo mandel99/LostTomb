@@ -9,6 +9,7 @@
 #include "pharaoh/monuments/monument_objects.h"
 #include "pharaoh/monuments/placement.h"
 #include "pharaoh/monuments/royal_tomb_images.h"
+#include "pharaoh/runtime/city_view.h"
 #include "pharaoh/scenario/scene_assets.h"
 #include "pharaoh/walker/tile_chain.h"
 
@@ -62,6 +63,7 @@ typedef struct PharaohSceneMonumentImageInputs {
     const int32_t *tombs_delivered;       /* 0x00784E78 */
     const int32_t *tombs_required;        /* 0x00784DE8 */
     const uint32_t *current_player;       /* 0x00EAAC28 */
+    const PharaohCityViewportGeometry *viewport; /* 0x0070E44C/0x0070E45C */
 } PharaohSceneMonumentImageInputs;
 
 /* Constructs the caesareum, library and Abu Simbel objects through their C

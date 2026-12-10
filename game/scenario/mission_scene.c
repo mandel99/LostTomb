@@ -281,7 +281,8 @@ static void bind_live(PharaohMissionScene *r)
         .overlay=&r->overlay,
         .tombs_delivered=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u),
         .tombs_required=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u),
-        .current_player=(const uint32_t *)(const void *)v->current_player},
+        .current_player=(const uint32_t *)(const void *)v->current_player,
+        .viewport=r->view_state.viewport},
         &r->construction,&r->rotated_operations);
     /* Work spot rows the loader resets when a monument is placed (0x00470990). */
     r->animations=(PharaohMonumentAnimationRegistry){.sphinx=r->saved.monument_data.sphinx,

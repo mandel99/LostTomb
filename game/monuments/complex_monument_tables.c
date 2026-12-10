@@ -32,7 +32,7 @@ const char *const pharaoh_lighthouse_stage_names[PHARAOH_LIGHTHOUSE_STAGE_NAME_C
 
 /* 0x004E6400 pushes (0, 0, 6, 0) and (2, 6, 1, 1); the remaining words of each
    record are left to the view-geometry update 0x004E5490. */
-const PharaohMonumentImagePart pharaoh_lighthouse_parts[PHARAOH_LIGHTHOUSE_PART_COUNT] = {
+PharaohMonumentImagePart pharaoh_lighthouse_parts[PHARAOH_LIGHTHOUSE_PART_COUNT] = {
     {0, 0, 6, 0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {2, 6, 1, 1, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
 };

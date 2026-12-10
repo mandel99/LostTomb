@@ -1,7 +1,7 @@
 #include "pharaoh/monuments/sun_temple_parts.h"
 
 /* Byte-exact copy of Pharaoh.exe 0x00601DD8..0x0060324C (100 rows of 52 bytes). */
-const PharaohMonumentImagePart pharaoh_sun_temple_parts[PHARAOH_SUN_TEMPLE_PART_COUNT] = {
+PharaohMonumentImagePart pharaoh_sun_temple_parts[PHARAOH_SUN_TEMPLE_PART_COUNT] = {
     {-3, -8, 5, 0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {0, 0, 2, 1, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {-1, 0, 1, 7, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
