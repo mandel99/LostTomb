@@ -22,7 +22,7 @@
   "0x00562D1D": "native enters on the caller's ZF (the CMP in 0x005675E8 for exponent 7FF); the harness enters with ZF unrelated to the EAX classification the C derives it from; the callers 0x00562D00 and 0x0051CAE0 are equal",
   "0x00567517": "CRT math error tail with EAX/ECX/EDX arguments and the caller's frame (saved control word at [ESP]); the C takes them as parameters, so the random stack ABI does not match; covered through 0x00562D00",
   "0x0056760B": "CRT math exit reached by JMP: spec regs/stack/jmp_entry put the control word at [ESP], the operand above the return address and name/operation in ECX/EDX; ST0 is random and the final x87 control word is compared. The precision-exception error path (status PE set) is not reached by the random cases",
-  "0x0055D9C0": "native copies the whole DWORD [ESP+8] (index word plus two uninitialised stack bytes) into the output; the C writes the WORD index and mirrored flag, which match in every case",
+  "0x0055D9C0": "output bytes +2..+3 are ignored: the native copies its uninitialised stack WORD after the index WORD (the caller 0x0055D87E loads the whole DWORD, but the padding has no defined value); the index WORD and mirror flag are compared over angles 0..360 degrees",
   "0x00419090": "native dereferences NULL for an out-of-range row; the C returns (unreachable in play)",
   "0x00402720": "native faults in the CRT (0x0056199D) on a random file handle; the C goes through its file callback",
   "0x0041C380": "slot buildings are held to types 0xCE..0xD3 (0xCF/0xD0 progress byte +0x55, 0xD2 player word +0x433A * 100 / 16), so the score formula and the completed-monument bonus (0x005D19D4 points) are compared; the pyramid 0x004F1310 and the per-type monument progress callbacks are not reached",
