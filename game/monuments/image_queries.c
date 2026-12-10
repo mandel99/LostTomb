@@ -776,7 +776,6 @@ uint32_t pharaoh_lighthouse_query_image(PharaohMonumentQueryContext *c,
 uint32_t pharaoh_sun_temple_query_image(PharaohMonumentQueryContext *c,
     int32_t id,uint32_t *flags)
 {
-  static const char *const scripts[3]={"suntemple1","suntemple2","suntemple3"};
   int32_t variant;
   int32_t stage;
 
@@ -792,15 +791,15 @@ uint32_t pharaoh_sun_temple_query_image(PharaohMonumentQueryContext *c,
     variant = c->surface->buildings[id].sun_temple_variant;
     if (variant != 0) {
       if (variant == 1) {
-        load(c,scripts[stage],6);
+        load(c,c->stage_scripts[stage],6);
         return (*c->surface->orientation / 2 & 1U) + group(c,565);
       }
       if (variant == 2) {
-        load(c,scripts[stage],7);
+        load(c,c->stage_scripts[stage],7);
         return (*c->surface->orientation / 2 & 1U) + group(c,566);
       }
     }
-    load(c,scripts[stage],5);
+    load(c,c->stage_scripts[stage],5);
     return (*c->surface->orientation / 2 & 1U) + group(c,564);
   case 1:
     if (c->surface->buildings[id].monument_stage == 2) {

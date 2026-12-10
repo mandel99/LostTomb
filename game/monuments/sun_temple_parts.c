@@ -103,3 +103,5 @@ PharaohMonumentImagePart pharaoh_sun_temple_parts[PHARAOH_SUN_TEMPLE_PART_COUNT]
     {1, 8, 1, 9, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {-1, 9, 3, 12, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
 };
+
+const char *const pharaoh_sun_temple_stage_scripts[3] = {"suntemple1", "suntemple2", "suntemple3"};

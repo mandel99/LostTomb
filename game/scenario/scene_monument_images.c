@@ -151,7 +151,8 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     }
 
     m->sun_temple_query = (PharaohMonumentQueryContext){.surface = in->surface,
-        .parts = pharaoh_sun_temple_parts, .libraries = libraries};
+        .parts = pharaoh_sun_temple_parts, .libraries = libraries,
+        .stage_scripts = pharaoh_sun_temple_stage_scripts}; /* 0x00603228 */
     m->sun_temple = (PharaohMonumentImageContext){.surface = in->surface,
         .parts = pharaoh_sun_temple_parts,
         .sun_parts = (const PharaohSunTemplePartDefinition *)(const void *)

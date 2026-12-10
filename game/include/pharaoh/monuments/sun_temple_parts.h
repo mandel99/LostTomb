@@ -9,4 +9,8 @@
    (0x00541DE0) code read them. */
 extern PharaohMonumentImagePart pharaoh_sun_temple_parts[PHARAOH_SUN_TEMPLE_PART_COUNT];
 
+/* Pharaoh.exe 0x00603228: the sun temple stage libraries the image query
+   0x005414B0 loads by the temple's construction stage. */
+extern const char *const pharaoh_sun_temple_stage_scripts[3];
+
 #endif
