@@ -411,7 +411,11 @@ class Generator:
         if not isinstance(value, dict):
             return False
         tm = re.match(r'^(?:const\s+)?(\w+)\s*\*\s*\w+$', decl)
-        if not tm or tm.group(1) not in self.h.structs:
+        # A member of that name that is not a struct pointer (a by-value
+        # record) keeps its own binding too.
+        if not tm:
+            return True
+        if tm.group(1) not in self.h.structs:
             return False
         body = self.h.structs[tm.group(1)][0]
         return any(not re.search(r'\b%s\b' % re.escape(k.split('.')[0]), body) for k in value)
