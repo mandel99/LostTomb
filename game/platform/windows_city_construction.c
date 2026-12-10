@@ -24,6 +24,7 @@
 #include "pharaoh/rendering/construction_ghost_parts.h"
 #include "pharaoh/monuments/placement_preview_live.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
+#include "pharaoh/monuments/complex_monument_tables.h"
 #include "pharaoh/scenario/scene_monument_images.h"
 #include "pharaoh/map/farm_tiles.h"
 #include "pharaoh/monuments/definitions.h"
@@ -190,7 +191,7 @@ int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
     case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
     case 192:case 202:case 210:case 211:case 212:
     case 215:case 216:case 217:case 218:case 219:case 220:case 222:
-    case 228:case 229:case 234:case 235:case 236:
+    case 229:case 234:case 235:case 236:
         return 0;
     default:return tool>=0&&tool<237;
     }
@@ -242,6 +243,11 @@ static void construction_caesareum_place(void *data,int32_t x,int32_t y,int32_t 
 {
     const PharaohWindowsCityConstruction *const m=data;
     pharaoh_scene_caesareum_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,(uint8_t)skip);
+}
+static void construction_lighthouse_place(void *data,int32_t x,int32_t y,int32_t building,bool skip)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_scene_lighthouse_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,(uint8_t)skip);
 }
 static void construction_abu_simbel_place(void *data,int32_t x,int32_t y,int32_t building,bool skip)
 {
@@ -466,6 +472,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         operations->library_place=construction_library_place;
         operations->caesareum_place=construction_caesareum_place;
         operations->abu_simbel_place=construction_abu_simbel_place;
+        operations->lighthouse_place=construction_lighthouse_place;
         pharaoh_scene_bind_monument_construction(pharaoh_mission_scene_monument_images(scene),
             &m->allocation,operations->support_user_data);
         operations->water_determine_orientation_size2=
@@ -524,6 +531,8 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
             &monuments->library_object,pharaoh_scene_monument_no_progress},
         .caesareum={&monuments->placement[PHARAOH_SCENE_MONUMENT_CAESAREUM],
             &monuments->caesareum_object,pharaoh_scene_monument_no_progress},
+        .lighthouse={&monuments->placement[PHARAOH_SCENE_MONUMENT_LIGHTHOUSE],
+            &monuments->lighthouse,pharaoh_scene_monument_no_progress},
         .slots=pharaoh_mission_scene_monument_slots(scene),
         .alert=&m->alert,.routing=routing,.walkers=v->walkers};
     m->connection=(PharaohConstructionConnectionContext){.backup=&m->undo,.footprint=&m->footprint,
@@ -689,6 +698,15 @@ static void ghost_abu_simbel(void *data) /* 0x00401420 */
         &pharaoh_mission_scene_monument_images(m->scene)->abu_simbel_object);
 }
 
+/* 0x004E6610: the lighthouse forwards its two parts (+0x4C) to 0x004E5490. */
+static void ghost_lighthouse(void *data)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
+    pharaoh_monument_preview_parts_live(&m->ghost_preview,&o->placement[PHARAOH_SCENE_MONUMENT_LIGHTHOUSE],
+        (const PharaohProjectionRecord *)(const void *)pharaoh_lighthouse_parts,2);
+}
+
 static int16_t ghost_key_state(void *data,int32_t key)
 {(void)data;return (int16_t)GetAsyncKeyState(key);}
 static int32_t ghost_road_canal(void *data,int32_t tile)
@@ -717,7 +735,8 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
     m->ghost_operations=(PharaohCityBuildingGhostOperations){
         .road_canal_image_51c460={m,ghost_road_canal},.key_state=ghost_key_state,
         .preview_541c00={m,ghost_sun_temple},.member_40d870={m,ghost_library},
-        .member_401420={m,ghost_abu_simbel},.member_416f90={m,ghost_caesareum}};
+        .member_401420={m,ghost_abu_simbel},.member_416f90={m,ghost_caesareum},
+        .member_4e6610={m,ghost_lighthouse}};
     {
         PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
         const PharaohCityViewportGeometry *const vp=view->state->viewport;

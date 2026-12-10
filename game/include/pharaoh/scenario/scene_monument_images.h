@@ -50,6 +50,10 @@ typedef struct PharaohSceneMonumentImages {
     PharaohMonumentVirtuals virtuals;
     PharaohMonumentObjectPlaceContext place;
     PharaohMonumentConstructionLive sun_temple_construction;
+    /* Lighthouse object 0x006DE548: parts at +0x4C (pharaoh_lighthouse_parts)
+       and the pending word +0x08 its place member clears. */
+    int32_t lighthouse_pending;
+    PharaohLighthouseConstructionReceiver lighthouse;
 } PharaohSceneMonumentImages;
 
 typedef struct PharaohSceneMonumentImageInputs {
@@ -86,6 +90,8 @@ void pharaoh_scene_library_place(PharaohSceneMonumentImages *m, int32_t x, int32
     int32_t building, uint8_t preview);
 void pharaoh_scene_caesareum_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview);
+void pharaoh_scene_lighthouse_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview); /* 0x004E6840 */
 void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview);
 /* Object +0x0C progress (vtable +0x0C, 0x004E52D0) of the complex monuments. */

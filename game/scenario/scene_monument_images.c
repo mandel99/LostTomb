@@ -74,6 +74,18 @@ void pharaoh_scene_caesareum_place(PharaohSceneMonumentImages *m, int32_t x, int
 {
     pharaoh_caesareum_place(&m->place, &m->caesareum_object, x, y, building, preview);
 }
+/* vtable +0x18 of the lighthouse, 0x004E69C0. */
+static void lighthouse_update(void *data, int32_t building)
+{
+    PharaohSceneMonumentImages *const m = data;
+    pharaoh_lighthouse_update_map(&m->complex[PHARAOH_SCENE_MONUMENT_LIGHTHOUSE], building);
+}
+void pharaoh_scene_lighthouse_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview)
+{
+    pharaoh_lighthouse_construct_live(&m->sun_temple_construction, &m->lighthouse, x, y, building,
+        preview);
+}
 void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview)
 {
@@ -195,6 +207,14 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     m->sun_temple_construction.image = &m->sun_temple;
     m->sun_temple_construction.undo = in->surface->undo;
     m->sun_temple_construction.surface = in->surface;
+
+    m->lighthouse = (PharaohLighthouseConstructionReceiver){
+        .primary_dx = &pharaoh_lighthouse_parts[0].dx, .primary_dy = &pharaoh_lighthouse_parts[0].dy,
+        .primary_size = &pharaoh_lighthouse_parts[0].size, /* +0x4C/+0x50/+0x54 */
+        .secondary_dx = &pharaoh_lighthouse_parts[1].dx, .secondary_dy = &pharaoh_lighthouse_parts[1].dy,
+        .secondary_size = &pharaoh_lighthouse_parts[1].size,
+        .secondary_subtype = &pharaoh_lighthouse_parts[1].kind, /* +0x80..+0x8C */
+        .state = &m->lighthouse_pending, .user_data = m, .update_map = lighthouse_update};
 
     load->sun_temple_images = &m->sun_temple;
     load->mausoleum_images = &m->mausoleum;
