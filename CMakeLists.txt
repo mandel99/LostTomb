@@ -690,6 +690,7 @@ add_library(pharaoh_game STATIC
     game/monuments/sun_temple_parts.c
     game/monuments/mausoleum_parts.c
     game/monuments/complex_monument_tables.c
+    game/scenario/scene_monument_images.c
     game/monuments/temple_worker_live.c
     game/monuments/tomb_work_search.c
     game/monuments/undo_mausoleum_parts.c
