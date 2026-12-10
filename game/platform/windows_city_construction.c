@@ -997,6 +997,23 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
         }
     }
     {
+        /* LOSTTOMB_DIAGNOSTIC_GUILD_STOCK=n (diagnostics only): every frame the
+           construction guilds (types 177-179) hold n material units in their
+           stock WORD +0x54, which the monument worker spawner 0x004612C0 gates
+           at 400, so builders can be observed without a supply chain. */
+        char text[16];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_GUILD_STOCK",text,sizeof text);
+        if(n>0&&n<sizeof text) {
+            const int16_t amount=(int16_t)strtol(text,NULL,10);
+            const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(m->scene);
+            for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i) {
+                const int32_t t=(uint8_t)saved->view.buildings[i].building_type;
+                if(saved->view.buildings[i].state!=0&&t>=177&&t<=179)
+                    memcpy((uint8_t *)(uintptr_t)&saved->view.buildings[i]+0x54,&amount,sizeof amount);
+            }
+        }
+    }
+    {
         /* LOSTTOMB_DIAGNOSTIC_CENSUS=n (diagnostics only): every n reports, the
            building types in use with their counts and the guild builders
            (walkers 79 carpenter, 80 bricklayer, 81 stonemason). */
@@ -1019,6 +1036,12 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             }
             used=snprintf(census,sizeof census,"LostTomb: census walkers %d builders %d %d %d buildings",
                 walkers,builders[0],builders[1],builders[2]);
+            for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i) {
+                const PharaohWalkerQueryRecord *const w=&saved->view.walkers[i];
+                if(w->state!=0&&w->type>=79&&w->type<=81)
+                    used+=snprintf(census+used,sizeof census-(size_t)used," builder#%d type %d at %d,%d action %u to %d",
+                        i,w->type,w->x,w->y,w->action_state,w->destination_x);
+            }
             for(int32_t t=0;t<256&&used>0&&used<(int32_t)sizeof census-16;++t)
                 if(counts[t]!=0)used+=snprintf(census+used,sizeof census-(size_t)used," %d:%d",t,counts[t]);
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-32;++i) {
