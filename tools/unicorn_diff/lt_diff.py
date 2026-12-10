@@ -985,6 +985,10 @@ def prepare(args):
             width = 1  # a BYTE direction in AL
         if scale_status:
             width = 0
+        # spec "void": a native that returns nothing whose C returns a host
+        # diagnostic (rows drawn); EAX is not compared.
+        if SPEC.get('0x%08X' % addr, {}).get('void'):
+            width = 0
         trap_addrs = {tr['native'] for tr in g.traps}
         direct = []
         # spec "real": native leaf callees the C inlines; they run for real on the
