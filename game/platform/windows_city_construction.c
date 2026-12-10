@@ -1042,6 +1042,13 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                     used+=snprintf(census+used,sizeof census-(size_t)used," builder#%d type %d at %d,%d action %u to %d",
                         i,w->type,w->x,w->y,w->action_state,w->destination_x);
             }
+            for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i)
+                if(saved->view.buildings[i].state!=0&&(((uint8_t)saved->view.buildings[i].building_type==0xb7&&
+                        saved->view.buildings[i].subtype==0)||(uint8_t)saved->view.buildings[i].building_type==207||
+                        (uint8_t)saved->view.buildings[i].building_type==208))
+                    used+=snprintf(census+used,sizeof census-(size_t)used," monument#%d type %d phase %d blocks %d",
+                        i,(uint8_t)saved->view.buildings[i].building_type,saved->view.buildings[i].pyramid_work_phase,
+                        saved->view.buildings[i].monument_remaining_blocks);
             for(int32_t t=0;t<256&&used>0&&used<(int32_t)sizeof census-16;++t)
                 if(counts[t]!=0)used+=snprintf(census+used,sizeof census-(size_t)used," %d:%d",t,counts[t]);
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-32;++i) {

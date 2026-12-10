@@ -340,6 +340,12 @@ static void bind_live(PharaohMissionScene *r)
     r->construction_support.resources=&r->resources;
     r->construction_support.highest_storage=&r->highest_storage;
     r->construction_support.monuments=&r->monument_slots;
+    /* The obelisk create 0x004E5940 resets the work spots and its image
+       update 0x004E5840 loads the stage scripts through these. */
+    r->construction_support.animations=&r->animations;
+    r->construction_support.animation_scripts=pharaoh_monument_animation_scripts;
+    r->construction_support.animation_script_count=PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT;
+    r->construction_support.random=&r->random;
     pharaoh_construction_bind_support_operations(&r->construction_operations,&r->construction_support);
     r->construction.operations=&r->construction_operations;
     r->construction.resources=&r->resources;
@@ -552,6 +558,14 @@ static void configure(PharaohMissionScene *r)
      * already placed by the mission while it loads. */
     pharaoh_rotated_bind_temple_images(&r->rotated_operations,&r->temple_images);
     r->construction.libraries=in->libraries; /* 0x00F55BB0 */
+    {
+        /* 0x005E4588: the obelisk stage scripts, four small then six large. */
+        static const char *const obelisk_scripts[10]={"Obelisk3x3a","Obelisk3x3b",
+            "Obelisk3x3c","Obelisk3x3d","Obelisk5x5a","Obelisk5x5b","Obelisk5x5c",
+            "Obelisk5x5d","Obelisk5x5e","Obelisk5x5f"};
+        r->construction_support.libraries=in->libraries;
+        r->construction_support.obelisk_scripts=obelisk_scripts;
+    }
     r->construction.temple_scripts=pharaoh_temple_complex_library_names;
     r->construction.pyramid_images=&r->bindings.pyramid_images; /* bound by 0x0046F7B0 setup */
     r->rotated=(PharaohRotatedBuildingContext){.venue=&r->venue,

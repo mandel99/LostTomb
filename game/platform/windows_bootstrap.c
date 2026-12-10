@@ -59,8 +59,10 @@ static void report_paused(void *user_data)
    selection yet (0x00BCB9C0, 0x00D05700/04/08/0C), so those command windows
    keep the default cursor. */
 /* Diagnostic: LOSTTOMB_DIAGNOSTIC_CURSOR_TOOL sets the construction tool once
-   the city shows, and each cursor change is logged with its cursor index. */
+   the city shows, and each cursor change is logged with its cursor index.
+   "A,FRAME,B" switches to tool B on city frame FRAME (two placements). */
 static int32_t diagnostic_cursor_tool = -2;
+static int32_t diagnostic_second_tool = -1, diagnostic_second_frame = -1, diagnostic_city_frame;
 static void *diagnostic_cursor;
 static void diagnose_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
 {
@@ -70,8 +72,13 @@ static void diagnose_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
         char text[16];
         const DWORD n = GetEnvironmentVariableA(
             "LOSTTOMB_DIAGNOSTIC_CURSOR_TOOL", text, sizeof(text));
+        char *next = text;
         diagnostic_cursor_tool = n > 0 && n < sizeof(text) ?
-            (int32_t)strtol(text, NULL, 10) : -1;
+            (int32_t)strtol(text, &next, 10) : -1;
+        if (diagnostic_cursor_tool >= 0 && *next == ',') {
+            diagnostic_second_frame = (int32_t)strtol(next + 1, &next, 10);
+            if (*next == ',') diagnostic_second_tool = (int32_t)strtol(next + 1, NULL, 10);
+        }
     }
     if (diagnostic_cursor_tool < 0) return;
     if (dispatch->refresh.current_window_id == WindowCity) {
@@ -81,6 +88,9 @@ static void diagnose_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
             *tool = diagnostic_cursor_tool;
             diagnostic_cursor_tool |= 0x10000;
         }
+        if (tool != NULL && diagnostic_second_tool >= 0 &&
+                ++diagnostic_city_frame == diagnostic_second_frame)
+            *tool = diagnostic_second_tool;
     }
     if (state->current_cursor != diagnostic_cursor) {
         int32_t index;
