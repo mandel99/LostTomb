@@ -2610,7 +2610,9 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .players=(const uint8_t *)(const void *)saved->view.players,
         .alternate_names=&h->settings.classical_names,
         .cities=(const PharaohEmpireCityRecord *)(const void *)saved->view.empire_cities,
-        .event_count=NULL,.events=NULL,
+        /* 0x00785D70 count, 0x00785D74 records of the event manager. */
+        .event_count=(const int32_t *)(const void *)event_manager(a),
+        .events=event_manager(a)!=NULL?(const PharaohScenarioEvent *)(const void *)(event_manager(a)+4):NULL,
         .suffix_general=suffix_space,.suffix_quantity=percent_text,
         .ops=&a->dialog_ops};
     /* 0x004C72B0: maximum D3B134 and the body metrics are the dialog's own
