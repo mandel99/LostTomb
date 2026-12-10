@@ -11,11 +11,11 @@ typedef struct PharaohLocaleCodepageInfo {
 _Static_assert(offsetof(PharaohLocaleCodepageInfo,lead_byte)==6,"CPINFO lead bytes");
 _Static_assert(sizeof(PharaohLocaleCodepageInfo)==20,"CPINFO size");
 typedef struct PharaohLocaleBridgeContext {
-    int32_t *type_mode; /* 012666DC */
-    int32_t *map_mode; /* 012666E0 */
-    int32_t *compare_mode; /* 0126670C */
-    const uint32_t *codepage; /* 0126649C */
-    const uint32_t *locale; /* 0126648C */
+    int32_t *type_mode; /* 0x012666DC */
+    int32_t *map_mode; /* 0x012666E0 */
+    int32_t *compare_mode; /* 0x0126670C */
+    const uint32_t *codepage; /* 0x0126649C */
+    const uint32_t *locale; /* 0x0126648C */
     void *user_data;
     /* Scratch allocations model the guarded native stack probe, including failure.
        Buffers remain distinct and valid until released in LIFO order. */

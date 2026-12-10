@@ -1809,6 +1809,12 @@ def run(args):
                                     nat.mem_read(diff[0], 1).hex(), cee.mem_read(diff[0], 1).hex(),
                                     ' '.join('%08X:%s/%s' % (a, nat.mem_read(a, 1).hex(), cee.mem_read(a, 1).hex())
                                              for a in diff[:8]))); stats['mem'] += 1
+                # spec "calls_drop": ["0xCALLEE"] - C-only calls left out of the
+                # comparison (scratch acquire/release standing in for the native _alloca).
+                drop = {int(x, 16) for x in spec.get('calls_drop', [])}
+                if drop:
+                    n['calls'] = [x for x in n['calls'] if x[0] not in drop]
+                    c['calls'] = [x for x in c['calls'] if x[0] not in drop]
                 if [x[0] for x in n['calls']] != [x[0] for x in c['calls']]:
                     problems.append('calls native=%s c=%s' % ([hex(x[0]) for x in n['calls'][:6]],
                                                              [hex(x[0] or 0) for x in c['calls'][:6]])); stats['calls'] += 1
