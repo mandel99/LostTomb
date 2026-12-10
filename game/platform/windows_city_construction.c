@@ -997,6 +997,65 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
         }
     }
     {
+        /* LOSTTOMB_DIAGNOSTIC_CENSUS=n (diagnostics only): every n reports, the
+           building types in use with their counts and the guild builders
+           (walkers 79 carpenter, 80 bricklayer, 81 stonemason). */
+        static uint32_t census_frame;
+        char text[16];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CENSUS",text,sizeof text);
+        const uint32_t every=n>0&&n<sizeof text?(uint32_t)strtoul(text,NULL,10):0u;
+        if(every!=0&&++census_frame%every==0) {
+            const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(m->scene);
+            static char census[2048];
+            int32_t counts[256]={0},builders[3]={0},walkers=0,used=0;
+            for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i)
+                if(saved->view.buildings[i].state!=0)
+                    ++counts[(uint8_t)saved->view.buildings[i].building_type];
+            for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT;++i) {
+                const PharaohWalkerQueryRecord *const w=&saved->view.walkers[i];
+                if(w->state==0)continue;
+                ++walkers;
+                if(w->type>=79&&w->type<=81)++builders[w->type-79];
+            }
+            used=snprintf(census,sizeof census,"LostTomb: census walkers %d builders %d %d %d buildings",
+                walkers,builders[0],builders[1],builders[2]);
+            for(int32_t t=0;t<256&&used>0&&used<(int32_t)sizeof census-16;++t)
+                if(counts[t]!=0)used+=snprintf(census+used,sizeof census-(size_t)used," %d:%d",t,counts[t]);
+            for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-32;++i) {
+                const int32_t t=(uint8_t)saved->view.buildings[i].building_type;
+                if(saved->view.buildings[i].state!=0&&(t==104||t==196||t==199||(t>=177&&t<=179))) {
+                    const PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
+                    const PharaohMapSurfaceContext *const tiles=pharaoh_mission_scene_surface(m->scene);
+                    const int32_t tile=o->site.origin!=NULL?*o->site.origin+
+                        saved->view.buildings[i].x+saved->view.buildings[i].y*228:0;
+                    used+=snprintf(census+used,sizeof census-(size_t)used," @%d=%d,%d image %u footprint %02x edge %02x terrain %08x",t,
+                        saved->view.buildings[i].x,saved->view.buildings[i].y,tiles->image_ids[tile],
+                        tiles->property_flags[tile],tiles->edge_flags[tile],tiles->map->terrain[tile]);
+                    used+=snprintf(census+used,sizeof census-(size_t)used," <tile %d view %08x %u %02x same %d %d>",tile,
+                        saved->view.terrain[tile],saved->view.images[tile],saved->view.edges[tile],
+                        (const void *)saved->view.terrain==(const void *)tiles->map->terrain,(const void *)saved->view.images==(const void *)tiles->image_ids);
+                    if(t==104||t==199) {
+                        const PharaohSpriteImageRecord *const r=&m->host->sprite_images[tiles->image_ids[tile]];
+                        used+=snprintf(census+used,sizeof census-(size_t)used," {lib %u off %u w %d h %d type %u bmp %u link %d}",
+                            r->library_index,r->pixel_offset,r->width,r->height,r->draw_type,r->bitmap_id,r->linked_image_offset);
+                        const PharaohSpriteLibrary *const lib=&m->host->loaded_libraries->items[r->library_index];
+                        uint32_t sum=0,nz=0;
+                        if(lib->pixels!=NULL&&r->pixel_offset+r->pixel_bytes<=lib->pixel_bytes)
+                            for(uint32_t q=0;q<r->pixel_bytes;++q){sum+=lib->pixels[r->pixel_offset+q];nz+=lib->pixels[r->pixel_offset+q]!=0;}
+                        used+=snprintf(census+used,sizeof census-(size_t)used," {bytes %u sum %u nonzero %u libbytes %u}",
+                            r->pixel_bytes,sum,nz,lib->pixel_bytes);
+                    }
+                    if(t==104) for(int32_t k=0;k<9&&used<(int32_t)sizeof census-24;++k)
+                        used+=snprintf(census+used,sizeof census-(size_t)used," [%u %02x %02x]",
+                            tiles->image_ids[tile+k%3+k/3*228],tiles->edge_flags[tile+k%3+k/3*228],
+                            tiles->property_flags[tile+k%3+k/3*228]);
+                }
+            }
+            if(used>0&&used<(int32_t)sizeof census-2) {census[used]='\n';census[used+1]=0;}
+            pharaoh_windows_diagnostic_log(census);
+        }
+    }
+    {
         /* LOSTTOMB_DIAGNOSTIC_CAMERA=x,y (diagnostics only): once, the city
            camera cells, so a scripted mouse reaches a fixed map place
            independently of the time-based edge scroll. */

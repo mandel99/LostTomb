@@ -851,6 +851,42 @@ static void diagnostic_custom_map(PharaohWindowsMissionRuntime *r);
    mission that starts with placed buildings rebuilds their tiles while it
    loads. The scene creates the host owners once its views are bound for the
    first load (bind_city_owners); otherwise the first city frame does. */
+/* The farm tile context of 0x00488C20. Native globals are live from the
+ * start, and the saved-game building tile step (0x00485F70) already draws
+ * every farm through 0x00488E60; bind it before the scene loads too. */
+static void bind_farm_tiles(PharaohWindowsMissionRuntime *r)
+{
+    const PharaohWindowsStartupHost *const h=r->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    const PharaohCityViewContext *const view=pharaoh_mission_scene_view(r->scene);
+    const PharaohSpriteGroupRecord *const groups=
+        (const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags;
+    /* Native mission start resets gameTimeDay and gameTimeTick to zero.
+     * Their simulation-tick owner is not connected in this runtime yet. */
+    r->farm_tiles=(PharaohFarmTileDrawContext){
+        .surface=pharaoh_mission_scene_surface(r->scene),.draw=&r->image_draw,
+        .meadow_farm_image_first=(int32_t)groups[494].first_image,
+        .tile_half_width=view->state->viewport->tile_half_width,
+        .tile_half_height=view->state->viewport->tile_half_height,
+        .tile_height=view->state->viewport->tile_height,.user_data=r,
+        .has_water_access=top_farm_has_water_access,
+        .sprites=saved->destinations[14],
+        .floodplain_farm_image_first=(int32_t)groups[306].first_image,
+        .laborer_work_image_first=(int32_t)groups[157].first_image,
+        .laborer_grown_image_first=(int32_t)groups[158].first_image,
+        .laborer_harvest_image_first=(int32_t)groups[159].first_image,
+        .farm_max_progress=2000,
+        .flood_state=(int32_t)pharaoh_mission_scene_flood_state(r->scene),
+        .game_day=(int32_t)r->farm_game_day,.game_tick=r->farm_game_tick,
+        .locusts_countdown=saved->destinations[40]!=NULL?
+            *(const int32_t *)saved->destinations[40]:0,
+        .reed_gatherer_image_first=(int32_t)groups[293].first_image,
+        .cattle_ranch_image_first=(int32_t)groups[374].first_image,
+        .groups=groups,
+        .is_on_floodplain=farm_is_on_floodplain,
+        .is_near_water=top_farm_near_water};
+}
+
 static void create_city_hosts(PharaohWindowsMissionRuntime *r)
 {
     const PharaohCityViewContext *const view=pharaoh_mission_scene_view(r->scene);
@@ -863,6 +899,7 @@ static void create_city_hosts(PharaohWindowsMissionRuntime *r)
     {
         (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->host->media_root,&r->host->directory_reset,
             &r->renderer.text);
+        bind_farm_tiles(r);
         pharaoh_windows_simulation_bind_farm_draw(r->simulation,&r->farm_tiles);
         {
             const PharaohWindowsCityConstructionCells cells={.tool=&r->construction_tool,
@@ -1343,29 +1380,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .user_data=r,.is_floodplain_farm=animation_is_floodplain_farm,
             .houses_water_in_radius=top_houses_water,.is_palace=top_is_palace,
             .main_building=top_main_building};
-        /* Native mission start resets gameTimeDay and gameTimeTick to zero.
-         * Their simulation-tick owner is not connected in this runtime yet. */
-        r->farm_tiles=(PharaohFarmTileDrawContext){
-            .surface=pharaoh_mission_scene_surface(r->scene),.draw=&r->image_draw,
-            .meadow_farm_image_first=(int32_t)groups[494].first_image,
-            .tile_half_width=view->state->viewport->tile_half_width,
-            .tile_half_height=view->state->viewport->tile_half_height,
-            .tile_height=view->state->viewport->tile_height,.user_data=r,
-            .has_water_access=top_farm_has_water_access,
-            .sprites=saved->destinations[14],
-            .floodplain_farm_image_first=(int32_t)groups[306].first_image,
-            .laborer_work_image_first=(int32_t)groups[157].first_image,
-            .laborer_grown_image_first=(int32_t)groups[158].first_image,
-            .laborer_harvest_image_first=(int32_t)groups[159].first_image,
-            .farm_max_progress=2000,
-            .flood_state=(int32_t)pharaoh_mission_scene_flood_state(r->scene),
-            .game_day=(int32_t)r->farm_game_day,.game_tick=r->farm_game_tick,
-            .locusts_countdown=*(const int32_t *)saved->destinations[40],
-            .reed_gatherer_image_first=(int32_t)groups[293].first_image,
-            .cattle_ranch_image_first=(int32_t)groups[374].first_image,
-            .groups=groups,
-            .is_on_floodplain=farm_is_on_floodplain,
-            .is_near_water=top_farm_near_water};
+        bind_farm_tiles(r);
         memset(&r->top_operations,0,sizeof(r->top_operations));
         r->top_operations.user_data=r;
         r->top_operations.draw_pyramid=top_draw_pyramid;
