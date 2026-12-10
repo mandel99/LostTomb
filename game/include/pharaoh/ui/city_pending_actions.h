@@ -2,6 +2,7 @@
 #define PHARAOH_UI_CITY_PENDING_ACTIONS_H
 
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/runtime/screen_background_dispatch.h"
 #include "pharaoh/ui/sidebar_background.h"
 #include "pharaoh/ui/sidebar_content.h"
 #include "pharaoh/ui/ui_text_layout.h"
@@ -134,11 +135,15 @@ typedef struct PharaohCitySidebarSlideContext {
     PharaohGraphicsPrimitives *graphics;
     const PharaohCityIngameButtonTables *buttons;
     const PharaohCityPendingBackgroundContext *background;
+    /* Native 0051FDD4 finishes with the screen background dispatcher
+       0x004D71C0(1). A host that leaves it NULL gets the pending subset. */
+    const PharaohScreenBackgroundDispatchContext *screen_background;
 } PharaohCitySidebarSlideContext;
 
-/* Actual51FD60 algorithm. The only boundary result0 is an unsupported
-   modal-selected4D71C0 background at the terminal step; it is explicit,
-   never a callback stub. Ordinary Window2 producers finish into Window1. */
+/* Actual51FD60 algorithm. The terminal step runs the screen background
+   dispatcher 0x004D71C0 with force 1 and returns 1; without a bound
+   dispatcher it returns the pending subset's result (0 for a modal-selected
+   window it does not draw). Ordinary Window2 producers finish into Window1. */
 uint8_t pharaoh_city_sidebar_slide(const PharaohCitySidebarSlideContext *);
 
 /* Exact4D8310 common input prefix and Window2's scroll-only branch.

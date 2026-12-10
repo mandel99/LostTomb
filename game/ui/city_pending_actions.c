@@ -466,6 +466,10 @@ uint8_t pharaoh_city_sidebar_slide(const PharaohCitySidebarSlideContext *c)
         }
         *c->current_window = WindowCity;
         pharaoh_city_view_check_camera_boundaries(c->view);
+        if (c->screen_background != NULL) {
+            pharaoh_screen_background_dispatch(c->screen_background, 1);
+            return 1;
+        }
         return pharaoh_city_pending_draw_background(c->background, 1);
     }
     const int32_t offset = c->offsets[*c->collapsed == 1 ? 47u - step : step];
