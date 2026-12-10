@@ -232,6 +232,14 @@ const PharaohInfoMonumentsLiveContext *pharaoh_windows_building_info_world_monum
     w->monuments.large_obelisk_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->large_obelisk;
     w->monuments.small_obelisk_counts=(const PharaohObeliskWorkSpot *)(const void *)spots->small_obelisk;
     w->monuments.large_obelisk_counts=(const PharaohObeliskWorkSpot *)(const void *)spots->large_obelisk;
+    /* The sphinx work spots (22 rows of 16 bytes) and the citizen routing grid
+       0x00EE0C50 advanced by the grid start 0x00BCA2D8, as the native reads it. */
+    w->monuments.sphinx_assignments=(const PharaohSphinxAssignment *)(const void *)spots->sphinx;
+    w->monuments.sphinx_percent_spots=(const PharaohSphinxWorkSpot *)(const void *)spots->sphinx;
+    const PharaohSceneRouting *const routing=pharaoh_mission_scene_routing(scene);
+    if(routing!=NULL&&routing->citizen!=NULL&&routing->geometry!=NULL)
+        w->monuments.land_citizen=(const int8_t *)(const void *)
+            (routing->citizen+routing->geometry->grid_start);
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(scene);
     const int16_t *const goals=pharaoh_saved_scene_native_symbol(saved,
         PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6);                          /* 784DE0 */
