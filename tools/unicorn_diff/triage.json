@@ -1,4 +1,7 @@
 {
+  "0x005605C0": "result not compared: the caller 0x00416BE6, which reloads EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
+  "0x00560580": "result not compared: the caller 0x00416BF8, which clears EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
+  "0x00560560": "result not compared: the caller 0x00416BCA, which reloads EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
   "0x0056A47E": "the output record is raw scratch; the power-of-ten scale callback 0x0056AB24 is trapped on both sides (its call arguments are compared, the words stay unscaled); normalised mantissas with exponents 0x3F00..0x40FF",
   "0x00568D11": "the decimal record is raw scratch with a digit string (first digits 8..9 so the carry into the leading '1' runs in about 6% of cases); the memmove/strlen tail runs as real code",
   "0x00561F30": "_chkstk: EAX is the byte count and the result is the final ESP (entry ESP + 4 - count); the C receives the caller's stack pointer (entry ESP + 4 = STACK + 0xFF000) and returns the probed address; probes stay inside the mapped stack (count <= 0xF0000)",
