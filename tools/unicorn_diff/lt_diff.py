@@ -1377,6 +1377,10 @@ def run(args):
         float_ret = {t['native'] for t in rec['traps'] if t.get('float')}
         status_pair = set()
         status_only = set()
+        # spec "native_stub": ["0xCALLEE"] - native callees the C folds into a
+        # callback; only the native side is stubbed (its calls are recorded).
+        for x in SPEC.get(rec['address'].upper().replace('0X', '0x'), {}).get('native_stub', []):
+            direct[int(x, 16)] = None
         for c in rec.get('direct', []):
             na = int(c['native'], 16); cn = cname_of.get(na)
             if cn and cn in csym:
@@ -1739,7 +1743,7 @@ def run(args):
                         u.reg_write(UC_X86_REG_EIP, ret)
                     for slot in spec_import_slots:
                         hooks.append(uc.hook_add(UC_HOOK_CODE, on_cimport, begin=stub_of[slot], end=stub_of[slot]))
-                    native_of_c = {ca: na for na, ca in direct.items()}
+                    native_of_c = {ca: na for na, ca in direct.items() if ca is not None}
                     for ca in native_of_c:
                         hooks.append(uc.hook_add(UC_HOOK_CODE, on_cdirect, begin=ca, end=ca))
                     uc.mem_write(ARGS, b''.join(v.to_bytes(4, 'little') for v in vals) or b'\0')
