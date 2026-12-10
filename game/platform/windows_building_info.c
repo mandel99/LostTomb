@@ -17,6 +17,8 @@
 #include "pharaoh/ui/building_info_init_support.h"
 #include "pharaoh/ui/building_info_actions_live.h"
 #include "pharaoh/commerce/luxury_goods.h"
+#include "pharaoh/platform/windows_event_text.h"
+#include "pharaoh/ui/monument_names.h"
 
 struct PharaohWindowsBuildingInfoWorld {
     PharaohCityWarningClearContext warnings;
@@ -29,11 +31,15 @@ struct PharaohWindowsBuildingInfoWorld {
     PharaohWalkerPhraseContext phrase;
     PharaohEventCalendarView calendar;
     PharaohInfoAdvisorButtonsContext advisors;
+    PharaohInfoMonumentTextResources text_resources; /* 0x00EADB30 */
     PharaohBuildingInfoInitReports reports; /* 0x00EADB38 */
     PharaohWindowsSimulationConstruction shared;
     PharaohInfoHouseTradeContext house_trade;
     PharaohInfoHouseContentContext house;
     PharaohInfoMonumentsLiveContext monuments;
+    PharaohWindowsStartupHost *host;
+    const PharaohBuildingInfoLiveState *window; /* 0x00EADCB8 */
+    PharaohMonumentNameContext names;           /* 0x00510DC0/0x00510F90 */
 };
 
 PharaohWindowsBuildingInfoWorld *pharaoh_windows_building_info_world_create(void)
@@ -78,6 +84,7 @@ int32_t pharaoh_windows_building_info_world_bind(PharaohWindowsBuildingInfoWorld
     PharaohFloodWorld *const flood=pharaoh_mission_scene_flood_world(scene);
     const PharaohBuildingInfoLiveInitContext *const init=p->initializer;
     if(surface==NULL||req==NULL||req->demand==NULL||flood==NULL) return 0;
+    w->host=h;w->window=ui->window;
     pharaoh_windows_simulation_bind_construction(simulation,&w->shared);
     if(w->shared.events==NULL||w->shared.year==NULL) return 0;
     uint32_t *distance_x=NULL,*distance_y=NULL; /* 0x00D3B4FC/0x00D3B4F8 */
@@ -177,6 +184,13 @@ const PharaohInfoHouseContentContext *pharaoh_windows_building_info_world_house(
     return &w->house;
 }
 
+/* 0x004CC110 for the monument names. */
+static void names_select(void *data,int32_t group,int32_t index)
+{
+    PharaohWindowsBuildingInfoWorld *const w=data;
+    pharaoh_text_select(&w->host->text_selection,group,index);
+}
+
 const PharaohInfoMonumentsLiveContext *pharaoh_windows_building_info_world_monuments(
     PharaohWindowsBuildingInfoWorld *w,PharaohMissionScene *scene,
     const PharaohStorageInfoDrawContext *drawing,const PharaohInfoServicesLiveContext *services,
@@ -194,5 +208,50 @@ const PharaohInfoMonumentsLiveContext *pharaoh_windows_building_info_world_monum
         .flood_state=flood!=NULL?(const int32_t *)(const void *)&flood->state:NULL, /* D386D4 */
         .draw_y_accum=drawing->text!=NULL&&drawing->text->drawing!=NULL?
             drawing->text->drawing->cursor_y:NULL};                         /* E20774 */
+    /* The report blocks EADB30..EADCB8 the info init fills, and the token rows
+       0x005D2EC8 the pages expand through 0x00448370. */
+    w->monuments.text_resources=&w->text_resources;
+    w->monuments.pyramid_report=&w->reports.pyramid;
+    w->monuments.sun_temple_report=w->reports.sun_temple;
+    w->monuments.library_report=(const PharaohInfoLibraryReport *)(const void *)w->reports.library;
+    w->monuments.caesareum_report=
+        (const PharaohInfoScriptedMonumentReport *)(const void *)w->reports.caesareum;
+    w->monuments.lighthouse_report=
+        (const PharaohInfoScriptedMonumentReport *)(const void *)w->reports.lighthouse;
+    w->monuments.abu_simbel_report=(const PharaohInfoAbuSimbelReport *)(const void *)w->reports.abu_simbel;
+    w->monuments.mausoleum_report=(const PharaohInfoMausoleumReport *)(const void *)w->reports.mausoleum;
+    w->monuments.tomb_report=w->reports.royal_tomb;
+    const PharaohCityBuildingCounts *const counts=pharaoh_mission_scene_counts(scene);
+    if(counts!=NULL)
+        w->monuments.building_count_total=(const int32_t *)(const void *)counts->total; /* 705AF0 */
+    if(surface!=NULL) w->monuments.tile_building_ids=surface->building_ids;          /* B4E6FC */
+    /* The obelisk work spots 0x00586B08 (10) and 0x0058FE48 (18), 16 bytes each:
+       one row seen as the assignment and as its type/count projection. */
+    const PharaohMonumentSceneData *const spots=&pharaoh_mission_scene_storage(scene)->monument_data;
+    w->monuments.small_obelisk_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->small_obelisk;
+    w->monuments.large_obelisk_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->large_obelisk;
+    w->monuments.small_obelisk_counts=(const PharaohObeliskWorkSpot *)(const void *)spots->small_obelisk;
+    w->monuments.large_obelisk_counts=(const PharaohObeliskWorkSpot *)(const void *)spots->large_obelisk;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(scene);
+    const int16_t *const goals=pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6);                          /* 784DE0 */
+    PharaohWindowsEventText *const text=w->host!=NULL&&w->window!=NULL&&surface!=NULL&&
+        goals!=NULL?pharaoh_windows_event_text_bind(w->host,saved,
+        pharaoh_mission_scene_messages(scene)):NULL;
+    if(text!=NULL) {
+        w->names=(PharaohMonumentNameContext){.buildings=v->buildings,
+            .players=(const uint8_t *)(const void *)v->players,
+            .current_player=industry->current_player,.goal_definition_ids=goals,
+            .definitions=pharaoh_monument_definitions,
+            .pyramid_style=(const int32_t *)(const void *)surface->pyramid_style, /* 5E4EF4 */
+            .user_data=w,.select_text=names_select,
+            .current_text=&w->host->text_selection.current};             /* E20768 */
+        const PharaohWindowsEventMonumentCells cells={.reports=&w->reports,
+            .text_resources=&w->text_resources,.building_id=&w->window->building_id, /* EADD6C */
+            .names=&w->names};
+        pharaoh_windows_event_text_bind_monuments(text,&cells);
+        w->monuments.token_entries=pharaoh_windows_event_text_tokens();
+        w->monuments.token_operations=pharaoh_windows_event_text_operations(text);
+    }
     return &w->monuments;
 }

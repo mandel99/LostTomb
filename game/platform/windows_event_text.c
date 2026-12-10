@@ -16,6 +16,10 @@
 #include "pharaoh/ui/event_text_format.h"
 #include "pharaoh/ui/message_actions.h"
 #include "pharaoh/ui/message_tokens.h"
+#include "pharaoh/ui/monument_tokens.h"
+#include "pharaoh/ui/monument_names.h"
+#include "pharaoh/ui/building_info_init_bindings.h"
+#include "pharaoh/ui/building_info_monuments_live.h"
 
 /* One static object, as the native 0x00784F20 with its token rows. */
 struct PharaohWindowsEventText {
@@ -33,6 +37,10 @@ struct PharaohWindowsEventText {
     char time_allotted[8], travel_time[8];   /* 0x0078540C 0x00785404 */
     char time_until_attack[8];               /* 0x007853FC */
     char reason[200];                        /* 0x00785334 */
+    PharaohWindowsEventMonumentCells monument_cells;
+    PharaohMonumentTokenContext monument;
+    char percent[100], courses[100];         /* courses: 0x00785320 */
+    char monument_phrases[PHARAOH_MONUMENT_BUFFER_COUNT][100]; /* 0x00784F38.. by 0x64 */
     int32_t state;                           /* 0 unbuilt, 1 built, -1 failed */
     uint32_t reported;
 };
@@ -190,14 +198,102 @@ static const char *token_player_name(void *user, const PharaohTokenExpansionEntr
     return result;
 }
 
-/* 0x00447C20..0x00448270 read the monument report cells EADB30..EADD6C that
-   the monument info pages fill; this host does not keep those cells yet. */
-static const char *token_monument(void *user, const PharaohTokenExpansionEntry *e)
+/* ---- monument token cells ---------------------------------------------- */
+
+static int32_t dword_at(const void *base, size_t offset)
 {
-    (void)e;
-    report(user, 2u, "LostTomb: event message monument tokens 0x00447C20..0x00448270 "
-        "unbound (monument report cells EADB30..EADD6C)\n");
-    return NULL;
+    int32_t v;
+    memcpy(&v, (const uint8_t *)base + offset, sizeof v);
+    return v;
+}
+
+static const char *monument_name(void *user, int32_t building)
+{
+    const PharaohWindowsEventText *const t = user;
+    return pharaoh_monument_name(t->monument_cells.names, building); /* 0x00510DC0 */
+}
+
+static const char *monument_resource_name(void *user, int32_t resource)
+{
+    const PharaohWindowsEventText *const t = user;
+    return pharaoh_monument_resource_name(t->monument_cells.names, resource); /* 0x00510F90 */
+}
+
+/* Copies the report cells the monument tokens read from their live owners. */
+static int refresh_monument(PharaohWindowsEventText *t)
+{
+    const PharaohWindowsEventMonumentCells *const m = &t->monument_cells;
+    PharaohMonumentTokenContext *const c = &t->monument;
+    if (m->reports == NULL || m->text_resources == NULL || m->building_id == NULL ||
+            m->names == NULL) {
+        report(t, 2u, "LostTomb: event monument tokens 0x00447C20..0x00448270 unbound "
+            "(monument report cells EADB30..EADD6C)\n");
+        return 0;
+    }
+    const PharaohBuildingInfoInitReports *const r = m->reports;
+    const int32_t id = *m->building_id;                             /* EADD6C */
+    const uint8_t *const b = (const uint8_t *)(const void *)&m->names->buildings[id];
+    const uint8_t *const player = m->names->players +
+        (size_t)*m->names->current_player * 0x49d8u;
+    int16_t word;
+    c->building_id = id;
+    memcpy(&word, b + 0x10, sizeof word);
+    c->building_type = word;
+    memcpy(&word, player + 0x433a, sizeof word);                    /* EA5BAA */
+    c->sphinx_stage = word;
+    c->obelisk_progress = b[0x45];
+    c->resources.first = m->text_resources->first;                  /* EADB34 */
+    c->resources.second = m->text_resources->second;                /* EADB30 */
+    c->pyramid = (PharaohPyramidProgress){
+        .height = dword_at(&r->pyramid, 0x04),                      /* EADC4C */
+        .frontier_main = dword_at(&r->pyramid, 0x18),               /* EADC60 */
+        .frontier_casing = dword_at(&r->pyramid, 0x1c),             /* EADC64 */
+        .main_remaining = dword_at(&r->pyramid, 0x20),              /* EADC68 */
+        .casing_remaining = dword_at(&r->pyramid, 0x24),            /* EADC6C */
+        .main_total = dword_at(&r->pyramid, 0x28),                  /* EADC70 */
+        .casing_total = dword_at(&r->pyramid, 0x2c),                /* EADC74 */
+        .percent = dword_at(&r->pyramid, 0x34)};                    /* EADC7C */
+    c->caesareum = (PharaohScriptedMonumentProgress){r->caesareum[5], r->caesareum[6], 0};
+    c->lighthouse = (PharaohScriptedMonumentProgress){r->lighthouse[5], r->lighthouse[6], 0};
+    c->mausoleum = (PharaohScriptedMonumentProgress){r->mausoleum[7], r->mausoleum[8],
+        r->mausoleum[9]};                                           /* EADB74/78/7C */
+    c->library = (PharaohMonumentStockProgress){r->library[11], r->library[12], 0};
+    c->abu_simbel_percent = r->abu_simbel[3];                       /* EADBD4 */
+    c->sun_temple_material = r->sun_temple[11];                     /* EADC3C */
+    c->sun_temple_percent = r->sun_temple[12];                      /* EADC40 */
+    c->sun_temple_material_total = r->sun_temple[13];               /* EADC44 */
+    c->tomb_percent = r->royal_tomb[5];                             /* EADB4C */
+    return 1;
+}
+
+#define MONUMENT_TOKEN(name, call)                                            \
+    static const char *name(void *user, const PharaohTokenExpansionEntry *e) \
+    {                                                                         \
+        PharaohWindowsEventText *const t = user;                              \
+        (void)e;                                                              \
+        if (!refresh_monument(t)) return NULL;                                \
+        return call(&t->monument);                                            \
+    }
+MONUMENT_TOKEN(token_monument_name, pharaoh_monument_token_name)               /* 0x00447C20 */
+MONUMENT_TOKEN(token_percent, pharaoh_monument_token_percent_complete)         /* 0x00447C30 */
+MONUMENT_TOKEN(token_courses, pharaoh_monument_token_courses_complete)         /* 0x00447D60 */
+MONUMENT_TOKEN(token_needed_current_main, pharaoh_monument_token_needed_current_main)
+MONUMENT_TOKEN(token_needed_current_secondary, pharaoh_monument_token_needed_current_secondary)
+MONUMENT_TOKEN(token_needed_remainder_main, pharaoh_monument_token_needed_remainder_main)
+MONUMENT_TOKEN(token_needed_remainder_secondary, pharaoh_monument_token_needed_remainder_secondary)
+MONUMENT_TOKEN(token_loads_current_main, pharaoh_monument_token_loads_current_main)
+MONUMENT_TOKEN(token_loads_current_secondary, pharaoh_monument_token_loads_current_secondary)
+MONUMENT_TOKEN(token_loads_remainder_main, pharaoh_monument_token_loads_remainder_main)
+MONUMENT_TOKEN(token_loads_remainder_secondary, pharaoh_monument_token_loads_remainder_secondary)
+MONUMENT_TOKEN(token_total_main, pharaoh_monument_token_total_main)            /* 0x004481B0 */
+MONUMENT_TOKEN(token_total_secondary, pharaoh_monument_token_total_secondary)  /* 0x00448270 */
+#undef MONUMENT_TOKEN
+
+void pharaoh_windows_event_text_bind_monuments(PharaohWindowsEventText *text,
+    const PharaohWindowsEventMonumentCells *cells)
+{
+    if (text == NULL || cells == NULL) return;
+    text->monument_cells = *cells;
 }
 
 /* 0x005D2EC8, in native row order; the native id column is the row index. */
@@ -208,17 +304,17 @@ static const PharaohTokenExpansionEntry tokens[27] = {
     {"travel_time", token_travel_time}, {"time_until_attack", token_time_until_attack},
     {"reason_phrase", token_reason_phrase}, {"pharaoh_name", token_pharaoh_name},
     {"amount_granted", token_amount_granted}, {"a_foreign_army", token_foreign_army},
-    {"god", token_god}, {"monument_name", token_monument},
-    {"percent_complete", token_monument}, {"number_courses_complete", token_monument},
-    {"quantity_needed_current_course_main", token_monument},
-    {"quantity_needed_current_course_secondary", token_monument},
-    {"quantity_needed_remainder_main", token_monument},
-    {"quantity_needed_remainder_secondary", token_monument},
-    {"number_loads_current_course_main", token_monument},
-    {"number_loads_current_course_secondary", token_monument},
-    {"number_loads_remainder_main", token_monument},
-    {"number_loads_remainder_secondary", token_monument},
-    {"quantity_total_main", token_monument}, {"quantity_total_secondary", token_monument},
+    {"god", token_god}, {"monument_name", token_monument_name},
+    {"percent_complete", token_percent}, {"number_courses_complete", token_courses},
+    {"quantity_needed_current_course_main", token_needed_current_main},
+    {"quantity_needed_current_course_secondary", token_needed_current_secondary},
+    {"quantity_needed_remainder_main", token_needed_remainder_main},
+    {"quantity_needed_remainder_secondary", token_needed_remainder_secondary},
+    {"number_loads_current_course_main", token_loads_current_main},
+    {"number_loads_current_course_secondary", token_loads_current_secondary},
+    {"number_loads_remainder_main", token_loads_remainder_main},
+    {"number_loads_remainder_secondary", token_loads_remainder_secondary},
+    {"quantity_total_main", token_total_main}, {"quantity_total_secondary", token_total_secondary},
     {NULL, NULL}};
 
 const PharaohTokenExpansionEntry *pharaoh_windows_event_text_tokens(void)
@@ -259,6 +355,12 @@ PharaohWindowsEventText *pharaoh_windows_event_text_bind(
             .travel_time_buffer = {t->travel_time, sizeof t->travel_time},
             .time_until_attack_buffer = {t->time_until_attack, sizeof t->time_until_attack},
             .reason_phrase_buffer = {t->reason, sizeof t->reason}};
+        t->monument = (PharaohMonumentTokenContext){.lookup_text = lookup_text,
+            .monument_name = monument_name, .resource_name = monument_resource_name,
+            .user_data = t, .percent_buffer = {t->percent, sizeof t->percent},
+            .courses_buffer = {t->courses, sizeof t->courses}};
+        for (int32_t i = 0; i < PHARAOH_MONUMENT_BUFFER_COUNT; ++i)
+            t->monument.phrase_buffers[i] = (PharaohTextBuffer){t->monument_phrases[i], sizeof t->monument_phrases[i]};
         t->state = t->table.count > 0 ? 1 : -1;
         if (t->state < 0)
             pharaoh_windows_diagnostic_log("LostTomb: EVENTMSG.TXT phrase table 0x00784F20 "

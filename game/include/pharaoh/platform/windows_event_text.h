@@ -10,6 +10,9 @@
 struct PharaohWindowsStartupHost;
 struct PharaohSavedSceneStorage;
 struct PharaohCityMessageScenarioReset;
+struct PharaohBuildingInfoInitReports;
+struct PharaohInfoMonumentTextResources;
+struct PharaohMonumentNameContext;
 
 /* The request-phrase formatter 0x00448330 and its static operands.
    - Phrase table 0x00784F20: the CRT initializer 0x004482F0 builds it once
@@ -27,6 +30,18 @@ PharaohWindowsEventText *pharaoh_windows_event_text_bind(
     struct PharaohWindowsStartupHost *host,
     const struct PharaohSavedSceneStorage *saved,
     const struct PharaohCityMessageScenarioReset *records);
+/* The cells the monument tokens 0x00447C20..0x00448270 read: the info
+   reports 0x00EADB38, the materials 0x00EADB30/34 the monument pages store,
+   the shown building 0x00EADD6C and the name selections 0x00510DC0/0x00510F90
+   (whose context also carries the buildings and the players). */
+typedef struct PharaohWindowsEventMonumentCells {
+    const struct PharaohBuildingInfoInitReports *reports;
+    const struct PharaohInfoMonumentTextResources *text_resources;
+    const int32_t *building_id;
+    const struct PharaohMonumentNameContext *names;
+} PharaohWindowsEventMonumentCells;
+void pharaoh_windows_event_text_bind_monuments(PharaohWindowsEventText *text,
+    const PharaohWindowsEventMonumentCells *cells);
 /* 0x00448330 over the bound formatter. */
 void pharaoh_windows_event_text_format(PharaohWindowsEventText *text,
     int32_t id, char *out, int32_t size);
