@@ -17,11 +17,11 @@ typedef struct PharaohFloodSeasonNumeric {
 } PharaohFloodSeasonNumeric;
 typedef struct PharaohFloodSeasonLive {
     PharaohFloodWorld *world;
-    const volatile int16_t *scenario_start_year; /* 7848D8 */
-    const volatile int32_t *year,*month,*day,*tick; /* 78D7BC,C0,C4,CC */
-    const volatile double *year_scale; /* D05718 */
-    volatile uint8_t *recalculate; /* EAAC2C */
-    volatile int32_t *recede_tick,*last_recede_tick,*processed; /* 5DF75C,5DF760,BC9694 */
+    const volatile int16_t *scenario_start_year; /* 0x007848D8 */
+    const volatile int32_t *year,*month,*day,*tick; /* 0x0078D7BC/C0/C4/CC */
+    const volatile double *year_scale; /* 0x00D05718 */
+    volatile uint8_t *recalculate; /* 0x00EAAC2C */
+    volatile int32_t *recede_tick,*last_recede_tick,*processed; /* 0x005DF75C,0x005DF760,0x00BC9694 */
     const PharaohFloodSeasonNumeric *numeric;
     void *user;
     void (*farm_warning)(void *); /* 489510 */

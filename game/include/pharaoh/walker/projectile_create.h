@@ -9,7 +9,7 @@ typedef struct PharaohProjectileCreateContext {
     PharaohWalkerCreateContext *walker_create;
     const PharaohWalkerSoundContext *sound;
     const PharaohCrtMathEnvironment *math;
-    const volatile int32_t *current_player; /* native DWORD EAAC28 */
+    const volatile int32_t *current_player; /* native DWORD 0x00EAAC28 */
 } PharaohProjectileCreateContext;
 
 /* Native004B45C0. All contexts bind the actual shared walker and process state. */
