@@ -31,7 +31,7 @@ typedef struct PharaohLocaleBridgeContext {
     int32_t (*wide_to_mb)(void *,uint32_t,uint32_t,const uint16_t *,int32_t,void *,int32_t);
     int32_t (*cp_info)(void *,uint32_t,PharaohLocaleCodepageInfo *);
 } PharaohLocaleBridgeContext;
-int32_t pharaoh_crt_locale_string_type_live(const PharaohLocaleBridgeContext *,uint32_t,const char *,int32_t,uint16_t *,uint32_t,uint32_t,int32_t); /* 00569335 */
-int32_t pharaoh_crt_locale_map_string_live(const PharaohLocaleBridgeContext *,uint32_t,uint32_t,const char *,int32_t,void *,int32_t,uint32_t,int32_t); /* 0056947E */
-int32_t pharaoh_crt_locale_compare_string_live(const PharaohLocaleBridgeContext *,uint32_t,uint32_t,const char *,int32_t,const char *,int32_t,uint32_t); /* 0056AC16 */
+int32_t pharaoh_crt_locale_string_type_live(const PharaohLocaleBridgeContext *c,uint32_t type,const char *s,int32_t n,uint16_t *out,uint32_t cp,uint32_t locale,int32_t strict); /* 00569335 */
+int32_t pharaoh_crt_locale_map_string_live(const PharaohLocaleBridgeContext *c,uint32_t locale,uint32_t flags,const char *s,int32_t n,void *out,int32_t cap,uint32_t cp,int32_t strict); /* 0056947E */
+int32_t pharaoh_crt_locale_compare_string_live(const PharaohLocaleBridgeContext *c,uint32_t locale,uint32_t flags,const char *a,int32_t na,const char *b,int32_t nb,uint32_t cp); /* 0056AC16 */
 #endif
