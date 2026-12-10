@@ -1028,10 +1028,10 @@ def prepare(args):
             ca = int(c, 16)
             if ca in real:
                 continue
-            if ca == addr or (ca in trap_addrs and ca not in forced) or 0x00560000 <= ca < 0x00570000:
+            if ca == addr or (ca in trap_addrs and ca not in forced) or (0x00560000 <= ca < 0x00570000 and ca not in forced):
                 continue  # self, callbacks, native CRT (runs for real on both sides)
             cn = cname_of.get(ca, '')
-            if re.search(r'no_?op|noop|x87|_crt_', cn):
+            if re.search(r'no_?op|noop|x87|_crt_', cn) and ca not in forced:
                 continue
             cp = headers.protos.get(cn)
             ret_ptr = bool(cp and re.match(r'^[^(]*\*\s*\w+\s*\(', ' '.join(cp[0].split())))
@@ -1458,8 +1458,13 @@ def run(args):
                     vals.append(r.randrange(lo, hi + 1))
                 elif p.get('name') in spec.get('ranges', {}):
                     # spec "ranges": the inclusive domain the native callers pass.
-                    lo, hi = spec['ranges'][p['name']]
-                    vals.append(r.randrange(lo, hi + 1) & 0xffffffff)
+                    # {"pick": [...]} draws one listed value (the codes of a table).
+                    domain = spec['ranges'][p['name']]
+                    if isinstance(domain, dict):
+                        vals.append(r.choice(domain['pick']) & 0xffffffff)
+                    else:
+                        lo, hi = domain
+                        vals.append(r.randrange(lo, hi + 1) & 0xffffffff)
                 else:
                     v = r.choice([0, 1, 2, 3, r.randrange(0, 16), r.randrange(0, 256), r.randrange(0, 4000), -1])
                     vals.append(v & 0xffffffff)
