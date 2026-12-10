@@ -1016,7 +1016,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
     {
         /* LOSTTOMB_DIAGNOSTIC_CENSUS=n (diagnostics only): every n reports, the
            building types in use with their counts and the guild builders
-           (walkers 79 carpenter, 80 bricklayer, 81 stonemason). */
+           (walkers 79 carpenter, 80 bricklayer, 81 stonemason, 85 laborer). */
         static uint32_t census_frame;
         char text[16];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CENSUS",text,sizeof text);
@@ -1038,7 +1038,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                 walkers,builders[0],builders[1],builders[2]);
             for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i) {
                 const PharaohWalkerQueryRecord *const w=&saved->view.walkers[i];
-                if(w->state!=0&&w->type>=79&&w->type<=81)
+                if(w->state!=0&&((w->type>=79&&w->type<=81)||w->type==85))
                     used+=snprintf(census+used,sizeof census-(size_t)used," builder#%d type %d at %d,%d action %u to %d",
                         i,w->type,w->x,w->y,w->action_state,w->destination_x);
             }

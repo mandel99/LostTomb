@@ -244,6 +244,9 @@
 #include "pharaoh/monuments/pyramid_workers.h"
 #include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/walker/carpenter_live.h"
+#include "pharaoh/walker/laborer_live.h"
+#include "pharaoh/walker/target_extensions.h"
+#include "pharaoh/monuments/pyramid_level_wait_live.h"
 #include "pharaoh/monuments/laborer_job_finders.h"
 #include "pharaoh/monuments/pyramid_worker_dispatch.h"
 #include "pharaoh/monuments/pyramid_frontier_sort.h"
@@ -734,6 +737,7 @@ struct PharaohWindowsSimulation {
     PharaohCarpenterLive carpenter;
     PharaohBricklayerLive bricklayer;
     PharaohStonemasonLive stonemason;
+    PharaohLaborerLive laborer;                   /* type 85, 0x004A98B0 */
     /* Sun temple work (0x00541DE0): its monument object, image update and work spots. */
     PharaohMonumentJobObject sun_temple_job;
     PharaohMonumentWorkSpotContext sun_temple_spots;
@@ -9624,6 +9628,184 @@ static void stonemason_action(void *data)
     pharaoh_walker_stonemason_action_live(&((PharaohWindowsSimulation *)data)->stonemason);
 }
 
+static void laborer_action(void *data)
+{
+    pharaoh_walker_laborer_action_live(&((PharaohWindowsSimulation *)data)->laborer);
+}
+
+static int32_t laborer_create(void *data, int32_t owner, int32_t type, int32_t x, int32_t y,
+    int32_t direction) /* 0x004B4800 */
+{
+    return create_walker(data, (uint8_t)owner, type, x, y, (int8_t)direction);
+}
+
+static void laborer_arrive_at_farm(void *data, int32_t walker) /* 0x004BF920 */
+{
+    PharaohWindowsSimulation *s = data;
+    const int32_t *locusts = (const int32_t *)(const void *)s->saved->destinations[40];
+    pharaoh_laborer_arrive_at_farm(s->saved->view.walkers, s->saved->view.buildings,
+        (const PharaohBuildingModelRecord *)(const void *)s->host->building_models,
+        locusts != NULL ? *locusts : 0, walker);
+}
+
+static void laborer_tomb_parts(void *data, void *tomb, int32_t site) /* 0x00547B60 */
+{
+    pharaoh_royal_tomb_update_part_images(&((PharaohWindowsSimulation *)data)->monument_stage,
+        tomb, site);
+}
+
+static void laborer_storage_return(void *data, int32_t player, int32_t building,
+    int32_t resource, int32_t amount) /* 0x0045B2A0 */
+{
+    (void)cart_storage_deliver(data, player, building, resource, amount);
+}
+
+static uint8_t laborer_pyramid_active(void *data, int32_t building) /* 0x004EEA10 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_pyramid_worker_claim_active(s->laborer_jobs.summary, building);
+}
+
+static uint8_t laborer_sun_temple_active(void *data, int32_t building) /* 0x00542110 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_sun_temple_monument_worker_active(s->saved->view.buildings,
+        s->saved->view.walkers, building);
+}
+
+static uint8_t laborer_mausoleum_active(void *data, int32_t building) /* 0x004E0530 */
+{
+    PharaohWindowsSimulation *s = data;
+    return pharaoh_mausoleum_monument_worker_active(s->saved->view.buildings,
+        s->saved->view.walkers, building);
+}
+
+static void laborer_layout_target(void *data, int32_t walker, int32_t building) /* 0x004F3000 */
+{
+    (void)gen_pyramid_target(data, walker, building);
+}
+
+static void laborer_pair_with_mason(void *data, int32_t walker) /* 0x004F2CF0 */
+{
+    pharaoh_pyramid_laborer_pair_with_mason(&((PharaohWindowsSimulation *)data)->pyramid_selection,
+        walker);
+}
+
+static uint8_t laborer_partner_working(void *data, int32_t walker) /* 0x004A9730 */
+{
+    return pharaoh_laborer_partner_is_working(&((PharaohWindowsSimulation *)data)->laborer_jobs,
+        walker);
+}
+
+static uint8_t laborer_route_has_gap(void *data, int32_t walker) /* 0x004F2BA0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohPyramidSummaryContext *summary = s->laborer_jobs.summary;
+    return pharaoh_monument_worker_route_has_gap(s->saved->view.walkers, s->saved->view.buildings,
+        s->saved->view.building_ids, walker, (uint32_t)*summary->style, summary->part_counts,
+        summary->mastaba_part_counts);
+}
+
+static uint8_t laborer_level_tile(void *data, int32_t building, int32_t *x, int32_t *y,
+    int32_t flag) /* 0x004F3370 */
+{
+    return gen_level_tile(data, building, x, y, (uint8_t)flag);
+}
+
+/* The laborer tests only AL of 0x004F4320, so the zero-extended level-tile
+   result is enough here. */
+static uint32_t laborer_level_tile_eax(void *data, int32_t building, int32_t *x, int32_t *y,
+    uint8_t flag)
+{
+    return gen_level_tile(data, building, x, y, flag);
+}
+
+static uint8_t laborer_retarget(void *data, int32_t walker) /* 0x004F4320 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohPyramidRetargetLive c = {s->saved->view.walkers, s->saved->view.buildings,
+        &pharaoh_mission_scene_geometry(s->scene)->grid_start, s->saved->view.building_ids,
+        laborer_level_tile_eax, s};
+    return (uint8_t)pharaoh_pyramid_retarget_worker(&c, walker);
+}
+
+static int32_t laborer_waiting_mason(void *data, int32_t building, int32_t flag) /* 0x004F29E0 */
+{
+    return gen_waiting_mason(data, building, (uint8_t)flag);
+}
+
+static void laborer_begin_travel(void *data, int32_t walker, int32_t building, int32_t position,
+    int32_t select) /* 0x004F02F0 */
+{
+    pharaoh_monument_worker_begin_travel(&((PharaohWindowsSimulation *)data)->monument_motion,
+        walker, building, (uint16_t)position, (uint8_t)select);
+}
+
+static uint8_t laborer_advance_travel(void *data, int32_t walker, int32_t amount) /* 0x004F1D10 */
+{
+    return (uint8_t)builder_advance_travel(data, walker, amount);
+}
+
+static void laborer_deliver_block(void *data, int32_t walker) /* 0x004F2960 */
+{
+    pharaoh_pyramid_laborer_deliver_block(&((PharaohWindowsSimulation *)data)->pyramid_selection,
+        walker);
+}
+
+static void laborer_sun_temple_find(void *data, int32_t x, int32_t y, int32_t walker) /* 0x00542A80 */
+{
+    (void)x; (void)y;
+    (void)pharaoh_sun_temple_find_work_for_laborer(&((PharaohWindowsSimulation *)data)->monument_laborer,
+        walker);
+}
+
+static void laborer_library_work(void *data, int32_t building, int32_t walker, int32_t phase) /* 0x0040F0D0 */
+{
+    builder_library_work(data, &((PharaohWindowsSimulation *)data)->complex_jobs[2], building,
+        walker, phase);
+}
+
+static void laborer_library_find(void *data, int32_t x, int32_t y, int32_t walker) /* 0x0040F070 */
+{
+    PharaohWindowsSimulation *s = data;
+    (void)pharaoh_library_find_building_for_walker(&s->complex_checks[2], s->saved->view.buildings,
+        x, y, walker, pharaoh_library_check_work_for_walker);
+}
+
+static uint8_t laborer_level_wait(void *data, int32_t walker) /* 0x004F4440 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohPyramidLevelWaitLive c = {s->saved->view.walkers, s->saved->view.buildings,
+        &pharaoh_mission_scene_geometry(s->scene)->grid_start, s->saved->view.building_ids,
+        (const uint32_t *)(const void *)s->laborer_jobs.summary->style,
+        pharaoh_pyramid_regular_special, pharaoh_pyramid_mastaba_special,
+        &s->pyramid_construction};
+    return pharaoh_pyramid_level_wait_live(&c, walker);
+}
+
+static uint8_t laborer_processing_blocked(void *data) /* 0x004BF9D0 */
+{
+    return pharaoh_walker_phrase_processing_blocked(&((PharaohWindowsSimulation *)data)->trade_checks);
+}
+
+static void laborer_mausoleum_find(void *data, int32_t x, int32_t y, int32_t walker) /* 0x004E0C00 */
+{
+    (void)x; (void)y;
+    (void)pharaoh_mausoleum_find_work_for_walker(&((PharaohWindowsSimulation *)data)->monument_laborer,
+        walker);
+}
+
+static uint8_t laborer_ferry(void *data, int32_t walker) /* 0x004A35E0 */
+{
+    return (uint8_t)hunter_ferry(data, walker);
+}
+
+static void laborer_output_debug(void *data, const char *text) /* OutputDebugStringA */
+{
+    (void)data;
+    OutputDebugStringA(text);
+}
+
 static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -9883,6 +10065,54 @@ static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*gro
     walker_actions[79] = carpenter_action;
     walker_actions[80] = bricklayer_action;
     walker_actions[81] = stonemason_action;
+    {
+        /* The lighthouse object 0x006DE548 keeps its mode word +0x04 zero. */
+        static const int32_t lighthouse_mode = 0;
+        PharaohSceneMonumentImages *o = s->monument_images;
+        s->laborer = (PharaohLaborerLive){.user_data = s, .melee = walker_melee,
+            .corpse_tick = gatherer_wait, .road_within = criminal_road_within,
+            .cross_country_setup = misc_cross_country, .cross_country_advance = spear_advance,
+            .find_work = gen_laborer_find_work, .move_ticks = gatherer_move,
+            .arrive_at_farm = laborer_arrive_at_farm, .detach_slot = walker_detach_slot,
+            .roam_ticks = roam_update, .output_debug = laborer_output_debug,
+            .update_tomb_parts = laborer_tomb_parts, .storage_withdraw = warehouse_withdraw,
+            .storage_return = laborer_storage_return, .create = laborer_create,
+            .pyramid_active = laborer_pyramid_active, .sun_temple_active = laborer_sun_temple_active,
+            .library_active = library_blocked, .caesareum_active = caesareum_blocked,
+            .lighthouse_active = lighthouse_blocked, .mausoleum_active = laborer_mausoleum_active,
+            .set_layout_target = laborer_layout_target, .route_to_destination = walker_route_start,
+            .pair_with_mason = laborer_pair_with_mason, .reset_travel = builder_reset_travel,
+            .partner_working = laborer_partner_working, .route_has_gap = laborer_route_has_gap,
+            .level_tile = laborer_level_tile, .retarget = laborer_retarget,
+            .waiting_mason = laborer_waiting_mason, .walk_on_ramp = builder_ramp,
+            .begin_travel = laborer_begin_travel, .advance_travel = laborer_advance_travel,
+            .deliver_block = laborer_deliver_block, .sun_temple_work = builder_sun_temple_work,
+            .sun_temple_find = laborer_sun_temple_find, .library_work = laborer_library_work,
+            .library_find = laborer_library_find, .level_wait = laborer_level_wait,
+            .processing_blocked = laborer_processing_blocked,
+            .mausoleum_work = builder_mausoleum_work, .mausoleum_find = laborer_mausoleum_find,
+            .queued_for_ferry = laborer_ferry,
+            .small_tomb = &s->tomb_jobs[0], .medium_tomb = &s->tomb_jobs[1],
+            .large_tomb = &s->tomb_jobs[2], .grand_tomb = &s->tomb_jobs[3],
+            .small_tomb_busy = &s->tomb_fetch[0], .medium_tomb_busy = &s->tomb_fetch[1],
+            .large_tomb_busy = &s->tomb_fetch[2], .grand_tomb_busy = &s->tomb_fetch[3],
+            .caesareum_pending = &o->caesareum_object.header.pending,
+            .caesareum_mode = &o->caesareum_object.header.mode,
+            .lighthouse_pending = &o->lighthouse_pending, .lighthouse_mode = &lighthouse_mode,
+            .library_pending = &o->library_object.header.pending,
+            .library_mode = &o->library_object.header.mode,
+            .pyramid_countdown = native(s, PHARAOH_SCENE_NATIVE_PYRAMID_COUNTDOWN, 4),
+            .current_player = current_player, .current_walker = s->walker_cycle.current_walker,
+            .result_x = access->result_x, .result_y = access->result_y,
+            .building_grid = v->building_ids, .orientation = surface->orientation,
+            .image_direction = &s->g.walker_direction,
+            /* 0x00F5608C, 0x00F56094, 0x00F560B4, 0x00F5609C */
+            .walk_image = &groups[155][0], .death_image = &groups[156][0],
+            .haul_image = &groups[160][0], .work_image = &groups[157][0],
+            .corpse_offsets = walker_corpse_offsets, .walker_type_stats = stats,
+            .buildings = v->buildings, .walkers = v->walkers};
+        walker_actions[85] = laborer_action;
+    }
 }
 
 static void invasion_capacity_warning(void *data) /* 0x004CE6E0 of 0x005DA174 */
