@@ -147,3 +147,52 @@ void pharaoh_saved_scene_reader_close(PharaohSavedSceneReader *r)
         pharaoh_history_release(&r->histories[i].queue, &r->history_memory);
     memset(r, 0, sizeof(*r));
 }
+
+void pharaoh_walker_upgrade_record_v6f(void *record, int32_t existed)
+{
+    if ((uint8_t)existed == 0) memset(record, 0, 0x184);
+}
+
+/* Widens byte 0x63 to a word and moves the fields from 0x64 up by one. */
+void pharaoh_walker_upgrade_record_v6d(void *record, int32_t existed)
+{
+    uint8_t *const r = record;
+    if ((uint8_t)existed == 0) {
+        memset(r, 0, 0x88);
+        pharaoh_walker_upgrade_record_v6f(record, existed);
+        return;
+    }
+    uint8_t walker[0x88];
+    const uint16_t widened = r[0x63];
+    memcpy(walker, r, sizeof walker);
+    memcpy(walker + 0x64, &widened, 2);
+    memcpy(walker + 0x66, r + 0x64, 11);
+    memcpy(walker + 0x72, r + 0x70, 8);
+    walker[0x7a] = r[0x78];
+    walker[0x7b] = r[0x79];
+    memcpy(walker + 0x7c, r + 0x7a, 6);
+    walker[0x82] = r[0x80];
+    walker[0x83] = r[0x81];
+    memcpy(walker + 0x84, r + 0x84, 4);
+    memcpy(r, walker, sizeof walker);
+    pharaoh_walker_upgrade_record_v6f(record, existed);
+}
+
+void pharaoh_walker_upgrade_record_v6a(void *record, int32_t existed)
+{
+    uint8_t *const r = record;
+    if ((uint8_t)existed != 0) {
+        r[0x80] = 0;
+        r[0x81] = 0;
+        memset(r + 0x84, 0, 4);
+    } else {
+        memset(r, 0, 0x88);
+    }
+    pharaoh_walker_upgrade_record_v6d(record, existed);
+}
+
+void pharaoh_walker_upgrade_record_v66(void *record, int32_t existed)
+{
+    if ((uint8_t)existed == 0) memset(record, 0, 0x80);
+    pharaoh_walker_upgrade_record_v6a(record, existed);
+}

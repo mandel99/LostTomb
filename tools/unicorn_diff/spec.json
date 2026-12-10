@@ -2448,5 +2448,9 @@
   "0x00516570": {"callees": ["0x00516580", "0x00516590"], "direct": ["0x00516580", "0x00516590"], "scratch_unbound": true},
   "0x0053DA50": {"callees": ["0x0053DA60", "0x0053DA70"], "direct": ["0x0053DA60", "0x0053DA70"], "scratch_unbound": true},
   "0x00413E70": {"callees": ["0x00413E80"], "direct": ["0x00413E80"]},
-  "0x004BD300": {"callees": ["0x004BD310"], "direct": ["0x004BD310"]}
+  "0x004BD300": {"callees": ["0x004BD310"], "direct": ["0x004BD310"]},
+  "0x004D0A90": {"ranges": {"existed": [0, 2]}, "fill": {"0x30001000": [100, -100000, 100000, 1, 4]}, "pointer_offset": {"record": 4096}},
+  "0x004D0AB0": {"ranges": {"existed": [0, 2]}, "fill": {"0x30001000": [100, -100000, 100000, 1, 4]}, "pointer_offset": {"record": 4096}, "real": ["0x004D0A90"]},
+  "0x004D0C10": {"ranges": {"existed": [0, 2]}, "fill": {"0x30001000": [100, -100000, 100000, 1, 4]}, "pointer_offset": {"record": 4096}, "real": ["0x004D0A90", "0x004D0AB0"]},
+  "0x004D0DE0": {"ranges": {"existed": [0, 2]}, "fill": {"0x30001000": [100, -100000, 100000, 1, 4]}, "pointer_offset": {"record": 4096}, "real": ["0x004D0A90", "0x004D0AB0", "0x004D0C10"]}
 }

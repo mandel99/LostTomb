@@ -45,5 +45,12 @@ void pharaoh_saved_scene_reader_close(PharaohSavedSceneReader *reader);
 /* Chunk record migrations of old saved games (PharaohChunkMigration). */
 void pharaoh_city_message_upgrade_record(void *record, int32_t existed);  /* 0x004D0D40 */
 void pharaoh_event_manager_upgrade_record(void *record, int32_t existed); /* 0x004D0C60 */
+/* The walker record migration chain of descriptor table 0x005E0910, which
+   no saved-game reader references: 0x80-byte records up to the 0x184-byte
+   current layout. Each step calls the next one. */
+void pharaoh_walker_upgrade_record_v6f(void *record, int32_t existed); /* 0x004D0A90 */
+void pharaoh_walker_upgrade_record_v6d(void *record, int32_t existed); /* 0x004D0AB0 */
+void pharaoh_walker_upgrade_record_v6a(void *record, int32_t existed); /* 0x004D0C10 */
+void pharaoh_walker_upgrade_record_v66(void *record, int32_t existed); /* 0x004D0DE0 */
 
 #endif
