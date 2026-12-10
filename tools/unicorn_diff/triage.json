@@ -1,4 +1,5 @@
 {
+  "0x005653D0": "the state is the handler cell 0x01266480 itself (raw); the cell holds NULL or one of the function's own cdecl tails 0x005653E4 (returns 1) and 0x005653E8 (returns 0), which both sides call as the handler",
   "0x00565307": "the stream and the low-I/O flush state are raw scratch; the stream cursor points into scratch with counts -1..3, so the buffered store and the flush 0x00564AB1 (real on both sides) both run; one case in 200 faults on both sides inside the real flush",
   "0x004D63D0": "the layout highlight 0x004D6090 and the button border 0x00536C30 are stubbed on both sides and their nine and six arguments compared (shifting the C highlight arguments differs in 50/50); modelled layout node values are bounded",
   "0x004D65B0": "the button border 0x00536C30 and inner frame 0x00536A30 are stubbed on both sides (the C called the real border draw with a zeroed context); their style/x/y/width/height/flags are compared; mouse, panel and modelled layout node values are bounded so the edit-mode highlight path runs in about 18% of cases",

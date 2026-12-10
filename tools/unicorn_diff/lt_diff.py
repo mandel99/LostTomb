@@ -1467,6 +1467,10 @@ def run(args):
             # A list of [low, high] pairs draws each byte of the DWORD from its own
             # domain (an event's state, active and compliance fields).
             def draw(mv):
+                # {"pick": ["0xA", ...]} draws one of fixed values (a handler
+                # cell holding NULL or one of two native stand-ins).
+                if isinstance(mv, dict):
+                    return int(r.choice(mv['pick']), 16)
                 if not isinstance(mv, list):
                     return int(mv, 16)
                 if mv and isinstance(mv[0], list):
