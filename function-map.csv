@@ -855,7 +855,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0043F3A0,pharaoh_construction_venue_pattern,game/map/terrain_queries.c,game/include/pharaoh/map/terrain_queries.h,translated,,equal,60/60,2026-12-05,
 0x0043F410,pharaoh_entertainment_site_valid,game/building/entertainment_construction.c,game/include/pharaoh/building/entertainment_construction.h,translated,,equal,40/40,2026-12-07,scratch-unbound 8
 0x0043F5B0,pharaoh_venue_ghost_draw,game/rendering/venue_ghost.c,game/include/pharaoh/rendering/venue_ghost.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x0043FD00,pharaoh_city_undo_venue_remove,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohCityUndoLiveContext.PharaohConstructionSavedLegion *started_legions (po...
+0x0043FD00,pharaoh_city_undo_venue_remove,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,12/12 (28 both fault),2026-12-10,scratch-unbound 471
 0x00440060,pharaoh_map_add_venue_plaza_tiles,game/map/venue_tiles.c,game/include/pharaoh/map/venue_tiles.h,translated,,skipped,6/30,2026-12-07,"scratch-unbound 13; DIFF with scratch: mem 8 bytes, first 0x00AF5990 native=28 c=00; 00AF5990:28/00 00B4E6F..."
 0x00440540,pharaoh_map_publish_venue_adjacent_images,game/building/venue_images.c,game/include/pharaoh/building/venue_images.h,translated,,equal,37/37 (23 both fault),2026-12-08,
 0x004405C0,pharaoh_venue_orientation_images,game/building/venue_images.c,game/include/pharaoh/building/venue_images.h,translated,,equal,40/40,2026-12-07,
@@ -1617,7 +1617,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00485230,pharaoh_city_undo_perform,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 503
 0x00485830,pharaoh_map_restore_free_tile_images,game/building/construction_commit_support.c,game/include/pharaoh/building/construction_commit_support.h,translated,finite_Ghidra_pcode_native_C_compared,equal,17/17 (43 both fault),2026-12-06,
 0x00485890,pharaoh_city_undo_restore_houses,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,60/60,2026-12-06,
-0x004858E0,pharaoh_city_undo_restore_building,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,skipped,,2026-12-06,unbound: PharaohCityUndoLiveContext.PharaohConstructionSavedLegion *started_legions (po...
+0x004858E0,pharaoh_city_undo_restore_building,game/ui/city_undo_live.c,game/include/pharaoh/ui/city_undo_live.h,complete-C-algorithm,,equal,35/35 (5 both fault),2026-12-10,scratch-unbound 471
 0x00485DC0,pharaoh_map_update_undo_timer,game/map/terrain_updates_live.c,game/include/pharaoh/map/terrain_updates_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x00485F70,pharaoh_city_rebuild_building_tiles_and_walker_chains,game/scenario/scene_record_rebuild.c,game/include/pharaoh/building/type_queries.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohBuildingConstructionAddToMap add_to_map
 0x00486020,pharaoh_construction_ferry_landing_placed,game/building/construction_commit_support.c,game/include/pharaoh/building/construction_commit_support.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,

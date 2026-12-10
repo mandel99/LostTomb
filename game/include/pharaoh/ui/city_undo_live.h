@@ -117,8 +117,8 @@ typedef struct PharaohCityUndoLiveContext {
     PharaohFerryContext *ferry;
     const PharaohPyramidDemolitionContext *pyramid;
     PharaohMapBuildingUndo *capture; /* actual485100 undo snapshot/IDs */
-    uint32_t *paved_refresh_pending; /* 77567C */
-    uint8_t *redraw; /* E38DCA */
+    uint32_t *paved_refresh_pending; /* 0x0077567C */
+    uint8_t *redraw; /* 0x00E38DCA */
 } PharaohCityUndoLiveContext;
 
 void pharaoh_city_undo_venue_remove(const PharaohCityUndoLiveContext *,

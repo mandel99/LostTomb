@@ -117,7 +117,7 @@ typedef struct PharaohConstructionLoadContext {
     PharaohMapSurfaceContext *surface;
     PharaohConstructionCity *cities; /* 0x00EA1870, player records */
     PharaohConstructionFormation *formations;
-    const PharaohBuildingImageProperty *properties;
+    const PharaohBuildingImageProperty *properties; /* 0x005D06DC, stride 0x14 */
     const uint32_t *current_player;
     const uint32_t *water_orientation,*water_image_offset;
     uint32_t *dock_count,*warship_wharf_count;
