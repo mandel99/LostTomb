@@ -15,6 +15,7 @@
 #include "pharaoh/map/routing_search.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/scenario/scene_monument_images.h"
+#include "pharaoh/rendering/monument_scene_data.h"
 #include "pharaoh/scenario/map_load_reset_live.h"
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/population/health_coverage.h"
@@ -279,8 +280,19 @@ static void bind_live(PharaohMissionScene *r)
         .current_walker=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_CURRENT_WALKER,4),
         .overlay=&r->overlay,
         .tombs_delivered=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u),
-        .tombs_required=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u)},
+        .tombs_required=pharaoh_saved_scene_native_symbol(&r->saved,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u),
+        .current_player=(const uint32_t *)(const void *)v->current_player},
         &r->construction,&r->rotated_operations);
+    /* Work spot rows the loader resets when a monument is placed (0x00470990). */
+    r->animations=(PharaohMonumentAnimationRegistry){.sphinx=r->saved.monument_data.sphinx,
+        .sun_temple=r->saved.monument_data.sun_temple,.library=r->saved.monument_data.library,
+        .abu_simbel=r->saved.monument_data.abu_simbel,.caesareum=r->saved.monument_data.caesareum,
+        .lighthouse=r->saved.monument_data.lighthouse,.royal_tomb=r->saved.monument_data.royal_groups,
+        .small_obelisk=r->saved.monument_data.small_obelisk,
+        .large_obelisk=r->saved.monument_data.large_obelisk,.buildings=v->buildings};
+    r->construction.animations=&r->animations;
+    r->construction.animation_scripts=pharaoh_monument_animation_scripts;
+    r->construction.animation_script_count=PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT;
     r->enemy_assets.enemy_type=(int16_t *)(void *)(metadata+0x24);
     r->menu.allowed_buildings=r->supply.allowed_buildings;
     r->menu.complexes_allowed=(const int16_t *)(const void *)(metadata+0x4d8);
@@ -325,6 +337,7 @@ static void bind_live(PharaohMissionScene *r)
     r->construction_support.ferry_queues=r->saved.destinations[137];
     r->construction_support.resources=&r->resources;
     r->construction_support.highest_storage=&r->highest_storage;
+    r->construction_support.monuments=&r->monument_slots;
     pharaoh_construction_bind_support_operations(&r->construction_operations,&r->construction_support);
     r->construction.operations=&r->construction_operations;
     r->construction.resources=&r->resources;

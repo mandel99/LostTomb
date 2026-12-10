@@ -54,7 +54,8 @@ void pharaoh_ghost_draw_sun_temple(const PharaohGhostPartsContext *c)
     const uint32_t mask = pharaoh_sun_temple_can_place(c->placement, c->sun_parts,
         *c->cursor_cell) != 0 ? MASK_FREE : 0xf863u;
     const int32_t rotation = *c->view_orientation / 2;
-    const int32_t *parts = (const int32_t *)(const void *)c->sun_parts;
+    /* 0x00541AE0 reads the rows from 0x00601DD8, the views from 0x00601DE0. */
+    const int32_t *parts = (const int32_t *)(const void *)&c->sun_parts[0].size;
     const int32_t step_x = *c->tile_width + 1, step_y = *c->tile_height;
     int32_t px, py;
 

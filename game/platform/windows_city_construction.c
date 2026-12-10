@@ -21,6 +21,10 @@
 #include "pharaoh/map/rotated_buildings.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/rendering/city_building_ghost.h"
+#include "pharaoh/rendering/construction_ghost_parts.h"
+#include "pharaoh/monuments/placement_preview_live.h"
+#include "pharaoh/monuments/sun_temple_parts.h"
+#include "pharaoh/scenario/scene_monument_images.h"
 #include "pharaoh/map/farm_tiles.h"
 #include "pharaoh/monuments/definitions.h"
 #include "pharaoh/scenario/scene_counts.h"
@@ -108,9 +112,13 @@ struct PharaohWindowsCityConstruction {
     PharaohEventCalendarView calendar;
     PharaohConstructionMilitaryWarnings military_warnings;
     int32_t reported_popup;
+    uint32_t reported_warnings;
     PharaohCityBuildingGhostOperations ghost_operations;
     PharaohMapImageContext ghost_match;
     PharaohUpperSpriteDrawContext ghost_upper;
+    PharaohGhostPartsContext ghost_parts;
+    PharaohPlacementPreviewLive ghost_preview;
+    PharaohMonumentObjectOperations ghost_monument;
 
     /* Construction backup buffers. */
     uint32_t *saved_images,*saved_terrain;
@@ -180,9 +188,9 @@ int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
     case 40:case 44:case 45:case 54:case 57:case 65:case 66:case 67:case 68:case 69:
     case 74:case 75:case 76:case 82:case 83:case 136:
     case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
-    case 192:case 202:case 207:case 208:case 210:case 211:case 212:case 213:
-    case 215:case 216:case 217:case 218:case 219:case 220:case 222:case 225:case 227:
-    case 228:case 229:case 230:case 234:case 235:case 236:
+    case 192:case 202:case 210:case 211:case 212:
+    case 215:case 216:case 217:case 218:case 219:case 220:case 222:
+    case 228:case 229:case 234:case 235:case 236:
         return 0;
     default:return tool>=0&&tool<237;
     }
@@ -218,6 +226,29 @@ static void construction_temple_complex_create(void *data,int32_t building,int32
     if(undo!=NULL) pharaoh_city_undo_temple_complex_create(undo,building,x,y,owner,kind,creating);
 }
 
+/* Loader members 0x005417B0, 0x0040DA90, 0x00417180 and 0x004015A0 of the
+   scene's monument objects. */
+static void construction_sun_temple_create(void *data,int32_t x,int32_t y,uint32_t building)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_scene_sun_temple_create(pharaoh_mission_scene_monument_images(m->scene),x,y,(int32_t)building);
+}
+static void construction_library_place(void *data,int32_t x,int32_t y,int32_t building,bool skip)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_scene_library_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,(uint8_t)skip);
+}
+static void construction_caesareum_place(void *data,int32_t x,int32_t y,int32_t building,bool skip)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_scene_caesareum_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,(uint8_t)skip);
+}
+static void construction_abu_simbel_place(void *data,int32_t x,int32_t y,int32_t building,bool skip)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_scene_abu_simbel_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,(uint8_t)skip);
+}
+
 static PharaohWindowsCityMessages *city_messages(PharaohWindowsSimulation *simulation)
 {
     return pharaoh_windows_simulation_city_messages(simulation);
@@ -250,6 +281,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         pharaoh_mission_scene_undo(scene);
     PharaohSceneRouting *const routing=pharaoh_mission_scene_routing(scene);
     PharaohConstructionLoadContext *const load=pharaoh_mission_scene_construction(scene);
+    PharaohSceneMonumentImages *const monuments=pharaoh_mission_scene_monument_images(scene);
     const uint32_t *const current_player=(const uint32_t *)(const void *)v->current_player;
     void *const formations=pharaoh_saved_scene_native_symbol(saved,
         PHARAOH_SCENE_NATIVE_FORMATIONS,
@@ -430,9 +462,20 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         operations->user_data=m;
         operations->farm_update_image=farm_update_image;
         operations->temple_complex_create=construction_temple_complex_create;
+        operations->sun_temple_create=construction_sun_temple_create;
+        operations->library_place=construction_library_place;
+        operations->caesareum_place=construction_caesareum_place;
+        operations->abu_simbel_place=construction_abu_simbel_place;
+        pharaoh_scene_bind_monument_construction(pharaoh_mission_scene_monument_images(scene),
+            &m->allocation,operations->support_user_data);
         operations->water_determine_orientation_size2=
             construction_water_determine_orientation_size2;
         load->allocation=&m->allocation;
+        /* 0x006059D4..0x006059E8: end and start cells, drag flag and tool. */
+        if(cells->end_y==cells->start_y+1&&cells->start_x==cells->start_y+2&&
+            cells->end_x==cells->start_y+3&&(void *)cells->drag_started==(void *)(cells->start_y+4)&&
+            cells->tool==cells->start_y+5)
+            load->monument_selections=(uint32_t *)(void *)cells->start_y;
         load->house_images=&pharaoh_house_image_initial_data;
         load->venue_tiles=&m->venue;
         load->terrain_cursor=&m->terrain_cursor;
@@ -473,6 +516,14 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .routes=&m->routes,.walls=&m->walls,.paint=&m->paint,.bridge=&m->bridge,
         .entertainment=&m->entertainment,.footprint=&m->footprint,.dock=shared->dock_access,
         .gatehouse_parts=pharaoh_temple_image_tables.gate_parts,
+        .monument_site=&monuments->site,.sun_parts=pharaoh_sun_temple_parts, /* 0x00601DD8 */
+        .sun_progress=pharaoh_mission_scene_complex_progress(scene),
+        .abu_simbel={&monuments->placement[PHARAOH_SCENE_MONUMENT_ABU_SIMBEL],
+            &monuments->abu_simbel_object,pharaoh_scene_monument_no_progress},
+        .library={&monuments->placement[PHARAOH_SCENE_MONUMENT_LIBRARY],
+            &monuments->library_object,pharaoh_scene_monument_no_progress},
+        .caesareum={&monuments->placement[PHARAOH_SCENE_MONUMENT_CAESAREUM],
+            &monuments->caesareum_object,pharaoh_scene_monument_no_progress},
         .slots=pharaoh_mission_scene_monument_slots(scene),
         .alert=&m->alert,.routing=routing,.walkers=v->walkers};
     m->connection=(PharaohConstructionConnectionContext){.backup=&m->undo,.footprint=&m->footprint,
@@ -521,6 +572,15 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     m->finish=(PharaohConstructionFinishContext){.input=&m->input,.commit=&m->commit,
         .editor=&m->editor,.selection_tile=surface->current_tile,
         .fallback_tile=&m->fallback_cell,.orientation=routing->map_orientation};
+    {
+        const PharaohMonumentSlotContext *const goals=pharaoh_mission_scene_monument_slots(scene);
+        if(goals->goal_definition_ids!=NULL) {
+            char line[96];
+            (void)snprintf(line,sizeof line,"LostTomb: monument goals %d %d %d\n",
+                goals->goal_definition_ids[0],goals->goal_definition_ids[1],goals->goal_definition_ids[2]);
+            pharaoh_windows_diagnostic_log(line);
+        }
+    }
     return m;
 }
 
@@ -584,6 +644,51 @@ int32_t pharaoh_windows_city_construction_bind_dispatch(
     return 1;
 }
 
+/* 0x005E44D0: part tile order of the monument previews by footprint cell. */
+static const int32_t ghost_part_tile_order[36]={0,1,4,9,16,25,2,3,6,11,18,27,
+    5,7,8,13,20,29,10,12,14,15,22,31,17,19,21,23,24,33,26,28,30,32,34,35};
+
+static void ghost_sun_temple(void *data) /* 0x00541C00 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_ghost_draw_sun_temple(&m->ghost_parts);
+}
+/* vtable +0x10 of the previewed object, reached through its placement view. */
+static uint8_t ghost_accept(void *object,uint32_t terrain,int32_t part)
+{
+    const PharaohMonumentPlacementObject *const p=object;
+    return p->predicate(p,terrain,part);
+}
+/* 0x004E5490 for the library, caesareum and Abu Simbel members. */
+static void ghost_preview_parts(void *data,PharaohMonumentObjectHeader *object,
+    PharaohProjectionRecord *parts,int32_t count)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
+    const int32_t k=object==&o->library_object.header?PHARAOH_SCENE_MONUMENT_LIBRARY:
+        object==&o->caesareum_object.header?PHARAOH_SCENE_MONUMENT_CAESAREUM:
+        PHARAOH_SCENE_MONUMENT_ABU_SIMBEL;
+    pharaoh_monument_preview_parts_live(&m->ghost_preview,&o->placement[k],parts,count);
+}
+static void ghost_library(void *data) /* 0x0040D870 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_library_update_part_views(&m->ghost_monument,
+        &pharaoh_mission_scene_monument_images(m->scene)->library_object);
+}
+static void ghost_caesareum(void *data) /* 0x00416F90 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_caesareum_update_part_views(&m->ghost_monument,
+        &pharaoh_mission_scene_monument_images(m->scene)->caesareum_object);
+}
+static void ghost_abu_simbel(void *data) /* 0x00401420 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_abu_simbel_update_part_views(&m->ghost_monument,
+        &pharaoh_mission_scene_monument_images(m->scene)->abu_simbel_object);
+}
+
 static int16_t ghost_key_state(void *data,int32_t key)
 {(void)data;return (int16_t)GetAsyncKeyState(key);}
 static int32_t ghost_road_canal(void *data,int32_t tile)
@@ -610,7 +715,34 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
         m->terrain_rule==pharaoh_construction_terrain_rule_00405b60?0x00405b60u:
         m->terrain_rule==pharaoh_construction_terrain_rule_00405b80?0x00405b80u:0u;
     m->ghost_operations=(PharaohCityBuildingGhostOperations){
-        .road_canal_image_51c460={m,ghost_road_canal},.key_state=ghost_key_state};
+        .road_canal_image_51c460={m,ghost_road_canal},.key_state=ghost_key_state,
+        .preview_541c00={m,ghost_sun_temple},.member_40d870={m,ghost_library},
+        .member_401420={m,ghost_abu_simbel},.member_416f90={m,ghost_caesareum}};
+    {
+        PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
+        const PharaohCityViewportGeometry *const vp=view->state->viewport;
+        m->ghost_parts=(PharaohGhostPartsContext){.view=view,.images=images,
+            .ghost_image=(const int32_t *)(const void *)&groups[518].first_image, /* 0x00F56BE4 */
+            .surface=s,.placement=&o->site,.sun_parts=pharaoh_sun_temple_parts,
+            .cursor_cell=(const uint32_t *)(const void *)m->cells.anchor_tile,
+            .cursor_x=m->cells.anchor_x,.cursor_y=m->cells.anchor_y,.view_orientation=s->orientation,
+            .tile_width=&vp->tile_half_width,.tile_height=&vp->tile_half_height,
+            .offset_counts=ghost_footprint_counts,
+            .tile_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets};
+        m->ghost_preview=(PharaohPlacementPreviewLive){.view=view->state,.projection=view->projection,
+            .geometry=s->geometry,.draw=images,.orientation=s->orientation,
+            .tile_height=&vp->tile_half_height,.tile_width=&vp->tile_half_width,
+            .anchor=m->cells.anchor_tile,.origin=(const int32_t *)(const void *)&s->map->origin,
+            .anchor_x=m->cells.anchor_x,.anchor_y=m->cells.anchor_y,
+            .map_x=&s->geometry->diamond_x_min,.map_y=&s->geometry->diamond_y_min,
+            .scratch_cell=(int32_t *)(void *)s->current_tile,.terrain=s->map->terrain,
+            .cell_offsets=(const int32_t (*)[2])(const void *)s->footprints,
+            .pixel_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
+            .base_indices=ghost_part_tile_order,.mask_image=m->ghost_parts.ghost_image,
+            .accept=ghost_accept};
+        m->ghost_monument=(PharaohMonumentObjectOperations){.user_data=m,
+            .update_part_views=ghost_preview_parts};
+    }
     m->ghost_match=(PharaohMapImageContext){s->adjacent,*s->orientation,s->selection};
     m->ghost_upper=(PharaohUpperSpriteDrawContext){images->images,images->image_pixels,
         *images->image_count,images->clip,images->surface_pixels,images->pitch_bytes,
@@ -675,6 +807,20 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             m->reported_drag,*m->cells.anchor_x,*m->cells.anchor_y,
             *m->cells.start_x,*m->cells.start_y,*m->cells.end_x,*m->cells.end_y);
         pharaoh_windows_diagnostic_log(line);
+    }
+    {
+        /* Warnings the commit posts (0x004E2970), one line per new slot. */
+        const PharaohCityWarningContext *const w=m->basic.warnings;
+        uint32_t used=0;
+        for(uint32_t slot=0;w!=NULL&&w->warnings!=NULL&&slot<5;++slot) {
+            if(!w->warnings[slot].in_use) continue;
+            used|=1u<<slot;
+            if(m->reported_warnings&(1u<<slot)) continue;
+            (void)snprintf(line,sizeof line,"LostTomb: construction warning %d\n",
+                w->warnings[slot].warning_id);
+            pharaoh_windows_diagnostic_log(line);
+        }
+        m->reported_warnings=used;
     }
     const uint32_t undo_ticks=(uint32_t)*m->shared.undo_ticks;
     if(m->popup.current_window!=m->reported_popup) {

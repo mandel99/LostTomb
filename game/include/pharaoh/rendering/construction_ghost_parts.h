@@ -21,7 +21,7 @@ typedef struct PharaohGhostPartsContext {
     const PharaohGatehouseImagePart *squares; /* 0x005DF810, 4 rows */
     /* sun temple preview */
     const PharaohMonumentPlacementContext *placement; /* read by 00541AE0 */
-    const PharaohMonumentImagePart *sun_parts;        /* 0x00601DE0, 100 rows */
+    const PharaohMonumentImagePart *sun_parts;        /* 0x00601DD8, 100 rows */
     const uint32_t *cursor_cell;            /* 0x00BCA300 */
     const int32_t *cursor_x, *cursor_y;     /* 0x00BCA304/0x00BCA308 */
     const int32_t *view_orientation;        /* 0x00BCA2E0 */

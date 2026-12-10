@@ -1,6 +1,8 @@
 #include "pharaoh/scenario/scene_monument_images.h"
 #include "pharaoh/monuments/complex_monument_tables.h"
 #include "pharaoh/monuments/mausoleum_parts.h"
+#include "pharaoh/monuments/royal_tomb_queries.h"
+#include "pharaoh/monuments/stages.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include <string.h>
 
@@ -14,6 +16,67 @@ static void construct_base(void *user_data, PharaohMonumentObjectHeader *object)
 {
     (void)user_data;
     memset(object, 0, sizeof *object);
+}
+
+/* vtable +0x20: library 0x0040EB90, Abu Simbel 0x00401AF0 (the caesareum
+   place member never asks). */
+static void road_access(void *data, void *object, int32_t building, int32_t *x, int32_t *y)
+{
+    PharaohSceneMonumentImages *const m = data;
+    if (object == &m->library_object)
+        (void)pharaoh_library_work_tile(m->place.buildings,
+            (const PharaohLibraryEntranceDefinition *)(const void *)
+            &m->library_object.parts[0].preserved_word_2, building, x, y); /* 0x006FD62C */
+    else if (object == &m->abu_simbel_object)
+        (void)pharaoh_monument_entrance_offset_6_minus_8(m->place.buildings, building, x, y);
+}
+
+/* vtable +0x18: library 0x0040DCA0, caesareum and Abu Simbel 0x004017A0. */
+static void update_images(void *data, void *object, int32_t building)
+{
+    PharaohSceneMonumentImages *const m = data;
+    if (object == &m->library_object)
+        pharaoh_library_update_map(&m->complex[PHARAOH_SCENE_MONUMENT_LIBRARY], building);
+    else if (object == &m->caesareum_object)
+        pharaoh_monument_update_image_parts(&m->complex[PHARAOH_SCENE_MONUMENT_CAESAREUM], building);
+    else if (object == &m->abu_simbel_object)
+        pharaoh_monument_update_image_parts(&m->complex[PHARAOH_SCENE_MONUMENT_ABU_SIMBEL], building);
+}
+
+int32_t pharaoh_scene_monument_no_progress(void *object, int32_t building, int32_t mode)
+{
+    (void)mode;
+    return pharaoh_monument_no_progress(object, building, NULL);
+}
+
+void pharaoh_scene_bind_monument_construction(PharaohSceneMonumentImages *m,
+    PharaohBuildingAllocationContext *allocation, PharaohConstructionSupportContext *support)
+{
+    m->place.allocation = allocation;
+    m->place.support = support;
+    m->sun_temple_construction.allocation = allocation;
+    m->sun_temple_construction.support = support;
+}
+
+void pharaoh_scene_sun_temple_create(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building)
+{
+    pharaoh_sun_temple_construct_live(&m->sun_temple_construction, x, y, building);
+}
+void pharaoh_scene_library_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview)
+{
+    pharaoh_library_place(&m->place, &m->library_object, x, y, building, preview);
+}
+void pharaoh_scene_caesareum_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview)
+{
+    pharaoh_caesareum_place(&m->place, &m->caesareum_object, x, y, building, preview);
+}
+void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview)
+{
+    pharaoh_abu_simbel_place(&m->place, &m->abu_simbel_object, x, y, building, preview);
 }
 
 void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
@@ -95,6 +158,30 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
         }
         pharaoh_rotated_bind_royal_tomb_images(rotated, images, tomb_queries);
     }
+    /* vtable +0x10: caesareum and library 0x004E5310, lighthouse 0x004E6620,
+       Abu Simbel 0x00401440. */
+    pharaoh_monument_placement_bind_surface(&m->site, in->surface, &in->surface->geometry->diamond_x_min,
+        &in->surface->geometry->diamond_y_min); /* 0x00BCA2E8/0x00BCA2EC */
+    for (int32_t k = 0; k < PHARAOH_SCENE_MONUMENT_COUNT; ++k)
+        m->placement[k] = (PharaohMonumentPlacementObject){.parts = parts[k],
+            .predicate = k == PHARAOH_SCENE_MONUMENT_LIGHTHOUSE ? pharaoh_lighthouse_tile_is_free :
+                k == PHARAOH_SCENE_MONUMENT_ABU_SIMBEL ? pharaoh_abu_simbel_tile_is_free :
+                pharaoh_monument_tile_is_free};
+    m->virtuals = (PharaohMonumentVirtuals){m, road_access, update_images};
+    m->place.buildings = in->surface->buildings;
+    m->place.undo = in->surface->undo;
+    m->place.surface = in->surface;
+    m->place.current_player = in->current_player;
+    m->place.grid_start = (const int32_t *)(const void *)&in->surface->map->origin;
+    m->place.virtuals = &m->virtuals;
+    m->sun_temple_construction.buildings = in->surface->buildings;
+    m->sun_temple_construction.map_origin = m->place.grid_start;
+    m->sun_temple_construction.player = in->current_player;
+    m->sun_temple_construction.sun_parts = pharaoh_sun_temple_parts; /* 0x00601DD8 */
+    m->sun_temple_construction.image = &m->sun_temple;
+    m->sun_temple_construction.undo = in->surface->undo;
+    m->sun_temple_construction.surface = in->surface;
+
     load->sun_temple_images = &m->sun_temple;
     load->mausoleum_images = &m->mausoleum;
     for (int32_t k = 0; k < PHARAOH_SCENE_MONUMENT_COUNT; ++k)

@@ -159,7 +159,7 @@ struct PharaohWindowsMissionRuntime {
     /* Actual775610/78D7D8/DC/D4 and6059E8/994/5A5C/6DE514 program owners.
      * Pinned initial bytes are zero; never reset them during a frame. */
     uint32_t highlight_countdown,debug_building_info,debug_evolve_info,debug_walker_info;
-    int32_t construction_tool,construction_place_ok,anchor_tile,anchor_x,anchor_y;
+    int32_t construction_place_ok,anchor_tile,anchor_x,anchor_y;
     /* Dispatcher map owners, rewritten each frame before the call (see game_frame). */
     PharaohCityViewState map_rendered;
     int32_t map_rendered_camera_x,map_rendered_camera_y;
@@ -168,8 +168,11 @@ struct PharaohWindowsMissionRuntime {
     uint8_t selection_locked,construction_royal_tomb;
     PharaohCityPixelHit mouse_hit; /* actual70E3F8..408, distinct from scan.tile70E488 */
     int32_t mouse_tile_x,mouse_tile_y; /* BCA2C8/CC, distinct from BCA304/308 anchors */
+    /* Native 0x006059D4..0x006059E8 in order: the drag cells, the drag flag and
+     * the tool, which the construction loader clears as one block. */
+    int32_t construction_start_y,construction_end_y,construction_start_x,construction_end_x;
     uint32_t construction_drag_started;
-    int32_t construction_start_x,construction_end_x,construction_start_y,construction_end_y;
+    int32_t construction_tool;
     int32_t ferry_state,ferry_first_building; /* genuine BSS0 BCA310/BC9800 owners */
     PharaohFarmTileDrawContext farm_tiles;
     PharaohMonumentSpotDrawContext monument_spot_draw;

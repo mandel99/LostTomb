@@ -5,7 +5,9 @@
 #include "pharaoh/map/rotated_buildings.h"
 #include "pharaoh/monuments/image_queries.h"
 #include "pharaoh/monuments/mausoleum_images.h"
+#include "pharaoh/monuments/construction_live.h"
 #include "pharaoh/monuments/monument_objects.h"
+#include "pharaoh/monuments/placement.h"
 #include "pharaoh/monuments/royal_tomb_images.h"
 #include "pharaoh/scenario/scene_assets.h"
 #include "pharaoh/walker/tile_chain.h"
@@ -39,6 +41,14 @@ typedef struct PharaohSceneMonumentImages {
     PharaohRoyalTombImageContext tomb_query[4];
     PharaohMapRockVariantContext tomb_rock;
     PharaohMonumentImageContext tomb[4];
+    /* Placement through the commit 0x004728A0 and the loader's place members:
+       each object's vtable +0x10 site predicate, +0x18 image update and +0x20
+       road access tile. The construction host supplies the allocation. */
+    PharaohMonumentPlacementContext site;
+    PharaohMonumentPlacementObject placement[PHARAOH_SCENE_MONUMENT_COUNT];
+    PharaohMonumentVirtuals virtuals;
+    PharaohMonumentObjectPlaceContext place;
+    PharaohMonumentConstructionLive sun_temple_construction;
 } PharaohSceneMonumentImages;
 
 typedef struct PharaohSceneMonumentImageInputs {
@@ -51,6 +61,7 @@ typedef struct PharaohSceneMonumentImageInputs {
     const int32_t *overlay;               /* current overlay */
     const int32_t *tombs_delivered;       /* 0x00784E78 */
     const int32_t *tombs_required;        /* 0x00784DE8 */
+    const uint32_t *current_player;       /* 0x00EAAC28 */
 } PharaohSceneMonumentImageInputs;
 
 /* Constructs the caesareum, library and Abu Simbel objects through their C
@@ -60,5 +71,22 @@ typedef struct PharaohSceneMonumentImageInputs {
 void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     const PharaohSceneMonumentImageInputs *in, PharaohConstructionLoadContext *load,
     PharaohRotatedBuildingOperations *rotated);
+
+/* Allocation and support owners of the place members (the construction host
+   binds them once; the scene rebinds everything else per read). */
+void pharaoh_scene_bind_monument_construction(PharaohSceneMonumentImages *m,
+    PharaohBuildingAllocationContext *allocation, PharaohConstructionSupportContext *support);
+
+/* Loader members 0x005417B0, 0x0040DA90, 0x00417180 and 0x004015A0. */
+void pharaoh_scene_sun_temple_create(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building);
+void pharaoh_scene_library_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview);
+void pharaoh_scene_caesareum_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview);
+void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t preview);
+/* Object +0x0C progress (vtable +0x0C, 0x004E52D0) of the complex monuments. */
+int32_t pharaoh_scene_monument_no_progress(void *object, int32_t building, int32_t mode);
 
 #endif
