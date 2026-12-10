@@ -1025,17 +1025,27 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(m->scene);
             static char census[2048];
             int32_t counts[256]={0},builders[3]={0},walkers=0,used=0;
+            int32_t people=0,homes=0;
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i)
-                if(saved->view.buildings[i].state!=0)
-                    ++counts[(uint8_t)saved->view.buildings[i].building_type];
+                if(saved->view.buildings[i].state!=0) {
+                    const uint8_t type=(uint8_t)saved->view.buildings[i].building_type;
+                    ++counts[type];
+                    /* House types 10..29 keep their occupants in the int16 +0x1C. */
+                    if(type>=10&&type<=29) {
+                        int16_t occupants;
+                        memcpy(&occupants,(const uint8_t *)(const void *)&saved->view.buildings[i]+0x1c,
+                            sizeof occupants);
+                        people+=occupants;if(occupants>0)++homes;
+                    }
+                }
             for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT;++i) {
                 const PharaohWalkerQueryRecord *const w=&saved->view.walkers[i];
                 if(w->state==0)continue;
                 ++walkers;
                 if(w->type>=79&&w->type<=81)++builders[w->type-79];
             }
-            used=snprintf(census,sizeof census,"LostTomb: census walkers %d builders %d %d %d buildings",
-                walkers,builders[0],builders[1],builders[2]);
+            used=snprintf(census,sizeof census,"LostTomb: census walkers %d builders %d %d %d housed %d in %d buildings",
+                walkers,builders[0],builders[1],builders[2],people,homes);
             for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i) {
                 const PharaohWalkerQueryRecord *const w=&saved->view.walkers[i];
                 if(w->state!=0&&((w->type>=79&&w->type<=81)||w->type==85))

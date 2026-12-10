@@ -19,7 +19,7 @@ static void leave_for(const PharaohFiremanLive *c, PharaohWalkerQueryRecord *w, 
     w->destination_x = x;
     w->destination_y = y;
     c->cross_country_setup(c->user_data, *c->current_walker, w->cross_country_x, w->cross_country_y,
-        w->destination_x * 5, w->destination_y * 5, 0);
+        w->destination_x * 15, w->destination_y * 15, 0);
     current(c)->roam_length = 0;
 }
 
