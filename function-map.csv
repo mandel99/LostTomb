@@ -2263,7 +2263,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CED50,pharaoh_file_size,game/runtime/file_size.c,game/include/pharaoh/runtime/file_size.h,translated,,equal,30/30,2026-12-07,
 0x004CED90,pharaoh_file_write_all,game/runtime/file_writing.c,game/include/pharaoh/runtime/file_writing.h,translated,,equal,30/30,2026-12-07,
 0x004CEDE0,pharaoh_copy14_tail_u32,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
-0x004CEE00,pharaoh_bitmap_reverse_rows,game/rendering/bitmap_rows_live.c,game/include/pharaoh/rendering/bitmap_rows_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (40 both fault),2026-12-10,
+0x004CEE00,pharaoh_bitmap_reverse_rows,game/rendering/bitmap_rows_live.c,game/include/pharaoh/rendering/bitmap_rows_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-10,
 0x004CEED0,pharaoh_screenshot_write_bitmap,game/runtime/media_file_live.c,game/include/pharaoh/runtime/media_file_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 9; no-coverage with scratch: 0/0 (30 both fault)
 0x004CF090,pharaoh_unit_panel_grey_rect,game/ui/unit_panel_live.c,game/include/pharaoh/ui/unit_panel_live.h,complete-C-algorithm,,equal,14/14 (16 both fault),2026-12-07,scratch-unbound 346
 0x004CF1C0,pharaoh_video_clear_display_buffer,game/ui/menu_screens.c,game/include/pharaoh/ui/menu_screens.h,translated,,equal,60/60,2026-12-08,
