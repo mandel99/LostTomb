@@ -414,7 +414,7 @@ class Generator:
         if not tm or tm.group(1) not in self.h.structs:
             return False
         body = self.h.structs[tm.group(1)][0]
-        return any(not re.search(r'%s' % re.escape(k.split('.')[0]), body) for k in value)
+        return any(not re.search(r'\b%s\b' % re.escape(k.split('.')[0]), body) for k in value)
 
     def fields(self, struct_name, body, depth):
         inits = []
