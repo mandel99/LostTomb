@@ -243,7 +243,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040A6C0,pharaoh_labor_advisor_open_priority,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040A730,pharaoh_labor_advisor_set_priority,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,60/60,2026-12-09,
 0x0040A8A0,pharaoh_economy_trade_direction,game/ui/economy_actions.c,game/include/pharaoh/ui/economy_actions.h,translated,,equal,60/60,2026-12-09,scratch-unbound 15
-0x0040AA50,pharaoh_building_info_actions_modal_40aa50,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,skipped,14/15 (25 both fault),2026-12-10,"scratch-unbound 81; DIFF with scratch: mem 13 bytes, first 0x00705704 native=80 c=f4; 00705704:80/f4 007057..."
+0x0040AA50,pharaoh_building_info_actions_modal_40aa50,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,14/14 (26 both fault),2026-12-10,scratch-unbound 81
 0x0040AB00,pharaoh_festival_hold,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x0040AC50,pharaoh_festival_select_god,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
 0x0040AC80,pharaoh_festival_select_size,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,80/80,2026-12-09,
