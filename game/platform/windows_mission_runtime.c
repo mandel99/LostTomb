@@ -202,7 +202,6 @@ struct PharaohWindowsMissionRuntime {
     int32_t diagnostic_frame_status;
     uint32_t navigation_tick;
     uint32_t marked_tile,marked_x,marked_y,advance_animation,last_animation_tick,debug_invalid;
-    uint32_t water_image,water_variant_a,water_variant_b,cleared_image,royal_tomb_image;
     uint16_t tint;
     int32_t sound_suppressed,building_sound_ids[256];
     int32_t selected_walker_x,selected_walker_y;
@@ -1221,18 +1220,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     r->ground_operations.draw_overlay_45=overlay_ground_water;
     r->ground_operations.draw_overlay_51=overlay_ground_irrigation;
     r->ground_operations.draw_building_overlay=overlay_ground_problems;
-    {
-        const PharaohSpriteGroupRecord *const groups=
-            (const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags;
-        /* Native globals F56BD4/F56BDC/F56D24/F57224/F572EC are the
-         * first-image members of groups 516/517/558/718/743. The cached
-         * ImageCollectionObject audit fixes the image-field base F55BB4. */
-        r->water_image=groups[516].first_image;
-        r->cleared_image=groups[517].first_image;
-        r->water_variant_a=groups[558].first_image;
-        r->water_variant_b=groups[718].first_image;
-        r->royal_tomb_image=groups[743].first_image;
-    }
+    /* Native globals F56BD4/F56BDC/F56D24/F57224/F572EC are the live
+     * first-image members of groups 516/517/558/718/743 (image-field base
+     * F55BB4): a library reloaded after this bind moves them. */
+    const PharaohSpriteGroupRecord *const groups=
+        (const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags;
     r->marked_tile=UINT32_C(0xffffffff);
     r->ground=(PharaohCityGroundContext){
         .scan=&r->ground_scan,.cells=(const uint32_t *)(const void *)view->projection->cells,
@@ -1247,15 +1239,13 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .overlay=(const uint32_t *)(const void *)pharaoh_mission_scene_current_overlay(r->scene),
         .marked_x=&r->marked_x,.marked_y=&r->marked_y,
         .alternate_overlay=&r->alternate_overlay,
-        .water_image=&r->water_image,.water_variant_a=&r->water_variant_a,
-        .water_variant_b=&r->water_variant_b,.cleared_image=&r->cleared_image,
-        .royal_tomb_image=&r->royal_tomb_image,
+        .water_image=&groups[516].first_image,.water_variant_a=&groups[558].first_image,
+        .water_variant_b=&groups[718].first_image,.cleared_image=&groups[517].first_image,
+        .royal_tomb_image=&groups[743].first_image,
         .sweep_countdown=saved->destinations[131],.sweep_start=saved->destinations[107],
         .building_sound_ids=r->building_sound_ids,.sound_suppressed=&r->sound_suppressed,
         .sound_views=r->sound_views,.operations=&r->ground_operations};
     {
-        const PharaohSpriteGroupRecord *const groups=
-            (const PharaohSpriteGroupRecord *)(const void *)h->sprite_tags;
         r->building_animations=(PharaohBuildingAnimationContext){&r->image_draw,groups,saved->view.walkers};
         r->building_stock=(PharaohBuildingStockDrawContext){saved->view.buildings,groups,
             &r->image_draw,(const uint32_t *)(const void *)saved->view.city_orientation};

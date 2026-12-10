@@ -1014,8 +1014,8 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
     }
     {
         /* LOSTTOMB_DIAGNOSTIC_TOMB_SCAN=k (diagnostics only): once, the royal
-           tomb sites of kind k (0 small .. 3 grand) nearest the anchor tile,
-           as map offsets from it. */
+           tomb sites of kind k (0 small .. 3 grand; 4 the lighthouse) nearest
+           the anchor tile, as map offsets from it. */
         static int scanned;
         char text[8];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_TOMB_SCAN",text,sizeof text);
@@ -1025,17 +1025,23 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
         if(n>0&&n<sizeof text&&anchor>0&&anchor!=logged_anchor&&o->site.origin!=NULL) {
             logged_anchor=anchor;
             const PharaohCityViewState *const view=pharaoh_mission_scene_view(m->scene)->state;
-            (void)snprintf(line,sizeof line,"LostTomb: tomb anchor %d,%d camera %d,%d\n",
+            const PharaohMapSurfaceContext *const tiles=pharaoh_mission_scene_surface(m->scene);
+            (void)snprintf(line,sizeof line,"LostTomb: tomb anchor %d,%d camera %d,%d terrain %08x image %u footprint %02x edge %02x\n",
                 (anchor-*o->site.origin)%228,(anchor-*o->site.origin)/228,
-                *view->camera_x,*view->camera_y);
+                *view->camera_x,*view->camera_y,tiles->map->terrain[anchor],tiles->image_ids[anchor],
+                tiles->property_flags[anchor],tiles->edge_flags[anchor]);
             pharaoh_windows_diagnostic_log(line);
         }
         if(!scanned&&n>0&&n<sizeof text&&anchor>0&&o->site.origin!=NULL) {
-            uint8_t (*const can_place[4])(const PharaohMonumentPlacementContext *,
+            uint8_t (*const can_place[5])(const PharaohMonumentPlacementContext *,
                 const PharaohMonumentPlacementObject *,uint32_t)={
                 pharaoh_small_royal_tomb_can_place,pharaoh_medium_royal_tomb_can_place,
-                pharaoh_large_royal_tomb_can_place,pharaoh_grand_royal_tomb_can_place};
-            const int32_t k=(int32_t)strtoul(text,NULL,10)&3;
+                pharaoh_large_royal_tomb_can_place,pharaoh_grand_royal_tomb_can_place,
+                pharaoh_lighthouse_can_place};
+            const uint32_t kind=(uint32_t)strtoul(text,NULL,10);
+            const int32_t k=kind>4u?0:(int32_t)kind;
+            const PharaohMonumentPlacementObject *const object=k==4?
+                &o->placement[PHARAOH_SCENE_MONUMENT_LIGHTHOUSE]:&o->tomb_placement[k];
             const int32_t ax=(anchor-*o->site.origin)%228,ay=(anchor-*o->site.origin)/228;
             int32_t found=0;
             scanned=1;
@@ -1043,7 +1049,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                 for(int32_t y=ay-r;y<=ay+r&&found<6;++y)
                     for(int32_t x=ax-r;x<=ax+r&&found<6;++x) {
                         if((x-ax!=r&&ax-x!=r&&y-ay!=r&&ay-y!=r)||x<12||y<12||x>215||y>215)continue;
-                        if(!can_place[k](&o->site,&o->tomb_placement[k],
+                        if(!can_place[k](&o->site,object,
                             (uint32_t)(*o->site.origin+y*228+x)))continue;
                         ++found;
                         (void)snprintf(line,sizeof line,"LostTomb: tomb %d site %d,%d offset %d,%d\n",
