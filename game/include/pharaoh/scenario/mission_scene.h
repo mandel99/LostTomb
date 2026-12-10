@@ -153,6 +153,9 @@ int32_t *pharaoh_mission_scene_previous_overlay(PharaohMissionScene *scene);
 /* 0x00605A0C, the every-building-allowed cell the build menu reads. */
 int32_t *pharaoh_mission_scene_cheat_allow_all(PharaohMissionScene *scene);
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *scene);
+/* Live pyramid summary (frontier 0x00EAAC44/0x00EAAF58) and complex monument progress. */
+PharaohPyramidSummaryContext *pharaoh_mission_scene_pyramid_summary(PharaohMissionScene *scene);
+PharaohComplexProgressContext *pharaoh_mission_scene_complex_progress(PharaohMissionScene *scene);
 struct PharaohMonumentGoalScoreLive;
 /* Fill the progress owners 0x004F78A0 uses (pyramid, 0x004F53D0, complex,
    library, caesareum, lighthouse and royal tombs) from this scene. */

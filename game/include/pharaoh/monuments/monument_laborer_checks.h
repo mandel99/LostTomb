@@ -66,7 +66,7 @@ int32_t pharaoh_mausoleum_find_work_for_walker(PharaohMonumentLaborerContext *c,
 uint8_t pharaoh_sun_temple_check_work_for_walker(PharaohMonumentLaborerContext *c,
     int32_t building_id, int32_t walker_id, uint8_t assign);                                /* 0x005421D0 */
 int32_t pharaoh_sun_temple_find_work_for_laborer(PharaohMonumentLaborerContext *c, int32_t walker_id); /* 0x00542A80 */
-void pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int32_t x, int32_t y,
+int32_t pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int32_t x, int32_t y,
     int32_t walker_id);                                                                     /* 0x004BC140 */
 int32_t pharaoh_tomb_artisan_find_paint_task(PharaohMonumentLaborerContext *c, int32_t walker_id); /* 0x004BC2E0 */
 int32_t pharaoh_tomb_artisan_find_lamp_task(PharaohMonumentLaborerContext *c, int32_t walker_id);  /* 0x004BC3B0 */

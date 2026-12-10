@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/pyramid_frontier_sort.h"
+#include "pharaoh/monuments/stages.h"
 
 #include <stddef.h>
 
@@ -56,4 +57,37 @@ void pharaoh_pyramid_sort_work_list(
     state->sort_origin_y = state->buildings[anchor].y;
     state->sort(state->sort_user_data, state->frontier_parts,
                 (uint32_t)state->frontier_count);
+}
+
+static int32_t frontier_distance(const PharaohPyramidFrontierSortState *state,
+    const PharaohBuildingTypeRecord *buildings, uint32_t pyramid_style,
+    const PharaohMonumentLayoutPair *regular_pairs,
+    const PharaohMonumentLayoutPair *style_five_pairs, int32_t part)
+{
+    const PharaohPyramidBuildingRecord *b = state->buildings;
+    int32_t dx = state->sort_origin_x - b[part].x;
+    int32_t dy = state->sort_origin_y - b[part].y;
+    int32_t best = dy * dy + dx * dx;
+    int32_t pair = pharaoh_monument_find_layout_pair(buildings, part, pyramid_style,
+        regular_pairs, style_five_pairs);
+    if (pair > 0) {
+        int32_t pair_dx = state->sort_origin_x - b[pair].x;
+        int32_t pair_dy = state->sort_origin_y - b[pair].y;
+        int32_t distance = pair_dy * pair_dy + pair_dx * pair_dx;
+        if (best <= distance) best = distance;
+    }
+    return best;
+}
+
+int32_t pharaoh_pyramid_frontier_compare(const PharaohPyramidFrontierSortState *state,
+    const void *buildings, uint32_t pyramid_style,
+    const struct PharaohMonumentLayoutPair *regular_pairs,
+    const struct PharaohMonumentLayoutPair *style_five_pairs,
+    const int32_t *left, const int32_t *right)
+{
+    int32_t a = frontier_distance(state, buildings, pyramid_style, regular_pairs,
+        style_five_pairs, *left);
+    int32_t b = frontier_distance(state, buildings, pyramid_style, regular_pairs,
+        style_five_pairs, *right);
+    return b - a;
 }

@@ -870,6 +870,10 @@ int32_t *pharaoh_mission_scene_cheat_allow_all(PharaohMissionScene *r)
 {return &r->cheat_allow_all;}
 const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *r)
 {return &r->pyramid_style;}
+PharaohPyramidSummaryContext *pharaoh_mission_scene_pyramid_summary(PharaohMissionScene *r)
+{return &r->pyramid;}
+PharaohComplexProgressContext *pharaoh_mission_scene_complex_progress(PharaohMissionScene *r)
+{return &r->complex;}
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *r)
 {return r->inputs.program->pyramid_size_selector;}
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *r)

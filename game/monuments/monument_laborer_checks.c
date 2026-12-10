@@ -587,28 +587,35 @@ int32_t pharaoh_sun_temple_find_work_for_laborer(PharaohMonumentLaborerContext *
 }
 
 /* 0x004BC140: first monument job in native order. */
-void pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int32_t x, int32_t y,
+int32_t pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int32_t x, int32_t y,
     int32_t walker_id)
 {
     PharaohMonumentLaborerContext *m = c->monuments;
     int16_t sphinx_stage;
+    int32_t found;
 
-    if (pharaoh_laborer_find_pyramid_ramp_job(c->jobs, walker_id) != 0) {
-        return;
-    }
+    /* The native returns EAX of the last finder it called: the first nonzero
+       result, or the mausoleum finder's result. */
+    found = pharaoh_laborer_find_pyramid_ramp_job(c->jobs, walker_id);
+    if (found != 0) return found;
     memcpy(&sphinx_stage, c->players + (size_t)*c->current_player * 0x49d8u + 0x433a, sizeof sphinx_stage);
-    if (pharaoh_sphinx_find_work_for_walker(c->sphinx_entries, sphinx_stage, m->buildings,
-            m->walkers, walker_id) != 0 ||
-            pharaoh_laborer_find_obelisk_job(c->jobs, walker_id) != 0 ||
-            pharaoh_caesareum_find_building_for_walker(c->caesareum, m->buildings, x, y, walker_id,
-                c->caesareum_check) != 0 ||
-            pharaoh_lighthouse_find_building_for_walker(c->lighthouse, m->buildings, x, y, walker_id,
-                c->lighthouse_check) != 0 ||
-            pharaoh_sun_temple_find_work_for_laborer(m, walker_id) != 0 ||
-            pharaoh_library_find_building_for_walker(c->library, m->buildings, x, y, walker_id,
-                c->library_check) != 0 ||
-            pharaoh_abu_simbel_find_work_for_laborer(m, walker_id) != 0) {
-        return;
-    }
-    (void)pharaoh_mausoleum_find_work_for_walker(m, walker_id);
+    found = pharaoh_sphinx_find_work_for_walker(c->sphinx_entries, sphinx_stage, m->buildings,
+        m->walkers, walker_id);
+    if (found != 0) return found;
+    found = pharaoh_laborer_find_obelisk_job(c->jobs, walker_id);
+    if (found != 0) return found;
+    found = pharaoh_caesareum_find_building_for_walker(c->caesareum, m->buildings, x, y, walker_id,
+        c->caesareum_check);
+    if (found != 0) return found;
+    found = pharaoh_lighthouse_find_building_for_walker(c->lighthouse, m->buildings, x, y, walker_id,
+        c->lighthouse_check);
+    if (found != 0) return found;
+    found = pharaoh_sun_temple_find_work_for_laborer(m, walker_id);
+    if (found != 0) return found;
+    found = pharaoh_library_find_building_for_walker(c->library, m->buildings, x, y, walker_id,
+        c->library_check);
+    if (found != 0) return found;
+    found = pharaoh_abu_simbel_find_work_for_laborer(m, walker_id);
+    if (found != 0) return found;
+    return pharaoh_mausoleum_find_work_for_walker(m, walker_id);
 }

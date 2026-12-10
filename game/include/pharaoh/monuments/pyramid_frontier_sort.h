@@ -42,4 +42,14 @@ typedef struct PharaohPyramidFrontierSortState {
 void pharaoh_pyramid_sort_work_list(
     PharaohPyramidFrontierSortState *state);
 
+/* Native qsort compare 0x004F24B0: squared distance from the sort origin to a
+   part or to its layout pair, whichever is farther; parts farther away sort
+   first. The native reads the origin from 0x00EAAC40/0x00EAAC3C. */
+struct PharaohMonumentLayoutPair;
+int32_t pharaoh_pyramid_frontier_compare(const PharaohPyramidFrontierSortState *state,
+    const void *buildings, uint32_t pyramid_style,
+    const struct PharaohMonumentLayoutPair *regular_pairs,
+    const struct PharaohMonumentLayoutPair *style_five_pairs,
+    const int32_t *left, const int32_t *right);
+
 #endif
