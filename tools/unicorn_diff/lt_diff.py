@@ -1006,6 +1006,11 @@ def prepare(args):
         # diagnostic (rows drawn); EAX is not compared.
         if SPEC.get('0x%08X' % addr, {}).get('void'):
             width = 0
+        # spec "ret_width": the logical result width in bytes the native
+        # consumers read (a child that writes only AX leaves the rest of EAX
+        # as the caller's live value; 0x005605A0's caller tests only AL).
+        if 'ret_width' in SPEC.get('0x%08X' % addr, {}):
+            width = SPEC['0x%08X' % addr]['ret_width']
         trap_addrs = {tr['native'] for tr in g.traps}
         direct = []
         # spec "real": native leaf callees the C inlines; they run for real on the
