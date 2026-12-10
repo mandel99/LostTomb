@@ -1581,9 +1581,9 @@ def run(args):
                     # spec "regs": {"EAX": i, ...} - native register inputs taken from
                     # argument i (0x00561875 reads EAX, ECX and the caller's EBP); the
                     # remaining native stack holds only "native_pad" slots.
-                    if spec.get('regs'):
+                    if 'regs' in spec or 'stack' in spec:
                         import unicorn.x86_const as x86c
-                        for rn, ri in spec['regs'].items():
+                        for rn, ri in spec.get('regs', {}).items():
                             uc.reg_write(getattr(x86c, 'UC_X86_REG_' + rn), vals[ri])
                         # spec "stack": native stack slots as argument indexes (null
                         # is an ignored slot, 0x00567500's [EBP+0C]).
@@ -1691,9 +1691,14 @@ def run(args):
                 if spec.get('st0') == 'random':
                     entry = st0_trampoline(uc, STACK, st0_bits & 0xffffffff, st0_bits >> 32, entry)
                 sp = STACK + 0xff000
-                for v in reversed(stack_vals):
+                # spec "jmp_entry": N native slots that lie below the return address,
+                # for a tail reached by JMP with its own data at [ESP] (0x0056760B).
+                below = spec.get('jmp_entry', 0) if which == 'native' else 0
+                for v in reversed(stack_vals[below:]):
                     sp -= 4; uc.mem_write(sp, v.to_bytes(4, 'little'))
                 sp -= 4; uc.mem_write(sp, SENTINEL.to_bytes(4, 'little'))
+                for v in reversed(stack_vals[:below]):
+                    sp -= 4; uc.mem_write(sp, v.to_bytes(4, 'little'))
                 uc.reg_write(UC_X86_REG_ESP, sp)
                 # The game runs with the MSVC default x87 control word 0x027F
                 # (53-bit precision); Unicorn otherwise starts at 24-bit precision.
@@ -1707,7 +1712,8 @@ def run(args):
                     fault = '%s at 0x%08X' % (str(err).split(' (')[0], uc.reg_read(UC_X86_REG_EIP)) +                         (' addr 0x%08X' % bad[-1] if bad else '')
                 for hk in hooks:
                     uc.hook_del(hk)
-                outcome.append({'fault': fault, 'eax': uc.reg_read(UC_X86_REG_EAX), 'written': written, 'calls': calls})
+                outcome.append({'fault': fault, 'eax': uc.reg_read(UC_X86_REG_EAX), 'written': written, 'calls': calls,
+                                'fpcw': uc.reg_read(UC_X86_REG_FPCW)})
             n, c = outcome
             stats['cases'] += 1
             if n['fault'] and c['fault']:
@@ -1721,10 +1727,15 @@ def run(args):
                 mask = (1 << (8 * rec['ret'])) - 1
                 if rec['ret'] and (n['eax'] & mask) != (c['eax'] & mask):
                     problems.append('ret native=0x%X c=0x%X' % (n['eax'] & mask, c['eax'] & mask)); stats['ret'] += 1
+                # spec "fpcw": the x87 control word left is the result (0x00567575).
+                if spec.get('fpcw') and n['fpcw'] != c['fpcw']:
+                    problems.append('fpcw native=0x%X c=0x%X' % (n['fpcw'], c['fpcw'])); stats['ret'] += 1
                 # The TEB holds runtime state (the C runtime's SEH chain at
                 # fs:[0]), not game state, so it is not compared.
                 diff = [a for a in sorted(n['written'] | c['written'])
-                        if not TEB <= a < TEB + 0x2000 and nat.mem_read(a, 1) != cee.mem_read(a, 1)]
+                        if not TEB <= a < TEB + 0x2000 and nat.mem_read(a, 1) != cee.mem_read(a, 1)
+                        # spec "mem_ignore": [[lo, hi)] C-only copies of native stack slots
+                        and not any(int(lo, 16) <= a < int(hi, 16) for lo, hi in spec.get('mem_ignore', []))]
                 # A stored pointer to a C copy of a native global equals the
                 # native's pointer to that global (as norm() does for arguments).
                 excused = set()
