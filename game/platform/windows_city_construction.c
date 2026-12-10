@@ -1067,7 +1067,9 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             char *next=NULL;
             camera_set=1;
             *view->camera_x=(int32_t)strtol(text,&next,10);
-            if(next!=NULL&&*next==',')*view->camera_y=(int32_t)strtol(next+1,NULL,10);
+            /* The native camera clamp keeps the row even (& 0xFFFE); an odd
+               row shifts every other ground row by a whole tile. */
+            if(next!=NULL&&*next==',')*view->camera_y=(int32_t)(strtol(next+1,NULL,10)&~1L);
             *view->redraw_requested=1;
         }
     }
