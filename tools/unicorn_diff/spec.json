@@ -818,7 +818,7 @@
   "0x00477C20": {"params": {"blocked": "0x00AB623C"}, "ranges": {"x": [0, 227], "y": [0, 227]}, "memory": {"0x00BCA2D8": [0, 1000]}},
   "0x005190A0": {"ranges": {"x": [0, 227], "y": [0, 227], "count": [1, 30]}, "fill": {"0x30000800": [30, 0, 51983]}, "memory": {"0x00BCA2D8": [0, 1000]}},
   "0x004EAB10": {"memory": {"0x00784B94": [0, 7], "0x00BCA2D8": [0, 1000]}, "ranges": {"x": [0, 227], "y": [0, 227], "index": [0, 15], "from_x": [0, 227], "from_y": [0, 227]}},
-  "0x004A2320": {"memory": {"0x00BCA2D8": [0, 1000], "0x00D056F8": [1, 1999]}, "fill": {"0x00BCD790": [1999, 0, 227, 1, 388]}, "ranges": {"x": [0, 227], "y": [0, 227]}},
+  "0x004A2320": {"memory": {"0x00BCA2D8": [0, 1000], "0x00D056F8": [1, 1999]}, "fill": {"0x00BCD790": [1999, 0, 227, 1, 388]}, "ranges": {"x": [0, 227], "y": [0, 227]}, "returns": {"0x005190A0": [[0, 1], [1, 3]]}},
   "0x00401AF0": {"params": {"buildings": "0x007999D8"}, "ranges": {"building_id": [1, 3999]}},
   "0x0040EB90": {"params": {"buildings": "0x007999D8", "definitions": "0x006FD62C"}, "ecx": "0x006FD5D8", "ranges": {"building_id": [1, 3999]}},
   "0x00417490": {"params": {"buildings": "0x007999D8", "map_view_orientation": "=*(int32_t *)0x00BCA2E0"}, "memory": {"0x00BCA2E0": [0, 7]}, "ranges": {"building_id": [1, 3999]}},
