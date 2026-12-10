@@ -21,7 +21,7 @@ typedef struct PharaohEnemyWarshipAttackLive {
     const PharaohWalkerTypeProperties *properties;
     PharaohCrtRandom *random; /* 0x00604950 */
     PharaohProjectileCreateContext *projectiles;
-    const uint8_t *water; /* ED4140 */
+    const uint8_t *water; /* 0x00ED4140 */
     const int32_t *map_base,*month; /* BCA2D8,78D7C0 */
     int32_t *distance_dx,*distance_dy; /* D3B4FC,D3B4F8 */
     int16_t *route_owners;

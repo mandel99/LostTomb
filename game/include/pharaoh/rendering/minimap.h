@@ -15,7 +15,7 @@ typedef struct PharaohMinimap {
     const int32_t *screen_width,*screen_height;
     /* Native group first-image DWORDs F56884,8C,94,A4,AC,B4,C4,D4,DC,F56B14. */
     const int32_t *land,*rock,*trees,*water,*road,*building,*overlay_image,*garden,*black,*special;
-    const int32_t *terrain_02000000_image; /*F56AB4, distinct from roadF568AC*/
+    const int32_t *terrain_02000000_image; /*0x00F56AB4, distinct from roadF568AC*/
     int32_t origin_x; /* native 0x0070E3DC */
     int32_t origin_y; /* native 0x0070E3D8 */
     int32_t scan_x;   /* native 0x0070E480 */

@@ -68,36 +68,36 @@ typedef struct PharaohGameFrameOperationsLive {
     void (*ambient_update)(void *); /* 0053B960 */
 } PharaohGameFrameOperationsLive;
 typedef struct PharaohGameFrameLive {
-    uint32_t *frame_counter; /* 00E390EC */
-    uint32_t *current_tick; /* 00E92E0C */
-    uint32_t *simulation_counter; /* 00E94DBC */
-    uint8_t *simulation_running; /* 00E3908C */
-    const int32_t *pending; /* 00D3A6E4 */
-    const int32_t *pending_window; /* 00D3A6C0 */
-    const int32_t *capture_active; /* 006FDC40 */
-    const uint32_t *capture_argument; /* 006FDC38 */
-    const uint8_t *window_id; /* 00E38DDA */
-    const int32_t *editor_tool; /* 006059E8 */
-    const uint32_t *selected_tile; /* 00BCA2C4 */
-    const int32_t *selected_formation; /* 00BCB9C0 */
+    uint32_t *frame_counter; /* 0x00E390EC */
+    uint32_t *current_tick; /* 0x00E92E0C */
+    uint32_t *simulation_counter; /* 0x00E94DBC */
+    uint8_t *simulation_running; /* 0x00E3908C */
+    const int32_t *pending; /* 0x00D3A6E4 */
+    const int32_t *pending_window; /* 0x00D3A6C0 */
+    const int32_t *capture_active; /* 0x006FDC40 */
+    const uint32_t *capture_argument; /* 0x006FDC38 */
+    const uint8_t *window_id; /* 0x00E38DDA */
+    const int32_t *editor_tool; /* 0x006059E8 */
+    const uint32_t *selected_tile; /* 0x00BCA2C4 */
+    const int32_t *selected_formation; /* 0x00BCB9C0 */
     const PharaohFrameFormationLive *formations; /* 00BCB9C0 + index * 0x90 (native field bases BCB9CC/BCB9F2) */
-    const int32_t *selected_transport; /* 00D05700 */
-    const int32_t *selected_ship; /* 00D05704 */
-    const uint32_t *transport_enabled; /* 00D05708 */
-    const uint32_t *ship_enabled; /* 00D0570C */
+    const int32_t *selected_transport; /* 0x00D05700 */
+    const int32_t *selected_ship; /* 0x00D05704 */
+    const uint32_t *transport_enabled; /* 0x00D05708 */
+    const uint32_t *ship_enabled; /* 0x00D0570C */
     const PharaohTransportCursorWalkerRecord *walkers; /* 00BCD5F8 */
     const PharaohTransportCursorGrid *transport_grid;
     const uint32_t *transport_column,*transport_row,*transport_origin; /* BCA2C8/BCA2CC/BCA2D8 */
-    const int32_t *current_player; /* 00EAAC28 */
+    const int32_t *current_player; /* 0x00EAAC28 */
     const PharaohFramePlayerLive *players; /* 00EA1870 */
-    int32_t *battle_active; /* 00E92BF0 */
-    int32_t *music_fade_requested; /* 00F55B8C */
-    const int32_t *speech_fade_requested; /* 00F55B90 */
-    const int32_t *music_blocked; /* 00F55B94 */
-    const int32_t *battle_enabled; /* 00F55B88 */
-    const uint8_t *sound_enabled; /* 00E38E64 */
+    int32_t *battle_active; /* 0x00E92BF0 */
+    int32_t *music_fade_requested; /* 0x00F55B8C */
+    const int32_t *speech_fade_requested; /* 0x00F55B90 */
+    const int32_t *music_blocked; /* 0x00F55B94 */
+    const int32_t *battle_enabled; /* 0x00F55B88 */
+    const uint8_t *sound_enabled; /* 0x00E38E64 */
     const int32_t *locusts,*event_78d7a0,*event_78d7a8;
-    const int32_t *ambient_fade; /* 00E38DCC */
+    const int32_t *ambient_fade; /* 0x00E38DCC */
     const char *battle_music_path; /* 005E1DE0 */
     PharaohAnimationFrameState *animation;
     PharaohGameTickGateState *tick_gate;

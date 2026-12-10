@@ -38,7 +38,7 @@ typedef struct PharaohImageDrawContext {
 struct PharaohBitmapFont;
 typedef struct PharaohImageGlyphDrawBinding {
     PharaohImageDrawContext *drawing;
-    uint16_t *color; /* actual native D3B51C, shared with text drawing */
+    uint16_t *color; /* actual native 0x00D3B51C, shared with text drawing */
 } PharaohImageGlyphDrawBinding;
 /* Concrete0053E590 endpoint for004CCA60; uses the already locked target. */
 void pharaoh_image_bind_bitmap_font(struct PharaohBitmapFont *,PharaohImageGlyphDrawBinding *);

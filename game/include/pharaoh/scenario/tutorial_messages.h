@@ -4,7 +4,7 @@
 
 typedef struct PharaohTutorialMissionMessagesContext {
     const PharaohTutorialCompletionContext *completion;
-    const uint16_t *allowed_legions; /*784D2A,three WORDs*/
+    const uint16_t *allowed_legions; /*0x00784D2A,three WORDs*/
 } PharaohTutorialMissionMessagesContext;
 
 /* Complete00417B40 with its live message-packet input made explicit.

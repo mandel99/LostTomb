@@ -28,19 +28,19 @@ typedef struct PharaohCityBuildSelectionContext {
     const PharaohConstructionInputContext *construction;
     PharaohConstructionRequirements *requirements;
     PharaohConstructionTerrainRule *terrain_rule;
-    uint32_t *button_parameter; /* D3B198 */
+    uint32_t *button_parameter; /* 0x00D3B198 */
     const PharaohCityBuildPopupSize *popup_sizes; /* 5CF63C, indexed by count */
     int32_t *popup_count, *popup_y_offset, *popup_width; /* 7056F0/E8/E4 */
     const int32_t *scenario_mode, *current_tick, *orientation; /* 978D70/E92E0C/BCA2E0 */
     uint32_t *selection_tick, *variation; /* BC9710/14 */
     uint32_t *selected_cell, *anchor_cell; /* BCA300/BCA2C4 */
-    uint8_t *selection_locked; /* 605A5C */
+    uint8_t *selection_locked; /* 0x00605A5C */
     int32_t *editor_category, *editor_brush_size, *editor_entry_point; /* 605A30/34/2C */
     int32_t *editor_invasion_point, *editor_special_point; /* 605A28/24 */
     int32_t *editor_river_point, *editor_other_point; /* 605A1C/20 */
-    int16_t *editor_animal; /* 784B94 */
+    int16_t *editor_animal; /* 0x00784B94 */
     int32_t *obelisk_size, *pyramid_choice; /* 5E6970/576144 */
-    const int16_t *goal_definition_ids; /* 784DE0; choice is one based */
+    const int16_t *goal_definition_ids; /* 0x00784DE0; choice is one based */
     PharaohConstructionCommitCity *cities;
     const PharaohSpriteLibraryLoadContext *sprite_libraries;
     const char *const (*sphinx_stage_library_names)[3];
@@ -63,7 +63,7 @@ typedef struct PharaohCityBuildMenuInputContext {
     /* Geometry projected from the actual thirty native 28-byte rows. */
     const PharaohMenuRect *rectangles;
     PharaohGenericButtonFocusState *focus;
-    int32_t *focused_button; /* 7056C8 */
+    int32_t *focused_button; /* 0x007056C8 */
 } PharaohCityBuildMenuInputContext;
 
 /* Complete native 403E00. Selection and return value are one based, while
@@ -205,10 +205,10 @@ typedef struct PharaohCityIngameDispatchContext {
     const PharaohCameraScrollInput *scroll_input;
     const PharaohCameraScrollContext *scroll;
     const PharaohMinimapClickContext *minimap;
-    int32_t *minimap_hover; /* 7056A0; same storage as minimap->hovered */
+    int32_t *minimap_hover; /* 0x007056A0; same storage as minimap->hovered */
     const PharaohCityRotateInputContext *rotate;
-    const int32_t *top_info_left_edges; /* F53DBC, native order */
-    int32_t *top_info_focus; /* 70569C */
+    const int32_t *top_info_left_edges; /* 0x00F53DBC, native order */
+    int32_t *top_info_focus; /* 0x0070569C */
     const PharaohCityMessageQueueContext *messages;
     PharaohImageButtonInputState *image_input;
     PharaohGenericButtonInputState *generic_input;
@@ -220,7 +220,7 @@ typedef struct PharaohCityIngameDispatchContext {
     const PharaohConstructionInputContext *construction;
     const PharaohCityConstructionDragContext *drag;
     const PharaohConstructionFinishContext *finish;
-    uint32_t *construction_place_ok; /* 605994 */
+    uint32_t *construction_place_ok; /* 0x00605994 */
 } PharaohCityIngameDispatchContext;
 
 /* Native 4D8310 common prefix and windows 1,3,6,18 only. Other windows are

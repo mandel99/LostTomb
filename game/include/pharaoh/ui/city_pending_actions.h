@@ -68,7 +68,7 @@ typedef struct PharaohCityBuildPopupDrawContext {
     const int32_t *climate;
     const int32_t *normal_font_id, *focused_font_id; /* F56F8C/F56F94 */
     const PharaohBitmapFont *normal_font, *focused_font;
-    const int16_t *goal_definition_ids; /* 784DE0 */
+    const int16_t *goal_definition_ids; /* 0x00784DE0 */
     const PharaohBuildingModelRecord *models;
     const PharaohUiTextLayoutContext *text;
     const PharaohLabelRenderer *labels;
@@ -121,8 +121,8 @@ uint8_t pharaoh_city_pending_draw_background(
 
 typedef struct PharaohCitySidebarSlideContext {
     const int32_t *frame_duration, *screen_width; /* E39104/E38DB0 */
-    uint32_t *step; /* F53F7C, advanced value retained even past47 */
-    int32_t *collapsed; /* F53F78 */
+    uint32_t *step; /* 0x00F53F7C, advanced value retained even past47 */
+    int32_t *collapsed; /* 0x00F53F78 */
     const int32_t *offsets; /* all48 pinned DWORDs at5F8260 */
     const int32_t *collapsed_x, *expanded_x, *game_image_base;
     uint8_t *current_window, *ui_redraw;

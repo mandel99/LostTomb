@@ -8,7 +8,7 @@ typedef struct PharaohScreenshotLive {
     uint8_t **buffer; /* E36C78 */
     const int32_t *width,*height; /* E38DB0,E38DAC */
     const uint16_t *const *pixels; /* E92E18 */
-    const uint8_t *signature; /* 5E0720, BM */
+    const uint8_t *signature; /* 0x005E0720, BM */
     PharaohCrtHeapAllocContext *heap;
     PharaohCrtLowioState *lowio;
     uint32_t (*open_shared)(const char *,uint32_t,uint32_t,uint32_t); /* 568EC2 */

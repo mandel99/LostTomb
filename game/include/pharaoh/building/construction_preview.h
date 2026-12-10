@@ -18,7 +18,7 @@ typedef struct PharaohConstructionPreviewContext {
     const PharaohFerryRouteQueryContext *ferry_route;
     const PharaohFerryLandingQueries *ferry_landings;
     const PharaohConstructionPreviewCity *cities; /* Same EA1870 city bank. */
-    uint8_t *ferry_link_accepted; /* BCA315, same byte borrowed by commit. */
+    uint8_t *ferry_link_accepted; /* 0x00BCA315, same byte borrowed by commit. */
 } PharaohConstructionPreviewContext;
 
 /* Whole0046FEF0, reusing the actual MenuDragPreviewParent C algorithm.

@@ -100,7 +100,7 @@ typedef struct PharaohConstructionCommitContext {
     const int32_t *native_705c1c,*native_bcb9b0,*native_bcb9b4;
     uint32_t *native_705c6c;
     const uint8_t *native_bca314,*native_bca315;
-    uint8_t *placement_byte; /*605A5C. */
+    uint8_t *placement_byte; /*0x00605A5C. */
     uint32_t *undo_cursor;
     int32_t *undo_ticks,*undo_ready;
     uint8_t *redraw;

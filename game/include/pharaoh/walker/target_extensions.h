@@ -46,8 +46,8 @@ int32_t pharaoh_laborer_find_priority_job(const PharaohLaborerPriorityLive *,int
 typedef struct PharaohPyramidRetargetLive {
     PharaohWalkerQueryRecord *walkers;
     PharaohBuildingTypeRecord *buildings;
-    const int32_t *origin; /* BCA2D8 */
-    const int16_t *building_grid; /* B4E6FC */
+    const int32_t *origin; /* 0x00BCA2D8 */
+    const int16_t *building_grid; /* 0x00B4E6FC */
     /* 004F3370: adapter MUST preserve full EAX on AL==0, unlike its existing
        uint8_t owner. Do not bind a zero-extending adapter. */
     uint32_t (*find_level_tile_eax)(void *,int32_t,int32_t *,int32_t *,uint8_t);

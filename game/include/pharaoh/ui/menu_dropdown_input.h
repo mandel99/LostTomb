@@ -25,8 +25,8 @@ typedef struct PharaohMenuDropdownInputContext {
     const PharaohMenuBarFocusRecord *header_storage;
     const PharaohMenuDropdownHeaderData *header_data;
     const PharaohMenuDropdownRow **current_item; /* 705720 */
-    uint32_t *button_parameter; /* D3B198 */
-    uint32_t *keep_open; /* 70571C, live across the action call */
+    uint32_t *button_parameter; /* 0x00D3B198 */
+    uint32_t *keep_open; /* 0x0070571C, live across the action call */
 } PharaohMenuDropdownInputContext;
 
 /* Complete00425F20. Requires the real relocated catalogue and complete C

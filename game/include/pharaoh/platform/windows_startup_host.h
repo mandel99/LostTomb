@@ -126,7 +126,7 @@ typedef struct PharaohWindowsStartupHost {
     struct PharaohWindowsCityUi *city_ui;
     struct PharaohWindowsGameInput *game_input;
     uint8_t *native_force_refresh; /* borrowed dispatch.refresh.force_refresh, E38DC8 */
-    const uint32_t *platform_combined_elapsed_ms; /* E39104 */
+    const uint32_t *platform_combined_elapsed_ms; /* 0x00E39104 */
     uint32_t city_scroll_requested; /* E38DCC; camera scroll request */
     /* The arrow-key scroll flags the window procedure 0x00414CD0 sets on
        every WM_KEYDOWN (0x00415A82 and its siblings); 0x004CF660 consumes them. */

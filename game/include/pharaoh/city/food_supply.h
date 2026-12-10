@@ -8,7 +8,7 @@ typedef struct PharaohCityFoodContext {
     PharaohBuildingTypeRecord *buildings;
     const PharaohBuildingModelRecord *models; /*705EA4,40-byte records*/
     const int32_t *building_count,*population;
-    const uint32_t *editor_active; /*784BBC*/
+    const uint32_t *editor_active; /*0x00784BBC*/
     uint32_t *stocks; /*9 DWORDs EA60AC + player*49D8*/
     uint32_t *total_stored,*available_types,*months,*staffed_granaries;
     uint32_t *under_100,*under_50,*under_50_with_food;
@@ -19,7 +19,7 @@ typedef struct PharaohCityFoodContext {
 } PharaohCityFoodContext;
 
 typedef struct PharaohCityFoodUpdateContext {
-    const uint8_t *enabled; /*EA624A*/
+    const uint8_t *enabled; /*0x00EA624A*/
     const PharaohCityFoodContext *player_one; /*native calls rebuild(1)*/
     PharaohBuildingTypeRecord *buildings;
     const int32_t *building_count;

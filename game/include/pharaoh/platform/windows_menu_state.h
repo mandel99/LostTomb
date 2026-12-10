@@ -36,11 +36,11 @@ typedef struct PharaohWindowsMenuRestartCells {
 /* Text-entry words that the native menu rows own at runtime. The caller
    passes addresses inside its mutable row tables; a NULL entry is not bound. */
 typedef struct PharaohWindowsMenuLabels {
-    uint16_t *tooltips_primary;   /* native 5C9022: Help item 1 text entry */
-    uint16_t *warnings;           /* native 5C9032: Help item 2 text entry */
-    uint16_t *autosave;           /* native 5C8FF2: Options item 6 text entry */
-    uint16_t *pyramid_speedup;    /* native 5C9002: Options item 7 text entry */
-    uint16_t *classical_names;    /* native 5C8FD2: Options item 4 text entry */
+    uint16_t *tooltips_primary;   /* native 0x005C9022: Help item 1 text entry */
+    uint16_t *warnings;           /* native 0x005C9032: Help item 2 text entry */
+    uint16_t *autosave;           /* native 0x005C8FF2: Options item 6 text entry */
+    uint16_t *pyramid_speedup;    /* native 0x005C9002: Options item 7 text entry */
+    uint16_t *classical_names;    /* native 0x005C8FD2: Options item 4 text entry */
 } PharaohWindowsMenuLabels;
 
 /* Host-owned state for the File/Options/Help/Overseers dropdown actions.
@@ -53,8 +53,8 @@ typedef struct PharaohWindowsMenuLabels {
 typedef struct PharaohWindowsMenuState {
     struct PharaohWindowsStartupHost *host;
     uint8_t *current_window;   /* host-owned live window byte, set per frame */
-    uint32_t *keep_open;      /* native 70571C, bound per frame */
-    int32_t *label_animations; /* native F53F10, bound by the city UI */
+    uint32_t *keep_open;      /* native 0x0070571C, bound per frame */
+    int32_t *label_animations; /* native 0x00F53F10, bound by the city UI */
     PharaohSettingsActionState settings;
     /* Native 60579C..6057C3; the pinned image holds zeros here. */
     PharaohSettingsActionDefaults defaults;

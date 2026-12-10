@@ -6,8 +6,8 @@
 
 typedef struct PharaohTutorialCompletionContext {
     uint8_t *flags,*menu_flags; /*7027B8/6FDC88*/
-    const int8_t *mission_id; /*E38EA8*/
-    const int32_t *advisor_override; /*E38EBC*/
+    const int8_t *mission_id; /*0x00E38EA8*/
+    const int32_t *advisor_override; /*0x00E38EBC*/
     const PharaohTutorialRule *rules; /*5794B0,26x28*/
     const PharaohTutorialMenuCountsContext *counts;
     const PharaohSidebarBackgroundState *sidebar;

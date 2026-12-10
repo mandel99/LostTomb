@@ -11,7 +11,7 @@ typedef struct PharaohConstructionInputContext {
     uint8_t *byte_605798,*current_window,*redraw;
     uint32_t *first_tile,*initial_cell_byte,*drag_started; /*6059D0/BC96CC/6059E4*/
     int32_t *tool,*ferry_state; /*6059E8/BCA310*/
-    const int32_t *ferry_first_building; /*BC9800*/
+    const int32_t *ferry_first_building; /*0x00BC9800*/
     PharaohBuildingTypeRecord *buildings;
     const PharaohConstructionUndoContext *undo;
     const PharaohConstructionRouteContext *routes;

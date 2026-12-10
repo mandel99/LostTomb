@@ -209,10 +209,10 @@ void PopUpValidationCancel(PharaohPopupWindowState *);
 typedef struct PharaohRequestDialogContext {
     uint8_t *player;           /* EA1870 + current*0x49D8 */
     int32_t *kingdom_rating;   /* rating changed by native 004E96C0 */
-    uint8_t *current_window;   /* E38DDA */
-    uint8_t *redraw_requested; /* E38DCA */
+    uint8_t *current_window;   /* 0x00E38DDA */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
     int32_t button_parameter;  /* D3B198 */
-    const int32_t *rate_values; /* 5D0320, 11 DWORDs */
+    const int32_t *rate_values; /* 0x005D0320, 11 DWORDs */
     void *user_data;
     void (*finance_totals)(void *);   /* 0x0045A990 */
     void (*finance_tribute)(void *);  /* 0x0045A7B0 */
@@ -237,10 +237,10 @@ void pharaoh_request_dialog_back(const PharaohRequestDialogContext *);   /* 0x00
 typedef struct PharaohFestivalDialogContext {
     uint8_t *player;             /* EA1870 + current*0x49D8 */
     int32_t current_player;      /* EAAC28 */
-    const int16_t *gods_enabled; /* 7848E2, 5 WORDs */
-    int32_t *festival_cost_step; /* 775678 */
-    uint8_t *current_window;     /* E38DDA */
-    uint8_t *redraw_requested;   /* E38DCA */
+    const int16_t *gods_enabled; /* 0x007848E2, 5 WORDs */
+    int32_t *festival_cost_step; /* 0x00775678 */
+    uint8_t *current_window;     /* 0x00E38DDA */
+    uint8_t *redraw_requested;   /* 0x00E38DCA */
     int32_t button_parameter;    /* D3B198 */
     int32_t secondary_parameter; /* D3B194 */
     void *user_data;
@@ -252,9 +252,9 @@ typedef struct PharaohFestivalDialogContext {
 typedef struct PharaohMonumentGotoContext {
     const uint8_t *player;      /* EA1870 + current*0x49D8 */
     int32_t button_parameter;   /* D3B198 */
-    const uint8_t *buildings;   /* 7999D8, 0x108-byte records */
-    uint8_t *current_window;    /* E38DDA */
-    uint8_t *redraw_requested;  /* E38DCA */
+    const uint8_t *buildings;   /* 0x007999D8, 0x108-byte records */
+    uint8_t *current_window;    /* 0x00E38DDA */
+    uint8_t *redraw_requested;  /* 0x00E38DCA */
     void *user_data;
     void (*pyramid_report)(void *, int32_t building, uint8_t *report);   /* 0x004F1310 */
     int32_t (*sun_temple_progress)(void *, int32_t building, int32_t z); /* 0x00542AD0 */
@@ -286,9 +286,9 @@ typedef struct PharaohResourceSettingsActionContext {
     uint8_t *player;               /* EA1870 + current*0x49D8 */
     int32_t resource;              /* 60598C */
     int32_t button_parameter;      /* D3B198 */
-    const int32_t *industry_total; /* 78D6DC */
-    const int32_t *export_keep;    /* 775810 */
-    uint8_t *redraw_requested;     /* E38DCA */
+    const int32_t *industry_total; /* 0x0078D6DC */
+    const int32_t *export_keep;    /* 0x00775810 */
+    uint8_t *redraw_requested;     /* 0x00E38DCA */
     void *user_data;
     uint32_t (*can_import)(void *, int32_t);       /* 0x00443950 */
     uint32_t (*potential_import)(void *, int32_t); /* 0x004439C0 */

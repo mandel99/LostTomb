@@ -2,8 +2,8 @@
 #define PHARAOH_ADVISOR_HINT_LIVE_H
 #include "pharaoh/ui/window_draw_operations.h"
 typedef struct PharaohAdvisorHintLive {
-    uint8_t *players; /* EA1870, stride 49D8 */
-    const int32_t *current_player; /* EAAC28 */
+    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const int32_t *current_player; /* 0x00EAAC28 */
     const int32_t *button_parameter; /* 0x00D3B198 */
     PharaohWindowGlobals g;
     const PharaohWindowDrawOperations *draw;

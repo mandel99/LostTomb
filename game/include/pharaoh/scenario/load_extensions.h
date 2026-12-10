@@ -15,20 +15,20 @@ typedef struct PharaohSaveLoadLive {
     PharaohFloodplainSettings *flood;
     const PharaohMapGridResetContext *grids;
     const PharaohFileDirectoryResetContext *directory;
-    uint8_t *loading_complete; /* D3B1B8 */
+    uint8_t *loading_complete; /* 0x00D3B1B8 */
     uint32_t (*open_shared)(const char *,uint32_t,uint32_t,uint32_t); /* 568EC2 */
     PharaohDigitalSoundDeviceState *sound;
     const PharaohDigitalSoundStreamCloseOperations *sound_ops;
-    int32_t *music_flag; /* F55B94 */
+    int32_t *music_flag; /* 0x00F55B94 */
     PharaohSavedGameReadContext *read;
     PharaohCrtLowioState *lowio;
     PharaohSavedGameInitializeContext *initialize;
     const PharaohCityUndoMaintenanceContext *maintenance;
     const char *input_name; /* E38E74 */
     char *saved_name; /* EA184C */
-    int32_t *difficulty; /* E39080 */
-    const int32_t *difficulty_percent; /* 5D1960 */
-    const int32_t *current_player; /* EAAC28 */
+    int32_t *difficulty; /* 0x00E39080 */
+    const int32_t *difficulty_percent; /* 0x005D1960 */
+    const int32_t *current_player; /* 0x00EAAC28 */
     PharaohScenarioPlayerRuntime *players; /* EA1870 */
 } PharaohSaveLoadLive;
 int32_t pharaoh_saved_game_load_file(const PharaohSaveLoadLive *,const char *); /* 004D5100 */

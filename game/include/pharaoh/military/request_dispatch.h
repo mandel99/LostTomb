@@ -13,7 +13,7 @@ typedef struct PharaohMilitaryRequestDispatchContext {
     const uint32_t *current_player; /* 0x00EAAC28, full DWORD */
     const int16_t *city_x; /* 0x00EA3FF0: player +0x2780 */
     const int16_t *city_y; /* 0x00EA3FF2: player +0x2782 */
-    int16_t *slot_walkers; /* D04E58 */
+    int16_t *slot_walkers; /* 0x00D04E58 */
 } PharaohMilitaryRequestDispatchContext;
 
 /* Complete004B84B0. The child contexts borrow the same native pools and

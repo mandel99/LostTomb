@@ -44,7 +44,7 @@ typedef struct PharaohBuildingInfoActionsLiveContext {
     PharaohBuildingInfoLiveState *window; /* actual EADCB8 info state */
     PharaohWalkerQueryRecord *walkers; /* actual BCD5F8,388-byte rows */
     const PharaohBuildingInfoActionPlayer *players; /* actual EA1870 */
-    const uint32_t *current_player; /* EAAC28 */
+    const uint32_t *current_player; /* 0x00EAAC28 */
     const uint32_t *button_parameter; /* actual D3B198 */
     uint8_t *current_window, *redraw; /* E38DDA/E38DCA */
     const PharaohInfoWalkerSelectionVoiceContext *selection_voice;

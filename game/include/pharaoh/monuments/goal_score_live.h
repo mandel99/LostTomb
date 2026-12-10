@@ -21,10 +21,10 @@ _Static_assert(sizeof(PharaohGoalDefinitionLive)==16 && offsetof(PharaohGoalDefi
 _Static_assert(sizeof(PharaohPlayerGoalSlotsLive)==0x49d8 && offsetof(PharaohPlayerGoalSlotsLive,buildings)==12,"goal slots stride");
 _Static_assert(sizeof(PharaohPlayerGoalPopulationLive)==0x49d8,"player population stride");
 typedef struct PharaohMonumentGoalScoreLive {
-    const int16_t *goal_text_ids; /* 00784DE0, 3 */
-    const int32_t *resource_goals; /* 00784DE8, 36 */
-    const int32_t *resource_delivered; /* 00784E78, 36 */
-    const int32_t *current_player; /* 00EAAC28 */
+    const int16_t *goal_text_ids; /* 0x00784DE0, 3 */
+    const int32_t *resource_goals; /* 0x00784DE8, 36 */
+    const int32_t *resource_delivered; /* 0x00784E78, 36 */
+    const int32_t *current_player; /* 0x00EAAC28 */
     const PharaohPlayerGoalSlotsLive *slots; /* 00EA5FA0, stride 49D8 */
     const PharaohPlayerGoalPopulationLive *population; /* 00EA5BAA, stride 49D8 */
     const PharaohGoalDefinitionLive *definitions; /* 005D19C8 */

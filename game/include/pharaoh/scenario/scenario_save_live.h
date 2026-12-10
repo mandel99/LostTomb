@@ -19,17 +19,17 @@ typedef struct PharaohScenarioWriteChunkLive {
 _Static_assert(sizeof(PharaohScenarioWriteChunkLive)==20,"native chunk record");
 typedef struct PharaohScenarioSaveLive {
     uint32_t *version,*chunk_count; /* E945C0,E945C4 */
-    uint8_t *format_name; /* 5E17C4 */
-    const uint8_t *format_source; /* 5E17CC */
-    const uint8_t *current_filename; /* E38E74 */
-    uint8_t *saved_filename; /* EA184C */
+    uint8_t *format_name; /* 0x005E17C4 */
+    const uint8_t *format_source; /* 0x005E17CC */
+    const uint8_t *current_filename; /* 0x00E38E74 */
+    uint8_t *saved_filename; /* 0x00EA184C */
     PharaohEmpireRouteRecord *routes; /* 776FB0,50 */
     const PharaohScenarioWriteChunkLive *full_chunks,*short_chunks; /* 5E09A0,5E17D8 */
     PharaohScenarioWriteChunkLive *working_chunks; /* E92E50,300 */
     const uint32_t *image_a,*image_b; /* F569D4,F565DC */
     uint32_t *image_copy_a,*image_copy_a2,*image_copy_b; /* 784CA4,784CA8,784CAC */
-    uint8_t *map_flag; /* 784CB1 */
-    uint32_t *map_counter; /* 784BBC */
+    uint8_t *map_flag; /* 0x00784CB1 */
+    uint32_t *map_counter; /* 0x00784BBC */
     PharaohDynamicQueueSlot *histories;
     PharaohSavedHistory *snapshots;
     const PharaohHistoryMemory *history_memory;

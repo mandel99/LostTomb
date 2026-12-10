@@ -119,20 +119,20 @@ typedef struct PharaohInputDispatchPartial {
     int32_t *hit_x,*hit_y; /* E38E2C/28 */
     const int32_t *mouse_x,*mouse_y; /* E38E34/30 */
     const int32_t *origin_x,*origin_y,*width,*height; /* E38DA8/A4/B0/AC */
-    int32_t *focus_id; /* 7056C8 */
+    int32_t *focus_id; /* 0x007056C8 */
     const int32_t *campaign_gate_a,*campaign_gate_b; /* 6FDC98,7027B0 */
-    int32_t *transition_reset; /* 7028F4 */
-    const int8_t *campaign_option; /* E38EA8 signed */
-    const uint8_t *campaign_extra; /* E38EA9 */
-    const int32_t *campaign_block; /* E38EBC */
+    int32_t *transition_reset; /* 0x007028F4 */
+    const int8_t *campaign_option; /* 0x00E38EA8 signed */
+    const uint8_t *campaign_extra; /* 0x00E38EA9 */
+    const int32_t *campaign_block; /* 0x00E38EBC */
     const int32_t *campaign_x,*campaign_y; /* F53DB8/B4 */
     const int32_t *editor_mode; int32_t *editor_variant; const int32_t *sidebar_mode,*sidebar_x,*collapsed_x; /* 605A3C/38,F53F78/64/60 */
     const int32_t *video_message_active,*bink_active; /* D3B180,6FDC54 */
-    int32_t *input_20998; /* E20998 */
-    uint8_t *video_exit; /* D3B43D */
-    int32_t *video_system_state; /* F54118, aliases smacker->video_system_state */
+    int32_t *input_20998; /* 0x00E20998 */
+    uint8_t *video_exit; /* 0x00D3B43D */
+    int32_t *video_system_state; /* 0x00F54118, aliases smacker->video_system_state */
     const int32_t *current_player,*player_limit; /* EAAC28,E39080 */
-    uint8_t *players; /* EA1870, stride 49D8 */
+    uint8_t *players; /* 0x00EA1870, stride 49D8 */
     const int32_t *panel_x,*panel_y,*dynamic_count; /* F53F0C/08,F535C8 */
     /* Per-state relocated table pointers. Tables used by implemented branches:
        00=57BD88,17=57BE78,43=5C65D0,0A=5C2E20,56=5C2EB0,
@@ -144,12 +144,12 @@ typedef struct PharaohInputDispatchPartial {
     PharaohImageButtonRecord *campaign_images,*editor_images,*sidebar_images,*collapsed_images,*scores_images; /* 57BE30,5C7760,5C7370,5C75B0,5E01D0 */
     PharaohSquareButtonRecord *square_45,*square_0b,*square_0c; /* 5C8EE8,5C8DF8,5C8D98 */
     const PharaohMenuBarFocusRecord *menu_normal,*menu_editor; /* 5C91F0,5C9230 */
-    int32_t *button_parameter; /* D3B198 */
-    const uint8_t *return_window; /* D3B1BC */
-    const int32_t *list_count; /* 605984 */
+    int32_t *button_parameter; /* 0x00D3B198 */
+    const uint8_t *return_window; /* 0x00D3B1BC */
+    const int32_t *list_count; /* 0x00605984 */
     const int32_t *campaign_panel_x,*campaign_panel_y; /* 6FDCA0/9C */
-    const uint8_t *mission_extra; /* 7027A4 */
-    const int32_t *display_started; /* 6057E8 */
+    const uint8_t *mission_extra; /* 0x007027A4 */
+    const int32_t *display_started; /* 0x006057E8 */
     int32_t *selected_ship,*selected_transport; /* D05708/0C */
     PharaohImageButtonRecord *images_0d,*images_10,*images_27,*images_2b,*images_52,*images_2f; /* 5C79F0,5C7A80,5D9A48,5C7BC8,5C7C58,5F7EE0 */
     PharaohImageButtonRecord *campaign_back,*campaign_controls,*campaign_extra_button; /* 579788,5C81B0,5797B0 */
@@ -173,12 +173,12 @@ typedef struct PharaohInputDispatchPartial {
     PharaohGenericButton *overlay_sub_buttons; /* 5C2D08 */
     const uint8_t *modal_return,*dialog_return; /* 605980,605958 */
     const int32_t *modal_x,*modal_y,*dialog_x,*dialog_y,*dialog_count; /* 605974/70,605954/4C/48 */
-    int32_t *dialog_reset; /* 605A58 */
-    const uint8_t *victory_state; /* E38DD9 */
-    const int32_t *map_kind; /* 704DB0 */
-    const uint8_t *player_option_enabled; /* 6FDC88 */
+    int32_t *dialog_reset; /* 0x00605A58 */
+    const uint8_t *victory_state; /* 0x00E38DD9 */
+    const int32_t *map_kind; /* 0x00704DB0 */
+    const uint8_t *player_option_enabled; /* 0x006FDC88 */
     PharaohImageButtonRecord *const *player_option_buttons; /* relocated pointers from 5F78F0 */
-    const int32_t *trade_resource; /* 60598C */
+    const int32_t *trade_resource; /* 0x0060598C */
     PharaohGenericButton *trade_buttons[4]; /* 6034E0/3520/3540/3560 */
     PharaohSquareButtonRecord *trade_squares[2]; /* 6035B0/3580 */
     PharaohImageButtonRecord *trade_images,*images_26; /* 6035E0,5C7D60 */
@@ -190,7 +190,7 @@ typedef struct PharaohInputDispatchPartial {
     const PharaohEmpireCityRecord *empire_cities; /* 77DE00 */
     int32_t *city_input_reset,*city_selection_reset; /* E94E14,605994 */
     const int32_t *top_menu_hover_index,*city_tile_selected; /* 70569C,BCA2C4 */
-    const uint8_t *left_00; /* E38E00 */
+    const uint8_t *left_00; /* 0x00E38E00 */
     PharaohGenericButton *editor_dialog; /* 5763D8 */
     PharaohSquareButtonRecord *editor_dialog_square; /* 5C8EB8 */
     PharaohImageButtonRecord *city_top_images,*city_bottom_images,*collapsed_top_images; /* 5C7300/7980/7348 */
@@ -203,7 +203,7 @@ typedef struct PharaohInputDispatchPartial {
     int32_t *route_selected,*route_drag,*route_dirty; /* 5D2A30,5E1DB0,5D2A2C */
     int32_t *empire_edit_mode,*empire_edit_object,*empire_edit_image; /* 775928/1C/24 */
     const int32_t *empire_edit_add_kind,*empire_edit_filter; /* 775920/18 */
-    int32_t *empire_edit_delay; /* E38DDC */
+    int32_t *empire_edit_delay; /* 0x00E38DDC */
     PharaohEmpireRouteRecord *routes; /* 776FB0 */
     const int32_t *route_image_count; /* 126517C */
     const PharaohSpriteImageRecord *route_images; /* 10D69F8 */
