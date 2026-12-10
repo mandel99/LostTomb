@@ -7776,8 +7776,8 @@
     {
       "address": "0x004CFF20",
       "name": "pharaoh_windows_available_physical_memory",
-      "source": "game/platform/windows_smacker.c",
-      "header": "game/include/pharaoh/platform/windows_smacker.h",
+      "source": "game/platform/windows_physical_memory.c",
+      "header": "game/include/pharaoh/platform/windows_physical_memory.h",
       "origin": "Complete typed leaf imported from old LostTomb numbered C and reverified against live Ghidra.",
       "mapping_evidence": "evidence/gameplay-leaves-20261122.json"
     },

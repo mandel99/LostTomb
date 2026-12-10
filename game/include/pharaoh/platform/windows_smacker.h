@@ -2,6 +2,7 @@
 #define PHARAOH_PLATFORM_WINDOWS_SMACKER_H
 
 #define WIN32_LEAN_AND_MEAN
+#include "pharaoh/platform/windows_physical_memory.h"
 #include <windows.h>
 
 #include "pharaoh/runtime/graphics_startup.h"
@@ -37,6 +38,5 @@ void pharaoh_windows_smacker_bind_operations(
     PharaohSmackerMovieOpenOperations *movie_open,
     PharaohSmackerVideoDrawOperations *video_draw,
     PharaohSmackerWindowVideoStopOperations *video_stop);
-uint32_t pharaoh_windows_available_physical_memory(void);
 
 #endif

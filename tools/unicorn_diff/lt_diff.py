@@ -1767,6 +1767,10 @@ def run(args):
                         sp = u.reg_read(UC_X86_REG_ESP)
                         calls.append((slot, [direct_word(u, sp, i, spec, slot, 'c')
                                              for i in range(t['args'])], None))
+                        # spec "out" keyed by the IAT slot also fills a DLL import's
+                        # out arguments (the record GlobalMemoryStatus writes).
+                        write_outs(u, slot, 'c', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+                                                  for i in range(t['args'])])
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(slot))
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + 4 * t['args'])

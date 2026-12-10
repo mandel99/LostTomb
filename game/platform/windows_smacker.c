@@ -88,20 +88,9 @@ static void report_movie_open_failure(void *user_data, const char *path)
 
 static int32_t available_memory(void *user_data)
 {
-    MEMORYSTATUS memory = { 0 };
     (void)user_data;
-    memory.dwLength = sizeof(memory);
-    GlobalMemoryStatus(&memory);
-    return (int32_t)memory.dwAvailPageFile;
-}
-
-/* Complete typed translation of Pharaoh.exe 0x004CFF20. */
-uint32_t pharaoh_windows_available_physical_memory(void)
-{
-    MEMORYSTATUS memory = { 0 };
-    memory.dwLength = sizeof(memory);
-    GlobalMemoryStatus(&memory);
-    return memory.dwAvailPhys;
+    /* Native 0x004CFF20 returns dwAvailPhys, not the page file. */
+    return (int32_t)pharaoh_windows_available_physical_memory();
 }
 
 static void report_memory_after_open_failure(void *user_data, int32_t value)

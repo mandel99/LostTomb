@@ -697,6 +697,7 @@ add_library(pharaoh_game STATIC
     game/monuments/tomb_work_search.c
     game/monuments/undo_mausoleum_parts.c
     game/platform/directdraw_import.c
+    game/platform/windows_physical_memory.c
     game/population/player_census_live.c
     game/religion/effect_spawn_live.c
     game/religion/god_mood_live.c
