@@ -259,6 +259,8 @@
 #include "pharaoh/monuments/tomb_work_search.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include "pharaoh/monuments/mausoleum_parts.h"
+#include "pharaoh/monuments/complex_monument_tables.h"
+#include "pharaoh/monuments/monument_objects.h"
 #include "pharaoh/monuments/image_queries.h"
 #include "pharaoh/monuments/monument_work_spots.h"
 #include "pharaoh/walker/cross_country_setup.h"
@@ -741,6 +743,14 @@ struct PharaohWindowsSimulation {
     /* Mausoleum images and work (0x004DFBB0, 0x004E0050). */
     PharaohMausoleumProjectionContext mausoleum_projection;
     PharaohMausoleumImageContext mausoleum_images;
+    /* Caesareum, lighthouse, library and Abu Simbel (complex_jobs order): their
+       part records, image updates and work spots. */
+    PharaohCaesareumObject caesareum_object;  /* 0x006FD368 */
+    PharaohLibraryObject library_object;      /* 0x006FD5D8 */
+    PharaohAbuSimbelObject abu_simbel_object; /* 0x006DE650 */
+    PharaohMonumentQueryContext complex_query[4];
+    PharaohMonumentImageContext complex_images[4];
+    PharaohMonumentWorkSpotContext complex_spots[3];
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -6403,6 +6413,19 @@ static void tomb_update_image(void *data, void *object, int32_t building) /* 0x0
         pharaoh_sun_temple_update_map(&s->sun_temple_images, building);
         return;
     }
+    if (object == &s->complex_jobs[0] || object == &s->complex_jobs[3]) { /* 0x004017A0 */
+        pharaoh_monument_update_image_parts(&s->complex_images[object == &s->complex_jobs[0] ? 0 : 3],
+            building);
+        return;
+    }
+    if (object == &s->complex_jobs[1]) { /* lighthouse vtable +0x18, 0x004E69C0 */
+        pharaoh_lighthouse_update_map(&s->complex_images[1], building);
+        return;
+    }
+    if (object == &s->complex_jobs[2]) { /* library vtable +0x18, 0x0040DCA0 */
+        pharaoh_library_update_map(&s->complex_images[2], building);
+        return;
+    }
     if (k < 0 || s->tomb_images == NULL || !s->tomb_images(s->tomb_images_data, k, &tomb)) {
         pharaoh_windows_diagnostic_log("LostTomb: royal tomb image update skipped (tomb images unbound)\n");
         return;
@@ -9439,6 +9462,51 @@ static void builder_obelisk_work(void *data, int32_t building, int32_t walker,
         walker, (uint8_t)phase);
 }
 
+/* Monument object vtable +0x20: library 0x0040EB90, caesareum 0x00417490 and
+   lighthouse 0x004E6AE0. */
+static void builder_work_tile(void *data, void *object, int32_t building, int32_t *x, int32_t *y)
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohBuildingTypeRecord *buildings = s->saved->view.buildings;
+    if (object == &s->complex_jobs[2])
+        (void)pharaoh_library_work_tile(buildings, (const PharaohLibraryEntranceDefinition *)(const void *)
+            &s->library_object.parts[0].preserved_word_2, building, x, y); /* 0x006FD62C */
+    else if (object == &s->complex_jobs[0])
+        (void)pharaoh_caesareum_work_tile(buildings,
+            *pharaoh_mission_scene_surface(s->scene)->orientation, building, x, y);
+    else if (object == &s->complex_jobs[1])
+        (void)pharaoh_lighthouse_work_tile(buildings, building, x, y);
+}
+
+static void builder_caesareum_spot(void *data, int32_t building, int32_t walker,
+    uint8_t done) /* 0x00420E20 */
+{
+    pharaoh_caesareum_walker_work_tick_spot(&((PharaohWindowsSimulation *)data)->complex_spots[0],
+        building, walker, done);
+}
+
+static void builder_lighthouse_spot(void *data, int32_t building, int32_t walker,
+    uint8_t done) /* 0x00421120 */
+{
+    pharaoh_lighthouse_walker_work_tick_spot(&((PharaohWindowsSimulation *)data)->complex_spots[1],
+        building, walker, done);
+}
+
+static void builder_library_spot(void *data, int32_t building, int32_t walker,
+    uint8_t done) /* 0x004207E0 */
+{
+    pharaoh_library_walker_work_tick_spot(&((PharaohWindowsSimulation *)data)->complex_spots[2],
+        building, walker, done);
+}
+
+/* The base constructor 0x004E5210 fills the header (vtable, mode, base part
+   and names); the work and image paths read only the derived part records. */
+static void builder_object_base(void *data, PharaohMonumentObjectHeader *object)
+{
+    (void)data;
+    memset(object, 0, sizeof *object);
+}
+
 static void builder_unbound_work(const char *monument)
 {
     char line[96];
@@ -9757,6 +9825,48 @@ static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*gro
         pharaoh_mausoleum_bind_image_query(&s->mausoleum_images);
         pharaoh_mausoleum_bind_tile_chains(&s->mausoleum_images, &s->tile_chain);
         s->monument_laborer.mausoleum_images = &s->mausoleum_images;
+    }
+    {
+        const PharaohMonumentObjectOperations ops = {.construct_base = builder_object_base};
+        static const enum PharaohMonumentQueryMethod queries[4] = {PHARAOH_QUERY_CAESAREUM,
+            PHARAOH_QUERY_LIGHTHOUSE, PHARAOH_QUERY_LIBRARY, PHARAOH_QUERY_ABU_SIMBEL};
+        const PharaohMonumentImagePart *parts[4];
+        PharaohMonumentWorkSpotBinding *spot_rows[3] = {spots->caesareum, spots->lighthouse,
+            spots->library};
+        /* Spot rows: caesareum 0x005AD218, lighthouse 0x005B0060, library 0x0059EDF0. */
+        static const int32_t spot_counts[3] = {27, 15, 27};
+        (void)pharaoh_caesareum_object_construct(&ops, &s->caesareum_object);
+        (void)pharaoh_library_object_construct(&ops, &s->library_object);
+        (void)pharaoh_abu_simbel_object_construct(&ops, &s->abu_simbel_object);
+        parts[0] = (const PharaohMonumentImagePart *)(const void *)s->caesareum_object.parts;
+        parts[1] = pharaoh_lighthouse_parts;
+        parts[2] = (const PharaohMonumentImagePart *)(const void *)s->library_object.parts;
+        parts[3] = (const PharaohMonumentImagePart *)(const void *)s->abu_simbel_object.parts;
+        for (int32_t k = 0; k < 4; ++k) {
+            s->complex_query[k] = (PharaohMonumentQueryContext){.surface = surface,
+                .parts = parts[k], .libraries = assets != NULL ? assets->libraries : NULL,
+                .stage_scripts = k == 0 ? pharaoh_caesareum_stage_names :
+                    k == 1 ? pharaoh_lighthouse_stage_names : NULL};
+            s->complex_images[k] = (PharaohMonumentImageContext){.surface = surface,
+                .parts = parts[k], .user_data = s};
+            pharaoh_monument_bind_image_query(&s->complex_images[k], queries[k], &s->complex_query[k]);
+        }
+        for (int32_t k = 0; k < 3; ++k)
+            s->complex_spots[k] = (PharaohMonumentWorkSpotContext){
+                .stage_context = &s->monument_stage, .walkers = v->walkers,
+                .entries = (PharaohMonumentWorkEntry *)(void *)spot_rows[k],
+                .entry_count = spot_counts[k], .monument_object = &s->complex_jobs[k],
+                .scripts = pharaoh_monument_animation_scripts,
+                .script_count = PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT, .random = random};
+        s->monument_stage.caesareum_parts = (const PharaohMonumentPartDesc *)(const void *)
+            &s->caesareum_object.parts[0].preserved_word_2; /* 0x006FD3BC */
+        s->monument_stage.lighthouse_parts = (const PharaohMonumentPartDesc *)(const void *)
+            &pharaoh_lighthouse_parts[0].size; /* 0x006DE59C */
+        s->monument_stage.abu_simbel_stage_table = pharaoh_abu_simbel_stage_table; /* 0x0056F348 */
+        s->monument_stage.caesareum_spot_tick = builder_caesareum_spot;
+        s->monument_stage.lighthouse_spot_tick = builder_lighthouse_spot;
+        s->monument_stage.library_spot_tick = builder_library_spot;
+        s->monument_stage.get_work_tile = builder_work_tile;
     }
     const int32_t *stats = (const int32_t *)(const void *)
         ((const uint8_t *)s->host->figure_models + 4); /* 0x007090D0 */
