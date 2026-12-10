@@ -1,4 +1,5 @@
 {
+  "0x00560CCF": "the stream, ios and streambuf live in scratch; the sync slot points at the native getter 0x004D5EE0 (mov eax,[0x00E94DB0]; ret) with the global drawn from -1..1, so both sides run the same virtual call and the failure path sets state bit 2 in about a third of the cases",
   "0x005605C0": "result not compared: the caller 0x00416BE6, which reloads EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
   "0x00560580": "result not compared: the caller 0x00416BF8, which clears EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
   "0x00560560": "result not compared: the caller 0x00416BCA, which reloads EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
