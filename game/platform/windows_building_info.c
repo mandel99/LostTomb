@@ -227,7 +227,8 @@ const PharaohInfoMonumentsLiveContext *pharaoh_windows_building_info_world_monum
     if(surface!=NULL) w->monuments.tile_building_ids=surface->building_ids;          /* B4E6FC */
     /* The obelisk work spots 0x00586B08 (10) and 0x0058FE48 (18), 16 bytes each:
        one row seen as the assignment and as its type/count projection. */
-    const PharaohMonumentSceneData *const spots=&pharaoh_mission_scene_storage(scene)->monument_data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(scene);
+    const PharaohMonumentSceneData *const spots=&saved->monument_data;
     w->monuments.small_obelisk_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->small_obelisk;
     w->monuments.large_obelisk_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->large_obelisk;
     w->monuments.small_obelisk_counts=(const PharaohObeliskWorkSpot *)(const void *)spots->small_obelisk;
@@ -236,11 +237,28 @@ const PharaohInfoMonumentsLiveContext *pharaoh_windows_building_info_world_monum
        0x00EE0C50 advanced by the grid start 0x00BCA2D8, as the native reads it. */
     w->monuments.sphinx_assignments=(const PharaohSphinxAssignment *)(const void *)spots->sphinx;
     w->monuments.sphinx_percent_spots=(const PharaohSphinxWorkSpot *)(const void *)spots->sphinx;
+    w->monuments.sun_temple_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->sun_temple;
+    w->monuments.library_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->library;
+    w->monuments.abu_simbel_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->abu_simbel;
+    w->monuments.caesareum_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->caesareum;
+    w->monuments.lighthouse_spots=(const PharaohMonumentWorkAssignment *)(const void *)spots->lighthouse;
+    if(counts!=NULL)
+        w->monuments.building_count_active=(const int32_t *)(const void *)counts->active; /* 70573C */
+    w->monuments.pyramid=pharaoh_mission_scene_pyramid_summary(scene);
+    w->monuments.complex=pharaoh_mission_scene_complex_progress(scene);
+    w->monuments.kingdom_access=pharaoh_mission_scene_kingdom_access(scene);
+    const PharaohBuildMenuContext *const menu=pharaoh_mission_scene_build_menu_live(scene);
+    if(menu!=NULL&&menu->monuments!=NULL) w->monuments.library_progress=menu->monuments->library;
+    /* 0x004EA930 compares the provisions delivered 0x00784E78 with the
+       provisions required 0x00784DE8 (36 resources each). */
+    w->monuments.victory_stored=pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u);
+    w->monuments.victory_required=pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u);
     const PharaohSceneRouting *const routing=pharaoh_mission_scene_routing(scene);
     if(routing!=NULL&&routing->citizen!=NULL&&routing->geometry!=NULL)
         w->monuments.land_citizen=(const int8_t *)(const void *)
             (routing->citizen+routing->geometry->grid_start);
-    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(scene);
     const int16_t *const goals=pharaoh_saved_scene_native_symbol(saved,
         PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS,6);                          /* 784DE0 */
     PharaohWindowsEventText *const text=w->host!=NULL&&w->window!=NULL&&surface!=NULL&&

@@ -917,6 +917,8 @@ PharaohPyramidSummaryContext *pharaoh_mission_scene_pyramid_summary(PharaohMissi
 PharaohSceneMonumentImages *pharaoh_mission_scene_monument_images(PharaohMissionScene *r){return &r->monument_images;}
 PharaohComplexProgressContext *pharaoh_mission_scene_complex_progress(PharaohMissionScene *r)
 {return &r->complex;}
+PharaohBuildingAccessContext *pharaoh_mission_scene_kingdom_access(PharaohMissionScene *r)
+{return &r->kingdom;}
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *r)
 {return r->inputs.program->pyramid_size_selector;}
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *r)

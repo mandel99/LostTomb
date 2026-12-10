@@ -157,6 +157,8 @@ const int32_t *pharaoh_mission_scene_pyramid_style(const PharaohMissionScene *sc
 PharaohPyramidSummaryContext *pharaoh_mission_scene_pyramid_summary(PharaohMissionScene *scene);
 struct PharaohSceneMonumentImages *pharaoh_mission_scene_monument_images(PharaohMissionScene *scene);
 PharaohComplexProgressContext *pharaoh_mission_scene_complex_progress(PharaohMissionScene *scene);
+/* The building access context 0x004E0030.. the kingdom entry checks use. */
+PharaohBuildingAccessContext *pharaoh_mission_scene_kingdom_access(PharaohMissionScene *scene);
 struct PharaohMonumentGoalScoreLive;
 /* Fill the progress owners 0x004F78A0 uses (pyramid, 0x004F53D0, complex,
    library, caesareum, lighthouse and royal tombs) from this scene. */
