@@ -1505,7 +1505,9 @@ def run(args):
                 def model(target, counters=counters):
                     k = counters.get(target, 0); counters[target] = k + 1
                     h = int.from_bytes(hashlib.blake2b(b'%d:%d:%d' % (seed, target, k), digest_size=4).digest(), 'little')
-                    if target in ptr_ret:
+                    # spec "ptr_returns": ["0xCALLEE"] - a pointer-returning callee whose
+                    # weighted "returns" name fixed strings (getenv's modelled TZ values).
+                    if target in ptr_ret and '0x%08X' % target not in spec.get('ptr_returns', []):
                         return [0, SCRATCH + 0x8000, SCRATCH + 0x8000, SCRATCH + 0x9000][h % 4]
                     weighted = spec.get('returns', {}).get('0x%08X' % target)
                     if weighted:
