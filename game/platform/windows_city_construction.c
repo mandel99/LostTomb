@@ -23,6 +23,7 @@
 #include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/rendering/construction_ghost_parts.h"
 #include "pharaoh/monuments/placement_preview_live.h"
+#include "pharaoh/monuments/mausoleum_preview_live.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include "pharaoh/monuments/complex_monument_tables.h"
 #include "pharaoh/scenario/scene_monument_images.h"
@@ -119,6 +120,8 @@ struct PharaohWindowsCityConstruction {
     PharaohUpperSpriteDrawContext ghost_upper;
     PharaohGhostPartsContext ghost_parts;
     PharaohPlacementPreviewLive ghost_preview;
+    PharaohMausoleumPreviewLive ghost_mausoleum;
+    PharaohStorageWithdrawContext storage; /* 0x0045B4D0 for the monument goods */
     PharaohMonumentObjectOperations ghost_monument;
 
     /* Construction backup buffers. */
@@ -190,7 +193,7 @@ int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
     case 74:case 75:case 76:case 82:case 83:case 136:
     case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
     case 192:case 202:case 210:case 211:case 212:
-    case 215:case 216:case 217:case 218:case 219:case 220:case 222:
+    case 215:case 216:case 217:case 218:case 219:case 220:
     case 229:case 234:case 235:case 236:
         return 0;
     default:return tool>=0&&tool<237;
@@ -248,6 +251,11 @@ static void construction_lighthouse_place(void *data,int32_t x,int32_t y,int32_t
 {
     const PharaohWindowsCityConstruction *const m=data;
     pharaoh_scene_lighthouse_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,(uint8_t)skip);
+}
+static void construction_mausoleum_place(void *data,int32_t x,int32_t y,int32_t building,uint8_t mode)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_scene_mausoleum_place(pharaoh_mission_scene_monument_images(m->scene),x,y,building,mode);
 }
 static void construction_abu_simbel_place(void *data,int32_t x,int32_t y,int32_t building,bool skip)
 {
@@ -473,6 +481,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         operations->caesareum_place=construction_caesareum_place;
         operations->abu_simbel_place=construction_abu_simbel_place;
         operations->lighthouse_place=construction_lighthouse_place;
+        operations->mausoleum_place=construction_mausoleum_place;
         pharaoh_scene_bind_monument_construction(pharaoh_mission_scene_monument_images(scene),
             &m->allocation,operations->support_user_data);
         operations->water_determine_orientation_size2=
@@ -523,7 +532,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .routes=&m->routes,.walls=&m->walls,.paint=&m->paint,.bridge=&m->bridge,
         .entertainment=&m->entertainment,.footprint=&m->footprint,.dock=shared->dock_access,
         .gatehouse_parts=pharaoh_temple_image_tables.gate_parts,
-        .monument_site=&monuments->site,.sun_parts=pharaoh_sun_temple_parts, /* 0x00601DD8 */
+        .monument_site=&monuments->site,.mausoleum=&monuments->mausoleum_projection,.sun_parts=pharaoh_sun_temple_parts, /* 0x00601DD8 */
         .sun_progress=pharaoh_mission_scene_complex_progress(scene),
         .abu_simbel={&monuments->placement[PHARAOH_SCENE_MONUMENT_ABU_SIMBEL],
             &monuments->abu_simbel_object,pharaoh_scene_monument_no_progress},
@@ -534,7 +543,17 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .lighthouse={&monuments->placement[PHARAOH_SCENE_MONUMENT_LIGHTHOUSE],
             &monuments->lighthouse,pharaoh_scene_monument_no_progress},
         .slots=pharaoh_mission_scene_monument_slots(scene),
-        .alert=&m->alert,.routing=routing,.walkers=v->walkers};
+        .alert=&m->alert,.routing=routing,.walkers=v->walkers,.storage=&m->storage};
+    {
+        /* Player 0's withdrawn/stored DWORDs 0x00EA60D0/0x00EA6160 and cursor
+           0x00EA3FC2; withdraw_city substitutes them per player. */
+        const uint32_t *const groups=(const uint32_t *)(const void *)&h->sprite_tags[0].image_index;
+        m->storage=(PharaohStorageWithdrawContext){.buildings=v->buildings,
+            .tile_images=surface->image_ids,
+            .pile_image_first=groups+(0x00f566bcu-0x00f55bb4u)/4u,
+            .extended_pile_image_first=groups+(0x00f57204u-0x00f55bb4u)/4u,
+            .empty_image=groups+(0x00f566b4u-0x00f55bb4u)/4u};
+    }
     m->connection=(PharaohConstructionConnectionContext){.backup=&m->undo,.footprint=&m->footprint,
         .routes=&m->route_distances,.walk=&m->route_walk,
         .models=h->building_models,.footprints=surface->footprints,
@@ -707,6 +726,12 @@ static void ghost_lighthouse(void *data)
         (const PharaohProjectionRecord *)(const void *)pharaoh_lighthouse_parts,2);
 }
 
+static void ghost_mausoleum(void *data) /* 0x004DEBE0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_mausoleum_preview_draw_live(&m->ghost_mausoleum);
+}
+
 static int16_t ghost_key_state(void *data,int32_t key)
 {(void)data;return (int16_t)GetAsyncKeyState(key);}
 static int32_t ghost_road_canal(void *data,int32_t tile)
@@ -736,7 +761,7 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
         .road_canal_image_51c460={m,ghost_road_canal},.key_state=ghost_key_state,
         .preview_541c00={m,ghost_sun_temple},.member_40d870={m,ghost_library},
         .member_401420={m,ghost_abu_simbel},.member_416f90={m,ghost_caesareum},
-        .member_4e6610={m,ghost_lighthouse}};
+        .member_4e6610={m,ghost_lighthouse},.preview_4debe0={m,ghost_mausoleum}};
     {
         PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
         const PharaohCityViewportGeometry *const vp=view->state->viewport;
@@ -759,6 +784,13 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
             .pixel_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
             .base_indices=ghost_part_tile_order,.mask_image=m->ghost_parts.ghost_image,
             .accept=ghost_accept};
+        m->ghost_mausoleum=(PharaohMausoleumPreviewLive){.placement=&o->site,
+            .projection=&o->mausoleum_projection,.view=view->state,.lookup=view->projection,
+            .bounds=view->map_bounds,.drawing=images,.cell=m->cells.anchor_tile,
+            .x=m->cells.anchor_x,.y=m->cells.anchor_y,.orientation=s->orientation,
+            .tile_width=&vp->tile_half_width,.tile_height=&vp->tile_half_height,
+            .image=m->ghost_parts.ghost_image,.counts=ghost_footprint_counts,
+            .positions=(const int32_t (*)[2])(const void *)ghost_screen_offsets};
         m->ghost_monument=(PharaohMonumentObjectOperations){.user_data=m,
             .update_part_views=ghost_preview_parts};
     }
@@ -807,10 +839,34 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
     return 1;
 }
 
+/* Diagnostics only: an unhandled fault logs its address and the stack words
+   that fall inside this image, as offsets from the image base. */
+static LONG WINAPI diagnostic_crash_filter(EXCEPTION_POINTERS *e)
+{
+    char line[160];
+    const uintptr_t base=(uintptr_t)GetModuleHandleA(NULL);
+    const IMAGE_NT_HEADERS *const nt=(const IMAGE_NT_HEADERS *)(base+(uintptr_t)((const IMAGE_DOS_HEADER *)base)->e_lfanew);
+    const uintptr_t end=base+nt->OptionalHeader.SizeOfImage;
+    const uintptr_t *stack=(const uintptr_t *)(uintptr_t)e->ContextRecord->Esp;
+    (void)snprintf(line,sizeof line,"LostTomb: crash %08lx at +%06x access %u %08lx\n",
+        (unsigned long)e->ExceptionRecord->ExceptionCode,
+        (unsigned)((uintptr_t)e->ExceptionRecord->ExceptionAddress-base),
+        (unsigned)e->ExceptionRecord->ExceptionInformation[0],
+        (unsigned long)e->ExceptionRecord->ExceptionInformation[1]);
+    pharaoh_windows_diagnostic_log(line);
+    for(int32_t i=0;i<256;++i) if(stack[i]>base+0x1000u&&stack[i]<end) {
+        (void)snprintf(line,sizeof line,"LostTomb: crash stack %d +%06x\n",i,(unsigned)(stack[i]-base));
+        pharaoh_windows_diagnostic_log(line);
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
 {
     char line[256];
+    static int crash_filter_set;
     if(m==NULL) return;
+    if(!crash_filter_set) {crash_filter_set=1;(void)SetUnhandledExceptionFilter(diagnostic_crash_filter);}
     const uint32_t *const highest=m->allocation.highest_id;
     const uint32_t highest_now=highest!=NULL?*highest:0u;
     if(*m->cells.tool!=m->reported_tool) {
@@ -818,6 +874,18 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
         (void)snprintf(line,sizeof line,"LostTomb: construction tool %d (bound %d)\n",
             m->reported_tool,pharaoh_windows_city_construction_tool_bound(m->reported_tool));
         pharaoh_windows_diagnostic_log(line);
+    }
+    {
+        /* LOSTTOMB_DIAGNOSTIC_STORED=n (diagnostics only): the current city's
+           stored totals of every good every frame (the daily count rewrites them), for the
+           monument resource gates. */
+        char text[16];
+        const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_STORED",text,sizeof text);
+        if(n>0&&n<sizeof text) {
+            const uint32_t amount=(uint32_t)strtoul(text,NULL,10);
+            PharaohConstructionCommitCity *const city=&m->commit.cities[*m->allocation.current_player];
+            for(int32_t r=0;r<36;++r) city->stored[r]=amount;
+        }
     }
     if(*m->cells.drag_started!=m->reported_drag) {
         m->reported_drag=*m->cells.drag_started;

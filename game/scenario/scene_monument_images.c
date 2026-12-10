@@ -55,6 +55,8 @@ void pharaoh_scene_bind_monument_construction(PharaohSceneMonumentImages *m,
 {
     m->place.allocation = allocation;
     m->place.support = support;
+    m->mausoleum_place.allocation = allocation;
+    m->mausoleum_place.support = support;
     m->sun_temple_construction.allocation = allocation;
     m->sun_temple_construction.support = support;
 }
@@ -85,6 +87,11 @@ void pharaoh_scene_lighthouse_place(PharaohSceneMonumentImages *m, int32_t x, in
 {
     pharaoh_lighthouse_construct_live(&m->sun_temple_construction, &m->lighthouse, x, y, building,
         preview);
+}
+void pharaoh_scene_mausoleum_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t mode)
+{
+    pharaoh_mausoleum_place(&m->mausoleum_place, x, y, building, mode);
 }
 void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview)
@@ -153,10 +160,15 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     pharaoh_rotated_bind_sun_temple_image(rotated, &m->sun_temple);
 
     m->tile_chain = (PharaohWalkerTileChainContext){in->walkers, in->walker_grid};
+    /* 0x005E2AD8 is projected in place by the startup 0x004DEE10 (0x00414228). */
     m->mausoleum_projection = (PharaohMausoleumProjectionContext){
-        .initial_parts = pharaoh_mausoleum_parts}; /* 0x005E2AD8 */
+        .initial_parts = pharaoh_mausoleum_parts, .projected_parts = pharaoh_mausoleum_parts,
+        .projection_scale_x = (uint32_t)in->viewport->tile_half_width,
+        .projection_scale_y = (uint32_t)in->viewport->tile_half_height};
+    pharaoh_mausoleum_projection_initialize(&m->mausoleum_projection);
     m->mausoleum = (PharaohMausoleumImageContext){.surface = in->surface,
-        .projection = &m->mausoleum_projection, .slot_walkers = in->slot_walkers,
+        .projection = &m->mausoleum_projection, .walkers = in->walkers,
+        .slot_walkers = in->slot_walkers,
         .current_walker_id = in->current_walker, .libraries = libraries,
         .mausoleum_size = in->assets->mausoleum_size, /* 0x00E94E18 */
         .animation_set = in->assets->animation_set}; /* 0x00784CBC */
@@ -215,6 +227,15 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
         .secondary_size = &pharaoh_lighthouse_parts[1].size,
         .secondary_subtype = &pharaoh_lighthouse_parts[1].kind, /* +0x80..+0x8C */
         .state = &m->lighthouse_pending, .user_data = m, .update_map = lighthouse_update};
+
+    m->mausoleum_place.buildings = in->surface->buildings;
+    m->mausoleum_place.projection = &m->mausoleum_projection;
+    m->mausoleum_place.images = &m->mausoleum;
+    m->mausoleum_place.undo = in->surface->undo;
+    m->mausoleum_place.current_player = in->current_player;
+    m->mausoleum_place.view_orientation = in->surface->orientation;
+    m->mausoleum_place.preview_rotation = in->mausoleum_rotation;
+    m->mausoleum_place.grid_start = m->place.grid_start;
 
     load->sun_temple_images = &m->sun_temple;
     load->mausoleum_images = &m->mausoleum;

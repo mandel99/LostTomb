@@ -126,6 +126,11 @@ struct PharaohWindowsMissionRuntime {
     int32_t *image_group_first;
     int16_t *sprite_offset_x,*sprite_offset_y;
     int32_t image_pixel_count;
+    /* Library slots the cache was built from; the native draw reads the
+       library pixels per image, so a slot reloaded in play (mausoleum and
+       sphinx stages) must rebuild the cache. */
+    struct {const uint8_t *pixels;uint32_t pixel_bytes,image_count;
+        char name[PHARAOH_SPRITE_LIBRARY_NAME_BYTES];} image_libraries[PHARAOH_SPRITE_LIBRARY_COUNT];
     PharaohImageDrawState image_draw_state;
     PharaohSpriteClipState image_clip;
     PharaohImageDrawContext image_draw;
@@ -413,14 +418,26 @@ static void top_draw_pyramid(void *data,int32_t image,int32_t x,int32_t y,
     int32_t building)
 {pharaoh_pyramid_draw_part(&((PharaohWindowsMissionRuntime *)data)->pyramid_draw,image,x,y,building);}
 
-static int32_t rebuild_image_pixels(PharaohWindowsMissionRuntime *r)
+/* resize==0 (inside a frame): the arrays the frame's contexts hold are
+   rewritten in place; a changed image count waits for the next frame. */
+static int32_t rebuild_image_pixels(PharaohWindowsMissionRuntime *r,int32_t resize)
 {
     PharaohWindowsStartupHost *const h=r->host;
     const int32_t count=(int32_t)h->loaded_libraries->next_image;
     const uint8_t **pixels;
-    if(count==r->image_pixel_count && r->image_pixels!=NULL &&
+    int32_t libraries_same=1;
+    for(int32_t k=0;k<PHARAOH_SPRITE_LIBRARY_COUNT;++k) {
+        const PharaohSpriteLibrary *const library=&h->loaded_libraries->items[k];
+        if(r->image_libraries[k].pixels!=library->pixels||
+            r->image_libraries[k].pixel_bytes!=library->pixel_bytes||
+            r->image_libraries[k].image_count!=library->image_count||
+            strcmp(r->image_libraries[k].name,library->name)!=0) libraries_same=0;
+    }
+    if(libraries_same && count==r->image_pixel_count && r->image_pixels!=NULL &&
         r->image_group_first!=NULL && r->sprite_offset_x!=NULL &&
         r->sprite_offset_y!=NULL) return 1;
+    if(resize==0&&(count!=r->image_pixel_count||r->image_pixels==NULL||
+        r->image_group_first==NULL||r->sprite_offset_x==NULL||r->sprite_offset_y==NULL)) return 1;
     pixels=calloc((size_t)count,sizeof(*pixels));
     int16_t *const offset_x=calloc((size_t)count,sizeof(*offset_x));
     int16_t *const offset_y=calloc((size_t)count,sizeof(*offset_y));
@@ -442,10 +459,25 @@ static int32_t rebuild_image_pixels(PharaohWindowsMissionRuntime *r)
     }
     for(int32_t i=0;i<PHARAOH_WINDOWS_STARTUP_TAG_CAPACITY;++i)
         group_first[i]=(int32_t)h->sprite_tags[i].image_index;
-    free(r->image_pixels);free(r->image_group_first);
-    free(r->sprite_offset_x);free(r->sprite_offset_y);
-    r->image_pixels=pixels;r->image_group_first=group_first;
-    r->sprite_offset_x=offset_x;r->sprite_offset_y=offset_y;r->image_pixel_count=count;
+    if(resize==0) {
+        memcpy((void *)r->image_pixels,pixels,(size_t)count*sizeof(*pixels));
+        memcpy(r->image_group_first,group_first,PHARAOH_WINDOWS_STARTUP_TAG_CAPACITY*sizeof(*group_first));
+        memcpy(r->sprite_offset_x,offset_x,(size_t)count*sizeof(*offset_x));
+        memcpy(r->sprite_offset_y,offset_y,(size_t)count*sizeof(*offset_y));
+        free(pixels);free(offset_x);free(offset_y);free(group_first);
+    } else {
+        free(r->image_pixels);free(r->image_group_first);
+        free(r->sprite_offset_x);free(r->sprite_offset_y);
+        r->image_pixels=pixels;r->image_group_first=group_first;
+        r->sprite_offset_x=offset_x;r->sprite_offset_y=offset_y;r->image_pixel_count=count;
+    }
+    for(int32_t k=0;k<PHARAOH_SPRITE_LIBRARY_COUNT;++k) {
+        const PharaohSpriteLibrary *const library=&h->loaded_libraries->items[k];
+        r->image_libraries[k].pixels=library->pixels;
+        r->image_libraries[k].pixel_bytes=library->pixel_bytes;
+        r->image_libraries[k].image_count=library->image_count;
+        memcpy(r->image_libraries[k].name,library->name,sizeof library->name);
+    }
     return 1;
 }
 
@@ -923,6 +955,7 @@ static void runtime_render_city(void *data)
 {
     PharaohWindowsMissionRuntime *const r=data;
     if(r==NULL) return;
+    (void)rebuild_image_pixels(r,0);
     if(!pharaoh_city_render_bound_for_current_mode(&r->city_render)) {
         if(r->render_city_reported==0) {
             r->render_city_reported=1;
@@ -987,7 +1020,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;
     r->diagnostic_frame_status=-2;
-    if(rebuild_image_pixels(r)==0) return 0;
+    if(rebuild_image_pixels(r,1)==0) return 0;
     r->diagnostic_frame_status=-3;
     if(pharaoh_windows_startup_host_begin_game_frame(h,&surface,&pitch)==0) return 0;
     r->diagnostic_frame_status=-4;
@@ -1494,9 +1527,13 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             pharaoh_windows_startup_host_end_game_frame(h);
             return 0;
         }
-        /* 0x004D75D0 renders the city under the overlay menu (window 8) too. */
-        if(*r->window==WindowCity||*r->window==WindowCityOverlayMenu)
+        /* 0x004D75D0 renders the city under the overlay menu (window 8) too.
+           A library this frame's input or simulation reloaded (the mausoleum
+           image query 0x004DF360 does) refreshes the pixel cache first. */
+        if(*r->window==WindowCity||*r->window==WindowCityOverlayMenu) {
+            (void)rebuild_image_pixels(r,0);
             pharaoh_city_render_current_view(&r->city_render);
+        }
     }
     if(*r->window==WindowBuildingInfo) {
         if(!pharaoh_windows_city_ui_draw_empty_info(h,&r->city_render)) {

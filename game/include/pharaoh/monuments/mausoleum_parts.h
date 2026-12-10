@@ -6,6 +6,6 @@
    them. The projection initializer 0x004DEE10 later fills grid_delta and
    view_x/view_y in place; part descriptions 0x004DED50 read only offsets,
    size and kind. */
-extern const PharaohMausoleumPartDescriptor pharaoh_mausoleum_parts[PHARAOH_MAUSOLEUM_PART_COUNT];
+extern PharaohMausoleumPartDescriptor pharaoh_mausoleum_parts[PHARAOH_MAUSOLEUM_PART_COUNT];
 
 #endif

@@ -1,7 +1,7 @@
 #include "pharaoh/monuments/mausoleum_parts.h"
 
 /* Byte-exact copy of Pharaoh.exe 0x005E2AD8..0x005E406C (116 rows of 52 bytes). */
-const PharaohMausoleumPartDescriptor pharaoh_mausoleum_parts[PHARAOH_MAUSOLEUM_PART_COUNT] = {
+PharaohMausoleumPartDescriptor pharaoh_mausoleum_parts[PHARAOH_MAUSOLEUM_PART_COUNT] = {
     {2, 2, 4, 0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {6, 2, 4, 1, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {10, 2, 4, 2, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},

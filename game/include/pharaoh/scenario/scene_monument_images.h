@@ -7,6 +7,7 @@
 #include "pharaoh/monuments/mausoleum_images.h"
 #include "pharaoh/monuments/construction_live.h"
 #include "pharaoh/monuments/monument_objects.h"
+#include "pharaoh/monuments/monument_placement.h"
 #include "pharaoh/monuments/placement.h"
 #include "pharaoh/monuments/royal_tomb_images.h"
 #include "pharaoh/runtime/city_view.h"
@@ -54,6 +55,7 @@ typedef struct PharaohSceneMonumentImages {
        and the pending word +0x08 its place member clears. */
     int32_t lighthouse_pending;
     PharaohLighthouseConstructionReceiver lighthouse;
+    PharaohMausoleumPlacementContext mausoleum_place;
 } PharaohSceneMonumentImages;
 
 typedef struct PharaohSceneMonumentImageInputs {
@@ -68,6 +70,7 @@ typedef struct PharaohSceneMonumentImageInputs {
     const int32_t *tombs_required;        /* 0x00784DE8 */
     const uint32_t *current_player;       /* 0x00EAAC28 */
     const PharaohCityViewportGeometry *viewport; /* 0x0070E44C/0x0070E45C */
+    const uint32_t *mausoleum_rotation;   /* 0x00702798, carried mausoleum record */
 } PharaohSceneMonumentImageInputs;
 
 /* Constructs the caesareum, library and Abu Simbel objects through their C
@@ -92,6 +95,8 @@ void pharaoh_scene_caesareum_place(PharaohSceneMonumentImages *m, int32_t x, int
     int32_t building, uint8_t preview);
 void pharaoh_scene_lighthouse_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview); /* 0x004E6840 */
+void pharaoh_scene_mausoleum_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
+    int32_t building, uint8_t mode); /* 0x004DF9D0 */
 void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview);
 /* Object +0x0C progress (vtable +0x0C, 0x004E52D0) of the complex monuments. */
