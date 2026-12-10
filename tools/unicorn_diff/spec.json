@@ -2474,5 +2474,6 @@
   "0x004CEE00": {"bind": ["PharaohBitmapRowsLive", "PharaohCrtHeapAllocContext", "PharaohCrtSmallHeapFreeContext"], "real": ["0x004CBEA0"], "imports": {"HeapAlloc": 3, "HeapReAlloc": 4, "VirtualAlloc": 4, "VirtualFree": 3, "HeapFree": 3}, "ptr_ret": ["0x0056F084"], "memory": {"0x01266A74": "0", "0x01266A64": "0", "0x00604C54": "0", "0x0126647C": "0", "0x01266480": "0", "0x01266A78": "0x30000F00", "0x01266A7C": "0x00450000", "0x01266A70": "0", "0x01266A6C": "0x30000F00", "0x30000008": "0x00380000", "0x3000000C": "0", "0x30000010": "0", "0x30000012": [1, 8], "0x30000016": [1, 8], "0x30000022": [16, 64, 16]}, "fill": {"0x30000038": [16, 0, 255, 1, 4]}},
   "0x00510DC0": {"real": ["0x00475B50"], "memory": {"0x00EAAC28": [0, 0]}},
   "0x00510F90": {},
-  "0x0040C670": {"bind": ["PharaohEconomyState"], "fields": {"players": "=(PharaohEconomyPlayer *)(uintptr_t)(0x00EA60A8u - 0x224u)", "current_player": "0x00EAAC28", "redraw_requested": "0x00E38DCA"}, "memory": {"0x00EAAC28": [0, 0], "0x00EA60A8": [0, 17]}, "scratch_unbound": true}
+  "0x0040C670": {"bind": ["PharaohEconomyState"], "fields": {"players": "=(PharaohEconomyPlayer *)(uintptr_t)(0x00EA60A8u - 0x224u)", "current_player": "0x00EAAC28", "redraw_requested": "0x00E38DCA"}, "memory": {"0x00EAAC28": [0, 0], "0x00EA60A8": [0, 17]}, "scratch_unbound": true},
+  "0x00561875": {"params": {"state": "0x00604928"}, "regs": {"EAX": 0, "ECX": 1, "EBP": 2}, "native_pad": 1}
 }

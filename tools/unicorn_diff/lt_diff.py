@@ -1566,7 +1566,15 @@ def run(args):
                         else:
                             hooks.append(uc.hook_add(UC_HOOK_CODE, on_callee, begin=t, end=t))
                     stack_vals = list(vals)
-                    if 'ecx' in spec:
+                    # spec "regs": {"EAX": i, ...} - native register inputs taken from
+                    # argument i (0x00561875 reads EAX, ECX and the caller's EBP); the
+                    # remaining native stack holds only "native_pad" slots.
+                    if spec.get('regs'):
+                        import unicorn.x86_const as x86c
+                        for rn, ri in spec['regs'].items():
+                            uc.reg_write(getattr(x86c, 'UC_X86_REG_' + rn), vals[ri])
+                        stack_vals = []
+                    elif 'ecx' in spec:
                         uc.reg_write(UC_X86_REG_ECX, int(spec['ecx'], 16))
                     # spec "thiscall": ECX carries the object even when the native
                     # never reads it (0x004E5310 tests only its stack arguments).
