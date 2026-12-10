@@ -87,7 +87,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00404350,pharaoh_build_menu_update,game/ui/build_menu.c,game/include/pharaoh/ui/build_menu.h,translated,,equal,15/15 (15 both fault),2026-12-07,
 0x00405170,pharaoh_submenu_item_count,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,40/40,2026-12-07,
 0x004051A0,pharaoh_sidebar_update_build_buttons,game/ui/build_menu.c,game/include/pharaoh/ui/build_menu.h,translated,,equal,36/36 (24 both fault),2026-12-08,
-0x00405200,pharaoh_city_build_menu_set_type,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,skipped,0/10 (30 both fault),2026-12-10,"scratch-unbound 42; DIFF with scratch: mem 2 bytes, first 0x00E38DCA native=01 c=00; 00E38DCA:01/00 00E38DD..."
+0x00405200,pharaoh_city_build_menu_set_type,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,10/10 (30 both fault),2026-12-10,scratch-unbound 41
 0x00405B40,pharaoh_construction_terrain_rule_00405b40,game/building/construction_basic_warnings.c,game/include/pharaoh/building/construction_basic_warnings.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-05,
 0x00405B60,pharaoh_construction_terrain_rule_00405b60,game/building/construction_basic_warnings.c,game/include/pharaoh/building/construction_basic_warnings.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-05,
 0x00405B80,pharaoh_construction_terrain_rule_00405b80,game/building/construction_basic_warnings.c,game/include/pharaoh/building/construction_basic_warnings.h,translated,finite_Ghidra_pcode_native_C_compared,equal,40/40,2026-12-05,
