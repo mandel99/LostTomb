@@ -215,6 +215,7 @@ static DiagnosticMouseEvent diagnostic_events[64];
 static uint32_t diagnostic_event_count, diagnostic_next_event, diagnostic_frame;
 static int32_t diagnostic_active, diagnostic_loaded;
 static DiagnosticMouseEvent diagnostic_current;
+static int32_t diagnostic_controlled;
 
 static void load_diagnostic_mouse(void)
 {
@@ -222,6 +223,13 @@ static void load_diagnostic_mouse(void)
     const DWORD length = GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_MOUSE",
         script, sizeof(script));
     diagnostic_loaded = 1;
+    /* LOSTTOMB_DIAGNOSTIC_CONTROL: the control file drives the scripted
+       mouse from its first frame (pharaoh_windows_game_input_diagnostic_mouse_set). */
+    if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CONTROL", NULL, 0) > 0) {
+        diagnostic_controlled = 1;
+        diagnostic_active = 1;
+        return;
+    }
     if (length == 0 || length >= sizeof(script)) return;
     char *cursor = script;
     while (*cursor != '\0' && diagnostic_event_count < 64) {
@@ -269,7 +277,7 @@ static void apply_diagnostic_mouse(PharaohMouseUpdateState *mouse)
     }
     /* Until the first event the scripted cursor rests at the render centre,
        so the real cursor never reaches the game (no edge scroll from it). */
-    if (diagnostic_next_event == 0) {
+    if (diagnostic_next_event == 0 && diagnostic_controlled == 0) {
         diagnostic_current.x = mouse->cursor_scale_x / 2;
         diagnostic_current.y = mouse->cursor_scale_y / 2;
         diagnostic_current.buttons = 0;
@@ -301,9 +309,17 @@ uint32_t pharaoh_windows_game_input_diagnostic_mouse_frame(void)
     return diagnostic_frame;
 }
 
+void pharaoh_windows_game_input_diagnostic_mouse_set(int32_t x, int32_t y,
+    uint8_t buttons)
+{
+    if(diagnostic_loaded==0) load_diagnostic_mouse();
+    if(diagnostic_controlled==0) return;
+    diagnostic_current.x=x;diagnostic_current.y=y;diagnostic_current.buttons=buttons;
+}
+
 int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void)
 {
-    return diagnostic_active!=0&&diagnostic_next_event==diagnostic_event_count&&
+    return diagnostic_active!=0&&diagnostic_controlled==0&&diagnostic_event_count!=0&&diagnostic_next_event==diagnostic_event_count&&
         diagnostic_frame>=diagnostic_events[diagnostic_event_count-1].frame+60u;
 }
 

@@ -925,7 +925,8 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
     g->variant=(int32_t *)(void *)m->shared.rotation;g->bridge=&m->bridge_state;
     g->definitions=(const PharaohGhostDefinition *)(const void *)
         pharaoh_mission_scene_building_properties(m->scene);
-    g->image_groups=(const PharaohGhostImageGroup *)(const void *)groups;
+    /* 0x00F55BB4 is the first_image word of record 0, not the record. */
+    g->image_groups=(const PharaohGhostImageGroup *)(const void *)&groups[0].first_image;
     g->footprint_counts=ghost_footprint_counts;g->footprint_offsets=ghost_footprint_offsets;
     g->screen_offsets=ghost_screen_offsets;
     /* 70E448/44C/45C: tile height, half height and half width. */

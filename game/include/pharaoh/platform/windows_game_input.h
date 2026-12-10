@@ -46,5 +46,9 @@ int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void);
 int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void);
 /* Frames counted by the scripted diagnostic mouse (LOSTTOMB_DIAGNOSTIC_MOUSE). */
 uint32_t pharaoh_windows_game_input_diagnostic_mouse_frame(void);
+/* LOSTTOMB_DIAGNOSTIC_CONTROL only: the scripted cursor (logical pixels) and
+   raw button bits (bit0 left, bit1 right) from the next update on. */
+void pharaoh_windows_game_input_diagnostic_mouse_set(int32_t x, int32_t y,
+    uint8_t buttons);
 
 #endif

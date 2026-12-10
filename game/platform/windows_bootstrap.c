@@ -132,6 +132,111 @@ static void select_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
     GameFrameUpdateCursor(&frame);
 }
 
+/* Diagnostic: LOSTTOMB_DIAGNOSTIC_CONTROL=path keeps the game running and
+   reads new lines of that file every frame, one command at a time:
+     mouse X Y B    scripted cursor in logical pixels, buttons bit0 left, bit1 right
+     tool N         construction tool cell (city only)
+     key VK         WM_KEYDOWN + WM_KEYUP of that virtual key
+     char TEXT      WM_CHAR for each character of TEXT
+     wait N         N frames before the next command
+     capture PATH   frame capture (BMP)
+     state PATH     JSON: window, tool, frames
+     quit           close the game
+   After each command, path.ack holds the number of commands done. */
+static char control_path[MAX_PATH];
+static long control_offset;
+static uint32_t control_done, control_wait;
+static int32_t control_loaded;
+
+static void control_ack(void)
+{
+    char path[MAX_PATH + 8];
+    FILE *out;
+    (void)snprintf(path, sizeof(path), "%s.ack", control_path);
+    if (fopen_s(&out, path, "wb") != 0) out = NULL;
+    if (out != NULL) { fprintf(out, "%u\n", (unsigned)control_done); fclose(out); }
+}
+
+static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
+{
+    HWND window = (HWND)startup_host.window_startup.window.window;
+    char *arg = line;
+    char log_line[MAX_PATH + 48];
+    while (*arg != '\0' && *arg != ' ') ++arg;
+    if (*arg == ' ') *arg++ = '\0';
+    if (strcmp(line, "mouse") == 0) {
+        char *next = arg;
+        const long x = strtol(next, &next, 0), y = strtol(next, &next, 0);
+        pharaoh_windows_game_input_diagnostic_mouse_set((int32_t)x, (int32_t)y,
+            (uint8_t)strtoul(next, NULL, 0));
+    } else if (strcmp(line, "tool") == 0) {
+        int32_t *const tool = dispatch->refresh.current_window_id == WindowCity ?
+            pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime) : NULL;
+        if (tool != NULL) *tool = (int32_t)strtol(arg, NULL, 0);
+    } else if (strcmp(line, "key") == 0) {
+        const WPARAM key = (WPARAM)strtoul(arg, NULL, 0);
+        (void)SendMessageA(window, WM_KEYDOWN, key, 0);
+        (void)SendMessageA(window, WM_KEYUP, key, 0);
+    } else if (strcmp(line, "char") == 0) {
+        for (; *arg != '\0'; ++arg) (void)SendMessageA(window, WM_CHAR, (WPARAM)(uint8_t)*arg, 0);
+    } else if (strcmp(line, "wait") == 0) {
+        control_wait = (uint32_t)strtoul(arg, NULL, 0);
+    } else if (strcmp(line, "capture") == 0) {
+        (void)pharaoh_windows_startup_host_capture_frame(&startup_host, arg);
+    } else if (strcmp(line, "state") == 0) {
+        FILE *out;
+        if (fopen_s(&out, arg, "wb") != 0) out = NULL;
+        const int32_t *const tool =
+            pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
+        if (out != NULL) {
+            fprintf(out, "{\"window\":%u,\"tool\":%d,\"city_frames\":%u,\"input_frames\":%u}\n",
+                (unsigned)dispatch->refresh.current_window_id, tool != NULL ? (int)*tool : -1,
+                (unsigned)diagnostic_game_frames,
+                (unsigned)pharaoh_windows_game_input_diagnostic_mouse_frame());
+            fclose(out);
+        }
+    } else if (strcmp(line, "quit") == 0) {
+        (void)PostMessageA(window, WM_CLOSE, 0, 0);
+    }
+    (void)snprintf(log_line, sizeof(log_line), "LostTomb: control %u %s %s\n",
+        (unsigned)control_done + 1u, line, arg);
+    pharaoh_windows_diagnostic_log(log_line);
+}
+
+static void control_frame(PharaohWindowsStartupDispatch *dispatch)
+{
+    char buffer[1024];
+    FILE *in;
+    size_t length;
+    if (control_loaded == 0) {
+        const DWORD n = GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CONTROL",
+            control_path, sizeof(control_path));
+        control_loaded = n > 0 && n < sizeof(control_path) ? 1 : -1;
+        if (control_loaded > 0) control_ack();
+    }
+    if (control_loaded < 0) return;
+    if (control_wait > 0) { --control_wait; return; }
+    if (fopen_s(&in, control_path, "rb") != 0) in = NULL;
+    if (in == NULL) return;
+    if (fseek(in, control_offset, SEEK_SET) == 0) {
+        length = fread(buffer, 1, sizeof(buffer) - 1, in);
+        buffer[length] = '\0';
+        /* One complete line per frame, so each command sees a frame. */
+        char *const end = strchr(buffer, '\n');
+        if (end != NULL) {
+            control_offset += (long)(end - buffer) + 1;
+            *end = '\0';
+            if (end > buffer && end[-1] == '\r') end[-1] = '\0';
+            if (buffer[0] != '\0' && buffer[0] != '#') {
+                control_command(dispatch, buffer);
+                ++control_done;
+                control_ack();
+            }
+        }
+    }
+    fclose(in);
+}
+
 static void dispatch_boot_frame(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
@@ -199,6 +304,7 @@ static void dispatch_boot_frame(void *user_data)
     pharaoh_windows_startup_dispatch_frame(dispatch);
     select_frame_cursor(dispatch);
     diagnose_frame_cursor(dispatch);
+    control_frame(dispatch);
     if(diagnostic_period_path!=0){
         const uint8_t window=dispatch->refresh.current_window_id;
         if(window!=diagnostic_previous_window){
