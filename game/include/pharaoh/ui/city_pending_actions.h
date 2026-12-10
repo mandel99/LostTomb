@@ -124,8 +124,8 @@ typedef struct PharaohCitySidebarSlideContext {
     uint32_t *step; /* 0x00F53F7C, advanced value retained even past47 */
     int32_t *collapsed; /* 0x00F53F78 */
     const int32_t *offsets; /* all48 pinned DWORDs at0x005F8260 */
-    const int32_t *collapsed_x, *expanded_x, *game_image_base;
-    uint8_t *current_window, *ui_redraw;
+    const int32_t *collapsed_x, *expanded_x, *game_image_base; /* 0x00F53F60/F53F64/F567E4 */
+    uint8_t *current_window, *ui_redraw; /* 0x00E38DDA/E38DC9 */
     PharaohCityViewContext *view;
     PharaohCityRenderContext *city;
     PharaohImageDrawContext *images;
