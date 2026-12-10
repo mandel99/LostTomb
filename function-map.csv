@@ -2241,7 +2241,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CDFD0,pharaoh_static_register_object_b_destructor,game/runtime/exit_and_format_wrappers.c,game/include/pharaoh/runtime/exit_and_format_wrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,skipped,0/0 (30 both fault),2026-12-07,scratch-unbound 6; no-coverage with scratch: 0/0 (30 both fault)
 0x004CDFF0,pharaoh_file_selector_initialize,game/ui/file_selector.c,game/include/pharaoh/ui/file_selector.h,translated,,equal,60/60,2026-12-06,
 0x004CE100,pharaoh_file_change_to_media_root,game/runtime/file_media_root.c,game/include/pharaoh/runtime/file_media_root.h,translated,,equal,30/30,2026-12-07,scratch-unbound 3
-0x004CE2D0,pharaoh_file_directory_reset,game/runtime/file_directory_reset.c,game/include/pharaoh/runtime/file_directory_reset.h,translated,,DIFF,15/20 (20 both fault),2026-12-10,"mem 3 bytes, first 0x00E36E85 native=04 c=00; 00E36E85:04/00 00E36E87:03/00 00E36E88:04/00"
+0x004CE2D0,pharaoh_file_directory_reset,game/runtime/file_directory_reset.c,game/include/pharaoh/runtime/file_directory_reset.h,translated,,equal,30/30 (30 both fault),2026-12-10,
 0x004CE310,pharaoh_file_change_extension,game/runtime/file_extension_operations.c,game/include/pharaoh/runtime/file_extension_operations.h,translated,,equal,40/40,2026-12-07,
 0x004CE330,pharaoh_file_path_capture_extension,game/runtime/file_path_helpers.c,game/include/pharaoh/runtime/file_path_helpers.h,translated,,equal,60/60,2026-12-06,
 0x004CE370,pharaoh_file_replace_extension,game/runtime/file_extension_operations.c,game/include/pharaoh/runtime/file_extension_operations.h,translated,,equal,30/30,2026-12-07,scratch-unbound 2

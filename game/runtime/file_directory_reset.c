@@ -3,7 +3,6 @@
 
 #include <errno.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "pharaoh/runtime/file_directory_reset.h"
 #include "pharaoh/runtime/current_directory.h"
@@ -28,13 +27,20 @@ static void capture_directory_detail(PharaohCrtErrorState *crt_error_state,
         return;
     }
 
+    /* _getcwd 0x0056240F: ERANGE (0x22) for a short buffer, else the
+       strcpy 0x00566750 up to the terminator the query wrote. */
     const uint32_t required_bytes = path_length + 1;
     if (required_bytes > NATIVE_DIRECTORY_DETAIL_BYTES) {
-        *crt_error_state->errno_value = EINVAL;
+        *crt_error_state->errno_value = ERANGE;
         return;
     }
 
-    memcpy(destination, current_directory, required_bytes);
+    for (uint32_t i = 0;; ++i) {
+        destination[i] = current_directory[i];
+        if (current_directory[i] == '\0') {
+            break;
+        }
+    }
 }
 
 void pharaoh_file_directory_reset(
