@@ -1742,7 +1742,11 @@ def run(args):
                     fault = '%s at 0x%08X' % (str(err).split(' (')[0], uc.reg_read(UC_X86_REG_EIP)) +                         (' addr 0x%08X' % bad[-1] if bad else '')
                 for hk in hooks:
                     uc.hook_del(hk)
-                outcome.append({'fault': fault, 'eax': uc.reg_read(UC_X86_REG_EAX), 'written': written, 'calls': calls,
+                # spec "esp_result": the native result is the final ESP (the stack
+                # probe 0x00561F30 returns with ESP lowered by EAX bytes); the C
+                # returns that address.
+                result = uc.reg_read(UC_X86_REG_ESP) if which == 'native' and spec.get('esp_result') else uc.reg_read(UC_X86_REG_EAX)
+                outcome.append({'fault': fault, 'eax': result, 'written': written, 'calls': calls,
                                 'fpcw': uc.reg_read(UC_X86_REG_FPCW)})
             n, c = outcome
             stats['cases'] += 1
