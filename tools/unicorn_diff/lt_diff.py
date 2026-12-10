@@ -1403,11 +1403,15 @@ def run(args):
                 u.emu_stop()
 
         def write_outs(u, na, side, argv):
+            # spec "out": argument indexes, or "0xADDR" globals (a native that
+            # returns a tile through 0x00D3B4E4/E0), receive "bytes" bytes each.
+            nb = outs.get(na, {}).get('bytes', 4)
             for n, idx in enumerate(outs.get(na, {}).get(side, [])):
-                if idx < len(argv):
+                if isinstance(idx, str) or idx < len(argv):
                     try:
-                        u.mem_write(argv[idx], b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
-                                                        for k in range(outs[na].get('bytes', 4) // 4)))
+                        u.mem_write(int(idx, 16) if isinstance(idx, str) else argv[idx],
+                                    b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
+                                             for k in range((nb + 3) // 4))[:nb])
                     except Exception:
                         pass
         forced = {int(x, 16) for x in SPEC.get(rec['address'].upper().replace('0X', '0x'), {}).get('direct', [])}
