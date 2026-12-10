@@ -477,6 +477,19 @@ class Generator:
                     # by a native index global).
                     self._pending.append((over.group(1), '=' + value[1:], 0))
                     continue
+                if value.startswith('['):
+                    # spec "fields": "[0xBASE,stride,count]" - a C-only DWORD array
+                    # (pointer table) whose element i is loaded at call time from
+                    # BASE + i*stride (the pixel pointer of each native 64-byte
+                    # image record).
+                    base, stride, count = (int(x, 0) for x in value[1:-1].split(','))
+                    arr = 'lt_a%d' % Generator.counter
+                    Generator.counter += 1
+                    self.statics.append('static uint32_t %s[%d];' % (arr, count))
+                    for i in range(count):
+                        self.loads.append(('%s[%d]' % (arr, i), 'uint32_t', base + i * stride))
+                    inits.append('.%s = (void *)%s' % (over.group(1), arr))
+                    continue
                 if value.startswith('='):
                     # spec "fields": "=EXPR" binds a C expression, such as a
                     # normalized C table that has no native overlay.

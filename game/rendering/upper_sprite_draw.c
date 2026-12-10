@@ -43,7 +43,9 @@ int32_t pharaoh_image_draw_isometric_top(
     pixels = context->image_pixels[
         image_id >= context->image_count ? 0 : image_id];
     *context->source_cursor = pixels;
-    if (pixels == 0) return 0;
+    /* 0x0053F29C JG: the native rejects a pointer that is not positive as
+       a signed DWORD, not only NULL. */
+    if ((int32_t)(uintptr_t)pixels <= 0) return 0;
     pixels += image->isometric_top_bytes;
     *context->source_cursor = pixels;
 
