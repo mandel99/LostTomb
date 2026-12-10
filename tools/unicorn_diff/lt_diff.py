@@ -322,8 +322,13 @@ class Generator:
             # parameter the native callback does not take.
             if '*' in type_of(p) and name in getattr(self, 'trap_skip', ()):
                 continue
+            # A double is the native's two cdecl DWORDs (low, high); a float
+            # its one DWORD of bits (the CRT decimal convert callbacks).
             if re.search(r'\b(float|double)\b', p) and '*' not in p:
-                self.unbound.append(where + ' (floating argument)')
+                words = 2 if re.search(r'\bdouble\b', p) else 1
+                args.extend('((const uint32_t *)&%s)[%d]' % (name, k) for k in range(words))
+                masks.extend([0xFFFFFFFF] * words)
+                continue
             sbody = self.h.structs.get(type_of(p).replace('const ', '').strip())
             if sbody and '*' not in type_of(p):
                 # A struct passed by value is the native's run of cdecl
