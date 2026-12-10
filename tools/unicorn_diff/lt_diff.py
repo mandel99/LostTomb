@@ -404,6 +404,18 @@ class Generator:
             align = max(align, size)
         return (out, (off + align - 1) // align * align) if out else None
 
+    def dict_override_mismatch(self, decl, value):
+        # A {"member": "0xADDR"} override shared by name across a spec only
+        # applies to a struct pointer that has every listed member; another
+        # struct type behind a member of the same name keeps its own binding.
+        if not isinstance(value, dict):
+            return False
+        tm = re.match(r'^(?:const\s+)?(\w+)\s*\*\s*\w+$', decl)
+        if not tm or tm.group(1) not in self.h.structs:
+            return False
+        body = self.h.structs[tm.group(1)][0]
+        return any(not re.search(r'%s' % re.escape(k.split('.')[0]), body) for k in value)
+
     def fields(self, struct_name, body, depth):
         inits = []
         for decl, trailing, leading in statements(body):
@@ -427,7 +439,7 @@ class Generator:
                 # spec "fields": {"member": ["0xADDR", ...]} names the native
                 # callee of each element of a callback array.
                 addrs = [int(x, 16) for x in self.overrides[okey]]
-            elif over and okey in self.overrides and not several and not constant_over:
+            elif over and okey in self.overrides and not several and not constant_over                     and not self.dict_override_mismatch(decl, self.overrides[okey]):
                 value = self.overrides[okey]
                 if isinstance(value, dict):
                     # spec "fields": {"member": "0xADDR[:type]"} binds a C-only
