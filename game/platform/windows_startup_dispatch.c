@@ -1390,6 +1390,10 @@ static void load_clicked_player_profile(
 void pharaoh_windows_startup_dispatch_mouse(
     PharaohWindowsStartupDispatch *dispatch, UINT message, LPARAM lparam)
 {
+    /* Diagnostic-only: a scripted mouse is the only mouse; the real cursor's
+       messages would move the sample and the placement anchor between
+       scripted updates. */
+    if (pharaoh_windows_game_input_diagnostic_mouse_active() != 0) return;
     pharaoh_windows_game_input_message(&dispatch->game_input,(uint32_t)message,(intptr_t)lparam);
     if (message == WM_MOUSEMOVE || message == WM_LBUTTONDOWN ||
         message == WM_RBUTTONDOWN || message == WM_LBUTTONUP || message == WM_RBUTTONUP) {

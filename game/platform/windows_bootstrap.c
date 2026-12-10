@@ -5,6 +5,7 @@
 #include <windows.h>
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_startup_dispatch.h"
+#include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_frame_gate.h"
 #include "pharaoh/runtime/application_message_loop.h"
 #include "pharaoh/runtime/status_log_format.h"
@@ -198,6 +199,16 @@ static void dispatch_boot_frame(void *user_data)
                 diagnostic_period_path=0;diagnostic_game_navigation=1;startup_host.current_window_id=WindowCity;
                 if(diagnostic_capture_path[0]!=0)diagnostic_capture_countdown=diagnostic_capture_delay();
             }
+        }
+    }
+    {
+        /* Diagnostic-only: a scripted run without a capture closes once its
+           mouse script has ended (a capture run closes after the capture). */
+        static int32_t script_closed;
+        if(script_closed==0&&diagnostic_capture_path[0]==0&&
+            pharaoh_windows_game_input_diagnostic_mouse_finished()!=0) {
+            script_closed=1;
+            (void)PostMessageA((HWND)startup_host.window_startup.window.window,WM_CLOSE,0,0);
         }
     }
     if (diagnostic_capture_countdown > 0 &&

@@ -267,7 +267,13 @@ static void apply_diagnostic_mouse(PharaohMouseUpdateState *mouse)
             pharaoh_windows_diagnostic_log(line);
         }
     }
-    if (diagnostic_next_event == 0) return;
+    /* Until the first event the scripted cursor rests at the render centre,
+       so the real cursor never reaches the game (no edge scroll from it). */
+    if (diagnostic_next_event == 0) {
+        diagnostic_current.x = mouse->cursor_scale_x / 2;
+        diagnostic_current.y = mouse->cursor_scale_y / 2;
+        diagnostic_current.buttons = 0;
+    }
     const int64_t render_w = mouse->cursor_scale_x;
     const int64_t render_h = mouse->cursor_scale_y;
     const int64_t view_w = (int64_t)mouse->viewport_right - mouse->viewport_left;
@@ -290,6 +296,12 @@ int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void)
     return diagnostic_active;
 }
 
+int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void)
+{
+    return diagnostic_active!=0&&diagnostic_next_event==diagnostic_event_count&&
+        diagnostic_frame>=diagnostic_events[diagnostic_event_count-1].frame+60u;
+}
+
 PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
     PharaohWindowsGameInput *input,PharaohWindowsStartupHost *host)
 {
@@ -307,7 +319,8 @@ PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
        an edge holds the sample on it for the 0x004CF660 edge test. A cursor
        that left this window between two WM_MOUSEMOVE messages is held on the
        nearest client edge the same way while the game window is active. */
-    if(GetForegroundWindow()==(HWND)host->window_startup.window.window) {
+    if(pharaoh_windows_game_input_diagnostic_mouse_active()==0&&
+        GetForegroundWindow()==(HWND)host->window_startup.window.window) {
         POINT actual;
         const int32_t width=mouse->viewport_right-mouse->viewport_left;
         const int32_t height=mouse->viewport_bottom-mouse->viewport_top;

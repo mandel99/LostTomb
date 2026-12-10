@@ -41,5 +41,8 @@ void pharaoh_windows_game_input_close(PharaohWindowsGameInput *,
 void pharaoh_windows_diagnostic_log(const char *line);
 /* Diagnostic-only: nonzero while LOSTTOMB_DIAGNOSTIC_MOUSE drives the mouse. */
 int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void);
+/* Diagnostic-only: nonzero once the scripted mouse has held its last event
+   for 60 updates, so a run without a capture can close its window. */
+int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void);
 
 #endif
