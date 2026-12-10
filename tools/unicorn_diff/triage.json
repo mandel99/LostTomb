@@ -1,4 +1,6 @@
 {
+  "0x0056A47E": "the output record is raw scratch; the power-of-ten scale callback 0x0056AB24 is trapped on both sides (its call arguments are compared, the words stay unscaled); normalised mantissas with exponents 0x3F00..0x40FF",
+  "0x00568D11": "the decimal record is raw scratch with a digit string (first digits 8..9 so the carry into the leading '1' runs in about 6% of cases); the memmove/strlen tail runs as real code",
   "0x00561F30": "_chkstk: EAX is the byte count and the result is the final ESP (entry ESP + 4 - count); the C receives the caller's stack pointer (entry ESP + 4 = STACK + 0xFF000) and returns the probed address; probes stay inside the mapped stack (count <= 0xF0000)",
   "0x00561852": "the native reads the SEH head fs:[0] and compares its handler with 0x005617C8; the C takes the guard and the handler as arguments, so the guard argument is stored in the TEB and the handler held at 0x005617C8 (a handler mutation gives 55/100 result differences)",
   "0x0056B670": "EH unwind funclet: ECX = [EBP-10h]+10h, then a tail jump to the empty destructor 0x005404A0 (a bare ret); the only effect is the read of the parent frame, so EBP is pointed into scratch",
