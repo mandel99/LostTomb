@@ -38,7 +38,7 @@ typedef struct PharaohMissionSceneProgram {
     const uint32_t (*export_limits)[6]; /*four population rows*/
     const PharaohCampaignIndex *campaign_index;
     const int32_t *difficulty_percentages,*starting_favor,*salary_by_rank;
-    const int32_t *farm_progress_max,*farm_harvest_months; /*BCA34C/56F5B8*/
+    const int32_t *farm_progress_max,*farm_harvest_months; /*0x00BCA34C/56F5B8*/
     int32_t *pyramid_size_selector; /*Native5E6970; same cell for city input and preview*/
 } PharaohMissionSceneProgram;
 

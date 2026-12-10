@@ -29,17 +29,17 @@ typedef struct PharaohCityBuildSelectionContext {
     PharaohConstructionRequirements *requirements;
     PharaohConstructionTerrainRule *terrain_rule;
     uint32_t *button_parameter; /* 0x00D3B198 */
-    const PharaohCityBuildPopupSize *popup_sizes; /* 5CF63C, indexed by count */
-    int32_t *popup_count, *popup_y_offset, *popup_width; /* 7056F0/E8/E4 */
-    const int32_t *scenario_mode, *current_tick, *orientation; /* 978D70/E92E0C/BCA2E0 */
-    uint32_t *selection_tick, *variation; /* BC9710/14 */
-    uint32_t *selected_cell, *anchor_cell; /* BCA300/BCA2C4 */
+    const PharaohCityBuildPopupSize *popup_sizes; /* 0x005CF63C, indexed by count */
+    int32_t *popup_count, *popup_y_offset, *popup_width; /* 0x007056F0/E8/E4 */
+    const int32_t *scenario_mode, *current_tick, *orientation; /* 0x00978D70/E92E0C/BCA2E0 */
+    uint32_t *selection_tick, *variation; /* 0x00BC9710/14 */
+    uint32_t *selected_cell, *anchor_cell; /* 0x00BCA300/BCA2C4 */
     uint8_t *selection_locked; /* 0x00605A5C */
-    int32_t *editor_category, *editor_brush_size, *editor_entry_point; /* 605A30/34/2C */
-    int32_t *editor_invasion_point, *editor_special_point; /* 605A28/24 */
-    int32_t *editor_river_point, *editor_other_point; /* 605A1C/20 */
+    int32_t *editor_category, *editor_brush_size, *editor_entry_point; /* 0x00605A30/34/2C */
+    int32_t *editor_invasion_point, *editor_special_point; /* 0x00605A28/24 */
+    int32_t *editor_river_point, *editor_other_point; /* 0x00605A1C/20 */
     int16_t *editor_animal; /* 0x00784B94 */
-    int32_t *obelisk_size, *pyramid_choice; /* 5E6970/576144 */
+    int32_t *obelisk_size, *pyramid_choice; /* 0x005E6970/576144 */
     const int16_t *goal_definition_ids; /* 0x00784DE0; choice is one based */
     PharaohConstructionCommitCity *cities;
     const PharaohSpriteLibraryLoadContext *sprite_libraries;
@@ -58,7 +58,7 @@ void pharaoh_city_build_menu_set_type(const PharaohCityBuildSelectionContext *);
 typedef struct PharaohCityBuildMenuInputContext {
     const PharaohCityBuildSelectionContext *selection;
     const int32_t *expanded_x, *collapsed_x, *sidebar_collapsed;
-    const int32_t *label_width, *mouse_x, *mouse_y; /* E94DAC/E38E34/30 */
+    const int32_t *label_width, *mouse_x, *mouse_y; /* 0x00E94DAC/E38E34/30 */
     const uint8_t *left_pressed;
     /* Geometry projected from the actual thirty native 28-byte rows. */
     const PharaohMenuRect *rectangles;
@@ -172,9 +172,9 @@ PharaohCityIngameResult pharaoh_city_construction_drag(
     const PharaohCityConstructionDragContext *);
 
 typedef struct PharaohCityIngameFrame {
-    const int32_t *mouse_x, *mouse_y; /* E38E34/30 */
-    const uint8_t *left_pressed, *left_down, *left_released; /* E38E03/00/04 */
-    const uint8_t *right_pressed, *right_released; /* E38DF7/E38DF8 */
+    const int32_t *mouse_x, *mouse_y; /* 0x00E38E34/30 */
+    const uint8_t *left_pressed, *left_down, *left_released; /* 0x00E38E03/00/04 */
+    const uint8_t *right_pressed, *right_released; /* 0x00E38DF7/E38DF8 */
 } PharaohCityIngameFrame;
 
 typedef struct PharaohCityInputImageTable {
@@ -193,9 +193,9 @@ typedef struct PharaohCityIngameButtonTables {
 typedef struct PharaohCityIngameDispatchContext {
     const PharaohCityIngameFrame *frame;
     uint8_t *current_window, *redraw, *ui_redraw;
-    int32_t *keyboard_field, *image_focus, *arrow_focus, *menu_focus; /* E20990/7056B8/B0/A8 */
-    int32_t *ui_mouse_x, *ui_mouse_y; /* E38E2C/28; shared hit-coordinate owners */
-    int32_t *mouse_drag_state, *city_transient; /* E38E14/E94E14 */
+    int32_t *keyboard_field, *image_focus, *arrow_focus, *menu_focus; /* 0x00E20990/7056B8/B0/A8 */
+    int32_t *ui_mouse_x, *ui_mouse_y; /* 0x00E38E2C/28; shared hit-coordinate owners */
+    int32_t *mouse_drag_state, *city_transient; /* 0x00E38E14/E94E14 */
     const int32_t *editor_active, *sidebar_collapsed;
     const int32_t *expanded_x, *collapsed_x, *editor_map_preview;
     const PharaohMenuBarFocusRecord *game_headers, *editor_headers;

@@ -17,8 +17,8 @@ typedef struct PharaohCityRenderState {
 /* Borrow actual scan/clip/animation owners in a live host. Standalone state
  * and clip records are used only without this view. */
 typedef struct PharaohCityRenderLiveBindings {
-    uint32_t *camera_x,*camera_y,*grid_origin; /*70E478/474/484*/
-    int32_t *clip_left,*clip_right,*clip_top,*clip_bottom; /*D3B55C/558/554/550*/
+    uint32_t *camera_x,*camera_y,*grid_origin; /*0x0070E478/474/484*/
+    int32_t *clip_left,*clip_right,*clip_top,*clip_bottom; /*0x00D3B55C/558/554/550*/
     uint32_t *last_animation_tick,*advance_animation,*highlight_countdown;
     struct PharaohCityGroundScan *scan; /*normalized view of live viewport scalars*/
 } PharaohCityRenderLiveBindings;

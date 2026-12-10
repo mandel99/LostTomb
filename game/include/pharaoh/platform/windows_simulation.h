@@ -86,7 +86,7 @@ typedef struct PharaohWindowsSimulationConstruction {
     uint32_t *placed_count;                   /* 0x00BC971C */
     uint32_t *tile_rows, *tile_columns;       /* 0x00BC9738/0x00BC973C */
     int32_t *raw_orientation, *adjusted_orientation; /* 0x00BC96D8/0x00BC96DC */
-    uint32_t *route_start, *route_head, *route_tail, *route_calls; /* EAE004/00C/008, EADFD4 */
+    uint32_t *route_start, *route_head, *route_tail, *route_calls; /* 0x00EAE004/00C/008, 0x00EADFD4 */
     uint8_t *route_marks;                     /* 0x00EAE010 */
     uint32_t *rotation;                       /* 0x00BC9714 */
     int32_t *dock_count;                      /* 0x00BCB9B0 */

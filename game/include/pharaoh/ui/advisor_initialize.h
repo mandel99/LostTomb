@@ -21,7 +21,7 @@ typedef struct PharaohAdvisorInitializeContext {
     const PharaohFormationCountContext *formations;
     const PharaohWalkerQueryRecord *walkers;
     const uint32_t *current_player; /* 0x00EAAC28, full DWORD */
-    uint8_t *naval_77,*naval_78,*naval_flagged_78; /* EA5ED4/D8/D9 */
+    uint8_t *naval_77,*naval_78,*naval_flagged_78; /* 0x00EA5ED4/D8/D9 */
     const PharaohCultureRatingContext *culture;
     const PharaohProsperityExplanationContext *prosperity;
     const PharaohKingdomExplanationContext *kingdom;

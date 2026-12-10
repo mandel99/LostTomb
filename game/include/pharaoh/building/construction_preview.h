@@ -17,7 +17,7 @@ typedef struct PharaohConstructionPreviewContext {
     const PharaohConstructionConnectionContext *connection;
     const PharaohFerryRouteQueryContext *ferry_route;
     const PharaohFerryLandingQueries *ferry_landings;
-    const PharaohConstructionPreviewCity *cities; /* Same EA1870 city bank. */
+    const PharaohConstructionPreviewCity *cities; /* Same 0x00EA1870 city bank. */
     uint8_t *ferry_link_accepted; /* 0x00BCA315, same byte borrowed by commit. */
 } PharaohConstructionPreviewContext;
 

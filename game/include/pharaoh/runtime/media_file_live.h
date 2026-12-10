@@ -5,9 +5,9 @@
 #include "pharaoh/runtime/digital_sound_stream.h"
 #include "pharaoh/runtime/crt_stream_open_dispatch.h"
 typedef struct PharaohScreenshotLive {
-    uint8_t **buffer; /* E36C78 */
-    const int32_t *width,*height; /* E38DB0,E38DAC */
-    const uint16_t *const *pixels; /* E92E18 */
+    uint8_t **buffer; /* 0x00E36C78 */
+    const int32_t *width,*height; /* 0x00E38DB0,0x00E38DAC */
+    const uint16_t *const *pixels; /* 0x00E92E18 */
     const uint8_t *signature; /* 0x005E0720, BM */
     PharaohCrtHeapAllocContext *heap;
     PharaohCrtLowioState *lowio;

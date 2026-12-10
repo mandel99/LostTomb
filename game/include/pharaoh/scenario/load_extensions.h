@@ -24,12 +24,12 @@ typedef struct PharaohSaveLoadLive {
     PharaohCrtLowioState *lowio;
     PharaohSavedGameInitializeContext *initialize;
     const PharaohCityUndoMaintenanceContext *maintenance;
-    const char *input_name; /* E38E74 */
-    char *saved_name; /* EA184C */
+    const char *input_name; /* 0x00E38E74 */
+    char *saved_name; /* 0x00EA184C */
     int32_t *difficulty; /* 0x00E39080 */
     const int32_t *difficulty_percent; /* 0x005D1960 */
     const int32_t *current_player; /* 0x00EAAC28 */
-    PharaohScenarioPlayerRuntime *players; /* EA1870 */
+    PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
 } PharaohSaveLoadLive;
 int32_t pharaoh_saved_game_load_file(const PharaohSaveLoadLive *,const char *); /* 004D5100 */
 int32_t pharaoh_mission_load_file(const PharaohSaveLoadLive *,const char *); /* 004D51B0 */

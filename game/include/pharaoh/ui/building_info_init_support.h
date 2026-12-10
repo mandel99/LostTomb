@@ -25,7 +25,7 @@ typedef struct PharaohInfoAdvisorButtonsContext {
     PharaohMonumentBuildRequirements *requirements;
     PharaohScenarioEvent *events;
     const int32_t *event_count;
-    const uint32_t *resource_advisors; /* actual784DE8 DWORDs */
+    const uint32_t *resource_advisors; /* actual0x00784DE8 DWORDs */
 } PharaohInfoAdvisorButtonsContext;
 
 /* Whole515130. Fifteen actual DWORDs, real resource/progress/request children,

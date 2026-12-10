@@ -85,11 +85,11 @@ typedef struct PharaohGameFrameLive {
     const int32_t *selected_ship; /* 0x00D05704 */
     const uint32_t *transport_enabled; /* 0x00D05708 */
     const uint32_t *ship_enabled; /* 0x00D0570C */
-    const PharaohTransportCursorWalkerRecord *walkers; /* 00BCD5F8 */
+    const PharaohTransportCursorWalkerRecord *walkers; /* 0x00BCD5F8 */
     const PharaohTransportCursorGrid *transport_grid;
-    const uint32_t *transport_column,*transport_row,*transport_origin; /* BCA2C8/BCA2CC/BCA2D8 */
+    const uint32_t *transport_column,*transport_row,*transport_origin; /* 0x00BCA2C8/BCA2CC/BCA2D8 */
     const int32_t *current_player; /* 0x00EAAC28 */
-    const PharaohFramePlayerLive *players; /* 00EA1870 */
+    const PharaohFramePlayerLive *players; /* 0x00EA1870 */
     int32_t *battle_active; /* 0x00E92BF0 */
     int32_t *music_fade_requested; /* 0x00F55B8C */
     const int32_t *speech_fade_requested; /* 0x00F55B90 */
@@ -98,7 +98,7 @@ typedef struct PharaohGameFrameLive {
     const uint8_t *sound_enabled; /* 0x00E38E64 */
     const int32_t *locusts,*event_78d7a0,*event_78d7a8;
     const int32_t *ambient_fade; /* 0x00E38DCC */
-    const char *battle_music_path; /* 005E1DE0 */
+    const char *battle_music_path; /* 0x005E1DE0 */
     PharaohAnimationFrameState *animation;
     PharaohGameTickGateState *tick_gate;
     const PharaohGameTickGateOperations *tick_operations;

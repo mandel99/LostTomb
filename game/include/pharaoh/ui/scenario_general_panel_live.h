@@ -16,7 +16,7 @@ typedef struct PharaohScenarioGeneralPanelLive {
     const volatile int32_t *field_784ddc; /* 00784DDC */
     const volatile int32_t *field_784f08, *field_784f0c; /* 00784F08, 00784F0C */
     volatile int32_t *text_width; /* 00E20778; aliases text drawing state */
-    const char *number_suffix; /* 0057C048 */
+    const char *number_suffix; /* 0x0057C048 */
     const PharaohPanelFrameNativeContext *panel;
     const PharaohUiTextLayoutContext *text;
     const PharaohInfoLayoutDrawContext *border;

@@ -14,7 +14,7 @@ typedef struct PharaohUpperSpriteDrawContext {
     uint8_t *surface_pixels;
     int32_t surface_pitch_bytes;
     uint16_t tint_mask;
-    const uint8_t **source_cursor; /* shared native D3B5B8 output */
+    const uint8_t **source_cursor; /* shared native 0x00D3B5B8 output */
 } PharaohUpperSpriteDrawContext;
 
 int32_t pharaoh_image_draw_isometric_top(

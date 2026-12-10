@@ -23,7 +23,7 @@ typedef struct PharaohWindowsCityUiScene {
     uint16_t *tint; /* actual mutable70E120, distinct from font color */
     struct PharaohMissionScene *scene;
     struct PharaohRichTextState *text_metrics; /* shared briefing/UI E207xx */
-    int32_t *minimap_dirty; /* the simulation's F53FD0, or NULL without one */
+    int32_t *minimap_dirty; /* the simulation's 0x00F53FD0, or NULL without one */
 } PharaohWindowsCityUiScene;
 /* Actual locked frame and live scene inputs. The current scene adapter
  * supports the normal mission view and its overlays; the editor fails. */
@@ -251,7 +251,7 @@ void pharaoh_windows_city_ui_image_tooltip(struct PharaohWindowsStartupHost *hos
 typedef struct PharaohWindowsTooltipOwner {
     const int32_t *focus;       /* 0x007056C8, the focused generic button */
     const int32_t *advisor;     /* 0x00605A44 */
-    const int32_t *origin_x,*origin_y; /* E38DA8/E38DA4 */
+    const int32_t *origin_x,*origin_y; /* 0x00E38DA8/E38DA4 */
     /* Window 0x14: the trade rows under the cursor (0x004C9340). */
     struct PharaohEmpireTradeTooltipView *trade;
     const void *empire_objects; /* the saved empire objects, PharaohEmpireHitObject view */

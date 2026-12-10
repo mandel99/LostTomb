@@ -4,7 +4,7 @@
 #include "pharaoh/building/type_queries.h"
 
 typedef struct PharaohWalkerRoadTurnContext {
-    PharaohWalkerQueryRecord *walkers; /* BCD5F8, stride 184 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8, stride 184 */
     const int32_t *grid_base; /* 0x00BCA2D8 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int32_t *directions; /* 0x005F80FC */

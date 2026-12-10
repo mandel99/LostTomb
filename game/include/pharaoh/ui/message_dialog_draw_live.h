@@ -45,7 +45,7 @@ typedef struct PharaohMessageDialogDrawOperations {
 
 typedef struct PharaohMessageDialogDrawLive {
     PharaohDialogLayoutRecord *layouts; /* 0x00E209B8 */
-    const uint8_t *language_data; /* pointer stored at E36C74 */
+    const uint8_t *language_data; /* pointer stored at 0x00E36C74 */
     const PharaohMenuMessageRecord *messages; /* 0x00E95228 */
     const int32_t *selected_message; /* 0x00E951E4 */
     const int32_t *layout_id; /* 0x00D3B124 */

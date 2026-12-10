@@ -25,10 +25,10 @@ typedef struct PharaohMonumentGoalScoreLive {
     const int32_t *resource_goals; /* 0x00784DE8, 36 */
     const int32_t *resource_delivered; /* 0x00784E78, 36 */
     const int32_t *current_player; /* 0x00EAAC28 */
-    const PharaohPlayerGoalSlotsLive *slots; /* 00EA5FA0, stride 49D8 */
-    const PharaohPlayerGoalPopulationLive *population; /* 00EA5BAA, stride 49D8 */
-    const PharaohGoalDefinitionLive *definitions; /* 005D19C8 */
-    const PharaohBuildingTypeRecord *buildings; /* 007999D8 */
+    const PharaohPlayerGoalSlotsLive *slots; /* 0x00EA5FA0, stride 49D8 */
+    const PharaohPlayerGoalPopulationLive *population; /* 0x00EA5BAA, stride 49D8 */
+    const PharaohGoalDefinitionLive *definitions; /* 0x005D19C8 */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
     PharaohPyramidSummaryContext *pyramid;
     PharaohGodEffectContext *pyramid_completion;
     PharaohComplexProgressContext *complex;

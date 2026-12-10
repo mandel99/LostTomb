@@ -5,7 +5,7 @@
 typedef struct PharaohAdvisorFestivalLive {
     const PharaohWindowGlobals *window;
     const PharaohWindowDrawOperations *draw;
-    const PharaohUpgradePlayerRecord *players; /* 00EA1870 */
+    const PharaohUpgradePlayerRecord *players; /* 0x00EA1870 */
     const int32_t *current_player; /* 0x00EAAC28 */
     const int32_t *month;          /* 0x0078D7C0 */
     const int32_t *festival_image; /* 0x00F55C5C */

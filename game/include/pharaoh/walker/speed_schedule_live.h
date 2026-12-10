@@ -3,7 +3,7 @@
 #include "pharaoh/walker/record_queries.h"
 #include <stdint.h>
 typedef struct PharaohSpeedScheduleContext {
-    PharaohWalkerQueryRecord *walkers; /* 00BCD5F8 */
+    PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     void *user_data;
     int32_t (*advance)(void *,int32_t,int32_t); /* 0x004B27E0 */
 } PharaohSpeedScheduleContext;

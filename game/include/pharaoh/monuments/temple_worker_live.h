@@ -11,7 +11,7 @@ typedef struct PharaohTempleWorkerLive {
     PharaohWalkerQueryRecord *walkers;
     const int32_t *style,*temple_types,*temple_offsets; /* 005F5D08 offsets */
     const int32_t *grid_origin,*map_width,*map_height,*current_player;
-    const int32_t *target_cell,*target_kind; /* 00EAAE90/8C */
+    const int32_t *target_cell,*target_kind; /* 0x00EAAE90/8C */
     PharaohMapSurfaceContext *surface;
     PharaohBuildingAllocationContext *allocation;
     PharaohConstructionLoadContext *construction;

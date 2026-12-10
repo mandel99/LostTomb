@@ -3,7 +3,7 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/commerce/delivery_destination_live.h"
 typedef struct PharaohDeliveryFinishLive {
-    PharaohBuildingTypeRecord *buildings; /*007999D8*/
+    PharaohBuildingTypeRecord *buildings; /*0x007999D8*/
     PharaohDeliveryDestinationLive *destination;
     const int32_t *result_x; /* 0x00D3B4E4 */
     const int32_t *result_y; /* 0x00D3B4E0 */

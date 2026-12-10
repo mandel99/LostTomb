@@ -95,8 +95,8 @@ typedef struct PharaohConstructionCommitContext {
     uint32_t *count; /* 0x00BC971C */
     uint32_t *size; /* 0x00BC96D0 */
     uint32_t *native_bc9720; /* 0x00BC9720 */
-    const uint32_t *editor_mode,*selected_cell; /*605A0C/BCA300. */
-    uint32_t *spent_23,*spent_26,*spent_30; /*BC9650/5C/6C. */
+    const uint32_t *editor_mode,*selected_cell; /*0x00605A0C/BCA300. */
+    uint32_t *spent_23,*spent_26,*spent_30; /*0x00BC9650/5C/6C. */
     const int32_t *native_705c1c,*native_bcb9b0,*native_bcb9b4;
     uint32_t *native_705c6c;
     const uint8_t *native_bca314,*native_bca315;

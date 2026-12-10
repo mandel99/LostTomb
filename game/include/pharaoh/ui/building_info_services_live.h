@@ -33,7 +33,7 @@ typedef struct PharaohInfoServicesPlayerRecord {
 typedef struct PharaohInfoServicesLiveContext {
     const PharaohStorageInfoDrawContext *drawing;
     const PharaohInfoServicesPlayerRecord *players;
-    const uint32_t *current_player; /* actual EAAC28 */
+    const uint32_t *current_player; /* actual 0x00EAAC28 */
     const int32_t *month;           /* 0x0078D7C0 */
     const PharaohInfoSquareDrawContext *square_buttons;
     const PharaohSquareButtonRecord *tax_arrows; /* 0x005C8D38, two 24-byte rows */

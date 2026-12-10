@@ -24,7 +24,7 @@ typedef struct PharaohCitySummaryLive {
     PharaohScenarioEvent *events; /* 0x00785D74 */
     const int32_t *event_count; /* 0x00785D70 */
     const PharaohMessageTokenContext *messages;
-    const PharaohFloodplainSettings *flood; /* 00D38360 */
+    const PharaohFloodplainSettings *flood; /* 0x00D38360 */
     const int32_t *flood_month; /* 0x00D38360 */
     const int32_t *flood_phase; /* 0x00D386D0 */
     const PharaohBuildingTypeRecord *buildings;

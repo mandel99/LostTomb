@@ -63,11 +63,11 @@ typedef struct PharaohCityBuildingGhostContext {
     const int16_t *walker_ids; /* 0x00B350DC, signed WORD walker grid*/
     const uint8_t *property_flags,*tile_direction; /* 0x00B285CC, 0x00ADC36C */
     const int32_t *image_ids; /* 0x00B7482C, DWORD grid */
-    const PharaohGhostMapObject *const *objects; /*D05720 pointer grid*/
-    const PharaohConstructionCommitCity *cities; /*same actualEA1870,49D8 bank*/
+    const PharaohGhostMapObject *const *objects; /*0x00D05720 pointer grid*/
+    const PharaohConstructionCommitCity *cities; /*same actual0x00EA1870,49D8 bank*/
     const PharaohConstructionPreviewCity *preview_cities; /*same bank,+4600 view*/
     const uint32_t *current_player;
-    const PharaohConstructionRequirements *requirements; /*6059B4..CF DWORDs*/
+    const PharaohConstructionRequirements *requirements; /*0x006059B4..CF DWORDs*/
     const uint32_t *terrain_rule_token; /* 0x00605A48, DWORD; zero or405B40/60/80*/
     PharaohConstructionTerrainRule terrain_predicate; /*actual C body for selected token*/
     const int32_t *native_6059e4,*native_bc9724,*native_605a28,*native_576144,*native_705c6c;

@@ -45,7 +45,7 @@ void pharaoh_info_prepare_walker_pictures(const PharaohInfoPreviewContext *);
 
 typedef struct PharaohInfoContentDrawContext {
     const PharaohStorageInfoDrawContext *drawing;
-    PharaohOccupancyState *occupancy; /* actual BCA350 child state */
+    PharaohOccupancyState *occupancy; /* actual 0x00BCA350 child state */
     const PharaohInfoPreviewContext *previews;
 } PharaohInfoContentDrawContext;
 
@@ -120,7 +120,7 @@ typedef struct PharaohInfoHouseContentContext {
     const PharaohHouseModel *models; /* 0x0070CDCC */
     const PharaohRoadAccessMap *roads;
     const PharaohInfoHouseTradeContext *trade;
-    const uint8_t *list_or,*comma,*close_parenthesis; /* 5F7E74/5E0400/5F7E78 */
+    const uint8_t *list_or,*comma,*close_parenthesis; /* 0x005F7E74/5E0400/5F7E78 */
 } PharaohInfoHouseContentContext;
 void pharaoh_info_draw_vacant_lot(const PharaohInfoHouseContentContext *);
 void pharaoh_info_draw_house(const PharaohInfoHouseContentContext *);

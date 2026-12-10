@@ -112,47 +112,47 @@ typedef struct PharaohForegroundDispatchLive {
     const PharaohForegroundDispatchOperations *ops;
     const uint8_t *window; /* 0x00E38DDA */
     uint8_t *ui_redraw; /* 0x00E38DC9 */
-    const uint8_t *music_enabled,*fast_forward_note,*victory_state,*mission_choice; /* E38E64,E3908C,E38DD9,7027A4 */
+    const uint8_t *music_enabled,*fast_forward_note,*victory_state,*mission_choice; /* 0x00E38E64,0x00E3908C,0x00E38DD9,0x007027A4 */
     uint8_t *right_released; /* 0x00E38DF8 */
-    const int32_t *digital_ok,*editor_active,*editor_preview,*city_view_width; /* F55B88,605A3C,605A38,F53F64 */
-    const int32_t *dialog_video,*tooltip_window; /* D3B180,D3A6C4 */
-    void *const *video_player; /* 6FDC54 */
-    const char *setup_music; /* 5761AC */
-    const int32_t *orders_shown,*building_id,*order_count,*building_kind,*building_x,*building_y,*building_height; /* EADCC0,EADD6C,F53DD8,EADD50,EADD90,EADD8C,EADD84 */
+    const int32_t *digital_ok,*editor_active,*editor_preview,*city_view_width; /* 0x00F55B88,0x00605A3C,0x00605A38,0x00F53F64 */
+    const int32_t *dialog_video,*tooltip_window; /* 0x00D3B180,0x00D3A6C4 */
+    void *const *video_player; /* 0x006FDC54 */
+    const char *setup_music; /* 0x005761AC */
+    const int32_t *orders_shown,*building_id,*order_count,*building_kind,*building_x,*building_y,*building_height; /* 0x00EADCC0,0x00EADD6C,0x00F53DD8,0x00EADD50,0x00EADD90,0x00EADD8C,0x00EADD84 */
     const uint32_t *order_types; /* 0x00F53E70,36 entries */
-    const PharaohBuildingTypeRecord *buildings; /* 7999D8 */
-    const int32_t *sound_animation,*speed_animation; /* F53F1C,F53F20 */
-    const int32_t *empire_mode,*empire_object_mode,*empire_selected; /* 775928,775920,77591C */
-    const PharaohEmpireObjectRecord *empire_objects; /* 77F748 */
-    const int32_t *numeric_x,*numeric_y,*list_x,*list_y,*list_rows; /* 605974,605970,605954,60594C,605950 */
-    const int32_t *advisor,*current_player,*trade_resource; /* 605A44,EAAC28,60598C */
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const int32_t *sound_animation,*speed_animation; /* 0x00F53F1C,0x00F53F20 */
+    const int32_t *empire_mode,*empire_object_mode,*empire_selected; /* 0x00775928,0x00775920,0x0077591C */
+    const PharaohEmpireObjectRecord *empire_objects; /* 0x0077F748 */
+    const int32_t *numeric_x,*numeric_y,*list_x,*list_y,*list_rows; /* 0x00605974,0x00605970,0x00605954,0x0060594C,0x00605950 */
+    const int32_t *advisor,*current_player,*trade_resource; /* 0x00605A44,0x00EAAC28,0x0060598C */
     const uint8_t *players; /* 0x00EA1870, stride 49D8 */
-    const int32_t *briefing_x,*briefing_y,*display_mode; /* 6FDCA0,6FDC9C,E38E68 */
-    PharaohImageButtonRecord *mission_buttons; /* 0057BE30 */
-    PharaohImageButtonRecord *building_buttons; /* 005C7B10 */
-    PharaohImageButtonRecord *empire_help; /* 005C7CE8 */
-    PharaohImageButtonRecord *empire_exit; /* 005C7D10 */
-    PharaohImageButtonRecord *empire_advisors; /* 005C7D38 */
-    PharaohImageButtonRecord *city_intro; /* 005C7D60 */
-    PharaohImageButtonRecord *advisor_help; /* 005C7B80 */
-    PharaohImageButtonRecord *resource_buttons; /* 006035E0 */
-    PharaohImageButtonRecord *festival_buttons; /* 005C7BC8 */
-    PharaohImageButtonRecord *hold_festival_buttons; /* 005C7C58 */
-    PharaohImageButtonRecord *accept_button; /* 00579788 */
-    PharaohImageButtonRecord *difficulty_buttons; /* 005C81B0 */
-    PharaohImageButtonRecord *back_button; /* 005797B0 */
-    PharaohImageButtonRecord *player_buttons; /* 005F7EE0 */
-    PharaohImageButtonRecord *high_scores; /* 005E01D0 */
-    const PharaohSquareButtonRecord *preview_arrows; /* 005C8EB8 */
-    const PharaohSquareButtonRecord *sound_arrows; /* 005C8DF8 */
-    const PharaohSquareButtonRecord *speed_arrows; /* 005C8D98 */
-    const PharaohSquareButtonRecord *empire_arrows; /* 005C8C60 */
-    const PharaohSquareButtonRecord *labor_arrows; /* 005C8D08 */
-    const PharaohSquareButtonRecord *advisor_twelve_arrows; /* 005C8D38 */
-    const PharaohSquareButtonRecord *export_arrows; /* 00603580 */
-    const PharaohSquareButtonRecord *import_arrows; /* 006035B0 */
-    const PharaohSquareButtonRecord *donate_arrows; /* 005C8D68 */
-    PharaohGenericButton *name_button,*name_list_buttons; /* 5C5AF8,5C4358 */
+    const int32_t *briefing_x,*briefing_y,*display_mode; /* 0x006FDCA0,0x006FDC9C,0x00E38E68 */
+    PharaohImageButtonRecord *mission_buttons; /* 0x0057BE30 */
+    PharaohImageButtonRecord *building_buttons; /* 0x005C7B10 */
+    PharaohImageButtonRecord *empire_help; /* 0x005C7CE8 */
+    PharaohImageButtonRecord *empire_exit; /* 0x005C7D10 */
+    PharaohImageButtonRecord *empire_advisors; /* 0x005C7D38 */
+    PharaohImageButtonRecord *city_intro; /* 0x005C7D60 */
+    PharaohImageButtonRecord *advisor_help; /* 0x005C7B80 */
+    PharaohImageButtonRecord *resource_buttons; /* 0x006035E0 */
+    PharaohImageButtonRecord *festival_buttons; /* 0x005C7BC8 */
+    PharaohImageButtonRecord *hold_festival_buttons; /* 0x005C7C58 */
+    PharaohImageButtonRecord *accept_button; /* 0x00579788 */
+    PharaohImageButtonRecord *difficulty_buttons; /* 0x005C81B0 */
+    PharaohImageButtonRecord *back_button; /* 0x005797B0 */
+    PharaohImageButtonRecord *player_buttons; /* 0x005F7EE0 */
+    PharaohImageButtonRecord *high_scores; /* 0x005E01D0 */
+    const PharaohSquareButtonRecord *preview_arrows; /* 0x005C8EB8 */
+    const PharaohSquareButtonRecord *sound_arrows; /* 0x005C8DF8 */
+    const PharaohSquareButtonRecord *speed_arrows; /* 0x005C8D98 */
+    const PharaohSquareButtonRecord *empire_arrows; /* 0x005C8C60 */
+    const PharaohSquareButtonRecord *labor_arrows; /* 0x005C8D08 */
+    const PharaohSquareButtonRecord *advisor_twelve_arrows; /* 0x005C8D38 */
+    const PharaohSquareButtonRecord *export_arrows; /* 0x00603580 */
+    const PharaohSquareButtonRecord *import_arrows; /* 0x006035B0 */
+    const PharaohSquareButtonRecord *donate_arrows; /* 0x005C8D68 */
+    PharaohGenericButton *name_button,*name_list_buttons; /* 0x005C5AF8,0x005C4358 */
 } PharaohForegroundDispatchLive;
 void pharaoh_foreground_dispatch_live(const PharaohForegroundDispatchLive *c); /* 004D75D0 */
 #endif

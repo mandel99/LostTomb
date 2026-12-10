@@ -41,15 +41,15 @@ _Static_assert(sizeof(PharaohBuildingInfoPhraseWeightBank) == 16 &&
     "native F55BA0 phrase bank and neighboring DWORDs");
 
 typedef struct PharaohBuildingInfoActionsLiveContext {
-    PharaohBuildingInfoLiveState *window; /* actual EADCB8 info state */
-    PharaohWalkerQueryRecord *walkers; /* actual BCD5F8,388-byte rows */
-    const PharaohBuildingInfoActionPlayer *players; /* actual EA1870 */
+    PharaohBuildingInfoLiveState *window; /* actual 0x00EADCB8 info state */
+    PharaohWalkerQueryRecord *walkers; /* actual 0x00BCD5F8,388-byte rows */
+    const PharaohBuildingInfoActionPlayer *players; /* actual 0x00EA1870 */
     const uint32_t *current_player; /* 0x00EAAC28 */
-    const uint32_t *button_parameter; /* actual D3B198 */
-    uint8_t *current_window, *redraw; /* E38DDA/E38DCA */
+    const uint32_t *button_parameter; /* actual 0x00D3B198 */
+    uint8_t *current_window, *redraw; /* 0x00E38DDA/E38DCA */
     const PharaohInfoWalkerSelectionVoiceContext *selection_voice;
     PharaohPopupWindowState *popup; /* persistent real4264D0 state */
-    const int32_t *mouse_x, *mouse_y; /* E38E34/E38E30, popup inputs */
+    const int32_t *mouse_x, *mouse_y; /* 0x00E38E34/E38E30, popup inputs */
     const uint32_t *native_e38da8, *native_e38da4;
     uint32_t *native_f53f0c, *native_f53f08;
     PharaohInputTransientResetState *input_transient; /* actual4CF1F0 state */

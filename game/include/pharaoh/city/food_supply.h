@@ -6,7 +6,7 @@
 
 typedef struct PharaohCityFoodContext {
     PharaohBuildingTypeRecord *buildings;
-    const PharaohBuildingModelRecord *models; /*705EA4,40-byte records*/
+    const PharaohBuildingModelRecord *models; /*0x00705EA4,40-byte records*/
     const int32_t *building_count,*population;
     const uint32_t *editor_active; /*0x00784BBC*/
     uint32_t *stocks; /*9 DWORDs EA60AC + player*49D8*/
