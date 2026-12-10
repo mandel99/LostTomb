@@ -281,7 +281,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040C440,pharaoh_unit_legion_target_input,game/ui/unit_command_ui.c,game/include/pharaoh/ui/unit_command_ui.h,complete-C-algorithm,,equal,44/44 (16 both fault),2026-12-08,
 0x0040C570,pharaoh_unit_legion_fort_input,game/ui/unit_command_ui.c,game/include/pharaoh/ui/unit_command_ui.h,complete-C-algorithm,,equal,17/17 (13 both fault),2026-12-07,scratch-unbound 12
 0x0040C630,pharaoh_building_toggle_orders_view,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,22/22 (38 both fault),2026-12-06,
-0x0040C670,pharaoh_economy_toggle_resource_step,game/ui/economy_actions.c,game/include/pharaoh/ui/economy_actions.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 19; DIFF with scratch: fault native=Invalid memory read at 0x0040C680 addr 0x4BE771E8 c=None
+0x0040C670,pharaoh_economy_toggle_resource_step,game/ui/economy_actions.c,game/include/pharaoh/ui/economy_actions.h,translated,,equal,40/40,2026-12-10,scratch-unbound 17
 0x0040C6B0,pharaoh_storage_orders_scroll,game/commerce/storage_queries.c,game/include/pharaoh/commerce/storage_queries.h,complete-C,,equal,40/40,2026-12-07,"the C takes the scroll cell and counts as parameters; the native reads the selected building (0x00EADD6C) record +0xE0, 0x00D3B198 and 0x00F53E6C - not bindable yet"
 0x0040C760,pharaoh_trade_advisor_scroll,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,40/40,2026-12-07,
 0x0040C7D0,pharaoh_menu_toggle_classical_names,game/ui/menu_system_actions.c,game/include/pharaoh/ui/menu_system_actions.h,translated,,equal,40/40,2026-12-07,
