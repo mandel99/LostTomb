@@ -65,6 +65,8 @@ _Static_assert(offsetof(PharaohCampaign, mission_name_count) == 0x2c8c &&
 /* Complete typed translations of native 0x0041AC00 and 0x0041AC50. */
 void pharaoh_campaign_link_initialize(PharaohCampaignLink *link);
 PharaohCampaign *pharaoh_campaign_initialize(PharaohCampaign *campaign);
+/* Static initializer 0x00417990: initializes the campaign 0x006FDD08. */
+PharaohCampaign *pharaoh_campaign_static_init(PharaohCampaign *campaign);
 /* Complete typed translation of native 0x0041AC90. */
 uint8_t pharaoh_campaign_add_link(PharaohCampaignIndex *index,
                                   const PharaohCampaignLink *link);

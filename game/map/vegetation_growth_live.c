@@ -54,3 +54,15 @@ void pharaoh_map_vegetation_grow_live(const PharaohVegetationGrowthLive*c){
     }
     if(front!=0||back<3999)search(c,front,back);
 }
+
+void pharaoh_vegetation_search_static_init(const PharaohVegetationSearchGlobals *g)
+{
+    *g->land_base = 25;
+    *g->water_base = 35;
+    *g->land_extra = 0;
+    *g->water_extra = 0;
+    *g->water_found = 0;
+    *g->land_found = 0;
+    *g->water_present = 0;
+    *g->land_present = 0;
+}

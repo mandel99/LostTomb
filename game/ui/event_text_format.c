@@ -12,3 +12,8 @@ void pharaoh_event_text_format(const PharaohTextPointerTable *table,
     if(source!=0)
         (void)pharaoh_token_expand(tokens,operations,source,destination,capacity);
 }
+
+void pharaoh_event_text_tokens_static_init(const PharaohEventTextTokenInit *c)
+{
+    *c->token_table = (uintptr_t)c->entries;
+}

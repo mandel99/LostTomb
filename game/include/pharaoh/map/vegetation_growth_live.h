@@ -31,4 +31,16 @@ typedef struct PharaohVegetationGrowthLive {
     int32_t (*route)(void *,int32_t,int32_t,const int32_t *,int32_t); /* 0x005190A0 */
 } PharaohVegetationGrowthLive;
 void pharaoh_map_vegetation_grow_live(const PharaohVegetationGrowthLive *); /* 004860D0 */
+/* Static initializer 0x00486090 of the vegetation search globals. */
+typedef struct PharaohVegetationSearchGlobals {
+    int32_t *land_base; /* 0x00978D88 */
+    int32_t *water_base; /* 0x00978D8C */
+    int32_t *land_extra; /* 0x00978D90 */
+    int32_t *water_extra; /* 0x00978D94 */
+    uint8_t *water_found; /* 0x00978D98 */
+    uint8_t *water_present; /* 0x00978D99 */
+    uint8_t *land_found; /* 0x00978D9A */
+    uint8_t *land_present; /* 0x00978D9B */
+} PharaohVegetationSearchGlobals;
+void pharaoh_vegetation_search_static_init(const PharaohVegetationSearchGlobals *g); /* 0x00486090 */
 #endif

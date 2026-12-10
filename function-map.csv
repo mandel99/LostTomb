@@ -418,6 +418,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004176A0,pharaoh_caesareum_check_work_for_walker,game/monuments/monument_material_checks.c,game/include/pharaoh/monuments/monument_laborer_checks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-07,
 0x004178E0,pharaoh_caesareum_find_building_for_walker,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
 0x00417940,pharaoh_caesareum_walker_work_tick,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
+0x00417990,pharaoh_campaign_static_init,game/scenario/campaign_file.c,game/include/pharaoh/scenario/campaign_file.h,translated,,equal,60/60,2026-12-10,
 0x004179A0,pharaoh_tutorial_find_available_advisor,game/scenario/tutorial_advisors.c,game/include/pharaoh/scenario/tutorial_advisors.h,translated,,equal,60/60 (20 both fault),2026-12-06,
 0x004179F0,pharaoh_tutorial_mission_menu_flags,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/tutorial_rules.h,translated,,equal,60/60,2026-12-05,
 0x00417A70,pharaoh_tutorial_menu_counts_store,game/scenario/scenario_start_mission.c,game/include/pharaoh/scenario/scenario_start_mission.h,translated,,equal,60/60,2026-12-06,
@@ -956,6 +957,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00448180,pharaoh_monument_token_loads_remainder_secondary,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,120/120,2026-12-08,scratch-unbound 3
 0x004481B0,pharaoh_monument_token_total_main,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,120/120,2026-12-08,scratch-unbound 3
 0x00448270,pharaoh_monument_token_total_secondary,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,40/40,2026-12-07,scratch-unbound 23
+0x004482D0,pharaoh_event_text_tokens_static_init,game/ui/event_text_format.c,game/include/pharaoh/ui/event_text_format.h,translated,,equal,60/60,2026-12-10,
 0x004482F0,pharaoh_static_init_quoted_settings,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-08,CRT static table constructor; the C passes its operations context to the stubbed 0x004CBA60 where the native passes the table
 0x00448310,pharaoh_static_exit_quoted_settings,game/core/static_lifetimes.c,game/include/pharaoh/core/static_lifetimes.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-08,CRT static constructor/destructor; the native calls the C runtime (0x0056547D) on random state
 0x00448330,pharaoh_event_text_format,game/ui/event_text_format.c,game/include/pharaoh/ui/event_text_format.h,translated,,equal,30/30,2026-12-07,
@@ -1606,6 +1608,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00485F70,pharaoh_city_rebuild_building_tiles_and_walker_chains,game/scenario/scene_record_rebuild.c,game/include/pharaoh/building/type_queries.h,translated,,skipped,,2026-12-07,unbound: by-value struct parameter PharaohBuildingConstructionAddToMap add_to_map
 0x00486020,pharaoh_construction_ferry_landing_placed,game/building/construction_commit_support.c,game/include/pharaoh/building/construction_commit_support.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x00486060,pharaoh_construction_ferry_cancel,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
+0x00486090,pharaoh_vegetation_search_static_init,game/map/vegetation_growth_live.c,game/include/pharaoh/map/vegetation_growth_live.h,translated,,equal,60/60,2026-12-10,
 0x004860D0,pharaoh_map_vegetation_grow_live,game/map/vegetation_growth_live.c,game/include/pharaoh/map/vegetation_growth_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,
 0x00486600,pharaoh_map_set_vegetation_image,game/map/vegetation_tiles.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,60/60,2026-12-06,
 0x004867E0,pharaoh_map_find_terrain_target,game/map/terrain_target_search.c,game/include/pharaoh/map/terrain_target_search.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -1633,6 +1636,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00487E30,pharaoh_map_building_is_flooded,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,22/22 (38 both fault),2026-12-07,
 0x00487E60,pharaoh_map_water_lift_has_intake,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,40/40,2026-12-07,
 0x00487EC0,pharaoh_map_update_water_lift_image,game/map/water_building_images.c,game/include/pharaoh/map/water_building_images.h,translated,,equal,17/17 (13 both fault),2026-12-07,
+0x00487F60,pharaoh_farm_object_static_init,game/building/farm_harvest.c,game/include/pharaoh/building/farm_harvest.h,translated,,equal,60/60,2026-12-10,
+0x00487F70,pharaoh_farm_object_construct,game/building/farm_harvest.c,game/include/pharaoh/building/farm_harvest.h,translated,,equal,60/60,2026-12-10,
 0x00487F80,pharaoh_building_type_is_00487f80_group,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x00488030,pharaoh_building_is_farm,game/scenario/scene_industry.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
 0x00488050,pharaoh_building_is_floodplain_farm,game/simulation/industry_queries.c,game/include/pharaoh/simulation/industry_queries.h,translated,,equal,40/40,2026-12-07,scratch-unbound 7

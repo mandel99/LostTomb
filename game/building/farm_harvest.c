@@ -130,3 +130,13 @@ void pharaoh_farm_warn_food_storage(PharaohFarmStorageContext *context)
                 context->user_data, PHARAOH_WARNING_BUILD_GRANARY);
     }
 }
+
+void *pharaoh_farm_object_construct(void *farm)
+{
+    return farm;
+}
+
+void *pharaoh_farm_object_static_init(void *farm)
+{
+    return pharaoh_farm_object_construct(farm);
+}

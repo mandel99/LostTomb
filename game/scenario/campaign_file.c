@@ -504,3 +504,8 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
     (void)operations->close(operations->user_data, file);
     return succeeded;
 }
+
+PharaohCampaign *pharaoh_campaign_static_init(PharaohCampaign *campaign)
+{
+    return pharaoh_campaign_initialize(campaign);
+}

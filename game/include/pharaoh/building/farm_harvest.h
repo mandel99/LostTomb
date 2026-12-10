@@ -60,4 +60,8 @@ int32_t pharaoh_farm_harvest_loads(
     PharaohFarmHarvestContext *context, int32_t building_id);
 void pharaoh_farm_warn_food_storage(PharaohFarmStorageContext *context);
 
+/* The farm object constructor 0x00487F70 keeps no state and returns the
+   receiver; the static initializer 0x00487F60 runs it on 0x00BCA350. */
+void *pharaoh_farm_object_construct(void *farm); /* 0x00487F70 */
+void *pharaoh_farm_object_static_init(void *farm); /* 0x00487F60 */
 #endif

@@ -19,4 +19,10 @@ void pharaoh_event_text_format(const PharaohTextPointerTable *table,
     const PharaohTokenExpansionEntry *tokens,
     const PharaohTokenExpansionOperations *operations,
     int32_t text_id, char *destination, int32_t capacity);
+/* Static initializer 0x004482D0: points the token entries at 0x005D2EC8. */
+typedef struct PharaohEventTextTokenInit {
+    uintptr_t *token_table; /* 0x00784F34, a pointer cell */
+    const void *entries; /* 0x005D2EC8 */
+} PharaohEventTextTokenInit;
+void pharaoh_event_text_tokens_static_init(const PharaohEventTextTokenInit *c); /* 0x004482D0 */
 #endif
