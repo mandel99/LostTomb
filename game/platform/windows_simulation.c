@@ -257,6 +257,10 @@
 #include "pharaoh/monuments/pyramid_demolition.h"
 #include "pharaoh/core/crt_qsort.h"
 #include "pharaoh/monuments/tomb_work_search.h"
+#include "pharaoh/monuments/sun_temple_parts.h"
+#include "pharaoh/monuments/mausoleum_parts.h"
+#include "pharaoh/monuments/image_queries.h"
+#include "pharaoh/monuments/monument_work_spots.h"
 #include "pharaoh/walker/cross_country_setup.h"
 #include "pharaoh/military/enemy_ship_queries.h"
 #include "pharaoh/military/transport_boats.h"
@@ -728,6 +732,15 @@ struct PharaohWindowsSimulation {
     PharaohCarpenterLive carpenter;
     PharaohBricklayerLive bricklayer;
     PharaohStonemasonLive stonemason;
+    /* Sun temple work (0x00541DE0): its monument object, image update and work spots. */
+    PharaohMonumentJobObject sun_temple_job;
+    PharaohMonumentQueryContext sun_temple_query;
+    PharaohMonumentImageContext sun_temple_images;
+    PharaohMonumentWorkSpotContext sun_temple_spots;
+    PharaohSunTempleWorkContext sun_temple_work;
+    /* Mausoleum images and work (0x004DFBB0, 0x004E0050). */
+    PharaohMausoleumProjectionContext mausoleum_projection;
+    PharaohMausoleumImageContext mausoleum_images;
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
     PharaohServiceRoamContext roam;
@@ -6386,6 +6399,10 @@ static void tomb_update_image(void *data, void *object, int32_t building) /* 0x0
     PharaohWindowsSimulation *s = data;
     PharaohWindowsTombImages tomb;
     const int32_t k = tomb_kind_of(s, object);
+    if (object == &s->sun_temple_job) { /* sun temple vtable +0x18, 0x00541920 */
+        pharaoh_sun_temple_update_map(&s->sun_temple_images, building);
+        return;
+    }
     if (k < 0 || s->tomb_images == NULL || !s->tomb_images(s->tomb_images_data, k, &tomb)) {
         pharaoh_windows_diagnostic_log("LostTomb: royal tomb image update skipped (tomb images unbound)\n");
         return;
@@ -9432,15 +9449,23 @@ static void builder_unbound_work(const char *monument)
 static void builder_sun_temple_work(void *data, int32_t building, int32_t walker,
     int32_t phase) /* 0x00541DE0 */
 {
-    (void)data; (void)building; (void)walker; (void)phase;
-    builder_unbound_work("sun temple");
+    PharaohWindowsSimulation *s = data;
+    if (s->sun_temple_work.images == NULL) {
+        builder_unbound_work("sun temple");
+        return;
+    }
+    pharaoh_sun_temple_walker_work_tick(&s->sun_temple_work, building, walker, (uint8_t)phase);
 }
 
 static void builder_mausoleum_work(void *data, int32_t building, int32_t walker,
     int32_t phase) /* 0x004E0050 */
 {
-    (void)data; (void)building; (void)walker; (void)phase;
-    builder_unbound_work("mausoleum");
+    PharaohWindowsSimulation *s = data;
+    if (s->mausoleum_images.surface == NULL) {
+        builder_unbound_work("mausoleum");
+        return;
+    }
+    pharaoh_mausoleum_walker_work_tick(&s->mausoleum_images, building, walker, (uint8_t)phase);
 }
 
 static void builder_complex_work(void *data, void *object, int32_t building, int32_t walker,
@@ -9701,6 +9726,38 @@ static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*gro
         .entries = (PharaohAbuSimbelWorkEntry *)(void *)spots->abu_simbel,
         .scripts = pharaoh_monument_animation_scripts,
         .script_count = PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT, .random = random};
+    s->sun_temple_job = (PharaohMonumentJobObject){.self = s};
+    s->sun_temple_query = (PharaohMonumentQueryContext){.surface = surface,
+        .parts = pharaoh_sun_temple_parts,
+        .libraries = assets != NULL ? assets->libraries : NULL};
+    s->sun_temple_images = (PharaohMonumentImageContext){.surface = surface,
+        .parts = pharaoh_sun_temple_parts,
+        .sun_parts = (const PharaohSunTemplePartDefinition *)(const void *)
+            &pharaoh_sun_temple_parts[0].size, /* 0x00601DE0 */
+        .user_data = s};
+    pharaoh_monument_bind_image_query(&s->sun_temple_images, PHARAOH_QUERY_SUN_TEMPLE,
+        &s->sun_temple_query);
+    s->sun_temple_spots = (PharaohMonumentWorkSpotContext){.stage_context = &s->monument_stage,
+        .walkers = v->walkers,
+        .entries = (PharaohMonumentWorkEntry *)(void *)spots->sun_temple, /* 0x00596088 */
+        .entry_count = (int32_t)(sizeof spots->sun_temple / sizeof spots->sun_temple[0]),
+        .monument_object = &s->sun_temple_job, .scripts = pharaoh_monument_animation_scripts,
+        .script_count = PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT, .random = random};
+    s->sun_temple_work = (PharaohSunTempleWorkContext){.buildings = v->buildings,
+        .walkers = v->walkers, .part_kinds = &pharaoh_sun_temple_parts[0].kind, /* 0x00601DE4 */
+        .spots = &s->sun_temple_spots, .images = &s->sun_temple_images};
+    if (assets != NULL && assets->mausoleum_size != NULL && assets->animation_set != NULL) {
+        s->mausoleum_projection = (PharaohMausoleumProjectionContext){
+            .initial_parts = pharaoh_mausoleum_parts}; /* 0x005E2AD8 */
+        s->mausoleum_images = (PharaohMausoleumImageContext){.surface = surface,
+            .projection = &s->mausoleum_projection, .slot_walkers = s->ferry.slot_walkers,
+            .current_walker_id = s->walker_cycle.current_walker, .user_data = s,
+            .libraries = assets->libraries, .mausoleum_size = assets->mausoleum_size, /* 0x00E94E18 */
+            .animation_set = assets->animation_set}; /* 0x00784CBC */
+        pharaoh_mausoleum_bind_image_query(&s->mausoleum_images);
+        pharaoh_mausoleum_bind_tile_chains(&s->mausoleum_images, &s->tile_chain);
+        s->monument_laborer.mausoleum_images = &s->mausoleum_images;
+    }
     const int32_t *stats = (const int32_t *)(const void *)
         ((const uint8_t *)s->host->figure_models + 4); /* 0x007090D0 */
     s->carpenter = (PharaohCarpenterLive){.user_data = s, .corpse_tick = gatherer_wait,
