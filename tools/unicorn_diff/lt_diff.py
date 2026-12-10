@@ -1416,6 +1416,7 @@ def run(args):
                 u.reg_write(UC_X86_REG_EIP, SENTINEL)
                 u.emu_stop()
 
+        out_pick = {'seed': 0}
         def write_outs(u, na, side, argv):
             # spec "out": argument indexes, or "0xADDR" globals (a native that
             # returns a tile through 0x00D3B4E4/E0), receive "bytes" bytes each.
@@ -1424,6 +1425,28 @@ def run(args):
                 if isinstance(idx, str) or idx < len(argv):
                     try:
                         # "hex": fixed bytes instead of the pattern (a valid SYSTEMTIME).
+                        # "hex_pick": a list of fixed byte strings; each call
+                        # takes the next modelled one (lines a read stub returns).
+                        hp = outs[na].get('hex_pick')
+                        # "hex_scripts": lists of byte strings; a case takes one
+                        # list and each call the next entry, cycling (a file's
+                        # lines in order); with "eof" a used-up list makes the
+                        # call return 0 (end of file) instead.
+                        hs = outs[na].get('hex_scripts')
+                        if hp or hs:
+                            k = out_pick.get((side, na), 0); out_pick[(side, na)] = k + 1
+                            if hs:
+                                h = int.from_bytes(hashlib.blake2b(b's%d:%d' % (out_pick['seed'], na), digest_size=4).digest(), 'little')
+                                script = hs[h % len(hs)]
+                                if outs[na].get('eof') and k >= len(script):
+                                    out_pick['eof'] = na
+                                    continue
+                                data = bytes.fromhex(script[k % len(script)])
+                            else:
+                                h = int.from_bytes(hashlib.blake2b(b'o%d:%d:%d' % (out_pick['seed'], na, k), digest_size=4).digest(), 'little')
+                                data = bytes.fromhex(hp[h % len(hp)])
+                            u.mem_write(int(idx, 16) if isinstance(idx, str) else argv[idx], data)
+                            continue
                         data = (bytes.fromhex(outs[na]['hex']) if 'hex' in outs[na] else
                                 b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
                                          for k in range((nb + 3) // 4))[:nb])
@@ -1454,6 +1477,7 @@ def run(args):
         rng = random.Random(args.seed ^ addr)
         for case in range(args.cases):
             seed = rng.getrandbits(32)
+            out_pick.clear(); out_pick['seed'] = seed
             r = random.Random(seed)
             state = r.randbytes(sum(n for _, n in bss)).translate(remap)
             st0_bits = r.getrandbits(64) if spec.get('st0') == 'random' else 0
@@ -1523,6 +1547,9 @@ def run(args):
 
                 def model(target, counters=counters):
                     k = counters.get(target, 0); counters[target] = k + 1
+                    if out_pick.get('eof') == target:
+                        del out_pick['eof']
+                        return 0
                     h = int.from_bytes(hashlib.blake2b(b'%d:%d:%d' % (seed, target, k), digest_size=4).digest(), 'little')
                     # spec "ptr_returns": ["0xCALLEE"] - a pointer-returning callee whose
                     # weighted "returns" name fixed strings (getenv's modelled TZ values).

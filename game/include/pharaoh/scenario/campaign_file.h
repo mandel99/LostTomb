@@ -45,13 +45,17 @@ typedef struct PharaohCampaignFileOperations {
     /* 0x00561E4D */
     char *(*read_line)(void *user_data, char *buffer, int32_t buffer_capacity,
                        void *stream);
-    /* 0x00561DB1 */
+    /* 0x00561994 */
     int32_t (*close)(void *user_data, void *stream);
     /* 0x004CE6E0 */
     void (*report_message)(void *user_data, const char *message,
                            int32_t first_argument,
                            int32_t second_argument);
     const PharaohCampaignTokenContext *tokens;
+    /* The shared text 0x007027D4 (empty in play). The native passes it as
+       the error when a period header fails to add the pending link, and as
+       the source line of a missing choice. */
+    const char *empty_text;
 } PharaohCampaignFileOperations;
 
 _Static_assert(sizeof(PharaohCampaignMissionRecord) == 0x4c,

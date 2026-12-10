@@ -255,7 +255,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                 if (pharaoh_campaign_add_link(&campaign->index,
                         &pending_link) == 0) {
                     campaign_report_parse_error(operations, filename, line_number,
-                        original_line, "failed to add mission link");
+                        original_line, operations->empty_text);
                     succeeded = 0;
                     continue;
                 }
@@ -493,7 +493,7 @@ int32_t pharaoh_campaign_load(PharaohCampaign *campaign,
                         link->mission_id,
                         link->choices[choice_index].path_id);
                     campaign_report_parse_error(operations, filename, line_number,
-                        "", generated_error);
+                        operations->empty_text, generated_error);
                     succeeded = 0;
                 }
             }

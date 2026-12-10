@@ -2613,6 +2613,7 @@ int32_t pharaoh_windows_startup_host_load_pre_intro_data(
     host->campaign_file_operations.report_message = report_campaign_message;
     campaign_character_table = __pctype_func();
     host->campaign_file_operations.tokens = &campaign_tokens;
+    host->campaign_file_operations.empty_text = ""; /* 0x007027D4 */
     if (pharaoh_campaign_load(&host->campaign, "campaign.txt",
             &host->campaign_file_operations) == 0) {
         return 0;
