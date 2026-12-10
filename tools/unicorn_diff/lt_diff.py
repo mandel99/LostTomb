@@ -596,6 +596,11 @@ class Generator:
                 is_ptr = bool(m.group(1)) or m.group(2) is not None
                 if several and isinstance(self.overrides.get(self.okey(field)), str):
                     value = self.overrides[self.okey(field)]
+                    if value.startswith('@'):
+                        # "@EXPR" on a multi-declarator line: assigned at call time.
+                        self._pending.append((field, '=' + value[1:], 0))
+                        k += 1
+                        continue
                     inits.append('.%s = %s' % (field, value[1:] if value.startswith('=')
                         else '(void *)(uintptr_t)0x%08X' % int(value, 16)))
                     k += 1
