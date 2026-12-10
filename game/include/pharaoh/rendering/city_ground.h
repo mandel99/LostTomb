@@ -26,24 +26,38 @@ typedef struct PharaohCityGroundOperations {
 } PharaohCityGroundOperations;
 
 typedef struct PharaohCityGroundContext {
-    PharaohCityGroundScan *scan;
-    const uint32_t *cells, *neighbor_cells; /*457*231 entries */
-    const int16_t *building_ids, *walker_ids;
-    uint32_t *images;
-    const uint32_t *terrain;
-    const uint8_t *footprints, *property_flags;
-    PharaohBuildingTypeRecord *buildings;
-    const PharaohWalkerQueryRecord *walkers;
-    uint32_t *current_image, *ambient_scores, *ambient_total;
-    uint16_t *tint;
-    const uint32_t *marked_tile, *advance_animation, *debug_invalid, *overlay;
-    uint32_t *marked_x, *marked_y;
-    const uint8_t *alternate_overlay;
-    const uint32_t *water_image, *water_variant_a, *water_variant_b;
-    const uint32_t *cleared_image, *royal_tomb_image;
-    const int32_t *sweep_countdown, *sweep_start;
-    const int32_t *building_sound_ids, *sound_suppressed;
-    PharaohCitySoundViewRecord *sound_views;
+    PharaohCityGroundScan *scan; /* 0x0070E440 */
+    const uint32_t *cells; /* 0x0070E494, 457*231 entries */
+    const uint32_t *neighbor_cells; /* 0x0070E0F4, the same cells one row and column earlier */
+    const int16_t *building_ids; /* 0x00B4E6FC */
+    const int16_t *walker_ids; /* 0x00B350DC */
+    uint32_t *images; /* 0x00B7482C */
+    const uint32_t *terrain; /* 0x00AF598C */
+    const uint8_t *footprints; /* 0x00B285CC */
+    const uint8_t *property_flags; /* 0x00B67D1C */
+    PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    const PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    uint32_t *current_image; /* 0x00D3B5C0 */
+    uint32_t *ambient_scores; /* 0x00F55B50, 12 entries */
+    uint32_t *ambient_total; /* 0x00F55B84 */
+    uint16_t *tint; /* 0x0070E120 */
+    const uint32_t *marked_tile; /* 0x006059D0 */
+    const uint32_t *advance_animation; /* 0x0070E3C4 */
+    const uint32_t *debug_invalid; /* 0x00E38E54 */
+    const uint32_t *overlay; /* 0x00E94E0C */
+    uint32_t *marked_x; /* 0x0070E3EC */
+    uint32_t *marked_y; /* 0x0070E3E8 */
+    const uint8_t *alternate_overlay; /* 0x006DE515 */
+    const uint32_t *water_image; /* 0x00F56BD4 */
+    const uint32_t *water_variant_a; /* 0x00F56D24 */
+    const uint32_t *water_variant_b; /* 0x00F57224 */
+    const uint32_t *cleared_image; /* 0x00F56BDC */
+    const uint32_t *royal_tomb_image; /* 0x00F572EC */
+    const int32_t *sweep_countdown; /* 0x0078D7B0 */
+    const int32_t *sweep_start; /* 0x0078D7AC */
+    const int32_t *building_sound_ids; /* 0x0057C780 */
+    const int32_t *sound_suppressed; /* 0x00EA5EA4, current player record */
+    PharaohCitySoundViewRecord *sound_views; /* 0x00702900 */
     const PharaohCityGroundOperations *operations;
 } PharaohCityGroundContext;
 
