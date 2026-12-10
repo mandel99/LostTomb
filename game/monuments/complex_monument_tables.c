@@ -36,3 +36,25 @@ PharaohMonumentImagePart pharaoh_lighthouse_parts[PHARAOH_LIGHTHOUSE_PART_COUNT]
     {0, 0, 6, 0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
     {2, 6, 1, 1, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
 };
+
+const char *const pharaoh_sphinx_stage_library_names[PHARAOH_SPHINX_STAGE_LIBRARY_ROWS][3] = {
+    {"SPHINX1A", "SPHINX1B", "SPHINX1C"},
+    {"SPHINX1A", "SPHINX1B", "SPHINX1C"},
+    {"SPHINX2A", "SPHINX1B", "SPHINX1C"},
+    {"SPHINX2A", "SPHINX2B", "SPHINX1C"},
+    {"SPHINX2A", "SPHINX2B", "SPHINX2C"},
+    {"SPHINX3A", "SPHINX2B", "SPHINX2C"},
+    {"SPHINX3A", "SPHINX3B", "SPHINX2C"},
+    {"SPHINX3A", "SPHINX3B", "SPHINX3C"},
+    {"SPHINX4A", "SPHINX3B", "SPHINX3C"},
+    {"SPHINX4A", "SPHINX4B", "SPHINX3C"},
+    {"SPHINX4A", "SPHINX4B", "SPHINX4C"},
+    {"SPHINX5A", "SPHINX4B", "SPHINX4C"},
+    {"SPHINX5A", "SPHINX5B", "SPHINX4C"},
+    {"SPHINX5A", "SPHINX5B", "SPHINX5C"},
+    {"SPHINX6A", "SPHINX5B", "SPHINX5C"},
+    {"SPHINX6A", "SPHINX6B", "SPHINX5C"},
+    {"SPHINX6A", "SPHINX6B", "SPHINX6C"},
+};
+
+const char pharaoh_sphinx_fixed_library_name[] = "SPHINX1D";

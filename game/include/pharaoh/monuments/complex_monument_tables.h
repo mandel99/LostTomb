@@ -21,4 +21,12 @@ extern const char *const pharaoh_lighthouse_stage_names[PHARAOH_LIGHTHOUSE_STAGE
    0x004E6400 seeds them through 0x004E5120: offset, size and kind. */
 extern PharaohMonumentImagePart pharaoh_lighthouse_parts[PHARAOH_LIGHTHOUSE_PART_COUNT];
 
+enum { PHARAOH_SPHINX_STAGE_LIBRARY_ROWS = 17 };
+
+/* Pharaoh.exe 0x00601660..0x0060172C: the three sphinx sprite libraries
+   (slots 5..7) of each sphinx stage, which 0x0053D850 loads with the fixed
+   fourth library 0x005791B8 "SPHINX1D" (slot 8). */
+extern const char *const pharaoh_sphinx_stage_library_names[PHARAOH_SPHINX_STAGE_LIBRARY_ROWS][3];
+extern const char pharaoh_sphinx_fixed_library_name[];
+
 #endif

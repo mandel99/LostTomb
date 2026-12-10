@@ -237,6 +237,8 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
     m->mausoleum_place.preview_rotation = in->mausoleum_rotation;
     m->mausoleum_place.grid_start = m->place.grid_start;
 
+    load->sphinx_stage_names = pharaoh_sphinx_stage_library_names; /* 0x00601660 */
+    load->sphinx_fixed_library = pharaoh_sphinx_fixed_library_name; /* 0x005791B8 */
     load->sun_temple_images = &m->sun_temple;
     load->mausoleum_images = &m->mausoleum;
     for (int32_t k = 0; k < PHARAOH_SCENE_MONUMENT_COUNT; ++k)

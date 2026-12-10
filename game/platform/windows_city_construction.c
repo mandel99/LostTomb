@@ -24,6 +24,7 @@
 #include "pharaoh/rendering/construction_ghost_parts.h"
 #include "pharaoh/monuments/placement_preview_live.h"
 #include "pharaoh/monuments/mausoleum_preview_live.h"
+#include "pharaoh/rendering/triple_building_ghost.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include "pharaoh/monuments/complex_monument_tables.h"
 #include "pharaoh/scenario/scene_monument_images.h"
@@ -121,6 +122,9 @@ struct PharaohWindowsCityConstruction {
     PharaohGhostPartsContext ghost_parts;
     PharaohPlacementPreviewLive ghost_preview;
     PharaohMausoleumPreviewLive ghost_mausoleum;
+    PharaohTripleGhostContext ghost_triple;     /* sphinx 0x00441490 */
+    PharaohTripleGhostOperations ghost_triple_operations;
+    PharaohImageDrawContext *ghost_images;
     PharaohStorageWithdrawContext storage; /* 0x0045B4D0 for the monument goods */
     PharaohMonumentObjectOperations ghost_monument;
 
@@ -192,7 +196,7 @@ int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
     case 40:case 44:case 45:case 54:case 57:case 65:case 66:case 67:case 68:case 69:
     case 74:case 75:case 76:case 82:case 83:case 136:
     case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
-    case 192:case 202:case 210:case 211:case 212:
+    case 192:case 202:case 211:case 212:
     case 215:case 216:case 217:case 218:case 219:case 220:
     case 229:case 234:case 235:case 236:
         return 0;
@@ -726,6 +730,38 @@ static void ghost_lighthouse(void *data)
         (const PharaohProjectionRecord *)(const void *)pharaoh_lighthouse_parts,2);
 }
 
+/* The sphinx ghost tables: second/third part offsets 0x005CDFA8/0x005CDFB8,
+   the image steps 0x005D28B4..0x005D2913, and the zero BSS rows
+   0x007756AC/0x007756CC that nothing in the executable writes. */
+static const int32_t ghost_triple_second[4]={6,6,6,6},ghost_triple_third[4]={12,12,12,12};
+static const int32_t ghost_triple_step_a[4][2]={{3,3},{3,-3},{-3,-3},{-3,3}};
+static const int32_t ghost_triple_step_b[4][2]={{6,6},{6,-6},{-6,-6},{-6,6}};
+static const int32_t ghost_triple_extra_a[4]={6,6,-6,-5},ghost_triple_extra_b[4]={12,12,-12,-10};
+static const int32_t ghost_triple_zero[4][2]={{0,0},{0,0},{0,0},{0,0}};
+static void triple_tile_to_pixel(void *data,int32_t x,int32_t y,int32_t *px,int32_t *py)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    const PharaohCityViewContext *const view=pharaoh_mission_scene_view(m->scene);
+    pharaoh_city_view_tile_to_pixel(view->state,view->projection,view->map_bounds,x,y,px,py);
+}
+static uint8_t triple_outside_map(void *data,int32_t x,int32_t y,int32_t size)
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return (uint8_t)pharaoh_map_grid_size_reaches_outside(
+        pharaoh_mission_scene_surface(m->scene)->geometry,x,y,size);
+}
+static void triple_draw_image(void *data,int32_t image,int32_t x,int32_t y)
+{(void)pharaoh_image_draw(((PharaohWindowsCityConstruction *)data)->ghost_images,image,x,y);}
+static void triple_draw_top(void *data,int32_t image,int32_t x,int32_t y)
+{(void)pharaoh_image_draw_isometric_top(&((PharaohWindowsCityConstruction *)data)->ghost_upper,image,x,y);}
+static void triple_draw_masked(void *data,int32_t image,int32_t x,int32_t y,uint32_t mask)
+{(void)pharaoh_image_draw_masked(((PharaohWindowsCityConstruction *)data)->ghost_images,image,x,y,mask);}
+static void ghost_sphinx(void *data) /* 0x00441490 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_triple_building_ghost_draw(&m->ghost_triple,&m->ghost_triple_operations);
+}
+
 static void ghost_mausoleum(void *data) /* 0x004DEBE0 */
 {
     const PharaohWindowsCityConstruction *const m=data;
@@ -761,7 +797,8 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
         .road_canal_image_51c460={m,ghost_road_canal},.key_state=ghost_key_state,
         .preview_541c00={m,ghost_sun_temple},.member_40d870={m,ghost_library},
         .member_401420={m,ghost_abu_simbel},.member_416f90={m,ghost_caesareum},
-        .member_4e6610={m,ghost_lighthouse},.preview_4debe0={m,ghost_mausoleum}};
+        .member_4e6610={m,ghost_lighthouse},.preview_4debe0={m,ghost_mausoleum},
+        .preview_441490={m,ghost_sphinx}};
     {
         PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
         const PharaohCityViewportGeometry *const vp=view->state->viewport;
@@ -791,6 +828,26 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
             .tile_width=&vp->tile_half_width,.tile_height=&vp->tile_half_height,
             .image=m->ghost_parts.ghost_image,.counts=ghost_footprint_counts,
             .positions=(const int32_t (*)[2])(const void *)ghost_screen_offsets};
+        m->ghost_images=images;
+        m->ghost_triple_operations=(PharaohTripleGhostOperations){m,triple_tile_to_pixel,
+            triple_outside_map,triple_draw_image,triple_draw_top,triple_draw_masked};
+        m->ghost_triple=(PharaohTripleGhostContext){.tile=m->cells.anchor_tile,
+            .tile_x=m->cells.anchor_x,.tile_y=m->cells.anchor_y,.orientation=s->orientation,
+            .players=(const uint8_t *)(const void *)v->players,
+            .current_player=(const uint32_t *)(const void *)v->current_player,
+            .terrain=s->map->terrain,.part_size=&ghost_footprint_counts[6], /* 0x005CFCEC */
+            .tile_offsets=ghost_footprint_offsets,
+            .pixel_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
+            .second_offset=ghost_triple_second,.third_offset=ghost_triple_third,
+            .step_a=ghost_triple_step_a,.step_b=ghost_triple_step_b,
+            .extra_a=ghost_triple_extra_a,.extra_b=ghost_triple_extra_b,
+            .tiles_a=ghost_triple_zero,.tiles_b=ghost_triple_zero,
+            .tile_width2=&vp->tile_width,.tile_height2=&vp->tile_height,
+            .tile_width3=&vp->tile_half_width,.tile_height3=&vp->tile_half_height,
+            .image_a=(const int32_t *)(const void *)&groups[564].first_image, /* 0x00F56D54 */
+            .image_b=(const int32_t *)(const void *)&groups[565].first_image,
+            .image_c=(const int32_t *)(const void *)&groups[566].first_image,
+            .arrow_image=m->ghost_parts.ghost_image,.draw_mask=(uint16_t *)(uintptr_t)images->tint};
         m->ghost_monument=(PharaohMonumentObjectOperations){.user_data=m,
             .update_part_views=ghost_preview_parts};
     }
