@@ -24,6 +24,8 @@ typedef struct PharaohWindowsCityUiScene {
     struct PharaohMissionScene *scene;
     struct PharaohRichTextState *text_metrics; /* shared briefing/UI E207xx */
     int32_t *minimap_dirty; /* the simulation's 0x00F53FD0, or NULL without one */
+    /* 0x0070E3E4/0x0070E3E0: the walker draw's selected-actor position. */
+    const int32_t *selected_walker_x,*selected_walker_y;
 } PharaohWindowsCityUiScene;
 /* Actual locked frame and live scene inputs. The current scene adapter
  * supports the normal mission view and its overlays; the editor fails. */

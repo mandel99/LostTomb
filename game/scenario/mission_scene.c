@@ -71,6 +71,7 @@ struct PharaohMissionScene {
     PharaohCityViewState view_state;
     int32_t view_visible_minimum_x,view_visible_minimum_y,view_visible_maximum_x,view_visible_maximum_y;
     int32_t view_camera_x,view_camera_y;
+    int32_t view_rendered_camera_x,view_rendered_camera_y; /* 0x0070E478/0x0070E474 */
     uint8_t view_redraw_requested;
     PharaohCityProjectionLookup projection;
     PharaohCityViewContext view;
@@ -478,6 +479,9 @@ static void configure(PharaohMissionScene *r)
         .map_image_grid=(const int32_t *)v->images,.map_bounds=&r->grid.bounds,.screen_width=in->screen_width,
         .event_54_suppress_flood=in->editor_flag,.scroll_requested=in->scroll_requested};
     pharaoh_city_view_set_viewport_with_sidebar(&r->view);
+    /* The first layout centres the camera; later layouts keep the saved camera. */
+    r->view_state.rendered_camera_x=&r->view_rendered_camera_x;
+    r->view_state.rendered_camera_y=&r->view_rendered_camera_y;
     r->initialize=(PharaohSavedGameInitializeContext){
         .geometry=&r->geometry,.current_climate=&r->current_climate,
         .map_view_orientation=&r->map_orientation,.flood_revalidation_pending=&r->water_revalidation,

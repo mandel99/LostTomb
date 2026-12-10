@@ -117,8 +117,10 @@ void pharaoh_city_view_set_viewport(PharaohCityViewState *state,
     viewport->tile_half_height = tile_height / 2;
     viewport->tile_height_and_half = tile_height + tile_height / 2;
     viewport->tile_double_height = tile_height * 2;
-    *state->camera_x = map_width / 2;
-    *state->camera_y = map_height;
+    *(state->rendered_camera_x != NULL ? state->rendered_camera_x : state->camera_x) =
+        map_width / 2;
+    *(state->rendered_camera_y != NULL ? state->rendered_camera_y : state->camera_y) =
+        map_height;
 }
 
 void pharaoh_city_view_projection_reset(PharaohCityViewContext *context)

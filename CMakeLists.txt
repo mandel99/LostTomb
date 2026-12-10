@@ -937,6 +937,7 @@ add_library(pharaoh_game STATIC
     game/ui/button_border.c
     game/ui/window_state_actions.c
     game/ui/walker_portrait.c
+    game/ui/walker_voice_names.c
     game/ui/storage_order_foreground.c
     game/ui/display_confirmation.c
     game/runtime/main_menu_open.c

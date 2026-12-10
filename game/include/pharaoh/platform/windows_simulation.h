@@ -11,6 +11,7 @@
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/ui/advisor_initialize.h"
 #include "pharaoh/monuments/royal_tomb_images.h"
+#include "pharaoh/walker/sound.h"
 
 /* Host binding of the city simulation tick (0x00451C50) and day tick
    (0x00452370) to a loaded mission scene. Saved globals are resolved into
@@ -54,6 +55,9 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
 const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(
     const PharaohWindowsSimulation *simulation);
 const PharaohTutorialMissionMessagesContext *pharaoh_windows_simulation_tutorial_messages(
+    const PharaohWindowsSimulation *simulation);
+/* The walker sound context 0x0053C7B0 plays from, or NULL without a simulation. */
+const PharaohWalkerSoundContext *pharaoh_windows_simulation_walker_sound(
     const PharaohWindowsSimulation *simulation);
 const PharaohCityMessageQueueContext *pharaoh_windows_simulation_message_queue(
     const PharaohWindowsSimulation *simulation);

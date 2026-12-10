@@ -12,6 +12,9 @@
 #include "pharaoh/runtime/cursor_selection.h"
 #include "pharaoh/runtime/game_frame_live.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/runtime/city_view.h"
+#include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/walker/record_queries.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -141,6 +144,7 @@ static void select_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
      wait N         N frames before the next command
      capture PATH   frame capture (BMP)
      state PATH     JSON: window, tool, frames
+     walkers PATH   one line per live walker: id type action x y screen_x screen_y
      quit           close the game
    After each command, path.ack holds the number of commands done. */
 static char control_path[MAX_PATH];
@@ -189,10 +193,34 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
         const int32_t *const tool =
             pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
         if (out != NULL) {
-            fprintf(out, "{\"window\":%u,\"tool\":%d,\"city_frames\":%u,\"input_frames\":%u}\n",
+            const PharaohMissionScene *const scene = dispatch->mission_runtime != NULL ?
+                pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime) : NULL;
+            const PharaohCityViewState *const view = scene != NULL ?
+                pharaoh_mission_scene_view(scene)->state : NULL;
+            fprintf(out, "{\"window\":%u,\"tool\":%d,\"camera_x\":%d,\"camera_y\":%d,\"city_frames\":%u,\"input_frames\":%u}\n",
                 (unsigned)dispatch->refresh.current_window_id, tool != NULL ? (int)*tool : -1,
+                view != NULL ? (int)*view->camera_x : -1, view != NULL ? (int)*view->camera_y : -1,
                 (unsigned)diagnostic_game_frames,
                 (unsigned)pharaoh_windows_game_input_diagnostic_mouse_frame());
+            fclose(out);
+        }
+    } else if (strcmp(line, "walkers") == 0) {
+        FILE *out;
+        const PharaohMissionScene *const scene = dispatch->mission_runtime != NULL ?
+            pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime) : NULL;
+        if (scene != NULL && fopen_s(&out, arg, "wb") == 0 && out != NULL) {
+            const PharaohWalkerQueryRecord *const walkers =
+                pharaoh_mission_scene_storage(scene)->view.walkers;
+            const PharaohCityViewContext *const view = pharaoh_mission_scene_view(scene);
+            for (int32_t id = 1; walkers != NULL && id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
+                int32_t px = 0, py = 0;
+                if (walkers[id].state != 1) continue;
+                pharaoh_city_view_tile_to_pixel(view->state, view->projection, view->map_bounds,
+                    walkers[id].x, walkers[id].y, &px, &py);
+                fprintf(out, "%d %u %u %d %d %d %d\n", (int)id, (unsigned)walkers[id].type,
+                    (unsigned)walkers[id].action_state, (int)walkers[id].x, (int)walkers[id].y,
+                    (int)px, (int)py);
+            }
             fclose(out);
         }
     } else if (strcmp(line, "quit") == 0) {

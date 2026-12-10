@@ -12,6 +12,7 @@
 #include "pharaoh/ui/ratings_advisor_live.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/ui/walker_voice_names.h"
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/building_info_industry_live.h"
 #include "pharaoh/ui/building_info_program_data.h"
@@ -164,6 +165,17 @@ struct PharaohWindowsCityUi {
     PharaohBuildingInfoDrawBindings info_draw_bindings;
     PharaohInfoPreviewContext info_previews;
     PharaohInfoWalkerContentContext info_walkers;
+    PharaohInfoWalkerPortraitCodeContext info_portrait_codes;
+    PharaohWalkerPortraitImages info_portrait_images;
+    int32_t info_projected_x,info_projected_y;   /* 0x00D3B4E4/0x00D3B4E0 */
+    int32_t info_picture_x,info_picture_y;       /* 0x00D3B5E0/0x00D3B5DC */
+    uint16_t info_picture_width,info_picture_height; /* 0x00D3B5BE/0x00D3B5BC */
+    uint8_t info_pictures[35000];                /* seven 48x96-byte pictures */
+    const PharaohWalkerSoundContext *info_walker_sound;
+    PharaohInfoVoiceStreamContext info_voice_stream;
+    PharaohInfoWalkerVoiceContext info_voice;
+    PharaohInfoWalkerSelectionVoiceContext info_selection_voice;
+    char info_voice_filename[260];               /* 0x00F55A20 scratch */
     PharaohInfoTerrainContentContext info_terrain;
     PharaohInfoProgramBorrowed info_borrowed;
     PharaohStorageInfoDrawContext info_drawing;
@@ -514,6 +526,32 @@ static void info_layout_border(void *data,int32_t style,int32_t x,int32_t y,
 /* Genuine shared layout/text/image owners for4F8E60/4F94A0 children.
  * Program callbacks and full window dispatch are installed separately only
  * after every reached provider has its real world/platform context. */
+/* Walker information. 0x006012EC: portrait codes by walker type (the last
+   entry is the first word of the following table, as the native reads it). */
+static const int32_t info_portrait_codes[111]={
+    -1, 202, 203, 204, 222, 213, -1, 245, 243, 222, 242, -1, -1, -1, -1, 226,
+    227, 228, 229, 225, 224, 225, -1, 205, 248, 211, 220, -3, -1, 235, 236, 238,
+    239, 241, 240, 212, -1, -1, 222, 219, 207, -1, 252, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, 221, -1, -1, -1, -1, -1, -1, -2, -1, 214, -1, 250, 249, 216,
+    217, 218, -1, -1, -1, 212, -1, 237, 244, 246, 215, -4, -1, -1, -1, -1,
+    212, -1, 206, -1, -1, -1, -1, -1, -1, 309, -1, -1, 247, -1, 0};
+/* 0x005E4C20..0x005E4DCF: the nine 48-byte herd rows the portrait code
+   indexes by the low byte of 0x00784CB0. */
+static const uint32_t info_portrait_scripts[108]={
+    68, 262144, 7, 0, 4, 8, 5, 0, 0, 0, 0, 9,
+    70, 0, 7, 0, 4, 8, 10, 0, 0, 0, 0, 9,
+    69, 0, 7, 0, 4, 8, 8, 0, 0, 0, 0, 9,
+    84, 262148, 3, 0, 16, 0, 0, 1, 90, 4, 10, 9,
+    102, 0, 6, 0, 16, 30, 2, 0, 30, 6, 0, 9,
+    82, 262148, 1, 0, 32, 0, 0, 1, 50, 2, 0, 9,
+    103, 0, 4, 1, 12, 18, 10, 0, 18, 14, 0, 9,
+    83, 33554432, 7, 1, 8, 16, 10, 0, 16, 10, 0, 9,
+    104, 0, 2, 0, 20, 20, 7, 0, 20, 6, 0, 9};
+_Static_assert(sizeof(PharaohClimatePreyRecord)==48,"native 48-byte herd rows");
+/* 0x005F76E8: byte offsets of the seven captured walker pictures. */
+static const uint32_t info_picture_offsets[7]={0,5000,10000,15000,20000,25000,30000};
+
 static void bind_info_drawing(struct PharaohWindowsCityUi *u,
     const PharaohWindowsCityUiScene *scene,const int32_t *groups)
 {
@@ -565,8 +603,51 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
     u->info_previews.ui=info;
     u->info_content=(PharaohInfoContentDrawContext){&u->info_drawing,
         pharaoh_mission_scene_occupancy(scene->scene),&u->info_previews};
-    u->info_walkers=(PharaohInfoWalkerContentContext){.content=&u->info_content,.image_buttons=&u->button_draw};
-    u->info_terrain=(PharaohInfoTerrainContentContext){&u->info_walkers,NULL};
+    {
+        PharaohMissionScene *const s=scene->scene;
+        PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(s);
+        u->info_previews.view=(PharaohCityViewContext *)(uintptr_t)pharaoh_mission_scene_view(s);
+        u->info_previews.grid_origin=(const int32_t *)(const void *)&surface->map->origin; /* 0x00BCA2D8 */
+        u->info_previews.panel_position_mode=&u->collapsed;
+        u->info_previews.projected_x=&u->info_projected_x;u->info_previews.projected_y=&u->info_projected_y;
+        u->info_previews.images=h->sprite_images;
+        u->info_previews.image_count=(const int32_t *)(const void *)&h->loaded_libraries->next_image;
+        u->info_previews.menu_bar_images=&groups[390]; /* 0x00F567E4 */
+        u->info_previews.capture_x=scene->selected_walker_x;u->info_previews.capture_y=scene->selected_walker_y;
+        u->info_previews.draw_x=&u->info_picture_x;u->info_previews.draw_y=&u->info_picture_y;
+        u->info_previews.draw_width=&u->info_picture_width;u->info_previews.draw_height=&u->info_picture_height;
+        u->info_previews.surface_pixels=im->surface_pixels;u->info_previews.surface_pitch=&im->pitch_bytes;
+        u->info_previews.preview_base=u->info_pictures;u->info_previews.preview_offsets=info_picture_offsets;
+        u->info_portrait_codes=(PharaohInfoWalkerPortraitCodeContext){.walkers=info->walkers,
+            .buildings=info->buildings,.portrait_codes=info_portrait_codes,
+            .scripts=(const PharaohInfoPortraitScript *)(const void *)info_portrait_scripts,
+            .selected_scenario=(const uint32_t *)pharaoh_saved_scene_native_symbol(scene->saved,
+                PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,4)}; /* 0x00784CB0 */
+        /* 0x00F55C7C/84/8C and 0x00F571EC. */
+        u->info_portrait_images=(PharaohWalkerPortraitImages){groups[25],groups[26],groups[27],groups[711]};
+        u->info_walkers=(PharaohInfoWalkerContentContext){.content=&u->info_content,
+            .portrait_codes=&u->info_portrait_codes,
+            .portrait_scripts=(const PharaohClimatePreyRecord *)(const void *)info_portrait_scripts,
+            .portrait_images=&u->info_portrait_images,.font_name=&u->fonts[7],
+            .font_name_id=&groups[641], /* 0x00F56FBC */
+            .supply=pharaoh_mission_scene_resource_availability(s)->supply,
+            .traders=(const PharaohTraderRecord *)pharaoh_saved_scene_native_symbol(scene->saved,
+                PHARAOH_SCENE_NATIVE_TRADERS,(uint32_t)sizeof(PharaohTraderRecord)),
+            .classical_names=&h->settings.classical_names, /* 0x00E39088 */
+            .image_buttons=&u->button_draw};
+        /* 0x0053D0B0: the selected walker's sound and speech. */
+        u->info_voice_stream=(PharaohInfoVoiceStreamContext){.enabled=&h->sound.ready, /* 0x00F55B88 */
+            .volume=&h->settings.sound_speech_volume, /* 0x00E38ECC */
+            .voice_enabled=&h->settings.sound_speech_enabled, /* 0x00E38E65 */
+            .prefix=pharaoh_walker_voice_prefix,.filename_scratch=u->info_voice_filename,
+            .device=&h->sound.state,.operations=&h->sound.stream_operations};
+        u->info_voice=(PharaohInfoWalkerVoiceContext){&u->info_voice_stream,
+            pharaoh_walker_voice_names,pharaoh_walker_special_voice_names};
+        u->info_selection_voice=(PharaohInfoWalkerSelectionVoiceContext){info,
+            &u->info_portrait_codes,u->info_walker_sound,&u->info_voice};
+    }
+    u->info_terrain=(PharaohInfoTerrainContentContext){&u->info_walkers,
+        u->info_walker_sound!=NULL?&u->info_selection_voice:NULL};
     u->industry.content=&u->info_content;u->industry.percent_suffix="%";
     u->info_square_drawing=(PharaohInfoSquareDrawContext){im,&h->bitmap_current_glyph,
         &im->clip->draw_x,&im->clip->draw_y,&u->ui_redraw};
@@ -1218,6 +1299,7 @@ int32_t pharaoh_windows_city_ui_open_empty_terrain(PharaohWindowsStartupHost *h,
     struct PharaohWindowsCityUi *const u=h->city_ui;
     if(!u||!h->game_input)return -1;
     u->info_initialize.cursor_tile_x=tile_x;u->info_initialize.cursor_tile_y=tile_y;
+    u->info_walker_sound=pharaoh_windows_simulation_walker_sound(simulation);
     u->info_initialize.display_height=&h->graphics.screen_height; /*actualE38DAC, distinct from E38D98*/
     u->info_initialize.mouse_y=&h->game_input->mouse.logical_y;
     u->info_initialize.panel_position_mode=&u->collapsed;
@@ -1337,6 +1419,7 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
         .monuments=pharaoh_windows_building_info_world_monuments(u->info_world,u->scene,
             &u->info_drawing,&u->services,&u->industry),
         .industry=&u->industry,.services=&u->services};
+    u->info_previews.render=city; /* the city pass the selected-walker previews reuse */
     pharaoh_building_info_draw_bindings_initialize(&u->info_draw_bindings,&p);
     u->info_draw_bindings.operations.advisor_input=info_advisor_input;
     u->info_draw_bindings.operations.storage_scrollbar=info_storage_scrollbar;
