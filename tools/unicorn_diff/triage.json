@@ -1,4 +1,5 @@
 {
+  "0x0056B670": "EH unwind funclet: ECX = [EBP-10h]+10h, then a tail jump to the empty destructor 0x005404A0 (a bare ret); the only effect is the read of the parent frame, so EBP is pointed into scratch",
   "0x005605A0": "result compared as AL: the caller 0x004D6CCF tests only AL; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",
   "0x005605E0": "result not compared: its only caller 0x005602F0 returns it to a caller that discards EAX; the unavailable dispatcher 0x00560350 writes only AX",
   "0x00560330": "result not compared: the caller 0x00414D39 discards EAX; the unavailable dispatcher 0x00560350 writes only AX over the selector in EAX",

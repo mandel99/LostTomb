@@ -3683,5 +3683,5 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0056B22E,pharaoh_crt_stream_descriptor,game/runtime/crt_lowio.c,game/include/pharaoh/runtime/crt_lowio.h,translated,,equal,60/60,2026-12-06,
 0x0056B240,pharaoh_crt_compare_case_insensitive_n,game/runtime/locale_case_live.c,game/include/pharaoh/runtime/locale_case_live.h,complete-C,,equal,200/200,2026-12-08,
 0x0056B2DD,pharaoh_set_current_directory,game/runtime/current_directory.c,game/include/pharaoh/runtime/current_directory.h,translated,,equal,40/40,2026-12-07,
-0x0056B670,pharaoh_crt_unwind_noop_0056b670,game/runtime/crt_unwind_state.c,game/include/pharaoh/runtime/crt_unwind_state.h,translated,,DIFF,0/40,2026-12-07,fault native=Invalid memory read at 0x0056B670 addr 0xFFFFFFF0 c=None
+0x0056B670,pharaoh_crt_unwind_noop_0056b670,game/runtime/crt_unwind_state.c,game/include/pharaoh/runtime/crt_unwind_state.h,translated,,equal,60/60,2026-12-10,"EH unwind funclet: ECX = [EBP-10h]+10h, then a tail jump to the empty destructor 0x005404A0 (a bare ret); the only effect is the read of the parent frame, so EBP is pointed into scratch"
 0x0056B7F0,pharaoh_crt_unwind_noop_0056b7f0,game/runtime/crt_unwind_state.c,game/include/pharaoh/runtime/crt_unwind_state.h,translated,,equal,60/60,2026-12-06,

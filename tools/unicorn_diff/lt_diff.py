@@ -1605,8 +1605,11 @@ def run(args):
                     # remaining native stack holds only "native_pad" slots.
                     if 'regs' in spec or 'stack' in spec:
                         import unicorn.x86_const as x86c
+                        # A string value is a fixed register value: "=SCRATCH+N" is a
+                        # frame inside scratch (an unwind funclet reads the parent's EBP).
                         for rn, ri in spec.get('regs', {}).items():
-                            uc.reg_write(getattr(x86c, 'UC_X86_REG_' + rn), vals[ri])
+                            rv = vals[ri] if isinstance(ri, int) else (SCRATCH + int(ri[9:], 0) if ri.startswith('=SCRATCH+') else int(ri, 0))
+                            uc.reg_write(getattr(x86c, 'UC_X86_REG_' + rn), rv & 0xffffffff)
                         # spec "stack": native stack slots as argument indexes (null
                         # is an ignored slot, 0x00567500's [EBP+0C]).
                         # "*N" is the DWORD argument N points to (a control word the
