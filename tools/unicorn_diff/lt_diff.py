@@ -1600,6 +1600,11 @@ def run(args):
                         else:
                             hooks.append(uc.hook_add(UC_HOOK_CODE, on_callee, begin=t, end=t))
                     stack_vals = list(vals)
+                    # spec "teb": {"0x0": i} stores argument i in the TEB (fs:[0]
+                    # is the SEH chain head that 0x00561852 reads; the C takes it as
+                    # an argument). The TEB is not compared.
+                    for toff, ti in spec.get('teb', {}).items():
+                        uc.mem_write(TEB + int(toff, 0), struct.pack('<I', vals[ti] & 0xffffffff))
                     # spec "regs": {"EAX": i, ...} - native register inputs taken from
                     # argument i (0x00561875 reads EAX, ECX and the caller's EBP); the
                     # remaining native stack holds only "native_pad" slots.
