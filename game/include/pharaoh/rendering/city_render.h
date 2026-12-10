@@ -19,7 +19,7 @@ typedef struct PharaohCityRenderState {
 typedef struct PharaohCityRenderLiveBindings {
     uint32_t *camera_x,*camera_y,*grid_origin; /*0x0070E478/474/484*/
     int32_t *clip_left,*clip_right,*clip_top,*clip_bottom; /*0x00D3B55C/558/554/550*/
-    uint32_t *last_animation_tick,*advance_animation,*highlight_countdown;
+    uint32_t *last_animation_tick,*advance_animation,*highlight_countdown; /*0x0070E3C0/C4,0x00775610*/
     struct PharaohCityGroundScan *scan; /*normalized view of live viewport scalars*/
 } PharaohCityRenderLiveBindings;
 
@@ -52,10 +52,10 @@ typedef struct PharaohCityRenderContext {
     /* The saved camera the current-view entry renders from. */
     const int32_t *saved_camera_x; /* 0x00BCA2BC */
     const int32_t *saved_camera_y; /* 0x00BCA2C0 */
-    const uint32_t *current_tick;
-    const int32_t *overlay;
-    const uint8_t *alternate_base; /* native006DE515; keep its exact byte test */
-    const int32_t *screen_width, *screen_height;
+    const uint32_t *current_tick; /* 0x00E92E0C */
+    const int32_t *overlay; /* 0x00E94E0C */
+    const uint8_t *alternate_base; /* native 0x006DE515; keep its exact byte test */
+    const int32_t *screen_width, *screen_height; /* 0x00E38DB0/E38DAC */
     const PharaohCityRenderOperations *operations;
     const PharaohCityRenderLiveBindings *live;
 } PharaohCityRenderContext;

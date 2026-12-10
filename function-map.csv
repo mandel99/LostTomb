@@ -735,7 +735,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00430CB0,pharaoh_city_view_get_viewport_height_tiles,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x00430CC0,pharaoh_city_view_get_viewport_width_pixels,game/runtime/city_view.c,game/include/pharaoh/runtime/city_view.h,translated,,equal,60/60,2026-12-06,
 0x00430CD0,pharaoh_city_view_focus_tile,game/building/kingdom_access.c,game/include/pharaoh/building/kingdom_access.h,translated,,equal,40/40,2026-12-07,
-0x00430D30,pharaoh_city_render,game/rendering/city_render.c,game/include/pharaoh/rendering/city_render.h,translated,,skipped,0/40,2026-12-10,"scratch-unbound 12; DIFF with scratch: mem 9 bytes, first 0x0070E3C0 native=00 c=01; 0070E3C0:00/01 0070E3C..."
+0x00430D30,pharaoh_city_render,game/rendering/city_render.c,game/include/pharaoh/rendering/city_render.h,translated,,equal,40/40,2026-12-10,scratch-unbound 7
 0x00430E60,pharaoh_info_render_selected_scene,game/ui/building_info_content_live.c,game/include/pharaoh/ui/building_info_content_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 12
 0x00430EF0,pharaoh_city_draw_ground,game/rendering/city_ground.c,game/include/pharaoh/rendering/city_ground.h,translated,,equal,26/26 (74 both fault),2026-12-10,
 0x00431690,pharaoh_building_overlay_allows,game/runtime/native_leaf_queries.c,game/include/pharaoh/runtime/native_leaf_queries.h,complete-C,"263 complete pinned instructions, live Ghidra signatures/comments/remap and real consum...",equal,21/21 (39 both fault),2026-12-05,
