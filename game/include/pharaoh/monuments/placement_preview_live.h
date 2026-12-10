@@ -26,6 +26,9 @@ typedef struct PharaohPlacementPreviewLive {
 } PharaohPlacementPreviewLive;
 void pharaoh_monument_preview_parts_live(const PharaohPlacementPreviewLive *,void *object,
     const PharaohProjectionRecord *parts,int32_t count); /* 004E5490 */
+/* Base monument preview, vtable slot 3 of 0x0056F690 and 0x00570198: the
+   single part stored at object+0x0C. */
+void pharaoh_monument_base_preview_live(const PharaohPlacementPreviewLive *,void *object); /* 004E5300 */
 void pharaoh_monument_preview_special_parts_live(const PharaohPlacementPreviewLive *,void *object,
     const int32_t *special_part, const PharaohProjectionRecord *parts,int32_t count); /* 00545FC0; special_part aliases object+50 */
 

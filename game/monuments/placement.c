@@ -1,3 +1,4 @@
+#include "pharaoh/monuments/placement_preview_live.h"
 #include "pharaoh/monuments/placement.h"
 #include <stddef.h>
 
@@ -249,4 +250,11 @@ uint8_t pharaoh_medium_royal_tomb_has_incomplete(void *object,
     PharaohMonumentExistingProgress progress)
 {
     return pharaoh_monument_object_has_incomplete(object,buildings,0xea,158,progress);
+}
+
+/* Native 0x004E5300, the base preview: the single part at object+0x0C. */
+void pharaoh_monument_base_preview_live(const PharaohPlacementPreviewLive *c,void *object)
+{
+    pharaoh_monument_preview_parts_live(c,object,
+        (const PharaohProjectionRecord *)(const void *)((uint8_t *)object+0x0C),1);
 }
