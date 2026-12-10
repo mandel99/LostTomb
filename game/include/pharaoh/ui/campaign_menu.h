@@ -53,37 +53,37 @@ typedef struct PharaohCampaignMenuDrawContext {
     const uint8_t *glyph_map;
     PharaohBitmapTextDrawState *text_draw_state;
     PharaohRichTextState *wrapped_word_metrics;
-    uint8_t *line_buffer_00e3439c;
-    int32_t *maximum_width_00e2076c;
+    uint8_t *line_buffer_00e3439c; /* 0x00E3439C */
+    int32_t *maximum_width_00e2076c; /* 0x00E2076C */
     const PharaohBitmapFont *font_00f56fb4;
     const PharaohBitmapFont *font_00f56fbc;
     const PharaohBitmapFont *font_00f56f94;
     const PharaohBitmapFont *font_00f56f8c;
     const PharaohBitmapFont *font_00f56fa4;
-    int32_t *center_offset_00e20770;
-    uint32_t *reset_flag_00d3b504;
+    int32_t *center_offset_00e20770; /* 0x00E20770 */
+    uint32_t *reset_flag_00d3b504; /* 0x00D3B504 */
     const PharaohMenuRenderer *menu_renderer;
     const PharaohLabelRenderer *label_renderer;
-    const PharaohCampaignMenuRenderRecord *geometry_0057be78;
-    uint8_t *menu_redraw_flag_00e38dc9;
-    uint8_t *window_redraw_request;
-    uint32_t *text_format_mode_00784f0c;
-    int32_t *screen_origin_x_00e38da8;
-    int32_t *screen_origin_y_00e38da4;
-    int32_t *screen_width_00e38db0;
-    int32_t *screen_height_00e38dac;
-    int32_t *selected_row_007056c8;
-    int32_t *title_image_base_00f55c94;
-    int32_t *period_image_base_00f57314;
-    int32_t *font_id_00f56fb4;
-    int32_t *font_id_00f56fbc;
-    int32_t *font_id_00f56f94;
-    int32_t *font_id_00f56f8c;
-    int32_t *font_id_00f56fa4;
-    int32_t *layout_x_00d3b56c;
-    int32_t *layout_y_00d3b568;
-    int32_t *layout_width_00d3b574;
-    int32_t *layout_height_00d3b570;
+    const PharaohCampaignMenuRenderRecord *geometry_0057be78; /* 0x0057BE78 */
+    uint8_t *menu_redraw_flag_00e38dc9; /* 0x00E38DC9 */
+    uint8_t *window_redraw_request; /* 0x00E38DCA */
+    uint32_t *text_format_mode_00784f0c; /* 0x00784F0C */
+    int32_t *screen_origin_x_00e38da8; /* 0x00E38DA8 */
+    int32_t *screen_origin_y_00e38da4; /* 0x00E38DA4 */
+    int32_t *screen_width_00e38db0; /* 0x00E38DB0 */
+    int32_t *screen_height_00e38dac; /* 0x00E38DAC */
+    int32_t *selected_row_007056c8; /* 0x007056C8 */
+    int32_t *title_image_base_00f55c94; /* 0x00F55C94 */
+    int32_t *period_image_base_00f57314; /* 0x00F57314 */
+    int32_t *font_id_00f56fb4; /* 0x00F56FB4 */
+    int32_t *font_id_00f56fbc; /* 0x00F56FBC */
+    int32_t *font_id_00f56f94; /* 0x00F56F94 */
+    int32_t *font_id_00f56f8c; /* 0x00F56F8C */
+    int32_t *font_id_00f56fa4; /* 0x00F56FA4 */
+    int32_t *layout_x_00d3b56c; /* 0x00D3B56C */
+    int32_t *layout_y_00d3b568; /* 0x00D3B568 */
+    int32_t *layout_width_00d3b574; /* 0x00D3B574 */
+    int32_t *layout_height_00d3b570; /* 0x00D3B570 */
 } PharaohCampaignMenuDrawContext;
 
 _Static_assert(sizeof(PharaohCampaignMenuRenderRecord) == 0x1c,
