@@ -43,7 +43,7 @@ typedef struct PharaohGameMainOperations {
     int32_t (*load_text)(void *, const char *text, const char *mm); /* 0x004CEC40 */
     void (*read_options)(void *, uint8_t buffer[8]);                /* 0x004268C0 */
     int32_t (*start_draw)(void *, void *instance);                  /* 0x004CF960 */
-    void (*co_uninitialize)(void *);                                /* CoUninitialize */
+    void (*co_uninitialize)(void *);                                /* CoUninitialize, IAT 0x0056F314 */
     int32_t (*setup)(void *);                                       /* 0x00414420 */
     int32_t (*load_model)(void *);                                  /* 0x00540C90 */
     int32_t (*load_figures)(void *);                                /* 0x00540ED0 */
@@ -52,11 +52,11 @@ typedef struct PharaohGameMainOperations {
     int32_t (*load_advisor_data)(void *);                           /* 0x00541310 */
     uint8_t (*load_reasons)(void *);                                /* 0x0044EFA0 */
     void (*play_video)(void *, const char *file, int32_t x, int32_t y); /* 0x00413580 */
-    int32_t (*peek_message)(void *, PharaohGameMainMessage *m);     /* PeekMessageA(m, 0, 0, 0, 0) */
-    int32_t (*get_message)(void *, PharaohGameMainMessage *m);      /* GetMessageA(m, 0, 0, 0) */
-    void (*translate_dispatch)(void *, PharaohGameMainMessage *m);  /* TranslateMessage + DispatchMessageA */
-    void (*wait_message)(void *);                                   /* WaitMessage */
-    void (*post_close)(void *, void *window);                       /* PostMessageA(window, WM_CLOSE, 0, 0) */
+    int32_t (*peek_message)(void *, PharaohGameMainMessage *m);     /* PeekMessageA(m, 0, 0, 0, 0), IAT 0x0056F184 */
+    int32_t (*get_message)(void *, PharaohGameMainMessage *m);      /* GetMessageA(m, 0, 0, 0), IAT 0x0056F190 */
+    void (*translate_dispatch)(void *, PharaohGameMainMessage *m);  /* TranslateMessage IAT 0x0056F18C + DispatchMessageA */
+    void (*wait_message)(void *);                                   /* WaitMessage, IAT 0x0056F198 */
+    void (*post_close)(void *, void *window);                       /* PostMessageA(window, WM_CLOSE, 0, 0), IAT 0x0056F174 */
 } PharaohGameMainOperations;
 
 typedef struct PharaohGameMainContext {
@@ -66,7 +66,7 @@ typedef struct PharaohGameMainContext {
     uint32_t *editor_active;             /* 0x00605A3C */
     uint32_t *g_605a38, *editor_brush, *editor_tool; /* 0x00605A38/0x00605A34/0x00605A30 */
     uint8_t *b_6de515, *b_6de514;        /* 0x006DE515/0x006DE514 */
-    uint32_t *g_605a0c, *g_605a08, *g_605a04, *g_605a00; /* 0x00605A0C..0x00605A00 */
+    uint32_t *g_605a0c, *g_605a08, *g_605a04, *g_605a00; /* 0x00605A0C/0x00605A08/0x00605A04/0x00605A00 */
     int32_t *g_6059fc;                   /* 0x006059FC */
     uint32_t *g_6fdcb8;                  /* 0x006FDCB8 */
     uint8_t *window_id;                  /* 0x00E38DDA */
