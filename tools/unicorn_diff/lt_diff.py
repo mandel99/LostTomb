@@ -612,6 +612,9 @@ class Generator:
                     count = None  # pointer to an array
                 btype = base.replace('const ', '').replace('volatile ', '')
                 btype = re.sub(r'^struct\s+', '', btype.strip())
+                if count is None and not is_ptr and m.group(2) is None and m.group(4) and m.group(5)                         and SCALAR.match(btype):
+                    # an inline scalar array sized by a named constant (char path[CAP])
+                    count = self.h.consts.get(m.group(5))
                 if is_ptr and count:
                     vals = []
                     for _ in range(count):

@@ -11,9 +11,9 @@ typedef struct PharaohSmackerVideoDrawOperations
     PharaohSmackerVideoDrawOperations;
 
 typedef struct PharaohSmackerWindowVideoState {
-    int32_t video_system_state;
-    int32_t playback_active;
-    int32_t return_window_id;
+    int32_t video_system_state; /* 0x00F54118 */
+    int32_t playback_active; /* 0x00F54054 */
+    int32_t return_window_id; /* 0x00F53FFC, the native reads its low byte */
     int32_t sound_binding_initialized;
     void *audio_driver;
     uint32_t display_surface_format;
@@ -22,10 +22,10 @@ typedef struct PharaohSmackerWindowVideoState {
     int32_t movie_x;
     int32_t movie_y;
     int32_t movie_flags;
-    int32_t resource_path_prepared;
-    void *movie_handle;
-    char movie_path[PHARAOH_SMACKER_PATH_CAPACITY];
-    uint8_t *redraw_requested;
+    int32_t resource_path_prepared; /* 0x00F5404C */
+    void *movie_handle; /* 0x00F54114 */
+    char movie_path[PHARAOH_SMACKER_PATH_CAPACITY]; /* 0x00F5400C */
+    uint8_t *redraw_requested; /* 0x00E38DCA */
     PharaohGraphicsRefreshState *graphics_refresh_state;
     const PharaohGraphicsRefreshOperations *graphics_refresh_operations;
 } PharaohSmackerWindowVideoState;
@@ -97,12 +97,12 @@ struct PharaohSmackerVideoDrawOperations {
 typedef struct PharaohSmackerWindowVideoStopOperations {
     void *user_data;
     void (*resolve_media_path)(void *user_data, char *path,
-        uint32_t path_capacity);
-    void (*close_movie)(void *user_data, void *movie);
-    void (*close_media_resources)(void *user_data);
-    void (*report_user_stop)(void *user_data, const char *path);
-    int32_t (*available_memory)(void *user_data);
-    void (*report_memory_after_stop)(void *user_data, int32_t value);
+        uint32_t path_capacity); /* 0x004CE100 */
+    void (*close_movie)(void *user_data, void *movie); /* SmackClose, IAT 0x0056F32C */
+    void (*close_media_resources)(void *user_data); /* 0x004CE2D0 */
+    void (*report_user_stop)(void *user_data, const char *path); /* 0x004CE6E0 */
+    int32_t (*available_memory)(void *user_data); /* 0x004CFF20 */
+    void (*report_memory_after_stop)(void *user_data, int32_t value); /* 0x004CE6E0 */
 } PharaohSmackerWindowVideoStopOperations;
 
 /* Typed translation of 0x00538DC0, directly composing the clean 0x00538E30

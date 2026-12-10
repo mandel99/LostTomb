@@ -3,13 +3,13 @@
 void pharaoh_smack_video_shutdown(
     const PharaohSmackVideoShutdownContext *context)
 {
-    if (context->video_system_active == 0) {
+    if (context->playback_active == 0) {
         return;
     }
 
-    if (context->sound_device_already_closed == 0) {
-        context->operations->close_sound_device(
-            context->operations->user_data, context->sound_state);
+    if (context->resource_path_prepared == 0) {
+        context->operations->change_to_media_root(
+            context->operations->user_data, context->movie_path);
     }
 
     if (*context->movie_handle != 0) {
@@ -18,6 +18,6 @@ void pharaoh_smack_video_shutdown(
         *context->movie_handle = 0;
     }
 
-    context->operations->finish_sound_shutdown(
+    context->operations->reset_directory(
         context->operations->user_data);
 }
