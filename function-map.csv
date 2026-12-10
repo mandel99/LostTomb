@@ -956,7 +956,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00447B80,pharaoh_message_token_foreign_army,game/ui/message_tokens.c,game/include/pharaoh/ui/message_tokens.h,translated,,equal,40/40,2026-12-08,
 0x00447BB0,pharaoh_message_token_god,game/ui/message_tokens.c,game/include/pharaoh/ui/message_tokens.h,translated,,equal,40/40,2026-12-08,
 0x00447C20,pharaoh_monument_token_name,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,120/120,2026-12-08,scratch-unbound 3
-0x00447C30,pharaoh_monument_token_percent_complete,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,120/120,2026-12-08,scratch-unbound 3
+0x00447C30,pharaoh_monument_token_percent_complete,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,200/200,2026-12-10,scratch-unbound 3
 0x00447D60,pharaoh_monument_token_courses_complete,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,40/40,2026-12-07,scratch-unbound 23
 0x00447D80,pharaoh_monument_token_needed_current_main,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,30/30,2026-12-07,scratch-unbound 40
 0x00447DE0,pharaoh_monument_token_needed_current_secondary,game/ui/monument_tokens.c,game/include/pharaoh/ui/monument_tokens.h,translated,,equal,30/30,2026-12-07,scratch-unbound 40

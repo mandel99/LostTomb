@@ -80,7 +80,7 @@ typedef struct PharaohMonumentTokenContext {
     int32_t building_id;               /* 0x00EADD6C */
     int16_t building_type;             /* type of building_id */
     int16_t sphinx_stage;              /* current city word +433A */
-    int32_t obelisk_progress;          /* building byte +45 */
+    int32_t obelisk_progress;          /* building byte +55 (0x00799A2D) */
     PharaohMonumentResources resources;
     PharaohPyramidProgress pyramid;
     PharaohScriptedMonumentProgress caesareum;

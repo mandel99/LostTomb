@@ -241,7 +241,7 @@ static int refresh_monument(PharaohWindowsEventText *t)
     c->building_type = word;
     memcpy(&word, player + 0x433a, sizeof word);                    /* EA5BAA */
     c->sphinx_stage = word;
-    c->obelisk_progress = b[0x45];
+    c->obelisk_progress = b[0x55];                                  /* 799A2D */
     c->resources.first = m->text_resources->first;                  /* EADB34 */
     c->resources.second = m->text_resources->second;                /* EADB30 */
     c->pyramid = (PharaohPyramidProgress){
