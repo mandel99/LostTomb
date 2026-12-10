@@ -1224,6 +1224,17 @@ def spec_of(rec):
     return SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
 
 
+def st0_trampoline(uc, base, lo, hi, target):
+    """Load the binary64 lo:hi into ST0 with FLD m64 and jump to target.
+
+    Both live in the stack area, which is not compared."""
+    data = base + 0x80; tramp = base + 0x100
+    uc.mem_write(data, struct.pack('<II', lo, hi))
+    uc.mem_write(tramp, bytes((0xdd, 0x05)) + struct.pack('<I', data) + bytes((0xe9,)) +
+                struct.pack('<i', target - (tramp + 11)))
+    return tramp
+
+
 def run(args):
     sys.path.insert(0, DEPS)
     from unicorn import (Uc, UcError, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_PROT_ALL,
@@ -1398,6 +1409,7 @@ def run(args):
             seed = rng.getrandbits(32)
             r = random.Random(seed)
             state = r.randbytes(sum(n for _, n in bss)).translate(remap)
+            st0_bits = r.getrandbits(64) if spec.get('st0') == 'random' else 0
             scratch = r.randbytes(0x4000).translate(remap)
             vals = []
             for p in rec['native']:
@@ -1573,7 +1585,13 @@ def run(args):
                         import unicorn.x86_const as x86c
                         for rn, ri in spec['regs'].items():
                             uc.reg_write(getattr(x86c, 'UC_X86_REG_' + rn), vals[ri])
-                        stack_vals = []
+                        # spec "stack": native stack slots as argument indexes (null
+                        # is an ignored slot, 0x00567500's [EBP+0C]).
+                        # "*N" is the DWORD argument N points to (a control word the
+                        # native finds on its stack and the C reads through a pointer).
+                        stack_vals = [0 if si is None else
+                                      struct.unpack('<I', uc.mem_read(vals[int(si[1:])], 4))[0]
+                                      if isinstance(si, str) else vals[si] for si in spec.get('stack', [])]
                     elif 'ecx' in spec:
                         uc.reg_write(UC_X86_REG_ECX, int(spec['ecx'], 16))
                     # spec "thiscall": ECX carries the object even when the native
@@ -1603,6 +1621,11 @@ def run(args):
                     if gap:
                         stack_vals = stack_vals[:gap[0]] + [0] * gap[1] + stack_vals[gap[0]:]
                     entry = addr
+                    # spec "st0": [lo, hi] argument indexes of the binary64 the
+                    # native finds in ST0 (0x00567500 stores it with FSTP m64); a
+                    # trampoline in the stack area loads it with FLD and jumps in.
+                    if spec.get('st0') and spec['st0'] != 'random':
+                        entry = st0_trampoline(uc, STACK, vals[spec['st0'][0]], vals[spec['st0'][1]], addr)
                 else:
                     def on_trap(u, a, size, user, calls=calls):
                         sp = u.reg_read(UC_X86_REG_ESP)
@@ -1663,6 +1686,10 @@ def run(args):
                     uc.mem_write(ARGS, b''.join(v.to_bytes(4, 'little') for v in vals) or b'\0')
                     stack_vals = [ARGS]
                     entry = shim
+                # spec "st0": "random" - a binary64 drawn per case that both sides
+                # find in ST0 (0x00567517's C pops it with its own FSTP).
+                if spec.get('st0') == 'random':
+                    entry = st0_trampoline(uc, STACK, st0_bits & 0xffffffff, st0_bits >> 32, entry)
                 sp = STACK + 0xff000
                 for v in reversed(stack_vals):
                     sp -= 4; uc.mem_write(sp, v.to_bytes(4, 'little'))
