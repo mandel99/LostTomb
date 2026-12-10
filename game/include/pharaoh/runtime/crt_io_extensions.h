@@ -35,6 +35,6 @@ typedef struct PharaohCrtHandlerFrame {
 _Static_assert(offsetof(PharaohCrtHandlerFrame,flags)==0x10,"handler frame flags offset");
 #endif
 typedef uint32_t (*PharaohCrtFrameHandler)(void *,void *,void *,void *,void *,uint32_t,void *,uint8_t); /* 0x0056389A */
-uint32_t pharaoh_crt_frame_handler_forward(PharaohCrtFrameHandler,void *,void *,void *,void *,void *); /* 0x00561554: last explicit argument is incoming EAX */
-uint32_t pharaoh_crt_frame_handler_from_frame(PharaohCrtFrameHandler,void *,PharaohCrtHandlerFrame *,void *); /* 0x005615DE */
+uint32_t pharaoh_crt_frame_handler_forward(PharaohCrtFrameHandler handler,void *exception,void *frame,void *cpu,void *dispatch,void *info); /* 0x00561554: last explicit argument is incoming EAX */
+uint32_t pharaoh_crt_frame_handler_from_frame(PharaohCrtFrameHandler handler,void *exception,PharaohCrtHandlerFrame *frame,void *cpu); /* 0x005615DE */
 #endif
