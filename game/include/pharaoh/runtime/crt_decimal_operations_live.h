@@ -11,7 +11,7 @@ typedef struct PharaohCrtDecimalLive {
 _Static_assert(sizeof(PharaohCrtDecimalLive)==16 && offsetof(PharaohCrtDecimalLive,digits)==12,"native decimal record");
 #endif
 typedef struct PharaohCrtDecimalFormatLive {
-    PharaohCrtDecimalLive **volatile decimal; /* 0x01266420 */
+    PharaohCrtDecimalLive *volatile *decimal; /* 0x01266420 */
     const volatile uint8_t *preformatted; /* 0x01266424 */
     volatile int32_t *exponent; /* 0x01266428 */
     volatile uint8_t *rounded; /* 0x0126642C */
