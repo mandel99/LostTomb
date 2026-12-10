@@ -15,12 +15,14 @@ _Static_assert(sizeof(void *) != 4 ||
 
 static void *allocate(PharaohFloodListsContext *c, uint32_t bytes)
 {
+    if (c->heap != NULL) return pharaoh_crt_operator_new(c->heap, bytes);
     return c->memory != NULL ?
         c->memory->allocate(c->memory->user_data, bytes) : malloc(bytes);
 }
 
 static void release(PharaohFloodListsContext *c, void *p)
 {
+    if (c->heap != NULL) { pharaoh_crt_free(c->heap, p); return; }
     if (c->memory != NULL) c->memory->release(c->memory->user_data, p);
     else free(p);
 }

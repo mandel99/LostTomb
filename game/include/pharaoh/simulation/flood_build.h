@@ -3,6 +3,7 @@
 
 #include "pharaoh/simulation/flood_simulation.h"
 #include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/runtime/crt_heap_alloc.h"
 #include <stddef.h>
 
 typedef struct PharaohFloodSortedLink {
@@ -35,6 +36,9 @@ typedef struct PharaohFloodListsContext {
     PharaohFloodWorld *world; /* 0x00D05720 */
     const uint8_t *random; /* 0x00ACF85C */
     const PharaohFloodMemory *memory; /* NULL selects the CRT heap. */
+    /* The native allocates list records with operator new 0x00561A1D and
+       frees them with 0x00561A2B; when set, this heap takes precedence. */
+    PharaohCrtHeapAllocContext *heap;
 } PharaohFloodListsContext;
 
 typedef struct PharaohFloodBuildOperations {

@@ -721,6 +721,9 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     inputs.reader.route_images=r->route_images;inputs.reader.route_image_count=r->image_count;
     r->scene=pharaoh_mission_scene_create(&inputs);
     if(r->scene==NULL) {pharaoh_windows_mission_runtime_destroy(r);return NULL;}
+    /* Flood list records come from the game's CRT heap (operator new
+     * 0x00561A1D, delete 0x00561A2B) before the first load builds them. */
+    if(host->crt.process_heap!=NULL) pharaoh_mission_scene_flood_lists(r->scene)->heap=&host->crt.heap;
     pharaoh_mission_scene_bind_briefing_hint(r->scene,&r->hint,&host->text_selection);
     pharaoh_mission_scene_bind_owners_hook(r->scene,r,bind_city_owners);
     pharaoh_campaign_mission_bind_entry(pharaoh_mission_scene_entry(r->scene),&r->draw);
