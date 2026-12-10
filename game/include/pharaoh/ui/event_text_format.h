@@ -2,6 +2,7 @@
 #define PHARAOH_UI_EVENT_TEXT_FORMAT_H
 #include "pharaoh/runtime/text_loading.h"
 #include "pharaoh/ui/token_expansion.h"
+#include "pharaoh/runtime/quoted_settings_live.h"
 
 /* Complete translation of native 0x00448330, the request-phrase formatter. A
    nonpositive capacity leaves the destination untouched.
@@ -25,4 +26,6 @@ typedef struct PharaohEventTextTokenInit {
     const void *entries; /* 0x005D2EC8 */
 } PharaohEventTextTokenInit;
 void pharaoh_event_text_tokens_static_init(const PharaohEventTextTokenInit *c); /* 0x004482D0 */
+/* 0x005D3010: the 601 phrase keys of 0x00784F20, ended by {0xFFFFFFFF, NULL}. */
+extern const PharaohQuotedSettingKey pharaoh_event_phrase_keys[602];
 #endif

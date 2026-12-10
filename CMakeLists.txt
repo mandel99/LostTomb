@@ -97,6 +97,7 @@ add_library(pharaoh_game STATIC
     game/scenario/tutorial_advisors.c
     game/scenario/tutorial_messages.c
     game/ui/event_text_format.c
+    game/ui/event_phrase_keys.c
     game/ui/city_input_actions.c
     game/ui/city_map_input.c
     game/ui/construction_input.c
@@ -1035,6 +1036,7 @@ if(WIN32)
         game/platform/windows_video_io.c
         game/platform/windows_frame_gate.c
         game/platform/windows_message_list.c
+        game/platform/windows_event_text.c
         game/platform/windows_cheats.c
         game/platform/windows_debug_panels.c
         game/platform/windows_status_log.c

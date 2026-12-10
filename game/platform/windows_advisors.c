@@ -96,6 +96,7 @@
 #include "pharaoh/ui/message_dialog_draw_live.h"
 #include "pharaoh/ui/message_dialog_live.h"
 #include "pharaoh/ui/rich_text.h"
+#include "pharaoh/platform/windows_event_text.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -2254,20 +2255,18 @@ static void dialog_report(PharaohWindowsAdvisors *a,uint32_t bit,const char *lin
     a->dialog_reported|=bit;
     pharaoh_windows_diagnostic_log(line);
 }
-/* 0x00448330 is complete C (`pharaoh_event_text_format`), but its phrase
-   table is the static object 0x00784F20 that the CRT initializer 0x004482E0
-   fills from EVENTMSG.TXT through 0x004CBA60, and that parser has no C owner
-   yet. Without the table every id would format to an empty string anyway, so
-   the host reports once instead of calling the formatter with an empty table.
-   Only the city request events 0x004C5EC8/0x004C6CE1/0x004E1C36 reach it; no
-   top-menu row does. */
+/* 0x00448330 over the phrase table 0x00784F20 (EVENTMSG.TXT) and the token
+   rows 0x005D2EC8: the dialog draw 0x004C5E60 formats the body, title and
+   subtitle of every message posted with phrases (0x00D3B184 set). */
 static void dialog_format(void *data,int32_t id,char *out,int32_t size)
 {
-    (void)id;
-    dialog_report(data,DIALOG_MISSING_FORMAT,
-        "LostTomb: request phrase table 0x00784F20 has no EVENTMSG.TXT loader "
-        "0x004CBA60\n");
-    if(out!=NULL&&size>0) out[0]=0;
+    PharaohWindowsAdvisors *const a=data;
+    PharaohWindowsEventText *const text=pharaoh_windows_event_text_bind(a->host,
+        pharaoh_mission_scene_storage(a->scene),pharaoh_mission_scene_messages(a->scene));
+    if(text==NULL)
+        dialog_report(data,DIALOG_MISSING_FORMAT,
+            "LostTomb: request phrase table 0x00784F20 (EVENTMSG.TXT) unavailable\n");
+    pharaoh_windows_event_text_format(text,id,out,size);
 }
 static void dialog_city(void *data)
 {
@@ -2556,7 +2555,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
     const int32_t *const groups=(const int32_t *)(const void *)&h->sprite_tags[0].image_index;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     if(m==NULL||queue==NULL||records==NULL||records->messages==NULL||
-        records->current_id==NULL||saved==NULL||image_height==NULL||
+        records->shown_index==NULL||saved==NULL||image_height==NULL||
         *h->text_catalog.media_text==NULL) return 0;
     a->dialog_ops=(PharaohMessageDialogDrawOperations){.user=a,
         .format=dialog_format,.city=dialog_city,.sidebar=dialog_sidebar,
@@ -2572,7 +2571,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
            offset 0x00E20A04, so the 0x50 layouts start 0x18 bytes into it. */
         .layouts=(PharaohDialogLayoutRecord *)(void *)(h->text_catalog.media_index+0x18),
         .language_data=(const uint8_t *)*h->text_catalog.media_text,
-        .messages=records->messages,.selected_message=records->current_id,
+        .messages=records->messages,.selected_message=records->shown_index, /* E951E4 */
         .layout_id=&m->dialog_message,.has_phrases=&m->has_phrases,
         .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,
         .screen_width=a->globals.screen_width,.screen_height=a->globals.screen_height,

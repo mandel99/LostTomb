@@ -19,6 +19,7 @@
 #include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/ui/window_ids.h"
 
+#include "pharaoh/platform/windows_event_text.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -53,9 +54,10 @@ typedef struct PharaohWindowsMessageList {
     PharaohButtonBorderContext border;
     PharaohWarningScrollLive scroll;
     PharaohWarningInputLive input;
-    /* 0x00784F20 (EVENTMSG.TXT) has no loader: an empty table formats every
-       phrase as the empty string, the native result for an unknown id. */
+    /* Without EVENTMSG.TXT 0x00784F20 an empty table formats every phrase as
+       the empty string, the native result for an unknown id. */
     PharaohTextPointerTable no_phrases;
+    PharaohWindowsEventText *phrases;
     char number_scratch[256];
     uint32_t reported;
 } PharaohWindowsMessageList;
@@ -263,6 +265,7 @@ static int32_t bind(PharaohWindowsMessageList *l,PharaohWindowsStartupHost *h,
         .image_base=GROUP(0x00f5698cu),.tile_x_00d3b5e0=buttons->draw_x,
         .tile_y_00d3b5dc=buttons->draw_y};
     l->no_phrases=(PharaohTextPointerTable){0};
+    l->phrases=pharaoh_windows_event_text_bind(h,pharaoh_mission_scene_storage(scene),records);
     l->foreground=(PharaohMessageListForegroundState){.layout=&l->layout,
         .messages=(PharaohMessageListRecord *)(void *)records->messages,
         /* MM index E209A0: the 0x50 layouts start at E209B8, 0x18 bytes in. */
@@ -282,8 +285,10 @@ static int32_t bind(PharaohWindowsMessageList *l,PharaohWindowsStartupHost *h,
         .button_drawing=buttons,.image_drawing=h->game_image_draw,
         .button_border=&l->border,.font=white,.focused_font=red,
         .text_drawing=&h->text_input.drawing,.text_selection=&h->text_selection,
-        .number_scratch_256=l->number_scratch,.event_texts=&l->no_phrases,
-        .event_tokens=NULL,.event_operations=NULL};
+        .number_scratch_256=l->number_scratch,
+        .event_texts=l->phrases!=NULL?pharaoh_windows_event_text_table(l->phrases):&l->no_phrases,
+        .event_tokens=l->phrases!=NULL?pharaoh_windows_event_text_tokens():NULL,
+        .event_operations=l->phrases!=NULL?pharaoh_windows_event_text_operations(l->phrases):NULL};
 #undef GROUP
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
     l->scroll=(PharaohWarningScrollLive){.count=l->pending.scroll_limit, /* E9511C */
@@ -307,7 +312,7 @@ static int32_t bind(PharaohWindowsMessageList *l,PharaohWindowsStartupHost *h,
 }
 
 /* Rows whose phrase id (record +0x12) is set format their title through the
-   EVENTMSG table 0x00784F20, which nothing loads yet: say so once. */
+   EVENTMSG table 0x00784F20: say so once when it could not be built. */
 static void check_phrases(PharaohWindowsMessageList *l)
 {
     const int32_t count=*l->foreground.message_count;
@@ -318,7 +323,7 @@ static void check_phrases(PharaohWindowsMessageList *l)
         if(r->phrases[1]>=0) {
             char line[200];
             (void)snprintf(line,sizeof(line),"LostTomb: message list row phrase %d needs "
-                "EVENTMSG.TXT 0x00784F20 (loader 0x004CBA60 has no C); title left empty\n",
+                "EVENTMSG.TXT 0x00784F20, which could not be built; title left empty\n",
                 (int)r->phrases[1]);
             report_once(l,REPORT_PHRASES,line);
             return;
@@ -341,7 +346,7 @@ int32_t pharaoh_windows_message_list_frame(PharaohWindowsStartupHost *h,
         pharaoh_message_list_draw_background(&l->background,&l->ops); /* 0x004E1870 */
         h->graphics.redraw_requested=0;
     }
-    check_phrases(l);
+    if(l->phrases==NULL) check_phrases(l);
     pharaoh_message_list_draw_messages(&l->foreground); /* 0x004E1A50 */
     pharaoh_windows_city_ui_tooltip_input_prefix(h);
     /* The host keeps a second copy of the native window byte E38DDA: the
