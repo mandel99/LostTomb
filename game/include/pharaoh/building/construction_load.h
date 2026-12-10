@@ -12,6 +12,7 @@
 #include "pharaoh/monuments/mausoleum_images.h"
 #include "pharaoh/monuments/pyramid_images.h"
 #include "pharaoh/rendering/monument_spot_animation.h"
+#include "pharaoh/ui/construction_input.h"
 
 /* Native player record view. These fields share the scenario/player backing
  * store; this is not a second collection of construction state. */
@@ -146,7 +147,7 @@ typedef struct PharaohConstructionLoadContext {
     const PharaohMonumentAnimScript *animation_scripts;
     int32_t animation_script_count;
     PharaohCrtRandom *random; /* 0x00604950 */
-    PharaohConstructionCancelState *cancel;
+    const PharaohConstructionInputContext *cancel; /* 0x00405BA0 cells */
     const PharaohConstructionLoadOperations *operations;
 } PharaohConstructionLoadContext;
 

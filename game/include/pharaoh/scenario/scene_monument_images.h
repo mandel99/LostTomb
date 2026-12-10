@@ -10,6 +10,7 @@
 #include "pharaoh/monuments/monument_placement.h"
 #include "pharaoh/monuments/placement.h"
 #include "pharaoh/monuments/royal_tomb_images.h"
+#include "pharaoh/monuments/large_construction_live.h"
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/scenario/scene_assets.h"
 #include "pharaoh/walker/tile_chain.h"
@@ -56,6 +57,17 @@ typedef struct PharaohSceneMonumentImages {
     int32_t lighthouse_pending;
     PharaohLighthouseConstructionReceiver lighthouse;
     PharaohMausoleumPlacementContext mausoleum_place;
+    /* The royal tomb objects 0x006F9320 (small), 0x006F5648 (medium),
+       0x006DE9E0 (large) and 0x006E9188 (grand) in their native layouts,
+       built by 0x005430E0/0x005567D0/0x0054FEF0/0x005480E0. */
+    uint32_t tomb_small_object[0x4048 / 4];
+    uint32_t tomb_medium_object[0x3cd4 / 4];
+    uint32_t tomb_large_object[0xa7a4 / 4];
+    uint32_t tomb_grand_object[0xc4bc / 4];
+    uint8_t *tomb_object[4];
+    PharaohProjectionRecord *tomb_parts[4];
+    PharaohMonumentPlacementObject tomb_placement[4];
+    PharaohLargeConstructionContext tomb_construction;
 } PharaohSceneMonumentImages;
 
 typedef struct PharaohSceneMonumentImageInputs {
@@ -97,6 +109,11 @@ void pharaoh_scene_lighthouse_place(PharaohSceneMonumentImages *m, int32_t x, in
     int32_t building, uint8_t preview); /* 0x004E6840 */
 void pharaoh_scene_mausoleum_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t mode); /* 0x004DF9D0 */
+/* Royal tomb place members 0x00545C30/0x00559130/0x00556480/0x0054FBA0
+   (kind 0 small, 1 medium, 2 large, 3 grand). */
+void pharaoh_scene_royal_tomb_place(PharaohSceneMonumentImages *m, int32_t kind, int32_t x,
+    int32_t y, int32_t building, uint8_t skip);
+extern const int32_t pharaoh_scene_royal_tomb_part_counts[4];
 void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview);
 /* Object +0x0C progress (vtable +0x0C, 0x004E52D0) of the complex monuments. */

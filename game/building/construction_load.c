@@ -789,7 +789,7 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
     case BuildingPyramid:
         if (creating) c->operations->pyramid_create_parts(c->operations->user_data,owner,x,y,(uint32_t)size,id);
         if (!construction_building(c,id)->runtime_value_038) pharaoh_pyramid_refresh_part_images(c->pyramid_images,id);
-        if (creating) (void)pharaoh_construction_cancel(c->cancel,c->surface->buildings);return;
+        if (creating) (void)pharaoh_construction_cancel_live(c->cancel);return;
     case BuildingSmallObelisk:case BuildingLargeObelisk:
         if (creating) c->operations->obelisk_create(support_data(c->operations),id);
         c->operations->obelisk_update_image(support_data(c->operations),id,x,y);return;
@@ -826,7 +826,7 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
     case BuildingCaesareum:
         if (!creating) {pharaoh_monument_update_image_parts(c->monument_images[PHARAOH_ROTATED_CAESAREUM],id);return;}
         c->operations->caesareum_place(c->operations->user_data,x,y,id,false);
-        pharaoh_caesareum_reset_work_spots(c->animations->caesareum,c->animation_scripts,c->animation_script_count,c->random);(void)pharaoh_construction_cancel(c->cancel,c->surface->buildings);return;
+        pharaoh_caesareum_reset_work_spots(c->animations->caesareum,c->animation_scripts,c->animation_script_count,c->random);(void)pharaoh_construction_cancel_live(c->cancel);return;
     case BuildingLighthouse:
         if (!creating) {pharaoh_lighthouse_update_map(c->monument_images[PHARAOH_ROTATED_LIGHTHOUSE],id);return;}
         c->operations->lighthouse_place(c->operations->user_data,x,y,id,(uint8_t)mode!=0);
@@ -846,7 +846,7 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
         else if (kind==BuildingLargeRoyalTomb) c->operations->large_tomb_place(c->operations->user_data,x,y,id,skip);
         else c->operations->grand_tomb_place(c->operations->user_data,x,y,id,false);
         pharaoh_royal_tomb_reset_work_spots(c->animations->royal_tomb,c->animation_scripts,c->animation_script_count,c->random);
-        if (kind==BuildingGrandRoyalTomb) (void)pharaoh_construction_cancel(c->cancel,c->surface->buildings);
+        if (kind==BuildingGrandRoyalTomb) (void)pharaoh_construction_cancel_live(c->cancel);
         else c->monument_selections[5]=0;
         return;
     }

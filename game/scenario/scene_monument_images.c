@@ -3,6 +3,7 @@
 #include "pharaoh/monuments/mausoleum_parts.h"
 #include "pharaoh/monuments/royal_tomb_queries.h"
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/rendering/preview_construct_live.h"
 #include "pharaoh/monuments/startup_geometry.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include <string.h>
@@ -57,6 +58,8 @@ void pharaoh_scene_bind_monument_construction(PharaohSceneMonumentImages *m,
     m->place.support = support;
     m->mausoleum_place.allocation = allocation;
     m->mausoleum_place.support = support;
+    m->tomb_construction.allocation = allocation;
+    m->tomb_construction.support = support;
     m->sun_temple_construction.allocation = allocation;
     m->sun_temple_construction.support = support;
 }
@@ -93,6 +96,80 @@ void pharaoh_scene_mausoleum_place(PharaohSceneMonumentImages *m, int32_t x, int
 {
     pharaoh_mausoleum_place(&m->mausoleum_place, x, y, building, mode);
 }
+const int32_t pharaoh_scene_royal_tomb_part_counts[4] = {0xa7, 0x9e, 0x1b5, 0x201};
+
+/* vtable +0x18 of every royal tomb: 0x005468D0 on the receiving object. */
+static void tomb_update(void *user, void *receiver, int32_t building)
+{
+    PharaohSceneMonumentImages *const m = user;
+    for (int32_t k = 0; k < 4; ++k)
+        if (m->tomb_object[k] == receiver) pharaoh_royal_tomb_update_map(&m->tomb[k], building);
+}
+void pharaoh_scene_royal_tomb_place(PharaohSceneMonumentImages *m, int32_t kind, int32_t x,
+    int32_t y, int32_t building, uint8_t skip)
+{
+    void (*const place[4])(PharaohLargeConstructionContext *, void *, int32_t, int32_t, int32_t,
+        uint8_t) = {pharaoh_monument_construct_e5, pharaoh_monument_construct_ea,
+        pharaoh_monument_construct_eb, pharaoh_monument_construct_ec};
+    place[kind](&m->tomb_construction, m->tomb_object[kind], x, y, building, skip);
+}
+
+static int32_t tomb_unwind_filter(void *context, void *exception_pointers)
+{
+    (void)context;
+    (void)exception_pointers;
+    return 0; /* EXCEPTION_CONTINUE_SEARCH */
+}
+static void tomb_construct_base(void *object)
+{
+    memset(object, 0, sizeof(PharaohMonumentObjectHeader));
+}
+static void tomb_destroy_base(void *object)
+{
+    (void)object;
+}
+
+/* The static initializers 0x00413D00 (small), 0x00413D40 (medium),
+   0x00413D80 (grand) and 0x00413DC0 (large) construct the tombs in this
+   order from the start of the CRT random sequence; the startup geometry
+   0x004141D3 then projects their parts from the tile size. */
+static void construct_royal_tombs(PharaohSceneMonumentImages *m,
+    const PharaohProjectionSettings *settings)
+{
+    static const PharaohPreviewBindings base = {NULL, tomb_construct_base, 0x005701A0u};
+    static const PharaohCrtEhVectorHost vector = {NULL, tomb_unwind_filter};
+    static const PharaohLifecycleGuardLive guard = {NULL, pharaoh_lifecycle_guard_run_direct};
+    static const uint32_t vtables[4] = {0x00570160u, 0x00570268u, 0x00570228u, 0x005701E8u};
+    static const uint32_t parts_offset[4] = {0x1e5c, 0x1cbc, 0x4ee0, 0x5c88};
+    void *(*const construct[4])(const PharaohPreviewConstructLive *, void *) = {
+        pharaoh_preview_construct_a7_live, pharaoh_preview_construct_9e_live,
+        pharaoh_preview_construct_1b5_live, pharaoh_preview_construct_201_live};
+    static const int32_t order[4] = {0, 1, 3, 2};
+    PharaohCrtRandom random;
+    pharaoh_crt_random_seed(&random, 1u);
+    m->tomb_object[0] = (uint8_t *)m->tomb_small_object;
+    m->tomb_object[1] = (uint8_t *)m->tomb_medium_object;
+    m->tomb_object[2] = (uint8_t *)m->tomb_large_object;
+    m->tomb_object[3] = (uint8_t *)m->tomb_grand_object;
+    for (int32_t i = 0; i < 4; ++i) {
+        const int32_t k = order[i];
+        const PharaohPreviewConstructLive c = {.base = &base, .vector = &vector,
+            .guard = &guard, .random = &random, .destroy_base = tomb_destroy_base,
+            .vtable_word = vtables[k]};
+        (void)construct[k](&c, m->tomb_object[k]);
+        m->tomb_parts[k] = (PharaohProjectionRecord *)(void *)(m->tomb_object[k] + parts_offset[k]);
+    }
+    pharaoh_small_tomb_part_geometry_initialize(m->tomb_parts[0], settings);
+    pharaoh_medium_tomb_part_geometry_initialize(m->tomb_parts[1], settings);
+    pharaoh_large_tomb_part_geometry_initialize(m->tomb_parts[2], settings);
+    pharaoh_grand_tomb_part_geometry_initialize(m->tomb_parts[3], settings);
+    for (int32_t k = 0; k < 4; ++k)
+        m->tomb_placement[k] = (PharaohMonumentPlacementObject){
+            .parts = (const PharaohMonumentImagePart *)(const void *)m->tomb_parts[k],
+            .special_part = (const uint32_t *)(const void *)(m->tomb_object[k] + 0x50),
+            .predicate = pharaoh_royal_tomb_terrain_allowed}; /* vtable +0x10 0x00547DE0 */
+}
+
 void pharaoh_scene_abu_simbel_place(PharaohSceneMonumentImages *m, int32_t x, int32_t y,
     int32_t building, uint8_t preview)
 {
@@ -132,6 +209,7 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
             (PharaohProjectionRecord *)(void *)pharaoh_lighthouse_parts, &settings);
         pharaoh_sun_temple_part_geometry_initialize(
             (PharaohProjectionRecord *)(void *)pharaoh_sun_temple_parts, &settings);
+        construct_royal_tombs(m, &settings);
     }
     parts[PHARAOH_SCENE_MONUMENT_CAESAREUM] =
         (const PharaohMonumentImagePart *)(const void *)m->caesareum_object.parts;
@@ -240,6 +318,14 @@ void pharaoh_scene_bind_monument_images(PharaohSceneMonumentImages *m,
 
     load->sphinx_stage_names = pharaoh_sphinx_stage_library_names; /* 0x00601660 */
     load->sphinx_fixed_library = pharaoh_sphinx_fixed_library_name; /* 0x005791B8 */
+    m->tomb_construction.buildings = in->surface->buildings;
+    m->tomb_construction.player = in->current_player;
+    m->tomb_construction.map_origin = m->place.grid_start;
+    m->tomb_construction.undo = in->surface->undo;
+    m->tomb_construction.surface = in->surface;
+    m->tomb_construction.update_map = tomb_update;
+    m->tomb_construction.user = m;
+
     load->sun_temple_images = &m->sun_temple;
     load->mausoleum_images = &m->mausoleum;
     for (int32_t k = 0; k < PHARAOH_SCENE_MONUMENT_COUNT; ++k)
