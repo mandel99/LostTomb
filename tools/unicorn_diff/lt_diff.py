@@ -544,8 +544,10 @@ class Generator:
                 # (/* 004E2970 */ or /* 4D63D0 */); only .text addresses count.
                 bare = [int(x, 16) for x in re.findall(r'\b(?:00)?([45][0-9A-Fa-f]{5})\b', trailing + ' ' + leading)]
                 addrs = [a for a in bare if TEXT_START <= a < TEXT_END][:1]
-            if fp and not addrs and self.scratch_unbound and (',' in fp.group(3) or
-                    type_of(fp.group(3)).replace('const ', '').strip() not in self.h.steps):
+            # a leading void * user_data is not a native argument
+            fp_args = re.sub(r'^\s*void\s*\*\s*\w*\s*,', '', fp.group(3)) if fp else ''
+            if fp and not addrs and self.scratch_unbound and (',' in fp_args or
+                    type_of(fp_args).replace('const ', '').strip() not in self.h.steps):
                 # --scratch-unbound: a callback with no native callee returns
                 # zero (scratch for a pointer); one-argument step callbacks stay traps.
                 Generator.fn_counter += 1

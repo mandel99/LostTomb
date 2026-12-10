@@ -53,7 +53,7 @@ enum {
     SCREEN_CITY_LEGION_ORDER = 0x49,
     SCREEN_EDITOR_MONUMENTS = 0x4b,
     SCREEN_BURIAL_PROVISIONS = 0x4c,
-    SCREEN_ADVISOR_COMMENT_ALIAS = 0x4d,
+    SCREEN_SET_SALARY_PANEL = 0x4d,
     SCREEN_ADVISOR_COMMENT = 0x4f,
     SCREEN_ADVISOR_TEXT = 0x50,
     SCREEN_NAME_LIST = 0x51,
@@ -177,6 +177,8 @@ void pharaoh_screen_background_dispatch(
         break;
     case SCREEN_SET_SALARY:
         draw_action(context, PHARAOH_SCREEN_BACKGROUND_ADVISOR);
+        /* Native 004D7355 runs on into window 0x4D's call at 004D735A. */
+    case SCREEN_SET_SALARY_PANEL:
         draw_action(context, PHARAOH_SCREEN_BACKGROUND_SET_SALARY);
         break;
     case SCREEN_DONATE_TO_CITY:
@@ -239,7 +241,6 @@ void pharaoh_screen_background_dispatch(
         draw_action(context, PHARAOH_SCREEN_BACKGROUND_BURIAL_PROVISIONS);
         break;
     case SCREEN_ADVISOR_COMMENT:
-    case SCREEN_ADVISOR_COMMENT_ALIAS:
         draw_action(context, PHARAOH_SCREEN_BACKGROUND_ADVISOR_COMMENT);
         break;
     case SCREEN_ADVISOR_TEXT:
