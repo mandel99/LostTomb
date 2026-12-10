@@ -2,6 +2,7 @@
 #define PHARAOH_UI_CUSTOM_MAP_SELECTION_H
 
 #include "pharaoh/runtime/file_list.h"
+#include "pharaoh/runtime/file_list_index.h"
 #include "pharaoh/runtime/file_path_state.h"
 #include "pharaoh/scenario/campaign_file.h"
 #include "pharaoh/scenario/scenario_preview.h"
@@ -30,6 +31,9 @@ typedef struct PharaohMapSelectionNativeButtonLayout {
 
 typedef struct PharaohCustomMapSelectionState {
     PharaohFileList *files; /* 0x00704C00 */
+    /* The built-in entry switch (the campaign mode 0x00704DB0) and count
+       (the campaign's mission names 0x00700994) 0x0041DF70 reads. */
+    const PharaohFileListIndexContext *file_index;
     /* The loaded campaign (native 0x006FDD08): a campaign row names the
        mission at its mission ID in mission_names (0x006FF60C). */
     const PharaohCampaign *campaign; /* 0x006FDD08 */
@@ -96,10 +100,11 @@ int32_t pharaoh_custom_map_selection_load(
 int32_t pharaoh_campaign_mission_selection_load(
     PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign);
 
-/* Native 0x0041F810: loads the list of the current mode (custom maps or
-   the campaign missions). */
+/* Native 0x0041F810: loads the pattern, or in campaign mode the mission
+   indexes, through 0x0041DF70 into the list, copies its count, and in
+   custom-map mode cuts each name at its extension and sorts the list. */
 void pharaoh_map_selection_load(
-    PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign);
+    PharaohCustomMapSelectionState *state, const char *pattern);
 
 /* Complete typed C translation of native 0x0041F870, including the retained
    selected index and initial 0x0041F670 activation. The selected index

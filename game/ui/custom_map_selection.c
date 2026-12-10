@@ -93,13 +93,20 @@ int32_t pharaoh_campaign_mission_selection_load(
 
 /* A separate call, as native 0x0041F870 calls 0x0041F810. */
 __declspec(noinline) void pharaoh_map_selection_load(
-    PharaohCustomMapSelectionState *state, const PharaohCampaign *campaign)
+    PharaohCustomMapSelectionState *state, const char *pattern)
 {
+    (void)pharaoh_file_list_load_or_index(state->file_index, state->files,
+        pattern, 0);
+    state->file_count = state->files->count;
     if (state->campaign_mode != 0) {
-        (void)pharaoh_campaign_mission_selection_load(state, campaign);
-    } else {
-        (void)pharaoh_custom_map_selection_load(state);
+        return;
     }
+    for (int32_t index = 0; index < state->file_count; ++index) {
+        pharaoh_file_remove_extension(
+            (char *)pharaoh_map_selection_entry_name(state, index));
+    }
+    pharaoh_file_list_sort_with_compare(state->files,
+        pharaoh_file_list_compare_case_insensitive);
 }
 
 void pharaoh_map_selection_show(
@@ -108,8 +115,9 @@ void pharaoh_map_selection_show(
     uint8_t *current_window_id, uint8_t *redraw_requested,
     int32_t *button_parameter)
 {
+    (void)campaign;
     *current_window_id = WindowMapSelection;
-    pharaoh_map_selection_load(state, campaign);
+    pharaoh_map_selection_load(state, custom_map_pattern);
     state->show_flag_a = 0;
     state->first_visible_file = 0;
     state->show_flag_b = 1;
