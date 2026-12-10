@@ -122,6 +122,18 @@ static void dispatch_boot_frame(void *user_data)
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     if(diagnostic_game_navigation!=0&&dispatch->refresh.current_window_id==WindowCity){
         ++diagnostic_game_frames;
+        /* LOSTTOMB_DIAGNOSTIC_LOAD=path: load that saved game on the first city
+           frame through the File menu's load path (diagnostics only). */
+        if(diagnostic_game_frames==1){
+            char path[MAX_PATH];
+            const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_LOAD",path,sizeof(path));
+            if(n>0&&n<sizeof(path)){
+                char line[64];
+                const int32_t result=pharaoh_windows_mission_runtime_load_file(dispatch->mission_runtime,path);
+                snprintf(line,sizeof(line),"LostTomb: diagnostic load result %d\n",(int)result);
+                pharaoh_windows_diagnostic_log(line);
+            }
+        }
         dispatch->input.mouse_x=diagnostic_game_navigation==2?0:
             diagnostic_game_navigation==3?startup_host.graphics.render_width-100:startup_host.graphics.render_width/2;
         dispatch->input.mouse_y=diagnostic_game_navigation==3?100:startup_host.graphics.render_height/2;
