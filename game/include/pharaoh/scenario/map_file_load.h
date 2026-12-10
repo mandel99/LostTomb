@@ -15,17 +15,18 @@ typedef struct PharaohMapFileLoadOperations {
     void (*parse_map_file)(void *user_data, int32_t file_handle);
     /* Native 0x004F4520, 0x0053D970, and 0x004BC720, in that order. */
     void (*initialize_map_assets)(void *user_data);
-    /* Native rating helper receives 1 when the gate at 0x00605A3C is 1. */
+    /* Native 0x004F78A0(1) when the gate at 0x00605A3C is 1, its x87
+       result truncated by _ftol 0x0056133C. */
     int32_t (*calculate_monument_rating)(void *user_data, int32_t factor);
 } PharaohMapFileLoadOperations;
 
 typedef struct PharaohMapFileLoadContext {
     const PharaohFileSizeContext *files;
     const PharaohMapFileLoadOperations *operations;
-    int32_t *current_map_environment;
-    const int16_t *selected_environment;
-    const uint32_t *rating_update_enabled;
-    int32_t *stored_monument_rating;
+    int32_t *current_map_environment; /* 0x00784F10 */
+    const int16_t *selected_environment; /* 0x007848DC */
+    const uint32_t *rating_update_enabled; /* 0x00605A3C */
+    int32_t *stored_monument_rating; /* 0x00784C2C */
 } PharaohMapFileLoadContext;
 
 /* Native 0x004D5820 wrapper. Returns 1 when the path cannot be opened and 0
