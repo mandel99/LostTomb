@@ -64,7 +64,7 @@ typedef void (*PharaohCrtTimezoneInitializer)(void *user_data);
 
 typedef struct PharaohCrtTimezoneState {
     PharaohCrtCalendarState *calendar;
-    uint32_t timezone_seconds;
+    uint32_t timezone_seconds; /* 0x00604E78 */
     uint32_t cache_a;
     uint32_t cache_b;
     uint32_t locale_codepage;
@@ -86,16 +86,19 @@ typedef struct PharaohCrtTimezoneOperations {
     void (*release)(void *user_data, void *allocation);
 } PharaohCrtTimezoneOperations;
 
+/* Native block 0x012663E8. The DWORD 0x012663EC has no reference in the
+   executable; it only keeps cached_utc at its native address 0x012663F0. */
 typedef struct PharaohCrtCurrentTimeState {
-    int32_t daylight;
-    PharaohCrtSystemTime cached_utc;
+    int32_t daylight;                /* 0x012663E8 */
+    uint32_t unreferenced_04;        /* 0x012663EC */
+    PharaohCrtSystemTime cached_utc; /* 0x012663F0 */
 } PharaohCrtCurrentTimeState;
 
 typedef struct PharaohCrtCurrentTimeOperations {
-    void (*get_local_time)(void *user_data, PharaohCrtSystemTime *time);
-    void (*get_system_time)(void *user_data, PharaohCrtSystemTime *time);
+    void (*get_local_time)(void *user_data, PharaohCrtSystemTime *time); /* 0x0056F094 */
+    void (*get_system_time)(void *user_data, PharaohCrtSystemTime *time); /* 0x0056F09C */
     uint32_t (*get_time_zone_information)(
-        void *user_data, PharaohCrtTimeZoneInformation *information);
+        void *user_data, PharaohCrtTimeZoneInformation *information); /* 0x0056F08C */
 } PharaohCrtCurrentTimeOperations;
 
 _Static_assert(sizeof(PharaohCrtDstTransition) == 12,

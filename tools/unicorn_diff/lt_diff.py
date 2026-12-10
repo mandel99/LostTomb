@@ -1409,9 +1409,11 @@ def run(args):
             for n, idx in enumerate(outs.get(na, {}).get(side, [])):
                 if isinstance(idx, str) or idx < len(argv):
                     try:
-                        u.mem_write(int(idx, 16) if isinstance(idx, str) else argv[idx],
-                                    b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
-                                             for k in range((nb + 3) // 4))[:nb])
+                        # "hex": fixed bytes instead of the pattern (a valid SYSTEMTIME).
+                        data = (bytes.fromhex(outs[na]['hex']) if 'hex' in outs[na] else
+                                b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
+                                         for k in range((nb + 3) // 4))[:nb])
+                        u.mem_write(int(idx, 16) if isinstance(idx, str) else argv[idx], data)
                     except Exception:
                         pass
         forced = {int(x, 16) for x in SPEC.get(rec['address'].upper().replace('0X', '0x'), {}).get('direct', [])}
