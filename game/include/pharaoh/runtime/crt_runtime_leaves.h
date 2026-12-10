@@ -170,7 +170,7 @@ PharaohCrtTypeInfoLeaf *pharaoh_crt_type_info_scalar_delete(PharaohCrtTypeInfoLe
     uint8_t flags, uintptr_t type_info_vtable,
     PharaohCrtFreeCallback release, void *context);
 uint32_t pharaoh_crt_cpu_feature_fallback(void);
-uint32_t pharaoh_crt_detect_floating_point(PharaohCrtIntCallback detect, void *context);
+uint32_t pharaoh_crt_detect_floating_point(void);
 void pharaoh_crt_move_string_by(char *text, size_t offset);
 struct PharaohLowioWriteLive;
 /* 0x00565307: native (value, FILE, written); flush is the C-only binding of

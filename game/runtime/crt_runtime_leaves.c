@@ -3,6 +3,11 @@
 
 #include <string.h>
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+typedef BOOL (WINAPI *PharaohCrtFeatureQuery)(DWORD feature);
+
 /* Complete C translation of Pharaoh.exe 0x0055FBD8. The native clears the
    user counts of the first sample_count cache entries. */
 void pharaoh_crt_spatial_refresh_cache_users(PharaohCrtSpatialRuntime *runtime,
@@ -261,13 +266,29 @@ PharaohCrtTypeInfoLeaf *pharaoh_crt_type_info_scalar_delete(PharaohCrtTypeInfoLe
     return info;
 }
 
-/* Complete zero-callee fallback translation of Pharaoh.exe 0x005640FE. */
-uint32_t pharaoh_crt_cpu_feature_fallback(void) { return 0; }
-
-/* Complete typed dynamic CPU-query translation of Pharaoh.exe 0x0056413C. */
-uint32_t pharaoh_crt_detect_floating_point(PharaohCrtIntCallback detect, void *context)
+/* Complete zero-callee translation of Pharaoh.exe 0x005640FE: the Pentium
+   FDIV test. The quotient 4195835 / 3145727 (0x005706B0 / 0x005706B8) is
+   multiplied back; a residue above 1.0 (0x0056F520) reports the flawed
+   divider. The operands and the residue pass through memory as in the native. */
+uint32_t pharaoh_crt_cpu_feature_fallback(void)
 {
-    return detect ? (uint32_t)detect(context) : pharaoh_crt_cpu_feature_fallback();
+    volatile double divisor = 3145727.0, dividend = 4195835.0, residue;
+    residue = dividend - dividend / divisor * divisor;
+    return residue > 1.0 ? 1u : 0u;
+}
+
+/* Complete translation of Pharaoh.exe 0x0056413C: IsProcessorFeaturePresent(0)
+   (PF_FLOATING_POINT_PRECISION_ERRATA) when KERNEL32 exports it, otherwise the
+   FDIV test 0x005640FE. */
+uint32_t pharaoh_crt_detect_floating_point(void)
+{
+    const HMODULE kernel = GetModuleHandleA("KERNEL32");
+    if (kernel) {
+        const PharaohCrtFeatureQuery present = (PharaohCrtFeatureQuery)(void *)
+            GetProcAddress(kernel, "IsProcessorFeaturePresent");
+        if (present) return (uint32_t)present(0);
+    }
+    return pharaoh_crt_cpu_feature_fallback();
 }
 
 /* Complete typed memmove translation of Pharaoh.exe 0x0056457B. */
