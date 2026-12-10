@@ -90,10 +90,11 @@ int32_t pharaoh_message_box_show(PharaohMessageBoxModalState *state,
 {
     const uint8_t previous_window = *state->current_window_id;
     int32_t selected = 0;
+    uint8_t finished = 0;
 
     *state->current_window_id = UINT8_C(0x54);
     state->box->activated = 0;
-    for (;;) {
+    do {
         if (operations->has_message(operations->user_data) != 0) {
             if (operations->get_translate_dispatch(
                     operations->user_data) == 0) {
@@ -105,15 +106,17 @@ int32_t pharaoh_message_box_show(PharaohMessageBoxModalState *state,
                 *state->display_ready != 0) {
             selected = operations->run_frame(operations->user_data,
                 title, body, type);
-            if (selected != -1) break;
+            finished = (uint8_t)(selected != -1);
         } else {
             operations->wait_message(operations->user_data);
         }
+        /* Native 00538D70: the close request is served before the loop
+           test, also after the frame that chose a button. */
         if (*state->post_close_requested == 1) {
             operations->post_close(operations->user_data);
             *state->post_close_requested = 0;
         }
-    }
+    } while (!finished);
     *state->current_window_id = previous_window;
     *state->redraw_request = 1;
     return selected;

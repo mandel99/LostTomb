@@ -17,7 +17,7 @@ typedef struct PharaohMessageBoxState {
     int32_t title_font, body_font, title_draw_font;
     int32_t button_count;
     int32_t focused_button;
-    uint8_t activated;
+    uint8_t activated; /* 0x00F535C0 */
     int32_t selected_index;
     PharaohMessageBoxButton buttons[PHARAOH_MESSAGE_BOX_MAX_BUTTONS];
 } PharaohMessageBoxState;
@@ -39,21 +39,21 @@ typedef struct PharaohMessageBoxOperations {
 
 typedef struct PharaohMessageBoxModalState {
     PharaohMessageBoxState *box;
-    uint8_t *current_window_id;
-    uint8_t *redraw_request;
-    uint8_t *post_close_requested;
-    uint32_t *display_unavailable;
-    uint32_t *display_ready;
+    uint8_t *current_window_id; /* 0x00E38DDA */
+    uint8_t *redraw_request; /* 0x00E38DCA */
+    uint8_t *post_close_requested; /* 0x00D3B43D */
+    uint32_t *display_unavailable; /* 0x00E39128 */
+    uint32_t *display_ready; /* 0x00E3912C */
 } PharaohMessageBoxModalState;
 
 typedef struct PharaohMessageBoxModalOperations {
     void *user_data;
-    int32_t (*has_message)(void *user_data);
-    int32_t (*get_translate_dispatch)(void *user_data);
-    void (*wait_message)(void *user_data);
+    int32_t (*has_message)(void *user_data); /* PeekMessageA, IAT 0x0056F184 */
+    int32_t (*get_translate_dispatch)(void *user_data); /* GetMessageA IAT 0x0056F190, then TranslateMessage and DispatchMessageA */
+    void (*wait_message)(void *user_data); /* WaitMessage, IAT 0x0056F198 */
     int32_t (*run_frame)(void *user_data, const char *title,
-        const char *body, uint32_t type);
-    void (*post_close)(void *user_data);
+        const char *body, uint32_t type); /* 0x00538C80 */
+    void (*post_close)(void *user_data); /* PostMessageA(window, WM_CLOSE), IAT 0x0056F174 */
 } PharaohMessageBoxModalOperations;
 
 /* Native 0x00538920 and 0x00538940. */
