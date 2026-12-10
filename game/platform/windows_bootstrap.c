@@ -60,24 +60,27 @@ static void report_paused(void *user_data)
    keep the default cursor. */
 /* Diagnostic: LOSTTOMB_DIAGNOSTIC_CURSOR_TOOL sets the construction tool once
    the city shows, and each cursor change is logged with its cursor index.
-   "A,FRAME,B" switches to tool B on city frame FRAME (two placements). */
+   "A,FRAME,B[,FRAME,C...]" switches tools on those frames of the scripted
+   diagnostic mouse (up to four switches, one placement each). */
 static int32_t diagnostic_cursor_tool = -2;
-static int32_t diagnostic_second_tool = -1, diagnostic_second_frame = -1, diagnostic_city_frame;
+static int32_t diagnostic_next_tools[4], diagnostic_next_frames[4], diagnostic_switches,
+    diagnostic_switched;
 static void *diagnostic_cursor;
 static void diagnose_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
 {
     PharaohApplicationWindowState *const state =
         &startup_host.window_startup.window;
     if (diagnostic_cursor_tool == -2) {
-        char text[16];
+        char text[64];
         const DWORD n = GetEnvironmentVariableA(
             "LOSTTOMB_DIAGNOSTIC_CURSOR_TOOL", text, sizeof(text));
         char *next = text;
         diagnostic_cursor_tool = n > 0 && n < sizeof(text) ?
             (int32_t)strtol(text, &next, 10) : -1;
-        if (diagnostic_cursor_tool >= 0 && *next == ',') {
-            diagnostic_second_frame = (int32_t)strtol(next + 1, &next, 10);
-            if (*next == ',') diagnostic_second_tool = (int32_t)strtol(next + 1, NULL, 10);
+        while (diagnostic_cursor_tool >= 0 && *next == ',' && diagnostic_switches < 4) {
+            diagnostic_next_frames[diagnostic_switches] = (int32_t)strtol(next + 1, &next, 10);
+            if (*next != ',') break;
+            diagnostic_next_tools[diagnostic_switches++] = (int32_t)strtol(next + 1, &next, 10);
         }
     }
     if (diagnostic_cursor_tool < 0) return;
@@ -88,9 +91,10 @@ static void diagnose_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
             *tool = diagnostic_cursor_tool;
             diagnostic_cursor_tool |= 0x10000;
         }
-        if (tool != NULL && diagnostic_second_tool >= 0 &&
-                ++diagnostic_city_frame == diagnostic_second_frame)
-            *tool = diagnostic_second_tool;
+        if (tool != NULL && diagnostic_switched < diagnostic_switches &&
+                pharaoh_windows_game_input_diagnostic_mouse_frame() >=
+                (uint32_t)diagnostic_next_frames[diagnostic_switched])
+            *tool = diagnostic_next_tools[diagnostic_switched++];
     }
     if (state->current_cursor != diagnostic_cursor) {
         int32_t index;

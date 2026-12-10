@@ -296,6 +296,11 @@ int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void)
     return diagnostic_active;
 }
 
+uint32_t pharaoh_windows_game_input_diagnostic_mouse_frame(void)
+{
+    return diagnostic_frame;
+}
+
 int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void)
 {
     return diagnostic_active!=0&&diagnostic_next_event==diagnostic_event_count&&

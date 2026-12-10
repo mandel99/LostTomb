@@ -44,5 +44,7 @@ int32_t pharaoh_windows_game_input_diagnostic_mouse_active(void);
 /* Diagnostic-only: nonzero once the scripted mouse has held its last event
    for 60 updates, so a run without a capture can close its window. */
 int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void);
+/* Frames counted by the scripted diagnostic mouse (LOSTTOMB_DIAGNOSTIC_MOUSE). */
+uint32_t pharaoh_windows_game_input_diagnostic_mouse_frame(void);
 
 #endif
