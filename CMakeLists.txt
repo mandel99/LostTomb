@@ -836,6 +836,7 @@ add_library(pharaoh_game STATIC
     game/walker/tomb_artisan_live.c
     game/walker/frog_live.c
     game/walker/carpenter_live.c
+    game/runtime/crt_static_constructors.c
     game/walker/laborer_live.c
     game/walker/warship_helpers_live.c
     game/walker/tile_target_live.c
