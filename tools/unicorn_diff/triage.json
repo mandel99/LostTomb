@@ -25,7 +25,7 @@
   "0x0055D9C0": "native copies the whole DWORD [ESP+8] (index word plus two uninitialised stack bytes) into the output; the C writes the WORD index and mirrored flag, which match in every case",
   "0x00419090": "native dereferences NULL for an out-of-range row; the C returns (unreachable in play)",
   "0x00402720": "native faults in the CRT (0x0056199D) on a random file handle; the C goes through its file callback",
-  "0x0041C380": "native faults in a CRT routine (0x00546842) on random state where the C does not; 36 of 40 cases fault on both sides",
+  "0x0041C380": "slot buildings are held to types 0xCE..0xD3 (0xCF/0xD0 progress byte +0x55, 0xD2 player word +0x433A * 100 / 16), so the score formula and the completed-monument bonus (0x005D19D4 points) are compared; the pyramid 0x004F1310 and the per-type monument progress callbacks are not reached",
   "0x0041C600": "native faults in a CRT routine (0x00564A55) on random state where the C does not; 29 of 40 cases fault on both sides",
   "0x00443EA0": "editor only; one file_size callback models fopen, filelength and close",
   "0x00444270": "editor only; empire file slot load, stubbed reads leave the route buffers differing",
