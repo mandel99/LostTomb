@@ -4,7 +4,9 @@
         Launches build/bootstrap-vs2022-win32/Release/LostTomb.exe from the
         game directory with the control file DIR/control.txt and the log
         DIR/game.log. Extra NAME=VALUE pairs become LOSTTOMB_DIAGNOSTIC_NAME
-        variables (WINDOW=1 starts the first mission in the city).
+        variables (WINDOW=1 starts the first mission in the city,
+        LOAD=path loads a saved game, LIVE=1 leaves the real mouse and
+        keyboard to the player while the control file keeps observing).
     python -I tools/diagnostic_control.py send DIR COMMAND [COMMAND ...]
         Appends the commands and waits until the game has done them.
         click X Y   expands to a left press, two frames, release.
@@ -13,7 +15,8 @@
         Captures DIR/NAME.bmp and writes DIR/NAME.png (optionally cropped).
 
 Commands the game reads: mouse X Y B, tool N, key VK, char TEXT, wait N,
-capture PATH, state PATH, quit. Diagnostics only; the game window is never
+capture PATH, state PATH, walkers PATH, poke ADDRESS [VALUE],
+dump ADDRESS SIZE PATH, quit. Diagnostics only; the game window is never
 driven through the operating system's input.
 """
 import os

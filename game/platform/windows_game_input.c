@@ -216,7 +216,7 @@ static DiagnosticMouseEvent diagnostic_events[64];
 static uint32_t diagnostic_event_count, diagnostic_next_event, diagnostic_frame;
 static int32_t diagnostic_active, diagnostic_loaded;
 static DiagnosticMouseEvent diagnostic_current;
-static int32_t diagnostic_controlled;
+static int32_t diagnostic_controlled, diagnostic_mouse_placed;
 
 static void load_diagnostic_mouse(void)
 {
@@ -226,6 +226,10 @@ static void load_diagnostic_mouse(void)
     diagnostic_loaded = 1;
     /* LOSTTOMB_DIAGNOSTIC_CONTROL: the control file drives the scripted
        mouse from its first frame (pharaoh_windows_game_input_diagnostic_mouse_set). */
+    /* LOSTTOMB_DIAGNOSTIC_LIVE=1 keeps the control file for observation
+       commands (dump, poke, state, walkers) but leaves the real mouse and
+       keyboard to the player. */
+    if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_LIVE", NULL, 0) > 0) return;
     if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CONTROL", NULL, 0) > 0) {
         diagnostic_controlled = 1;
         diagnostic_active = 1;
@@ -278,7 +282,10 @@ static void apply_diagnostic_mouse(PharaohMouseUpdateState *mouse)
     }
     /* Until the first event the scripted cursor rests at the render centre,
        so the real cursor never reaches the game (no edge scroll from it). */
-    if (diagnostic_next_event == 0 && diagnostic_controlled == 0) {
+    /* A control file that has not placed the cursor yet keeps it centred
+       as well: a cursor at 0,0 scrolls the city and that stops its ticks. */
+    if ((diagnostic_next_event == 0 && diagnostic_controlled == 0) ||
+            (diagnostic_controlled != 0 && diagnostic_mouse_placed == 0)) {
         diagnostic_current.x = mouse->cursor_scale_x / 2;
         diagnostic_current.y = mouse->cursor_scale_y / 2;
         diagnostic_current.buttons = 0;
@@ -316,6 +323,7 @@ void pharaoh_windows_game_input_diagnostic_mouse_set(int32_t x, int32_t y,
     if(diagnostic_loaded==0) load_diagnostic_mouse();
     if(diagnostic_controlled==0) return;
     diagnostic_current.x=x;diagnostic_current.y=y;diagnostic_current.buttons=buttons;
+    diagnostic_mouse_placed=1;
 }
 
 int32_t pharaoh_windows_game_input_diagnostic_mouse_finished(void)

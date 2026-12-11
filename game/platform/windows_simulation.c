@@ -7666,12 +7666,12 @@ static int32_t cart_food_nearest(void *data, int32_t walker, const int32_t *tile
     return cart_nearest(data, (uint32_t)walker, tiles, count);
 }
 
-static int32_t cart_road_access(void *data, int32_t x, int32_t y, int32_t size) /* 0x00480180 */
+/* Native road-access searches write one result pair 0x00D3B4E4/0x00D3B4E0,
+   which their callers then read. The scene keeps the search result and the
+   surface pair apart, so a found tile is copied into the surface pair. */
+static int32_t road_access_result(PharaohWindowsSimulation *s, int32_t found)
 {
-    PharaohWindowsSimulation *s = data;
-    const int32_t found = pharaoh_map_has_road_access(s->lifecycle.road_access, x, y, size);
     PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
-    /* One native result pair 0x00D3B4E4/0x00D3B4E0: keep the surface copy in step. */
     if (found != 0 && surface != NULL && surface->area_x != NULL && surface->area_y != NULL) {
         *surface->area_x = s->lifecycle.road_access->result_x;
         *surface->area_y = s->lifecycle.road_access->result_y;
@@ -7679,10 +7679,16 @@ static int32_t cart_road_access(void *data, int32_t x, int32_t y, int32_t size) 
     return found;
 }
 
+static int32_t cart_road_access(void *data, int32_t x, int32_t y, int32_t size) /* 0x00480180 */
+{
+    PharaohWindowsSimulation *s = data;
+    return road_access_result(s, pharaoh_map_has_road_access(s->lifecycle.road_access, x, y, size));
+}
+
 static int32_t cart_granary_road_access(void *data, int32_t x, int32_t y) /* 0x004806A0 */
 {
-    return pharaoh_map_has_road_access_granary(
-        ((PharaohWindowsSimulation *)data)->lifecycle.road_access, x, y);
+    PharaohWindowsSimulation *s = data;
+    return road_access_result(s, pharaoh_map_has_road_access_granary(s->lifecycle.road_access, x, y));
 }
 
 static int32_t cart_follow_link(void *data, int32_t building) /* 0x00475B50 */
@@ -8350,8 +8356,8 @@ static int32_t gen_ferry_allocate(void *data) /* 0x0046F140 */
 
 static int32_t gen_temple_road(void *data, int32_t x, int32_t y, int32_t orientation) /* 0x00480460 */
 {
-    return pharaoh_map_has_road_access_temple_complex(SIM(data)->lifecycle.road_access, x, y,
-        orientation);
+    return road_access_result(SIM(data), pharaoh_map_has_road_access_temple_complex(
+        SIM(data)->lifecycle.road_access, x, y, orientation));
 }
 
 static uint8_t gen_market_image(void *data, int32_t building) /* 0x004673C0 */

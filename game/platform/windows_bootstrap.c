@@ -148,6 +148,8 @@ static void select_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
      capture PATH   frame capture (BMP)
      state PATH     JSON: window, tool, frames
      walkers PATH   one line per live walker: id type action x y screen_x screen_y
+     poke A [V]     log (or set) one native DWORD of the loaded scene
+     dump A N PATH  write N bytes of the loaded scene's native memory at A
      quit           close the game
    After each command, path.ack holds the number of commands done. */
 static char control_path[MAX_PATH];
@@ -200,6 +202,25 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
         (void)snprintf(log_line, sizeof(log_line), "LostTomb: poke %08x %s %d\n",
             (unsigned)address, cell != NULL ? "value" : "unmapped",
             cell != NULL ? (int)*cell : 0);
+        pharaoh_windows_diagnostic_log(log_line);
+    } else if (strcmp(line, "dump") == 0) {
+        /* "dump ADDRESS SIZE PATH": write SIZE bytes of the loaded scene's
+           native memory at ADDRESS to PATH (diagnostics only). */
+        const PharaohMissionScene *const scene =
+            pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime);
+        char *next = arg;
+        const uint32_t address = (uint32_t)strtoul(next, &next, 0);
+        const uint32_t size = (uint32_t)strtoul(next, &next, 0);
+        while (*next == ' ') ++next;
+        const void *const block = scene != NULL && size != 0 ? pharaoh_saved_scene_native_address(
+            pharaoh_mission_scene_storage(scene), address, size) : NULL;
+        FILE *out = NULL;
+        if (block != NULL && fopen_s(&out, next, "wb") == 0 && out != NULL) {
+            (void)fwrite(block, 1, size, out);
+            (void)fclose(out);
+        }
+        (void)snprintf(log_line, sizeof(log_line), "LostTomb: dump %08x %u %s\n",
+            (unsigned)address, (unsigned)size, block != NULL ? "written" : "unmapped");
         pharaoh_windows_diagnostic_log(log_line);
     } else if (strcmp(line, "cheat") == 0) {
         /* The prompt action 0x0041D3D0; the frame loop then types
