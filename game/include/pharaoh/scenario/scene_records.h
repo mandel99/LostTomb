@@ -20,9 +20,9 @@ typedef struct PharaohSceneRecords {
     int16_t *route_walker_ids; /* 1000 WORDs */
     PharaohBuildingTypeRecord *buildings;
     PharaohWalkerQueryRecord *walkers;
-    const PharaohLegacyBuildingRecord *legacy_buildings; /* 200 records */
+    const struct PharaohBuildingStorageRecord *storages; /* 0x007900B8, 200 records */
     const PharaohFerryPathRecord *ferry_paths; /* 50 records */
-    int32_t *highest_building, *highest_building_ever, *legacy_highest_building;
+    int32_t *highest_building, *highest_building_ever, *highest_storage;
     int32_t *anchor_x, *anchor_y, *active_transport_count;
     const int32_t *building_properties;
     int32_t *construction_size;

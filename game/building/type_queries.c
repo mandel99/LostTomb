@@ -1320,8 +1320,6 @@ int32_t pharaoh_house_population_calculate_types(
     }
     return total;
 }
-_Static_assert(sizeof(PharaohLegacyBuildingRecord) == 0xc4,
-    "native legacy building record layout");
 
 
 

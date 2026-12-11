@@ -237,7 +237,7 @@ static void bind_live(PharaohMissionScene *r)
     r->surface.sweep_countdown=r->saved.destinations[131];
     r->records.terrain=v->terrain;r->records.property_flags=v->properties;
     r->records.overlay_values=v->canal_water;
-    r->records.legacy_buildings=(const PharaohLegacyBuildingRecord *)(const void *)v->storages;
+    r->records.storages=(const PharaohBuildingStorageRecord *)(const void *)v->storages;
     r->records.ferry_paths=r->saved.destinations[138];
     r->records.highest_building=r->saved.destinations[93];
     r->records.highest_building_ever=r->saved.destinations[39];
@@ -497,7 +497,7 @@ static void configure(PharaohMissionScene *r)
     r->records=(PharaohSceneRecords){.grid=&r->grid,.row_x_start=r->row_x_start,.row_x_end=r->row_x_end,.row_start_offset=r->row_start,
         .first_garden_image=(const int32_t *)(const void *)&in->groups[328].first_image,.derived_flag=&r->derived_flag,
         .state_pair_first=&r->state_pair[0],.state_pair_second=&r->state_pair[1],.route_reset_values=r->route_reset,
-        .legacy_highest_building=&r->highest_storage,.anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y,.active_transport_count=&r->transport_count,
+        .highest_storage=&r->highest_storage,.anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y,.active_transport_count=&r->transport_count,
         .building_properties=(const int32_t *)(const void *)p->building_properties,.construction_size=&r->construction_size,
         .add_building_to_map=construction,.construction_user_data=r,.message_problems=&r->message_problem,
         .get_tick=in->get_time,.clock_user_data=in->clock_user_data,.view=&r->view,

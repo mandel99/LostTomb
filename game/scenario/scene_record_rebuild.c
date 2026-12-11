@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/storage_queries.h"
 
 #include "pharaoh/walker/record_queries.h"
 
@@ -45,9 +46,9 @@ void pharaoh_city_rebuild_building_tiles_and_walker_chains(
 /* Native0x0045AA30; completed C owner reused with explicit state. */
 void pharaoh_building_update_highest_ids(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    const PharaohLegacyBuildingRecord legacy_buildings[200],
+    const PharaohBuildingStorageRecord storages[200],
     int32_t *highest_id, int32_t *highest_id_ever,
-    int32_t *legacy_highest_id)
+    int32_t *highest_storage)
 {
     int32_t id;
     *highest_id = 0;
@@ -55,9 +56,9 @@ void pharaoh_building_update_highest_ids(
         if (buildings[id].state != 0u) *highest_id = id;
     }
     if (*highest_id_ever < *highest_id) *highest_id_ever = *highest_id;
-    *legacy_highest_id = 0;
+    *highest_storage = 0;
     for (id = 1; id < 200; ++id) {
-        if (legacy_buildings[id].state != 0u) *legacy_highest_id = id;
+        if (storages[id].in_use != 0u) *highest_storage = id;
     }
 }
 

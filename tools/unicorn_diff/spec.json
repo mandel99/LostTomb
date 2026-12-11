@@ -470,7 +470,7 @@
   "0x004BCA90": {"params": {"count": "0x00EA6210+0x49D8*[0x00EAAC28]"}, "memory": {"0x00EAAC28": "0x00000000"}},
   "0x00455530": {"params": {"fire_spread_direction": "0x0078D808"}},
   "0x0046A060": {"bind": ["PharaohBuildingTick47Counters"], "fields": {"counter_c8": "0x0078D5C8", "counter_cc": "0x0078D5CC", "counter_dc": "0x0078D5DC", "counter_e0": "0x0078D5E0"}},
-  "0x0045AA30": {"params": {"buildings": "0x007999D8", "legacy_buildings": "0x007900C0", "highest_id": "0x0078D790", "highest_id_ever": "0x0078D78C", "legacy_highest_id": "0x0078D788"}},
+  "0x0045AA30": {"params": {"buildings": "0x007999D8", "storages": "0x007900B8", "highest_id": "0x0078D790", "highest_id_ever": "0x0078D78C", "highest_storage": "0x0078D788"}},
   "0x00460F70": {"params": {"buildings": "0x007999D8", "queues": "0x009783C0"}, "ranges": {"building_id": [1, 3999]}},
   "0x00475670": {"params": {"terrain": "0x00AF598C", "property_flags": "0x00B285CC", "image_ids": "0x00B7482C"}, "ranges": {"tile": [230, 51700]}},
   "0x00455BF0": {"params": {"buildings": "0x007999D8"}, "ranges": {"building_id": [1, 3999]}},

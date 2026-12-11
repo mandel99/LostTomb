@@ -1242,7 +1242,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0045A930,pharaoh_city_finance_estimate_interest,game/city/advisor_finance.c,game/include/pharaoh/city/advisor_finance.h,translated,,equal,60/60,2026-12-06,
 0x0045A970,pharaoh_city_finance_estimate_salary,game/city/advisor_finance.c,game/include/pharaoh/city/advisor_finance.h,translated,,equal,60/60,2026-12-06,
 0x0045A990,pharaoh_city_finance_calculate_totals,game/city/advisor_finance.c,game/include/pharaoh/city/advisor_finance.h,translated,,equal,60/60,2026-12-06,
-0x0045AA30,pharaoh_building_update_highest_ids,game/scenario/scene_record_rebuild.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-07,
+0x0045AA30,pharaoh_building_update_highest_ids,game/scenario/scene_record_rebuild.c,game/include/pharaoh/building/type_queries.h,translated,,equal,200/200,2026-12-11,
 0x0045AAA0,pharaoh_warehouse_update_stock,game/commerce/warehouse_trade.c,game/include/pharaoh/commerce/warehouse_trade.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 54
 0x0045AAC0,pharaoh_city_undo_probe_store_capacity,game/commerce/undo_store_probe.c,game/include/pharaoh/commerce/undo_store_probe.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x0045AAE0,pharaoh_warehouse_rebuild_stock,game/commerce/warehouse_trade.c,game/include/pharaoh/commerce/warehouse_trade.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 54

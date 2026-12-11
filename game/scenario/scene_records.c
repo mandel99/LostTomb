@@ -107,8 +107,8 @@ static void anchor(void *user_data)
 static void highest_building(void *user_data)
 {
     PharaohSceneRecords *c = user_data;
-    pharaoh_building_update_highest_ids(c->buildings, c->legacy_buildings,
-        c->highest_building, c->highest_building_ever, c->legacy_highest_building);
+    pharaoh_building_update_highest_ids(c->buildings, c->storages,
+        c->highest_building, c->highest_building_ever, c->highest_storage);
 }
 
 static void ferry_passengers(void *user_data)

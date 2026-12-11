@@ -240,10 +240,7 @@ void pharaoh_city_rebuild_building_tiles_and_walker_chains(
     int32_t *construction_size,
     PharaohBuildingConstructionAddToMap add_to_map, void *user_data);
 
-typedef struct PharaohLegacyBuildingRecord {
-    uint8_t state;
-    uint8_t reserved_01[0xc3];
-} PharaohLegacyBuildingRecord;
+struct PharaohBuildingStorageRecord;
 
 typedef struct PharaohShipwrightOrderRecord {
     int32_t rank;
@@ -282,9 +279,9 @@ int32_t pharaoh_dock_registry_index(int32_t dock_count,
     int32_t building_id);
 void pharaoh_building_update_highest_ids(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
-    const PharaohLegacyBuildingRecord legacy_buildings[200],
+    const struct PharaohBuildingStorageRecord storages[200],
     int32_t *highest_id, int32_t *highest_id_ever,
-    int32_t *legacy_highest_id);
+    int32_t *highest_storage);
 void pharaoh_buildings_decay_houses_covered(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
     int32_t highest_id);
