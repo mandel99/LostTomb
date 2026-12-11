@@ -35,6 +35,9 @@ typedef struct PharaohWindowsCheatDebugCells {
     const int32_t *god;      /* 0x00605A08 */
 } PharaohWindowsCheatDebugCells;
 PharaohWindowsCheatDebugCells pharaoh_windows_cheats_debug_cells(void);
+/* The Ctrl cell 0x00E92E20; the editor paint 0x00478440 revalidates at
+   once while it is set. */
+const int32_t *pharaoh_windows_cheats_ctrl_held(void);
 
 /* Window procedure 0x00414CD0 parts: the Ctrl cell 0x00E92E20 (key 0x11
    down/up), the hotkey 0x0041D110 before the message switch (Ctrl+Alt+C in

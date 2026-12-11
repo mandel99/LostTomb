@@ -15,8 +15,29 @@ typedef struct PharaohWindowsEditorCells {
     int32_t special_point;  /* 0x00605A24 */
     int32_t other_point;    /* 0x00605A20 */
     int32_t river_point;    /* 0x00605A1C */
+    /* The paint setters' flags: 0x00BC9730 (the tile was blocked or of the
+       same kind) and 0x00BC972C (the terrain changed). */
+    uint32_t paint_blocked, paint_changed;
 } PharaohWindowsEditorCells;
 
 PharaohWindowsEditorCells *pharaoh_windows_editor_cells(void);
+
+/* The paint 0x00478440 that the editor's map drag (0x00405D90) runs for its
+   terrain tools; its other cells are the construction's drag cells. */
+struct PharaohWindowsStartupHost;
+struct PharaohMissionScene;
+struct PharaohWindowsSimulation;
+struct PharaohEditorTerrainContext;
+typedef struct PharaohWindowsEditorPaintInputs {
+    struct PharaohWindowsStartupHost *host;
+    struct PharaohMissionScene *scene;
+    struct PharaohWindowsSimulation *simulation;
+    struct PharaohEditorTerrainContext *terrain_refresh;
+    const int32_t *tool;         /* 0x006059E8 */
+    const uint32_t *anchor_tile; /* 0x00BCA300 */
+} PharaohWindowsEditorPaintInputs;
+/* Paints map tile x,y. Returns 0, and logs once, while an owner is missing. */
+int32_t pharaoh_windows_editor_paint(const PharaohWindowsEditorPaintInputs *inputs,
+    int32_t x, int32_t y);
 
 #endif

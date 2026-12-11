@@ -746,6 +746,11 @@ void pharaoh_windows_city_construction_bind_selection(
     s->sphinx_fixed_library_name=load->sphinx_fixed_library;
 }
 
+PharaohEditorTerrainContext *pharaoh_windows_city_construction_editor_terrain(
+    PharaohWindowsCityConstruction *m)
+{
+    return m!=NULL&&m->editor.surface!=NULL?&m->editor:NULL;
+}
 int32_t pharaoh_windows_city_construction_bind_dispatch(
     PharaohWindowsCityConstruction *m,PharaohCityIngameDispatchContext *d)
 {

@@ -44,6 +44,8 @@
 #include "pharaoh/rendering/minimap_building.h"
 #include "pharaoh/rendering/walker_overlay.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/ui/construction_input.h"
+#include "pharaoh/ui/construction_finish.h"
 #include "pharaoh/ui/menu_dropdown_draw.h"
 #include "pharaoh/ui/window_draw_operations.h"
 #include "pharaoh/ui/options_windows.h"
@@ -1320,10 +1322,12 @@ static void small_timer_start(void *data,int32_t first,int32_t mode,int32_t dura
    rotate buttons and the fifteen sidebar tool buttons 0x005C7760. With
    0x00605A38 above 0 the map dialog takes the focus first, then its text
    field 5, rows 0x005763D8 and arrows 0x005C8EB8 before the two sidebar
-   buttons. The paint arm of the map input (0x00405D90) has no host owner
-   yet, so the map takes only the cursor tile. */
-static void editor_city_input(struct PharaohWindowsCityUi *u,
-    const PharaohCityIngameDispatchContext *c)
+   buttons. Then the map arm 0x004D8A44. Returns 0 only when a right release
+   reached no construction to cancel: the mission frame then opens the
+   tile's information (0x004F7E50). */
+static int32_t editor_city_input(struct PharaohWindowsCityUi *u,
+    const PharaohCityIngameDispatchContext *c,PharaohWindowsSimulation *simulation,
+    PharaohWindowsCityConstruction *construction)
 {
     PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
     const PharaohCityInputImageTable *const tools=&c->buttons->editor_full;
@@ -1339,22 +1343,53 @@ static void editor_city_input(struct PharaohWindowsCityUi *u,
             minimap->right,minimap->bottom,c->minimap_hover);
         click.mouse_x=f->mouse_x;click.mouse_y=f->mouse_y;click.hovered=c->minimap_hover;
         click.left_down=f->left_pressed;click.right_went_down=f->right_pressed;
-        if(pharaoh_minimap_sidebar_click(&click)!=0) return;
+        if(pharaoh_minimap_sidebar_click(&click)!=0) return 1;
     }
-    if(pharaoh_city_rotate_button_input(c->rotate)!=0) return;
+    if(pharaoh_city_rotate_button_input(c->rotate)!=0) return 1;
     int32_t count=15;
     if(e->preview!=0) {
-        if(*f->right_pressed!=0) {e->preview=0;*c->redraw=1;return;}
-        if(editor_dialog_input(u,*f->mouse_x,*f->mouse_y)!=0) return;
+        if(*f->right_pressed!=0) {e->preview=0;*c->redraw=1;return 1;}
+        if(editor_dialog_input(u,*f->mouse_x,*f->mouse_y)!=0) return 1;
         count=2;
     }
     c->image_input->cursor_x=*f->mouse_x;c->image_input->cursor_y=*f->mouse_y;
     c->image_input->left_pressed=*f->left_pressed;c->image_input->right_pressed=*f->right_released;
     c->image_input->left_down=*f->left_down;
     if(pharaoh_image_buttons_handle_mouse(x,24,tools->records,count,*tools->trailing_trigger,
-        c->image_input)!=0) {*c->ui_redraw=1;return;}
-    if(e->preview==1) return;
+        c->image_input)!=0) {*c->ui_redraw=1;return 1;}
+    if(e->preview==1) return 1;
+    /* 0x004D8A44: the cursor tile, then the construction input; the drag of
+       the terrain tools paints (0x00405D90 calls 0x00478440). */
     pharaoh_city_view_mouse_select(c->map);
+    *c->construction_place_ok=0; /* 0x00605994 */
+    if(c->selection==NULL||c->construction==NULL||c->drag==NULL||c->finish==NULL) return 1;
+    if(*c->selection->selected_grid==0) return 1;
+    if(*f->left_pressed!=0) {
+        if(pharaoh_city_select_legion(c->selection)!=0||
+           pharaoh_city_select_transport_live(c->selection)!=0||
+           pharaoh_city_select_warship_live(c->selection)!=0) return 1;
+        pharaoh_construction_begin(c->construction); /* 0x00405C20 */
+        return 1;
+    }
+    if(*f->left_down!=0) {
+        if(pharaoh_city_construction_drag(c->drag).disposition==
+           PHARAOH_CITY_INPUT_EDITOR_PAINT_REQUIRED) {
+            const PharaohWindowsEditorPaintInputs paint={.host=u->host,.scene=u->scene,
+                .simulation=simulation,
+                .terrain_refresh=pharaoh_windows_city_construction_editor_terrain(construction),
+                .tool=c->construction->tool,.anchor_tile=c->drag->selected_cell};
+            /* The drag's current cell: 0x006059DC/0x006059D4. */
+            (void)pharaoh_windows_editor_paint(&paint,*c->construction->start_x,
+                *c->construction->start_y);
+        }
+        return 1;
+    }
+    if(*f->left_released!=0) {
+        (void)pharaoh_construction_finish(c->finish); /* 0x00405E90 */
+        return 1;
+    }
+    if(*f->right_released==0) return 1;
+    return pharaoh_construction_cancel_live(c->construction)!=0; /* 0x00405BA0 */
 }
 
 int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
@@ -1558,8 +1593,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
     const uint8_t window_before=*u->current_window;
     h->current_window_id=window_before;
     const PharaohCityIngameResult result=pharaoh_city_ingame_dispatch(c);
+    int32_t editor_handled=0;
     if(result.disposition==PHARAOH_CITY_INPUT_EDITOR_DISPATCH_REQUIRED)
-        editor_city_input(u,c);
+        editor_handled=editor_city_input(u,c,(PharaohWindowsSimulation *)simulation,construction);
     if(h->current_window_id!=window_before)
         *u->current_window=(uint8_t)h->current_window_id;
     if(window_before!=4&&h->current_window_id==4&&c->messages!=NULL) {
@@ -1596,10 +1632,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             u->build_popup_y_offset,u->build_popup_width);
         pharaoh_windows_diagnostic_log(line);
     }
-    /* The editor arm owns the map input of window 1 (0x004D8A44), so the
-       game's map selection and terrain information do not run after it. */
-    return result.disposition==PHARAOH_CITY_INPUT_HANDLED||
-        result.disposition==PHARAOH_CITY_INPUT_EDITOR_DISPATCH_REQUIRED;
+    /* The editor arm owns the map input of window 1 (0x004D8A44); only its
+       uncancelled right release leaves the terrain information to the frame. */
+    return result.disposition==PHARAOH_CITY_INPUT_HANDLED||editor_handled!=0;
 }
 
 int32_t pharaoh_windows_city_ui_open_empty_terrain(PharaohWindowsStartupHost *h,

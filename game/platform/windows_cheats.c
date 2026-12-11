@@ -560,3 +560,8 @@ int32_t pharaoh_windows_cheats_frame(PharaohWindowsStartupHost *host,
     cheats.cells = NULL;
     return 1;
 }
+
+const int32_t *pharaoh_windows_cheats_ctrl_held(void)
+{
+    return &cheats.ctrl_held;
+}

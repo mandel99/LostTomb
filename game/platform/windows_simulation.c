@@ -7072,6 +7072,38 @@ struct PharaohWalkerCreateContext *pharaoh_windows_simulation_walker_create(
     return s != NULL && walker_create_ready(s) ? &s->walker_create : NULL;
 }
 
+int32_t pharaoh_windows_simulation_editor_clear_building(PharaohWindowsSimulation *s,
+    int32_t building, int32_t x, int32_t y)
+{
+    if (s == NULL || s->tiles.surface == NULL) return 0;
+    pharaoh_map_clear_building_tiles(&s->tiles, building, x, y); /* 0x0047C480 */
+    return 1;
+}
+
+int32_t pharaoh_windows_simulation_editor_delete_building(PharaohWindowsSimulation *s,
+    int32_t building)
+{
+    if (s == NULL || s->saved == NULL || !lifecycle_bound_ok(s)) return 0;
+    names_load(s);
+    pharaoh_building_delete(&s->lifecycle, building); /* 0x0046AC10 */
+    names_store(s);
+    return 1;
+}
+
+int32_t pharaoh_windows_simulation_editor_animal_terrain(PharaohWindowsSimulation *s,
+    uint32_t terrain, int8_t wide, uint32_t *allowed)
+{
+    if (s == NULL || s->animal_terrain.mode_allowed == NULL || allowed == NULL) return 0;
+    *allowed = pharaoh_editor_terrain_kind_result(&s->animal_terrain, terrain, wide); /* 0x004EC410 */
+    return 1;
+}
+
+const PharaohDesirabilityRingContext *pharaoh_windows_simulation_desirability_rings(
+    PharaohWindowsSimulation *s)
+{
+    return s != NULL && s->desirability_rings.rings != NULL ? &s->desirability_rings : NULL;
+}
+
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *s,
     int32_t x, int32_t y, int32_t generate)
 {

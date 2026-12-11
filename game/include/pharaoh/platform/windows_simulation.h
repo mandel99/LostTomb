@@ -198,6 +198,19 @@ typedef struct PharaohWindowsSimulationNewGameCells {
 } PharaohWindowsSimulationNewGameCells;
 void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *simulation,
     PharaohWindowsSimulationNewGameCells *out);
+/* The editor paint 0x00478440 over the simulation's owners: the building
+   tiles 0x0047C480, the building delete 0x0046AC10, the animal terrain rule
+   0x004EC410 and the desirability rings of the fertility refresh 0x00488E90.
+   Each returns 0 while its owner is not bound. */
+struct PharaohDesirabilityRingContext;
+int32_t pharaoh_windows_simulation_editor_clear_building(PharaohWindowsSimulation *simulation,
+    int32_t building,int32_t x,int32_t y);
+int32_t pharaoh_windows_simulation_editor_delete_building(PharaohWindowsSimulation *simulation,
+    int32_t building);
+int32_t pharaoh_windows_simulation_editor_animal_terrain(PharaohWindowsSimulation *simulation,
+    uint32_t terrain,int8_t wide,uint32_t *allowed);
+const struct PharaohDesirabilityRingContext *pharaoh_windows_simulation_desirability_rings(
+    PharaohWindowsSimulation *simulation);
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *simulation,
     int32_t x, int32_t y, int32_t generate);
 /* The walker creation owner 0x004B4800 over the live city, for the editor's

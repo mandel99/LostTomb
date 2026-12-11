@@ -70,6 +70,11 @@ void pharaoh_windows_city_construction_bind_selection(
 int32_t pharaoh_windows_city_construction_bind_dispatch(
     PharaohWindowsCityConstruction *construction,
     PharaohCityIngameDispatchContext *dispatch);
+/* The editor terrain owners of the paint 0x00478440 (elevation and tile
+   refreshes); NULL before the construction is bound. */
+struct PharaohEditorTerrainContext;
+struct PharaohEditorTerrainContext *pharaoh_windows_city_construction_editor_terrain(
+    PharaohWindowsCityConstruction *construction);
 
 /* Fill the building ghost (0x0043B630) members for a bound tool; 0 leaves it
    unchanged. The caller still checks pharaoh_city_building_ghost_support. */
