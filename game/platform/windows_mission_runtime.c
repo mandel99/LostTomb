@@ -9,6 +9,7 @@
 #include "pharaoh/platform/windows_custom_scenario.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/platform/windows_city_keys.h"
+#include "pharaoh/ui/placement_cost.h"
 #include "pharaoh/ui/cheat_actions.h"
 #include "pharaoh/ui/build_menu.h"
 #include "pharaoh/platform/windows_debug_panels.h"
@@ -1376,6 +1377,54 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             r->diagnostic_frame_status=-7;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
     }
+    /* 0x004D8310 cases 0x1E/0x49/0x1F/0x20, the unit command windows: the map
+       select 0x00405F80, the minimap 0x00406190/0x004061E0 while the sidebar is
+       expanded, the camera scroll 0x004CF660/0x004DDDE0; a right click returns
+       to the city (the transport/warship command clears its active cell) and
+       clears the warnings 0x004E2AB0, a left press runs the target owner. */
+    if(entry_window==WindowLegionCommand||entry_window==WindowFortLegionCommand||
+       entry_window==WindowTransportCommand||entry_window==WindowWarshipCommand) {
+        PharaohCityViewState rendered=*view->state;
+        int32_t rendered_camera_x=(int32_t)r->ground_scan.camera_column;
+        int32_t rendered_camera_y=(int32_t)r->ground_scan.camera_row;
+        rendered.camera_x=&rendered_camera_x;rendered.camera_y=&rendered_camera_y;
+        PharaohMapSurfaceContext *const map_surface=pharaoh_mission_scene_surface(r->scene);
+        PharaohPyramidPreviewContext preview={.surface=map_surface,
+            .tool=pharaoh_mission_scene_pyramid_size_selector(r->scene),
+            .selected_tile=map_surface->current_tile,.anchor_tile=(uint32_t *)(void *)&r->anchor_tile,
+            .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y};
+        pharaoh_pyramid_preview_bind_tables(&preview);
+        const PharaohCityMapInputContext select={&rendered,view->projection,&r->mouse_hit,
+            &mouse_x,&mouse_y,&r->mouse_tile_x,&r->mouse_tile_y,&r->selection_locked,
+            &r->construction_tool,&preview};
+        pharaoh_city_view_mouse_select(&select);
+        if(!pharaoh_windows_city_ui_minimap_input(h,mouse_x,mouse_y,left_down,right_went_down)) {
+            const PharaohGameTickGateOperations clock={r,navigation_clock};
+            const PharaohCameraScrollInput scroll={&mouse_x,&mouse_y,&h->graphics.render_width,
+                &h->graphics.render_height,&h->city_scroll_requested,&h->key_scroll_west,
+                &h->key_scroll_east,&h->key_scroll_north,&h->key_scroll_south,
+                &r->navigation_tick,&h->settings.scroll_speed,&clock};
+            PharaohCameraScrollContext camera;
+            pharaoh_mission_scene_bind_camera(r->scene,&camera);
+            pharaoh_camera_scroll_apply(&camera,pharaoh_camera_scroll_direction(&scroll));
+            if(h->game_input->mouse.right_button_released) { /* E38DF8 */
+                const PharaohWindowsUnitSelectionCells units=
+                    pharaoh_windows_city_construction_unit_selection(r->construction);
+                *r->window=WindowCity;
+                if(entry_window==WindowTransportCommand&&units.transport_active!=NULL)
+                    *units.transport_active=0; /* D05708 */
+                if(entry_window==WindowWarshipCommand&&units.warship_active!=NULL)
+                    *units.warship_active=0; /* D0570C */
+                pharaoh_windows_city_ui_clear_warnings(h);
+                h->graphics.redraw_requested=1;
+            } else {
+                pharaoh_city_view_mouse_select(&select);
+                if(h->game_input->mouse.left_button_pressed) /* E38E03 */
+                    pharaoh_windows_city_keys_unit_target(h,entry_window,&r->mouse_tile_x,
+                        &r->mouse_tile_y);
+            }
+        }
+    }
     /* Native city branch orders camera scrolling before sidebar navigation.
        Full menu/construction dispatch is a separate pending owner. */
     if(entry_window==WindowCity || entry_window==WindowCitySidebarSlide || entry_window==WindowCityBuildMenu) {
@@ -1761,6 +1810,24 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             r->diagnostic_frame_status=-10;pharaoh_windows_startup_host_end_game_frame(h);return 0;
         }
     } else pharaoh_windows_city_ui_draw_foreground(h);
+    /* 0x004D75D0 window 1 (editor off): the construction cost 0x0043E1A0 after
+       the mission status, at the anchor tile 0x00BCA300/0x00BCA304/0x00BCA308. */
+    if(*r->window==WindowCity&&h->editor_flag_605a3c==0) {
+        uint32_t *const cost=pharaoh_windows_city_construction_preview_cost(r->construction);
+        const PharaohBitmapFont *const cost_font=pharaoh_windows_startup_host_native_font(h,634);
+        if(cost!=NULL&&cost_font!=NULL) {
+            const PharaohPlacementCostContext placement={.city=view,.bounds=view->map_bounds,
+                .active=&r->anchor_tile,.tile_x=&r->anchor_x,.tile_y=&r->anchor_y,
+                .hidden=(const int32_t *)(const void *)&h->city_scroll_requested, /* E38DCC */
+                .cost=(int32_t *)(void *)cost,.players=saved->view.players,
+                .current_player=saved->view.current_player,
+                .screen_width=&h->graphics.render_width,.screen_height=&h->graphics.render_height,
+                .font_image=(const int32_t *)(const void *)&h->sprite_tags[634].image_index, /* F56F84 */
+                .clip=&r->image_clip,.font=cost_font,.text=&h->text_input.drawing,
+                .number_text=h->bitmap_text_buffers};
+            pharaoh_placement_cost_draw(&placement);
+        }
+    }
     /* 0x004D75D0 window 1: the debug panels after the sidebar (-debug only). */
     if(*r->window==WindowCity)
         pharaoh_windows_debug_panels_draw(h,saved,view,

@@ -689,6 +689,11 @@ void pharaoh_windows_city_construction_distance_cells(
     *y = m != NULL ? &m->distance_y : NULL;
 }
 
+uint32_t *pharaoh_windows_city_construction_preview_cost(PharaohWindowsCityConstruction *m)
+{
+    return m != NULL ? &m->preview_cost : NULL;
+}
+
 PharaohWindowsUnitSelectionCells pharaoh_windows_city_construction_unit_selection(
     PharaohWindowsCityConstruction *m)
 {

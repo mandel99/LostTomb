@@ -26,6 +26,12 @@ typedef struct PharaohWindowsCityKeyCity {
 void pharaoh_windows_city_keys_bind(struct PharaohWindowsStartupHost *host,
     const PharaohWindowsCityKeyCity *city);
 
+/* The left press of the unit command windows 0x1E/0x49/0x1F/0x20 over the
+   map cells 0x00BCA2C8/0x00BCA2CC: their target owners 0x0040C440,
+   0x0040C570, 0x0040BA40 and 0x0040B830. Inert while a unit owner is unbound. */
+void pharaoh_windows_city_keys_unit_target(struct PharaohWindowsStartupHost *host,
+    uint8_t window, const int32_t *map_x, const int32_t *map_y);
+
 /* Runs WM_KEYDOWN, WM_KEYUP, WM_CHAR and WM_SYSKEYDOWN through the keyboard
    owner while a mission is bound. Returns 1 and stores the procedure result
    when it handled the message; 0 leaves the message to the host. VK_ESCAPE

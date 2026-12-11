@@ -58,6 +58,11 @@ struct PharaohBuildingInfoLiveState *pharaoh_windows_city_ui_info_state(
     struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down);
+/* The minimap part of the navigation (0x00406190 and 0x004061E0 while the
+   sidebar is expanded), as the unit command windows run it. Returns 1 when
+   the minimap took the click. */
+int32_t pharaoh_windows_city_ui_minimap_input(struct PharaohWindowsStartupHost *,
+    int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down);
 /* Native 4D8310 owner for windows 1,3,6. Returns 1 only when the dispatcher
    handled the frame. While any dispatcher member lacks a real host owner it
    returns 0 without calling the dispatcher, and the caller keeps the legacy

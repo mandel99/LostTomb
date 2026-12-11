@@ -1591,20 +1591,26 @@ void pharaoh_windows_city_ui_release(PharaohWindowsStartupHost *h)
     free(u);h->city_ui=NULL;
 }
 
+int32_t pharaoh_windows_city_ui_minimap_input(PharaohWindowsStartupHost *h,
+    int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down)
+{
+    struct PharaohWindowsCityUi *u=h->city_ui;
+    if(u==NULL||u->collapsed!=0)return 0; /* F53F78 */
+    pharaoh_build_sidebar_hover_update(mouse_x,mouse_y,u->minimap.left,u->minimap.top,
+        u->minimap.right,u->minimap.bottom,&u->navigation_hover);
+    PharaohCityViewContext view=*u->view;
+    const PharaohMinimapClickContext click={&u->minimap,&view,&mouse_x,&mouse_y,
+        &u->navigation_hover,u->content.sidebar_x,&left_down,&right_went_down,
+        (const uint32_t *)(const void *)u->minimap.editor_active,&u->navigation_x,&u->navigation_y};
+    return pharaoh_minimap_sidebar_click(&click)!=0;
+}
+
 int32_t pharaoh_windows_city_ui_navigation(PharaohWindowsStartupHost *h,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down)
 {
     struct PharaohWindowsCityUi *u=h->city_ui;
     if(u==NULL)return 0;
-    if(u->collapsed==0) {
-        pharaoh_build_sidebar_hover_update(mouse_x,mouse_y,u->minimap.left,u->minimap.top,
-            u->minimap.right,u->minimap.bottom,&u->navigation_hover);
-        PharaohCityViewContext view=*u->view;
-        const PharaohMinimapClickContext click={&u->minimap,&view,&mouse_x,&mouse_y,
-            &u->navigation_hover,u->content.sidebar_x,&left_down,&right_went_down,
-            (const uint32_t *)(const void *)u->minimap.editor_active,&u->navigation_x,&u->navigation_y};
-        if(pharaoh_minimap_sidebar_click(&click)!=0)return 1;
-    }
+    if(pharaoh_windows_city_ui_minimap_input(h,mouse_x,mouse_y,left_down,right_went_down))return 1;
     PharaohImageButtonInputState *const input=&u->city_image_input;
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     input->cursor_x=mouse_x;input->cursor_y=mouse_y;

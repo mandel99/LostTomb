@@ -20,6 +20,7 @@
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
 #include "pharaoh/ui/unit_command_ui.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/window_procedure_keys.h"
 #include "pharaoh/ui/window_state_actions.h"
 
@@ -140,6 +141,7 @@ static void focus_next_legion(void *data) /* 0x00416A20 */
 typedef struct UnitCommands {
     PharaohNativeLegionOrderContext orders;
     PharaohFerryMapContext shore;
+    PharaohTransportCursorGrid tile_walkers;
     PharaohUnitCommandUiContext units;
 } UnitCommands;
 
@@ -251,6 +253,40 @@ static void warship_return(void *data) /* 0x00406DE0 */
     if (unit_commands(&u))
         unit_status(pharaoh_unit_warship_return_button(&u.units),
             "warship return 0x00406DE0");
+}
+
+/* 0x004D8310 cases 0x1E/0x49/0x1F/0x20: a left press on the map runs the
+   open command window's target owner over the hovered tile 0x00BCA2C4, the
+   map cells 0x00BCA2C8/0x00BCA2CC and the cursor handles of the window
+   (0x00E390DC current, 0x00E390C8 embark, 0x00E390C4 land). */
+void pharaoh_windows_city_keys_unit_target(PharaohWindowsStartupHost *host, uint8_t window,
+    const int32_t *map_x, const int32_t *map_y)
+{
+    UnitCommands u;
+    if (!keys.bound || host != keys.host || map_x == NULL || map_y == NULL ||
+            !unit_commands(&u)) return;
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(keys.city.scene);
+    const PharaohSavedGameGeometry *const geometry = pharaoh_mission_scene_geometry(keys.city.scene);
+    PharaohMapSurfaceContext *const surface = pharaoh_mission_scene_surface(keys.city.scene);
+    PharaohApplicationWindowState *const cursors = &host->window_startup.window;
+    u.tile_walkers = (PharaohTransportCursorGrid){.first_walker_id_by_tile = saved->view.walker_ids,
+        .walkers_by_id = (const PharaohTransportCursorWalkerRecord *)(const void *)saved->view.walkers,
+        .flags_by_tile = saved->view.terrain, .current_column = (uint32_t)*map_x,
+        .current_row = (uint32_t)*map_y, .tile_origin = (uint32_t)geometry->grid_start};
+    u.units.building_grid = saved->view.building_ids;
+    u.units.tile_walkers = &u.tile_walkers;
+    u.units.cursor_x = (const volatile int32_t *)map_x;
+    u.units.cursor_y = (const volatile int32_t *)map_y;
+    u.units.grid_start = (const volatile int32_t *)(const void *)&geometry->grid_start;
+    u.units.cursor_enabled = (const volatile uint32_t *)surface->current_tile;
+    u.units.cursor_image = (const volatile uint32_t *)(const void *)&cursors->current_cursor;
+    u.units.embark_image = (const volatile uint32_t *)(const void *)&cursors->cursors[13];
+    u.units.land_image = (const volatile uint32_t *)(const void *)&cursors->cursors[12];
+    if (window == WindowLegionCommand) pharaoh_unit_legion_target_input(&u.units); /* 0x0040C440 */
+    else if (window == WindowFortLegionCommand) pharaoh_unit_legion_fort_input(&u.units); /* 0x0040C570 */
+    else if (window == WindowTransportCommand) /* 0x0040BA40 */
+        unit_status(pharaoh_unit_transport_target_input(&u.units), "transport target 0x0040BA40");
+    else if (window == WindowWarshipCommand) pharaoh_unit_warship_target_input(&u.units); /* 0x0040B830 */
 }
 
 static int32_t *city_bookmarks(void)
