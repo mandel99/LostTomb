@@ -257,6 +257,9 @@
 #include "pharaoh/monuments/pyramid_block_work_live.h"
 #include "pharaoh/monuments/pyramid_construction.h"
 #include "pharaoh/monuments/undo_mausoleum_parts.h"
+#include "pharaoh/runtime/ambient_select_live.h"
+#include "pharaoh/runtime/sound_volume_step.h"
+#include "pharaoh/runtime/sound_stream_fade.h"
 #include "pharaoh/monuments/mausoleum_projection.h"
 #include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/monuments/pyramid_assign_worker.h"
@@ -466,6 +469,7 @@ struct PharaohWindowsSimulation {
     PharaohDisplacedPopulationContext displaced;
     PharaohHousingWarningContext migration_warnings;
     int32_t (*autosave)(void *user, const char *file); /* 0x004D4E20 writer */
+    int32_t ambient_stream_current; /* 0x00F55B80 (zero-initialized) */
     void *autosave_user;
     PharaohServiceVisitDecayState service_decay;
     PharaohNativeMapLeafContext map_leaf;
@@ -11177,4 +11181,61 @@ static void bind_kingdom_access(PharaohWindowsSimulation *s)
         .remove_footprint = collapse_clear_rect, .clear_farm_tiles = collapse_undo_venue,
         .explosion_cloud = access_explosion, .clear_parts = collapse_linked_parts,
         .refresh_water = merge_citizen_rect, .refresh_citizen = merge_noncitizen_rect};
+}
+
+/* ---- city ambient stream of the game frame 0x004D6F9F ---------------- */
+
+_Static_assert(offsetof(PharaohSettingsFile, sound_city_volume) -
+    offsetof(PharaohSettingsFile, sound_music_volume) == 2 * sizeof(int32_t),
+    "stream volumes 0x00E38EC8 are music, speech and city");
+
+/* 0x005F9058: the monument value the selector compares with 1000; no native
+   code writes it, so it keeps its initial 10000. */
+static const int32_t ambient_monument_value = 10000;
+
+static void ambient_raise(void *data, uint32_t channel) /* 0x0053B790 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohWindowsStartupHost *h = s->host;
+    const PharaohSoundVolumeStepBindings step = {.enabled = &h->sound.ready,
+        .stream_enabled = h->sound.state.stream_handles,
+        .max_volume = &h->settings.sound_music_volume, .device = &h->sound.state,
+        .ops = &h->sound.stream_operations};
+    pharaoh_sound_stream_raise_volume(&step, channel);
+}
+
+void pharaoh_windows_simulation_ambient_stream(PharaohWindowsSimulation *s, uint8_t window,
+    const uint32_t scores[12], const uint32_t *total)
+{
+    PharaohWindowsStartupHost *h;
+    const int32_t *locusts, *sound_second, *sound_third;
+    if (s == NULL || scores == NULL || total == NULL) return;
+    h = s->host;
+    locusts = native(s, PHARAOH_SCENE_NATIVE_LOCUST_COUNTDOWN, 4);
+    sound_third = native(s, PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_THIRD, 4);
+    sound_second = native(s, PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_SECOND, 4);
+    if (locusts == NULL || sound_third == NULL || sound_second == NULL) return;
+    if (*locusts != 0 || *sound_third != 0 || *sound_second != 0) return;
+    if (h->city_scroll_requested != 0) {
+        /* 0x0053B6F0 on channel 2 while the camera scrolls. */
+        int32_t unused_music = 0, unused_speech = 0;
+        const PharaohSoundStreamFadeContext fade = {&h->sound.state,
+            &h->sound.stream_operations, &h->sound.ready, &unused_music, &unused_speech};
+        pharaoh_sound_stream_fade_down(&fade, 2);
+    } else if (window == WindowCity || window == WindowBuildingInfo ||
+            window == WindowMessageDialog) {
+        const PharaohScenarioPlayerRuntime *player =
+            &s->saved->view.players[*s->saved->view.current_player];
+        PharaohAmbientSelectContext c = {.enabled = &h->sound.ready,
+            .scores = (const int32_t *)(const void *)scores,
+            .total = (const int32_t *)(const void *)total,
+            .population = &player->population, .monument_value = &ambient_monument_value,
+            .active = &h->settings.sound_city_enabled, .current = &s->ambient_stream_current,
+            .sound = &h->sound.state, .ops = &h->sound.stream_operations,
+            .user = s, .fade_up = ambient_raise};
+        pharaoh_ambient_select_live(&c);
+    } else if (pharaoh_digital_sound_stream_is_playing(&h->sound.state, 2,
+            &h->sound.stream_operations) != 0) {
+        pharaoh_digital_sound_stream_close(&h->sound.state, 2, &h->sound.stream_operations);
+    }
 }

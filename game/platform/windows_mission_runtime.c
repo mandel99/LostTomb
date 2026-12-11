@@ -1254,6 +1254,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         (int32_t *)(void *)pharaoh_mission_scene_sound_tick(r->scene),&r->city_sound_id);
     mission_music_frame(r,entry_window);
     if(entry_window==WindowCity) pharaoh_windows_simulation_ambient_frame(r->simulation,&r->mouse_hit);
+    pharaoh_windows_simulation_ambient_stream(r->simulation,entry_window,r->ambient_scores,
+        &r->ambient_total);
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;
     r->diagnostic_frame_status=-2;
