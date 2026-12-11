@@ -331,6 +331,11 @@ void pharaoh_windows_startup_host_draw_player_name_choices(
 void pharaoh_windows_startup_host_draw_family_message(
     PharaohWindowsStartupHost *host, int32_t text_entry,
     int32_t button_count, int32_t focused_button);
+/* WindowDisplayConfirm: the background 0x00534540 and the OK button
+   0x005345A0, focused when focused_button is 1. */
+void pharaoh_windows_startup_host_draw_display_confirmation(
+    PharaohWindowsStartupHost *host, PharaohRichTextState *word_metrics,
+    int32_t focused_button);
 void pharaoh_windows_startup_host_draw_main_menu(
     PharaohWindowsStartupHost *host, const PharaohMainMenuWindowState *state,
     const char *player_name, int32_t focused_button);

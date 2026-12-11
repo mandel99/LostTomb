@@ -8,6 +8,7 @@
 #include "pharaoh/platform/windows_advisors.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_startup_host.h"
@@ -49,12 +50,9 @@ static struct {
     int32_t panel_warship_id, panel_transport_id;
     int32_t building_info_kind, selected_building, selection_mode, advisor;
     int32_t debug_god, debug_level, debug_effect, allow_all_buildings;
-    int32_t debug_grid_overlay, fullscreen, display_transition;
-    int32_t client_width, client_height, screen_width, screen_height;
-    int32_t desktop_width, desktop_height;
+    int32_t debug_grid_overlay;
     int32_t focused_legion; /* 0x00578C6C */
     uint32_t message_return_window; /* 0x00D3A6C4 */
-    void *main_window;
     const char *current_text, *secondary_text;
     PharaohNativeLegionRecord legion;
     PharaohBuildingTypeRecord building;
@@ -495,13 +493,11 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .advisor = &keys.advisor,
         .debug_god = &keys.debug_god, .debug_level = &keys.debug_level,
         .debug_effect = &keys.debug_effect, .allow_all_buildings = &keys.allow_all_buildings,
-        .debug_grid_overlay = &keys.debug_grid_overlay, .fullscreen = &keys.fullscreen,
-        .display_transition = &keys.display_transition, .main_window = &keys.main_window,
-        .client_width = &keys.client_width, .client_height = &keys.client_height,
-        .screen_width = &keys.screen_width, .screen_height = &keys.screen_height,
-        .desktop_width = &keys.desktop_width, .desktop_height = &keys.desktop_height,
+        .debug_grid_overlay = &keys.debug_grid_overlay,
         .current_text = &keys.current_text, .secondary_text = &keys.secondary_text,
         .raw_button_bits = &keys.raw_button_bits, .quit_requested = &keys.quit_requested};
+    /* F5 and F7..F9: the display operations and the graphics cells. */
+    pharaoh_windows_display_mode_bind_keys(host, &keys.operations, &keys.context);
 }
 
 int32_t pharaoh_windows_city_keys_message(PharaohWindowsStartupHost *host,
@@ -512,8 +508,12 @@ int32_t pharaoh_windows_city_keys_message(PharaohWindowsStartupHost *host,
     if (message != WM_KEYDOWN && message != WM_KEYUP && message != WM_CHAR &&
             message != WM_SYSKEYDOWN)
         return 0;
-    if (message == WM_KEYDOWN && (wparam == VK_ESCAPE ||
-            (wparam >= VK_F5 && wparam <= VK_F9)))
+    /* F6 0x0041614C flips 0x00E38E5C and re-creates the session; with the
+       flag set 0x00426B40 takes the exclusive cooperative level 0x13 and
+       SetDisplayMode, then maximizes the window. The native path has no
+       windowed form, and the host keeps its windowed session, so F6 and
+       the Options full-screen row (which posts F6) change nothing here. */
+    if (message == WM_KEYDOWN && (wparam == VK_ESCAPE || wparam == VK_F6))
         return 0;
     *result = pharaoh_window_procedure_keyboard(&keys.context, window, message,
         wparam, lparam);

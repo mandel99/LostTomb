@@ -9,6 +9,7 @@
 #include "pharaoh/platform/windows_custom_scenario.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/platform/windows_city_keys.h"
+#include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/ui/placement_cost.h"
 #include "pharaoh/ui/cheat_actions.h"
 #include "pharaoh/ui/build_menu.h"
@@ -840,6 +841,9 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     inputs.reader.route_images=r->route_images;inputs.reader.route_image_count=r->image_count;
     r->scene=pharaoh_mission_scene_create(&inputs);
     if(r->scene==NULL) {pharaoh_windows_mission_runtime_destroy(r);return NULL;}
+    /* 0x00414BD0 resizes the city view and the external-image cell. */
+    pharaoh_windows_display_mode_bind_mission(pharaoh_mission_scene_city_view(r->scene),
+        &r->external_pixels);
     /* Flood list records come from the game's CRT heap (operator new
      * 0x00561A1D, delete 0x00561A2B) before the first load builds them. */
     if(host->crt.process_heap!=NULL) pharaoh_mission_scene_flood_lists(r->scene)->heap=&host->crt.heap;
@@ -887,6 +891,7 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
     }
     pharaoh_windows_cheats_bind_city(NULL);
     pharaoh_windows_city_keys_bind(r->host,NULL);
+    pharaoh_windows_display_mode_release_mission(&r->external_pixels);
     /* The city UI outlives the mission; drop the repaint owner with the context
        it draws from. */
     pharaoh_windows_city_ui_bind_city_render(r->host,NULL,NULL);

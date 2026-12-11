@@ -1165,6 +1165,46 @@ void pharaoh_windows_startup_host_draw_family_message(
     host->graphics.redraw_requested = 0;
 }
 
+/* 0x00534540 clears the screen (0x004CF1C0), frames a 30x10 panel at the
+   UI origin + (80,64) and wraps text 146:0 in the body font over 416 pixels
+   (0x004D6160); 0x005345A0 draws the 160x32 border at + (240,176), focused
+   when 0x007056C8 is 1, with text 18:3 centered 11 pixels down. */
+void pharaoh_windows_startup_host_draw_display_confirmation(
+    PharaohWindowsStartupHost *host, PharaohRichTextState *word_metrics,
+    int32_t focused_button)
+{
+    enum { BodyFont = 635, MessageGroup = 146, ButtonGroup = 18, ButtonEntry = 3 };
+    const int32_t origin_x = host->graphics.ui_origin_x;
+    const int32_t origin_y = host->graphics.ui_origin_y;
+    const int32_t panel_x = origin_x + 80;
+    const int32_t panel_y = origin_y + 64;
+    const PharaohBitmapFont *const font = native_font_view(host, BodyFont);
+
+    (void)host->graphics_operations.fill_surface(host,
+        host->graphics.back_buffer_surface, DDBLT_COLORFILL | DDBLT_WAIT, 0);
+    high_score_draw_panel(host, panel_x, panel_y, 30, 10);
+    if (font != NULL && font->first_image != 0) {
+        word_metrics->images = host->sprite_images;
+        word_metrics->image_count = host->loaded_libraries->next_image;
+        const PharaohBitmapWrappedNativeContext drawing = {
+            font, &host->text_input.drawing, word_metrics,
+            (uint8_t *)(void *)(host->bitmap_text_buffers + 256 + 100),
+            &word_metrics->maximum_line_width
+        };
+        const PharaohBitmapTextCatalogWrappedNativeContext catalog = {
+            &host->text_selection, &drawing, &host->text_selection.current
+        };
+        pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,
+            MessageGroup, 0, panel_x + 32, panel_y + 30, 416,
+            (int32_t)font->first_image, 0);
+    }
+    main_menu_draw_border(host, 0, origin_x + 240, origin_y + 176, 160, 32,
+        focused_button == 1);
+    draw_menu_language(host, ButtonGroup, ButtonEntry, origin_x + 240,
+        origin_y + 187, 160, BodyFont, 0);
+    host->graphics.redraw_requested = 0;
+}
+
 void pharaoh_windows_startup_host_draw_custom_map_list(
     PharaohWindowsStartupHost *host, const char *player_name,
     const PharaohCustomMapSelectionState *selection, int32_t campaign_mode,

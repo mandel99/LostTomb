@@ -1046,6 +1046,7 @@ if(WIN32)
         game/platform/windows_event_text.c
         game/platform/windows_cheats.c
         game/platform/windows_city_keys.c
+        game/platform/windows_display_mode.c
         game/platform/windows_debug_panels.c
         game/platform/windows_status_log.c
     )

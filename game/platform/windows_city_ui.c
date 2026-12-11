@@ -2957,6 +2957,8 @@ void pharaoh_windows_city_ui_clear_warnings(PharaohWindowsStartupHost *h) /* 0x0
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u==NULL||u->warning_clear.warnings==NULL||u->warning_clear.warning_state==NULL||
        u->warning_clear.warning_positions==NULL) return;
+    /* 0x004E2AB0 reads 0x00E38DB0 live: a display mode change precedes it. */
+    u->warning_clear.screen_width=h->graphics.screen_width;
     pharaoh_city_warning_clear_all(&u->warning_clear);
 }
 void pharaoh_windows_city_ui_run_info_action(PharaohWindowsStartupHost *h,uint32_t native_token)

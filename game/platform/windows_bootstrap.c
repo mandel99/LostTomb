@@ -13,6 +13,7 @@
 #include "pharaoh/runtime/game_frame_live.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/platform/windows_city_keys.h"
+#include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/scenario/mission_scene.h"
@@ -516,6 +517,15 @@ static LRESULT CALLBACK bootstrap_window_proc(HWND window, UINT message,
                 return (LRESULT)result;
             }
         }
+        /* F5 and F7..F9 of 0x004158BA without a mission key table: the
+           same arms over the display owner's cells. */
+        if (message == WM_KEYDOWN) {
+            intptr_t result;
+            if (pharaoh_windows_display_mode_key(&startup_host, window,
+                    (uint32_t)wparam, (intptr_t)lparam, &result) != 0) {
+                return (LRESULT)result;
+            }
+        }
         /* Without a mission: 0x00414CD0 WM_KEYDOWN, keys 0x25..0x28
            (0x00415A65, 0x00415A8D, 0x00415AB5, 0x00415BBD): every arrow
            press, auto-repeat included, sets its scroll flag for 0x004CF660. */
@@ -620,6 +630,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
     if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_LOG", NULL, 0) > 0)
         pharaoh_windows_city_construction_install_crash_log();
     {
+        /* Diagnostic: LOSTTOMB_DIAGNOSTIC_DISPLAY_START=1..3 replaces the
+           confirmed display mode 0x00E38EE4 (the settings' start mode), so a
+           run can reach the confirmation window of a larger mode. */
+        char text[8];
+        const DWORD n = GetEnvironmentVariableA(
+            "LOSTTOMB_DIAGNOSTIC_DISPLAY_START", text, sizeof(text));
+        if (n > 0 && n < sizeof(text))
+            startup_host.settings.display_mode_start = atoi(text);
+    }
+    {
         char diagnostic_window[16];
         const DWORD window_length = GetEnvironmentVariableA(
             "LOSTTOMB_DIAGNOSTIC_WINDOW", diagnostic_window,
@@ -691,6 +711,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
     window = (HWND)startup_host.window_startup.window.window;
     frame_gate.restore.front_surface = startup_host.graphics.primary_surface;
     frame_gate.restore.back_surface = startup_host.graphics.back_buffer_surface;
+    frame_gate.front_surface_cell = &startup_host.graphics.primary_surface;
+    frame_gate.back_surface_cell = &startup_host.graphics.back_buffer_surface;
     frame_gate.restore.status_state = &startup_host.log_format_state;
     frame_gate.restore.status_operations = &startup_host.log_format_operations;
     frame_gate.window = window;

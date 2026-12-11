@@ -12,6 +12,7 @@
 #include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/runtime/file_extension_operations.h"
@@ -1488,6 +1489,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     host->open_main_menu_user = dispatch;
     host->native_force_refresh = &dispatch->refresh.force_refresh;
     host->game_input = &dispatch->game_input;
+    pharaoh_windows_display_mode_bind(host, &dispatch->refresh.current_window_id);
     /* Native 00540B50 field1 binding, using the actual loaded small-font ID. */
     pharaoh_text_input_field_initialize(&host->text_input, 1,
         dispatch->player_selection.player_name, 31, 104, 1,
@@ -1928,6 +1930,21 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 dispatch->right_press_active=0;
             }
         }
+    }
+    /* The display-mode confirmation opened by F8/F9 or the Options rows,
+       in or out of a mission. */
+    if (dispatch->refresh.current_window_id == WindowDisplayConfirm) {
+        pharaoh_windows_display_mode_confirmation_frame(dispatch->host,
+            dispatch->input.mouse_x, dispatch->input.mouse_y,
+            (uint8_t)(dispatch->left_pressed_this_frame != 0 &&
+                dispatch->left_press_window == WindowDisplayConfirm),
+            dispatch->game_input.mouse.right_button_pressed);
+        dispatch->left_pressed_this_frame = 0;
+        dispatch->input.mouse_left_went_up = 0;
+        dispatch->input.mouse_right_went_up = 0;
+        pharaoh_graphics_refresh_screen(&dispatch->refresh,
+            &dispatch->refresh_operations, 0);
+        return;
     }
     /* Windows 3 (menu dropdown), 6 (build panel), 8 (overlay menu), 7 (advisors), 0x11 (message
        list), 0x2A (labor priority) and 0x55 (cheat prompt) run the same mission frame so their own
@@ -2814,6 +2831,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.video_input_flag_a = 0;
         dispatch->input.video_input_flag_b = 0;
     }
+    /* 0x00E38DB0/0x00E38DAC are live natively; a display mode change
+       follows the bind. */
+    dispatch->transition.screen_width = dispatch->host->graphics.screen_width;
+    dispatch->transition.screen_height = dispatch->host->graphics.screen_height;
     pharaoh_startup_window_transition_dispatch(&dispatch->transition);
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
     if (previous_window != dispatch->refresh.current_window_id ||

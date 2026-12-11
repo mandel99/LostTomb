@@ -23,7 +23,12 @@ static int32_t restore_surfaces(void *user_data)
 {
     const PharaohWindowsFrameGate *const context =
         (const PharaohWindowsFrameGate *)user_data;
-    return pharaoh_graphics_frame_restore_surfaces(&context->restore);
+    PharaohGraphicsFrameRestoreContext restore = context->restore;
+    if (context->front_surface_cell != NULL)
+        restore.front_surface = *context->front_surface_cell;
+    if (context->back_surface_cell != NULL)
+        restore.back_surface = *context->back_surface_cell;
+    return pharaoh_graphics_frame_restore_surfaces(&restore);
 }
 
 static void pause_game(void *user_data)
@@ -48,8 +53,10 @@ void pharaoh_windows_frame_gate_bind(PharaohWindowsFrameGate *context,
     context->restore_operations.user_data = NULL;
     context->restore_operations.restore_surface = restore_surface;
     context->restore.operations = &context->restore_operations;
-    state->front_surface = &context->restore.front_surface;
-    state->back_surface = &context->restore.back_surface;
+    state->front_surface = context->front_surface_cell != NULL ?
+        context->front_surface_cell : &context->restore.front_surface;
+    state->back_surface = context->back_surface_cell != NULL ?
+        context->back_surface_cell : &context->restore.back_surface;
     state->quit_requested = context->quit_requested_state;
     hooks->context = context;
     hooks->surface_is_lost = surface_is_lost;

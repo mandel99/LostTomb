@@ -7,6 +7,10 @@
 typedef struct PharaohWindowsFrameGate {
     PharaohGraphicsFrameRestoreContext restore;
     PharaohGraphicsFrameRestoreOperations restore_operations;
+    /* The live surface cells 0x00E39178/0x00E39174; a display mode change
+       re-creates the surfaces. NULL keeps the restore copies. */
+    void *const *front_surface_cell;
+    void *const *back_surface_cell;
     void *window;
     int32_t *paused_state;
     void *report_user_data;
