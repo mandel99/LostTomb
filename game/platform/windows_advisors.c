@@ -93,6 +93,7 @@
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/ui/generic_button_input.h"
 #include "pharaoh/ui/generic_button_focus.h"
+#include "pharaoh/ui/victory_dialog.h"
 #include "pharaoh/ui/message_dialog_draw_live.h"
 #include "pharaoh/ui/message_dialog_live.h"
 #include "pharaoh/ui/rich_text.h"
@@ -327,6 +328,11 @@ struct PharaohWindowsAdvisors {
     /* Burial provisions dialog (window 0x4C). */
     PharaohGenericButton burial_buttons[3]; /* 0x005C5710 */
     PharaohSquareButtonRecord burial_arrows[2]; /* 0x005C5768 */
+    /* Window 0x43, the first victory dialog. */
+    PharaohGenericButton victory_buttons[3]; /* 0x005C65D0 */
+    int32_t victory_panel_x,victory_panel_y; /* 0x00F53DB8, 0x00F53DB4 */
+    uint8_t victory_label_focused;           /* 0x00E2079A */
+    uint8_t *victory_cheated;                /* 0x00E38DD7 */
     int32_t *burial_required,*burial_delivered; /* 0x00784DE8, 0x00784E78 */
     /* World map (window 0x14). Cells the original keeps outside the saved game. */
     PharaohImageButtonRecord trade_opened_buttons[2]; /* 0x005C7D60 */
@@ -1493,6 +1499,34 @@ static int32_t generic_to(PharaohWindowsAdvisors *a,int32_t *focus,PharaohGeneri
     if(focus!=&a->focus) a->focus=saved;
     return handled;
 }
+/* 0x004EA760: back to the city; the next outcome pass plays the video. */
+static void victory_proceed_action(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    *a->current_window=WindowCity;a->host->graphics.redraw_requested=1;
+}
+/* 0x004EA770 with the button parameter D3B198: two (1) or five (2) years. */
+static void victory_continue_action(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohWindowsSimulationNewGameCells cells;
+    pharaoh_windows_simulation_new_game_cells(a->simulation,&cells);
+    if(cells.outcome==NULL||cells.force_win==NULL||a->victory_cheated==NULL) {
+        advisor_unhosted(d,262144u,"0x004EA770 (continue governing)");
+        return;
+    }
+    h->button_parameter=a->generic_input.selected_primary_parameter;
+    const PharaohVictoryContinueState st={.current_player=saved->view.current_player,
+        .player_records=(uint8_t *)(void *)saved->view.players+0x2c98u, /* 0x00EA4508 */
+        .button_parameter=&h->button_parameter,.force_win=cells.force_win,
+        .outcome=cells.outcome,.victory_cheated=a->victory_cheated,
+        .current_window=a->current_window,.redraw_requested=&h->graphics.redraw_requested,
+        .user_data=a,.estimate_salary=request_estimate_salary};
+    pharaoh_victory_continue_governing(&st);
+}
+
 static void labor_bind_inputs(PharaohWindowsAdvisors *a)
 {
     for(int32_t i=0;i<9;++i) /* 0x005C4AB8: x 40..600, y 77+25i, press, parameter i */
@@ -1545,6 +1579,12 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     a->burial_buttons[0]=ROW(328,213,528,233,burial_all_action,1); /* 0x005C5710 */
     a->burial_buttons[1]=ROW(128,336,368,356,burial_send_action,0);
     a->burial_buttons[2]=ROW(400,336,560,356,burial_back_action,0);
+    /* 0x005C65D0, read from the pinned EXE: proceed (released), then
+       continue governing two and five years (pressed). */
+    a->victory_buttons[0]=ROW(32,112,416,132,victory_proceed_action,0);
+    a->victory_buttons[0].trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_RELEASE;
+    a->victory_buttons[1]=ROW(32,144,416,164,victory_continue_action,1);
+    a->victory_buttons[2]=ROW(32,176,416,196,victory_continue_action,2);
     const PharaohSquareButtonRecord burial_sq[2]={ /* 0x005C5768: more, less */
         {0,0,16,24,0x0040b420u,0,0,0,4,0,1},{0,24,18,24,0x0040b4b0u,0,0,0,4,1,1}};
     memcpy(a->burial_arrows,burial_sq,sizeof burial_sq);
@@ -1638,6 +1678,10 @@ void pharaoh_windows_advisors_bind_runtime_cells(PharaohWindowsAdvisors *a,
     const uint8_t *animation_due,PharaohImageDrawState *image_state,PharaohSpriteClipState *image_clip)
 {
     if(a!=NULL) {a->animation_due=animation_due;a->image_state=image_state;a->image_clip=image_clip;}
+}
+void pharaoh_windows_advisors_bind_victory_cheated(PharaohWindowsAdvisors *a,uint8_t *cheated)
+{
+    if(a!=NULL) a->victory_cheated=cheated; /* 0x00E38DD7 */
 }
 void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *a)
 {
@@ -2072,7 +2116,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
         (w==WindowPopup&&advisor_popup_active);
 }
 /* The advisor foregrounds run with the UI redraw cell 0x00E38DC9 set (it lets
@@ -3204,6 +3248,54 @@ static void world_map_help(PharaohWindowsAdvisors *a)
     a->host->graphics.redraw_requested=1;
 }
 
+/* 4D71C0 case 0x43: 0x004191F0 alone over the frozen city; foreground
+   0x00419DB0; input 0x004D8310: the generic buttons 0x005C65D0 at the dialog
+   panel F53DB8/F53DB4, three when the mission id (E38EA8) is 2 or more, a
+   custom scenario (E38EBC) or the campaign (E38EA9) is set, else one. */
+static void victory_panel(void *d,int32_t x,int32_t y,int32_t w,int32_t h)
+{PharaohWindowsAdvisors *a=d;a->draw.panel(a->draw.user_data,x,y,w,h);}
+static void victory_large_label(void *d,int32_t id,int32_t x,int32_t y,int32_t w,int32_t focused)
+{pharaoh_windows_city_ui_draw_large_label(((PharaohWindowsAdvisors *)d)->host,id,x,y,w,focused);}
+static void victory_centered(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,int32_t color)
+{PharaohWindowsAdvisors *a=d;a->draw.centered(a->draw.user_data,group,entry,x,y,width,font,(uint16_t)color,0,0);}
+/* 0x004EA880 is reached only by the defeat buttons; 0x43 opens on a win. */
+static int32_t victory_defeat_options(void *d)
+{(void)d;return PHARAOH_DEFEAT_NEW_GAME;}
+static int32_t victory_dialog_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsSimulationNewGameCells cells;
+    pharaoh_windows_simulation_new_game_cells(a->simulation,&cells);
+    if(cells.outcome==NULL) return 0;
+    const PharaohVictoryDialogOperations ops={a,victory_panel,victory_large_label,
+        victory_centered,victory_defeat_options};
+    PharaohVictoryDialogState st={.origin_x=h->graphics.ui_origin_x,
+        .origin_y=h->graphics.ui_origin_y,.screen_width=h->graphics.screen_width,
+        .screen_height=h->graphics.screen_height,.victory_state=*cells.outcome,
+        .focused_button=a->focus,.mission_id=h->settings.mission_id,
+        .scenario_mode=h->settings.is_custom_scenario,.campaign_mode=h->settings.campaign,
+        .large_font=a->globals.fonts[10],.black_font=a->globals.fonts[0], /* F56FB4, F56F8C */
+        .panel_x=&a->victory_panel_x,.panel_y=&a->victory_panel_y,
+        .view_x=&a->view_x,.view_y=&a->view_y,.view_width=&a->view_width,
+        .view_height=&a->view_height,.label_focused=&a->victory_label_focused};
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_victory_dialog_draw_background(&st,&ops);
+        h->graphics.redraw_requested=0;
+    }
+    ui_redraw_set(h,1);
+    pharaoh_victory_dialog_draw_foreground(&st,&ops);
+    ui_redraw_set(h,0);
+    const int32_t count=h->settings.mission_id>=2||h->settings.is_custom_scenario!=0||
+        h->settings.campaign!=0?3:1;
+    const int32_t x=a->panel_x,y=a->panel_y;
+    a->panel_x=a->victory_panel_x;a->panel_y=a->victory_panel_y;
+    (void)labor_generic(a,a->victory_buttons,count);
+    a->panel_x=x;a->panel_y=y;
+    return 1;
+}
+
 static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,
     const PharaohCameraScrollInput *scroll)
 {
@@ -3214,6 +3306,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         return request_dialog_frame(a);
     if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowBurialProvisions) return burial_dialog_frame(a);
+    if(*a->current_window==WindowMissionWon) return victory_dialog_frame(a);
     if(*a->current_window==WindowWorldMap) return world_map_frame(a,scroll);
     if(*a->current_window==WindowTradeRouteOpened) return trade_opened_frame(a);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);

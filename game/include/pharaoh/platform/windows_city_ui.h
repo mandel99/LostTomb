@@ -78,6 +78,9 @@ int32_t pharaoh_windows_city_ui_bind_window_draw(struct PharaohWindowsStartupHos
 /* Native 0x004E2720: the tutorial hint strip and the city warnings, drawn
    after the top bar and the sidebar. window is the native E38DDA. */
 struct PharaohBriefingHintContext;
+/* Native 0x00536710, the large animated label strip. */
+void pharaoh_windows_city_ui_draw_large_label(struct PharaohWindowsStartupHost *host,int32_t id,
+    int32_t x,int32_t y,int32_t width_blocks,int32_t type);
 void pharaoh_windows_city_ui_draw_warnings(struct PharaohWindowsStartupHost *host,
     struct PharaohWindowsSimulation *simulation,const uint8_t *window,
     const struct PharaohBriefingHintContext *hint);

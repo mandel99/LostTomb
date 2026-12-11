@@ -109,6 +109,13 @@ typedef struct PharaohWindowsStartupHost {
     PharaohGraphicsWindowRect video_screen_bounds;
     PharaohVideoRuntimeState video_runtime;
     uint32_t video_transition_active;
+    /* The window video 0x00538DC0 that in-game owners start, bound by the
+       startup dispatch: its mode F54118 and the clear 0x004CF1C0. */
+    void *window_video_user;
+    int32_t *window_video_mode;
+    void (*window_video_clear)(void *user_data);
+    int32_t (*window_video_start)(void *user_data, const char *path, int32_t x, int32_t y,
+        int32_t flags, int32_t return_window);
     int32_t sprite_clip_left, sprite_clip_top, sprite_clip_right, sprite_clip_bottom;
     uint8_t sprite_clip_enabled;
     uint8_t shutdown_requested;

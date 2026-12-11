@@ -165,6 +165,7 @@ struct PharaohWindowsMissionRuntime {
     /* Actual775610/78D7D8/DC/D4 and6059E8/994/5A5C/6DE514 program owners.
      * Pinned initial bytes are zero; never reset them during a frame. */
     uint32_t highlight_countdown,debug_building_info,debug_evolve_info,debug_walker_info;
+    uint8_t victory_cheated; /* 0x00E38DD7, the Pharaohs Tomb cheat */
     int32_t construction_place_ok,anchor_tile,anchor_x,anchor_y;
     /* Dispatcher map owners, rewritten each frame before the call (see game_frame). */
     PharaohCityViewState map_rendered;
@@ -951,7 +952,9 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
        tick publishes (0x004E0CF0) opens window 5 in the host copy, so take
        that back, as the queue step below does. */
     r->host->current_window_id=*r->window;
-    for(int32_t i=0;i<ticks;++i)
+    /* A tick that changes the window (a popup, the victory dialog or video)
+       ends this frame's ticks, as one native tick per frame would. */
+    for(int32_t i=0;i<ticks&&r->host->current_window_id==*r->window;++i)
         pharaoh_windows_simulation_tick(r->simulation);
     if(r->host->current_window_id!=*r->window)*r->window=r->host->current_window_id;
     unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
@@ -1062,6 +1065,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .hippo_stomp=cheat_city_hippo_stomp,.ancient_astronauts=cheat_city_ancient_astronauts,
         .mock_attack=cheat_city_mock_attack};
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
+    pharaoh_windows_advisors_bind_victory_cheated(r->advisors,&r->victory_cheated);
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;
     r->diagnostic_frame_status=-2;
@@ -1150,7 +1154,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         const PharaohWindowsCheatCells cells={
             .text=pharaoh_windows_custom_scenario_cheat_text(r->custom),
             .force_win=game_cells.force_win,
-            .victory_cheated=pharaoh_windows_custom_scenario_victory_cheated(r->custom),
+            .victory_cheated=&r->victory_cheated,
             .treasury=pharaoh_saved_scene_native_address(saved,record+0x0cu,4),
             .player_value=pharaoh_saved_scene_native_address(saved,record+0x44a0u,4),
             .warnings=pharaoh_windows_simulation_city_warnings(r->simulation),
@@ -1945,7 +1949,8 @@ static void bind_custom_scenario(PharaohWindowsMissionRuntime *r)
         .construction_tool = &r->construction_tool,
         .debug_78d7d4 = &r->debug_walker_info,
         .debug_78d7d8 = &r->debug_building_info,
-        .debug_78d7dc = &r->debug_evolve_info};
+        .debug_78d7dc = &r->debug_evolve_info,
+        .victory_cheated = &r->victory_cheated};
     r->custom = pharaoh_windows_custom_scenario_create(&inputs);
     if (pharaoh_windows_custom_scenario_bound(r->custom))
         pharaoh_mission_scene_bind_custom_setup(r->scene, r, run_custom_setup);

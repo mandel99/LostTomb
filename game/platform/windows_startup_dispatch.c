@@ -120,6 +120,25 @@ static void clear_video_buffer(void *user_data)
         &host->graphics_operations);
 }
 
+static void window_video_clear(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    clear_video_buffer(dispatch->host);
+}
+
+/* 0x00538DC0 from an in-game owner (the victory videos of 0x004EA2C0):
+   the window it selects (the video, or the return window when the movie
+   cannot open) reaches the host copy the mission frame hands back. */
+static int32_t window_video_start(void *user_data, const char *path,
+    int32_t x, int32_t y, int32_t flags, int32_t return_window)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const int32_t started = pharaoh_smacker_window_video_start(&dispatch->video,
+        path, x, y, flags, return_window, &dispatch->movie_open);
+    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+    return started;
+}
+
 static int32_t map_selection_load_custom_preview(void *user_data,
     const char *path, int32_t mode)
 {
@@ -1351,6 +1370,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->transition.screen_height = host->graphics.screen_height;
     dispatch->transition.display_context = host;
     dispatch->transition.clear_video_buffer = clear_video_buffer;
+    host->window_video_user = dispatch;
+    host->window_video_mode = &dispatch->video.video_system_state;
+    host->window_video_clear = window_video_clear;
+    host->window_video_start = window_video_start;
     dispatch->transition.video_operations = &dispatch->movie_open;
     dispatch->transition.video_stop_operations = &dispatch->movie_stop;
     dispatch->transition.video_dialog_overlay_active = &dispatch->dialog_active;

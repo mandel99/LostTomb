@@ -1698,6 +1698,14 @@ static void warning_label(void *data,int32_t id,int32_t x,int32_t y,
         u->label_animations[id]=(int32_t)u->warning_state[id-9];
     pharaoh_label_draw_animated(&u->build_labels,id,x,y,width,force,type);
 }
+/* 0x00536710 over the shared label counters F53F10. */
+void pharaoh_windows_city_ui_draw_large_label(PharaohWindowsStartupHost *h,int32_t id,
+    int32_t x,int32_t y,int32_t width_blocks,int32_t type)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->build_labels.panel_button_images==0) return;
+    pharaoh_large_label_draw_animated(&u->build_labels,id,x,y,width_blocks,type);
+}
 static int32_t warning_click(void *data,int32_t id) /* 0x00536FD0 */
 {
     struct PharaohWindowsCityUi *const u=data;

@@ -401,7 +401,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t recede_tick, last_recede_tick; /* 0x005DF75C/0x005DF760, native initial -1 */
     double flood_year_scale;        /* 0x00D05718 */
     uint8_t population_failure, force_win; int8_t outcome; /* 0x00EA17FC/0x00E38DD8/0x00E38DD9 */
-    uint8_t outcome_window, outcome_flags[3]; /* not handed to the host window */
+    uint8_t outcome_flags[3];
     int32_t outcome_tool, outcome_video, victory_alternate; /* 0x006059E8/0x00F54118/0x00E3907C */
     int32_t dock_warning_timer;     /* 0x00E9519C, runtime only */
     uint8_t invasion_search_flag;   /* 0x0078A634, outside the saved chunk */
@@ -2941,7 +2941,6 @@ static void tick_attach(void *data, int32_t walker)
 
 /* ---- native tick 0x004D7090 ---- */
 
-static const int32_t outcome_zero = 0;
 static const int32_t outcome_tutorial_mission = 4; /* 0x005795E4, read from the pinned EXE */
 
 static PharaohFloat80 flood_from_int(void *d, int32_t v) { (void)d; return pharaoh_x87_from_i32(v); }
@@ -3105,10 +3104,19 @@ static void outcome_transition(void *data, int32_t a, int32_t b, int32_t c)
     outcome_unbound(data);
 }
 
+/* 0x004CF1C0 and 0x00538DC0 through the host's window video. */
+static void outcome_clear_video(void *data)
+{
+    PharaohWindowsSimulation *s = data;
+    if (s->host->window_video_clear == NULL) { outcome_unbound(s); return; }
+    s->host->window_video_clear(s->host->window_video_user);
+}
+
 static void outcome_video(void *data, const char *path, int32_t x, int32_t y, int32_t a, int32_t b)
 {
-    (void)path; (void)x; (void)y; (void)a; (void)b;
-    outcome_unbound(data);
+    PharaohWindowsSimulation *s = data;
+    if (s->host->window_video_start == NULL) { outcome_unbound(s); return; }
+    (void)s->host->window_video_start(s->host->window_video_user, path, x, y, a, b);
 }
 
 static void outcome_slot(void *data, int32_t slot)
@@ -3121,15 +3129,10 @@ static void native_outcome(void *data)
 {
     PharaohWindowsSimulation *s = data;
     if (!tutorial_ready(s)) return;
-    s->g.outcome_window = WindowFrontMenu;
+    /* F54118 is the host's window video mode once the dispatch binds it. */
+    s->outcome.video_mode = s->host->window_video_mode != NULL ?
+        s->host->window_video_mode : &s->g.outcome_video;
     pharaoh_mission_evaluate_outcome_live(&s->outcome);
-    if (s->g.outcome_window != WindowFrontMenu) {
-        /* The victory window 0x43 has no host screen: keep it unshown. */
-        const int32_t unshown = 0;
-        memcpy((uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player] + 0x4718,
-            &unshown, sizeof unshown);
-        outcome_unbound(s);
-    }
 }
 
 /* ---- walker movement 0x004A5DA0 -> 0x004B27E0 ---- */
@@ -4836,16 +4839,17 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
         .tutorial_required = s->tutorial.flags + 10, .tutorial_completed = s->tutorial.flags + 11,
         .suppress_outcome = (const int32_t *)(const void *)&s->host->editor_flag_605a3c,
         .force_win = &s->g.force_win, .game_speed_flag = &s->g.autosave_done,
-        .window_id = &s->g.outcome_window, .redraw = &s->host->graphics.redraw_requested,
+        .window_id = &s->host->current_window_id, .redraw = &s->host->graphics.redraw_requested,
         .construction_tool = &s->g.outcome_tool, .popup = (int32_t *)(void *)&s->g.event_popup,
         .video_flag_a = &s->g.outcome_flags[0], .video_flag_b = &s->g.outcome_flags[1],
         .video_flag_c = &s->g.outcome_flags[2], .video_mode = &s->g.outcome_video,
         .victory_alternate = &s->g.victory_alternate,
-        .screen_width = &outcome_zero, .screen_height = &outcome_zero,
+        .screen_width = &s->host->graphics.screen_width,
+        .screen_height = &s->host->graphics.screen_height,
         .buildings = v->buildings, .tutorial = &s->tutorial, .messages = &s->messages.publish,
         .user = s, .resources_complete = outcome_resources, .check_slot = outcome_slot,
         .lose_prepare = outcome_unbound, .timed_transition = outcome_transition,
-        .clear_video = outcome_unbound, .start_video = outcome_video};
+        .clear_video = outcome_clear_video, .start_video = outcome_video};
     s->native_ops = (PharaohSimulationTickOperations){.user_data = s,
         .reduce_undo_time = native_undo, .dispatch_city_simulation = native_city,
         .update_floods = native_floods, .update_walkers = native_walkers,

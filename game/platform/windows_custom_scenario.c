@@ -131,7 +131,6 @@ struct PharaohWindowsCustomScenario {
     int32_t editor_setup_reported;
     /* Cells no other owner in this host carries; only these resets write
        them. */
-    uint8_t victory_cheated;                 /* 0x00E38DD7 */
     uint32_t table_605a6c[51];               /* 0x00605A6C */
     uint8_t table_605b38[51];                /* 0x00605B38 */
     uint32_t table_70a8dc[1140];             /* 0x0070A8DC */
@@ -859,7 +858,7 @@ static int32_t bind_setup(PharaohWindowsCustomScenario *c)
     c->setup = (PharaohScenarioNewGameSetupContext){
         .user_data = c,
         .victory_state = sim.outcome, .victory_forced = sim.force_win,
-        .victory_cheated = &c->victory_cheated,
+        .victory_cheated = c->inputs.victory_cheated,
         .editor_construction_tool = (uint32_t *)(void *)c->inputs.construction_tool,
         .player_init = &c->player_init,
         .current_player = v->current_player,
@@ -1086,9 +1085,4 @@ int32_t pharaoh_windows_custom_scenario_load_map_file(
 char *pharaoh_windows_custom_scenario_cheat_text(PharaohWindowsCustomScenario *custom)
 {
     return custom != NULL ? custom->cheat_text : NULL;
-}
-
-uint8_t *pharaoh_windows_custom_scenario_victory_cheated(PharaohWindowsCustomScenario *custom)
-{
-    return custom != NULL ? &custom->victory_cheated : NULL;
 }

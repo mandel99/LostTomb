@@ -32,6 +32,7 @@ typedef struct PharaohWindowsCustomScenarioInputs {
        toggles 0x0078D7D4, 0x0078D7D8 and 0x0078D7DC. */
     int32_t *construction_tool;
     uint32_t *debug_78d7d4, *debug_78d7d8, *debug_78d7dc;
+    uint8_t *victory_cheated; /* 0x00E38DD7, owned by the mission runtime */
 } PharaohWindowsCustomScenarioInputs;
 
 PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
@@ -40,10 +41,8 @@ PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
 int32_t pharaoh_windows_custom_scenario_bound(const PharaohWindowsCustomScenario *custom);
 void pharaoh_windows_custom_scenario_destroy(
     PharaohWindowsCustomScenario *custom);
-/* The cheat cells this owner resets: the prompt text 0x007027EC and the
-   cheated-victory byte 0x00E38DD7. NULL without an owner. */
+/* The cheat prompt text 0x007027EC this owner resets. NULL without an owner. */
 char *pharaoh_windows_custom_scenario_cheat_text(PharaohWindowsCustomScenario *custom);
-uint8_t *pharaoh_windows_custom_scenario_victory_cheated(PharaohWindowsCustomScenario *custom);
 
 /* 0x004D5820 over the live scene: open "path" through the CRT, parse it
    with 0x004D4AE0 and, for mode 0, run the three map-asset steps. Returns 1

@@ -28,6 +28,10 @@ void pharaoh_windows_advisors_bind_runtime_cells(PharaohWindowsAdvisors *advisor
     const uint8_t *animation_due, struct PharaohImageDrawState *image_state,
     struct PharaohSpriteClipState *image_clip);
 
+/* The victory cheat flag 0x00E38DD7 that 0x004EA770 clears. */
+void pharaoh_windows_advisors_bind_victory_cheated(PharaohWindowsAdvisors *advisors,
+    uint8_t *cheated);
+
 /* Native 0x0040A0E0 for the advisor in the button parameter (D3B198). */
 void pharaoh_windows_advisors_open(void *advisors);
 
