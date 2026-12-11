@@ -1,6 +1,7 @@
 #include "pharaoh/platform/windows_city_keys.h"
 
 #define WIN32_LEAN_AND_MEAN
+#include <string.h>
 #include <windows.h>
 
 #include "pharaoh/platform/windows_advisors.h"
@@ -120,6 +121,50 @@ static void focus_next_legion(void *data) /* 0x00416A20 */
     pharaoh_legion_focus_next(&c);
 }
 
+static int32_t *city_bookmarks(void)
+{
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(keys.city.scene);
+    return saved != NULL ? pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_CITY_BOOKMARKS, 10u * sizeof(int32_t)) : NULL;
+}
+
+/* Ctrl+F1..F4: store the projected tile at the middle of the view. */
+static void set_bookmark(void *data, int32_t bookmark) /* 0x00416B10 */
+{
+    (void)data;
+    int32_t *const bookmarks = city_bookmarks();
+    const PharaohCityViewContext *const view = pharaoh_mission_scene_view(keys.city.scene);
+    if (bookmarks == NULL || view == NULL || view->state == NULL ||
+            view->state->viewport == NULL || view->projection == NULL) return;
+    PharaohMapSampleState sample = {.current_window = *keys.city.current_window,
+        .view_x = view->state->viewport->height_tiles, /* 0x0070E460 */
+        .view_y = view->state->viewport->width_tiles,  /* 0x0070E464 */
+        .map_base_x = *view->state->camera_x,          /* 0x00BCA2BC */
+        .map_base_y = *view->state->camera_y,          /* 0x00BCA2C0 */
+        .map_values = view->projection->cells};        /* 0x0070E494 */
+    memcpy(sample.sampled_values, bookmarks, sizeof sample.sampled_values);
+    pharaoh_window_sample_map_value(&sample, bookmark);
+    *keys.city.current_window = sample.current_window;
+    memcpy(bookmarks, sample.sampled_values, sizeof sample.sampled_values);
+}
+
+/* F1..F4: centre the view on a stored bookmark. */
+static void go_to_bookmark(void *data, int32_t bookmark) /* 0x00416AC0 */
+{
+    (void)data;
+    const PharaohCityViewContext *const live = pharaoh_mission_scene_view(keys.city.scene);
+    PharaohCityHotkeyContext c = hotkey_context();
+    PharaohCityViewContext view;
+    int32_t focus_x = 0, focus_y = 0; /* 0x00D3B4E4, 0x00D3B4E0 */
+    c.bookmarks = city_bookmarks();
+    c.view = &view;
+    c.focus_x = &focus_x;
+    c.focus_y = &focus_y;
+    if (c.bookmarks == NULL || live == NULL) return;
+    view = *live;
+    pharaoh_city_hotkey_go_to_bookmark(&c, bookmark);
+}
+
 static void rotate_city(void *data) /* 0x00409EB0 */
 {
     (void)data;
@@ -139,7 +184,8 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
     keys.operations = (PharaohWindowKeyOperations){.user_data = host,
         .change_game_speed = change_game_speed, .toggle_overlay = toggle_overlay,
         .show_advisor = show_advisor, .focus_next_legion = focus_next_legion,
-        .rotate_city = rotate_city};
+        .rotate_city = rotate_city, .set_bookmark = set_bookmark,
+        .go_to_bookmark = go_to_bookmark};
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);
     int32_t *const previous = pharaoh_mission_scene_previous_overlay(city->scene);
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(city->scene);
