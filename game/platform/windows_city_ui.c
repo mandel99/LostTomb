@@ -79,6 +79,8 @@
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/platform/windows_editor.h"
+#include "pharaoh/ui/selection_list_live.h"
+#include "pharaoh/ui/active_tooltip_live.h"
 #include "pharaoh/ui/editor_city_tools.h"
 #include "pharaoh/editor/scenario_settings_window.h"
 #include "pharaoh/editor/navigation_buttons.h"
@@ -402,6 +404,11 @@ struct PharaohWindowsCityUi {
     int32_t editor_dialog_focus; /* 0x007056C8 */
     uint8_t editor_dialog_ready;
     uint8_t editor_window_logged[256],editor_select_logged;
+    /* The select list: its focus 0x007056C8, input state and the footer
+       button 0x005C5E78 (drawn only with 0x00605A58 set). */
+    int32_t editor_select_focus;
+    PharaohGenericButtonInputState editor_select_input;
+    PharaohGenericButton editor_select_footer;
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -1084,6 +1091,7 @@ static void draw_options_window(struct PharaohWindowsCityUi *u);
 static void editor_dialog_focus(struct PharaohWindowsCityUi *u,int32_t count);
 static int32_t editor_dialog_input(struct PharaohWindowsCityUi *u,int32_t mouse_x,int32_t mouse_y);
 static void draw_editor_dialog(struct PharaohWindowsCityUi *u);
+static void draw_editor_select_list(struct PharaohWindowsCityUi *u);
 static void draw_overlay_menu(struct PharaohWindowsCityUi *u);
 
 /* Diagnostic only: LOSTTOMB_DIAGNOSTIC_MENU_ROW="header,row[,frames]" runs
@@ -1170,6 +1178,13 @@ static void draw_mission_status(struct PharaohWindowsCityUi *u)
 void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
+    /* 0x004D75D0 windows 0x0F/0x48: the select list 0x00530D70 over the
+       frozen frame. */
+    if(u->current_window!=NULL&&u->editor_flag!=NULL&&*u->editor_flag!=0&&
+       (*u->current_window==WindowSelectList||*u->current_window==WindowSelectListAlt)) {
+        draw_editor_select_list(u);
+        return;
+    }
     /* 0x004D75D0 window 1 with the editor flag: the minimap, then the editor
        sidebar lines 0x00533E70 (the -debug building panel is off). */
     if(u->current_window!=NULL&&*u->current_window==WindowCity&&
@@ -2968,15 +2983,15 @@ static void editor_modal_tiles(void *data) /* 0x004DEA50 */
     editor_modal_publish(c);
     pharaoh_map_refresh_all_tiles(c->surface);
 }
+/* 0x00403C00: the request's word target is the enemy 0x007848FC, which the
+   modal state carries as a value copy. */
 static void editor_modal_selection(void *data,PharaohSelectionPopupRequest request)
 {
     EditorModalCall *const c=data;
-    (void)request;
-    if(c->u->editor_select_logged==0) {
-        c->u->editor_select_logged=1;
-        pharaoh_windows_diagnostic_log(
-            "LostTomb: editor select list 0x00403C00 has no host owner\n");
-    }
+    if(request.word_destination==&c->state.word_choice)
+        request.word_destination=&c->metadata->enemy_kind;
+    pharaoh_windows_editor_select_list_open(c->u->current_window,&request);
+    c->u->host->current_window_id=*c->u->current_window;
 }
 static void editor_dialog_modal(struct PharaohWindowsCityUi *u,
     void (*owner)(PharaohEditorModalState *))
@@ -3137,6 +3152,151 @@ static void draw_editor_dialog(struct PharaohWindowsCityUi *u)
     options_square_buttons(u,h->graphics.ui_origin_x+12,h->graphics.ui_origin_y+40,
         u->editor_dialog_arrows,2); /* 0x004256A0 over 0x005C8EB8 */
 }
+/* ---- The select list (windows 0x0F and 0x48) ---------------------------- */
+enum { SelectNormalFontTag=635, SelectTitleFontTag=640, SelectSmallFontTag=634,
+       SelectTargetByte=1, SelectUseNewMap=2, SelectLargestMapSize=5 };
+static void editor_select_unbound(struct PharaohWindowsCityUi *u,const char *what)
+{
+    if(u->editor_select_logged!=0) return;
+    u->editor_select_logged=1;
+    char line[128];
+    (void)snprintf(line,sizeof(line),"LostTomb: select list choose skips: %s unbound\n",what);
+    pharaoh_windows_diagnostic_log(line);
+}
+static int32_t editor_select_food_kinds(void *data) /* 0x00443710 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(u->scene);
+    return pharaoh_empire_count_food_kinds(
+        (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects);
+}
+/* The left action 0x00403950 of every list button; 0x004261D0 published the
+   button's parameter first. The empire editor's food rows (window 0x48) and
+   the New map reset have no host owners yet, so those choices stay open. */
+static void editor_select_choose(void *data)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
+    h->button_parameter=u->editor_select_input.selected_primary_parameter;
+    h->button_secondary_parameter=u->editor_select_input.selected_secondary_parameter;
+    if(*u->current_window==WindowSelectListAlt&&l->target_kind==SelectTargetByte) {
+        editor_select_unbound(u,"the empire food rules 0x00442870/0x005344C0");
+        return;
+    }
+    if(l->use==SelectUseNewMap&&l->new_map_size<=SelectLargestMapSize) {
+        editor_select_unbound(u,"the new map reset 0x004DE430");
+        return;
+    }
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(u->scene);
+    if(saved==NULL) return;
+    const PharaohEditorSelectChooseState s={.heading=&l->heading,
+        .button_parameter=&h->button_parameter,.rows=&l->rows,.has_footer=&l->has_footer,
+        .target_kind=&l->target_kind,.current_window=u->current_window,
+        .selected_object=&l->selected_object,
+        .objects=(PharaohEmpireObjectRecord *)(void *)saved->view.empire_objects,
+        .items=l->items,.target8=&l->target8,.target16=&l->target16,.target32=&l->target32,
+        .text_base=&l->text_base,.use=&l->use,.new_map_size=&l->new_map_size,
+        .editor_flag=(const int32_t *)(const void *)&h->editor_flag_605a3c,
+        .previous_window=&l->previous_window,
+        .window_refresh_interval=&l->window_refresh_interval,
+        .redraw=&h->graphics.redraw_requested,.on_choose=&l->on_choose};
+    const PharaohEditorSelectChooseOperations o={.user_data=u,
+        .count_food_kinds=editor_select_food_kinds};
+    pharaoh_editor_select_list_choose(&s,&o);
+    h->current_window_id=*u->current_window;
+}
+static void editor_select_none(void *data){(void)data;} /* 0x0051F780 */
+/* The draw 0x00530D70's footer leaves: 0x00426450, 0x004D6740, 0x004261D0. */
+static int32_t editor_select_focus_button(void *p,int32_t x,int32_t y,PharaohGenericButton *b,
+    int32_t count,int32_t ox,int32_t oy)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    const PharaohMouseUpdateState *const m=&u->host->game_input->mouse;
+    (void)ox;(void)oy;
+    return pharaoh_generic_buttons_get_focus(x,y,b,count,m->logical_x,m->logical_y,
+        &u->info_generic_focus);
+}
+static int32_t editor_select_layout_button(void *p,int32_t x,int32_t y,PharaohGenericButton *b,
+    int32_t count,int32_t hit)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    u->info_button_layout.window_key=*u->current_window;
+    u->info_button_layout.window_seven_layout_base=u->window_seven_key;
+    u->info_button_layout.highlight_mode=u->highlight.edit_mode;
+    return pharaoh_ui_layout_buttons(&u->info_button_layout,&u->info_button_layout_operations,
+        x,y,b,count,hit);
+}
+static PharaohGenericButtonInputState editor_select_mouse(struct PharaohWindowsCityUi *u,
+    int32_t x,int32_t y)
+{
+    const PharaohMouseUpdateState *const m=&u->host->game_input->mouse;
+    return (PharaohGenericButtonInputState){.origin_x=x,.origin_y=y,
+        .cursor_x=m->logical_x,.cursor_y=m->logical_y,
+        .left_down=m->left_button_down,.left_pressed=m->left_button_pressed,
+        .left_released=m->left_button_released,.right_down=m->right_button_down,
+        .right_pressed=m->right_button_pressed,.right_released=m->right_button_released,
+        .action_context=u};
+}
+static int32_t editor_select_handle_button(void *p,int32_t x,int32_t y,PharaohGenericButton *b,
+    int32_t count)
+{
+    struct PharaohWindowsCityUi *const u=p;
+    PharaohGenericButtonInputState input=editor_select_mouse(u,x,y);
+    return pharaoh_generic_buttons_handle_mouse(&input,b,count);
+}
+/* 0x00530D70 at the list's 0x00605954/0x0060594C, split at 0x00605950. */
+static void draw_editor_select_list(struct PharaohWindowsCityUi *u)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(u->scene);
+    if(saved==NULL) return;
+    const PharaohSelectionListLive c={
+        .draw={.origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+            .focus=&u->editor_select_focus,
+            .normal_font=(const int32_t *)(const void *)&h->sprite_tags[SelectNormalFontTag].image_index,
+            .title_font=(const int32_t *)(const void *)&h->sprite_tags[SelectTitleFontTag].image_index,
+            .small_font=(const int32_t *)(const void *)&h->sprite_tags[SelectSmallFontTag].image_index,
+            .user=u,.panel=window_panel,.language=window_text,.centered=window_centered},
+        .count=&l->count,.columns=&l->columns,.has_footer=&l->has_footer,
+        .footer_entry=&l->footer_entry,.group=&l->language_group,.base_entry=&l->text_base,
+        .special_mode=(const int32_t *)(const void *)&h->editor_flag_605a3c,
+        .empire_index=&l->selected_object,.suppress_highlight=&l->heading,.entries=l->items,
+        .entry_buttons=l->buttons.generic,.footer_button=&u->editor_select_footer,
+        .empire_objects=(const PharaohEmpireHitObject *)(const void *)saved->view.empire_objects,
+        .special_entries=(const int32_t (*)[2])(const void *)pharaoh_empire_luxury_goods_text,
+        .focus_button=editor_select_focus_button,.layout_button=editor_select_layout_button,
+        .handle_button=editor_select_handle_button,.border=window_border,
+        .centered_rect=window_centered_rect};
+    pharaoh_ui_selection_list_live(&c,l->x,l->y,l->rows);
+}
+/* 0x004D8310 windows 0x0F/0x48: a right press returns to 0x00605958 and
+   clears 0x00605A58; otherwise the generic buttons at the list origin. */
+static int32_t editor_select_list_input(struct PharaohWindowsCityUi *u)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
+    if(h->game_input->mouse.right_button_pressed!=0) {
+        const uint8_t next=(uint8_t)l->previous_window;
+        l->has_footer=0;
+        *u->current_window=next;
+        h->current_window_id=next;
+        h->graphics.redraw_requested=1;
+        return 1;
+    }
+    for(int32_t i=0;i<l->count&&i<PHARAOH_EDITOR_SELECT_LIST_CAPACITY;++i) {
+        l->buttons.generic[i].left_action=editor_select_choose;  /* 0x00403950 */
+        l->buttons.generic[i].right_action=editor_select_none;   /* 0x0051F780 */
+    }
+    const int32_t hit=editor_select_focus_button(u,l->x,l->y,l->buttons.generic,l->count,0,0);
+    u->editor_select_focus=editor_select_layout_button(u,l->x,l->y,l->buttons.generic,
+        l->count,hit);
+    u->editor_select_input=editor_select_mouse(u,l->x,l->y);
+    (void)pharaoh_generic_buttons_handle_mouse(&u->editor_select_input,l->buttons.generic,
+        l->count);
+    return 1;
+}
 /* The editor windows the dialog opens, until their input tables are bound:
    only the native right-press return of 0x004D8310 (flag E38DF7). */
 static int32_t editor_window_back(uint8_t window,uint8_t *back)
@@ -3147,6 +3307,8 @@ static int32_t editor_window_back(uint8_t window,uint8_t *back)
     case WindowEditorFlood: case WindowEditorAllowedBuildings: case WindowEditorWinCriteria:
     case WindowEditorSettings: case WindowEditorGods: case WindowEditorEventList:
         *back=WindowCity; return 1;
+    case WindowSelectList: case WindowSelectListAlt: /* back to 0x00605958 */
+        *back=(uint8_t)pharaoh_windows_editor_select_list()->previous_window; return 1;
     default: return 0;
     }
 }
@@ -3162,6 +3324,7 @@ int32_t pharaoh_windows_city_ui_editor_window_input(PharaohWindowsStartupHost *h
     if(u==NULL||h->game_input==NULL||u->current_window==NULL||u->editor_flag==NULL||
        *u->editor_flag==0||!editor_window_back(*u->current_window,&back)) return 0;
     const uint8_t w=*u->current_window;
+    if(w==WindowSelectList||w==WindowSelectListAlt) return editor_select_list_input(u);
     if(h->game_input->mouse.right_button_pressed!=0) {
         *u->current_window=back;
         h->current_window_id=back;

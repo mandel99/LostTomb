@@ -77,6 +77,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00403800,pharaoh_editor_numeric_show_int32,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,,equal,200/200,2026-12-08,
 0x00403870,pharaoh_editor_numeric_show_int16,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,translated,,equal,30/30,2026-12-08,
 0x004038E0,pharaoh_editor_numeric_show_int8,game/editor/numeric_dialog.c,game/include/pharaoh/editor/numeric_dialog.h,complete-C,,equal,200/200,2026-12-08,
+0x00403950,pharaoh_editor_select_list_choose,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,complete-C,,equal,200/200,2026-12-11,
 0x00403C00,pharaoh_editor_select_list_open,game/editor/select_list.c,game/include/pharaoh/editor/select_list.h,translated,,equal,60/60,2026-12-08,
 0x00403D70,pharaoh_city_sidebar_build_click,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 57
 0x00403E00,pharaoh_city_build_menu_handle_input,game/ui/city_ingame_dispatch.c,game/include/pharaoh/ui/city_ingame_dispatch.h,complete-C-algorithm,,equal,60/60,2026-12-08,scratch-unbound 55

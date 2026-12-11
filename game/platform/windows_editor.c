@@ -251,3 +251,34 @@ int32_t pharaoh_windows_editor_paint(const PharaohWindowsEditorPaintInputs *in,
     pharaoh_editor_paint_apply_live(&live, x, y);
     return 1;
 }
+
+/* ---- The select list 0x00403C00 -------------------------------------- */
+static PharaohWindowsEditorSelectList select_list;
+
+PharaohWindowsEditorSelectList *pharaoh_windows_editor_select_list(void)
+{
+    return &select_list;
+}
+
+void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
+    const PharaohSelectionPopupRequest *r)
+{
+    PharaohWindowsEditorSelectList *const l = &select_list;
+    if (current_window == NULL || r == NULL) return;
+    if (r->completion != 0) {
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: select list completion action unbound\n");
+        return;
+    }
+    const PharaohEditorSelectListState state = {.x = &l->x, .y = &l->y, .count = &l->count,
+        .rows = &l->rows, .columns = &l->columns, .language_group = &l->language_group,
+        .text_base = &l->text_base, .target8 = &l->target8, .target16 = &l->target16,
+        .target32 = &l->target32, .use = &l->use, .target_kind = &l->target_kind,
+        .heading = &l->heading, .on_choose = &l->on_choose, .items = l->items,
+        .buttons = l->buttons.select, .previous_window = &l->previous_window,
+        .current_window = current_window, .window_refresh_interval = &l->window_refresh_interval};
+    pharaoh_editor_select_list_open(&state, r->x, r->y, r->count, r->language_group,
+        r->first_text, r->byte_destination, r->word_destination, r->dword_destination,
+        r->post_action, r->storage_width, (uint8_t)r->preserve_mapping, NULL,
+        (uint8_t)r->alternate_mode, r->rows, r->disable_edges);
+}

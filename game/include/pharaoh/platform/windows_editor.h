@@ -2,6 +2,9 @@
 #define PHARAOH_PLATFORM_WINDOWS_EDITOR_H
 
 #include <stdint.h>
+#include "pharaoh/editor/select_list.h"
+#include "pharaoh/editor/popup_actions.h"
+#include "pharaoh/ui/generic_button_input.h"
 
 /* The map editor's process cells, which the front menu's Mission Editor row
    0x00418051 puts in use with the editor DWORD 0x00605A3C. The game main
@@ -39,5 +42,37 @@ typedef struct PharaohWindowsEditorPaintInputs {
 /* Paints map tile x,y. Returns 0, and logs once, while an owner is missing. */
 int32_t pharaoh_windows_editor_paint(const PharaohWindowsEditorPaintInputs *inputs,
     int32_t x, int32_t y);
+
+/* The select list 0x00403C00 (windows 0x0F and 0x48) and the cells its
+   choose action 0x00403950 reads. */
+typedef struct PharaohWindowsEditorSelectList {
+    int32_t x, y;                 /* 0x00605954, 0x0060594C */
+    int32_t count, rows, columns; /* 0x00605948, 0x00605950, 0x006057EC */
+    int32_t language_group;       /* 0x00605944 */
+    int32_t text_base;            /* 0x00605940 */
+    uint8_t *target8;             /* 0x00605930 */
+    int16_t *target16;            /* 0x00605934 */
+    int32_t *target32;            /* 0x00605938 */
+    int32_t use, target_kind;     /* 0x0060593C, 0x0060592C */
+    uint8_t heading;              /* 0x006057F0 */
+    PharaohEditorSelectAction *on_choose; /* 0x00605A50 */
+    uint32_t previous_window;     /* 0x00605958 */
+    uint32_t window_refresh_interval; /* 0x00E38DDC */
+    int32_t has_footer, footer_entry; /* 0x00605A58, 0x00605A54 */
+    int32_t new_map_size;         /* 0x00605A18 */
+    int32_t selected_object;      /* 0x0077591C, the empire editor's object */
+    int32_t items[PHARAOH_EDITOR_SELECT_LIST_CAPACITY]; /* 0x006057F4 */
+    /* 0x00704DC8: the open writes the list records; the input reads the
+       same bytes as generic buttons. */
+    union {
+        PharaohEditorSelectButton select[PHARAOH_EDITOR_SELECT_LIST_CAPACITY];
+        PharaohGenericButton generic[PHARAOH_EDITOR_SELECT_LIST_CAPACITY];
+    } buttons;
+} PharaohWindowsEditorSelectList;
+PharaohWindowsEditorSelectList *pharaoh_windows_editor_select_list(void);
+/* 0x00403C00 over the cells. A request with a completion action (a native
+   callback address) is logged and not opened: no caller needs one yet. */
+void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
+    const PharaohSelectionPopupRequest *request);
 
 #endif
