@@ -20,6 +20,8 @@
 #include "pharaoh/ui/file_dialog_confirm.h"
 #include "pharaoh/scenario/load_extensions.h"
 #include "pharaoh/scenario/campaign_start.h"
+#include "pharaoh/ui/mission_speech_screen.h"
+#include "pharaoh/runtime/sound_stream_fade.h"
 
 #include <windowsx.h>
 #include <shellapi.h>
@@ -717,7 +719,7 @@ static void campaign_menu_begin_briefing(void *user_data)
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     const PharaohTimedWindowTransitionStartContext transition = {
         &dispatch->timed_transition,
-        &dispatch->timed_transition_value,
+        pharaoh_windows_timed_window_value(),
         &dispatch->timed_transition_next_window
     };
     const PharaohCampaignBriefingContext context = {
@@ -1241,6 +1243,17 @@ static void advance_store_records(void *user_data) /* 0x004188F0 */
 }
 
 static void advance_show_map_selection(void *user_data) { map_selection_show(user_data); }
+
+/* The continue 0x00418220 of window 0x34 reaches 0x004188F0 and 0x004181E0. */
+static void mission_choice_store_records(void *user_data)
+{
+    advance_store_records(user_data);
+}
+
+static void mission_choice_begin_briefing(void *user_data)
+{
+    campaign_menu_begin_briefing(user_data);
+}
 
 static void advance_play_video(void *player, const char *path, int32_t x, int32_t y)
 {
@@ -1773,6 +1786,94 @@ void pharaoh_windows_startup_dispatch_escape(
     front_menu_confirm_exit(dispatch);
 }
 
+/* The view cells 0x00D3B56C/0x00D3B568/0x00D3B574/0x00D3B570 the speech
+   screen centres before its draw; the menu sprite path draws without them. */
+static struct {
+    int32_t x, y, width, height;
+} intermezzo_view;
+
+static void intermezzo_draw_image(void *user_data, int32_t image, int32_t x,
+    int32_t y)
+{
+    pharaoh_windows_startup_host_draw_image(user_data, image, x, y);
+}
+
+static void intermezzo_play_speech(void *user_data, const char *file)
+{
+    (void)pharaoh_windows_startup_host_play_mission_speech(user_data, file);
+}
+
+static PharaohWindowsMissionMusicCells intermezzo_music_cells(
+    PharaohWindowsStartupDispatch *dispatch)
+{
+    if (dispatch->mission_runtime != NULL) {
+        return pharaoh_windows_mission_runtime_music_cells(
+            dispatch->mission_runtime);
+    }
+    return (PharaohWindowsMissionMusicCells){
+        &dispatch->intermezzo_music_fade, &dispatch->intermezzo_speech_fade,
+        &dispatch->intermezzo_special_music };
+}
+
+/* Window 4. Its background in 0x004D71C0 is the speech screen 0x0041A850
+   while a redraw is due: the mission backdrop of the timed start's value
+   (0 briefing, 1 still, 2 victory) and the mission speech. The foreground
+   0x004D75D0 draws nothing for it; the frame tail of 0x004D6B60 steps the
+   music and speech fades 0x0053B6F0. */
+static void intermezzo_frame(PharaohWindowsStartupDispatch *dispatch)
+{
+    enum { MISSION_BACKDROP_GROUP = 18 }; /* 0x00F55C44 */
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    const PharaohWindowsMissionMusicCells music =
+        intermezzo_music_cells(dispatch);
+    if (host->graphics.redraw_requested != 0) {
+        int32_t screen_kind;
+        const int32_t backdrop =
+            (int32_t)host->sprite_tags[MISSION_BACKDROP_GROUP].image_index;
+        memcpy(&screen_kind, pharaoh_windows_timed_window_value(),
+            sizeof screen_kind);
+        const PharaohMissionSpeechScreenContext context = {
+            .screen_width = &host->graphics.render_width,
+            .screen_height = &host->graphics.render_height,
+            .view_width = &intermezzo_view.width,
+            .view_height = &intermezzo_view.height,
+            .view_x = &intermezzo_view.x, .view_y = &intermezzo_view.y,
+            .screen_kind = &screen_kind,
+            .speech_disabled = &host->settings.is_custom_scenario,
+            .mission_id = &host->settings.mission_id,
+            .classic_campaign = &host->settings.classical_names,
+            .background_image = &backdrop,
+            .speech_started = music.music_fade,
+            .speech_pending = music.special_music,
+            .redraw = &host->graphics.redraw_requested,
+            .intro_files = pharaoh_mission_intro_speech_files,
+            .intro_classic_files = pharaoh_mission_intro_classic_speech_files,
+            .victory_files = pharaoh_mission_victory_speech_files,
+            .victory_classic_files =
+                pharaoh_mission_victory_classic_speech_files
+        };
+        const PharaohMissionSpeechScreenOperations operations = {
+            host, intermezzo_draw_image, intermezzo_play_speech };
+        pharaoh_mission_speech_screen_draw(&context, &operations);
+        host->graphics.redraw_requested = 0;
+    }
+    {
+        const PharaohSoundStreamFadeContext fade = {
+            &host->sound.state, &host->sound.stream_operations,
+            &host->sound.ready, music.music_fade, music.speech_fade };
+        if (*music.music_fade != 0) pharaoh_sound_stream_fade_down(&fade, 0);
+        if (*music.speech_fade != 0) pharaoh_sound_stream_fade_down(&fade, 1);
+    }
+}
+
+static void bind_campaign_hooks(PharaohWindowsStartupDispatch *dispatch)
+{
+    const PharaohWindowsMissionCampaignHooks hooks = {
+        dispatch, mission_choice_store_records, mission_choice_begin_briefing };
+    pharaoh_windows_mission_runtime_bind_campaign_hooks(
+        dispatch->mission_runtime, &hooks);
+}
+
 void pharaoh_windows_startup_dispatch_frame(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
@@ -1867,6 +1968,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
        separate owner and is not replaced with invented campaign behavior. */
     /* Window 4 (0x0041AA60): wait for the deadline or a right release, then
        open the stored window; nothing is drawn meanwhile. */
+    if (dispatch->refresh.current_window_id == 4) intermezzo_frame(dispatch);
     if (dispatch->refresh.current_window_id == 4 && dispatch->mission_runtime != NULL) {
         pharaoh_windows_timed_window_frame(&dispatch->refresh.current_window_id,
             &dispatch->host->graphics.redraw_requested,
@@ -1875,6 +1977,26 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->left_pressed_this_frame = 0;
         dispatch->input.mouse_left_went_up = 0;
         dispatch->input.mouse_right_went_up = 0;
+        pharaoh_graphics_refresh_screen(&dispatch->refresh,
+            &dispatch->refresh_operations, 0);
+        return;
+    }
+    /* Window 0x34, the mission choice after a won mission or the briefing's
+       back button, with the mission runtime that holds its button tables. */
+    if (dispatch->refresh.current_window_id == WindowMissionChoice &&
+        dispatch->mission_runtime != NULL) {
+        bind_campaign_hooks(dispatch);
+        pharaoh_windows_mission_runtime_mission_choice(dispatch->mission_runtime,
+            dispatch->input.mouse_x, dispatch->input.mouse_y,
+            dispatch->left_press_window == WindowMissionChoice ?
+                dispatch->left_pressed_this_frame : 0,
+            dispatch->input.mouse_left_went_up, dispatch->left_press_active);
+        dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+        dispatch->left_pressed_this_frame = 0;
+        dispatch->input.mouse_left_went_up = 0;
+        dispatch->input.mouse_right_went_up = 0;
+        pharaoh_graphics_refresh_screen(&dispatch->refresh,
+            &dispatch->refresh_operations, 0);
         return;
     }
     /* The ankh's mission review 0x3B shares the briefing owner. */

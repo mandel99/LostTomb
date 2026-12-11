@@ -229,6 +229,15 @@ typedef struct PharaohWindowsBriefingRenderer {
 void pharaoh_windows_startup_host_draw_image_buttons(
     PharaohWindowsStartupHost *host,int32_t x,int32_t y,
     PharaohImageButtonRecord *buttons,int32_t count);
+/* The image draw 0x0053E590 on the sprite object 0x00F55BB0 outside a
+   game frame: the same menu sprite path the briefing background takes. */
+void pharaoh_windows_startup_host_draw_image(PharaohWindowsStartupHost *host,
+    int32_t image,int32_t x,int32_t y);
+/* 0x00539B20: the mission speech file under audio\voice\mission\ on the
+   speech stream, at the speech volume. Returns 0 when speech is off, -1
+   when the file is missing. */
+int32_t pharaoh_windows_startup_host_play_mission_speech(
+    PharaohWindowsStartupHost *host,const char *file);
 
 void pharaoh_windows_startup_host_bind_briefing_renderer(
     PharaohWindowsBriefingRenderer *renderer,PharaohWindowsStartupHost *host,

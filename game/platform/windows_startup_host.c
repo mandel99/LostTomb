@@ -18,6 +18,7 @@
 #include "pharaoh/runtime/text_input_state.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/ui/campaign_menu.h"
+#include "pharaoh/runtime/media_file_live.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -2971,4 +2972,30 @@ void pharaoh_windows_startup_host_draw_image_buttons(
         &draw_x,&draw_y,&image,&ui_redraw,&host->graphics.redraw_requested,
         host->native_force_refresh,draw_button_sprite,host};
     pharaoh_image_buttons_draw(x,y,buttons,count,&state);
+}
+
+void pharaoh_windows_startup_host_draw_image(PharaohWindowsStartupHost *host,
+    int32_t image,int32_t x,int32_t y)
+{
+    draw_sprite_pixels(host,(uint32_t)image,x,y,0);
+}
+
+/* 0x00F558F4: the path 0x00539B20 opens and hands to the stream. */
+static char mission_speech_path[300];
+
+int32_t pharaoh_windows_startup_host_play_mission_speech(
+    PharaohWindowsStartupHost *host,const char *file)
+{
+    /* The CD fallback "%c:\%s" over the drive 0x00E38E62 stays as the
+       native second try; no startup step requires the CD. */
+    const PharaohMissionSpeechLive speech={.enabled=&host->sound.ready,
+        .speech_enabled=&host->settings.sound_speech_enabled,
+        .drive=&host->settings.cd_drive_letter,
+        .volume=&host->settings.sound_speech_volume,.path=mission_speech_path,
+        .prefix="audio\\voice\\mission\\", /* 0x005F90B8 */
+        .mode="rb",                            /* 0x005763BC */
+        .fallback_format="%c:\\%s",          /* 0x005763B4 */
+        .open=&host->crt.stream_open,.close=pharaoh_windows_crt_runtime_fclose,
+        .sound=&host->sound.state,.ops=&host->sound.stream_operations};
+    return pharaoh_mission_speech_play(&speech,file);
 }

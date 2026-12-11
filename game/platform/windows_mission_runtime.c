@@ -22,6 +22,9 @@
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/scenario/mission_scene_program.h"
 #include "pharaoh/scenario/campaign_continue.h"
+#include "pharaoh/ui/mission_intermezzo.h"
+#include "pharaoh/ui/bitmap_font.h"
+#include "pharaoh/runtime/mouse_update.h"
 #include "pharaoh/core/pk_explode_data.h"
 #include "pharaoh/scenario/scenario_save_live.h"
 #include "pharaoh/scenario/saved_game_schema.h"
@@ -134,6 +137,10 @@ struct PharaohWindowsMissionRuntime {
     PharaohImageButtonInputState input;
     uint32_t selected_choice,city_word;
     int32_t focus[4],special_music,music_fade,speech_fade;
+    PharaohWindowsMissionCampaignHooks campaign_hooks;
+    /* The view cells 0x00D3B56C/0x00D3B568/0x00D3B574/0x00D3B570 the
+       choice background 0x0041AAA0 sets for the image draw. */
+    int32_t choice_view_x,choice_view_y,choice_view_width,choice_view_height;
     uint8_t transition_mode,io_failed;
     int32_t scroll_drag_position;
     const uint8_t **image_pixels;
@@ -641,6 +648,10 @@ static void fade_speech(void *data,int32_t channel)
 }
 static PharaohCampaignContinueState continue_state(PharaohWindowsMissionRuntime *r)
 {
+    /* 0x007027A4 is the byte the host keeps as campaign_status (the
+       mission advance clears it, the pick 0x00419090 sets it); the
+       continue owner reads its low byte. */
+    r->selected_choice=r->host->campaign_status;
     const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(r->scene);
     PharaohScenarioPlayerRuntime *p=&s->view.players[*s->view.current_player];
     return (PharaohCampaignContinueState){
@@ -697,13 +708,40 @@ void pharaoh_windows_adjust_difficulty(PharaohWindowsStartupHost *host,
         window,value,pharaoh_mission_scene_program(scene)->difficulty_percentages,
         &p->treasury,&host->graphics.redraw_requested,&ops);
 }
+static void continue_store_records(void *data)
+{
+    const PharaohWindowsMissionRuntime *r=data;
+    if(r->campaign_hooks.store_mission_records!=NULL)
+        r->campaign_hooks.store_mission_records(r->campaign_hooks.user_data);
+}
+static void continue_begin_briefing(void *data)
+{
+    const PharaohWindowsMissionRuntime *r=data;
+    if(r->campaign_hooks.begin_briefing!=NULL)
+        r->campaign_hooks.begin_briefing(r->campaign_hooks.user_data);
+}
+/* The native reads past the campaign table on a bad link; report it once. */
+static void campaign_selection_failure(void *data,uint32_t origin)
+{
+    static int32_t reported;
+    char line[96];
+    (void)data;
+    if(reported!=0) return;
+    reported=1;
+    (void)snprintf(line,sizeof line,"LostTomb: campaign link out of range at 0x%08X\n",
+        (unsigned)origin);
+    pharaoh_windows_diagnostic_log(line);
+}
 static void dispatch_button(void *data,uint32_t action)
 {
     PharaohWindowsMissionRuntime *r=data;
     const uint32_t parameter=r->input.primary_parameter;
     if(action==UINT32_C(0x00418220)) {
         PharaohCampaignContinueState state=continue_state(r);
-        const PharaohCampaignContinueOperations ops={.user_data=r,.fade_music=fade_speech};
+        const PharaohCampaignContinueOperations ops={.user_data=r,
+            .store_mission_records=continue_store_records,
+            .begin_briefing=continue_begin_briefing,.fade_music=fade_speech,
+            .selection_failure=campaign_selection_failure};
         pharaoh_campaign_continue(&state,&ops);
     } else if(action==UINT32_C(0x00418350)) {
         PharaohCampaignContinueState state=continue_state(r);
@@ -852,6 +890,9 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
     /* The city UI outlives the mission; drop the repaint owner with the context
        it draws from. */
     pharaoh_windows_city_ui_bind_city_render(r->host,NULL,NULL);
+    /* Glyphs and inline images take the menu sprite path again once the
+       image draw of this runtime is gone. */
+    if(r->host->game_image_draw==&r->image_draw) r->host->game_image_draw=NULL;
     pharaoh_windows_custom_scenario_destroy(r->custom);
     pharaoh_windows_city_construction_destroy(r->construction);
     pharaoh_windows_advisors_destroy(r->advisors);
@@ -923,6 +964,112 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
         r->draw.draw_background(r->draw.user_data,284,39,
             b->text_x+b->text_width_blocks*16+6,b->text_y+26+offset);
     }
+}
+
+PharaohWindowsMissionMusicCells pharaoh_windows_mission_runtime_music_cells(
+    PharaohWindowsMissionRuntime *r)
+{
+    return (PharaohWindowsMissionMusicCells){&r->music_fade,&r->speech_fade,
+        &r->special_music};
+}
+
+void pharaoh_windows_mission_runtime_bind_campaign_hooks(PharaohWindowsMissionRuntime *r,
+    const PharaohWindowsMissionCampaignHooks *hooks)
+{
+    r->campaign_hooks=*hooks;
+}
+
+/* Mouse hit 0x004CF620 against the cursor of this frame. */
+static int32_t choice_mouse_inside(void *data,int32_t x,int32_t y,int32_t width,int32_t height)
+{
+    const PharaohWindowsMissionRuntime *r=data;
+    return pharaoh_mouse_inside_rect(r->input.cursor_x,r->input.cursor_y,x,y,width,height);
+}
+static void choice_draw_sprite(void *data,int32_t image,int32_t x,int32_t y)
+{
+    const PharaohWindowsMissionRuntime *r=data;
+    pharaoh_windows_startup_host_draw_image(r->host,image,x,y);
+}
+/* 0x004CCBB0 through the briefing's language draw. */
+static void choice_draw_language(void *data,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t font,int32_t color)
+{
+    const PharaohWindowsMissionRuntime *r=data;
+    (void)r->draw.draw_language(r->draw.user_data,group,entry,x,y,font,color);
+}
+/* 0x004CCFD0 over the briefing's word metrics and the 200-byte line buffer
+   0x00E3439C that follows the 256- and 100-byte text buffers. */
+static void choice_draw_language_multiline(void *data,int32_t group,int32_t entry,
+    int32_t x,int32_t y,int32_t width,int32_t font,int32_t color)
+{
+    PharaohWindowsMissionRuntime *r=data;
+    PharaohWindowsStartupHost *const h=r->host;
+    const PharaohBitmapFont *const f=pharaoh_windows_startup_host_native_font(h,font);
+    if(f==NULL) return;
+    const PharaohBitmapWrappedNativeContext drawing={f,&h->text_input.drawing,
+        &r->renderer.text,(uint8_t *)(void *)(h->bitmap_text_buffers+256+100),
+        &r->renderer.text.maximum_line_width};
+    const PharaohBitmapTextCatalogWrappedNativeContext catalog={&h->text_selection,
+        &drawing,&h->text_selection.current};
+    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog,group,entry,x,y,width,font,
+        (uint16_t)color);
+}
+/* 0x0047D350, the fanfare request of the pick, returns at once. */
+static void choice_fanfare(void *data,const char *path,uint32_t one,uint32_t zero)
+{(void)data;(void)path;(void)one;(void)zero;}
+
+void pharaoh_windows_mission_runtime_mission_choice(PharaohWindowsMissionRuntime *r,
+    int32_t mouse_x,int32_t mouse_y,uint8_t left_pressed,uint8_t left_released,uint8_t left_down)
+{
+    enum {
+        CHOICE_BACKGROUND_GROUP=12,   /* 0x00F55C14 */
+        CHOICE_LINK_GROUP=13,         /* 0x00F55C1C */
+        CHOICE_MARKER_GROUP=20,       /* 0x00F55C54 */
+        CHOICE_TEXT_FONT=640,         /* 0x00F56FB4 */
+        CHOICE_DESCRIPTION_FONT=635   /* 0x00F56F8C */
+    };
+    PharaohWindowsStartupHost *const h=r->host;
+    PharaohBriefingState *const b=r->briefing;
+    const int32_t origin_x=(h->graphics.render_width-640)/2;  /* 0x00E38DA8 */
+    const int32_t origin_y=(h->graphics.render_height-480)/2; /* 0x00E38DA4 */
+    r->input.cursor_x=mouse_x;r->input.cursor_y=mouse_y;r->input.left_pressed=left_pressed;
+    r->input.right_pressed=0;r->input.left_down=left_down;
+    PharaohMissionChoiceRenderState state={.index=&h->campaign_index,.settings=&h->settings,
+        .selected_choice=h->campaign_status,.origin_x=origin_x,.origin_y=origin_y,
+        .screen_width=h->graphics.render_width,.screen_height=h->graphics.render_height,
+        .choice_background_image=(int32_t)h->sprite_tags[CHOICE_BACKGROUND_GROUP].image_index,
+        .choice_link_image_base=(int32_t)h->sprite_tags[CHOICE_LINK_GROUP].image_index,
+        .marker_image_base=(int32_t)h->sprite_tags[CHOICE_MARKER_GROUP].image_index,
+        .large_font=CHOICE_TEXT_FONT,.black_font=CHOICE_DESCRIPTION_FONT,
+        .panel_x=&b->panel_x,.panel_y=&b->panel_y,                /* 0x006FDCA0/0x006FDC9C */
+        .view_x=&r->choice_view_x,.view_y=&r->choice_view_y,
+        .view_width=&r->choice_view_width,.view_height=&r->choice_view_height};
+    const PharaohMissionChoiceRenderOperations draw={r,choice_mouse_inside,choice_draw_sprite,
+        choice_draw_language,choice_draw_language_multiline};
+    /* Outside a game frame the glyphs take the menu sprite path. */
+    PharaohImageDrawContext *const game_draw=h->game_image_draw;
+    h->game_image_draw=NULL;
+    /* 0x004D71C0: the background on a requested redraw, which it clears. */
+    if(h->graphics.redraw_requested!=0) {
+        pharaoh_mission_choice_draw(&state,&draw);
+        h->graphics.redraw_requested=0;
+    }
+    /* 0x004D75D0: the accept button once a choice is picked, then the markers. */
+    if(h->campaign_status!=0)
+        pharaoh_windows_startup_host_draw_image_buttons(h,b->panel_x+580,b->panel_y+410,
+            r->accept,1);
+    pharaoh_mission_choice_draw_markers(&state,&draw);
+    h->game_image_draw=game_draw;
+    /* 0x004D8310: the accept button 0x00579788 (0x00418220), else the pick. */
+    if(h->campaign_status!=0&&
+        handle_buttons(r,b->panel_x+580,b->panel_y+410,PHARAOH_BRIEFING_ACCEPT_BUTTON,1)!=0)
+        return;
+    PharaohMissionChoiceInputState pick={.index=&h->campaign_index,.settings=&h->settings,
+        .input_enabled=left_released,.origin_x=origin_x,.origin_y=origin_y,
+        .selected_choice=&h->campaign_status,.redraw_requested=&h->graphics.redraw_requested};
+    const PharaohMissionChoiceInputOperations pick_ops={r,choice_mouse_inside,choice_fanfare,
+        campaign_selection_failure};
+    pharaoh_mission_choice_handle_input(&pick,&pick_ops);
 }
 
 static uint32_t navigation_clock(void *data)

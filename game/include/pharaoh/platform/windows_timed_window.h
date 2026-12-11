@@ -14,4 +14,8 @@ void pharaoh_windows_timed_window_start(uint8_t *window, uint8_t *redraw,
 void pharaoh_windows_timed_window_frame(uint8_t *window, uint8_t *redraw,
     uint8_t right_released);
 
+/* The value 0x006FDCB0 the last start stored: what the speech screen
+   0x0041A850 draws in window 4 (0 briefing, 1 still, 2 victory). */
+uint32_t *pharaoh_windows_timed_window_value(void);
+
 #endif

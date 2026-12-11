@@ -6,6 +6,18 @@
 /* Native speech file names are 0x28-byte rows indexed by the mission id. */
 typedef char PharaohSpeechFileName[0x28];
 
+enum { PHARAOH_MISSION_SPEECH_FILE_COUNT = 60 };
+
+/* The four 60-row name tables the draw indexes (mission_speech_files.c). */
+extern const PharaohSpeechFileName
+    pharaoh_mission_intro_speech_files[PHARAOH_MISSION_SPEECH_FILE_COUNT];          /* 0x00579804 */
+extern const PharaohSpeechFileName
+    pharaoh_mission_intro_classic_speech_files[PHARAOH_MISSION_SPEECH_FILE_COUNT];  /* 0x0057A164 */
+extern const PharaohSpeechFileName
+    pharaoh_mission_victory_speech_files[PHARAOH_MISSION_SPEECH_FILE_COUNT];        /* 0x0057AAC4 */
+extern const PharaohSpeechFileName
+    pharaoh_mission_victory_classic_speech_files[PHARAOH_MISSION_SPEECH_FILE_COUNT];/* 0x0057B424 */
+
 typedef struct PharaohMissionSpeechScreenOperations {
     void *user_data;
     void (*draw_image)(void *, int32_t image, int32_t x, int32_t y);   /* 0x0053E590 on 0x00F55BB0 */

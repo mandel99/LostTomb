@@ -611,6 +611,7 @@ add_library(pharaoh_game STATIC
     game/rendering/ferry_ghost.c
     game/scenario/city_score.c
     game/ui/map_selection_list_draw.c
+    game/ui/mission_speech_files.c
     game/ui/mission_speech_screen.c
     game/simulation/debt_bailout.c
     game/commerce/ship_sell_from_yard.c

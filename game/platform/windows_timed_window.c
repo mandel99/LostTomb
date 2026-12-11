@@ -41,3 +41,8 @@ void pharaoh_windows_timed_window_frame(uint8_t *window, uint8_t *redraw,
     const PharaohTimedWindowTransitionContext t = transition(window, redraw, &right_released);
     pharaoh_timed_window_transition_dispatch(&t);
 }
+
+uint32_t *pharaoh_windows_timed_window_value(void)
+{
+    return &transition_value;
+}

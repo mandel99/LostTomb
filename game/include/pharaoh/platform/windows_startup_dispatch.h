@@ -106,7 +106,11 @@ typedef struct PharaohWindowsStartupDispatch {
     uint8_t traced_window; /* diagnostic: last window written to the log */
     uint32_t message_box_display_unavailable, message_box_display_ready;
     uint32_t campaign_flow_mode;
-    uint32_t timed_transition_value;
+    /* The music fade 0x00F55B8C, speech fade 0x00F55B90 and music block
+       0x00F55B94 of the speech screen in window 4 while no mission
+       runtime holds them (the start of a briefing). */
+    int32_t intermezzo_music_fade, intermezzo_speech_fade;
+    int32_t intermezzo_special_music;
     uint32_t campaign_started;
     /* Receiver of the period intro playback: the dispatch itself. */
     void *campaign_intro_player;

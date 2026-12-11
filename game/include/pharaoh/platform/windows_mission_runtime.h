@@ -52,6 +52,32 @@ PharaohMissionSpecialPositions *pharaoh_windows_mission_runtime_special_position
 uint8_t *pharaoh_windows_mission_runtime_replay_cell(
     struct PharaohWindowsMissionRuntime *runtime);
 
+/* The runtime's music fade 0x00F55B8C, speech fade 0x00F55B90 and music
+   block 0x00F55B94 (special music playing). */
+typedef struct PharaohWindowsMissionMusicCells {
+    int32_t *music_fade, *speech_fade, *special_music;
+} PharaohWindowsMissionMusicCells;
+PharaohWindowsMissionMusicCells pharaoh_windows_mission_runtime_music_cells(
+    PharaohWindowsMissionRuntime *runtime);
+/* The campaign owners the continue 0x00418220 of window 0x34 reaches:
+   0x004188F0 stores the mission records and 0x004181E0 starts the next
+   briefing. */
+typedef struct PharaohWindowsMissionCampaignHooks {
+    void *user_data;
+    void (*store_mission_records)(void *user_data); /* 0x004188F0 */
+    void (*begin_briefing)(void *user_data);        /* 0x004181E0 */
+} PharaohWindowsMissionCampaignHooks;
+void pharaoh_windows_mission_runtime_bind_campaign_hooks(
+    PharaohWindowsMissionRuntime *runtime,
+    const PharaohWindowsMissionCampaignHooks *hooks);
+/* Window 0x34, the mission choice, as the native frame runs it: the
+   background 0x0041AAA0 when a redraw is due, the foreground of 0x004D75D0
+   (accept button once a choice is picked, markers 0x00419140) and the
+   input of 0x004D8310 (accept 0x00418220, else the pick 0x00419090). */
+void pharaoh_windows_mission_runtime_mission_choice(
+    PharaohWindowsMissionRuntime *runtime,int32_t mouse_x,int32_t mouse_y,
+    uint8_t left_pressed,uint8_t left_released,uint8_t left_down);
+
 int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWindowsMissionRuntime *runtime);
 int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMissionRuntime *);
 #endif
