@@ -290,13 +290,19 @@ PharaohWindowsEditorSelectList *pharaoh_windows_editor_select_list(void)
 void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
     const PharaohSelectionPopupRequest *r)
 {
-    PharaohWindowsEditorSelectList *const l = &select_list;
-    if (current_window == NULL || r == NULL) return;
-    if (r->completion != 0) {
+    if (r != NULL && r->completion != 0) {
         pharaoh_windows_diagnostic_log(
             "LostTomb: select list completion action unbound\n");
         return;
     }
+    pharaoh_windows_editor_select_list_open_action(current_window, r, NULL);
+}
+
+void pharaoh_windows_editor_select_list_open_action(uint8_t *current_window,
+    const PharaohSelectionPopupRequest *r, PharaohEditorSelectAction *on_choose)
+{
+    PharaohWindowsEditorSelectList *const l = &select_list;
+    if (current_window == NULL || r == NULL) return;
     const PharaohEditorSelectListState state = {.x = &l->x, .y = &l->y, .count = &l->count,
         .rows = &l->rows, .columns = &l->columns, .language_group = &l->language_group,
         .text_base = &l->text_base, .target8 = &l->target8, .target16 = &l->target16,
@@ -306,7 +312,7 @@ void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
         .current_window = current_window, .window_refresh_interval = &l->window_refresh_interval};
     pharaoh_editor_select_list_open(&state, r->x, r->y, r->count, r->language_group,
         r->first_text, r->byte_destination, r->word_destination, r->dword_destination,
-        r->post_action, r->storage_width, (uint8_t)r->preserve_mapping, NULL,
+        r->post_action, r->storage_width, (uint8_t)r->preserve_mapping, on_choose,
         (uint8_t)r->alternate_mode, r->rows, r->disable_edges);
 }
 

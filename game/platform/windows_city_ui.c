@@ -113,6 +113,8 @@
 #include "pharaoh/editor/option_buttons.h"
 #include "pharaoh/commerce/resource_availability.h"
 #include "pharaoh/commerce/our_city_resource.h"
+#include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/editor/empire_resource_validation.h"
 #include "pharaoh/building/building_requirements.h"
 #include "pharaoh/monuments/stages.h"
 #include "pharaoh/monuments/provision_kinds.h"
@@ -3236,9 +3238,11 @@ static void editor_select_map_reset(void *data,int32_t size)
     u->host->graphics.redraw_requested=1;
 }
 static void editor_select_ran_with_reset(void *data){(void)data;}
+static uint8_t editor_resource_available(void *data,int32_t resource); /* 0x00442870 */
+static void editor_warning(void *data,int32_t text); /* 0x005344C0 */
 /* The left action 0x00403950 of every list button; 0x004261D0 published the
-   button's parameter first. The empire editor's food rows (window 0x48) have
-   no host owners yet, so that choice stays open. */
+   button's parameter first. The empire editor's food rows (window 0x48)
+   check the food rules against the selected object 0x0077591C. */
 static void editor_select_choose(void *data)
 {
     struct PharaohWindowsCityUi *const u=data;
@@ -3246,10 +3250,6 @@ static void editor_select_choose(void *data)
     PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
     h->button_parameter=u->editor_select_input.selected_primary_parameter;
     h->button_secondary_parameter=u->editor_select_input.selected_secondary_parameter;
-    if(*u->current_window==WindowSelectListAlt&&l->target_kind==SelectTargetByte) {
-        editor_select_unbound(u,"the empire food rules 0x00442870/0x005344C0");
-        return;
-    }
     if(l->use==SelectUseNewMap&&
        !pharaoh_windows_editor_new_map_bound()) {
         editor_select_unbound(u,"the new map reset 0x004DE430");
@@ -3260,7 +3260,7 @@ static void editor_select_choose(void *data)
     const PharaohEditorSelectChooseState s={.heading=&l->heading,
         .button_parameter=&h->button_parameter,.rows=&l->rows,.has_footer=&l->has_footer,
         .target_kind=&l->target_kind,.current_window=u->current_window,
-        .selected_object=&l->selected_object,
+        .selected_object=&pharaoh_windows_editor_cells()->empire_object,
         .objects=(PharaohEmpireObjectRecord *)(void *)saved->view.empire_objects,
         .items=l->items,.target8=&l->target8,.target16=&l->target16,.target32=&l->target32,
         .text_base=&l->text_base,.use=&l->use,.new_map_size=&l->new_map_size,
@@ -3269,7 +3269,8 @@ static void editor_select_choose(void *data)
         .window_refresh_interval=&l->window_refresh_interval,
         .redraw=&h->graphics.redraw_requested,.on_choose=&l->on_choose};
     const PharaohEditorSelectChooseOperations o={.user_data=u,
-        .count_food_kinds=editor_select_food_kinds,.map_reset=editor_select_map_reset,
+        .count_food_kinds=editor_select_food_kinds,.resource_available=editor_resource_available,
+        .warning=editor_warning,.map_reset=editor_select_map_reset,
         .record_pool_clear=editor_select_ran_with_reset,
         .walkers_reset=editor_select_ran_with_reset};
     pharaoh_editor_select_list_choose(&s,&o);
@@ -3331,7 +3332,8 @@ static void draw_editor_select_list(struct PharaohWindowsCityUi *u)
         .count=&l->count,.columns=&l->columns,.has_footer=&l->has_footer,
         .footer_entry=&l->footer_entry,.group=&l->language_group,.base_entry=&l->text_base,
         .special_mode=(const int32_t *)(const void *)&h->editor_flag_605a3c,
-        .empire_index=&l->selected_object,.suppress_highlight=&l->heading,.entries=l->items,
+        .empire_index=&pharaoh_windows_editor_cells()->empire_object,
+        .suppress_highlight=&l->heading,.entries=l->items,
         .entry_buttons=l->buttons.generic,.footer_button=&u->editor_select_footer,
         .empire_objects=(const PharaohEmpireHitObject *)(const void *)saved->view.empire_objects,
         .special_entries=(const int32_t (*)[2])(const void *)pharaoh_empire_luxury_goods_text,
@@ -3851,6 +3853,24 @@ static uint8_t editor_monument_goods(void *data,int32_t definition) /* 0x0040C8B
         .user_data=data,.available=editor_resource_available};
     return pharaoh_building_requirements_met(&c,definition);
 }
+/* 0x005344C0 resolves its fonts without an owner argument. */
+static struct PharaohWindowsCityUi *editor_warning_owner;
+static const PharaohBitmapFont *editor_warning_font(int32_t id)
+{return font(editor_warning_owner,id);}
+/* 0x005344C0: the empire editor's warning header; its caller has switched
+   to window 0x47, which a right click leaves. */
+static void editor_warning(void *data,int32_t text)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    PharaohWindowsStartupHost *const h=u->host;
+    editor_warning_owner=u;
+    const PharaohDialogPanelBindings c={.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,
+        .title_font=(const int32_t *)(const void *)&h->sprite_tags[SelectSmallFontTag].image_index,
+        .body_font=(const int32_t *)(const void *)&h->sprite_tags[SelectNormalFontTag].image_index,
+        .panel=&u->info_outer,.text=&u->text,.font=editor_warning_font};
+    pharaoh_ui_draw_dialog_header(&c,text);
+}
 /* 0x004F78A0 over the scene's monument progress owners. */
 static long double editor_monument_sqrt(long double value) {return sqrtl(value);}
 static double editor_monument_rating(void *data,int32_t maximum)
@@ -4131,6 +4151,102 @@ static void editor_panel_permission(struct PharaohWindowsCityUi *u) /* 0x00408CE
     const PharaohEditorPermissionOperations o={.user_data=u,
         .requirement_available=editor_resource_available_int,.show_popup=editor_panel_popup};
     pharaoh_editor_toggle_building_permission(&s,&o);
+}
+/* ---- The empire editor's resource rows (window 0x15) ------------------- */
+enum {
+    /* 0x00784CFC, where 0x00442A40's permission slots begin. */
+    EditorValidationFirstPermission=14
+};
+static int32_t editor_object_sells(void *data,int32_t object,int32_t resource) /* 0x00443000 */
+{
+    PharaohSavedSceneStorage *const s=editor_storage(data);
+    return (int32_t)pharaoh_empire_object_city_sells_resource((const PharaohEmpireObjectRecord *)
+        (const void *)s->view.empire_objects,object,(uint32_t)resource);
+}
+static int32_t editor_object_buys(void *data,int32_t object,int32_t resource) /* 0x00443040 */
+{
+    PharaohSavedSceneStorage *const s=editor_storage(data);
+    return (int32_t)pharaoh_empire_object_city_buys_resource((const PharaohEmpireObjectRecord *)
+        (const void *)s->view.empire_objects,object,(uint32_t)resource);
+}
+static int32_t editor_object_trade_amount(void *data,int32_t object,int32_t resource) /* 0x00444A00 */
+{
+    PharaohSavedSceneStorage *const s=editor_storage(data);
+    return pharaoh_empire_object_trade_amount((const PharaohEmpireObjectRecord *)
+        (const void *)s->view.empire_objects,object,resource);
+}
+/* 0x00442A40 after an empire object's resource rows change. */
+void pharaoh_windows_city_ui_editor_validate_resources(PharaohWindowsStartupHost *h,int32_t index)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    PharaohScenarioMetadata *const m=u!=NULL?editor_metadata(u):NULL;
+    PharaohSavedSceneStorage *const s=u!=NULL?editor_storage(u):NULL;
+    if(m==NULL||s==NULL) return;
+    const PharaohEmpireValidationContext c={.objects=(uint8_t *)(void *)s->view.empire_objects,
+        .allowed=(int16_t *)(void *)&m->allowed_buildings[EditorValidationFirstPermission],
+        .requirements=m->goal_definition_ids,.last_warning=u->current_window,
+        .redraw=&h->graphics.redraw_requested};
+    const PharaohEmpireValidationOperations o={.user_data=u,.object_is=editor_object_sells,
+        .resource_available=editor_resource_available,.requirements_met=editor_monument_goods,
+        .warning=editor_warning};
+    pharaoh_empire_validate_resources(&c,&o,index);
+    h->current_window_id=*u->current_window;
+}
+/* The permission owners read the editor's object 0x0077591C, the list's
+   row 0x00605990 and choice 0x00605794 and the mode 0x005D2A2C. */
+static struct PharaohWindowsCityUi *editor_resource_owner;
+static PharaohEditorPermissionState editor_resource_state(struct PharaohWindowsCityUi *u)
+{
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    return (PharaohEditorPermissionState){
+        .records=(PharaohEditorPermissionRecord *)(void *)s->view.empire_objects,
+        .current_record=e->empire_object,.button_parameter=u->host->button_parameter,
+        .selected_slot=&e->empire_list_slot,.previous_choice=&e->empire_list_previous,
+        .selection_mode=&e->empire_route_dirty,
+        .select_items=pharaoh_windows_editor_select_list()->items,
+        .redraw_requested=&u->host->graphics.redraw_requested};
+}
+static void editor_resource_chosen(int32_t secondary) /* 0x00408820, 0x00408830 */
+{
+    struct PharaohWindowsCityUi *const u=editor_resource_owner;
+    if(u==NULL||editor_storage(u)==NULL) return;
+    PharaohEditorPermissionState s=editor_resource_state(u);
+    const PharaohEditorPermissionOperations o={.user_data=u,
+        .has_special_assignment=editor_object_trade_amount,
+        .find_primary_assignment=editor_object_buys,.find_secondary_assignment=editor_object_sells,
+        .requirement_available=editor_resource_available_int,.show_popup=editor_panel_popup};
+    if(secondary) pharaoh_editor_secondary_permission_selected(&s,&o);
+    else pharaoh_editor_primary_permission_selected(&s,&o);
+}
+static void editor_resource_primary_chosen(void) {editor_resource_chosen(0);}
+static void editor_resource_secondary_chosen(void) {editor_resource_chosen(1);}
+static void editor_resource_list(void *data,int32_t x,int32_t y,int32_t count,int32_t group,
+    uint8_t *target,enum PharaohEditorPermissionCompletion completion,int32_t rows) /* 0x00403C00 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohSelectionPopupRequest r={.x=x,.y=y,.count=count,.language_group=group,
+        .byte_destination=target,.storage_width=PHARAOH_EDITOR_TARGET_INT8,.preserve_mapping=1,
+        .alternate_mode=1,.rows=rows};
+    PharaohEditorSelectAction *const chosen=
+        completion==PHARAOH_PERMISSION_COMPLETION_PRIMARY?editor_resource_primary_chosen:
+        completion==PHARAOH_PERMISSION_COMPLETION_SECONDARY?editor_resource_secondary_chosen:NULL;
+    editor_resource_owner=u;
+    pharaoh_windows_editor_select_list_open_action(u->current_window,&r,chosen);
+    u->host->current_window_id=*u->current_window;
+}
+/* 0x00408610, 0x00408840 and 0x00408920: the selected object's sold, bought
+   and second resource rows open the resource list (window 0x48). */
+void pharaoh_windows_city_ui_editor_resource_row(PharaohWindowsStartupHost *h,
+    PharaohWindowsEditorResourceRow row)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||editor_storage(u)==NULL) return;
+    PharaohEditorPermissionState s=editor_resource_state(u);
+    const PharaohEditorPermissionOperations o={.user_data=u,.open_list=editor_resource_list};
+    if(row==EditorResourceRowSold) pharaoh_editor_open_restricted_primary_permission(&s,&o);
+    else if(row==EditorResourceRowBought) pharaoh_editor_open_primary_permission(&s,&o);
+    else pharaoh_editor_open_secondary_permission(&s,&o);
 }
 static void editor_panel_gods(struct PharaohWindowsCityUi *u,int32_t action)
 {

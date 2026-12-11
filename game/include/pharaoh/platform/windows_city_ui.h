@@ -164,6 +164,18 @@ void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost 
 struct PharaohEditorCityRouteLiveContext;
 void pharaoh_windows_city_ui_bind_editor_route(struct PharaohWindowsStartupHost *host,
     const struct PharaohEditorCityRouteLiveContext *route);
+/* The empire editor's resource rows over the city UI's list and warning:
+   0x00442A40 checks object `index`'s rows (the warning opens window 0x47);
+   the rows 0x00408610/0x00408840/0x00408920 open the resource list. */
+void pharaoh_windows_city_ui_editor_validate_resources(struct PharaohWindowsStartupHost *host,
+    int32_t index);
+typedef enum PharaohWindowsEditorResourceRow {
+    EditorResourceRowSold,   /* 0x00408610, our city's sold rows */
+    EditorResourceRowBought, /* 0x00408840 */
+    EditorResourceRowSecond  /* 0x00408920 */
+} PharaohWindowsEditorResourceRow;
+void pharaoh_windows_city_ui_editor_resource_row(struct PharaohWindowsStartupHost *host,
+    PharaohWindowsEditorResourceRow row);
 /* The shared rich-text metrics (native E207xx) of the live city frame, the
    native D3B5BC image-height cell, and the 0x004CC720/0x004CD010 string
    leaves over the city UI's fonts. NULL before the city UI exists. */

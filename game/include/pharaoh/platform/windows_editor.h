@@ -33,6 +33,8 @@ typedef struct PharaohWindowsEditorCells {
     int32_t empire_route_dirty; /* 0x005D2A2C (1 at start) */
     int32_t empire_route_point; /* 0x005E1DB0, the dragged route point (-1) */
     int32_t empire_click_delay; /* 0x00E38DDC, frames before a selected object reacts */
+    int32_t empire_list_slot;   /* 0x00605990, the resource row a list edits */
+    uint32_t empire_list_previous; /* 0x00605794, that row's resource before the list */
 } PharaohWindowsEditorCells;
 
 /* The empire editor's tools (0x00775928) as the tool buttons 0x005C3268 set them. */
@@ -89,7 +91,6 @@ typedef struct PharaohWindowsEditorSelectList {
     uint32_t window_refresh_interval; /* 0x00E38DDC */
     int32_t has_footer, footer_entry; /* 0x00605A58, 0x00605A54 */
     int32_t new_map_size;         /* 0x00605A18 */
-    int32_t selected_object;      /* 0x0077591C, the empire editor's object */
     int32_t items[PHARAOH_EDITOR_SELECT_LIST_CAPACITY]; /* 0x006057F4 */
     /* 0x00704DC8: the open writes the list records; the input reads the
        same bytes as generic buttons. */
@@ -100,9 +101,12 @@ typedef struct PharaohWindowsEditorSelectList {
 } PharaohWindowsEditorSelectList;
 PharaohWindowsEditorSelectList *pharaoh_windows_editor_select_list(void);
 /* 0x00403C00 over the cells. A request with a completion action (a native
-   callback address) is logged and not opened: no caller needs one yet. */
+   callback address) is logged and not opened: such callers pass their host
+   action to the second form, which the choose 0x00403950 runs once. */
 void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
     const PharaohSelectionPopupRequest *request);
+void pharaoh_windows_editor_select_list_open_action(uint8_t *current_window,
+    const PharaohSelectionPopupRequest *request, PharaohEditorSelectAction *on_choose);
 /* The New map choice's owner (0x004DE430, then 0x00444B10 and 0x004BB090
    when editor_records): the custom-scenario host binds it while it lives. */
 typedef int32_t (*PharaohWindowsEditorNewMap)(void *owner, int32_t size, int32_t editor_records);

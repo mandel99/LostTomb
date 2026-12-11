@@ -4069,8 +4069,8 @@ static int32_t empire_pick(void *d) /* 0x00407870 */
 {PharaohWindowsAdvisors *const a=d;return pharaoh_empire_pick_object_on_right_press(&a->world_hit);}
 static void empire_trade_update(void *d,int32_t index) /* 0x00442A40 */
 {
-    PharaohWindowsAdvisors *const a=d;(void)index;
-    empire_unhosted(a,1u<<0,"0x00442A40 (empire resource validation, warning window 0x47)");
+    PharaohWindowsAdvisors *const a=d;
+    pharaoh_windows_city_ui_editor_validate_resources(a->host,index);
 }
 static void empire_objects_start(void *d) /* 0x00442EF0 */
 {
@@ -4262,13 +4262,16 @@ EMPIRE_UNHOSTED_ACTION(empire_city_text_action,7,"0x00408340 (city text list)")
 EMPIRE_UNHOSTED_ACTION(empire_city_route_action,8,"0x004084E0 (city route keypad)")
 EMPIRE_UNHOSTED_ACTION(empire_city_resources_action,9,"0x00408540 (trade amounts window 0x24)")
 EMPIRE_UNHOSTED_ACTION(empire_city_value_action,10,"0x004085B0 (city value keypad)")
-EMPIRE_UNHOSTED_ACTION(empire_sells_action,11,"0x00408610 (sold resource list)")
-EMPIRE_UNHOSTED_ACTION(empire_buys_action,12,"0x00408840 (bought resource list)")
-EMPIRE_UNHOSTED_ACTION(empire_buys_second_action,13,"0x00408920 (second resource list)")
 EMPIRE_UNHOSTED_ACTION(empire_invasion_path_action,14,"0x00408A00 (invasion path keypad)")
 EMPIRE_UNHOSTED_ACTION(empire_invasion_years_action,15,"0x00408A60 (invasion years keypad)")
 EMPIRE_UNHOSTED_ACTION(empire_label_text_action,16,"0x00408440 (label text list)")
 #undef EMPIRE_UNHOSTED_ACTION
+static void empire_sells_action(void *d) /* 0x00408610 */
+{pharaoh_windows_city_ui_editor_resource_row(empire_action_begin(d)->host,EditorResourceRowSold);}
+static void empire_buys_action(void *d) /* 0x00408840 */
+{pharaoh_windows_city_ui_editor_resource_row(empire_action_begin(d)->host,EditorResourceRowBought);}
+static void empire_buys_second_action(void *d) /* 0x00408920 */
+{pharaoh_windows_city_ui_editor_resource_row(empire_action_begin(d)->host,EditorResourceRowSecond);}
 
 /* The tables 0x005C3268 (tools, 15,h-116), 0x005C3348 (prices), 0x005C3418
    (routes), 0x005C33C0 (new object kind), 0x005C3DC0 (city), 0x005C3EC0
