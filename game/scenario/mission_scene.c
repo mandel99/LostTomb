@@ -272,7 +272,7 @@ static void bind_live(PharaohMissionScene *r)
     r->counts_context.highest_building=r->records.highest_building;
     r->counts_context.players=v->players;r->counts_context.current_player=v->current_player;
     r->ui.players=v->players;r->ui.current_player=v->current_player;
-    r->ui.people_at_age=(const int16_t *)(const void *)((uint8_t *)&v->players[player]+0x25c4);
+    r->ui.people_at_age=v->players[player].people_at_age;
     r->ui.health_buildings=(const PharaohHealthCoverageBuilding *)(const void *)v->buildings;
     r->ui.god_status=(const int16_t *)(const void *)(metadata+0x0a);
     r->supply.cities=(const PharaohEmpireCityRecord *)(const void *)v->empire_cities;

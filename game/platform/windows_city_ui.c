@@ -26,7 +26,7 @@
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_city_keys.h"
-#include "pharaoh/ui/advisor_player_fields.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include <mmsystem.h>
 #include "pharaoh/ui/city_chrome_draw.h"
@@ -2457,13 +2457,10 @@ static void trade_advisor_scroll(struct PharaohWindowsCityUi *u,uint32_t directi
     PharaohWindowsStartupHost *const h=u->host;
     if(u->resource_scroll==NULL) return;
     const PharaohPlayerListScroll *const r=u->resource_scroll;
-    int32_t first;
-    uint8_t *const field=(uint8_t *)(void *)r->players+(uint32_t)*r->current_player*0x49d8u+
-        PHARAOH_PLAYER_RESOURCE_SCROLL;
-    memcpy(&first,field,sizeof first); /* EA60A4 */
-    pharaoh_trade_advisor_scroll(direction,*r->input.count,&first,
+    PharaohScenarioPlayerRuntime *const player=
+        (PharaohScenarioPlayerRuntime *)(void *)r->players+*r->current_player;
+    pharaoh_trade_advisor_scroll(direction,*r->input.count,&player->resource_scroll, /* EA60A4 */
         &h->graphics.redraw_requested);
-    memcpy(field,&first,sizeof first);
 }
 static void resource_square_dispatch(void *data,uint32_t token)
 {

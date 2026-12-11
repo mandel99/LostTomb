@@ -664,7 +664,7 @@ static PharaohCampaignContinueState continue_state(PharaohWindowsMissionRuntime 
         .redraw_requested=&r->host->graphics.redraw_requested,.selected_choice=&r->selected_choice,
         .focus_ids={&r->focus[0],&r->focus[1],&r->focus[2],&r->focus[3]},
         .previous_city_overlay=pharaoh_mission_scene_previous_overlay(r->scene),
-        .city_state_word=(uint32_t *)(void *)((uint8_t *)p+0x471c),
+        .city_state_word=&p->city_state_word,
         .difficulty=&p->difficulty,.maximum_difficulty=r->host->settings.difficulty,
         .special_music_playing=&r->special_music};
 }
@@ -1921,8 +1921,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .active_image=(int32_t *)(void *)&h->bitmap_current_glyph,
             .orientation=(const int32_t *)(const void *)saved->view.city_orientation,
             .part_offsets=pharaoh_overlay_part_offsets,
-            /* 0x0070CDF4 = house model table 0x0070CDCC + 0x28. */
-            .house_food_types=(const uint8_t *)(const void *)h->house_models+0x28,
+            /* 0x0070CDF4: the food types of the house model table 0x0070CDCC. */
+            .house_food_types=(const uint8_t *)(const void *)&h->house_models[0].food_types,
             .coin_image_base=(const int32_t *)(const void *)&h->sprite_tags[464].image_index, /* 0x00F56A34 */
             .user_data=r,.is_farm=top_is_farm,.tile_to_pixel=top_project_tile,
             .can_produce=overlay_can_produce,.can_import_potentially=overlay_can_import,
@@ -2557,7 +2557,7 @@ static void diagnostic_custom_map(PharaohWindowsMissionRuntime *r)
     r->host->settings.is_custom_scenario=previous;
     storage=pharaoh_mission_scene_storage(r->scene);
     init=pharaoh_mission_scene_initialize(r->scene);
-    memcpy(&treasury,(const uint8_t *)(const void *)storage->view.players+0x49d8+0xc,4);
+    treasury=storage->view.players[1].treasury;
     memcpy(&year,pharaoh_saved_scene_native_address(storage,0x0078D7BCu,4u),4);
     memcpy(&funds,pharaoh_saved_scene_native_address(storage,0x007848F8u,4u),4);
     snprintf(line,sizeof line,

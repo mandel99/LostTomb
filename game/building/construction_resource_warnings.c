@@ -74,22 +74,15 @@ enum {
     TradeStatusImportAsNeeded = 3,
 };
 
-/* Typed relative views of the native 49D8-byte player record. Keep the
- * shared opaque player header/staged changes intact. Native loads prove
- * signed DWORD stocks at48F0 and WORD trade states at2826; memcpy avoids
- * imposing a second incompatible C struct type on the same saved bytes. */
+/* Native loads prove signed DWORD stocks and WORD trade states. */
 _Static_assert(sizeof(PharaohScenarioPlayerRuntime)==0x49d8,"native player stride");
 static int32_t stored(const PharaohScenarioPlayerRuntime *player,int32_t resource)
 {
-    int32_t value;
-    memcpy(&value,(const uint8_t *)player+0x48f0+(uint32_t)resource*4u,sizeof(value));
-    return value;
+    return (int32_t)player->resources_stored[resource];
 }
 static int16_t trade_status(const PharaohScenarioPlayerRuntime *player,int32_t resource)
 {
-    int16_t value;
-    memcpy(&value,(const uint8_t *)player+0x2826+(uint32_t)resource*2u,sizeof(value));
-    return value;
+    return player->trade_status[resource];
 }
 static uint32_t can_import(const PharaohConstructionResourceWarnings *c,int32_t resource)
 {

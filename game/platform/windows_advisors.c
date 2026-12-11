@@ -73,7 +73,8 @@
 #include "pharaoh/events/request_status.h"
 #include "pharaoh/scenario/request_dispatch.h"
 #include "pharaoh/ui/window_state_actions.h"
-#include "pharaoh/ui/advisor_player_fields.h"
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/resource_settings_live.h"
 #include "pharaoh/ui/empire_map_live.h"
 #include "pharaoh/ui/empire_window_draw.h"
@@ -578,12 +579,8 @@ static void request_gift_costs(void *data) /* 0x004E7DB0 */
 {
     const PharaohWindowsAdvisors *a=data;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
-    uint8_t *const p=(uint8_t *)(void *)saved->view.players+
-        (uint32_t)*saved->view.current_player*0x49d8u;
-    int32_t savings,costs[3];
-    memcpy(&savings,p+0x4450,sizeof savings); /* EA5CC0 */
-    pharaoh_political_update_gift_costs(savings,costs);
-    memcpy(p+0x4574,costs,sizeof costs); /* EA5DE4..EA5DEC */
+    PharaohScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.current_player];
+    pharaoh_political_update_gift_costs(p->personal_savings,p->gift_cost);
 }
 static const PharaohScenarioEvent *request_live_next(void *data,const PharaohScenarioEvent *e)
 {
@@ -695,12 +692,11 @@ static void religion_select_angriest(void *data) /* 0x004E9F50 */
 {
     const PharaohWindowsAdvisors *a=data;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
-    uint8_t *const p=(uint8_t *)(void *)saved->view.players+
-        (uint32_t)*saved->view.current_player*0x49d8u;
+    PharaohScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.current_player];
     int32_t god;
-    (void)pharaoh_city_gods_select_angriest(a->health.god_enabled,(const int8_t *)(p+0x43a4),
-        (const int8_t *)(p+0x439a),&god);
-    memcpy(p+0x4408,&god,sizeof god); /* EA5C78 */
+    (void)pharaoh_city_gods_select_angriest(a->health.god_enabled,p->god_blessings,
+        p->god_displayed_moods,&god);
+    p->angriest_god=god;
 }
 static void religion_footer(void *data) /* 0x00528F10 */
 {
@@ -816,10 +812,14 @@ static void draw_navy(void *data)
     pharaoh_navy_advisor_draw(&a->military);
 }
 
-static uint8_t *labor_player(PharaohWindowsAdvisors *a)
+static PharaohScenarioPlayerRuntime *advisor_player(PharaohWindowsAdvisors *a)
 {
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
-    return (uint8_t *)(void *)saved->view.players+(uint32_t)*saved->view.current_player*0x49d8u;
+    return &saved->view.players[*saved->view.current_player];
+}
+static uint8_t *labor_player(PharaohWindowsAdvisors *a)
+{
+    return (uint8_t *)(void *)advisor_player(a);
 }
 static void labor_estimate_wages(void *data) /* 0x0045A8C0 */
 {
@@ -862,7 +862,7 @@ static void labor_row_action(void *data) /* 0x0040A6C0 */
     PharaohWindowsAdvisors *const a=data;
     PharaohWindowsStartupHost *const h=a->host;
     h->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
-    pharaoh_labor_advisor_open_priority((const int32_t *)(const void *)(labor_player(a)+0x2b3c),
+    pharaoh_labor_advisor_open_priority(&advisor_player(a)->labor_categories[0].priority,
         h->button_parameter,&a->labor_category,&a->priority_limit,a->current_window,
         &h->graphics.redraw_requested);
 }
@@ -871,7 +871,7 @@ static void labor_priority_action(void *data) /* 0x0040A730 */
     PharaohWindowsAdvisors *const a=data;
     PharaohWindowsStartupHost *const h=a->host;
     h->button_parameter=a->generic_input.selected_primary_parameter;
-    pharaoh_labor_advisor_set_priority((int32_t *)(void *)(labor_player(a)+0x2b3c),
+    pharaoh_labor_advisor_set_priority(&advisor_player(a)->labor_categories[0].priority,
         h->button_parameter,a->labor_category,a->labor_order,&a->labor_actions,
         a->current_window,&h->graphics.redraw_requested);
 }
@@ -884,7 +884,7 @@ static void labor_wage_action(void *data,uint32_t token) /* 0x0040A1D0 */
     PharaohWindowsAdvisors *const a=data;
     if(token!=0x0040a1d0u) return;
     pharaoh_labor_advisor_change_wages(a->host->button_parameter,
-        (int32_t *)(void *)(labor_player(a)+0x2c08),&a->labor_actions,
+        (int32_t *)(void *)&advisor_player(a)->wage_rate,&a->labor_actions,
         &a->host->graphics.redraw_requested);
 }
 static void finance_estimate_taxes(void *data) /* 0x00459D20 */
@@ -897,7 +897,7 @@ static void finance_tax_action(void *data,uint32_t token) /* 0x0040A260 */
     PharaohWindowsAdvisors *const a=data;
     if(token!=0x0040a260u) return;
     pharaoh_finance_advisor_change_tax(a->host->button_parameter,
-        (int32_t *)(void *)(labor_player(a)+0x08),finance_estimate_taxes,&a->labor_actions,
+        &advisor_player(a)->tax_rate,finance_estimate_taxes,&a->labor_actions,
         &a->host->graphics.redraw_requested);
 }
 /* Actions whose target window the host does not draw yet: log once and skip. */
@@ -944,7 +944,10 @@ static void military_page_action(void *d)
 /* Window 0x28 query adapters: 0x00443950/0x004439C0/0x00443B20/0x00443A20 with the
    player's Ra modifiers (+0x4984/+0x4986/+0x4988), 0x00443B90 can produce. */
 static void settings_ra(PharaohWindowsAdvisors *a,int16_t ra[3])
-{memcpy(ra,labor_player(a)+PHARAOH_PLAYER_RA_MODIFIERS,6);}
+{
+    const PharaohScenarioPlayerRuntime *const p=advisor_player(a);
+    ra[0]=p->ra_trade_bonus_months;ra[1]=p->ra_trade_penalty_months;ra[2]=p->ra_trade_minor_penalty_months;
+}
 #define SETTINGS_QUERY(name,owner) static uint32_t name(void *data,int32_t resource) \
 { PharaohWindowsAdvisors *const a=data;int16_t ra[3];settings_ra(a,ra); \
   return owner(a->trade_supply->cities,a->trade_supply->route_limits,resource,ra[0],ra[1],ra[2]); }
@@ -1135,7 +1138,7 @@ static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 
         advisor_unhosted(a,1u<<23,"0x0044C1A0 (request dispatch context unbound)");
         return;
     }
-    uint8_t *const p=labor_player(a);
+    PharaohScenarioPlayerRuntime *const record=advisor_player(a);
     PharaohScenarioEvent *const events=(PharaohScenarioEvent *)(void *)(manager+4);
     const int32_t *const event_count=(const int32_t *)(const void *)manager;
     const PharaohRequestTravelContext travel={
@@ -1145,25 +1148,25 @@ static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 
         .walkers=orders.walkers,.walker_count=2000,
         .current_player=(uint8_t)*saved->view.current_player,
         .current_walker_id=(int32_t *)(uintptr_t)orders.current_walker_id, /* D056F8 */
-        .force_request_resolution=(int32_t *)(void *)(p+0x498c), /* EA61FC */
+        .force_request_resolution=&record->force_request_resolution, /* EA61FC */
         .request_definitions=(const PharaohTroopRequestDefinition *)(const void *)events,
         .request_definition_count=*event_count};
     const PharaohMilitaryRequestDispatchContext military={.legions=&legions,.events=events,
         .event_count=event_count,.routes=travel.routes,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
-        .city_x=(const int16_t *)(const void *)(p+0x2780), /* EA3FF0 */
-        .city_y=(const int16_t *)(const void *)(p+0x2782),.slot_walkers=orders.slot_walkers};
+        .city_x=&record->kingdom_exit_x, /* EA3FF0 */
+        .city_y=&record->kingdom_exit_y,.slot_walkers=orders.slot_walkers};
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
-    uint8_t *const p0=(uint8_t *)(void *)saved->view.players; /* player 0, 0x00EA1870 */
+    PharaohScenarioPlayerRuntime *const p0=&saved->view.players[0]; /* 0x00EA1870 */
     PharaohStorageWithdrawContext storage={.buildings=saved->view.buildings,
-        .withdrawn=(uint32_t *)(void *)(p0+0x4860),.stored=(uint32_t *)(void *)(p0+0x48f0),
+        .withdrawn=p0->resources_withdrawn,.stored=p0->resources_stored,
         .tile_images=surface->image_ids,.pile_image_first=GROUP(0x00f566bcu),
         .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
-        .city_cursor=(int16_t *)(void *)(p0+0x2752)};
+        .city_cursor=&p0->storage_city_cursor};
 #undef GROUP
     const PharaohRequestDispatchContext c={.events=events,.event_count=event_count,.random=random,
-        .treasury=(uint32_t *)(void *)(p+0xc),.request_expenses=(uint32_t *)(void *)(p+0x4758), /* EA187C, EA5FC8 */
+        .treasury=(uint32_t *)(void *)&record->treasury,.request_expenses=&record->special_expenses_current_year, /* EA187C, EA5FC8 */
         .travel=&travel,.military=&military,.storage=&storage,
         .current_player=(const int32_t *)(const void *)saved->view.current_player};
     pharaoh_scenario_request_dispatch(&c,request);
@@ -1266,9 +1269,9 @@ static void religion_festival_action(void *data)
 {
     PharaohWindowsAdvisors *const a=data;
     a->host->button_parameter=a->generic_input.selected_primary_parameter; /* D3B198 */
-    const uint8_t *const p=labor_player(a);
-    int32_t busy,treasury;uint16_t square;
-    memcpy(&busy,p+PHARAOH_PLAYER_FESTIVAL_SIZE,4);memcpy(&square,p+PHARAOH_PLAYER_FESTIVAL_SQUARE_PLACED,2);memcpy(&treasury,p+PHARAOH_PLAYER_TREASURY,4);
+    const PharaohScenarioPlayerRuntime *const p=advisor_player(a);
+    const int32_t busy=p->festival_size,treasury=p->treasury;
+    const uint16_t square=(uint16_t)p->festival_square_placed;
     if(busy!=0) return;
     if(square==0&&GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_FESTIVAL",NULL,0)==0) {
         advisor_popup_open(a,0x58,popup_no_operation,0);return;
@@ -1383,14 +1386,14 @@ static int32_t burial_withdraw(void *d,int32_t player,int32_t resource,int32_t a
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
-    uint8_t *const p=(uint8_t *)(void *)saved->view.players; /* player 0, 0x00EA1870 */
+    PharaohScenarioPlayerRuntime *const p=&saved->view.players[0]; /* 0x00EA1870 */
     if(surface==NULL) {advisor_unhosted(a,1u<<20,"0x0045B4D0 (storage unbound)");return 0;}
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     PharaohStorageWithdrawContext c={.buildings=saved->view.buildings,
-        .withdrawn=(uint32_t *)(void *)(p+0x4860),.stored=(uint32_t *)(void *)(p+0x48f0), /* EA60D0, EA6160 */
+        .withdrawn=p->resources_withdrawn,.stored=p->resources_stored, /* EA60D0, EA6160 */
         .tile_images=surface->image_ids,.pile_image_first=GROUP(0x00f566bcu),
         .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
-        .city_cursor=(int16_t *)(void *)(p+0x2752)}; /* EA3FC2 */
+        .city_cursor=&p->storage_city_cursor}; /* EA3FC2 */
 #undef GROUP
     return pharaoh_storage_withdraw_city(&c,player,resource,amount);
 }
@@ -1531,13 +1534,13 @@ static PharaohPoliticalState political_state(PharaohWindowsAdvisors *a)
 {
     return (PharaohPoliticalState){.popup_answer=a->popup.popup_flag, /* D3B439 */
         .current_request=a->selected_request,.button_parameter=a->host->button_parameter,
-        .empire_service_legions=labor_player(a)[PHARAOH_PLAYER_EMPIRE_SERVICE_LEGIONS],
+        .empire_service_legions=advisor_player(a)->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS_READY],
         .window_id=*a->current_window,.redraw_request=a->host->graphics.redraw_requested};
 }
 static void political_store(PharaohWindowsAdvisors *a,const PharaohPoliticalState *s)
 {
     a->selected_request=s->current_request; /* 0x006057E4 */
-    labor_player(a)[PHARAOH_PLAYER_EMPIRE_SERVICE_LEGIONS]=s->empire_service_legions;
+    advisor_player(a)->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS_READY]=s->empire_service_legions;
     if(s->redraw_request!=0) a->host->graphics.redraw_requested=1;
 }
 static void political_answer(const void *context);
@@ -1665,7 +1668,7 @@ static void victory_continue_action(void *d)
     }
     h->button_parameter=a->generic_input.selected_primary_parameter;
     const PharaohVictoryContinueState st={.current_player=saved->view.current_player,
-        .player_records=(uint8_t *)(void *)saved->view.players+0x2c98u, /* 0x00EA4508 */
+        .player_records=(uint8_t *)(void *)&saved->view.players[0].salary, /* 0x00EA4508 */
         .button_parameter=&h->button_parameter,.force_win=cells.force_win,
         .outcome=cells.outcome,.victory_cheated=a->victory_cheated,
         .current_window=a->current_window,.redraw_requested=&h->graphics.redraw_requested,
@@ -1699,7 +1702,7 @@ static int request_gift(PharaohWindowsAdvisors *a,PharaohGiftButtonContext *c)
     *c=(PharaohGiftButtonContext){.manager=manager,
         .dialog_flags=(const uint8_t *)(const void *)&m->phrase_count,
         .shown_message=(const int32_t *)(const void *)records->shown_index,
-        .message_payloads=(uint8_t *)(void *)records->messages+0x10, /* 0x00E95238 */
+        .message_payloads=(uint8_t *)(void *)&records->messages[0].template_id, /* 0x00E95238 */
         .players=(uint8_t *)(void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,.user_data=a,
         .process=request_process,.close_dialog=request_close,
@@ -1730,7 +1733,7 @@ static void defeat_new_game_action(void *d)
         return;
     }
     const PharaohVictoryContinueState st={.current_player=saved->view.current_player,
-        .player_records=(uint8_t *)(void *)saved->view.players+0x2c98u, /* 0x00EA4508 */
+        .player_records=(uint8_t *)(void *)&saved->view.players[0].salary, /* 0x00EA4508 */
         .current_window=a->current_window,.redraw_requested=&h->graphics.redraw_requested,
         .simulation_mode=undo,.user_data=a,.show_main_menu=defeat_show_main_menu};
     h->current_window_id=*a->current_window;
@@ -1755,7 +1758,7 @@ static void defeat_lower_goal_action(void *d)
     PharaohWindowsAdvisors *const a=d;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     PharaohMenuTableState st={.player=(PharaohMenuTablePlayer *)(void *)
-        ((uint8_t *)(void *)saved->view.players+(uint32_t)*saved->view.current_player*0x49d8u+0x479cu),
+        &saved->view.players[*saved->view.current_player].menu_table_value_479c,
         .selected_value=a->defeat_selected_value,.current_screen=*a->current_window,
         .redraw_requested=a->host->graphics.redraw_requested};
     pharaoh_menu_table_decrement(&st);
@@ -1919,7 +1922,7 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
         .active_advisor=&a->current_advisor,
         .saved_advisor=(uint32_t *)(void *)&h->settings.last_advisor, /* E38EA4 */
         .animation_step=(uint32_t *)(void *)&a->open_ticks,
-        .gift_notification_banks=(uint8_t *)(void *)saved->view.players+0x49cc, /* EA623C */
+        .gift_notification_banks=&saved->view.players[0].resource_list_filter, /* EA623C */
         .initialize=&a->initialize,.close_dialog=NULL,.warnings=&messages->warnings};
     return a;
 }
@@ -2029,7 +2032,7 @@ static void dispatch(void *data,uint32_t action)
         const PharaohFestivalDialogContext c=festival_context(a);
         if(action==FESTIVAL_BACK) pharaoh_festival_back(&c);
         else {
-            int32_t size;memcpy(&size,c.player+PHARAOH_PLAYER_FESTIVAL_SIZE_CHOICE,4);
+            const int32_t size=((const PharaohScenarioPlayerRuntime *)(const void *)c.player)->festival_size_choice;
             if(size==3) advisor_unhosted(a,8192u,"0x0045B4D0 (grand festival beer withdrawal)");
             pharaoh_festival_hold(&c);
         }
@@ -2264,15 +2267,14 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         /* 0x00524840 reads the current player's title (+0x444C), savings (+0x4450),
            the debens lost to theft this year (+0x4784), the mansion flag (+0x499C)
            and the salary rank and amount (+0x2C9C/+0x2C98). */
-        const uint8_t *const p=(const uint8_t *)(const void *)saved->view.players+
-            (size_t)*saved->view.current_player*0x49d8u;
+        const PharaohScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.current_player];
         a->political_view=(PharaohPoliticalPlayerView){
-            .title=(const int32_t *)(const void *)(p+0x444c),
-            .savings=(const int32_t *)(const void *)(p+0x4450),
-            .field_4784=(const int32_t *)(const void *)(p+0x4784),
-            .field_499c=(const int32_t *)(const void *)(p+0x499c),
-            .field_2c9c=(const int32_t *)(const void *)(p+0x2c9c),
-            .field_2c98=(const int32_t *)(const void *)(p+0x2c98)};
+            .title=&p->initial_rank,
+            .savings=&p->personal_savings,
+            .field_4784=(const int32_t *)(const void *)&p->festival_events_current_year,
+            .field_499c=(const int32_t *)(const void *)&p->salary_enabled,
+            .field_2c9c=&p->rank_clamped,
+            .field_2c98=&p->salary};
         a->political_player=0;
         a->political=(PharaohPoliticalPanelLive){.mode=&a->open_ticks, /* F53F48 */
             .player=&a->political_player,.x=&a->panel_x,.y=&a->panel_y,
@@ -2550,7 +2552,7 @@ static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
     ui_redraw_set(h,1);
     pharaoh_resource_settings_draw_live(&a->resource_settings);
     a->draw.image_buttons(a->draw.user_data,a->panel_x,a->panel_y,a->trade_images,2);
-    int16_t mode;memcpy(&mode,labor_player(a)+PHARAOH_PLAYER_TRADE_MODE+2*a->settings_resource,2);
+    const int16_t mode=advisor_player(a)->trade_status[a->settings_resource];
     if(mode==2) pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->trade_arrows[1],2);
     if(mode==1) pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->trade_arrows[0],2);
     ui_redraw_set(h,0);
@@ -3713,17 +3715,13 @@ static int32_t mission_end_count_monuments(void *d) /* 0x004192B0 */
    prosperity +0x42D0, kingdom +0x42D8, population +0x24, treasury +0x0C. */
 static int32_t mission_end_rating(void *d,int32_t text)
 {
-    const uint8_t *const p=labor_player(d);
-    const uint32_t offset=text==0?0x42ccu:text==1?0x42d0u:text==3?0x42d8u:text==4?0x24u:0x0cu;
-    int32_t v;
-    memcpy(&v,p+offset,sizeof v);
-    return v;
+    const PharaohScenarioPlayerRuntime *const p=advisor_player(d);
+    return text==0?p->culture_rating:text==1?p->prosperity_rating:text==3?p->kingdom_rating:
+        text==4?p->population:p->treasury;
 }
-static int32_t mission_end_difficulty(void *d) /* player +0x47A8 */
+static int32_t mission_end_difficulty(void *d)
 {
-    int32_t v;
-    memcpy(&v,labor_player(d)+0x47a8u,sizeof v);
-    return v;
+    return advisor_player(d)->difficulty;
 }
 static int32_t mission_end_transition_text(void *d) /* 0x004181A0 */
 {
@@ -3933,14 +3931,14 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         /* 4D71C0 case 0x4F: 0x00538050 alone over the page; no foreground; input:
            right click -> 7, else the advisor button of player+0x4768 when 6FDC88 enables it
            (its image tip 0x00425BC0 has no host owner). */
-        uint8_t *const p=labor_player(a);
+        PharaohScenarioPlayerRuntime *const p=advisor_player(a);
         if(!a->summary_bound||a->open.tutorial_advisors==NULL) return 0;
         if(h->graphics.redraw_requested!=0||a->shown==0) {
             a->shown=1;
             PharaohImageButtonRecord *table[13];
             for(int32_t i=0;i<13;++i) table[i]=&a->advice_buttons[i];
             (void)pharaoh_city_summary_advice_live(&a->summary,&a->requests,h->button_parameter,
-                (int32_t *)(void *)(p+PHARAOH_PLAYER_ADVICE_ADVISOR),a->open.tutorial_advisors,table);
+                &p->advice_advisor,a->open.tutorial_advisors,table);
             h->graphics.redraw_requested=0;
         }
         const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
@@ -3948,7 +3946,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
             *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
             return 1;
         }
-        int32_t i;memcpy(&i,p+PHARAOH_PLAYER_ADVICE_ADVISOR,4);
+        const int32_t i=p->advice_advisor;
         if(i>=0&&i<13&&a->open.tutorial_advisors[i]!=0) {
             a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
             a->input.left_pressed=mouse->left_button_pressed;
@@ -4048,7 +4046,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         a->help,1,4,&a->input)!=0) return 1;
     if(mouse->right_button_released!=0) { /* E38DF8 */
         *a->current_window=WindowCity;h->graphics.redraw_requested=1;
-        labor_player(a)[0x49ccu]=0;
+        advisor_player(a)->resource_list_filter=0;
         return 1;
     }
     if(a->current_advisor==1&&a->initialize_bound) {

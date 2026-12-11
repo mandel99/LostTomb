@@ -1,6 +1,6 @@
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/ui/window_ids.h"
-#include "pharaoh/ui/advisor_player_fields.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include <stddef.h>
@@ -526,23 +526,18 @@ void pharaoh_labor_advisor_set_priority(int32_t *category_records,
 }
 
 /* Request page dialog actions: complete C translations of the native bodies named
-   at each function. P() reads/writes a DWORD of the current player record. */
-#define P(o) (*(int32_t *)(void *)(c->player + (o)))
-enum { REQ_TREASURY = 0x0c, REQ_SALARY_AMOUNT = 0x2c98, REQ_SALARY_RANK = 0x2c9c,
-    REQ_SAVINGS = 0x4450, REQ_DONATED = 0x4458, REQ_DONATION = 0x445c,
-    REQ_SALARY_PAID = 0x44d4, REQ_GIFT = 0x4558, REQ_GIFT_SENT = 0x455c,
-    REQ_GIFT_COUNT = 0x4560, REQ_GIFT_NAME = 0x4568, REQ_GIFT_COST = 0x4574,
-    REQ_SALARY_GATE = 0x499c };
+   at each function. PLAYER() names a field of the current player record. */
+#define PLAYER(f) (((PharaohScenarioPlayerRuntime *)(void *)c->player)->f)
 static int32_t req_add(int32_t a, int32_t b) { return (int32_t)((uint32_t)a + (uint32_t)b); }
 void pharaoh_request_open_donate(const PharaohRequestDialogContext *c)
 {
     *c->current_window = WindowDonate;
-    if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
+    if (PLAYER(donation_amount) > PLAYER(personal_savings)) PLAYER(donation_amount) = PLAYER(personal_savings);
     *c->redraw_requested = 1;
 }
 void pharaoh_request_open_salary(const PharaohRequestDialogContext *c)
 {
-    if (P(REQ_SALARY_GATE) == 0) return;
+    if (PLAYER(salary_enabled) == 0) return;
     if (c->button_parameter == 0) { *c->current_window = WindowSalary; *c->redraw_requested = 1; return; }
     if (c->title_panel != NULL) c->title_panel(c->user_data);
     *c->current_window = WindowSalaryFromInfo;
@@ -551,8 +546,8 @@ void pharaoh_request_open_salary(const PharaohRequestDialogContext *c)
 void pharaoh_request_open_gift(const PharaohRequestDialogContext *c)
 {
     *c->current_window = WindowGift;
-    if (P(REQ_GIFT) == 2 && P(REQ_GIFT_COST + 8) > P(REQ_SAVINGS)) P(REQ_GIFT) = 1;
-    if (P(REQ_GIFT) == 1 && P(REQ_GIFT_COST + 4) > P(REQ_SAVINGS)) P(REQ_GIFT) = 0;
+    if (PLAYER(gift_choice) == 2 && PLAYER(gift_cost[2]) > PLAYER(personal_savings)) PLAYER(gift_choice) = 1;
+    if (PLAYER(gift_choice) == 1 && PLAYER(gift_cost[1]) > PLAYER(personal_savings)) PLAYER(gift_choice) = 0;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_salary_back(const PharaohRequestDialogContext *c)
@@ -563,9 +558,9 @@ void pharaoh_request_salary_back(const PharaohRequestDialogContext *c)
 }
 void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
 {
-    if (P(REQ_SALARY_PAID) > 0) return;
-    P(REQ_SALARY_RANK) = c->button_parameter;
-    P(REQ_SALARY_AMOUNT) = c->rate_values[c->button_parameter];
+    if (PLAYER(countdown_value) > 0) return;
+    PLAYER(rank_clamped) = c->button_parameter;
+    PLAYER(salary) = c->rate_values[c->button_parameter];
     c->estimate_salary(c->user_data);
     c->kingdom_explanation(c->user_data);
     *c->redraw_requested = 1;
@@ -573,9 +568,9 @@ void pharaoh_request_set_salary(const PharaohRequestDialogContext *c)
 }
 void pharaoh_request_donate(const PharaohRequestDialogContext *c)
 {
-    P(REQ_TREASURY) = req_add(P(REQ_TREASURY), P(REQ_DONATION));
-    P(REQ_DONATED) = req_add(P(REQ_DONATED), P(REQ_DONATION));
-    P(REQ_SAVINGS) = (int32_t)((uint32_t)P(REQ_SAVINGS) - (uint32_t)P(REQ_DONATION));
+    PLAYER(treasury) = req_add(PLAYER(treasury), PLAYER(donation_amount));
+    PLAYER(carried_income_current_year) = (uint32_t)req_add((int32_t)PLAYER(carried_income_current_year), PLAYER(donation_amount));
+    PLAYER(personal_savings) = (int32_t)((uint32_t)PLAYER(personal_savings) - (uint32_t)PLAYER(donation_amount));
     c->finance_totals(c->user_data);
     c->finance_tribute(c->user_data);
     *c->current_window = WindowAdvisors;
@@ -585,51 +580,51 @@ void pharaoh_request_donation_amount(const PharaohRequestDialogContext *c)
 {
     static const int32_t amounts[5] = {0, 500, 2000, 5000, 1000000};
     if (c->button_parameter >= 0 && c->button_parameter <= 4)
-        P(REQ_DONATION) = amounts[c->button_parameter];
-    if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
-    if (P(REQ_DONATION) < 0) P(REQ_DONATION) = 0;
+        PLAYER(donation_amount) = amounts[c->button_parameter];
+    if (PLAYER(donation_amount) > PLAYER(personal_savings)) PLAYER(donation_amount) = PLAYER(personal_savings);
+    if (PLAYER(donation_amount) < 0) PLAYER(donation_amount) = 0;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_donation_step(const PharaohRequestDialogContext *c)
 {
-    if (c->button_parameter == 1) P(REQ_DONATION) = req_add(P(REQ_DONATION), -10);
-    else if (c->button_parameter == 0) P(REQ_DONATION) = req_add(P(REQ_DONATION), 10);
-    if (P(REQ_DONATION) > P(REQ_SAVINGS)) P(REQ_DONATION) = P(REQ_SAVINGS);
-    if (P(REQ_DONATION) < 0) P(REQ_DONATION) = 0;
+    if (c->button_parameter == 1) PLAYER(donation_amount) = req_add(PLAYER(donation_amount), -10);
+    else if (c->button_parameter == 0) PLAYER(donation_amount) = req_add(PLAYER(donation_amount), 10);
+    if (PLAYER(donation_amount) > PLAYER(personal_savings)) PLAYER(donation_amount) = PLAYER(personal_savings);
+    if (PLAYER(donation_amount) < 0) PLAYER(donation_amount) = 0;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_select_gift(const PharaohRequestDialogContext *c)
 {
     const int32_t p = c->button_parameter;
-    if (p >= 1 && p <= 3 && P(REQ_GIFT_COST + 4 * (p - 1)) > P(REQ_SAVINGS)) return;
-    P(REQ_GIFT) = req_add(p, -1);
+    if (p >= 1 && p <= 3 && PLAYER(gift_cost[p - 1]) > PLAYER(personal_savings)) return;
+    PLAYER(gift_choice) = req_add(p, -1);
     *c->redraw_requested = 1;
 }
 void pharaoh_request_send_gift(const PharaohRequestDialogContext *c)
 {
-    if (P(REQ_GIFT_COST) > P(REQ_SAVINGS)) return;
+    if (PLAYER(gift_cost[0]) > PLAYER(personal_savings)) return;
     pharaoh_request_apply_gift(c);
     *c->current_window = WindowAdvisors;
     *c->redraw_requested = 1;
 }
 void pharaoh_request_apply_gift(const PharaohRequestDialogContext *c)
 {
-    const int32_t gift = P(REQ_GIFT);
-    const int32_t cost = gift == 0 ? P(REQ_GIFT_COST) : gift == 1 ? P(REQ_GIFT_COST + 4) :
-        P(REQ_GIFT_COST + 8);
-    if (cost > P(REQ_SAVINGS)) return;
+    const int32_t gift = PLAYER(gift_choice);
+    const int32_t cost = gift == 0 ? PLAYER(gift_cost[0]) : gift == 1 ? PLAYER(gift_cost[1]) :
+        PLAYER(gift_cost[2]);
+    if (cost > PLAYER(personal_savings)) return;
     /* 0x004E96C0 by gifts already sent this year (+0x4560, set to sent+1) and size. */
     static const int8_t bonus[4][3] = {{3, 5, 10}, {1, 3, 5}, {0, 1, 3}, {0, 0, 1}};
-    const int32_t sent = P(REQ_GIFT_COUNT);
+    const int32_t sent = PLAYER(gift_count);
     const int32_t row = sent <= 0 ? 0 : sent;
     if (row <= 3) {
-        P(REQ_GIFT_COUNT) = row + 1;
+        PLAYER(gift_count) = row + 1;
         if (gift >= 0 && gift <= 2) pharaoh_city_ratings_change_kingdom(c->kingdom_rating, bonus[row][gift]);
     }
-    P(REQ_GIFT_SENT) = 0;
-    if (gift >= 0 && gift <= 2) P(REQ_GIFT_NAME + 4 * gift) = req_add(P(REQ_GIFT_NAME + 4 * gift), 1);
-    for (int32_t i = 0; i < 3; ++i) if (P(REQ_GIFT_NAME + 4 * i) >= 4) P(REQ_GIFT_NAME + 4 * i) = 0;
-    P(REQ_SAVINGS) = (int32_t)((uint32_t)P(REQ_SAVINGS) - (uint32_t)cost);
+    PLAYER(gift_sent) = 0;
+    if (gift >= 0 && gift <= 2) PLAYER(gift_name_index[gift]) = req_add(PLAYER(gift_name_index[gift]), 1);
+    for (int32_t i = 0; i < 3; ++i) if (PLAYER(gift_name_index[i]) >= 4) PLAYER(gift_name_index[i]) = 0;
+    PLAYER(personal_savings) = (int32_t)((uint32_t)PLAYER(personal_savings) - (uint32_t)cost);
 }
 void pharaoh_request_dialog_back(const PharaohRequestDialogContext *c)
 {
@@ -645,7 +640,7 @@ void pharaoh_monument_advisor_goto(const PharaohMonumentGotoContext *c)
     int32_t building, type, grid_offset, progress = 0;
     int16_t word;
     uint8_t report[0x68];
-    memcpy(&building, c->player + 0x473c + 4u * (uint32_t)c->button_parameter, 4);
+    building = ((const PharaohScenarioPlayerRuntime *)(const void *)c->player)->monument_building_ids[c->button_parameter];
     const uint8_t *const b = c->buildings + (uint32_t)building * 0x108u;
     memcpy(&word, b + 0x10, 2);
     type = word;
@@ -653,7 +648,7 @@ void pharaoh_monument_advisor_goto(const PharaohMonumentGotoContext *c)
     switch (type) {
     case 183: c->pyramid_report(u, building, report); memcpy(&progress, report + 0x34, 4); break;
     case 207: case 208: progress = b[0x55]; break;
-    case 210: memcpy(&word, c->player + 0x433a, 2); progress = word >= 16 ? 100 : 0; break;
+    case 210: word = ((const PharaohScenarioPlayerRuntime *)(const void *)c->player)->sphinx_stage; progress = word >= 16 ? 100 : 0; break;
     case 213: progress = c->sun_temple_progress(u, building, 0); break;
     case 222: progress = c->mausoleum_progress(u, building, 0); break;
     case 225: progress = c->library_progress(u, building, 0); break;
@@ -678,44 +673,45 @@ void pharaoh_ratings_advisor_select(uint8_t *player, int32_t button_parameter,
     uint8_t *redraw_requested)
 {
     *redraw_requested = 1;
-    memcpy(player + 0x4430, &button_parameter, sizeof button_parameter);
+    ((PharaohScenarioPlayerRuntime *)(void *)player)->selected_rating = button_parameter;
 }
 /* Complete C translation of Pharaoh.exe 0x00559860: the resource list filter byte. */
 void pharaoh_resource_advisor_toggle_filter(uint8_t *player, uint8_t *redraw_requested)
 {
     *redraw_requested = 1;
-    player[0x49cc] = (uint8_t)(player[0x49cc] == 0);
+    PharaohScenarioPlayerRuntime *const record = (PharaohScenarioPlayerRuntime *)(void *)player;
+    record->resource_list_filter = (uint8_t)(record->resource_list_filter == 0);
 }
 
 void pharaoh_festival_select_god(const PharaohFestivalDialogContext *c)
 {
-    if (c->gods_enabled[c->button_parameter] != 0) P(PHARAOH_PLAYER_FESTIVAL_GOD_CHOICE) = c->button_parameter;
+    if (c->gods_enabled[c->button_parameter] != 0) PLAYER(festival_god_choice) = c->button_parameter;
     *c->redraw_requested = 1;
 }
 void pharaoh_festival_select_size(const PharaohFestivalDialogContext *c)
 {
-    if (P(PHARAOH_PLAYER_TREASURY) <= -5000) return;
-    if (P(PHARAOH_PLAYER_FESTIVAL_GRAND_UNAVAILABLE) != 0 && c->button_parameter == 3) return; /* grand unavailable */
-    if (P(PHARAOH_PLAYER_FESTIVAL_SQUARE_X) == -1 || P(PHARAOH_PLAYER_FESTIVAL_SQUARE_Y) == -1) return; /* festival square */
-    P(PHARAOH_PLAYER_FESTIVAL_SIZE_CHOICE) = c->button_parameter;
+    if (PLAYER(treasury) <= -5000) return;
+    if (PLAYER(festival_grand_unavailable) != 0 && c->button_parameter == 3) return; /* grand unavailable */
+    if (PLAYER(festival_square_x) == -1 || PLAYER(festival_square_y) == -1) return; /* festival square */
+    PLAYER(festival_size_choice) = c->button_parameter;
     *c->festival_cost_step = c->button_parameter * 10;
     *c->redraw_requested = 1;
 }
 void pharaoh_festival_hold(const PharaohFestivalDialogContext *c)
 {
-    if (P(PHARAOH_PLAYER_TREASURY) <= -5000) return;
-    const int32_t size = P(PHARAOH_PLAYER_FESTIVAL_SIZE_CHOICE);
-    P(PHARAOH_PLAYER_FESTIVAL_GOD) = P(PHARAOH_PLAYER_FESTIVAL_GOD_CHOICE);
-    P(PHARAOH_PLAYER_FESTIVAL_SIZE) = size;
-    P(PHARAOH_PLAYER_FESTIVAL_MONTHS_LEFT) = size == 1 ? 2 : size == 2 ? 3 : 4;
-    if (P(PHARAOH_PLAYER_FESTIVAL_WAIT_A) == 0) P(PHARAOH_PLAYER_FESTIVAL_WAIT_A) = 12;
-    else if (P(PHARAOH_PLAYER_FESTIVAL_WAIT_B) == 0) P(PHARAOH_PLAYER_FESTIVAL_WAIT_B) = 12;
-    else P(PHARAOH_PLAYER_FESTIVAL_MONTHS_LEFT) += P(PHARAOH_PLAYER_FESTIVAL_WAIT_A);
-    const int32_t cost = size == 1 ? P(PHARAOH_PLAYER_FESTIVAL_SMALL_COST) : size == 2 ? P(PHARAOH_PLAYER_FESTIVAL_LARGE_COST) : P(PHARAOH_PLAYER_FESTIVAL_GRAND_COST);
-    P(PHARAOH_PLAYER_TREASURY) -= cost;
-    P(PHARAOH_PLAYER_FESTIVAL_SPENT) += cost;
+    if (PLAYER(treasury) <= -5000) return;
+    const int32_t size = PLAYER(festival_size_choice);
+    PLAYER(festival_god) = PLAYER(festival_god_choice);
+    PLAYER(festival_size) = size;
+    PLAYER(festival_months_left) = size == 1 ? 2 : size == 2 ? 3 : 4;
+    if (PLAYER(festival_wait_a) == 0) PLAYER(festival_wait_a) = 12;
+    else if (PLAYER(festival_wait_b) == 0) PLAYER(festival_wait_b) = 12;
+    else PLAYER(festival_months_left) += PLAYER(festival_wait_a);
+    const int32_t cost = size == 1 ? PLAYER(festival_small_cost) : size == 2 ? PLAYER(festival_large_cost) : PLAYER(festival_grand_cost);
+    PLAYER(treasury) -= cost;
+    PLAYER(special_expenses_current_year) += (uint32_t)cost;
     if (size == 3 && c->withdraw_city != NULL)
-        c->withdraw_city(c->user_data, c->current_player, 0x0f, P(PHARAOH_PLAYER_FESTIVAL_GRAND_BEER));
+        c->withdraw_city(c->user_data, c->current_player, 0x0f, PLAYER(festival_grand_beer));
     *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? WindowBuildingInfo : WindowAdvisors);
     *c->redraw_requested = 1;
 }
@@ -725,17 +721,16 @@ void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
     *c->current_window = (uint8_t)(c->secondary_parameter != 0 ? WindowBuildingInfo : WindowAdvisors);
 }
 
-#define W(o) (*(int16_t *)(void *)(c->player + (o) + 2u * (uint32_t)c->resource))
-#define D(o) (*(int32_t *)(void *)(c->player + (o) + 4u * (uint32_t)c->resource))
+#define RESOURCE_SETTING(f) (((PharaohScenarioPlayerRuntime *)(void *)c->player)->f[c->resource])
 void pharaoh_resource_settings_toggle_industry(const PharaohResourceSettingsActionContext *c)
 {
     const int32_t i = c->resource == 9 ? 1 : c->resource;
-    if (c->industry_total[i] > 0) W(PHARAOH_PLAYER_INDUSTRY_OFF) = (int16_t)(W(PHARAOH_PLAYER_INDUSTRY_OFF) == 0);
+    if (c->industry_total[i] > 0) RESOURCE_SETTING(resource_permissions) = (int16_t)(RESOURCE_SETTING(resource_permissions) == 0);
 }
 static void trade_amount_from_keep(const PharaohResourceSettingsActionContext *c)
 {
     c->export_keep_update(c->user_data);
-    W(PHARAOH_PLAYER_TRADE_AMOUNT) = (int16_t)(c->export_keep[c->resource] / 100);
+    RESOURCE_SETTING(trade_amount_hundreds) = (int16_t)(c->export_keep[c->resource] / 100);
 }
 static void trade_warning(const PharaohResourceSettingsActionContext *c, int32_t title, int32_t body)
 {
@@ -753,10 +748,10 @@ void pharaoh_resource_settings_import(const PharaohResourceSettingsActionContext
         trade_warning(c, 0x74, 0x76);
         return;
     }
-    switch (W(PHARAOH_PLAYER_TRADE_MODE)) {
-    case 1: W(PHARAOH_PLAYER_TRADE_MODE) = 0; break;
-    case 3: W(PHARAOH_PLAYER_TRADE_MODE) = 1; trade_amount_from_keep(c); break;
-    case 0: case 2: case 4: W(PHARAOH_PLAYER_TRADE_MODE) = 3; break;
+    switch (RESOURCE_SETTING(trade_status)) {
+    case 1: RESOURCE_SETTING(trade_status) = 0; break;
+    case 3: RESOURCE_SETTING(trade_status) = 1; trade_amount_from_keep(c); break;
+    case 0: case 2: case 4: RESOURCE_SETTING(trade_status) = 3; break;
     default: break;
     }
 }
@@ -770,10 +765,10 @@ void pharaoh_resource_settings_export(const PharaohResourceSettingsActionContext
         trade_warning(c, 0x74, 0x75);
         return;
     }
-    switch (W(PHARAOH_PLAYER_TRADE_MODE)) {
-    case 2: W(PHARAOH_PLAYER_TRADE_MODE) = 0; break;
-    case 4: W(PHARAOH_PLAYER_TRADE_MODE) = 2; trade_amount_from_keep(c); break;
-    case 0: case 1: case 3: D(PHARAOH_PLAYER_STOCKPILED) = 0; W(PHARAOH_PLAYER_TRADE_MODE) = 4; break;
+    switch (RESOURCE_SETTING(trade_status)) {
+    case 2: RESOURCE_SETTING(trade_status) = 0; break;
+    case 4: RESOURCE_SETTING(trade_status) = 2; trade_amount_from_keep(c); break;
+    case 0: case 1: case 3: RESOURCE_SETTING(resource_stockpiled) = 0; RESOURCE_SETTING(trade_status) = 4; break;
     default: break;
     }
 }
@@ -788,16 +783,16 @@ static int32_t trade_amount_limit(int32_t resource, int32_t amount)
 }
 void pharaoh_resource_settings_amount(const PharaohResourceSettingsActionContext *c)
 {
-    if (c->button_parameter == 1) --W(PHARAOH_PLAYER_TRADE_AMOUNT);
-    else if (c->button_parameter == 0) ++W(PHARAOH_PLAYER_TRADE_AMOUNT);
-    W(PHARAOH_PLAYER_TRADE_AMOUNT) = (int16_t)(trade_amount_limit(c->resource, W(PHARAOH_PLAYER_TRADE_AMOUNT) * 100) / 100);
+    if (c->button_parameter == 1) --RESOURCE_SETTING(trade_amount_hundreds);
+    else if (c->button_parameter == 0) ++RESOURCE_SETTING(trade_amount_hundreds);
+    RESOURCE_SETTING(trade_amount_hundreds) = (int16_t)(trade_amount_limit(c->resource, RESOURCE_SETTING(trade_amount_hundreds) * 100) / 100);
 }
 void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionContext *c)
 {
-    if (D(PHARAOH_PLAYER_STOCKPILED) != 0) D(PHARAOH_PLAYER_STOCKPILED) = 0;
+    if (RESOURCE_SETTING(resource_stockpiled) != 0) RESOURCE_SETTING(resource_stockpiled) = 0;
     else {
-        D(PHARAOH_PLAYER_STOCKPILED) = 1;
-        if (W(PHARAOH_PLAYER_TRADE_MODE) == 2 || W(PHARAOH_PLAYER_TRADE_MODE) == 4) W(PHARAOH_PLAYER_TRADE_MODE) = 0;
+        RESOURCE_SETTING(resource_stockpiled) = 1;
+        if (RESOURCE_SETTING(trade_status) == 2 || RESOURCE_SETTING(trade_status) == 4) RESOURCE_SETTING(trade_status) = 0;
     }
     *c->redraw_requested = 1;
 }
@@ -806,22 +801,20 @@ void pharaoh_resource_settings_stockpile(const PharaohResourceSettingsActionCont
    stockpile flag. */
 void pharaoh_resource_settings_cycle_trade(const PharaohResourceSettingsActionContext *c)
 {
-    W(PHARAOH_PLAYER_TRADE_MODE) = (int16_t)(W(PHARAOH_PLAYER_TRADE_MODE) + 1);
-    if (W(PHARAOH_PLAYER_TRADE_MODE) >= 3) W(PHARAOH_PLAYER_TRADE_MODE) = 0;
-    if (W(PHARAOH_PLAYER_TRADE_MODE) == 1 && !c->can_import(c->user_data, c->resource))
-        W(PHARAOH_PLAYER_TRADE_MODE) = 2;
-    if (W(PHARAOH_PLAYER_TRADE_MODE) != 2) return;
-    if (!c->can_export(c->user_data, c->resource)) W(PHARAOH_PLAYER_TRADE_MODE) = 0;
-    D(PHARAOH_PLAYER_STOCKPILED) = 0;
+    RESOURCE_SETTING(trade_status) = (int16_t)(RESOURCE_SETTING(trade_status) + 1);
+    if (RESOURCE_SETTING(trade_status) >= 3) RESOURCE_SETTING(trade_status) = 0;
+    if (RESOURCE_SETTING(trade_status) == 1 && !c->can_import(c->user_data, c->resource))
+        RESOURCE_SETTING(trade_status) = 2;
+    if (RESOURCE_SETTING(trade_status) != 2) return;
+    if (!c->can_export(c->user_data, c->resource)) RESOURCE_SETTING(trade_status) = 0;
+    RESOURCE_SETTING(resource_stockpiled) = 0;
 }
-#undef W
-#undef D
-#undef P
+#undef RESOURCE_SETTING
+#undef PLAYER
 
 void pharaoh_resource_advisor_select(const PharaohResourceSelectContext *c)
 {
-    int32_t scroll;
-    memcpy(&scroll, c->player + 0x4834, sizeof scroll);
+    const int32_t scroll = ((const PharaohScenarioPlayerRuntime *)(const void *)c->player)->resource_scroll;
     const int32_t resource = c->resource_list[scroll + c->button_parameter];
     *c->resource = resource;
     (void)c->trade_status_update(c->user_data, resource);

@@ -920,7 +920,7 @@ static int32_t bind_setup(PharaohWindowsCustomScenario *c)
     const PharaohMissionSceneProgram *const program =
         pharaoh_mission_scene_program(c->inputs.scene);
     PharaohWindowsSimulationNewGameCells sim;
-    uint8_t *const player_one = (uint8_t *)(void *)v->players + 0x49d8;
+    PharaohScenarioPlayerRuntime *const player_one = &v->players[1];
     uint32_t i;
 
     pharaoh_windows_simulation_new_game_cells(c->inputs.simulation, &sim);
@@ -1009,8 +1009,8 @@ static int32_t bind_setup(PharaohWindowsCustomScenario *c)
         .editor_construction_tool = (uint32_t *)(void *)c->inputs.construction_tool,
         .player_init = &c->player_init,
         .current_player = v->current_player,
-        .player_flag_2 = player_one + 2,                    /* 0x00EA624A */
-        .player_flag_3 = player_one + 3,                    /* 0x00EA624B */
+        .player_flag_2 = &player_one->player_active,        /* 0x00EA624A */
+        .player_flag_3 = &player_one->native_value_0003,    /* 0x00EA624B */
         .reset_steps_before_invasion = {message_reset, game_state_init,
             tables_clear, city_sound, state_pair, fill_ones, buildings_clear,
             storages_clear, ferry_queues_clear, ferry_paths_clear, ships_reset,
@@ -1031,7 +1031,7 @@ static int32_t bind_setup(PharaohWindowsCustomScenario *c)
         .player_name_initialized = cell(c, 0x00ea186du, 1),
         .difficulty_index = (const uint32_t *)(const void *)&host->settings.difficulty,
         .difficulty_percentages = entry->start->difficulty_percentages,
-        .player_treasury = (int32_t *)(void *)(player_one + 0xc)}; /* 0x00EA6254 */
+        .player_treasury = &player_one->treasury}; /* 0x00EA6254 */
     if (c->player_init.word_00ea186c == NULL || c->invasion_reset.event_count == NULL ||
         c->walker_names.random == NULL || c->setup.player_name_initialized == NULL ||
         cell(c, 0x0078d78cu, 4) == NULL || cell(c, 0x0078d7b4u, 4) == NULL ||
