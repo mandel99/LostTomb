@@ -98,7 +98,8 @@ typedef struct PharaohMonumentAnimationRegistry {
     /* 0x004E5A80 reads the obelisk's type WORD from the building pool on
        every spot iteration; the first unfinished obelisk is 0x004E59C0. */
     const PharaohBuildingTypeRecord *buildings;          /* 0x007999D8 */
-    int32_t (*find_incomplete_obelisk)(void);            /* 0x004E59C0 */
+    int32_t (*find_incomplete_obelisk)(void *);          /* 0x004E59C0 */
+    void *find_user;
 } PharaohMonumentAnimationRegistry;
 
 void pharaoh_monument_spot_get_draw_info(

@@ -381,7 +381,7 @@ void pharaoh_obelisk_animate_work_spots(
     const PharaohMonumentAnimScript *scripts, int32_t script_count,
     const PharaohWalkerQueryRecord *walkers, PharaohCrtRandom *random)
 {
-    const int32_t building_id = registry->find_incomplete_obelisk();
+    const int32_t building_id = registry->find_incomplete_obelisk(registry->find_user);
     const int16_t *type;
     int32_t index;
     if (building_id == 0) return;

@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/monuments/obelisk_queries.h"
 #include "pharaoh/monuments/goal_score_live.h"
 #include "pharaoh/monuments/scenario_slots.h"
 #include "pharaoh/monuments/pyramid_images.h"
@@ -207,6 +208,13 @@ static void finalize_records(void *data)
 
 /* Set only live pointers and metadata-qualified aliases. All allocations and
  * process-lifetime image table state survive this rebinding after the read. */
+/* The first unfinished obelisk 0x004E59C0 the obelisk work spots animate. */
+static int32_t first_unfinished_obelisk(void *data)
+{
+    const PharaohSavedSceneViews *const v=data;
+    return pharaoh_obelisk_first_unfinished(v->buildings,v->players,v->current_player);
+}
+
 static void bind_live(PharaohMissionScene *r)
 {
     PharaohSavedSceneViews *v=&r->saved.view;
@@ -292,7 +300,8 @@ static void bind_live(PharaohMissionScene *r)
         .abu_simbel=r->saved.monument_data.abu_simbel,.caesareum=r->saved.monument_data.caesareum,
         .lighthouse=r->saved.monument_data.lighthouse,.royal_tomb=r->saved.monument_data.royal_groups,
         .small_obelisk=r->saved.monument_data.small_obelisk,
-        .large_obelisk=r->saved.monument_data.large_obelisk,.buildings=v->buildings};
+        .large_obelisk=r->saved.monument_data.large_obelisk,.buildings=v->buildings,
+        .find_incomplete_obelisk=first_unfinished_obelisk,.find_user=v};
     r->construction.animations=&r->animations;
     r->construction.animation_scripts=pharaoh_monument_animation_scripts;
     r->construction.animation_script_count=PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT;
