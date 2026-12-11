@@ -947,8 +947,13 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
     const int32_t ticks=r->simulation_ticks_per_frame>0?r->simulation_ticks_per_frame:
         simulation_due(r);
     if(ticks==0) return;
+    /* Native has one window id, E38DDA; the host mirrors it. A message the
+       tick publishes (0x004E0CF0) opens window 5 in the host copy, so take
+       that back, as the queue step below does. */
+    r->host->current_window_id=*r->window;
     for(int32_t i=0;i<ticks;++i)
         pharaoh_windows_simulation_tick(r->simulation);
+    if(r->host->current_window_id!=*r->window)*r->window=r->host->current_window_id;
     unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
         (pharaoh_windows_simulation_unbound_day_steps(r->simulation)<<1)^
         pharaoh_windows_simulation_unbound_callbacks(r->simulation);
