@@ -99,6 +99,9 @@ void pharaoh_windows_city_ui_draw_warnings(struct PharaohWindowsStartupHost *hos
     const struct PharaohBriefingHintContext *hint);
 /* Native 0x004E2AB0 on the warnings the city frame bound (the P key). */
 void pharaoh_windows_city_ui_clear_warnings(struct PharaohWindowsStartupHost *host);
+/* The trade advisor scroll 0x0040C760 with the key's direction in the
+   button parameter. */
+void pharaoh_windows_city_ui_trade_advisor_scroll(struct PharaohWindowsStartupHost *host);
 /* Runs a building-info action of the bound panel for the window keys. */
 void pharaoh_windows_city_ui_run_info_action(struct PharaohWindowsStartupHost *host,
     uint32_t native_token);

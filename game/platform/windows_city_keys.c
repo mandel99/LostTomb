@@ -17,6 +17,8 @@
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/storage_queries.h"
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
 #include "pharaoh/ui/unit_command_ui.h"
@@ -58,11 +60,22 @@ static struct {
     uint8_t units_unbound_logged;
 } keys = { .cheats_disabled = 1 };
 
-/* The tomb refresh 0x00547A60 has no host owner yet (as in the overlay menu);
-   a zero building count makes it a no-op. */
+/* Without bound tomb images a zero building count makes the tomb refresh
+   0x00547A60 a no-op. */
 static const int32_t no_buildings = 0;
 static const PharaohCityOverlayRefreshContext no_tomb_refresh = {
     &no_buildings, NULL, {NULL, NULL, NULL, NULL}};
+
+const PharaohCityOverlayRefreshContext *pharaoh_windows_city_keys_tomb_overlay(void)
+{
+    return keys.bound ? pharaoh_windows_simulation_tomb_overlay(keys.city.simulation) : NULL;
+}
+
+static const PharaohCityOverlayRefreshContext *tomb_refresh(void)
+{
+    const PharaohCityOverlayRefreshContext *c = pharaoh_windows_city_keys_tomb_overlay();
+    return c != NULL ? c : &no_tomb_refresh;
+}
 
 static PharaohCityHotkeyContext hotkey_context(void)
 {
@@ -73,7 +86,7 @@ static PharaohCityHotkeyContext hotkey_context(void)
         .message_return_window = &keys.message_return_window,
         .overlay = pharaoh_mission_scene_current_overlay(keys.city.scene),
         .previous_overlay = pharaoh_mission_scene_previous_overlay(keys.city.scene),
-        .overlay_refresh = &no_tomb_refresh,
+        .overlay_refresh = tomb_refresh(),
         .button_parameter = (uint32_t *)(void *)&h->button_parameter};
 }
 
@@ -223,6 +236,38 @@ static void legion_return(void *data) /* 0x00406FB0 */
     if (unit_commands(&u)) pharaoh_legion_return_button_native(&u.orders);
 }
 
+static void refresh_tomb_overlay(void *data) /* 0x00547A60 */
+{
+    (void)data;
+    pharaoh_city_refresh_tomb_overlay(tomb_refresh());
+}
+
+static void trade_advisor_scroll(void *data) /* 0x0040C760 */
+{
+    pharaoh_windows_city_ui_trade_advisor_scroll(data);
+}
+
+static void storage_orders_scroll(void *data) /* 0x0040C6B0 */
+{
+    pharaoh_windows_city_ui_run_info_action(data, 0x0040C6B0u);
+}
+
+static void toggle_orders_view(void *data) /* 0x0040C630 */
+{
+    PharaohWindowsStartupHost *const h = data;
+    const PharaohBuildingInfoLiveState *const info = pharaoh_windows_city_ui_info_state(h);
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(keys.city.scene);
+    if (info == NULL || saved == NULL || saved->view.buildings == NULL) return;
+    pharaoh_building_toggle_orders_view(saved->view.buildings, info->building_id,
+        &h->graphics.redraw_requested);
+}
+
+static int32_t storage_orders_visible_rows(void *data) /* 0x00502780 */
+{
+    PharaohWindowsStartupHost *const h = data;
+    return pharaoh_storage_orders_visible_rows(h->settings.display_mode);
+}
+
 static void transport_button(void *data) /* 0x00406B40 */
 {
     pharaoh_windows_city_ui_run_info_action(data, 0x00406B40u);
@@ -356,6 +401,9 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .go_to_bookmark = go_to_bookmark, .legion_order_button = legion_order_button,
         .transport_button = transport_button, .transport_return = transport_return,
         .legion_order_toggle = legion_order_toggle,
+        .refresh_tomb_overlay = refresh_tomb_overlay, .trade_advisor_scroll = trade_advisor_scroll,
+        .storage_orders_scroll = storage_orders_scroll, .toggle_orders_view = toggle_orders_view,
+        .storage_orders_visible_rows = storage_orders_visible_rows,
         .legion_return = legion_return, .warship_button = warship_button,
         .warship_return = warship_return};
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);

@@ -25,6 +25,8 @@
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_city_keys.h"
+#include "pharaoh/ui/advisor_player_fields.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include <mmsystem.h>
 #include "pharaoh/ui/city_chrome_draw.h"
@@ -2240,6 +2242,20 @@ static void resource_square_focus(void *data,int32_t x,int32_t y,
     u->city_tooltip.hit_mouse_x=hit.hit_mouse_x;u->city_tooltip.hit_mouse_y=hit.hit_mouse_y;
     u->square_focus=hit.focused_id;
 }
+/* 0x0040C760 over the resource list's first visible row of the player. */
+static void trade_advisor_scroll(struct PharaohWindowsCityUi *u,uint32_t direction)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    if(u->resource_scroll==NULL) return;
+    const PharaohPlayerListScroll *const r=u->resource_scroll;
+    int32_t first;
+    uint8_t *const field=(uint8_t *)(void *)r->players+(uint32_t)*r->current_player*0x49d8u+
+        PHARAOH_PLAYER_RESOURCE_SCROLL;
+    memcpy(&first,field,sizeof first); /* EA60A4 */
+    pharaoh_trade_advisor_scroll(direction,*r->input.count,&first,
+        &h->graphics.redraw_requested);
+    memcpy(field,&first,sizeof first);
+}
 static void resource_square_dispatch(void *data,uint32_t token)
 {
     struct PharaohWindowsCityUi *const u=data;
@@ -2250,14 +2266,12 @@ static void resource_square_dispatch(void *data,uint32_t token)
         if(u->square_action!=NULL) u->square_action(u->square_action_data,token);
         return;
     }
-    if(u->resource_scroll==NULL) return;
-    const PharaohPlayerListScroll *const r=u->resource_scroll;
-    int32_t first;
-    uint8_t *const field=(uint8_t *)(void *)r->players+(uint32_t)*r->current_player*0x49d8u+0x4834u;
-    memcpy(&first,field,sizeof first); /* EA60A4 */
-    pharaoh_trade_advisor_scroll(s->primary_parameter,*r->input.count,&first,
-        &h->graphics.redraw_requested);
-    memcpy(field,&first,sizeof first);
+    trade_advisor_scroll(u,s->primary_parameter);
+}
+void pharaoh_windows_city_ui_trade_advisor_scroll(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) trade_advisor_scroll(u,(uint32_t)h->button_parameter);
 }
 static int32_t resource_square_input_handled(void *data,int32_t x,int32_t y,
     PharaohSquareButtonRecord *buttons,int32_t count) /* 0x00425C40 */
@@ -2697,11 +2711,11 @@ static void overlay_menu_select(struct PharaohWindowsCityUi *u,int32_t submenu)
     PharaohWindowsStartupHost *const h=u->host;
     /* 0x004261D0 published the row's parameter in D3B198 before the action. */
     h->button_parameter=u->overlay_input.selected_primary_parameter;
-    /* The tomb refresh 0x00547A60 both actions end with has no host owner yet. */
+    /* Both actions end with the tomb refresh 0x00547A60 of the city. */
     const PharaohOverlayMenuSelectContext c={&h->button_parameter,&u->overlay_submenu,
         pharaoh_mission_scene_current_overlay(u->scene),
         pharaoh_mission_scene_previous_overlay(u->scene),u->current_window,
-        &h->graphics.redraw_requested,NULL};
+        &h->graphics.redraw_requested,pharaoh_windows_city_keys_tomb_overlay()};
     if(submenu) pharaoh_overlay_menu_select_submenu_row(&c);
     else pharaoh_overlay_menu_select_row(&c);
     h->current_window_id=*u->current_window;

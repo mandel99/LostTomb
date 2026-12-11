@@ -41,4 +41,7 @@ int32_t pharaoh_windows_city_keys_message(struct PharaohWindowsStartupHost *host
     void *window, uint32_t message, uintptr_t wparam, intptr_t lparam,
     intptr_t *result);
 
+/* The bound city's tomb overlay refresh 0x00547A60, or NULL. */
+const struct PharaohCityOverlayRefreshContext *pharaoh_windows_city_keys_tomb_overlay(void);
+
 #endif

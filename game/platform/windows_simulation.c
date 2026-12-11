@@ -470,6 +470,8 @@ struct PharaohWindowsSimulation {
     PharaohHousingWarningContext migration_warnings;
     int32_t (*autosave)(void *user, const char *file); /* 0x004D4E20 writer */
     int32_t ambient_stream_current; /* 0x00F55B80 (zero-initialized) */
+    PharaohWindowsTombImages tomb_overlay_images[4];
+    PharaohCityOverlayRefreshContext tomb_overlay;
     void *autosave_user;
     PharaohServiceVisitDecayState service_decay;
     PharaohNativeMapLeafContext map_leaf;
@@ -11238,4 +11240,19 @@ void pharaoh_windows_simulation_ambient_stream(PharaohWindowsSimulation *s, uint
             &h->sound.stream_operations) != 0) {
         pharaoh_digital_sound_stream_close(&h->sound.state, 2, &h->sound.stream_operations);
     }
+}
+
+const PharaohCityOverlayRefreshContext *pharaoh_windows_simulation_tomb_overlay(
+    PharaohWindowsSimulation *s)
+{
+    if (s == NULL || s->tomb_images == NULL || s->lifecycle.highest_building_id == NULL)
+        return NULL;
+    for (int32_t k = 0; k < 4; ++k)
+        if (!s->tomb_images(s->tomb_images_data, k, &s->tomb_overlay_images[k])) return NULL;
+    s->tomb_overlay = (PharaohCityOverlayRefreshContext){
+        .highest_building_id = (const int32_t *)(const void *)s->lifecycle.highest_building_id,
+        .buildings = s->saved->view.buildings,
+        .tombs = {&s->tomb_overlay_images[0].images, &s->tomb_overlay_images[1].images,
+            &s->tomb_overlay_images[2].images, &s->tomb_overlay_images[3].images}};
+    return &s->tomb_overlay;
 }

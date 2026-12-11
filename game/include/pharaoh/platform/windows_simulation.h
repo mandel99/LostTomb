@@ -144,6 +144,10 @@ struct PharaohNativeLegionOrderContext;
    selector 0x0053B960 on the city windows, closed elsewhere. */
 void pharaoh_windows_simulation_ambient_stream(PharaohWindowsSimulation *simulation,
     uint8_t window, const uint32_t scores[12], const uint32_t *total);
+/* The tomb overlay refresh 0x00547A60 over the four royal tombs' image
+   contexts; NULL while the tomb images are unbound. */
+const struct PharaohCityOverlayRefreshContext *pharaoh_windows_simulation_tomb_overlay(
+    PharaohWindowsSimulation *simulation);
 /* Binds the monuments an earlier mission keeps (0x00418BF0) to this city. */
 void pharaoh_windows_simulation_bind_mission_records(PharaohWindowsSimulation *simulation);
 void pharaoh_windows_simulation_bind_autosave(PharaohWindowsSimulation *simulation,
