@@ -1462,6 +1462,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         return 0;
     }
     pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
+    if(h->editor_flag_605a3c==1)
+        pharaoh_windows_city_ui_bind_editor_route(h,pharaoh_windows_advisors_editor_route(r->advisors));
     pharaoh_windows_city_ui_bind_city_render(h,runtime_render_city,r);
     {
         /* File row 0 (0x004023A0) clears these scene cells and reads 0x007027B4. */

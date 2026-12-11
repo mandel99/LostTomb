@@ -170,6 +170,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH:return 0x00784f08u;
     case PHARAOH_SCENE_NATIVE_EMPIRE_SCROLL_X:return 0x00775910u;
     case PHARAOH_SCENE_NATIVE_EMPIRE_SCROLL_Y:return 0x0077590cu;
+    case PHARAOH_SCENE_NATIVE_EMPIRE_SLOT_VIEWS:return 0x007843d8u;
     default:return 0;
     }
 }

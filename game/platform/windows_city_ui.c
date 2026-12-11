@@ -453,6 +453,8 @@ struct PharaohWindowsCityUi {
     uint32_t modal_active,modal_return_window;
     uint8_t *current_window;
     uint8_t menu_flag_de0,menu_flag_de1;
+    /* The Kingdom button 0x0040B590's cells, from the advisors' world map. */
+    const PharaohEditorCityRouteLiveContext *editor_route;
 };
 
 static void options_tables_initialize(struct PharaohWindowsCityUi *u);
@@ -1557,6 +1559,7 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             .button_secondary_parameter=(uint32_t *)(void *)&h->button_secondary_parameter,
             .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
             .timer=&u->small_buttons,.editor_tools=&u->editor_tools,
+            .editor_route=u->editor_route,
             .rotation=pharaoh_windows_simulation_city_rotation(
                 (PharaohWindowsSimulation *)simulation)};
         u->editor_tools=(PharaohEditorCityToolsContext){
@@ -2360,6 +2363,12 @@ void pharaoh_windows_city_ui_draw_trade_route_opened(PharaohWindowsStartupHost *
     pharaoh_ui_trade_route_panel_draw(&c,cities,city_index);
 }
 
+void pharaoh_windows_city_ui_bind_editor_route(PharaohWindowsStartupHost *h,
+    const PharaohEditorCityRouteLiveContext *route)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) u->editor_route=route;
+}
 void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
     void (*open_advisor)(void *user_data),void *user_data)
 {
@@ -2747,7 +2756,9 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .hit_objects=(const PharaohEmpireHitObject *)o->empire_objects,
             .resource_text=pharaoh_empire_luxury_goods_text,.kind=&u->tip_kind,
             .text_id=&u->tip_text,.selected_object=o->selected_object!=NULL?o->selected_object:zero,
-            .editor_object=zero,.small_font=&small_font,.window=u->current_window,
+            .editor_object=o->editor_object!=NULL?o->editor_object:zero,
+            .sold_rows=o->editor_sold_rows,.trade_rows=o->editor_trade_rows,
+            .small_font=&small_font,.window=u->current_window,
             .origin_x=o->origin_x!=NULL?o->origin_x:zero,.origin_y=o->origin_y!=NULL?o->origin_y:zero,
             .empire_mode=o->advisor!=NULL?o->advisor:zero,
             .hit_mouse_x=&u->city_tooltip.hit_mouse_x,.hit_mouse_y=&u->city_tooltip.hit_mouse_y};

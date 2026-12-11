@@ -8,7 +8,9 @@
  * serialized scenario data until their consumers establish a typed owner. */
 typedef struct PharaohScenarioMetadata {
     int16_t start_year;                     /* 007848D8 */
-    uint8_t reserved_0002[0x0a - 0x02];
+    uint8_t reserved_0002[0x04 - 0x02];
+    int16_t environment;                    /* 007848DC, the map's empire file slot (0x00784F10 copy) */
+    uint8_t reserved_0006[0x0a - 0x06];
     uint16_t god_status[5];                 /* 007848E2, the gods window's first column */
     uint8_t reserved_0014[0x20 - 0x14];
     int32_t initial_funds;                  /* 007848F8 */
@@ -72,7 +74,8 @@ typedef struct PharaohScenarioMetadata {
     int32_t player_title;                   /* 00784F0C, a text 0x98 entry */
 } PharaohScenarioMetadata;
 
-_Static_assert(offsetof(PharaohScenarioMetadata, god_status) == 0x0a &&
+_Static_assert(offsetof(PharaohScenarioMetadata, environment) == 0x04 &&
+    offsetof(PharaohScenarioMetadata, god_status) == 0x0a &&
     offsetof(PharaohScenarioMetadata, initial_funds) == 0x20 &&
     offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
     offsetof(PharaohScenarioMetadata, map_width) == 0x2c &&

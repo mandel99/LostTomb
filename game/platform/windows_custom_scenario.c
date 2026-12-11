@@ -39,6 +39,16 @@
 #include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/walker/create.h"
 #include "pharaoh/scenario/scenario_save_live.h"
+#include "pharaoh/editor/empire_file_routes.h"
+#include "pharaoh/runtime/file_read_part.h"
+#include "pharaoh/runtime/file_positioned_writing.h"
+#include "pharaoh/runtime/crt_file_length.h"
+#include "pharaoh/runtime/game_file_upgrade.h"
+#include "pharaoh/commerce/empire_route_geometry.h"
+#include "pharaoh/commerce/empire_images.h"
+#include "pharaoh/scenario/saved_routes.h"
+#include "pharaoh/platform/windows_startup_files.h"
+#include "pharaoh/runtime/lowio_write_live.h"
 
 enum {
     MAP_DESCRIPTORS = PHARAOH_WINDOWS_MAP_CHUNKS,
@@ -142,7 +152,15 @@ struct PharaohWindowsCustomScenario {
     /* The editor arms of 0x004DE600 and 0x00540A10. */
     PharaohWalkerReservedInitContext reserved_walkers;
     PharaohEditorMapResetState map_reset;
-    int32_t empire_file_reported;
+    /* The empire file open 0x00443EA0 and its file operations. */
+    PharaohFileReadPartOperations empire_read_operations;
+    PharaohFileReadPartContext empire_read;
+    PharaohFileWriteOperations empire_write_operations;
+    PharaohFileWriteContext empire_writer;
+    PharaohFilePositionedWriteOperations empire_seek_operations;
+    PharaohFilePositionedWriteContext empire_append;
+    PharaohEmpireFileOperations empire_file_operations;
+    PharaohEmpireFileContext empire_file;
     /* Cells no other owner in this host carries; only these resets write
        them. */
     uint32_t table_605a6c[51];               /* 0x00605A6C */
@@ -893,18 +911,169 @@ static int32_t editor_new_map(void *u, int32_t size, int32_t editor_records)
     return pharaoh_windows_custom_scenario_editor_new_map(u, size, editor_records);
 }
 
-/* 0x00443EA0 reads the empire file Pharaoh.emp: its object slots, the
-   current climate's routes and their samples. The empire file operations
-   (0x004CE480, 0x004CE980, 0x00445D10, 0x00442660, 0x004426C0) have no host
-   owner yet; the custom map load that follows replaces the objects and
-   routes from the map file. */
+/* ---- The empire file (0x00443EA0) ------------------------------------- */
+/* The file names 0x005D2A24 ("Pharaoh.emp", 0x005D2EB4) and 0x005D2A28
+   ("Pharaoh2.emp", 0x005D2EA4) and the open mode 0x005D2EC0. */
+static const char *const empire_file_first = "Pharaoh.emp";
+static const char *const empire_file_second = "Pharaoh2.emp";
+static const char empire_file_mode[] = "r+b";
+
+static int32_t empire_handle_read(void *user_data, int32_t file,
+    void *out, uint32_t bytes)
+{
+    (void)user_data;
+    return pharaoh_windows_startup_handle_read(file, out, bytes);
+}
+static int32_t empire_handle_seek(void *user_data, int32_t file,
+    int32_t offset, int32_t origin)
+{
+    (void)user_data;
+    return pharaoh_windows_startup_handle_seek(file, offset, origin);
+}
+/* 0x00568EAB, 0x005664D5 and 0x005647EB behind the append 0x004CE980;
+   its seek is 0x005662E3. */
+static int32_t empire_crt_open(void *user_data, const char *path,
+    uint32_t flags, uint32_t permissions)
+{
+    (void)user_data;
+    return (int32_t)pharaoh_crt_open_default_sharing(
+        pharaoh_windows_crt_runtime_open_shared, path, flags, permissions);
+}
+static int32_t empire_crt_write(void *user_data, int32_t file,
+    const void *buffer, uint32_t bytes)
+{
+    PharaohWindowsCustomScenario *const c = user_data;
+    return pharaoh_crt_write_descriptor_live(&c->inputs.host->crt.write,
+        (uint32_t)file, buffer, bytes);
+}
+static int32_t empire_crt_seek(void *user_data, int32_t file,
+    int32_t offset, int32_t origin)
+{
+    PharaohWindowsCustomScenario *const c = user_data;
+    return (int32_t)pharaoh_crt_seek_descriptor(&c->inputs.host->crt.lowio,
+        (uint32_t)file, offset, (uint32_t)origin);
+}
+static void empire_read_part(void *u, const char *file, void *buffer,
+    int32_t size, int32_t offset) /* 0x004CE480 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    (void)pharaoh_file_read_part(&c->empire_read, file, buffer, size, offset);
+}
+static void empire_append(void *u, const char *file, const void *buffer,
+    int32_t size) /* 0x004CE980 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    (void)pharaoh_file_append(&c->empire_append, file, buffer, size);
+}
+static void empire_upgrade_flags(void *u) /* 0x004D19E0 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_game_file_upgrade_empire_object_flags(c->storage->view.empire_objects);
+}
+static void empire_free(void *u, void *block) /* 0x00561A2B */
+{
+    (void)u;
+    free(block);
+}
+static void *empire_allocate(void *u, uint32_t size) /* 0x00561A1D */
+{
+    (void)u;
+    return malloc(size);
+}
+static int32_t empire_samples(void *u, uint8_t *route, int32_t from,
+    int32_t to, int32_t written) /* 0x00445D10 */
+{
+    (void)u;
+    return pharaoh_empire_route_segment_generate_samples(
+        (PharaohEmpireRouteRecord *)(void *)route, from, to, (uint32_t)written);
+}
+static void empire_bind_cities(void *u, uint8_t *route) /* 0x00407F90 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_saved_route_bind_cities((PharaohEditorRoute *)(void *)route,
+        &pharaoh_mission_scene_reader(c->inputs.scene)->routes);
+}
+static void empire_object_images(void *u) /* 0x00442660 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_empire_refresh_object_images(
+        pharaoh_mission_scene_empire_images(c->inputs.scene));
+}
+static void empire_city_dimensions(void *u) /* 0x004426C0 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_empire_refresh_city_image_dimensions(
+        pharaoh_mission_scene_empire_images(c->inputs.scene));
+}
+static void *empire_open(void *u, const char *file, const char *mode) /* 0x00561A0A */
+{
+    (void)u;
+    return pharaoh_windows_crt_runtime_fopen(file, mode);
+}
+static int32_t empire_file_number(void *u, void *stream) /* 0x0056B22E */
+{
+    (void)u;
+    return (int32_t)pharaoh_crt_stream_descriptor(
+        (const PharaohCrtFileStream *)stream);
+}
+static int32_t empire_file_length(void *u, int32_t file) /* 0x0056B1B6 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    return pharaoh_crt_file_length(&c->inputs.host->crt.lowio, (uint32_t)file);
+}
+static int32_t empire_close(void *u, void *stream) /* 0x00561994 */
+{
+    (void)u;
+    return pharaoh_windows_crt_runtime_fclose(stream);
+}
+static int32_t bind_empire_file(PharaohWindowsCustomScenario *c)
+{
+    PharaohWindowsStartupHost *const h = c->inputs.host;
+    PharaohSavedGameInitializeContext *const init =
+        pharaoh_mission_scene_initialize(c->inputs.scene);
+    c->empire_read_operations = (PharaohFileReadPartOperations){
+        empire_handle_seek, empire_handle_read};
+    c->empire_read = (PharaohFileReadPartContext){&h->file_size,
+        &c->empire_read_operations, c, &h->media_root, &h->directory_reset,
+        &h->text_selection, h->media_root_path};
+    c->empire_write_operations = (PharaohFileWriteOperations){
+        empire_crt_open, empire_crt_write, crt_close};
+    c->empire_writer = (PharaohFileWriteContext){&c->empire_write_operations, c};
+    c->empire_seek_operations = (PharaohFilePositionedWriteOperations){empire_crt_seek};
+    c->empire_append = (PharaohFilePositionedWriteContext){&c->empire_writer,
+        &c->empire_seek_operations};
+    c->empire_file_operations = (PharaohEmpireFileOperations){.user_data = c,
+        .read_part = empire_read_part, .write_part = NULL,
+        .upgrade_object_flags = empire_upgrade_flags, .free_memory = empire_free,
+        .allocate = empire_allocate, .generate_samples = empire_samples,
+        .bind_cities = empire_bind_cities, .refresh_object_images = empire_object_images,
+        .refresh_city_dimensions = empire_city_dimensions, .open = empire_open,
+        .file_number = empire_file_number, .file_length = empire_file_length,
+        .close = empire_close, .append = empire_append};
+    c->empire_file = (PharaohEmpireFileContext){.file_name = &empire_file_second,
+        .first_file_name = &empire_file_first,
+        .slot_headers = pharaoh_saved_scene_native_symbol(c->storage,
+            PHARAOH_SCENE_NATIVE_EMPIRE_SLOT_VIEWS, 40u * 0x20u),
+        .current_slot = init->current_climate,
+        .objects = (uint8_t *)(void *)c->storage->view.empire_objects,
+        .routes = (uint8_t *)(void *)c->storage->view.routes,
+        .read_mode = empire_file_mode};
+    return c->empire_file.slot_headers != NULL && c->empire_file.current_slot != NULL &&
+        c->empire_file.objects != NULL && c->empire_file.routes != NULL &&
+        pharaoh_mission_scene_empire_images(c->inputs.scene) != NULL;
+}
+/* 0x00443EA0 with 1 (0x00540A10): the second file Pharaoh2.emp. A file of
+   the full size is only read; a short one would be padded first. The
+   custom map load that follows replaces the objects and routes again. */
 static void editor_empire_file(void *u)
 {
     PharaohWindowsCustomScenario *const c = u;
-    if (c->empire_file_reported) return;
-    c->empire_file_reported = 1;
-    pharaoh_windows_diagnostic_log(
-        "LostTomb: editor empire file 0x00443EA0 unbound\n");
+    if (!bind_empire_file(c)) {
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: editor empire file 0x00443EA0 unbound\n");
+        return;
+    }
+    pharaoh_empire_file_open(&c->empire_file, &c->empire_file_operations, 1);
 }
 
 static int32_t bind_setup(PharaohWindowsCustomScenario *c)

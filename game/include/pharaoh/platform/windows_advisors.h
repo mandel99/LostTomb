@@ -50,4 +50,10 @@ int pharaoh_windows_advisors_owns_window(uint8_t window);
 int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *advisors,
     int32_t mouse_x, int32_t mouse_y, const PharaohCameraScrollInput *scroll);
 
+/* The cells the editor sidebar's Kingdom button 0x0040B590 enters the
+   empire editor (window 0x15) with; NULL while the world map is unbound. */
+struct PharaohEditorCityRouteLiveContext;
+const struct PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(
+    PharaohWindowsAdvisors *advisors);
+
 #endif

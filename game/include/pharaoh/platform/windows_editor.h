@@ -28,7 +28,7 @@ typedef struct PharaohWindowsEditorCells {
     int32_t empire_add_kind;    /* 0x00775920, the kind a new object takes */
     int32_t empire_image;       /* 0x00775924, the selected object's image */
     int32_t empire_object;      /* 0x0077591C, the selected object */
-    int32_t empire_filter;      /* 0x00775918, the object kind the picker skips to */
+    int32_t empire_next_object; /* 0x00775918, the first free object slot (0x00442500) */
     int32_t empire_route;       /* 0x005D2A30, the selected route (1 at start) */
     int32_t empire_route_dirty; /* 0x005D2A2C (1 at start) */
     int32_t empire_route_point; /* 0x005E1DB0, the dragged route point (-1) */

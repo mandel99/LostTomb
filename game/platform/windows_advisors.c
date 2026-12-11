@@ -116,6 +116,16 @@
 #include "pharaoh/events/gift_buttons.h"
 #include "pharaoh/ui/rich_text.h"
 #include "pharaoh/platform/windows_event_text.h"
+#include "pharaoh/platform/windows_editor.h"
+#include "pharaoh/ui/input_dispatch_partial.h"
+#include "pharaoh/ui/empire_object_place.h"
+#include "pharaoh/ui/file_menu_draw_live.h"
+#include "pharaoh/ui/empire_editor_info_live.h"
+#include "pharaoh/editor/route_geometry.h"
+#include "pharaoh/editor/city_route_buttons.h"
+#include "pharaoh/editor/city_detail_buttons.h"
+#include "pharaoh/commerce/empire_city_init.h"
+#include "pharaoh/commerce/empire_images.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -390,6 +400,21 @@ struct PharaohWindowsAdvisors {
     PharaohEmpireCityTradeLive world_trade;
     PharaohEmpireTradeTooltipView world_tip; /* 0x004C9340 over the trade rows */
     PharaohEmpireHitTestView world_hit;
+    /* The empire editor (window 0x15) over the same owners. */
+    PharaohWindowExtensionsLive empire_page; /* 0x0052D4E0 */
+    PharaohGenericButton empire_tools[8],empire_prices,empire_route_rows[4],empire_kind_rows[3],
+        empire_city_rows[6],empire_sell_rows[14],empire_trade_rows[16],empire_invasion_rows[2],
+        empire_label_row;
+    PharaohSquareButtonRecord empire_squares[5]; /* 0x005C8C60 */
+    int32_t empire_tables_bound;
+    uint32_t empire_unhosted_logged;
+    PharaohInputDispatchOps empire_ops;
+    PharaohInputDispatchPartial empire_input;
+    struct { /* the dispatcher's prologue cells this window does not read */
+        int32_t pending_mode,input_scratch,hover[3],hit_x,hit_y;
+        uint8_t mouse_handled;
+    } empire_scratch;
+    PharaohEditorCityRouteLiveContext empire_route_entry; /* the Kingdom button */
     int32_t graph_previous_focus; /* 0x005F825C */
     uint32_t unhosted_logged; /* one-time log bits per unhosted action */
     PharaohGenericButtonInputState generic_input;
@@ -2412,6 +2437,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
     return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
+        w==WindowEditorEmpireMap||w==WindowEditorEmpireWarning||
         w==WindowCampaignTransition||w==WindowMissionEnd||
         (w==WindowPopup&&advisor_popup_active);
 }
@@ -3304,7 +3330,8 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
         h->loaded_libraries==NULL||a->image_state==NULL||a->image_clip==NULL) return 0;
     PharaohEmpireObjectRecord *const objects=(PharaohEmpireObjectRecord *)(void *)saved->view.empire_objects;
     a->world_draw=(PharaohWindowDrawOperations){.user_data=a,.sprite=world_sprite,
-        .centered=world_centered,.text=world_text,.number=world_number};
+        .centered=world_centered,.text=world_text,.number=world_number,
+        .fill_rect=dialog_fill};
     a->world_scroll=(PharaohEmpireScrollBorrowedBounds){scroll_x,scroll_y,&world_content_width,
         &world_content_height,&world_inset_x,&world_inset_y,&world_inset_bottom,
         &h->graphics.render_width,&h->graphics.render_height};
@@ -3909,6 +3936,519 @@ static int32_t mission_end_frame(PharaohWindowsAdvisors *a)
     return 1;
 }
 
+
+/* ---- The empire editor (window 0x15) ------------------------------------ */
+/* 4D71C0 case 0x15 draws the background 0x0052D4E0 on a redraw; the
+   foreground 4D7B3B the map 0x0052F8B0, the city name 0x0052D940, the tool
+   labels 0x0052E6F0, the selection details 0x0052EC50 and, while an ornament
+   is added or selected, the image arrows 0x005C8C60 (0x004256A0). The input
+   case 4D9CAD is the shared dispatcher's route editing over the cells
+   pharaoh_windows_editor_cells()->empire_*. Window 0x47 (the resource
+   warning) keeps the frame and returns to 0x15 on a right press. */
+enum { EmpireOrnamentFirstTag=459,EmpireOrnamentLastTag=460,EmpireModeImageTags=5,
+       EmpireSmallFontTag=634,EmpireToolsX=15,EmpireToolsBottom=116,EmpirePanelX=223,
+       EmpirePanelBottom=114,EmpireToolCount=8,EmpireSquareCount=5,EmpireNoToken=0,
+       EmpireFoodKindsPopup=0x7d };
+/* The kind images 0x00F56A14, 0x00F5682C, 0x00F569BC, 0x00F569A4 and 0x00F569AC. */
+static const int32_t empire_mode_image_tags[EmpireModeImageTags]={460,399,449,446,447};
+static PharaohWindowsAdvisors *empire_editor_drawing; /* the void(void) leaves of 0x0052D4E0 */
+static PharaohScenarioMetadata *empire_metadata(PharaohWindowsAdvisors *a)
+{return (PharaohScenarioMetadata *)(void *)pharaoh_mission_scene_storage(a->scene)->view.metadata;}
+static const int32_t *empire_tag(PharaohWindowsAdvisors *a,int32_t tag)
+{return (const int32_t *)(const void *)&a->host->sprite_tags[tag].image_index;}
+static void empire_unhosted(PharaohWindowsAdvisors *a,uint32_t bit,const char *what)
+{
+    if(a->empire_unhosted_logged&bit) return;
+    a->empire_unhosted_logged|=bit;
+    char line[160];
+    snprintf(line,sizeof line,"LostTomb: empire editor action %s not hosted\n",what);
+    pharaoh_windows_diagnostic_log(line);
+}
+static void empire_labels(PharaohWindowsAdvisors *a) /* 0x0052E6F0 */
+{
+    const PharaohFileMenuDrawContext c={.origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,
+        .screen_height=a->globals.screen_height,.editor_tool=&pharaoh_windows_editor_cells()->empire_tool,
+        .normal_font=a->globals.fonts,.user_data=a,.centered=world_centered};
+    pharaoh_ui_editor_tool_labels_live(&c);
+}
+static void empire_raised(void *d,int32_t x,int32_t y,int32_t w,int32_t h) /* 0x004CD930 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_graphics_draw_raised_rect(a->empire_page.graphics,x,y,w,h);}
+static void empire_centered_number(void *d,int32_t value,char prefix,const char *suffix,int32_t x,
+    int32_t y,int32_t w,int32_t font,uint16_t color) /* 0x004CCE90 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_windows_city_ui_draw_number_centered(a->host,value,prefix,suffix,x,y,w,font,color);}
+static void empire_hint(void *d) /* 0x0052F850 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    const PharaohPanelExtensions *const p=&a->resource_panel;
+    const PharaohRaisedButtonBindings c={.text_flag=a->globals.text_width,
+        .height=a->globals.screen_height,.origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,
+        .font_id=a->globals.fonts,.font=p->resolve_font(p->font_context,*a->globals.fonts),
+        .text=p->text,.graphics=a->empire_page.graphics};
+    pharaoh_ui_draw_raised_language_button(&c);
+}
+static void empire_details(PharaohWindowsAdvisors *a) /* 0x0052EC50 */
+{
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohEmpireEditorInfoLive c={.g=a->globals,.draw=&a->world_draw,.mode=&e->empire_tool,
+        .object_mode=&e->empire_add_kind,.selected_image=&e->empire_image,
+        .selected_object=&e->empire_object,.selected_route=&e->empire_route,
+        .image_count=(const int32_t *)(const void *)&h->loaded_libraries->next_image,
+        .images=h->sprite_images,.objects=a->world_map.objects,.routes=a->world_map.routes,
+        .alternate_names=&h->settings.classical_names,.resource_image_base=a->world_trade.resource_images,
+        /* By address: 0x00D3B55C, 0x00D3B554, 0x00D3B558, 0x00D3B550. */
+        .clip_left=&a->image_clip->clip_x_min,.clip_right=&a->image_clip->clip_y_min,
+        .clip_top=&a->image_clip->clip_x_max,.clip_bottom=&a->image_clip->clip_y_max,
+        .small_font=empire_tag(a,EmpireSmallFontTag),.number_suffix=world_object_suffix,
+        .route_suffix=world_number_suffix,.user=a,.raised=empire_raised,.inset=world_inset,
+        .centered_number=empire_centered_number,.multiline=world_multiline,
+        .next_frame=world_next_frame,.hint=empire_hint};
+    pharaoh_empire_editor_info_draw_live(&c);
+}
+static void empire_background_labels(void) {if(empire_editor_drawing!=NULL) empire_labels(empire_editor_drawing);}
+static void empire_background_details(void) {if(empire_editor_drawing!=NULL) empire_details(empire_editor_drawing);}
+
+/* ---- Its input owners -------------------------------------------------- */
+static PharaohSavedSceneStorage *empire_storage(PharaohWindowsAdvisors *a)
+{return (PharaohSavedSceneStorage *)(void *)pharaoh_mission_scene_storage(a->scene);}
+static int32_t empire_focus(void *d,int32_t x,int32_t y,PharaohGenericButton *t,int32_t n,
+    int32_t ox,int32_t oy) /* 0x00426450 and 0x004D6740 */
+{
+    PharaohWindowsAdvisors *const a=d;(void)ox;(void)oy;
+    return pharaoh_windows_city_ui_generic_focus(a->host,x,y,t,n,*a->current_window);
+}
+static int32_t empire_layout(void *d,int32_t x,int32_t y,PharaohGenericButton *t,int32_t n,
+    int32_t focus) /* folded into empire_focus */
+{(void)d;(void)x;(void)y;(void)t;(void)n;return focus;}
+static int32_t empire_buttons(void *d,int32_t x,int32_t y,PharaohGenericButton *t,int32_t n) /* 0x004261D0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    const PharaohMouseUpdateState *const m=&a->host->game_input->mouse;
+    PharaohGenericButtonInputState *const g=&a->generic_input;
+    g->origin_x=x;g->origin_y=y;g->cursor_x=m->logical_x;g->cursor_y=m->logical_y;
+    g->left_down=m->left_button_down;g->left_pressed=m->left_button_pressed;
+    g->left_released=m->left_button_released;g->right_down=m->right_button_down;
+    g->right_pressed=m->right_button_pressed;g->right_released=m->right_button_released;
+    g->action_context=a;
+    return pharaoh_generic_buttons_handle_mouse(g,t,n);
+}
+static PharaohEmpireEditorButtons empire_buttons_state(PharaohWindowsAdvisors *a);
+static void empire_square_action(void *d,uint32_t token) /* 0x004074E0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    (void)token;
+    const PharaohEmpireEditorButtons b=empire_buttons_state(a);
+    pharaoh_empire_editor_step_image(&b);
+}
+static int32_t empire_squares(void *d,int32_t x,int32_t y,PharaohSquareButtonRecord *t,int32_t n) /* 0x00425C40 */
+{PharaohWindowsAdvisors *const a=d;return pharaoh_windows_city_ui_square_input(a->host,x,y,t,n,empire_square_action,a);}
+static void empire_next_object(void *d) /* 0x00442500 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    pharaoh_native_empire_hit_index_update_00442500(
+        (const uint8_t *)(const void *)&a->world_map.objects[0].in_use,
+        (int32_t)sizeof(PharaohEmpireObjectRecord),&pharaoh_windows_editor_cells()->empire_next_object);
+}
+static void empire_city_dimensions(void *d) /* 0x004426C0 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_empire_refresh_city_image_dimensions(pharaoh_mission_scene_empire_images(a->scene));}
+static void empire_scroll(void *d,int32_t direction) /* 0x00442730 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_empire_scroll_map(&a->world_scroll,direction);}
+static void empire_cities_init(void *d) /* 0x00444720 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohSavedSceneStorage *const s=empire_storage(a);
+    PharaohEmpireCityInitContext c={.objects=a->world_map.objects,
+        .cities=(PharaohEmpireCityRecord *)(void *)s->view.empire_cities,.routes=a->world_map.routes,
+        .trade_amounts=pharaoh_saved_scene_native_symbol(s,PHARAOH_SCENE_NATIVE_TRADE_TRADED,
+            20u*sizeof(PharaohEmpireTradeAmounts)),
+        .trade_amount_defaults=pharaoh_saved_scene_native_symbol(s,PHARAOH_SCENE_NATIVE_TRADE_LIMITS,
+            20u*sizeof(PharaohEmpireTradeAmounts))};
+    if(c.trade_amounts!=NULL&&c.trade_amount_defaults!=NULL) pharaoh_empire_objects_init_cities(&c);
+}
+static int32_t empire_pick(void *d) /* 0x00407870 */
+{PharaohWindowsAdvisors *const a=d;return pharaoh_empire_pick_object_on_right_press(&a->world_hit);}
+static void empire_trade_update(void *d,int32_t index) /* 0x00442A40 */
+{
+    PharaohWindowsAdvisors *const a=d;(void)index;
+    empire_unhosted(a,1u<<0,"0x00442A40 (empire resource validation, warning window 0x47)");
+}
+static void empire_objects_start(void *d) /* 0x00442EF0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    pharaoh_empire_editor_objects_start(a->world_map.objects,&empire_metadata(a)->kingdom_fixed);
+}
+static void empire_city_kinds(void *d) /* 0x00442F80 */
+{PharaohWindowsAdvisors *const a=d;pharaoh_empire_editor_update_city_kinds(a->world_map.objects);}
+/* Route samples are the heap block the route rebuild allocated (32-bit pointer). */
+static uint8_t *empire_samples(void *d,uint32_t path) {(void)d;return (uint8_t *)(uintptr_t)path;}
+static uint32_t empire_allocate(void *d,uint32_t size) /* 0x00561A1D */
+{(void)d;return (uint32_t)(uintptr_t)malloc(size);}
+static void empire_free(void *d,uint32_t path) /* 0x00561A2B */
+{(void)d;free((void *)(uintptr_t)path);}
+static PharaohEditorRoute *empire_route(PharaohEmpireRouteRecord *r) {return (PharaohEditorRoute *)(void *)r;}
+static int32_t empire_route_hit(void *d,PharaohEmpireRouteRecord *r,int32_t x,int32_t y,uint8_t *on) /* 0x004DDBD0 */
+{(void)d;return pharaoh_editor_route_point_at(empire_route(r),x,y,on);}
+static void empire_route_remove(void *d,PharaohEmpireRouteRecord *r,int32_t point) /* 0x004DD930 */
+{
+    PharaohWindowsAdvisors *const a=d;(void)r;(void)point;
+    empire_unhosted(a,1u<<1,"0x004DD930 (route point removal over the CRT heap)");
+}
+static int32_t empire_route_last(void *d,PharaohEmpireRouteRecord *r) /* 0x004DD8D0 */
+{(void)d;return pharaoh_editor_route_last_point(empire_route(r));}
+static void empire_route_enable(void *d,PharaohEmpireRouteRecord *r,uint8_t value) /* 0x004DD900 */
+{(void)d;pharaoh_editor_route_set_in_use(empire_route(r),value);}
+static void empire_route_clear(void *d,PharaohEmpireRouteRecord *r) /* 0x004DD8E0 */
+{(void)d;(void)pharaoh_editor_route_clear(empire_route(r));}
+static int32_t empire_route_start(void *d,PharaohEmpireRouteRecord *r) /* 0x004DD910 */
+{(void)d;return pharaoh_editor_route_start_object(empire_route(r));}
+static int32_t empire_route_end(void *d,PharaohEmpireRouteRecord *r) /* 0x004DD920 */
+{(void)d;return pharaoh_editor_route_end_object(empire_route(r));}
+static void empire_route_cities(void *d,PharaohEmpireRouteRecord *r) /* 0x00407F90 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    (void)pharaoh_editor_route_bind_cities(empire_route(r),a->world_map.objects,a->world_map.images,
+        *a->world_map.image_count);
+}
+/* 0x004264D0 over the advisors' popup: it returns to window 0x15. */
+static void empire_popup(void *d,int32_t key,const void *callback,int32_t mode)
+{
+    PharaohWindowsAdvisors *const a=d;(void)callback; /* every caller passes 0x0051F780 */
+    advisor_popup_open(a,(uint32_t)key,popup_no_operation,(uint32_t)mode);
+}
+static void empire_place_warning(void *d,int32_t text,int32_t flags) /* 0x004264D0 */
+{empire_popup(d,text,NULL,flags);}
+static uint8_t empire_food_valid(void *d) /* 0x00409820 */
+{PharaohWindowsAdvisors *const a=d;return pharaoh_empire_editor_food_kinds_valid(a->world_map.objects)?1u:0u;}
+static void empire_return(void *d) {world_map_hide(d);} /* 0x0040B590 outside window 1: 0x0040A090 */
+static int32_t empire_free_route(void *d) /* 0x00407340 */
+{PharaohWindowsAdvisors *const a=d;return pharaoh_native_empire_free_slot_00407340((uint8_t *)(void *)a->world_map.routes);}
+static void empire_remove_object(void *d,int32_t index) /* 0x00442540 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    pharaoh_empire_hit_object_remove((PharaohEmpireHitObject *)(void *)a->world_map.objects,index);
+}
+static uint16_t empire_city_image(void *d,int32_t index) /* 0x004425C0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    const PharaohEmpireImagesContext *const images=pharaoh_mission_scene_empire_images(a->scene);
+    return (uint16_t)pharaoh_empire_object_city_image(a->world_map.objects,index,
+        *images->scenario_rank,images->catalog);
+}
+static void empire_load(void *d,int32_t slot) /* 0x00444270 */
+{
+    PharaohWindowsAdvisors *const a=d;(void)slot;
+    empire_unhosted(a,1u<<2,"0x00444270 (empire file slot load; it rewrites Pharaoh2.emp)");
+}
+static PharaohEmpireEditorButtons empire_buttons_state(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohWindowsStartupHost *const h=a->host;
+    return (PharaohEmpireEditorButtons){.button_parameter=&h->button_parameter,
+        .object_count=&e->empire_next_object,.selected_object=&e->empire_object,
+        .selected_image=&e->empire_image,.tool=&e->empire_tool,.new_object=&e->empire_route,
+        .objects=(uint8_t *)(void *)a->world_map.objects,.placements=(uint8_t *)(void *)a->world_map.routes,
+        .image_base=empire_tag(a,EmpireOrnamentFirstTag),.image_limit=empire_tag(a,EmpireOrnamentLastTag),
+        .current_window=a->current_window,.redraw_requested=&h->graphics.redraw_requested,
+        .no_operation=NULL,.user_data=a,.food_kinds_valid=empire_food_valid,.open_popup=empire_popup,
+        .city_return=empire_return,.free_slot=empire_free_route,.remove_object=empire_remove_object,
+        .update_hit_index=empire_next_object,.init_cities=empire_cities_init,
+        .city_image=empire_city_image,.load_empire=empire_load};
+}
+static void empire_place(void *d,int32_t index,int32_t keep_primary) /* 0x00407620 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    const PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    const PharaohEmpireImagesContext *const images=pharaoh_mission_scene_empire_images(a->scene);
+    PharaohSavedSceneStorage *const s=empire_storage(a);
+    const PharaohEmpireObjectPlaceContext c={.mouse_left=&m->left_button_down,
+        .mouse_right=&m->left_button_released,.mouse_middle=&m->left_button_pressed,
+        .mouse_x=&m->logical_x,.mouse_y=&m->logical_y,.inset_x=&world_inset_x,
+        .inset_top=&world_inset_y,.inset_bottom=&world_inset_bottom,
+        .window_width=&h->graphics.render_width,.window_height=&h->graphics.render_height,
+        .objects=(uint8_t *)(void *)a->world_map.objects,
+        .route_in_use=&((const PharaohEmpireCityRecord *)(const void *)s->view.empire_cities)->is_open,
+        .placing_kind=&e->empire_add_kind,.placing_image=&e->empire_image,.warning_kind=&e->empire_tool,
+        .ornament_base=empire_tag(a,EmpireOrnamentFirstTag),.ornament_max=empire_tag(a,EmpireOrnamentLastTag),
+        .selected_object=&e->empire_object,.image_count=images->image_count,
+        .image_records=(const uint8_t *)(const void *)images->images,
+        .editing_secondary=&empire_metadata(a)->empire_expanded,.scroll_x=a->world_scroll.x,
+        .scroll_y=a->world_scroll.y,.drag_state=&e->empire_route_dirty,
+        .redraw=&h->graphics.redraw_requested};
+    const PharaohEmpireObjectPlaceOperations o={.user_data=a,.show_warning=empire_place_warning,
+        .rebuild_routes=empire_city_dimensions,.refresh_cities=empire_cities_init};
+    pharaoh_empire_object_place(&c,&o,index,keep_primary);
+}
+
+/* ---- The button tables' actions ---------------------------------------- */
+/* 0x004261D0 publishes the pressed button's parameter (0x00D3B198) first. */
+static PharaohWindowsAdvisors *empire_action_begin(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    a->host->button_parameter=a->generic_input.selected_primary_parameter;
+    return a;
+}
+static void empire_tool_action(void *d) /* 0x00407370 */
+{
+    PharaohWindowsAdvisors *const a=empire_action_begin(d);
+    const PharaohEmpireEditorButtons b=empire_buttons_state(a);
+    pharaoh_empire_editor_tool(&b);
+}
+static void empire_load_action(void *d) /* 0x004074C0 */
+{
+    PharaohWindowsAdvisors *const a=empire_action_begin(d);
+    const PharaohEmpireEditorButtons b=empire_buttons_state(a);
+    pharaoh_empire_editor_load(&b);
+}
+/* The route and kind buttons work on a copy of their cells (0x005D2A30,
+   0x0077591C, 0x005D2A2C, 0x00775928, 0x00775920, 0x00775924). */
+static PharaohEditorCityRouteState empire_route_state(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohEditorCityRouteState s={.routes=(PharaohEditorRoute *)(void *)a->world_map.routes,
+        .cities=a->world_map.objects,.selected_route=e->empire_route,.selected_city=e->empire_object,
+        .cursor_y=*a->globals.screen_height,.route_edit_active=e->empire_route_dirty,
+        .editor_mode=e->empire_tool,.button_parameter=(uint32_t)h->button_parameter,
+        .current_building_kind=e->empire_add_kind,.selected_image=e->empire_image,
+        .current_screen=*a->current_window,.redraw_requested=h->graphics.redraw_requested,
+        .user_data=a};
+    for(int32_t i=0;i<EmpireModeImageTags;++i) s.mode_images[i]=*empire_tag(a,empire_mode_image_tags[i]);
+    return s;
+}
+static void empire_route_publish(PharaohWindowsAdvisors *a,const PharaohEditorCityRouteState *s)
+{
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohWindowsStartupHost *const h=a->host;
+    e->empire_route=s->selected_route;e->empire_object=s->selected_city;
+    e->empire_route_dirty=s->route_edit_active;e->empire_tool=s->editor_mode;
+    h->button_parameter=(int32_t)s->button_parameter;e->empire_add_kind=s->current_building_kind;
+    e->empire_image=s->selected_image;*a->current_window=s->current_screen;
+    h->graphics.redraw_requested=s->redraw_requested;
+}
+#define EMPIRE_ROUTE_ACTION(name,owner) \
+    static void name(void *d) { \
+        PharaohWindowsAdvisors *const a=empire_action_begin(d); \
+        PharaohEditorCityRouteState s=empire_route_state(a); \
+        owner(&s);empire_route_publish(a,&s); }
+EMPIRE_ROUTE_ACTION(empire_route_kind_action,pharaoh_editor_route_toggle_kind)        /* 0x004081C0 */
+EMPIRE_ROUTE_ACTION(empire_route_remove_action,pharaoh_editor_route_remove)           /* 0x004080E0 */
+EMPIRE_ROUTE_ACTION(empire_add_kind_action,pharaoh_editor_route_select_mode_image)    /* 0x004081F0 */
+#undef EMPIRE_ROUTE_ACTION
+static void empire_city_type_action(void *d) /* 0x004083F0 */
+{
+    PharaohWindowsAdvisors *const a=empire_action_begin(d);
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohEditorCityDetailState s={.cities=(PharaohEditorCityRecord *)(void *)a->world_map.objects,
+        .selected_city=e->empire_object,.cursor_y=*a->globals.screen_height,
+        .alternate_text=h->settings.classical_names,.selection_active=e->empire_route_dirty,
+        .current_window=*a->current_window,.redraw_requested=h->graphics.redraw_requested,
+        .user_data=a};
+    pharaoh_editor_city_cycle_type(&s);
+    e->empire_route_dirty=s.selection_active;*a->current_window=s.current_window;
+    h->graphics.redraw_requested=s.redraw_requested;
+}
+/* The rows that open the numeric dialog, the select list or the trade
+   windows 0x24/0x4E, which this host does not draw over the empire map. */
+#define EMPIRE_UNHOSTED_ACTION(name,bit,what) \
+    static void name(void *d) {empire_unhosted(empire_action_begin(d),1u<<(bit),what);}
+EMPIRE_UNHOSTED_ACTION(empire_prices_action,3,"0x0040CE60 (trade prices window 0x4E)")
+EMPIRE_UNHOSTED_ACTION(empire_route_select_action,4,"0x00408190 (route number keypad)")
+EMPIRE_UNHOSTED_ACTION(empire_route_spacing_action,5,"0x004080A0 (route spacing keypad)")
+EMPIRE_UNHOSTED_ACTION(empire_city_name_action,6,"0x004082D0 (city name list)")
+EMPIRE_UNHOSTED_ACTION(empire_city_text_action,7,"0x00408340 (city text list)")
+EMPIRE_UNHOSTED_ACTION(empire_city_route_action,8,"0x004084E0 (city route keypad)")
+EMPIRE_UNHOSTED_ACTION(empire_city_resources_action,9,"0x00408540 (trade amounts window 0x24)")
+EMPIRE_UNHOSTED_ACTION(empire_city_value_action,10,"0x004085B0 (city value keypad)")
+EMPIRE_UNHOSTED_ACTION(empire_sells_action,11,"0x00408610 (sold resource list)")
+EMPIRE_UNHOSTED_ACTION(empire_buys_action,12,"0x00408840 (bought resource list)")
+EMPIRE_UNHOSTED_ACTION(empire_buys_second_action,13,"0x00408920 (second resource list)")
+EMPIRE_UNHOSTED_ACTION(empire_invasion_path_action,14,"0x00408A00 (invasion path keypad)")
+EMPIRE_UNHOSTED_ACTION(empire_invasion_years_action,15,"0x00408A60 (invasion years keypad)")
+EMPIRE_UNHOSTED_ACTION(empire_label_text_action,16,"0x00408440 (label text list)")
+#undef EMPIRE_UNHOSTED_ACTION
+
+/* The tables 0x005C3268 (tools, 15,h-116), 0x005C3348 (prices), 0x005C3418
+   (routes), 0x005C33C0 (new object kind), 0x005C3DC0 (city), 0x005C3EC0
+   (sold resources), 0x005C4048 (bought resources), 0x005C3E88 (invasion),
+   0x005C3E68 (label) and the image arrows 0x005C8C60, read from the pinned
+   executable; the panels sit at 223,h-114. */
+static PharaohGenericButton empire_row(int16_t x1,int16_t y1,int16_t x2,int16_t y2,
+    PharaohGenericButtonAction action,uint8_t trigger,int32_t parameter)
+{
+    return (PharaohGenericButton){.bounds={x1,y1,x2,y2},.left_action=action,
+        .right_action=labor_no_action,.trigger=trigger,.primary_parameter=parameter};
+}
+static void empire_bind_tables(PharaohWindowsAdvisors *a)
+{
+    enum { Press=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,Release=PHARAOH_GENERIC_BUTTON_TRIGGER_RELEASE };
+    static const int32_t tool_parameters[EmpireToolCount]={1,2,3,4,14,15,0,8};
+    for(int32_t i=0;i<EmpireToolCount;++i) {
+        const int16_t x=(int16_t)(i<4?0:104),y=(int16_t)(30+20*(i%4));
+        a->empire_tools[i]=empire_row(x,y,(int16_t)(x+100),(int16_t)(y+18),
+            i==6?empire_load_action:empire_tool_action,(uint8_t)(i<2?Press:Release),tool_parameters[i]);
+    }
+    a->empire_prices=empire_row(8,80,128,100,empire_prices_action,Press,1);
+    a->empire_route_rows[0]=empire_row(170,10,350,35,empire_route_select_action,Release,0);
+    a->empire_route_rows[1]=empire_row(170,35,350,60,empire_route_kind_action,Release,0);
+    a->empire_route_rows[2]=empire_row(170,60,350,85,empire_route_spacing_action,Release,0);
+    a->empire_route_rows[3]=empire_row(170,85,350,110,empire_route_remove_action,Press,0);
+    for(int16_t i=0;i<3;++i)
+        a->empire_kind_rows[i]=empire_row(170,(int16_t)(8+25*i),350,(int16_t)(28+25*i),
+            empire_add_kind_action,Press,i);
+    a->empire_city_rows[0]=empire_row(170,2,350,22,empire_city_name_action,Release,0);
+    a->empire_city_rows[1]=empire_row(370,2,550,22,empire_city_text_action,Release,0);
+    a->empire_city_rows[2]=empire_row(70,2,170,22,empire_city_type_action,Press,0);
+    a->empire_city_rows[3]=empire_row(230,27,280,47,empire_city_route_action,Release,0);
+    a->empire_city_rows[4]=empire_row(300,27,400,47,empire_city_resources_action,Press,0);
+    a->empire_city_rows[5]=empire_row(480,27,540,47,empire_city_value_action,Release,0);
+    for(int16_t i=0;i<14;++i) {
+        const int16_t x=(int16_t)(175+27*(i%7)),y=(int16_t)(52+28*(i/7));
+        a->empire_sell_rows[i]=empire_row(x,y,(int16_t)(x+26),(int16_t)(y+26),empire_sells_action,Release,i);
+    }
+    for(int16_t i=0;i<16;++i) {
+        const int16_t x=(int16_t)(300+30*(i%8)),y=(int16_t)(52+28*(i/8));
+        a->empire_trade_rows[i]=empire_row(x,y,(int16_t)(x+26),(int16_t)(y+26),
+            i<8?empire_buys_action:empire_buys_second_action,Release,i%8);
+    }
+    a->empire_invasion_rows[0]=empire_row(300,46,350,66,empire_invasion_path_action,Release,0);
+    a->empire_invasion_rows[1]=empire_row(300,76,350,96,empire_invasion_years_action,Release,0);
+    a->empire_label_row=empire_row(170,30,350,50,empire_label_text_action,Release,0);
+    /* 0x005C8C60: previous, next, first, middle, last (0x004074E0). */
+    const PharaohSquareButtonRecord squares[EmpireSquareCount]={
+        {8,8,16,24,EmpireNoToken,0,0,0,4,1,0},{8,32,18,24,EmpireNoToken,0,0,0,4,0,0},
+        {32,8,25,24,EmpireNoToken,0,0,0,4,2,0},{32,32,25,24,EmpireNoToken,0,0,0,4,3,0},
+        {32,56,25,24,EmpireNoToken,0,0,0,4,4,0}};
+    memcpy(a->empire_squares,squares,sizeof squares);
+    a->empire_tables_bound=1;
+}
+
+/* Bind the editor cells into the window 0x14 owners and the input
+   dispatcher's state 0x15; 0 while an owner is missing. */
+static int32_t bind_empire_editor(PharaohWindowsAdvisors *a,const PharaohCameraScrollInput *scroll)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    if(!bind_world_map(a)||h->city_ui==NULL||empire_metadata(a)==NULL||
+       pharaoh_mission_scene_empire_images(a->scene)==NULL||
+       !pharaoh_windows_city_ui_bind_panel_extensions(h,&a->resource_panel,&a->empire_page)) return 0;
+    if(!a->empire_tables_bound) empire_bind_tables(a);
+    const int32_t *const expanded=&empire_metadata(a)->empire_expanded;
+    a->world_map.expanded=expanded;a->world_map.selected_object=&e->empire_object;
+    a->world_map.selected_route=&e->empire_route;a->world_map.editor_mode=&e->empire_tool;
+    a->world_hit.expanded_layout=expanded;
+    a->empire_page.empire=&a->world_state;a->empire_page.empire_ops=&a->world_ops;
+    a->empire_page.draw_empire_controls=empire_background_labels;
+    a->empire_page.draw_empire_details=empire_background_details;
+    a->empire_ops=(PharaohInputDispatchOps){.user=a,.focus=empire_focus,.layout=empire_layout,
+        .buttons=empire_buttons,.square_buttons=empire_squares,.empire_scroll=empire_scroll,
+        .empire_hit_refresh=empire_next_object,.empire_image_refresh=empire_city_dimensions,
+        .object_edit_prepare=empire_place,.object_edit_pick=empire_pick,
+        .object_trade_update=empire_trade_update,.object_trade_refresh1=empire_objects_start,
+        .object_trade_refresh2=empire_city_kinds,.route_samples=empire_samples,
+        .route_allocate=empire_allocate,.route_free=empire_free,.route_hit=empire_route_hit,
+        .route_remove=empire_route_remove,.route_last=empire_route_last,
+        .route_enable=empire_route_enable,.route_clear=empire_route_clear,
+        .route_start_city=empire_route_start,.route_end_city=empire_route_end,
+        .route_bind_cities=empire_route_cities};
+    PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    PharaohInputDispatchPartial *const c=&a->empire_input;
+    memset(c,0,sizeof *c);
+    c->ops=&a->empire_ops;c->window=a->current_window;c->redraw=&h->graphics.redraw_requested;
+    c->mouse_handled=&a->empire_scratch.mouse_handled;
+    c->right_f8=&m->right_button_released;c->right_f7=&m->right_button_pressed;
+    c->left_03=&m->left_button_pressed;c->left_04=&m->left_button_released;c->left_00=&m->left_button_down;
+    c->pending_mode=&a->empire_scratch.pending_mode;c->scratch_20990=&a->empire_scratch.input_scratch;
+    c->hover_header=&a->empire_scratch.hover[0];c->hover_middle=&a->empire_scratch.hover[1];
+    c->hover_last=&a->empire_scratch.hover[2];
+    c->hit_x=&a->empire_scratch.hit_x;c->hit_y=&a->empire_scratch.hit_y;
+    c->mouse_x=&m->logical_x;c->mouse_y=&m->logical_y;
+    c->origin_x=a->globals.origin_x;c->origin_y=a->globals.origin_y;
+    c->width=a->globals.screen_width;c->height=a->globals.screen_height;
+    c->focus_id=a->globals.focus;c->camera_input=scroll;
+    c->empire_inset_x=&world_inset_x;c->empire_inset_y=&world_inset_y;
+    c->empire_bottom_inset=&world_inset_bottom;
+    c->empire_width=&h->graphics.render_width;c->empire_height=&h->graphics.render_height;
+    c->empire_objects=a->world_map.objects;
+    c->route_scroll_x=a->world_scroll.x;c->route_scroll_y=a->world_scroll.y;
+    c->route_selected=&e->empire_route;c->route_drag=&e->empire_route_point;
+    c->route_dirty=&e->empire_route_dirty;c->empire_edit_mode=&e->empire_tool;
+    c->empire_edit_object=&e->empire_object;c->empire_edit_image=&e->empire_image;
+    c->empire_edit_add_kind=&e->empire_add_kind;c->empire_edit_filter=&e->empire_next_object;
+    c->empire_edit_delay=&e->empire_click_delay;c->routes=a->world_map.routes;
+    c->route_image_count=(const int32_t *)(const void *)&h->loaded_libraries->next_image;
+    c->route_images=h->sprite_images;
+    c->route_controls[0]=a->empire_tools;c->route_controls[1]=&a->empire_prices;
+    c->route_controls[2]=a->empire_route_rows;c->route_controls[3]=a->empire_kind_rows;
+    c->route_controls[4]=a->empire_city_rows;c->route_controls[5]=a->empire_sell_rows;
+    c->route_controls[6]=a->empire_trade_rows;c->route_controls[7]=a->empire_invasion_rows;
+    c->route_type2=&a->empire_label_row;c->route_square=a->empire_squares;
+    return 1;
+}
+static int32_t empire_editor_frame(PharaohWindowsAdvisors *a,const PharaohCameraScrollInput *scroll)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    if(!bind_empire_editor(a,scroll)) {
+        empire_unhosted(a,1u<<31,"window 0x15 (empire editor owners unbound)");
+        return 0;
+    }
+    if(*a->current_window==WindowEditorEmpireWarning) {
+        /* No draw: the warning 0x005344C0 stays over the frozen map. */
+        pharaoh_input_dispatch_live(&a->empire_input);
+        return 1;
+    }
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        empire_editor_drawing=a;
+        pharaoh_ui_empire_trade_window(&a->empire_page);
+        empire_editor_drawing=NULL;
+        h->graphics.redraw_requested=0;
+    }
+    pharaoh_empire_map_draw_live(&a->world_map);
+    pharaoh_empire_window_draw_city_name(&a->world_state,&a->world_ops);
+    empire_labels(a);
+    empire_details(a);
+    const int32_t panel_y=*a->globals.screen_height-EmpirePanelBottom;
+    if((e->empire_tool==EmpireEditorToolObjects&&e->empire_add_kind==0)||
+       (e->empire_tool==EmpireEditorToolObjectSelected&&a->world_map.objects[e->empire_object].kind==0))
+        pharaoh_windows_city_ui_square_draw(h,EmpirePanelX,panel_y,a->empire_squares,EmpireSquareCount);
+    pharaoh_input_dispatch_live(&a->empire_input);
+    return 1;
+}
+/* The Kingdom button 0x0040B590 of the editor sidebar enters window 0x15
+   through 0x00409FA0 with these cells. */
+const PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(PharaohWindowsAdvisors *a)
+{
+    /* The advisor page cells bind_world_map reads (the cities 0x0077DE00). */
+    if(a==NULL||!pharaoh_windows_city_ui_bind_window_draw(a->host,&a->draw)) return NULL;
+    bind_draw(a);
+    if(!bind_world_map(a)) return NULL;
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohCityWarningContext *const warnings=pharaoh_windows_simulation_city_warnings(a->simulation);
+    const uint32_t *const tutorial_counter=
+        pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_TUTORIAL_COUNTER,4);
+    PharaohSavedGameInitializeContext *const init=pharaoh_mission_scene_initialize(a->scene);
+    PharaohMapViewPoint *const views=pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_EMPIRE_SLOT_VIEWS,40u*sizeof(PharaohMapViewPoint));
+    if(warnings==NULL||tutorial_counter==NULL||init->current_climate==NULL||views==NULL) return NULL;
+    a->empire_route_entry=(PharaohEditorCityRouteLiveContext){.editor_active=&h->editor_flag_605a3c,
+        .custom_scenario=&h->settings.is_custom_scenario,.native_78d828=tutorial_counter,
+        .display_mode=&a->world_editor_zero,.current_window=a->current_window,
+        .redraw=&h->graphics.redraw_requested,.native_5d2e88=&a->world_selected_route,
+        .native_f53fdc=(uint32_t *)(void *)&a->world_marker_count,
+        .city_map_kind=(uint32_t *)(void *)&e->empire_tool,
+        .city_map_active=(uint32_t *)(void *)&e->empire_add_kind,
+        .warnings=warnings,.scroll=&a->world_scroll,
+        .selected_map_point=(const uint32_t *)(const void *)init->current_climate,
+        .committed_map_point=&empire_metadata(a)->environment,.map_points=views};
+    return &a->empire_route_entry;
+}
+
 static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,
     const PharaohCameraScrollInput *scroll)
 {
@@ -3923,6 +4463,8 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
     if(*a->current_window==WindowCampaignTransition) return mission_end_transition_frame(a);
     if(*a->current_window==WindowMissionEnd) return mission_end_frame(a);
     if(*a->current_window==WindowWorldMap) return world_map_frame(a,scroll);
+    if(*a->current_window==WindowEditorEmpireMap||*a->current_window==WindowEditorEmpireWarning)
+        return empire_editor_frame(a,scroll);
     if(*a->current_window==WindowTradeRouteOpened) return trade_opened_frame(a);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowPopup) return popup_frame(a,mouse_x,mouse_y);
@@ -4103,10 +4645,24 @@ static void advisors_tooltip(PharaohWindowsAdvisors *a)
             .ra_minor_penalty=ra[2],.text_width=t->text_width};
         trade=&a->world_tip;
     }
+    PharaohWindowsEditorCells *const editor=pharaoh_windows_editor_cells();
+    const int editor_map=(*a->current_window==WindowEditorEmpireMap||
+        *a->current_window==WindowEditorEmpireWarning)&&a->empire_tables_bound;
+    if(editor_map&&t->objects!=NULL) { /* 0x004C95D0 reads the editor's object */
+        a->world_tip=(PharaohEmpireTradeTooltipView){.objects=t->objects,.cities=t->cities,
+            .route_limits=t->limits,.selected_object=editor->empire_object,
+            .screen_width=*t->screen_width,.screen_height=*t->screen_height,
+            .mouse_x=h->game_input->mouse.logical_x,.mouse_y=h->game_input->mouse.logical_y,
+            .text_width=t->text_width};
+        trade=&a->world_tip;
+    }
     const PharaohWindowsTooltipOwner owner={.focus=&a->focus,
         .advisor=(const int32_t *)(const void *)&a->current_advisor,
         .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,.trade=trade,
         .empire_objects=t->objects,.selected_object=a->world_selected_object,
+        .editor_object=&editor->empire_object,
+        .editor_sold_rows=editor_map?a->empire_sell_rows:NULL,
+        .editor_trade_rows=editor_map?a->empire_trade_rows:NULL,
         .gods=(const uint16_t *)(const void *)pharaoh_mission_scene_gods_enabled(a->scene),
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const int32_t *)(const void *)saved->view.current_player,

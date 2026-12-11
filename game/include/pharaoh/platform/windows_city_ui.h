@@ -159,6 +159,11 @@ void pharaoh_windows_city_ui_draw_multiline(struct PharaohWindowsStartupHost *ho
 /* Overseers rows (0x0040A0E0) call this hook with the button parameter set. */
 void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
     void (*open_advisor)(void *user_data),void *user_data);
+/* The editor sidebar's Kingdom button 0x0040B590 enters the empire editor
+   with these cells (NULL leaves it unbound). */
+struct PharaohEditorCityRouteLiveContext;
+void pharaoh_windows_city_ui_bind_editor_route(struct PharaohWindowsStartupHost *host,
+    const struct PharaohEditorCityRouteLiveContext *route);
 /* The shared rich-text metrics (native E207xx) of the live city frame, the
    native D3B5BC image-height cell, and the 0x004CC720/0x004CD010 string
    leaves over the city UI's fonts. NULL before the city UI exists. */
@@ -293,6 +298,10 @@ typedef struct PharaohWindowsTooltipOwner {
     struct PharaohEmpireTradeTooltipView *trade;
     const void *empire_objects; /* the saved empire objects, PharaohEmpireHitObject view */
     const int32_t *selected_object; /* 0x00784F14 */
+    /* Window 0x15: the editor's object 0x0077591C and its price rows
+       (0x004C95D0): the city's sold rows 0x005C3EC0 and trade rows 0x005C4048. */
+    const int32_t *editor_object;
+    const struct PharaohGenericButton *editor_sold_rows,*editor_trade_rows;
     const uint16_t *gods;       /* 0x007848E2, five words (festival rows) */
     const uint8_t *players;     /* 0x00EA1870, stride 0x49D8 */
     const int32_t *current_player; /* 0x00EAAC28 */

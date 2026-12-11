@@ -64,6 +64,7 @@ typedef enum PharaohWindowId {
     WindowLogoVideo = 0x44,
     WindowDifficultyOptions = 0x45,
     WindowEditorGods = 0x46,
+    WindowEditorEmpireWarning = 0x47,   /* the empire editor's resource warning, drawn once */
     WindowSelectListAlt = 0x48,         /* drawn as 0x0F; no direct native write */
     WindowFortLegionCommand = 0x49,     /* legion command opened from its fort */
     WindowVideoPlayer = 0x4a,
