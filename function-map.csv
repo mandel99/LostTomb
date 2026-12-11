@@ -1677,7 +1677,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004894A0,pharaoh_building_has_active_occupant,game/building/occupancy_query.c,game/include/pharaoh/building/occupancy_query.h,translated,,equal,20/20 (10 both fault),2026-12-07,
 0x004894D0,pharaoh_building_region_has_terrain_4,game/building/occupancy_query.c,game/include/pharaoh/building/occupancy_query.h,translated,,equal,30/30,2026-12-07,
 0x00489500,pharaoh_native_noop_00489500,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,60/60,2026-12-06,
-0x00489510,pharaoh_farm_warn_food_storage,game/building/farm_harvest.c,game/include/pharaoh/building/farm_harvest.h,translated,,equal,30/30,2026-12-07,scratch-unbound 18
+0x00489510,pharaoh_farm_warn_food_storage,game/building/farm_harvest.c,game/include/pharaoh/building/farm_harvest.h,translated,,equal,300/300,2026-12-11,
 0x00489840,pharaoh_game_file_upgrade_farm_progress,game/scenario/scene_industry.c,game/include/pharaoh/scenario/scene_industry.h,translated,,equal,60/60,2026-12-06,
 0x00489880,BuildingIsFoodFarm,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
 0x00489940,pharaoh_farm_max_progress_construct,game/simulation/farm_initialization.c,game/include/pharaoh/simulation/farm_initialization.h,complete-C-algorithm,,equal,40/40,2026-12-05,

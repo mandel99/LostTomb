@@ -89,35 +89,49 @@ int32_t pharaoh_farm_harvest_loads(
 
 /* Complete typed orchestration translation of Pharaoh.exe 0x00489510,
  * migrated from the prior LostTomb C owner. */
+static int32_t farm_storage_expected(PharaohFarmStorageContext *context,
+    int32_t building_id)
+{
+    const uint32_t produce = (uint32_t)context->operations.expected_produce(
+        context->user_data, building_id, 1);
+    const uint32_t growth = (uint32_t)context->operations.growth_percentage(
+        context->user_data, building_id);
+    return (int32_t)((produce + growth) * UINT32_C(8));
+}
+
 void pharaoh_farm_warn_food_storage(PharaohFarmStorageContext *context)
 {
     int32_t produced = 0;
     int32_t stored = 0;
-    size_t building_id;
+    int32_t building_id;
 
-    for (building_id = 1; building_id < context->building_count;
+    /* Native 0x00489510 walks every building record; granaries add their
+       first food word, floodplain food farms their expected harvest. */
+    for (building_id = 1; building_id < PHARAOH_BUILDING_RECORD_COUNT;
          ++building_id) {
-        PharaohFarmStorageBuilding *building =
+        const PharaohBuildingTypeRecord *building =
             &context->buildings[building_id];
         if (building->state != PHARAOH_BUILDING_IN_USE) continue;
         if (context->operations.is_floodplain_farm(
                 context->user_data, (int32_t)building_id)) {
-            int32_t amount = (int32_t)(((uint32_t)
-                context->operations.expected_produce(context->user_data,
-                    (int32_t)building_id, 1) + (uint32_t)
-                context->operations.growth_percentage(context->user_data,
-                    (int32_t)building_id)) * UINT32_C(8));
+            int32_t amount = farm_storage_expected(context, building_id);
+            /* The native recomputes the amount when it is not below 800. */
             if (amount < 800) amount = 800;
-            if (building->type == PHARAOH_BUILDING_BARLEY_FARM ||
-                building->type == PHARAOH_BUILDING_FLAX_FARM ||
-                building->type == PHARAOH_BUILDING_HENNA_FARM) continue;
+            else if ((amount = farm_storage_expected(context, building_id)) == 0) continue;
+            /* Each crop test asks the farm object again before the type. */
+            if (context->operations.is_farm(context->user_data, building_id) &&
+                building->building_type == PHARAOH_BUILDING_BARLEY_FARM) continue;
+            if (context->operations.is_farm(context->user_data, building_id) &&
+                building->building_type == PHARAOH_BUILDING_FLAX_FARM) continue;
+            if (context->operations.is_farm(context->user_data, building_id) &&
+                building->building_type == PHARAOH_BUILDING_HENNA_FARM) continue;
             if (context->osiris_double_farm_yield != 0)
                 amount = (int32_t)((uint32_t)amount + (uint32_t)amount);
             produced = (int32_t)((uint32_t)produced + (uint32_t)amount);
-        } else if (building->type == PHARAOH_BUILDING_GRANARY ||
-                   building->type == PHARAOH_BUILDING_GRANARY_UP) {
+        } else if (building->building_type == PHARAOH_BUILDING_GRANARY ||
+                   building->building_type == PHARAOH_BUILDING_GRANARY_UP) {
             stored = (int32_t)((uint32_t)stored +
-                (uint32_t)building->granary_resource_none);
+                (uint32_t)building->granary_food_56[0]);
         }
     }
     {

@@ -34,24 +34,18 @@ typedef struct PharaohFarmHarvestContext {
     void *user_data;
 } PharaohFarmHarvestContext;
 
-typedef struct PharaohFarmStorageBuilding {
-    uint8_t state;
-    int16_t type;
-    int32_t granary_resource_none;
-} PharaohFarmStorageBuilding;
-
 typedef struct PharaohFarmStorageOperations {
-    int32_t (*is_floodplain_farm)(void *user_data, int32_t building_id);
+    int32_t (*is_floodplain_farm)(void *user_data, int32_t building_id); /* 0x00488050 */
+    uint8_t (*is_farm)(void *user_data, int32_t building_id); /* 0x00488030 */
     int32_t (*expected_produce)(void *user_data, int32_t building_id,
-        int32_t include_progress);
-    int32_t (*growth_percentage)(void *user_data, int32_t building_id);
-    void (*show_warning)(void *user_data, int32_t warning_id);
+        int32_t include_progress); /* 0x00488140 */
+    int32_t (*growth_percentage)(void *user_data, int32_t building_id); /* 0x004883D0 */
+    void (*show_warning)(void *user_data, int32_t warning_id); /* 0x004E2970 */
 } PharaohFarmStorageOperations;
 
 typedef struct PharaohFarmStorageContext {
-    PharaohFarmStorageBuilding *buildings;
-    size_t building_count;
-    int32_t osiris_double_farm_yield;
+    const PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */
+    int32_t osiris_double_farm_yield; /* 0x00EA6204, current player record */
     PharaohFarmStorageOperations operations;
     void *user_data;
 } PharaohFarmStorageContext;
