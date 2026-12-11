@@ -203,4 +203,9 @@ typedef int (*PharaohWindowsTombImageBinder)(void *data, int32_t kind, PharaohWi
 void pharaoh_windows_simulation_set_tomb_images(PharaohWindowsSimulation *simulation,
     PharaohWindowsTombImageBinder binder, void *data);
 
+/* 0x0044E890 for the gift buttons 0x0044EE30/0x0044EEA0/0x0044EEF0. */
+struct PharaohScenarioEvent;
+void pharaoh_windows_simulation_process_gift(PharaohWindowsSimulation *simulation,
+    struct PharaohScenarioEvent *event);
+
 #endif

@@ -10513,6 +10513,12 @@ static void events_gift(void *data, PharaohScenarioEvent *e) /* 0x0044E890 */
     pharaoh_gift_event_process(&state, &o, e);
 }
 
+void pharaoh_windows_simulation_process_gift(PharaohWindowsSimulation *simulation,
+    PharaohScenarioEvent *event)
+{
+    if (simulation != NULL) events_gift(simulation, event);
+}
+
 static int events_bind(PharaohWindowsSimulation *s, PharaohEventActionContext *c)
 {
     const int8_t *mission = &s->host->settings.mission_id; /* 0x00E38EA8 */

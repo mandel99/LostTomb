@@ -108,6 +108,8 @@
 #include "pharaoh/ui/token_expansion.h"
 #include "pharaoh/ui/message_dialog_draw_live.h"
 #include "pharaoh/ui/message_dialog_live.h"
+#include "pharaoh/ui/focus_buttons_live.h"
+#include "pharaoh/events/gift_buttons.h"
 #include "pharaoh/ui/rich_text.h"
 #include "pharaoh/platform/windows_event_text.h"
 
@@ -296,7 +298,8 @@ struct PharaohWindowsAdvisors {
     PharaohImageButtonRecord dialog_back[1],dialog_dismiss[1],dialog_up[1];
     PharaohImageButtonRecord dialog_down[1],dialog_extra[1],dialog_category[8][1];
     int32_t dialog_category_id;        /* D3A6E8 */
-    uint16_t dialog_request_mask;      /* D3B186 */
+    /* 0x005E02C0 refuse, 0x005E02DC later and 0x005E02F8 accept. */
+    PharaohGenericButton dialog_request[3];
     int32_t dialog_history_count;      /* D3AAE0 */
     int32_t dialog_history_page[199];  /* D3AE04 */
     int32_t dialog_history_scroll[199];/* D3AAE4 */
@@ -1547,6 +1550,46 @@ static void victory_continue_action(void *d)
     pharaoh_victory_continue_governing(&st);
 }
 
+/* The gift buttons of a request message: 0x00D3B186 is the flag word the
+   message open 0x004C5BF0 copies from the shown message. */
+static void request_process(void *d,PharaohScenarioEvent *event) /* 0x0044E890 */
+{pharaoh_windows_simulation_process_gift(((PharaohWindowsAdvisors *)d)->simulation,event);}
+static void request_close(void *d) /* 0x004C7F30 */
+{pharaoh_message_dialog_close_live(&((PharaohWindowsAdvisors *)d)->dialog_close);}
+static void request_resources(void *d) /* 0x005596D0 */
+{
+    const PharaohResourceAvailabilityContext *const r=
+        pharaoh_mission_scene_resource_availability(((PharaohWindowsAdvisors *)d)->scene);
+    if(r!=NULL) pharaoh_city_resource_determine_available(r);
+}
+static int request_gift(PharaohWindowsAdvisors *a,PharaohGiftButtonContext *c)
+{
+    PharaohWindowsCityMessages *const m=pharaoh_windows_simulation_city_messages(a->simulation);
+    const PharaohCityMessageScenarioReset *const records=pharaoh_mission_scene_messages(a->scene);
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohScenarioEventManager *const manager=pharaoh_saved_scene_native_symbol(saved,
+        PHARAOH_SCENE_NATIVE_EVENT_MANAGER,0x48b6);
+    if(m==NULL||records==NULL||records->messages==NULL||manager==NULL) {
+        advisor_unhosted(a,16777216u,"0x0044EE30 (gift buttons)");
+        return 0;
+    }
+    *c=(PharaohGiftButtonContext){.manager=manager,
+        .dialog_flags=(const uint8_t *)(const void *)&m->phrase_count,
+        .shown_message=(const int32_t *)(const void *)records->shown_index,
+        .message_payloads=(uint8_t *)(void *)records->messages+0x10, /* 0x00E95238 */
+        .players=(uint8_t *)(void *)saved->view.players,
+        .current_player=(const uint32_t *)(const void *)saved->view.current_player,.user_data=a,
+        .process=request_process,.close_dialog=request_close,
+        .determine_resources=request_resources};
+    return 1;
+}
+static void request_accept_action(void *d)
+{PharaohGiftButtonContext c;if(request_gift(d,&c))pharaoh_gift_accept(&c);}
+static void request_refuse_action(void *d)
+{PharaohGiftButtonContext c;if(request_gift(d,&c))pharaoh_gift_refuse(&c);}
+static void request_later_action(void *d)
+{PharaohGiftButtonContext c;if(request_gift(d,&c))pharaoh_gift_later(&c);}
+
 /* 0x004EA7F0: clear the reign extension and open the main menu. */
 static void defeat_show_main_menu(void *d)
 {
@@ -1664,6 +1707,11 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     a->defeat_buttons[2][0]=ROW(32,208,176,228,defeat_lower_goal_action,0);
     a->defeat_buttons[2][1]=ROW(208,208,352,228,defeat_new_game_action,0);
     a->defeat_buttons[2][2]=ROW(384,208,528,228,defeat_replay_action,0);
+    /* 0x005E02C0..0x005E0313, read from the pinned EXE: the gift buttons
+       0x0044EEA0, 0x0044EEF0 and 0x0044EE30, pressed. */
+    a->dialog_request[0]=ROW(38,280,168,305,request_refuse_action,0);
+    a->dialog_request[1]=ROW(172,280,302,305,request_later_action,0);
+    a->dialog_request[2]=ROW(306,280,436,305,request_accept_action,0);
     const PharaohSquareButtonRecord burial_sq[2]={ /* 0x005C5768: more, less */
         {0,0,16,24,0x0040b420u,0,0,0,4,0,1},{0,24,18,24,0x0040b4b0u,0,0,0,4,1,1}};
     memcpy(a->burial_arrows,burial_sq,sizeof burial_sq);
@@ -2474,10 +2522,30 @@ static void dialog_number(void *data,int32_t value,char prefix,const char *suffi
     int32_t x,int32_t y,int32_t font,uint16_t color)
 {PharaohWindowsAdvisors *a=data;a->draw.number(a->draw.user_data,value,prefix,suffix,x,y,
     font,color,0,0);}
+static void request_border(void *data,int32_t style,int32_t x,int32_t y,int32_t w,
+    int32_t h,int32_t selected) /* 0x00536C30 */
+{PharaohWindowsAdvisors *const a=data;a->draw.border(a->draw.user_data,style,x,y,w,h,selected,0,0);}
+static void victory_centered(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,int32_t color);
+/* 0x004C5CE0 at the shown layout's position 0x00E209BE. */
 static void dialog_request_buttons(void *data)
 {
-    dialog_report(data,DIALOG_MISSING_REQUEST_BUTTONS,
-        "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
+    PharaohWindowsAdvisors *const a=data;
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsCityMessages *const m=pharaoh_windows_simulation_city_messages(a->simulation);
+    if(m==NULL) return;
+    PharaohLabelRenderer labels={0};
+    labels.origin_x=h->graphics.ui_origin_x;labels.origin_y=h->graphics.ui_origin_y;
+    const PharaohMenuRenderer renderer={&labels,a,victory_centered,request_border};
+    const PharaohLiveActionButtons buttons={
+        .enabled_mask=(const uint8_t *)(const void *)&m->phrase_count,
+        .selected_position=&m->dialog_message,
+        .positions=(const PharaohLiveActionPosition *)(const void *)
+            (h->text_catalog.media_index+0x1e),
+        .font=&a->globals.fonts[0],.focus=a->globals.focus, /* F56F8C, 7056C8 */
+        .rect1=&a->dialog_request[0].bounds,.rect2=&a->dialog_request[1].bounds,
+        .rect3=&a->dialog_request[2].bounds,.renderer=&renderer};
+    pharaoh_ui_action_buttons_draw(&buttons);
 }
 /* 0x004C72B0 closes every dialog draw with the scroll thumb. It needs the live
    image draw of the frame, which only exists inside a mission frame. */
@@ -2597,23 +2665,27 @@ static void controls_tooltip(void *data,int32_t x,int32_t y,
     pharaoh_image_buttons_set_tooltip(x,y,b,count,first_id,a->dialog_input.cursor_x,
         a->dialog_input.cursor_y,&a->dialog_hit);
 }
-/* The category 8 arm needs the rect tables 0x005E02C0/0x005E02DC/0x005E02F8,
-   which are not transcribed, and the request mask 0x00D3B186, which has no
-   host writer: it cannot be reached and reports once if it ever is. */
+/* The category 8 arm: 0x00426450 and 0x004261D0 over the 0x005E02C0 table. */
 static int32_t controls_special_focus(void *data,int32_t x,int32_t y,int32_t count)
 {
-    (void)x;(void)y;(void)count;
-    controls_report(data,CONTROLS_MISSING_SPECIAL,
-        "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
-    return 0;
+    PharaohWindowsAdvisors *const a=data;
+    return pharaoh_windows_city_ui_generic_focus(a->host,x,y,a->dialog_request,count,
+        *a->current_window);
 }
 static int32_t controls_special_mouse(void *data,int32_t x,int32_t y,int32_t count)
-{(void)data;(void)x;(void)y;(void)count;return 0;}
-static void controls_special_draw(void *data)
 {
-    controls_report(data,CONTROLS_MISSING_SPECIAL,
-        "LostTomb: message dialog request buttons 0x004C5CE0 unbound\n");
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohMouseUpdateState *const m=&a->host->game_input->mouse;
+    PharaohGenericButtonInputState *const g=&a->generic_input;
+    g->origin_x=x;g->origin_y=y;
+    g->cursor_x=m->logical_x;g->cursor_y=m->logical_y;
+    g->left_down=m->left_button_down;g->left_pressed=m->left_button_pressed;
+    g->left_released=m->left_button_released;g->right_down=m->right_button_down;
+    g->right_pressed=m->right_button_pressed;g->right_released=m->right_button_released;
+    g->action_context=a;
+    return pharaoh_generic_buttons_handle_mouse(g,a->dialog_request,count);
 }
+static void controls_special_draw(void *data) {dialog_request_buttons(data);}
 /* 0x004C7DB0 over the live rich text, the same snapshot the briefing uses. */
 static int32_t controls_scrollbar(void *data)
 {
@@ -2752,7 +2824,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
     controls_tables(a);
     a->dialog_input.user_data=a;a->dialog_input.dispatch=controls_dispatch;
     a->dialog_controls=(PharaohDialogControlsLive){
-        .category=&a->dialog_category_id,.special_flag=&a->dialog_request_mask,
+        .category=&a->dialog_category_id,.special_flag=&m->phrase_count,
         .video=(const int32_t *)(const void *)&m->show_video,
         .draw_active=pharaoh_windows_city_ui_redraw_cell(h),
         .force_refresh=h->native_force_refresh,
