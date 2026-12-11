@@ -216,7 +216,7 @@ struct PharaohWindowsMissionRuntime {
     /* Native6DE515,605B3D and78D5EC have pinned zero initial values. */
     uint8_t alternate_overlay,walker_layer_cycle_enabled;
     uint32_t walker_layer_cycle_counter;
-    PharaohCitySoundViewRecord sound_views[70];
+    int32_t city_sound_id; /* 0x007028F8 */
 };
 
 /* ---- Overlay passes ---------------------------------------------------- */
@@ -1160,7 +1160,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .mock_attack=cheat_city_mock_attack};
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
     pharaoh_windows_advisors_bind_victory_cheated(r->advisors,&r->victory_cheated);
-    /* Frame 0x004D6B60 tries the random tile sound 0x0053ACF0 on the city window. */
+    /* Frame 0x004D6B60 updates the city sound records 0x0041D560 at 0x004D6CEB, then
+       tries the random tile sound 0x0053ACF0 on the city window. */
+    pharaoh_sound_city_play(pharaoh_mission_scene_sound_records(r->scene),
+        (int32_t)h->game_input->mouse.current_time,
+        (int32_t *)(void *)pharaoh_mission_scene_sound_tick(r->scene),&r->city_sound_id);
     if(entry_window==WindowCity) pharaoh_windows_simulation_ambient_frame(r->simulation,&r->mouse_hit);
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;
@@ -1393,7 +1397,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .royal_tomb_image=&groups[743].first_image,
         .sweep_countdown=saved->destinations[131],.sweep_start=saved->destinations[107],
         .building_sound_ids=r->building_sound_ids,.sound_suppressed=&r->sound_suppressed,
-        .sound_views=r->sound_views,.operations=&r->ground_operations};
+        /* The ground draw marks the same records 0x00702900 the mission set up. */
+        .sound_views=(PharaohCitySoundViewRecord *)(void *)pharaoh_mission_scene_sound_records(r->scene),
+        .operations=&r->ground_operations};
     {
         r->building_animations=(PharaohBuildingAnimationContext){&r->image_draw,groups,saved->view.walkers};
         r->building_stock=(PharaohBuildingStockDrawContext){saved->view.buildings,groups,

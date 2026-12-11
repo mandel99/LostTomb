@@ -176,6 +176,9 @@ void pharaoh_mission_scene_monument_goal_owners(PharaohMissionScene *scene,
 int32_t *pharaoh_mission_scene_pyramid_size_selector(PharaohMissionScene *scene);
 PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *scene);
 PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *scene);
+/* The city sound records 0x00702900 (70 x 32 DWORDs) and their last play tick 0x007028FC. */
+int32_t (*pharaoh_mission_scene_sound_records(PharaohMissionScene *scene))[32];
+uint32_t *pharaoh_mission_scene_sound_tick(PharaohMissionScene *scene);
 PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *scene);
 /* Simulation-host views of scene-owned state (map leaf queries share the
  * native area iteration cells; the farm query is the counts owner's). */

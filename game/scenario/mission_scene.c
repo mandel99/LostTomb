@@ -933,6 +933,10 @@ PharaohOccupancyState *pharaoh_mission_scene_occupancy(PharaohMissionScene *r)
 {return &r->occupancy;}
 PharaohMapSurfaceContext *pharaoh_mission_scene_surface(PharaohMissionScene *r)
 {return &r->surface;}
+int32_t (*pharaoh_mission_scene_sound_records(PharaohMissionScene *r))[32]
+{return r->sound_records;}
+uint32_t *pharaoh_mission_scene_sound_tick(PharaohMissionScene *r)
+{return &r->sound_tick;}
 PharaohRoadAccessContext *pharaoh_mission_scene_road_access(PharaohMissionScene *r)
 {return &r->road_access;}
 void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *r,PharaohNativeMapLeafContext *leaf)
