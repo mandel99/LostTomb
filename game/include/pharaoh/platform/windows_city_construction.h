@@ -27,6 +27,7 @@ typedef struct PharaohWindowsCityConstructionCells {
     int32_t *ferry_state,*ferry_first_building;
     const int32_t *editor_active; /* 0x00605A3C */
     uint8_t *current_window;
+    const uint8_t *game_paused; /* 0x00E38E60, the P key; locks the placement input */
 } PharaohWindowsCityConstructionCells;
 
 /* Returns NULL when the simulation or its message channel is not bound:

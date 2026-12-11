@@ -1016,7 +1016,7 @@ static void create_city_hosts(PharaohWindowsMissionRuntime *r)
                 .start_y=&r->construction_start_y,.end_y=&r->construction_end_y,
                 .ferry_state=&r->ferry_state,.ferry_first_building=&r->ferry_first_building,
                 .editor_active=view->event_54_suppress_flood,
-                .current_window=r->window};
+                .current_window=r->window,.game_paused=&r->game_paused};
             r->construction=pharaoh_windows_city_construction_create(r->host,r->scene,
                 r->simulation,&cells);
             pharaoh_windows_diagnostic_log(r->construction!=NULL?
