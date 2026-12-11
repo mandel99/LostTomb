@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_startup_dispatch.h"
+#include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_advisors.h"
 #include "pharaoh/ui/campaign_menu.h"
@@ -103,7 +104,7 @@ static void map_selection_adjust_difficulty_ui(
 static uint32_t frame_clock(void *user_data)
 {
     (void)user_data;
-    return GetTickCount();
+    return pharaoh_windows_tick_count_ms();
 }
 
 static void present_frame(void *user_data)
@@ -1283,7 +1284,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     pharaoh_windows_smacker_bind_operations(&dispatch->smacker,
         &dispatch->movie_open, &dispatch->movie_draw, &dispatch->movie_stop);
     dispatch->refresh.current_window_id = host->current_window_id;
-    dispatch->refresh.last_refresh_tick = GetTickCount();
+    dispatch->refresh.last_refresh_tick = pharaoh_windows_tick_count_ms();
     dispatch->refresh_operations.user_data = dispatch;
     dispatch->refresh_operations.time_get_time = frame_clock;
     dispatch->refresh_operations.present_graphics = present_frame;

@@ -1013,6 +1013,7 @@ endif()
 if(WIN32)
     set(pharaoh_bootstrap_sources
         game/platform/windows_bootstrap.c
+        game/platform/windows_clock.c
         game/platform/windows_application_window.c
         game/platform/windows_graphics.c
         game/platform/windows_startup.c

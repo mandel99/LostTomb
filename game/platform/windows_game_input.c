@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/runtime/sound_initialization.h"
 #include "pharaoh/runtime/sound_catalog_live.h"
@@ -335,7 +336,7 @@ PharaohMouseUpdateStatus pharaoh_windows_game_input_update(
     mouse->viewport_top=host->video_screen_bounds.top;
     mouse->viewport_right=host->video_screen_bounds.right;
     mouse->viewport_bottom=host->video_screen_bounds.bottom;
-    mouse->current_time=timeGetTime();
+    mouse->current_time=pharaoh_windows_time_ms(); /* E92E0C */
     /* The native fullscreen cursor cannot leave the screen, so pushing past
        an edge holds the sample on it for the 0x004CF660 edge test. A cursor
        that left this window between two WM_MOUSEMOVE messages is held on the

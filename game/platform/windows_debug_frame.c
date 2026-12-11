@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_debug_frame.h"
+#include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/core/x87_numeric.h"
 #include "pharaoh/rendering/sprite_rle_blit.h"
 
@@ -65,7 +66,7 @@ static int16_t frame_index(float value)
 
 void pharaoh_windows_debug_frame_update(const PharaohWindowsDebugFrameContext *c)
 {
-    const uint32_t now = timeGetTime();
+    const uint32_t now = pharaoh_windows_time_ms();
     const uint32_t previous = *c->previous_time;
     *c->current_time = now;
     *c->previous_time = now;

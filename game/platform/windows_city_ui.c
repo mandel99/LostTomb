@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/ui/debug_info.h"
 #include "pharaoh/ui/label_text.h"
 #include "pharaoh/ui/menu_panels_live.h"
@@ -144,7 +145,7 @@ static const PharaohMenuRect build_popup_rects[30]={
 };
 
 static uint32_t pending_problem_clock(void *user_data)
-{(void)user_data;return timeGetTime();}
+{(void)user_data;return pharaoh_windows_time_ms();}
 
 struct PharaohWindowsCityUi {
     PharaohUiLayoutState layout;
@@ -506,7 +507,7 @@ static void number_centered(void *p,int32_t value,int32_t prefix,int32_t x,
 }
 
 static uint32_t info_clock(void *data)
-{(void)data;return timeGetTime();}
+{(void)data;return pharaoh_windows_time_ms();}
 /* Byte window actually indexed at5C9268+repeat8..47, not a guessed DWORD
  * global type. Leading8 bytes are retained from pinned Ghidra, not used. */
 static const uint8_t info_repeat_schedule[48]={144,145,92,0,6,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1,0,0,0,1,0,0,1,0,0,1,0,0,1,0,1,0,1,0,0,1,1,1,1,1,1,1,1,0};

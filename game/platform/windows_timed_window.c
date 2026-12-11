@@ -1,5 +1,6 @@
 /* Host of the timed window transition: window 4 waits for its deadline. */
 #include "pharaoh/platform/windows_timed_window.h"
+#include "pharaoh/platform/windows_clock.h"
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -12,7 +13,7 @@ static uint32_t next_window_storage, transition_value; /* 0x006FDCA4/0x006FDCB0 
 static uint32_t clock_ms(void *data)
 {
     (void)data;
-    return timeGetTime(); /* 0x0056F22C */
+    return pharaoh_windows_time_ms(); /* 0x0056F22C */
 }
 
 static PharaohTimedWindowTransitionContext transition(uint8_t *window, uint8_t *redraw,

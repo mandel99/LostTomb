@@ -2,6 +2,7 @@
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
+#include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/ui/city_message_queue.h"
 #include "pharaoh/platform/windows_city_construction.h"
@@ -532,7 +533,7 @@ static void codec_error(void *data,const char *message)
     OutputDebugStringA(message);
 }
 static uint32_t clock_tick(void *data)
-{(void)data;return GetTickCount();}
+{(void)data;return pharaoh_windows_tick_count_ms();}
 static int32_t clock_counter(void *data,int64_t *out)
 {LARGE_INTEGER value;(void)data;const int result=QueryPerformanceCounter(&value);if(result)*out=value.QuadPart;return result;}
 static int32_t clock_frequency(void *data,int64_t *out)
@@ -820,7 +821,7 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
 }
 
 static uint32_t navigation_clock(void *data)
-{(void)data;return timeGetTime();}
+{(void)data;return pharaoh_windows_time_ms();}
 
 /* Pinned DWORD table 0x005E1C50: windows that suspend the simulation. The
    delay table at 0x005E1DB4 follows its 89 entries. */
