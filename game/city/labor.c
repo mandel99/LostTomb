@@ -27,9 +27,7 @@ static int32_t subtract_dword(int32_t a,int32_t b)
 { return signed_dword((uint32_t)a-(uint32_t)b); }
 static uint16_t building_flag_38(const PharaohBuildingTypeRecord *building)
 {
-    uint16_t value;
-    memcpy(&value,(const uint8_t *)building+0x38,sizeof(value));
-    return value;
+    return (uint16_t)building->prev_part_building_id;
 }
 static void store_share(PharaohBuildingTypeRecord *building,int32_t value)
 {

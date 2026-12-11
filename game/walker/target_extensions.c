@@ -37,7 +37,7 @@ void pharaoh_city_health_sweep(const PharaohCityHealthSweepLive *c,int32_t rate)
         b->house_malaria_risk=(int32_t)((uint32_t)b->house_malaria_risk+(uint32_t)(5000/(int32_t)((uint32_t)b->health_distance_4+1u)));
         b->house_plague_risk=(int32_t)((uint32_t)b->house_plague_risk+(uint32_t)(5000/(int32_t)((uint32_t)b->health_distance_4+1u)));
         int32_t cap=(int32_t)((uint32_t)b->health_distance_4*3u);
-        uint8_t *v=(uint8_t *)b+0x77;
+        uint8_t *v=&b->house_water_service;
         if(cap<(int32_t)*v) *v=(uint8_t)cap;
     }
     for(int32_t id=1;id<2000;++id) {

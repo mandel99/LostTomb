@@ -5,14 +5,13 @@
 __declspec(noinline) void pharaoh_buyer_choose_next_goods(const PharaohBuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
 {
     PharaohWalkerQueryRecord *w = &c->dispatch->walkers[walker];
-    if (w->reserved_093[0] < 3) {
+    if (w->buyer_source_count < 3) {
         int32_t need[4];
         for (int32_t i=0;i<4;i++) {
             int32_t category=w->carried_goods[i];
             need[i]=0;
             if (category != -1) {
-                int16_t stock;
-                memcpy(&stock,(const uint8_t *)&c->buildings[bazaar]+0x56+(ptrdiff_t)category*2,2);
+                const int16_t stock=c->buildings[bazaar].resource_stock[category];
                 need[i]=(int32_t)((uint32_t)400-(uint32_t)stock-(uint32_t)w->buyer_amounts[i]);
             }
         }
@@ -35,14 +34,13 @@ __declspec(noinline) void pharaoh_buyer_choose_next_goods(const PharaohBuyerNext
 __declspec(noinline) void pharaoh_buyer_choose_next_food(const PharaohBuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
 {
     PharaohWalkerQueryRecord *w = &c->dispatch->walkers[walker];
-    if (w->reserved_093[0] < 3) {
+    if (w->buyer_source_count < 3) {
         int32_t need[4];
         for (int32_t i=0;i<4;i++) {
             int32_t category=w->carried_goods[i];
             need[i]=0;
             if (category != -1) {
-                int16_t stock;
-                memcpy(&stock,(const uint8_t *)&c->buildings[bazaar]+0x56+(ptrdiff_t)category*2,2);
+                const int16_t stock=c->buildings[bazaar].resource_stock[category];
                 need[i]=(int32_t)((uint32_t)(category==0?800:600)-(uint32_t)stock-(uint32_t)w->buyer_amounts[i]);
             }
         }
@@ -78,8 +76,8 @@ void pharaoh_buyer_dispatch_and_choose_next(const PharaohBuyerNextStopBindings *
         }
     }
     PharaohWalkerQueryRecord *w=&c->dispatch->walkers[walker];
-    uint8_t *count=&w->reserved_093[0];
-    memcpy((uint8_t *)w+0xac+(size_t)*count*4,&source,4);
+    uint8_t *count=&w->buyer_source_count;
+    w->buyer_sources[*count]=source;
     *count=(uint8_t)(*count+1u);
     if (food) pharaoh_buyer_choose_next_food(c,walker,bazaar,source);
     else pharaoh_buyer_choose_next_goods(c,walker,bazaar,source);

@@ -5,7 +5,7 @@ uint8_t pharaoh_farm_grow(const PharaohFarmGrowthContext *c,int32_t building)
 {
     if(!(uint8_t)pharaoh_building_is_farm(c->buildings,building)) return 0;
     PharaohBuildingTypeRecord *b=&c->buildings[building];
-    uint8_t *delay=(uint8_t *)b+0xad;
+    uint8_t *delay=&b->industry_curse_days;
     if(*delay) { --*delay; return 1; }
     int32_t growth=pharaoh_food_supply_farm_capacity(c->food,building,0);
     if(growth) {

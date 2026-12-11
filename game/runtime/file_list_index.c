@@ -4,7 +4,7 @@
 int32_t pharaoh_file_list_load_or_index(const PharaohFileListIndexContext *c,
     PharaohFileList *list, const char *pattern, int32_t append)
 {
-    int32_t *entries = (int32_t *)(void *)((uint8_t *)list + 0x1c);
+    int32_t *entries = ((PharaohIndexedFileList *)(void *)list)->builtin_entries;
     int32_t i = 0;
 
     if (*c->use_builtin == 0) {

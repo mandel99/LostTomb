@@ -3,8 +3,8 @@
 #include "pharaoh/core/memory_fill.h"
 #include <stddef.h>
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 && offsetof(PharaohBuildingTypeRecord,grid_offset)==12,"building layout");
-static int16_t read46(const PharaohBuildingTypeRecord *b){const uint8_t *p=(const uint8_t *)b+0x46;return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));}
-static void write46(PharaohBuildingTypeRecord *b,int16_t v){uint8_t *p=(uint8_t *)b+0x46;p[0]=(uint8_t)v;p[1]=(uint8_t)((uint16_t)v>>8);}
+static int16_t read46(const PharaohBuildingTypeRecord *b){return b->damage_risk;}
+static void write46(PharaohBuildingTypeRecord *b,int16_t v){b->damage_risk=v;}
 int32_t pharaoh_map_reduce_wall_and_building_values(PharaohWallServiceLive *c,int32_t x,int32_t y){
     int32_t x0=x-2,y0=y-2,x1=x+2,y1=y+2,n=0,maximum=1000;
     *c->maximum=1000;

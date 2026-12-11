@@ -8,8 +8,7 @@ int32_t pharaoh_herd_find_reachable_target(const PharaohHerdTargetContext *c,int
         const PharaohWalkerQueryRecord *w=&c->walkers[i];
         if(w->state!=1 || !(uint8_t)WalkerTypeIsHerdAnimal(w->type))continue;
         if(w->action_state==4 || w->action_state==12)continue;
-        int32_t reservation;
-        memcpy(&reservation,(const uint8_t *)w+0x138,4);
+        const int32_t reservation=w->hunter_building_id;
         if(reservation && reservation!=c->walkers[*c->current_walker].building_id)continue;
         ids[count]=i;
         targets[count]=(int32_t)((uint32_t)*c->map_origin+(uint32_t)(int32_t)w->x+(uint32_t)((int32_t)w->y*228));

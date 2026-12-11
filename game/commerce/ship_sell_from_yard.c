@@ -30,7 +30,7 @@ int32_t pharaoh_ship_sell_from_yard(const PharaohShipSellContext *c,
     const PharaohShipSellOperations *o, int32_t yard, int32_t resource, int32_t city,
     int32_t walker)
 {
-    uint8_t *loads_held = (uint8_t *)&c->walkers[walker] + 0x6f;
+    uint8_t *loads_held = &c->walkers[walker].trade_loads_held;
     const uint8_t *p;
     int32_t stock, loads, traded;
 

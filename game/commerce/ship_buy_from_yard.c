@@ -31,13 +31,13 @@ int32_t pharaoh_ship_buy_into_yard(const PharaohShipBuyContext *c,
         limit = 0;
     }
     loads = pharaoh_yard_import_capacity(c->import, yard, resource, limit);
-    memcpy(&allowed, (uint8_t *)&c->walkers[walker] + 0x74, sizeof allowed);
+    allowed = c->walkers[walker].ship_import_balance;
     if (allowed < 0) {
         loads = allowed + 4;
     }
     if (loads < 4) {
         allowed = (int16_t)(allowed - loads + 4);
-        memcpy((uint8_t *)&c->walkers[walker] + 0x74, &allowed, sizeof allowed);
+        c->walkers[walker].ship_import_balance = allowed;
     }
     if (loads == 0) {
         return 0;

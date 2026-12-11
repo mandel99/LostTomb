@@ -48,7 +48,8 @@ typedef struct PharaohSpriteImageRecord {
     uint8_t bitmap_id;
     union { uint8_t reserved_39[7];
         struct { uint8_t linked_native_39, animation_speed_id; /* +0x3A */
-            uint8_t linked_native_3b[3], has_linked_variant, linked_native_3f; };
+            uint8_t linked_native_3b, preview_animation_frame, /* +0x3C */
+            linked_native_3d, has_linked_variant, linked_native_3f; };
     };
 } PharaohSpriteImageRecord;
 

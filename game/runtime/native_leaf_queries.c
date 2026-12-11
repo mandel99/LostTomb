@@ -44,7 +44,7 @@ uint8_t pharaoh_building_overlay_allows(const PharaohBuildingTypeRecord *buildin
 {
     const uint32_t mode=*current_mode;
     if(mode==51)return 1;
-    if(mode==8&&*(const volatile int16_t *)((const uint8_t *)&buildings[id]+0x4a)!=0)return 1;
+    if(mode==8&&buildings[id].ruin_timer!=0)return 1;
     const int32_t *types=type_lists[mode];
     if(types==NULL)return 0;
     return (uint8_t)pharaoh_building_type_in_list(buildings,id,types);

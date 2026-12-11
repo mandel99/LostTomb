@@ -198,7 +198,7 @@ static int32_t find_tomb_task(PharaohMonumentLaborerContext *c, int32_t walker_i
         if (b->state != STATE_IN_USE || (tomb = tomb_for(c, b->building_type)) == NULL) {
             continue;
         }
-        memcpy(&b_stage, (const uint8_t *)b + 0x60, sizeof b_stage);
+        b_stage = b->royal_tomb_progress;
         if (b_stage == stage && pharaoh_royal_tomb_check_work(c, tomb, id, walker_id, 1) != 0) {
             found = id;
         }
@@ -224,12 +224,6 @@ enum {
     MAUSOLEUM_DONE = 0xffff
 };
 
-static int32_t dword_at(const PharaohBuildingTypeRecord *b, size_t offset)
-{
-    int32_t v;
-    memcpy(&v, (const uint8_t *)b + offset, sizeof v);
-    return v;
-}
 
 static void mausoleum_send(PharaohMonumentLaborerContext *c, PharaohBuildingTypeRecord *b,
     PharaohWalkerQueryRecord *w, int32_t walker_id, uint8_t action)
@@ -254,7 +248,7 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
     const uint8_t is_o = w->type == WALKER_TYPE_4F;
     const uint8_t is_q = w->type == WALKER_TYPE_51;
     const int32_t root = building_id - b->subtype;
-    const uint32_t bits = (uint32_t)dword_at(&c->buildings[root], 0x64);
+    const uint32_t bits = c->buildings[root].complex_progress_flags;
     const uint8_t bit0 = (uint8_t)(bits & 1u), bit1 = (uint8_t)((bits >> 1) & 1u);
     const uint8_t bit2 = (uint8_t)((bits >> 2) & 1u);
     uint32_t desc, mask;
@@ -263,9 +257,8 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
     if (b->subtype == 0 && bit1 != 0) {
         for (int32_t k = 0; k < 4; ++k) {
             PharaohBuildingTypeRecord *part = &c->buildings[building_id + k];
-            if (dword_at(part, 0x58) < MAUSOLEUM_DONE) {
-                const int32_t done = MAUSOLEUM_DONE;
-                memcpy((uint8_t *)part + 0x58, &done, sizeof done);
+            if (part->monument_stage < MAUSOLEUM_DONE) {
+                part->monument_stage = MAUSOLEUM_DONE;
                 pharaoh_mausoleum_update_map(c->mausoleum_images, building_id + k);
             }
         }
@@ -281,7 +274,7 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
         break;
     }
     mask = desc & 0xf00u;
-    if (mask == 0 || dword_at(b, 0x58) < 1 || bit1 != 0) {
+    if (mask == 0 || b->monument_stage < 1 || bit1 != 0) {
         goto final_check;
     }
     {
@@ -345,7 +338,7 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
         return 1;
     }
     if (is_q) {
-        const int32_t v = dword_at(&c->buildings[target], 0x58);
+        const int32_t v = c->buildings[target].monument_stage;
         uint32_t low, high;
         switch (desc & 0xf000u) {
         case 0x1000: low = 0x03; high = 0x0300; break;
@@ -375,7 +368,7 @@ final_check:
         return 0;
     }
     {
-        const int32_t v = dword_at(b, 0x58);
+        const int32_t v = b->monument_stage;
         if (v == 2 || (v == 1 && (bit2 == 0 || bit1 == 0))) {
             return 0;
         }
@@ -497,7 +490,7 @@ static uint8_t sun_carrier_or_fetch(PharaohMonumentLaborerContext *c, PharaohBui
 static uint8_t sun_start(PharaohMonumentLaborerContext *c, PharaohBuildingTypeRecord *b,
     int32_t building_id, int32_t walker_id, uint8_t assign, uint8_t is_u)
 {
-    if (dword_at(b, 0x58) != 0 || !is_u || sun_active(c, building_id) != 0) {
+    if (b->monument_stage != 0 || !is_u || sun_active(c, building_id) != 0) {
         return 0;
     }
     if (assign != 0) {
@@ -514,8 +507,8 @@ uint8_t pharaoh_sun_temple_check_work_for_walker(PharaohMonumentLaborerContext *
     PharaohBuildingTypeRecord *b = &c->buildings[building_id];
     PharaohWalkerQueryRecord *w = &c->walkers[walker_id];
     const uint8_t is_u = w->type == WALKER_LABORER;
-    const uint32_t bits = (uint32_t)dword_at(&c->buildings[building_id - b->subtype], 0x64);
-    const int32_t phase = dword_at(b, 0x58);
+    const uint32_t bits = c->buildings[building_id - b->subtype].complex_progress_flags;
+    const int32_t phase = b->monument_stage;
     const uint32_t kind = c->sun_temple_parts[b->subtype * 13];
 
     switch (kind) {

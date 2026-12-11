@@ -21,7 +21,7 @@ void pharaoh_crt_catch_it(const PharaohCrtEhControlLive *c, PharaohCrtEhRecord *
     const PharaohCrtEhFuncInfo *info, const PharaohCrtEhHandlerType *handler,
     const PharaohCrtEhCatchableType *conversion, const PharaohCrtEhTryBlock *entry,
     int32_t catch_depth, PharaohCrtEhRegistration *marker){
-    if(conversion)pharaoh_crt_build_catch_object_live(c,record,(uint8_t *)frame+0x0c,handler,conversion);
+    if(conversion)pharaoh_crt_build_catch_object_live(c,record,(uint8_t *)(void *)(frame+1),handler,conversion); /* frame base follows the registration */
     c->host->unwind_nested_frames(c->host->context,marker?marker:frame,record);
     pharaoh_crt_frame_unwind_to_state_live(c,frame,dispatcher,info,entry->try_low);
     frame->state=(int32_t)((uint32_t)entry->try_high+1u);

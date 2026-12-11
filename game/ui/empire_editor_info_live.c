@@ -35,10 +35,10 @@ static void preview(const PharaohEmpireEditorInfoLive *c,int32_t id,int advance)
     fill(c,0x125,add(h(c),-0x68),90,90,0xffff);
     sprite(c,id,0x126,add(h(c),-0x67));
     PharaohSpriteImageRecord *r=image_record(c,id);
-    if(byte(r,0x3a)!=0){
+    if(r->animation_speed_id!=0){
         int32_t dx=r->sprite_offset_x,dy=r->sprite_offset_y;
-        if(advance){uint8_t *frame=(uint8_t *)r+0x3c;*frame=c->next_frame(c->user,id,*frame);r=image_record(c,id);}
-        sprite(c,add(id,byte(r,0x3c)),add(0x126,dx),add(add(h(c),-0x67),dy));
+        if(advance){uint8_t *frame=&r->preview_animation_frame;*frame=c->next_frame(c->user,id,*frame);r=image_record(c,id);}
+        sprite(c,add(id,r->preview_animation_frame),add(0x126,dx),add(add(h(c),-0x67),dy));
     }
 }
 static void image_number(const PharaohEmpireEditorInfoLive *c,int32_t dy){amount(c,add(*c->selected_image,1),0xe1,add(h(c),dy),0x30);}

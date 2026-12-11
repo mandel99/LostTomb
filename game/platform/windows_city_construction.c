@@ -1507,7 +1507,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i) {
                 const int32_t t=(uint8_t)saved->view.buildings[i].building_type;
                 if(saved->view.buildings[i].state!=0&&t>=177&&t<=179)
-                    memcpy((uint8_t *)(uintptr_t)&saved->view.buildings[i]+0x54,&amount,sizeof amount);
+                    saved->view.buildings[i].guild_material_stock=amount;
             }
         }
     }
@@ -1528,11 +1528,9 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                 if(saved->view.buildings[i].state!=0) {
                     const uint8_t type=(uint8_t)saved->view.buildings[i].building_type;
                     ++counts[type];
-                    /* House types 10..29 keep their occupants in the int16 +0x1C. */
+                    /* House types 10..29 keep their occupants in house_population. */
                     if(type>=10&&type<=29) {
-                        int16_t occupants;
-                        memcpy(&occupants,(const uint8_t *)(const void *)&saved->view.buildings[i]+0x1c,
-                            sizeof occupants);
+                        const int16_t occupants=saved->view.buildings[i].house_population;
                         people+=occupants;if(occupants>0)++homes;
                     }
                 }

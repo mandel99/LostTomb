@@ -67,11 +67,7 @@ uint32_t pharaoh_buyer_spawn_food_carriers(const PharaohBuyerLoadContext *c,int3
 }
 static void add_amount(PharaohWalkerQueryRecord *walker,int32_t slot,int32_t loads)
 {
-    uint8_t *p=(uint8_t *)walker+0xbc+(size_t)slot*4u;
-    uint32_t v;
-    memcpy(&v,p,sizeof v);
-    v+=(uint32_t)loads*100u;
-    memcpy(p,&v,sizeof v);
+    walker->buyer_amounts[slot]=(int32_t)((uint32_t)walker->buyer_amounts[slot]+(uint32_t)loads*100u);
 }
 /* 0x00496C70 */
 uint32_t pharaoh_buyer_load_food(const PharaohBuyerLoadContext *c,int32_t walker,int32_t bazaar,int32_t source,int32_t category,int32_t committed,int32_t slot)

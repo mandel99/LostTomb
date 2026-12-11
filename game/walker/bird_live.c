@@ -11,10 +11,9 @@ static PharaohWalkerQueryRecord *current(const PharaohBirdLive *c)
     return &c->walkers[*c->current_walker];
 }
 
-/* The walker DWORDs +0x144 (frames per image) and +0x148 (frame tick). */
-static int32_t *frame_limit(PharaohWalkerQueryRecord *w) { return (int32_t *)(void *)((uint8_t *)w + 0x144); }
-static int32_t *frame_tick(PharaohWalkerQueryRecord *w) { return (int32_t *)(void *)((uint8_t *)w + 0x148); }
-static int32_t *hunter_building(PharaohWalkerQueryRecord *w) { return (int32_t *)(void *)((uint8_t *)w + 0x138); }
+static int32_t *frame_limit(PharaohWalkerQueryRecord *w) { return &w->frames_per_image; }
+static int32_t *frame_tick(PharaohWalkerQueryRecord *w) { return &w->frame_tick; }
+static int32_t *hunter_building(PharaohWalkerQueryRecord *w) { return &w->hunter_building_id; }
 
 static void graze(const PharaohBirdLive *c, PharaohWalkerQueryRecord *w, int32_t herd)
 {

@@ -68,10 +68,8 @@ int32_t pharaoh_walker_create(PharaohWalkerCreateContext *context,
         walker->destination_y = coordinate_y;
         walker->source_x = coordinate_x;
         walker->source_y = coordinate_y;
-        memcpy((uint8_t *)walker + 0x18, &coordinate_x,
-            sizeof(coordinate_x));
-        memcpy((uint8_t *)walker + 0x1a, &coordinate_y,
-            sizeof(coordinate_y));
+        walker->previous_x = coordinate_x;
+        walker->previous_y = coordinate_y;
 
         grid_offset = (uint32_t)context->tile_grid_base_offset +
             (uint32_t)y * UINT32_C(0xe4) + (uint32_t)x;
@@ -79,8 +77,8 @@ int32_t pharaoh_walker_create(PharaohWalkerCreateContext *context,
 
         pixel_x = (uint16_t)((uint32_t)(int32_t)coordinate_x * 15u);
         pixel_y = (uint16_t)((uint32_t)(int32_t)coordinate_y * 15u);
-        memcpy((uint8_t *)walker + 0x4a, &pixel_x, sizeof(pixel_x));
-        memcpy((uint8_t *)walker + 0x4c, &pixel_y, sizeof(pixel_y));
+        walker->cross_country_x = (int16_t)pixel_x;
+        walker->cross_country_y = (int16_t)pixel_y;
         walker->progress_on_tile = 15;
 
         random_direction = pharaoh_crt_random_next(context->random) & 3u;

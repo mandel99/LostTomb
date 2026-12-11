@@ -1010,12 +1010,12 @@ void pharaoh_building_adjust_active_rating_004e8e80(
     int32_t id;
     for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state == 1 && BUILDING_BYTE(b, 5) != 0) {
+        if (b->state == 1 && b->house_size != 0) {
             int32_t value = (int8_t)(uint8_t)(
-                BUILDING_BYTE(b, 0xc2) + (uint8_t)delta);
+                (uint8_t)b->house_sentiment + (uint8_t)delta);
             if (value < 0) value = 0;
             if (value > 100) value = 100;
-            *((uint8_t *)b + 0xc2) = (uint8_t)value;
+            b->house_sentiment = (int8_t)value;
         }
     }
 }

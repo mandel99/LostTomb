@@ -19,7 +19,7 @@ STEP(v81, pharaoh_game_file_upgrade_message_text_ids((PharaohMenuMessageRecord *
 STEP(names, pharaoh_saved_walker_names_repair(c->walkers, c->read->buildings, c->formations, c->name_counters))
 STEP(v8b, pharaoh_walker_save_type_78_sources(c->walkers))
 STEP(v8f, pharaoh_native_pairs_set_minus_one_004de140(c->saved_pairs))
-STEP(v90, pharaoh_game_file_upgrade_event_fields((PharaohUpgradeEventRecord *)(void *)((uint8_t *)c->events + 0x6a)))
+STEP(v90, pharaoh_game_file_upgrade_event_fields((PharaohUpgradeEventRecord *)(void *)c->events->reason))
 STEP(v92_monuments, pharaoh_monuments_reset_runtime_fields(c->read->buildings,
     *c->pyramid_style, c->pyramid_parts, c->mastaba_parts, c->sphinx_completed))
 STEP(v92_formations, pharaoh_native_record90_clear_byte_004d3f40(

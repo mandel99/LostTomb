@@ -89,7 +89,7 @@ static void producer_state(const PharaohInfoIndustryLiveContext *c,int32_t group
     if(ui(c)->window->details.road_access<1){no_road(c,y);return;}
     int32_t entry;
     if(halted(c,resource))entry=4;
-    else if(can_be_blighted&&building(c)->industry_native_ab[2]>=5)entry=11; /* BYTE+AD */
+    else if(can_be_blighted&&building(c)->industry_curse_days>=5)entry=11;
     else if(building(c)->num_workers<1)entry=5;
     else entry=staffing(c,6);
     multiline(c,group,entry,y);

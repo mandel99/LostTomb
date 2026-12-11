@@ -1,13 +1,11 @@
 #include "pharaoh/building/nearby_service.h"
 static int32_t read_service(const PharaohBuildingTypeRecord *b)
 {
-    const uint8_t *p=(const uint8_t *)b+0x48;
-    return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
+    return b->fire_risk;
 }
 static void write_service(PharaohBuildingTypeRecord *b,int16_t value)
 {
-    uint8_t *p=(uint8_t *)b+0x48;
-    p[0]=(uint8_t)value;p[1]=(uint8_t)((uint16_t)value>>8);
+    b->fire_risk=value;
 }
 int32_t pharaoh_building_reduce_nearby_service_value(const PharaohNearbyServiceContext *c,int32_t x,int32_t y)
 {

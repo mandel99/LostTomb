@@ -4,7 +4,7 @@
 #include "pharaoh/simulation/industry_queries.h"
 #include <stddef.h>
 #include "pharaoh/ui/warning_ids.h"
-_Static_assert(sizeof(PharaohBuildingTypeRecord)==264 && offsetof(PharaohBuildingTypeRecord,allocation_native_56)==0x56 && offsetof(PharaohBuildingTypeRecord,native_c2)==0xc2 && offsetof(PharaohBuildingTypeRecord,native_e4)==0xe4 && offsetof(PharaohBuildingTypeRecord,house_malaria_risk)==0xe8 && offsetof(PharaohBuildingTypeRecord,health_distance_4)==0xf4 && offsetof(PharaohBuildingTypeRecord,health_distance_40000)==0xf8,"native allocation/health fields");
+_Static_assert(sizeof(PharaohBuildingTypeRecord)==264 && offsetof(PharaohBuildingTypeRecord,allocation_native_56)==0x56 && offsetof(PharaohBuildingTypeRecord,house_sentiment)==0xc2 && offsetof(PharaohBuildingTypeRecord,native_e4)==0xe4 && offsetof(PharaohBuildingTypeRecord,house_malaria_risk)==0xe8 && offsetof(PharaohBuildingTypeRecord,health_distance_4)==0xf4 && offsetof(PharaohBuildingTypeRecord,health_distance_40000)==0xf8,"native allocation/health fields");
 _Static_assert(offsetof(PharaohScenarioPlayerRuntime,allocation_reserved_id)==0x5 && offsetof(PharaohScenarioPlayerRuntime,health_rating)==0x18,"native player fields");
 static int32_t undo_contains(PharaohBuildingAllocationContext *c,int32_t id)
 {return pharaoh_native_undo_contains_004851b0(id,*c->undo.ready,*c->undo.mode,*c->undo.count,c->undo.ids);}
@@ -45,7 +45,7 @@ next:
  PharaohBuildingTypeRecord *const b=&c->surface->buildings[id];
  b->state=3;b->player=(uint8_t)owner;b->reserved_id=(c->players[owner].allocation_reserved_id);
  b->building_type=(uint16_t)kind;b->size=(c->definitions[kind].size);
- serial=(*c->next_serial);b->runtime_value_016=(uint16_t)serial;b->native_c2=50;b->distance_from_entry=0;(*c->next_serial)=serial+1u;
+ serial=(*c->next_serial);b->runtime_value_016=(uint16_t)serial;b->house_sentiment=50;b->distance_from_entry=0;(*c->next_serial)=serial+1u;
  b->house_size=0;type=b->building_type;
  if(type>=10&&type<=19)b->house_size=1;
  else if(type>=20&&type<=23)b->house_size=2;

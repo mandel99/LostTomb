@@ -1,4 +1,5 @@
 #include "pharaoh/building/special_access.h"
+#include "pharaoh/monuments/monument_objects.h"
 #include <string.h>
 
 
@@ -15,6 +16,7 @@ uint8_t pharaoh_building_special_road_nearby(const PharaohSpecialRoadBindings *c
 /* 0x004E6610 */
 uint32_t pharaoh_projection_update_second(const PharaohProjectionUpdateBindings *c,void *object)
 {
-    return c->update((uint8_t *)object+0x4c,2);
+    PharaohLighthouseObject *const lighthouse=object;
+    return c->update(lighthouse->parts,2);
 }
 

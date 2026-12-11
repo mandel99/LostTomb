@@ -3491,6 +3491,17 @@ static void seagulls_action(void *data)
    from the pinned EXE. The amphibious flag is BYTE +0x18 of each row. */
 static const int32_t animal_spots[16][2] = {{0, 0}, {2, 1}, {-1, -1}, {1, 1}, {1, 0}, {-1, 1},
     {3, 1}, {-2, -1}, {0, 2}, {-4, 0}, {-1, 3}, {0, 3}, {1, 4}, {4, 0}, {2, 3}, {-3, 2}};
+/* One 48-byte animal terrain row of the tables below. */
+typedef struct HostAnimalTerrainRow {
+    uint32_t native_00[6];
+    uint32_t amphibious;      /* +0x18, read as a BYTE */
+    uint32_t native_1c;
+    uint32_t target_distance; /* +0x20, the hunt search distance */
+    uint32_t native_24[3];
+} HostAnimalTerrainRow;
+_Static_assert(sizeof(HostAnimalTerrainRow) == 0x30 &&
+    offsetof(HostAnimalTerrainRow, amphibious) == 0x18 &&
+    offsetof(HostAnimalTerrainRow, target_distance) == 0x20, "animal terrain row");
 static const uint32_t herd_approach_kinds[3] = {70, 68, 69};
 static const uint32_t herd_predator_kinds[4] = {73, 82, 83, 84};
 static const uint32_t prey_terrain[36] = {262144, 7, 0, 4, 8, 5, 0, 0, 0, 0, 9, 70,
@@ -4685,8 +4696,8 @@ static void bind_services(PharaohWindowsSimulation *s)
             s->land_routing.terrain_kind = &s->animal_terrain;
             s->animal_candidate = (PharaohAnimalCandidateContext){&s->land_routing, animal_spots,
                 v->walker_ids, climate, predator,
-                (const uint8_t *)(const void *)prey_terrain + 0x18,
-                (const uint8_t *)(const void *)predator_terrain + 0x18};
+                (const uint8_t *)(const void *)&((const HostAnimalTerrainRow *)(const void *)prey_terrain)->amphibious,
+                (const uint8_t *)(const void *)&((const HostAnimalTerrainRow *)(const void *)predator_terrain)->amphibious};
             s->animal_neighbor = (PharaohAnimalNeighborLive){&s->land_routing, animal_divide_fault};
             s->animal_search = (PharaohMapRingActorSearch){v->terrain, v->walker_ids, v->walkers,
                 &s->g.search_tile, geometry->grid_start, geometry->width, geometry->height};
@@ -6547,7 +6558,8 @@ static void animal_search_target(void *data, int32_t walker) /* 0x004EC990 */
     PharaohWindowsSimulation *const previous = animal_owner;
     const PharaohWalkerTargetSearchContext c = {.walkers = s->saved->view.walkers,
         .scenario_index = SCENARIO_CELL(s, predator_variant), .scenario_mode = SCENARIO_CELL(s, saved_difficulty),
-        .range_table = (const uint8_t *)(const void *)predator_terrain + 0x20,
+        .range_table = (const uint8_t *)(const void *)
+            &((const HostAnimalTerrainRow *)(const void *)predator_terrain)->target_distance,
         .search = &s->animal_search, .target_predicate = animal_target_predicate,
         .fallback = animal_fallback};
     if (c.scenario_index == NULL || c.scenario_mode == NULL || s->animal_search.tile_flags == NULL) {

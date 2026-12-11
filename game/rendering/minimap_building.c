@@ -41,8 +41,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
                 image=add(*c->special_image,(int32_t)((uint32_t)kind*5u));
             }
         }
-        {int16_t value;memcpy(&value,(const uint8_t *)&c->buildings[id]+0x4a,2);
-            *c->tint=value!=0?0xf863u:0;}
+        *c->tint=c->buildings[id].ruin_timer!=0?0xf863u:0;
         break;
     }
     if(*m->overlay!=0 && *m->overlay!=51) {

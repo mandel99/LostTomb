@@ -15,9 +15,7 @@ int32_t pharaoh_request_travel_months(const PharaohRequestTravelContext *c,
 {
     int32_t index;
     if(event->type==2){
-        int16_t route_at_58;
-        memcpy(&route_at_58,(const uint8_t *)event+0x58,sizeof(route_at_58));
-        index=route_at_58;
+        index=event->request_route.value;
         if(index<0 || index>=50) return 0;
         PharaohEmpireRouteRecord *const route=&c->routes[index];
         if(route->point_count<=1) route->in_use=0;

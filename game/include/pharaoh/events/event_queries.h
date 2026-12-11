@@ -158,7 +158,10 @@ typedef struct PharaohScenarioEvent {
     int16_t on_defeat;
     uint8_t sender_faction;
     uint8_t invasion_warnings_shown;
-    PharaohScenarioValue invasion;
+    union {
+        PharaohScenarioValue invasion;
+        PharaohScenarioValue request_route; /* route of a type-2 request event */
+    };
     uint8_t subtype;
     uint8_t months_margin;
     uint8_t coin;

@@ -577,10 +577,7 @@ static int32_t sun_kind(const PharaohSunTempleWorkContext *c, int32_t part)
 
 static void set_root_flag(PharaohBuildingTypeRecord *root, uint32_t flag)
 {
-    uint32_t flags;
-    memcpy(&flags, (const uint8_t *)root + 0x64, sizeof flags);
-    flags |= flag;
-    memcpy((uint8_t *)root + 0x64, &flags, sizeof flags);
+    root->complex_progress_flags |= flag;
 }
 
 void pharaoh_sun_temple_walker_work_tick(PharaohSunTempleWorkContext *c, int32_t building_id,

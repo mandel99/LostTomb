@@ -30,10 +30,7 @@ static int32_t bonus_present(const PharaohBuildingTypeRecord *house)
 { return ((const uint8_t *)house)[0x88]!=0; }
 static void add_history(PharaohBuildingTypeRecord *house,uint32_t value)
 {
-    uint32_t history;
-    memcpy(&history,(const uint8_t *)house+0x8c,sizeof(history));
-    history+=value;
-    memcpy((uint8_t *)house+0x8c,&history,sizeof(history));
+    house->house_tax_income=(int32_t)((uint32_t)house->house_tax_income+value);
 }
 
 PharaohPercentageScaleStatus pharaoh_city_taxes_collect_month(

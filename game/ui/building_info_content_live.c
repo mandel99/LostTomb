@@ -164,8 +164,7 @@ __declspec(noinline) void pharaoh_info_draw_house_taxes(const PharaohInfoContent
 /* Whole4FC3B0: Native sentiment is a signed BYTE at building+C2. */
 __declspec(noinline) void pharaoh_info_draw_house_crime(const PharaohInfoContentDrawContext *c,int32_t y)
 {
-    const uint8_t bits=building(c)->native_c2;
-    const int32_t sentiment=bits<128?bits:(int32_t)bits-256;
+    const int32_t sentiment=building(c)->house_sentiment;
     const int32_t entry=sentiment>=50?26:sentiment>=40?27:sentiment>=30?28:
         sentiment>=20?29:sentiment>=10?30:sentiment>=1?31:32;
     label(c,127,entry,ui(c)->window->x+36,y);

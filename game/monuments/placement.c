@@ -1,5 +1,6 @@
 #include "pharaoh/monuments/placement_preview_live.h"
 #include "pharaoh/monuments/placement.h"
+#include "pharaoh/monuments/monument_objects.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohMonumentImagePart)==52 &&
@@ -255,6 +256,6 @@ uint8_t pharaoh_medium_royal_tomb_has_incomplete(void *object,
 /* Native 0x004E5300, the base preview: the single part at object+0x0C. */
 void pharaoh_monument_base_preview_live(const PharaohPlacementPreviewLive *c,void *object)
 {
-    pharaoh_monument_preview_parts_live(c,object,
-        (const PharaohProjectionRecord *)(const void *)((uint8_t *)object+0x0C),1);
+    const PharaohMonumentObjectHeader *const header=object;
+    pharaoh_monument_preview_parts_live(c,object,&header->base_part,1);
 }

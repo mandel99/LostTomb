@@ -38,10 +38,8 @@ uint8_t pharaoh_city_has_completed_monument(
         const PharaohBuildingTypeRecord *const building=&surface->buildings[id];
         if(building->state!=1) continue;
         if(building->building_type==0xb7){
-            int16_t remaining;
-            memcpy(&remaining,(const uint8_t *)building+0xc8,sizeof(remaining));
-            if(remaining>=1) continue;
-            const uint8_t variant=((const uint8_t *)building)[0x54];
+            if(building->monument_remaining_blocks>=1) continue;
+            const uint8_t variant=building->pyramid_size_variant;
             const int32_t relative=signed_dword(
                 (uint32_t)c->pyramid_anchor_offsets[variant]+
                 (uint32_t)building->grid_offset-(uint32_t)surface->map->origin);

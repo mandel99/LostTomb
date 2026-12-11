@@ -18,8 +18,7 @@ int32_t pharaoh_walker_route_to_closest(const PharaohClosestRouteContext *c,int3
         if(w->is_boat==2) length=c->build_water(c->user_data,slot,w->x,w->y,w->destination_x,w->destination_y,1);
         else {
             if(w->type==0x4e && (w->action_state==9 || w->transport_order_15c==9)) {
-                uint32_t payload;
-                memcpy(&payload,(const uint8_t *)w+0x140,sizeof payload);
+                const uint32_t payload=(uint32_t)w->fast_run_tile_limit;
                 length=c->build_special_ship(c->user_data,slot,w->x,w->y,w->destination_x,w->destination_y,payload);
             }
             if(!length) length=c->build_water(c->user_data,slot,w->x,w->y,w->destination_x,w->destination_y,0);

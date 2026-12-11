@@ -30,6 +30,33 @@ typedef struct PharaohLibraryObject {
     PharaohProjectionRecord parts[25];     /* +4C */
 } PharaohLibraryObject;
 
+/* The royal tomb objects keep their part records at their end; the bytes
+   before them are not read by the translated preview methods. */
+typedef struct PharaohSmallRoyalTombObject {
+    uint8_t native_0000[0x1e5c];
+    PharaohProjectionRecord parts[0xa7];
+} PharaohSmallRoyalTombObject;
+typedef struct PharaohMediumRoyalTombObject {
+    uint8_t native_0000[0x1cbc];
+    PharaohProjectionRecord parts[0x9e];
+} PharaohMediumRoyalTombObject;
+typedef struct PharaohLargeRoyalTombObject {
+    uint8_t native_0000[0x4ee0];
+    PharaohProjectionRecord parts[0x1b5];
+} PharaohLargeRoyalTombObject;
+typedef struct PharaohGrandRoyalTombObject {
+    uint8_t native_0000[0x5c88];
+    PharaohProjectionRecord parts[0x201];
+} PharaohGrandRoyalTombObject;
+_Static_assert(sizeof(PharaohSmallRoyalTombObject) == 0x4048 &&
+    sizeof(PharaohMediumRoyalTombObject) == 0x3cd4 &&
+    sizeof(PharaohLargeRoyalTombObject) == 0xa7a4 &&
+    sizeof(PharaohGrandRoyalTombObject) == 0xc4bc, "royal tomb objects");
+/* The lighthouse placement object of vtable 0x0056F6E8: two parts. */
+typedef struct PharaohLighthouseObject {
+    PharaohMonumentObjectHeader header;
+    PharaohProjectionRecord parts[2];      /* +4C */
+} PharaohLighthouseObject;
 typedef struct PharaohCaesareumObject {
     PharaohMonumentObjectHeader header;
     PharaohProjectionRecord parts[9];      /* +4C */
@@ -40,6 +67,7 @@ _Static_assert(sizeof(PharaohMonumentObjectHeader) == 0x4c, "monument header");
 _Static_assert(sizeof(PharaohAbuSimbelObject) == 0x38c, "abu simbel object");
 _Static_assert(sizeof(PharaohLibraryObject) == 0x560, "library object");
 _Static_assert(sizeof(PharaohCaesareumObject) == 0x270, "caesareum object");
+_Static_assert(offsetof(PharaohLighthouseObject, parts) == 0x4c, "lighthouse parts");
 
 /* Host-bound members that belong to other groups: the base constructor
    0x004E5210 and the base view-geometry method 0x004E5490. */

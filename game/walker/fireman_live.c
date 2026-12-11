@@ -52,8 +52,7 @@ static void douse(const PharaohFiremanLive *c, PharaohWalkerQueryRecord *w)
     if (fire->state != BuildingInUse || fire->building_type != BurningRuin || dx >= 2) {
         w->wait_ticks = 1;
     } else {
-        const int16_t fire_timer = 32;
-        memcpy((uint8_t *)fire + 0x4A, &fire_timer, sizeof fire_timer);
+        fire->ruin_timer = 32;
         c->play_sound(c->user_data, DouseSound);
     }
     w = current(c);

@@ -16,11 +16,15 @@ typedef struct PharaohStorageSourceSlot {
     uint8_t in_use;
     uint8_t reserved_05;
     uint8_t resource_state[0x24];   /* 2 = not accepted/getting */
-    uint8_t reserved_2a[0x9a];
+    uint8_t reserved_2a[6];
+    int16_t accept_amount[36];
+    int16_t get_amount[36];
+    uint8_t reserved_c0[4];
 } PharaohStorageSourceSlot;
 _Static_assert(sizeof(PharaohStorageSourceSlot) == 0xc4 &&
     offsetof(PharaohStorageSourceSlot, in_use) == 4 &&
-    offsetof(PharaohStorageSourceSlot, resource_state) == 6, "native storage slot view");
+    offsetof(PharaohStorageSourceSlot, resource_state) == 6 &&
+    offsetof(PharaohStorageSourceSlot, get_amount) == 0x78, "native storage slot view");
 
 typedef struct PharaohStorageSourceContext {
     const PharaohBuildingTypeRecord *buildings;

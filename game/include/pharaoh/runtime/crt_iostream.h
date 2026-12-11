@@ -86,6 +86,12 @@ typedef struct PharaohCrtIostream {
     PharaohCrtOstream ostream;          /* 0x0C */
 } PharaohCrtIostream;
 
+/* A strstream: the iostream part, then its virtual ios base at +0x14. */
+typedef struct PharaohCrtStrstream {
+    PharaohCrtIostream iostream;        /* 0x00 */
+    PharaohCrtIos ios;                  /* 0x14 */
+} PharaohCrtStrstream;
+
 typedef struct PharaohCrtIostreamHost {
     void *context;
     void *(*allocate)(void *context, uint32_t size);                    /* 0x00561A1D */

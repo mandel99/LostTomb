@@ -7,9 +7,7 @@ static int32_t find_work(PharaohMonumentLaborerContext *c, PharaohMonumentJobObj
         const PharaohBuildingTypeRecord *b=&c->buildings[id];
         if (b->state!=1 || b->building_type!=type) continue;
         if (check_stage) {
-            int32_t stage;
-            memcpy(&stage,(const uint8_t *)b+0x60,4);
-            if (stage>=4) continue;
+            if (b->royal_tomb_progress>=4) continue;
         }
         if (pharaoh_royal_tomb_check_work_for_walker(c,tomb,id,walker_id,1)) return id;
     }

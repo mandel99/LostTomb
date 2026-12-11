@@ -65,7 +65,7 @@ typedef struct PharaohBuildingTypeRecord {
     uint8_t reserved_32[0x35 - 0x32];
     uint8_t farm_water_access;
     uint8_t reserved_36[2];
-    int16_t runtime_value_038;
+    union { int16_t runtime_value_038, prev_part_building_id; };
     union { int16_t next_storage_building_id, next_part_building_id; };
     union { int16_t storage_link_amount, loads_stored_render; };
     uint8_t reserved_3e[2];
@@ -78,6 +78,13 @@ typedef struct PharaohBuildingTypeRecord {
             uint8_t has_road_access;
             uint8_t reserved_45[0x4e - 0x45];
         };
+        /* Signed WORDs reduced by the nearby service walkers and the burning
+           ruin timer that a fireman resets to 32. */
+        struct {
+            uint8_t risk_native_44[2];
+            int16_t damage_risk, fire_risk, ruin_timer;
+            uint8_t risk_native_4c[2];
+        };
     };
     uint8_t tax_collector_service;
     uint8_t reserved_4f;
@@ -85,6 +92,7 @@ typedef struct PharaohBuildingTypeRecord {
     uint8_t reserved_52[2];
     union {
         int16_t house_food_54[8];
+        int16_t guild_material_stock; /* construction guilds; gates 004612C0 at 400 */
         struct { int16_t food_reserved_54; int16_t granary_food_56[9]; };
         int32_t abu_simbel_stage;
         int32_t sun_temple_variant; /* native DWORD54 */
@@ -108,7 +116,9 @@ typedef struct PharaohBuildingTypeRecord {
         union { uint8_t reserved_60[4]; int32_t royal_tomb_progress;
             struct { int16_t pyramid_worker_x_b, pyramid_worker_y_b; }; };
         union {
-            struct { int16_t pyramid_worker_id_64; uint8_t reserved_66[2]; };
+            struct { union { int16_t pyramid_worker_id_64;
+                int16_t wharf_catches; /* catches waiting to be unloaded */ };
+                uint8_t reserved_66[2]; };
             uint32_t complex_progress_flags;
         };
         union { int32_t origin_x, royal_tomb_chamber_kind;
@@ -118,7 +128,9 @@ typedef struct PharaohBuildingTypeRecord {
             uint8_t reserved_70[0x84 - 0x70];
             struct { uint32_t mausoleum_orientation; uint8_t mausoleum_native_74[0x10]; };
             /* House service coverage the overlays 0x00433ED0 and 0x00434400 read. */
-            struct { uint8_t house_native_70[0x80 - 0x70]; int8_t house_entertainment;
+            struct { uint8_t house_native_70[0x77 - 0x70];
+                uint8_t house_water_service; /* water coverage the tooltip grades at 80/16/0 */
+                uint8_t house_native_78[0x80 - 0x78]; int8_t house_entertainment;
                 uint8_t house_native_81[2]; int8_t house_god_count; };
         };
         int16_t house_native_84; /* house evolve WORD; the boat id is runtime_value_b4 */
@@ -139,7 +151,8 @@ typedef struct PharaohBuildingTypeRecord {
         uint8_t runtime_value_a8;
         uint8_t temple_upgrade;
         union { uint8_t reserved_aa[0xae - 0xaa];
-            struct { uint8_t industry_orientation, industry_native_ab[3]; };
+            struct { uint8_t industry_orientation, industry_native_ab[2];
+                uint8_t industry_curse_days; /* blocks production while nonzero */ };
         };
         int16_t dock_walker_ids[3];
         int16_t runtime_value_b4;
@@ -147,7 +160,8 @@ typedef struct PharaohBuildingTypeRecord {
         };
         struct {
             uint8_t granary_reserved_54[2];
-            int16_t granary_resource_stored[36];
+            union { int16_t granary_resource_stored[36];
+                int16_t resource_stock[36]; /* per resource in a granary or bazaar */ };
             uint8_t granary_reserved_9e[0xb8 - 0x9e];
         };
         struct {
@@ -162,7 +176,8 @@ typedef struct PharaohBuildingTypeRecord {
         struct { uint8_t render_native_be, render_tint_bf, render_native_c0; };
     };
     union { uint8_t runtime_value_c1; uint8_t storage_id; };
-    union { uint8_t reserved_c2[2]; struct { uint8_t native_c2,native_c3; }; };
+    union { uint8_t reserved_c2[2];
+        struct { int8_t house_sentiment; /* signed BYTE, 50 when allocated */ uint8_t native_c3; }; };
     int32_t linked_ferry_building_id;
     int16_t monument_remaining_blocks;
     uint8_t runtime_value_ca;

@@ -90,11 +90,13 @@ typedef struct PharaohWalkerQueryRecord {
         struct { uint8_t combat_delay; union { uint8_t reserved_06b,laborer_cycle,attack_timer; }; }; };
     int8_t cart_offset_x;
     int8_t cart_offset_y;
-    uint8_t reserved_06e[2];
+    union { uint8_t reserved_06e[2];
+        struct { uint8_t trade_city_id, trade_loads_held; }; };
     int16_t name_id;
     uint8_t terrain_usage;
     uint8_t reserved_073;
-    uint16_t destination_payload_074;
+    union { uint16_t destination_payload_074;
+        int16_t ship_import_balance; /* signed WORD of the import unloading 00445980 */ };
     union { uint8_t reserved_076[0x7b - 0x76];
         struct { uint8_t is_boat, high_layer_077, current_height,
             target_height; union { uint8_t reserved_07a,carrier_stock_index; }; };
@@ -115,10 +117,11 @@ typedef struct PharaohWalkerQueryRecord {
     int16_t combat_value_090;
     union { uint8_t reserved_092[0x98 - 0x92];
         struct { uint8_t ship_formation_id_092, reserved_093[5]; };
+        struct { uint8_t buyer_native_092, buyer_source_count; };
         struct { uint8_t fishing_rest_ticks; }; };
     int32_t name_group;
     int32_t carried_goods[4];
-    uint8_t reserved_0ac[0xbc - 0xac];
+    int32_t buyer_sources[4]; /* sources visited by a bazaar buyer */
     int32_t buyer_amounts[4];
     uint8_t reserved_0cc[0x11c - 0xcc];
     union { int32_t formation_id, ferry_path_id; };
@@ -135,7 +138,9 @@ typedef struct PharaohWalkerQueryRecord {
             union { uint8_t reserved_138[4]; int32_t hunter_building_id; }; }; };
     int32_t movement_speed;
     union { uint8_t reserved_140[0x0c];
-        struct { uint8_t reserved_140a[4]; int32_t combat_property_144; }; };
+        struct { int32_t fast_run_tile_limit;
+            union { int32_t combat_property_144, frames_per_image; };
+            int32_t frame_tick; }; };
     int16_t saved_source_x;
     int16_t saved_source_y;
     uint8_t reserved_150[4];

@@ -1,28 +1,33 @@
 #include "pharaoh/rendering/preview_wrappers.h"
+#include "pharaoh/monuments/monument_objects.h"
 #include <string.h>
 
 /* 0x005456E0 */
 void pharaoh_preview_draw_tiles_a7(const PharaohPreviewBindings *c,void *receiver)
 {
-    c->draw_tiles(receiver,(const uint8_t *)receiver+0x1e5c,0xa7);
+    const PharaohSmallRoyalTombObject *const tomb=receiver;
+    c->draw_tiles(receiver,tomb->parts,0xa7);
 }
 
 /* 0x00558B80 */
 void pharaoh_preview_draw_tiles_9e(const PharaohPreviewBindings *c,void *receiver)
 {
-    c->draw_tiles(receiver,(const uint8_t *)receiver+0x1cbc,0x9e);
+    const PharaohMediumRoyalTombObject *const tomb=receiver;
+    c->draw_tiles(receiver,tomb->parts,0x9e);
 }
 
 /* 0x00555E20 */
 void pharaoh_preview_draw_tiles_1b5(const PharaohPreviewBindings *c,void *receiver)
 {
-    c->draw_tiles(receiver,(const uint8_t *)receiver+0x4ee0,0x1b5);
+    const PharaohLargeRoyalTombObject *const tomb=receiver;
+    c->draw_tiles(receiver,tomb->parts,0x1b5);
 }
 
 /* 0x0054F410 */
 void pharaoh_preview_draw_tiles_201(const PharaohPreviewBindings *c,void *receiver)
 {
-    c->draw_tiles(receiver,(const uint8_t *)receiver+0x5c88,0x201);
+    const PharaohGrandRoyalTombObject *const tomb=receiver;
+    c->draw_tiles(receiver,tomb->parts,0x201);
 }
 
 /* 0x00545F80 */

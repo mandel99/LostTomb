@@ -23,9 +23,7 @@ static int32_t stockpiled(const PharaohStorageSourceContext *c, int32_t resource
 
 static int32_t granary_stock(const PharaohBuildingTypeRecord *b, int32_t resource)
 {
-    int16_t value;
-    memcpy(&value, (const uint8_t *)b + 0x56 + resource * 2, sizeof value);
-    return value;
+    return b->granary_resource_stored[resource];
 }
 
 static int32_t distance(const PharaohStorageSourceContext *c, const PharaohBuildingTypeRecord *from,

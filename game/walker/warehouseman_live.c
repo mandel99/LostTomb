@@ -91,7 +91,7 @@ int32_t pharaoh_granary_getting_destination_live(const PharaohWarehousemanLive *
                 get16(b, 0x20) <= 0 || (int32_t)b[0x14] != network) continue;
         if (pharaoh_scale_value_to_percent(get16(b, 0x40), c->model_workers[type * 10]).value < 100) continue;
         if (policies(c, b)[resource] != 2) continue;
-        memcpy(&limit, (const uint8_t *)&c->slots[b[0xc1]] + 0x78 + (size_t)resource * 2u, sizeof limit);
+        limit = c->slots[b[0xc1]].get_amount[resource];
         if (limit <= get16(b, 0x56 + (size_t)resource * 2u) || get16(b, 0x56) <= 100) continue;
         c->candidate_buildings[*c->candidate_count] = id;
         ++*c->candidate_count;

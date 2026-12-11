@@ -43,13 +43,6 @@ uint8_t pharaoh_city_undo_storage_limit_exceeded(
     return (uint8_t)(limit < signed_bits((uint32_t)quantity + (uint32_t)amount));
 }
 
-static uint16_t storage_word_04a(const PharaohBuildingTypeRecord *building)
-{
-    uint16_t value;
-    memcpy(&value, (const uint8_t *)building + 0x4a, sizeof(value));
-    return value;
-}
-
 int32_t pharaoh_city_undo_storage_deliver(const PharaohCityUndoStorageContext *c,
     uint32_t player, int32_t building, int32_t resource, int32_t amount)
 {
@@ -57,7 +50,7 @@ int32_t pharaoh_city_undo_storage_deliver(const PharaohCityUndoStorageContext *c
     const uint8_t slot = c->buildings[root].storage_id;
     uint32_t overflow = 0, delivered = 0;
     if (c->buildings[root].num_workers <= 0 ||
-        storage_word_04a(&c->buildings[root]) != 0) return 0;
+        c->buildings[root].ruin_timer != 0) return 0;
     if (pharaoh_city_undo_storage_limit_exceeded(c->buildings, c->storages,
         root, 0, resource)) return 0;
     const int32_t limit = storage_resource_limit(c->storages, slot, resource);

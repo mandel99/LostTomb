@@ -6,7 +6,7 @@
 /* 0x0053DFD0 */
 void pharaoh_crt_strstream_destroy_at_14(const PharaohCrtIostreamHost *host,void *object)
 {
-    void *base=(uint8_t *)object+0x14;
+    void *base=&((PharaohCrtStrstream *)object)->ios;
     pharaoh_crt_strstream_vbase_destroy(host,base);
     host->ios_destroy(host->context,(PharaohCrtIos *)base);
 }

@@ -20,9 +20,7 @@ static PharaohWalkerQueryRecord *current(const PharaohFishingBoatLive *c)
 /* The wharf WORD +0x64 counts the catches waiting to be unloaded. */
 static int16_t catches(const PharaohBuildingTypeRecord *b)
 {
-    int16_t value;
-    memcpy(&value, (const uint8_t *)b + 0x64, sizeof value);
-    return value;
+    return b->wharf_catches;
 }
 
 static void sink(PharaohWalkerQueryRecord *w)
@@ -197,7 +195,7 @@ void pharaoh_walker_fishing_boat_action_live(const PharaohFishingBoatLive *c)
             wharf = &c->buildings[wharf_id];
             wharf->reserved_32[0] = 1;
             count = (int16_t)(catches(wharf) + 1);
-            memcpy((uint8_t *)wharf + 0x64, &count, sizeof count);
+            wharf->wharf_catches = count;
         } else route_end(c, w);
         break;
     case Sunk:

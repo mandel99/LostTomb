@@ -146,7 +146,7 @@ static void finish_part(const PharaohMonumentObjectPlaceContext *c, void *self,
         b->road_access_y = (int16_t)ay;
     }
     if (style == STYLE_ABU_SIMBEL)
-        memset((uint8_t *)b + 0x61, 0, 12);
+        memset(b->abu_simbel_built_parts, 0, sizeof b->abu_simbel_built_parts);
     c->virtuals->update_images(c->virtuals->user_data, self, id);
     pharaoh_map_building_undo_capture(c->undo, id);
 }
