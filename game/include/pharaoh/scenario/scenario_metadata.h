@@ -13,7 +13,9 @@ typedef struct PharaohScenarioMetadata {
     uint8_t reserved_0026[0x2c - 0x26];
     int32_t map_width, map_height;          /* 00784904, 00784908 */
     int32_t map_grid_start, map_grid_border; /* 0078490C, 00784910 */
-    uint8_t reserved_003c[0x288 - 0x3c];
+    char title[0x40];                       /* 00784914, text field 5 */
+    uint8_t reserved_007c[0x286 - 0x7c];
+    int16_t brief_image;                    /* 00784B5E, 0..26 */
     int16_t kingdom_fixed;                  /* 00784B60 */
     uint8_t reserved_28a[2];
     int16_t short_entry_x[4];
@@ -64,6 +66,8 @@ _Static_assert(offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
     offsetof(PharaohScenarioMetadata, map_height) == 0x30 &&
     offsetof(PharaohScenarioMetadata, map_grid_start) == 0x34 &&
     offsetof(PharaohScenarioMetadata, map_grid_border) == 0x38 &&
+    offsetof(PharaohScenarioMetadata, title) == 0x3c &&
+    offsetof(PharaohScenarioMetadata, brief_image) == 0x286 &&
     offsetof(PharaohScenarioMetadata, kingdom_fixed) == 0x288 &&
     offsetof(PharaohScenarioMetadata, short_entry_x) == 0x28c &&
     offsetof(PharaohScenarioMetadata, short_entry_y) == 0x294 &&

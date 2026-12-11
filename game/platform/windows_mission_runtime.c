@@ -1519,7 +1519,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     }
     /* 0x004D8310 cases 0x56/0x0b/0x0c: the option windows opened from the
        Options menu rows. They run their own input over the frozen city. */
-    if(pharaoh_windows_city_ui_options_input(h,mouse_x,mouse_y)) {
+    if(pharaoh_windows_city_ui_options_input(h,mouse_x,mouse_y)||
+       pharaoh_windows_city_ui_editor_window_input(h)) {
         pharaoh_windows_city_ui_draw_foreground(h);
         pharaoh_windows_startup_host_end_game_frame(h);
         r->diagnostic_frame_status=1;
@@ -1951,7 +1952,10 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         /* 0x004D75D0 renders the city under the overlay menu (window 8) too.
            A library this frame's input or simulation reloaded (the mausoleum
            image query 0x004DF360 does) refreshes the pixel cache first. */
-        if(*r->window==WindowCity||*r->window==WindowCityOverlayMenu) {
+        /* The editor's map dialog (0x00605A38 non-zero) replaces the render. */
+        const int editor_dialog=h->editor_flag_605a3c!=0&&
+            pharaoh_windows_editor_cells()->preview!=0;
+        if((*r->window==WindowCity&&!editor_dialog)||*r->window==WindowCityOverlayMenu) {
             (void)rebuild_image_pixels(r,0);
             pharaoh_city_render_current_view(&r->city_render);
         }

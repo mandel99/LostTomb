@@ -262,6 +262,11 @@ struct PharaohSquareButtonRecord *pharaoh_windows_city_ui_tax_arrows(struct Phar
 int32_t pharaoh_windows_city_ui_options_input(struct PharaohWindowsStartupHost *host,
     int32_t mouse_x,int32_t mouse_y);
 int32_t pharaoh_windows_city_ui_owns_option_window(uint8_t window);
+/* The editor windows the map dialog opens (0x16, 0x19, 0x1B, 0x1C, 0x25,
+   0x27, 0x46, 0x4B): the right-press return of 0x004D8310 only. Returns 1
+   when the editor flag is set and the window is one of them. */
+int32_t pharaoh_windows_city_ui_editor_window_input(struct PharaohWindowsStartupHost *host);
+int32_t pharaoh_windows_city_ui_owns_editor_window(uint8_t window);
 
 /* Generic focus 0x00426450 and layout 0x004D6740; returns the 7056C8 value. */
 struct PharaohGenericButton;
