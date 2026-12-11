@@ -159,6 +159,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_TUTORIAL_COUNTER:return 0x0078d828u;
     case PHARAOH_SCENE_NATIVE_STORAGE_RECORDS:return 0x007900b8u;
     case PHARAOH_SCENE_NATIVE_IMAGE_GRID:return 0x00b7482cu;
+    case PHARAOH_SCENE_NATIVE_EDGE_GRID:return 0x00b67d1cu;
     case PHARAOH_SCENE_NATIVE_OSIRIS_DOUBLE_YIELD_USED:return 0x00bca348u;
     case PHARAOH_SCENE_NATIVE_SOLDIERS_AVAILABLE:return 0x00bcb9acu;
     case PHARAOH_SCENE_NATIVE_HIGHEST_FORMATION_ID:return 0x00bcb9bcu;

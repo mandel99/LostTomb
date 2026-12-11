@@ -28,6 +28,17 @@ typedef struct PharaohFigureModelRecord {
     int32_t column_n;
 } PharaohFigureModelRecord;
 
+/* Figure model rows of the invading and kingdom soldiers. */
+enum PharaohSoldierFigureModel {
+    EnemyArcherModel = 43,
+    EnemyInfantryModel = 44,
+    EnemyChariotModel = 45,
+    KingdomInfantryModel = 54,
+    KingdomArcherModel = 55,
+    KingdomChariotModel = 56,
+    BedouinModel = 99
+};
+
 typedef PharaohFigureModelRecord PharaohFigureModelTable[
     PHARAOH_FIGURE_MODEL_RECORD_COUNT];
 typedef PharaohFigureModelRecord PharaohEnemyModelTable[
@@ -36,7 +47,9 @@ typedef PharaohFigureModelRecord PharaohEnemyModelTable[
 _Static_assert(sizeof(PharaohFigureModelRecord) == 0x38,
     "native figure model rows contain fourteen 32-bit values");
 _Static_assert(offsetof(PharaohFigureModelRecord, missile_defense) == 0x10 &&
+    offsetof(PharaohFigureModelRecord, missile_range) == 0x18 &&
     offsetof(PharaohFigureModelRecord, speed) == 0x20 &&
+    offsetof(PharaohFigureModelRecord, invasion_percentage) == 0x24 &&
     offsetof(PharaohFigureModelRecord, fast_run_tile_limit) == 0x28,
     "figure model members preserve the native row layout");
 

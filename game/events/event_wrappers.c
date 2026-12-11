@@ -33,19 +33,20 @@ void pharaoh_events_process_invasions(PharaohEventScanContext *c)
 }
 
 /* 0x0044BCA0 (thiscall on the manager): with a valid entry point outside the
-   editor, the first due earthquake event (type 3) sets BYTE +0x48B4. */
+   editor, the first due earthquake event (type 3) sets the earthquake flag. */
 void pharaoh_events_check_earthquakes(PharaohEventScanContext *c)
 {
+    PharaohScenarioEventObject *const object = (PharaohScenarioEventObject *)(void *)c->manager;
     int32_t count;
 
     if (*c->editor_active == 1 || *c->entry_point_x == -1 || *c->entry_point_y == -1) {
         return;
     }
-    memcpy(&count, c->manager, sizeof count);
+    memcpy(&count, &object->table.count, sizeof count);
     for (int32_t i = 0; i < count; ++i) {
-        PharaohScenarioEvent *e = (PharaohScenarioEvent *)(void *)(c->manager + 4 + (size_t)i * 0x7c);
+        PharaohScenarioEvent *e = &object->table.events[i];
         if (e->type == 3 && c->earthquake_due(c->user_data, e) != 0) {
-            c->manager[0x48b4] = 1;
+            object->earthquake_due = 1;
             return;
         }
     }

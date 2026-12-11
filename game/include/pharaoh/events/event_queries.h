@@ -177,6 +177,19 @@ typedef struct PharaohScenarioEventManager {
     PharaohScenarioEvent events[150];   /* 0x00785D74 */
 } PharaohScenarioEventManager;
 
+/* The whole native event object: the records, then the editor's list state
+   and the two BYTE flags its month methods clear. */
+typedef struct PharaohScenarioEventObject {
+    PharaohScenarioEventManager table;  /* 0x00785D70 */
+    int32_t selected_event;             /* 0x0078A61C, -1 when constructed */
+    int32_t list_scroll;                /* 0x0078A620 */
+    uint8_t earthquake_due;             /* 0x0078A624 */
+    uint8_t month_flag;                 /* 0x0078A625, cleared every month */
+} PharaohScenarioEventObject;
+
+/* Event 140 holds the invasion data the editor resets on construction. */
+enum { PHARAOH_SCENARIO_INVASION_DATA_EVENT = 140 };
+
 uint32_t pharaoh_scenario_value_choose(PharaohScenarioValue *value,
     uint32_t incoming_eax, const PharaohRandomGeneratorContext *random);
 uint32_t pharaoh_scenario_event_reset(PharaohScenarioEvent *event,
@@ -188,6 +201,12 @@ _Static_assert(sizeof(PharaohScenarioEvent) == 0x7c,
 _Static_assert(offsetof(PharaohScenarioEvent, flags) == 0x28 &&
     offsetof(PharaohScenarioEvent, reason) == 0x6a,
     "scenario event fields must keep their native offsets");
+_Static_assert(offsetof(PharaohScenarioEventObject, table.events) == 4 &&
+    offsetof(PharaohScenarioEventObject, selected_event) == 0x48ac &&
+    offsetof(PharaohScenarioEventObject, list_scroll) == 0x48b0 &&
+    offsetof(PharaohScenarioEventObject, earthquake_due) == 0x48b4 &&
+    offsetof(PharaohScenarioEventObject, month_flag) == 0x48b5,
+    "scenario event object fields must keep their native offsets");
 
 typedef struct PharaohEventQueryContext {
     const PharaohScenarioEvent *events;   /* 0x00785D74 */

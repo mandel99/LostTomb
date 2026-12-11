@@ -2042,14 +2042,12 @@ static int god_effects_bind(PharaohWindowsSimulation *s, GodEffectBinding *b)
     memset(&score, 0, sizeof score);
     pharaoh_mission_scene_monument_goal_owners(s->scene, &score);
     const PharaohGodEffectContext *pyramid = score.pyramid_completion;
-    const uint32_t *const groups = (const uint32_t *)(const void *)&s->host->sprite_tags[0].image_index;
-#define GROUP(address) (groups + ((address) - 0x00f55bb4u) / 4u)
     PharaohScenarioPlayerRuntime *const p0 = s->saved->view.players; /* player 0 */
     PharaohScenarioPlayerRuntime *const city = &p0[*s->tick.current_player];
     b->stock = (PharaohStorageWithdrawContext){.buildings = s->saved->view.buildings,
         .withdrawn = (uint32_t *)(void *)p0->resources_withdrawn, .stored = (uint32_t *)(void *)p0->resources_stored,
-        .tile_images = surface->image_ids, .pile_image_first = GROUP(0x00f566bcu),
-        .extended_pile_image_first = GROUP(0x00f57204u), .empty_image = GROUP(0x00f566b4u),
+        .tile_images = surface->image_ids, .pile_image_first = &s->host->sprite_tags[StoragePileTag].image_index,
+        .extended_pile_image_first = &s->host->sprite_tags[StorageExtendedPileTag].image_index, .empty_image = &s->host->sprite_tags[StorageEmptyTag].image_index,
         .city_cursor = (int16_t *)(void *)&p0->storage_city_cursor};
     b->storage = (PharaohCityUndoStorageContext){.buildings = s->saved->view.buildings,
         .storages = native(s, PHARAOH_SCENE_NATIVE_STORAGE_RECORDS, 0xc4u),
@@ -2099,8 +2097,8 @@ static int god_effects_bind(PharaohWindowsSimulation *s, GodEffectBinding *b)
         .hail_ticks = native(s, PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_THIRD, 4), .frog_plague_scratch = native(s, PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_SECOND, 4),
         .map_origin = pyramid != NULL ? pyramid->grid_start : NULL,
         .plague_house = &s->g.plague_house, .plague_active = &s->g.plague_active,
-        .tile_images = surface->image_ids, .pile_image_first = GROUP(0x00f566bcu),
-        .extended_pile_image_first = GROUP(0x00f57204u), .empty_pile_image = GROUP(0x00f566b4u),
+        .tile_images = surface->image_ids, .pile_image_first = &s->host->sprite_tags[StoragePileTag].image_index,
+        .extended_pile_image_first = &s->host->sprite_tags[StorageExtendedPileTag].image_index, .empty_pile_image = &s->host->sprite_tags[StorageEmptyTag].image_index,
         .messages = &s->messages.publish, .event54_popup = &s->g.event_popup,
         .gods_enabled = pharaoh_mission_scene_gods_enabled(s->scene),
         .flood_quality = native(s, PHARAOH_SCENE_NATIVE_FLOOD_QUALITY, 4),
@@ -2111,7 +2109,6 @@ static int god_effects_bind(PharaohWindowsSimulation *s, GodEffectBinding *b)
         .celebrant_counters = b->counters,
         .pyramid_hurry_flag = (uint8_t *)&s->saved->pyramid_speedup_active, /* 0x00EAAF5C */
         .pyramid_hurry_parts = native(s, PHARAOH_SCENE_NATIVE_PYRAMID_COUNTDOWN, 4)};
-#undef GROUP
     const PharaohGodEffectContext *c = &b->c;
     const char *missing = c->road_map == NULL ? "road map" :
         c->pyramid_summary == NULL || c->frontier_count == NULL ? "pyramid owners" :
@@ -3525,7 +3522,7 @@ static void locust_action(void *data)
 static const int32_t *model_service(const PharaohWindowsSimulation *s, int32_t type)
 {
     return (const int32_t *)(const void *)
-        ((const uint8_t *)(const void *)&s->host->building_models[type] + 0x24);
+        &s->host->building_models[type].service_reduction;
 }
 
 /* 0x004B7C80. The totals D05630..D0563C are four separate saved DWORD chunks. */
@@ -4314,7 +4311,7 @@ static void bind_hunters(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .sentry_image = &groups[257][0], .corpse_offsets = walker_corpse_offsets,
         .terrain = (const uint32_t *)(const void *)v->terrain,
         .free_tile_x = result_cell_x(s), .free_tile_y = result_cell_y(s),
-        .alert_point = (const int16_t *)(const void *)((const uint8_t *)formations + 0x3A), /* 0x00BCBA02 */
+        .alert_point = &((const PharaohArmyFormation *)(const void *)formations)->destination_x, /* 0x00BCBA02 */
         .players = (uint8_t *)(void *)v->players,
         .properties = (const PharaohWalkerTypeProperties *)(const void *)s->host->figure_models,
         .buildings = v->buildings, .walkers = v->walkers};
@@ -4497,7 +4494,7 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .current_walker = s->walker_cycle.current_walker, .current_player = current,
         .players = (PharaohSoldierTickPlayer *)(void *)v->players, .formations = formations,
         .properties = (const PharaohSoldierTickProperty *)(const void *)
-            ((const uint8_t *)s->host->figure_models + 0x18), /* 0x007090E4 */
+            &s->host->figure_models[0].missile_range, /* 0x007090E4 */
         .layout = (const PharaohSoldierLayoutSpot *)(const void *)soldier_layouts,
         .target_x = result_cell_x(s), .target_y = result_cell_y(s),
         .slot_walkers = s->ferry.slot_walkers, .melee = &s->roam_melee,
@@ -4557,7 +4554,7 @@ static void bind_services(PharaohWindowsSimulation *s)
         .buildings = (PharaohNativeHouseServiceRecord *)(void *)v->buildings,
         .building_grid = v->building_ids,
         .models = (const PharaohHouseServiceModel *)(const void *)
-            ((const uint8_t *)(const void *)s->host->house_models + 0x40), /* 0x0070CE0C */
+            &s->host->house_models[0].crime_base, /* 0x0070CE0C */
         .map_width = &s->g.map_width, .map_height = &s->g.map_height,
         .grid_base = (const uint32_t *)(const void *)&geometry->grid_start,
         .row = &s->g.service_row, .column = &s->g.service_column, .cursor = &s->g.service_cursor,
@@ -4922,7 +4919,8 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
     s->undo_timer = (PharaohUndoTickLive){.active = (int32_t *)(void *)undo->available,
         .enabled = &s->g.undo_ready, .ticks = s->lifecycle.undo_ticks,
         .kind = s->lifecycle.building_tool, .count = (const int32_t *)(const void *)undo->count,
-        .earthquake = manager != NULL ? manager + 0x48b4 : &s->g.zero_byte,
+        .earthquake = manager != NULL ? &((PharaohScenarioEventObject *)(void *)manager)->earthquake_due :
+            &s->g.zero_byte,
         .redraw = &s->host->graphics.redraw_requested, .snapshot = undo->backup, .ids = undo->ids,
         .buildings = v->buildings};
     for (int32_t i = 0; i < 256; ++i) {
@@ -5076,8 +5074,8 @@ static void bind(PharaohWindowsSimulation *s)
         s->criminals=(PharaohCriminalContext){
             .buildings=(uint8_t *)(void *)v->buildings,.walkers=(uint8_t *)(void *)v->walkers,
             .highest_building=s->lifecycle.highest_building_id,
-            /* 0x0070CDF8 = house model table 0x0070CDCC + 0x2C. */
-            .house_models=(const uint8_t *)(const void *)s->host->house_models + 0x2c,
+            /* 0x0070CDF8: the pottery need of house model 0. */
+            .house_models=(const uint8_t *)(const void *)&s->host->house_models[0].pottery,
             .players=players,.current_player=current_player,
             .tick=native_or(s,PHARAOH_SCENE_NATIVE_CRIMINAL_TICK,4,&s->g.criminal_tick),
             /* 0x00E20768 is the selected text pointer; 0x00E38EA8 the mission id. */
@@ -6801,8 +6799,7 @@ static void native_land_flag(PharaohWindowsSimulation *s, int32_t x, int32_t y,
     int32_t size, int32_t radius, int set)
 {
     const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
-    uint8_t *grid = pharaoh_saved_scene_native_address(s->saved, 0x00B67D1Cu,
-        228u * 228u);
+    uint8_t *grid = native(s, PHARAOH_SCENE_NATIVE_EDGE_GRID, 228u * 228u);
     int32_t x0 = x - radius, y0 = y - radius;
     int32_t x1 = x + size + radius - 1, y1 = y + size + radius - 1;
     uint32_t offset;
@@ -7108,12 +7105,11 @@ static int invasion_bind(PharaohWindowsSimulation *s, PharaohInvasionLaunchConte
 {
     uint8_t *manager = native(s, PHARAOH_SCENE_NATIVE_EVENT_MANAGER, 4u + 150u * 0x7cu);
     uint8_t *formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u);
-    const uint8_t *models = (const uint8_t *)(const void *)s->host->figure_models; /* 0x007090CC, stride 0x38 */
+    const PharaohFigureModelRecord *models = s->host->figure_models; /* 0x007090CC */
     PharaohCellCollapseContext probe;
     if (manager == NULL || formations == NULL || models == NULL || !walker_create_ready(s) ||
         s->flood_search.water == NULL || s->day.month == NULL || !collapse_context(s, &probe))
         return 0;
-#define PERCENT(address) ((const int32_t *)(const void *)(models + ((address) - 0x007090ccu)))
     *c = (PharaohInvasionLaunchContext){.events = manager + 4,
         .event_count = (const int32_t *)(const void *)manager,
         .invasion_counter = native(s, PHARAOH_SCENE_NATIVE_INVASION_SEQUENCE, 2),
@@ -7126,14 +7122,13 @@ static int invasion_bind(PharaohWindowsSimulation *s, PharaohInvasionLaunchConte
         .terrain = s->saved->view.terrain,
         .difficulty = (const int32_t *)(const void *)&s->host->settings.difficulty,
         .difficulty_percent = invasion_difficulty_percent,
-        .enemy_percent_a = PERCENT(0x00709a90u), .enemy_percent_b = PERCENT(0x00709a58u),
-        .enemy_percent_c = PERCENT(0x00709ac8u), .kingdom_percent_a = PERCENT(0x00709cc0u),
-        .kingdom_percent_b = PERCENT(0x00709cf8u), .kingdom_percent_c = PERCENT(0x00709d30u),
-        .pharaoh_percent = PERCENT(0x0070a698u),
+        .enemy_percent_a = &models[EnemyInfantryModel].invasion_percentage, .enemy_percent_b = &models[EnemyArcherModel].invasion_percentage,
+        .enemy_percent_c = &models[EnemyChariotModel].invasion_percentage, .kingdom_percent_a = &models[KingdomInfantryModel].invasion_percentage,
+        .kingdom_percent_b = &models[KingdomArcherModel].invasion_percentage, .kingdom_percent_c = &models[KingdomChariotModel].invasion_percentage,
+        .pharaoh_percent = &models[BedouinModel].invasion_percentage,
         .walkers = (uint8_t *)(void *)s->saved->view.walkers,
-        .formation_fields = formations + 0x38, /* 0x00BCBA00 */
+        .formation_fields = (uint8_t *)(void *)&((PharaohArmyFormation *)(void *)formations)->home_y, /* 0x00BCBA00 */
         .month = s->day.month, .random = s->host->game_random_generator};
-#undef PERCENT
     *o = (PharaohInvasionLaunchOperations){.user_data = s, .create_walker = invasion_create,
         .free_water_tile = invasion_free_water, .name_walker = invasion_name,
         .init_combat = invasion_combat, .init_transport = invasion_transport,
@@ -7472,7 +7467,8 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .origin = &geometry->grid_start, .width = &s->g.map_width, .height = &s->g.map_height,
         .result_tile = (int32_t *)(void *)&s->g.service_cursor,
         .result_x = result_cell_x(s), .result_y = result_cell_y(s),
-        .formation_targets = (const uint8_t *)formations + 0x8c, /* 0x00BCBA54 */
+        .formation_targets = (const uint8_t *)(const void *)
+            &((const PharaohArmyFormation *)(const void *)formations)->target_formation_id, /* 0x00BCBA54 */
         .best_distance = &s->g.ranged_limit, .distance_x = &s->g.distance_x,
         .distance_y = &s->g.distance_y,
         .models = (const PharaohFigureModelRecord *)(const void *)s->host->figure_models,
@@ -7506,7 +7502,7 @@ static void bind_naval(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .enemy_ship_ticks = &v->players->enemy_presence_ticks,
         .game_month = (const int32_t *)(const void *)s->day.month,
         .random_value = (const int32_t *)(const void *)
-            ((const uint8_t *)(const void *)s->host->game_random_generator.values + 0x10),
+            &s->host->game_random_generator.values->random_1_7_bit,
         .crt_random = s->random, .invasion_sequence = sequence, .river_entry = entry,
         .river_exit = exit, .terrain = v->terrain, .grid_origin = &geometry->grid_start,
         .view_orientation = surface->orientation, .image_direction = &s->g.walker_direction,
@@ -8054,7 +8050,7 @@ static void bind_warehouseman(PharaohWindowsSimulation *s, const int32_t (*group
         .result_x = surface->area_x, .result_y = surface->area_y};
     s->gathering = (PharaohStorageGatheringContext){
         .buildings = (const uint8_t *)(const void *)v->buildings,
-        .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+        .storage_policies = storages[0].resource_state, /* 0x007900C2 */
         .players = (const uint8_t *)(const void *)v->players,
         .current_player = s->tick.current_player,
         .road_x = surface->area_x, .road_y = surface->area_y,
@@ -8696,7 +8692,7 @@ static void bind_walker_generation(PharaohWindowsSimulation *s, const int32_t (*
         .storage_amount = cart_storage_amount, .resource_blocked = production_resource_blocked};
     s->gen_yard = (PharaohYardDispatchContext){.buildings = (const uint8_t *)(const void *)v->buildings,
         .highest_building = highest,
-        .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+        .storage_policies = storages[0].resource_state, /* 0x007900C2 */
         .model_workers = &s->host->building_models[0].laborers, /* 0x00705EB8 */
         .players = players, .current_player = s->tick.current_player,
         .road_networks = pharaoh_mission_scene_road_regions(s->scene),
@@ -8745,7 +8741,7 @@ static void bind_walker_generation(PharaohWindowsSimulation *s, const int32_t (*
         .market_foods = pharaoh_mission_scene_food_ids(s->scene),
         .market_tick = native(s, PHARAOH_SCENE_NATIVE_DAY, 4), .market_image = gen_market_image,
         .market_supply = gen_market_supply, .market_destination = gen_market_destination,
-        .storage_resource_states = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+        .storage_resource_states = storages[0].resource_state, /* 0x007900C2 */
         .granary_road = cart_granary_road_access, .storage_requests = warehouse_gathering_rank,
         .storage_send = gen_storage_send, .yard_amount = cart_storage_amount,
         .storage_remove = gen_storage_remove, .storage_count = gen_storage_count,
@@ -9128,8 +9124,8 @@ static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
     s->trader_yard = (PharaohTraderYardContext){.buildings = (const uint8_t *)(const void *)v->buildings,
         .walkers = (const uint8_t *)(const void *)v->walkers,
         .players = (uint8_t *)(void *)v->players, .current_player = s->tick.current_player,
-        .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
-        .storage_slot_flags = (const uint8_t *)(const void *)storages + 0x09, /* 0x007900C1 */
+        .storage_policies = storages[0].resource_state, /* 0x007900C2 */
+        .storage_slot_flags = &storages[0].empty_all, /* 0x007900C1 */
         .exportable = exportable != NULL ? exportable : s->trade_scratch[0],
         .importable = importable != NULL ? importable : s->trade_scratch[1],
         .road_x = surface->area_x, .road_y = surface->area_y};
@@ -9174,7 +9170,6 @@ static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     const PharaohBuildingStorageRecord *storages = native(s, PHARAOH_SCENE_NATIVE_STORAGE_RECORDS, 0xc4u);
     uint8_t *flags = native(s, PHARAOH_SCENE_NATIVE_TUTORIAL_FLAGS, 26);
     PharaohScenarioPlayerRuntime *const p0 = v->players; /* player 0 */
-    const uint32_t *const sprite = (const uint32_t *)(const void *)&s->host->sprite_tags[0].image_index;
     if (surface == NULL || geometry == NULL || counts == NULL || world == NULL || highest == NULL ||
         legions == NULL || networks == NULL || routing == NULL || storages == NULL || flags == NULL ||
         s->lifecycle.road_access == NULL || s->walker_create.ferry_queues == NULL) return;
@@ -9201,7 +9196,7 @@ static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     s->cart.food = (PharaohFoodDestinationContext){
         .base = {.buildings = (const uint8_t *)(const void *)v->buildings,
             .highest_building = highest,
-            .storage_policies = (const uint8_t *)(const void *)storages + 0x0a, /* 0x007900C2 */
+            .storage_policies = storages[0].resource_state, /* 0x007900C2 */
             .model_workers = &s->host->building_models[0].laborers,        /* 0x00705EB8 */
             .understaffed = &s->cart.understaffed,
             .road_x = surface->area_x, .road_y = surface->area_y,
@@ -9218,13 +9213,11 @@ static void bind_cart(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     s->cart.finish = (PharaohDeliveryFinishLive){.buildings = v->buildings,
         .destination = &s->cart.destination, .result_x = surface->area_x,
         .result_y = surface->area_y};
-#define CART_GROUP(address) (sprite + ((address) - 0x00f55bb4u) / 4u)
     s->cart.stock = (PharaohStorageWithdrawContext){.buildings = v->buildings,
         .withdrawn = (uint32_t *)(void *)p0->resources_withdrawn, .stored = (uint32_t *)(void *)p0->resources_stored,
-        .tile_images = surface->image_ids, .pile_image_first = CART_GROUP(0x00f566bcu),
-        .extended_pile_image_first = CART_GROUP(0x00f57204u),
-        .empty_image = CART_GROUP(0x00f566b4u), .city_cursor = (int16_t *)(void *)&p0->storage_city_cursor};
-#undef CART_GROUP
+        .tile_images = surface->image_ids, .pile_image_first = &s->host->sprite_tags[StoragePileTag].image_index,
+        .extended_pile_image_first = &s->host->sprite_tags[StorageExtendedPileTag].image_index,
+        .empty_image = &s->host->sprite_tags[StorageEmptyTag].image_index, .city_cursor = (int16_t *)(void *)&p0->storage_city_cursor};
     s->cart.storage = (PharaohCityUndoStorageContext){.buildings = v->buildings,
         .storages = storages, .highest_building_id = highest,
         .current_player = s->tick.current_player, .stock = &s->cart.stock};
@@ -9459,7 +9452,7 @@ static void bind_law(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .remove_route = walker_detach_slot, .temple_god = tick_group, .crt_random = s->random,
         .current_walker = s->walker_cycle.current_walker, .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction, .image_groups = &groups[0][0],
-        .walker_type_speeds = (const int32_t *)(const void *)(models + 0x20), /* 0x007090EC */
+        .walker_type_speeds = &s->host->figure_models[0].speed, /* 0x007090EC */
         .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[88] = constable_action;
     walker_actions[89] = magistrate_action;

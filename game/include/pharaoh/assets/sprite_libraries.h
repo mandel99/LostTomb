@@ -57,6 +57,14 @@ typedef struct PharaohSpriteTagRecord {
     uint32_t image_index;
 } PharaohSpriteTagRecord;
 
+/* Sprite tags (rows of the tag table 0x00F55BB4) whose first image the
+   storage yard and its cart pushers draw. */
+enum PharaohStorageSpriteTag {
+    StorageEmptyTag = 352,        /* 0x00F566B4 */
+    StoragePileTag = 353,         /* 0x00F566BC */
+    StorageExtendedPileTag = 714  /* 0x00F57204 */
+};
+
 typedef struct PharaohSpriteGroupRecord {
     uint32_t image_count;
     uint32_t first_image;

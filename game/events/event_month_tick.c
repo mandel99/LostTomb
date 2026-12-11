@@ -5,18 +5,19 @@
 
 void pharaoh_events_month_tick(PharaohEventMonthTickContext *c)
 {
+    PharaohScenarioEventObject *const object = (PharaohScenarioEventObject *)(void *)c->manager;
     int32_t count;
 
-    c->manager[0x48b5] = 0;
-    c->manager[0x48b4] = 0;
+    object->month_flag = 0;
+    object->earthquake_due = 0;
     *c->invasion_search_flag = 0;
     for (int32_t i = 0;; ++i) {
         PharaohScenarioEvent *e;
-        memcpy(&count, c->manager, sizeof count);
+        memcpy(&count, &object->table.count, sizeof count);
         if (i >= count) {
             break;
         }
-        e = (PharaohScenarioEvent *)(void *)(c->manager + 4 + (size_t)i * 0x7c);
+        e = &object->table.events[i];
         if ((e->flags & 1u) == 0) {
             *c->current_event_index = i;
             pharaoh_event_process(c->actions, e);
