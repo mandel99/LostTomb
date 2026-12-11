@@ -51,10 +51,15 @@ enum {
 
 /* The .map descriptor table 0x005E17D8, read from the pinned executable.
    Entry 0 is the 4-byte name read into 0x005E17C4; entries 1 to 20 have the
-   destination of a saved-game chunk, named here by that chunk's index; 21 is
-   an empty codec-1 entry and 22, 23 are zero. Only entry 16 (the events) has
-   a migration, 0x005E0960 = {15628, 1, 0x82}, which is the saved-game
-   events migration as well. */
+   destination of a saved-game chunk, named here by that chunk's index. The
+   executable stores 21 as an empty codec-1 entry and 22, 23 as zero; its
+   static constructor 0x004D4A60 (pharaoh_map_schema_finish) fills them before
+   any map is read or written: 21 the floodplain settings (36 bytes, codec 1),
+   22 the resource prices (36 x 8 bytes) and 23 the grass humidity grid
+   (51984 bytes, codec 1), the saved-game chunks 147, 53 and 170. Every
+   shipped map holds all 24 entries. Only entry 16 (the events) has a
+   migration, 0x005E0960 = {15628, 1, 0x82}, which is the saved-game events
+   migration as well. */
 static const struct MapChunk {
     uint8_t saved_chunk;
     uint8_t codec;
@@ -82,9 +87,9 @@ static const struct MapChunk {
     {142, 1, 98, 200},       /* 0x0077F748 */
     {143, 1, 324, 50},       /* 0x00776FB0 empire routes */
     {144, 0, 1, 51984},      /* 0x00A43EAC */
-    {0, 1, 0, 0},
-    {0, 0, 0, 0},
-    {0, 0, 0, 0}
+    {147, 1, 36, 1},         /* floodplain settings */
+    {53, 0, 8, 36},          /* resource prices */
+    {170, 1, 1, 51984}       /* grass humidity grid */
 };
 
 struct PharaohWindowsCustomScenario {
