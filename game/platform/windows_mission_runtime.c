@@ -1355,7 +1355,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .part_b_image_first=(int32_t)groups[827].first_image,
             .user_data=r,.draw_image=top_draw_image};
         r->granary_draw=(PharaohGranaryDrawContext){
-            .buildings=saved->view.buildings,.edge_flags=saved->view.properties,
+            .buildings=saved->view.buildings,.edge_flags=saved->view.edges, /* 0x00B67D1C */
             .food_count=pharaoh_mission_scene_food_count(r->scene),
             .food_list=pharaoh_mission_scene_food_ids(r->scene),
             .food_pile_image=(const int32_t *)(const void *)&groups[283].first_image,

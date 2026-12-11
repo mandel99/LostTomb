@@ -2048,6 +2048,11 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .amount=military_amount,.multiline=military_multiline,.divide_fault=population_divide_fault,.user=a};
         a->population_bound=a->population.scenario_no_food!=NULL&&a->population.mode!=NULL&&
             pharaoh_windows_city_ui_bind_advisor_graphs(h,&a->graphs,&a->graph_number);
+        /* The large graphs clip their bar images by the shared image clip
+           bottom 0x00D3B550, which the image draw reads; a private cell left
+           the bars unclipped below the graph frame. */
+        if(a->graphs.drawing!=NULL&&a->graphs.drawing->clip!=NULL)
+            a->graphs.clip_bottom=&a->graphs.drawing->clip->clip_y_max;
     }
     a->requests=(PharaohRequestListOperations){.user_data=a,.next=request_next,
         .is_enabled=request_enabled};

@@ -203,6 +203,20 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
             (unsigned)address, cell != NULL ? "value" : "unmapped",
             cell != NULL ? (int)*cell : 0);
         pharaoh_windows_diagnostic_log(log_line);
+    } else if (strcmp(line, "foods") == 0) {
+        /* "foods": log the scene's available food list 0x00F53DD8/0x00F53DDC. */
+        const PharaohMissionScene *const scene =
+            pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime);
+        int used = snprintf(log_line, sizeof(log_line), "LostTomb: foods");
+        if (scene != NULL) {
+            const int32_t count = *pharaoh_mission_scene_food_count(scene);
+            const int32_t *const ids = pharaoh_mission_scene_food_ids(scene);
+            used += snprintf(log_line + used, sizeof(log_line) - (size_t)used, " count %d:", (int)count);
+            for (int32_t i = 0; i < count && i < 36 && used > 0 && (size_t)used < sizeof(log_line) - 8; ++i)
+                used += snprintf(log_line + used, sizeof(log_line) - (size_t)used, " %d", (int)ids[i]);
+        }
+        if (used > 0 && (size_t)used < sizeof(log_line) - 1) { log_line[used] = 10; log_line[used + 1] = 0; }
+        pharaoh_windows_diagnostic_log(log_line);
     } else if (strcmp(line, "dump") == 0) {
         /* "dump ADDRESS SIZE PATH": write SIZE bytes of the loaded scene's
            native memory at ADDRESS to PATH (diagnostics only). */
