@@ -1,21 +1,64 @@
 /* Military advisor page and its scenario request scan. */
 #include "pharaoh/ui/military_advisor.h"
 
+#include <stddef.h>
+
 #include <string.h>
 
-enum { PLAYERS = 0x00ea1870, PLAYER_BYTES = 0x49d8, FORMATION_BYTES = 0x90, CITY_BYTES = 0x144,
-    REQUEST_MILITARY = 0x25 };
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/events/event_queries.h"
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/walker/record_queries.h"
 
-static int16_t word_at(const uint8_t *p, size_t offset)
+enum { REQUEST_MILITARY = 0x25 };
+
+/* Route records 0x007770F0: the advisors read only the kind BYTE. */
+typedef struct MilitaryRouteRecord {
+    uint8_t kind;
+    uint8_t reserved_001[0x143];
+} MilitaryRouteRecord;
+
+/* The legion fields the advisor pages read (records 0x00BCB9C8). */
+typedef struct MilitaryAdvisorLegion {
+    uint8_t state;
+    uint8_t reserved_001;
+    uint8_t legion_id;          /* standard image and name */
+    uint8_t deployment_blocked;
+    int16_t walker_type;
+    uint8_t reserved_006[0x22];
+    uint8_t member_count;
+    uint8_t reserved_029[3];
+    int16_t morale;
+    uint8_t reserved_02e[0x39];
+    uint8_t empire_service;
+    uint8_t reserved_068[0x12];
+    int16_t strength;
+    uint8_t reserved_07c[6];
+    int16_t deployment_status;  /* negative while the legion is at home */
+    uint8_t reserved_084[0x0c];
+} MilitaryAdvisorLegion;
+
+_Static_assert(sizeof(MilitaryRouteRecord) == 0x144, "route record stride");
+_Static_assert(sizeof(MilitaryAdvisorLegion) == 0x90 &&
+    offsetof(MilitaryAdvisorLegion, legion_id) == 0x02 &&
+    offsetof(MilitaryAdvisorLegion, walker_type) == 0x04 &&
+    offsetof(MilitaryAdvisorLegion, member_count) == 0x28 &&
+    offsetof(MilitaryAdvisorLegion, morale) == 0x2c &&
+    offsetof(MilitaryAdvisorLegion, empire_service) == 0x67 &&
+    offsetof(MilitaryAdvisorLegion, strength) == 0x7a &&
+    offsetof(MilitaryAdvisorLegion, deployment_status) == 0x82,
+    "legion fields keep their native offsets");
+
+static const PharaohScenarioEvent *request_record(const uint8_t *q)
 {
-    int16_t v;
-    memcpy(&v, p + offset, sizeof v);
-    return v;
+    return (const PharaohScenarioEvent *)(const void *)q;
 }
+
 
 static int city_is_kind2(const uint8_t *cities, int32_t city)
 {
-    return city >= 0 && city < 0x32 && cities[(size_t)city * CITY_BYTES] == 2;
+    return city >= 0 && city < 0x32 &&
+        ((const MilitaryRouteRecord *)(const void *)cities)[city].kind == 2;
 }
 
 /* A separate native procedure that 0x00521A60 calls. */
@@ -29,20 +72,21 @@ __declspec(noinline) void pharaoh_military_requests_scan(const PharaohRequestLis
     *count_kind2 = 0;
     for (const uint8_t *q = r->next(r->user_data, 0); q != 0; q = r->next(r->user_data, q)) {
         int32_t city;
-        if (r->is_enabled(r->user_data, q) == 0 || word_at(q, 4) != REQUEST_MILITARY) continue;
-        city = word_at(q, 0x1c);
+        if (r->is_enabled(r->user_data, q) == 0 ||
+            request_record(q)->item_runtime_value != REQUEST_MILITARY) continue;
+        city = request_record(q)->route_runtime_value;
         if (city < 0 || city >= 0x32) continue;
-        if (cities[(size_t)city * CITY_BYTES] == 2) {
-            if (*first_kind2 < 0) *first_kind2 = word_at(q, 0);
+        if (((const MilitaryRouteRecord *)(const void *)cities)[city].kind == 2) {
+            if (*first_kind2 < 0) *first_kind2 = request_record(q)->id;
             ++*count_kind2;
         } else {
-            if (*first_other < 0) *first_other = word_at(q, 0);
+            if (*first_other < 0) *first_other = request_record(q)->id;
             ++*count_other;
         }
     }
 }
 
-void pharaoh_military_requests_present(const PharaohRequestListOperations *r,
+__declspec(noinline) void pharaoh_military_requests_present(const PharaohRequestListOperations *r,
     const uint8_t *cities, uint8_t *any_other, uint8_t *any_kind2)
 {
     int32_t first_other, first_kind2, count_other, count_kind2;
@@ -58,24 +102,17 @@ void pharaoh_military_requests_present(const PharaohRequestListOperations *r,
 #define PY (*g->panel_y)
 #define TW (*g->text_width)
 
-static int32_t player_dword(const PharaohMilitaryAdvisorContext *c, uint32_t address)
+static const PharaohScenarioPlayerRuntime *player(const PharaohMilitaryAdvisorContext *c)
 {
-    int32_t v;
-    memcpy(&v, c->players + (size_t)*c->current_player * PLAYER_BYTES + (address - PLAYERS), sizeof v);
-    return v;
-}
-
-static uint8_t player_byte(const PharaohMilitaryAdvisorContext *c, uint32_t address)
-{
-    return c->players[(size_t)*c->current_player * PLAYER_BYTES + (address - PLAYERS)];
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
 }
 
 /* Status line: 0x0B when player +0x4644 (EA5EB4), 0x0A when +0x4634 (EA5EA4),
    then 9 during an invasion, else 8. */
 static int32_t threat_entry(const PharaohMilitaryAdvisorContext *c)
 {
-    if (player_dword(c, 0x00ea5eb4) != 0) return 0x0b;
-    if (player_dword(c, 0x00ea5ea4) != 0) return 0x0a;
+    if (player(c)->kingdom_soldiers_present != 0) return 0x0b;
+    if (player(c)->enemy_presence_ticks != 0) return 0x0a;
     return c->invasion_running(c->user_data) != 0 ? 9 : 8;
 }
 
@@ -99,9 +136,9 @@ static MilitaryBattleFlags scan_battles(const PharaohMilitaryAdvisorContext *c)
          q = c->requests->next(c->requests->user_data, q)) {
         int kind2;
         int16_t state;
-        if (word_at(q, 4) != REQUEST_MILITARY) continue;
-        kind2 = city_is_kind2(c->cities, word_at(q, 0x1c));
-        state = word_at(q, 0x30);
+        if (request_record(q)->item_runtime_value != REQUEST_MILITARY) continue;
+        kind2 = city_is_kind2(c->cities, request_record(q)->route_runtime_value);
+        state = request_record(q)->state;
         if (state == 5) {
             if (kind2) fight_kind2 = 1; else fight_other = 1;
         }
@@ -138,37 +175,37 @@ static void draw_formation_row(const PharaohMilitaryAdvisorContext *c, int32_t f
     const PharaohWindowGlobals *g = c->g;
     const PharaohWindowDrawOperations *o = c->o;
     void *u = o->user_data;
-    uint8_t *f = c->formations + (size_t)formation * FORMATION_BYTES;
+    MilitaryAdvisorLegion *const f = (MilitaryAdvisorLegion *)(void *)c->formations + formation;
     const int32_t on_ship = c->formation_on_ship(c->user_data, formation);
     const int32_t small = g->fonts[PHARAOH_FONT_F94];
-    const int16_t type = word_at(f, 4);
+    const int16_t type = f->walker_type;
     int32_t entry;
-    o->sprite(u, f[2] + (on_ship == 0 ? *c->standard_image : *c->ship_standard_image), PX + 0x30,
+    o->sprite(u, f->legion_id + (on_ship == 0 ? *c->standard_image : *c->ship_standard_image), PX + 0x30,
         row + 0x52 + PY);
-    o->text(u, 0x8a, f[2], PX + 100, row + 0x53 + PY, g->fonts[PHARAOH_FONT_HEADING], 0, OX, OY);
+    o->text(u, 0x8a, f->legion_id, PX + 100, row + 0x53 + PY, g->fonts[PHARAOH_FONT_HEADING], 0, OX, OY);
     TW = 0;
-    o->number(u, f[0x28], '@', c->space_text, PX + 100, row + 100 + PY, small, 0, OX, OY);
+    o->number(u, f->member_count, '@', c->space_text, PX + 100, row + 100 + PY, small, 0, OX, OY);
     entry = type == 0x0d ? 0x21 : type == 0x0b ? 0x23 : 0x22;
     o->text(u, 0x8a, entry, TW + 100 + PX, row + 100 + PY, small, 0, OX, OY);
-    o->centered(u, 0x8a, word_at(f, 0x2c) / 5 + 0x25, PX + 200, row + 0x5b + PY, 0x96, small, 0,
+    o->centered(u, 0x8a, f->morale / 5 + 0x25, PX + 200, row + 0x5b + PY, 0x96, small, 0,
         OX, OY);
-    if (word_at(f, 0x82) < 0) {
+    if (f->deployment_status < 0) {
         border(c, PX + 0x1b8, row + 0x53 + PY);
         o->sprite(u, *c->button_image, PX + 0x1bb, row + 0x56 + PY);
         border(c, PX + 500, row + 0x53 + PY);
-        o->sprite(u, *c->button_image + (f[3] == 0 ? 1 : 2), PX + 0x1f7, row + 0x56 + PY);
+        o->sprite(u, *c->button_image + (f->deployment_blocked == 0 ? 1 : 2), PX + 0x1f7, row + 0x56 + PY);
         border(c, PX + 0x230, row + 0x53 + PY);
         if ((on_ship != 0 ? any_kind2 : any_other) == 0) {
-            f[0x67] = 0;
+            f->empire_service = 0;
             o->sprite(u, *c->button_image + 5, PX + 0x233, row + 0x56 + PY);
         } else {
-            o->sprite(u, *c->button_image + (f[0x67] == 0 ? 4 : 3), PX + 0x233, row + 0x56 + PY);
+            o->sprite(u, *c->button_image + (f->empire_service == 0 ? 4 : 3), PX + 0x233, row + 0x56 + PY);
         }
     } else {
         o->text(u, 0x33, 0x1d, PX + 500, row + 0x56 + PY, small, 0, OX, OY);
     }
     border(c, PX + 0x168, row + 0x53 + PY);
-    o->sprite(u, (word_at(f, 0x7a) + 10) / 0x14 + *c->morale_image, PX + 0x16b, row + 0x56 + PY);
+    o->sprite(u, (f->strength + 10) / 0x14 + *c->morale_image, PX + 0x16b, row + 0x56 + PY);
 }
 
 void pharaoh_military_advisor_draw(const PharaohMilitaryAdvisorContext *c)
@@ -210,10 +247,10 @@ void pharaoh_military_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     } else {
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x15d);
         TW = 0;
-        c->amount(c->user_data, 8, 0x2e, player_byte(c, 0x00ea5edf), PX + 0x46, PY + 0x15c,
+        c->amount(c->user_data, 8, 0x2e, player(c)->military_counts[PHARAOH_PLAYER_COUNT_SOLDIERS], PX + 0x46, PY + 0x15c,
             normal, 0);
         o->text(u, 0x33, 7, TW + 0x46 + PX, PY + 0x15c, normal, 0, OX, OY);
-        c->amount(c->user_data, 8, 0x30, player_byte(c, 0x00ea5edc), TW + 0x46 + PX, PY + 0x15c,
+        c->amount(c->user_data, 8, 0x30, player(c)->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS], TW + 0x46 + PX, PY + 0x15c,
             normal, 0);
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x171);
         o->text(u, 0x33, threat_entry(c), PX + 0x46, PY + 0x170, normal, 0, OX, OY);
@@ -248,15 +285,16 @@ void pharaoh_military_advisor_draw_foreground(const PharaohMilitaryAdvisorContex
     pharaoh_military_requests_present(c->requests, c->cities, &any_other, &any_kind2);
     for (int32_t i = 0, focus = 2, row = 0; i < *c->formation_count; focus += 3, row += 0x2c) {
         const int32_t formation = c->nth_active_formation(c->user_data, ++i);
-        const uint8_t *f = c->formations + (size_t)formation * FORMATION_BYTES;
+        const MilitaryAdvisorLegion *f = (const MilitaryAdvisorLegion *)(const void *)c->formations +
+            formation;
         int32_t on_ship;
-        if (word_at(f, 0x82) >= 0) continue;
+        if (f->deployment_status >= 0) continue;
         o->border(u, 0, PX + 0x1b8, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus - 1, OX, OY);
         o->border(u, 0, PX + 500, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus, OX, OY);
         on_ship = c->formation_on_ship(c->user_data, formation);
         o->border(u, 0, PX + 0x230, row + 0x53 + PY, 0x1e, 0x1e,
             (on_ship != 0 ? any_kind2 : any_other) != 0 && *g->focus == focus + 1, OX, OY);
-        if (f[0x67] != 0) recall = 1;
+        if (f->empire_service != 0) recall = 1;
     }
     o->border_rect(u, 0, c->return_rect, *g->focus == 0x13, 0, 0);
     if (recall) {
@@ -271,17 +309,17 @@ void pharaoh_military_advisor_draw_foreground(const PharaohMilitaryAdvisorContex
     *c->recall_shown = 0;
 }
 
-enum { WALKER_BYTES = 0x184, BUILDING_BYTES = 0x108 };
 
 uint8_t pharaoh_navy_advisor_ship_is_docked(const PharaohMilitaryAdvisorContext *c,
     int32_t walker)
 {
-    const uint8_t *w = c->walkers + (size_t)walker * WALKER_BYTES;
-    const uint8_t *b = c->buildings + (size_t)word_at(w, 0x5a) * BUILDING_BYTES;
+    const PharaohWalkerQueryRecord *w = (const PharaohWalkerQueryRecord *)(const void *)c->walkers + walker;
+    const PharaohBuildingTypeRecord *b =
+        (const PharaohBuildingTypeRecord *)(const void *)c->buildings + w->building_id;
     const int32_t saved_x = *c->water_x, saved_y = *c->water_y;
     uint8_t docked = 1;
-    c->water_tile_next_to(c->user_data, word_at(b, 6), word_at(b, 8), b[3]);
-    if (word_at(w, 0x24) != *c->water_x || word_at(w, 0x26) != *c->water_y) docked = 0;
+    c->water_tile_next_to(c->user_data, b->x, b->y, b->size);
+    if (w->destination_x != *c->water_x || w->destination_y != *c->water_y) docked = 0;
     *c->water_x = saved_x;
     *c->water_y = saved_y;
     return docked;
@@ -293,13 +331,13 @@ static void draw_ship_row(const PharaohMilitaryAdvisorContext *c, int32_t walker
     const PharaohWindowGlobals *g = c->g;
     const PharaohWindowDrawOperations *o = c->o;
     void *u = o->user_data;
-    uint8_t *w = c->walkers + (size_t)walker * WALKER_BYTES;
+    PharaohWalkerQueryRecord *const w = (PharaohWalkerQueryRecord *)(void *)c->walkers + walker;
     const int32_t small = g->fonts[PHARAOH_FONT_F94];
     o->sprite(u, *c->ship_image, PX + 0x30, row + 0x52 + PY);
     o->text(u, 0x33, 0x14, PX + 100, row + 0x53 + PY, g->fonts[PHARAOH_FONT_HEADING], 0, OX, OY);
     o->centered(u, 0xb8, c->crew_text(c->user_data, walker), PX + 0x8c, row + 0x5b + PY, 0x96,
         small, 0, OX, OY);
-    if (word_at(w, 0x132) < 0) {
+    if (w->request_event_id < 0) {
         border(c, PX + 0x1b8, row + 0x53 + PY);
         o->sprite(u, *c->button_image, PX + 0x1bb, row + 0x56 + PY);
         border(c, PX + 500, row + 0x53 + PY);
@@ -308,10 +346,10 @@ static void draw_ship_row(const PharaohMilitaryAdvisorContext *c, int32_t walker
             PX + 0x1f7, row + 0x56 + PY);
         border(c, PX + 0x230, row + 0x53 + PY);
         if (any_kind2 == 0) {
-            w[2] = 0;
+            w->kingdom_service = 0;
             o->sprite(u, *c->button_image + 5, PX + 0x233, row + 0x56 + PY);
         } else {
-            o->sprite(u, *c->button_image + (w[2] == 0 ? 4 : 3), PX + 0x233, row + 0x56 + PY);
+            o->sprite(u, *c->button_image + (w->kingdom_service == 0 ? 4 : 3), PX + 0x233, row + 0x56 + PY);
         }
     } else {
         o->text(u, 0x33, 0x1d, PX + 500, row + 0x56 + PY, small, 0, OX, OY);
@@ -349,7 +387,7 @@ void pharaoh_navy_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     o->text(u, 0x33, 0x16, PX + 0x13b, PY + 0x2b, normal, 0, OX, OY);
     o->text(u, 0x33, 0x17, PX + 300, PY + 0x3a, normal, 0, OX, OY);
     o->text(u, 0x33, 0x18, PX + 0xaa, PY + 0x3a, normal, 0, OX, OY);
-    *c->ship_count = player_byte(c, 0x00ea5ed8);
+    *c->ship_count = player(c)->military_counts[PHARAOH_PLAYER_COUNT_WARSHIPS];
     pharaoh_military_requests_present(c->requests, c->cities, &any_other, &any_kind2);
     battles = scan_battles(c);
     if (*c->ship_count < 1) {
@@ -358,11 +396,11 @@ void pharaoh_navy_advisor_draw(const PharaohMilitaryAdvisorContext *c)
     } else {
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x15d);
         TW = 0;
-        c->amount(c->user_data, 8, 0x32, player_byte(c, 0x00ea5ed8), PX + 0x46, PY + 0x15c,
+        c->amount(c->user_data, 8, 0x32, player(c)->military_counts[PHARAOH_PLAYER_COUNT_WARSHIPS], PX + 0x46, PY + 0x15c,
             normal, 0);
-        if (player_byte(c, 0x00ea5ed4) != 0) {
+        if (player(c)->transport_ships != 0) {
             o->text(u, 0x33, 0x20, TW + 0x46 + PX, PY + 0x15c, normal, 0, OX, OY);
-            c->amount(c->user_data, 8, 0x3a, player_byte(c, 0x00ea5ed4), TW + 0x46 + PX,
+            c->amount(c->user_data, 8, 0x3a, player(c)->transport_ships, TW + 0x46 + PX,
                 PY + 0x15c, normal, 0);
         }
         o->sprite(u, *c->bullet_image, PX + 0x32, PY + 0x171);
@@ -390,16 +428,17 @@ void pharaoh_navy_advisor_draw_foreground(const PharaohMilitaryAdvisorContext *c
     if (5 - *g->open_ticks > 0) return;
     PX = OX;
     PY = OY;
-    *c->ship_count = player_byte(c, 0x00ea5ed8);
+    *c->ship_count = player(c)->military_counts[PHARAOH_PLAYER_COUNT_WARSHIPS];
     *g->panel_width = 0x28;
     *g->panel_height = 0x1a;
     pharaoh_military_requests_present(c->requests, c->cities, &any_other, &any_kind2);
     for (int32_t i = 0, focus = 2, row = 0; i < *c->ship_count; focus += 3, row += 0x2c) {
         const int32_t walker = c->nth_ship(c->user_data, ++i);
-        const uint8_t *w = c->walkers + (size_t)walker * WALKER_BYTES;
-        if (word_at(w, 0x132) >= 0) continue;
+        const PharaohWalkerQueryRecord *w = (const PharaohWalkerQueryRecord *)(const void *)c->walkers +
+            walker;
+        if (w->request_event_id >= 0) continue;
         o->border(u, 0, PX + 0x1b8, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus - 1, OX, OY);
-        if (w[2] != 0) recall = 1;
+        if (w->kingdom_service != 0) recall = 1;
         o->border(u, 0, PX + 500, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus, OX, OY);
         o->border(u, 0, PX + 0x230, row + 0x53 + PY, 0x1e, 0x1e,
             any_kind2 != 0 && *g->focus == focus + 1, OX, OY);

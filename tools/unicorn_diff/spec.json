@@ -1,4 +1,8 @@
 {
+  "0x00521B50": {"out": {"0x00521A60": {"native": [0, 1], "c": [2, 3], "bytes": 1}}},
+  "0x00522A60": {"out": {"0x00521A60": {"native": [0, 1], "c": [2, 3], "bytes": 1}}},
+  "0x00522E10": {"out": {"0x00521A60": {"native": [0, 1], "c": [2, 3], "bytes": 1}}},
+  "0x00523BB0": {"out": {"0x00521A60": {"native": [0, 1], "c": [2, 3], "bytes": 1}}},
   "0x0053ACF0": {"scratch_unbound": true, "shim_code": "#include \"pharaoh/core/x87_numeric.h\"\nstatic int32_t lt_pan(void *u, int32_t w, int32_t x) { PharaohFloat80 v = pharaoh_x87_multiply80(pharaoh_x87_from_i32(x), pharaoh_x87_divide80(pharaoh_x87_from_double(128.0), pharaoh_x87_from_i32(w))); (void)u; return (int32_t)pharaoh_x87_truncate80(&v); }", "fields": {"pan_x87": "=lt_pan"}, "memory": {"0x00F55B88": [[1, 1], [0, 0], [0, 0], [0, 0]], "0x00E38EC0": [[1, 1]], "0x00F53F78": [[0, 1], [0, 0], [0, 0], [0, 0]], "0x00F53F60": [[1, 255], [0, 3], [0, 0], [0, 0]], "0x00F53F64": [[1, 255], [0, 3], [0, 0], [0, 0]], "0x00E38D98": [[1, 255], [0, 3], [0, 0], [0, 0]]}, "returns": {"0x00430960": [[0, 1], [2000, 1], [20000, 1], [40000, 1], [51983, 1], [268369920, 1]]}},
   "0x004BD950": {"scratch_unbound": true, "shim_code": "#include \"pharaoh/core/x87_numeric.h\"\nstatic uint8_t lt_fertility(void *u, int32_t depth, double first, double second) { (void)u; return (uint8_t)pharaoh_x87_i32_multiply_pair(depth, &first, &second); }", "fields": {"fertility_x87": "=lt_fertility", "chain": {"walkers": "&0x00BCD5F8", "grid_heads": "&0x00B350DC"}}},
   "0x004F78A0": {"scratch_unbound": true, "shim_code": "static long double lt_fsqrt(long double v) { __asm { fld v } __asm { fsqrt } __asm { fstp v } return v; }", "fields": {"sqrt_extended": "=lt_fsqrt"}},
