@@ -1,6 +1,8 @@
 #ifndef PHARAOH_RUNTIME_GRAPHICS_STARTUP_H
 #define PHARAOH_RUNTIME_GRAPHICS_STARTUP_H
 
+#include "pharaoh/core/static_objects.h"
+
 #include <stdint.h>
 
 typedef struct PharaohCityWarningClearContext PharaohCityWarningClearContext;
@@ -46,20 +48,8 @@ typedef struct PharaohDirectDrawSurfaceLockResult {
     PharaohDirectDrawPixelMasks pixel_masks;
 } PharaohDirectDrawSurfaceLockResult;
 
-typedef struct PharaohGraphicsSurfaceContext {
-    uint32_t unresolved_state_00;
-    uint32_t unresolved_state_04;
-    int32_t width;
-    int32_t height;
-    int32_t pixel_format;
-    uint32_t unresolved_state_14;
-    uint8_t unresolved_state_18;
-    uint8_t reserved_19_to_1b[3];
-    void *front_surface;
-    void *back_surface;
-    void *front_pixels;
-    void *back_pixels;
-} PharaohGraphicsSurfaceContext;
+/* 0x006DE518 is also the screen fade and the pixel effect's object. */
+typedef PharaohScreenFade PharaohGraphicsSurfaceContext;
 
 typedef struct PharaohGraphicsStartupState {
     uint32_t display_initialization_in_progress; /* 0x005E06B0 */

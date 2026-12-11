@@ -911,6 +911,9 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(const PharaohWindowsMissionRuntime *r)
 {return r->scene;}
 
+PharaohImageDrawContext *pharaoh_windows_mission_runtime_image_draw(PharaohWindowsMissionRuntime *r)
+{return &r->image_draw;}
+
 void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_pressed,uint8_t right_pressed,uint8_t left_down)
 {

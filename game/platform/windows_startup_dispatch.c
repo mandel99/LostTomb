@@ -23,6 +23,9 @@
 #include "pharaoh/scenario/campaign_start.h"
 #include "pharaoh/ui/mission_speech_screen.h"
 #include "pharaoh/runtime/sound_stream_fade.h"
+#include "pharaoh/runtime/frame_pixel_effect_live.h"
+#include "pharaoh/ui/sidebar_background.h"
+#include "pharaoh/assets/sprite_pixel_conversion.h"
 
 #include <windowsx.h>
 #include <shellapi.h>
@@ -116,6 +119,96 @@ static void present_frame(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
     pharaoh_windows_startup_host_present_frame(dispatch->host);
+}
+
+/* The hailstorm countdown 0x0078D7A0 that the refresh 0x004D0280 reads is
+   the mission scene's cell; it keeps its last value without a mission. */
+static void sync_hailstorm_countdown(PharaohWindowsStartupDispatch *dispatch)
+{
+    const PharaohMissionScene *const scene = dispatch->mission_runtime != NULL ?
+        pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime) : NULL;
+    const PharaohSavedSceneStorage *const saved =
+        scene != NULL ? pharaoh_mission_scene_storage(scene) : NULL;
+    const int32_t *const countdown = saved != NULL ?
+        pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_SOUND_COUNTDOWN_THIRD, sizeof(int32_t)) : NULL;
+    if (countdown != NULL) dispatch->refresh.hailstorm_countdown = *countdown;
+}
+
+/* 0x0051E990 from the hailstorm refresh, after the game frame released the
+   back buffer: the sidebar is drawn again under a lock of its own, through
+   the game frame's drawing context. The city UI's drawing contexts hold the
+   pixels of the frame's lock; a lock that returned other pixels would leave
+   them stale, so it draws nothing. */
+static void refresh_draw_sidebar_background(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    PharaohImageDrawContext *const image_draw =
+        dispatch->mission_runtime != NULL ?
+        pharaoh_windows_mission_runtime_image_draw(dispatch->mission_runtime) :
+        NULL;
+    const PharaohSidebarBackgroundState *sidebar;
+    const PharaohSidebarBackgroundOperations *operations;
+    uint8_t *pixels;
+    int32_t pitch_bytes;
+    if (image_draw == NULL ||
+        pharaoh_windows_city_ui_sidebar(host, &sidebar, &operations) == 0 ||
+        pharaoh_windows_startup_host_begin_game_frame(host, &pixels,
+            &pitch_bytes) == 0) {
+        return;
+    }
+    if (pixels == image_draw->surface_pixels &&
+        pitch_bytes == image_draw->pitch_bytes) {
+        host->game_image_draw = image_draw;
+        pharaoh_sidebar_draw_background(sidebar, operations);
+    }
+    pharaoh_windows_startup_host_end_game_frame(host);
+}
+
+/* 0x004D0650 from the refresh's screen fade. The native writes the back
+   pixels that 0x004D0480 probed once; here each step locks the frame and
+   runs the effect over the fade object with that lock as its back pixels,
+   the lock's pitch as its row width, and, behind a 32-bit desktop surface,
+   the host's 16-bit frame in the sprite pixel format. The fade keeps the
+   step count the effect leaves. Width limit: the sidebar edge 0x00F53F64,
+   or 0x00F53F60 while the sidebar 0x00F53F78 is collapsed. */
+static void refresh_screen_fade_step(void *user_data, PharaohScreenFade *fade,
+    int32_t buffer_index)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    const PharaohRandomGeneratorContext *const random =
+        pharaoh_windows_startup_host_game_random(host);
+    const PharaohSidebarBackgroundState *sidebar;
+    const PharaohSidebarBackgroundOperations *operations;
+    uint8_t *pixels;
+    int32_t pitch_bytes;
+    if (buffer_index != PHARAOH_SCREEN_FADE_BACK_PIXELS || random == NULL ||
+        pharaoh_windows_city_ui_sidebar(host, &sidebar, &operations) == 0 ||
+        pharaoh_windows_startup_host_begin_game_frame(host, &pixels,
+            &pitch_bytes) == 0) {
+        return;
+    }
+    {
+        const PharaohFramePixelEffectContext context = {random,
+            sidebar->collapsed_x, sidebar->sidebar_x, sidebar->collapsed};
+        PharaohScreenFade frame = *fade;
+        frame.pixels[PHARAOH_SCREEN_FADE_BACK_PIXELS] =
+            (uint16_t *)(void *)pixels;
+        frame.width = pitch_bytes / (int32_t)sizeof(uint16_t);
+        frame.height = host->graphics.render_height;
+        if (host->game_frame_destination_bits != 16) {
+            frame.pixel_format = host->sprite_pixels.pixel_mode ==
+                PHARAOH_SPRITE_PIXEL_MODE_RGB565 ?
+                PHARAOH_SCREEN_FADE_FORMAT_RGB565 :
+                PHARAOH_SCREEN_FADE_FORMAT_RGB555;
+        }
+        pharaoh_frame_pixel_effect_live(&frame, &context,
+            PHARAOH_SCREEN_FADE_BACK_PIXELS);
+        fade->steps = frame.steps;
+    }
+    pharaoh_windows_startup_host_end_game_frame(host);
 }
 
 static void clear_video_buffer(void *user_data)
@@ -1587,6 +1680,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->refresh_operations.user_data = dispatch;
     dispatch->refresh_operations.time_get_time = frame_clock;
     dispatch->refresh_operations.present_graphics = present_frame;
+    dispatch->refresh_operations.screen_fade_step = refresh_screen_fade_step;
+    dispatch->refresh_operations.draw_sidebar_background =
+        refresh_draw_sidebar_background;
+    dispatch->refresh.screen_fade = &host->graphics.surface_context;
     dispatch->platform_measurement.display_mode = host->settings.display_mode;
     dispatch->platform_measurement_operations = (PharaohPlatformMeasurementOperations){
         dispatch, frame_clock, &dispatch->refresh, &dispatch->refresh_operations};
@@ -1898,6 +1995,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         pharaoh_windows_mission_runtime_destroy(dispatch->mission_runtime);
         dispatch->mission_runtime = NULL;
     }
+    sync_hailstorm_countdown(dispatch);
     PharaohSmackerWindowVideoState *const video = dispatch->transition.video;
     const uint8_t previous_window = dispatch->refresh.current_window_id;
     const int32_t previous_video_target = video->return_window_id;
@@ -1977,6 +2075,7 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         if(pharaoh_windows_mission_runtime_game_frame(dispatch->mission_runtime,
             dispatch->input.mouse_x,dispatch->input.mouse_y,
             dispatch->game_input.mouse.left_button_pressed,dispatch->game_input.mouse.right_button_pressed)!=0) {
+            sync_hailstorm_countdown(dispatch);
             pharaoh_graphics_refresh_screen(&dispatch->refresh,
                 &dispatch->refresh_operations,0);
         }

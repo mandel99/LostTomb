@@ -1,8 +1,6 @@
 #include "pharaoh/runtime/graphics_startup.h"
 
 enum {
-    SURFACE_CONTEXT_PIXEL_FORMAT_RGB565 = 1,
-    SURFACE_CONTEXT_PIXEL_FORMAT_RGB555 = 0,
     SURFACE_LOCK_WAIT = 0x01,
     RGB565_RED_MASK = 0xf800,
     RGB565_GREEN_MASK = 0x07e0,
@@ -32,11 +30,12 @@ int32_t pharaoh_graphics_surface_context_initialize(
     result = operations->lock_surface(operations->user_data,
         context->front_surface, SURFACE_LOCK_WAIT, &front_lock);
     if (result == 0) {
-        context->front_pixels = front_lock.pixels;
+        context->pixels[PHARAOH_SCREEN_FADE_FRONT_PIXELS] = front_lock.pixels;
         operations->unlock_surface(operations->user_data,
             context->front_surface);
         operations->output_surface_debug(operations->user_data,
-            front_surface_pointer_format, context->front_pixels);
+            front_surface_pointer_format,
+            context->pixels[PHARAOH_SCREEN_FADE_FRONT_PIXELS]);
     } else {
         operations->output_surface_debug(operations->user_data,
             foreground_lock_error, NULL);
@@ -45,11 +44,12 @@ int32_t pharaoh_graphics_surface_context_initialize(
     result = operations->lock_surface(operations->user_data,
         context->back_surface, SURFACE_LOCK_WAIT, &back_lock);
     if (result == 0) {
-        context->back_pixels = back_lock.pixels;
+        context->pixels[PHARAOH_SCREEN_FADE_BACK_PIXELS] = back_lock.pixels;
         operations->unlock_surface(operations->user_data,
             context->back_surface);
         operations->output_surface_debug(operations->user_data,
-            back_surface_pointer_format, context->back_pixels);
+            back_surface_pointer_format,
+            context->pixels[PHARAOH_SCREEN_FADE_BACK_PIXELS]);
     } else {
         operations->output_surface_debug(operations->user_data,
             background_lock_error, NULL);
@@ -61,16 +61,16 @@ int32_t pharaoh_graphics_surface_context_initialize(
     if (back_lock.pixel_masks.red == RGB565_RED_MASK &&
         back_lock.pixel_masks.green == RGB565_GREEN_MASK &&
         back_lock.pixel_masks.blue == RGB565_BLUE_MASK) {
-        context->pixel_format = SURFACE_CONTEXT_PIXEL_FORMAT_RGB565;
+        context->pixel_format = PHARAOH_SCREEN_FADE_FORMAT_RGB565;
         return 1;
     }
     if (back_lock.pixel_masks.red == RGB555_RED_MASK &&
         back_lock.pixel_masks.green == RGB555_GREEN_MASK &&
         back_lock.pixel_masks.blue == RGB555_BLUE_MASK) {
-        context->pixel_format = SURFACE_CONTEXT_PIXEL_FORMAT_RGB555;
+        context->pixel_format = PHARAOH_SCREEN_FADE_FORMAT_RGB555;
         return 1;
     }
 
-    context->pixel_format = -1;
+    context->pixel_format = PHARAOH_SCREEN_FADE_FORMAT_UNSUPPORTED;
     return 0;
 }

@@ -4,7 +4,12 @@
 #include <string.h>
 
 #if UINTPTR_MAX == UINT32_MAX
-_Static_assert(offsetof(PharaohScreenFade, reserved_1) == 0x1c &&
+_Static_assert(offsetof(PharaohScreenFade, width) == 0x08 &&
+    offsetof(PharaohScreenFade, pixel_format) == 0x10 &&
+    offsetof(PharaohScreenFade, mode) == 0x14 &&
+    offsetof(PharaohScreenFade, jitter) == 0x18 &&
+    offsetof(PharaohScreenFade, front_surface) == 0x1c &&
+    offsetof(PharaohScreenFade, back_surface) == 0x20 &&
     offsetof(PharaohScreenFade, pixels) == 0x24,
     "native fade initialization offsets");
 _Static_assert(offsetof(PharaohEmpireRoute, path_length) == 0x134 &&
@@ -30,11 +35,11 @@ void pharaoh_empire_route_construct(PharaohEmpireRoute *route)
 
 void pharaoh_screen_fade_initialize(PharaohScreenFade *fade)
 {
-    fade->format = -1;
+    fade->pixel_format = PHARAOH_SCREEN_FADE_FORMAT_UNSUPPORTED;
     fade->steps = 0;
-    /* Native 00413E91/00413E96 also clear offsets 0x20 and 0x1c.
-       Their data types remain unknown; retain the byte storage. */
-    memset(fade->reserved_1, 0, sizeof(fade->reserved_1));
+    /* Native 00413E91/00413E96: the back, then the front surface. */
+    fade->back_surface = NULL;
+    fade->front_surface = NULL;
     fade->pixels[1] = NULL;
     fade->pixels[0] = NULL;
 }

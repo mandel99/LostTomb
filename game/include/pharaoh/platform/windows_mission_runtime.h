@@ -15,6 +15,10 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     uint8_t left_down,uint8_t right_went_down);
 const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(
     const PharaohWindowsMissionRuntime *runtime);
+/* The image drawing context the game frame binds to its back-buffer lock;
+   its pixels are the last lock's once the frame has ended. */
+struct PharaohImageDrawContext *pharaoh_windows_mission_runtime_image_draw(
+    PharaohWindowsMissionRuntime *runtime);
 /* Native 0x00402E50 with the host's model reloads: the briefing's and the
    Options > Difficulty window's arrows. */
 void pharaoh_windows_adjust_difficulty(PharaohWindowsStartupHost *host,

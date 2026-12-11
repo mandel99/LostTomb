@@ -29,28 +29,28 @@ static uint32_t advance(const PharaohRandomGeneratorContext *r,uint32_t *s1,uint
 void pharaoh_frame_pixel_effect_live(PharaohFramePixelEffect *effect,
     const PharaohFramePixelEffectContext *c,int32_t surface_index)
 {
-    if(effect->remaining<=0 || effect->pixel_format==-1)return;
-    int32_t brightness=effect->brightness;
-    --effect->remaining;
+    if(effect->steps<=0 || effect->pixel_format==PHARAOH_SCREEN_FADE_FORMAT_UNSUPPORTED)return;
+    int32_t brightness=effect->level;
+    --effect->steps;
     const PharaohRandomGeneratorContext *r=c->random;
     uint32_t s1=r->values->seed_1,s2=r->values->seed_2;
-    if(effect->random_brightness){
+    if(effect->jitter){
         uint32_t random=advance(r,&s1,&s2,0);
         brightness=(int32_t)((uint32_t)brightness+(random&15u)-8u);
     }
     const int32_t height=effect->height,width=effect->width;
-    uint16_t *pixel=effect->surfaces[surface_index];
+    uint16_t *pixel=effect->pixels[surface_index];
     const int32_t limit=*c->alternate_mode!=0?*c->alternate_width:*c->normal_width;
-    if(effect->noise_mode==0){
+    if(effect->mode==PHARAOH_SCREEN_FADE_MODE_BRIGHTNESS){
         const int32_t format=effect->pixel_format;
-        if(format!=0 && format!=1)return;
+        if(format!=PHARAOH_SCREEN_FADE_FORMAT_RGB555 && format!=PHARAOH_SCREEN_FADE_FORMAT_RGB565)return;
         for(int32_t y=0;y<height;++y){
             for(int32_t x=0;x<width;++x,++pixel){
                 if(x>=limit || y<30)continue;
                 const uint32_t color=*pixel;
                 const int32_t level=(int32_t)(((color>>11)+(color&31u))>>1);
                 const uint32_t v=(uint32_t)pharaoh_int32_clamp((int32_t)((uint32_t)level+(uint32_t)brightness),0,31);
-                *pixel=(uint16_t)(((v<<5|v)<<(format==1?6:5))|v);
+                *pixel=(uint16_t)(((v<<5|v)<<(format==PHARAOH_SCREEN_FADE_FORMAT_RGB565?6:5))|v);
             }
         }
         return;
@@ -61,10 +61,10 @@ void pharaoh_frame_pixel_effect_live(PharaohFramePixelEffect *effect,
             if(x>=limit || y<30)continue;
             if((((uint32_t)x+random)&127u)==0){
                 *pixel=0xffffu;
-                if(effect->pixel_format==0)*pixel=0x7fffu;
+                if(effect->pixel_format==PHARAOH_SCREEN_FADE_FORMAT_RGB555)*pixel=0x7fffu;
             }else{
                 uint32_t value=*pixel;
-                if(effect->pixel_format==0)*pixel=(uint16_t)(((value>>1)&0x3defu)|(value&0x8000u));
+                if(effect->pixel_format==PHARAOH_SCREEN_FADE_FORMAT_RGB555)*pixel=(uint16_t)(((value>>1)&0x3defu)|(value&0x8000u));
                 else *pixel=(uint16_t)(((value>>1)&0x7800u)|((value>>1)&0x03e0u)|((value>>1)&0x000fu));
             }
             s1=r->values->seed_1;s2=r->values->seed_2;

@@ -27,17 +27,37 @@ typedef struct PharaohEmpireRoute {
     uint8_t reserved_2;
 } PharaohEmpireRoute;
 
+/* The graphics surface context 0x006DE518. One object serves three native
+   roles: the screen fade (0x004D05F0 writes steps, level, jitter and mode),
+   the pixel effect 0x004D0650 that consumes them, and the front/back surface
+   binding of 0x004D0480 (surfaces, their probed pixels, size and format). */
+enum PharaohScreenFadePixelFormat {
+    PHARAOH_SCREEN_FADE_FORMAT_UNSUPPORTED = -1,
+    PHARAOH_SCREEN_FADE_FORMAT_RGB555 = 0,
+    PHARAOH_SCREEN_FADE_FORMAT_RGB565 = 1
+};
+enum PharaohScreenFadeMode {
+    PHARAOH_SCREEN_FADE_MODE_BRIGHTNESS = 0, /* grey at level (+ jitter) */
+    PHARAOH_SCREEN_FADE_MODE_NOISE = 1       /* halve and streak */
+};
+enum PharaohScreenFadePixelSlot {
+    PHARAOH_SCREEN_FADE_FRONT_PIXELS = 0,
+    PHARAOH_SCREEN_FADE_BACK_PIXELS = 1,
+    PHARAOH_SCREEN_FADE_PIXEL_SLOTS = 2
+};
+
 typedef struct PharaohScreenFade {
-    int32_t steps;
-    int32_t level;
+    int32_t steps;        /* remaining effect steps */
+    int32_t level;        /* brightness of the brightness mode */
     int32_t width;
     int32_t height;
-    int32_t format;
-    int32_t mode;
-    uint8_t jitter;
+    int32_t pixel_format; /* PharaohScreenFadePixelFormat */
+    int32_t mode;         /* PharaohScreenFadeMode */
+    uint8_t jitter;       /* nonzero: random level offset per step */
     uint8_t pad[3];
-    uint8_t reserved_1[8];
-    uint16_t *pixels[2];
+    void *front_surface;
+    void *back_surface;
+    uint16_t *pixels[PHARAOH_SCREEN_FADE_PIXEL_SLOTS];
     uint8_t reserved_2[4];
 } PharaohScreenFade;
 
