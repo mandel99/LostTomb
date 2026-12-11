@@ -689,6 +689,7 @@ add_library(pharaoh_game STATIC
     game/monuments/resource_consumption_live.c
     game/monuments/pyramid_entrance_tables.c
     game/monuments/pyramid_work_tables.c
+    game/monuments/pyramid_placement_tables.c
     game/monuments/sun_temple_parts.c
     game/monuments/mausoleum_parts.c
     game/monuments/complex_monument_tables.c

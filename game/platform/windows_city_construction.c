@@ -19,12 +19,30 @@
 #include "pharaoh/building/demolition.h"
 #include "pharaoh/map/water_building_images.h"
 #include "pharaoh/map/rotated_buildings.h"
+#include "pharaoh/map/terrain_updates_live.h"
+#include "pharaoh/monuments/pyramid_placement_tables.h"
+#include "pharaoh/monuments/pyramid_images.h"
+#include "pharaoh/map/ferry_crossing_live.h"
+#include "pharaoh/map/construction_connections.h"
+#include "pharaoh/rendering/ferry_ghost.h"
+#include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/rendering/construction_ghost_parts.h"
 #include "pharaoh/monuments/placement_preview_live.h"
 #include "pharaoh/monuments/mausoleum_preview_live.h"
 #include "pharaoh/rendering/triple_building_ghost.h"
+#include "pharaoh/rendering/paired_building_ghost.h"
+#include "pharaoh/rendering/venue_ghost.h"
+#include "pharaoh/rendering/rotating_building_ghost.h"
+#include "pharaoh/rendering/temple_complex_preview_live.h"
+#include "pharaoh/rendering/editor_tool_ghost.h"
+#include "pharaoh/rendering/water_lift_ghost.h"
+#include "pharaoh/rendering/water_building_ghost3.h"
+#include "pharaoh/rendering/water_lift_image.h"
+#include "pharaoh/building/occupancy_query.h"
+#include "pharaoh/building/venue_geometry.h"
+#include "pharaoh/building/venue_images.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
 #include "pharaoh/monuments/complex_monument_tables.h"
 #include "pharaoh/scenario/scene_monument_images.h"
@@ -99,6 +117,14 @@ struct PharaohWindowsCityConstruction {
     PharaohWaterLiftImageState water_lift_images;
     PharaohWaterOrientationMap water_orientation; /* 0x0047D060 */
     PharaohBridgePlacementState bridge_state;
+    int32_t bridge_span_start;                  /* 0x00BC9704 */
+    uint32_t ferry_crossing[5];                 /* 0x00BC96E0..0x00BC96F0 */
+    int32_t ferry_pending_route;                /* 0x0070E13C */
+    PharaohFerryGhostContext ghost_ferry;       /* 0x0043D300 */
+    PharaohFerryGhostOperations ghost_ferry_operations;
+    PharaohFerryCrossingContext ferry_crossing_scan;
+    PharaohFerryRouteQueryContext ferry_route;
+    PharaohFerryLandingQueries ferry_landings;
     PharaohBridgePlacementContext bridge;
     PharaohBridgeRemovalContext bridge_removal;
     PharaohPyramidDemolitionContext pyramid_demolition;
@@ -124,6 +150,20 @@ struct PharaohWindowsCityConstruction {
     PharaohMausoleumPreviewLive ghost_mausoleum;
     PharaohTripleGhostContext ghost_triple;     /* sphinx 0x00441490 */
     PharaohTripleGhostOperations ghost_triple_operations;
+    PharaohPairedGhostContext ghost_paired;     /* forts 0x0043D720 */
+    PharaohPairedGhostOperations ghost_paired_operations;
+    PharaohVenueGhostContext ghost_venue;       /* venues 0x0043F5B0 */
+    PharaohVenueGhostOperations ghost_venue_operations;
+    PharaohEditorToolGhostContext ghost_tool;   /* 0x0043E090 and the water previews */
+    PharaohWaterLiftGhostState ghost_lift;      /* 0x0043DD70 */
+    PharaohWaterLiftGhostOperations ghost_lift_operations;
+    PharaohWaterGhost3State ghost_water3;       /* docks 0x0043DF10 */
+    PharaohRotatingGhostContext ghost_rotating; /* statues 0x00441F80 */
+    PharaohRotatingGhostOperations ghost_rotating_operations;
+    PharaohTempleComplexPreviewLive ghost_temple; /* temple complexes 0x004C0F30 */
+    PharaohPyramidPreviewContext pyramid_preview;  /* 0x004ECEC0 tables */
+    PharaohPyramidDrawPreviewLive ghost_pyramid;   /* 0x004EDBB0 */
+    PharaohTempleUpgradePreviewLive ghost_temple_upgrade; /* altar and oracle 0x004C2F50 */
     PharaohImageDrawContext *ghost_images;
     PharaohStorageWithdrawContext storage; /* 0x0045B4D0 for the monument goods */
     PharaohMonumentObjectOperations ghost_monument;
@@ -190,15 +230,12 @@ static const int32_t ghost_footprint_offsets[4][36]={
 
 int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
 {
-    /* Tools whose commit still reaches an unbound owner: forts, temple
-       complexes, waterfront buildings, bridges, ferry, gatehouses and the
-       monuments. */
+    /* Fort parts, the unused god complexes and the pyramid parts are no
+       player tools. */
     switch(tool) {
-    case 40:case 44:case 45:case 54:case 57:case 65:case 66:case 67:case 68:case 69:
-    case 74:case 75:case 76:case 82:case 83:case 136:
-    case 156:case 157:case 158:case 159:case 160:case 171:case 181:case 182:case 183:
-    case 192:case 202:case 211:case 212:
-    case 215:case 216:case 217:case 218:case 219:case 220:
+    case 54:case 57:
+    case 156:case 157:case 158:case 159:case 160:
+    case 215:case 218:case 219:case 220:
         return 0;
     default:return tool>=0&&tool<237;
     }
@@ -789,8 +826,242 @@ static void triple_draw_image(void *data,int32_t image,int32_t x,int32_t y)
 {(void)pharaoh_image_draw(((PharaohWindowsCityConstruction *)data)->ghost_images,image,x,y);}
 static void triple_draw_top(void *data,int32_t image,int32_t x,int32_t y)
 {(void)pharaoh_image_draw_isometric_top(&((PharaohWindowsCityConstruction *)data)->ghost_upper,image,x,y);}
+/* Fort ghost tables 0x005D0B50/0x005D0B14 (part sizes), 0x005CDF78 (second
+   part grid offset), 0x005D27E4/0x005D2804 (steps) and 0x005D2824 (x extra),
+   read from the pinned EXE. */
+static const int32_t ghost_paired_first_size=3,ghost_paired_second_size=4;
+static const int32_t ghost_paired_second[4]={-225,-224,4,3};
+static const int32_t ghost_paired_step_b[4][2]={{2,1},{1,-3},{-2,-2},{-2,1}};
+static const int32_t ghost_paired_step_a[4][2]={{0,0},{1,1},{0,0},{1,1}};
+static const int32_t ghost_paired_extra[4]={4,3,-4,-3};
+
 static void triple_draw_masked(void *data,int32_t image,int32_t x,int32_t y,uint32_t mask)
 {(void)pharaoh_image_draw_masked(((PharaohWindowsCityConstruction *)data)->ghost_images,image,x,y,mask);}
+/* Venue ghost tile orders by view orientation, read from the pinned EXE. */
+static const int32_t ghost_venue_1f[4][4]={ /* 0x005D2078 */
+    {0,1,2,3},
+    {2,0,3,1},
+    {3,2,1,0},
+    {1,3,0,2},
+};
+static const int32_t ghost_venue_1e[4][9]={ /* 0x005D20B8 */
+    {0,1,2,3,4,5,6,7,8},
+    {6,3,0,7,4,1,8,5,2},
+    {8,7,6,5,4,3,2,1,0},
+    {2,5,8,1,4,7,0,3,6},
+};
+static const int32_t ghost_venue_21[4][16]={ /* 0x005D2148 */
+    {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15},
+    {12,8,4,0,13,9,5,1,14,10,6,2,15,11,7,3},
+    {15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0},
+    {3,7,11,15,2,6,10,14,1,5,9,13,0,4,8,12},
+};
+static const int32_t ghost_venue_d1[4][25]={ /* 0x005D2248 */
+    {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24},
+    {20,15,10,5,0,21,16,11,6,1,22,17,12,7,2,23,18,13,8,3,24,19,14,9,4},
+    {24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0},
+    {4,9,14,19,24,3,8,13,18,23,2,7,12,17,22,1,6,11,16,21,0,5,10,15,20},
+};
+
+static uint32_t venue_site_valid(void *data,int32_t kind) /* 0x0043F410 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return pharaoh_entertainment_site_valid(&m->entertainment,(PharaohEntertainmentKind)kind);
+}
+
+static void venue_fill_road_grid(void *data,int32_t x,int32_t y,int32_t kind) /* 0x004413B0 */
+{
+    PharaohWindowsCityConstruction *const m=data;
+    const PharaohMapTerrainView *const map=m->entertainment.allocation->surface->map;
+    pharaoh_construction_venue_fill_road_grid(m->venue_occupancy,map->terrain,(int32_t)map->origin,
+        x,y,kind);
+}
+
+static int32_t venue_select_slot(void *data,int32_t x,int32_t y,int32_t *out_x,int32_t *out_y,
+    int32_t kind,int32_t part) /* 0x00441130 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return (int32_t)pharaoh_entertainment_select_slot(&m->entertainment,x,y,out_x,out_y,
+        (PharaohEntertainmentKind)kind,(PharaohEntertainmentKind)part);
+}
+
+static void venue_images(void *data,int32_t direction,int32_t *first,int32_t *second) /* 0x004405C0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    const PharaohSpriteGroupRecord *const groups=
+        (const PharaohSpriteGroupRecord *)(const void *)m->host->sprite_tags;
+    pharaoh_venue_orientation_images(*pharaoh_mission_scene_surface(m->scene)->orientation,
+        &groups[361].first_image,direction,first,second);
+}
+
+static void ghost_venue(void *data,int32_t kind) /* 0x0043F5B0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_venue_ghost_draw(&m->ghost_venue,&m->ghost_venue_operations,kind);
+}
+
+static int32_t lift_orientation(void *data,int32_t x,int32_t y,int32_t rotate,int32_t lift) /* 0x0047CC70 */
+{
+    PharaohWindowsCityConstruction *const m=data;
+    return pharaoh_map_water_determine_orientation_size2(&m->footprint,x,y,(uint32_t)rotate,
+        (uint8_t)lift);
+}
+
+static uint8_t lift_region_blocked(void *data,int32_t x,int32_t y,int32_t w,int32_t h,
+    uint32_t mask) /* 0x004893C0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return (uint8_t)pharaoh_region_has_blocking_tile(pharaoh_mission_scene_occupancy(m->scene),
+        x,y,w,h,mask);
+}
+
+static int32_t lift_image(void *data,int32_t variant,int32_t mode) /* 0x00487D30 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return pharaoh_map_water_lift_image(&m->water_lift_images,variant,mode);
+}
+
+static int32_t lift_orientation_ferry(void *data,int32_t x,int32_t y,uint32_t rotate,uint8_t allow)
+{
+    return lift_orientation(data,x,y,(int32_t)rotate,(int32_t)allow);
+}
+
+static int32_t water3_orientation(void *data,int32_t x,int32_t y,int32_t mode) /* 0x0047D060 */
+{
+    PharaohWindowsCityConstruction *const m=data;
+    return pharaoh_map_water_determine_orientation_size3(&m->water_orientation,x,y,(uint8_t)mode);
+}
+
+static void ghost_water_lift(void *data,int32_t unused,int32_t mode) /* 0x0043DD70 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    if(m->ghost_tool.tools==NULL) return;
+    pharaoh_water_lift_ghost_draw(&m->ghost_lift,&m->ghost_lift_operations,unused,mode);
+}
+
+static void ghost_water3(void *data,int32_t image_group) /* 0x0043DF10 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_water_building_ghost3_draw(&m->ghost_water3,image_group);
+}
+
+static void ghost_editor_tool(void *data) /* 0x0043E090 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    if(m->ghost_tool.tools==NULL) return;
+    pharaoh_editor_tool_ghost_draw(&m->ghost_tool);
+}
+
+static int16_t ghost_async_key(int32_t key) /* IAT 0x0056F1E4 */
+{return (int16_t)GetAsyncKeyState(key);}
+
+static void ghost_rotating(void *data) /* 0x00441F80 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    if(m->ghost_rotating.building_properties==NULL) return;
+    pharaoh_rotating_building_ghost_draw(&m->ghost_rotating,&m->ghost_rotating_operations);
+}
+
+/* 0x005E00CC: temple complex anchors, 16 rows by view and rotation; 0x005DF850/
+   0x005DF870 middle and end offsets, 0x005DF890/0x005DF8A0 adjusts (pinned EXE). */
+static const PharaohTemplePreviewOffset ghost_temple_anchors[16]={{0,-2},{4,2},{2,4},{-2,0},
+    {-2,0},{0,-2},{4,2},{2,4},{2,4},{-2,0},{0,-2},{4,2},{4,2},{2,4},{-2,0},{0,-2}};
+static const PharaohTemplePreviewOffset ghost_temple_middle[4]={{1,1},{1,-2},{-2,-2},{-2,1}};
+static const PharaohTemplePreviewOffset ghost_temple_end[4]={{3,3},{3,-3},{-3,-3},{-3,3}};
+static const int32_t ghost_temple_middle_adjust[4]={3,2,-3,-2};
+static const int32_t ghost_temple_end_adjust[4]={6,5,-6,-5};
+
+static void ghost_temple_complex(void *data,int32_t type) /* 0x004C0F30 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    if(m->ghost_temple.library==NULL) return;
+    pharaoh_temple_complex_preview_live(&m->ghost_temple,type);
+}
+
+static void ghost_temple_upgrade(void *data,int32_t tool) /* 0x004C2F50 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_temple_upgrade_draw_preview_live(&m->ghost_temple_upgrade,tool);
+}
+
+/* 0x0047F200: the ghost probes the water span each frame; it writes the
+   bridge state 0x00BC96F4..0x00BC9700 that the commit 0x0047F580 reads. */
+static const int32_t bridge_neighbor_offsets[8]={-228,-227,1,229,228,227,-1,-229}; /* 0x005F80FC */
+static void ghost_bridge_probe(void *data,int32_t x,int32_t y,int32_t mode)
+{
+    PharaohWindowsCityConstruction *const m=data;
+    const PharaohSceneRouting *const routing=pharaoh_mission_scene_routing(m->scene);
+    const PharaohSavedGameGeometry *const geometry=pharaoh_mission_scene_geometry(m->scene);
+    PharaohBridgeSpanLive span={.origin=&geometry->grid_start,
+        .terrain=pharaoh_mission_scene_surface(m->scene)->map->terrain,
+        .marks=routing->citizen,.neighbor_offsets=bridge_neighbor_offsets,
+        .direction=(int32_t *)(void *)&m->bridge_state.direction,
+        .length=(int32_t *)(void *)&m->bridge_state.length,
+        .end=(int32_t *)(void *)&m->bridge_state.available,
+        .step=(int32_t *)(void *)&m->bridge_state.tile_step,.start=&m->bridge_span_start};
+    (void)mode;
+    pharaoh_map_find_short_water_span(&span,x,y);
+}
+
+static int32_t ferry_is_landing(void *data,int32_t tile) /* 0x00486CF0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return pharaoh_map_is_ferry_landing_at_offset(&m->ferry_landings,tile);
+}
+
+static uint32_t ferry_shore_pattern(void *data,int32_t x,int32_t y,int32_t flags) /* 0x0047CBD0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    (void)flags;
+    return pharaoh_map_shore_pattern(m->ferry_route.map,x,y);
+}
+
+static uint32_t ferry_route_valid(void *data,int32_t x1,int32_t y1,int32_t x2,int32_t y2,
+    uint32_t layout,int32_t orientation,int32_t wanted,uint32_t *path,int32_t *count) /* 0x00486A30 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    return pharaoh_construction_ferry_route_is_valid(&m->ferry_route,x1,y1,x2,y2,layout,
+        orientation,wanted,path,count);
+}
+
+static void ferry_first_landing(void *data,int32_t x,int32_t y,int32_t flags) /* 0x0047F3E0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    (void)flags;
+    pharaoh_ferry_scan_crossing(&m->ferry_crossing_scan,x,y);
+}
+
+static void ferry_mark_route(void *data,int32_t a,int32_t b) /* 0x0043DD70 */
+{
+    ghost_water_lift(data,a,b);
+}
+
+static void ghost_ferry(void *data) /* 0x0043D300 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    if(m->ferry_route.map==NULL||m->ghost_ferry.ghost_group==NULL) return;
+    pharaoh_ferry_ghost_draw(&m->ghost_ferry,&m->ghost_ferry_operations);
+}
+
+static void ghost_pyramid(void *data) /* 0x004EDBB0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    if(m->ghost_pyramid.tool==NULL||m->ghost_pyramid.style==NULL) return;
+    pharaoh_pyramid_draw_preview_live(&m->ghost_pyramid);
+}
+
+static void ghost_gatehouse(void *data) /* 0x004BFCD0 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_ghost_draw_gatehouse(&m->ghost_parts);
+}
+
+static void ghost_fort(void *data) /* 0x0043D720 */
+{
+    const PharaohWindowsCityConstruction *const m=data;
+    pharaoh_paired_building_ghost_draw(&m->ghost_paired,&m->ghost_paired_operations);
+}
+
 static void ghost_sphinx(void *data) /* 0x00441490 */
 {
     const PharaohWindowsCityConstruction *const m=data;
@@ -847,7 +1118,9 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
         .preview_541c00={m,ghost_sun_temple},.member_40d870={m,ghost_library},
         .member_401420={m,ghost_abu_simbel},.member_416f90={m,ghost_caesareum},
         .member_4e6610={m,ghost_lighthouse},.preview_4debe0={m,ghost_mausoleum},
-        .preview_441490={m,ghost_sphinx},.member_5456e0={m,ghost_small_tomb},
+        .preview_441490={m,ghost_sphinx},.preview_43d720={m,ghost_fort},.preview_43f5b0={m,ghost_venue},
+        .preview_43dd70={m,ghost_water_lift},.preview_43df10={m,ghost_water3},
+        .preview_43e090={m,ghost_editor_tool},.preview_4bfcd0={m,ghost_gatehouse},.preview_441f80={m,ghost_rotating},.preview_4c0f30={m,ghost_temple_complex},.preview_4c2f50={m,ghost_temple_upgrade},.bridge_probe_47f200={m,ghost_bridge_probe},.preview_43d300={m,ghost_ferry},.preview_4edbb0={m,ghost_pyramid},.member_5456e0={m,ghost_small_tomb},
         .member_558b80={m,ghost_medium_tomb},.member_555e20={m,ghost_large_tomb},
         .member_54f410={m,ghost_grand_tomb}};
     {
@@ -900,6 +1173,202 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
             .image_b=(const int32_t *)(const void *)&groups[565].first_image,
             .image_c=(const int32_t *)(const void *)&groups[566].first_image,
             .arrow_image=m->ghost_parts.ghost_image,.draw_mask=(uint16_t *)(uintptr_t)images->tint};
+        m->ghost_paired_operations=(PharaohPairedGhostOperations){m,triple_tile_to_pixel,
+            triple_draw_image,triple_draw_top,triple_draw_masked};
+        m->ghost_paired=(PharaohPairedGhostContext){.tile=m->cells.anchor_tile,
+            .tile_x=m->cells.anchor_x,.tile_y=m->cells.anchor_y,.orientation=s->orientation,
+            .existing_count=(const int32_t *)pharaoh_saved_scene_native_symbol(
+                pharaoh_mission_scene_storage(m->scene),PHARAOH_SCENE_NATIVE_LEGION_COUNT,4),
+            .players=(const uint8_t *)(const void *)v->players,
+            .current_player=(const uint32_t *)(const void *)v->current_player,
+            .terrain=s->map->terrain,
+            .flood_tiles=(const uint8_t *const *)(const void *)s->flood_tiles,
+            .walker_ids=(const int16_t *)(const void *)v->walker_ids,
+            .part_sizes=ghost_footprint_counts,
+            .first_size=&ghost_paired_first_size,.second_size=&ghost_paired_second_size,
+            .tile_offsets=ghost_footprint_offsets,
+            .pixel_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
+            .second_tile_offset=ghost_paired_second,.second_step_b=ghost_paired_step_b,
+            .second_step_a=ghost_paired_step_a,.second_x_extra=ghost_paired_extra,
+            .tile_width2=&vp->tile_width,.tile_height2=&vp->tile_height,
+            .tile_width3=&vp->tile_half_width,.tile_height3=&vp->tile_half_height,
+            .base_image=(const int32_t *)(const void *)&groups[0x14f].first_image, /* 0x00F5662C */
+            .arrow_image=m->ghost_parts.ghost_image,.tool=(const int32_t *)(const void *)m->cells.tool,
+            .draw_mask=(uint16_t *)(uintptr_t)images->tint};
+        {
+            /* 0x005D06E4 is +8 into the 20-byte building properties 0x005D06DC;
+               0x00BC96D4 (the editor tool variant) has no host owner and stays 0. */
+            static const int32_t no_tool_variant=0;
+            const struct PharaohConstructionLoadContext *const load=
+                pharaoh_mission_scene_construction(m->scene);
+            const int32_t *const treasury=(const int32_t *)(const void *)
+                ((const uint8_t *)(const void *)v->players+
+                (size_t)*v->current_player*0x49d8u+0x0cu);
+            m->ghost_tool=(PharaohEditorToolGhostContext){.view=view,.images=images,
+                .upper=&m->ghost_upper,
+                .image_groups=(const PharaohGhostImageGroup *)(const void *)&groups[0].first_image,
+                .tools=load!=NULL&&load->properties!=NULL?(const PharaohEditorToolImage *)
+                    (const void *)((const uint8_t *)(const void *)load->properties+8):NULL,
+                .tool=(const int32_t *)(const void *)m->cells.tool,.variant=&no_tool_variant,
+                .cursor_x=m->cells.anchor_x,.cursor_y=m->cells.anchor_y,
+                .tile_height=&vp->tile_half_height,.blocked_image=m->ghost_parts.ghost_image,
+                .tile_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
+                .tint=(uint16_t *)(uintptr_t)images->tint};
+            m->ghost_lift_operations=(PharaohWaterLiftGhostOperations){m,lift_orientation,
+                lift_region_blocked,lift_image};
+            m->ghost_lift=(PharaohWaterLiftGhostState){.tool=&m->ghost_tool,.treasury=treasury,
+                .lift_image_base=(const int32_t *)(const void *)&groups[547].first_image, /* 0x00F56CCC */
+                .lift_variant=m->footprint.adjusted_orientation,
+                .region_blocked=&m->water_lift_images.uses_variant};
+            m->ghost_water3=(PharaohWaterGhost3State){.tool=&m->ghost_tool,.treasury=treasury,
+                .variant=m->footprint.adjusted_orientation,.user_data=m,
+                .orientation=water3_orientation};
+        }
+        m->ghost_venue_operations=(PharaohVenueGhostOperations){m,venue_site_valid,
+            venue_fill_road_grid,venue_select_slot,triple_tile_to_pixel,venue_images,
+            triple_draw_image,triple_draw_top,triple_draw_masked};
+        m->ghost_venue=(PharaohVenueGhostContext){.tile_x=m->cells.anchor_x,
+            .tile_y=m->cells.anchor_y,.orientation=s->orientation,
+            .draw_mask=(uint16_t *)(uintptr_t)images->tint,
+            .placement_ok=(uint32_t *)(void *)m->cells.place_ok,
+            .arrow_image=m->ghost_parts.ghost_image,
+            .stage_image=(const int32_t *)(const void *)&groups[383].first_image,   /* 0x00F567AC */
+            .pavilion_image=(const int32_t *)(const void *)&groups[317].first_image, /* 0x00F5659C */
+            .plaza_image=(const int32_t *)(const void *)&groups[376].first_image,    /* 0x00F56774 */
+            .base_1f=(const int32_t *)(const void *)&groups[381].first_image,        /* 0x00F5679C */
+            .base_1e=(const int32_t *)(const void *)&groups[327].first_image,        /* 0x00F565EC */
+            .base_21=(const int32_t *)(const void *)&groups[319].first_image,        /* 0x00F565AC */
+            .base_d1=(const int32_t *)(const void *)&groups[318].first_image,        /* 0x00F565A4 */
+            .layout_1f={ghost_venue_1f[0],ghost_venue_1f[1],ghost_venue_1f[2],ghost_venue_1f[3]},
+            .layout_1e={ghost_venue_1e[0],ghost_venue_1e[1],ghost_venue_1e[2],ghost_venue_1e[3]},
+            .layout_21={ghost_venue_21[0],ghost_venue_21[1],ghost_venue_21[2],ghost_venue_21[3]},
+            .layout_d1={ghost_venue_d1[0],ghost_venue_d1[1],ghost_venue_d1[2],ghost_venue_d1[3]}};
+        /* Gatehouse preview 0x004BFCD0: tables 0x005DF768/0x005DF778/0x005DF78C/0x005DF810. */
+        m->ghost_parts.squares=pharaoh_temple_image_tables.gate_parts;
+        m->ghost_parts.part_image_groups=(const int32_t *)(const void *)pharaoh_temple_image_tables.gate_style;
+        m->ghost_parts.terrain_image_groups=(const int32_t *)(const void *)pharaoh_temple_image_tables.gate_gods;
+        m->ghost_parts.part_orders=(const int32_t (*)[4])(const void *)pharaoh_temple_image_tables.gate_order;
+        m->ghost_parts.god_statuses=(const int16_t *)(const void *)(v->metadata+0x0a);
+        m->ghost_parts.cursor_orientation=(int32_t *)(void *)m->shared.rotation; /* 0x00BC9714 */
+        m->ghost_parts.placement_blocked=m->cells.place_ok;
+        m->ghost_parts.async_key_state=ghost_async_key;
+        m->ghost_rotating_operations=(PharaohRotatingGhostOperations){m,triple_tile_to_pixel,
+            ghost_key_state,triple_draw_image,triple_draw_top,triple_draw_masked};
+        {
+            const struct PharaohConstructionLoadContext *const load=
+                pharaoh_mission_scene_construction(m->scene);
+            m->ghost_rotating=(PharaohRotatingGhostContext){.tile=(const int32_t *)(const void *)
+                    m->cells.anchor_tile,.tile_x=m->cells.anchor_x,.tile_y=m->cells.anchor_y,
+                .orientation=s->orientation,.tool=(const int32_t *)(const void *)m->cells.tool,
+                .building_properties=load!=NULL?(const uint8_t *)(const void *)load->properties:NULL,
+                .rotation=(int32_t *)(void *)m->shared.rotation, /* 0x00BC9714 */
+                .image_groups=(const int32_t (*)[2])(const void *)groups, /* 0x00F55BB0 */
+                .rotated_size1=(const int32_t *)(const void *)&groups[747].first_image, /* 0x00F5730C */
+                .rotated_size2=(const int32_t *)(const void *)&groups[746].first_image, /* 0x00F57304 */
+                .rotated_other=(const int32_t *)(const void *)&groups[745].first_image, /* 0x00F572FC */
+                .editor_active=(const uint32_t *)(const void *)m->cells.editor_active,
+                .map_width=&geometry->width,.map_height=&geometry->height,
+                .terrain=s->map->terrain,
+                .flood_tiles=(const uint8_t *const *)(const void *)s->flood_tiles,
+                .walker_ids=(const int16_t *)(const void *)v->walker_ids,
+                .part_sizes=ghost_footprint_counts,.tile_offsets=ghost_footprint_offsets,
+                .pixel_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
+                .players=(const uint8_t *)(const void *)v->players,
+                .current_player=(const uint32_t *)(const void *)v->current_player,
+                .arrow_image=m->ghost_parts.ghost_image,
+                .draw_mask=(uint16_t *)(uintptr_t)images->tint};
+        }
+        {
+            const struct PharaohConstructionLoadContext *const load=
+                pharaoh_mission_scene_construction(m->scene);
+            m->ghost_temple=(PharaohTempleComplexPreviewLive){.cursor_x=m->cells.anchor_x,
+                .cursor_y=m->cells.anchor_y,.view_orientation=s->orientation,
+                .grid_origin=&geometry->grid_start,.rotation=(int32_t *)(void *)m->shared.rotation,
+                .current_player=(const int32_t *)(const void *)v->current_player,
+                .players=(const PharaohTemplePreviewPlayer *)(const void *)v->players,
+                .terrain=s->map->terrain,.anchors=ghost_temple_anchors,
+                .parts=(const PharaohTemplePreviewPart *)(const void *)
+                    pharaoh_temple_image_tables.decoration, /* 0x005DF9B0 */
+                .groups=(const PharaohTemplePreviewImageGroup *)(const void *)&groups[0].first_image,
+                .middle_offsets=ghost_temple_middle,.end_offsets=ghost_temple_end,
+                .middle_adjust=ghost_temple_middle_adjust,.end_adjust=ghost_temple_end_adjust,
+                .double_width=&vp->tile_width,.double_height=&vp->tile_height,
+                .tile_width=&vp->tile_half_width,.tile_height=&vp->tile_half_height,
+                .ghost_image=m->ghost_parts.ghost_image,
+                .first_image=(const int32_t *)(const void *)&groups[569].first_image,  /* 0x00F56D7C */
+                .middle_image=(const int32_t *)(const void *)&groups[570].first_image, /* 0x00F56D84 */
+                .last_image=(const int32_t *)(const void *)&groups[571].first_image,   /* 0x00F56D8C */
+                .tint=(uint16_t *)(uintptr_t)images->tint,
+                .library_names=pharaoh_temple_complex_library_names,.view=view,.images=images,
+                .upper=&m->ghost_upper,.library=load!=NULL?load->libraries:NULL,
+                .async_key_state=ghost_async_key};
+        }
+        {
+            PharaohFerryMapContext *const ferry_map=pharaoh_windows_simulation_ferry_map(m->simulation);
+            const struct PharaohConstructionLoadContext *const load=
+                pharaoh_mission_scene_construction(m->scene);
+            m->ferry_landings=(PharaohFerryLandingQueries){.building_ids=v->building_ids,
+                .buildings=v->buildings,.origin=geometry->grid_start,.width=geometry->width,
+                .height=geometry->height,.view_orientation=*s->orientation};
+            m->ferry_route=(PharaohFerryRouteQueryContext){ferry_map,
+                (const int32_t *)(const void *)m->cells.ferry_state,
+                (const int32_t *)(const void *)&m->ferry_crossing[1]};
+            m->ferry_crossing_scan=(PharaohFerryCrossingContext){.map=ferry_map,
+                .origin=(const uint32_t *)(const void *)&geometry->grid_start,
+                .terrain=s->map->terrain,.obstruction=v->building_damage_grid,
+                .restrict_water=(const uint32_t *)(const void *)m->cells.ferry_state,
+                .direction=&m->ferry_crossing[0],.length=&m->ferry_crossing[1],
+                .endpoint=&m->ferry_crossing[2],.step=(int32_t *)(void *)&m->ferry_crossing[3],
+                .start=&m->ferry_crossing[4]};
+            m->ghost_ferry_operations=(PharaohFerryGhostOperations){m,triple_tile_to_pixel,
+                lift_orientation_ferry,ferry_is_landing,ferry_shore_pattern,ferry_route_valid,
+                triple_draw_image,triple_draw_top,triple_draw_masked,ferry_first_landing,
+                ferry_mark_route};
+            m->ghost_ferry=(PharaohFerryGhostContext){.building_ids=v->building_ids,
+                .buildings=(const uint8_t *)(const void *)v->buildings,
+                .map_grid_start=&geometry->grid_start,.view_orientation=s->orientation,
+                .image_groups=(const int32_t (*)[2])(const void *)groups,
+                .ghost_group=load!=NULL&&load->properties!=NULL?
+                    &load->properties[136].image_group:NULL,           /* 0x005D1184 */
+                .ghost_offset=load!=NULL&&load->properties!=NULL?(const int32_t *)(const void *)
+                    load->properties[136].native_0c:NULL,             /* 0x005D1188 */
+                .arrow_image=m->ghost_parts.ghost_image,
+                .arrow_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets,
+                .draw_mask=(uint16_t *)(uintptr_t)images->tint,
+                .tile=(const int32_t *)(const void *)m->cells.anchor_tile,
+                .tile_x=m->cells.anchor_x,.tile_y=m->cells.anchor_y,
+                .second_landing=m->cells.ferry_state,.route_ok=&m->ferry_landing_ok,
+                .direction=(const int32_t *)(const void *)&m->ferry_crossing[0],
+                .range=(const int32_t *)(const void *)&m->ferry_crossing[1],
+                .first_building=m->cells.ferry_first_building,
+                .pending_route=&m->ferry_pending_route,.tile_height=&vp->tile_half_height};
+        }
+        m->pyramid_preview=(PharaohPyramidPreviewContext){.surface=s,
+            .tool=pharaoh_mission_scene_pyramid_size_selector(m->scene),       /* 0x005E6970 */
+            .selected_tile=s->current_tile,.anchor_tile=(uint32_t *)(void *)m->cells.anchor_tile,
+            .anchor_x=m->cells.anchor_x,.anchor_y=m->cells.anchor_y};
+        pharaoh_pyramid_preview_bind_tables(&m->pyramid_preview);
+        m->ghost_pyramid=(PharaohPyramidDrawPreviewLive){.placement=&m->ghost_preview,
+            .preview=&m->pyramid_preview,.players=(const uint8_t *)(const void *)v->players,
+            .current_player=(const int32_t *)(const void *)v->current_player,
+            .style=pharaoh_mission_scene_pyramid_style(m->scene),               /* 0x005E4EF4 */
+            .tool=m->pyramid_preview.tool,
+            .double_width=&vp->tile_width,.double_height=&vp->tile_height,   /* 0x0070E458/448 */
+            .sample_count=&ghost_footprint_counts[2],                         /* 0x005CFCDC */
+            .parts=pharaoh_pyramid_preview_parts,                             /* 0x005E6974 */
+            .mastaba_parts=&pharaoh_pyramid_preview_parts[PHARAOH_PYRAMID_PREVIEW_MASTABA_ROW],
+            .complex_offsets=pharaoh_pyramid_complex_temple_offsets};         /* 0x005F5D08 */
+        m->ghost_temple_upgrade=(PharaohTempleUpgradePreviewLive){.placement=&m->ghost_preview,
+            .players=(const uint8_t *)(const void *)v->players,
+            .current_player=(const int32_t *)(const void *)v->current_player,
+            .buildings=v->buildings,.building_ids=(const int16_t *)(const void *)v->building_ids,
+            .walker_ids=(const int16_t *)(const void *)v->walker_ids,
+            .image_ids=(const int32_t *)(const void *)s->image_ids,
+            .base_image_a=(const int32_t *)(const void *)&groups[571].first_image, /* 0x00F56D8C */
+            .base_image_b=(const int32_t *)(const void *)&groups[570].first_image, /* 0x00F56D84 */
+            .upgrade_image=(const int32_t *)(const void *)&groups[575].first_image, /* 0x00F56DAC */
+            .sample_count=&ghost_footprint_counts[3],.sample_offsets=ghost_footprint_offsets[0],
+            .tint=(uint16_t *)(uintptr_t)images->tint,.upper=&m->ghost_upper};
         m->ghost_monument=(PharaohMonumentObjectOperations){.user_data=m,
             .update_part_views=ghost_preview_parts};
     }

@@ -7,6 +7,7 @@
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/scenario/tutorial_complete.h"
+#include "pharaoh/map/ferry_routing.h"
 #include "pharaoh/scenario/tutorial_messages.h"
 #include "pharaoh/building/construction_commit.h"
 #include "pharaoh/ui/advisor_initialize.h"
@@ -52,6 +53,8 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
    simulation; the message queue is NULL until pharaoh_windows_simulation_bind_messages
    succeeds. The tutorial completion context and the undo commit are initialized
    by the simulation's bind step, so they are non-NULL whenever a simulation exists. */
+/* The ferry landing map context (0x0047CBD0 and the crossing scans), NULL until bound. */
+PharaohFerryMapContext *pharaoh_windows_simulation_ferry_map(PharaohWindowsSimulation *simulation);
 const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(
     const PharaohWindowsSimulation *simulation);
 const PharaohTutorialMissionMessagesContext *pharaoh_windows_simulation_tutorial_messages(

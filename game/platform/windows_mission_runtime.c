@@ -44,6 +44,7 @@
 #include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/ui/city_debug_grid.h"
 #include "pharaoh/ui/city_map_input.h"
+#include "pharaoh/monuments/pyramid_placement_tables.h"
 #include "pharaoh/platform/windows_message_list.h"
 #include "pharaoh/ui/construction_input.h"
 #include "pharaoh/platform/windows_game_input.h"
@@ -61,6 +62,10 @@
 #include "pharaoh/building/temple_images.h"
 #include "pharaoh/building/occupancy_query.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/population/house_economy.h"
+#include "pharaoh/military/shipwright_demand.h"
+#include "pharaoh/rendering/open_tomb_overlay.h"
+#include "pharaoh/simulation/industry_queries.h"
 #include "pharaoh/religion/building_types.h"
 #include "pharaoh/map/house_water.h"
 #include "pharaoh/map/farm_tiles.h"
@@ -258,6 +263,71 @@ static void overlay_top_desirability(void *data,int32_t x,int32_t y) /* 0x004339
 {pharaoh_overlay_draw_desirability_top(&((PharaohWindowsMissionRuntime *)data)->overlay_tiles,x,y);}
 static void overlay_top_fertility(void *data,int32_t x,int32_t y) /* 0x00435050 */
 {pharaoh_overlay_draw_fertility_top(&((PharaohWindowsMissionRuntime *)data)->overlay_tiles,x,y);}
+/* Overlay leaves the tile and top passes call without a null check. */
+static int32_t overlay_special_service(void *data,int32_t building) /* 0x00459FF0 */
+{
+    const PharaohWindowsMissionRuntime *const r=data;
+    return pharaoh_building_has_special_service_kind(
+        pharaoh_mission_scene_storage(r->scene)->view.buildings,building);
+}
+static uint32_t overlay_resource_permitted(void *data,int32_t building) /* 0x00459240 */
+{
+    const PharaohWindowsMissionRuntime *const r=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    return pharaoh_building_resource_is_permitted(saved->view.buildings,building,
+        saved->view.players[*saved->view.current_player].resource_permissions); /* +0x28B6 */
+}
+static uint8_t overlay_floodplain_farm(void *data,int32_t building) /* 0x00488050 */
+{
+    const PharaohWindowsMissionRuntime *const r=data;
+    return (uint8_t)pharaoh_building_is_floodplain_farm(
+        pharaoh_mission_scene_farm_query(r->scene),building);
+}
+static void overlay_evolve_text(void *data,int32_t building) /* 0x00454190 */
+{
+    PharaohWindowsMissionRuntime *const r=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    static const uint32_t no_influence=0;
+    const uint32_t *const influence=(const uint32_t *)
+        pharaoh_saved_scene_native_address(saved,0x00EADCD4u,4);
+    const PharaohHouseEconomyContext economy={
+        (PharaohHouseEconomyRecord *)(void *)saved->view.buildings,r->host->house_models,
+        (PharaohHouseDemandBank *)(void *)saved->view.players,
+        (const uint32_t *)(const void *)saved->view.current_player,
+        pharaoh_mission_scene_food_count(r->scene),pharaoh_mission_scene_food_ids(r->scene),
+        influence!=NULL?influence:&no_influence};
+    pharaoh_house_update_evolve_text(&economy,building);
+}
+static uint8_t overlay_boat_needed(void *data,int32_t *building) /* 0x00460FB0 */
+{
+    const PharaohWindowsMissionRuntime *const r=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    return pharaoh_shipwright_boat_needed(saved->view.buildings,saved->view.walkers,building);
+}
+static void overlay_top_tomb(void *data,int32_t x,int32_t y) /* 0x00432820 */
+{
+    PharaohWindowsMissionRuntime *const r=data;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    const PharaohImageDrawContext *const d=&r->image_draw;
+    const PharaohUpperSpriteDrawContext upper={d->images,d->image_pixels,*d->image_count,d->clip,
+        d->surface_pixels,d->pitch_bytes,*d->tint,&d->state->source.pixels};
+    const PharaohCityGroundScan *const s=&r->ground_scan; /* 0x0070E440 */
+    const PharaohOpenTombOverlayContext tomb={.terrain=saved->view.terrain,
+        .image_ids=(const int32_t *)(const void *)saved->view.images,
+        .footprint_sizes=saved->view.properties,
+        .current_tile=(const int32_t *)(const void *)&s->tile,
+        .water_tile_image=(const int32_t *)(const void *)&r->host->sprite_tags[556].image_index, /* 0x00F56D14 */
+        .active_image=(int32_t *)(void *)&r->host->bitmap_current_glyph,
+        .tile_width=(const int32_t *)(const void *)&s->tile_x[3],
+        .tile_height=(const int32_t *)(const void *)&s->tile_y[3],
+        .size2_x=(const int32_t *)(const void *)&s->tile_x[2],
+        .size2_y=(const int32_t *)(const void *)&s->tile_y[2],
+        .size3_x=(const int32_t *)(const void *)&s->tile_x[1],
+        .size3_y=(const int32_t *)(const void *)&s->tile_y[1],
+        .size4_x=(const int32_t *)(const void *)&s->tile_x[0],
+        .size4_y=(const int32_t *)(const void *)&s->tile_y[0],.upper_sprite=&upper};
+    pharaoh_map_draw_open_tomb_overlay_top(&tomb,x,y);
+}
 static void overlay_top_column(void *data,uint32_t overlay,int32_t building,int32_t x,int32_t y)
 {pharaoh_overlay_draw_building_column(&((PharaohWindowsMissionRuntime *)data)->overlay_columns,
     overlay,building,x,y);}
@@ -1237,6 +1307,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
                 .tool=pharaoh_mission_scene_pyramid_size_selector(r->scene),
                 .selected_tile=map_surface->current_tile,.anchor_tile=(uint32_t *)(void *)&r->anchor_tile,
                 .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y};
+            pharaoh_pyramid_preview_bind_tables(&r->map_preview);
             r->map_input=(PharaohCityMapInputContext){&r->map_rendered,view->projection,&r->mouse_hit,
                 &mouse_x,&mouse_y,&r->mouse_tile_x,&r->mouse_tile_y,&r->selection_locked,
                 &r->construction_tool,&r->map_preview};
@@ -1260,10 +1331,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             int32_t rendered_camera_y=(int32_t)r->ground_scan.camera_row;
             rendered.camera_x=&rendered_camera_x;rendered.camera_y=&rendered_camera_y;
             PharaohMapSurfaceContext *const map_surface=pharaoh_mission_scene_surface(r->scene);
-            const PharaohPyramidPreviewContext preview={.surface=map_surface,
+            PharaohPyramidPreviewContext preview={.surface=map_surface,
                 .tool=pharaoh_mission_scene_pyramid_size_selector(r->scene),
                 .selected_tile=map_surface->current_tile,.anchor_tile=(uint32_t *)(void *)&r->anchor_tile,
                 .anchor_x=&r->anchor_x,.anchor_y=&r->anchor_y};
+            pharaoh_pyramid_preview_bind_tables(&preview);
             const PharaohCityMapInputContext select={&rendered,view->projection,&r->mouse_hit,
                 &mouse_x,&mouse_y,&r->mouse_tile_x,&r->mouse_tile_y,&r->selection_locked,&r->construction_tool,&preview};
             pharaoh_city_view_mouse_select(&select);r->construction_place_ok=0;
@@ -1500,7 +1572,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .draw_image=overlay_draw_image,.draw_top=overlay_draw_top,
             .shows_building=overlay_shows_building,.tile_to_pixel=top_project_tile,
             .is_farm=top_is_farm,.storage_amount=overlay_storage_amount,
-            .draw_storage_goods=top_granary_stores,.draw_farm_crops=top_draw_farm};
+            .draw_storage_goods=top_granary_stores,.draw_farm_crops=top_draw_farm,
+            .has_special_service=overlay_special_service,
+            .resource_is_permitted=overlay_resource_permitted,
+            .is_floodplain_farm=overlay_floodplain_farm,.update_evolve_text=overlay_evolve_text,
+            .wharf_needs_boat=overlay_boat_needed};
         r->overlay_tiles=(PharaohOverlayTileContext){.scan=&r->ground_scan,
             .terrain=saved->view.terrain,.images=saved->view.images,
             .footprints=saved->view.properties,.building_ids=saved->view.building_ids,
@@ -1523,7 +1599,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         r->overlay_top_operations=(PharaohOverlayTopOperations){.user_data=r,
             .shows_building=overlay_shows_building,.draw_water_top=overlay_top_water,
             .draw_desirability_top=overlay_top_desirability,
-            .draw_fertility_top=overlay_top_fertility,.draw_resource=overlay_goods};
+            .draw_fertility_top=overlay_top_fertility,.draw_resource=overlay_goods,
+            .draw_tomb_top=overlay_top_tomb};
         r->overlay_top_operations.draw_column=overlay_top_column;
         r->overlay_column_draw=(PharaohOverlayColumnDrawContext){.images=&r->image_draw,
             .column_image_base=(const int32_t *)(const void *)&h->sprite_tags[372].image_index, /* 0x00F56754 */

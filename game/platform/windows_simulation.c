@@ -125,6 +125,7 @@
 #include "pharaoh/city/health_rating_live.h"
 #include "pharaoh/city/rating_updates.h"
 #include "pharaoh/monuments/goal_score_live.h"
+#include "pharaoh/monuments/pyramid_placement_tables.h"
 #include <math.h>
 #include "pharaoh/monuments/definitions.h"
 #include "pharaoh/monuments/pyramid_images.h"
@@ -323,6 +324,8 @@
 #include "pharaoh/simulation/finance_calendar.h"
 #include "pharaoh/simulation/tick_phases.h"
 #include "pharaoh/military/native_orders.h"
+#include "pharaoh/military/formation_create_live.h"
+#include "pharaoh/military/formation_spawn_live.h"
 
 enum {
     MISSING_ARMIES = 1u << 0, MISSING_GODS = 1u << 1, MISSING_SOUND = 1u << 3,
@@ -729,6 +732,8 @@ struct PharaohWindowsSimulation {
     PharaohPyramidImageContext pyramid_images;
     PharaohPyramidDemolitionContext pyramid_demolition;
     PharaohPyramidConstructionContext pyramid_construction;
+    PharaohPyramidEntryContext pyramid_entry;     /* 0x004F5F10 */
+    PharaohPyramidPartsContext pyramid_parts;     /* 0x004EE780 */
     PharaohPyramidAssignContext pyramid_assign;
     PharaohPyramidWorkerDispatchContext pyramid_dispatch;
     PharaohTempleWorkerLive temple_worker;
@@ -4668,6 +4673,50 @@ static void bind_services(PharaohWindowsSimulation *s)
     walker_actions[65] = seagulls_action;
 }
 
+/* Fort placement (0x0047xxxx construction add-to-map) creates a legion and
+   its saved soldiers; the construction owner passes its own user data. */
+static PharaohWindowsSimulation *construction_owner;
+
+static int32_t construction_legion_create(void *data, int32_t building) /* 0x004B6E10 */
+{
+    PharaohWindowsSimulation *s = construction_owner;
+    const uint32_t *started = cell(s, 0x006fdce4u, 36u); /* three saved legions, stride 12 */
+    PharaohFormationCreateLive c = {
+        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+        .walkers = s->saved->view.walkers, .buildings = s->saved->view.buildings,
+        .create = &s->walker_create,
+        .legion_count = native(s, PHARAOH_SCENE_NATIVE_LEGION_COUNT, 4),
+        .last_legion_id = native(s, PHARAOH_SCENE_NATIVE_LAST_LEGION_ID, 4),
+        .kind13_count = player_cell(s, 0x00ea5f08u),
+        .highest_formation_id = cell(s, 0x00bcb9bcu, 4),
+        .reserved_legion_id_0 = started, .reserved_legion_id_1 = started + 3,
+        .reserved_legion_id_2 = started + 6,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player};
+    (void)data;
+    return pharaoh_formation_create_legion_live(&c, building);
+}
+
+static void construction_legion_soldiers(void *data, int32_t count, int32_t formation,
+    int32_t x, int32_t y) /* 0x00472790 */
+{
+    PharaohWindowsSimulation *s = construction_owner;
+    PharaohFormationSpawnContext c = {
+        .formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u),
+        .buildings = s->saved->view.buildings, .walkers = s->saved->view.walkers,
+        .current_player = (const int32_t *)(const void *)s->tick.current_player,
+        .players = (const uint8_t *)(const void *)s->saved->view.players,
+        .route = &s->legion_route, .create = &s->walker_create, .counts = &s->soldier_formations};
+    (void)data;
+    pharaoh_formation_spawn_members(&c, count, formation, x, y);
+}
+
+static void construction_clear_rect(void *data, int32_t building, int32_t x, int32_t y,
+    int32_t width, int32_t height) /* 0x0047C2B0 */
+{
+    (void)data;
+    pharaoh_map_clear_building_rect(&construction_owner->lifecycle, building, x, y, width, height);
+}
+
 static void bind_walkers(PharaohWindowsSimulation *s)
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -4766,6 +4815,18 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         walker_actions[2] = emigrant_action;
         walker_actions[3] = homeless_action;
         bind_services(s);
+    }
+    {
+        PharaohConstructionLoadOperations *ops = pharaoh_mission_scene_construction_operations(s->scene);
+        const uint32_t *started = cell(s, 0x006fdce4u, 36u);
+        if (ops != NULL && started != NULL &&
+                native(s, PHARAOH_SCENE_NATIVE_FORMATIONS, 50u * 144u) != NULL &&
+                cell(s, 0x00bcb9bcu, 4) != NULL) {
+            construction_owner = s;
+            ops->legion_create = construction_legion_create;
+            ops->legion_add_soldiers = construction_legion_soldiers;
+            ops->clear_building_rectangle = construction_clear_rect;
+        }
     }
 }
 
@@ -5514,6 +5575,11 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
     out[1] = simulation != NULL ? *simulation->day.day : 0;
     out[2] = simulation != NULL ? *simulation->day.month : 0;
     out[3] = simulation != NULL ? *simulation->day.year : 0;
+}
+
+PharaohFerryMapContext *pharaoh_windows_simulation_ferry_map(PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL ? simulation->ferry.map : NULL;
 }
 
 const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(
@@ -8682,6 +8748,25 @@ static int32_t ship_find_enemy(void *data, int32_t walker, int32_t range) /* 0x0
     return naval_find_enemy(data, walker, range);
 }
 
+/* Transport ships 0x004A4C40.. call these without a null check. */
+static void transport_land_line(void *data, int32_t x, int32_t y, int32_t to_x, int32_t to_y,
+    int32_t *out_x, int32_t *out_y) /* 0x0040BDA0 */
+{
+    PharaohWindowsSimulation *s = data;
+    (void)pharaoh_windows_simulation_bind_legion_orders(s, &s->naval_orders);
+    (void)pharaoh_unit_land_farthest_on_line(&s->naval_orders.line, x, y, to_x, to_y,
+        out_x, out_y);
+}
+
+static void transport_legion_move(void *data, int32_t x, int32_t y, int32_t formation,
+    int32_t mode) /* 0x004B6400 */
+{
+    PharaohWindowsSimulation *s = data;
+    (void)pharaoh_windows_simulation_bind_legion_orders(s, &s->naval_orders);
+    (void)pharaoh_formation_legion_move_to_native(&s->naval_orders, x, y, formation,
+        (uint8_t)mode);
+}
+
 static int32_t ship_nearest_enemy(void *data, int32_t walker, int32_t distance) /* 0x004BCD60 */
 {
     PharaohWindowsSimulation *s = data;
@@ -8778,6 +8863,19 @@ static void bind_ships(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
     if (exit_x == NULL || exit_y == NULL || route_bytes == NULL || s->naval.walkers == NULL ||
         s->naval_transport.walkers == NULL || s->flood_end.walkers == NULL ||
         s->dock_export.walkers == NULL || s->allocation.repair_queue == NULL) return;
+    s->naval_transport.detach_from_tile = walker_detach_tile;   /* 0x004B5420 */
+    s->naval_transport.attach_to_tile = tick_attach;            /* 0x004B52F0 */
+    s->naval_transport.wait_tick = gatherer_wait;               /* 0x004B1D50 */
+    s->naval_transport.calculate_figures = army_figures;        /* 0x004B7C80 */
+    s->naval_transport.dock_order_rank = ship_order_rank;       /* 0x004069E0 */
+    s->naval_transport.find_best_dock = ship_best_dock;         /* 0x00406A30 */
+    s->naval_transport.assign_dock = ship_assign_dock;          /* 0x004A45D0 */
+    s->naval_transport.enqueue_for_building = ship_enqueue;     /* 0x004A4340 */
+    s->naval_transport.land_farthest_on_line = transport_land_line;
+    s->naval_transport.nearest_free_land = walker_nearest;      /* 0x004AD880 */
+    s->naval_transport.legion_move_to = transport_legion_move;
+    s->naval_transport.find_nearest_enemy = ship_nearest_enemy; /* 0x004BCD60 */
+    s->naval_transport.target_direction = soldier_target_direction; /* 0x0051CD80 */
     s->boat_dock = (PharaohBoatDockContext){.walkers = v->walkers, .properties = properties,
         .buildings = (PharaohBoatDockBuilding *)(void *)v->buildings,
         .map_result_x = surface->area_x, .map_result_y = surface->area_y, .user_data = s,
@@ -9677,6 +9775,13 @@ static uint8_t lighthouse_blocked(void *self, int32_t building) /* vtable +0x24,
         building);
 }
 
+static uint8_t abu_simbel_blocked(void *self, int32_t building) /* vtable +0x24, 0x00401B40 */
+{
+    PharaohWindowsSimulation *s = self;
+    return pharaoh_abu_simbel_monument_worker_active(s->saved->view.buildings,
+        s->saved->view.walkers, building);
+}
+
 static uint8_t library_blocked(void *self, int32_t building) /* vtable +0x24, 0x0040EC20 */
 {
     PharaohWindowsSimulation *s = self;
@@ -9877,6 +9982,16 @@ static void laborer_output_debug(void *data, const char *text) /* OutputDebugStr
     OutputDebugStringA(text);
 }
 
+/* The construction operations share one user pointer owned by the scene. */
+static PharaohWindowsSimulation *pyramid_owner;
+static void pyramid_create_parts(void *data, uint32_t owner, int32_t x, int32_t y,
+    uint32_t size, int32_t building) /* 0x004EE780 */
+{
+    PharaohWindowsSimulation *const s = pyramid_owner;
+    (void)data;
+    pharaoh_pyramid_create_parts(&s->pyramid_parts, owner, x, y, (int32_t)size, building);
+}
+
 static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
 {
     const PharaohSavedSceneViews *v = &s->saved->view;
@@ -9933,7 +10048,16 @@ static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*gro
         .fetch_flag = &s->complex_fetch[1]};
     s->complex_jobs[2] = (PharaohMonumentJobObject){.self = s, .blocked = library_blocked,
         .fetch_flag = &s->complex_fetch[2]};
-    s->complex_jobs[3] = (PharaohMonumentJobObject){.self = s, .fetch_flag = &s->complex_fetch[3]};
+    s->complex_jobs[3] = (PharaohMonumentJobObject){.self = s, .blocked = abu_simbel_blocked,
+        .fetch_flag = &s->complex_fetch[3]};
+    {
+        /* this+0x58: the kind word of each 13-DWORD part record at this+0x4C
+           (0x00401D40 and the material checks read it per part). */
+        PharaohSceneMonumentImages *images = pharaoh_mission_scene_monument_images(s->scene);
+        for (int32_t k = 0; images != NULL && k < PHARAOH_SCENE_MONUMENT_COUNT; ++k)
+            if (images->complex[k].parts != NULL)
+                s->complex_jobs[k].stage_by_part = &images->complex[k].parts[0].kind;
+    }
     s->complex_checks[0] = (PharaohMonumentCheckObject){&s->monument_laborer, &s->complex_jobs[0],
         (const PharaohMonumentWorkAssignment *)(const void *)spots->caesareum};
     s->complex_checks[1] = (PharaohMonumentCheckObject){&s->monument_laborer, &s->complex_jobs[1],
@@ -9987,6 +10111,36 @@ static void bind_guild_builders(PharaohWindowsSimulation *s, const int32_t (*gro
         .step_flags = summary->bent_half_layer_bytes, /* 0x005E68D8 */
         .ramp_counts = summary->descriptor_counts,
         .ramps = (const PharaohPyramidRampEntry (*)[48])(const void *)entrance};
+    {
+        /* The pyramid tool's commit 0x004EE780 and its entry tile 0x004F5F10. */
+        PharaohConstructionLoadOperations *ops = pharaoh_mission_scene_construction_operations(s->scene);
+        PharaohConstructionSupportContext *support = pharaoh_mission_scene_construction_support(s->scene);
+        const PharaohMapBuildingUndo *undo = pharaoh_mission_scene_undo(s->scene);
+        const int32_t *placement = pharaoh_pyramid_placement_words;
+        if (ops != NULL && support != NULL && undo != NULL && load->properties != NULL) {
+            s->pyramid_entry = (PharaohPyramidEntryContext){.pyramid = &s->pyramid_construction,
+                .undo = (PharaohMapBuildingUndo *)(uintptr_t)undo,
+                .diamond_x_min = &surface->geometry->diamond_x_min,
+                .diamond_y_min = &surface->geometry->diamond_y_min,
+                .entry_offsets = &placement[PHARAOH_PYRAMID_PLACEMENT_ENTRY_OFFSETS],
+                .mastaba_entry_offsets = &placement[PHARAOH_PYRAMID_PLACEMENT_MASTABA_ENTRY_OFFSETS],
+                .entry_size = (const int32_t *)(const void *)load->properties[215].native_00}; /* 0x005D17A8 */
+            s->pyramid_parts = (PharaohPyramidPartsContext){.entry = &s->pyramid_entry,
+                .support = support,
+                .variant = pharaoh_mission_scene_pyramid_size_selector(s->scene), /* 0x005E6970 */
+                .part_offsets = (const int32_t (*)[2])(const void *)
+                    &placement[PHARAOH_PYRAMID_PLACEMENT_PART_XY],               /* 0x0056F898 */
+                .mastaba_part_offsets = (const int32_t (*)[2])(const void *)
+                    &placement[PHARAOH_PYRAMID_PLACEMENT_MASTABA_PART_XY],       /* 0x0056FD18 */
+                .corner_lists = pharaoh_pyramid_corner_lists,                    /* 0x005F6CD0 */
+                .mastaba_corner_lists = pharaoh_mastaba_corner_lists,            /* 0x005F6D58 */
+                .farm_display_tile_offsets = (const int32_t *)(const void *)surface->footprints, /* 0x005CC8C0 */
+                .terrain = v->terrain, .building_ids = v->building_ids,
+                .mark_cursor = (int32_t *)(void *)surface->current_tile};        /* 0x00BC9768 */
+            ops->pyramid_create_parts = pyramid_create_parts;
+            pyramid_owner = s;
+        }
+    }
     s->pyramid_assign = (PharaohPyramidAssignContext){.construction = &s->pyramid_construction,
         .walkers = v->walkers, .style_one_three_column_rows = summary->bent_half_layer_bytes,
         .mastaba_entries = (const PharaohPyramidWorkSelectionEntry (*)[16])(const void *)

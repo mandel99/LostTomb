@@ -13,6 +13,7 @@
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/ui/panel_and_slider.h"
 #include "pharaoh/ui/dialog_controls_live.h"
+#include "pharaoh/ui/city_pending_actions.h"
 #include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/ui/message_actions.h"
 #include "pharaoh/platform/windows_city_messages.h"
@@ -2607,6 +2608,13 @@ static void controls_tables(PharaohWindowsAdvisors *a)
 static int16_t controls_trailing(const PharaohWindowsAdvisors *a,
     const PharaohImageButtonRecord *b)
 {return (b==a->dialog_dismiss||b==a->dialog_up)?(int16_t)6:(int16_t)4;}
+static int32_t controls_problem_tile(void *data,int32_t group) /* 0x004B80B0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const struct PharaohCityPendingMessageContext *const pending=
+        pharaoh_windows_city_ui_pending_messages(a->host);
+    return pending!=NULL?(int32_t)pharaoh_city_problem_group_tile(pending,group):0;
+}
 static void controls_dispatch(void *data,uint32_t action)
 {
     PharaohWindowsAdvisors *const a=data;
@@ -2648,9 +2656,39 @@ static void controls_dispatch(void *data,uint32_t action)
         *a->globals.redraw_request=1;
         return;
     }
-    if(action==UINT32_C(0x004e2360)) {
-        controls_report(a,CONTROLS_MISSING_CATEGORY_ZERO,
-            "LostTomb: message dialog category 0 0x004E2360 unbound\n");
+    if(action==UINT32_C(0x004e2360)) { /* "?": close, then the help page 10 */
+        PharaohWindowsCityMessages *const m=pharaoh_windows_simulation_city_messages(a->simulation);
+        if(m==NULL) {
+            controls_report(a,CONTROLS_MISSING_CATEGORY_ZERO,
+                "LostTomb: message dialog help 0x004E2360 has no message channel\n");
+            return;
+        }
+        pharaoh_message_dialog_close_live(&a->dialog_close);
+        a->host->current_window_id=*a->current_window;
+        a->dialog_bound=0;
+        pharaoh_city_message_dialog_show(&m->queue,10,0);
+        *a->current_window=(uint8_t)a->host->current_window_id;
+        return;
+    }
+    if(action==UINT32_C(0x004e2380)) { /* go to the message's place */
+        PharaohWindowsCityMessages *const m=pharaoh_windows_simulation_city_messages(a->simulation);
+        if(m==NULL||m->queue.messages==NULL||m->queue.shown_index==NULL) {
+            controls_report(a,CONTROLS_MISSING_EXTRA,
+                "LostTomb: message dialog go-to 0x004E2380 has no message channel\n");
+            return;
+        }
+        uint8_t redraw=0;
+        const PharaohDialogButtonActions go={
+            .page=a->dialog_controls.page,
+            .pages=(const uint8_t *)(const void *)a->dialog.layouts,
+            .messages=(const uint8_t *)(const void *)m->queue.messages,
+            .current_message=*m->queue.shown_index,
+            .current_window=a->current_window,.redraw=&redraw,.user_data=a,
+            .problem_tile=controls_problem_tile,.focus_tile=military_focus_tile};
+        pharaoh_message_dialog_go_to(&go);
+        a->host->current_window_id=*a->current_window;
+        a->dialog_bound=0;
+        if(redraw) *a->globals.redraw_request=1;
         return;
     }
     controls_report(a,CONTROLS_MISSING_EXTRA,
@@ -2885,9 +2923,11 @@ static int32_t message_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,
         a->dialog_bound=1;
         if(fresh) a->dialog_line_count=0; /* native D3B138 measure pass */
         pharaoh_message_dialog_draw_live(&a->dialog);
-        pharaoh_message_dialog_draw_controls_live(&a->dialog_controls); /* 004C7340 */
         h->graphics.redraw_requested=0;
     }
+    /* The foreground 0x004C7340 runs every frame and sets its own draw flag,
+       so a hovered or pressed button changes its image without a redraw. */
+    pharaoh_message_dialog_draw_controls_live(&a->dialog_controls);
     /* The release of the click that opened the dialog still belongs to the menu
        row, and the host keeps the flag set until the next event: the window
        takes the mouse only once a frame without a pending release has run. */
