@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include "pharaoh/platform/windows_advisors.h"
+#include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_startup_host.h"
@@ -67,6 +68,11 @@ static PharaohCityHotkeyContext hotkey_context(void)
         .previous_overlay = pharaoh_mission_scene_previous_overlay(keys.city.scene),
         .overlay_refresh = &no_tomb_refresh,
         .button_parameter = (uint32_t *)(void *)&h->button_parameter};
+}
+
+static void clear_warnings(void *data) /* 0x004E2AB0 */
+{
+    pharaoh_windows_city_ui_clear_warnings(data);
 }
 
 static void change_game_speed(void *data, uint32_t down) /* 0x00416BA0 */
@@ -184,7 +190,7 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
     keys.operations = (PharaohWindowKeyOperations){.user_data = host,
         .change_game_speed = change_game_speed, .toggle_overlay = toggle_overlay,
         .show_advisor = show_advisor, .focus_next_legion = focus_next_legion,
-        .rotate_city = rotate_city, .set_bookmark = set_bookmark,
+        .rotate_city = rotate_city, .set_bookmark = set_bookmark, .clear_warnings = clear_warnings,
         .go_to_bookmark = go_to_bookmark};
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);
     int32_t *const previous = pharaoh_mission_scene_previous_overlay(city->scene);

@@ -84,6 +84,8 @@ void pharaoh_windows_city_ui_draw_large_label(struct PharaohWindowsStartupHost *
 void pharaoh_windows_city_ui_draw_warnings(struct PharaohWindowsStartupHost *host,
     struct PharaohWindowsSimulation *simulation,const uint8_t *window,
     const struct PharaohBriefingHintContext *hint);
+/* Native 0x004E2AB0 on the warnings the city frame bound (the P key). */
+void pharaoh_windows_city_ui_clear_warnings(struct PharaohWindowsStartupHost *host);
 /* Fill the draw owners of the popup window 0x3F (0x00425570/0x00425640): panel
    0x00536820, catalog text 0x004CCB30/0x004CCFD0, width 0x004CC6C0 and the image
    buttons 0x00425730. The caller supplies buttons_mouse (0x00425990). */

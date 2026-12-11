@@ -2807,3 +2807,11 @@ int32_t pharaoh_windows_city_ui_bind_debug_text(PharaohWindowsStartupHost *h,
         .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,.panel=panel};
     return 1;
 }
+
+void pharaoh_windows_city_ui_clear_warnings(PharaohWindowsStartupHost *h) /* 0x004E2AB0 */
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->warning_clear.warnings==NULL||u->warning_clear.warning_state==NULL||
+       u->warning_clear.warning_positions==NULL) return;
+    pharaoh_city_warning_clear_all(&u->warning_clear);
+}
