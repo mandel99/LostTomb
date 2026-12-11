@@ -1,14 +1,8 @@
 #include "pharaoh/rendering/minimap_metric_bindings.h"
 #include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/rendering/overlay_metrics.h"
 
 #include <string.h>
-
-static int32_t dword_at(const PharaohBuildingTypeRecord *b, size_t offset)
-{
-    int32_t value;
-    memcpy(&value, (const uint8_t *)b + offset, sizeof(value));
-    return value;
-}
 
 static int32_t enabled(const PharaohMinimapMetricBindings *c,int mode,int slot)
 { return *c->service_enabled[mode][slot]; }
@@ -24,8 +18,13 @@ static int32_t religion(void *data,int32_t id)
 }
 static int32_t fire_risk(void *d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_fire_risk_height(c->native,id);}
 static int32_t damage_risk(void *d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_damage_risk_height(c->native,id);}
+/* Overlay 10 calls 0x00433E80 with the house crime risk +0xE4. */
 static int32_t crime(void *data,int32_t id)
-{PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];return (b->house_size==0||b->building_type==0x37||b->building_type==0xb8||b->building_type==99)?0:dword_at(b,0xe4)/100;}
+{
+    PharaohMinimapMetricBindings *c=data;const PharaohBuildingTypeRecord *b=&c->native->buildings[id];
+    const PharaohOverlayBuilding o={.type=b->building_type,.house_size=b->house_size,.crime_risk=b->native_e4};
+    return pharaoh_overlay_crime_height(&o);
+}
 static int32_t entertainment(void *data,int32_t id)
 {PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];*c->native->active_sprite_image=c->native->map_image[*c->native->current_map_cell];if((b->building_type>=30&&b->building_type<=37)||b->building_type==226||b->house_size==0)return 0;int32_t total=0;for(int i=0;i<9;++i)total+=c->venue_counts[i];return total==0?0:10-(int8_t)*((const uint8_t*)b+0x80)/10;}
 static int32_t service12(void*d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_building_service_need_004340e0(c->native->buildings,id,enabled(c,12,0),enabled(c,12,1));}
@@ -48,11 +47,30 @@ static int32_t food(void*data,int32_t id)
 {PharaohMinimapMetricBindings*c=data;return pharaoh_overlay_food_stock_height(c->native->buildings,c->house_models,id,*c->food_supply_available);}
 static int32_t fertility(void*d,int32_t tile){PharaohMinimapMetricBindings*c=d;return pharaoh_overlay_fertility_height(c->tile_metrics,tile);}
 static int32_t desirability(void*d,int32_t tile){PharaohMinimapMetricBindings*c=d;return pharaoh_overlay_desirability_height(c->tile_metrics,tile);}
-static int32_t labor(void*data,int32_t id){PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];if(b->house_size!=0)return 0;return pharaoh_scale_value_to_percent(b->houses_covered,300).value/10;}
+/* Overlay 29 calls 0x00434A10. */
+static int32_t labor(void *data,int32_t id)
+{
+    PharaohMinimapMetricBindings *c=data;const PharaohBuildingTypeRecord *b=&c->native->buildings[id];
+    const PharaohOverlayBuilding o={.house_size=b->house_size,.houses_covered=b->houses_covered};
+    return pharaoh_overlay_labor_height(&o);
+}
 static int32_t one(void*d,int32_t id){(void)d;(void)id;return 1;}
 static int32_t missing(void*d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_storage_delivery_missing(c->native,id);}
-static int32_t malaria(void*data,int32_t id){PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];return b->house_size==0?0:dword_at(b,0xe8)/100;}
-static int32_t disease(void*data,int32_t id){PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];return b->house_size==0?0:dword_at(b,0xfc)/100;}
+/* Overlay 43 calls 0x00433E00, which reads the house risk +0xFC, and
+   overlay 48 calls 0x00433E40 with +0xE8, as their columns 0x2B/0x30 do.
+   The record names of these two risks still follow the health update. */
+static int32_t malaria(void *data,int32_t id)
+{
+    PharaohMinimapMetricBindings *c=data;const PharaohBuildingTypeRecord *b=&c->native->buildings[id];
+    const PharaohOverlayBuilding o={.house_size=b->house_size,.malaria_risk=b->house_plague_risk};
+    return pharaoh_overlay_malaria_height(&o);
+}
+static int32_t disease(void *data,int32_t id)
+{
+    PharaohMinimapMetricBindings *c=data;const PharaohBuildingTypeRecord *b=&c->native->buildings[id];
+    const PharaohOverlayBuilding o={.house_size=b->house_size,.plague_risk=b->house_malaria_risk};
+    return pharaoh_overlay_disease_height(&o);
+}
 static int32_t listed(void*data,int32_t id){PharaohMinimapMetricBindings*c=data;return pharaoh_building_type_in_list(c->native->buildings,id,c->overlay_type_list);}
 static int32_t terrain_damage(void*d,int32_t tile){PharaohMinimapMetricBindings*c=d;return pharaoh_overlay_damage_terrain_height(c->damage_terrain,tile);}
 static int32_t resource(void*d,int32_t id,int32_t kind,int32_t slot){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_resource_height(c->native,id,kind,slot);}
