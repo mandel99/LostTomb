@@ -1,6 +1,7 @@
 #ifndef PHARAOH_RUNTIME_VIDEO_BLIT_H
 #define PHARAOH_RUNTIME_VIDEO_BLIT_H
 
+#include <stddef.h>
 #include <stdint.h>
 #include "pharaoh/runtime/graphics_startup.h"
 #include "pharaoh/runtime/video_player.h"
@@ -14,9 +15,13 @@ typedef struct PharaohVideoSurfaceDesc {
     int32_t pitch;              /* +0x10 */
     uint32_t reserved_14[4];
     void *surface;              /* +0x24 */
-    uint32_t reserved_28[17];
+    uint32_t reserved_28[11];
+    uint32_t rgb_bit_count;     /* +0x54, ddpfPixelFormat.dwRGBBitCount */
+    uint32_t reserved_58[5];
 } PharaohVideoSurfaceDesc;
 
+_Static_assert(offsetof(PharaohVideoSurfaceDesc, rgb_bit_count) == 0x54,
+    "DirectDraw pixel format bit count");
 _Static_assert(sizeof(PharaohVideoSurfaceDesc) == 0x6c,
     "DirectDraw surface description size");
 

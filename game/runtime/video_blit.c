@@ -44,8 +44,12 @@ uint8_t pharaoh_video_player_blit(const PharaohVideoBlitContext *context,
             (const PharaohBinkMovieHeader *)player->movie;
         const uint32_t type = operations->bink_surface_type(operations->user_data,
             *context->surface);
+        /* The native display is 16-bit (x * 2); a host surface with another
+           pixel size takes the column offset from its own format. */
+        const int32_t pixel_bytes = desc->rgb_bit_count >= 8u ?
+            (int32_t)(desc->rgb_bit_count / 8u) : 2;
         (void)operations->bink_copy_to_buffer(operations->user_data, player->movie,
-            (uint8_t *)desc->surface + desc->pitch * y + x * 2, desc->pitch,
+            (uint8_t *)desc->surface + desc->pitch * y + x * pixel_bytes, desc->pitch,
             movie->height, 0, 0, type);
         (void)operations->unlock(*context->surface, desc->surface);
     }
