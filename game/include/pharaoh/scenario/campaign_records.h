@@ -146,6 +146,9 @@ typedef struct PharaohMissionRecordApplyOperations {
     void (*complete_royal_tomb)(void *tomb,
         int32_t building_id);                            /* 0x00547AD0 */
     void (*finalize_records)(void *user_data);           /* 0x004DEA50 */
+    /* Receives create_building, place_building and complete_mausoleum: the
+       city that owns those contexts (the scene keeps user_data). */
+    void *city_user_data;
 } PharaohMissionRecordApplyOperations;
 
 _Static_assert(sizeof(PharaohMissionLegionRecord) == 12 &&

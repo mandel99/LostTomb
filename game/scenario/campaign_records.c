@@ -110,9 +110,9 @@ static int32_t recreate_monument(const PharaohMissionRecordApplyState *state,
     const PharaohMissionRecordApplyOperations *ops,
     int32_t type, int32_t x, int32_t y)
 {
-    const int32_t building_id = ops->create_building(ops->user_data,
+    const int32_t building_id = ops->create_building(ops->city_user_data,
         *state->current_player, type, x, y, 0, 0);
-    ops->place_building(ops->user_data, *state->current_player, type,
+    ops->place_building(ops->city_user_data, *state->current_player, type,
         building_id, x, y, 1, 1, 1);
     return building_id;
 }
@@ -148,7 +148,7 @@ void pharaoh_mission_records_apply(PharaohMissionRecordApplyState *state,
                 BUILDING_MAUSOLEUM,
                 positions->type_de_packed & 0x1fff,
                 (int16_t)positions->type_de_first);
-            operations->complete_mausoleum(operations->user_data, building_id);
+            operations->complete_mausoleum(operations->city_user_data, building_id);
         }
         if (positions->type_e1_x != 0 && positions->type_e1_y != 0 &&
             state->settings->mission_id == 51) {

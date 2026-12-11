@@ -125,6 +125,12 @@ struct PharaohConstructionSupportContext;
 PharaohConstructionSupportContext *pharaoh_mission_scene_construction_support(
     PharaohMissionScene *scene);
 PharaohFloodListsContext *pharaoh_mission_scene_flood_lists(PharaohMissionScene *scene);
+/* The mission record apply 0x00418BF0 of the scenario start: the city binds
+   its current player, the monument receivers and the rebuild calls. */
+struct PharaohMissionRecordApplyState *pharaoh_mission_scene_record_apply(
+    PharaohMissionScene *scene);
+struct PharaohMissionRecordApplyOperations *pharaoh_mission_scene_record_operations(
+    PharaohMissionScene *scene);
 const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
     const PharaohMissionScene *scene);
 /* Run the scene's bound save-load initializer step `step` (PHARAOH_INIT_*), which

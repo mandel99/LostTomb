@@ -809,6 +809,11 @@ PharaohConstructionSupportContext *pharaoh_mission_scene_construction_support(
 {return &r->construction_support;}
 PharaohFloodListsContext *pharaoh_mission_scene_flood_lists(PharaohMissionScene *r)
 {return &r->flood_lists;}
+PharaohMissionRecordApplyState *pharaoh_mission_scene_record_apply(PharaohMissionScene *r)
+{return r!=NULL?&r->record_apply:NULL;}
+PharaohMissionRecordApplyOperations *pharaoh_mission_scene_record_operations(
+    PharaohMissionScene *r)
+{return r!=NULL?&r->record_operations:NULL;}
 const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
     const PharaohMissionScene *r)
 {return &r->grid;}

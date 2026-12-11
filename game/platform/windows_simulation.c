@@ -256,6 +256,7 @@
 #include "pharaoh/monuments/temple_worker_live.h"
 #include "pharaoh/monuments/pyramid_block_work_live.h"
 #include "pharaoh/monuments/pyramid_construction.h"
+#include "pharaoh/monuments/undo_mausoleum_parts.h"
 #include "pharaoh/monuments/pyramid_assign_worker.h"
 #include "pharaoh/monuments/sphinx_work.h"
 #include "pharaoh/monuments/abu_simbel_work.h"
@@ -5590,7 +5591,90 @@ PharaohWindowsSimulation *pharaoh_windows_simulation_create(PharaohWindowsStartu
     }
     bind_native_tick(s);
     bind_walkers(s);
+    pharaoh_windows_simulation_bind_mission_records(s);
     return s;
+}
+
+/* ---- monuments kept from an earlier mission (0x00418BF0) ------------- */
+
+static int32_t record_create_building(void *data, int32_t player, int32_t type, int32_t x,
+    int32_t y, int32_t a, int32_t b) /* 0x0046A400 */
+{
+    PharaohWindowsSimulation *s = data;
+    if (s->allocation.surface == NULL) {
+        pharaoh_windows_diagnostic_log("LostTomb: kept monument has no building allocation\n");
+        return 0;
+    }
+    return pharaoh_building_allocate(&s->allocation, (uint32_t)player, (uint32_t)type, x, y, a, b);
+}
+
+static void record_place_building(void *data, int32_t player, int32_t type, int32_t building,
+    int32_t x, int32_t y, int32_t a, int32_t b, int32_t c) /* 0x00470990 */
+{
+    PharaohWindowsSimulation *s = data;
+    PharaohConstructionLoadContext *load = pharaoh_mission_scene_construction(s->scene);
+    if (load == NULL || building <= 0) return;
+    pharaoh_building_construction_add_to_map(load, (uint32_t)player, type, building, x, y,
+        a, (uint32_t)b, (uint32_t)c);
+}
+
+static void record_complete_mausoleum(void *data, int32_t building) /* 0x004DF2C0 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohMausoleumUndoPartsBindings parts = {
+        .buildings = (PharaohBuildingTypeRecord *)(void *)s->saved->view.buildings,
+        .part_definitions = (const uint8_t *)(const void *)s->monument_laborer.mausoleum_parts,
+        .images = s->monument_images != NULL ? &s->monument_images->mausoleum : NULL};
+    if (building <= 0 || parts.part_definitions == NULL || parts.images == NULL) return;
+    pharaoh_city_undo_reset_mausoleum_parts(&parts, building);
+}
+
+/* The receivers are the simulation's monument job objects, as the native
+   thiscall objects 0x006FD5D8, 0x006DE548 and the royal tombs. */
+static PharaohWindowsSimulation *record_owner(void *object)
+{
+    return object != NULL ? ((PharaohMonumentJobObject *)object)->self : NULL;
+}
+
+static void record_complete_library(void *object, int32_t building) /* 0x0040D7F0 */
+{
+    PharaohWindowsSimulation *s = record_owner(object);
+    if (s != NULL && building > 0 && s->monument_stage.buildings != NULL)
+        pharaoh_library_set_completed(&s->monument_stage, object, building);
+}
+
+static void record_complete_lighthouse(void *object, int32_t building) /* 0x004E65A0 */
+{
+    PharaohWindowsSimulation *s = record_owner(object);
+    if (s != NULL && building > 0 && s->monument_stage.buildings != NULL)
+        pharaoh_lighthouse_complete_instant(&s->monument_stage, object, building);
+}
+
+static void record_complete_royal_tomb(void *object, int32_t building) /* 0x00547AD0 */
+{
+    PharaohWindowsSimulation *s = record_owner(object);
+    if (s != NULL && building > 0 && s->monument_stage.buildings != NULL)
+        pharaoh_royal_tomb_set_completed(&s->monument_stage, object, building);
+}
+
+void pharaoh_windows_simulation_bind_mission_records(PharaohWindowsSimulation *s)
+{
+    PharaohMissionRecordApplyState *state = pharaoh_mission_scene_record_apply(s->scene);
+    PharaohMissionRecordApplyOperations *ops = pharaoh_mission_scene_record_operations(s->scene);
+    if (state == NULL || ops == NULL) return;
+    state->current_player = (const int32_t *)(const void *)s->tick.current_player;
+    state->library = &s->complex_jobs[2];
+    state->lighthouse = &s->complex_jobs[1];
+    state->small_royal_tomb = &s->tomb_jobs[0];
+    state->medium_royal_tomb = &s->tomb_jobs[1];
+    state->large_royal_tomb = &s->tomb_jobs[2];
+    ops->create_building = record_create_building;
+    ops->place_building = record_place_building;
+    ops->complete_mausoleum = record_complete_mausoleum;
+    ops->complete_library = record_complete_library;
+    ops->complete_lighthouse = record_complete_lighthouse;
+    ops->complete_royal_tomb = record_complete_royal_tomb;
+    ops->city_user_data = s;
 }
 
 void pharaoh_windows_simulation_bind_farm_draw(PharaohWindowsSimulation *s,

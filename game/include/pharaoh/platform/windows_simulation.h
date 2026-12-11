@@ -140,6 +140,8 @@ int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *si
 struct PharaohNativeLegionOrderContext;
 /* The year-start autosave 0x004D4E20 ("last.sav") of the day tick writes
    through the mission's saved-game writer. */
+/* Binds the monuments an earlier mission keeps (0x00418BF0) to this city. */
+void pharaoh_windows_simulation_bind_mission_records(PharaohWindowsSimulation *simulation);
 void pharaoh_windows_simulation_bind_autosave(PharaohWindowsSimulation *simulation,
     int32_t (*save)(void *user, const char *file), void *user);
 int32_t pharaoh_windows_simulation_bind_legion_orders(PharaohWindowsSimulation *simulation,
