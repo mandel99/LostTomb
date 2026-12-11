@@ -1,4 +1,5 @@
 #include "pharaoh/ui/victory_dialog.h"
+#include "pharaoh/scenario/player_record.h"
 
 #include <string.h>
 
@@ -400,10 +401,11 @@ const PharaohDefeatButton *pharaoh_defeat_options(
     return state->can_replay ? state->replay_buttons : state->new_game_buttons;
 }
 
-static uint32_t *reign_cells(const PharaohVictoryContinueState *state)
+/* player_records views the players from their salary field (0x00EA4508). */
+static PharaohScenarioPlayerRuntime *reign_player(const PharaohVictoryContinueState *state)
 {
-    return (uint32_t *)(void *)(state->player_records +
-        (uint32_t)*state->current_player * 0x49d8u + 0x1838u);
+    return (PharaohScenarioPlayerRuntime *)(void *)(state->player_records
+        - offsetof(PharaohScenarioPlayerRuntime, salary)) + *state->current_player;
 }
 
 /* Complete C translation of native 0x004EA770. Another button parameter
@@ -411,17 +413,16 @@ static uint32_t *reign_cells(const PharaohVictoryContinueState *state)
 void pharaoh_victory_continue_governing(
     const PharaohVictoryContinueState *state)
 {
-    uint8_t *const record = state->player_records +
-        (uint32_t)*state->current_player * 0x49d8u;
-    uint32_t *const reign = reign_cells(state);
-    uint32_t months = 0;
-    reign[0] = 1;
+    PharaohScenarioPlayerRuntime *const player = reign_player(state);
+    int32_t months = 0;
+    player->countdown_active = 1;
     if (*state->button_parameter == 1) months = 24;
     else if (*state->button_parameter == 2) months = 60;
     if (months != 0) {
-        reign[1] += months;
-        reign[2] = months;
-        memset(record, 0, 8);
+        player->countdown_value += months;
+        player->countdown_extension_months = months;
+        player->salary = 0;
+        player->rank_clamped = 0;
         state->estimate_salary(state->user_data);
     }
     *state->force_win = 0;
@@ -434,10 +435,10 @@ void pharaoh_victory_continue_governing(
 /* Complete C translation of native 0x004EA7F0. */
 void pharaoh_victory_exit_to_menu(const PharaohVictoryContinueState *state)
 {
-    uint32_t *const reign = reign_cells(state);
-    reign[0] = 0;
-    reign[1] = 0;
-    reign[2] = 0;
+    PharaohScenarioPlayerRuntime *const player = reign_player(state);
+    player->countdown_active = 0;
+    player->countdown_value = 0;
+    player->countdown_extension_months = 0;
     state->show_main_menu(state->user_data);
     *state->simulation_mode = 0;
     *state->redraw_requested = 1;

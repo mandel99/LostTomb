@@ -557,8 +557,8 @@ PharaohPercentageScaleStatus pharaoh_city_hotkey_show_advisor(
         if (*c->advisors->active_advisor == advisor) {
             *c->current_window = WindowCity;
             *c->redraw = 1;
-            c->advisors->gift_notification_banks[
-                *c->advisors->initialize->current_player * UINT32_C(0x49D8)] = 0;
+            pharaoh_advisor_open_clear_list_filter(c->advisors,
+                *c->advisors->initialize->current_player);
             return PHARAOH_PERCENTAGE_SCALE_VALUE;
         }
     } else if (window != WindowCity) return PHARAOH_PERCENTAGE_SCALE_VALUE;

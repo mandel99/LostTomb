@@ -30,22 +30,32 @@ typedef struct PharaohLibraryObject {
     PharaohProjectionRecord parts[25];     /* +4C */
 } PharaohLibraryObject;
 
-/* The royal tomb objects keep their part records at their end; the bytes
-   before them are not read by the translated preview methods. */
+/* The royal tomb objects share a header whose shaft part index the special
+   preview 0x00545FC0 reads, and keep their part records at their end; the
+   other bytes are not read by the translated preview methods. */
+typedef struct PharaohRoyalTombObjectHead {
+    PharaohMonumentObjectHeader header;    /* +00 */
+    uint32_t native_004c;                  /* +4C */
+    int32_t shaft_part;                    /* +50, index of the last (shaft) part */
+} PharaohRoyalTombObjectHead;
 typedef struct PharaohSmallRoyalTombObject {
-    uint8_t native_0000[0x1e5c];
+    PharaohRoyalTombObjectHead head;
+    uint8_t native_0054[0x1e5c - 0x54];
     PharaohProjectionRecord parts[0xa7];
 } PharaohSmallRoyalTombObject;
 typedef struct PharaohMediumRoyalTombObject {
-    uint8_t native_0000[0x1cbc];
+    PharaohRoyalTombObjectHead head;
+    uint8_t native_0054[0x1cbc - 0x54];
     PharaohProjectionRecord parts[0x9e];
 } PharaohMediumRoyalTombObject;
 typedef struct PharaohLargeRoyalTombObject {
-    uint8_t native_0000[0x4ee0];
+    PharaohRoyalTombObjectHead head;
+    uint8_t native_0054[0x4ee0 - 0x54];
     PharaohProjectionRecord parts[0x1b5];
 } PharaohLargeRoyalTombObject;
 typedef struct PharaohGrandRoyalTombObject {
-    uint8_t native_0000[0x5c88];
+    PharaohRoyalTombObjectHead head;
+    uint8_t native_0054[0x5c88 - 0x54];
     PharaohProjectionRecord parts[0x201];
 } PharaohGrandRoyalTombObject;
 _Static_assert(sizeof(PharaohSmallRoyalTombObject) == 0x4048 &&
@@ -64,6 +74,7 @@ typedef struct PharaohCaesareumObject {
 } PharaohCaesareumObject;
 
 _Static_assert(sizeof(PharaohMonumentObjectHeader) == 0x4c, "monument header");
+_Static_assert(offsetof(PharaohRoyalTombObjectHead, shaft_part) == 0x50, "royal tomb shaft part");
 _Static_assert(sizeof(PharaohAbuSimbelObject) == 0x38c, "abu simbel object");
 _Static_assert(sizeof(PharaohLibraryObject) == 0x560, "library object");
 _Static_assert(sizeof(PharaohCaesareumObject) == 0x270, "caesareum object");

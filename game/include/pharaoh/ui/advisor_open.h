@@ -3,6 +3,9 @@
 #include "pharaoh/ui/advisor_initialize.h"
 #include "pharaoh/ui/message_dialog_live.h"
 #include "pharaoh/runtime/city_warning.h"
+#include "pharaoh/scenario/player_record.h"
+
+#include <stddef.h>
 
 typedef struct PharaohAdvisorOpenContext {
     const uint32_t *tutorial_override; /* 0x00E38EBC */
@@ -13,12 +16,20 @@ typedef struct PharaohAdvisorOpenContext {
     uint32_t *active_advisor; /* 0x00605A44 */
     uint32_t *saved_advisor; /* 0x00E38EA4, the saved settings' last advisor */
     uint32_t *animation_step; /* 0x00F53F48 */
-    /* Player stride 0x49D8. */
+    /* The players viewed from their resource list filter. */
     uint8_t *gift_notification_banks; /* 0x00EA623C */
     const PharaohAdvisorInitializeContext *initialize;
     const PharaohMessageDialogLiveCloseContext *close_dialog;
     PharaohCityWarningContext *warnings;
 } PharaohAdvisorOpenContext;
+
+/* Clears the resource list filter of `player` when an advisor opens or closes. */
+static inline void pharaoh_advisor_open_clear_list_filter(const PharaohAdvisorOpenContext *c,
+    uint32_t player)
+{
+    ((PharaohScenarioPlayerRuntime *)(void *)(c->gift_notification_banks
+        - offsetof(PharaohScenarioPlayerRuntime, resource_list_filter)) + player)->resource_list_filter = 0;
+}
 
 /* Complete0040A0E0. Shared window/redraw pointers alias close_dialog's fields.
    Same current player and actual pools as initialize. Requested advisor is

@@ -114,7 +114,7 @@ void pharaoh_city_rebuild_building_counts(PharaohSceneCounts *c)
             } else if (kind == 0xe2) {
                 if (b->num_workers > 0) ++active[226];
             } else {
-                if (kind == 0x5f) p->native_value_44ac = (uint32_t)id;
+                if (kind == 0x5f) p->monument_site_building_id = (uint32_t)id;
                 if (b->num_workers > 0) ++active[kind];
             }
         }

@@ -38,11 +38,12 @@ typedef struct PharaohScenarioPlayerRuntime {
     };
     int32_t treasury;
     union { uint8_t reserved_0010[0x0c];
-        struct { uint8_t health_native_10[8]; int32_t health_rating; };
+        struct { uint8_t health_native_10[4]; int32_t rating_0014; /* 50 for a new player */
+            int32_t health_rating; };
         int32_t happiness; /* the -debug " Happiness" line of 0x0051F790 */
     };
     uint32_t native_value_001c;
-    uint8_t reserved_0020[4];
+    int32_t native_value_0020; /* 3 for a new player */
     int32_t population;
     uint8_t reserved_0028[4];
     int32_t school_age_population;
@@ -89,7 +90,11 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint32_t food_stored_total;
     uint32_t food_types_available;
     int32_t prosperity_supply_level; /* 0 or 1 lowers prosperity */
-    uint8_t reserved_2978[0x298c - 0x2978];
+    uint8_t reserved_2978[0x297c - 0x2978];
+    int32_t burial_goods_resource;  /* resource of the open burial provisions dialog */
+    int32_t burial_goods_delivered; /* delivered when the dialog opened */
+    int32_t burial_goods_amount;    /* amount chosen to send */
+    uint8_t reserved_2988[0x298c - 0x2988];
     uint8_t food_known[9];
     uint8_t resource_known[36];
     uint8_t reserved_29b9[0x2a88 - 0x29b9];
@@ -142,7 +147,11 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t net_current_year;
     int32_t treasury_copy;
     int32_t balance_current_year;
-    uint8_t reserved_2cc4[0x42cc - 0x2cc4];
+    uint8_t reserved_2cc4[0x3d04 - 0x2cc4];
+    int32_t workshop_space[27]; /* raw-material demand per industry type */
+    uint8_t reserved_3d70[0x42c4 - 0x3d70];
+    int32_t caravan_import_resource; /* trader yard import cursor, 1..0x23 */
+    int32_t caravan_backup_import_resource;
     int32_t culture_rating;
     int32_t prosperity_rating;
     int32_t monument_rating;
@@ -183,7 +192,13 @@ typedef struct PharaohScenarioPlayerRuntime {
     int8_t god_displayed_moods[5];
     uint8_t reserved_439f[0x43a4 - 0x439f];
     int8_t god_blessings[5];
-    uint8_t reserved_43a9[0x43e0 - 0x43a9];
+    uint8_t reserved_43a9[0x43c2 - 0x43a9];
+    int8_t god_state_43c2[5]; /* cleared per god by the gods init */
+    uint8_t reserved_43c7[0x43cc - 0x43c7];
+    int8_t god_state_43cc[5]; /* cleared per god by the gods init */
+    uint8_t reserved_43d1[0x43d6 - 0x43d1];
+    int8_t god_state_43d6[5]; /* cleared per god by the gods init */
+    uint8_t reserved_43db[0x43e0 - 0x43db];
     int32_t god_months_since_festival[5];
     uint8_t reserved_43f4[0x4408 - 0x43f4];
     int32_t angriest_god; /* 1-based, 0 = none */
@@ -211,22 +226,29 @@ typedef struct PharaohScenarioPlayerRuntime {
     int16_t dock_building_ids[10];
     uint8_t reserved_4474[0x4478 - 0x4474];
     int16_t temple_complex_enabled;
-    uint8_t reserved_447a[0x4488 - 0x447a];
+    int16_t animal_count; /* herd animals and birds alive */
+    int16_t sea_trade_cities; /* open sea trade cities counted this month */
+    int16_t land_trade_cities; /* open land trade cities counted this month */
+    int16_t sea_trader_cooldown;
+    int16_t land_trader_cooldown;
+    uint8_t reserved_4484[0x4488 - 0x4484];
     uint16_t native_value_4488;
     uint16_t temple_complex_upgrades;
     uint16_t festival_cost_current_year;
     uint16_t festival_cost_previous_year;
-    uint8_t reserved_4490[0x44a0 - 0x4490];
+    int32_t trade_import_resource; /* import yard search cursor, 1..0x23 */
+    int32_t trade_export_resource; /* export yard search cursor, 1..0x23 */
+    uint8_t reserved_4498[0x44a0 - 0x4498];
     int32_t city_score_base; /* subtracted from the city score */
     uint8_t reserved_44a4[0x44ac - 0x44a4];
-    uint32_t native_value_44ac;
+    uint32_t monument_site_building_id; /* building of type 0x5F */
     uint32_t recruiter_placed;
     uint8_t reserved_44b4[0x44c8 - 0x44b4];
     int32_t festival_square_shows;
     uint8_t reserved_44cc[0x44d0 - 0x44cc];
     int32_t countdown_active; /* decremented by 0x004EA740 */
     int32_t countdown_value;
-    uint8_t reserved_44d8[0x44dc - 0x44d8];
+    int32_t countdown_extension_months; /* months granted by the last continue */
     uint32_t wage_units_current_year;
     uint32_t provisional_tribute;
     uint32_t tribute_due;
@@ -275,7 +297,9 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_45bc[0x45cc - 0x45bc];
     int32_t effect_timer_45cc;
     int32_t enemies_to_leave;
-    uint8_t reserved_45d4[0x45e4 - 0x45d4];
+    uint8_t reserved_45d4[0x45d8 - 0x45d4];
+    int32_t god_low_mood_delay; /* months; set to 20 while a shown mood is below 30 */
+    uint8_t reserved_45dc[0x45e4 - 0x45dc];
     int32_t food_produced_this_month;
     uint8_t reserved_45e8[0x45ec - 0x45e8];
     uint32_t tax_forecast;
@@ -296,7 +320,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t kind13_formations;
     uint8_t reserved_469c[0x46a0 - 0x469c];
     uint32_t wages_forecast;
-    uint8_t reserved_46a4[0x46a8 - 0x46a4];
+    int32_t luxury_kinds_available; /* recounted by the trader spawn update */
     int32_t prosperity_cap;
     PharaohRoadNetworkRank largest_road_networks[PHARAOH_ROAD_NETWORK_RANKS];
     uint8_t reserved_46fc[0x471c - 0x46fc];
@@ -488,7 +512,28 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, festival_cost_current_year) == 0x448c &&
     offsetof(PharaohScenarioPlayerRuntime, festival_cost_previous_year) == 0x448e &&
     offsetof(PharaohScenarioPlayerRuntime, city_score_base) == 0x44a0 &&
-    offsetof(PharaohScenarioPlayerRuntime, native_value_44ac) == 0x44ac &&
+    offsetof(PharaohScenarioPlayerRuntime, workshop_space) == 0x3d04 &&
+    offsetof(PharaohScenarioPlayerRuntime, trade_import_resource) == 0x4490 &&
+    offsetof(PharaohScenarioPlayerRuntime, trade_export_resource) == 0x4494 &&
+    offsetof(PharaohScenarioPlayerRuntime, caravan_import_resource) == 0x42c4 &&
+    offsetof(PharaohScenarioPlayerRuntime, animal_count) == 0x447a &&
+    offsetof(PharaohScenarioPlayerRuntime, sea_trade_cities) == 0x447c &&
+    offsetof(PharaohScenarioPlayerRuntime, land_trade_cities) == 0x447e &&
+    offsetof(PharaohScenarioPlayerRuntime, sea_trader_cooldown) == 0x4480 &&
+    offsetof(PharaohScenarioPlayerRuntime, land_trader_cooldown) == 0x4482 &&
+    offsetof(PharaohScenarioPlayerRuntime, luxury_kinds_available) == 0x46a4 &&
+    offsetof(PharaohScenarioPlayerRuntime, countdown_extension_months) == 0x44d8 &&
+    offsetof(PharaohScenarioPlayerRuntime, burial_goods_resource) == 0x297c &&
+    offsetof(PharaohScenarioPlayerRuntime, burial_goods_delivered) == 0x2980 &&
+    offsetof(PharaohScenarioPlayerRuntime, burial_goods_amount) == 0x2984 &&
+    offsetof(PharaohScenarioPlayerRuntime, god_state_43c2) == 0x43c2 &&
+    offsetof(PharaohScenarioPlayerRuntime, god_state_43cc) == 0x43cc &&
+    offsetof(PharaohScenarioPlayerRuntime, god_state_43d6) == 0x43d6 &&
+    offsetof(PharaohScenarioPlayerRuntime, god_low_mood_delay) == 0x45d8 &&
+    offsetof(PharaohScenarioPlayerRuntime, caravan_backup_import_resource) == 0x42c8 &&
+    offsetof(PharaohScenarioPlayerRuntime, rating_0014) == 0x14 &&
+    offsetof(PharaohScenarioPlayerRuntime, native_value_0020) == 0x20 &&
+    offsetof(PharaohScenarioPlayerRuntime, monument_site_building_id) == 0x44ac &&
     offsetof(PharaohScenarioPlayerRuntime, recruiter_placed) == 0x44b0 &&
     offsetof(PharaohScenarioPlayerRuntime, festival_square_shows) == 0x44c8 &&
     offsetof(PharaohScenarioPlayerRuntime, countdown_active) == 0x44d0 &&

@@ -3,74 +3,67 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/editor/event_list.h"
+#include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
-static void store_u16(uint8_t *destination, uint32_t offset, uint16_t value)
-{
-    memcpy(destination + offset, &value, sizeof(value));
-}
-
-static void store_u32(uint8_t *destination, uint32_t offset, uint32_t value)
-{
-    memcpy(destination + offset, &value, sizeof(value));
-}
-
 /* Complete typed translation of Pharaoh.exe 0x004E9EE0. */
 void pharaoh_scenario_player_gods_init(uint8_t *player)
 {
+    PharaohScenarioPlayerRuntime *const record = (PharaohScenarioPlayerRuntime *)(void *)player;
     uint32_t god;
 
     for (god = 0; god < 5; ++god) {
-        player[0x4390 + god] = 50;
-        player[0x439a + god] = 50;
-        player[0x43a4 + god] = 0;
-        player[0x4816 + god] = 0;
-        player[0x43c2 + god] = 0;
-        player[0x43cc + god] = 0;
-        player[0x43d6 + god] = 0;
-        store_u32(player, 0x43e0 + god * 4, 0);
+        record->god_moods[god] = 50;
+        record->god_displayed_moods[god] = 50;
+        record->god_blessings[god] = 0;
+        record->god_curses[god] = 0;
+        record->god_state_43c2[god] = 0;
+        record->god_state_43cc[god] = 0;
+        record->god_state_43d6[god] = 0;
+        record->god_months_since_festival[god] = 0;
     }
 
-    store_u16(player, 0x4984, UINT16_MAX);
-    store_u16(player, 0x4986, UINT16_MAX);
-    store_u16(player, 0x4988, UINT16_MAX);
-    store_u32(player, 0x45cc, UINT32_MAX);
-    store_u32(player, 0x47b4, UINT32_MAX);
-    store_u32(player, 0x45d8, 0);
+    record->ra_trade_bonus_months = -1;
+    record->ra_trade_penalty_months = -1;
+    record->ra_trade_minor_penalty_months = -1;
+    record->effect_timer_45cc = -1;
+    record->effect_timer_47b4 = -1;
+    record->god_low_mood_delay = 0;
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004E7D10. */
 void pharaoh_scenario_player_custom_init(
     PharaohScenarioPlayerInitContext *context)
 {
-    uint8_t *const player = context->player_records + 0x49d8;
+    PharaohScenarioPlayerRuntime *const player =
+        (PharaohScenarioPlayerRuntime *)(void *)context->player_records + 1;
 
     pharaoh_memory_fill_bytes((uint32_t *)(void *)context->player_records,
         0x93b0, 0);
     pharaoh_native_flag_from_byte_004e7e20(context->flag_00ea1820,
-        player[3]);
+        player->native_value_0003);
     *context->word_00ea186c = 0;
 
-    store_u32(player, 0x14, 50);
-    store_u32(player, 0x18, 50);
-    store_u32(player, 0x10, 60);
-    store_u32(player, 0x2c0c, 30);
-    store_u32(player, 0x2c08, 30);
-    store_u32(player, 0x20, 3);
-    store_u32(player, 0x08, 9);
-    store_u32(player, 0x42c4, 1);
-    store_u32(player, 0x42c8, 1);
-    store_u32(player, 0x25bc, 0);
-    store_u32(player, 0x25c0, 0);
-    store_u32(player, 0x438c, 1);
-    store_u32(player, 0x44f4, 1);
-    store_u32(player, 0x4574, 0);
-    store_u32(player, 0x4578, 0);
-    store_u32(player, 0x457c, 0);
-    pharaoh_scenario_player_gods_init(player);
+    player->rating_0014 = 50;
+    player->health_rating = 50;
+    player->happiness = 60;
+    player->wage_rate_kingdom = 30;
+    player->wage_rate = 30;
+    player->native_value_0020 = 3;
+    player->tax_rate = 9;
+    player->caravan_import_resource = 1;
+    player->caravan_backup_import_resource = 1;
+    player->population_history.write_index = 0;
+    player->population_history.recorded_count = 0;
+    player->months_since_festival = 1;
+    player->festival_size_choice = 1;
+    player->gift_cost[0] = 0;
+    player->gift_cost[1] = 0;
+    player->gift_cost[2] = 0;
+    pharaoh_scenario_player_gods_init((uint8_t *)(void *)player);
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004B8C90. */

@@ -96,6 +96,7 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t terrain_usage;
     uint8_t reserved_073;
     union { uint16_t destination_payload_074;
+        int16_t trade_import_loads; /* a trader buys no more above 7 */
         int16_t ship_import_balance; /* signed WORD of the import unloading 00445980 */ };
     union { uint8_t reserved_076[0x7b - 0x76];
         struct { uint8_t is_boat, high_layer_077, current_height,

@@ -63,7 +63,8 @@ typedef struct PharaohBuildingTypeRecord {
     int16_t immigrant_walker_id;
     int16_t walker_id4;
     uint8_t reserved_32[0x35 - 0x32];
-    uint8_t farm_water_access;
+    union { uint8_t farm_water_access;
+        uint8_t water_access_state; /* lifts: 2 source found, 1 propagated; wells: 1 */ };
     uint8_t reserved_36[2];
     union { int16_t runtime_value_038, prev_part_building_id; };
     union { int16_t next_storage_building_id, next_part_building_id; };
@@ -97,6 +98,8 @@ typedef struct PharaohBuildingTypeRecord {
         int32_t abu_simbel_stage;
         int32_t sun_temple_variant; /* native DWORD54 */
         /* 0x00401F70 draws each Abu Simbel part whose byte at +0x61 is set. */
+        /* The bazaar's luxury supplies (pottery, jewelry, linen, beer) as one array. */
+        struct { uint8_t bazaar_native_54[0x9e - 0x54]; int16_t bazaar_supply[4]; };
         struct { uint8_t abu_simbel_native_54[0x61 - 0x54];
             uint8_t abu_simbel_built_parts[12]; };
         struct {
@@ -149,7 +152,8 @@ typedef struct PharaohBuildingTypeRecord {
         uint8_t runtime_value_a6;
         uint8_t runtime_value_a7;
         uint8_t runtime_value_a8;
-        uint8_t temple_upgrade;
+        union { uint8_t temple_upgrade;
+            uint8_t industry_timer_a9; /* counted down by the production update */ };
         union { uint8_t reserved_aa[0xae - 0xaa];
             struct { uint8_t industry_orientation, industry_native_ab[2];
                 uint8_t industry_curse_days; /* blocks production while nonzero */ };
@@ -162,10 +166,12 @@ typedef struct PharaohBuildingTypeRecord {
             uint8_t granary_reserved_54[2];
             union { int16_t granary_resource_stored[36];
                 int16_t resource_stock[36]; /* per resource in a granary or bazaar */ };
-            uint8_t granary_reserved_9e[0xb8 - 0x9e];
+            uint8_t granary_reserved_9e[0xb6 - 0x9e];
+            int16_t storage_walker_id_b6; /* third warehouseman of a yard or granary */
         };
         struct {
-            int16_t farm_progress;
+            union { int16_t farm_progress;
+                int16_t industry_progress; /* production progress, capped at 200 or 400 */ };
             uint8_t farm_reserved_56[0xb8 - 0x56];
         };
     };

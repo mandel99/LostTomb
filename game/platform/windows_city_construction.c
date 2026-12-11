@@ -1091,12 +1091,12 @@ static void ghost_sphinx(void *data) /* 0x00441490 */
 }
 
 /* 0x005456E0/0x00558B80/0x00555E20/0x0054F410: each tomb forwards its parts
-   and the special part +0x50 to 0x00545FC0. */
+   and its shaft part index to 0x00545FC0. */
 static void ghost_tomb(const PharaohWindowsCityConstruction *m,int32_t k)
 {
     PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
     pharaoh_monument_preview_special_parts_live(&m->ghost_preview,&o->tomb_placement[k],
-        (const int32_t *)(const void *)(o->tomb_object[k]+0x50),o->tomb_parts[k],
+        &((const PharaohRoyalTombObjectHead *)(const void *)o->tomb_object[k])->shaft_part,o->tomb_parts[k],
         pharaoh_scene_royal_tomb_part_counts[k]);
 }
 static void ghost_small_tomb(void *data) {ghost_tomb(data,0);}
@@ -1223,9 +1223,7 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
             static const int32_t no_tool_variant=0;
             const struct PharaohConstructionLoadContext *const load=
                 pharaoh_mission_scene_construction(m->scene);
-            const int32_t *const treasury=(const int32_t *)(const void *)
-                ((const uint8_t *)(const void *)v->players+
-                (size_t)*v->current_player*0x49d8u+0x0cu);
+            const int32_t *const treasury=&v->players[*v->current_player].treasury;
             m->ghost_tool=(PharaohEditorToolGhostContext){.view=view,.images=images,
                 .upper=&m->ghost_upper,
                 .image_groups=(const PharaohGhostImageGroup *)(const void *)&groups[0].first_image,
@@ -1270,7 +1268,8 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
         m->ghost_parts.part_image_groups=(const int32_t *)(const void *)pharaoh_temple_image_tables.gate_style;
         m->ghost_parts.terrain_image_groups=(const int32_t *)(const void *)pharaoh_temple_image_tables.gate_gods;
         m->ghost_parts.part_orders=(const int32_t (*)[4])(const void *)pharaoh_temple_image_tables.gate_order;
-        m->ghost_parts.god_statuses=(const int16_t *)(const void *)(v->metadata+0x0a);
+        m->ghost_parts.god_statuses=(const int16_t *)(const void *)
+            ((const PharaohScenarioMetadata *)(const void *)v->metadata)->god_status;
         m->ghost_parts.cursor_orientation=(int32_t *)(void *)m->shared.rotation; /* 0x00BC9714 */
         m->ghost_parts.placement_blocked=m->cells.place_ok;
         m->ghost_parts.async_key_state=ghost_async_key;

@@ -1,48 +1,46 @@
 /* Trade ships and caravans leaving empire cities. */
 #include "pharaoh/commerce/trader_spawn.h"
 
+#include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/walker/record_queries.h"
+
 #include <stddef.h>
-#include <string.h>
 
-static uint8_t *player(const PharaohTraderSpawnContext *c)
+static PharaohScenarioPlayerRuntime *player(const PharaohTraderSpawnContext *c)
 {
-    return c->players + (size_t)*c->current_player * 0x49d8u;
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
 }
 
-static int16_t get16(const uint8_t *p, size_t o) { int16_t v; memcpy(&v, p + o, 2); return v; }
-static void put16(uint8_t *p, size_t o, int32_t v) { const int16_t w = (int16_t)v; memcpy(p + o, &w, 2); }
-static int32_t get32(const uint8_t *p, size_t o) { int32_t v; memcpy(&v, p + o, 4); return v; }
-static void put32(uint8_t *p, size_t o, int32_t v) { memcpy(p + o, &v, 4); }
-
-static void cooldown(uint8_t *p, size_t o)
+static void cooldown(int16_t *timer)
 {
-    put16(p, o, get16(p, o) < 1 ? 0 : get16(p, o) - 1);
+    *timer = (int16_t)(*timer < 1 ? 0 : *timer - 1);
 }
 
-static uint8_t *walker(const PharaohTraderSpawnContext *c, int32_t id)
+static PharaohWalkerQueryRecord *walker(const PharaohTraderSpawnContext *c, int32_t id)
 {
-    return c->walkers + (size_t)id * 0x184u;
+    return (PharaohWalkerQueryRecord *)(void *)c->walkers + id;
 }
 
 void pharaoh_trader_spawn_update(const PharaohTraderSpawnContext *c,
     const PharaohTraderSpawnOperations *o)
 {
-    uint8_t *p = player(c);
+    PharaohScenarioPlayerRuntime *p = player(c);
     uint32_t counts[16] = {0};
 
-    put16(p, 0x447c, 0);
-    put16(p, 0x447e, 0);
-    put32(p, 0x46a4, 0);
+    p->sea_trade_cities = 0;
+    p->land_trade_cities = 0;
+    p->luxury_kinds_available = 0;
     counts[0] = *c->population_marker > 0;
-    put32(p, 0x46a4, get32(p, 0x46a4) + o->count_luxury_kinds(o->user_data, counts));
-    cooldown(p, 0x4480);
-    cooldown(p, 0x4482);
+    p->luxury_kinds_available += o->count_luxury_kinds(o->user_data, counts);
+    cooldown(&p->sea_trader_cooldown);
+    cooldown(&p->land_trader_cooldown);
     for (int32_t city = 1; city <= 60; ++city) {
-        uint8_t *e = c->cities + (size_t)city * 0x6au;
-        const int ship = e[0x58] == 1;
+        PharaohEmpireCityRecord *e = (PharaohEmpireCityRecord *)(void *)c->cities + city;
+        const int ship = e->is_sea_trade == 1;
         int32_t candidates = 0, weight = 0, slot, actor;
 
-        if (e[0] == 0 || e[5] == 0) {
+        if (e->in_use == 0 || e->is_open == 0) {
             continue;
         }
         if (ship) {
@@ -59,14 +57,14 @@ void pharaoh_trader_spawn_update(const PharaohTraderSpawnContext *c,
             if (*c->river_entry_x == -1 && *c->river_entry_y == -1) {
                 continue;
             }
-            put16(player(c), 0x447c, get16(player(c), 0x447c) + 1);
+            ++player(c)->sea_trade_cities;
         } else {
-            put16(player(c), 0x447e, get16(player(c), 0x447e) + 1);
+            ++player(c)->land_trade_cities;
         }
         for (int32_t r = 1; r < 0x24; ++r) {
-            if ((e[6 + r] != 0 && o->has_trade_limit(o->user_data, city, r) != 0)
-                    || (e[0x2a + r] != 0 && o->has_trade_limit(o->user_data, city, r) != 0)) {
-                const int32_t fee = c->trade_fees[(size_t)e[4] * 36u + (size_t)r];
+            if ((e->buys[r] != 0 && o->has_trade_limit(o->user_data, city, r) != 0)
+                    || (e->sells[r] != 0 && o->has_trade_limit(o->user_data, city, r) != 0)) {
+                const int32_t fee = c->trade_fees[(size_t)e->route_id * 36u + (size_t)r];
                 ++candidates;
                 weight += fee >= 0x1a ? 3 : fee >= 0x10 ? 2 : fee > 0 ? 1 : 0;
             }
@@ -74,60 +72,60 @@ void pharaoh_trader_spawn_update(const PharaohTraderSpawnContext *c,
         if (candidates > 1) {
             weight = weight % candidates == 0 ? weight / candidates : weight / candidates + 1;
         }
-        if (weight <= 0 || get16(e, 0x54) != 0) {
+        if (weight <= 0 || e->trader_blocked != 0) {
             continue;
         }
         for (slot = 0; slot < weight && slot < 3; ++slot) {
-            if (get16(e, 0x5a + (size_t)slot * 2u) == 0) {
+            if (e->trader_walkers[slot] == 0) {
                 break;
             }
         }
         if (slot >= weight || slot >= 3) {
             continue;
         }
-        if (get16(e, 0x52) >= 1) {
-            put16(e, 0x52, get16(e, 0x52) - 1);
+        if (e->trader_entry_delay >= 1) {
+            --e->trader_entry_delay;
             continue;
         }
-        put16(e, 0x52, ship ? 30 : 4);
+        e->trader_entry_delay = ship ? 30 : 4;
         p = player(c);
         if (ship) {
-            uint8_t *w;
+            PharaohWalkerQueryRecord *w;
             if (*c->dock_count < 1 || (*c->river_entry_x == -1 && *c->river_entry_y == -1)
-                    || get16(p, 0x4480) != 0 || get32(p, 0x47b4) >= 1) {
+                    || p->sea_trader_cooldown != 0 || p->effect_timer_47b4 >= 1) {
                 continue;
             }
             actor = o->create_walker(o->user_data, (uint8_t)*c->current_player, 0x14,
                 *c->river_entry_x, *c->river_entry_y, 0);
             w = walker(c, actor);
-            put16(w, 0x74, 0x0c);
-            w[0x6f] = 0;
-            w[0x6e] = (uint8_t)city;
-            w[0x38] = 8;
-            put16(w, 0x36, 10);
-            put16(e, 0x5a + (size_t)slot * 2u, actor);
-            w[0x7a] = 0;
+            w->ship_import_balance = 0x0c;
+            w->trade_loads_held = 0;
+            w->trade_city_id = (uint8_t)city;
+            w->action_state = 8;
+            w->wait_ticks = 10;
+            e->trader_walkers[slot] = (int16_t)actor;
+            w->carrier_stock_index = 0;
             return;
         }
-        if (get16(p, 0x4482) != 0 || get32(p, 0x47b4) >= 1) {
+        if (p->land_trader_cooldown != 0 || p->effect_timer_47b4 >= 1) {
             continue;
         }
         {
-            const int32_t x = get16(p, 0x2778), y = get16(p, 0x277a);
+            const int32_t x = p->kingdom_entry_x, y = p->kingdom_entry_y;
             const int32_t first = o->create_walker(o->user_data, (uint8_t)*c->current_player, 0x13, x, y, 0);
             int32_t follower, last;
-            put16(e, 0x5a + (size_t)slot * 2u, first);
-            walker(c, first)[0x6e] = (uint8_t)city;
-            walker(c, first)[0x38] = 8;
-            put16(walker(c, first), 0x36, 10);
+            e->trader_walkers[slot] = (int16_t)first;
+            walker(c, first)->trade_city_id = (uint8_t)city;
+            walker(c, first)->action_state = 8;
+            walker(c, first)->wait_ticks = 10;
             follower = o->create_walker(o->user_data, (uint8_t)*c->current_player, 0x15,
-                get16(player(c), 0x2778), get16(player(c), 0x277a), 0);
-            walker(c, follower)[0x38] = 8;
-            put16(walker(c, follower), 0x68, first);
+                player(c)->kingdom_entry_x, player(c)->kingdom_entry_y, 0);
+            walker(c, follower)->action_state = 8;
+            walker(c, follower)->leading_walker_id = (int16_t)first;
             last = o->create_walker(o->user_data, (uint8_t)*c->current_player, 0x15,
-                get16(player(c), 0x2778), get16(player(c), 0x277a), 0);
-            walker(c, last)[0x38] = 8;
-            put16(walker(c, last), 0x68, follower);
+                player(c)->kingdom_entry_x, player(c)->kingdom_entry_y, 0);
+            walker(c, last)->action_state = 8;
+            walker(c, last)->leading_walker_id = (int16_t)follower;
             return;
         }
     }

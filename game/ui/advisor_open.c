@@ -20,7 +20,7 @@ PharaohPercentageScaleStatus pharaoh_advisors_show_checked(
     *c->current_window=WindowAdvisors;
     *c->active_advisor=requested;
     *c->saved_advisor=requested;
-    c->gift_notification_banks[player*UINT32_C(0x49D8)]=0;
+    pharaoh_advisor_open_clear_list_filter(c,player);
     const PharaohPercentageScaleStatus status=
         pharaoh_advisors_initialize(c->initialize);
     if(status!=PHARAOH_PERCENTAGE_SCALE_VALUE) return status;
@@ -43,7 +43,7 @@ PharaohPercentageScaleStatus pharaoh_advisors_show_last(
     const uint32_t selected=*c->saved_advisor;
     *c->current_window=WindowAdvisors;
     *c->active_advisor=selected;
-    c->gift_notification_banks[player*UINT32_C(0x49D8)]=0;
+    pharaoh_advisor_open_clear_list_filter(c,player);
     const PharaohPercentageScaleStatus status=
         pharaoh_advisors_initialize(c->initialize);
     if(status!=PHARAOH_PERCENTAGE_SCALE_VALUE) return status;

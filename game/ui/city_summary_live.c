@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_summary_live.h"
+#include "pharaoh/events/event_queries.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/military_advisor.h"
@@ -180,11 +181,12 @@ int32_t pharaoh_city_summary_advice_live(const PharaohCitySummaryLive *c,
         uint8_t war=0,threat=0,enabled=0;
         for(const uint8_t *q=requests->next(requests->user_data,NULL);q!=NULL;
             q=requests->next(requests->user_data,q)){
-            int16_t type,state;
-            memcpy(&type,q+4,2);
+            const PharaohScenarioEvent *const request=(const PharaohScenarioEvent *)(const void *)q;
+            const int16_t type=request->item_runtime_value;
+            int16_t state;
             if(type!=0x25) continue;
             if(requests->is_enabled(requests->user_data,q)) enabled=1;
-            memcpy(&state,q+0x30,2);
+            state=request->state;
             if(state==5) threat=1;
             if(state==6||state==7) war=1;
         }
@@ -202,7 +204,7 @@ int32_t pharaoh_city_summary_advice_live(const PharaohCitySummaryLive *c,
             q=requests->next(requests->user_data,q)){
             if(!requests->is_enabled(requests->user_data,q)) continue;
             if(n>=5) break;
-            int16_t type;memcpy(&type,q+4,2);
+            const int16_t type=((const PharaohScenarioEvent *)(const void *)q)->item_runtime_value;
             if(type!=0) ++n;
         }
         adv=4;

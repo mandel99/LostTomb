@@ -2,12 +2,12 @@
 #include "pharaoh/commerce/industry_delivery.h"
 
 #include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
-#include <string.h>
 
-static int16_t get16(const uint8_t *p, size_t o) { int16_t v; memcpy(&v, p + o, 2); return v; }
-static void add16(uint8_t *p, size_t o) { const int16_t v = (int16_t)(get16(p, o) + 1); memcpy(p + o, &v, 2); }
 
 int32_t pharaoh_industry_material_type(int32_t resource)
 {
@@ -53,12 +53,19 @@ int pharaoh_industry_accepts_goods(int32_t building_type)
     }
 }
 
+static const PharaohScenarioPlayerRuntime *delivery_player(const PharaohIndustryDeliveryContext *c)
+{
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
+}
+
+static PharaohBuildingTypeRecord *delivery_building(const PharaohIndustryDeliveryContext *c, int32_t id)
+{
+    return (PharaohBuildingTypeRecord *)(void *)c->buildings + id;
+}
+
 static int32_t player_stop(const PharaohIndustryDeliveryContext *c, int32_t resource)
 {
-    int32_t v;
-    memcpy(&v, c->players + (size_t)*c->current_player * 0x49d8u + 0x2a88 + (size_t)resource * 4u,
-        sizeof v);
-    return v;
+    return delivery_player(c)->resource_stockpiled[resource];
 }
 
 int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryContext *c,
@@ -66,7 +73,7 @@ int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryConte
     uint32_t network)
 {
     int32_t best_stock = 10000, best_pending = 10000, index, selected, type;
-    uint8_t *b;
+    PharaohBuildingTypeRecord *b;
 
     if (player_stop(c, resource) != 0) {
         return 0;
@@ -78,24 +85,24 @@ int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryConte
     *c->candidate_count = 0;
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         int32_t kind, stock, pending, limit;
-        b = c->buildings + (size_t)id * 0x108u;
-        if (b[0] != 1 || o->resource_blocked(o->user_data, id) != 0) {
+        b = delivery_building(c, id);
+        if (b->state != 1 || o->resource_blocked(o->user_data, id) != 0) {
             continue;
         }
-        kind = get16(b, 0x10);
-        if (!pharaoh_industry_accepts_goods(kind) || b[0x44] == 0 || get16(b, 0x20) <= 0
-                || (get16(b, 0x12) != type && get16(b, 0xce) != type) || b[0x14] != network) {
+        kind = b->building_type;
+        if (!pharaoh_industry_accepts_goods(kind) || b->has_road_access == 0 || b->distance_from_entry <= 0
+                || (b->subtype != type && b->secondary_resource_model != type) || b->road_network_id != network) {
             continue;
         }
-        if ((kind == 0xbb || kind == 0xbc || kind == 0xbd) && get16(b, 0x40) == 0) {
+        if ((kind == 0xbb || kind == 0xbc || kind == 0xbd) && b->num_workers == 0) {
             continue;
         }
-        if (get16(b, 0xce) != 0 && get16(b, 0xce) == type) {
-            stock = get16(b, 0xcc);
-            pending = get16(b, 0x106);
+        if (b->secondary_resource_model != 0 && b->secondary_resource_model == type) {
+            stock = b->secondary_input_stock;
+            pending = b->destination_payload_total;
         } else {
-            stock = get16(b, 0x3c);
-            pending = get16(b, 0x104);
+            stock = b->storage_link_amount;
+            pending = b->destination_walker_count;
         }
         limit = pharaoh_industry_capacity(kind);
         if (stock + 100 > limit || (pending > 0 && limit - pending * 100 - stock <= 0)) {
@@ -110,19 +117,19 @@ int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryConte
             best_pending = pending;
         }
         c->candidate_buildings[*c->candidate_count] = id;
-        c->candidate_tiles[*c->candidate_count] = *c->map_grid_start + get16(b, 0x26) + get16(b, 0x28) * 0xe4;
+        c->candidate_tiles[*c->candidate_count] = *c->map_grid_start + b->road_access_x + b->road_access_y * 0xe4;
         ++*c->candidate_count;
     }
     index = o->nearest(o->user_data, walker, c->candidate_tiles, *c->candidate_count);
     selected = index != 0 ? c->candidate_buildings[index - 1] : 0;
-    b = c->buildings + (size_t)selected * 0x108u;
-    *c->road_x = get16(b, 0x26);
-    *c->road_y = get16(b, 0x28);
+    b = delivery_building(c, selected);
+    *c->road_x = b->road_access_x;
+    *c->road_y = b->road_access_y;
     if (selected != 0) {
-        if (get16(b, 0x10) == 0xcc && resource == pharaoh_industry_material_resource(get16(b, 0xce))) {
-            add16(b, 0x106);
+        if (b->building_type == 0xcc && resource == pharaoh_industry_material_resource(b->secondary_resource_model)) {
+            ++b->destination_payload_total;
         } else {
-            add16(b, 0x104);
+            ++b->destination_walker_count;
         }
     }
     return selected;
@@ -133,12 +140,12 @@ int32_t pharaoh_industry_monument_destination(const PharaohIndustryDeliveryConte
     int32_t resource, uint32_t network)
 {
     int32_t selected, stock, pending, type;
-    uint8_t *b;
+    PharaohBuildingTypeRecord *b;
 
     (void)unused_walker;
     (void)unused;
-    memcpy(&selected, c->players + (size_t)*c->current_player * 0x49d8u + 0x44ac, sizeof selected);
-    b = c->buildings + (size_t)selected * 0x108u;
+    selected = (int32_t)delivery_player(c)->monument_site_building_id;
+    b = delivery_building(c, selected);
     type = pharaoh_industry_material_type(resource);
     if (resource != 10 && resource != 28) {
         return 0;
@@ -146,51 +153,61 @@ int32_t pharaoh_industry_monument_destination(const PharaohIndustryDeliveryConte
     if (player_stop(c, resource) != 0 || *c->workshop_count <= 0) {
         return 0;
     }
-    if (get16(b, 0x12) == type) {
-        stock = get16(b, 0x3c);
-        if (stock >= pharaoh_industry_capacity(get16(b, 0x10))) {
+    if (b->subtype == type) {
+        stock = b->storage_link_amount;
+        if (stock >= pharaoh_industry_capacity(b->building_type)) {
             return 0;
         }
-        pending = get16(b, 0x104);
-        if (pending > 0 && pharaoh_industry_capacity(get16(b, 0x10)) - pending * 100 - stock <= 0) {
+        pending = b->destination_walker_count;
+        if (pending > 0 && pharaoh_industry_capacity(b->building_type) - pending * 100 - stock <= 0) {
             return 0;
         }
     }
-    if (get16(b, 0xce) == type) {
-        stock = get16(b, 0xcc);
-        if (stock >= pharaoh_industry_capacity(get16(b, 0x10))) {
+    if (b->secondary_resource_model == type) {
+        stock = b->secondary_input_stock;
+        if (stock >= pharaoh_industry_capacity(b->building_type)) {
             return 0;
         }
-        pending = get16(b, 0x106);
-        if (pending > 0 && pharaoh_industry_capacity(get16(b, 0x10)) - pending * 100 - stock <= 0) {
+        pending = b->destination_payload_total;
+        if (pending > 0 && pharaoh_industry_capacity(b->building_type) - pending * 100 - stock <= 0) {
             return 0;
         }
     }
     if (*c->monument_sites <= 0
-            || o->road_access(o->user_data, get16(b, 0x06), get16(b, 0x08), b[3]) == 0
-            || b[0x14] != network) {
+            || o->road_access(o->user_data, b->x, b->y, b->size) == 0
+            || b->road_network_id != network) {
         return 0;
     }
-    if (get16(b, 0x12) == type) {
-        add16(b, 0x104);
+    if (b->subtype == type) {
+        ++b->destination_walker_count;
     }
-    if (get16(b, 0xce) == type) {
-        add16(b, 0x106);
+    if (b->secondary_resource_model == type) {
+        ++b->destination_payload_total;
     }
     return selected;
 }
 
-static const uint8_t *yard_bld(const PharaohYardDispatchContext *c, int32_t id)
+static const PharaohBuildingTypeRecord *yard_bld(const PharaohYardDispatchContext *c, int32_t id)
 {
-    return c->buildings + (size_t)id * 0x108u;
+    return (const PharaohBuildingTypeRecord *)(const void *)c->buildings + id;
+}
+
+static const PharaohScenarioPlayerRuntime *yard_player(const PharaohYardDispatchContext *c)
+{
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
+}
+
+/* The yard's storage record; storage_policies views its resource states. */
+static const PharaohBuildingStorageRecord *yard_storage(const PharaohYardDispatchContext *c,
+    const PharaohBuildingTypeRecord *yard)
+{
+    return (const PharaohBuildingStorageRecord *)(const void *)(c->storage_policies
+        - offsetof(PharaohBuildingStorageRecord, resource_state)) + yard->storage_id;
 }
 
 static int32_t yard_stop(const PharaohYardDispatchContext *c, int32_t resource)
 {
-    int32_t v;
-    memcpy(&v, c->players + (size_t)*c->current_player * 0x49d8u + 0x2a88 + (size_t)resource * 4u,
-        sizeof v);
-    return v;
+    return yard_player(c)->resource_stockpiled[resource];
 }
 
 /* First of the yard's eight +0x3A parts holding `resource` without a stop. */
@@ -198,11 +215,11 @@ static int part_holds(const PharaohYardDispatchContext *c, int32_t yard, int32_t
 {
     int32_t part = yard;
     for (int32_t i = 0; i < 8; ++i) {
-        const uint8_t *p;
-        part = get16(yard_bld(c, part), 0x3a);
+        const PharaohBuildingTypeRecord *p;
+        part = yard_bld(c, part)->next_storage_building_id;
         p = yard_bld(c, part);
-        if (part > 0 && get16(p, 0x3c) > 0 && yard_stop(c, get16(p, 0x12)) == 0
-                && get16(p, 0x12) == resource) {
+        if (part > 0 && p->storage_link_amount > 0 && yard_stop(c, p->subtype) == 0
+                && p->subtype == resource) {
             return 1;
         }
     }
@@ -212,22 +229,22 @@ static int part_holds(const PharaohYardDispatchContext *c, int32_t yard, int32_t
 int32_t pharaoh_storage_yard_dispatch(const PharaohYardDispatchContext *c,
     const PharaohYardDispatchOperations *o, int32_t yard, int32_t gather)
 {
-    const uint8_t *y = yard_bld(c, yard);
-    const size_t slot = (size_t)y[0xc1] * 0xc4u;
-    const uint8_t network = c->road_networks[get16(y, 0x28) * 0xe4 + *c->map_grid_start + get16(y, 0x26)];
+    const PharaohBuildingTypeRecord *y = yard_bld(c, yard);
+    const PharaohBuildingStorageRecord *storage = yard_storage(c, y);
+    const uint8_t network = c->road_networks[y->road_access_y * 0xe4 + *c->map_grid_start + y->road_access_x];
     int32_t part;
 
-    if (pharaoh_scale_value_to_percent(get16(y, 0x40),
-            c->model_workers[(size_t)get16(y, 0x10) * 10u]).value < 0x32) {
+    if (pharaoh_scale_value_to_percent(y->num_workers,
+            c->model_workers[(size_t)y->building_type * 10u]).value < 0x32) {
         return -1;
     }
     if (gather != 0) {
         for (int32_t r = 1; r < 0x24; ++r) {
             int16_t limit;
-            if (c->storage_policies[slot + (size_t)r] != 2 || yard_stop(c, r) != 0) {
+            if (storage->resource_state[r] != 2 || yard_stop(c, r) != 0) {
                 continue;
             }
-            memcpy(&limit, c->storage_policies + slot + 0x72 + (size_t)r * 2u, sizeof limit);
+            limit = storage->get_amount[r];
             if (o->storage_amount(o->user_data, yard, r) <= limit) {
                 *c->gather_resource = r;
                 return 0;
@@ -236,47 +253,47 @@ int32_t pharaoh_storage_yard_dispatch(const PharaohYardDispatchContext *c,
     }
     if (*c->workshop_count > 0 && *c->monument_sites != 0) {
         int32_t site;
-        const uint8_t *m;
-        memcpy(&site, c->players + (size_t)*c->current_player * 0x49d8u + 0x44ac, sizeof site);
+        const PharaohBuildingTypeRecord *m;
+        site = (int32_t)yard_player(c)->monument_site_building_id;
         m = yard_bld(c, site);
-        if (y[0x14] == m[0x14]) {
-            const int16_t first = get16(m, 0x3c), second = get16(m, 0xcc);
-            const int32_t cap = pharaoh_industry_capacity(get16(m, 0x10));
+        if (y->road_network_id == m->road_network_id) {
+            const int16_t first = m->storage_link_amount, second = m->secondary_input_stock;
+            const int32_t cap = pharaoh_industry_capacity(m->building_type);
             if (second < first) {
-                if (second + get16(m, 0x106) * 100 < cap && part_holds(c, yard, 0x1c)) {
+                if (second + m->destination_payload_total * 100 < cap && part_holds(c, yard, 0x1c)) {
                     return 0x1c;
                 }
-                if (first + get16(m, 0x104) * 100 < cap && part_holds(c, yard, 10)) {
+                if (first + m->destination_walker_count * 100 < cap && part_holds(c, yard, 10)) {
                     return 10;
                 }
             } else {
-                if (first + get16(m, 0x104) * 100 < cap && part_holds(c, yard, 10)) {
+                if (first + m->destination_walker_count * 100 < cap && part_holds(c, yard, 10)) {
                     return 10;
                 }
-                if (second + get16(m, 0x106) * 100 < cap && part_holds(c, yard, 0x1c)) {
+                if (second + m->destination_payload_total * 100 < cap && part_holds(c, yard, 0x1c)) {
                     return 0x1c;
                 }
             }
         }
     }
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
-        const uint8_t *b = yard_bld(c, id);
-        const int16_t kind = get16(b, 0x10);
+        const PharaohBuildingTypeRecord *b = yard_bld(c, id);
+        const int16_t kind = b->building_type;
         const int32_t cap = pharaoh_industry_capacity(kind);
-        if (b[0] == 0 || get16(b, 0x40) == 0 || !pharaoh_industry_accepts_goods(kind)
+        if (b->state == 0 || b->num_workers == 0 || !pharaoh_industry_accepts_goods(kind)
                 || o->resource_blocked(o->user_data, id) != 0) {
             continue;
         }
         part = yard;
         for (int32_t i = 0; i < 8; ++i) {
-            const uint8_t *p;
+            const PharaohBuildingTypeRecord *p;
             int32_t resource, type, demand;
-            part = get16(yard_bld(c, part), 0x3a);
+            part = yard_bld(c, part)->next_storage_building_id;
             p = yard_bld(c, part);
-            if (part <= 0 || get16(p, 0x3c) <= 0 || b[0x14] != network) {
+            if (part <= 0 || p->storage_link_amount <= 0 || b->road_network_id != network) {
                 continue;
             }
-            resource = get16(p, 0x12);
+            resource = p->subtype;
             if (yard_stop(c, resource) != 0) {
                 continue;
             }
@@ -284,17 +301,16 @@ int32_t pharaoh_storage_yard_dispatch(const PharaohYardDispatchContext *c,
             if (type < 0) {
                 continue;
             }
-            memcpy(&demand, c->players + (size_t)*c->current_player * 0x49d8u + 0x3d04
-                + (size_t)type * 4u, sizeof demand);
+            demand = yard_player(c)->workshop_space[type];
             if (demand <= 0) {
                 continue;
             }
-            if (get16(b, 0x12) == type) {
-                if (get16(b, 0x3c) < cap && get16(b, 0x3c) + 100 <= cap) {
+            if (b->subtype == type) {
+                if (b->storage_link_amount < cap && b->storage_link_amount + 100 <= cap) {
                     return resource;
                 }
-            } else if (get16(b, 0xce) != 0 && get16(b, 0xce) == type) {
-                if (get16(b, 0xcc) < cap && get16(b, 0xcc) + 100 <= cap) {
+            } else if (b->secondary_resource_model != 0 && b->secondary_resource_model == type) {
+                if (b->secondary_input_stock < cap && b->secondary_input_stock + 100 <= cap) {
                     return resource;
                 }
             }
@@ -302,11 +318,11 @@ int32_t pharaoh_storage_yard_dispatch(const PharaohYardDispatchContext *c,
     }
     part = yard;
     for (int32_t i = 0;; ++i) {
-        const uint8_t *p;
-        part = get16(yard_bld(c, part), 0x3a);
+        const PharaohBuildingTypeRecord *p;
+        part = yard_bld(c, part)->next_storage_building_id;
         p = yard_bld(c, part);
-        if (part >= 1 && get16(p, 0x3c) >= 1 && c->storage_policies[slot + (size_t)get16(p, 0x12)] == 3) {
-            return get16(p, 0x12);
+        if (part >= 1 && p->storage_link_amount >= 1 && storage->resource_state[p->subtype] == 3) {
+            return p->subtype;
         }
         if (i >= 7) {
             return -1;

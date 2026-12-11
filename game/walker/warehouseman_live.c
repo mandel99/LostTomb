@@ -1,8 +1,8 @@
 #include "pharaoh/walker/warehouseman_live.h"
 #include "pharaoh/commerce/industry_delivery.h"
 #include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
-#include <string.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5e &&
     offsetof(PharaohWalkerQueryRecord,destination_payload_074)==0x74 &&
     offsetof(PharaohWalkerQueryRecord,carrier_stock_index)==0x7a && offsetof(PharaohWalkerQueryRecord,reserved_066)==0x66 &&
@@ -17,34 +17,20 @@ enum { WalkerDead = 2, BuildingInUse = 1, Granary = 0x47, StorageYard = 0x48, St
     LoadAtYardForGranary = 21, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     WalkGroup = 82, CorpseGroup = 83 /* 0x00F55E44, 0x00F55E4C */ };
 
-static uint8_t *bld(const PharaohWarehousemanLive *c, int32_t id)
+static PharaohBuildingTypeRecord *bld(const PharaohWarehousemanLive *c, int32_t id)
 {
-    return (uint8_t *)(void *)&c->buildings[id];
+    return &c->buildings[id];
 }
 
-static int16_t get16(const uint8_t *p, size_t offset)
+static const uint8_t *policies(const PharaohWarehousemanLive *c, const PharaohBuildingTypeRecord *b)
 {
-    int16_t v;
-    memcpy(&v, p + offset, sizeof v);
-    return v;
-}
-
-static void set16(uint8_t *p, size_t offset, int16_t v)
-{
-    memcpy(p + offset, &v, sizeof v);
-}
-
-static const uint8_t *policies(const PharaohWarehousemanLive *c, const uint8_t *b)
-{
-    return c->slots[b[0xc1]].resource_state;
+    return c->slots[b->storage_id].resource_state;
 }
 
 static int32_t player_stop(const PharaohWarehousemanLive *c, int32_t resource)
 {
-    int32_t stop;
-    memcpy(&stop, c->players + (size_t)*c->current_player * 0x49d8u + 0x2a88 + (size_t)resource * 4u,
-        sizeof stop);
-    return stop;
+    return ((const PharaohScenarioPlayerRuntime *)(const void *)c->players
+        + *c->current_player)->resource_stockpiled[resource];
 }
 
 static PharaohWalkerQueryRecord *current(const PharaohWarehousemanLive *c)
@@ -56,19 +42,19 @@ static PharaohWalkerQueryRecord *current(const PharaohWarehousemanLive *c)
    at most 800 and the getter's free space; removed from the source. */
 int32_t pharaoh_granary_take_food_live(const PharaohWarehousemanLive *c, int32_t getter, int32_t source)
 {
-    const uint8_t *a = bld(c, getter), *b = bld(c, source);
+    const PharaohBuildingTypeRecord *a = bld(c, getter), *b = bld(c, source);
     const uint8_t *wanted = policies(c, a), *held = policies(c, b);
     int32_t best = 0, food = 0;
 
     for (int32_t r = 1; r <= 8; ++r) {
         if (wanted[r] != 2 || held[r] == 2) continue;
-        if (get16(b, 0x56 + (size_t)r * 2u) > best) {
-            best = get16(b, 0x56 + (size_t)r * 2u);
+        if (b->granary_resource_stored[r] > best) {
+            best = b->granary_resource_stored[r];
             food = r;
         }
     }
     if (best > 800) best = 800;
-    if (best > get16(a, 0x56)) best = get16(a, 0x56);
+    if (best > a->granary_resource_stored[0]) best = a->granary_resource_stored[0];
     c->granary_remove(c->user_data, (int32_t)*c->current_player, source, food, best);
     *c->picked_food = (uint32_t)food;
     return best;
@@ -84,26 +70,26 @@ int32_t pharaoh_granary_getting_destination_live(const PharaohWarehousemanLive *
     if (*c->editor_active != 0 || resource <= 0 || resource > 8 || player_stop(c, resource) != 0) return 0;
     *c->candidate_count = 0;
     for (id = 1; id <= *c->highest_building; ++id) {
-        const uint8_t *b = bld(c, id);
-        const int16_t type = get16(b, 0x10);
+        const PharaohBuildingTypeRecord *b = bld(c, id);
+        const int16_t type = b->building_type;
         int16_t limit;
-        if (b[0] != BuildingInUse || (type != Granary && type != GranaryUpgraded) || b[0x44] == 0 ||
-                get16(b, 0x20) <= 0 || (int32_t)b[0x14] != network) continue;
-        if (pharaoh_scale_value_to_percent(get16(b, 0x40), c->model_workers[type * 10]).value < 100) continue;
+        if (b->state != BuildingInUse || (type != Granary && type != GranaryUpgraded) || b->has_road_access == 0 ||
+                b->distance_from_entry <= 0 || (int32_t)b->road_network_id != network) continue;
+        if (pharaoh_scale_value_to_percent(b->num_workers, c->model_workers[type * 10]).value < 100) continue;
         if (policies(c, b)[resource] != 2) continue;
-        limit = c->slots[b[0xc1]].get_amount[resource];
-        if (limit <= get16(b, 0x56 + (size_t)resource * 2u) || get16(b, 0x56) <= 100) continue;
+        limit = c->slots[b->storage_id].get_amount[resource];
+        if (limit <= b->granary_resource_stored[resource] || b->granary_resource_stored[0] <= 100) continue;
         c->candidate_buildings[*c->candidate_count] = id;
         ++*c->candidate_count;
-        c->candidate_tiles[*c->candidate_count - 1] = *c->grid_origin + get16(b, 0x06) +
-            get16(b, 0x08) * 228 + 229;
+        c->candidate_tiles[*c->candidate_count - 1] = *c->grid_origin + b->x +
+            b->y * 228 + 229;
     }
     if (*c->candidate_count == 0) return 0;
     index = c->nearest(c->user_data, walker, c->candidate_tiles, *c->candidate_count);
     if (index == 0) return 0;
     id = c->candidate_buildings[index - 1];
-    *c->result_x = get16(bld(c, id), 0x06) + 1;
-    *c->result_y = get16(bld(c, id), 0x08) + 1;
+    *c->result_x = bld(c, id)->x + 1;
+    *c->result_y = bld(c, id)->y + 1;
     return id;
 }
 
@@ -112,7 +98,8 @@ int32_t pharaoh_granary_getting_destination_live(const PharaohWarehousemanLive *
    native passes the getter's road x as both of its coordinates. */
 int32_t pharaoh_granary_getting_source_live(const PharaohWarehousemanLive *c, int32_t getter)
 {
-    const uint8_t *a = bld(c, getter), *wanted = policies(c, a);
+    const PharaohBuildingTypeRecord *a = bld(c, getter);
+    const uint8_t *wanted = policies(c, a);
     int32_t count = 0, best = 0, best_distance = 10000;
 
     for (int32_t r = 1; r <= 8; ++r)
@@ -120,28 +107,29 @@ int32_t pharaoh_granary_getting_source_live(const PharaohWarehousemanLive *c, in
     if (*c->editor_active != 0 || count <= 0) return 0;
     for (int32_t i = 0; i < *c->granary_count; ++i) {
         const int32_t id = c->granary_list[i];
-        const uint8_t *g = bld(c, id), *held;
+        const PharaohBuildingTypeRecord *g = bld(c, id);
+        const uint8_t *held;
         int32_t stock = 0, distance;
-        if (g[0x14] != a[0x14]) continue;
+        if (g->road_network_id != a->road_network_id) continue;
         held = policies(c, g);
         for (int32_t r = 1; r <= 8; ++r)
-            if (wanted[r] == 2 && held[r] != 2) stock += get16(g, 0x56 + (size_t)r * 2u);
+            if (wanted[r] == 2 && held[r] != 2) stock += g->granary_resource_stored[r];
         if (stock <= 0) continue;
-        distance = c->distance(c->user_data, get16(g, 0x26), get16(g, 0x28), get16(a, 0x26),
-            get16(a, 0x26), get16(a, 0x20), get16(g, 0x20));
+        distance = c->distance(c->user_data, g->road_access_x, g->road_access_y, a->road_access_x,
+            a->road_access_x, a->distance_from_entry, g->distance_from_entry);
         if (stock <= 400) distance += distance;
         if (distance < best_distance) {
             best_distance = distance;
             best = id;
         }
     }
-    *c->result_y = get16(bld(c, best), 0x28);
-    *c->result_x = get16(bld(c, best), 0x26);
+    *c->result_y = bld(c, best)->road_access_y;
+    *c->result_x = bld(c, best)->road_access_x;
     return best;
 }
 
 /* 0x0045F450: the nearest building of `network` that accepts goods and
-   requests the material kind of `resource` (WORD +0x12). */
+   requests the material kind of `resource` (its subtype). */
 int32_t pharaoh_building_request_destination_live(const PharaohWarehousemanLive *c, int32_t walker,
     int32_t resource, int32_t network)
 {
@@ -155,20 +143,20 @@ int32_t pharaoh_building_request_destination_live(const PharaohWarehousemanLive 
     if (kind == 0) return 0;
     *c->candidate_count = 0;
     for (id = 1; id <= *c->highest_building; ++id) {
-        const uint8_t *b = bld(c, id);
-        if (b[0] != BuildingInUse || !pharaoh_industry_accepts_goods(get16(b, 0x10)) || b[0x44] == 0 ||
-                get16(b, 0x20) <= 0 || get16(b, 0x12) != kind || (int32_t)b[0x14] != network) continue;
+        const PharaohBuildingTypeRecord *b = bld(c, id);
+        if (b->state != BuildingInUse || !pharaoh_industry_accepts_goods(b->building_type) || b->has_road_access == 0 ||
+                b->distance_from_entry <= 0 || b->subtype != kind || (int32_t)b->road_network_id != network) continue;
         c->candidate_buildings[count] = id;
         ++count;
-        c->candidate_tiles[count - 1] = *c->grid_origin + get16(b, 0x06) + get16(b, 0x08) * 228;
+        c->candidate_tiles[count - 1] = *c->grid_origin + b->x + b->y * 228;
     }
     *c->candidate_count = count;
     if (count == 0) return 0;
     index = c->nearest(c->user_data, walker, c->candidate_tiles, count);
     if (index <= 0) return 0;
     id = c->candidate_buildings[index - 1];
-    *c->result_x = get16(bld(c, id), 0x26);
-    *c->result_y = get16(bld(c, id), 0x28);
+    *c->result_x = bld(c, id)->road_access_x;
+    *c->result_y = bld(c, id)->road_access_y;
     return id;
 }
 
@@ -178,17 +166,17 @@ void pharaoh_walker_warehouseman_unload_live(const PharaohWarehousemanLive *c, i
     int32_t walker, int32_t network, int32_t finish)
 {
     PharaohWalkerQueryRecord *w = &c->walkers[walker];
-    uint8_t *b = bld(c, w->entertainment_building_id);
-    const int16_t type = get16(b, 0x10);
+    PharaohBuildingTypeRecord *b = bld(c, w->entertainment_building_id);
+    const int16_t type = b->building_type;
     int16_t load;
 
     if (pharaoh_industry_accepts_goods(type)) {
-        const int32_t material = pharaoh_industry_material_resource(get16(b, 0xce));
-        if (type == Monument && (int32_t)w->resource_id == material) set16(b, 0x106, (int16_t)(get16(b, 0x106) - 1));
-        else set16(b, 0x104, (int16_t)(get16(b, 0x104) - 1));
+        const int32_t material = pharaoh_industry_material_resource(b->secondary_resource_model);
+        if (type == Monument && (int32_t)w->resource_id == material) b->destination_payload_total = (int16_t)(b->destination_payload_total - 1);
+        else b->destination_walker_count = (int16_t)(b->destination_walker_count - 1);
     } else if (type == Granary) {
-        set16(b, 0x104, (int16_t)(get16(b, 0x104) - 1));
-        set16(b, 0x106, (int16_t)(get16(b, 0x106) - (int16_t)w->destination_payload_074));
+        b->destination_walker_count = (int16_t)(b->destination_walker_count - 1);
+        b->destination_payload_total = (int16_t)(b->destination_payload_total - (int16_t)w->destination_payload_074);
     }
     load = (int16_t)w->destination_payload_074;
     if (amount == load) {
@@ -305,7 +293,7 @@ static void granary_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t
         }
         found = c->find_source(c->user_data, home, current(c)->carrier_stock_index, 0);
         if (found != 0) {
-            head_to(c, found, get16(bld(c, found), 0x10) == StorageYard ? ToYardForGranary : ToGranarySource);
+            head_to(c, found, bld(c, found)->building_type == StorageYard ? ToYardForGranary : ToGranarySource);
             return;
         }
         current(c)->action_state = Idle;
@@ -332,8 +320,8 @@ static void granary_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t
     w->entertainment_building_id = (int16_t)home;
     w->action_state = Deliver;
     w->wait_ticks = 0;
-    w->destination_x = get16(bld(c, home), 0x06);
-    w->destination_y = get16(bld(c, home), 0x08);
+    w->destination_x = bld(c, home)->x;
+    w->destination_y = bld(c, home)->y;
 }
 
 /* State 8 of a yard walker; returns 0 when the walker was removed. */
@@ -346,7 +334,7 @@ static int yard_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t net
     if (w->resource_id == 0) {
         c->gathering_rank(c->user_data, home, &second, &first, &second_percent, &first_percent,
             &first_source, &second_source);
-        resource = get16(bld(c, home), 0xb6) == *c->current_walker && first != 0 ? first : second;
+        resource = bld(c, home)->storage_walker_id_b6 == *c->current_walker && first != 0 ? first : second;
         found = c->find_source(c->user_data, home, resource, 0);
         if (found == 0) {
             current(c)->state = WalkerDead;
@@ -356,7 +344,7 @@ static int yard_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t net
         w->carrier_stock_index = (uint8_t)resource;
         w->destination_payload_074 = 0;
         w->entertainment_building_id = (int16_t)found;
-        w->action_state = get16(bld(c, found), 0x10) == StorageYard ? ToYardSource : ToGranarySource;
+        w->action_state = bld(c, found)->building_type == StorageYard ? ToYardSource : ToGranarySource;
         w->wait_ticks = 0;
         w->destination_x = (int16_t)*c->result_x;
         w->destination_y = (int16_t)*c->result_y;
@@ -387,13 +375,13 @@ static int idle(const PharaohWarehousemanLive *c, int32_t id, int32_t network)
 {
     PharaohWalkerQueryRecord *w = current(c);
     const int32_t home = w->building_id;
-    const uint8_t *b = bld(c, home);
+    const PharaohBuildingTypeRecord *b = bld(c, home);
     int16_t type;
 
-    if (b[0] != BuildingInUse || (get16(b, 0x2a) != id && get16(b, 0x2c) != id && get16(b, 0xb6) != id))
+    if (b->state != BuildingInUse || (b->walker_id != id && b->walker_id2 != id && b->storage_walker_id_b6 != id))
         w->state = WalkerDead;
     if (++w->wait_ticks > 2) {
-        type = get16(b, 0x10);
+        type = b->building_type;
         if (type == Granary || type == GranaryUpgraded) granary_idle(c, home, network);
         else if (!yard_idle(c, home, network)) return 0;
     }
@@ -414,7 +402,7 @@ static void unload_at(const PharaohWarehousemanLive *c, int32_t network)
     if (++w->wait_ticks > 4) {
         c->cart_image(c->user_data, *c->current_walker);
         w = current(c);
-        switch (get16(bld(c, target), 0x10)) {
+        switch (bld(c, target)->building_type) {
         case Granary: case GranaryUpgraded:
             amount = c->granary_add(c->user_data, target, w->resource_id, 0, (int16_t)w->destination_payload_074);
             break;
@@ -522,7 +510,7 @@ void pharaoh_walker_warehouseman_action_live(const PharaohWarehousemanLive *c)
                 w->carrier_stock_index, 400);
             w = current(c);
             w->destination_payload_074 = (uint16_t)(amount == 400 ? 0 : amount == 0 ? 400 : amount);
-            loaded(c, w, get16(bld(c, home), 0x10) == Granary ? ReturnFood : ReturnGoods);
+            loaded(c, w, bld(c, home)->building_type == Granary ? ReturnFood : ReturnGoods);
         }
         current(c)->animation_frame = 0;
         break;

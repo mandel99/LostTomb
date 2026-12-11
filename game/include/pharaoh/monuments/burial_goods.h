@@ -7,11 +7,9 @@
    (MonumentsOverseerBurialGoods). */
 enum {
     BURIAL_GOODS_KIND_COUNT = 36,
-    /* Player record offsets (EA1870 + player * 0x49D8). */
-    BURIAL_GOODS_PLAYER_RESOURCE = 0x297c,  /* EA41EC: resource of the open dialog */
-    BURIAL_GOODS_PLAYER_DELIVERED = 0x2980, /* EA41F0: delivered when it opened */
-    BURIAL_GOODS_PLAYER_AMOUNT = 0x2984,    /* EA41F4: amount chosen to send */
-    BURIAL_GOODS_PLAYER_STORED = 0x48f0,    /* EA6160: stored per resource, 100 per load */
+    /* The player record (PharaohScenarioPlayerRuntime) keeps the dialog's
+       burial_goods_resource (EA41EC), burial_goods_delivered (EA41F0),
+       burial_goods_amount (EA41F4) and resources_stored (EA6160, 100 per load). */
     /* Popups of the opener (0x004264D0 with the callback 0x0051F780). */
     BURIAL_GOODS_POPUP_NOT_ENOUGH = 0x1e,
     BURIAL_GOODS_POPUP_ALL_DELIVERED = 0x20
