@@ -32,6 +32,9 @@ void pharaoh_windows_mission_runtime_start_custom_map(
     struct PharaohWindowsMissionRuntime *runtime, const char *name, int32_t mode);
 int32_t *pharaoh_windows_mission_runtime_tool_cell(
     struct PharaohWindowsMissionRuntime *runtime);
+/* The hovered map cells 0x00BCA2C8/0x00BCA2CC; NULL without a runtime. */
+int32_t *pharaoh_windows_mission_runtime_mouse_tile(
+    struct PharaohWindowsMissionRuntime *runtime, int32_t row);
 
 /* The live native 0x007027B4 byte (game is a replay) of the loaded scene,
    which 0x00418510 reads and its custom-map branch clears. NULL without a

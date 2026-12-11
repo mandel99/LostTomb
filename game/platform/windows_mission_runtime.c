@@ -2043,6 +2043,8 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMiss
 
 int32_t *pharaoh_windows_mission_runtime_tool_cell(PharaohWindowsMissionRuntime *r)
 {return r!=NULL?&r->construction_tool:NULL;}
+int32_t *pharaoh_windows_mission_runtime_mouse_tile(PharaohWindowsMissionRuntime *r,int32_t row)
+{return r==NULL?NULL:row?&r->mouse_tile_y:&r->mouse_tile_x;}
 
 PharaohMissionRecordsState *pharaoh_windows_mission_runtime_mission_records(PharaohWindowsMissionRuntime *r)
 {return r!=NULL&&r->scene!=NULL?pharaoh_mission_scene_mission_records(r->scene):NULL;}

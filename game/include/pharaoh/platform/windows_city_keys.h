@@ -41,6 +41,11 @@ int32_t pharaoh_windows_city_keys_message(struct PharaohWindowsStartupHost *host
     void *window, uint32_t message, uintptr_t wparam, intptr_t lparam,
     intptr_t *result);
 
+/* The unit cells the frame cursor 0x004D6B60 reads in the legion, transport
+   and warship command windows; 0 while the unit commands are unbound. */
+struct PharaohGameFrameLive;
+int32_t pharaoh_windows_city_keys_frame_cursor(struct PharaohGameFrameLive *frame,
+    const int32_t *map_x, const int32_t *map_y);
 /* The bound city's tomb overlay refresh 0x00547A60, or NULL. */
 const struct PharaohCityOverlayRefreshContext *pharaoh_windows_city_keys_tomb_overlay(void);
 

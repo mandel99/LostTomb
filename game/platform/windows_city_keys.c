@@ -14,6 +14,7 @@
 #include "pharaoh/military/legion_focus_cycle.h"
 #include "pharaoh/military/native_orders.h"
 #include "pharaoh/runtime/city_rotation.h"
+#include "pharaoh/runtime/game_frame_live.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
@@ -298,6 +299,45 @@ static void warship_return(void *data) /* 0x00406DE0 */
     if (unit_commands(&u))
         unit_status(pharaoh_unit_warship_return_button(&u.units),
             "warship return 0x00406DE0");
+}
+
+int32_t pharaoh_windows_city_keys_frame_cursor(PharaohGameFrameLive *frame,
+    const int32_t *map_x, const int32_t *map_y)
+{
+    static PharaohTransportCursorGrid grid;
+    static uint32_t column, row, origin;
+    UnitCommands u;
+    if (!keys.bound || frame == NULL || map_x == NULL || map_y == NULL ||
+            !unit_commands(&u)) return 0;
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(keys.city.scene);
+    const PharaohSavedGameGeometry *const geometry = pharaoh_mission_scene_geometry(keys.city.scene);
+    PharaohMapSurfaceContext *const surface = pharaoh_mission_scene_surface(keys.city.scene);
+    const PharaohWindowsUnitSelectionCells selection =
+        pharaoh_windows_city_construction_unit_selection(keys.city.construction);
+    if (selection.selected_transport == NULL || selection.selected_warship == NULL ||
+            selection.transport_active == NULL || selection.warship_active == NULL)
+        return 0;
+    column = (uint32_t)*map_x; row = (uint32_t)*map_y; origin = (uint32_t)geometry->grid_start;
+    grid = (PharaohTransportCursorGrid){.first_walker_id_by_tile = saved->view.walker_ids,
+        .walkers_by_id = (const PharaohTransportCursorWalkerRecord *)(const void *)saved->view.walkers,
+        .flags_by_tile = saved->view.terrain, .current_column = column,
+        .current_row = row, .tile_origin = origin};
+    /* The frame indexes 0x00BCB9C0 + index * 0x90: its strength class and
+       movement mode fields are those of the legion record 0x00BCB9C8. */
+    frame->formations = (const PharaohFrameFormationLive *)(const void *)
+        ((const uint8_t *)&u.orders.formations[0].strength_class -
+         offsetof(PharaohFrameFormationLive, native_0c));
+    frame->selected_formation = selection.selected_legion;
+    frame->selected_tile = surface->current_tile;
+    frame->selected_transport = selection.selected_transport;
+    frame->selected_ship = selection.selected_warship;
+    frame->transport_enabled = (const uint32_t *)(const void *)selection.transport_active;
+    frame->ship_enabled = (const uint32_t *)(const void *)selection.warship_active;
+    frame->walkers = grid.walkers_by_id;
+    frame->transport_grid = &grid;
+    frame->transport_column = &column; frame->transport_row = &row;
+    frame->transport_origin = &origin;
+    return 1;
 }
 
 /* 0x004D8310 cases 0x1E/0x49/0x1F/0x20: a left press on the map runs the

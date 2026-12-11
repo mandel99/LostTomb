@@ -125,13 +125,17 @@ static void select_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
         pharaoh_windows_mission_runtime_tool_cell(dispatch->mission_runtime);
     PharaohGameFrameLive frame;
 
-    if (window == WindowLegionCommand || window == WindowTransportCommand ||
-        window == WindowWarshipCommand) {
+    memset(&frame, 0, sizeof(frame));
+    /* The command windows read the unit cells; without them the default. */
+    if ((window == WindowLegionCommand || window == WindowTransportCommand ||
+            window == WindowWarshipCommand) &&
+            !pharaoh_windows_city_keys_frame_cursor(&frame,
+                pharaoh_windows_mission_runtime_mouse_tile(dispatch->mission_runtime, 0),
+                pharaoh_windows_mission_runtime_mouse_tile(dispatch->mission_runtime, 1))) {
         pharaoh_cursor_select(&startup_host.window_startup.window,
             &cursor_operations, PHARAOH_CURSOR_SELECTOR_SLOT_00);
         return;
     }
-    memset(&frame, 0, sizeof(frame));
     frame.window_id = &window;
     frame.editor_tool = tool != NULL ? tool : &no_tool;
     frame.window = &startup_host.window_startup.window;
