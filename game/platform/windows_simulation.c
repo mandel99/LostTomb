@@ -46,6 +46,7 @@
 #include "pharaoh/religion/god_effects.h"
 #include "pharaoh/walker/random_destination_live.h"
 #include "pharaoh/simulation/flood_simulation.h"
+#include "pharaoh/runtime/ambient_tile_live.h"
 #include "pharaoh/building/lifecycle_data.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/building/record_leaf_queries.h"
@@ -636,6 +637,8 @@ struct PharaohWindowsSimulation {
     PharaohWalkerMeleeContext roam_melee;
     PharaohFormationCountContext soldier_formations;
     PharaohWalkerSoundContext walker_sound;
+    PharaohAmbientTileLive ambient;
+    PharaohCityPixelHit *ambient_hit; /* the mouse hit 0x0070E3F8 */
     PharaohCrtMathEnvironment walker_math;
     PharaohProjectileCreateContext projectiles;
     PharaohProjectilePathContext projectile_path;
@@ -5575,6 +5578,59 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
     out[1] = simulation != NULL ? *simulation->day.day : 0;
     out[2] = simulation != NULL ? *simulation->day.month : 0;
     out[3] = simulation != NULL ? *simulation->day.year : 0;
+}
+
+static int32_t ambient_pixel_to_grid(void *data, int32_t x, int32_t y, int32_t unused)
+{
+    PharaohWindowsSimulation *const s = data;
+    const PharaohCityViewContext *view = pharaoh_mission_scene_view(s->scene);
+    (void)unused; /* 0x00430960 never reads its third argument */
+    return pharaoh_city_view_pixels_to_grid_offset(view->state, view->projection,
+        s->ambient_hit, x, y);
+}
+
+static int32_t ambient_pan(void *data, int32_t width, int32_t x)
+{
+    (void)data;
+    return pharaoh_walker_sound_pan_position(width, x);
+}
+
+/* Frame 0x004D6B60 at 0x004D6F73: on the city window, when rand() * 50 / 32768
+   is 1, it plays one random tile sound 0x0053ACF0. 0x00430960 writes the
+   shared mouse hit, and the sound shares the request 0x00E92DA8 and the
+   sidebar cells with the walker sounds. */
+void pharaoh_windows_simulation_ambient_frame(PharaohWindowsSimulation *s,
+    PharaohCityPixelHit *mouse_hit)
+{
+    const int32_t *building_rows = NULL;
+    const int32_t *terrain_rows;
+    PharaohWindowsStartupHost *h;
+    if (s == NULL || s->random == NULL || mouse_hit == NULL) return;
+    if ((int32_t)(pharaoh_crt_random_next(s->random) * 50u) / 32768 != 1) return;
+    h = s->host;
+    terrain_rows = pharaoh_windows_game_input_ambient_sounds(h->game_input, &building_rows);
+    walker_sound_refresh(s);
+    if (terrain_rows == NULL || s->walker_sound.city_view == NULL) return;
+    s->ambient_hit = mouse_hit;
+    s->ambient = (PharaohAmbientTileLive){.enabled = &h->sound.ready,
+        .fullscreen = (const int32_t *)s->walker_sound.fullscreen,
+        .fullscreen_width = (const int32_t *)s->walker_sound.fullscreen_width,
+        .window_width = (const int32_t *)s->walker_sound.window_width,
+        .height = &h->graphics.render_height, .volume = &h->settings.sound_city_volume,
+        .ambient_enabled = &h->settings.sound_city_enabled,
+        .building_ids = s->saved->view.building_ids, .terrain = s->saved->view.terrain,
+        .buildings = s->saved->view.buildings,
+        .terrain_samples = (const PharaohAmbientTerrainSampleRow *)(const void *)terrain_rows,
+        .building_samples = (const PharaohAmbientBuildingSampleRow *)(const void *)building_rows,
+        /* 0x00F54990, 0x00F549E0 and 0x00F549F4 are building rows 40, 44 and 45. */
+        .temple_samples = {
+            (const PharaohAmbientBuildingSampleRow *)(const void *)(building_rows + 40 * 5),
+            (const PharaohAmbientBuildingSampleRow *)(const void *)(building_rows + 44 * 5),
+            (const PharaohAmbientBuildingSampleRow *)(const void *)(building_rows + 45 * 5)},
+        .random = s->random, .request = &s->g.walker_sound_request,
+        .device = &h->sound.state, .operations = &h->sound.device_operations,
+        .user = s, .pixel_to_grid = ambient_pixel_to_grid, .pan_x87 = ambient_pan};
+    pharaoh_ambient_tile_play_live(&s->ambient);
 }
 
 PharaohFerryMapContext *pharaoh_windows_simulation_ferry_map(PharaohWindowsSimulation *simulation)

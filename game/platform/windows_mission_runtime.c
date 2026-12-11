@@ -1160,6 +1160,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .mock_attack=cheat_city_mock_attack};
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
     pharaoh_windows_advisors_bind_victory_cheated(r->advisors,&r->victory_cheated);
+    /* Frame 0x004D6B60 tries the random tile sound 0x0053ACF0 on the city window. */
+    if(entry_window==WindowCity) pharaoh_windows_simulation_ambient_frame(r->simulation,&r->mouse_hit);
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;
     r->diagnostic_frame_status=-2;

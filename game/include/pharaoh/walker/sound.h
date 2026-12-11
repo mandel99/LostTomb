@@ -23,6 +23,9 @@ typedef struct PharaohWalkerSoundContext {
     const PharaohDigitalSoundDeviceOperations *operations;
 } PharaohWalkerSoundContext;
 
+/* The x87 pan of 0x0053B4A0 and 0x0053ACF0: FILD width, FDIVR 128.0f
+   (0x00570150), FILD x, FMUL, then __ftol with the ratio still live. */
+int32_t pharaoh_walker_sound_pan_position(int32_t width,int32_t x);
 /* Complete0053B4A0 and004B5210. Shared cells and real sound operations required. */
 void pharaoh_walker_sound_play(const PharaohWalkerSoundContext *context,
     int32_t walker_id,int32_t sound,int32_t variant);

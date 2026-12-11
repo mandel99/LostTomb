@@ -53,6 +53,9 @@ void pharaoh_windows_simulation_date(const PharaohWindowsSimulation *simulation,
    simulation; the message queue is NULL until pharaoh_windows_simulation_bind_messages
    succeeds. The tutorial completion context and the undo commit are initialized
    by the simulation's bind step, so they are non-NULL whenever a simulation exists. */
+/* The random tile sound of the city frame (0x004D6F73, 0x0053ACF0). */
+void pharaoh_windows_simulation_ambient_frame(PharaohWindowsSimulation *simulation,
+    PharaohCityPixelHit *mouse_hit);
 /* The ferry landing map context (0x0047CBD0 and the crossing scans), NULL until bound. */
 PharaohFerryMapContext *pharaoh_windows_simulation_ferry_map(PharaohWindowsSimulation *simulation);
 const PharaohTutorialCompletionContext *pharaoh_windows_simulation_tutorial_completion(

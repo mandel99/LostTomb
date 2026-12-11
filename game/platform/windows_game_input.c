@@ -389,6 +389,15 @@ const int32_t *pharaoh_windows_game_input_walker_sounds(const PharaohWindowsGame
     return input!=NULL&&input->files_initialized?
         (const int32_t *)(const void *)input->walker_sounds:NULL;
 }
+const int32_t *pharaoh_windows_game_input_ambient_sounds(const PharaohWindowsGameInput *input,
+    const int32_t **building_rows)
+{
+    _Static_assert(sizeof(PharaohSoundVariants)==48&&sizeof(PharaohBuildingSoundBank)==20,
+        "ambient sample row strides");
+    if(input==NULL||!input->files_initialized) return NULL;
+    *building_rows=(const int32_t *)(const void *)input->building_sounds;
+    return (const int32_t *)(const void *)input->environment_sounds;
+}
 void pharaoh_windows_game_input_close(PharaohWindowsGameInput *input,
     PharaohWindowsStartupHost *host)
 {

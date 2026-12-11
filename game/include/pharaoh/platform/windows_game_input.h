@@ -33,6 +33,10 @@ void pharaoh_windows_game_input_bind_sound(PharaohWindowsGameInput *,
     PharaohDigitalSoundDeviceContext *);
 /* The walker sample channels of 0x0053B130 (0x00F54120), or NULL before they load. */
 const int32_t *pharaoh_windows_game_input_walker_sounds(const PharaohWindowsGameInput *);
+/* The ambient terrain rows 0x00F54550 (twelve DWORDs each) and building rows
+   0x00F54670 (five DWORDs each); NULL until the sound catalogs are loaded. */
+const int32_t *pharaoh_windows_game_input_ambient_sounds(const PharaohWindowsGameInput *,
+    const int32_t **building_rows);
 void pharaoh_windows_game_input_close(PharaohWindowsGameInput *,
     struct PharaohWindowsStartupHost *);
 

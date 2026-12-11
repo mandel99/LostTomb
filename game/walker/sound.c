@@ -34,6 +34,11 @@ static int32_t pan_position(int32_t width,int32_t x)
     return result;
 }
 
+int32_t pharaoh_walker_sound_pan_position(int32_t width,int32_t x)
+{
+    return pan_position(width,x);
+}
+
 /* Reuse current/old ActorSound.c. Preserve live global read timing and the
  * real incoming coordinate slots: native tile_to_pixel may leave them alone. */
 void pharaoh_walker_sound_play(const PharaohWalkerSoundContext *c,
