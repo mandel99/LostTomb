@@ -94,6 +94,8 @@
 #include "pharaoh/ui/generic_button_input.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include "pharaoh/ui/victory_dialog.h"
+#include "pharaoh/ui/table_actions.h"
+#include "pharaoh/core/static_objects.h"
 #include "pharaoh/building/record_leaf_queries.h"
 #include "pharaoh/platform/windows_startup_dispatch.h"
 #include "pharaoh/platform/windows_timed_window.h"
@@ -340,8 +342,12 @@ struct PharaohWindowsAdvisors {
     PharaohSquareButtonRecord burial_arrows[2]; /* 0x005C5768 */
     /* Window 0x43, the first victory dialog. */
     PharaohGenericButton victory_buttons[3]; /* 0x005C65D0 */
+    /* 0x005C6628 new game, 0x005C6648 new game and replay, 0x005C6680
+       lower the goal, new game and replay. */
+    PharaohGenericButton defeat_buttons[3][3];
     int32_t victory_panel_x,victory_panel_y; /* 0x00F53DB8, 0x00F53DB4 */
     uint8_t victory_label_focused;           /* 0x00E2079A */
+    uint32_t defeat_selected_value;          /* 0x00E39080 */
     uint8_t *victory_cheated;                /* 0x00E38DD7 */
     int32_t end_transition_flag;             /* 0x007028F4 */
     int32_t high_score_result;               /* 0x00D38700 */
@@ -1541,6 +1547,57 @@ static void victory_continue_action(void *d)
     pharaoh_victory_continue_governing(&st);
 }
 
+/* 0x004EA7F0: clear the reign extension and open the main menu. */
+static void defeat_show_main_menu(void *d)
+{
+    PharaohWindowsStartupHost *const h=((PharaohWindowsAdvisors *)d)->host;
+    if(h->open_main_menu!=NULL) h->open_main_menu(h->open_main_menu_user);
+}
+static void defeat_new_game_action(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    uint32_t *const undo=pharaoh_mission_scene_undo(a->scene)->available; /* 0x00BC9694 */
+    if(undo==NULL||h->open_main_menu==NULL) {
+        advisor_unhosted(d,16777216u,"0x004EA7F0 (defeat new game)");
+        return;
+    }
+    const PharaohVictoryContinueState st={.current_player=saved->view.current_player,
+        .player_records=(uint8_t *)(void *)saved->view.players+0x2c98u, /* 0x00EA4508 */
+        .current_window=a->current_window,.redraw_requested=&h->graphics.redraw_requested,
+        .simulation_mode=undo,.user_data=a,.show_main_menu=defeat_show_main_menu};
+    h->current_window_id=*a->current_window;
+    pharaoh_victory_exit_to_menu(&st);
+}
+/* 0x004EA830 jumps to the mission replay 0x00418510. */
+static void defeat_replay_action(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    if(h->mission_replay==NULL) {
+        advisor_unhosted(d,16777216u,"0x00418510 (defeat replay)");
+        return;
+    }
+    h->current_window_id=*a->current_window;
+    h->mission_replay(h->mission_replay_user);
+}
+/* 0x004EA840: one step lower on the current player's goal 0x00EA6018 (at
+   most 1), mirrored in 0x00E39080, and back to the city. */
+static void defeat_lower_goal_action(void *d)
+{
+    PharaohWindowsAdvisors *const a=d;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    PharaohMenuTableState st={.player=(PharaohMenuTablePlayer *)(void *)
+        ((uint8_t *)(void *)saved->view.players+(uint32_t)*saved->view.current_player*0x49d8u+0x479cu),
+        .selected_value=a->defeat_selected_value,.current_screen=*a->current_window,
+        .redraw_requested=a->host->graphics.redraw_requested};
+    pharaoh_menu_table_decrement(&st);
+    a->defeat_selected_value=st.selected_value;
+    *a->current_window=st.current_screen;
+    a->host->graphics.redraw_requested=st.redraw_requested;
+}
+
 static void labor_bind_inputs(PharaohWindowsAdvisors *a)
 {
     for(int32_t i=0;i<9;++i) /* 0x005C4AB8: x 40..600, y 77+25i, press, parameter i */
@@ -1599,6 +1656,14 @@ static void labor_bind_inputs(PharaohWindowsAdvisors *a)
     a->victory_buttons[0].trigger=PHARAOH_GENERIC_BUTTON_TRIGGER_RELEASE;
     a->victory_buttons[1]=ROW(32,144,416,164,victory_continue_action,1);
     a->victory_buttons[2]=ROW(32,176,416,196,victory_continue_action,2);
+    /* 0x005C6628..0x005C66D3, read from the pinned EXE: 0x004EA7F0 new game,
+       0x004EA830 replay and 0x004EA840 lower the goal, all pressed. */
+    a->defeat_buttons[0][0]=ROW(64,208,480,228,defeat_new_game_action,0);
+    a->defeat_buttons[1][0]=ROW(64,208,208,228,defeat_new_game_action,0);
+    a->defeat_buttons[1][1]=ROW(352,208,496,228,defeat_replay_action,0);
+    a->defeat_buttons[2][0]=ROW(32,208,176,228,defeat_lower_goal_action,0);
+    a->defeat_buttons[2][1]=ROW(208,208,352,228,defeat_new_game_action,0);
+    a->defeat_buttons[2][2]=ROW(384,208,528,228,defeat_replay_action,0);
     const PharaohSquareButtonRecord burial_sq[2]={ /* 0x005C5768: more, less */
         {0,0,16,24,0x0040b420u,0,0,0,4,0,1},{0,24,18,24,0x0040b4b0u,0,0,0,4,1,1}};
     memcpy(a->burial_arrows,burial_sq,sizeof burial_sq);
@@ -3274,9 +3339,21 @@ static void victory_large_label(void *d,int32_t id,int32_t x,int32_t y,int32_t w
 static void victory_centered(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,
     int32_t width,int32_t font,int32_t color)
 {PharaohWindowsAdvisors *a=d;a->draw.centered(a->draw.user_data,group,entry,x,y,width,font,(uint16_t)color,0,0);}
-/* 0x004EA880 is reached only by the defeat buttons; 0x43 opens on a win. */
+/* 0x004EA880 over 0x00EA17FC, 0x00EA1380, 0x00784C48 and the current
+   player's goal 0x00EA6018. */
 static int32_t victory_defeat_options(void *d)
-{(void)d;return PHARAOH_DEFEAT_NEW_GAME;}
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsSimulationNewGameCells cells;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    int32_t enabled_fallback=0,goal;
+    pharaoh_windows_simulation_new_game_cells(a->simulation,&cells);
+    memcpy(&goal,(const uint8_t *)(const void *)saved->view.players+
+        (uint32_t)*saved->view.current_player*0x49d8u+0x47a8u,sizeof goal);
+    return pharaoh_native_scenario_state_004ea880(
+        cells.population_failure!=NULL?*cells.population_failure:0,
+        a->host->replay_available,*world_cell(a,0x00784c48u,&enabled_fallback),goal);
+}
 static int32_t victory_dialog_frame(PharaohWindowsAdvisors *a)
 {
     PharaohWindowsStartupHost *const h=a->host;
@@ -3500,10 +3577,6 @@ static int32_t mission_end_frame(PharaohWindowsAdvisors *a)
     pharaoh_windows_simulation_bind_construction(a->simulation,&cons);
     if(cells.outcome==NULL||cons.year==NULL||cons.month==NULL||cons.scenario_start_year==NULL)
         return 0;
-    if(*cells.outcome!=PHARAOH_VICTORY_STATE_WON) {
-        advisor_unhosted(a,4194304u,"0x004194C0 defeat screen and its buttons");
-        return 0;
-    }
     const int32_t mission=h->settings.mission_id;
     const char *const best=h->high_scores!=NULL&&mission>=0&&mission<PHARAOH_HIGH_SCORE_CAPACITY?
         h->high_scores->records[mission].family:""; /* 0x00D38710 + mission*0x4C */
@@ -3527,6 +3600,32 @@ static int32_t mission_end_frame(PharaohWindowsAdvisors *a)
         a->shown=1;
         pharaoh_victory_screen_draw(&st,&ops);
         h->graphics.redraw_requested=0;
+    }
+    if(*cells.outcome!=PHARAOH_VICTORY_STATE_WON) {
+        /* 0x004D75D0 draws 0x00419DB0 over a lost mission; 0x004DCDF0 runs
+           the 0x004EA8D0 table of 0x004EA880 buttons 0x70 above its panel. */
+        const int32_t options=victory_defeat_options(a);
+        const PharaohVictoryDialogOperations dops={a,victory_panel,victory_large_label,
+            victory_centered,victory_defeat_options};
+        PharaohVictoryDialogState dst={.origin_x=h->graphics.ui_origin_x,
+            .origin_y=h->graphics.ui_origin_y,.screen_width=h->graphics.screen_width,
+            .screen_height=h->graphics.screen_height,.victory_state=*cells.outcome,
+            .focused_button=a->focus,.mission_id=h->settings.mission_id,
+            .scenario_mode=h->settings.is_custom_scenario,.campaign_mode=h->settings.campaign,
+            .large_font=a->globals.fonts[10],.black_font=a->globals.fonts[0], /* F56FB4, F56F8C */
+            .panel_x=&a->victory_panel_x,.panel_y=&a->victory_panel_y,
+            .view_x=&a->view_x,.view_y=&a->view_y,.view_width=&a->view_width,
+            .view_height=&a->view_height,.label_focused=&a->victory_label_focused};
+        ui_redraw_set(h,1);
+        pharaoh_victory_dialog_draw_foreground(&dst,&dops);
+        ui_redraw_set(h,0);
+        if(options>=1&&options<=3) {
+            const int32_t x=a->panel_x,y=a->panel_y;
+            a->panel_x=a->victory_panel_x;a->panel_y=a->victory_panel_y-0x70;
+            (void)labor_generic(a,a->defeat_buttons[options-1],options);
+            a->panel_x=x;a->panel_y=y;
+        }
+        return 1;
     }
     if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
         if(h->mission_advance==NULL) advisor_unhosted(a,8388608u,"0x00418640 (mission advance)");

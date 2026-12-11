@@ -16,6 +16,7 @@
 #include "pharaoh/platform/windows_menu_state.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/runtime/file_exists_media_fallback.h"
+#include "pharaoh/scenario/map_file_exists.h"
 #include "pharaoh/ui/file_dialog_confirm.h"
 #include "pharaoh/scenario/load_extensions.h"
 #include "pharaoh/scenario/campaign_start.h"
@@ -1261,7 +1262,7 @@ static void mission_advance_hook(void *user_data)
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(scene);
     uint8_t *const player = (uint8_t *)(void *)saved->view.players +
         (uint32_t)*saved->view.current_player * 0x49d8u;
-    uint32_t *const undo = pharaoh_saved_scene_native_address(saved, 0x00bc9694u, 4);
+    uint32_t *const undo = pharaoh_mission_scene_undo(scene)->available; /* 0x00BC9694 */
     uint32_t *const overlay = pharaoh_saved_scene_native_address(saved, 0x00e94e0cu, 4);
     uint32_t kingdom, savings, unused_a = 0, unused_b = 0;
     memcpy(&kingdom, player + 0x42d8u, sizeof kingdom); /* 0x00EA5B48 */
@@ -1315,6 +1316,56 @@ static void mission_advance_hook(void *user_data)
     /* The briefing reads the working copy of the index the profile saved. */
     host->campaign_index = host->campaign.index;
     host->current_window_id = dispatch->refresh.current_window_id;
+}
+
+static int32_t replay_custom_map_exists(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const PharaohFileExistsMediaFallbackContext files = {
+        &dispatch->host->file_size, &dispatch->host->media_root,
+        &dispatch->host->directory_reset
+    };
+    const PharaohMapFileExistsContext context = {
+        &dispatch->host->file_path, &files, "map" /* 0x00576274 */
+    };
+    char copy[100];
+    (void)strncpy_s(copy, sizeof copy, path, _TRUNCATE);
+    return pharaoh_scenario_map_exists(&context, copy) ? 1 : 0;
+}
+
+static void *replay_available_open(void *user_data, const char *path,
+    const char *mode)
+{
+    return replay_open_file(user_data, path, mode);
+}
+
+static int32_t replay_available_close(void *user_data, void *file)
+{
+    replay_close_file(user_data, file);
+    return 0;
+}
+
+/* 0x004183D0: a custom map needs its map file, a replayed campaign mission
+   its replay autosave. */
+static uint8_t mission_replay_available_hook(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const char *const map_name =
+        pharaoh_windows_mission_runtime_map_name_cell(dispatch->mission_runtime);
+    const PharaohMissionReplayAvailabilityState state = {
+        .scenario_mode = (int32_t)dispatch->host->settings.is_custom_scenario,
+        .game_is_replay = *game_is_replay_cell(dispatch),
+        .scenario_filename = map_name != NULL ? map_name : dispatch->host->scenario_name,
+        .maps_prefix = "maps\\",                /* 0x0057626C */
+        .path_separator = "\\",                 /* 0x005761D0 */
+        .replay_save_name = "autosave_replay.sav",  /* 0x0057BFC4 */
+        .read_mode = "rb"                           /* 0x005763BC */
+    };
+    const PharaohMissionReplayAvailabilityOperations operations = {
+        dispatch, replay_custom_map_exists, replay_player_directory,
+        replay_available_open, replay_available_close
+    };
+    return pharaoh_mission_replay_available(&state, &operations);
 }
 
 static void mission_replay_hook(void *user_data)
@@ -1502,6 +1553,9 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     host->high_scores_operations = &dispatch->high_scores_operations;
     host->mission_advance_user = dispatch;
     host->mission_advance = mission_advance_hook;
+    host->mission_replay_user = dispatch;
+    host->mission_replay = mission_replay_hook;
+    host->mission_replay_available = mission_replay_available_hook;
     if (pharaoh_windows_smacker_open_library(&dispatch->smacker) == 0) {
         return 0;
     }

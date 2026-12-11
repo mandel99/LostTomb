@@ -132,6 +132,12 @@ typedef struct PharaohWindowsStartupHost {
        0x00418BF0 reads. */
     PharaohMissionCarryRecords mission_finished;
     PharaohMissionSpecialPositions special_positions;
+    /* The defeat dialog: 0x004183D0 fills 0x00EA1380 before the dialog, which
+       offers the replay 0x00418510 only when it is set. */
+    uint8_t replay_available;
+    void *mission_replay_user;
+    void (*mission_replay)(void *user_data);
+    uint8_t (*mission_replay_available)(void *user_data);
     int32_t sprite_clip_left, sprite_clip_top, sprite_clip_right, sprite_clip_bottom;
     uint8_t sprite_clip_enabled;
     uint8_t shutdown_requested;

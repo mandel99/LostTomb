@@ -1,5 +1,6 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_game_input.h"
 
@@ -3093,15 +3094,28 @@ static uint8_t outcome_resources(void *data)
     return pharaoh_monument_resources_complete(metadata(s, 0x00784e78u), metadata(s, 0x00784de8u));
 }
 
+/* 0x004EA920: the defeat dialog's replay availability 0x00EA1380. */
+static void outcome_lose_prepare(void *data)
+{
+    PharaohWindowsSimulation *const s = data;
+    PharaohWindowsStartupHost *const h = s->host;
+    h->replay_available = h->mission_replay_available != NULL ?
+        h->mission_replay_available(h->mission_replay_user) : 0;
+}
+
 static void outcome_unbound(void *data)
 {
     ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_OUTCOME;
 }
 
-static void outcome_transition(void *data, int32_t a, int32_t b, int32_t c)
+/* 0x0041AA20: the lost mission's timed move to window 0x33. */
+static void outcome_transition(void *data, int32_t value, int32_t window,
+    int32_t duration_ms)
 {
-    (void)a; (void)b; (void)c;
-    outcome_unbound(data);
+    PharaohWindowsSimulation *const s = data;
+    pharaoh_windows_timed_window_start(&s->host->current_window_id,
+        &s->host->graphics.redraw_requested, (uint32_t)value, (uint8_t)window,
+        duration_ms);
 }
 
 /* 0x004CF1C0 and 0x00538DC0 through the host's window video. */
@@ -4848,7 +4862,7 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
         .screen_height = &s->host->graphics.screen_height,
         .buildings = v->buildings, .tutorial = &s->tutorial, .messages = &s->messages.publish,
         .user = s, .resources_complete = outcome_resources, .check_slot = outcome_slot,
-        .lose_prepare = outcome_unbound, .timed_transition = outcome_transition,
+        .lose_prepare = outcome_lose_prepare, .timed_transition = outcome_transition,
         .clear_video = outcome_clear_video, .start_video = outcome_video};
     s->native_ops = (PharaohSimulationTickOperations){.user_data = s,
         .reduce_undo_time = native_undo, .dispatch_city_simulation = native_city,
@@ -6762,6 +6776,7 @@ void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *s,
     *out = (PharaohWindowsSimulationNewGameCells){0};
     if (s == NULL) return;
     out->outcome = (uint8_t *)(void *)&s->g.outcome;
+    out->population_failure = &s->g.population_failure;
     out->force_win = &s->g.force_win;
     out->highest_walker = &s->g.highest_walker;
     out->invasion_search_flag = &s->g.invasion_search_flag;

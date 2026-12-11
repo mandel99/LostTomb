@@ -158,6 +158,7 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *simul
 /* The cells of the new-game setup 0x00540A10 this simulation owns. */
 typedef struct PharaohWindowsSimulationNewGameCells {
     uint8_t *outcome;              /* 0x00E38DD9 */
+    uint8_t *population_failure;   /* 0x00EA17FC */
     uint8_t *force_win;            /* 0x00E38DD8 */
     int32_t *highest_walker;       /* 0x00BCD5F0 */
     uint8_t *invasion_search_flag; /* 0x0078A634 */
