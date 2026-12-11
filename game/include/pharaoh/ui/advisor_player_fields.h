@@ -47,6 +47,7 @@ enum PharaohAdvisorPlayerField {
     PHARAOH_PLAYER_LABOR_NEEDED = 0x45ac,
     PHARAOH_PLAYER_ENEMIES = 0x4634,
     PHARAOH_PLAYER_KINGDOM_SOLDIERS = 0x4644,
+    PHARAOH_PLAYER_EMPIRE_SERVICE_LEGIONS = 0x466d, /* BYTE, cleared by a request row */
     PHARAOH_PLAYER_SOLDIERS = 0x4678,
     PHARAOH_PLAYER_FESTIVAL_SPENT = 0x4758,       /* festival costs are added here */
     PHARAOH_PLAYER_CRIME_4760 = 0x4760,           /* summary row 9 */
