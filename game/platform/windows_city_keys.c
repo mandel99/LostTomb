@@ -221,6 +221,21 @@ static void legion_return(void *data) /* 0x00406FB0 */
     if (unit_commands(&u)) pharaoh_legion_return_button_native(&u.orders);
 }
 
+static void transport_button(void *data) /* 0x00406B40 */
+{
+    pharaoh_windows_city_ui_run_info_action(data, 0x00406B40u);
+}
+
+static void transport_return(void *data) /* 0x00406E80 */
+{
+    pharaoh_windows_city_ui_run_info_action(data, 0x00406E80u);
+}
+
+static void legion_order_toggle(void *data) /* 0x00407110 */
+{
+    pharaoh_windows_city_ui_run_info_action(data, 0x00407110u);
+}
+
 static void warship_button(void *data) /* 0x00406C90 */
 {
     UnitCommands u;
@@ -303,6 +318,8 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .show_advisor = show_advisor, .focus_next_legion = focus_next_legion,
         .rotate_city = rotate_city, .set_bookmark = set_bookmark, .clear_warnings = clear_warnings,
         .go_to_bookmark = go_to_bookmark, .legion_order_button = legion_order_button,
+        .transport_button = transport_button, .transport_return = transport_return,
+        .legion_order_toggle = legion_order_toggle,
         .legion_return = legion_return, .warship_button = warship_button,
         .warship_return = warship_return};
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);

@@ -448,6 +448,16 @@ static void invoke(PharaohBuildingInfoActionBindings *b,uint32_t token,enum Inpu
     l->square_input->secondary_parameter=(uint32_t)*l->button_secondary_parameter;
 }
 
+/* The window procedure keys store the button parameters themselves and then
+   call the action (for example 0x00407110 for the legion key). */
+void pharaoh_building_info_action_bindings_run_keyed(PharaohBuildingInfoActionBindings *b,
+    uint32_t native_token)
+{
+    if(!b)return;
+    b->last_result=pharaoh_building_info_action_bindings_support(b,native_token);
+    if(b->last_result.support==PHARAOH_INFO_ACTION_READY)run_action(&b->providers,native_token);
+}
+
 #define ACTION(name,token) static void name(void *b){invoke(b,token,INPUT_GENERIC);}
 ACTION(action_4062d0,0x004062d0u) ACTION(action_4062f0,0x004062f0u)
 ACTION(action_406300,0x00406300u) ACTION(action_406460,0x00406460u)

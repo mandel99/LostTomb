@@ -2886,3 +2886,8 @@ void pharaoh_windows_city_ui_clear_warnings(PharaohWindowsStartupHost *h) /* 0x0
        u->warning_clear.warning_positions==NULL) return;
     pharaoh_city_warning_clear_all(&u->warning_clear);
 }
+void pharaoh_windows_city_ui_run_info_action(PharaohWindowsStartupHost *h,uint32_t native_token)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) pharaoh_building_info_action_bindings_run_keyed(&u->info_actions,native_token);
+}

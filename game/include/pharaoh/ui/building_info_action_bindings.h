@@ -73,6 +73,9 @@ PharaohGenericButtonAction pharaoh_building_info_action_bindings_resolve(
 PharaohGenericButtonAction pharaoh_building_info_action_bindings_resolve_compiled(
     void *unused,uint32_t native_token);
 void pharaoh_building_info_action_bindings_image_dispatch(void *,uint32_t native_token);
+/* Runs one action with the button parameters already stored (keyboard path). */
+void pharaoh_building_info_action_bindings_run_keyed(PharaohBuildingInfoActionBindings *,
+    uint32_t native_token);
 void pharaoh_building_info_action_bindings_square_dispatch(void *,uint32_t native_token);
 
 #endif
