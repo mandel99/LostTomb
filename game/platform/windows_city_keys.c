@@ -16,6 +16,7 @@
 #include "pharaoh/military/native_orders.h"
 #include "pharaoh/runtime/city_rotation.h"
 #include "pharaoh/runtime/game_frame_live.h"
+#include "pharaoh/runtime/text_input_state.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
@@ -235,6 +236,24 @@ static void legion_return(void *data) /* 0x00406FB0 */
     if (unit_commands(&u)) pharaoh_legion_return_button_native(&u.orders);
 }
 
+/* The text keys 0x004CC250..0x004CC3E0 over the active field of the shared
+   text input; with no active field they change nothing. */
+#define TEXT_KEY(name, owner) static void name(void *data) { owner(&((PharaohWindowsStartupHost *)data)->text_input); }
+TEXT_KEY(text_home, pharaoh_keyboard_home)            /* 0x004CC3C0 */
+TEXT_KEY(text_end, pharaoh_keyboard_end)              /* 0x004CC3E0 */
+TEXT_KEY(text_right, pharaoh_keyboard_right)          /* 0x004CC390 */
+TEXT_KEY(text_left, pharaoh_keyboard_left)            /* 0x004CC370 */
+TEXT_KEY(text_insert, pharaoh_keyboard_insert)        /* 0x004CC360 */
+TEXT_KEY(text_delete, pharaoh_keyboard_delete_thunk)  /* 0x004CC350 */
+TEXT_KEY(text_backspace, pharaoh_keyboard_backspace)  /* 0x004CC330 */
+TEXT_KEY(text_return, pharaoh_keyboard_return)        /* 0x004CC320 */
+#undef TEXT_KEY
+
+static void text_character(void *data, uint32_t key) /* 0x004CC250 */
+{
+    pharaoh_keyboard_character(&((PharaohWindowsStartupHost *)data)->text_input, (uint8_t)key);
+}
+
 static void refresh_tomb_overlay(void *data) /* 0x00547A60 */
 {
     (void)data;
@@ -439,6 +458,10 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .go_to_bookmark = go_to_bookmark, .legion_order_button = legion_order_button,
         .transport_button = transport_button, .transport_return = transport_return,
         .legion_order_toggle = legion_order_toggle,
+        .text_character = text_character, .text_home = text_home, .text_end = text_end,
+        .text_right = text_right, .text_left = text_left, .text_insert = text_insert,
+        .text_delete = text_delete, .text_backspace = text_backspace,
+        .text_return = text_return,
         .refresh_tomb_overlay = refresh_tomb_overlay, .trade_advisor_scroll = trade_advisor_scroll,
         .storage_orders_scroll = storage_orders_scroll, .toggle_orders_view = toggle_orders_view,
         .storage_orders_visible_rows = storage_orders_visible_rows,
