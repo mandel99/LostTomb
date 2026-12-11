@@ -19,6 +19,7 @@
 #include "pharaoh/commerce/resource_supply.h"
 #include "pharaoh/commerce/granary_supply.h"
 #include "pharaoh/map/native_leaf_queries.h"
+#include "pharaoh/map/rotated_buildings.h"
 #include "pharaoh/simulation/industry_queries.h"
 
 /* Borrowed program/asset catalogues, not live scene storage. Only the table
@@ -148,6 +149,10 @@ int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
     const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user));
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
+/* The same view and rotated-image context, writable for the map rotation 0x00409EB0. */
+PharaohCityViewContext *pharaoh_mission_scene_city_view(PharaohMissionScene *scene);
+PharaohRotatedBuildingContext *pharaoh_mission_scene_rotated_buildings(PharaohMissionScene *scene);
+int32_t *pharaoh_mission_scene_map_orientation(PharaohMissionScene *scene); /* 0x00BCA2E0 */
 /* The empire image context and its catalog of city image groups. */
 const PharaohEmpireImagesContext *pharaoh_mission_scene_empire_images(
     const PharaohMissionScene *scene);

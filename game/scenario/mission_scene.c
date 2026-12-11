@@ -958,6 +958,12 @@ PharaohRoutingSearchState *pharaoh_mission_scene_route_search(PharaohMissionScen
 {return &r->route_search;}
 const PharaohMapBuildingUndo *pharaoh_mission_scene_undo(const PharaohMissionScene *r)
 {return &r->undo;}
+PharaohCityViewContext *pharaoh_mission_scene_city_view(PharaohMissionScene *r)
+{return &r->view;}
+PharaohRotatedBuildingContext *pharaoh_mission_scene_rotated_buildings(PharaohMissionScene *r)
+{return &r->rotated;}
+int32_t *pharaoh_mission_scene_map_orientation(PharaohMissionScene *r)
+{return &r->map_orientation;}
 PharaohConstructionLoadOperations *pharaoh_mission_scene_construction_operations(PharaohMissionScene *r)
 {return &r->construction_operations;}
 PharaohConstructionLoadContext *pharaoh_mission_scene_construction(PharaohMissionScene *r)

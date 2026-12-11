@@ -75,6 +75,10 @@ PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(
     PharaohWindowsSimulation *simulation);
 PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
     PharaohWindowsSimulation *simulation);
+/* The map rotation 0x00409EB0 (rotate buttons) over the live scene, or NULL
+   before the scene, map leaf and messages are bound. */
+struct PharaohCityRotationContext *pharaoh_windows_simulation_city_rotation(
+    PharaohWindowsSimulation *simulation);
 /* Cells the saved-game load 0x004D5100 needs: the music flag 0x00F55B94
    and the repair-queue owner the undo link pass rebuilds. */
 int32_t *pharaoh_windows_simulation_sound_playing(

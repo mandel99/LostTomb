@@ -463,6 +463,8 @@ struct PharaohWindowsSimulation {
     PharaohCityLaborContext labor;
     PharaohUnemploymentContext unemployment;
     PharaohWalkerTileChainContext tile_chain;
+    PharaohCityRotationContext rotation;          /* map rotation 0x00409EB0 */
+    PharaohCityRotationWalkerContext rotation_walkers;
     PharaohWalkerCreateContext walker_create;
     /* 0x00D05640 + 4 * slot: each counter is its own saved DWORD chunk. */
     int32_t *name_slots[PHARAOH_WALKER_NAME_COUNTER_COUNT];
@@ -5550,6 +5552,45 @@ const int32_t *pharaoh_windows_simulation_current_year(
 int32_t *pharaoh_windows_simulation_minimap_dirty(PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL ? &simulation->g.phase_flag : NULL;
+}
+
+/* 0x00409EB0 rotates the city view left or right by the rotate button half;
+   the rebuild 0x0047D6E0 then refreshes the map, routing, rotated images and
+   the sentries on wall tiles. Every cell is the shared live one: the saved
+   city orientation 0x00E94E04, the view orientation 0x00BCA2E0, the bridge
+   turn 0x00BC96C8, the undo flag 0x00BC9694 and the scan cells 0x00BC9768,
+   0x00D3B4E4/0x00D3B4E0 the sentry repair 0x00497B90 also uses. */
+PharaohCityRotationContext *pharaoh_windows_simulation_city_rotation(
+    PharaohWindowsSimulation *s)
+{
+    if (s == NULL || s->scene == NULL || s->saved == NULL || s->map_leaf.bridge_turn == NULL ||
+        s->saved->view.city_orientation == NULL || s->ferry.slot_walkers == NULL ||
+        s->lifecycle.current_walker_id == NULL) return NULL;
+    PharaohCityWarningContext *const warning = pharaoh_windows_simulation_city_warnings(s);
+    if (warning == NULL) return NULL;
+    const PharaohSavedGameGeometry *g = pharaoh_mission_scene_geometry(s->scene);
+    s->rotation_walkers = (PharaohCityRotationWalkerContext){.tile_chain = &s->tile_chain,
+        .buildings = s->saved->view.buildings, .slot_walkers = s->ferry.slot_walkers,
+        .marked_tiles = pharaoh_mission_scene_routing(s->scene)->walls, /* 0x00EBAB20 */
+        .origin = &g->grid_start, .width = &g->width, .height = &g->height,
+        .current_walker = (const volatile uint32_t *)(const void *)s->lifecycle.current_walker_id,
+        .search_tile = (int32_t *)(void *)&s->g.service_cursor,
+        .result_x = (int32_t *)(void *)&s->g.service_column,
+        .result_y = (int32_t *)(void *)&s->g.service_row};
+    s->rotation = (PharaohCityRotationContext){.view = pharaoh_mission_scene_city_view(s->scene),
+        .city_orientation = s->saved->view.city_orientation,
+        .map_orientation = pharaoh_mission_scene_map_orientation(s->scene),
+        .button_parameter = (const volatile uint32_t *)(const void *)&s->host->button_parameter,
+        .bridge_turn = (uint32_t *)(uintptr_t)s->map_leaf.bridge_turn,
+        .undo_available = (uint32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available,
+        .redraw_requested = &s->host->graphics.redraw_requested,
+        .result_x = (int32_t *)(void *)&s->g.service_column,
+        .result_y = (int32_t *)(void *)&s->g.service_row,
+        .surface = pharaoh_mission_scene_surface(s->scene), .map_leaf = &s->map_leaf,
+        .rotated_buildings = pharaoh_mission_scene_rotated_buildings(s->scene),
+        .routing = pharaoh_mission_scene_routing(s->scene),
+        .walker_repair = &s->rotation_walkers, .warning = warning};
+    return &s->rotation;
 }
 
 PharaohCityWarningContext *pharaoh_windows_simulation_city_warnings(

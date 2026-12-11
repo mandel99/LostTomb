@@ -758,10 +758,24 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     bind_info_drawing(u,scene,groups);
     pharaoh_sidebar_init_positions((uint32_t)h->graphics.render_width,&u->sidebar_positions);
     /* Build-menu views start at enabled(+18h), not at the image record.
-       Read each live value; retain the renderer's own other mutable fields. */
+       Read each live value; retain the renderer's own other mutable fields.
+       Their byte +3 is the image record's animation byte +1Bh: 0x00417AA0
+       sets it when a tutorial unlock adds items, the image-button draw
+       then flashes the button and a click clears it. The renderer owns the
+       byte, so a set flag moves into it once. */
     for(int32_t i=0;i<12;++i) {
-        u->input_program.expanded_build[i].enabled=scene->build_menu->sidebar_buttons[0][i].enabled;
-        u->input_program.collapsed_build[i].enabled=scene->build_menu->sidebar_buttons[1][i].enabled;
+        PharaohSidebarBuildButton *const expanded=&scene->build_menu->sidebar_buttons[0][i];
+        PharaohSidebarBuildButton *const collapsed=&scene->build_menu->sidebar_buttons[1][i];
+        u->input_program.expanded_build[i].enabled=expanded->enabled;
+        u->input_program.collapsed_build[i].enabled=collapsed->enabled;
+        if(expanded->items_added!=0) {
+            u->input_program.expanded_build[i].animation=expanded->items_added;
+            expanded->items_added=0;
+        }
+        if(collapsed->items_added!=0) {
+            u->input_program.collapsed_build[i].animation=collapsed->items_added;
+            collapsed->items_added=0;
+        }
     }
     u->graphics=(PharaohGraphicsPrimitives){.display_width=h->graphics.render_width,
         .screen_height=h->graphics.render_height,.clip_screen_width=h->graphics.render_width,
@@ -1178,7 +1192,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             .button_parameter=(uint32_t *)(void *)&h->button_parameter,
             .button_secondary_parameter=(uint32_t *)(void *)&h->button_secondary_parameter,
             .image_input=&u->city_image_input,.generic_input=&u->city_generic_input,
-            .timer=&u->small_buttons};
+            .timer=&u->small_buttons,
+            .rotation=pharaoh_windows_simulation_city_rotation(
+                (PharaohWindowsSimulation *)simulation)};
         u->small_buttons.custom_scenario=(int32_t)h->settings.is_custom_scenario;
         u->small_buttons.start_timer=small_timer_start;u->small_buttons.user_data=h;
         if(pharaoh_city_input_action_bindings_bind(&u->input_actions,&providers)!=
