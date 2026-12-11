@@ -149,7 +149,7 @@ int32_t pharaoh_crt_ostream_prefix(PharaohCrtOstream *stream);                  
 PharaohCrtOstream *pharaoh_crt_ostream_flush(PharaohCrtOstream *stream);           /* 0x00560CCF */
 void pharaoh_crt_byte_stream_destroy(PharaohCrtByteStream *stream,
     uintptr_t stream_vtable, PharaohCrtFreeCallback release, void *context);
-int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,
+int32_t pharaoh_crt_byte_stream_write(PharaohCrtStreambuf *stream,
     const uint8_t *bytes, int32_t count);
 int32_t pharaoh_crt_streambuf_putback(PharaohCrtStreambuf *buffer, char character); /* 0x00561178 */
 int32_t pharaoh_crt_runtime_initialize(PharaohCrtVoidCallback bind_formats,

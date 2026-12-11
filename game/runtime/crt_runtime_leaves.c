@@ -126,15 +126,18 @@ void pharaoh_crt_byte_stream_destroy(PharaohCrtByteStream *stream,
     if (stream->buffer_owned && stream->buffer_begin) release(context, stream->buffer_begin);
 }
 
-/* Complete typed leaf translation of Pharaoh.exe 0x00560FA3. */
-int32_t pharaoh_crt_byte_stream_write(PharaohCrtByteStream *stream,
+/* Complete typed translation of Pharaoh.exe 0x00560FA3 (streambuf::xsputn):
+   buffered bytes go to pptr (+0x1C) below epptr (+0x20); an unbuffered or
+   full stream sends each byte, zero-extended, through the overflow virtual
+   at vtable +0x1C and stops when it returns -1. */
+int32_t pharaoh_crt_byte_stream_write(PharaohCrtStreambuf *stream,
     const uint8_t *bytes, int32_t count)
 {
     int32_t written = 0;
     while (count-- != 0) {
-        if (!stream->character_mode && stream->write_current < stream->buffer_end)
-            *stream->write_current++ = *bytes;
-        else if (stream->write_one(stream->context, *bytes) == -1)
+        if (!stream->unbuffered && stream->pptr < stream->epptr)
+            *stream->pptr++ = (char)*bytes;
+        else if (stream->vtable->overflow(stream, *bytes) == -1)
             break;
         ++bytes;
         ++written;
