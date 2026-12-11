@@ -7,14 +7,13 @@
 static int32_t enabled(const PharaohMinimapMetricBindings *c,int mode,int slot)
 { return *c->service_enabled[mode][slot]; }
 
+/* Overlay 4 calls 0x00434400 (the oracle total 0x00705C78 is never written). */
 static int32_t religion(void *data,int32_t id)
 {
     PharaohMinimapMetricBindings *c=data;const PharaohBuildingTypeRecord *b=&c->native->buildings[id];
-    switch(b->building_type) {case 0x62:case 0x96:case 0x3c:case 0x3d:case 0x3e:
-    case 0x3f:case 0x40:case 0x41:case 0x42:case 0x43:case 0x44:case 0x45:case 0xd2:return 0;}
-    if(b->house_size==0) return 0;
-    int32_t total=*c->oracle_total;for(int i=0;i<15;++i) total+=c->temple_counts[i];
-    return total==0?0:((int8_t)*((const uint8_t *)b+0x83)*17)/10;
+    const PharaohOverlayBuilding o={.type=b->building_type,.house_size=b->house_size,
+        .num_gods=(uint8_t)b->house_god_count};
+    return pharaoh_overlay_religion_height(c->tile_metrics,&o);
 }
 static int32_t fire_risk(void *d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_fire_risk_height(c->native,id);}
 static int32_t damage_risk(void *d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_minimap_damage_risk_height(c->native,id);}
@@ -25,8 +24,19 @@ static int32_t crime(void *data,int32_t id)
     const PharaohOverlayBuilding o={.type=b->building_type,.house_size=b->house_size,.crime_risk=b->native_e4};
     return pharaoh_overlay_crime_height(&o);
 }
+/* Overlay 11 calls 0x00433ED0 over the venue kinds 30..37 and 226. */
 static int32_t entertainment(void *data,int32_t id)
-{PharaohMinimapMetricBindings*c=data;const PharaohBuildingTypeRecord*b=&c->native->buildings[id];*c->native->active_sprite_image=c->native->map_image[*c->native->current_map_cell];if((b->building_type>=30&&b->building_type<=37)||b->building_type==226||b->house_size==0)return 0;int32_t total=0;for(int i=0;i<9;++i)total+=c->venue_counts[i];return total==0?0:10-(int8_t)*((const uint8_t*)b+0x80)/10;}
+{
+    PharaohMinimapMetricBindings *c=data;const PharaohBuildingTypeRecord *b=&c->native->buildings[id];
+    const PharaohOverlayBuilding o={.type=b->building_type,.house_size=b->house_size,
+        .entertainment=b->house_entertainment};
+    int32_t venues[9];
+    for(int32_t k=0;k<8;++k) venues[k]=(int32_t)c->active_counts[30+k];
+    venues[8]=(int32_t)c->active_counts[226];
+    return pharaoh_overlay_entertainment_height(&o,
+        (int32_t)c->native->map_image[*c->native->current_map_cell],
+        c->native->active_sprite_image,venues);
+}
 static int32_t service12(void*d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_building_service_need_004340e0(c->native->buildings,id,enabled(c,12,0),enabled(c,12,1));}
 static int32_t service13(void*d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_building_service_need_00434150(c->native->buildings,id,enabled(c,13,0),enabled(c,13,1),enabled(c,13,2));}
 static int32_t service14(void*d,int32_t id){PharaohMinimapMetricBindings*c=d;return pharaoh_building_service_need_004341d0(c->native->buildings,id,enabled(c,14,0),enabled(c,14,1),enabled(c,14,2));}

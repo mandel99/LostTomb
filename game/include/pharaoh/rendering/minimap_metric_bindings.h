@@ -11,9 +11,8 @@ typedef struct PharaohMinimapMetricBindings {
     const int16_t *damage_terrain;
     const PharaohHouseModel *house_models; /* 0x0070CDCC */
     const int32_t *food_supply_available;
-    const int32_t *oracle_total;
-    const int32_t *temple_counts; /* 15 native active-building counters */
-    const int32_t *venue_counts;  /* nine native active-building counters */
+    /* Active buildings by kind 0x0070573C; the venues and temples count here. */
+    const uint32_t *active_counts;
     const int32_t *overlay_type_list;
     /* Required live native counters for service modes. */
     const int32_t *service_enabled[51][3];

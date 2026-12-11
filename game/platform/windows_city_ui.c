@@ -12,6 +12,8 @@
 #include "pharaoh/ui/advisor_graphs_live.h"
 #include "pharaoh/ui/ratings_advisor_live.h"
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/scenario/scene_counts.h"
+#include "pharaoh/rendering/minimap_metric_bindings.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/ui/walker_voice_names.h"
 #include "pharaoh/ui/building_info_live.h"
@@ -302,6 +304,9 @@ struct PharaohWindowsCityUi {
     PharaohMinimap minimap;
     PharaohMinimapImage minimap_images;
     PharaohMinimapBuilding minimap_buildings;
+    PharaohMinimapNativeMetrics minimap_native;
+    PharaohOverlayMetricContext minimap_tiles;
+    PharaohMinimapMetricBindings minimap_metrics;
     PharaohMinimapWalkers minimap_walkers;
     PharaohWalkerOverlayContext walker_overlay;
     PharaohWindowsStartupHost *host;
@@ -728,6 +733,53 @@ static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWind
 static void primitive_pixel(void *data,int32_t x,int32_t y,int32_t color)
 {pharaoh_graphics_set_pixel_raw(data,x,y,(uint16_t)color);}
 
+/* The overlay heights of the minimap 0x00439980: the service modes read the
+   active-building counters 0x0070573C of their building kinds. */
+static const int32_t minimap_listed_types[] = {40,44,45,54,55,56,57,58,59,172,173,168,169,
+    170,171,200,201,202,94,185,186,95,181,182,0}; /* 0x005D2540 */
+
+static void bind_minimap_metrics(struct PharaohWindowsCityUi *u,PharaohWindowsStartupHost *h,
+    const PharaohWindowsCityUiScene *scene)
+{
+    static const struct { uint8_t mode; uint8_t kinds[3]; } service_kinds[] = {
+        {12,{31,36,0}},{13,{30,34,36}},{14,{33,34,35}},{15,{32,37,0}},{16,{32,37,0}},
+        {17,{51,53,0}},{18,{51,0,0}},{19,{53,0,0}},{21,{49,0,0}},{22,{206,0,0}},
+        {23,{46,0,0}},{24,{47,0,0}},{45,{180,0,0}},{50,{184,0,0}}};
+    const PharaohSavedSceneStorage *const saved=scene->saved;
+    const PharaohCityBuildingCounts *const counts=pharaoh_mission_scene_counts(scene->scene);
+    const int32_t *active;
+    if(counts==NULL) return;
+    active=(const int32_t *)(const void *)counts->active;
+    u->minimap_native=(PharaohMinimapNativeMetrics){.buildings=saved->view.buildings,
+        .walkers=saved->view.walkers,.map_edge=saved->view.edges,
+        .map_image=(const int32_t *)(const void *)saved->view.images,
+        .active_sprite_image=(int32_t *)(void *)&h->bitmap_current_glyph,
+        .current_map_cell=(const int32_t *)(const void *)&u->minimap.tile,
+        .view_orientation=saved->view.city_orientation,
+        .active_tax_building_counts=&active[187],   /* 0x00705A28 */
+        .active_tax_building_counts_2=&active[86],  /* 0x00705894 */
+        .stock_values_799a2e=&saved->view.buildings[0].granary_food_56[0],
+        .house_stock_values_799a2c=&saved->view.buildings[0].house_food_54[0]};
+    u->minimap_tiles=(PharaohOverlayMetricContext){.soil_fertility=saved->view.fertility,
+        .desirability=(const int8_t *)pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_DESIRABILITY_GRID,228u*228u),
+        .terrain=saved->view.terrain,.terrain_building_flag=8u,.oracle_total=0,
+        .active_building_counts=active};
+    memset(&u->minimap_metrics,0,sizeof u->minimap_metrics);
+    u->minimap_metrics.native=&u->minimap_native;
+    u->minimap_metrics.tile_metrics=&u->minimap_tiles;
+    u->minimap_metrics.damage_terrain=(const int16_t *)(const void *)saved->view.heat_grid;
+    u->minimap_metrics.house_models=(const PharaohHouseModel *)(const void *)h->house_models;
+    u->minimap_metrics.food_supply_available=&active[70]; /* 0x00705854 */
+    u->minimap_metrics.active_counts=counts->active;
+    u->minimap_metrics.overlay_type_list=minimap_listed_types;
+    for(uint32_t i=0;i<sizeof service_kinds/sizeof service_kinds[0];++i)
+        for(uint32_t k=0;k<3;++k)
+            u->minimap_metrics.service_enabled[service_kinds[i].mode][k]=
+                service_kinds[i].kinds[k]!=0?&active[service_kinds[i].kinds[k]]:NULL;
+    pharaoh_minimap_bind_native_metrics(&u->minimap_buildings,&u->minimap_metrics);
+}
+
 int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     PharaohImageDrawContext *images,const PharaohWindowsCityUiScene *scene,
     uint8_t *window,const int32_t *groups)
@@ -853,6 +905,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     pharaoh_minimap_bind_walker_overlay(&u->minimap_walkers,&u->walker_overlay);
     pharaoh_minimap_bind_walkers(&u->minimap,&u->minimap_walkers);
     pharaoh_minimap_bind_images(&u->minimap,&u->minimap_images);
+    bind_minimap_metrics(u,h,scene);
     pharaoh_minimap_bind_buildings(&u->minimap,&u->minimap_buildings);
     pharaoh_minimap_bind_pixel_pair(&u->minimap,&u->graphics);
     pharaoh_sidebar_bind_minimap(&u->content,&u->minimap);
