@@ -116,7 +116,7 @@
   "0x004CDA40": "PharaohGraphicsPrimitives holds the native screen and clip globals (0x00E38D9C..) by value; not bound yet",
   "0x004D0650": "PharaohFramePixelEffect is not bound to the native effect globals (0x00D3B1C4..0x00D3B384); random sizes drive the native pixel loop past the instruction limit",
   "0x004D6900": "PharaohUiLayoutIo and PharaohUiLayoutFile wrap the native file reads; not bound yet",
-  "0x004D8310": "PharaohInputDispatchPartial (96 fields) is not bound to the native input globals yet",
+  "0x004D8310": "the per-window button tables are read from the native branches; the window byte 0x00E38DDA is drawn over 0..0x56 so every handler is reached; the nested build-menu contexts point at zeroed scratch",
   "0x004E2B10": "PharaohConstructionAccessWarnings nests the warning, road access and map contexts; not bound yet (native reads 0x00605A3C, calls 0x00480180)",
   "0x004EA280": "native also counts id 4000, one record past the building pool (0x0089B5D8); the C stops at 3999, so random memory there can add one house",
   "0x004F6900": "growth goes through the PharaohHistoryMemory allocator callbacks; the native calls 0x004F6A50 and the C runtime allocator - allocator not bindable yet",

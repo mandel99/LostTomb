@@ -44,7 +44,7 @@ typedef struct PharaohInputDispatchOps {
     int32_t (*player_count)(void *); /* 5165B0 */
     void (*player_back)(void *); /* 402BB0 */
     void (*player_menu)(void *); /* 4CB970 */
-    uint32_t (*clock_ms)(void *); /* IAT 56F22C */
+    uint32_t (*clock_ms)(void *); /* timeGetTime, IAT 0x0056F22C */
     void (*display_timeout)(void *); /* 402DE0 */
     void (*briefing_accept)(void *); /* 418220 */
     void (*mission_input)(void *); /* 419090 */
@@ -114,7 +114,8 @@ typedef struct PharaohInputDispatchOps {
 typedef struct PharaohInputDispatchPartial {
     const PharaohInputDispatchOps *ops;
     uint8_t *window,*redraw,*mouse_handled; /* 0x00E38DDA/CA/C9 */
-    uint8_t *right_f8; const uint8_t *right_f7,*left_03,*left_04; /* E38DF8/F7,E38E03/04 */
+    uint8_t *right_f8; /* 0x00E38DF8 */
+    const uint8_t *right_f7,*left_03,*left_04; /* 0x00E38DF7,0x00E38E03,0x00E38E04 */
     int32_t *pending_mode,*scratch_20990,*hover_header,*hover_middle,*hover_last; /* 0x00E38E14,0x00E20990,0x007056A8/B0/B8 */
     int32_t *hit_x,*hit_y; /* 0x00E38E2C/28 */
     const int32_t *mouse_x,*mouse_y; /* 0x00E38E34/30 */
@@ -126,7 +127,9 @@ typedef struct PharaohInputDispatchPartial {
     const uint8_t *campaign_extra; /* 0x00E38EA9 */
     const int32_t *campaign_block; /* 0x00E38EBC */
     const int32_t *campaign_x,*campaign_y; /* 0x00F53DB8/B4 */
-    const int32_t *editor_mode; int32_t *editor_variant; const int32_t *sidebar_mode,*sidebar_x,*collapsed_x; /* 605A3C/38,F53F78/64/60 */
+    const int32_t *editor_mode; /* 0x00605A3C */
+    int32_t *editor_variant; /* 0x00605A38 */
+    const int32_t *sidebar_mode,*sidebar_x,*collapsed_x; /* 0x00F53F78,0x00F53F64,0x00F53F60 */
     const int32_t *video_message_active,*bink_active; /* 0x00D3B180,0x006FDC54 */
     int32_t *input_20998; /* 0x00E20998 */
     uint8_t *video_exit; /* 0x00D3B43D */

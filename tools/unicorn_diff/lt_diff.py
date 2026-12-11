@@ -90,7 +90,7 @@ TYPE_COPIES = {
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
 INT_TYPES = re.compile(r'^(u?int(8|16|32|64)_t|size_t|u?intptr_t|bool|_Bool|char|short|int|long|unsigned|signed)$')
-BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Globals|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints|Warnings|Environment|Drawing)$')
+BINDING_SUFFIX = re.compile(r'(Context|Operations|Ops|State|Globals|Live\d*|View|Bindings|Reset|Progress|Routing|Search|Filter|Queries|EntryPoints|Warnings|Environment|Drawing|Partial)$')
 ADDR = re.compile(r'0x([0-9A-Fa-f]{8})\b')
 
 
