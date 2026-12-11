@@ -100,6 +100,8 @@ typedef enum PharaohSavedSceneNativeSymbol {
     PHARAOH_SCENE_NATIVE_FLOOD_QUALITY, /* D3837C */
     PHARAOH_SCENE_NATIVE_CHEAT_REVENGE, /* EA137C, BYTE */
     PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH, /* 784F08, DWORD text 151 entry of the ruling pharaoh */
+    PHARAOH_SCENE_NATIVE_EMPIRE_SCROLL_X, /* 775910, the empire map's view left */
+    PHARAOH_SCENE_NATIVE_EMPIRE_SCROLL_Y, /* 77590C, the empire map's view top */
 } PharaohSavedSceneNativeSymbol;
 
 /* Runtime-only globals are not serialized and must be owned by the host. */

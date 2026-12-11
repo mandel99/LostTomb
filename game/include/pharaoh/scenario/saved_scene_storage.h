@@ -36,6 +36,7 @@ typedef struct PharaohSavedSceneViews {
     PharaohBuildingTypeRecord *buildings;
     PharaohScenarioPlayerRuntime *players;
     int32_t *current_player, *city_orientation;
+    int32_t *camera_x, *camera_y; /* 0x00BCA2BC/0x00BCA2C0, the city view's camera tile */
     PharaohEditorRoute *routes;
     PharaohUpgradeStorageRecord *storages;
     PharaohUpgradeEmpireCityRecord *empire_cities;

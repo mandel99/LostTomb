@@ -53,6 +53,18 @@ static int32_t lock_surface(void *user_data, void *surface, uint32_t flags,
         result->pixel_masks.red = description.ddpfPixelFormat.dwRBitMask;
         result->pixel_masks.green = description.ddpfPixelFormat.dwGBitMask;
         result->pixel_masks.blue = description.ddpfPixelFormat.dwBBitMask;
+        /* A windowed XRGB surface receives the host's 16-bit frame. The
+           frame is 565, the format of Windows' 16-bit display emulation in
+           which the original runs; its colour constants (the editor status
+           0xFAC1, orange-red) assume it. */
+        if (description.ddpfPixelFormat.dwRGBBitCount == 32u &&
+                description.ddpfPixelFormat.dwRBitMask == 0x00ff0000u &&
+                description.ddpfPixelFormat.dwGBitMask == 0x0000ff00u &&
+                description.ddpfPixelFormat.dwBBitMask == 0x000000ffu) {
+            result->pixel_masks.red = 0xf800u;
+            result->pixel_masks.green = 0x07e0u;
+            result->pixel_masks.blue = 0x001fu;
+        }
     }
     return (int32_t)status;
 }

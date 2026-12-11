@@ -630,6 +630,21 @@ static const PharaohBitmapFont *native_font_view(PharaohWindowsStartupHost *host
     return font;
 }
 
+/* 0x004CC770 takes the font as its first image: a value that is none of
+   the font groups' images (the flag numbers' literal image 107 of 0x00438E50)
+   draws with the plain font's spacing (6, baseline 11). */
+static const PharaohBitmapFont *image_font_view(PharaohWindowsStartupHost *host,
+    int32_t image)
+{
+    static PharaohBitmapFont font;
+    if (image <= 0 || (uint32_t)image >= host->loaded_libraries->next_image) return NULL;
+    font = (PharaohBitmapFont){ .images = host->sprite_images,
+        .image_count = host->loaded_libraries->next_image, .first_image = (uint32_t)image,
+        .measure_space = 6, .draw_space = 6, .baseline = 11, .user_data = host,
+        .current_glyph = &host->bitmap_current_glyph, .draw_glyph = draw_font_glyph };
+    return &font;
+}
+
 const PharaohBitmapFont *pharaoh_windows_startup_host_native_font(
     PharaohWindowsStartupHost *host,int32_t tag)
 {
@@ -803,7 +818,8 @@ static void high_score_draw_text(void *data, const char *text,
     int32_t x, int32_t y, int32_t tag, int32_t color)
 {
     PharaohWindowsStartupHost *const host = data;
-    const PharaohBitmapFont *const font = native_font_view(host, tag);
+    const PharaohBitmapFont *const font = tag >= 634 && tag <= 641 ?
+        native_font_view(host, tag) : image_font_view(host, tag);
     if (text == NULL || font == NULL || font->first_image == 0) return;
     pharaoh_bitmap_text_draw_native(font, &host->text_input.drawing,
         (const uint8_t *)text, x, y, (int32_t)font->first_image,

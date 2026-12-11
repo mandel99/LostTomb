@@ -23,7 +23,23 @@ typedef struct PharaohWindowsEditorCells {
     /* The paint setters' flags: 0x00BC9730 (the tile was blocked or of the
        same kind) and 0x00BC972C (the terrain changed). */
     uint32_t paint_blocked, paint_changed;
+    /* The empire editor (window 0x15). */
+    int32_t empire_tool;        /* 0x00775928, PharaohEmpireEditorTool */
+    int32_t empire_add_kind;    /* 0x00775920, the kind a new object takes */
+    int32_t empire_image;       /* 0x00775924, the selected object's image */
+    int32_t empire_object;      /* 0x0077591C, the selected object */
+    int32_t empire_filter;      /* 0x00775918, the object kind the picker skips to */
+    int32_t empire_route;       /* 0x005D2A30, the selected route (1 at start) */
+    int32_t empire_route_dirty; /* 0x005D2A2C (1 at start) */
+    int32_t empire_route_point; /* 0x005E1DB0, the dragged route point (-1) */
+    int32_t empire_click_delay; /* 0x00E38DDC, frames before a selected object reacts */
 } PharaohWindowsEditorCells;
+
+/* The empire editor's tools (0x00775928) as the tool buttons 0x005C3268 set them. */
+typedef enum PharaohEmpireEditorTool {
+    EmpireEditorToolObjects = 1, EmpireEditorToolObjectSelected = 2,
+    EmpireEditorToolNone = 4, EmpireEditorToolNewRoute = 14, EmpireEditorToolRoutes = 15
+} PharaohEmpireEditorTool;
 
 PharaohWindowsEditorCells *pharaoh_windows_editor_cells(void);
 

@@ -49,7 +49,8 @@ typedef struct PharaohScenarioMetadata {
         int32_t saved_difficulty;           /* 00784CB0 */
         struct { uint8_t difficulty_level, scenario_flag; };
     };
-    uint8_t reserved_3dc[0x3e4 - 0x3dc];
+    int32_t empire_expanded;                /* 00784CB4, the empire objects' second positions apply */
+    uint8_t reserved_3e0[0x3e4 - 0x3e0];
     uint8_t monument_era;                   /* 00784CBC, a text 311 era */
     uint8_t open_play;                      /* 00784CBD */
     uint8_t open_play_scenario_id;          /* 00784CBE, the win criteria's open play number */
@@ -64,9 +65,11 @@ typedef struct PharaohScenarioMetadata {
     int32_t sea_landing_y[3];               /* 00784DD0 */
     int32_t debt_interest_rate;             /* 00784DDC */
     int16_t goal_definition_ids[3];
-    uint8_t reserved_50e[0x514 - 0x50e];
-    int32_t monument_required_amounts[36];
-    int32_t monument_stored_amounts[36];
+    uint8_t reserved_50e[0x510 - 0x50e];
+    int32_t monument_required_amounts[36];  /* 00784DE8, the provisions a monument needs */
+    int32_t monument_stored_amounts[36];    /* 00784E78, the provisions delivered */
+    int32_t current_pharaoh;                /* 00784F08, a text 151 entry */
+    int32_t player_title;                   /* 00784F0C, a text 0x98 entry */
 } PharaohScenarioMetadata;
 
 _Static_assert(offsetof(PharaohScenarioMetadata, god_status) == 0x0a &&
@@ -103,6 +106,7 @@ _Static_assert(offsetof(PharaohScenarioMetadata, god_status) == 0x0a &&
     offsetof(PharaohScenarioMetadata, hut_image) == 0x3cc &&
     offsetof(PharaohScenarioMetadata, saved_difficulty) == 0x3d8 &&
     offsetof(PharaohScenarioMetadata, scenario_flag) == 0x3d9 &&
+    offsetof(PharaohScenarioMetadata, empire_expanded) == 0x3dc &&
     offsetof(PharaohScenarioMetadata, monument_era) == 0x3e4 &&
     offsetof(PharaohScenarioMetadata, open_play) == 0x3e5 &&
     offsetof(PharaohScenarioMetadata, open_play_scenario_id) == 0x3e6 &&
@@ -114,8 +118,11 @@ _Static_assert(offsetof(PharaohScenarioMetadata, god_status) == 0x0a &&
     offsetof(PharaohScenarioMetadata, sea_landing_x) == 0x4ec &&
     offsetof(PharaohScenarioMetadata, sea_landing_y) == 0x4f8 &&
     offsetof(PharaohScenarioMetadata, goal_definition_ids) == 0x508 &&
-    offsetof(PharaohScenarioMetadata, monument_required_amounts) == 0x514 &&
-    offsetof(PharaohScenarioMetadata, monument_stored_amounts) == 0x5a4,
+    offsetof(PharaohScenarioMetadata, monument_required_amounts) == 0x510 &&
+    offsetof(PharaohScenarioMetadata, monument_stored_amounts) == 0x5a0 &&
+    offsetof(PharaohScenarioMetadata, current_pharaoh) == 0x630 &&
+    offsetof(PharaohScenarioMetadata, player_title) == 0x634 &&
+    sizeof(PharaohScenarioMetadata) == 0x638,
     "native scenario metadata fields");
 
 #endif

@@ -3847,10 +3847,10 @@ static double editor_monument_rating(void *data,int32_t maximum)
     struct PharaohWindowsCityUi *const u=data;
     PharaohSavedSceneStorage *const s=editor_storage(u);
     if(s==NULL||s->view.players==NULL) return 0.0;
-    const PharaohScenarioMetadata *const m=editor_metadata(u);
+    PharaohScenarioMetadata *const m=editor_metadata(u);
     PharaohMonumentGoalScoreLive c={.goal_text_ids=m->goal_definition_ids,
-        .resource_goals=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u),
-        .resource_delivered=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u),
+        .resource_goals=m->monument_required_amounts,
+        .resource_delivered=m->monument_stored_amounts,
         .current_player=s->view.current_player,
         .slots=(const PharaohPlayerGoalSlotsLive *)(const void *)
             s->view.players->monument_definition_ids,
@@ -3974,10 +3974,9 @@ static void editor_panel_popup_selection(void *data,PharaohSelectionPopupRequest
 static void editor_panel_choice(struct PharaohWindowsCityUi *u,
     void (*owner)(PharaohEditorPopupState *))
 {
-    EditorPanelPopup c={.u=u,.m=editor_panel_select(u),
-        .pharaoh=editor_native(u,PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH,4),
-        .numeral=editor_native(u,PHARAOH_SCENE_NATIVE_PLAYER_TITLE,4)};
-    if(c.m==NULL||c.pharaoh==NULL||c.numeral==NULL) return;
+    EditorPanelPopup c={.u=u,.m=editor_panel_select(u)};
+    if(c.m==NULL) return;
+    c.pharaoh=&c.m->current_pharaoh;c.numeral=&c.m->player_title;
     PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
     c.state=(PharaohEditorPopupState){.alternate_mode=(uint32_t)l->footer_entry,
         .selection_active=(uint32_t)l->has_footer,.word_choice=c.m->initial_rank,
@@ -4067,8 +4066,8 @@ static int32_t editor_monument_goods_int(void *data,int32_t definition)
 {return editor_monument_goods(data,definition);}
 static int32_t editor_provision_kinds(void *data,int32_t monument) /* 0x0040CC40 */
 {
-    return pharaoh_monument_count_provision_kinds(
-        editor_native(data,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u),monument);
+    PharaohScenarioMetadata *const m=editor_metadata(data);
+    return m!=NULL?pharaoh_monument_count_provision_kinds(m->monument_required_amounts,monument):0;
 }
 static void editor_monument_number(void *data,int32_t x,int32_t y,int32_t digits,
     int32_t *target)
@@ -4076,8 +4075,8 @@ static void editor_monument_number(void *data,int32_t x,int32_t y,int32_t digits
 static void editor_panel_monument(struct PharaohWindowsCityUi *u,int32_t action)
 {
     PharaohScenarioMetadata *const m=editor_panel_select(u);
-    int32_t *const required=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u);
-    if(m==NULL||required==NULL) return;
+    if(m==NULL) return;
+    int32_t *const required=m->monument_required_amounts;
     PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
     PharaohEditorMonumentState s={.display_mode=u->host->settings.display_mode,
         .button_parameter=u->host->button_parameter,
@@ -4106,8 +4105,11 @@ static void editor_panel_permission(struct PharaohWindowsCityUi *u) /* 0x00408CE
         20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,
         322,9,306};
     const int32_t parameter=u->host->button_parameter;
-    /* The three undrawn rows past 0x00532FE0's 44 (kinds 322, 9 and 306)
-       would toggle words past the metadata's 100 permissions. */
+    /* The three undrawn rows past 0x00532FE0's 44 (kinds 322, 9 and 306).
+       Kinds 322 and 306 index past the metadata's 100 permissions: the
+       native toggles a word 44 and 12 bytes into the monument phrase buffer
+       0x00784F38 (the "%d %s" text of pharaoh_monument_token_total_secondary,
+       0x00448290), not an adjacent field, so the host leaves the rows inert. */
     if(parameter<0||parameter>=49||kinds[parameter]>=100) {
         editor_panel_log(u,"a permission row past the drawn table");
         return;
@@ -4402,9 +4404,9 @@ static void draw_editor_settings_panel(struct PharaohWindowsCityUi *u) /* 0x0053
 {
     PharaohWindowsStartupHost *const h=u->host;
     PharaohScenarioMetadata *const m=editor_metadata(u);
-    const int32_t *const pharaoh=editor_native(u,PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH,4);
-    const int32_t *const numeral=editor_native(u,PHARAOH_SCENE_NATIVE_PLAYER_TITLE,4);
-    if(m==NULL||pharaoh==NULL||numeral==NULL) return;
+    if(m==NULL) return;
+    const int32_t *const pharaoh=&m->current_pharaoh;
+    const int32_t *const numeral=&m->player_title;
     const PharaohBitmapTextCenteredNativeContext number={font(u,*editor_font_tag(u,NormalFontTag)),
         u->text.drawing,u->text.glyph_map,u->text.center_offset};
     const PharaohScenarioGeneralPanelLive c={.origin_x=&h->graphics.ui_origin_x,
@@ -4457,9 +4459,9 @@ static void draw_editor_monument_panel(struct PharaohWindowsCityUi *u) /* 0x0053
 {
     PharaohWindowsStartupHost *const h=u->host;
     PharaohScenarioMetadata *const m=editor_metadata(u);
-    int32_t *const required=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u);
     PharaohWindowDrawOperations d;
-    if(m==NULL||required==NULL||!pharaoh_windows_city_ui_bind_window_draw(h,&d)) return;
+    if(m==NULL||!pharaoh_windows_city_ui_bind_window_draw(h,&d)) return;
+    int32_t *const required=m->monument_required_amounts;
     const uint32_t era=m->monument_era; /* read as a DWORD and masked to its byte */
     const PharaohScenarioMonumentButton *const b=(const PharaohScenarioMonumentButton *)
         (const void *)&u->editor_panel_buttons[72];

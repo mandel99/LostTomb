@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/monuments/obelisk_queries.h"
 #include "pharaoh/monuments/goal_score_live.h"
 #include "pharaoh/monuments/scenario_slots.h"
@@ -74,7 +75,6 @@ struct PharaohMissionScene {
     uint32_t pyramid_queue_count,pyramid_queue[4],pyramid_stage3;
     PharaohCityViewState view_state;
     int32_t view_visible_minimum_x,view_visible_minimum_y,view_visible_maximum_x,view_visible_maximum_y;
-    int32_t view_camera_x,view_camera_y;
     int32_t view_rendered_camera_x,view_rendered_camera_y; /* 0x0070E478/0x0070E474 */
     uint8_t view_redraw_requested;
     PharaohCityProjectionLookup projection;
@@ -474,7 +474,10 @@ static void configure(PharaohMissionScene *r)
         .row_x_start=r->row_x_start,.row_x_end=r->row_x_end,.row_start_offset=r->row_start,
         .area_x=&r->area_x,.area_y=&r->area_y,.area_offset=&r->area_offset,.channels_refresh_pending=&r->channels_pending,
         .current_tile=&r->current_tile,.adjacent=r->adjacent,.scan_x=&r->scan_x,.scan_y=&r->scan_y,
-        .climate=(const int16_t *)(const void *)&r->current_climate,
+        /* 0x00487450 reads the metadata's climate byte 0x00784CB0, not the
+           scene's current climate: an editor map load keeps the latter. */
+        .climate=(const int16_t *)(const void *)
+            &((const PharaohScenarioMetadata *)(const void *)v->metadata)->saved_difficulty,
         .water_revalidation_pending=&r->water_revalidation,.blocked_grid=v->walker_ids,
         .flood_tiles=r->flood_world.tiles,.groups=in->groups,.footprints=tables->footprints,
         .placement_failed=&r->placement_failed,.selection=&r->image_selection,
@@ -490,7 +493,9 @@ static void configure(PharaohMissionScene *r)
     r->view_state=(PharaohCityViewState){.viewport=&r->projection.viewport,
         .visible_minimum_x=&r->view_visible_minimum_x,.visible_minimum_y=&r->view_visible_minimum_y,
         .visible_maximum_x=&r->view_visible_maximum_x,.visible_maximum_y=&r->view_visible_maximum_y,
-        .camera_x=&r->view_camera_x,.camera_y=&r->view_camera_y,
+        /* The native view camera is the saved camera 0x00BCA2BC/0x00BCA2C0
+           that saved games and maps load. */
+        .camera_x=v->camera_x,.camera_y=v->camera_y,
         .redraw_requested=&r->view_redraw_requested,.orientation=&r->map_orientation};
     r->view=(PharaohCityViewContext){.state=&r->view_state,.projection=&r->projection,
         .map_image_grid=(const int32_t *)v->images,.map_bounds=&r->grid.bounds,.screen_width=in->screen_width,

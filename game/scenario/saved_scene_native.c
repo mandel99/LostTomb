@@ -168,6 +168,8 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_FLOOD_QUALITY:return 0x00d3837cu;
     case PHARAOH_SCENE_NATIVE_CHEAT_REVENGE:return 0x00ea137cu;
     case PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH:return 0x00784f08u;
+    case PHARAOH_SCENE_NATIVE_EMPIRE_SCROLL_X:return 0x00775910u;
+    case PHARAOH_SCENE_NATIVE_EMPIRE_SCROLL_Y:return 0x0077590cu;
     default:return 0;
     }
 }

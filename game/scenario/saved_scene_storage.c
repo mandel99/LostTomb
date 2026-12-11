@@ -54,7 +54,7 @@ static void bind_views(PharaohSavedSceneStorage *s)
         .building_type_grid=d[PHARAOH_SAVED_SCENE_BUILDING_TYPE_GRID_CHUNK],
         .random=d[15], .height_values=d[16], .walkers=d[21],
         .players=d[28], .current_player=d[31], .buildings=d[32],
-        .city_orientation=d[33], .empire_cities=d[50], .metadata=d[75],
+        .city_orientation=d[33], .camera_x=d[43], .camera_y=d[44], .empire_cities=d[50], .metadata=d[75],
         .storages=d[113], .history_snapshots=d[140], .empire_objects=d[142],
         .routes=d[143], .meadow_value=d[135], .variation_tag=d[144],
         .floodplain_settings=d[147], .service_visits=d[148],
