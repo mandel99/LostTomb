@@ -435,7 +435,6 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t soldier_strength_ticks;      /* 0x00D0562C */
     int32_t legion_move_offsets[16];     /* 0x00BCA360 */
     int32_t legion_result_x, legion_result_y; /* 0x00BCB9A8/0x00BCB9A4 */
-    uint32_t soldier_distance;           /* nearest unassigned soldier scratch */
     uint32_t walker_sound_enabled;       /* closed gate while the walker catalog is not loaded */
     PharaohSidebarClipPositions sidebar_edges; /* 0x00F53F64/0x00F53F60 */
     int32_t sidebar_expanded;            /* 0x00F53F78 before the city UI exists */
@@ -4460,7 +4459,7 @@ static void bind_soldiers(PharaohWindowsSimulation *s, const int32_t (*groups)[2
         .target_x = result_cell_x(s), .target_y = result_cell_y(s),
         .slot_walkers = s->ferry.slot_walkers, .melee = &s->roam_melee,
         .tile_chain = &s->tile_chain, .projectiles = &s->projectiles,
-        .best_distance = &s->g.soldier_distance,
+        .best_distance = (uint32_t *)(void *)&s->g.ranged_limit,
         .distance_dx = (uint32_t *)(void *)&s->g.distance_x,
         .distance_dy = (uint32_t *)(void *)&s->g.distance_y, .user = s,
         .find_ranged_target = soldier_find_target, .move = roam_move,

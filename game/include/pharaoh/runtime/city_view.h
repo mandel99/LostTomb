@@ -85,8 +85,8 @@ typedef struct PharaohCityViewState {
     const int32_t *orientation;   /* 0x00BCA2E0 */
     /* 0x0070E478/0x0070E474 when camera_x/camera_y hold the saved camera
        0x00BCA2BC/0x00BCA2C0: 004303A0 resets only these. NULL: camera_x/y. */
-    int32_t *rendered_camera_x;
-    int32_t *rendered_camera_y;
+    int32_t *rendered_camera_x;   /* 0x0070E478 */
+    int32_t *rendered_camera_y;   /* 0x0070E474 */
 } PharaohCityViewState;
 
 typedef struct PharaohCityViewContext {

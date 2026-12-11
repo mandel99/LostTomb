@@ -37,7 +37,7 @@ typedef struct PharaohSoldierTickContext {
     const PharaohWalkerMeleeContext *melee;
     PharaohWalkerTileChainContext *tile_chain;
     PharaohProjectileCreateContext *projectiles;
-    uint32_t *best_distance, *distance_dx, *distance_dy;
+    uint32_t *best_distance, *distance_dx, *distance_dy; /* 0x00BCD5EC 0x00D3B4FC 0x00D3B4F8 */
     void *user;
     /* 00499E50 remains untranslated. 004A5DA0 binds the prior batch's owner. */
     int32_t (*find_ranged_target)(void *, int32_t, int32_t);
