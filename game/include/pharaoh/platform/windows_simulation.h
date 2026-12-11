@@ -200,6 +200,10 @@ void pharaoh_windows_simulation_new_game_cells(PharaohWindowsSimulation *simulat
     PharaohWindowsSimulationNewGameCells *out);
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *simulation,
     int32_t x, int32_t y, int32_t generate);
+/* The walker creation owner 0x004B4800 over the live city, for the editor's
+   reserved walkers 0x004BB090; NULL until every member is bound. */
+struct PharaohWalkerCreateContext *pharaoh_windows_simulation_walker_create(
+    PharaohWindowsSimulation *simulation);
 /* The god-effect dispatcher 0x004C47A0 over the live city; 0 when one of its
    inputs has no host owner. */
 int pharaoh_windows_simulation_god_effect(PharaohWindowsSimulation *simulation,

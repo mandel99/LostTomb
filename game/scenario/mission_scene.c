@@ -13,6 +13,9 @@
 #include "pharaoh/building/construction_load.h"
 #include "pharaoh/building/construction_support.h"
 #include "pharaoh/core/crt_random.h"
+#include "pharaoh/events/event_wrappers.h"
+#include "pharaoh/events/event_manager_init.h"
+#include "pharaoh/events/event_queries.h"
 #include "pharaoh/map/routing_search.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/scenario/scene_monument_images.h"
@@ -417,10 +420,8 @@ static void building_tiles_with_owners(void *data)
     if(r->building_tiles_step.apply!=NULL) r->building_tiles_step.apply(r->building_tiles_step.user_data);
 }
 
-static void initialize_state(void *data)
+void pharaoh_mission_scene_bind_initialize(PharaohMissionScene *r)
 {
-    PharaohMissionScene *r=data;
-    if(r->status<0) return;
     pharaoh_saved_game_bind_scene_storage(&r->bindings,&r->saved,&r->reader.read);
     /* Geometry-dependent copies are normalized only after the real reader. */
     const PharaohSavedGameGeometry *g=r->initialize.scenario_geometry;
@@ -430,6 +431,13 @@ static void initialize_state(void *data)
     r->building_tiles_step=r->initialize_operations.step[PHARAOH_INIT_BUILDING_TILES];
     r->initialize_operations.step[PHARAOH_INIT_BUILDING_TILES]=
         (PharaohSavedGameStepBinding){r,building_tiles_with_owners};
+}
+
+static void initialize_state(void *data)
+{
+    PharaohMissionScene *r=data;
+    if(r->status<0) return;
+    pharaoh_mission_scene_bind_initialize(r);
     pharaoh_saved_game_initialize(&r->initialize);
     r->status=PHARAOH_MISSION_SCENE_INITIALIZED;
 }
@@ -622,6 +630,12 @@ static void configure(PharaohMissionScene *r)
     pharaoh_campaign_mission_bind_entry(&r->entry,&(PharaohBriefingOperations){0});
 }
 
+/* 0x00448960 and 0x0051F780, the event object's element callbacks. */
+static void construct_scene_event(void *context,void *element)
+{(void)context;(void)pharaoh_editor_event_initialize(element);}
+static void destroy_scene_event(void *context,void *element)
+{(void)context;(void)element;}
+
 PharaohMissionScene *pharaoh_mission_scene_create(const PharaohMissionSceneInputs *in)
 {
     if(in==NULL || in->program==NULL || in->settings==NULL || in->briefing==NULL ||
@@ -641,6 +655,18 @@ PharaohMissionScene *pharaoh_mission_scene_create(const PharaohMissionSceneInput
     pharaoh_crt_random_seed(&r->random,in->random_seed);
     if(!pharaoh_saved_scene_storage_open(&r->saved,in->settings,&r->memory)) {
         memory.release(memory.user_data,r);return NULL;
+    }
+    {
+        /* 0x004483A0, the static constructor of the event object 0x00785D70:
+           each event's id is its index and the invasion record is reset. A
+           map started from the map selection (the editor's too) clears its
+           invasions 0x004B8C90 before any file fills the object. */
+        static const PharaohCrtEhVectorHost eh_host={NULL,NULL};
+        const PharaohEventManagerInitContext events={&eh_host,construct_scene_event,
+            destroy_scene_event,NULL};
+        uint8_t *const manager=pharaoh_saved_scene_native_symbol(&r->saved,
+            PHARAOH_SCENE_NATIVE_EVENT_MANAGER,sizeof(PharaohScenarioEventObject));
+        if(manager!=NULL) (void)pharaoh_event_manager_static_init(&events,manager);
     }
     /* Native51/52 destinations ARE these mutable service counters. */
     r->saved.destinations[51]=r->counts.services_total;

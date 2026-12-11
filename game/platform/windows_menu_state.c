@@ -9,6 +9,7 @@
 
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/ui/window_state_actions.h"
 
 /* Win32 PostMessageA endpoint for the native escape request (0x100, 0x1B). */
 static int32_t post_host_message(void *platform_context, uintptr_t window,
@@ -387,6 +388,54 @@ void pharaoh_windows_menu_state_bind_messages(PharaohWindowsMenuState *state,
     const PharaohCityMessageQueueContext *messages)
 {
     state->messages = messages;
+}
+
+/* Editor File row 4, 0x00402BB0. */
+static void invoke_editor_exit(void *user_data)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const uint8_t before = *state->current_window;
+    sync_in(state);
+    pharaoh_editor_menu_exit(&state->settings.current_window,
+        &state->settings.redraw_requested);
+    sync_out(state);
+    report_row(state, "pharaoh_editor_menu_exit", before);
+}
+
+static const MenuRowInvoke editor_file_invokes[4] = {
+    NULL,                    /* 409540 new map: needs 403950 */
+    NULL,                    /* 409580 map file dialog */
+    NULL,                    /* 409830 validate and save */
+    invoke_editor_exit,      /* 402BB0 */
+};
+static const MenuRowInvoke editor_options_invokes[4] = {
+    invoke_display_open, invoke_sound_open, invoke_speed_open, invoke_options_open,
+};
+static const MenuRowInvoke editor_help_invokes[3] = {
+    invoke_help, invoke_cycle_tooltips,
+    NULL,                    /* 4034D0 editor guide */
+};
+static const MenuRowInvoke editor_resets_invokes[6] = {NULL};
+
+int32_t pharaoh_windows_menu_state_fill_editor_row_actions(
+    PharaohWindowsMenuState *state, int32_t header,
+    PharaohMenuDropdownAction *actions, int32_t count)
+{
+    const MenuRowInvoke *invokes = NULL;
+    int32_t expected = 0;
+    switch (header) {
+    case 0: invokes = editor_file_invokes; expected = 4; break;
+    case 1: invokes = editor_options_invokes; expected = 4; break;
+    case 2: invokes = editor_help_invokes; expected = 3; break;
+    case 3: invokes = editor_resets_invokes; expected = 6; break;
+    default: return 0;
+    }
+    if (count != expected) return 0;
+    for (int32_t i = 0; i < count; ++i) {
+        actions[i].invoke = invokes[i];
+        actions[i].user_data = state;
+    }
+    return 1;
 }
 
 int32_t pharaoh_windows_menu_state_fill_row_actions(

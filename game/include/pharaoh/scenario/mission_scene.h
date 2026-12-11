@@ -116,6 +116,10 @@ int32_t pharaoh_mission_scene_row_count(const PharaohMissionScene *scene);
    0x00A76AEC/0x00A69FDC that 0046FA40 clears, and the storage owner the
    three undo link passes rebuild. */
 PharaohSavedGameInitializeContext *pharaoh_mission_scene_initialize(PharaohMissionScene *scene);
+/* Binds the initialize operations and storage views over the scene without
+   reading a file: a map started from the map selection (the editor's too)
+   needs them before any saved game was read. */
+void pharaoh_mission_scene_bind_initialize(PharaohMissionScene *scene);
 PharaohSurfaceImageTables *pharaoh_mission_scene_image_tables(PharaohMissionScene *scene);
 uint8_t *pharaoh_mission_scene_road_regions(PharaohMissionScene *scene);
 uint8_t *pharaoh_mission_scene_road_shades(PharaohMissionScene *scene);

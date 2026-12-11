@@ -1446,7 +1446,10 @@ static void dispatch_front_menu_action(
     state.action_active = &dispatch->front_menu_action_active;
     state.menu_action_reset = &dispatch->front_menu_action_reset;
     state.continue_campaign_pending = &dispatch->continue_campaign_pending;
-    state.campaign_flow_mode = &dispatch->campaign_flow_mode;
+    /* 0x00E38EBC is the settings' scenario mode the start 0x005405B0 reads,
+       as the main menu's custom-map row binds it. */
+    state.campaign_flow_mode =
+        (uint32_t *)(void *)&dispatch->host->settings.is_custom_scenario;
     state.map_selection_returns_to_front_menu =
         dispatch->menu_selection_flag_605a3c;
     state.save_selection_mode = &dispatch->save_selection_mode;

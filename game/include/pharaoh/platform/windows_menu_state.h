@@ -94,6 +94,12 @@ void pharaoh_windows_menu_state_bind_messages(PharaohWindowsMenuState *state,
 int32_t pharaoh_windows_menu_state_fill_row_actions(
     PharaohWindowsMenuState *state, int32_t header,
     PharaohMenuDropdownAction *actions, int32_t count);
+/* The same for the editor's rows 0x005C9230: header 0 (File 0x00409540,
+   0x00409580, 0x00409830, 0x00402BB0), 1 (the first four Options rows),
+   2 (Help 0x004033F0, 0x00403410, 0x004034D0) or 3 (Resets). */
+int32_t pharaoh_windows_menu_state_fill_editor_row_actions(
+    PharaohWindowsMenuState *state, int32_t header,
+    PharaohMenuDropdownAction *actions, int32_t count);
 
 /* Runs the owner of one option-window control on the same synced state the
    dropdown rows use. token is the native left callback of the control's row

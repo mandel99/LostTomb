@@ -7066,6 +7066,12 @@ int32_t pharaoh_windows_simulation_map_load_step(PharaohWindowsSimulation *s,
     }
 }
 
+struct PharaohWalkerCreateContext *pharaoh_windows_simulation_walker_create(
+    PharaohWindowsSimulation *s)
+{
+    return s != NULL && walker_create_ready(s) ? &s->walker_create : NULL;
+}
+
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *s,
     int32_t x, int32_t y, int32_t generate)
 {

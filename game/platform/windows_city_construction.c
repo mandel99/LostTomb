@@ -58,6 +58,7 @@
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/scenario/scenario_metadata.h"
+#include "pharaoh/platform/windows_editor.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/scenario/scene_routing.h"
 
@@ -91,9 +92,6 @@ struct PharaohWindowsCityConstruction {
     uint32_t selection_tick;
     uint32_t walk_tile; /* EAE000 */
     PharaohMapAreaCursor terrain_cursor;
-    int32_t editor_entry_point,editor_category,editor_brush_size;
-    int32_t editor_invasion_point,editor_special_point,editor_river_point,editor_other_point;
-    int16_t editor_animal;
     int32_t obelisk_size,pyramid_choice;
     uint32_t distance_x,distance_y;
     int32_t start_status,end_status;
@@ -726,14 +724,19 @@ void pharaoh_windows_city_construction_bind_selection(
     s->selected_cell=(uint32_t *)(void *)m->cells.anchor_tile;
     s->anchor_cell=surface->current_tile;
     s->selection_locked=m->cells.selection_locked;
-    s->editor_entry_point=&m->editor_entry_point;
-    s->editor_category=&m->editor_category;
-    s->editor_brush_size=&m->editor_brush_size;
-    s->editor_invasion_point=&m->editor_invasion_point;
-    s->editor_special_point=&m->editor_special_point;
-    s->editor_river_point=&m->editor_river_point;
-    s->editor_other_point=&m->editor_other_point;
-    s->editor_animal=&m->editor_animal;
+    /* The editor's process cells 0x00605A1C..0x00605A34 and the scenario's
+       animal choice 0x00784B94 (chunk 75). */
+    PharaohWindowsEditorCells *const editor=pharaoh_windows_editor_cells();
+    PharaohScenarioMetadata *const scenario=(PharaohScenarioMetadata *)(void *)
+        pharaoh_mission_scene_storage(m->scene)->view.metadata;
+    s->editor_entry_point=&editor->entry_point;
+    s->editor_category=&editor->tool;
+    s->editor_brush_size=&editor->brush_size;
+    s->editor_invasion_point=&editor->invasion_point;
+    s->editor_special_point=&editor->special_point;
+    s->editor_river_point=&editor->river_point;
+    s->editor_other_point=&editor->other_point;
+    s->editor_animal=&scenario->predator_variant;
     s->obelisk_size=&m->obelisk_size;
     s->pyramid_choice=&m->pyramid_choice;
     s->cities=(PharaohConstructionCommitCity *)(void *)
@@ -1403,7 +1406,8 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
     g->terrain_rule_token=&m->terrain_rule_token;g->terrain_predicate=m->terrain_rule;
     g->native_6059e4=(const int32_t *)(const void *)m->cells.drag_started;
     g->native_bc9724=(const int32_t *)(const void *)&m->preview_cost;
-    g->native_605a28=&m->editor_brush_size;g->native_576144=&m->pyramid_choice;
+    g->native_605a28=&pharaoh_windows_editor_cells()->invasion_point;
+    g->native_576144=&m->pyramid_choice;
     g->native_705c6c=(const int32_t *)(const void *)m->commit.native_705c6c;
     g->variant=(int32_t *)(void *)m->shared.rotation;g->bridge=&m->bridge_state;
     g->definitions=(const PharaohGhostDefinition *)(const void *)

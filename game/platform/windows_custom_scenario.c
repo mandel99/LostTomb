@@ -34,6 +34,9 @@
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/ui/city_message_text.h"
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/scenario/scenario_metadata.h"
+#include "pharaoh/walker/create.h"
 
 enum {
     MAP_DESCRIPTORS = 24,
@@ -129,6 +132,10 @@ struct PharaohWindowsCustomScenario {
     PharaohMapRingInitContext rings;
     PharaohGameStateInitContext game_state;
     int32_t editor_setup_reported;
+    /* The editor arms of 0x004DE600 and 0x00540A10. */
+    PharaohWalkerReservedInitContext reserved_walkers;
+    PharaohEditorMapResetState map_reset;
+    int32_t empire_file_reported;
     /* Cells no other owner in this host carries; only these resets write
        them. */
     uint32_t table_605a6c[51];               /* 0x00605A6C */
@@ -427,21 +434,36 @@ static void calculate_lookup(void *user_data, int32_t orientation,
     ops->calculate_lookup(ops->user_data, orientation, argument); /* 0x00430530 */
 }
 
-/* The editor arm of 0x004DE600 (0x004BB090, then 0x004BBD40 on the editor
-   bounds) runs only when 0x00605A3C is 1, which no path of the game sets.
-   0x004BB090 has no host owner. */
-static void editor_unbound(PharaohWindowsCustomScenario *c)
+/* The editor arm of 0x004DE600 (0x004BB090, then 0x004BBD40 on the river
+   entry) runs when 0x00605A3C is 1: the front menu's Mission Editor row
+   0x00418051 sets it before the editor's map selection. */
+static int32_t bind_reserved_walkers(PharaohWindowsCustomScenario *c)
 {
-    if (c->editor_reported) return;
-    c->editor_reported = 1;
-    pharaoh_windows_diagnostic_log(
-        "LostTomb: custom map load editor arm 0x004BB090 unbound\n");
+    PharaohWalkerCreateContext *const create =
+        pharaoh_windows_simulation_walker_create(c->inputs.simulation);
+    if (create == NULL) {
+        if (c->editor_reported == 0) {
+            c->editor_reported = 1;
+            pharaoh_windows_diagnostic_log(
+                "LostTomb: editor reserved walkers 0x004BB090 need the walker owner\n");
+        }
+        return 0;
+    }
+    c->reserved_walkers = (PharaohWalkerReservedInitContext){
+        .walker_create = create, .invasion_reset = &c->invasion_reset,
+        .cleared_counter = &c->walker_sequence_bcd5f4};
+    return 1;
 }
-static void editor_prepare(void *user_data) { editor_unbound(user_data); }
+static void editor_prepare(void *user_data)
+{
+    PharaohWindowsCustomScenario *const c = user_data;
+    if (bind_reserved_walkers(c))
+        pharaoh_walker_reserved_initialize(&c->reserved_walkers); /* 0x004BB090 */
+}
+static void set_river_entry(void *user_data, int16_t x, int16_t y, int32_t enabled);
 static void editor_center(void *user_data, int16_t x, int16_t y, int32_t mode)
 {
-    (void)x; (void)y; (void)mode;
-    editor_unbound(user_data);
+    set_river_entry(user_data, x, y, mode); /* 0x004BBD40 */
 }
 
 static void report_step(PharaohWindowsCustomScenario *c, int32_t slot,
@@ -758,7 +780,120 @@ static void large_tables_clear(void *u)
         cell(c, 0x00c8ad38u, 125000u * 4u), cell(c, 0x00d04e58u, 500u * 4u));
 }
 static void initialize_custom(void *u) { pharaoh_windows_custom_scenario_init(u); }
-static void editor_step(void *u) { (void)u; }
+
+/* ---- 0x004DE430, the editor's map reset ---- */
+
+/* 0x005E2A64: width, height, grid start and border of the six map sizes. */
+static const PharaohEditorMapSize editor_map_sizes[6] = {
+    {56, 56, 19694, 172}, {84, 84, 16488, 144}, {112, 112, 13282, 116},
+    {140, 140, 10076, 88}, {170, 170, 6641, 58}, {226, 226, 229, 2}};
+
+/* The reset's values reach the scenario record before 0x0046F7B0 reads the
+   live geometry: the size into 0x00784904 and 0x00BCA2D0, and -1 into the
+   entry, exit, quake and river points, the invasion points and the
+   short, fishing, wide and sea-landing point lists. */
+static void map_reset_publish(PharaohWindowsCustomScenario *c)
+{
+    const PharaohEditorMapResetState *const s = &c->map_reset;
+    PharaohSavedGameInitializeContext *const init =
+        pharaoh_mission_scene_initialize(c->inputs.scene);
+    PharaohScenarioMetadata *const m =
+        (PharaohScenarioMetadata *)(void *)c->storage->view.metadata;
+    int16_t *const words[PHARAOH_EDITOR_RESET_WORD_SLOTS] = {
+        &m->land_entry_x, &m->land_entry_y, &m->land_exit_x, &m->land_exit_y,
+        &m->quake_x, &m->quake_y, &m->river_entry_x, &m->river_entry_y,
+        &m->river_exit_x, &m->river_exit_y};
+    void *const dwords[PHARAOH_EDITOR_RESET_DWORD_SLOTS] = {
+        &m->fishing_point_x[0], &m->fishing_point_y[0], &m->fishing_point_x[2],
+        &m->fishing_point_y[2], &m->fishing_point_x[4], &m->fishing_point_y[4],
+        &m->fishing_point_x[6], &m->wide_entry_x[0], &m->fishing_point_y[6],
+        &m->wide_entry_x[1], &m->wide_entry_y[0], &m->wide_entry_x[2],
+        &m->wide_entry_y[1], &m->wide_entry_x[3], &m->wide_entry_y[2],
+        &m->sea_landing_x[0], &m->wide_entry_y[3], &m->sea_landing_x[1],
+        &m->short_entry_y[0], &m->sea_landing_y[0], &m->sea_landing_x[2],
+        &m->short_entry_y[2], &m->sea_landing_y[1], &m->short_entry_x[0],
+        &m->sea_landing_y[2], &m->short_entry_x[2]};
+    uint32_t i;
+    m->map_width = s->dimensions[0];
+    m->map_height = s->dimensions[1];
+    m->map_grid_start = s->dimensions[2];
+    m->map_grid_border = s->dimensions[3];
+    for (i = 0; i < PHARAOH_EDITOR_RESET_WORD_SLOTS; ++i)
+        *words[i] = s->word_slots[i];
+    for (i = 0; i < PHARAOH_EDITOR_RESET_WORD_PAIRS; ++i) {
+        init->invasion_x[i] = s->paired_words_low[i];
+        init->invasion_y[i] = s->paired_words_high[i];
+    }
+    for (i = 0; i < PHARAOH_EDITOR_RESET_DWORD_SLOTS; ++i)
+        memcpy(dwords[i], &s->dword_slots[i], sizeof(int32_t));
+    init->geometry->width = m->map_width;
+    init->geometry->height = m->map_height;
+    init->geometry->grid_start = m->map_grid_start;
+    init->geometry->grid_border = m->map_grid_border;
+}
+static void map_reset_rows(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    map_reset_publish(c);
+    initialize_map_grid(c); /* 0x0046F7B0 */
+}
+static void map_reset_setup(void *u, int32_t orientation)
+{
+    calculate_lookup(u, orientation, 1); /* 0x00430530 */
+}
+static void map_reset_connect(void *u, int32_t left, int32_t top,
+    int32_t right, int32_t bottom, int32_t first, int32_t second)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_map_refresh_empty_region(pharaoh_mission_scene_surface(c->inputs.scene),
+        left, top, right, bottom, (uint8_t)first, (uint8_t)second); /* 0x004767D0 */
+}
+/* 0x00540A10 calls 0x004DE430 with size 3 before 0x00443EA0. */
+static void editor_map_reset(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    PharaohSavedGameInitializeContext *const init =
+        pharaoh_mission_scene_initialize(c->inputs.scene);
+    const PharaohCityViewContext *const view =
+        pharaoh_mission_scene_view(c->inputs.scene);
+    PharaohEditorMapResetState *const s = &c->map_reset;
+    *s = (PharaohEditorMapResetState){
+        .sizes = editor_map_sizes,
+        .grid = {.row_left = pharaoh_mission_scene_row_x_start(c->inputs.scene),
+            .row_right = pharaoh_mission_scene_row_x_end(c->inputs.scene),
+            .row_offsets = pharaoh_mission_scene_row_start_offset(c->inputs.scene),
+            .images = pharaoh_saved_scene_native_symbol(c->storage,
+                PHARAOH_SCENE_NATIVE_IMAGE_GRID, 228u * 228u * 4u)},
+        .orientation = *init->city_view_orientation,
+        .prepare_rows = map_reset_rows, .prepare_offsets = reset_grids,
+        .setup_map = map_reset_setup, .connect_map = map_reset_connect,
+        .refresh_terrain = map_bounds, .refresh_regions = camera_bounds,
+        .refresh_editor = route_reset, .refresh_images = citizen_routes,
+        .refresh_edges = noncitizen_routes, .refresh_final = wall_routes,
+        .user_data = c};
+    if (s->grid.images == NULL || c->storage->view.metadata == NULL) {
+        report_step(c, 13, 0x004DE430u);
+        return;
+    }
+    pharaoh_editor_map_reset(s, 3);
+    *view->state->camera_x = s->camera_x;            /* 0x00BCA2BC */
+    *view->state->camera_y = s->camera_y;            /* 0x00BCA2C0 */
+    *init->map_view_orientation = s->map_view_orientation; /* 0x00BCA2E0 */
+}
+
+/* 0x00443EA0 reads the empire file Pharaoh.emp: its object slots, the
+   current climate's routes and their samples. The empire file operations
+   (0x004CE480, 0x004CE980, 0x00445D10, 0x00442660, 0x004426C0) have no host
+   owner yet; the custom map load that follows replaces the objects and
+   routes from the map file. */
+static void editor_empire_file(void *u)
+{
+    PharaohWindowsCustomScenario *const c = u;
+    if (c->empire_file_reported) return;
+    c->empire_file_reported = 1;
+    pharaoh_windows_diagnostic_log(
+        "LostTomb: editor empire file 0x00443EA0 unbound\n");
+}
 
 static int32_t bind_setup(PharaohWindowsCustomScenario *c)
 {
@@ -874,10 +1009,10 @@ static int32_t bind_setup(PharaohWindowsCustomScenario *c)
         .runtime_reset = &c->runtime_reset,                 /* 0x00451BE0 */
         .editor_mode = c->inputs.editor_mode,
         .current_climate = init->current_climate,
-        .editor_steps_before_city_init = {editor_step, editor_step},
+        .editor_steps_before_city_init = {editor_map_reset, editor_empire_file},
         .empire_city_init = &c->city_init,
-        .editor_step_after_city_init = editor_step,
-        .walker_reserved_init = NULL,
+        .editor_step_after_city_init = reset_scenario_records, /* 0x00444B10 */
+        .walker_reserved_init = &c->reserved_walkers,          /* 0x004BB090 */
         .initialize_custom_scenario = initialize_custom,    /* 0x004DE820 */
         .current_player_name = host->settings.player_name,  /* 0x00E38E74 */
         .player_name = entry->start->player_name_destination, /* 0x00EA184C */
@@ -1031,15 +1166,14 @@ void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *c)
 int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *c)
 {
     if (c == NULL || c->bound == 0) return 0;
-    /* The editor arm (0x004DE430, 0x00443EA0, 0x004BB090) has no host
-       owner. 0x00605A3C is 1 only between the front menu's custom-map arm
-       0x00418051 and the replay row's clear at 0x004185DE, so play never
-       reaches this setup with it set. */
-    if (*c->inputs.editor_mode == 1) {
+    /* The editor arm (0x004DE430, 0x00443EA0, 0x00444720, 0x00444B10,
+       0x004BB090) runs when the front menu's Mission Editor row 0x00418051
+       set 0x00605A3C. */
+    if (*c->inputs.editor_mode == 1 && !bind_reserved_walkers(c)) {
         if (c->editor_setup_reported == 0) {
             c->editor_setup_reported = 1;
             pharaoh_windows_diagnostic_log(
-                "LostTomb: custom setup editor arm unbound\n");
+                "LostTomb: custom setup editor arm needs the walker owner\n");
         }
         return 0;
     }

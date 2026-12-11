@@ -4,6 +4,7 @@
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_editor.h"
 #include "pharaoh/ui/city_message_queue.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
@@ -2008,6 +2009,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .players=(const uint8_t *)(const void *)saved->view.players,
             .current_player=(const int32_t *)(const void *)saved->view.current_player,
             .editor_active=(const int32_t *)(const void *)&h->editor_flag_605a3c,
+            .editor_preview=&pharaoh_windows_editor_cells()->preview,
             .scenario_mode=&h->settings.is_custom_scenario,
             .hover_tile=tip_surface!=NULL?
                 (const int32_t *)(const void *)tip_surface->current_tile:NULL,
@@ -2349,8 +2351,12 @@ int32_t pharaoh_windows_mission_runtime_load_file(
 
 static int32_t run_custom_setup(void *user)
 {
-    return pharaoh_windows_custom_scenario_setup(
+    const int32_t done = pharaoh_windows_custom_scenario_setup(
         ((PharaohWindowsMissionRuntime *)user)->custom);
+    pharaoh_windows_diagnostic_log(done != 0 ?
+        "LostTomb: custom setup 0x00540A10 ran\n" :
+        "LostTomb: custom setup 0x00540A10 skipped\n");
+    return done;
 }
 
 static void bind_custom_scenario(PharaohWindowsMissionRuntime *r)
@@ -2366,6 +2372,9 @@ static void bind_custom_scenario(PharaohWindowsMissionRuntime *r)
         }
         return;
     }
+    /* No saved game was read yet when the map selection is the first start. */
+    if (pharaoh_mission_scene_initialize(r->scene)->operations == NULL)
+        pharaoh_mission_scene_bind_initialize(r->scene);
     view = pharaoh_mission_scene_view(r->scene);
     inputs = (PharaohWindowsCustomScenarioInputs){
         .host = r->host, .scene = r->scene,
@@ -2395,11 +2404,31 @@ void pharaoh_windows_mission_runtime_start_custom_map(
 {
     PharaohCampaignMissionEntry *entry;
     if (r == NULL || r->scene == NULL || name == NULL) return;
+    /* A map started from the map selection (the editor's included) comes
+       before any city frame: the shared city owners 0x00540A10 resets must
+       exist first, as the first city frame would create them. */
+    if (!r->simulation_checked) create_city_hosts(r);
+    {
+        /* The map selection's name is the scenario name 0x00E37078 the
+           setup 0x00540A10 and the editor title read. */
+        char *const cell = pharaoh_windows_mission_runtime_map_name_cell(r);
+        if (cell != NULL && cell != name) (void)strncpy_s(cell, 64, name, _TRUNCATE);
+    }
     bind_custom_scenario(r);
     entry = pharaoh_mission_scene_entry(r->scene);
     if (entry == NULL || entry->start == NULL) return;
     pharaoh_scenario_start_mission(entry->start, name, (char)mode);
     r->host->graphics.redraw_requested = 1;
+    {
+        char line[160];
+        (void)snprintf(line, sizeof line,
+            "LostTomb: custom map %.64s mode %d bound %d editor %u custom %d setup %d\n",
+            name, (int)mode, (int)pharaoh_windows_custom_scenario_bound(r->custom),
+            (unsigned)r->host->editor_flag_605a3c,
+            (int)r->host->settings.is_custom_scenario,
+            (int)(entry->start->setup_new_game != NULL));
+        pharaoh_windows_diagnostic_log(line);
+    }
 }
 
 /* Process-launch diagnostic: LOSTTOMB_DIAGNOSTIC_CUSTOM_MAP=<name> runs the
