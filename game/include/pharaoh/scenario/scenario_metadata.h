@@ -8,7 +8,10 @@
  * serialized scenario data until their consumers establish a typed owner. */
 typedef struct PharaohScenarioMetadata {
     int16_t start_year;                     /* 007848D8 */
-    uint8_t reserved_0002[0x24 - 0x02];
+    uint8_t reserved_0002[0x0a - 0x02];
+    uint16_t god_status[5];                 /* 007848E2, the gods window's first column */
+    uint8_t reserved_0014[0x20 - 0x14];
+    int32_t initial_funds;                  /* 007848F8 */
     int16_t enemy_kind;                     /* 007848FC */
     uint8_t reserved_0026[0x2c - 0x26];
     int32_t map_width, map_height;          /* 00784904, 00784908 */
@@ -17,7 +20,7 @@ typedef struct PharaohScenarioMetadata {
     uint8_t reserved_007c[0x286 - 0x7c];
     int16_t brief_image;                    /* 00784B5E, 0..26 */
     int16_t kingdom_fixed;                  /* 00784B60 */
-    uint8_t reserved_28a[2];
+    int16_t initial_rank;                   /* 00784B62, a text 32 rank */
     int16_t short_entry_x[4];
     int16_t short_entry_y[4];
     int16_t fishing_point_x[8];             /* 00784B74 */
@@ -46,22 +49,29 @@ typedef struct PharaohScenarioMetadata {
         int32_t saved_difficulty;           /* 00784CB0 */
         struct { uint8_t difficulty_level, scenario_flag; };
     };
-    uint8_t reserved_3dc[0x3e5 - 0x3dc];
+    uint8_t reserved_3dc[0x3e4 - 0x3dc];
+    uint8_t monument_era;                   /* 00784CBC, a text 311 era */
     uint8_t open_play;                      /* 00784CBD */
-    uint8_t reserved_3e6[0x3e8 - 0x3e6];
+    uint8_t open_play_scenario_id;          /* 00784CBE, the win criteria's open play number */
+    uint8_t reserved_3e7;
     int32_t wide_entry_x[4];
     int32_t wide_entry_y[4];
-    uint8_t reserved_0408[0x4ec - 0x408];
+    uint16_t allowed_buildings[100];        /* 00784CE0, the first 50 set by default */
+    uint8_t reserved_04d0[0x4d8 - 0x4d0];
+    uint16_t temple_complexes[5];           /* 00784DB0, the gods window's second column */
+    uint8_t reserved_04e2[0x4ec - 0x4e2];
     int32_t sea_landing_x[3];               /* 00784DC4 */
     int32_t sea_landing_y[3];               /* 00784DD0 */
-    uint8_t reserved_504[0x508 - 0x504];
+    int32_t debt_interest_rate;             /* 00784DDC */
     int16_t goal_definition_ids[3];
     uint8_t reserved_50e[0x514 - 0x50e];
     int32_t monument_required_amounts[36];
     int32_t monument_stored_amounts[36];
 } PharaohScenarioMetadata;
 
-_Static_assert(offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
+_Static_assert(offsetof(PharaohScenarioMetadata, god_status) == 0x0a &&
+    offsetof(PharaohScenarioMetadata, initial_funds) == 0x20 &&
+    offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
     offsetof(PharaohScenarioMetadata, map_width) == 0x2c &&
     offsetof(PharaohScenarioMetadata, map_height) == 0x30 &&
     offsetof(PharaohScenarioMetadata, map_grid_start) == 0x34 &&
@@ -69,6 +79,7 @@ _Static_assert(offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
     offsetof(PharaohScenarioMetadata, title) == 0x3c &&
     offsetof(PharaohScenarioMetadata, brief_image) == 0x286 &&
     offsetof(PharaohScenarioMetadata, kingdom_fixed) == 0x288 &&
+    offsetof(PharaohScenarioMetadata, initial_rank) == 0x28a &&
     offsetof(PharaohScenarioMetadata, short_entry_x) == 0x28c &&
     offsetof(PharaohScenarioMetadata, short_entry_y) == 0x294 &&
     offsetof(PharaohScenarioMetadata, fishing_point_x) == 0x29c &&
@@ -92,7 +103,12 @@ _Static_assert(offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
     offsetof(PharaohScenarioMetadata, hut_image) == 0x3cc &&
     offsetof(PharaohScenarioMetadata, saved_difficulty) == 0x3d8 &&
     offsetof(PharaohScenarioMetadata, scenario_flag) == 0x3d9 &&
+    offsetof(PharaohScenarioMetadata, monument_era) == 0x3e4 &&
     offsetof(PharaohScenarioMetadata, open_play) == 0x3e5 &&
+    offsetof(PharaohScenarioMetadata, open_play_scenario_id) == 0x3e6 &&
+    offsetof(PharaohScenarioMetadata, allowed_buildings) == 0x408 &&
+    offsetof(PharaohScenarioMetadata, temple_complexes) == 0x4d8 &&
+    offsetof(PharaohScenarioMetadata, debt_interest_rate) == 0x504 &&
     offsetof(PharaohScenarioMetadata, wide_entry_x) == 0x3e8 &&
     offsetof(PharaohScenarioMetadata, wide_entry_y) == 0x3f8 &&
     offsetof(PharaohScenarioMetadata, sea_landing_x) == 0x4ec &&

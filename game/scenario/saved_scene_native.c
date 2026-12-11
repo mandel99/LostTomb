@@ -167,6 +167,7 @@ static uint32_t native_symbol_address(PharaohSavedSceneNativeSymbol symbol)
     case PHARAOH_SCENE_NATIVE_PRIEST_NAME_COUNTERS:return 0x00d056a0u;
     case PHARAOH_SCENE_NATIVE_FLOOD_QUALITY:return 0x00d3837cu;
     case PHARAOH_SCENE_NATIVE_CHEAT_REVENGE:return 0x00ea137cu;
+    case PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH:return 0x00784f08u;
     default:return 0;
     }
 }

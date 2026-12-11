@@ -92,6 +92,34 @@
 #include "pharaoh/ui/file_menu_draw_live.h"
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/ui/city_mission_status.h"
+#include "pharaoh/ui/panel_extensions.h"
+#include "pharaoh/ui/scenario_general_panel_live.h"
+#include "pharaoh/ui/scenario_panels_live.h"
+#include "pharaoh/ui/scenario_goals_live.h"
+#include "pharaoh/ui/scenario_monument_live.h"
+#include "pharaoh/ui/editor_gods_window.h"
+#include "pharaoh/ui/event_list_scroll.h"
+#include "pharaoh/ui/file_menu_draw_live.h"
+#include "pharaoh/ui/main_menu.h"
+#include "pharaoh/ui/image_button_input.h"
+#include "pharaoh/editor/event_list_window.h"
+#include "pharaoh/editor/event_list.h"
+#include "pharaoh/editor/event_summary.h"
+#include "pharaoh/editor/numeric_dialog.h"
+#include "pharaoh/editor/popup_actions.h"
+#include "pharaoh/editor/permission_buttons.h"
+#include "pharaoh/editor/god_buttons.h"
+#include "pharaoh/editor/monument_buttons.h"
+#include "pharaoh/editor/option_buttons.h"
+#include "pharaoh/commerce/resource_availability.h"
+#include "pharaoh/commerce/our_city_resource.h"
+#include "pharaoh/building/building_requirements.h"
+#include "pharaoh/monuments/stages.h"
+#include "pharaoh/monuments/provision_kinds.h"
+#include "pharaoh/monuments/definitions.h"
+#include "pharaoh/monuments/goal_score_live.h"
+#include "pharaoh/scenario/definition_counts.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -409,6 +437,17 @@ struct PharaohWindowsCityUi {
     int32_t editor_select_focus;
     PharaohGenericButtonInputState editor_select_input;
     PharaohGenericButton editor_select_footer;
+    /* The editor windows' generic buttons, the event list arrows 0x005D9A48
+       and the numeric dialog 0x00403790 (window 0x0E). */
+    PharaohGenericButton editor_panel_buttons[145];
+    PharaohGenericButtonInputState editor_panel_input;
+    int32_t editor_panel_focus; /* 0x007056C8 */
+    uint8_t editor_panels_ready,editor_panel_logged;
+    PharaohImageButtonRecord editor_event_arrows[2];
+    PharaohImageButtonInputState editor_event_arrow_input;
+    int32_t editor_event_previous; /* 0x00785D6C */
+    char editor_event_summary[64]; /* 0x00785C40 */
+    PharaohEditorNumericDialog editor_numeric;
     const int32_t *editor_flag; /* live E38xx editor flag of the current frame */
     PharaohMinimapClickContext minimap_click; /* minimap owner for the dispatcher */
     uint32_t modal_active,modal_return_window;
@@ -1092,6 +1131,9 @@ static void editor_dialog_focus(struct PharaohWindowsCityUi *u,int32_t count);
 static int32_t editor_dialog_input(struct PharaohWindowsCityUi *u,int32_t mouse_x,int32_t mouse_y);
 static void draw_editor_dialog(struct PharaohWindowsCityUi *u);
 static void draw_editor_select_list(struct PharaohWindowsCityUi *u);
+static void draw_editor_panel(struct PharaohWindowsCityUi *u);
+static int32_t editor_panel_frame_input(struct PharaohWindowsCityUi *u);
+static uint8_t editor_panel_back(struct PharaohWindowsCityUi *u,uint8_t window);
 static void draw_overlay_menu(struct PharaohWindowsCityUi *u);
 
 /* Diagnostic only: LOSTTOMB_DIAGNOSTIC_MENU_ROW="header,row[,frames]" runs
@@ -1183,6 +1225,13 @@ void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
     if(u->current_window!=NULL&&u->editor_flag!=NULL&&*u->editor_flag!=0&&
        (*u->current_window==WindowSelectList||*u->current_window==WindowSelectListAlt)) {
         draw_editor_select_list(u);
+        return;
+    }
+    /* 0x004D75D0 windows 0x0E, 0x16, 0x19, 0x1B, 0x1C, 0x25, 0x27, 0x46 and
+       0x4B: the window's panel over the frozen city. */
+    if(u->current_window!=NULL&&u->editor_flag!=NULL&&*u->editor_flag!=0&&
+       pharaoh_windows_city_ui_owns_editor_window(*u->current_window)) {
+        draw_editor_panel(u);
         return;
     }
     /* 0x004D75D0 window 1 with the editor flag: the minimap, then the editor
@@ -3306,8 +3355,9 @@ static int32_t editor_select_list_input(struct PharaohWindowsCityUi *u)
         l->count);
     return 1;
 }
-/* The editor windows the dialog opens, until their input tables are bound:
-   only the native right-press return of 0x004D8310 (flag E38DF7). */
+/* The editor windows and their native right-press return of 0x004D8310
+   (flag E38DF7). The event window 0x18 (draw 0x0044AAF0) has no host draw;
+   its return 0x00448CF0 goes to the window the list stored. */
 static int32_t editor_window_back(uint8_t window,uint8_t *back)
 {
     switch(window) {
@@ -3315,6 +3365,8 @@ static int32_t editor_window_back(uint8_t window,uint8_t *back)
     case WindowEditorMonuments: *back=WindowEditorWinCriteria; return 1;
     case WindowEditorFlood: case WindowEditorAllowedBuildings: case WindowEditorWinCriteria:
     case WindowEditorSettings: case WindowEditorGods: case WindowEditorEventList:
+        *back=WindowCity; return 1;
+    case WindowEditorEvent: case WindowNumericInput:
         *back=WindowCity; return 1;
     case WindowSelectList: case WindowSelectListAlt: /* back to 0x00605958 */
         *back=(uint8_t)pharaoh_windows_editor_select_list()->previous_window; return 1;
@@ -3335,11 +3387,13 @@ int32_t pharaoh_windows_city_ui_editor_window_input(PharaohWindowsStartupHost *h
     const uint8_t w=*u->current_window;
     if(w==WindowSelectList||w==WindowSelectListAlt) return editor_select_list_input(u);
     if(h->game_input->mouse.right_button_pressed!=0) {
+        back=editor_panel_back(u,w);
         *u->current_window=back;
         h->current_window_id=back;
         h->graphics.redraw_requested=1;
         return 1;
     }
+    if(editor_panel_frame_input(u)!=0) return 1;
     if(u->editor_window_logged[w]==0) {
         char line[128];
         u->editor_window_logged[w]=1;
@@ -3612,4 +3666,999 @@ void pharaoh_windows_city_ui_run_info_action(PharaohWindowsStartupHost *h,uint32
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u!=NULL) pharaoh_building_info_action_bindings_run_keyed(&u->info_actions,native_token);
+}
+/* ---- Editor windows 0x0E/0x16/0x19/0x1B/0x1C/0x25/0x27/0x46/0x4B ----------
+   0x004D75D0 draws each window's panel over the frozen city (background case
+   1); 0x004D8310 returns on a right press and otherwise runs the window's
+   generic buttons at the UI origin plus the window's offset. */
+typedef enum EditorPanelAction {
+    PanelNone,PanelStartYearEra,PanelStartYearInput,PanelFloodSeason,PanelFloodDuration,
+    PanelFloodQuality,PanelPermission,PanelGodStatus,PanelTempleComplex,PanelSelectMonument,
+    PanelBurialProvision,PanelMonumentEra,PanelEventSelect,PanelEventCreate,PanelEventDelete,
+    PanelRatingToggle,PanelRatingEdit,PanelOpenMonuments,PanelSurvivalToggle,PanelSurvivalEdit,
+    PanelDeadlineToggle,PanelDeadlineEdit,PanelPopulationToggle,PanelPopulationEdit,
+    PanelOpenPlayToggle,PanelOpenPlayEdit,PanelHouseGoalEdit,PanelHouseLevelChoose,
+    PanelSettingsStartYear,PanelInitialFunds,PanelPharaohGift,PanelMilestone,PanelInitialRank,
+    PanelInterestRate,PanelCurrentPharaoh,PanelPharaohNumeral,PanelKeypadDigit,
+    PanelKeypadConfirm,PanelKeypadCancel,PanelActionCount
+} EditorPanelAction;
+typedef struct EditorPanelRow {
+    int16_t left,top,right,bottom;
+    uint8_t action,trigger;
+    int16_t primary,secondary;
+} EditorPanelRow;
+typedef struct EditorPanelWindow {
+    uint8_t window,back;
+    int16_t dx,dy; /* the buttons' offset from E38DA8/E38DA4 */
+    uint8_t first,count;
+} EditorPanelWindow;
+enum { EditorPanelPress=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,
+       EditorPanelRelease=PHARAOH_GENERIC_BUTTON_TRIGGER_RELEASE,
+       EditorPermissionRows=47,EditorPanelRowCount=145,EditorNumericWindow=WindowNumericInput,
+       EditorPanelEventRows=12,EditorPanelEventArrows=2,
+       PanelTitleFontTag=640,PanelAltFontTag=636,PanelLabelFontTag=637,
+       PanelHighlightFontTag=638,PanelResourceImageTag=713,PanelScrollImageTag=284 };
+/* 0x005C3368 (two of three rows used), 0x005C5E20, 0x005C5EB0, 0x005C6CD8,
+   0x005C6F08, 0x005D9A90, 0x005C63D8, 0x005C5CD0 (ten of twelve rows set)
+   and the keypad 0x005C4208; the right actions are all 0x0051F780. */
+static EditorPanelRow editor_panel_rows[EditorPanelRowCount];
+static const EditorPanelWindow editor_panel_windows[]={
+    {WindowEditorStartYear,WindowEditorSettings,160,44,0,2},
+    {WindowEditorFlood,WindowCity,0,80,2,3},
+    {WindowEditorAllowedBuildings,WindowCity,16,32,5,EditorPermissionRows},
+    {WindowEditorGods,WindowCity,0,0,52,20},
+    {WindowEditorMonuments,WindowEditorWinCriteria,0,0,72,19},
+    {WindowEditorEventList,WindowCity,0,0,91,14},
+    {WindowEditorWinCriteria,WindowCity,16,32,105,18},
+    {WindowEditorSettings,WindowCity,12,12,123,10},
+    {EditorNumericWindow,0,0,0,133,12}};
+static void editor_panel_row(int32_t i,int32_t left,int32_t top,int32_t right,int32_t bottom,
+    EditorPanelAction action,int32_t trigger,int32_t primary,int32_t secondary)
+{
+    editor_panel_rows[i]=(EditorPanelRow){(int16_t)left,(int16_t)top,(int16_t)right,
+        (int16_t)bottom,(uint8_t)action,(uint8_t)trigger,(int16_t)primary,(int16_t)secondary};
+}
+static void editor_panel_rows_initialize(void)
+{
+    static const int16_t burial_resources[15]={1,8,10,13,15,17,18,19,20,23,24,25,26,28,30};
+    static const uint8_t criteria[18]={PanelRatingToggle,PanelRatingEdit,PanelRatingToggle,
+        PanelRatingEdit,PanelRatingToggle,PanelOpenMonuments,PanelRatingToggle,PanelRatingEdit,
+        PanelSurvivalToggle,PanelSurvivalEdit,PanelDeadlineToggle,PanelDeadlineEdit,
+        PanelPopulationToggle,PanelPopulationEdit,PanelOpenPlayToggle,PanelOpenPlayEdit,
+        PanelHouseGoalEdit,PanelHouseLevelChoose};
+    static const uint8_t settings[10]={PanelSettingsStartYear,PanelInitialFunds,
+        PanelPharaohGift,PanelMilestone,PanelMilestone,PanelMilestone,PanelInitialRank,
+        PanelInterestRate,PanelCurrentPharaoh,PanelPharaohNumeral};
+    static const int16_t settings_top[10]={80,120,160,200,240,280,40,320,360,400};
+    static const int16_t settings_primary[10]={1,1,1,0,1,2,1,1,1,1};
+    editor_panel_row(0,30,56,130,86,PanelStartYearEra,EditorPanelPress,0,0);
+    editor_panel_row(1,150,56,270,86,PanelStartYearInput,EditorPanelPress,0,0);
+    for(int32_t i=0;i<3;++i)
+        editor_panel_row(2+i,220,75+55*i,420,105+55*i,PanelFloodSeason+i,EditorPanelPress,1,0);
+    /* The first column's rows 1..15 start 20 pixels above their drawn row. */
+    for(int32_t i=0;i<EditorPermissionRows;++i) {
+        const int32_t column=i<16?0:i<32?1:2,j=i-16*column,left=9+199*column;
+        const int32_t top=column==0&&i>0?30+20*i:50+20*j;
+        editor_panel_row(5+i,left,top,left+190,68+20*j,PanelPermission,EditorPanelPress,i+2,0);
+    }
+    for(int32_t i=0;i<10;++i) {
+        editor_panel_row(52+i,100,70+24*i,200,90+24*i,PanelGodStatus,EditorPanelPress,i,i);
+        editor_panel_row(62+i,205,70+24*i,300,90+24*i,PanelTempleComplex,EditorPanelPress,i,0);
+    }
+    for(int32_t i=0;i<3;++i)
+        editor_panel_row(72+i,10,70+24*i,280,90+24*i,PanelSelectMonument,EditorPanelRelease,i,i);
+    for(int32_t i=0;i<15;++i)
+        editor_panel_row(75+i,375,25+25*i,600,50+25*i,PanelBurialProvision,EditorPanelRelease,
+            burial_resources[i],2);
+    editor_panel_row(90,10,22,280,42,PanelMonumentEra,EditorPanelRelease,0,0);
+    for(int32_t i=0;i<EditorPanelEventRows;++i)
+        editor_panel_row(91+i,32,46+24*i,500,66+24*i,PanelEventSelect,EditorPanelRelease,i,0);
+    editor_panel_row(103,100,358,250,378,PanelEventCreate,EditorPanelPress,1,0);
+    editor_panel_row(104,260,358,410,378,PanelEventDelete,EditorPanelPress,1,0);
+    for(int32_t i=0;i<18;++i) {
+        const int32_t top=i<14?140+40*(i/2):60+40*((i-14)/2);
+        editor_panel_row(105+i,i&1?400:300,top,i&1?580:380,top+30,criteria[i],
+            EditorPanelRelease,i<8?i/2:0,0);
+    }
+    for(int32_t i=0;i<10;++i)
+        editor_panel_row(123+i,250,settings_top[i],450,settings_top[i]+30,settings[i],
+            EditorPanelRelease,settings_primary[i],0);
+    for(int32_t i=0;i<9;++i)
+        editor_panel_row(133+i,5+30*(i%3),35+30*(i/3),30+30*(i%3),60+30*(i/3),
+            PanelKeypadDigit,EditorPanelRelease,i+1,0);
+    editor_panel_row(142,5,125,30,150,PanelKeypadDigit,EditorPanelRelease,0,0);
+    editor_panel_row(143,35,125,90,150,PanelKeypadConfirm,EditorPanelRelease,1,0);
+    editor_panel_row(144,5,155,120,180,PanelKeypadCancel,EditorPanelRelease,1,0);
+}
+static const EditorPanelWindow *editor_panel_window(uint8_t window)
+{
+    for(size_t i=0;i<sizeof(editor_panel_windows)/sizeof(editor_panel_windows[0]);++i)
+        if(editor_panel_windows[i].window==window) return &editor_panel_windows[i];
+    return NULL;
+}
+static PharaohSavedSceneStorage *editor_storage(struct PharaohWindowsCityUi *u)
+{
+    return u->scene!=NULL?(PharaohSavedSceneStorage *)(void *)
+        pharaoh_mission_scene_storage(u->scene):NULL;
+}
+static void *editor_native(struct PharaohWindowsCityUi *u,PharaohSavedSceneNativeSymbol symbol,
+    uint32_t bytes)
+{
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    return s!=NULL?pharaoh_saved_scene_native_symbol(s,symbol,bytes):NULL;
+}
+static void editor_panel_log(struct PharaohWindowsCityUi *u,const char *what)
+{
+    if(u->editor_panel_logged!=0) return;
+    u->editor_panel_logged=1;
+    char line[160];
+    (void)snprintf(line,sizeof(line),"LostTomb: editor window %u: %s unhosted\n",
+        (unsigned)*u->current_window,what);
+    pharaoh_windows_diagnostic_log(line);
+}
+/* 0x004264D0: the editor's message popups have no host window yet. */
+static void editor_panel_popup(void *data,int32_t message)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    char line[96];
+    (void)snprintf(line,sizeof(line),"LostTomb: editor popup message %d not shown\n",
+        (int)message);
+    pharaoh_windows_diagnostic_log(line);
+    (void)u;
+}
+/* 0x00442870 over the empire objects and the metadata permissions
+   0x00784D32/0x00784D34. */
+static uint32_t editor_sells(void *data,int32_t resource) /* 0x00443A80 */
+{
+    PharaohSavedSceneStorage *const s=editor_storage(data);
+    return pharaoh_empire_any_city_sells_resource(
+        (const PharaohEmpireObjectRecord *)(const void *)s->view.empire_objects,(uint32_t)resource);
+}
+static uint32_t editor_can_get(void *data,int32_t resource) /* 0x00443820 */
+{
+    PharaohSavedSceneStorage *const s=editor_storage(data);
+    return pharaoh_empire_our_city_can_get_resource(
+        (const PharaohEmpireObjectRecord *)(const void *)s->view.empire_objects,(uint32_t)resource);
+}
+static uint8_t editor_resource_available(void *data,int32_t resource)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohScenarioMetadata *const m=editor_metadata(u);
+    if(m==NULL||editor_storage(u)==NULL) return 0;
+    const PharaohResourceAvailableContext c={.user_data=u,.sells=editor_sells,
+        .can_get=editor_can_get,
+        .allow_resource_0a=(const int16_t *)(const void *)&m->allowed_buildings[41],
+        .allow_resource_1c=(const int16_t *)(const void *)&m->allowed_buildings[42]};
+    return pharaoh_resource_available(&c,resource);
+}
+static int32_t editor_resource_available_int(void *data,int32_t resource)
+{return editor_resource_available(data,resource);}
+static uint8_t editor_monument_goods(void *data,int32_t definition) /* 0x0040C8B0 */
+{
+    const PharaohBuildingRequirementContext c={
+        .rows=(const PharaohBuildingRequirementRow *)(const void *)pharaoh_monument_definitions,
+        .user_data=data,.available=editor_resource_available};
+    return pharaoh_building_requirements_met(&c,definition);
+}
+/* 0x004F78A0 over the scene's monument progress owners. */
+static long double editor_monument_sqrt(long double value) {return sqrtl(value);}
+static double editor_monument_rating(void *data,int32_t maximum)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    if(s==NULL||s->view.players==NULL) return 0.0;
+    const PharaohScenarioMetadata *const m=editor_metadata(u);
+    PharaohMonumentGoalScoreLive c={.goal_text_ids=m->goal_definition_ids,
+        .resource_goals=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u),
+        .resource_delivered=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_DELIVERED,36u*4u),
+        .current_player=s->view.current_player,
+        .slots=(const PharaohPlayerGoalSlotsLive *)(const void *)
+            s->view.players->monument_definition_ids,
+        .population=(const PharaohPlayerGoalPopulationLive *)(const void *)
+            &s->view.players->sphinx_stage,
+        .definitions=(const PharaohGoalDefinitionLive *)(const void *)pharaoh_monument_definitions,
+        .sqrt_extended=editor_monument_sqrt};
+    pharaoh_mission_scene_monument_goal_owners(u->scene,&c);
+    return (double)pharaoh_monument_goal_score_live(&c,(uint8_t)maximum);
+}
+/* The window byte, the redraw byte and the numeric dialog's value copies. */
+static void editor_numeric_enter(struct PharaohWindowsCityUi *u)
+{
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    n->current_window=*u->current_window;
+    n->redraw_requested=u->host->graphics.redraw_requested;
+}
+static void editor_numeric_leave(struct PharaohWindowsCityUi *u,uint8_t entry_window)
+{
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    if(n->current_window!=entry_window) *u->current_window=n->current_window;
+    if(n->redraw_requested!=0) u->host->graphics.redraw_requested=1;
+    u->host->current_window_id=*u->current_window;
+}
+/* 0x00403790 for the owners that pass a value copy's field: the target is
+   the matching metadata field. */
+static void editor_numeric_show(struct PharaohWindowsCityUi *u,int32_t x,int32_t y,int32_t width,
+    uint8_t *target8,int16_t *target16,int32_t *target32)
+{
+    const uint8_t entry=*u->current_window;
+    editor_numeric_enter(u);
+    pharaoh_editor_numeric_show(&u->editor_numeric,x,y,width,target8,target16,target32,
+        PHARAOH_EDITOR_NUMERIC_PLAIN);
+    editor_numeric_leave(u,entry);
+}
+static void editor_selection_open(struct PharaohWindowsCityUi *u,
+    const PharaohSelectionPopupRequest *request)
+{
+    pharaoh_windows_editor_select_list_open(u->current_window,request);
+    u->host->current_window_id=*u->current_window;
+}
+static PharaohScenarioMetadata *editor_panel_select(struct PharaohWindowsCityUi *u)
+{
+    u->host->button_parameter=u->editor_panel_input.selected_primary_parameter;
+    u->host->button_secondary_parameter=u->editor_panel_input.selected_secondary_parameter;
+    return editor_metadata(u);
+}
+/* Navigation owners with the numeric dialog and the flood settings. */
+static void editor_panel_navigate(struct PharaohWindowsCityUi *u,
+    void (*owner)(PharaohEditorNavigationState *))
+{
+    PharaohScenarioMetadata *const m=editor_panel_select(u);
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    if(m==NULL||s==NULL) return;
+    const uint8_t entry=*u->current_window;
+    editor_numeric_enter(u);
+    PharaohEditorNavigationState n={.button_parameter=u->host->button_parameter,
+        .milestones=m->rating_milestone_years,.current_screen=&u->editor_numeric.current_window,
+        .redraw_requested=&u->editor_numeric.redraw_requested,
+        .numeric_dialog=&u->editor_numeric,.flood=s->view.floodplain_settings,
+        .start_year=&m->start_year,.brief_image=&m->brief_image};
+    owner(&n);
+    u->host->graphics.redraw_requested=1;
+    editor_numeric_leave(u,entry);
+}
+/* The modal number owners write 0x007848F8, 0x00784C94 and 0x00784DDC
+   through value copies. */
+typedef struct EditorPanelModal {
+    struct PharaohWindowsCityUi *u;
+    PharaohScenarioMetadata *m;
+    PharaohEditorModalState state;
+} EditorPanelModal;
+static void editor_panel_modal_number(void *data,int32_t x,int32_t y,int32_t width,
+    uint8_t *target8,int16_t *target16,int32_t *target32,int32_t mode)
+{
+    EditorPanelModal *const c=data;
+    (void)mode;
+    if(target32==&c->state.first_number) target32=&c->m->initial_funds;
+    else if(target32==&c->state.second_number) target32=&c->m->bailout_amount;
+    else if(target32==&c->state.third_number) target32=&c->m->debt_interest_rate;
+    editor_numeric_show(c->u,x,y,width,target8,target16,target32);
+}
+static void editor_panel_modal(struct PharaohWindowsCityUi *u,
+    void (*owner)(PharaohEditorModalState *))
+{
+    EditorPanelModal c={.u=u,.m=editor_panel_select(u)};
+    if(c.m==NULL) return;
+    c.state=(PharaohEditorModalState){
+        .window_x=(uint32_t)u->host->graphics.ui_origin_x,
+        .window_y=(uint32_t)u->host->graphics.ui_origin_y,
+        .first_number=c.m->initial_funds,.second_number=c.m->bailout_amount,
+        .third_number=c.m->debt_interest_rate,.word_choice=c.m->enemy_kind,
+        .palette=c.m->difficulty_level,.option_enabled=c.m->open_play,
+        .redraw_requested=u->host->graphics.redraw_requested,
+        .open_number=editor_panel_modal_number,.user_data=&c};
+    owner(&c.state);
+    if(c.state.redraw_requested!=0) u->host->graphics.redraw_requested=1;
+}
+/* The popup choice owners: the rank 0x00784B62 and the pharaoh name/numeral
+   0x00784F08/0x00784F0C through value copies. */
+typedef struct EditorPanelPopup {
+    struct PharaohWindowsCityUi *u;
+    PharaohScenarioMetadata *m;
+    int32_t *pharaoh,*numeral;
+    PharaohEditorPopupState state;
+} EditorPanelPopup;
+static void editor_panel_popup_selection(void *data,PharaohSelectionPopupRequest request)
+{
+    EditorPanelPopup *const c=data;
+    if(request.word_destination==&c->state.word_choice)
+        request.word_destination=&c->m->initial_rank;
+    if(request.dword_destination==&c->state.alternate_choice)
+        request.dword_destination=c->pharaoh;
+    else if(request.dword_destination==&c->state.category_choice)
+        request.dword_destination=c->numeral;
+    PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
+    l->has_footer=(int32_t)c->state.selection_active;
+    l->footer_entry=(int32_t)c->state.alternate_mode;
+    editor_selection_open(c->u,&request);
+}
+static void editor_panel_choice(struct PharaohWindowsCityUi *u,
+    void (*owner)(PharaohEditorPopupState *))
+{
+    EditorPanelPopup c={.u=u,.m=editor_panel_select(u),
+        .pharaoh=editor_native(u,PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH,4),
+        .numeral=editor_native(u,PHARAOH_SCENE_NATIVE_PLAYER_TITLE,4)};
+    if(c.m==NULL||c.pharaoh==NULL||c.numeral==NULL) return;
+    PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
+    c.state=(PharaohEditorPopupState){.alternate_mode=(uint32_t)l->footer_entry,
+        .selection_active=(uint32_t)l->has_footer,.word_choice=c.m->initial_rank,
+        .alternate_choice=*c.pharaoh,.category_choice=*c.numeral,
+        .redraw_requested=u->host->graphics.redraw_requested,
+        .current_window=*u->current_window,.open_selection=editor_panel_popup_selection,
+        .user_data=&c};
+    owner(&c.state);
+    u->host->graphics.redraw_requested=1;
+}
+/* The win criteria owners 0x00408F10..0x00409100 over value copies of the
+   metadata goals. */
+typedef struct EditorPanelOption {
+    struct PharaohWindowsCityUi *u;
+    PharaohScenarioMetadata *m;
+    PharaohEditorOptionState state;
+} EditorPanelOption;
+static void editor_panel_option_selection(void *data,PharaohSelectionPopupRequest request)
+{
+    EditorPanelOption *const c=data;
+    if(request.dword_destination==&c->state.selection_value)
+        request.dword_destination=&c->m->house_level;
+    editor_selection_open(c->u,&request);
+}
+static int32_t *editor_option_target(EditorPanelOption *c,int32_t *target)
+{
+    PharaohEditorOptionState *const s=&c->state;
+    PharaohScenarioMetadata *const m=c->m;
+    if(target==&s->dword_value) return &m->house_goal;
+    if(target==&s->exclusive_first_value) return &m->survival_years;
+    if(target==&s->exclusive_second_value) return &m->deadline_years;
+    if(target==&s->enabled_value) return &m->population_goal;
+    return target;
+}
+static void editor_panel_option(struct PharaohWindowsCityUi *u,
+    void (*owner)(PharaohEditorOptionState *))
+{
+    EditorPanelOption c={.u=u,.m=editor_panel_select(u)};
+    if(c.m==NULL) return;
+    PharaohScenarioMetadata *const m=c.m;
+    c.state=(PharaohEditorOptionState){.checkbox=(uint16_t)m->kingdom_fixed,
+        .byte_value=m->open_play_scenario_id,.dword_value=m->house_goal,
+        .selection_value=m->house_level,.toggle_flags=m->rating_goal_enabled,
+        .indexed_values=m->rating_goals,.button_parameter=u->host->button_parameter,
+        .exclusive_first=m->survival_mode,.exclusive_first_value=m->survival_years,
+        .exclusive_second=m->deadline_mode,.exclusive_second_value=m->deadline_years,
+        .enabled=m->population_goal_enabled,.enabled_value=m->population_goal,
+        .redraw_requested=u->host->graphics.redraw_requested,
+        .numeric_dialog=&u->editor_numeric,.open_selection=editor_panel_option_selection,
+        .user_data=&c};
+    const uint8_t entry=*u->current_window;
+    editor_numeric_enter(u);
+    owner(&c.state);
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    if(n->current_window!=entry) {
+        if(n->target8==&c.state.byte_value) n->target8=&m->open_play_scenario_id;
+        if(n->target32!=NULL) n->target32=editor_option_target(&c,n->target32);
+    }
+    editor_numeric_leave(u,entry);
+    m->kingdom_fixed=(int16_t)c.state.checkbox;
+    m->survival_mode=c.state.exclusive_first;
+    m->deadline_mode=c.state.exclusive_second;
+    m->population_goal_enabled=c.state.enabled;
+    if(c.state.redraw_requested!=0) u->host->graphics.redraw_requested=1;
+}
+/* 0x00403C00 for the monument and building lists. */
+static void editor_panel_list(void *data,int32_t x,int32_t y,int32_t count,int32_t group,
+    void *target,enum PharaohEditorListTargetWidth width,int32_t items_prepared,
+    int32_t in_editor,int32_t rows)
+{
+    const PharaohSelectionPopupRequest r={.x=x,.y=y,.count=count,.language_group=group,
+        .byte_destination=width==PHARAOH_EDITOR_TARGET_INT8?target:NULL,
+        .word_destination=width==PHARAOH_EDITOR_TARGET_INT16?target:NULL,
+        .storage_width=(int32_t)width,.preserve_mapping=items_prepared,
+        .alternate_mode=in_editor,.rows=rows};
+    editor_selection_open(data,&r);
+}
+static int32_t editor_monument_allowed(void *data,int32_t era,
+    const PharaohEditorMonumentDefinition *definition) /* 0x0040CB40 */
+{
+    (void)data;
+    PharaohMonumentMenuOption option;
+    memcpy(&option,definition,sizeof(option));
+    return pharaoh_monument_menu_option_allowed((uint32_t)era,option);
+}
+static int32_t editor_monument_goods_int(void *data,int32_t definition)
+{return editor_monument_goods(data,definition);}
+static int32_t editor_provision_kinds(void *data,int32_t monument) /* 0x0040CC40 */
+{
+    return pharaoh_monument_count_provision_kinds(
+        editor_native(data,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u),monument);
+}
+static void editor_monument_number(void *data,int32_t x,int32_t y,int32_t digits,
+    int32_t *target)
+{editor_numeric_show(data,x,y,digits,NULL,NULL,target);}
+static void editor_panel_monument(struct PharaohWindowsCityUi *u,int32_t action)
+{
+    PharaohScenarioMetadata *const m=editor_panel_select(u);
+    int32_t *const required=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u);
+    if(m==NULL||required==NULL) return;
+    PharaohWindowsEditorSelectList *const l=pharaoh_windows_editor_select_list();
+    PharaohEditorMonumentState s={.display_mode=u->host->settings.display_mode,
+        .button_parameter=u->host->button_parameter,
+        .monument_definition_ids=m->goal_definition_ids,.animation_set=&m->monument_era,
+        .definition_count=pharaoh_monument_definition_count(),
+        .definitions=pharaoh_monument_definitions,.provisions_needed=required,
+        .select_items=l->items,.current_screen=u->current_window,
+        .redraw_requested=&u->host->graphics.redraw_requested};
+    const PharaohEditorMonumentOperations o={.user_data=u,
+        .goods_available=editor_monument_goods_int,.definition_allowed=editor_monument_allowed,
+        .open_list=editor_panel_list,.resource_available=editor_resource_available_int,
+        .provision_kind_count=editor_provision_kinds,.show_popup=editor_panel_popup,
+        .open_numeric_input=editor_monument_number};
+    if(action==PanelSelectMonument) pharaoh_editor_select_monument(&s,&o);
+    else if(action==PanelBurialProvision) pharaoh_editor_edit_burial_provision(&s,&o);
+    else if(action==PanelMonumentEra) pharaoh_editor_set_monument_era(&s,&o);
+    else pharaoh_editor_open_monuments(&s);
+    u->host->current_window_id=*u->current_window;
+}
+static void editor_panel_permission(struct PharaohWindowsCityUi *u) /* 0x00408CE0 */
+{
+    PharaohScenarioMetadata *const m=editor_panel_select(u);
+    if(m==NULL) return;
+    /* 0x005CF58C: the button parameter's building kind. */
+    static const int32_t kinds[49]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,
+        20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,
+        322,9,306};
+    const int32_t parameter=u->host->button_parameter;
+    /* The three undrawn rows past 0x00532FE0's 44 (kinds 322, 9 and 306)
+       would toggle words past the metadata's 100 permissions. */
+    if(parameter<0||parameter>=49||kinds[parameter]>=100) {
+        editor_panel_log(u,"a permission row past the drawn table");
+        return;
+    }
+    PharaohEditorPermissionState s={.button_parameter=parameter,
+        .building_kind_by_button=kinds,.allowed_buildings=m->allowed_buildings,
+        .redraw_requested=&u->host->graphics.redraw_requested};
+    const PharaohEditorPermissionOperations o={.user_data=u,
+        .requirement_available=editor_resource_available_int,.show_popup=editor_panel_popup};
+    pharaoh_editor_toggle_building_permission(&s,&o);
+}
+static void editor_panel_gods(struct PharaohWindowsCityUi *u,int32_t action)
+{
+    PharaohScenarioMetadata *const m=editor_panel_select(u);
+    if(m==NULL) return;
+    PharaohEditorGodState s={.button_parameter=u->host->button_parameter,
+        .god_status=m->god_status,.temple_complex=m->temple_complexes,
+        .redraw_requested=&u->host->graphics.redraw_requested};
+    if(action==PanelGodStatus) pharaoh_editor_next_god_status(&s);
+    else pharaoh_editor_toggle_temple_complex(&s);
+}
+/* The event list owners over a copy of the event object 0x00785D70. */
+_Static_assert(offsetof(PharaohEditorEventList,first_visible)==
+    offsetof(PharaohScenarioEventObject,list_scroll),"event list prefix");
+static void editor_event_capacity(void *data) /* 0x004CE6E0 */
+{(void)data;pharaoh_windows_diagnostic_log("LostTomb: editor event list is full\n");}
+static void editor_panel_events(struct PharaohWindowsCityUi *u,int32_t action)
+{
+    static PharaohEditorEventList list;
+    PharaohScenarioMetadata *const m=editor_panel_select(u);
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    PharaohScenarioEventObject *const o=editor_native(u,PHARAOH_SCENE_NATIVE_EVENT_MANAGER,
+        sizeof(PharaohScenarioEventObject));
+    const int32_t *const year=editor_native(u,PHARAOH_SCENE_NATIVE_CURRENT_YEAR,4);
+    const int32_t *const month=editor_native(u,PHARAOH_SCENE_NATIVE_CURRENT_MONTH,4);
+    const PharaohArmyFormation *const formations=editor_native(u,
+        PHARAOH_SCENE_NATIVE_FORMATIONS,50u*sizeof(PharaohArmyFormation));
+    if(m==NULL||s==NULL||o==NULL||year==NULL||month==NULL||formations==NULL) return;
+    memcpy(&list,o,offsetof(PharaohEditorEventList,current_year));
+    list.current_year=*year;list.scenario_start_year=m->start_year;list.current_month=*month;
+    list.formations=formations;list.walkers=s->view.walkers;
+    list.capacity_warning=editor_event_capacity;list.user_data=u;
+    const PharaohEditorEventListWindow w={.list=&list,.previous_window=&u->editor_event_previous,
+        .current_window=u->current_window,.redraw_requested=&u->host->graphics.redraw_requested,
+        .button_parameter=&u->host->button_parameter};
+    switch(action) {
+    case PanelEventSelect: pharaoh_editor_event_select_visible(&w); break;
+    case PanelEventCreate: pharaoh_editor_event_create(&list); break;
+    case PanelEventDelete: pharaoh_editor_event_delete_selected(&list); break;
+    default: pharaoh_editor_event_list_scroll(&w); break;
+    }
+    memcpy(o,&list,offsetof(PharaohEditorEventList,current_year));
+    u->host->graphics.redraw_requested=1;
+    u->host->current_window_id=*u->current_window;
+}
+static void editor_panel_keypad(struct PharaohWindowsCityUi *u,int32_t action)
+{
+    (void)editor_panel_select(u);
+    const uint8_t entry=*u->current_window;
+    editor_numeric_enter(u);
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    if(action==PanelKeypadDigit) pharaoh_editor_numeric_digit(n,u->host->button_parameter);
+    else if(action==PanelKeypadConfirm) pharaoh_editor_numeric_confirm(n);
+    else pharaoh_editor_numeric_cancel(n);
+    editor_numeric_leave(u,entry);
+}
+static void editor_panel_run(struct PharaohWindowsCityUi *u,int32_t action)
+{
+    switch(action) {
+    case PanelStartYearEra: editor_panel_navigate(u,pharaoh_editor_start_year_toggle_era); break;
+    case PanelStartYearInput: editor_panel_navigate(u,pharaoh_editor_start_year_open_input); break;
+    case PanelFloodSeason: editor_panel_navigate(u,pharaoh_editor_flood_cycle_season); break;
+    case PanelFloodDuration: editor_panel_navigate(u,pharaoh_editor_flood_cycle_duration); break;
+    case PanelFloodQuality: editor_panel_navigate(u,pharaoh_editor_flood_cycle_quality); break;
+    case PanelSettingsStartYear: editor_panel_navigate(u,pharaoh_editor_settings_start_year); break;
+    case PanelMilestone: editor_panel_navigate(u,pharaoh_editor_settings_milestone); break;
+    case PanelPermission: editor_panel_permission(u); break;
+    case PanelGodStatus: case PanelTempleComplex: editor_panel_gods(u,action); break;
+    case PanelSelectMonument: case PanelBurialProvision: case PanelMonumentEra:
+    case PanelOpenMonuments: editor_panel_monument(u,action); break;
+    case PanelEventSelect: case PanelEventCreate: case PanelEventDelete:
+        editor_panel_events(u,action); break;
+    case PanelRatingToggle: editor_panel_option(u,pharaoh_editor_option_toggle_indexed); break;
+    case PanelRatingEdit: editor_panel_option(u,pharaoh_editor_option_edit_indexed); break;
+    case PanelSurvivalToggle: editor_panel_option(u,pharaoh_editor_option_toggle_first); break;
+    case PanelSurvivalEdit: editor_panel_option(u,pharaoh_editor_option_edit_first); break;
+    case PanelDeadlineToggle: editor_panel_option(u,pharaoh_editor_option_toggle_second); break;
+    case PanelDeadlineEdit: editor_panel_option(u,pharaoh_editor_option_edit_second); break;
+    case PanelPopulationToggle: editor_panel_option(u,pharaoh_editor_option_toggle_enabled); break;
+    case PanelPopulationEdit: editor_panel_option(u,pharaoh_editor_option_edit_enabled); break;
+    case PanelOpenPlayToggle: editor_panel_option(u,pharaoh_editor_option_toggle_checkbox); break;
+    case PanelOpenPlayEdit: editor_panel_option(u,pharaoh_editor_option_edit_byte); break;
+    case PanelHouseGoalEdit: editor_panel_option(u,pharaoh_editor_option_edit_dword); break;
+    case PanelHouseLevelChoose: editor_panel_option(u,pharaoh_editor_option_choose_value); break;
+    case PanelInitialFunds: editor_panel_modal(u,pharaoh_editor_open_first_number); break;
+    case PanelPharaohGift: editor_panel_modal(u,pharaoh_editor_open_second_number); break;
+    case PanelInterestRate: editor_panel_modal(u,pharaoh_editor_open_third_number); break;
+    case PanelInitialRank: editor_panel_choice(u,pharaoh_editor_open_word_choice); break;
+    case PanelCurrentPharaoh: editor_panel_choice(u,pharaoh_editor_open_alternate_choice); break;
+    case PanelPharaohNumeral: editor_panel_choice(u,pharaoh_editor_open_category_choice); break;
+    case PanelKeypadDigit: case PanelKeypadConfirm: case PanelKeypadCancel:
+        editor_panel_keypad(u,action); break;
+    default: break;
+    }
+}
+/* One left action per table row kind; 0x004261D0 published the row's
+   parameters to the input state before the call. */
+#define EDITOR_PANEL_ACTION(kind) \
+    static void editor_panel_##kind(void *data){editor_panel_run(data,kind);}
+EDITOR_PANEL_ACTION(PanelStartYearEra) EDITOR_PANEL_ACTION(PanelStartYearInput)
+EDITOR_PANEL_ACTION(PanelFloodSeason) EDITOR_PANEL_ACTION(PanelFloodDuration)
+EDITOR_PANEL_ACTION(PanelFloodQuality) EDITOR_PANEL_ACTION(PanelPermission)
+EDITOR_PANEL_ACTION(PanelGodStatus) EDITOR_PANEL_ACTION(PanelTempleComplex)
+EDITOR_PANEL_ACTION(PanelSelectMonument) EDITOR_PANEL_ACTION(PanelBurialProvision)
+EDITOR_PANEL_ACTION(PanelMonumentEra) EDITOR_PANEL_ACTION(PanelEventSelect)
+EDITOR_PANEL_ACTION(PanelEventCreate) EDITOR_PANEL_ACTION(PanelEventDelete)
+EDITOR_PANEL_ACTION(PanelRatingToggle) EDITOR_PANEL_ACTION(PanelRatingEdit)
+EDITOR_PANEL_ACTION(PanelOpenMonuments) EDITOR_PANEL_ACTION(PanelSurvivalToggle)
+EDITOR_PANEL_ACTION(PanelSurvivalEdit) EDITOR_PANEL_ACTION(PanelDeadlineToggle)
+EDITOR_PANEL_ACTION(PanelDeadlineEdit) EDITOR_PANEL_ACTION(PanelPopulationToggle)
+EDITOR_PANEL_ACTION(PanelPopulationEdit) EDITOR_PANEL_ACTION(PanelOpenPlayToggle)
+EDITOR_PANEL_ACTION(PanelOpenPlayEdit) EDITOR_PANEL_ACTION(PanelHouseGoalEdit)
+EDITOR_PANEL_ACTION(PanelHouseLevelChoose) EDITOR_PANEL_ACTION(PanelSettingsStartYear)
+EDITOR_PANEL_ACTION(PanelInitialFunds) EDITOR_PANEL_ACTION(PanelPharaohGift)
+EDITOR_PANEL_ACTION(PanelMilestone) EDITOR_PANEL_ACTION(PanelInitialRank)
+EDITOR_PANEL_ACTION(PanelInterestRate) EDITOR_PANEL_ACTION(PanelCurrentPharaoh)
+EDITOR_PANEL_ACTION(PanelPharaohNumeral) EDITOR_PANEL_ACTION(PanelKeypadDigit)
+EDITOR_PANEL_ACTION(PanelKeypadConfirm) EDITOR_PANEL_ACTION(PanelKeypadCancel)
+#undef EDITOR_PANEL_ACTION
+static const PharaohGenericButtonAction editor_panel_actions[PanelActionCount]={
+    [PanelStartYearEra]=editor_panel_PanelStartYearEra,
+    [PanelStartYearInput]=editor_panel_PanelStartYearInput,
+    [PanelFloodSeason]=editor_panel_PanelFloodSeason,
+    [PanelFloodDuration]=editor_panel_PanelFloodDuration,
+    [PanelFloodQuality]=editor_panel_PanelFloodQuality,
+    [PanelPermission]=editor_panel_PanelPermission,
+    [PanelGodStatus]=editor_panel_PanelGodStatus,
+    [PanelTempleComplex]=editor_panel_PanelTempleComplex,
+    [PanelSelectMonument]=editor_panel_PanelSelectMonument,
+    [PanelBurialProvision]=editor_panel_PanelBurialProvision,
+    [PanelMonumentEra]=editor_panel_PanelMonumentEra,
+    [PanelEventSelect]=editor_panel_PanelEventSelect,
+    [PanelEventCreate]=editor_panel_PanelEventCreate,
+    [PanelEventDelete]=editor_panel_PanelEventDelete,
+    [PanelRatingToggle]=editor_panel_PanelRatingToggle,
+    [PanelRatingEdit]=editor_panel_PanelRatingEdit,
+    [PanelOpenMonuments]=editor_panel_PanelOpenMonuments,
+    [PanelSurvivalToggle]=editor_panel_PanelSurvivalToggle,
+    [PanelSurvivalEdit]=editor_panel_PanelSurvivalEdit,
+    [PanelDeadlineToggle]=editor_panel_PanelDeadlineToggle,
+    [PanelDeadlineEdit]=editor_panel_PanelDeadlineEdit,
+    [PanelPopulationToggle]=editor_panel_PanelPopulationToggle,
+    [PanelPopulationEdit]=editor_panel_PanelPopulationEdit,
+    [PanelOpenPlayToggle]=editor_panel_PanelOpenPlayToggle,
+    [PanelOpenPlayEdit]=editor_panel_PanelOpenPlayEdit,
+    [PanelHouseGoalEdit]=editor_panel_PanelHouseGoalEdit,
+    [PanelHouseLevelChoose]=editor_panel_PanelHouseLevelChoose,
+    [PanelSettingsStartYear]=editor_panel_PanelSettingsStartYear,
+    [PanelInitialFunds]=editor_panel_PanelInitialFunds,
+    [PanelPharaohGift]=editor_panel_PanelPharaohGift,
+    [PanelMilestone]=editor_panel_PanelMilestone,
+    [PanelInitialRank]=editor_panel_PanelInitialRank,
+    [PanelInterestRate]=editor_panel_PanelInterestRate,
+    [PanelCurrentPharaoh]=editor_panel_PanelCurrentPharaoh,
+    [PanelPharaohNumeral]=editor_panel_PanelPharaohNumeral,
+    [PanelKeypadDigit]=editor_panel_PanelKeypadDigit,
+    [PanelKeypadConfirm]=editor_panel_PanelKeypadConfirm,
+    [PanelKeypadCancel]=editor_panel_PanelKeypadCancel};
+static void editor_panels_initialize(struct PharaohWindowsCityUi *u)
+{
+    editor_panel_rows_initialize();
+    for(int32_t i=0;i<EditorPanelRowCount;++i) {
+        const EditorPanelRow *const r=&editor_panel_rows[i];
+        u->editor_panel_buttons[i]=(PharaohGenericButton){
+            .bounds={r->left,r->top,r->right,r->bottom},
+            .left_action=r->action!=PanelNone?editor_panel_actions[r->action]:options_noop,
+            .right_action=options_noop,.trigger=r->trigger,
+            .primary_parameter=r->primary,.secondary_parameter=r->secondary};
+    }
+    /* 0x005D9A48: the event list arrows 0x00448520, images 365+8 and 365+12
+       at 508,46 and 508,300 (34 x 34, trigger 4), parameters 0 and 1. */
+    for(int32_t i=0;i<EditorPanelEventArrows;++i)
+        u->editor_event_arrows[i]=(PharaohImageButtonRecord){.x=508,.y=(int16_t)(i?300:46),
+            .width=34,.height=34,.trigger=4,.image_group=365,.image_offset=(int16_t)(i?12:8),
+            .enabled=1};
+    u->editor_event_previous=WindowEditorEventList;
+    u->editor_panels_ready=1;
+}
+static int32_t editor_panel_origin_x(struct PharaohWindowsCityUi *u,const EditorPanelWindow *w)
+{
+    return w->window==EditorNumericWindow?u->editor_numeric.x:
+        u->host->graphics.ui_origin_x+w->dx;
+}
+static int32_t editor_panel_origin_y(struct PharaohWindowsCityUi *u,const EditorPanelWindow *w)
+{
+    return w->window==EditorNumericWindow?u->editor_numeric.y:
+        u->host->graphics.ui_origin_y+w->dy;
+}
+static void editor_event_arrow_dispatch(void *data,uint32_t token) /* 0x00448520 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    (void)token;
+    u->host->button_parameter=(int32_t)u->editor_event_arrow_input.primary_parameter;
+    editor_panel_events(u,PanelNone);
+}
+/* 0x004483F0: the event list's scroll bar drag. */
+static PharaohEventListScrollContext editor_event_scroll(struct PharaohWindowsCityUi *u,
+    const PharaohScenarioEventObject *o)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    return (PharaohEventListScrollContext){.event_count=o->table.count,
+        .scroll_position=o->list_scroll,.panel_x=h->graphics.ui_origin_x,
+        .panel_y=h->graphics.ui_origin_y,.mouse_x=m->logical_x,.mouse_y=m->logical_y,
+        .mouse_left_down=m->left_button_down,.redraw_requested=&h->graphics.redraw_requested,
+        .scrollbar_image_base=(int32_t)h->sprite_tags[PanelScrollImageTag].image_index,
+        .draw_image=sprite,.user_data=u};
+}
+static int32_t editor_panel_input(struct PharaohWindowsCityUi *u,const EditorPanelWindow *w)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohMouseUpdateState *const m=&h->game_input->mouse;
+    if(!u->editor_panels_ready) editor_panels_initialize(u);
+    PharaohGenericButton *const buttons=&u->editor_panel_buttons[w->first];
+    const int32_t x=editor_panel_origin_x(u,w),y=editor_panel_origin_y(u,w);
+    u->editor_panel_focus=pharaoh_windows_city_ui_generic_focus(h,x,y,buttons,w->count,
+        *u->current_window);
+    u->editor_panel_input=(PharaohGenericButtonInputState){.origin_x=x,.origin_y=y,
+        .cursor_x=m->logical_x,.cursor_y=m->logical_y,
+        .left_down=m->left_button_down,.left_pressed=m->left_button_pressed,
+        .left_released=m->left_button_released,.right_down=m->right_button_down,
+        .right_pressed=m->right_button_pressed,.right_released=m->right_button_released,
+        .action_context=u};
+    if(pharaoh_generic_buttons_handle_mouse(&u->editor_panel_input,buttons,w->count)!=0||
+       w->window!=WindowEditorEventList) return 1;
+    /* 0x00425BC0/0x00425990 over the arrows, then the scroll bar 0x004483F0. */
+    PharaohImageButtonInputState *const a=&u->editor_event_arrow_input;
+    *a=(PharaohImageButtonInputState){.cursor_x=m->logical_x,.cursor_y=m->logical_y,
+        .left_pressed=m->left_button_pressed,.right_pressed=m->right_button_pressed,
+        .left_down=m->left_button_down,.user_data=u,.dispatch=editor_event_arrow_dispatch};
+    if(pharaoh_image_buttons_handle_mouse(h->graphics.ui_origin_x,h->graphics.ui_origin_y,
+           u->editor_event_arrows,EditorPanelEventArrows,0,a)!=0) return 1;
+    PharaohScenarioEventObject *const o=editor_native(u,PHARAOH_SCENE_NATIVE_EVENT_MANAGER,
+        sizeof(PharaohScenarioEventObject));
+    if(o==NULL) return 1;
+    PharaohEventListScrollContext c=editor_event_scroll(u,o);
+    (void)pharaoh_event_list_drag_scrollbar(&c);
+    o->list_scroll=c.scroll_position;
+    return 1;
+}
+/* ---- The editor windows' draws ---- */
+static const int32_t *editor_font_tag(struct PharaohWindowsCityUi *u,int32_t tag)
+{return (const int32_t *)(const void *)&u->host->sprite_tags[tag].image_index;}
+static void editor_menu_centered(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t id,int32_t color) /* 0x004CCB30 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    centered(p,group,entry,x,y,width,id,color,u->host->graphics.ui_origin_x,
+        u->host->graphics.ui_origin_y);
+}
+static void editor_menu_border(void *p,int32_t style,int32_t x,int32_t y,int32_t w,int32_t h,
+    int32_t selected) /* 0x00536C30 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    pharaoh_button_border_draw(&u->highlight_drawing.border,style,x,y,w,h,(uint32_t)selected);
+}
+static void draw_editor_values_panel(struct PharaohWindowsCityUi *u)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioMetadata *const m=editor_metadata(u);
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    if(m==NULL||s==NULL||s->view.floodplain_settings==NULL) return;
+    PharaohLabelRenderer labels={0};
+    labels.origin_x=h->graphics.ui_origin_x;labels.origin_y=h->graphics.ui_origin_y;
+    const PharaohMenuRenderer menu={&labels,u,editor_menu_centered,editor_menu_border};
+    const PharaohBitmapTextCenteredNativeContext number={font(u,*editor_font_tag(u,NormalFontTag)),
+        u->text.drawing,u->text.glyph_map,u->text.center_offset};
+    const PharaohFloodplainSettings *const f=s->view.floodplain_settings;
+    const PharaohPanelExtensions p={.layout=&u->info_layout,.text=&u->text,.panel=&u->info_outer,
+        .number_draw=&number,.menu=&menu,.image=u->images,.resolve_font=extension_font,
+        .font_context=u,.origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+        .focused=&u->editor_panel_focus,.font_normal=editor_font_tag(u,NormalFontTag),
+        .font_alt=editor_font_tag(u,PanelAltFontTag),.font_title=editor_font_tag(u,PanelTitleFontTag),
+        .text_width=h->text_input.drawing.cursor_x,.number_suffix=" ",
+        .number_scratch=u->text.number_text,.scenario_value=&m->start_year,
+        .editor_values={&f->initial_season,&f->initial_duration,&f->initial_quality},
+        .editor_rects=(const uint8_t *)(const void *)&u->editor_panel_buttons[2]};
+    if(*u->current_window==WindowEditorStartYear) pharaoh_ui_editor_signed_value_panel(&p);
+    else pharaoh_ui_editor_three_values_panel(&p);
+}
+static void draw_editor_settings_panel(struct PharaohWindowsCityUi *u) /* 0x00532920 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioMetadata *const m=editor_metadata(u);
+    const int32_t *const pharaoh=editor_native(u,PHARAOH_SCENE_NATIVE_CURRENT_PHARAOH,4);
+    const int32_t *const numeral=editor_native(u,PHARAOH_SCENE_NATIVE_PLAYER_TITLE,4);
+    if(m==NULL||pharaoh==NULL||numeral==NULL) return;
+    const PharaohBitmapTextCenteredNativeContext number={font(u,*editor_font_tag(u,NormalFontTag)),
+        u->text.drawing,u->text.glyph_map,u->text.center_offset};
+    const PharaohScenarioGeneralPanelLive c={.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,.focus=&u->editor_panel_focus,
+        .normal_font=editor_font_tag(u,NormalFontTag),.title_font=editor_font_tag(u,PanelTitleFontTag),
+        .scenario_kind=&m->initial_rank,.start_year=&m->start_year,
+        .initial_funds=&m->initial_funds,.field_784c94=&m->bailout_amount,
+        .year_offsets=m->rating_milestone_years,.field_784ddc=&m->debt_interest_rate,
+        .field_784f08=pharaoh,.field_784f0c=numeral,.text_width=h->text_input.drawing.cursor_x,
+        .number_suffix=" ",.panel=&u->info_outer,.text=&u->text,.border=&u->info_layout,
+        .number=&number,.drawing=u->text.drawing,.selection=u->text.selection,
+        .scratch_text=u->text.number_text,.font_by_id=extension_font,.user=u};
+    pharaoh_scenario_general_panel_live(&c);
+}
+static void editor_draw_year(void *p,int32_t mode,int32_t year,int32_t x,int32_t y,int32_t id,
+    uint16_t color) /* 0x004CCCB0 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    pharaoh_windows_city_ui_draw_year(u->host,mode,year,x,y,id,color);
+}
+static int32_t editor_goal_text_count(void *p) /* 0x004F4FF0 */
+{
+    const PharaohScenarioMetadata *const m=editor_metadata(p);
+    return m!=NULL?pharaoh_scenario_goal_text_count(m->goal_definition_ids):0;
+}
+static void draw_editor_goals_panel(struct PharaohWindowsCityUi *u) /* 0x00533470 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioMetadata *const m=editor_metadata(u);
+    PharaohWindowDrawOperations d;
+    if(m==NULL||!pharaoh_windows_city_ui_bind_window_draw(h,&d)) return;
+    const PharaohScenarioGoalsLive c={.draw=&d,.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,.focus=&u->editor_panel_focus,
+        .normal_font=editor_font_tag(u,NormalFontTag),.title_font=editor_font_tag(u,PanelTitleFontTag),
+        .scenario_mode=&m->kingdom_fixed,.goal_phase=&m->open_play_scenario_id,
+        .goal_count=&m->house_goal,.goal_type=&m->house_level,.goal_flags=m->rating_goal_enabled,
+        .goal_population=&m->rating_goals[0],.goal_prosperity=&m->rating_goals[1],
+        .goal_rating=&m->rating_goals[3],.date_goal_1_enabled=&m->survival_mode,
+        .date_goal_1=&m->survival_years,.date_goal_2_enabled=&m->deadline_mode,
+        .date_goal_2=&m->deadline_years,.final_goal_enabled=&m->population_goal_enabled,
+        .final_goal=&m->population_goal,.start_year=&m->start_year,
+        .text_width=h->text_input.drawing.cursor_x,.suffix=" ",.user=u,
+        .number_centered=resource_number_centered,.year=editor_draw_year,
+        .goal_text_count=editor_goal_text_count};
+    pharaoh_scenario_goals_draw_live(&c);
+}
+static uint8_t editor_monument_valid(void *p,int32_t definition)
+{return editor_monument_goods(p,definition);}
+static void draw_editor_monument_panel(struct PharaohWindowsCityUi *u) /* 0x005374A0 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioMetadata *const m=editor_metadata(u);
+    int32_t *const required=editor_native(u,PHARAOH_SCENE_NATIVE_MONUMENT_REQUIRED,36u*4u);
+    PharaohWindowDrawOperations d;
+    if(m==NULL||required==NULL||!pharaoh_windows_city_ui_bind_window_draw(h,&d)) return;
+    const uint32_t era=m->monument_era; /* read as a DWORD and masked to its byte */
+    const PharaohScenarioMonumentButton *const b=(const PharaohScenarioMonumentButton *)
+        (const void *)&u->editor_panel_buttons[72];
+    const PharaohScenarioMonumentLive c={.draw=&d,.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,.focus=&u->editor_panel_focus,
+        .normal_font=editor_font_tag(u,NormalFontTag),.title_font=editor_font_tag(u,PanelTitleFontTag),
+        .resource_image=editor_font_tag(u,PanelResourceImageTag),.phase=&era,
+        .scenario_mode=&h->button_parameter,.slots=m->goal_definition_ids,
+        .options=(const PharaohMonumentMenuOption *)(const void *)pharaoh_monument_definitions,
+        .resource_goals=required,.rating_enabled=&m->rating_goal_enabled[2],
+        .rating_goal=&m->rating_goals[2],.buttons=b,.phase_button=&b[18],
+        .rating_suffix="",.resource_suffix=" ",.user=u,.valid_option=editor_monument_valid,
+        .resource_allowed=editor_resource_available,.rating=editor_monument_rating,
+        .number_centered=resource_number_centered};
+    pharaoh_scenario_monument_draw_live(&c);
+}
+static void draw_editor_permission_panel(struct PharaohWindowsCityUi *u) /* 0x00532FE0 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioMetadata *const m=editor_metadata(u);
+    if(m==NULL) return;
+    static const int32_t display_ids[47]={2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,
+        22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,322,9,306};
+    PharaohPopupWindowState popup={0};
+    popup.current_window=*u->current_window;
+    popup.origin_x=h->graphics.ui_origin_x;popup.origin_y=h->graphics.ui_origin_y;
+    const PharaohScenarioPermissionPanelLive c={.draw={.origin_x=&h->graphics.ui_origin_x,
+            .origin_y=&h->graphics.ui_origin_y,.focus=&u->editor_panel_focus,
+            .normal_font=editor_font_tag(u,NormalFontTag),
+            .title_font=editor_font_tag(u,PanelTitleFontTag),
+            .small_font=editor_font_tag(u,634),
+            .disabled_font=editor_font_tag(u,PanelHighlightFontTag), /* F56FA4 */
+            .user=u,.panel=window_panel,.language=window_text,.centered=window_centered},
+        .allowed=m->allowed_buildings,.display_ids=display_ids,.window=u->current_window,
+        .redraw=&h->graphics.redraw_requested,.popup=&popup,.graphics=&u->graphics,
+        .prerequisite=editor_resource_available};
+    pharaoh_scenario_permission_panel_live(&c);
+    if(popup.current_window!=*u->current_window) editor_panel_log(u,"the permission popup");
+}
+static void editor_gods_border(void *p,int32_t style,const PharaohEditorGodsButton *b,
+    int32_t selected,int32_t dx,int32_t dy) /* 0x004CD1A0 */
+{window_border_rect(p,style,(const int16_t *)(const void *)b,selected,dx,dy);}
+static void editor_gods_text(void *p,int32_t group,int32_t entry,const PharaohEditorGodsButton *b,
+    int32_t id,uint16_t color,int32_t px,int32_t py,int32_t ox,int32_t oy) /* 0x004D6380 */
+{window_centered_rect(p,group,entry,(const int16_t *)(const void *)b,id,color,px,py,ox,oy);}
+static void draw_editor_gods_panel(struct PharaohWindowsCityUi *u) /* 0x00537260 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioMetadata *const m=editor_metadata(u);
+    if(m==NULL) return;
+    const PharaohEditorGodsButton *const b=(const PharaohEditorGodsButton *)(const void *)
+        &u->editor_panel_buttons[52];
+    const PharaohEditorGodsState s={.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,.focus=&u->editor_panel_focus,
+        .font_title=editor_font_tag(u,PanelTitleFontTag),.font_normal=editor_font_tag(u,NormalFontTag),
+        .font_label=editor_font_tag(u,PanelLabelFontTag),
+        .gods_enabled=(const int16_t *)(const void *)m->god_status,
+        .gods_known=(const int16_t *)(const void *)m->temple_complexes,
+        .enabled_buttons=b,.known_buttons=&b[10]};
+    const PharaohEditorGodsOperations o={.user_data=u,.panel=window_panel,.text=window_text,
+        .centered=window_centered,.border=editor_gods_border,.button_text=editor_gods_text};
+    pharaoh_editor_gods_window_draw(&s,&o);
+}
+static void editor_event_border(void *p,int32_t style,const PharaohEditorButtonRect *b,
+    int32_t selected,int32_t dx,int32_t dy)
+{window_border_rect(p,style,(const int16_t *)(const void *)b,selected,dx,dy);}
+static void editor_event_button_text(void *p,int32_t group,int32_t entry,
+    const PharaohEditorButtonRect *b,int32_t id,uint16_t color,int32_t px,int32_t py) /* 0x004CD240 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    PharaohLabelRenderer labels={0};
+    labels.origin_x=u->host->graphics.ui_origin_x;labels.origin_y=u->host->graphics.ui_origin_y;
+    const PharaohMenuRenderer menu={&labels,u,editor_menu_centered,editor_menu_border};
+    pharaoh_menu_draw_centered_rect(&menu,group,entry,(const PharaohMenuRect *)(const void *)b,
+        id,color,px,py);
+}
+static const char *editor_event_type(void *p,int32_t type) /* 0x00448F20 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    return pharaoh_editor_event_type_name(&u->host->text_selection,type);
+}
+static void editor_event_select_text(void *p,int32_t group,int32_t entry) /* 0x004CC110 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    pharaoh_text_select(&u->host->text_selection,group,entry);
+}
+static int32_t editor_event_resource_group(void *p,const PharaohScenarioEvent *e)
+{(void)p;return (int32_t)pharaoh_event_type_resource_group(e);}
+static int32_t editor_event_resource_minimum(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_event_type_resource_minimum(e);}
+static uint8_t editor_event_has_chain(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_scenario_event_has_chain(e);}
+static uint8_t editor_event_chains(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_event_type_chains(e);}
+static uint8_t editor_event_has_followup(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_event_has_followup(e);}
+static uint8_t editor_event_has_amount(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_event_type_has_amount(e);}
+static uint8_t editor_event_resource_enabled(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_event_type_resource_enabled(e);}
+static const char *editor_event_summary(void *p,const PharaohScenarioEvent *e) /* 0x00448F60 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    const PharaohScenarioEventObject *const o=editor_native(u,PHARAOH_SCENE_NATIVE_EVENT_MANAGER,
+        sizeof(PharaohScenarioEventObject));
+    const PharaohEventSummaryContext c={.events=o->table.events,.event_count=&o->table.count,
+        .current_text=&u->host->text_selection.current,.empty_text="",
+        .summary=u->editor_event_summary};
+    const PharaohEventSummaryOperations ops={.user_data=u,.select_text=editor_event_select_text,
+        .resource_group=editor_event_resource_group,.resource_minimum=editor_event_resource_minimum,
+        .has_chain=editor_event_has_chain,.chains=editor_event_chains,
+        .has_followup=editor_event_has_followup,.has_amount=editor_event_has_amount,
+        .resource_enabled=editor_event_resource_enabled};
+    return pharaoh_event_summary_text(&c,&ops,e);
+}
+static void editor_event_string(void *p,const char *text,int32_t x,int32_t y,int32_t id,
+    uint16_t color) /* 0x004CC770 */
+{window_string(p,(const uint8_t *)text,x,y,id,color);}
+static void editor_event_arrows(void *p,int32_t x,int32_t y,int32_t count) /* 0x00425730 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    image_buttons(p,x,y,u->editor_event_arrows,count);
+}
+static void editor_event_dot(void *p) /* 0x004484B0 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    const PharaohScenarioEventObject *const o=editor_native(u,PHARAOH_SCENE_NATIVE_EVENT_MANAGER,
+        sizeof(PharaohScenarioEventObject));
+    const PharaohEventListScrollContext c=editor_event_scroll(u,o);
+    pharaoh_event_list_draw_scroll_dot(&c);
+}
+static void draw_editor_event_list(struct PharaohWindowsCityUi *u) /* 0x00448640 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohScenarioEventObject *const o=editor_native(u,PHARAOH_SCENE_NATIVE_EVENT_MANAGER,
+        sizeof(PharaohScenarioEventObject));
+    if(o==NULL) return;
+    const PharaohEditorButtonRect *const b=(const PharaohEditorButtonRect *)(const void *)
+        &u->editor_panel_buttons[91];
+    const PharaohEventListWindowState s={.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,.mouse_handled=&u->ui_redraw,
+        .focus=&u->editor_panel_focus,.new_button=&b[12],.delete_button=&b[13],.rows=b,
+        .events=o->table.events,.event_count=&o->table.count,.scroll=&o->list_scroll,
+        .selected_id=&o->selected_event,.font_normal=editor_font_tag(u,NormalFontTag),
+        .font_dim=editor_font_tag(u,PanelAltFontTag),.font_selected=editor_font_tag(u,PanelLabelFontTag)};
+    const PharaohEventListWindowOperations ops={.user_data=u,.panel=window_panel,
+        .border=editor_event_border,.button_text=editor_event_button_text,
+        .type_name=editor_event_type,.summary=editor_event_summary,.text=editor_event_string,
+        .image_buttons=editor_event_arrows,.scroll_dot=editor_event_dot};
+    pharaoh_event_list_window_draw(&s,&ops);
+}
+static void editor_keypad_text(void *p,const char *text,int32_t x,int32_t y,int32_t width,
+    int32_t id,uint16_t color) /* 0x004CC720 */
+{warning_text(p,(const uint8_t *)text,x,y,width,id,color);}
+static void editor_keypad_rect(void *p,int32_t x,int32_t y,int32_t w,int32_t h,uint16_t color)
+{view_rect(p,x,y,w,h,color);}
+static void draw_editor_keypad(struct PharaohWindowsCityUi *u) /* 0x005309B0 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    const PharaohKeypadDrawContext c={.active=&n->digits,.value=&n->value,
+        .highlight=&u->editor_panel_focus,.font=editor_font_tag(u,PanelTitleFontTag),
+        .normal_font=editor_font_tag(u,NormalFontTag),.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,
+        .labels={"1","2","3","4","5","6","7","8","9","0"},.suffix=" ",.user_data=u,
+        .panel=window_panel,.fill=window_fill,.rect=editor_keypad_rect,
+        .number=resource_number_centered,.text=editor_keypad_text,.centered=window_centered};
+    pharaoh_ui_keypad_draw_live(&c,n->x,n->y);
+}
+static void draw_editor_panel(struct PharaohWindowsCityUi *u)
+{
+    if(!u->editor_panels_ready) editor_panels_initialize(u);
+    switch(*u->current_window) {
+    case WindowEditorStartYear: case WindowEditorFlood: draw_editor_values_panel(u); break;
+    case WindowEditorAllowedBuildings: draw_editor_permission_panel(u); break;
+    case WindowEditorGods: draw_editor_gods_panel(u); break;
+    case WindowEditorMonuments: draw_editor_monument_panel(u); break;
+    case WindowEditorEventList: draw_editor_event_list(u); break;
+    case WindowEditorWinCriteria: draw_editor_goals_panel(u); break;
+    case WindowEditorSettings: draw_editor_settings_panel(u); break;
+    case EditorNumericWindow: draw_editor_keypad(u); break;
+    default: break;
+    }
+}
+static int32_t editor_panel_frame_input(struct PharaohWindowsCityUi *u)
+{
+    const EditorPanelWindow *const w=editor_panel_window(*u->current_window);
+    return w!=NULL?editor_panel_input(u,w):0;
+}
+/* The right-press return: the numeric dialog's stored window 0x00605980,
+   0x00448CF0 for the event window, otherwise the window's fixed return. */
+static uint8_t editor_panel_back(struct PharaohWindowsCityUi *u,uint8_t window)
+{
+    if(window==EditorNumericWindow) return (uint8_t)u->editor_numeric.return_window;
+    if(window==WindowEditorEvent) {
+        uint8_t next=window,redraw=0;
+        pharaoh_event_editor_back((uint8_t)u->editor_event_previous,&next,&redraw);
+        return next;
+    }
+    const EditorPanelWindow *const w=editor_panel_window(window);
+    return w!=NULL?w->back:WindowCity;
 }
