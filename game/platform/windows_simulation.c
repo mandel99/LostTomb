@@ -2910,6 +2910,13 @@ static void tick_step(void *data, PharaohTickStep step)
     case TickStepDay:
         pharaoh_game_day_tick(&s->day, &s->day_ops);
         return;
+    case TickStepPyramids:
+        /* 0x004F3890: one levelling or block step for every pyramid while any is active. */
+        if (s->pyramid_construction.summary != NULL) {
+            pharaoh_pyramid_construction_tick(&s->pyramid_construction);
+            return;
+        }
+        break;
     default:
         break;
     }
