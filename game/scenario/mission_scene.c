@@ -676,6 +676,10 @@ int32_t pharaoh_mission_scene_status(const PharaohMissionScene *r)
 {return r!=NULL?r->status:PHARAOH_MISSION_SCENE_IO_FAILED;}
 PharaohCampaignMissionEntry *pharaoh_mission_scene_entry(PharaohMissionScene *r)
 {return &r->entry;}
+PharaohMissionRecordsState *pharaoh_mission_scene_mission_records(PharaohMissionScene *r)
+{return &r->saved.mission_records;}
+PharaohMissionSpecialPositions *pharaoh_mission_scene_special_positions(PharaohMissionScene *r)
+{return &r->special_positions;}
 PharaohCrtRandom *pharaoh_mission_scene_random(PharaohMissionScene *r)
 {return &r->random;}
 

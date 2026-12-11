@@ -96,6 +96,9 @@ int32_t pharaoh_mission_scene_status(const PharaohMissionScene *scene);
 /* The entry can be passed directly to pharaoh_campaign_mission_bind_entry.
  * All returned views are owned by scene and remain valid until destroy. */
 PharaohCampaignMissionEntry *pharaoh_mission_scene_entry(PharaohMissionScene *scene);
+/* 0x006FDCB8 (finished and started records) and 0x0070278C. */
+PharaohMissionRecordsState *pharaoh_mission_scene_mission_records(PharaohMissionScene *scene);
+PharaohMissionSpecialPositions *pharaoh_mission_scene_special_positions(PharaohMissionScene *scene);
 const PharaohSavedSceneStorage *pharaoh_mission_scene_storage(const PharaohMissionScene *scene);
 const PharaohSavedGameGeometry *pharaoh_mission_scene_geometry(const PharaohMissionScene *scene);
 /* Live owners the saved-game write 004D4E20 binds: the reader holding the

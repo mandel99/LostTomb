@@ -16,6 +16,7 @@
 #include "pharaoh/runtime/status_log_format.h"
 #include "pharaoh/scenario/campaign_start.h"
 #include "pharaoh/scenario/campaign_file.h"
+#include "pharaoh/scenario/campaign_records.h"
 #include "pharaoh/scenario/campaign_profile_load.h"
 #include "pharaoh/ui/high_scores.h"
 #include "pharaoh/ui/main_menu_open.h"
@@ -126,6 +127,11 @@ typedef struct PharaohWindowsStartupHost {
        is created per briefing, so they live here while no scene exists. */
     uint8_t game_is_replay;
     char scenario_name[64];
+    /* 0x006FDCB8 (savings and best legions of the finished mission) and the
+       special building positions 0x0070278C, which the next mission's start
+       0x00418BF0 reads. */
+    PharaohMissionCarryRecords mission_finished;
+    PharaohMissionSpecialPositions special_positions;
     int32_t sprite_clip_left, sprite_clip_top, sprite_clip_right, sprite_clip_bottom;
     uint8_t sprite_clip_enabled;
     uint8_t shutdown_requested;

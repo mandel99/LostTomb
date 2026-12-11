@@ -735,6 +735,8 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
         uint8_t *const replay=pharaoh_windows_mission_runtime_replay_cell(r);
         char *const name=pharaoh_windows_mission_runtime_map_name_cell(r);
         if(replay!=NULL) *replay=host->game_is_replay;
+        pharaoh_mission_scene_mission_records(r->scene)->finished=host->mission_finished;
+        *pharaoh_mission_scene_special_positions(r->scene)=host->special_positions;
         if(name!=NULL) {
             if(host->scenario_name[0]!='\0') (void)strncpy_s(name,64,host->scenario_name,_TRUNCATE);
             else (void)strncpy_s(name,64,"Nubt",_TRUNCATE);
@@ -760,6 +762,10 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
         const uint8_t *const replay=pharaoh_windows_mission_runtime_replay_cell(r);
         const char *const name=pharaoh_windows_mission_runtime_map_name_cell(r);
         if(replay!=NULL) r->host->game_is_replay=*replay;
+        if(r->scene!=NULL) {
+            r->host->mission_finished=pharaoh_mission_scene_mission_records(r->scene)->finished;
+            r->host->special_positions=*pharaoh_mission_scene_special_positions(r->scene);
+        }
         if(name!=NULL) (void)strncpy_s(r->host->scenario_name,sizeof r->host->scenario_name,name,_TRUNCATE);
     }
     pharaoh_windows_cheats_bind_city(NULL);
@@ -1647,6 +1653,12 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_begin_game(PharaohWindowsMiss
 
 int32_t *pharaoh_windows_mission_runtime_tool_cell(PharaohWindowsMissionRuntime *r)
 {return r!=NULL?&r->construction_tool:NULL;}
+
+PharaohMissionRecordsState *pharaoh_windows_mission_runtime_mission_records(PharaohWindowsMissionRuntime *r)
+{return r!=NULL&&r->scene!=NULL?pharaoh_mission_scene_mission_records(r->scene):NULL;}
+
+PharaohMissionSpecialPositions *pharaoh_windows_mission_runtime_special_positions(PharaohWindowsMissionRuntime *r)
+{return r!=NULL&&r->scene!=NULL?pharaoh_mission_scene_special_positions(r->scene):NULL;}
 
 uint8_t *pharaoh_windows_mission_runtime_replay_cell(PharaohWindowsMissionRuntime *r)
 {

@@ -97,7 +97,6 @@ typedef struct PharaohWindowsStartupDispatch {
     /* 0x006FDCB4: the briefing flag 0x00418510 clears before 0x004181E0.
        No other owner was found for it, so the dispatch holds the one cell. */
     uint8_t mission_briefing_flag_6fdcb4;
-    PharaohMissionSpecialPositions mission_special_positions; /* 0x0070278C */
     char mission_advance_profile_path[260];                  /* 0x00EADDA0 */
     /* One report each for the replay row's unbound load owners. */
     uint8_t replay_load_reported, replay_map_reported;

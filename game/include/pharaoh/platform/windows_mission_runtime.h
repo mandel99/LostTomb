@@ -45,6 +45,10 @@ int32_t pharaoh_windows_mission_runtime_save_file(
    that owns the undo link queues is not bound. */
 int32_t pharaoh_windows_mission_runtime_load_file(
     struct PharaohWindowsMissionRuntime *runtime, const char *path);
+PharaohMissionRecordsState *pharaoh_windows_mission_runtime_mission_records(
+    PharaohWindowsMissionRuntime *runtime);
+PharaohMissionSpecialPositions *pharaoh_windows_mission_runtime_special_positions(
+    PharaohWindowsMissionRuntime *runtime);
 uint8_t *pharaoh_windows_mission_runtime_replay_cell(
     struct PharaohWindowsMissionRuntime *runtime);
 

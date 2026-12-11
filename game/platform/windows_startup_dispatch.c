@@ -1198,11 +1198,45 @@ static uint8_t advance_save_profile(void *campaign, const char *path) /* 0x0041B
     return pharaoh_campaign_profile_save(campaign, &campaign_profile_files, path);
 }
 
+static void advance_select_text(void *user_data, int32_t group, int32_t entry)
+{
+    (void)exit_box_select_text(user_data, group, entry); /* 0x004CC110 */
+}
+
 static void advance_store_records(void *user_data) /* 0x004188F0 */
 {
-    (void)user_data;
-    pharaoh_windows_diagnostic_log("LostTomb: mission records 0x004188F0 (carry-over "
-        "0x006FDCB8, monuments 0x00BCB9C8) have no host owner yet\n");
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    const PharaohMissionScene *const scene =
+        pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime);
+    PharaohMissionRecordsState *const records =
+        pharaoh_windows_mission_runtime_mission_records(dispatch->mission_runtime);
+    PharaohMissionSpecialPositions *const positions =
+        pharaoh_windows_mission_runtime_special_positions(dispatch->mission_runtime);
+    if (scene == NULL || records == NULL || positions == NULL) return;
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(scene);
+    const uint8_t *const player = (const uint8_t *)(const void *)saved->view.players +
+        (uint32_t)*saved->view.current_player * 0x49d8u;
+    const PharaohMissionMonumentRecord *const formations =
+        pharaoh_saved_scene_native_address(saved, 0x00bcb9c8u, 50u * 0x90u);
+    PharaohMissionRecordState state = {
+        .settings = &host->settings,
+        .stored_personal_savings = (uint32_t *)(void *)&records->finished.savings,
+        .monuments = formations, .monument_count = 50,
+        .buildings = (const PharaohMissionBuildingRecord *)(const void *)saved->view.buildings,
+        .building_count = 4000,
+        .winners = (PharaohMissionWinner *)(void *)records->finished.legions, /* 0x006FDCBC */
+        .special_positions = positions,
+        .current_text = (const char *const *)&host->text_selection.current,
+        .campaign = &host->campaign
+    };
+    const PharaohMissionRecordOperations operations = {
+        dispatch, advance_select_text, advance_record_path, advance_save_profile
+    };
+    if (formations == NULL) return;
+    memcpy(&state.current_personal_savings, player + 0x4450u,
+        sizeof state.current_personal_savings); /* 0x00EA5CC0 */
+    pharaoh_mission_records_store(&state, &operations);
 }
 
 static void advance_show_map_selection(void *user_data) { map_selection_show(user_data); }
@@ -1258,7 +1292,8 @@ static void mission_advance_hook(void *user_data)
         .campaign = &host->campaign,
         .buildings = (const PharaohMissionBuildingRecord *)(const void *)saved->view.buildings,
         .building_count = 4000,
-        .special_positions = &dispatch->mission_special_positions,
+        .special_positions = pharaoh_windows_mission_runtime_special_positions(
+            dispatch->mission_runtime),
         .video_player = dispatch,
         .win_movie_small = "Binks\\low\\win_grand_small.bik",  /* 0x0057BFF8 */
         .win_movie_big = "Binks\\high\\win_grand_big.bik"      /* 0x0057BFD8 */
