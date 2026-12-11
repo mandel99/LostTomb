@@ -55,5 +55,8 @@ int32_t pharaoh_windows_advisors_frame(PharaohWindowsAdvisors *advisors,
 struct PharaohEditorCityRouteLiveContext;
 const struct PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(
     PharaohWindowsAdvisors *advisors);
+/* 0x004264D0 with the callback 0x0051F780 and mode 1 over the advisors'
+   popup window, for the editor windows of the city UI. */
+void pharaoh_windows_advisors_editor_popup(void *advisors, int32_t message);
 
 #endif

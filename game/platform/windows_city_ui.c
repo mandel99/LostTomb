@@ -457,6 +457,9 @@ struct PharaohWindowsCityUi {
     uint8_t menu_flag_de0,menu_flag_de1;
     /* The Kingdom button 0x0040B590's cells, from the advisors' world map. */
     const PharaohEditorCityRouteLiveContext *editor_route;
+    /* 0x004264D0 for the editor windows' messages, from the advisors. */
+    void (*editor_popup)(void *owner,int32_t message);
+    void *editor_popup_owner;
 };
 
 static void options_tables_initialize(struct PharaohWindowsCityUi *u);
@@ -1124,7 +1127,12 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             PHARAOH_CITY_INPUT_ACTION_READY)return 0;
     }
     if(h->graphics.redraw_requested!=0) {
-        pharaoh_sidebar_draw_background(&u->sidebar,&u->sidebar_ops);
+        /* 0x004D71C0 draws no sidebar for the keypad 0x0E and the select
+           lists 0x0F/0x48 (the list draws itself): they stay over the frozen
+           frame of the window that opened them, such as the empire editor. */
+        const uint8_t w=u->current_window!=NULL?*u->current_window:WindowCity;
+        if(w!=WindowNumericInput&&w!=WindowSelectList&&w!=WindowSelectListAlt)
+            pharaoh_sidebar_draw_background(&u->sidebar,&u->sidebar_ops);
         h->graphics.redraw_requested=0; /* native004D71C0 state1 */
     }
     return 1;
@@ -2370,6 +2378,12 @@ void pharaoh_windows_city_ui_bind_editor_route(PharaohWindowsStartupHost *h,
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u!=NULL) u->editor_route=route;
+}
+void pharaoh_windows_city_ui_bind_editor_popup(PharaohWindowsStartupHost *h,
+    void (*open)(void *owner,int32_t message),void *owner)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) {u->editor_popup=open;u->editor_popup_owner=owner;}
 }
 void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
     void (*open_advisor)(void *user_data),void *user_data)
@@ -3809,10 +3823,16 @@ static void editor_panel_log(struct PharaohWindowsCityUi *u,const char *what)
         (unsigned)*u->current_window,what);
     pharaoh_windows_diagnostic_log(line);
 }
-/* 0x004264D0: the editor's message popups have no host window yet. */
+/* 0x004264D0 with the callback 0x0051F780 and mode 1: the popup window
+   returns to the editor window. */
 static void editor_panel_popup(void *data,int32_t message)
 {
     struct PharaohWindowsCityUi *const u=data;
+    if(u->editor_popup!=NULL) {
+        u->editor_popup(u->editor_popup_owner,message);
+        u->host->current_window_id=*u->current_window;
+        return;
+    }
     char line[96];
     (void)snprintf(line,sizeof(line),"LostTomb: editor popup message %d not shown\n",
         (int)message);
@@ -4248,6 +4268,24 @@ void pharaoh_windows_city_ui_editor_resource_row(PharaohWindowsStartupHost *h,
     else if(row==EditorResourceRowBought) pharaoh_editor_open_primary_permission(&s,&o);
     else pharaoh_editor_open_secondary_permission(&s,&o);
 }
+void pharaoh_windows_city_ui_editor_keypad(PharaohWindowsStartupHost *h,int32_t x,int32_t y,
+    int32_t width,uint8_t *target8,int16_t *target16,int32_t *target32,
+    void (*completion)(void *data),void *completion_data)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->current_window==NULL) return;
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    const uint8_t entry=*u->current_window;
+    editor_numeric_enter(u);
+    if(completion==NULL)
+        pharaoh_editor_numeric_show(n,x,y,width,target8,target16,target32,PHARAOH_EDITOR_NUMERIC_PLAIN);
+    else if(width==PHARAOH_EDITOR_NUMERIC_INT8)
+        pharaoh_editor_numeric_show_int8(n,x,y,target8,completion,completion_data);
+    else if(width==PHARAOH_EDITOR_NUMERIC_INT16)
+        pharaoh_editor_numeric_show_int16(n,x,y,target16,completion,completion_data);
+    else pharaoh_editor_numeric_show_int32(n,x,y,target32,completion,completion_data);
+    editor_numeric_leave(u,entry);
+}
 static void editor_panel_gods(struct PharaohWindowsCityUi *u,int32_t action)
 {
     PharaohScenarioMetadata *const m=editor_panel_select(u);
@@ -4626,7 +4664,13 @@ static void draw_editor_permission_panel(struct PharaohWindowsCityUi *u) /* 0x00
         .redraw=&h->graphics.redraw_requested,.popup=&popup,.graphics=&u->graphics,
         .prerequisite=editor_resource_available};
     pharaoh_scenario_permission_panel_live(&c);
-    if(popup.current_window!=*u->current_window) editor_panel_log(u,"the permission popup");
+    /* Its 0x004264D0 (no-op callback, mode 1) opens the shared popup window. */
+    if(popup.current_window!=*u->current_window) {
+        if(u->editor_popup!=NULL) {
+            u->editor_popup(u->editor_popup_owner,(int32_t)popup.key);
+            h->current_window_id=*u->current_window;
+        } else editor_panel_log(u,"the permission popup");
+    }
 }
 static void editor_gods_border(void *p,int32_t style,const PharaohEditorGodsButton *b,
     int32_t selected,int32_t dx,int32_t dy) /* 0x004CD1A0 */

@@ -119,8 +119,11 @@ void pharaoh_saved_scene_reader_bind(PharaohSavedSceneReader *r,
     r->spots.random = in->random;
     pharaoh_saved_scene_bind_work_spots(s, &r->spots);
     pharaoh_saved_game_bind_work_spot_steps(&r->operations, &r->spots);
-    r->routes = (PharaohSavedRouteBindings){in->io.user_data,
-        in->io.allocate, in->io.free,
+    const int route_heap = in->route_allocate != NULL && in->route_free != NULL;
+    r->routes = (PharaohSavedRouteBindings){
+        route_heap ? in->route_user_data : in->io.user_data,
+        route_heap ? in->route_allocate : in->io.allocate,
+        route_heap ? in->route_free : in->io.free,
         (const PharaohRouteMapObject *)(const void *)s->view.empire_objects,
         in->route_images, in->route_image_count};
     pharaoh_saved_game_bind_route_samples(&r->operations, &r->routes);

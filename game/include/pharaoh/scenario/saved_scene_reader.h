@@ -13,6 +13,12 @@ typedef struct PharaohSavedSceneReaderInputs {
     const int32_t *pyramid_style, *pyramid_parts, *mastaba_parts;
     const int32_t (*default_resource_prices)[2]; /* five pairs */
     PharaohCrtRandom *random; /* 0x00604950 */
+    /* The route samples' heap: the game's operator new 0x00561A1D and free
+       0x00561A2B, shared with the save path and the empire editor. NULL
+       takes the chunk allocator of `io`. */
+    void *route_user_data;
+    PharaohChunkAllocate route_allocate;
+    PharaohChunkFree route_free;
 } PharaohSavedSceneReaderInputs;
 
 /* One owner for the real 004D41E0 child graph. Scene payloads and external

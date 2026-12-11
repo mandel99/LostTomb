@@ -3,6 +3,7 @@
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_clock.h"
+#include "pharaoh/runtime/crt_heap_alloc.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_editor.h"
 #include "pharaoh/ui/city_message_queue.h"
@@ -602,6 +603,12 @@ static void release(void *data,void *allocation)
 {(void)data;free(allocation);}
 static void move(void *out,const void *in,uint32_t bytes)
 {memmove(out,in,bytes);}
+/* The route samples come from the game's CRT heap, as the save path and the
+   empire editor allocate them. */
+static void *route_samples_new(void *data,uint32_t size) /* 0x00561A1D */
+{return pharaoh_crt_operator_new(&((PharaohWindowsMissionRuntime *)data)->host->crt.heap,size);}
+static void route_samples_free(void *data,void *samples) /* 0x00561A2B */
+{pharaoh_crt_free(&((PharaohWindowsMissionRuntime *)data)->host->crt.heap,samples);}
 static void select_message(void *data,int32_t group,int32_t id)
 {
     PharaohWindowsMissionRuntime *r=data;
@@ -839,6 +846,11 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
         .move=move,.set_message=select_message,
         .set_secondary_message=select_secondary_message,.show_error=read_error,.user_data=r,
         .message_body=&host->text_selection.current,.message_title=&host->text_selection.current};
+    if(host->crt.process_heap!=NULL) {
+        inputs.reader.route_user_data=r;
+        inputs.reader.route_allocate=route_samples_new;
+        inputs.reader.route_free=route_samples_free;
+    }
     inputs.reader.compressed=(PharaohCompressedChunkState){.explode_tables=&pharaoh_pk_explode_tables,
         .crc_table=pharaoh_compression_crc_table,.report_error=codec_error,.error_user_data=r};
     inputs.reader.route_images=r->route_images;inputs.reader.route_image_count=r->image_count;
@@ -1462,8 +1474,10 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         return 0;
     }
     pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
-    if(h->editor_flag_605a3c==1)
+    if(h->editor_flag_605a3c==1) {
         pharaoh_windows_city_ui_bind_editor_route(h,pharaoh_windows_advisors_editor_route(r->advisors));
+        pharaoh_windows_city_ui_bind_editor_popup(h,pharaoh_windows_advisors_editor_popup,r->advisors);
+    }
     pharaoh_windows_city_ui_bind_city_render(h,runtime_render_city,r);
     {
         /* File row 0 (0x004023A0) clears these scene cells and reads 0x007027B4. */

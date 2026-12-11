@@ -164,6 +164,10 @@ void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost 
 struct PharaohEditorCityRouteLiveContext;
 void pharaoh_windows_city_ui_bind_editor_route(struct PharaohWindowsStartupHost *host,
     const struct PharaohEditorCityRouteLiveContext *route);
+/* The editor windows' message popups 0x004264D0 (callback 0x0051F780, mode
+   1) through the owner of the popup window; NULL leaves them logged. */
+void pharaoh_windows_city_ui_bind_editor_popup(struct PharaohWindowsStartupHost *host,
+    void (*open)(void *owner, int32_t message), void *owner);
 /* The empire editor's resource rows over the city UI's list and warning:
    0x00442A40 checks object `index`'s rows (the warning opens window 0x47);
    the rows 0x00408610/0x00408840/0x00408920 open the resource list. */
@@ -176,6 +180,13 @@ typedef enum PharaohWindowsEditorResourceRow {
 } PharaohWindowsEditorResourceRow;
 void pharaoh_windows_city_ui_editor_resource_row(struct PharaohWindowsStartupHost *host,
     PharaohWindowsEditorResourceRow row);
+/* The editor keypad (window 0x0E) over the frozen frame of another editor
+   window: 0x00403790 without a completion, otherwise 0x004038E0, 0x00403800
+   or the 16-bit form for the target width 1, 4 or 2. The completion runs
+   with its data when the value is confirmed. */
+void pharaoh_windows_city_ui_editor_keypad(struct PharaohWindowsStartupHost *host,
+    int32_t x, int32_t y, int32_t width, uint8_t *target8, int16_t *target16,
+    int32_t *target32, void (*completion)(void *data), void *completion_data);
 /* The shared rich-text metrics (native E207xx) of the live city frame, the
    native D3B5BC image-height cell, and the 0x004CC720/0x004CD010 string
    leaves over the city UI's fonts. NULL before the city UI exists. */

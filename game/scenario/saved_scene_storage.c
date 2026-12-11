@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "pharaoh/scenario/saved_scene_native.h"
+
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 264 &&
     sizeof(PharaohWalkerQueryRecord) == 388 &&
     sizeof(PharaohScenarioPlayerRuntime) == 18904 &&
@@ -42,6 +44,26 @@ static uint32_t arena_order(uint32_t position)
     return position == SavedChunkWalkerIds ? SavedChunkBuildingIds : position;
 }
 
+/* The empire file read 0x00443EA0 fills the routes 0x00776FB0 with 0x4C90
+   bytes, 0xD48 more than the 50 routes: native memory continues with a
+   DWORD, the chunk 0x0077AEFC and the chunk 0x0077AF00, which take that
+   tail. The arena keeps those two chunks at their native distance after
+   the routes, inside the routes' span. */
+enum { SavedChunkEmpireRoutes = 143, SavedChunkRouteTailFirst = 95,
+    SavedChunkRouteTailSecond = 94 };
+static int route_tail_chunk(uint32_t index)
+{ return index == SavedChunkRouteTailFirst || index == SavedChunkRouteTailSecond; }
+static uint32_t native_distance(uint32_t index, uint32_t base)
+{ return pharaoh_saved_scene_native_addresses[index] - pharaoh_saved_scene_native_addresses[base]; }
+static uint32_t arena_bytes(const PharaohChunkDescriptor *shape, uint32_t index)
+{
+    if (index == SavedChunkEmpireRoutes)
+        return native_distance(SavedChunkRouteTailSecond, SavedChunkEmpireRoutes) +
+            (uint32_t)shape[SavedChunkRouteTailSecond].element_size *
+            (uint32_t)shape[SavedChunkRouteTailSecond].element_count;
+    return (uint32_t)shape[index].element_size * (uint32_t)shape[index].element_count;
+}
+
 static void bind_views(PharaohSavedSceneStorage *s)
 {
     void **const d = s->destinations;
@@ -75,10 +97,9 @@ int32_t pharaoh_saved_scene_storage_open(PharaohSavedSceneStorage *s,
     pharaoh_saved_game_schema_bind(shape, s->destinations, NULL, NULL);
     for (uint32_t position=0; position<PHARAOH_SAVED_SCENE_CHUNKS; ++position) {
         const uint32_t i = arena_order(position);
-        if (arena_chunk(i)) {
+        if (arena_chunk(i) && !route_tail_chunk(i)) {
             bytes = align_payload(bytes);
-            bytes += (uint32_t)shape[i].element_size *
-                (uint32_t)shape[i].element_count;
+            bytes += arena_bytes(shape, i);
         }
     }
     s->allocation = s->memory.allocate(s->memory.user_data, bytes);
@@ -88,13 +109,18 @@ int32_t pharaoh_saved_scene_storage_open(PharaohSavedSceneStorage *s,
     bytes = 0;
     for (uint32_t position=0; position<PHARAOH_SAVED_SCENE_CHUNKS; ++position) {
         const uint32_t i = arena_order(position);
-        if (arena_chunk(i)) {
+        if (arena_chunk(i) && !route_tail_chunk(i)) {
             bytes = align_payload(bytes);
             s->destinations[i] = (uint8_t *)s->allocation + bytes;
-            bytes += (uint32_t)shape[i].element_size *
-                (uint32_t)shape[i].element_count;
+            bytes += arena_bytes(shape, i);
         }
     }
+    s->destinations[SavedChunkRouteTailFirst] =
+        (uint8_t *)s->destinations[SavedChunkEmpireRoutes] +
+        native_distance(SavedChunkRouteTailFirst, SavedChunkEmpireRoutes);
+    s->destinations[SavedChunkRouteTailSecond] =
+        (uint8_t *)s->destinations[SavedChunkEmpireRoutes] +
+        native_distance(SavedChunkRouteTailSecond, SavedChunkEmpireRoutes);
     s->destinations[0] = &settings->mission_id;
     s->destinations[1] = &settings->campaign;
     s->destinations[2] = &settings->previous_campaign_link;

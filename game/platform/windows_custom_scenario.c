@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "pharaoh/platform/windows_crt_runtime.h"
+#include "pharaoh/runtime/crt_heap_alloc.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/runtime/crt_lowio.h"
 #include "pharaoh/runtime/exit_and_format_wrappers.h"
@@ -972,13 +973,13 @@ static void empire_upgrade_flags(void *u) /* 0x004D19E0 */
 }
 static void empire_free(void *u, void *block) /* 0x00561A2B */
 {
-    (void)u;
-    free(block);
+    PharaohWindowsCustomScenario *const c = u;
+    pharaoh_crt_free(&c->inputs.host->crt.heap, block);
 }
 static void *empire_allocate(void *u, uint32_t size) /* 0x00561A1D */
 {
-    (void)u;
-    return malloc(size);
+    PharaohWindowsCustomScenario *const c = u;
+    return pharaoh_crt_operator_new(&c->inputs.host->crt.heap, size);
 }
 static int32_t empire_samples(void *u, uint8_t *route, int32_t from,
     int32_t to, int32_t written) /* 0x00445D10 */
