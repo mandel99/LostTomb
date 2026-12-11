@@ -74,6 +74,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+/* The year-start autosave of the day tick (0x004D4E20, "last.sav"). */
+static int32_t runtime_autosave(void *user,const char *file)
+{
+    return pharaoh_windows_mission_runtime_save_file(user,file);
+}
 
 struct PharaohWindowsMissionRuntime {
     PharaohWindowsStartupHost *host;
@@ -999,6 +1004,7 @@ static void create_city_hosts(PharaohWindowsMissionRuntime *r)
     r->simulation_checked=1;
     r->simulation_enabled=(uint8_t)!(n>0&&n<sizeof flag&&flag[0]=='0');
     r->simulation=pharaoh_windows_simulation_create(r->host,r->scene);
+    pharaoh_windows_simulation_bind_autosave(r->simulation,runtime_autosave,r);
     if(r->simulation!=NULL)
     {
         (void)pharaoh_windows_simulation_bind_messages(r->simulation,&r->host->media_root,&r->host->directory_reset,

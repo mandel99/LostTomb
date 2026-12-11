@@ -462,6 +462,8 @@ struct PharaohWindowsSimulation {
     PharaohMigrationContext migration;
     PharaohDisplacedPopulationContext displaced;
     PharaohHousingWarningContext migration_warnings;
+    int32_t (*autosave)(void *user, const char *file); /* 0x004D4E20 writer */
+    void *autosave_user;
     PharaohServiceVisitDecayState service_decay;
     PharaohNativeMapLeafContext map_leaf;
     PharaohDesirabilityRingContext desirability_rings;
@@ -2593,10 +2595,22 @@ static void day_ratings(void *data, int32_t yearly)
     if (!ratings_step(s, yearly)) s->unbound_callbacks |= MISSING_RATINGS;
 }
 
-static void day_autosave(void *data, const char *file)
+static void day_autosave(void *data, const char *file) /* 0x004D4E20 */
 {
-    (void)file;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_AUTOSAVE;
+    PharaohWindowsSimulation *s = data;
+    if (s->autosave == NULL) {
+        s->unbound_callbacks |= MISSING_AUTOSAVE;
+        return;
+    }
+    (void)s->autosave(s->autosave_user, file);
+}
+
+void pharaoh_windows_simulation_bind_autosave(PharaohWindowsSimulation *s,
+    int32_t (*save)(void *user, const char *file), void *user)
+{
+    if (s == NULL) return;
+    s->autosave = save;
+    s->autosave_user = user;
 }
 
 static void day_post(void *data, int32_t message)
@@ -3277,11 +3291,19 @@ static int32_t walker_advance(void *data, int32_t walker, int32_t ticks)
     return 0;
 }
 
-static void walker_heat(void *data, int32_t tile, int32_t amount)
+static int collapse_context(PharaohWindowsSimulation *s, PharaohCellCollapseContext *c);
+
+/* 0x004690F0: soldiers and enemies (terrain usage 2) heat a wall or gate tile;
+   it collapses above the threshold (10 from 0x004B360F). */
+static void walker_heat(void *data, int32_t tile, int32_t threshold)
 {
-    /* 0x004690F0: only terrain usage 2 (soldiers and enemies) reaches it. */
-    (void)tile; (void)amount;
-    ((PharaohWindowsSimulation *)data)->unbound_callbacks |= MISSING_WALKER;
+    PharaohWindowsSimulation *s = data;
+    PharaohCellCollapseContext c;
+    if (!collapse_context(s, &c)) {
+        s->unbound_callbacks |= MISSING_WALKER;
+        return;
+    }
+    pharaoh_city_cell_add_heat(&c, tile, threshold);
 }
 
 static void walker_nearest(void *data, int32_t *x, int32_t *y)

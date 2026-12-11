@@ -138,6 +138,10 @@ int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *si
    search with its water line and the warnings. The caller binds the UI cells
    (command lock, button parameter, selected formation, redraws). */
 struct PharaohNativeLegionOrderContext;
+/* The year-start autosave 0x004D4E20 ("last.sav") of the day tick writes
+   through the mission's saved-game writer. */
+void pharaoh_windows_simulation_bind_autosave(PharaohWindowsSimulation *simulation,
+    int32_t (*save)(void *user, const char *file), void *user);
 int32_t pharaoh_windows_simulation_bind_legion_orders(PharaohWindowsSimulation *simulation,
     struct PharaohNativeLegionOrderContext *out);
 /* The shipwright order queues 0x009783B0 the dock assignment 0x004A45D0
