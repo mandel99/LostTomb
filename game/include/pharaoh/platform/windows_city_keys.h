@@ -26,6 +26,12 @@ typedef struct PharaohWindowsCityKeyCity {
 void pharaoh_windows_city_keys_bind(struct PharaohWindowsStartupHost *host,
     const PharaohWindowsCityKeyCity *city);
 
+/* The arrow and page keys of the file dialogs, the map selection and the
+   player selection scroll the lists of this startup dispatch, through the
+   owners its arrow buttons use (0x00402980, 0x0041F460, 0x00516890). */
+struct PharaohWindowsStartupDispatch;
+void pharaoh_windows_city_keys_bind_lists(struct PharaohWindowsStartupDispatch *dispatch);
+
 /* The left press of the unit command windows 0x1E/0x49/0x1F/0x20 over the
    map cells 0x00BCA2C8/0x00BCA2CC: their target owners 0x0040C440,
    0x0040C570, 0x0040BA40 and 0x0040B830. Inert while a unit owner is unbound. */

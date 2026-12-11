@@ -150,6 +150,16 @@ void pharaoh_windows_startup_dispatch_character(
     PharaohWindowsStartupDispatch *dispatch, WPARAM character);
 void pharaoh_windows_startup_dispatch_escape(
     PharaohWindowsStartupDispatch *dispatch);
+/* The list scrolls of the saved-game/map file dialogs (0x00402980), the map
+   selection (0x0041F460) and the player selection (0x00516890) over this
+   dispatch's list state, as their arrow buttons run them; direction 0 moves
+   up, 1 down. A changed list requests its redraw. */
+void pharaoh_windows_startup_dispatch_scroll_file_list(
+    PharaohWindowsStartupDispatch *dispatch, int32_t direction);
+void pharaoh_windows_startup_dispatch_scroll_map_list(
+    PharaohWindowsStartupDispatch *dispatch, int32_t direction);
+void pharaoh_windows_startup_dispatch_scroll_player_list(
+    PharaohWindowsStartupDispatch *dispatch, int32_t direction);
 
 int32_t pharaoh_windows_startup_dispatch_diagnostic_begin_period(PharaohWindowsStartupDispatch *dispatch);
 /* Diagnostic: opens the map selection as the front menu (custom maps) or

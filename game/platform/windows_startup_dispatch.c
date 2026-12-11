@@ -11,6 +11,7 @@
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
+#include "pharaoh/platform/windows_city_keys.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/platform/windows_timed_window.h"
@@ -1013,13 +1014,34 @@ static void file_dialog_button_action(void *user_data, uint32_t action)
     dispatch->host->button_parameter = parameter;
     if (action == UINT32_C(0x00402720)) {
         file_dialog_confirm(dispatch, parameter);
-    } else if (action == UINT32_C(0x00402980) &&
-        pharaoh_load_dialog_scroll(parameter,
-            dispatch->saved_game_files.count,
+    } else if (action == UINT32_C(0x00402980)) {
+        pharaoh_windows_startup_dispatch_scroll_file_list(dispatch, parameter);
+    }
+}
+
+void pharaoh_windows_startup_dispatch_scroll_file_list(
+    PharaohWindowsStartupDispatch *dispatch, int32_t direction)
+{
+    if (pharaoh_load_dialog_scroll(direction, dispatch->saved_game_files.count,
             &dispatch->saved_game_first_visible,
             &dispatch->saved_game_error_countdown) != 0) {
         dispatch->host->graphics.redraw_requested = 1;
     }
+}
+
+void pharaoh_windows_startup_dispatch_scroll_map_list(
+    PharaohWindowsStartupDispatch *dispatch, int32_t direction)
+{
+    if (pharaoh_custom_map_selection_scroll(&dispatch->custom_map_selection,
+            direction) != 0) {
+        dispatch->host->graphics.redraw_requested = 1;
+    }
+}
+
+void pharaoh_windows_startup_dispatch_scroll_player_list(
+    PharaohWindowsStartupDispatch *dispatch, int32_t direction)
+{
+    pharaoh_player_selection_scroll(&dispatch->player_selection, direction);
 }
 
 static void confirm_remove_extension(void *user_data, char *name)
@@ -1684,6 +1706,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->refresh_operations.draw_sidebar_background =
         refresh_draw_sidebar_background;
     dispatch->refresh.screen_fade = &host->graphics.surface_context;
+    pharaoh_windows_city_keys_bind_lists(dispatch);
     dispatch->platform_measurement.display_mode = host->settings.display_mode;
     dispatch->platform_measurement_operations = (PharaohPlatformMeasurementOperations){
         dispatch, frame_clock, &dispatch->refresh, &dispatch->refresh_operations};
@@ -2667,14 +2690,12 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 dispatch->input.mouse_x < origin_x + 498 &&
                 dispatch->input.mouse_y >= origin_y + 120 &&
                 dispatch->input.mouse_y < origin_y + 154) {
-                pharaoh_player_selection_scroll(
-                    &dispatch->player_selection, 0);
+                pharaoh_windows_startup_dispatch_scroll_player_list(dispatch, 0);
             } else if (dispatch->input.mouse_x >= origin_x + 464 &&
                 dispatch->input.mouse_x < origin_x + 498 &&
                 dispatch->input.mouse_y >= origin_y + 300 &&
                 dispatch->input.mouse_y < origin_y + 334) {
-                pharaoh_player_selection_scroll(
-                    &dispatch->player_selection, 1);
+                pharaoh_windows_startup_dispatch_scroll_player_list(dispatch, 1);
             } else if (focused >= 1 && focused <= 12) {
                 load_clicked_player_profile(dispatch, focused - 1);
             } else if (focused == 13) {
@@ -2805,16 +2826,10 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             dispatch->input.mouse_x < origin_x + 316) {
             if (dispatch->input.mouse_y >= up_y &&
                 dispatch->input.mouse_y < up_y + 34) {
-                if (pharaoh_custom_map_selection_scroll(
-                        &dispatch->custom_map_selection, 0) != 0) {
-                    dispatch->host->graphics.redraw_requested = 1;
-                }
+                pharaoh_windows_startup_dispatch_scroll_map_list(dispatch, 0);
             } else if (dispatch->input.mouse_y >= origin_y + 435 &&
                 dispatch->input.mouse_y < origin_y + 469) {
-                if (pharaoh_custom_map_selection_scroll(
-                        &dispatch->custom_map_selection, 1) != 0) {
-                    dispatch->host->graphics.redraw_requested = 1;
-                }
+                pharaoh_windows_startup_dispatch_scroll_map_list(dispatch, 1);
             }
         }
         if (dispatch->left_press_active != 0 &&

@@ -11,6 +11,7 @@
 #include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_startup_dispatch.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/military/legion_focus_cycle.h"
 #include "pharaoh/military/native_orders.h"
@@ -37,6 +38,7 @@ enum { LegionRecordCount = 50 };
 static struct {
     PharaohWindowsStartupHost *host;
     PharaohWindowsCityKeyCity city;
+    PharaohWindowsStartupDispatch *lists;
     int32_t bound;
     PharaohWindowKeyOperations operations;
     PharaohWindowKeyContext context;
@@ -265,6 +267,37 @@ static void trade_advisor_scroll(void *data) /* 0x0040C760 */
     pharaoh_windows_city_ui_trade_advisor_scroll(data);
 }
 
+/* The list arms read their direction from the button parameter 0x00D3B198,
+   which the key owner has just set (0 up or prior, 1 down or next). */
+static void file_list_scroll(void *data) /* 0x00402980 */
+{
+    const PharaohWindowsStartupHost *const host = data;
+    if (keys.lists != NULL)
+        pharaoh_windows_startup_dispatch_scroll_file_list(keys.lists,
+            host->button_parameter);
+}
+
+static void map_list_scroll(void *data) /* 0x0041F460 */
+{
+    const PharaohWindowsStartupHost *const host = data;
+    if (keys.lists != NULL)
+        pharaoh_windows_startup_dispatch_scroll_map_list(keys.lists,
+            host->button_parameter);
+}
+
+static void player_list_scroll(void *data) /* 0x00516890 */
+{
+    const PharaohWindowsStartupHost *const host = data;
+    if (keys.lists != NULL)
+        pharaoh_windows_startup_dispatch_scroll_player_list(keys.lists,
+            host->button_parameter);
+}
+
+void pharaoh_windows_city_keys_bind_lists(PharaohWindowsStartupDispatch *dispatch)
+{
+    keys.lists = dispatch;
+}
+
 static void storage_orders_scroll(void *data) /* 0x0040C6B0 */
 {
     pharaoh_windows_city_ui_run_info_action(data, 0x0040C6B0u);
@@ -465,6 +498,8 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .refresh_tomb_overlay = refresh_tomb_overlay, .trade_advisor_scroll = trade_advisor_scroll,
         .storage_orders_scroll = storage_orders_scroll, .toggle_orders_view = toggle_orders_view,
         .storage_orders_visible_rows = storage_orders_visible_rows,
+        .file_list_scroll = file_list_scroll, .map_list_scroll = map_list_scroll,
+        .player_list_scroll = player_list_scroll,
         .legion_return = legion_return, .warship_button = warship_button,
         .warship_return = warship_return};
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);
