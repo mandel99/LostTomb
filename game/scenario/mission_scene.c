@@ -1013,6 +1013,8 @@ void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *r,
 
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *r)
 {return &r->messages;}
+int32_t *pharaoh_mission_scene_warning_count(PharaohMissionScene *r)
+{return r!=NULL?&r->info_warning_state:NULL;}
 
 PharaohMenuMessageRecord *pharaoh_mission_scene_message_swap(PharaohMissionScene *r)
 {return r!=NULL?&r->message_swap:NULL;}

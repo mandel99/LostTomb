@@ -66,6 +66,10 @@
 #include "pharaoh/ui/additional_draw_leaves.h"
 #include "pharaoh/ui/city_summary_live.h"
 #include "pharaoh/ui/advisor_graphs_live.h"
+#include "pharaoh/ui/warning_draw_live.h"
+#include "pharaoh/ui/briefing_hint.h"
+#include "pharaoh/runtime/city_warning_clear.h"
+#include "pharaoh/platform/windows_city_messages.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -262,6 +266,16 @@ struct PharaohWindowsCityUi {
        to 50, so the strips open on the next frame. */
     int32_t label_animations[16];
     int32_t build_label_cells[3]; /* draw x, draw y and image of the label strip */
+    /* 0x004E2720: the tutorial hint strip and the five city warnings. */
+    PharaohWindowDrawOperations warning_draw_ops;
+    PharaohWindowGlobals warning_globals;
+    PharaohCityWarningClearContext warning_clear;
+    PharaohCityWarningPositions warning_positions; /* 0x005E44A8 */
+    PharaohWarningDrawLive warning_draw;
+    const PharaohBriefingHintContext *warning_hint;
+    uint32_t *warning_state; /* 0x00F53F34, label counters 9..13 */
+    uint8_t warning_paused;  /* 0x00E38E60, no writer: stays zero */
+    uint8_t warning_unbound_logged;
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
     PharaohCityViewContext sidebar_view;
@@ -1661,6 +1675,90 @@ int32_t pharaoh_windows_city_ui_bind_window_draw(PharaohWindowsStartupHost *h,
         .border_rect=window_border_rect,.image_buttons=image_buttons,
         .string=window_string};
     return 1;
+}
+
+/* Children of 0x004E2720. */
+static void warning_clear(void *data) /* 0x004E2AB0 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    pharaoh_city_warning_clear_all(&u->warning_clear);
+}
+static uint8_t warning_hint(void *data) /* 0x004E2530 */
+{
+    const struct PharaohWindowsCityUi *const u=data;
+    return pharaoh_briefing_select_tutorial_hint(u->warning_hint);
+}
+/* 0x00537000 reads the shared label counters F53F10; ids 9..13 are the
+   warning counters F53F34, which the warnings own. */
+static void warning_label(void *data,int32_t id,int32_t x,int32_t y,
+    int32_t width,int32_t force,int32_t type)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    if(id>=9&&id<9+PHARAOH_CITY_WARNING_COUNT)
+        u->label_animations[id]=(int32_t)u->warning_state[id-9];
+    pharaoh_label_draw_animated(&u->build_labels,id,x,y,width,force,type);
+}
+static int32_t warning_click(void *data,int32_t id) /* 0x00536FD0 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    return pharaoh_label_animation_click(u->label_animations,id);
+}
+static void warning_text(void *data,const uint8_t *text,int32_t x,int32_t y,
+    int32_t width,int32_t id,uint16_t color) /* 0x004CC720 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohBitmapTextCenteredNativeContext c={font(u,id),u->text.drawing,
+        u->text.glyph_map,u->text.center_offset};
+    if(c.font!=NULL) pharaoh_bitmap_text_draw_centered_native(&c,text,x,y,width,id,color);
+}
+
+/* Native 0x004E2720, after the top bar and the sidebar of each game frame:
+   the current tutorial hint strip, then the five city warnings. */
+void pharaoh_windows_city_ui_draw_warnings(PharaohWindowsStartupHost *h,
+    struct PharaohWindowsSimulation *simulation,const uint8_t *window,
+    const PharaohBriefingHintContext *hint)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    PharaohWindowsCityMessages *const m=simulation!=NULL?
+        pharaoh_windows_simulation_city_messages(simulation):NULL;
+    int32_t *const count=u!=NULL&&u->scene!=NULL?
+        pharaoh_mission_scene_warning_count(u->scene):NULL;
+    if(u==NULL||m==NULL||count==NULL||hint==NULL||window==NULL||
+       h->native_force_refresh==NULL||u->build_labels.panel_button_images==0||
+       !pharaoh_windows_city_ui_bind_window_draw(h,&u->warning_draw_ops)) {
+        if(u!=NULL&&u->warning_unbound_logged==0) {
+            u->warning_unbound_logged=1;
+            pharaoh_windows_diagnostic_log("LostTomb: city warnings 0x004E2720 unbound\n");
+        }
+        return;
+    }
+    if(u->warning_state==NULL) {
+        /* 0x005E44A8: the five warning rows, 25 pixels apart. */
+        for(int32_t i=0;i<PHARAOH_CITY_WARNING_COUNT;++i) {
+            u->warning_positions[i][0]=300;
+            u->warning_positions[i][1]=30+25*i;
+        }
+    }
+    u->warning_state=m->warning_state;
+    u->warning_hint=hint;
+    u->warning_clear=(PharaohCityWarningClearContext){
+        .screen_width=h->graphics.screen_width,                  /* 0x00E38DB0 */
+        .warning_state=(int32_t *)(void *)m->warning_state,      /* 0x00F53F34 */
+        .warning_positions=&u->warning_positions,                /* 0x005E44A8 */
+        .warnings=&m->warning_slots};                            /* 0x00E94E28 */
+    u->warning_globals=(PharaohWindowGlobals){
+        .fonts=(const int32_t *)(const void *)&h->sprite_tags[635].image_index}; /* F56F8C */
+    u->warning_draw=(PharaohWarningDrawLive){.warnings=&m->warning_slots,
+        .animations=(int32_t *)(void *)m->warning_state,.window_id=window,
+        .extra_offset=&u->warning_paused,.refresh=h->native_force_refresh,
+        .active_count=count,
+        .clock=(const int32_t *)(const void *)&h->game_input->mouse.current_time,
+        .warning_image=(const int32_t *)(const void *)&h->sprite_tags[403].image_index, /* F5684C */
+        .window=&u->warning_globals,.draw=&u->warning_draw_ops,.hint=hint->selection,
+        .clear=warning_clear,.select_hint=warning_hint,.animated=warning_label,
+        .click=warning_click,.raw_centered=warning_text};
+    u->warning_draw_ops.user_data=u;
+    pharaoh_warning_draw_live(&u->warning_draw);
 }
 
 static void popup_catalog_centered(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,

@@ -1574,6 +1574,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             if(h->current_window_id!=*r->window)*r->window=h->current_window_id;
         }
     }
+    /* 0x004E2720 after the top bar and the sidebar: the tutorial hint strip
+       and the city warnings; other windows clear the warnings. */
+    if(r->simulation!=NULL) pharaoh_windows_city_ui_draw_warnings(h,r->simulation,r->window,&r->hint);
     if(*r->window==WindowCity||*r->window==WindowBuildingInfo) {
         /* Mouse help after the city input, as 0x004D6B60 orders it. The surface's
            current tile is the host's 0x00BCA2C4, as the pyramid preview uses it. */

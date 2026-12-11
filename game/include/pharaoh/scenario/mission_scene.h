@@ -222,6 +222,8 @@ struct PharaohSceneUi *pharaoh_mission_scene_ui(PharaohMissionScene *scene);
 void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *scene,
     PharaohBriefingHintContext *hint,PharaohTextSelection *selection);
 const PharaohCityMessageScenarioReset *pharaoh_mission_scene_messages(const PharaohMissionScene *scene);
+/* 0x00E950D8, the count of active city warnings. */
+int32_t *pharaoh_mission_scene_warning_count(PharaohMissionScene *scene);
 /* Runtime scratch used by native 4E1640 while sorting the saved message bank. */
 PharaohMenuMessageRecord *pharaoh_mission_scene_message_swap(PharaohMissionScene *scene);
 void pharaoh_mission_scene_sort_messages(PharaohMissionScene *scene);
