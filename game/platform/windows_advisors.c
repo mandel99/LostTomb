@@ -94,6 +94,16 @@
 #include "pharaoh/ui/generic_button_input.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include "pharaoh/ui/victory_dialog.h"
+#include "pharaoh/building/record_leaf_queries.h"
+#include "pharaoh/platform/windows_startup_dispatch.h"
+#include "pharaoh/platform/windows_timed_window.h"
+#include "pharaoh/scenario/city_score.h"
+#include "pharaoh/scenario/mission_result_record.h"
+#include "pharaoh/ui/high_score_store_live.h"
+#include "pharaoh/ui/high_score_update_live.h"
+#include "pharaoh/ui/mission_intermezzo.h"
+#include "pharaoh/ui/player_selection.h"
+#include "pharaoh/ui/token_expansion.h"
 #include "pharaoh/ui/message_dialog_draw_live.h"
 #include "pharaoh/ui/message_dialog_live.h"
 #include "pharaoh/ui/rich_text.h"
@@ -333,6 +343,10 @@ struct PharaohWindowsAdvisors {
     int32_t victory_panel_x,victory_panel_y; /* 0x00F53DB8, 0x00F53DB4 */
     uint8_t victory_label_focused;           /* 0x00E2079A */
     uint8_t *victory_cheated;                /* 0x00E38DD7 */
+    int32_t end_transition_flag;             /* 0x007028F4 */
+    int32_t high_score_result;               /* 0x00D38700 */
+    char previous_family[32];                /* 0x00D386E0 */
+    char profile_path[260];                  /* 0x00EADDA0 */
     int32_t *burial_required,*burial_delivered; /* 0x00784DE8, 0x00784E78 */
     /* World map (window 0x14). Cells the original keeps outside the saved game. */
     PharaohImageButtonRecord trade_opened_buttons[2]; /* 0x005C7D60 */
@@ -2117,6 +2131,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
     return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
+        w==WindowCampaignTransition||w==WindowMissionEnd||
         (w==WindowPopup&&advisor_popup_active);
 }
 /* The advisor foregrounds run with the UI redraw cell 0x00E38DC9 set (it lets
@@ -3296,6 +3311,230 @@ static int32_t victory_dialog_frame(PharaohWindowsAdvisors *a)
     return 1;
 }
 
+/* ---- Mission end: window 0x42 after the victory video, then 0x33 ---- */
+/* 0x005D19D4, read from the pinned EXE: 37 rows of eight WORDs. The score
+   0x0041C380 adds the first WORD of the row of each completed monument kind. */
+static const int16_t mission_end_monument_points[37*8]={
+    0,0,1,1,0,24,25,20, 4,1,1,1,1,24,25,20, 10,1,1,2,0,12,25,20, 4,1,1,2,1,12,25,20,
+    12,1,1,2,2,12,25,20, 26,1,1,2,3,12,25,20, 48,1,1,2,4,12,25,20, 80,1,1,3,0,24,0,20,
+    3,1,1,3,1,24,0,20, 9,1,1,3,2,24,0,20, 20,1,1,3,3,24,0,20, 36,1,1,3,4,24,0,20,
+    60,1,1,4,0,24,25,20, 4,1,1,4,1,24,25,20, 12,1,1,4,2,24,25,20, 26,1,1,4,3,24,25,20,
+    48,1,1,4,4,24,25,20, 80,1,1,5,0,12,0,0, 2,1,1,5,1,12,0,0, 3,1,1,5,2,12,0,0,
+    11,1,2,1,0,24,20,0, 10,0,2,2,0,26,20,0, 1,0,2,2,1,26,20,0, 3,0,2,3,0,30,20,0,
+    4,1,2,4,0,30,20,0, 5,1,2,4,1,30,20,0, 5,1,2,4,2,30,20,0, 5,1,2,5,0,35,20,0,
+    8,1,2,6,0,35,29,20, 12,1,2,7,0,35,26,20, 10,1,2,8,0,30,25,20, 5,1,2,9,0,30,25,20,
+    5,1,2,10,0,33,34,11, 4,1,2,11,1,33,34,11, 12,1,2,12,2,33,34,11, 26,1,2,13,3,33,34,11,
+    48,1,2,14,0,20,30,0
+};
+static int32_t mission_end_progress(void *d,int32_t type,int32_t building)
+{
+    (void)type;(void)building;
+    advisor_unhosted(d,524288u,"0x0041C380 monument progress (0x004F1310 and the monument reports)");
+    return 0;
+}
+static int32_t mission_end_pyramid(void *d,int32_t building){return mission_end_progress(d,0xb7,building);}
+static int32_t mission_end_score(void *d,int32_t months) /* 0x0041C380 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    const PharaohCityScoreContext c={(const uint8_t *)(const void *)saved->view.buildings,
+        (const uint8_t *)(const void *)saved->view.players,
+        (const uint32_t *)(const void *)saved->view.current_player,mission_end_monument_points};
+    const PharaohCityScoreOperations o={a,mission_end_pyramid,mission_end_progress};
+    return pharaoh_city_score(&c,&o,months);
+}
+static void mission_end_language(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t font,int32_t color) /* 0x004CCBB0 */
+{PharaohWindowsAdvisors *a=d;a->draw.text(a->draw.user_data,group,entry,x,y,font,(uint16_t)color,0,0);}
+static int32_t mission_end_count_monuments(void *d) /* 0x004192B0 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohMonumentBuildRequirements *const req=pharaoh_mission_scene_build_menu_live(a->scene)->monuments;
+    if(req==NULL) return 0;
+    const PharaohVictoryMonumentState st={req,a->victory_panel_x,a->victory_panel_y,a->globals.fonts[0]};
+    const PharaohVictoryMonumentOperations o={a,mission_end_language};
+    return pharaoh_victory_count_finished_monuments(&st,&o);
+}
+/* The player cells 0x004194C0 reads per result row: culture +0x42CC,
+   prosperity +0x42D0, kingdom +0x42D8, population +0x24, treasury +0x0C. */
+static int32_t mission_end_rating(void *d,int32_t text)
+{
+    const uint8_t *const p=labor_player(d);
+    const uint32_t offset=text==0?0x42ccu:text==1?0x42d0u:text==3?0x42d8u:text==4?0x24u:0x0cu;
+    int32_t v;
+    memcpy(&v,p+offset,sizeof v);
+    return v;
+}
+static int32_t mission_end_difficulty(void *d) /* player +0x47A8 */
+{
+    int32_t v;
+    memcpy(&v,labor_player(d)+0x47a8u,sizeof v);
+    return v;
+}
+static int32_t mission_end_transition_text(void *d) /* 0x004181A0 */
+{
+    PharaohWindowsStartupHost *const h=((PharaohWindowsAdvisors *)d)->host;
+    return pharaoh_mission_transition_text_id(&h->campaign_index,&h->settings,
+        h->settings.is_custom_scenario);
+}
+static const char *mission_end_string(void *d,int32_t group,int32_t entry) /* 0x004CC110 */
+{
+    PharaohWindowsStartupHost *const h=((PharaohWindowsAdvisors *)d)->host;
+    pharaoh_text_select(&h->text_selection,group,entry);
+    return h->text_selection.current;
+}
+static void mission_end_expand(void *d,const char *source,char *out,int32_t size) /* 0x00448370 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsEventText *const text=pharaoh_windows_event_text_bind(a->host,
+        pharaoh_mission_scene_storage(a->scene),pharaoh_mission_scene_messages(a->scene));
+    if(text==NULL) {
+        advisor_unhosted(a,1048576u,"0x00448370 (EVENTMSG.TXT unavailable)");
+        if(size>0) (void)strncpy_s(out,(size_t)size,source,_TRUNCATE);
+        return;
+    }
+    pharaoh_event_text_expand(pharaoh_windows_event_text_tokens(),
+        pharaoh_windows_event_text_operations(text),source,out,size);
+}
+static void mission_end_inner(void *d,int32_t x,int32_t y,int32_t w,int32_t h)
+{PharaohWindowsAdvisors *a=d;a->draw.inner_panel(a->draw.user_data,x,y,w,h,0,0);}
+static void mission_end_multiline(void *d,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t width,int32_t font,int32_t color) /* 0x004CCFD0 */
+{pharaoh_windows_city_ui_draw_multiline(((PharaohWindowsAdvisors *)d)->host,group,entry,x,y,width,
+    font,(uint16_t)color,0,0);}
+static void mission_end_number(void *d,int32_t value,int32_t x,int32_t y,int32_t font,int32_t color)
+{   /* 0x004CCE00 with prefix '@' (none) and the suffix " " at 0x0057C048 */
+    PharaohWindowsAdvisors *a=d;
+    a->draw.number(a->draw.user_data,value,'@'," ",x,y,font,(uint16_t)color,0,0);
+}
+static void mission_end_text(void *d,const char *text,int32_t x,int32_t y,int32_t width,
+    int32_t font,int32_t color) /* 0x004CD010 */
+{pharaoh_windows_city_ui_draw_wrapped_string(((PharaohWindowsAdvisors *)d)->host,
+    (const uint8_t *)text,x,y,width,font,(uint16_t)color);}
+
+/* The high-score file write 0x004C58D0 ("wb", 0x1DB0 bytes). */
+static void *mission_end_open(const char *path,const char *mode)
+{FILE *f=NULL;return fopen_s(&f,path,mode)==0?f:NULL;}
+static uint32_t mission_end_write(void *data,uint32_t size,uint32_t count,void *file)
+{return (uint32_t)fwrite(data,size,count,file);}
+static int32_t mission_end_close(void *file){return fclose(file);}
+static void mission_end_save_scores(void *context,PharaohHighScoreRecord *records,const char *path)
+{
+    static const PharaohBuildingFileBindings files={"wb",mission_end_open,mission_end_write,
+        mission_end_close};
+    (void)context;
+    (void)pharaoh_building_file_transfer_record(&files,records,path);
+}
+static int32_t mission_end_compare(void *d,const char *x,const char *y) /* 0x00562370 */
+{(void)d;return _stricmp(x,y);}
+static void mission_end_store(void *d,int32_t index,int32_t count,int32_t score,int32_t months)
+{   /* 0x004C5970 into the table 0x00D38708 */
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    const PharaohHighScoreStoreLive s={h->high_scores->records,
+        (const uint8_t *)(const void *)saved->view.players,saved->view.current_player,
+        h->settings.player_name,"save\\highscore.jas",mission_end_save_scores,NULL};
+    pharaoh_high_score_store_live(&s,index,count,score,months);
+}
+static const char *mission_end_record_path(void *d) /* 0x00516A20 */
+{
+    PharaohWindowsAdvisors *const a=d;
+    return pharaoh_player_record_path(a->profile_path,a->host->settings.player_name);
+}
+static uint8_t mission_end_save_profile(void *campaign,const char *path) /* 0x0041B8A0 */
+{
+    PharaohWindowsAdvisors *const a=campaign;
+    (void)path;
+    pharaoh_windows_startup_host_save_profile(a->host);
+    return 1;
+}
+static void mission_end_baseline(void *d,int32_t index,int32_t count,int32_t score,int32_t months)
+{   /* 0x0041C600 into the campaign records 0x007009DC */
+    PharaohWindowsAdvisors *const a=d;
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    const PharaohMissionResultContext c={
+        (PharaohMissionResultRecord *)(void *)h->campaign.mission_records,
+        (const uint8_t *)(const void *)saved->view.players,
+        (const uint32_t *)(const void *)saved->view.current_player,h->settings.player_name,
+        a,a,mission_end_record_path,mission_end_save_profile};
+    pharaoh_mission_result_record(&c,index,count,score,months);
+}
+/* Window 0x42 input 0x004D8310: clear 0x007028F4, the high-score pass
+   0x004C5A40, then the timed transition 0x0041AA20 to 0x33 after 1000 ms. */
+static int32_t mission_end_transition_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsSimulationConstruction cons;
+    pharaoh_windows_simulation_bind_construction(a->simulation,&cons);
+    a->shown=0;
+    a->end_transition_flag=0;
+    if(h->high_scores==NULL||h->high_scores_operations==NULL||a->victory_cheated==NULL||
+        cons.year==NULL||cons.month==NULL||cons.scenario_start_year==NULL)
+        advisor_unhosted(a,2097152u,"0x004C5A40 (high-score cells)");
+    else {
+        PharaohHighScoreUpdateContext c={.disabled=&h->settings.is_custom_scenario,
+            .year=cons.year,.month=cons.month,.start_year=cons.scenario_start_year,
+            .one_shot=a->victory_cheated,.mission=&h->settings.mission_id,
+            .status=&a->high_score_result,.family=h->settings.player_name,
+            .previous_family=a->previous_family,.scores=h->high_scores,
+            .baseline=(const PharaohHighScoreRecord *)(const void *)h->campaign.mission_records,
+            .operations=h->high_scores_operations,.user=a,.score=mission_end_score,
+            .count=mission_end_count_monuments,.compare=mission_end_compare,
+            .update=mission_end_store,.update_baseline=mission_end_baseline};
+        pharaoh_high_score_update_live(&c);
+    }
+    pharaoh_windows_timed_window_start(a->current_window,&h->graphics.redraw_requested,2,
+        WindowMissionEnd,1000);
+    return 1;
+}
+/* Window 0x33: 4D71C0 draws 0x004194C0 alone; a won mission advances on a
+   right release (E38DF8) through 0x00418640. */
+static int32_t mission_end_frame(PharaohWindowsAdvisors *a)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    PharaohWindowsSimulationNewGameCells cells;
+    PharaohWindowsSimulationConstruction cons;
+    pharaoh_windows_simulation_new_game_cells(a->simulation,&cells);
+    pharaoh_windows_simulation_bind_construction(a->simulation,&cons);
+    if(cells.outcome==NULL||cons.year==NULL||cons.month==NULL||cons.scenario_start_year==NULL)
+        return 0;
+    if(*cells.outcome!=PHARAOH_VICTORY_STATE_WON) {
+        advisor_unhosted(a,4194304u,"0x004194C0 defeat screen and its buttons");
+        return 0;
+    }
+    const int32_t mission=h->settings.mission_id;
+    const char *const best=h->high_scores!=NULL&&mission>=0&&mission<PHARAOH_HIGH_SCORE_CAPACITY?
+        h->high_scores->records[mission].family:""; /* 0x00D38710 + mission*0x4C */
+    PharaohVictoryScreenState st={.origin_x=h->graphics.ui_origin_x,
+        .origin_y=h->graphics.ui_origin_y,.screen_width=h->graphics.screen_width,
+        .screen_height=h->graphics.screen_height,.victory_state=*cells.outcome,
+        .scenario_start_year=*cons.scenario_start_year,.current_year=*cons.year,
+        .current_month=*cons.month,.high_score_result=a->high_score_result,
+        .player_name=h->settings.player_name,.previous_high_score_name=a->previous_family,
+        .mission_high_score_name=best,.large_font=a->globals.fonts[10],  /* F56FB4 */
+        .white_font=a->globals.fonts[4],.black_font=a->globals.fonts[0], /* F56F9C, F56F8C */
+        .text_width=a->globals.text_width,.panel_x=&a->victory_panel_x,
+        .panel_y=&a->victory_panel_y,.view_x=&a->view_x,.view_y=&a->view_y,
+        .view_width=&a->view_width,.view_height=&a->view_height};
+    const PharaohVictoryScreenOperations ops={a,victory_defeat_options,mission_end_score,
+        mission_end_transition_text,mission_end_rating,mission_end_difficulty,
+        mission_end_count_monuments,mission_end_string,mission_end_expand,victory_panel,
+        mission_end_inner,mission_end_language,victory_centered,mission_end_multiline,
+        mission_end_number,mission_end_text};
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_victory_screen_draw(&st,&ops);
+        h->graphics.redraw_requested=0;
+    }
+    if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
+        if(h->mission_advance==NULL) advisor_unhosted(a,8388608u,"0x00418640 (mission advance)");
+        else h->mission_advance(h->mission_advance_user);
+    }
+    return 1;
+}
+
 static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y,
     const PharaohCameraScrollInput *scroll)
 {
@@ -3307,6 +3546,8 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
     if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowBurialProvisions) return burial_dialog_frame(a);
     if(*a->current_window==WindowMissionWon) return victory_dialog_frame(a);
+    if(*a->current_window==WindowCampaignTransition) return mission_end_transition_frame(a);
+    if(*a->current_window==WindowMissionEnd) return mission_end_frame(a);
     if(*a->current_window==WindowWorldMap) return world_map_frame(a,scroll);
     if(*a->current_window==WindowTradeRouteOpened) return trade_opened_frame(a);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);

@@ -6,6 +6,7 @@
 #include "pharaoh/platform/windows_smacker.h"
 #include "pharaoh/runtime/startup_window_transition.h"
 #include "pharaoh/runtime/text_input_state.h"
+#include "pharaoh/scenario/campaign_records.h"
 #include "pharaoh/ui/high_scores.h"
 #include "pharaoh/ui/main_menu_open.h"
 #include "pharaoh/ui/message_box.h"
@@ -96,6 +97,8 @@ typedef struct PharaohWindowsStartupDispatch {
     /* 0x006FDCB4: the briefing flag 0x00418510 clears before 0x004181E0.
        No other owner was found for it, so the dispatch holds the one cell. */
     uint8_t mission_briefing_flag_6fdcb4;
+    PharaohMissionSpecialPositions mission_special_positions; /* 0x0070278C */
+    char mission_advance_profile_path[260];                  /* 0x00EADDA0 */
     /* One report each for the replay row's unbound load owners. */
     uint8_t replay_load_reported, replay_map_reported;
     /* Set when a briefing starts from inside the mission frame; the runtime

@@ -8,6 +8,7 @@
 #include "pharaoh/ui/map_selection_invasions.h"
 #include "pharaoh/ui/load_save_dialog.h"
 #include "pharaoh/scenario/campaign_continue.h"
+#include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
 #include "pharaoh/platform/windows_city_ui.h"
@@ -1113,6 +1114,103 @@ void pharaoh_windows_startup_dispatch_mission_replay(
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
 
+/* ---- 0x00418640: the won mission's result screen 0x33 advances ---- */
+static const char *advance_record_path(void *user_data) /* 0x00516A20 */
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    return pharaoh_player_record_path(dispatch->mission_advance_profile_path,
+        dispatch->host->settings.player_name);
+}
+
+static uint8_t advance_save_profile(void *campaign, const char *path) /* 0x0041B8A0 */
+{
+    return pharaoh_campaign_profile_save(campaign, &campaign_profile_files, path);
+}
+
+static void advance_store_records(void *user_data) /* 0x004188F0 */
+{
+    (void)user_data;
+    pharaoh_windows_diagnostic_log("LostTomb: mission records 0x004188F0 (carry-over "
+        "0x006FDCB8, monuments 0x00BCB9C8) have no host owner yet\n");
+}
+
+static void advance_show_map_selection(void *user_data) { map_selection_show(user_data); }
+
+static void advance_play_video(void *player, const char *path, int32_t x, int32_t y)
+{
+    (void)campaign_menu_play_video(player, path, x, y); /* 0x00413580 */
+}
+
+static void mission_advance_hook(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    const PharaohMissionScene *const scene =
+        pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime);
+    uint8_t *const replay =
+        pharaoh_windows_mission_runtime_replay_cell(dispatch->mission_runtime);
+    if (scene == NULL || replay == NULL) {
+        pharaoh_windows_diagnostic_log("LostTomb: mission advance has no loaded scene\n");
+        return;
+    }
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(scene);
+    uint8_t *const player = (uint8_t *)(void *)saved->view.players +
+        (uint32_t)*saved->view.current_player * 0x49d8u;
+    uint32_t *const undo = pharaoh_saved_scene_native_address(saved, 0x00bc9694u, 4);
+    uint32_t *const overlay = pharaoh_saved_scene_native_address(saved, 0x00e94e0cu, 4);
+    uint32_t kingdom, savings, unused_a = 0, unused_b = 0;
+    memcpy(&kingdom, player + 0x42d8u, sizeof kingdom); /* 0x00EA5B48 */
+    memcpy(&savings, player + 0x4450u, sizeof savings); /* 0x00EA5CC0 */
+    PharaohMissionAdvanceState state = {
+        .index = &host->campaign.index, .settings = &host->settings,
+        .current_city_value_a = kingdom, .current_city_value_b = savings,
+        .last_city_value_a = (uint32_t *)(void *)&host->settings.starting_favor,
+        .last_city_value_b = (uint32_t *)(void *)&host->settings.personal_savings_last_mission,
+        .mission_run_count = (uint32_t *)(void *)&host->settings.current_mission_id,
+        .scenario_mode = host->settings.is_custom_scenario,
+        .game_is_replay = replay,
+        .city_end_values = (uint32_t *)(void *)(player + 0x44d0u), /* 0x00EA5D40 */
+        .selection_flag = dispatch->menu_selection_flag_605a3c,
+        .selection_byte = &dispatch->menu_selection_flag_6de515,
+        .map_campaign_mode = (uint32_t *)(void *)&dispatch->custom_map_selection.campaign_mode,
+        .map_mode = &dispatch->menu_map_mode_704dac,
+        .selected_choice = &host->campaign_status,
+        .latest_period = &dispatch->menu_field_7027b0,
+        .selected_period = &dispatch->menu_field_7027ac,
+        .campaign_menu_mode = &dispatch->menu_campaign_mode_6fdc98,
+        .current_window_id = &dispatch->refresh.current_window_id,
+        .redraw_requested = &host->graphics.redraw_requested,
+        .simulation_flag_a = undo != NULL ? undo : &unused_a,
+        .simulation_flag_b = overlay != NULL ? overlay : &unused_b,
+        .screen_width = host->graphics.screen_width,
+        .screen_height = host->graphics.screen_height,
+        .campaign = &host->campaign,
+        .buildings = (const PharaohMissionBuildingRecord *)(const void *)saved->view.buildings,
+        .building_count = 4000,
+        .special_positions = &dispatch->mission_special_positions,
+        .video_player = dispatch,
+        .win_movie_small = "Binks\\low\\win_grand_small.bik",  /* 0x0057BFF8 */
+        .win_movie_big = "Binks\\high\\win_grand_big.bik"      /* 0x0057BFD8 */
+    };
+    const PharaohMissionAdvanceOperations operations = {
+        .user_data = dispatch, .record_path = advance_record_path,
+        .save_profile = advance_save_profile, .store_mission_records = advance_store_records,
+        .show_map_selection = advance_show_map_selection,
+        .begin_briefing = campaign_menu_begin_briefing,
+        .play_video = advance_play_video, .show_main_menu = replay_show_main_menu
+    };
+    {
+        char line[96];
+        (void)snprintf(line, sizeof line, "LostTomb: mission advance (replay %u, link %d)\n",
+            (unsigned)*replay, (int)host->settings.campaign_link);
+        pharaoh_windows_diagnostic_log(line);
+    }
+    pharaoh_mission_advance(&state, &operations);
+    /* The briefing reads the working copy of the index the profile saved. */
+    host->campaign_index = host->campaign.index;
+    host->current_window_id = dispatch->refresh.current_window_id;
+}
+
 static void mission_replay_hook(void *user_data)
 {
     pharaoh_windows_startup_dispatch_mission_replay(user_data);
@@ -1294,6 +1392,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
         &host->campaign);
     pharaoh_windows_startup_host_bind_high_scores(host,
         &dispatch->high_scores_operations);
+    host->high_scores = &dispatch->high_scores;
+    host->high_scores_operations = &dispatch->high_scores_operations;
+    host->mission_advance_user = dispatch;
+    host->mission_advance = mission_advance_hook;
     if (pharaoh_windows_smacker_open_library(&dispatch->smacker) == 0) {
         return 0;
     }

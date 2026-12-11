@@ -116,6 +116,12 @@ typedef struct PharaohWindowsStartupHost {
     void (*window_video_clear)(void *user_data);
     int32_t (*window_video_start)(void *user_data, const char *path, int32_t x, int32_t y,
         int32_t flags, int32_t return_window);
+    /* The high-score table 0x00D38708 and the mission advance 0x00418640
+       of window 0x33, bound by the startup dispatch. */
+    PharaohHighScoresState *high_scores;
+    const PharaohHighScoresOperations *high_scores_operations;
+    void *mission_advance_user;
+    void (*mission_advance)(void *user_data);
     int32_t sprite_clip_left, sprite_clip_top, sprite_clip_right, sprite_clip_bottom;
     uint8_t sprite_clip_enabled;
     uint8_t shutdown_requested;
