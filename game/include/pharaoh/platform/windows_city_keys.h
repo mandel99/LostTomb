@@ -7,6 +7,7 @@ struct PharaohWindowsStartupHost;
 struct PharaohMissionScene;
 struct PharaohWindowsSimulation;
 struct PharaohWindowsAdvisors;
+struct PharaohWindowsCityConstruction;
 
 /* The mission owners behind the ordinary keys of the window procedure
    0x00414CD0 (pharaoh_window_procedure_keyboard). */
@@ -16,6 +17,9 @@ typedef struct PharaohWindowsCityKeyCity {
     struct PharaohWindowsAdvisors *advisors;
     uint8_t *current_window;  /* 0x00E38DDA */
     uint8_t *game_paused;     /* 0x00E38E60, read by the tick gate 0x004DDCB0 */
+    /* The unit selection cells of the map click; NULL leaves the command
+       windows without a selected unit. */
+    struct PharaohWindowsCityConstruction *construction;
 } PharaohWindowsCityKeyCity;
 
 /* Binds the running mission (NULL unbinds it). */

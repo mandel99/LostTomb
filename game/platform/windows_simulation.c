@@ -8453,6 +8453,13 @@ static const PharaohShipwrightOrderRecord *ship_orders(PharaohWindowsSimulation 
         (ship_queue_cells(s) + 0x0c - sizeof(PharaohShipwrightOrderRecord)); /* 0x009783B0 */
 }
 
+const PharaohShipwrightOrderRecord *pharaoh_windows_simulation_shipwright_orders(
+    PharaohWindowsSimulation *simulation)
+{
+    return simulation != NULL && simulation->allocation.repair_queue != NULL ?
+        ship_orders(simulation) : NULL;
+}
+
 static int32_t gen_boat_destination(void *data, uint32_t type) /* 0x00460EA0 */
 {
     const PharaohSavedSceneViews *v = &SIM(data)->saved->view;

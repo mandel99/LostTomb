@@ -140,6 +140,11 @@ int32_t pharaoh_windows_simulation_invasion_running(PharaohWindowsSimulation *si
 struct PharaohNativeLegionOrderContext;
 int32_t pharaoh_windows_simulation_bind_legion_orders(PharaohWindowsSimulation *simulation,
     struct PharaohNativeLegionOrderContext *out);
+/* The shipwright order queues 0x009783B0 the dock assignment 0x004A45D0
+   reads; NULL before the repair queue is allocated. */
+struct PharaohShipwrightOrderRecord;
+const struct PharaohShipwrightOrderRecord *pharaoh_windows_simulation_shipwright_orders(
+    PharaohWindowsSimulation *simulation);
 int32_t pharaoh_windows_simulation_bind_advisors(PharaohWindowsSimulation *simulation, PharaohAdvisorInitializeContext *out);
 
 struct PharaohLuxuryGoodsContext;

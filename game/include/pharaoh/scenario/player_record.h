@@ -39,6 +39,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t treasury;
     union { uint8_t reserved_0010[0x0c];
         struct { uint8_t health_native_10[8]; int32_t health_rating; };
+        int32_t happiness; /* the -debug " Happiness" line of 0x0051F790 */
     };
     uint32_t native_value_001c;
     uint8_t reserved_0020[4];

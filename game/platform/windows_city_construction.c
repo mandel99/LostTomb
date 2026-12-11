@@ -688,6 +688,14 @@ void pharaoh_windows_city_construction_distance_cells(
     *y = m != NULL ? &m->distance_y : NULL;
 }
 
+PharaohWindowsUnitSelectionCells pharaoh_windows_city_construction_unit_selection(
+    PharaohWindowsCityConstruction *m)
+{
+    if (m == NULL) return (PharaohWindowsUnitSelectionCells){0};
+    return (PharaohWindowsUnitSelectionCells){&m->selected_legion, &m->selected_warship,
+        &m->warship_active, &m->selected_transport, &m->transport_active};
+}
+
 void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *m)
 {
     if(m==NULL) return;

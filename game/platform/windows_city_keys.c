@@ -1,20 +1,25 @@
 #include "pharaoh/platform/windows_city_keys.h"
 
 #define WIN32_LEAN_AND_MEAN
+#include <stdio.h>
 #include <string.h>
 #include <windows.h>
 
 #include "pharaoh/platform/windows_advisors.h"
+#include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/military/legion_focus_cycle.h"
+#include "pharaoh/military/native_orders.h"
 #include "pharaoh/runtime/city_rotation.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/ui/unit_command_ui.h"
 #include "pharaoh/ui/window_procedure_keys.h"
 #include "pharaoh/ui/window_state_actions.h"
 
@@ -49,6 +54,7 @@ static struct {
     const char *current_text, *secondary_text;
     PharaohNativeLegionRecord legion;
     PharaohBuildingTypeRecord building;
+    uint8_t units_unbound_logged;
 } keys = { .cheats_disabled = 1 };
 
 /* The tomb refresh 0x00547A60 has no host owner yet (as in the overlay menu);
@@ -127,6 +133,111 @@ static void focus_next_legion(void *data) /* 0x00416A20 */
     pharaoh_legion_focus_next(&c);
 }
 
+/* The unit command owners the command windows and the legion/ship info
+   panels call: the simulation's legion pools, the map click's selection
+   cells and the building-info cells. Returns 0 (and logs once) when one of
+   them has no owner, which leaves the key inert. */
+typedef struct UnitCommands {
+    PharaohNativeLegionOrderContext orders;
+    PharaohFerryMapContext shore;
+    PharaohUnitCommandUiContext units;
+} UnitCommands;
+
+static int32_t unit_commands(UnitCommands *u)
+{
+    PharaohWindowsStartupHost *const h = keys.host;
+    PharaohMissionScene *const scene = keys.city.scene;
+    const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(scene);
+    const PharaohSavedGameGeometry *const geometry = pharaoh_mission_scene_geometry(scene);
+    PharaohMapSurfaceContext *const surface = pharaoh_mission_scene_surface(scene);
+    const PharaohRoadAccessContext *const road = pharaoh_mission_scene_road_access(scene);
+    PharaohBuildingInfoLiveState *const info = pharaoh_windows_city_ui_info_state(h);
+    const PharaohShipwrightOrderRecord *const ship_orders =
+        pharaoh_windows_simulation_shipwright_orders(keys.city.simulation);
+    const PharaohWindowsUnitSelectionCells selection =
+        pharaoh_windows_city_construction_unit_selection(keys.city.construction);
+    *u = (UnitCommands){0};
+    if (saved == NULL || geometry == NULL || surface == NULL || road == NULL ||
+            info == NULL || ship_orders == NULL || selection.selected_legion == NULL ||
+            !pharaoh_windows_simulation_bind_legion_orders(keys.city.simulation, &u->orders)) {
+        if (keys.units_unbound_logged == 0) {
+            keys.units_unbound_logged = 1;
+            pharaoh_windows_diagnostic_log("LostTomb: unit command keys unbound\n");
+        }
+        return 0;
+    }
+    u->orders.command_locked = keys.city.game_paused;
+    u->orders.button_parameter = (const volatile uint32_t *)(const void *)&h->button_parameter;
+    u->orders.selected_formation_id =
+        (const volatile uint32_t *)(const void *)&info->formation_id;   /* 0x00EADCCC */
+    u->orders.redraw_units = keys.city.current_window;
+    u->orders.redraw_city = &h->graphics.redraw_requested;
+    /* 0x004806C0 reads the origin, terrain, ring tables and the tile,
+       adjacent and result cells; its callers restore the result cells. */
+    u->shore = (PharaohFerryMapContext){
+        .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .terrain = saved->view.terrain, .ring_offsets = road->ring_offsets,
+        .ring_xy = (const int32_t (*)[2])(const void *)road->ring_xy,
+        .current_tile = surface->current_tile, .adjacent_flags = surface->adjacent,
+        .result_x = surface->area_x, .result_y = surface->area_y};
+    u->units = (PharaohUnitCommandUiContext){.orders = &u->orders,
+        .buildings = saved->view.buildings, .shipwright_orders = ship_orders,
+        .shore = &u->shore,
+        .panel_warship_id = (const volatile uint32_t *)(const void *)&info->warship_id,
+        .selected_warship_id = (volatile uint32_t *)(void *)selection.selected_warship,
+        .selected_transport_id = (volatile uint32_t *)(void *)selection.selected_transport,
+        .warship_active = (volatile uint32_t *)(void *)selection.warship_active,
+        .transport_active = (volatile uint32_t *)(void *)selection.transport_active,
+        .active_formation_id = (volatile uint32_t *)(void *)selection.selected_legion,
+        .button_parameter = (volatile uint32_t *)(void *)&h->button_parameter,
+        .orders_open = (volatile uint32_t *)(void *)&info->orders_shown,
+        .panel_mode = (const volatile uint32_t *)(const void *)&info->mode};
+    return 1;
+}
+
+/* The percentage child 0x004CDE60 of the warship buttons divides by the
+   maximum hit points; the native faults there (#DE) on a zero maximum. */
+static void unit_status(PharaohPercentageScaleStatus status, const char *name)
+{
+    if (status == PHARAOH_PERCENTAGE_SCALE_VALUE) return;
+    char line[128];
+    (void)snprintf(line, sizeof(line),
+        "LostTomb: %s divide fault (status %d); the native raises #DE here\n",
+        name, (int)status);
+    pharaoh_windows_diagnostic_log(line);
+}
+
+static void legion_order_button(void *data) /* 0x00406720 */
+{
+    UnitCommands u;
+    (void)data;
+    if (unit_commands(&u)) pharaoh_unit_legion_order_button(&u.units);
+}
+
+static void legion_return(void *data) /* 0x00406FB0 */
+{
+    UnitCommands u;
+    (void)data;
+    if (unit_commands(&u)) pharaoh_legion_return_button_native(&u.orders);
+}
+
+static void warship_button(void *data) /* 0x00406C90 */
+{
+    UnitCommands u;
+    (void)data;
+    if (unit_commands(&u))
+        unit_status(pharaoh_unit_warship_button(&u.units), "warship button 0x00406C90");
+}
+
+static void warship_return(void *data) /* 0x00406DE0 */
+{
+    UnitCommands u;
+    (void)data;
+    if (unit_commands(&u))
+        unit_status(pharaoh_unit_warship_return_button(&u.units),
+            "warship return 0x00406DE0");
+}
+
 static int32_t *city_bookmarks(void)
 {
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(keys.city.scene);
@@ -191,13 +302,20 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .change_game_speed = change_game_speed, .toggle_overlay = toggle_overlay,
         .show_advisor = show_advisor, .focus_next_legion = focus_next_legion,
         .rotate_city = rotate_city, .set_bookmark = set_bookmark, .clear_warnings = clear_warnings,
-        .go_to_bookmark = go_to_bookmark};
+        .go_to_bookmark = go_to_bookmark, .legion_order_button = legion_order_button,
+        .legion_return = legion_return, .warship_button = warship_button,
+        .warship_return = warship_return};
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);
     int32_t *const previous = pharaoh_mission_scene_previous_overlay(city->scene);
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(city->scene);
     PharaohNativeLegionRecord *const legions = saved != NULL ?
         pharaoh_saved_scene_native_symbol(saved, PHARAOH_SCENE_NATIVE_FORMATIONS,
             (uint32_t)(LegionRecordCount * sizeof(PharaohNativeLegionRecord))) : NULL;
+    /* The map click's selected units and the building-info window cells;
+       the key owner falls back to its own cells before they exist. */
+    const PharaohWindowsUnitSelectionCells units =
+        pharaoh_windows_city_construction_unit_selection(city->construction);
+    PharaohBuildingInfoLiveState *const info = pharaoh_windows_city_ui_info_state(host);
     keys.context = (PharaohWindowKeyContext){
         .operations = &keys.operations, .current_window = city->current_window,
         .redraw = &host->graphics.redraw_requested, .key_pressed = &keys.key_pressed,
@@ -215,17 +333,25 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .key_scroll_west = (int32_t *)(void *)&host->key_scroll_west,
         .key_scroll_south = (int32_t *)(void *)&host->key_scroll_south,
         .key_scroll_north = (int32_t *)(void *)&host->key_scroll_north,
-        /* The host opens no command window, so the selected formation stays 0. */
-        .selected_formation = &keys.selected_formation,
+        .selected_formation = units.selected_legion != NULL ?
+            units.selected_legion : &keys.selected_formation,
         .legions = legions != NULL ? legions : &keys.legion,
-        .selected_formation_id = &keys.selected_formation_id,
-        .transport_enabled = &keys.transport_enabled, .ship_enabled = &keys.ship_enabled,
-        .selected_transport = &keys.selected_transport, .selected_ship = &keys.selected_ship,
-        .panel_warship_id = &keys.panel_warship_id,
-        .panel_transport_id = &keys.panel_transport_id,
-        .building_info_kind = &keys.building_info_kind,
-        .selected_building = &keys.selected_building, .selection_mode = &keys.selection_mode,
-        .buildings = &keys.building, .advisor = &keys.advisor,
+        .selected_formation_id = info != NULL ? &info->formation_id : &keys.selected_formation_id,
+        .transport_enabled = units.transport_active != NULL ?
+            units.transport_active : &keys.transport_enabled,
+        .ship_enabled = units.warship_active != NULL ? units.warship_active : &keys.ship_enabled,
+        .selected_transport = units.selected_transport != NULL ?
+            units.selected_transport : &keys.selected_transport,
+        .selected_ship = units.selected_warship != NULL ?
+            units.selected_warship : &keys.selected_ship,
+        .panel_warship_id = info != NULL ? &info->warship_id : &keys.panel_warship_id,
+        .panel_transport_id = info != NULL ? &info->transport_id : &keys.panel_transport_id,
+        .building_info_kind = info != NULL ? &info->mode : &keys.building_info_kind,
+        .selected_building = info != NULL ? &info->building_id : &keys.selected_building,
+        .selection_mode = info != NULL ? &info->orders_shown : &keys.selection_mode,
+        .buildings = saved != NULL && saved->view.buildings != NULL ?
+            saved->view.buildings : &keys.building,
+        .advisor = &keys.advisor,
         .debug_god = &keys.debug_god, .debug_level = &keys.debug_level,
         .debug_effect = &keys.debug_effect, .allow_all_buildings = &keys.allow_all_buildings,
         .debug_grid_overlay = &keys.debug_grid_overlay, .fullscreen = &keys.fullscreen,

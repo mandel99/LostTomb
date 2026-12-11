@@ -26,6 +26,8 @@ typedef struct PharaohWindowsCityUiScene {
     int32_t *minimap_dirty; /* the simulation's 0x00F53FD0, or NULL without one */
     /* 0x0070E3E4/0x0070E3E0: the walker draw's selected-actor position. */
     const int32_t *selected_walker_x,*selected_walker_y;
+    const uint8_t *game_paused;     /* 0x00E38E60, toggled by the P key */
+    const uint8_t *royal_tomb_tool; /* 0x006DE514, the royal tomb placement tool */
 } PharaohWindowsCityUiScene;
 /* Actual locked frame and live scene inputs. The current scene adapter
  * supports the normal mission view and its overlays; the editor fails. */
@@ -48,6 +50,12 @@ void pharaoh_windows_city_ui_release(struct PharaohWindowsStartupHost *);
 /* 0x00F53F78, the sidebar-collapsed cell; NULL before the city UI exists,
    whose zero start it then still has. */
 const int32_t *pharaoh_windows_city_ui_collapsed_cell(struct PharaohWindowsStartupHost *);
+/* The building-info window state 0x00EADCB8 (orders shown 0x00EADCC0, the
+   panel warship/transport/formation ids 0x00EADCC4/C8/CC, the panel kind
+   0x00EADD50 and the shown building 0x00EADD6C); NULL before the city UI. */
+struct PharaohBuildingInfoLiveState;
+struct PharaohBuildingInfoLiveState *pharaoh_windows_city_ui_info_state(
+    struct PharaohWindowsStartupHost *);
 int32_t pharaoh_windows_city_ui_navigation(struct PharaohWindowsStartupHost *,
     int32_t mouse_x,int32_t mouse_y,uint8_t left_down,uint8_t right_went_down);
 /* Native 4D8310 owner for windows 1,3,6. Returns 1 only when the dispatcher

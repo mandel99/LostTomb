@@ -70,6 +70,9 @@
 #include "pharaoh/ui/briefing_hint.h"
 #include "pharaoh/runtime/city_warning_clear.h"
 #include "pharaoh/platform/windows_city_messages.h"
+#include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/scenario/scenario_metadata.h"
+#include "pharaoh/ui/city_mission_status.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -274,7 +277,13 @@ struct PharaohWindowsCityUi {
     PharaohWarningDrawLive warning_draw;
     const PharaohBriefingHintContext *warning_hint;
     uint32_t *warning_state; /* 0x00F53F34, label counters 9..13 */
-    uint8_t warning_paused;  /* 0x00E38E60, no writer: stays zero */
+    const uint8_t *game_paused;     /* 0x00E38E60, the mission runtime's P-key byte */
+    const uint8_t *royal_tomb_tool; /* 0x006DE514 */
+    /* 0x0051F790, the mission status lines after the minimap. 0x00F53F70 has
+       no writer in the pinned executable, so its -debug lines stay off. */
+    PharaohCityMissionStatusContext mission_status;
+    int32_t mission_debug_stats;
+    uint8_t mission_status_unbound_logged;
     uint8_t warning_unbound_logged;
     PharaohSoundEffectRequestState sidebar_sound;
     PharaohDigitalSoundDeviceContext sidebar_sound_device;
@@ -461,6 +470,7 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
     pharaoh_city_topbar_bind_drawing(&u->topbar,&u->chrome);
     u->host=h;u->images=images;u->scene=scene->scene;u->current_window=window;
     u->sidebar_view=*scene->view;u->view=&u->sidebar_view;
+    u->game_paused=scene->game_paused;u->royal_tomb_tool=scene->royal_tomb_tool;
     return u;
 }
 
@@ -968,12 +978,67 @@ static void diagnostic_menu_row(uint32_t *button_parameter)
     if(action->invoke!=NULL) action->invoke(action->user_data);
 }
 
+/* Native 0x0051F790 over the live mission: the time-left or survival line,
+   the -debug lines and the centred pause panel (text group 13 entry 2). */
+static void draw_mission_status(struct PharaohWindowsCityUi *u)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohSavedSceneStorage *const saved=u->scene!=NULL?
+        pharaoh_mission_scene_storage(u->scene):NULL;
+    const PharaohScenarioMetadata *const scenario=saved!=NULL?
+        (const PharaohScenarioMetadata *)(const void *)saved->view.metadata:NULL;
+    const int32_t *const small_id=(const int32_t *)(const void *)&h->sprite_tags[634].image_index; /* F56F84 */
+    const int32_t *const normal_id=(const int32_t *)(const void *)&h->sprite_tags[635].image_index; /* F56F8C */
+    const PharaohWindowsCheatDebugCells debug=pharaoh_windows_cheats_debug_cells();
+    u->mission_status=(PharaohCityMissionStatusContext){.text=&u->text,
+        .small_font=font(u,*small_id),.normal_font=font(u,*normal_id),
+        .small_font_id=small_id,.normal_font_id=normal_id,.graphics=&u->graphics,
+        .panel=&u->info_outer,.view=u->view!=NULL?u->view->state:NULL,
+        .players=saved!=NULL?saved->view.players:NULL,
+        .current_player=saved!=NULL?saved->view.current_player:NULL,
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+        .royal_tomb_tool=u->royal_tomb_tool,.game_paused=u->game_paused,
+        .kingdom_fixed=scenario!=NULL?&scenario->kingdom_fixed:NULL,
+        .pixel_mode=u->images!=NULL?u->images->pixel_mode:NULL,
+        .time_limit=scenario!=NULL?&scenario->survival_mode:NULL,
+        .survival_limit=scenario!=NULL?&scenario->deadline_mode:NULL,
+        .deadline_year=saved!=NULL?pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_DEADLINE_YEAR,4):NULL,
+        .current_year=saved!=NULL?pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_CURRENT_YEAR,4):NULL,
+        .current_month=saved!=NULL?pharaoh_saved_scene_native_symbol(saved,
+            PHARAOH_SCENE_NATIVE_CURRENT_MONTH,4):NULL,
+        .allow_all=u->scene!=NULL?pharaoh_mission_scene_cheat_allow_all(u->scene):NULL,
+        .debug_stats=&u->mission_debug_stats,.debug_effect=debug.effect,
+        .debug_argument=debug.argument,.debug_god=debug.god};
+    const PharaohCityMissionStatusContext *const c=&u->mission_status;
+    if(c->small_font==NULL||c->normal_font==NULL||c->view==NULL||c->players==NULL||
+       c->current_player==NULL||c->royal_tomb_tool==NULL||c->game_paused==NULL||
+       c->kingdom_fixed==NULL||c->pixel_mode==NULL||c->deadline_year==NULL||
+       c->current_year==NULL||c->current_month==NULL||c->allow_all==NULL||
+       c->panel->image_base==NULL) {
+        if(u->mission_status_unbound_logged==0) {
+            u->mission_status_unbound_logged=1;
+            pharaoh_windows_diagnostic_log("LostTomb: mission status 0x0051F790 unbound\n");
+        }
+        return;
+    }
+    pharaoh_city_draw_mission_status(c);
+}
+
 void pharaoh_windows_city_ui_draw_foreground(PharaohWindowsStartupHost *h)
 {
     struct PharaohWindowsCityUi *const u=h->city_ui;
     pharaoh_sidebar_draw_buttons(&u->content);
     pharaoh_sidebar_draw_caption(&u->content,0,*u->content.sidebar_x+11);
     pharaoh_sidebar_draw_minimap(&u->content,0);
+    /* 0x004D75D0 draws 0x0051F790 after the minimap for the city (editor off)
+       and the four unit command windows. */
+    if(u->current_window!=NULL&&u->editor_flag!=NULL&&
+       ((*u->current_window==WindowCity&&*u->editor_flag==0)||
+        *u->current_window==WindowLegionCommand||*u->current_window==WindowFortLegionCommand||
+        *u->current_window==WindowTransportCommand||*u->current_window==WindowWarshipCommand))
+        draw_mission_status(u);
     u->ui_redraw=0; /* native004D75D0 finish, after the selected foreground children */
     if(u->current_window!=NULL&&*u->current_window==WindowCityBuildMenu) {
         const int32_t rows=pharaoh_city_build_popup_draw_foreground(&u->build_popup);
@@ -1747,7 +1812,7 @@ void pharaoh_windows_city_ui_draw_warnings(PharaohWindowsStartupHost *h,
         pharaoh_windows_simulation_city_messages(simulation):NULL;
     int32_t *const count=u!=NULL&&u->scene!=NULL?
         pharaoh_mission_scene_warning_count(u->scene):NULL;
-    if(u==NULL||m==NULL||count==NULL||hint==NULL||window==NULL||
+    if(u==NULL||m==NULL||count==NULL||hint==NULL||window==NULL||u->game_paused==NULL||
        h->native_force_refresh==NULL||u->build_labels.panel_button_images==0||
        !pharaoh_windows_city_ui_bind_window_draw(h,&u->warning_draw_ops)) {
         if(u!=NULL&&u->warning_unbound_logged==0) {
@@ -1774,7 +1839,7 @@ void pharaoh_windows_city_ui_draw_warnings(PharaohWindowsStartupHost *h,
         .fonts=(const int32_t *)(const void *)&h->sprite_tags[635].image_index}; /* F56F8C */
     u->warning_draw=(PharaohWarningDrawLive){.warnings=&m->warning_slots,
         .animations=(int32_t *)(void *)m->warning_state,.window_id=window,
-        .extra_offset=&u->warning_paused,.refresh=h->native_force_refresh,
+        .extra_offset=u->game_paused,.refresh=h->native_force_refresh,
         .active_count=count,
         .clock=(const int32_t *)(const void *)&h->game_input->mouse.current_time,
         .warning_image=(const int32_t *)(const void *)&h->sprite_tags[403].image_index, /* F5684C */
@@ -2781,6 +2846,12 @@ const int32_t *pharaoh_windows_city_ui_collapsed_cell(PharaohWindowsStartupHost 
 {
     const struct PharaohWindowsCityUi *const u = h != NULL ? h->city_ui : NULL;
     return u != NULL ? &u->collapsed : NULL;
+}
+
+PharaohBuildingInfoLiveState *pharaoh_windows_city_ui_info_state(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u = h != NULL ? h->city_ui : NULL;
+    return u != NULL ? &u->info_state : NULL;
 }
 
 /* The text owners of the debug panels 0x00534610/0x00534DF0/0x00535080/

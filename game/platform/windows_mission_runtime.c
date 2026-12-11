@@ -1236,7 +1236,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
     {
         const PharaohWindowsCityKeyCity keys={r->scene,r->simulation,r->advisors,
-            r->window,&r->game_paused};
+            r->window,&r->game_paused,r->construction};
         pharaoh_windows_city_keys_bind(h,&keys);
     }
     pharaoh_windows_advisors_bind_victory_cheated(r->advisors,&r->victory_cheated);
@@ -1276,7 +1276,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         pharaoh_mission_scene_build_menu(r->scene),pharaoh_mission_scene_current_overlay(r->scene),
         messages->messages_used,messages->count_problem,&r->tint,r->scene,&r->renderer.text,
         pharaoh_windows_simulation_minimap_dirty(r->simulation),
-        &r->selected_walker_x,&r->selected_walker_y};
+        &r->selected_walker_x,&r->selected_walker_y,&r->game_paused,
+        &r->construction_royal_tomb};
     /* E92E0C is the actual shared timeGetTime sample already published by
      * the Native mouse-update binding, not a second render clock. The game
      * frame 0x004D6B60 updates the animation slots (0x0040F270) before it

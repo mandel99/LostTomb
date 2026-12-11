@@ -41,6 +41,19 @@ void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *c
 void pharaoh_windows_city_construction_distance_cells(
     PharaohWindowsCityConstruction *construction, uint32_t **x, uint32_t **y);
 
+/* The unit selection cells the map click (0x0040B630, 0x0040B6D0 and
+   0x0040B790) writes before it opens a command window. All NULL without a
+   construction owner. */
+typedef struct PharaohWindowsUnitSelectionCells {
+    int32_t *selected_legion;    /* 0x00BCB9C0 */
+    int32_t *selected_warship;   /* 0x00D05704 */
+    int32_t *warship_active;     /* 0x00D0570C */
+    int32_t *selected_transport; /* 0x00D05700 */
+    int32_t *transport_active;   /* 0x00D05708 */
+} PharaohWindowsUnitSelectionCells;
+PharaohWindowsUnitSelectionCells pharaoh_windows_city_construction_unit_selection(
+    PharaohWindowsCityConstruction *construction);
+
 /* Fill the construction members shared by the build popup and sidebar. */
 void pharaoh_windows_city_construction_bind_selection(
     PharaohWindowsCityConstruction *construction,

@@ -221,6 +221,12 @@ const uint8_t *pharaoh_windows_cheats_side_show(void)
     return &cheats.side_show;
 }
 
+PharaohWindowsCheatDebugCells pharaoh_windows_cheats_debug_cells(void)
+{
+    return (PharaohWindowsCheatDebugCells){&cheats.debug_effect, &cheats.debug_unused,
+        &cheats.debug_god};
+}
+
 void pharaoh_windows_cheats_set_debug(int32_t enabled)
 {
     cheats.cheats_disabled = enabled != 0 ? 0u : 1u;

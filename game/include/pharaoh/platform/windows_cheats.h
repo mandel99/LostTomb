@@ -27,6 +27,15 @@ void pharaoh_windows_cheats_set_debug(int32_t enabled);
 /* The Side Show cheat byte 0x007027E1, read by the hippo walker action. */
 const uint8_t *pharaoh_windows_cheats_side_show(void);
 
+/* The -debug god-effect cells the city keys cycle; the mission status lines
+   0x0051F790 read them. */
+typedef struct PharaohWindowsCheatDebugCells {
+    const int32_t *effect;   /* 0x00605A00 */
+    const int32_t *argument; /* 0x00605A04 */
+    const int32_t *god;      /* 0x00605A08 */
+} PharaohWindowsCheatDebugCells;
+PharaohWindowsCheatDebugCells pharaoh_windows_cheats_debug_cells(void);
+
 /* Window procedure 0x00414CD0 parts: the Ctrl cell 0x00E92E20 (key 0x11
    down/up), the hotkey 0x0041D110 before the message switch (Ctrl+Alt+C in
    the city opens the prompt 0x0041D3D0) and, while window 0x55 is open, the
