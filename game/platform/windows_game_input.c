@@ -3,6 +3,7 @@
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/runtime/sound_initialization.h"
 #include "pharaoh/runtime/sound_catalog_live.h"
+#include "pharaoh/runtime/music_config_live.h"
 #include <mmsystem.h>
 #include <share.h>
 #include <stddef.h>
@@ -118,6 +119,60 @@ static void input_bind_catalogs(PharaohWindowsGameInput *input,
     environment_binding=NULL;
     pharaoh_walker_sound_initialize_catalog(&walkers);
 }
+/* The music manager is the native global 0x00E39180, built by its static
+   constructor 0x004CDFC0; 0x00F55B98 holds the current track's delay. */
+static PharaohMusicManager input_music;
+static uint32_t input_music_delay_ms;
+/* strtok 0x00561DB1 and strtol 0x00562DCB read the CRT state: the token
+   position and the C-locale character table 0x00604C58 (width 1, no
+   locale handle 0x0126648C). */
+static PharaohByteTokenizer input_music_tokenizer;
+static const uint32_t input_music_locale=0;
+static const int32_t input_music_width=1;
+static const uint16_t *input_music_character_table;
+static const uint8_t input_music_no_drive=0;
+
+/* 0x005394F0 after the file table: disable the manager 0x00539A40, read
+   music.txt 0x00539250 and force the population range 0x00539730 for the
+   mission 0x00E38EA8 and the population 0x00EA1894 of start-up. */
+static void input_initialize_music(PharaohWindowsStartupHost *host)
+{
+    const PharaohCrtLocaleCaseContext locale={&input_music_locale,
+        &input_music_width,&input_music_character_table,NULL,NULL};
+    const PharaohCrtIntegerParseLive parse={&locale,host->crt_error.errno_value};
+    const PharaohMusicConfigLive config={
+        .destination=&input_music,.global_manager=&input_music,
+        .drive=&input_music_no_drive,.tokenizer=&input_music_tokenizer,
+        .open=&host->crt.stream_open,.parse=&parse,
+        .read_line=pharaoh_windows_crt_runtime_fgets,
+        .close=pharaoh_windows_crt_runtime_fclose,
+        .config_path="music.txt",.text_mode="rt",.binary_mode="rb",
+        .delimiters=" ,\t\n",.ambient_marker="AMBIENT",.ambient_flag="A",
+        .local_format="audio\\music\\%s",
+        /* The original CD fallback 0x005F905C stays commented out:
+               .media_format="%c:\\audio\\music\\%s" with the drive 0x00E38E62.
+           A track missing locally (music.txt names Hapj-A.mp3, Jrj-Hb-sd.mp38
+           and amber.mp3A) keeps its relative path, so no CD drive is touched;
+           the zero drive cell prints nothing through the precision-0 %d. */
+        .media_format="%.0daudio\\music\\%s"};
+    input_music_character_table=__pctype_func();
+    pharaoh_music_global_construct(&input_music);
+    pharaoh_music_manager_set_enabled(&input_music,0);
+    pharaoh_music_read_config_live(&config);
+    /* No city is loaded yet: the population cell is still zero. */
+    pharaoh_music_manager_select_population_range(&input_music,
+        host->settings.mission_id,0,
+        PHARAOH_SOUND_INITIALIZATION_FORCE_TRACK_SELECTION);
+}
+
+PharaohMusicManager *pharaoh_windows_game_input_music(
+    const PharaohWindowsGameInput *input,uint32_t **delay_ms)
+{
+    if(input==NULL||!input->files_initialized)return NULL;
+    *delay_ms=&input_music_delay_ms;
+    return &input_music;
+}
+
 static void input_bind_sound_files(PharaohWindowsGameInput *input,
     PharaohWindowsStartupHost *host)
 {
@@ -127,6 +182,7 @@ static void input_bind_sound_files(PharaohWindowsGameInput *input,
         pharaoh_sound_file_table_construct(&input->files,&input->table_bytes);
         (void)pharaoh_sound_file_table_resize(&input->files,
             PHARAOH_SOUND_INITIALIZATION_FILE_CAPACITY,&input_file_memory);
+        input_initialize_music(host);
         const PharaohBuildingSoundFileContext buildings={input->building_sounds,&load};
         pharaoh_building_sound_files_initialize(&buildings);
         input_bind_catalogs(input,&load);

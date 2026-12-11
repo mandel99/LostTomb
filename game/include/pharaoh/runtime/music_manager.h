@@ -30,7 +30,9 @@ typedef struct PharaohMusicManager {
     int32_t phase;
     uint32_t tick;
     int32_t waiting;
-    int32_t reserved;
+    /* The frame 004D6B60 keeps its battle-music flag in this last member
+       (native cell E92BF0); the constructor clears it with the others. */
+    int32_t battle_active;
 } PharaohMusicManager;
 
 _Static_assert(sizeof(PharaohMusicTrack) == 0x70,

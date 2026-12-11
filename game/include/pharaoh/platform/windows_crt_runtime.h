@@ -10,6 +10,10 @@
 #include "pharaoh/runtime/lowio_open_live.h"
 #include "pharaoh/runtime/lowio_read_live.h"
 #include "pharaoh/runtime/lowio_write_live.h"
+#include "pharaoh/runtime/crt_io_extensions.h"
+#include "pharaoh/runtime/crt_stream_open_dispatch.h"
+#include "pharaoh/runtime/crt_stream_operations_live.h"
+#include "pharaoh/runtime/stream_and_text_leaves.h"
 
 /* The CRT file layer the saved-game writer 0x004D4E20 runs on: the lowio
    descriptor table 0x01266960 with its capacity 0x01266A60, the heap globals
@@ -17,10 +21,17 @@
    records the reconstructed open 0x00568EC2, read 0x005660ED and write
    0x005664D5 take. One host owner holds all of them.
 
-   The streams stdout/stderr 0x006049C0/0x006049E0, the invalid record
-   0x00604E70, the buffer allocator 0x0056917B and the multibyte mode table
-   stay NULL: only the buffered put-byte 0x00564AB1 reads them, and nothing
-   in this host opens a buffered stream through this table. */
+   The buffered stream layer fopen 0x00561A0A, fgets 0x00561E4D and fclose
+   0x00561994 run on the stream table 0x01266A90 the CRT start-up fills:
+   _nstream 0x01267AA0 is 512, the first 20 entries are the static records
+   0x006049A0 (stdin 0x101 on the 4 KiB buffer 0x01266AA0, stdout and
+   stderr 2), and a GUI process without standard handles gives the three
+   descriptor -1. Further records come from the allocator 0x00561B68.
+
+   The write record's stdout/stderr 0x006049C0/0x006049E0, invalid record
+   and buffer allocator and the multibyte mode table stay NULL: only the
+   buffered put-byte 0x00564AB1 reads them, and this host writes no
+   buffered stream. */
 typedef struct PharaohWindowsCrtRuntime {
     PharaohCrtLowioRecord *blocks[64];   /* 0x01266960 */
     /* The capacity 0x01266A60 lives in the lowio state; the descriptor
@@ -45,6 +56,19 @@ typedef struct PharaohWindowsCrtRuntime {
     PharaohLowioReadLive read;
     PharaohLowioWriteLive write;
     PharaohLowioOpenLive open;
+    PharaohCrtFileLeaf standard_streams[20]; /* 0x006049A0 */
+    uint8_t standard_input_buffer[0x1000];   /* 0x01266AA0 */
+    PharaohCrtFileLeaf *streams[512];        /* calloc'd table behind 0x01266A90 */
+    uint32_t stream_default_flags;           /* 0x012666D8 */
+    uint32_t open_stream_count;              /* 0x0126640C */
+    PharaohCrtLowioRecord invalid_record;    /* 0x00604E70 */
+    PharaohLegacyStreamPool stream_pool;
+    PharaohCrtStreamModeContext stream_mode;
+    PharaohCrtStreamOpenContext stream_open;
+    PharaohCrtFileWriteContext stream_writer;
+    PharaohCrtBufferAllocation stream_buffers;
+    PharaohCrtFileReadContext stream_read;
+    PharaohCrtStreamOperationsLive stream_operations;
 } PharaohWindowsCrtRuntime;
 
 /* Binds the table over the given errno cells. Returns 0 when the header list
@@ -56,5 +80,12 @@ void pharaoh_windows_crt_runtime_close(PharaohWindowsCrtRuntime *runtime);
    bound runtime through the single host instance. */
 uint32_t pharaoh_windows_crt_runtime_open_shared(const char *path,
     uint32_t flags, uint32_t sharing, uint32_t mode);
+/* The fopen 0x00561A0A, fgets 0x00561E4D and fclose 0x00561994 adapters the
+   live records take; they reach the bound runtime the same way. */
+PharaohLegacyStream *pharaoh_windows_crt_runtime_fopen(const char *path,
+    const char *mode);
+char *pharaoh_windows_crt_runtime_fgets(char *buffer, int32_t size,
+    PharaohLegacyStream *stream);
+int32_t pharaoh_windows_crt_runtime_fclose(PharaohLegacyStream *stream);
 
 #endif

@@ -26,23 +26,23 @@ int32_t pharaoh_crt_seek_stream_live(const PharaohCrtStreamOperationsLive *c, Ph
     if (!(stream->flags&0x83u) || (origin!=0 && origin!=1 && origin!=2)) { *c->error_number=22; return -1; }
     stream->flags &= ~0x10u;
     if (origin==1) { offset=(int32_t)((uint32_t)offset+(uint32_t)c->tell(stream)); origin=0; }
-    (void)pharaoh_crt_flush_file_buffer(stream);
+    (void)pharaoh_crt_flush_file_buffer(stream,c->writer);
     const uint32_t flags=stream->flags;
     if (flags&0x80u) stream->flags=flags&~3u;
     else if ((flags&0x409u)==9u) stream->buffer_size=512;
     return pharaoh_crt_seek_descriptor(c->lowio,stream->descriptor,offset,(uint32_t)origin)==UINT32_MAX?-1:0;
 }
 /* 0x00561994 */
-int32_t pharaoh_crt_close_stream_live(const PharaohCrtStreamOperationsLive *c, PharaohCrtFileLeaf *stream, char **temporary_filename)
+int32_t pharaoh_crt_close_stream_live(const PharaohCrtStreamOperationsLive *c, PharaohCrtFileLeaf *stream)
 {
     int32_t result=-1;
     if (!(stream->flags&0x40u) && (stream->flags&0x83u)) {
-        result=pharaoh_crt_flush_file_buffer(stream);
+        result=pharaoh_crt_flush_file_buffer(stream,c->writer);
         c->release_buffer(stream);
         if (pharaoh_crt_close_descriptor(c->lowio,stream->descriptor)<0) result=-1;
-        else if (*temporary_filename!=NULL) {
-            pharaoh_crt_heap_free(c->heap,*temporary_filename);
-            *temporary_filename=NULL;
+        else if (stream->temporary_name!=NULL) {
+            pharaoh_crt_heap_free(c->heap,stream->temporary_name);
+            stream->temporary_name=NULL;
         }
     }
     stream->flags=0;
@@ -55,8 +55,8 @@ int32_t pharaoh_crt_flush_all_live(const PharaohCrtFlushAllLive *c, int32_t mode
     for (int32_t index=0;index<*c->count;++index) {
         PharaohCrtFileLeaf *stream=(*c->streams)[index];
         if (stream==NULL || !(stream->flags&0x83u)) continue;
-        if (mode==1) { if (pharaoh_crt_flush_stream(c->lowio,stream)!=-1) ++count; }
-        else if (mode==0 && (stream->flags&2u) && pharaoh_crt_flush_stream(c->lowio,stream)==-1) result=-1;
+        if (mode==1) { if (pharaoh_crt_flush_stream(c->lowio,stream,c->writer)!=-1) ++count; }
+        else if (mode==0 && (stream->flags&2u) && pharaoh_crt_flush_stream(c->lowio,stream,c->writer)==-1) result=-1;
     }
     return mode==1?count:result;
 }

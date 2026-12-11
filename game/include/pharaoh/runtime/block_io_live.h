@@ -7,6 +7,7 @@ typedef struct PharaohBlockIoLive {
     int32_t (*fill_read)(PharaohCrtFileLeaf *); /* 00566014 */
     int32_t (*write_bytes)(uint32_t,const void *,uint32_t); /* 005664D5 */
     int32_t (*put_byte)(int32_t,PharaohCrtFileLeaf *); /* 00564AB1 */
+    const PharaohCrtFileWriteContext *writer; /* write used by the buffer flush */
 } PharaohBlockIoLive;
 uint32_t pharaoh_crt_read_blocks(const PharaohBlockIoLive *,void *,uint32_t,uint32_t,PharaohCrtFileLeaf *); /* 00561CA1 */
 uint32_t pharaoh_crt_write_blocks(const PharaohBlockIoLive *,const void *,uint32_t,uint32_t,PharaohCrtFileLeaf *); /* 00561F5F */

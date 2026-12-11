@@ -223,22 +223,23 @@ int32_t pharaoh_crt_flush_descriptor(PharaohCrtLowioLeafState *state, uint32_t d
 
 /* Complete typed stream flush translation of Pharaoh.exe 0x00562BEA. */
 int32_t pharaoh_crt_flush_stream(PharaohCrtLowioLeafState *lowio,
-    PharaohCrtFileLeaf *stream)
+    PharaohCrtFileLeaf *stream, const PharaohCrtFileWriteContext *writer)
 {
     if (!stream) return 0;
-    if (pharaoh_crt_flush_file_buffer(stream) != 0) return -1;
+    if (pharaoh_crt_flush_file_buffer(stream, writer) != 0) return -1;
     if ((stream->flags & 0x4000u) != 0)
         return pharaoh_crt_flush_descriptor(lowio, stream->descriptor) != 0 ? -1 : 0;
     return 0;
 }
 
 /* Complete typed buffer flush translation of Pharaoh.exe 0x00562C25. */
-int32_t pharaoh_crt_flush_file_buffer(PharaohCrtFileLeaf *stream)
+int32_t pharaoh_crt_flush_file_buffer(PharaohCrtFileLeaf *stream,
+    const PharaohCrtFileWriteContext *writer)
 {
     int32_t result = 0;
     if ((stream->flags & 3u) == 2u && (stream->flags & 0x108u) != 0) {
         int32_t count = (int32_t)(stream->current - stream->base);
-        if (count > 0 && stream->write_bytes(stream->context, stream->descriptor,
+        if (count > 0 && writer->write_bytes(writer->user_data, stream->descriptor,
                 stream->base, count) != count) {
             stream->flags |= 0x20u;
             result = -1;

@@ -1,7 +1,7 @@
 #include "pharaoh/runtime/crt_stream_open_dispatch.h"
 
 _Static_assert(sizeof(PharaohLegacyStream) == 0x20, "native stream stride");
-_Static_assert(offsetof(PharaohLegacyStream, native_file) == 0x10, "native descriptor");
+_Static_assert(offsetof(PharaohLegacyStream, descriptor) == 0x10, "native descriptor");
 _Static_assert(offsetof(PharaohLegacyStream, temporary_name) == 0x1c, "native temporary name");
 
 /* 0x005648C9: only an invalid initial character fails immediately. A repeated
@@ -59,11 +59,11 @@ open_file:
     if (descriptor < 0) return NULL;
     ++*c->open_count;
     stream->flags = stream_flags;
-    stream->remaining = 0;
+    stream->count = 0;
     stream->current = NULL;
     stream->base = NULL;
     stream->temporary_name = NULL;
-    stream->native_file = descriptor;
+    stream->descriptor = (uint32_t)descriptor;
     return stream;
 }
 

@@ -108,6 +108,8 @@ typedef struct PharaohCrtLowioLeafState {
     uint32_t (*last_error)(void *context); /* GetLastError, IAT 0x0056F100 */
 } PharaohCrtLowioLeafState;
 
+/* The native 0x20-byte FILE record (stdout 0x006049C0, stderr 0x006049E0,
+   pool entries allocated with 0x20 bytes by 00564A39). */
 typedef struct PharaohCrtFileLeaf {
     uint8_t *current;
     int32_t count;
@@ -116,10 +118,21 @@ typedef struct PharaohCrtFileLeaf {
     uint32_t descriptor;
     uint32_t character_buffer;
     int32_t buffer_size;
-    int32_t (*write_bytes)(void *context, uint32_t descriptor,
-        const uint8_t *bytes, int32_t count);
-    void *context;
+    char *temporary_name;
 } PharaohCrtFileLeaf;
+
+#if UINTPTR_MAX == UINT32_MAX
+_Static_assert(sizeof(PharaohCrtFileLeaf) == 0x20, "native FILE size");
+_Static_assert(offsetof(PharaohCrtFileLeaf, temporary_name) == 0x1c,
+    "native FILE temporary-name offset");
+#endif
+
+/* The buffer flush 00562C25 calls the low-level write 005664D5 directly. */
+typedef struct PharaohCrtFileWriteContext {
+    void *user_data;
+    int32_t (*write_bytes)(void *user_data, uint32_t descriptor,
+        const uint8_t *bytes, int32_t count); /* 0x005664D5 */
+} PharaohCrtFileWriteContext;
 
 typedef struct PharaohCrtTypeInfoLeaf {
     uintptr_t vtable;
@@ -162,8 +175,9 @@ int32_t pharaoh_crt_drive_is_valid(uint32_t drive_index,
     int32_t (*drive_type)(void *context, const char root[4]), void *context);
 int32_t pharaoh_crt_flush_descriptor(PharaohCrtLowioLeafState *state, uint32_t descriptor);
 int32_t pharaoh_crt_flush_stream(PharaohCrtLowioLeafState *lowio,
-    PharaohCrtFileLeaf *stream);
-int32_t pharaoh_crt_flush_file_buffer(PharaohCrtFileLeaf *stream);
+    PharaohCrtFileLeaf *stream, const PharaohCrtFileWriteContext *writer);
+int32_t pharaoh_crt_flush_file_buffer(PharaohCrtFileLeaf *stream,
+    const PharaohCrtFileWriteContext *writer);
 void pharaoh_crt_type_info_destroy(PharaohCrtTypeInfoLeaf *info,
     uintptr_t type_info_vtable, PharaohCrtFreeCallback release, void *context);
 PharaohCrtTypeInfoLeaf *pharaoh_crt_type_info_scalar_delete(PharaohCrtTypeInfoLeaf *info,

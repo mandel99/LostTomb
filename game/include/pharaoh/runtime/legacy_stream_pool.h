@@ -4,16 +4,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct PharaohLegacyStream {
-    void *current;
-    int32_t remaining;
-    void *base;
-    uint32_t flags;
-    int32_t native_file;
-    uint32_t reserved_14;
-    uint32_t reserved_18;
-    char *temporary_name;
-} PharaohLegacyStream;
+#include "pharaoh/runtime/crt_runtime_leaves.h"
+
+/* The pool hands out the native 0x20-byte FILE record. */
+typedef PharaohCrtFileLeaf PharaohLegacyStream;
 
 typedef void *(*PharaohLegacyStreamAllocate)(
     void *user_data, size_t byte_count);

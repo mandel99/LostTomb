@@ -6,6 +6,7 @@
 #include "pharaoh/runtime/sound_effect_initialization.h"
 #include "pharaoh/runtime/building_sound_files.h"
 #include "pharaoh/runtime/sprite_sound_leaves.h"
+#include "pharaoh/runtime/music_manager.h"
 
 struct PharaohWindowsStartupHost;
 
@@ -37,6 +38,10 @@ const int32_t *pharaoh_windows_game_input_walker_sounds(const PharaohWindowsGame
    0x00F54670 (five DWORDs each); NULL until the sound catalogs are loaded. */
 const int32_t *pharaoh_windows_game_input_ambient_sounds(const PharaohWindowsGameInput *,
     const int32_t **building_rows);
+/* The music manager 0x00E39180 and the post-track delay 0x00F55B98 the
+   sound initialization 0x005394F0 configures; NULL until it has run. */
+PharaohMusicManager *pharaoh_windows_game_input_music(
+    const PharaohWindowsGameInput *,uint32_t **delay_ms);
 void pharaoh_windows_game_input_close(PharaohWindowsGameInput *,
     struct PharaohWindowsStartupHost *);
 

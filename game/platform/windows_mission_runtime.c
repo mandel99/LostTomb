@@ -32,6 +32,7 @@
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/ui/image_button_input.h"
 #include "pharaoh/runtime/sound_stream_fade.h"
+#include "pharaoh/runtime/game_frame_live.h"
 #include "pharaoh/runtime/animation_frame_state.h"
 #include "pharaoh/rendering/city_ground.h"
 #include "pharaoh/rendering/city_top.h"
@@ -1140,6 +1141,76 @@ static void cheat_city_refresh_build_menu(void *data) /* 0x00404350, 0x004051A0 
     pharaoh_sidebar_update_build_buttons(menu);
 }
 
+static void music_set_volume(void *data,int32_t volume) /* 0x0055F38D */
+{
+    PharaohWindowsStartupHost *const h=data;
+    pharaoh_digital_sound_set_music_volume(&h->sound.state,volume,
+        &h->sound.stream_operations);
+}
+static void music_play(void *data,const char *path,int32_t channel,int32_t loops) /* 0x0055F449 */
+{
+    PharaohWindowsStartupHost *const h=data;
+    (void)pharaoh_digital_sound_stream_play(&h->sound.state,path,(uint32_t)channel,
+        (uint32_t)loops,&h->sound.stream_operations);
+}
+static uint32_t music_milliseconds(void *data) /* timeGetTime */
+{
+    (void)data;
+    return pharaoh_windows_time_ms();
+}
+
+/* Frame 0x004D6B60 from 0x004D6EE0: with at most 15 enemies and 4 boats
+   out the battle music 0x00E92BF0 ends with a music fade, and when the
+   music stream is idle and 0x00F55B94 blocks nothing the city window runs
+   the music manager 0x00539820 at 0x004D6F26 for the mission 0x00E38EA8,
+   the current player's population, the music switch 0x00E38E64 and the
+   music volume 0x00E38EC8. A larger attack starts the battle track on the
+   music stream once. The frame's tail then steps the music fade. */
+static void mission_music_frame(PharaohWindowsMissionRuntime *r,uint8_t window)
+{
+    PharaohWindowsStartupHost *const h=r->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
+    uint32_t *delay_ms=NULL;
+    PharaohMusicManager *const music=pharaoh_windows_game_input_music(h->game_input,&delay_ms);
+    _Static_assert(sizeof(PharaohScenarioPlayerRuntime)==sizeof(PharaohFramePlayerLive),
+        "native player stride");
+    if(music==NULL) return;
+    const PharaohScenarioPlayerRuntime *const player=
+        &saved->view.players[*saved->view.current_player];
+    const PharaohFramePlayerLive *const frame_player=
+        (const PharaohFramePlayerLive *)(const void *)player;
+    if(frame_player->enemies<=15&&frame_player->boats_out<=4) {
+        if(music->battle_active==1) {
+            r->music_fade=1;
+            music->battle_active=0;
+        }
+        if(pharaoh_digital_sound_stream_is_playing(&h->sound.state,0,
+                &h->sound.stream_operations)==0&&r->special_music==0&&
+                window==WindowCity) {
+            PharaohMusicUpdateState update={.manager=music,
+                .random=pharaoh_mission_scene_random(r->scene),
+                .sound_ready=h->sound.ready,
+                .window_active=h->settings.sound_music_enabled,
+                .category_index=h->settings.mission_id,
+                .population=player->population,
+                .volume=h->settings.sound_music_volume,.delay_ms=delay_ms,
+                .user_data=h,.set_volume=music_set_volume,.play_stream=music_play,
+                .milliseconds=music_milliseconds};
+            pharaoh_music_manager_update(&update);
+        }
+    } else if(h->sound.ready!=0&&music->battle_active==0&&
+            h->settings.sound_music_enabled!=0) {
+        (void)pharaoh_digital_sound_stream_play(&h->sound.state,
+            "audio\\music\\battle.mp3",0,0,&h->sound.stream_operations); /* 0x005E1DE0 */
+        music->battle_active=1;
+    }
+    if(r->music_fade!=0) {
+        const PharaohSoundStreamFadeContext fade={&h->sound.state,
+            &h->sound.stream_operations,&h->sound.ready,&r->music_fade,&r->speech_fade};
+        pharaoh_sound_stream_fade_down(&fade,0);
+    }
+}
+
 int32_t pharaoh_windows_mission_runtime_game_frame(
     PharaohWindowsMissionRuntime *r,int32_t mouse_x,int32_t mouse_y,
     uint8_t left_down,uint8_t right_went_down)
@@ -1165,6 +1236,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     pharaoh_sound_city_play(pharaoh_mission_scene_sound_records(r->scene),
         (int32_t)h->game_input->mouse.current_time,
         (int32_t *)(void *)pharaoh_mission_scene_sound_tick(r->scene),&r->city_sound_id);
+    mission_music_frame(r,entry_window);
     if(entry_window==WindowCity) pharaoh_windows_simulation_ambient_frame(r->simulation,&r->mouse_hit);
     /* 0x0040F2C0 reads 0x00605A0C on every animated building. */
     r->animation_offset.cheat_allow_all=*r->cheat_city.allow_all;

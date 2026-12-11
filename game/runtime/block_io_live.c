@@ -39,7 +39,7 @@ uint32_t pharaoh_crt_write_blocks(const PharaohBlockIoLive *c,const void *in,uin
             pharaoh_memory_move(f->current,p,n);
             f->count=(int32_t)((uint32_t)f->count-n); f->current+=n; left-=n; p+=n;
         } else if(left>=block) {
-            if((f->flags&0x108u)&&pharaoh_crt_flush_file_buffer(f)!=0) return (total-left)/size;
+            if((f->flags&0x108u)&&pharaoh_crt_flush_file_buffer(f,c->writer)!=0) return (total-left)/size;
             uint32_t n=block?left-left%block:left;
             uint32_t wrote=(uint32_t)c->write_bytes(f->descriptor,p,n);
             if(wrote==UINT32_MAX) { f->flags|=0x20u; return (total-left)/size; }
