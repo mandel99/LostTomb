@@ -63,10 +63,12 @@ long double pharaoh_monument_goal_score_live(const PharaohMonumentGoalScoreLive 
             }
             sum=(long double)accumulated;
         }
+        /* Resource ids start at 1: divisor i pairs with resource i + 1
+           (004F790E/004F7C94 step ESI past slot 0 before the first case). */
         for(int i=0;i<30;i++) {
             uint8_t divisor=resource_divisor[i];
-            if(divisor && c->resource_goals[i])
-                sum+=(maximum_score?c->resource_goals[i]:c->resource_delivered[i])/divisor;
+            if(divisor && c->resource_goals[i+1])
+                sum+=(maximum_score?c->resource_goals[i+1]:c->resource_delivered[i+1])/divisor;
         }
     }
     /* Literal binary64 constants 00570128, 0056F690, 0056F520, 0056F5A0. */
