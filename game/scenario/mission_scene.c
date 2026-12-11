@@ -814,6 +814,9 @@ PharaohMissionRecordApplyState *pharaoh_mission_scene_record_apply(PharaohMissio
 PharaohMissionRecordApplyOperations *pharaoh_mission_scene_record_operations(
     PharaohMissionScene *r)
 {return r!=NULL?&r->record_operations:NULL;}
+PharaohBuildingAccessOperations *pharaoh_mission_scene_kingdom_operations(
+    PharaohMissionScene *r)
+{return r!=NULL?&r->kingdom_operations:NULL;}
 const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
     const PharaohMissionScene *r)
 {return &r->grid;}

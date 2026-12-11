@@ -257,6 +257,8 @@
 #include "pharaoh/monuments/pyramid_block_work_live.h"
 #include "pharaoh/monuments/pyramid_construction.h"
 #include "pharaoh/monuments/undo_mausoleum_parts.h"
+#include "pharaoh/monuments/mausoleum_projection.h"
+#include "pharaoh/building/kingdom_access.h"
 #include "pharaoh/monuments/pyramid_assign_worker.h"
 #include "pharaoh/monuments/sphinx_work.h"
 #include "pharaoh/monuments/abu_simbel_work.h"
@@ -5657,8 +5659,11 @@ static void record_complete_royal_tomb(void *object, int32_t building) /* 0x0054
         pharaoh_royal_tomb_set_completed(&s->monument_stage, object, building);
 }
 
+static void bind_kingdom_access(PharaohWindowsSimulation *s);
+
 void pharaoh_windows_simulation_bind_mission_records(PharaohWindowsSimulation *s)
 {
+    bind_kingdom_access(s);
     PharaohMissionRecordApplyState *state = pharaoh_mission_scene_record_apply(s->scene);
     PharaohMissionRecordApplyOperations *ops = pharaoh_mission_scene_record_operations(s->scene);
     if (state == NULL || ops == NULL) return;
@@ -11074,4 +11079,102 @@ static void bind_fireman(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .building_ids = routing->building_ids, .image_groups = groups,
         .corpse_offsets = walker_corpse_offsets, .buildings = v->buildings, .walkers = v->walkers};
     walker_actions[10] = fireman_action;
+}
+
+/* ---- kingdom road access 0x00457AF0 -------------------------------- */
+
+/* The monument access finders write the road tile of each monument kind. */
+static const PharaohBuildingTypeRecord *access_buildings(void *data)
+{
+    return ((PharaohWindowsSimulation *)data)->saved->view.buildings;
+}
+
+static uint8_t access_sun_temple(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00542F40 */
+{
+    /* The finder indexes the part rows 0x00601DD8 at their fourth DWORD 0x00601DE4. */
+    return pharaoh_sun_temple_access_tile(access_buildings(data), id,
+        (const PharaohSunTemplePartDefinition *)(const void *)&pharaoh_sun_temple_parts[0].kind,
+        x, y);
+}
+
+static uint8_t access_library(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x0040EB90 */
+{
+    PharaohWindowsSimulation *s = data;
+    if (s->monument_images == NULL) return 0;
+    return pharaoh_library_work_tile(access_buildings(data),
+        (const PharaohLibraryEntranceDefinition *)(const void *)
+            &s->monument_images->library_object.parts[0].preserved_word_2, id, x, y);
+}
+
+static uint8_t access_entrance(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00401AF0 */
+{
+    return pharaoh_monument_entrance_offset_6_minus_8(access_buildings(data), id, x, y);
+}
+
+static uint8_t access_caesareum(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00417490 */
+{
+    PharaohWindowsSimulation *s = data;
+    const PharaohMapSurfaceContext *surface = pharaoh_mission_scene_surface(s->scene);
+    if (surface == NULL || surface->orientation == NULL) return 0;
+    return pharaoh_caesareum_work_tile(access_buildings(data), *surface->orientation, id, x, y);
+}
+
+static uint8_t access_lighthouse(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004E6AE0 */
+{
+    return pharaoh_lighthouse_work_tile(access_buildings(data), id, x, y);
+}
+
+static uint8_t access_mausoleum(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004E0C50 */
+{
+    return pharaoh_mausoleum_get_work_tile(
+        (const PharaohMausoleumWorkTileRecord *)(const void *)access_buildings(data), id, x, y);
+}
+
+static PharaohBuildingTypeRecord *access_tomb_buildings(void *data)
+{
+    return (PharaohBuildingTypeRecord *)(void *)((PharaohWindowsSimulation *)data)->saved->view.buildings;
+}
+
+static uint8_t access_small_tomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00545A30 */
+{
+    return (uint8_t)pharaoh_small_royal_tomb_get_access_tile(access_tomb_buildings(data), id, x, y);
+}
+
+static uint8_t access_medium_tomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00558F00 */
+{
+    return (uint8_t)pharaoh_medium_royal_tomb_get_access_tile(access_tomb_buildings(data), id, x, y);
+}
+
+static uint8_t access_large_tomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00556230 */
+{
+    return (uint8_t)pharaoh_large_royal_tomb_get_access_tile(access_tomb_buildings(data), id, x, y);
+}
+
+static uint8_t access_grand_tomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x0054F8A0 */
+{
+    return (uint8_t)pharaoh_grand_royal_tomb_get_access_tile(access_tomb_buildings(data), id, x, y);
+}
+
+static void access_explosion(void *data, int32_t x, int32_t y, int32_t size, int32_t mode) /* 0x0048C0E0 */
+{
+    collapse_dust(data, x, y, size, (uint8_t)mode);
+}
+
+/* The houses without a road, the obstructed kingdom road and its repair
+   reach the same city owners as the collapse handler. */
+static void bind_kingdom_access(PharaohWindowsSimulation *s)
+{
+    PharaohBuildingAccessOperations *ops = pharaoh_mission_scene_kingdom_operations(s->scene);
+    if (ops == NULL) return;
+    *ops = (PharaohBuildingAccessOperations){.user_data = s,
+        .sun_temple_position = access_sun_temple, .library_position = access_library,
+        .entrance_position = access_entrance, .caesareum_position = access_caesareum,
+        .lighthouse_position = access_lighthouse, .mausoleum_position = access_mausoleum,
+        .small_tomb_position = access_small_tomb, .medium_tomb_position = access_medium_tomb,
+        .large_tomb_position = access_large_tomb, .grand_tomb_position = access_grand_tomb,
+        .displace_house = misc_displaced, .post_problem = sentiment_post_warning,
+        .post_message = invasion_post_message, .remove_special = collapse_complex_parts,
+        .remove_footprint = collapse_clear_rect, .clear_farm_tiles = collapse_undo_venue,
+        .explosion_cloud = access_explosion, .clear_parts = collapse_linked_parts,
+        .refresh_water = merge_citizen_rect, .refresh_citizen = merge_noncitizen_rect};
 }

@@ -131,6 +131,9 @@ struct PharaohMissionRecordApplyState *pharaoh_mission_scene_record_apply(
     PharaohMissionScene *scene);
 struct PharaohMissionRecordApplyOperations *pharaoh_mission_scene_record_operations(
     PharaohMissionScene *scene);
+/* The calls of the kingdom road access step 0x00457AF0 the city binds. */
+struct PharaohBuildingAccessOperations *pharaoh_mission_scene_kingdom_operations(
+    PharaohMissionScene *scene);
 const PharaohMapGridGeometry *pharaoh_mission_scene_grid_geometry(
     const PharaohMissionScene *scene);
 /* Run the scene's bound save-load initializer step `step` (PHARAOH_INIT_*), which
