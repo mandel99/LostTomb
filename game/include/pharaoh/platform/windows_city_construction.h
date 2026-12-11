@@ -63,6 +63,8 @@ int32_t pharaoh_windows_city_construction_bind_ghost(
 /* Diagnostic: log tool changes, drag start and each commit (cost, placed
    count, highest building id) through LOSTTOMB_DIAGNOSTIC_LOG. */
 void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *construction);
+/* Diagnostic runs: log an unhandled exception's address and return addresses. */
+void pharaoh_windows_city_construction_install_crash_log(void);
 
 /* 1 when tool has a complete commit binding (0 = no tool). */
 int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool);

@@ -1194,7 +1194,9 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
         origin_y + 0xf2 + vertical_shift, 2, rows - 3);
     for (int32_t row = 0; row < rows; ++row) {
         const int32_t index = selection->first_visible_file + row;
-        const char *const name = pharaoh_file_list_name(selection->files,
+        /* 0x0041F220 reads the row through 0x0041E010: campaign rows name
+           the campaign's mission, not a file. */
+        const char *const name = pharaoh_map_selection_entry_name(selection,
             index);
         if (name != NULL) {
             int32_t font;

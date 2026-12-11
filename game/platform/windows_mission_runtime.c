@@ -729,6 +729,18 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
     pharaoh_mission_scene_bind_briefing_hint(r->scene,&r->hint,&host->text_selection);
     pharaoh_mission_scene_bind_owners_hook(r->scene,r,bind_city_owners);
     pharaoh_campaign_mission_bind_entry(pharaoh_mission_scene_entry(r->scene),&r->draw);
+    {
+        /* 0x0041A180 loads 0x00E37078 with 0x007027B4 as the previous game
+           left them; carry the host's copies into this scene. */
+        uint8_t *const replay=pharaoh_windows_mission_runtime_replay_cell(r);
+        char *const name=pharaoh_windows_mission_runtime_map_name_cell(r);
+        if(replay!=NULL) *replay=host->game_is_replay;
+        if(name!=NULL) {
+            if(host->scenario_name[0]!='\0') (void)strncpy_s(name,64,host->scenario_name,_TRUNCATE);
+            else (void)strncpy_s(name,64,"Nubt",_TRUNCATE);
+            pharaoh_mission_scene_entry(r->scene)->scenario_name=name;
+        }
+    }
     pharaoh_windows_startup_host_bind_briefing_renderer(&r->renderer,host,briefing,
         (const uint32_t *)(const void *)&host->settings.is_custom_scenario,&r->hint,
         (const uint8_t *)host->media_root_path,&r->draw);
@@ -744,6 +756,12 @@ PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
 void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
 {
     if(r==NULL) return;
+    {
+        const uint8_t *const replay=pharaoh_windows_mission_runtime_replay_cell(r);
+        const char *const name=pharaoh_windows_mission_runtime_map_name_cell(r);
+        if(replay!=NULL) r->host->game_is_replay=*replay;
+        if(name!=NULL) (void)strncpy_s(r->host->scenario_name,sizeof r->host->scenario_name,name,_TRUNCATE);
+    }
     pharaoh_windows_cheats_bind_city(NULL);
     /* The city UI outlives the mission; drop the repaint owner with the context
        it draws from. */

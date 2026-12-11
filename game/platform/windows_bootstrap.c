@@ -12,6 +12,7 @@
 #include "pharaoh/runtime/cursor_selection.h"
 #include "pharaoh/runtime/game_frame_live.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/scenario/mission_scene.h"
 #include "pharaoh/walker/record_queries.h"
@@ -39,6 +40,7 @@ static int32_t diagnostic_capture_delay(void)
 }
 static int32_t diagnostic_game_navigation;
 static int32_t diagnostic_cheat_typed;
+static int32_t diagnostic_cheat_prompt;
 static int32_t diagnostic_game_frames;
 static int32_t diagnostic_period_path;
 static uint8_t diagnostic_previous_window=255;
@@ -183,6 +185,16 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
         (void)SendMessageA(window, WM_KEYUP, key, 0);
     } else if (strcmp(line, "char") == 0) {
         for (; *arg != '\0'; ++arg) (void)SendMessageA(window, WM_CHAR, (WPARAM)(uint8_t)*arg, 0);
+    } else if (strcmp(line, "cheat") == 0) {
+        /* The prompt action 0x0041D3D0; the frame loop then types
+           LOSTTOMB_DIAGNOSTIC_CHEAT_TEXT one character a frame. */
+        if (dispatch->refresh.current_window_id == WindowCity) {
+            /* -1: the prompt's first frame activates field 7 first. */
+            diagnostic_cheat_prompt = 1;
+            diagnostic_cheat_typed = -1;
+            pharaoh_windows_cheats_open(&startup_host,
+                &dispatch->refresh.current_window_id);
+        }
     } else if (strcmp(line, "wait") == 0) {
         control_wait = (uint32_t)strtoul(arg, NULL, 0);
     } else if (strcmp(line, "capture") == 0) {
@@ -314,12 +326,13 @@ static void dispatch_boot_frame(void *user_data)
                     &dispatch->refresh.current_window_id,message,key);
             }
         }
-    } else if(diagnostic_game_navigation==4&&dispatch->refresh.current_window_id==WindowCheatInput) {
+    } else if((diagnostic_game_navigation==4||diagnostic_cheat_prompt!=0)&&dispatch->refresh.current_window_id==WindowCheatInput) {
         /* One character a frame: field 7 recounts its length only when the
            prompt input 0x0041D310 activates it. */
         char text[64];
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CHEAT_TEXT",text,sizeof(text));
-        if(n<sizeof(text)&&(DWORD)diagnostic_cheat_typed<n)
+        if(diagnostic_cheat_typed<0) ++diagnostic_cheat_typed;
+        else if(n<sizeof(text)&&(DWORD)diagnostic_cheat_typed<n)
             (void)pharaoh_windows_cheats_window_message(&startup_host,
                 &dispatch->refresh.current_window_id,WM_CHAR,(uint8_t)text[diagnostic_cheat_typed++]);
         else if(n<sizeof(text)&&(DWORD)diagnostic_cheat_typed==n&&
@@ -536,6 +549,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
     }
     startup_host.startup_video_started = 1;
     dispatcher_bound = 1;
+    if (GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_LOG", NULL, 0) > 0)
+        pharaoh_windows_city_construction_install_crash_log();
     {
         char diagnostic_window[16];
         const DWORD window_length = GetEnvironmentVariableA(

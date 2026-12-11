@@ -166,6 +166,10 @@ static int32_t map_selection_load_campaign_preview(void *user_data,
     int32_t result;
     (void)skip_initialize;
     if (package_index != 0) return 0;
+    /* 0x0041F721: the row's mission stays in the settings byte 0x00E38EA8,
+       which the start 0x0041F5C0 and the briefing load read. */
+    dispatch->host->settings.mission_id =
+        dispatch->custom_map_selection.warning_text_id;
     result = pharaoh_scenario_preview_load_campaign_mission(
         &dispatch->custom_map_selection.preview, "mission1.pak",
         dispatch->custom_map_selection.warning_text_id);
@@ -729,6 +733,73 @@ static void campaign_menu_begin_briefing(void *user_data)
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
 
+/* 0x007027B4: the loaded scene's cell while a mission scene exists, else
+   the host's copy that the next scene starts from. */
+static uint8_t *game_is_replay_cell(PharaohWindowsStartupDispatch *dispatch)
+{
+    uint8_t *const scene_replay =
+        pharaoh_windows_mission_runtime_replay_cell(dispatch->mission_runtime);
+    return scene_replay != NULL ? scene_replay : &dispatch->host->game_is_replay;
+}
+
+/* ---- Map selection start 0x0041F5C0 ---------------------------------- */
+static void map_selection_close_sound(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    /* 0x0041F5CD: stream close 0x0055F561 of channel 0. */
+    pharaoh_digital_sound_stream_close(&dispatch->host->sound.state, 0u,
+        &dispatch->host->sound.stream_operations);
+}
+
+static void map_selection_prepare_start(void *user_data, int32_t value)
+{
+    /* 0x0051F780 is a bare return. */
+    (void)user_data;
+    (void)value;
+}
+
+static void map_selection_load_selected(void *user_data, const char *name,
+    int32_t campaign_kind)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    (void)strncpy_s(host->scenario_name, sizeof host->scenario_name, name,
+        _TRUNCATE);
+    /* A campaign row loads again in the briefing's first frame 0x0041A180,
+       which runs in the scene the briefing creates. */
+    if (campaign_kind != 0) return;
+    if (dispatch->mission_runtime == NULL) {
+        dispatch->mission_runtime = pharaoh_windows_mission_runtime_create(
+            host, &dispatch->briefing, &dispatch->refresh.current_window_id);
+    }
+    if (dispatch->mission_runtime == NULL) {
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: custom map start has no mission scene\n");
+        return;
+    }
+    pharaoh_windows_mission_runtime_start_custom_map(dispatch->mission_runtime,
+        name, campaign_kind);
+}
+
+static void map_selection_start(PharaohWindowsStartupDispatch *dispatch)
+{
+    uint8_t transition_mode = 0;
+    const PharaohMapSelectionOperations operations = {
+        dispatch, map_selection_load_custom_preview,
+        map_selection_load_campaign_preview, map_selection_close_sound,
+        map_selection_prepare_start, map_selection_load_selected,
+        campaign_menu_begin_briefing, NULL, NULL, NULL, NULL, NULL
+    };
+    const PharaohMapSelectionStartState state = {
+        game_is_replay_cell(dispatch),
+        &dispatch->refresh.current_window_id, &transition_mode,
+        &dispatch->host->graphics.redraw_requested
+    };
+    pharaoh_map_selection_start(&dispatch->custom_map_selection, &operations,
+        &state);
+    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+}
+
 static PharaohCampaignMenuState campaign_menu_state(
     PharaohWindowsStartupDispatch *dispatch)
 {
@@ -744,7 +815,7 @@ static PharaohCampaignMenuState campaign_menu_state(
         &dispatch->menu_map_mode_704dac,
         &dispatch->campaign_started,
         &dispatch->host->settings.mission_id,
-        &dispatch->campaign_selection_kind,
+        game_is_replay_cell(dispatch),
         (uint32_t *)(void *)&dispatch->host->settings.is_custom_scenario,
         &dispatch->host->settings.cpu,
         &dispatch->host->graphics.screen_width,
@@ -2437,6 +2508,11 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
             pharaoh_map_selection_toggle_mode(
                 &dispatch->menu_map_mode_704dac,
                 &dispatch->host->graphics.redraw_requested);
+        }
+        if (dispatch->left_pressed_this_frame != 0 &&
+            dispatch->left_press_window == WindowMapSelection &&
+            focused_button == 4) {
+            map_selection_start(dispatch);
         }
         if (dispatch->left_pressed_this_frame != 0 &&
             dispatch->left_press_window == WindowMapSelection &&

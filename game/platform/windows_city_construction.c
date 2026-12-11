@@ -971,12 +971,17 @@ static LONG WINAPI diagnostic_crash_filter(EXCEPTION_POINTERS *e)
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+void pharaoh_windows_city_construction_install_crash_log(void)
+{
+    static int crash_filter_set;
+    if(!crash_filter_set) {crash_filter_set=1;(void)SetUnhandledExceptionFilter(diagnostic_crash_filter);}
+}
+
 void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
 {
     char line[256];
-    static int crash_filter_set;
     if(m==NULL) return;
-    if(!crash_filter_set) {crash_filter_set=1;(void)SetUnhandledExceptionFilter(diagnostic_crash_filter);}
+    pharaoh_windows_city_construction_install_crash_log();
     const uint32_t *const highest=m->allocation.highest_id;
     const uint32_t highest_now=highest!=NULL?*highest:0u;
     if(*m->cells.tool!=m->reported_tool) {

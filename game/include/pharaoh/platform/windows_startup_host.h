@@ -122,6 +122,10 @@ typedef struct PharaohWindowsStartupHost {
     const PharaohHighScoresOperations *high_scores_operations;
     void *mission_advance_user;
     void (*mission_advance)(void *user_data);
+    /* 0x007027B4 and 0x00E37078 are single native globals; a mission scene
+       is created per briefing, so they live here while no scene exists. */
+    uint8_t game_is_replay;
+    char scenario_name[64];
     int32_t sprite_clip_left, sprite_clip_top, sprite_clip_right, sprite_clip_bottom;
     uint8_t sprite_clip_enabled;
     uint8_t shutdown_requested;

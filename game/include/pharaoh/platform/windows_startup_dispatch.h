@@ -109,7 +109,6 @@ typedef struct PharaohWindowsStartupDispatch {
     uint32_t campaign_flow_mode;
     uint32_t timed_transition_value;
     uint32_t campaign_started;
-    uint8_t campaign_selection_kind;
     /* Receiver of the period intro playback: the dispatch itself. */
     void *campaign_intro_player;
     PharaohBriefingState briefing;
