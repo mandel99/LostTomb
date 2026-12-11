@@ -5,6 +5,8 @@
 #include "pharaoh/editor/select_list.h"
 #include "pharaoh/editor/popup_actions.h"
 #include "pharaoh/ui/generic_button_input.h"
+#include "pharaoh/map/fertility_region.h"
+#include "pharaoh/map/fertility_refresh_all.h"
 
 /* The map editor's process cells, which the front menu's Mission Editor row
    0x00418051 puts in use with the editor DWORD 0x00605A3C. The game main
@@ -42,6 +44,17 @@ typedef struct PharaohWindowsEditorPaintInputs {
 /* Paints map tile x,y. Returns 0, and logs once, while an owner is missing. */
 int32_t pharaoh_windows_editor_paint(const PharaohWindowsEditorPaintInputs *inputs,
     int32_t x, int32_t y);
+
+/* The whole-map fertility refresh 0x00489030 over the region refresh
+   0x00488E90 of the scene, as the map save 0x004D5520 runs it. 0 while the
+   scene's surface or the simulation's desirability rings are missing. */
+typedef struct PharaohWindowsEditorFertility {
+    PharaohFertilityRegionContext region;
+    PharaohFertilityRefreshContext all;
+} PharaohWindowsEditorFertility;
+int32_t pharaoh_windows_editor_bind_fertility(PharaohWindowsEditorFertility *fertility,
+    struct PharaohWindowsStartupHost *host, struct PharaohMissionScene *scene,
+    struct PharaohWindowsSimulation *simulation);
 
 /* The select list 0x00403C00 (windows 0x0F and 0x48) and the cells its
    choose action 0x00403950 reads. */

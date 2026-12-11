@@ -54,6 +54,16 @@ int32_t pharaoh_windows_custom_scenario_load_map_file(
    0x00E37078 and rebuild the map state around it. */
 void pharaoh_windows_custom_scenario_load_map(PharaohWindowsCustomScenario *custom);
 
+/* The map file's chunk table 0x005E17D8 in the form the short save 0x004D5520
+   writes it, over the same scene destinations the map load reads into; the
+   name cell 0x005E17C4 its first chunk writes and the "MAPS" 0x005E17CC the
+   save copies there. 0 when the chain is unbound. */
+enum { PHARAOH_WINDOWS_MAP_CHUNKS = 24 };
+struct PharaohScenarioWriteChunkLive;
+int32_t pharaoh_windows_custom_scenario_map_write_table(PharaohWindowsCustomScenario *custom,
+    struct PharaohScenarioWriteChunkLive chunks[PHARAOH_WINDOWS_MAP_CHUNKS],
+    uint8_t **format_name, const uint8_t **format_source);
+
 /* 0x004DE820, the custom-scenario init: 0x004DE600, then the exit, quake,
    funds, years, climate, empire cities and scroll of the new city. */
 void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *custom);

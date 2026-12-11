@@ -54,6 +54,11 @@ typedef struct PharaohWindowsStartupDispatch {
        the input cells 0x00425990 uses with them. */
     PharaohImageButtonRecord file_dialog_buttons[4];
     PharaohImageButtonInputState file_dialog_button_input;
+    /* The editor's map file dialog (window 16) over the same list cells: its
+       image buttons 0x005C7A80 (accept, cancel, up, down) and 0x00F53F2C,
+       which 0x00409580 and 0x00409830 clear and no native code reads. */
+    PharaohImageButtonRecord map_dialog_buttons[4];
+    uint32_t map_dialog_unread_cell;
     uint32_t saved_game_slot_6059ec;          /* 0x006059EC */
     uint32_t saved_game_slot_e36efc;          /* 0x00E36EFC */
     uint32_t file_dialog_tool_fallback;       /* stands in for 0x006059E8 out of game */
@@ -138,6 +143,16 @@ void pharaoh_windows_startup_dispatch_close(
 void pharaoh_windows_startup_dispatch_frame(void *user_data);
 /* File rows 3..5 of the in-game menu: enter the saved-game dialog in the
    native mode (0 save, 1 load, 2 delete) through 0x00402450/40/630. */
+/* The modes pharaoh_windows_startup_dispatch_open_file_dialog takes: the
+   saved-game dialog's 0x00402540/0x00402450/0x00402630 and the editor File
+   rows Load map 0x00409580 and Save map 0x00409830. */
+typedef enum PharaohFileDialogOpenMode {
+    FileDialogOpenSave = 0,
+    FileDialogOpenLoad = 1,
+    FileDialogOpenDelete = 2,
+    FileDialogOpenMapLoad = 3,
+    FileDialogOpenMapSave = 4
+} PharaohFileDialogOpenMode;
 void pharaoh_windows_startup_dispatch_open_file_dialog(
     PharaohWindowsStartupDispatch *dispatch, int32_t mode);
 /* File row 2 of the in-game menu: native 0x00418510 over the campaign and

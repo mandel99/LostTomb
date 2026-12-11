@@ -47,6 +47,21 @@ int32_t *pharaoh_windows_mission_runtime_mouse_tile(
    the file was written, 1 when it could not be opened. */
 int32_t pharaoh_windows_mission_runtime_save_file(
     struct PharaohWindowsMissionRuntime *runtime, const char *path);
+/* The editor's map save 0x004D5520 over the loaded scene: the 24 chunks of
+   the map table into "path". Returns 0 when written, 1 when the file could
+   not be opened or the custom-scenario chain is unbound. */
+int32_t pharaoh_windows_mission_runtime_save_map(
+    struct PharaohWindowsMissionRuntime *runtime, const char *path);
+/* The scene cells of the editor's save validation 0x00409830: the terrain,
+   the grid origin, the scenario's fixed points and the terrain kind rules.
+   The caller binds the dialog cells and operations. 0 while unbound. */
+struct PharaohEditorValidationMap;
+int32_t pharaoh_windows_mission_runtime_bind_map_validation(
+    struct PharaohWindowsMissionRuntime *runtime, struct PharaohEditorValidationMap *map);
+/* The editor's map load 0x004DE600 for the name in 0x00E37078. Returns 0
+   when the custom-scenario chain is unbound. */
+int32_t pharaoh_windows_mission_runtime_load_map(
+    struct PharaohWindowsMissionRuntime *runtime);
 /* Native saved-game load 0x004D5100 over the loaded scene. Returns 0 when
    the file was read, 1 when it could not be opened or the city simulation
    that owns the undo link queues is not bound. */

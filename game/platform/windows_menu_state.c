@@ -217,7 +217,10 @@ typedef void (*MenuRowInvoke)(void *user_data);
    mode. The owner that holds the native file list runs them; see
    pharaoh_windows_startup_dispatch_open_file_dialog. */
 enum { FILE_DIALOG_MODE_SAVE = 0, FILE_DIALOG_MODE_LOAD = 1,
-       FILE_DIALOG_MODE_DELETE = 2 };
+       FILE_DIALOG_MODE_DELETE = 2,
+       /* The editor's map dialog: Load map 0x00409580, Save map 0x00409830
+          (PharaohFileDialogOpenMode of the startup dispatch). */
+       FILE_DIALOG_MODE_MAP_LOAD = 3, FILE_DIALOG_MODE_MAP_SAVE = 4 };
 static void open_file_dialog(void *user_data, int32_t mode)
 {
     PharaohWindowsMenuState *const state = user_data;
@@ -225,9 +228,15 @@ static void open_file_dialog(void *user_data, int32_t mode)
     if (state->open_file_dialog == NULL) return;
     state->open_file_dialog(state->open_file_dialog_user, mode);
     report_row(state, mode == FILE_DIALOG_MODE_LOAD ? "402450 load" :
-        mode == FILE_DIALOG_MODE_DELETE ? "402630 delete" : "402540 save",
+        mode == FILE_DIALOG_MODE_DELETE ? "402630 delete" :
+        mode == FILE_DIALOG_MODE_MAP_LOAD ? "409580 load map" :
+        mode == FILE_DIALOG_MODE_MAP_SAVE ? "409830 save map" : "402540 save",
         before);
 }
+static void invoke_map_load(void *user_data)
+{ open_file_dialog(user_data, FILE_DIALOG_MODE_MAP_LOAD); }
+static void invoke_map_save(void *user_data)
+{ open_file_dialog(user_data, FILE_DIALOG_MODE_MAP_SAVE); }
 static void invoke_enter_load(void *user_data)
 { open_file_dialog(user_data, FILE_DIALOG_MODE_LOAD); }
 static void invoke_enter_save(void *user_data)
@@ -431,8 +440,8 @@ static void invoke_new_map(void *user_data) /* 0x00409540 */
 
 static const MenuRowInvoke editor_file_invokes[4] = {
     invoke_new_map,          /* 409540 */
-    NULL,                    /* 409580 map file dialog */
-    NULL,                    /* 409830 validate and save */
+    invoke_map_load,         /* 409580 map file dialog */
+    invoke_map_save,         /* 409830 validate and save */
     invoke_editor_exit,      /* 402BB0 */
 };
 static const MenuRowInvoke editor_options_invokes[4] = {

@@ -372,6 +372,14 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
     int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
     uint8_t *notice_countdown, const char *name_field,
     PharaohImageButtonRecord *buttons, int32_t scroll_mode);
+/* Native 0x005325F0 (window 16, the editor's map file dialog) over the same
+   list cells: the names without their extension, the title by dialog_mode
+   (0 save, 1 load), name_field 0x00E37078 and buttons the table 0x005C7A80. */
+void pharaoh_windows_startup_host_draw_map_file_list(
+    PharaohWindowsStartupHost *host, const PharaohFileList *files,
+    int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
+    uint8_t *notice_countdown, const char *name_field,
+    PharaohImageButtonRecord *buttons, int32_t scroll_mode);
 int32_t pharaoh_windows_startup_host_draw_message_box(
     PharaohWindowsStartupHost *host, PharaohMessageBoxState *state,
     const char *title, const char *body, uint32_t type);

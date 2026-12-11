@@ -38,9 +38,10 @@
 #include "pharaoh/map/surface_tiles.h"
 #include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/walker/create.h"
+#include "pharaoh/scenario/scenario_save_live.h"
 
 enum {
-    MAP_DESCRIPTORS = 24,
+    MAP_DESCRIPTORS = PHARAOH_WINDOWS_MAP_CHUNKS,
     /* 0x004D4AE0 reads 0x00784CE0..0x00784DA8: 100 WORDs, the first 50 set. */
     VERSION_75_WORDS = 100,
     VERSION_75_ONES = 50,
@@ -1163,6 +1164,26 @@ void pharaoh_windows_custom_scenario_load_map(PharaohWindowsCustomScenario *c)
 {
     if (c == NULL || c->bound == 0) return;
     pharaoh_scenario_load_map(&c->load_map);
+}
+
+int32_t pharaoh_windows_custom_scenario_map_write_table(PharaohWindowsCustomScenario *c,
+    PharaohScenarioWriteChunkLive chunks[PHARAOH_WINDOWS_MAP_CHUNKS], uint8_t **format_name,
+    const uint8_t **format_source)
+{
+    uint32_t index;
+    if (c == NULL || c->bound == 0 || chunks == NULL || format_name == NULL ||
+            format_source == NULL) return 0;
+    /* 0x005E17D8 as the short save 0x004D5520 writes it: the load table's
+       destinations, codecs and shapes, chunk 0 being the name 0x005E17C4. */
+    for (index = 0; index < MAP_DESCRIPTORS; ++index) {
+        const PharaohChunkDescriptor *const d = &c->descriptors[index];
+        chunks[index] = (PharaohScenarioWriteChunkLive){.compressed = d->codec,
+            .data = (const uint8_t *)d->destination, .size = (uint32_t)d->element_size,
+            .count = (uint32_t)d->element_count};
+    }
+    *format_name = (uint8_t *)(void *)c->map_name;
+    *format_source = (const uint8_t *)(const void *)c->map_name_expected;
+    return 1;
 }
 
 void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *c)

@@ -1801,11 +1801,11 @@ static void saved_list_finish(void *data)
     }
 }
 
-void pharaoh_windows_startup_host_draw_saved_game_list(
+static void draw_file_dialog_list(
     PharaohWindowsStartupHost *host, const PharaohFileList *files,
     int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
     uint8_t *notice_countdown, const char *name_field,
-    PharaohImageButtonRecord *buttons, int32_t scroll_mode)
+    PharaohImageButtonRecord *buttons, int32_t scroll_mode, int32_t map_names)
 {
     const int32_t origin_x = (host->graphics.render_width - 640) / 2;
     const int32_t origin_y = (host->graphics.render_height - 480) / 2;
@@ -1846,14 +1846,37 @@ void pharaoh_windows_startup_host_draw_saved_game_list(
         .text = saved_list_text, .buttons = saved_list_buttons,
         .cursor_reset = saved_list_cursor_reset,
         .cursor_draw = saved_list_cursor_draw, .finish = saved_list_finish,
-        .buttons_a = buttons, .buttons_b = NULL,
-        .input_a = name_field != NULL ? name_field : "", .input_b = ""
+        .buttons_a = buttons, .buttons_b = buttons,
+        .input_a = name_field != NULL ? name_field : "",
+        .input_b = name_field != NULL ? name_field : ""
     };
     /* Native 0x00532340 clears nothing and draws no group 31 background: it
        raises the ui redraw 0x00E38DC9 and starts straight at the outer panel,
-       so whatever the previous frame left behind stays visible. */
-    pharaoh_ui_file_list_draw_live(&context);
+       so whatever the previous frame left behind stays visible. The map
+       dialog 0x005325F0 does the same with its own buttons and field. */
+    if (map_names != 0) pharaoh_ui_file_list_without_extension_draw_live(&context);
+    else pharaoh_ui_file_list_draw_live(&context);
     host->graphics.redraw_requested = 0;
+}
+
+void pharaoh_windows_startup_host_draw_saved_game_list(
+    PharaohWindowsStartupHost *host, const PharaohFileList *files,
+    int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
+    uint8_t *notice_countdown, const char *name_field,
+    PharaohImageButtonRecord *buttons, int32_t scroll_mode)
+{
+    draw_file_dialog_list(host, files, first_visible, hovered_row, dialog_mode,
+        notice_countdown, name_field, buttons, scroll_mode, 0);
+}
+
+void pharaoh_windows_startup_host_draw_map_file_list(
+    PharaohWindowsStartupHost *host, const PharaohFileList *files,
+    int32_t first_visible, int32_t hovered_row, int32_t dialog_mode,
+    uint8_t *notice_countdown, const char *name_field,
+    PharaohImageButtonRecord *buttons, int32_t scroll_mode)
+{
+    draw_file_dialog_list(host, files, first_visible, hovered_row, dialog_mode,
+        notice_countdown, name_field, buttons, scroll_mode, 1);
 }
 
 static int32_t message_box_measure_text(void *user_data, const char *text,

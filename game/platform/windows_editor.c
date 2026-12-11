@@ -175,6 +175,42 @@ static const PharaohPaintOperations paint_operations = {
     .trim_spurs = paint_trim, .rebuild_fertility = paint_rebuild_fertility,
     .refresh_region = paint_refresh_region, .refresh_fertility = paint_refresh_fertility};
 
+/* The context of 0x00488E90 over the scene's surface. */
+static void fertility_region(PharaohFertilityRegionContext *f, PharaohWindowsStartupHost *host,
+    PharaohMapSurfaceContext *surface, const PharaohSavedGameGeometry *geometry,
+    PharaohWindowsSimulation *simulation)
+{
+    *f = (PharaohFertilityRegionContext){.width = &geometry->width,
+        .height = &geometry->height, .origin = &geometry->grid_start,
+        .row_skip = &geometry->grid_border, .cursor = surface->current_tile,
+        .flood_tiles = surface->flood_tiles, .terrain = surface->map->terrain,
+        .images = surface->image_ids,
+        .fertility = (uint8_t *)(uintptr_t)surface->meadow_value, /* 0x00A5D4CC */
+        .image_base = &host->sprite_tags[MeadowImageTag].image_index,
+        .flood_scale = &meadow_flood_scale, .score_scale = &meadow_score_scale,
+        .image_scale = &meadow_image_scale, .final_scale = &meadow_final_scale,
+        .rings = pharaoh_windows_simulation_desirability_rings(simulation),
+        .surface = surface};
+}
+
+int32_t pharaoh_windows_editor_bind_fertility(PharaohWindowsEditorFertility *f,
+    PharaohWindowsStartupHost *host, PharaohMissionScene *scene,
+    PharaohWindowsSimulation *simulation)
+{
+    PharaohMapSurfaceContext *const surface =
+        scene != NULL ? pharaoh_mission_scene_surface(scene) : NULL;
+    const PharaohSavedGameGeometry *const geometry =
+        scene != NULL ? pharaoh_mission_scene_geometry(scene) : NULL;
+    if (f == NULL || host == NULL || surface == NULL || geometry == NULL ||
+            surface->map == NULL) return 0;
+    fertility_region(&f->region, host, surface, geometry, simulation);
+    if (f->region.rings == NULL) return 0;
+    f->all = (PharaohFertilityRefreshContext){.width = &geometry->width,
+        .height = &geometry->height, .user_data = &f->region,
+        .refresh_region = pharaoh_map_fertility_refresh_region_callback};
+    return 1;
+}
+
 int32_t pharaoh_windows_editor_paint(const PharaohWindowsEditorPaintInputs *in,
     int32_t x, int32_t y)
 {
@@ -209,17 +245,7 @@ int32_t pharaoh_windows_editor_paint(const PharaohWindowsEditorPaintInputs *in,
         .grid_origin = (const uint32_t *)(const void *)&p.geometry->grid_start,
         .current_grid_offset = p.surface->current_tile, .same_kind = &e->paint_blocked,
         .changed_kind = &e->paint_changed};
-    p.fertility = (PharaohFertilityRegionContext){.width = &p.geometry->width,
-        .height = &p.geometry->height, .origin = &p.geometry->grid_start,
-        .row_skip = &p.geometry->grid_border, .cursor = p.surface->current_tile,
-        .flood_tiles = p.surface->flood_tiles, .terrain = terrain(&p),
-        .images = p.surface->image_ids,
-        .fertility = (uint8_t *)(uintptr_t)p.surface->meadow_value, /* 0x00A5D4CC */
-        .image_base = &in->host->sprite_tags[MeadowImageTag].image_index,
-        .flood_scale = &meadow_flood_scale, .score_scale = &meadow_score_scale,
-        .image_scale = &meadow_image_scale, .final_scale = &meadow_final_scale,
-        .rings = pharaoh_windows_simulation_desirability_rings(in->simulation),
-        .surface = p.surface};
+    fertility_region(&p.fertility, in->host, p.surface, p.geometry, in->simulation);
     PharaohPaintOperations ops = paint_operations;
     ops.user_data = &p;
     /* The point tools index their tables from 1: the native bases are one

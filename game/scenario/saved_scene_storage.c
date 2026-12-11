@@ -30,6 +30,18 @@ static uint32_t align_payload(uint32_t offset)
 static int arena_chunk(uint32_t index)
 { return index > 6 && index != 174 && index != 175; }
 
+/* Native keeps the building-id grid 0x00B4E6FC directly after the walker
+   grid 0x00B350DC. The editor's map flags of unset points (bytes 255, 255)
+   index past the walker grid (0x00494800), so the arena keeps that
+   neighbour: the building ids follow the walker ids, not the chunk order. */
+enum { SavedChunkBuildingIds = 9, SavedChunkWalkerIds = 12 };
+static uint32_t arena_order(uint32_t position)
+{
+    if (position >= SavedChunkBuildingIds && position < SavedChunkWalkerIds)
+        return position + 1u;
+    return position == SavedChunkWalkerIds ? SavedChunkBuildingIds : position;
+}
+
 static void bind_views(PharaohSavedSceneStorage *s)
 {
     void **const d = s->destinations;
@@ -61,24 +73,28 @@ int32_t pharaoh_saved_scene_storage_open(PharaohSavedSceneStorage *s,
         (PharaohSavedSceneMemory){NULL,allocate,release};
     s->settings = settings;
     pharaoh_saved_game_schema_bind(shape, s->destinations, NULL, NULL);
-    for (uint32_t i=0; i<PHARAOH_SAVED_SCENE_CHUNKS; ++i)
+    for (uint32_t position=0; position<PHARAOH_SAVED_SCENE_CHUNKS; ++position) {
+        const uint32_t i = arena_order(position);
         if (arena_chunk(i)) {
             bytes = align_payload(bytes);
             bytes += (uint32_t)shape[i].element_size *
                 (uint32_t)shape[i].element_count;
         }
+    }
     s->allocation = s->memory.allocate(s->memory.user_data, bytes);
     if (s->allocation == NULL) return 0;
     s->allocation_bytes = bytes;
     memset(s->allocation, 0, bytes);
     bytes = 0;
-    for (uint32_t i=0; i<PHARAOH_SAVED_SCENE_CHUNKS; ++i)
+    for (uint32_t position=0; position<PHARAOH_SAVED_SCENE_CHUNKS; ++position) {
+        const uint32_t i = arena_order(position);
         if (arena_chunk(i)) {
             bytes = align_payload(bytes);
             s->destinations[i] = (uint8_t *)s->allocation + bytes;
             bytes += (uint32_t)shape[i].element_size *
                 (uint32_t)shape[i].element_count;
         }
+    }
     s->destinations[0] = &settings->mission_id;
     s->destinations[1] = &settings->campaign;
     s->destinations[2] = &settings->previous_campaign_link;

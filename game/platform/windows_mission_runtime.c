@@ -33,6 +33,8 @@
 #include "pharaoh/scenario/saved_routes.h"
 #include "pharaoh/scenario/load_extensions.h"
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/scenario/scenario_metadata.h"
+#include "pharaoh/editor/validation.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/map/image_context.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -2081,6 +2083,7 @@ int32_t pharaoh_windows_mission_runtime_diagnostic_frame_status(const PharaohWin
 /* 0x00407F90 takes only the route, so the loaded scene's map objects and
    route images reach it through the one runtime that is saving. */
 static PharaohWindowsMissionRuntime *save_route_runtime;
+static void bind_custom_scenario(PharaohWindowsMissionRuntime *r);
 
 static void save_bind_route(PharaohEmpireRouteRecord *route)
 {
@@ -2104,18 +2107,11 @@ static void save_codec_error(void *user_data, const char *message)
     pharaoh_windows_diagnostic_log(message);
 }
 
-int32_t pharaoh_windows_mission_runtime_save_file(
-    PharaohWindowsMissionRuntime *r, const char *path)
+/* The cells both writers share: the scene's chunks, rows, routes and the CRT. */
+static void save_live_fill(PharaohWindowsMissionRuntime *r, PharaohScenarioSaveLive *live)
 {
-    PharaohSavedSceneReader *reader;
-    const PharaohSavedSceneStorage *storage;
-    PharaohScenarioSaveLive live;
-    int32_t result;
-
-    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
-    storage = pharaoh_mission_scene_storage(r->scene);
-    reader = pharaoh_mission_scene_reader(r->scene);
-    pharaoh_saved_game_schema_bind_write(r->save_chunks, storage->destinations);
+    PharaohSavedSceneReader *const reader = pharaoh_mission_scene_reader(r->scene);
+    const PharaohSavedSceneStorage *const storage = pharaoh_mission_scene_storage(r->scene);
     /* 0x0055BC50 encodes through the same scratch the reader decodes with,
        in binary mode over a 4096-byte dictionary. */
     r->save_compression_mode = 0;
@@ -2129,40 +2125,135 @@ int32_t pharaoh_windows_mission_runtime_save_file(
         .compression_mode = &r->save_compression_mode,
         .compression_dictionary = &r->save_compression_dictionary };
     r->save_row_count = pharaoh_mission_scene_row_count(r->scene);
-    memset(&live, 0, sizeof live);
-    live.version = storage->destinations[4];
-    live.chunk_count = storage->destinations[5];
-    live.format_name = r->save_format_name;
-    live.format_source = (const uint8_t *)"MAPS";
-    live.current_filename = (const uint8_t *)r->host->settings.player_name;
-    live.saved_filename = r->save_filename;
-    live.routes = (PharaohEmpireRouteRecord *)(void *)storage->view.routes;
-    live.full_chunks = r->save_chunks;
-    live.working_chunks = storage->destinations[6];
-    live.histories = reader->histories;
-    live.snapshots = (PharaohSavedHistory *)(void *)
+    memset(live, 0, sizeof *live);
+    live->version = storage->destinations[4];
+    live->chunk_count = storage->destinations[5];
+    live->format_name = r->save_format_name;
+    live->format_source = (const uint8_t *)"MAPS";
+    live->current_filename = (const uint8_t *)r->host->settings.player_name;
+    live->saved_filename = r->save_filename;
+    live->routes = (PharaohEmpireRouteRecord *)(void *)storage->view.routes;
+    live->full_chunks = r->save_chunks;
+    live->working_chunks = storage->destinations[6];
+    live->histories = reader->histories;
+    live->snapshots = (PharaohSavedHistory *)(void *)
         storage->view.history_snapshots;
-    live.history_memory = &reader->history_memory;
-    live.directory = &r->host->directory_reset;
-    live.terrain = (uint32_t *)(void *)storage->view.terrain;
-    live.row_count = &r->save_row_count;
-    live.row_x_start = pharaoh_mission_scene_row_x_start(r->scene);
-    live.row_x_end = pharaoh_mission_scene_row_x_end(r->scene);
-    live.row_start_offset = pharaoh_mission_scene_row_start_offset(r->scene);
-    live.heap = &r->host->crt.heap;
-    live.lowio = &r->host->crt.lowio;
-    live.write = &r->host->crt.write;
-    live.compression = &r->save_compression;
-    live.warning = r->simulation != NULL ?
+    live->history_memory = &reader->history_memory;
+    live->directory = &r->host->directory_reset;
+    live->terrain = (uint32_t *)(void *)storage->view.terrain;
+    live->row_count = &r->save_row_count;
+    live->row_x_start = pharaoh_mission_scene_row_x_start(r->scene);
+    live->row_x_end = pharaoh_mission_scene_row_x_end(r->scene);
+    live->row_start_offset = pharaoh_mission_scene_row_start_offset(r->scene);
+    live->heap = &r->host->crt.heap;
+    live->lowio = &r->host->crt.lowio;
+    live->write = &r->host->crt.write;
+    live->compression = &r->save_compression;
+    live->warning = r->simulation != NULL ?
         pharaoh_windows_simulation_city_warnings(r->simulation) : NULL;
-    live.open_shared = pharaoh_windows_crt_runtime_open_shared;
-    live.bind_route = save_bind_route;
-    /* The short save 0x004D5520 is not reached from the dialog, so its own
-       image and map cells stay unbound. */
+    live->open_shared = pharaoh_windows_crt_runtime_open_shared;
+    live->bind_route = save_bind_route;
+}
+
+int32_t pharaoh_windows_mission_runtime_save_file(
+    PharaohWindowsMissionRuntime *r, const char *path)
+{
+    PharaohScenarioSaveLive live;
+    int32_t result;
+
+    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
+    pharaoh_saved_game_schema_bind_write(r->save_chunks,
+        pharaoh_mission_scene_storage(r->scene)->destinations);
+    save_live_fill(r, &live);
     save_route_runtime = r;
     result = pharaoh_scenario_save_full_live(&live, path);
     save_route_runtime = NULL;
     return result;
+}
+
+/* Image groups 0x00F569D4 and 0x00F565DC, which the map save keeps in the
+   scenario's hut, meeting and crops images. */
+enum { MapSaveNativeImageTag = 452, MapSaveCropsImageTag = 325 };
+
+int32_t pharaoh_windows_mission_runtime_save_map(
+    PharaohWindowsMissionRuntime *r, const char *path)
+{
+    PharaohScenarioWriteChunkLive chunks[PHARAOH_WINDOWS_MAP_CHUNKS];
+    PharaohWindowsEditorFertility fertility;
+    PharaohScenarioSaveLive live;
+    const PharaohSavedSceneStorage *storage;
+    PharaohScenarioMetadata *m;
+    uint8_t *format_name;
+    const uint8_t *format_source;
+    int32_t result;
+
+    if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
+    storage = pharaoh_mission_scene_storage(r->scene);
+    if (!pharaoh_windows_custom_scenario_map_write_table(r->custom, chunks,
+            &format_name, &format_source) ||
+        !pharaoh_windows_editor_bind_fertility(&fertility, r->host, r->scene,
+            r->simulation)) {
+        pharaoh_windows_diagnostic_log("LostTomb: map save 0x004D5520 unbound\n");
+        return 1;
+    }
+    save_live_fill(r, &live);
+    m = (PharaohScenarioMetadata *)(void *)storage->view.metadata; /* 0x007848D8 */
+    live.format_name = format_name;                 /* 0x005E17C4 */
+    live.format_source = format_source;             /* 0x005E17CC */
+    live.short_chunks = chunks;                     /* 0x005E17D8 */
+    live.image_a = (const uint32_t *)(const void *)
+        &r->host->sprite_tags[MapSaveNativeImageTag].image_index;
+    live.image_b = (const uint32_t *)(const void *)
+        &r->host->sprite_tags[MapSaveCropsImageTag].image_index;
+    live.image_copy_a = (uint32_t *)(void *)&m->hut_image;
+    live.image_copy_a2 = (uint32_t *)(void *)&m->meeting_image;
+    live.image_copy_b = (uint32_t *)(void *)&m->crops_image;
+    live.map_flag = &m->scenario_flag;
+    live.map_counter = pharaoh_saved_scene_native_symbol(storage,
+        PHARAOH_SCENE_NATIVE_FOOD_EDITOR, sizeof(uint32_t));
+    live.surface = pharaoh_mission_scene_surface(r->scene);
+    live.fertility = &fertility.all;
+    if (live.map_counter == NULL || live.surface == NULL) return 1;
+    save_route_runtime = r;
+    result = pharaoh_scenario_save_short_live(&live, path);
+    save_route_runtime = NULL;
+    return result;
+}
+
+int32_t pharaoh_windows_mission_runtime_bind_map_validation(PharaohWindowsMissionRuntime *r,
+    PharaohEditorValidationMap *map)
+{
+    const PharaohSavedSceneStorage *storage;
+    const PharaohSavedGameGeometry *geometry;
+    PharaohMapSurfaceContext *surface;
+    PharaohScenarioMetadata *m;
+    if (r == NULL || r->scene == NULL || map == NULL) return 0;
+    storage = pharaoh_mission_scene_storage(r->scene);
+    geometry = pharaoh_mission_scene_geometry(r->scene);
+    surface = pharaoh_mission_scene_surface(r->scene);
+    map->kinds = pharaoh_windows_simulation_editor_terrain_kinds(r->simulation);
+    if (storage == NULL || geometry == NULL || surface == NULL || surface->map == NULL ||
+            map->kinds == NULL) return 0;
+    m = (PharaohScenarioMetadata *)(void *)storage->view.metadata; /* 0x007848D8 */
+    map->terrain = surface->map->terrain;                /* 0x00AF598C */
+    map->grid_base = &geometry->grid_start;              /* 0x00BCA2D8 */
+    map->kind_points = m->short_entry_x;                 /* 0x00784B64 */
+    map->kind_points32 = m->wide_entry_x;                /* 0x00784CC0 */
+    map->road_points = m->fishing_point_x;               /* 0x00784B74 */
+    map->allowed_pair = &m->land_exit_x;                 /* 0x00784C64 */
+    map->road_pair = &m->river_entry_x;                  /* 0x00784C8C */
+    /* 0x00784BC0 read as WORD lists, as the paint's point tools write it. */
+    map->points = (const int16_t *)(const void *)m->invasion_point_x;
+    return 1;
+}
+
+int32_t pharaoh_windows_mission_runtime_load_map(PharaohWindowsMissionRuntime *r)
+{
+    if (r == NULL || r->scene == NULL) return 0;
+    bind_custom_scenario(r);
+    if (!pharaoh_windows_custom_scenario_bound(r->custom)) return 0;
+    pharaoh_windows_custom_scenario_load_map(r->custom); /* 0x004DE600 */
+    return 1;
 }
 
 /* ---- Saved-game load 0x004D5100 -------------------------------------- */

@@ -211,6 +211,12 @@ int32_t pharaoh_windows_simulation_editor_animal_terrain(PharaohWindowsSimulatio
     uint32_t terrain,int8_t wide,uint32_t *allowed);
 const struct PharaohDesirabilityRingContext *pharaoh_windows_simulation_desirability_rings(
     PharaohWindowsSimulation *simulation);
+/* The terrain kind rules of 0x004EC410 (animal rows 0x005E4C24/0x005E4CB4,
+   climate, predator and the editor DWORD), as the map validation reads them.
+   NULL until the herd owners are bound. */
+struct PharaohEditorTerrainKindContext;
+const struct PharaohEditorTerrainKindContext *pharaoh_windows_simulation_editor_terrain_kinds(
+    PharaohWindowsSimulation *simulation);
 int32_t pharaoh_windows_simulation_set_river_entry(PharaohWindowsSimulation *simulation,
     int32_t x, int32_t y, int32_t generate);
 /* The walker creation owner 0x004B4800 over the live city, for the editor's

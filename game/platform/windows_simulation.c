@@ -7098,6 +7098,12 @@ int32_t pharaoh_windows_simulation_editor_animal_terrain(PharaohWindowsSimulatio
     return 1;
 }
 
+const PharaohEditorTerrainKindContext *pharaoh_windows_simulation_editor_terrain_kinds(
+    PharaohWindowsSimulation *s)
+{
+    return s != NULL && s->animal_terrain.mode_allowed != NULL ? &s->animal_terrain : NULL;
+}
+
 const PharaohDesirabilityRingContext *pharaoh_windows_simulation_desirability_rings(
     PharaohWindowsSimulation *s)
 {

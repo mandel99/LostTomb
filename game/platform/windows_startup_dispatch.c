@@ -27,6 +27,12 @@
 #include "pharaoh/runtime/frame_pixel_effect_live.h"
 #include "pharaoh/ui/sidebar_background.h"
 #include "pharaoh/assets/sprite_pixel_conversion.h"
+#include "pharaoh/ui/menu_system_actions.h"
+#include "pharaoh/editor/map_dialog_action.h"
+#include "pharaoh/editor/validation.h"
+#include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/core/memory_strings.h"
+#include "pharaoh/runtime/game_state_initialization.h"
 
 #include <windowsx.h>
 #include <shellapi.h>
@@ -937,9 +943,18 @@ static void main_menu_open_saved_game_dialog(void *user_data)
     pharaoh_windows_startup_dispatch_open_file_dialog(dispatch, 1);
 }
 
+static void map_dialog_open_load(PharaohWindowsStartupDispatch *dispatch);
+static void map_dialog_validate_and_open_save(PharaohWindowsStartupDispatch *dispatch);
+
 void pharaoh_windows_startup_dispatch_open_file_dialog(
     PharaohWindowsStartupDispatch *dispatch, int32_t mode)
 {
+    if (mode == FileDialogOpenMapLoad || mode == FileDialogOpenMapSave) {
+        if (mode == FileDialogOpenMapLoad) map_dialog_open_load(dispatch);
+        else map_dialog_validate_and_open_save(dispatch);
+        dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+        return;
+    }
     /* 0x00402450 clears the native 0x006059E8 tool cell; the mission runtime
        owns it while a game is loaded. */
     int32_t *const tool =
@@ -1125,6 +1140,180 @@ static int32_t confirm_message_box(void *user_data, const char *title,
     const char *body, uint32_t type)
 {
     return front_menu_show_exit_box(user_data, title, body, type);
+}
+
+/* ---- The editor's map file dialog, window 16 -------------------------
+   0x00409580 (Load map) and 0x00409830 (Save map, after its validation)
+   open it over the list cells of window 13; its OK is 0x004099B0. */
+/* Pharaoh.exe 0x005C7A80, the four 0x24-byte records of window 16: accept
+   (parameter 1) and cancel (0) on 0x004099B0, then the scroll arrows. */
+enum { MapDialogActionCallback = 0x004099B0, FileListScrollCallback = 0x00402980 };
+static const uint32_t native_map_dialog_buttons[36] = {
+    0x014f0158,0x00220022,0x016d0004,0x00000000,MapDialogActionCallback,0x0051f780,0x00000001,0x00000001,0x00000000,
+    0x014f0188,0x00220022,0x016d0004,0x00000004,MapDialogActionCallback,0x0051f780,0x00000001,0x00000000,0x00000000,
+    0x007801d0,0x00220022,0x016d0004,0x00000008,FileListScrollCallback,0x0051f780,0x00000001,0x00000000,0x00000000,
+    0x012c01d0,0x00220022,0x016d0004,0x0000000c,FileListScrollCallback,0x0051f780,0x00000001,0x00000001,0x00000000,
+};
+
+/* The map name 0x00E37078 is the loaded scene's cell: text field 4, which
+   0x00540B50 sets up like field 2, and the row choice 0x00402A80 for a
+   window other than 13 write it. NULL without a scene. */
+static char *map_dialog_name(PharaohWindowsStartupDispatch *dispatch)
+{
+    char *const cell =
+        pharaoh_windows_mission_runtime_map_name_cell(dispatch->mission_runtime);
+    PharaohTextInputState *const input = &dispatch->host->text_input;
+    if (cell == NULL) return NULL;
+    if (input->text_buffers[PHARAOH_STARTUP_TEXT_FIELD_MAP_NAME] != cell) {
+        pharaoh_text_input_field_initialize(input, PHARAOH_STARTUP_TEXT_FIELD_MAP_NAME,
+            cell, 32, 280, 1, dispatch->host->sprite_tags[634].image_index);
+    }
+    dispatch->load_save.alternate_name = (uint32_t *)(void *)cell;
+    return cell;
+}
+
+static void map_dialog_initialize_files(void *user_data, uint8_t maps) /* 0x004CDFF0 */
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    pharaoh_file_selector_initialize(&dispatch->file_selector, maps);
+}
+
+/* 0x00409580: the map list, window 16 in load mode. */
+static void map_dialog_open_load(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohSettingsActionState ui;
+    PharaohMenuSystemState menu;
+    if (map_dialog_name(dispatch) == NULL) return;
+    memset(&ui, 0, sizeof ui);
+    memset(&menu, 0, sizeof menu);
+    ui.current_window = dispatch->refresh.current_window_id;
+    ui.redraw_requested = dispatch->host->graphics.redraw_requested;
+    menu.ui = &ui;
+    menu.user_data = dispatch;
+    menu.initialize_file_selector = map_dialog_initialize_files;
+    pharaoh_menu_custom_maps_open(&menu);
+    *dispatch->host->text_input.return_pressed = (int32_t)menu.file_selection_state;
+    dispatch->file_dialog_mode = menu.map_selection_active;
+    dispatch->map_dialog_unread_cell = menu.file_dialog_latch;
+    dispatch->refresh.current_window_id = ui.current_window;
+    dispatch->host->graphics.redraw_requested = ui.redraw_requested;
+}
+
+static void confirm_select_text(void *user_data, int32_t group, int32_t entry);
+static void confirm_select_text_secondary(void *user_data, int32_t group,
+    int32_t entry);
+static int32_t confirm_message_box(void *user_data, const char *title,
+    const char *body, uint32_t type);
+
+static bool map_dialog_food_kinds_valid(void *user_data) /* 0x00409820 */
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const PharaohMissionScene *const scene =
+        pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime);
+    const PharaohSavedSceneStorage *const saved =
+        scene != NULL ? pharaoh_mission_scene_storage(scene) : NULL;
+    return saved != NULL && pharaoh_empire_editor_food_kinds_valid(
+        (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects);
+}
+
+/* 0x00409830: the first failed rule shows its message; a valid map opens
+   window 16 in save mode. */
+static void map_dialog_validate_and_open_save(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    const PharaohEditorValidationOperations operations = {
+        .user_data = dispatch, .select_text = confirm_select_text,
+        .select_text_secondary = confirm_select_text_secondary,
+        .message_box = confirm_message_box,
+        .food_kinds_valid = map_dialog_food_kinds_valid,
+        .initialize_file_selector = map_dialog_initialize_files};
+    PharaohEditorValidationMap map;
+    memset(&map, 0, sizeof map);
+    if (map_dialog_name(dispatch) == NULL ||
+        !pharaoh_windows_mission_runtime_bind_map_validation(dispatch->mission_runtime, &map)) {
+        pharaoh_windows_diagnostic_log("LostTomb: map validation 0x00409830 unbound\n");
+        return;
+    }
+    map.current_text = &host->text_selection.current;
+    map.secondary_text = &dispatch->file_dialog_secondary_text;
+    map.input_pending = (uint32_t *)(void *)host->text_input.return_pressed;
+    map.current_window = &dispatch->refresh.current_window_id;
+    map.dialog_mode = &dispatch->file_dialog_mode;
+    map.final_state = &dispatch->map_dialog_unread_cell;
+    map.redraw = &host->graphics.redraw_requested;
+    map.operations = &operations;
+    pharaoh_editor_validate_and_commit(&map);
+}
+
+static void confirm_remove_extension(void *user_data, char *name);
+static void confirm_append_extension(void *user_data, char *name);
+static int32_t confirm_file_exists(void *user_data, const char *path);
+
+static void map_dialog_copy_extension(void *user_data, const char *source,
+    char *destination, int32_t count) /* 0x004CBEA0 */
+{
+    (void)user_data;
+    pharaoh_memory_copy_forward((const unsigned char *)source,
+        (unsigned char *)destination, count);
+}
+
+static void map_dialog_load(void *user_data) /* 0x004DE600 */
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    if (!pharaoh_windows_mission_runtime_load_map(dispatch->mission_runtime))
+        pharaoh_windows_diagnostic_log("LostTomb: map load 0x004DE600 unbound\n");
+    else pharaoh_windows_diagnostic_log("LostTomb: editor map loaded\n");
+}
+
+static void map_dialog_save(void *user_data, const char *path) /* 0x004D5520 */
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    char line[160];
+    const int32_t result =
+        pharaoh_windows_mission_runtime_save_map(dispatch->mission_runtime, path);
+    (void)snprintf(line, sizeof line, "LostTomb: editor map save %s -> %d\n",
+        path, (int)result);
+    pharaoh_windows_diagnostic_log(line);
+}
+
+/* 0x004099B0 with the button parameter 0x00D3B198. */
+static void map_dialog_accept(PharaohWindowsStartupDispatch *dispatch, int32_t parameter)
+{
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    char *const name = map_dialog_name(dispatch);
+    PharaohEditorMapDialogContext context;
+    if (name == NULL) return;
+    host->button_parameter = parameter;
+    context = (PharaohEditorMapDialogContext){
+        .button_parameter = (const uint32_t *)(const void *)&host->button_parameter,
+        .window_redraw_requested = &host->graphics.redraw_requested,
+        .current_window_id = &dispatch->refresh.current_window_id,
+        .map_name = name, .normalize_name = confirm_remove_extension,
+        .set_extension = map_dialog_copy_extension,
+        .extension = "map",                       /* 0x00576274 */
+        .file_name = host->file_path.extension,   /* 0x00E38AEC */
+        .finalize_name = confirm_append_extension,
+        .path_prefix = "maps\\",                  /* 0x0057626C */
+        .dialog_type = &dispatch->file_dialog_mode,
+        .file_exists = confirm_file_exists,
+        .error_frames = &dispatch->saved_game_error_countdown,
+        .load_scenario = map_dialog_load, .load_map_metadata = map_dialog_save,
+        .user_data = dispatch};
+    pharaoh_editor_map_dialog_action(&context);
+    host->current_window_id = dispatch->refresh.current_window_id;
+}
+
+static void map_dialog_button_action(void *user_data, uint32_t action)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    const int32_t parameter =
+        (int32_t)dispatch->file_dialog_button_input.primary_parameter;
+    dispatch->host->button_parameter = parameter;
+    if (action == (uint32_t)MapDialogActionCallback) {
+        map_dialog_accept(dispatch, parameter);
+    } else if (action == (uint32_t)FileListScrollCallback) {
+        pharaoh_windows_startup_dispatch_scroll_file_list(dispatch, parameter);
+    }
 }
 
 /* 0x004D4E20 over the loaded scene. Without a mission there is no scene to
@@ -1656,6 +1845,10 @@ int32_t pharaoh_windows_startup_dispatch_bind(
         sizeof(native_file_dialog_buttons), "native 0x24-byte records");
     memcpy(dispatch->file_dialog_buttons, native_file_dialog_buttons,
         sizeof(dispatch->file_dialog_buttons));
+    _Static_assert(sizeof(dispatch->map_dialog_buttons) ==
+        sizeof(native_map_dialog_buttons), "native 0x24-byte records");
+    memcpy(dispatch->map_dialog_buttons, native_map_dialog_buttons,
+        sizeof(dispatch->map_dialog_buttons));
     dispatch->load_save.selector = &dispatch->file_selector;
     dispatch->load_save.text_input = &host->text_input;
     dispatch->player_selection.profiles = &dispatch->player_profile_files;
@@ -2397,6 +2590,87 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.video_input_flag_a = 0;
         dispatch->input.video_input_flag_b = 0;
         if (dispatch->refresh.current_window_id == WindowFileDialog) {
+            pharaoh_graphics_refresh_screen(&dispatch->refresh,
+                &dispatch->refresh_operations, 0);
+            return;
+        }
+    }
+    if (dispatch->refresh.current_window_id == WindowMapFileDialog &&
+        map_dialog_name(dispatch) != NULL) {
+        /* 0x004D8310 window 16: field 4 0x004CC500 each frame, Return as the
+           OK 0x004099B0 with parameter 1, a right press back to the city,
+           the rows 0x005C3118 (0x00402A80), the image buttons 0x005C7A80
+           and otherwise the list slider 0x004029D0. */
+        const int32_t origin_x =
+            (dispatch->host->graphics.render_width - 640) / 2;
+        const int32_t origin_y =
+            (dispatch->host->graphics.render_height - 480) / 2;
+        PharaohGenericButtonFocusState focus_state = { 0 };
+        PharaohTextInputState *const text = &dispatch->host->text_input;
+        int32_t buttons_handled = 0;
+        int32_t focused;
+
+        pharaoh_text_input_activate(text, PHARAOH_STARTUP_TEXT_FIELD_MAP_NAME);
+        if (*text->return_pressed != 0) {
+            *text->return_pressed = 0;
+            map_dialog_accept(dispatch, 1);
+        }
+        focused = pharaoh_generic_rects_get_focus(origin_x, origin_y,
+            saved_game_row_rects, 12, dispatch->input.mouse_x,
+            dispatch->input.mouse_y, &focus_state);
+        dispatch->file_dialog_focus_7056c8 = focused;
+        if (dispatch->refresh.current_window_id != WindowMapFileDialog) {
+            /* The OK closed the dialog. */
+        } else if (dispatch->game_input.mouse.right_button_pressed != 0) {
+            dispatch->refresh.current_window_id = WindowCity;
+            dispatch->host->graphics.redraw_requested = 1;
+        } else if (focused > 0 && dispatch->left_pressed_this_frame != 0 &&
+            dispatch->left_press_window == WindowMapFileDialog) {
+            dispatch->host->button_parameter = focused - 1;
+            pharaoh_load_save_select_row(&dispatch->load_save);
+            dispatch->host->graphics.redraw_requested = 1;
+        } else {
+            PharaohImageButtonInputState *const input =
+                &dispatch->file_dialog_button_input;
+            input->cursor_x = dispatch->input.mouse_x;
+            input->cursor_y = dispatch->input.mouse_y;
+            input->left_pressed = (uint8_t)(dispatch->left_pressed_this_frame != 0 &&
+                dispatch->left_press_window == WindowMapFileDialog);
+            input->right_pressed = 0;
+            input->left_down = (uint8_t)(dispatch->left_press_active != 0);
+            input->user_data = dispatch;
+            input->dispatch = map_dialog_button_action;
+            buttons_handled = pharaoh_image_buttons_handle_mouse(origin_x,
+                origin_y, dispatch->map_dialog_buttons, 4, 4, input);
+            if (input->redraw_requested != 0) {
+                input->redraw_requested = 0;
+                dispatch->host->graphics.redraw_requested = 1;
+            }
+            if (buttons_handled == 0 &&
+                dispatch->left_press_window == WindowMapFileDialog &&
+                pharaoh_load_dialog_drag_scrollbar(
+                    dispatch->left_press_active, dispatch->input.mouse_x,
+                    dispatch->input.mouse_y, origin_x, origin_y,
+                    dispatch->saved_game_files.count,
+                    &dispatch->saved_game_first_visible) != 0) {
+                dispatch->host->graphics.redraw_requested = 1;
+            }
+        }
+        dispatch->host->current_window_id = dispatch->refresh.current_window_id;
+        dispatch->left_pressed_this_frame = 0;
+        dispatch->input.mouse_left_went_up = 0;
+        dispatch->input.mouse_right_went_up = 0;
+        dispatch->input.video_input_flag_a = 0;
+        dispatch->input.video_input_flag_b = 0;
+        if (dispatch->refresh.current_window_id == WindowMapFileDialog) {
+            /* 0x005325F0 over the frozen city frame. */
+            pharaoh_windows_startup_host_draw_map_file_list(dispatch->host,
+                &dispatch->saved_game_files,
+                dispatch->saved_game_first_visible, focused,
+                (int32_t)dispatch->file_dialog_mode,
+                &dispatch->saved_game_error_countdown,
+                map_dialog_name(dispatch), dispatch->map_dialog_buttons,
+                (int32_t)dispatch->saved_game_slot_6059ec);
             pharaoh_graphics_refresh_screen(&dispatch->refresh,
                 &dispatch->refresh_operations, 0);
             return;
