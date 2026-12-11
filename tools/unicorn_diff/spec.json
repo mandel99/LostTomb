@@ -1701,7 +1701,7 @@
   "0x0045A5D0": {"memory": {"0x00EAAC28": "0x00000000", "0x00EA5CBC": [0, 11], "0x00EA1894": [0, 6000]}},
   "0x004D3C40": {"params": {"state": "!0x006FDCB8"}},
   "0x0046EC70": {"memory": {"0x00EAAC28": "0x00000000"}},
-  "0x0046E410": {"memory": {"0x00EAAC28": "0x00000000"}},
+  "0x0046E410": {"memory": {"0x00EAAC28": "0x00000000"}, "real": ["0x004C38F0", "0x00451B10"]},
   "0x004B4800": {"scratch_unbound": true, "ranges": {"type": [0, 90], "x": [-1, 200], "y": [-1, 200], "owner": [0, 7], "direction": [0, 8]}},
   "0x004BB090": {"real": ["0x004B4800"], "scratch_unbound": true, "limit": 60000000, "memory": {"0x00EAAC28": "0x00000000", "0x00BCA2D8": [0, 1000]}, "fill": {"0x00EAAF68": [2800, 0, 0], "0x009784D8": [551, 0, 0], "0x00B350DC": [25992, 0, 0]}},
   "0x0040F2C0": {"scratch_unbound": true, "ranges": {"tile": [0, 51983], "image": [0, 30000]}},
