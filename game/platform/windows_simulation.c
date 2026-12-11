@@ -3090,8 +3090,6 @@ static void walker_action_none(void *data) { (void)data; }
 /* Native 0x005DC28C. The action functions are not translated yet. */
 static void (*walker_actions[256])(void *);
 
-static int monuments_step(PharaohWindowsSimulation *s);
-
 static void native_undo(void *data)
 {
     pharaoh_map_update_undo_timer(&((PharaohWindowsSimulation *)data)->undo_timer);
@@ -3119,10 +3117,21 @@ static void native_walkers(void *data)
     pharaoh_walker_update_cycle_live(&s->walker_cycle);
 }
 
+/* 0x0041FF60: animate the workers' spots on every monument. The completion
+   check 0x0046F200 is a separate step of the city tick phase. */
 static void native_monuments(void *data)
 {
     PharaohWindowsSimulation *s = data;
-    if (!monuments_step(s)) s->unbound_callbacks |= MISSING_MONUMENT_ANIMATION;
+    const PharaohConstructionSupportContext *support =
+        pharaoh_mission_scene_construction_support(s->scene);
+    if (support == NULL || support->animations == NULL || s->random == NULL ||
+            s->saved->view.walkers == NULL) {
+        s->unbound_callbacks |= MISSING_MONUMENT_ANIMATION;
+        return;
+    }
+    pharaoh_monument_animate_all(support->animations, support->animation_scripts,
+        support->animation_script_count,
+        (const PharaohWalkerQueryRecord *)(const void *)s->saved->view.walkers, s->random);
 }
 
 /* 0x0044BE30 over the live city, below. */
