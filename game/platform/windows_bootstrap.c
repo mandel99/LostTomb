@@ -187,17 +187,19 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
     } else if (strcmp(line, "char") == 0) {
         for (; *arg != '\0'; ++arg) (void)SendMessageA(window, WM_CHAR, (WPARAM)(uint8_t)*arg, 0);
     } else if (strcmp(line, "poke") == 0) {
-        /* "poke ADDRESS VALUE": one native DWORD of the loaded scene. */
+        /* "poke ADDRESS [VALUE]": one native DWORD of the loaded scene;
+           without a value it only logs the current one. */
         const PharaohMissionScene *const scene =
             pharaoh_windows_mission_runtime_scene(dispatch->mission_runtime);
-        char *next = arg;
+        char *next = arg, *end;
         const uint32_t address = (uint32_t)strtoul(next, &next, 0);
-        const int32_t value = (int32_t)strtol(next, NULL, 0);
+        const int32_t value = (int32_t)strtol(next, &end, 0);
         int32_t *const cell = scene != NULL ? pharaoh_saved_scene_native_address(
             pharaoh_mission_scene_storage(scene), address, 4) : NULL;
-        if (cell != NULL) *cell = value;
-        (void)snprintf(log_line, sizeof(log_line), "LostTomb: poke %08x %s\n",
-            (unsigned)address, cell != NULL ? "done" : "unmapped");
+        if (cell != NULL && end != next) *cell = value;
+        (void)snprintf(log_line, sizeof(log_line), "LostTomb: poke %08x %s %d\n",
+            (unsigned)address, cell != NULL ? "value" : "unmapped",
+            cell != NULL ? (int)*cell : 0);
         pharaoh_windows_diagnostic_log(log_line);
     } else if (strcmp(line, "cheat") == 0) {
         /* The prompt action 0x0041D3D0; the frame loop then types
