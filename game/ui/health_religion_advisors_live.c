@@ -47,7 +47,7 @@ void pharaoh_advisor_health_draw_live(const PharaohHealthReligionAdvisorLive*c){
     *c->text_height=h;
     multiline(c,56,60,add(57,*c->g.text_width),add(194,h),0);
     *c->g.text_width=0;
-    num(c,player(c)->health_advisor_figure,60,250,5,0);
+    num(c,(int32_t)player(c)->food_types_available,60,250,5,0);
     multiline(c,56,61,add(57,*c->g.text_width),250,0);
     p=player(c);switch(p->health_demand){
     case 1:entry=7+(p->health_advice_first!=0);break;

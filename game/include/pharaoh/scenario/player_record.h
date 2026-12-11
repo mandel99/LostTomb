@@ -6,6 +6,7 @@
 
 #include "pharaoh/city/labor_types.h"
 #include "pharaoh/map/road_network_types.h"
+#include "pharaoh/population/age_counts.h"
 
 /* The saved chunk of 0x00EA1870 holds this many player records. */
 #define PHARAOH_SAVED_PLAYER_RECORDS 2
@@ -33,7 +34,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t player_active;
     uint8_t native_value_0003;
     union { uint8_t reserved_0004[8];
-        struct { uint8_t allocation_native_04,allocation_reserved_id,allocation_native_06[6]; };
+        struct { uint8_t allocation_native_04,allocation_reserved_id,allocation_native_06[2]; int32_t tax_rate; };
     };
     int32_t treasury;
     union { uint8_t reserved_0010[0x0c];
@@ -45,10 +46,16 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_0028[4];
     int32_t school_age_population;
     int32_t academy_age_population;
-    uint8_t reserved_0034[0x2708 - 0x0034];
+    uint8_t reserved_0034[0x003c - 0x0034];
+    PharaohPopulationHistory population_history;
+    int16_t people_at_age[100];
+    uint32_t tier_population[20];
+    uint8_t reserved_26dc[0x2708 - 0x26dc];
     int32_t population_in_poor_housing; /* a share above 95% lowers prosperity */
     int32_t population_in_fine_housing; /* a share above 10% raises prosperity */
-    uint8_t reserved_2710[0x2778 - 0x2710];
+    uint8_t reserved_2710[0x2752 - 0x2710];
+    int16_t storage_city_cursor;
+    uint8_t reserved_2754[0x2778 - 0x2754];
     union {
         struct {
             uint16_t exit_x, exit_y;
@@ -64,15 +71,21 @@ typedef struct PharaohScenarioPlayerRuntime {
             int32_t kingdom_exit_tile;
         };
     };
-    uint8_t reserved_2788[0x28b6 - 0x2788];
+    uint8_t reserved_2788[0x2794 - 0x2788];
+    int16_t flood_city_countdown;
+    uint8_t reserved_2796[0x28b6 - 0x2796];
     int16_t resource_permissions[36];
-    uint8_t reserved_28fe[0x2970 - 0x28fe];
-    int32_t health_advisor_figure; /* number on the health advisor line 61 */
+    uint8_t reserved_28fe[0x296c - 0x28fe];
+    uint32_t food_stored_total;
+    uint32_t food_types_available;
     int32_t prosperity_supply_level; /* 0 or 1 lowers prosperity */
     uint8_t reserved_2978[0x298c - 0x2978];
     uint8_t food_known[9];
     uint8_t resource_known[36];
-    uint8_t reserved_29b9[0x2b28 - 0x29b9];
+    uint8_t reserved_29b9[0x2b18 - 0x29b9];
+    uint32_t food_months;
+    uint32_t staffed_granaries;
+    uint8_t reserved_2b20[0x2b28 - 0x2b20];
     int32_t labor_available;
     PharaohLaborCategory labor_categories[10];
     int32_t labor_employed;
@@ -86,10 +99,14 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint32_t wages_current_year;
     uint32_t wages_expense_current_year; /* finance expense copy */
     uint32_t wages_previous_year;
-    uint8_t reserved_2c20[0x2c4c - 0x2c20];
+    uint32_t tax_population_collected[2];
+    uint32_t tax_population_uncollected[2];
+    uint32_t tax_coverage[3];
+    uint32_t taxes_collected[2]; /* plebs, nobles */
+    uint32_t taxes_uncollected[2]; /* plebs, nobles */
     uint32_t taxes_current_year;
     uint32_t taxes_previous_year;
-    uint8_t reserved_2c54[0x2c64 - 0x2c54];
+    uint32_t tax_weighted[2][2]; /* PharaohTaxWeightedBand rows: collected, uncollected */
     uint32_t trade_income_current_year;
     uint32_t trade_income_previous_year;
     uint32_t trade_expense_current_year;
@@ -161,12 +178,13 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t angriest_god; /* 1-based, 0 = none */
     uint8_t reserved_440c[0x4410 - 0x440c];
     int32_t no_immigration_cause;
-    uint8_t reserved_4414[0x441c - 0x4414];
+    uint8_t reserved_4414[0x4418 - 0x4414];
+    uint32_t walker_contact_counter;
     int32_t health_demand;
     int32_t religion_demand;
     int32_t education_demand;
     int32_t entertainment_demand;
-    int32_t peace_condition_6; /* peace explanation reason 6 */
+    int32_t rioters; /* peace explanation reason 6 */
     uint8_t reserved_4430[0x4434 - 0x4430];
     int32_t culture_explanation;
     int32_t prosperity_explanation;
@@ -185,21 +203,27 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_447a[0x4488 - 0x447a];
     uint16_t native_value_4488;
     uint16_t temple_complex_upgrades;
-    uint8_t reserved_448c[0x44a0 - 0x448c];
+    uint16_t festival_cost_current_year;
+    uint16_t festival_cost_previous_year;
+    uint8_t reserved_4490[0x44a0 - 0x4490];
     int32_t city_score_base; /* subtracted from the city score */
     uint8_t reserved_44a4[0x44ac - 0x44a4];
     uint32_t native_value_44ac;
     uint32_t recruiter_placed;
     uint8_t reserved_44b4[0x44c8 - 0x44b4];
     int32_t festival_square_shows;
-    uint8_t reserved_44cc[0x44e0 - 0x44cc];
+    uint8_t reserved_44cc[0x44d0 - 0x44cc];
+    int32_t countdown_active; /* decremented by 0x004EA740 */
+    int32_t countdown_value;
+    uint8_t reserved_44d8[0x44dc - 0x44d8];
+    uint32_t wage_units_current_year;
     uint32_t provisional_tribute;
     uint32_t tribute_due;
     int32_t tribute_unpaid;
     int32_t tribute_unpaid_years;
     uint8_t reserved_44f0[0x4540 - 0x44f0];
     int32_t sentiment_low_mood_cause;
-    uint8_t reserved_4544[0x4548 - 0x4544];
+    int32_t law_breach;
     int32_t kingdom_year_counter_c;
     int32_t kingdom_year_counter_d;
     int32_t kingdom_year_counter_e;
@@ -210,13 +234,22 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t ignored_request_penalty;
     uint8_t reserved_458c[0x4590 - 0x458c];
     int32_t kingdom_change;
-    uint8_t reserved_4594[0x45a8 - 0x4594];
-    int32_t wage_rate_year_total; /* divided by 12 against the kingdom wage */
-    uint8_t reserved_45ac[0x45cc - 0x45ac];
+    uint8_t reserved_4594[0x45a0 - 0x4594];
+    int32_t meeting_point_x;
+    int32_t meeting_point_y;
+    int32_t wage_units_previous_year; /* divided by 12 against the kingdom wage */
+    int32_t food_monthly_need;
+    uint32_t houses_food_under_100;
+    uint32_t houses_food_under_50;
+    uint32_t houses_food_under_50_with_food;
+    uint8_t reserved_45bc[0x45cc - 0x45bc];
     int32_t effect_timer_45cc;
-    uint8_t reserved_45d0[0x45e4 - 0x45d0];
+    int32_t enemies_to_leave;
+    uint8_t reserved_45d4[0x45e4 - 0x45d4];
     int32_t food_produced_this_month;
-    uint8_t reserved_45e8[0x4630 - 0x45e8];
+    uint8_t reserved_45e8[0x45ec - 0x45e8];
+    uint32_t tax_forecast;
+    uint8_t reserved_45f0[0x4630 - 0x45f0];
     uint32_t native_value_4630;
     int32_t enemy_presence_ticks;
     uint8_t reserved_4638[0x4644 - 0x4638];
@@ -238,18 +271,25 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_46fc[0x4720 - 0x46fc];
     uint32_t tutorial_active_a;
     uint32_t tutorial_active_b;
-    uint8_t reserved_4728[0x472c - 0x4728];
+    int32_t attacking_natives;
     int32_t temple_complex_building_id;
     int32_t monument_definition_ids[3];
     int32_t monument_building_ids[3];
     int32_t health_advice_fourth; /* health advisor alternate text, demand 4 */
     int32_t houses_missing_any_courthouse;
     int32_t plague_house_count;
-    uint8_t reserved_4754[0x4758 - 0x4754];
+    uint32_t special_expenses_previous_year;
     uint32_t special_expenses_current_year; /* requests and festivals */
     uint8_t reserved_475c[0x4768 - 0x475c];
     int32_t advice_advisor;
-    uint8_t reserved_476c[0x47a0 - 0x476c];
+    uint32_t imports_current_year;
+    uint32_t imports_previous_year;
+    uint32_t imports_accumulator;
+    uint32_t exports_current_year;
+    uint32_t exports_previous_year;
+    uint32_t exports_accumulator;
+    uint32_t festival_events_current_year;
+    uint8_t reserved_4788[0x47a0 - 0x4788];
     int32_t festival_square_x;
     int32_t festival_square_y;
     int32_t difficulty;
@@ -258,16 +298,21 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t effect_timer_47b4;
     uint8_t reserved_47b8[0x4816 - 0x47b8];
     int8_t god_curses[5];
-    uint8_t reserved_481b[0x4984 - 0x481b];
+    uint8_t reserved_481b[0x483c - 0x481b];
+    uint32_t granary_food_totals[9];
+    uint32_t resources_withdrawn[36];
+    uint32_t resources_stored[36];
+    uint8_t reserved_4980[0x4984 - 0x4980];
     int16_t ra_trade_bonus_months;
     int16_t ra_trade_penalty_months;
     int16_t ra_trade_minor_penalty_months;
     uint8_t reserved_498a[0x498c - 0x498a];
     int32_t force_request_resolution;
     uint32_t temple_god_bonus;
-    uint8_t reserved_4994[0x4998 - 0x4994];
+    int32_t osiris_double_farm_yield;
     int32_t osiris_flood_destroys_farms;
-    uint8_t reserved_499c[0x49d4 - 0x499c];
+    uint32_t salary_enabled;
+    uint8_t reserved_49a0[0x49d4 - 0x49a0];
     int16_t sphinx_stage_before_delete;
     uint8_t reserved_49d6[0x49d8 - 0x49d6];
 } PharaohScenarioPlayerRuntime;
@@ -276,6 +321,7 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, player_active) == 0x2 &&
     offsetof(PharaohScenarioPlayerRuntime, native_value_0003) == 0x3 &&
     offsetof(PharaohScenarioPlayerRuntime, allocation_reserved_id) == 0x5 &&
+    offsetof(PharaohScenarioPlayerRuntime, tax_rate) == 0x8 &&
     offsetof(PharaohScenarioPlayerRuntime, treasury) == 0xc &&
     offsetof(PharaohScenarioPlayerRuntime, health_rating) == 0x18 &&
     offsetof(PharaohScenarioPlayerRuntime, native_value_001c) == 0x1c &&
@@ -284,13 +330,25 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, academy_age_population) == 0x30 &&
     offsetof(PharaohScenarioPlayerRuntime, exit_x) == 0x2778 &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_exit_tile) == 0x2784 &&
+    offsetof(PharaohScenarioPlayerRuntime, people_at_age) == 0x25c4 &&
+    offsetof(PharaohScenarioPlayerRuntime, population_history) == 0x3c &&
+    offsetof(PharaohScenarioPlayerRuntime, people_at_age) == 0x25c4 &&
+    offsetof(PharaohScenarioPlayerRuntime, tier_population) == 0x268c &&
+    offsetof(PharaohScenarioPlayerRuntime, population_history) == 0x3c &&
+    offsetof(PharaohScenarioPlayerRuntime, people_at_age) == 0x25c4 &&
+    offsetof(PharaohScenarioPlayerRuntime, tier_population) == 0x268c &&
     offsetof(PharaohScenarioPlayerRuntime, population_in_poor_housing) == 0x2708 &&
     offsetof(PharaohScenarioPlayerRuntime, population_in_fine_housing) == 0x270c &&
+    offsetof(PharaohScenarioPlayerRuntime, storage_city_cursor) == 0x2752 &&
+    offsetof(PharaohScenarioPlayerRuntime, flood_city_countdown) == 0x2794 &&
     offsetof(PharaohScenarioPlayerRuntime, resource_permissions) == 0x28b6 &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advisor_figure) == 0x2970 &&
+    offsetof(PharaohScenarioPlayerRuntime, food_stored_total) == 0x296c &&
+    offsetof(PharaohScenarioPlayerRuntime, food_types_available) == 0x2970 &&
     offsetof(PharaohScenarioPlayerRuntime, prosperity_supply_level) == 0x2974 &&
     offsetof(PharaohScenarioPlayerRuntime, food_known) == 0x298c &&
     offsetof(PharaohScenarioPlayerRuntime, resource_known) == 0x2995 &&
+    offsetof(PharaohScenarioPlayerRuntime, food_months) == 0x2b18 &&
+    offsetof(PharaohScenarioPlayerRuntime, staffed_granaries) == 0x2b1c &&
     offsetof(PharaohScenarioPlayerRuntime, labor_available) == 0x2b28 &&
     offsetof(PharaohScenarioPlayerRuntime, labor_categories) == 0x2b2c &&
     offsetof(PharaohScenarioPlayerRuntime, labor_employed) == 0x2bf4 &&
@@ -302,8 +360,14 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, wages_current_year) == 0x2c14 &&
     offsetof(PharaohScenarioPlayerRuntime, wages_expense_current_year) == 0x2c18 &&
     offsetof(PharaohScenarioPlayerRuntime, wages_previous_year) == 0x2c1c &&
+    offsetof(PharaohScenarioPlayerRuntime, tax_population_collected) == 0x2c20 &&
+    offsetof(PharaohScenarioPlayerRuntime, tax_population_uncollected) == 0x2c28 &&
+    offsetof(PharaohScenarioPlayerRuntime, tax_coverage) == 0x2c30 &&
+    offsetof(PharaohScenarioPlayerRuntime, taxes_collected) == 0x2c3c &&
+    offsetof(PharaohScenarioPlayerRuntime, taxes_uncollected) == 0x2c44 &&
     offsetof(PharaohScenarioPlayerRuntime, taxes_current_year) == 0x2c4c &&
     offsetof(PharaohScenarioPlayerRuntime, taxes_previous_year) == 0x2c50 &&
+    offsetof(PharaohScenarioPlayerRuntime, tax_weighted) == 0x2c54 &&
     offsetof(PharaohScenarioPlayerRuntime, trade_income_current_year) == 0x2c64 &&
     offsetof(PharaohScenarioPlayerRuntime, trade_income_previous_year) == 0x2c68 &&
     offsetof(PharaohScenarioPlayerRuntime, trade_expense_current_year) == 0x2c6c &&
@@ -363,11 +427,12 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, god_months_since_festival) == 0x43e0 &&
     offsetof(PharaohScenarioPlayerRuntime, angriest_god) == 0x4408 &&
     offsetof(PharaohScenarioPlayerRuntime, no_immigration_cause) == 0x4410 &&
+    offsetof(PharaohScenarioPlayerRuntime, walker_contact_counter) == 0x4418 &&
     offsetof(PharaohScenarioPlayerRuntime, health_demand) == 0x441c &&
     offsetof(PharaohScenarioPlayerRuntime, religion_demand) == 0x4420 &&
     offsetof(PharaohScenarioPlayerRuntime, education_demand) == 0x4424 &&
     offsetof(PharaohScenarioPlayerRuntime, entertainment_demand) == 0x4428 &&
-    offsetof(PharaohScenarioPlayerRuntime, peace_condition_6) == 0x442c &&
+    offsetof(PharaohScenarioPlayerRuntime, rioters) == 0x442c &&
     offsetof(PharaohScenarioPlayerRuntime, culture_explanation) == 0x4434 &&
     offsetof(PharaohScenarioPlayerRuntime, prosperity_explanation) == 0x4438 &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_explanation) == 0x4440 &&
@@ -380,15 +445,21 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, temple_complex_enabled) == 0x4478 &&
     offsetof(PharaohScenarioPlayerRuntime, native_value_4488) == 0x4488 &&
     offsetof(PharaohScenarioPlayerRuntime, temple_complex_upgrades) == 0x448a &&
+    offsetof(PharaohScenarioPlayerRuntime, festival_cost_current_year) == 0x448c &&
+    offsetof(PharaohScenarioPlayerRuntime, festival_cost_previous_year) == 0x448e &&
     offsetof(PharaohScenarioPlayerRuntime, city_score_base) == 0x44a0 &&
     offsetof(PharaohScenarioPlayerRuntime, native_value_44ac) == 0x44ac &&
     offsetof(PharaohScenarioPlayerRuntime, recruiter_placed) == 0x44b0 &&
     offsetof(PharaohScenarioPlayerRuntime, festival_square_shows) == 0x44c8 &&
+    offsetof(PharaohScenarioPlayerRuntime, countdown_active) == 0x44d0 &&
+    offsetof(PharaohScenarioPlayerRuntime, countdown_value) == 0x44d4 &&
+    offsetof(PharaohScenarioPlayerRuntime, wage_units_current_year) == 0x44dc &&
     offsetof(PharaohScenarioPlayerRuntime, provisional_tribute) == 0x44e0 &&
     offsetof(PharaohScenarioPlayerRuntime, tribute_due) == 0x44e4 &&
     offsetof(PharaohScenarioPlayerRuntime, tribute_unpaid) == 0x44e8 &&
     offsetof(PharaohScenarioPlayerRuntime, tribute_unpaid_years) == 0x44ec &&
     offsetof(PharaohScenarioPlayerRuntime, sentiment_low_mood_cause) == 0x4540 &&
+    offsetof(PharaohScenarioPlayerRuntime, law_breach) == 0x4544 &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_year_counter_c) == 0x4548 &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_year_counter_d) == 0x454c &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_year_counter_e) == 0x4550 &&
@@ -397,9 +468,17 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, milestone_penalty) == 0x4584 &&
     offsetof(PharaohScenarioPlayerRuntime, ignored_request_penalty) == 0x4588 &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_change) == 0x4590 &&
-    offsetof(PharaohScenarioPlayerRuntime, wage_rate_year_total) == 0x45a8 &&
+    offsetof(PharaohScenarioPlayerRuntime, meeting_point_x) == 0x45a0 &&
+    offsetof(PharaohScenarioPlayerRuntime, meeting_point_y) == 0x45a4 &&
+    offsetof(PharaohScenarioPlayerRuntime, wage_units_previous_year) == 0x45a8 &&
+    offsetof(PharaohScenarioPlayerRuntime, food_monthly_need) == 0x45ac &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_food_under_100) == 0x45b0 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_food_under_50) == 0x45b4 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_food_under_50_with_food) == 0x45b8 &&
     offsetof(PharaohScenarioPlayerRuntime, effect_timer_45cc) == 0x45cc &&
+    offsetof(PharaohScenarioPlayerRuntime, enemies_to_leave) == 0x45d0 &&
     offsetof(PharaohScenarioPlayerRuntime, food_produced_this_month) == 0x45e4 &&
+    offsetof(PharaohScenarioPlayerRuntime, tax_forecast) == 0x45ec &&
     offsetof(PharaohScenarioPlayerRuntime, native_value_4630) == 0x4630 &&
     offsetof(PharaohScenarioPlayerRuntime, enemy_presence_ticks) == 0x4634 &&
     offsetof(PharaohScenarioPlayerRuntime, kingdom_soldiers_present) == 0x4644 &&
@@ -413,14 +492,23 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, largest_road_networks) == 0x46ac &&
     offsetof(PharaohScenarioPlayerRuntime, tutorial_active_a) == 0x4720 &&
     offsetof(PharaohScenarioPlayerRuntime, tutorial_active_b) == 0x4724 &&
+    offsetof(PharaohScenarioPlayerRuntime, attacking_natives) == 0x4728 &&
     offsetof(PharaohScenarioPlayerRuntime, temple_complex_building_id) == 0x472c &&
     offsetof(PharaohScenarioPlayerRuntime, monument_definition_ids) == 0x4730 &&
     offsetof(PharaohScenarioPlayerRuntime, monument_building_ids) == 0x473c &&
     offsetof(PharaohScenarioPlayerRuntime, health_advice_fourth) == 0x4748 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_any_courthouse) == 0x474c &&
     offsetof(PharaohScenarioPlayerRuntime, plague_house_count) == 0x4750 &&
+    offsetof(PharaohScenarioPlayerRuntime, special_expenses_previous_year) == 0x4754 &&
     offsetof(PharaohScenarioPlayerRuntime, special_expenses_current_year) == 0x4758 &&
     offsetof(PharaohScenarioPlayerRuntime, advice_advisor) == 0x4768 &&
+    offsetof(PharaohScenarioPlayerRuntime, imports_current_year) == 0x476c &&
+    offsetof(PharaohScenarioPlayerRuntime, imports_previous_year) == 0x4770 &&
+    offsetof(PharaohScenarioPlayerRuntime, imports_accumulator) == 0x4774 &&
+    offsetof(PharaohScenarioPlayerRuntime, exports_current_year) == 0x4778 &&
+    offsetof(PharaohScenarioPlayerRuntime, exports_previous_year) == 0x477c &&
+    offsetof(PharaohScenarioPlayerRuntime, exports_accumulator) == 0x4780 &&
+    offsetof(PharaohScenarioPlayerRuntime, festival_events_current_year) == 0x4784 &&
     offsetof(PharaohScenarioPlayerRuntime, festival_square_x) == 0x47a0 &&
     offsetof(PharaohScenarioPlayerRuntime, festival_square_y) == 0x47a4 &&
     offsetof(PharaohScenarioPlayerRuntime, difficulty) == 0x47a8 &&
@@ -428,12 +516,17 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, gold_income_current_year) == 0x47b0 &&
     offsetof(PharaohScenarioPlayerRuntime, effect_timer_47b4) == 0x47b4 &&
     offsetof(PharaohScenarioPlayerRuntime, god_curses) == 0x4816 &&
+    offsetof(PharaohScenarioPlayerRuntime, granary_food_totals) == 0x483c &&
+    offsetof(PharaohScenarioPlayerRuntime, resources_withdrawn) == 0x4860 &&
+    offsetof(PharaohScenarioPlayerRuntime, resources_stored) == 0x48f0 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_bonus_months) == 0x4984 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_penalty_months) == 0x4986 &&
     offsetof(PharaohScenarioPlayerRuntime, ra_trade_minor_penalty_months) == 0x4988 &&
     offsetof(PharaohScenarioPlayerRuntime, force_request_resolution) == 0x498c &&
     offsetof(PharaohScenarioPlayerRuntime, temple_god_bonus) == 0x4990 &&
+    offsetof(PharaohScenarioPlayerRuntime, osiris_double_farm_yield) == 0x4994 &&
     offsetof(PharaohScenarioPlayerRuntime, osiris_flood_destroys_farms) == 0x4998 &&
+    offsetof(PharaohScenarioPlayerRuntime, salary_enabled) == 0x499c &&
     offsetof(PharaohScenarioPlayerRuntime, sphinx_stage_before_delete) == 0x49d4 &&
     sizeof(PharaohScenarioPlayerRuntime) == 0x49d8, "native player record layout");
 

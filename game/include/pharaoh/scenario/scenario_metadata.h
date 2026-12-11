@@ -7,35 +7,92 @@
 /* Qualified fields in saved-scene metadata chunk 75. Unnamed bytes remain
  * serialized scenario data until their consumers establish a typed owner. */
 typedef struct PharaohScenarioMetadata {
-    uint8_t reserved_0000[0x288];
-    int16_t kingdom_fixed;
+    int16_t start_year;                     /* 007848D8 */
+    uint8_t reserved_0002[0x24 - 0x02];
+    int16_t enemy_kind;                     /* 007848FC */
+    uint8_t reserved_0026[0x2c - 0x26];
+    int32_t map_width, map_height;          /* 00784904, 00784908 */
+    uint8_t reserved_0034[0x288 - 0x34];
+    int16_t kingdom_fixed;                  /* 00784B60 */
     uint8_t reserved_28a[2];
     int16_t short_entry_x[4];
     int16_t short_entry_y[4];
-    uint8_t reserved_029c[0x34c - 0x29c];
+    int16_t fishing_point_x[8];             /* 00784B74 */
+    int16_t fishing_point_y[8];             /* 00784B84 */
+    int16_t predator_variant;               /* 00784B94 */
+    uint8_t reserved_02be[0x2e8 - 0x2be];
+    int32_t invasion_point_x[8];            /* 00784BC0 */
+    int32_t invasion_point_y[8];            /* 00784BE0 */
+    uint8_t reserved_0328[0x34c - 0x328];
     int32_t rating_goals[4],house_goal,house_level; /* 00784C34 houses wanted of level 00784C38 */
     uint8_t rating_goal_enabled[4];
-    uint8_t reserved_368[0x380 - 0x368];
+    uint8_t reserved_368[0x370 - 0x368];
+    int32_t survival_mode, survival_years;  /* 00784C48 */
+    int32_t deadline_mode, deadline_years;  /* 00784C50 */
     int32_t population_goal_enabled,population_goal;
-    uint8_t reserved_388[0x3c0 - 0x388];
+    int16_t land_entry_x, land_entry_y;     /* 00784C60 */
+    int16_t land_exit_x, land_exit_y;       /* 00784C64 */
+    int16_t quake_x, quake_y;               /* 00784C68, also the invasion entry */
+    uint8_t reserved_394[0x3b4 - 0x394];
+    int16_t river_entry_x, river_entry_y;   /* 00784C8C */
+    int16_t river_exit_x, river_exit_y;     /* 00784C90 */
+    int32_t bailout_amount;                 /* 00784C94 */
     int32_t rating_milestone_years[3];
-    uint8_t reserved_3cc[0x3e8 - 0x3cc];
+    int32_t hut_image, meeting_image, crops_image; /* 00784CA4 */
+    union {
+        int32_t saved_difficulty;           /* 00784CB0 */
+        struct { uint8_t difficulty_level, scenario_flag; };
+    };
+    uint8_t reserved_3dc[0x3e5 - 0x3dc];
+    uint8_t open_play;                      /* 00784CBD */
+    uint8_t reserved_3e6[0x3e8 - 0x3e6];
     int32_t wide_entry_x[4];
     int32_t wide_entry_y[4];
-    uint8_t reserved_0408[0x508 - 0x408];
+    uint8_t reserved_0408[0x4ec - 0x408];
+    int32_t sea_landing_x[3];               /* 00784DC4 */
+    int32_t sea_landing_y[3];               /* 00784DD0 */
+    uint8_t reserved_504[0x508 - 0x504];
     int16_t goal_definition_ids[3];
     uint8_t reserved_50e[0x514 - 0x50e];
     int32_t monument_required_amounts[36];
     int32_t monument_stored_amounts[36];
 } PharaohScenarioMetadata;
 
-_Static_assert(offsetof(PharaohScenarioMetadata, short_entry_x) == 0x28c &&
+_Static_assert(offsetof(PharaohScenarioMetadata, enemy_kind) == 0x24 &&
+    offsetof(PharaohScenarioMetadata, map_width) == 0x2c &&
+    offsetof(PharaohScenarioMetadata, map_height) == 0x30 &&
+    offsetof(PharaohScenarioMetadata, kingdom_fixed) == 0x288 &&
+    offsetof(PharaohScenarioMetadata, short_entry_x) == 0x28c &&
     offsetof(PharaohScenarioMetadata, short_entry_y) == 0x294 &&
+    offsetof(PharaohScenarioMetadata, fishing_point_x) == 0x29c &&
+    offsetof(PharaohScenarioMetadata, fishing_point_y) == 0x2ac &&
+    offsetof(PharaohScenarioMetadata, predator_variant) == 0x2bc &&
+    offsetof(PharaohScenarioMetadata, invasion_point_x) == 0x2e8 &&
+    offsetof(PharaohScenarioMetadata, invasion_point_y) == 0x308 &&
+    offsetof(PharaohScenarioMetadata, rating_goals) == 0x34c &&
+    offsetof(PharaohScenarioMetadata, house_goal) == 0x35c &&
+    offsetof(PharaohScenarioMetadata, rating_goal_enabled) == 0x364 &&
+    offsetof(PharaohScenarioMetadata, survival_mode) == 0x370 &&
+    offsetof(PharaohScenarioMetadata, deadline_mode) == 0x378 &&
+    offsetof(PharaohScenarioMetadata, population_goal_enabled) == 0x380 &&
+    offsetof(PharaohScenarioMetadata, land_entry_x) == 0x388 &&
+    offsetof(PharaohScenarioMetadata, land_exit_x) == 0x38c &&
+    offsetof(PharaohScenarioMetadata, quake_x) == 0x390 &&
+    offsetof(PharaohScenarioMetadata, river_entry_x) == 0x3b4 &&
+    offsetof(PharaohScenarioMetadata, river_exit_x) == 0x3b8 &&
+    offsetof(PharaohScenarioMetadata, bailout_amount) == 0x3bc &&
+    offsetof(PharaohScenarioMetadata, rating_milestone_years) == 0x3c0 &&
+    offsetof(PharaohScenarioMetadata, hut_image) == 0x3cc &&
+    offsetof(PharaohScenarioMetadata, saved_difficulty) == 0x3d8 &&
+    offsetof(PharaohScenarioMetadata, scenario_flag) == 0x3d9 &&
+    offsetof(PharaohScenarioMetadata, open_play) == 0x3e5 &&
     offsetof(PharaohScenarioMetadata, wide_entry_x) == 0x3e8 &&
     offsetof(PharaohScenarioMetadata, wide_entry_y) == 0x3f8 &&
-    offsetof(PharaohScenarioMetadata, rating_goals) == 0x34c &&
+    offsetof(PharaohScenarioMetadata, sea_landing_x) == 0x4ec &&
+    offsetof(PharaohScenarioMetadata, sea_landing_y) == 0x4f8 &&
+    offsetof(PharaohScenarioMetadata, goal_definition_ids) == 0x508 &&
     offsetof(PharaohScenarioMetadata, monument_required_amounts) == 0x514 &&
     offsetof(PharaohScenarioMetadata, monument_stored_amounts) == 0x5a4,
-    "native scenario entry point fields");
+    "native scenario metadata fields");
 
 #endif
