@@ -10,6 +10,7 @@
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/platform/windows_editor.h"
 
 /* Win32 PostMessageA endpoint for the native escape request (0x100, 0x1B). */
 static int32_t post_host_message(void *platform_context, uintptr_t window,
@@ -402,8 +403,34 @@ static void invoke_editor_exit(void *user_data)
     report_row(state, "pharaoh_editor_menu_exit", before);
 }
 
+/* 0x00403C00 for 0x00409540 over the editor's list cells; the size target
+   is 0x00605A18. */
+static void open_select_list(void *user_data, int32_t x, int32_t y,
+    int32_t count, int32_t group, int32_t text_base, uint8_t *target8,
+    int16_t *target16, int32_t *target32, int32_t use, int32_t target_kind,
+    uint8_t keep_items, void *on_choose, uint8_t in_editor, int32_t rows,
+    int32_t heading)
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const PharaohSelectionPopupRequest request = {x, y, count, group, text_base,
+        target8, target16, target32, use, target_kind, keep_items,
+        on_choose != NULL, in_editor, rows, heading};
+    pharaoh_windows_editor_select_list_open(&state->settings.current_window, &request);
+}
+static void invoke_new_map(void *user_data) /* 0x00409540 */
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const uint8_t before = *state->current_window;
+    sync_in(state);
+    state->menu.new_map_size = &pharaoh_windows_editor_select_list()->new_map_size;
+    state->menu.open_select_list = open_select_list;
+    pharaoh_menu_new_map_open(&state->menu);
+    sync_out(state);
+    report_row(state, "pharaoh_menu_new_map_open", before);
+}
+
 static const MenuRowInvoke editor_file_invokes[4] = {
-    NULL,                    /* 409540 new map: needs 403950 */
+    invoke_new_map,          /* 409540 */
     NULL,                    /* 409580 map file dialog */
     NULL,                    /* 409830 validate and save */
     invoke_editor_exit,      /* 402BB0 */

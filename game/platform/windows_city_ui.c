@@ -3170,9 +3170,18 @@ static int32_t editor_select_food_kinds(void *data) /* 0x00443710 */
     return pharaoh_empire_count_food_kinds(
         (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects);
 }
+/* 0x004DE430 with, for the editor flag 1, 0x00444B10 and 0x004BB090: the
+   custom-scenario host runs the three in that order. */
+static void editor_select_map_reset(void *data,int32_t size)
+{
+    struct PharaohWindowsCityUi *const u=data;
+    (void)pharaoh_windows_editor_new_map(size,u->host->editor_flag_605a3c==1);
+    u->host->graphics.redraw_requested=1;
+}
+static void editor_select_ran_with_reset(void *data){(void)data;}
 /* The left action 0x00403950 of every list button; 0x004261D0 published the
-   button's parameter first. The empire editor's food rows (window 0x48) and
-   the New map reset have no host owners yet, so those choices stay open. */
+   button's parameter first. The empire editor's food rows (window 0x48) have
+   no host owners yet, so that choice stays open. */
 static void editor_select_choose(void *data)
 {
     struct PharaohWindowsCityUi *const u=data;
@@ -3184,7 +3193,8 @@ static void editor_select_choose(void *data)
         editor_select_unbound(u,"the empire food rules 0x00442870/0x005344C0");
         return;
     }
-    if(l->use==SelectUseNewMap&&l->new_map_size<=SelectLargestMapSize) {
+    if(l->use==SelectUseNewMap&&
+       !pharaoh_windows_editor_new_map_bound()) {
         editor_select_unbound(u,"the new map reset 0x004DE430");
         return;
     }
@@ -3202,7 +3212,9 @@ static void editor_select_choose(void *data)
         .window_refresh_interval=&l->window_refresh_interval,
         .redraw=&h->graphics.redraw_requested,.on_choose=&l->on_choose};
     const PharaohEditorSelectChooseOperations o={.user_data=u,
-        .count_food_kinds=editor_select_food_kinds};
+        .count_food_kinds=editor_select_food_kinds,.map_reset=editor_select_map_reset,
+        .record_pool_clear=editor_select_ran_with_reset,
+        .walkers_reset=editor_select_ran_with_reset};
     pharaoh_editor_select_list_choose(&s,&o);
     h->current_window_id=*u->current_window;
 }

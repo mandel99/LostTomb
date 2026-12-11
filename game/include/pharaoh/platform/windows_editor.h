@@ -74,5 +74,12 @@ PharaohWindowsEditorSelectList *pharaoh_windows_editor_select_list(void);
    callback address) is logged and not opened: no caller needs one yet. */
 void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
     const PharaohSelectionPopupRequest *request);
+/* The New map choice's owner (0x004DE430, then 0x00444B10 and 0x004BB090
+   when editor_records): the custom-scenario host binds it while it lives. */
+typedef int32_t (*PharaohWindowsEditorNewMap)(void *owner, int32_t size, int32_t editor_records);
+void pharaoh_windows_editor_bind_new_map(void *owner, PharaohWindowsEditorNewMap run);
+/* Runs the bound owner; 0 when none is bound or it is unresolved. */
+int32_t pharaoh_windows_editor_new_map(int32_t size, int32_t editor_records);
+int32_t pharaoh_windows_editor_new_map_bound(void);
 
 #endif

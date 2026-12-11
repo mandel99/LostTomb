@@ -26,6 +26,7 @@
 #include "pharaoh/scenario/scenario_init_custom.h"
 #include "pharaoh/scenario/campaign_mission_load.h"
 #include "pharaoh/editor/map_reset.h"
+#include "pharaoh/platform/windows_editor.h"
 #include "pharaoh/scenario/scenario_new_game_setup.h"
 #include "pharaoh/runtime/game_state_initialization.h"
 #include "pharaoh/core/static_objects.h"
@@ -848,10 +849,9 @@ static void map_reset_connect(void *u, int32_t left, int32_t top,
     pharaoh_map_refresh_empty_region(pharaoh_mission_scene_surface(c->inputs.scene),
         left, top, right, bottom, (uint8_t)first, (uint8_t)second); /* 0x004767D0 */
 }
-/* 0x00540A10 calls 0x004DE430 with size 3 before 0x00443EA0. */
-static void editor_map_reset(void *u)
+/* 0x004DE430 for map size `size` (0..5). */
+static void editor_map_reset_size(PharaohWindowsCustomScenario *c, int32_t size)
 {
-    PharaohWindowsCustomScenario *const c = u;
     PharaohSavedGameInitializeContext *const init =
         pharaoh_mission_scene_initialize(c->inputs.scene);
     const PharaohCityViewContext *const view =
@@ -875,10 +875,16 @@ static void editor_map_reset(void *u)
         report_step(c, 13, 0x004DE430u);
         return;
     }
-    pharaoh_editor_map_reset(s, 3);
+    pharaoh_editor_map_reset(s, size);
     *view->state->camera_x = s->camera_x;            /* 0x00BCA2BC */
     *view->state->camera_y = s->camera_y;            /* 0x00BCA2C0 */
     *init->map_view_orientation = s->map_view_orientation; /* 0x00BCA2E0 */
+}
+/* 0x00540A10 calls 0x004DE430 with size 3 before 0x00443EA0. */
+static void editor_map_reset(void *u) { editor_map_reset_size(u, 3); }
+static int32_t editor_new_map(void *u, int32_t size, int32_t editor_records)
+{
+    return pharaoh_windows_custom_scenario_editor_new_map(u, size, editor_records);
 }
 
 /* 0x00443EA0 reads the empire file Pharaoh.emp: its object slots, the
@@ -1148,6 +1154,8 @@ PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
     if (c->bound == 0)
         pharaoh_windows_diagnostic_log(
             "LostTomb: custom-scenario chain has an unresolved cell\n");
+    else
+        pharaoh_windows_editor_bind_new_map(c, editor_new_map);
     return c;
 }
 
@@ -1194,7 +1202,23 @@ int32_t pharaoh_windows_custom_scenario_bound(const PharaohWindowsCustomScenario
 
 void pharaoh_windows_custom_scenario_destroy(PharaohWindowsCustomScenario *c)
 {
+    if (c != NULL && c->bound != 0) pharaoh_windows_editor_bind_new_map(NULL, NULL);
     free(c);
+}
+
+/* The select list's New map choice (0x00403950): 0x004DE430, then with the
+   editor flag 1 the trader records 0x00444B10 and reserved walkers 0x004BB090. */
+int32_t pharaoh_windows_custom_scenario_editor_new_map(PharaohWindowsCustomScenario *c,
+    int32_t size, int32_t editor_records)
+{
+    if (c == NULL || c->bound == 0) return 0;
+    if (editor_records && !bind_reserved_walkers(c)) return 0;
+    editor_map_reset_size(c, size);
+    if (editor_records) {
+        reset_scenario_records(c);
+        editor_prepare(c);
+    }
+    return 1;
 }
 
 int32_t pharaoh_windows_custom_scenario_load_map_file(

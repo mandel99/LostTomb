@@ -63,4 +63,10 @@ void pharaoh_windows_custom_scenario_init(PharaohWindowsCustomScenario *custom);
    chain is not bound or the editor flag 0x00605A3C is set. */
 int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *custom);
 
+/* The New map choice of the editor's select list 0x00403950: the map reset
+   0x004DE430 for `size`, then with editor_records the trader records
+   0x00444B10 and the reserved walkers 0x004BB090. 0 when unbound. */
+int32_t pharaoh_windows_custom_scenario_editor_new_map(PharaohWindowsCustomScenario *custom,
+    int32_t size, int32_t editor_records);
+
 #endif

@@ -282,3 +282,22 @@ void pharaoh_windows_editor_select_list_open(uint8_t *current_window,
         r->post_action, r->storage_width, (uint8_t)r->preserve_mapping, NULL,
         (uint8_t)r->alternate_mode, r->rows, r->disable_edges);
 }
+
+static void *new_map_owner;
+static PharaohWindowsEditorNewMap new_map_run;
+
+void pharaoh_windows_editor_bind_new_map(void *owner, PharaohWindowsEditorNewMap run)
+{
+    new_map_owner = owner;
+    new_map_run = run;
+}
+
+int32_t pharaoh_windows_editor_new_map(int32_t size, int32_t editor_records)
+{
+    return new_map_run != NULL ? new_map_run(new_map_owner, size, editor_records) : 0;
+}
+
+int32_t pharaoh_windows_editor_new_map_bound(void)
+{
+    return new_map_run != NULL;
+}
