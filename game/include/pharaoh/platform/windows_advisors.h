@@ -34,6 +34,11 @@ void pharaoh_windows_advisors_bind_victory_cheated(PharaohWindowsAdvisors *advis
 
 /* Native 0x0040A0E0 for the advisor in the button parameter (D3B198). */
 void pharaoh_windows_advisors_open(void *advisors);
+/* The open context the advisor hotkeys 0x00416990 pass to 0x0040A0E0, after
+   binding the advisor initialize owners; NULL while they are unbound. */
+struct PharaohAdvisorOpenContext;
+const struct PharaohAdvisorOpenContext *pharaoh_windows_advisors_hotkey_context(
+    PharaohWindowsAdvisors *advisors);
 
 /* Windows drawn by the advisor owner: 7, labor priority 0x2A and the request
    dialogs 0x2C salary, 0x2D donate, 0x2E gift. */

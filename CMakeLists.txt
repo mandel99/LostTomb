@@ -57,6 +57,7 @@ add_library(pharaoh_game STATIC
     game/ui/build_menu.c
     game/core/integer_round_up.c
     game/ui/city_ingame_dispatch.c
+    game/ui/window_procedure_keys.c
     game/ui/city_input_program_data.c
     game/ui/city_input_action_bindings.c
     game/ui/editor_city_tools.c
@@ -1043,6 +1044,7 @@ if(WIN32)
         game/platform/windows_message_list.c
         game/platform/windows_event_text.c
         game/platform/windows_cheats.c
+        game/platform/windows_city_keys.c
         game/platform/windows_debug_panels.c
         game/platform/windows_status_log.c
     )

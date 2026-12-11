@@ -1842,6 +1842,15 @@ void pharaoh_windows_advisors_open(void *data)
     }
 }
 
+const PharaohAdvisorOpenContext *pharaoh_windows_advisors_hotkey_context(
+    PharaohWindowsAdvisors *a)
+{
+    if(a==NULL) return NULL;
+    a->initialize_bound=pharaoh_windows_simulation_bind_advisors(a->simulation,&a->initialize);
+    if(!a->initialize_bound||a->open.tutorial_advisors==NULL) return NULL;
+    return &a->open;
+}
+
 /* Native 0x0040B4E0. */
 static void tab_action(PharaohWindowsAdvisors *a,uint32_t advisor)
 {

@@ -1,0 +1,34 @@
+#ifndef PHARAOH_PLATFORM_WINDOWS_CITY_KEYS_H
+#define PHARAOH_PLATFORM_WINDOWS_CITY_KEYS_H
+
+#include <stdint.h>
+
+struct PharaohWindowsStartupHost;
+struct PharaohMissionScene;
+struct PharaohWindowsSimulation;
+struct PharaohWindowsAdvisors;
+
+/* The mission owners behind the ordinary keys of the window procedure
+   0x00414CD0 (pharaoh_window_procedure_keyboard). */
+typedef struct PharaohWindowsCityKeyCity {
+    struct PharaohMissionScene *scene;
+    struct PharaohWindowsSimulation *simulation;
+    struct PharaohWindowsAdvisors *advisors;
+    uint8_t *current_window;  /* 0x00E38DDA */
+    uint8_t *game_paused;     /* 0x00E38E60, read by the tick gate 0x004DDCB0 */
+} PharaohWindowsCityKeyCity;
+
+/* Binds the running mission (NULL unbinds it). */
+void pharaoh_windows_city_keys_bind(struct PharaohWindowsStartupHost *host,
+    const PharaohWindowsCityKeyCity *city);
+
+/* Runs WM_KEYDOWN, WM_KEYUP, WM_CHAR and WM_SYSKEYDOWN through the keyboard
+   owner while a mission is bound. Returns 1 and stores the procedure result
+   when it handled the message; 0 leaves the message to the host. VK_ESCAPE
+   (the host's quit confirmation) and the display keys VK_F5..VK_F9 stay
+   with the host. */
+int32_t pharaoh_windows_city_keys_message(struct PharaohWindowsStartupHost *host,
+    void *window, uint32_t message, uintptr_t wparam, intptr_t lparam,
+    intptr_t *result);
+
+#endif

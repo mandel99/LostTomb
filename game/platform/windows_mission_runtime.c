@@ -8,6 +8,7 @@
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/platform/windows_city_keys.h"
 #include "pharaoh/ui/cheat_actions.h"
 #include "pharaoh/ui/build_menu.h"
 #include "pharaoh/platform/windows_debug_panels.h"
@@ -168,6 +169,7 @@ struct PharaohWindowsMissionRuntime {
     PharaohCityDebugGridValues debug_grids;
     PharaohCityDebugGridDrawContext debug_grid_draw;
     PharaohWindowsCheatCity cheat_city;
+    uint8_t game_paused; /* 0x00E38E60, toggled by the P key 0x0041510D */
     /* Actual775610/78D7D8/DC/D4 and6059E8/994/5A5C/6DE514 program owners.
      * Pinned initial bytes are zero; never reset them during a frame. */
     uint32_t highlight_countdown,debug_building_info,debug_evolve_info,debug_walker_info;
@@ -840,6 +842,7 @@ void pharaoh_windows_mission_runtime_destroy(PharaohWindowsMissionRuntime *r)
         if(name!=NULL) (void)strncpy_s(r->host->scenario_name,sizeof r->host->scenario_name,name,_TRUNCATE);
     }
     pharaoh_windows_cheats_bind_city(NULL);
+    pharaoh_windows_city_keys_bind(r->host,NULL);
     /* The city UI outlives the mission; drop the repaint owner with the context
        it draws from. */
     pharaoh_windows_city_ui_bind_city_render(r->host,NULL,NULL);
@@ -928,14 +931,15 @@ static const int32_t tick_window_suppression[PHARAOH_GAME_TICK_WINDOW_COUNT]={
 static const int32_t tick_speed_delays[PHARAOH_GAME_TICK_SPEED_LEVEL_COUNT]={
     0,20,35,55,80,110,160,240,350,500};
 
-/* Native 4DDCB0 ahead of one simulation tick. Pause E38E60 has no known
-   writer and special-window permission D3A6C4 applies to windows 12h/23h,
-   which never reach this frame; both stay zero. */
+/* Native 4DDCB0 ahead of one simulation tick. The pause E38E60 is the P key
+   of the window procedure (0x0041510D); the special-window permission D3A6C4
+   applies to windows 12h/23h, which never reach this frame, and stays zero. */
 static int32_t simulation_due(PharaohWindowsMissionRuntime *r)
 {
     const PharaohGameTickGateOperations clock={r,navigation_clock};
     PharaohGameTickGateState gate={.last_ready_tick=r->simulation_last_tick,
         .game_speed=r->host->settings.game_speed,.active_window_id=*r->window,
+        .native_tick_pause_flag=r->game_paused,
         .window_tick_suppression=tick_window_suppression,
         .native_tick_blocker_a=(int32_t)r->construction_drag_started,
         .native_tick_blocker_b=(int32_t)r->host->city_scroll_requested,
@@ -1230,6 +1234,11 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         .hippo_stomp=cheat_city_hippo_stomp,.ancient_astronauts=cheat_city_ancient_astronauts,
         .mock_attack=cheat_city_mock_attack};
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
+    {
+        const PharaohWindowsCityKeyCity keys={r->scene,r->simulation,r->advisors,
+            r->window,&r->game_paused};
+        pharaoh_windows_city_keys_bind(h,&keys);
+    }
     pharaoh_windows_advisors_bind_victory_cheated(r->advisors,&r->victory_cheated);
     /* Frame 0x004D6B60 updates the city sound records 0x0041D560 at 0x004D6CEB, then
        tries the random tile sound 0x0053ACF0 on the city window. */

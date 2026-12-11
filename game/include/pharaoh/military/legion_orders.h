@@ -57,9 +57,14 @@ typedef struct PharaohNativeLegionRecord {
     uint8_t orientation;
     uint8_t months_from_home;
     uint8_t months_very_low_morale;
-    uint8_t reserved_074[6];
+    union { uint8_t reserved_074[6];
+        /* the T/L command keys (0x004157D3) choose the second layout */
+        struct { uint8_t reserved_074a[3]; uint8_t alternate_order; uint8_t reserved_078[2]; }; };
     int16_t strength;
-    uint8_t reserved_07c[6];
+    union { uint8_t reserved_07c[6];
+        /* the C command key (0x004158A0) opens the fort command only while
+           it is zero; field_126 of PharaohLegionOrderFormation */
+        struct { uint8_t reserved_07ca[2]; int16_t field_126; uint8_t reserved_080[2]; }; };
     int16_t deployment_status;
     uint8_t reserved_084[0x0c];
 } PharaohNativeLegionRecord;

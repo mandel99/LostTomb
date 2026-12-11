@@ -1,0 +1,72 @@
+{
+ "schema": "pharaoh-window-procedure-keyboard-v1",
+ "exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+ "procedure": "0x00414CD0",
+ "c_owner": "pharaoh_window_procedure_keyboard (game/ui/window_procedure_keys.c)",
+ "message_table": {
+  "index": "0x004163D4",
+  "targets": "0x004163BC",
+  "bias": "0x7E",
+  "branches": {
+   "0x7E WM_DISPLAYCHANGE": "0x00415051",
+   "0x100 WM_KEYDOWN": "0x004158BA",
+   "0x101 WM_KEYUP": "0x004162CB",
+   "0x102 WM_CHAR": "0x004150C2",
+   "0x104 WM_SYSKEYDOWN": "0x00415071"
+  }
+ },
+ "keydown_table": {
+  "index": "0x00416708",
+  "targets": "0x00416684",
+  "bias": "0x08",
+  "keys": {
+   "VK_CONTROL": "0x004158E1 control_held=1",
+   "VK_SHIFT": "0x004158EC shift_held=1",
+   "VK_F12": "0x004158F7 toggle show_all 0x00775680",
+   "G/H/J/K": "0x0041590B/0x00415955/0x0041599B/0x004159E5 -debug god cycle (lock 0x00578C68 clear, Ctrl, city)",
+   "VK_HOME": "0x00415A35 text home; city: rotate(0)",
+   "VK_END": "0x00415A5B text end",
+   "VK_RIGHT/VK_LEFT": "0x00415A65/0x00415A8D text cursor, empire nudge 2/6, scroll east/west",
+   "VK_DOWN/VK_UP": "0x00415AB5/0x00415BBD per-window list scroll (tables 0x0041677C/0x004167CC), else text right/left + nudge 4/0; scroll south/north",
+   "VK_PRIOR/VK_NEXT": "0x00415CD9/0x00415DFC city rotate(2/1); page scroll of lists (tables 0x0041681C/0x00416878)",
+   "VK_INSERT/VK_DELETE/VK_BACK/VK_RETURN": "0x00415F0B/0x00415F15/0x00415F32/0x00415F3C text keys; numeric window cancel/confirm",
+   "A": "0x00415F63 -debug allow-all, build menu refresh, Ctrl unlock+save",
+   "VK_NUMPAD2": "0x00415FD8 -debug grid",
+   "VK_NUMPAD3": "0x00416005 numeric digit 3 (lock set)",
+   "VK_F1..VK_F4": "0x00416033.. go to bookmark 0x00416AC0; Ctrl: set bookmark 0x00416B10",
+   "VK_F5": "0x0041609F center window",
+   "VK_F6": "0x0041614C fullscreen toggle",
+   "VK_F7..VK_F9": "0x004161B7.. display mode 1..3",
+   "VK_ESCAPE": "0x00416278 quit message box, returns 0"
+  }
+ },
+ "char_branch": {
+  "[ ]": "game speed 0x00416BA0(1/0)",
+  "P": "pause 0x00E38E60 + clear warnings 0x004E2AB0",
+  "M": "toggle 0x00605A5C, clear 0x006FDC50",
+  "window 0x1E/0x49": "legion command keys T/L/R/N/M/F/C, table 0x00416630",
+  "window 0x1F": "transport keys H/E/K/R/W, table 0x004164A4",
+  "window 0x20": "warship keys H/N/A/R/W, table 0x004164F0",
+  "window 9": "info kinds 4/5/6 legion/warship/transport, tables 0x00416540/0x00416594/0x004165E4",
+  "window 0x0E": "digits 0x004035A0",
+  "general": "space overlay swap; F/D/C/T/W/H/X/Y/Z overlays 0x004168E0; `1234567890-= advisors 0x00416990; L legion focus 0x00416A20; editor: H toggles 0x006DE515"
+ },
+ "syskey_table": {
+  "index": "0x0041646C",
+  "targets": "0x0041645C",
+  "keys": {
+   "X": "PostMessage VK_ESCAPE",
+   "Z/z": "0x00406090",
+   "D/d": "toggle 0x006FDC50"
+  }
+ },
+ "keyup": {
+  "VK_SHIFT": "shift_held=0",
+  "VK_CONTROL": "control_held=0"
+ },
+ "unicorn": {
+  "cases": 3000,
+  "equal": 3000,
+  "domain": "message 0x100..0x104, wparam 0..127, capture 0x006FDC40 and video player 0x006FDC54 zero"
+ }
+}

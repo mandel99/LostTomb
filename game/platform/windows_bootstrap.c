@@ -12,6 +12,7 @@
 #include "pharaoh/runtime/cursor_selection.h"
 #include "pharaoh/runtime/game_frame_live.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/platform/windows_city_keys.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/runtime/city_view.h"
 #include "pharaoh/scenario/mission_scene.h"
@@ -480,8 +481,12 @@ static LRESULT CALLBACK bootstrap_window_proc(HWND window, UINT message,
             return 0;
         }
         if (message == WM_CHAR) {
+            intptr_t ignored;
             pharaoh_windows_startup_dispatch_character(&startup_dispatch,
                 wparam);
+            /* 0x004150C2: the city keys follow the text field. */
+            (void)pharaoh_windows_city_keys_message(&startup_host, window,
+                message, (uintptr_t)wparam, (intptr_t)lparam, &ignored);
             return 0;
         }
         if (message == WM_KEYDOWN && wparam == VK_F12) {
@@ -494,19 +499,27 @@ static LRESULT CALLBACK bootstrap_window_proc(HWND window, UINT message,
             }
             return 0;
         }
-        /* 0x00414CD0 WM_KEYDOWN, keys 0x25..0x28 (0x00415A65, 0x00415A8D,
-           0x00415AB5, 0x00415BBD): every arrow press, auto-repeat included,
-           sets its scroll flag for 0x004CF660. Their text-cursor and editor
-           nudge calls belong to windows this host does not open. */
+        if (message == WM_KEYDOWN && wparam == VK_ESCAPE) {
+            pharaoh_windows_startup_dispatch_escape(&startup_dispatch);
+            return 0;
+        }
+        /* The keyboard messages of 0x00414CD0 while a mission is bound
+           (pharaoh_window_procedure_keyboard). */
+        {
+            intptr_t result;
+            if (pharaoh_windows_city_keys_message(&startup_host, window,
+                    message, (uintptr_t)wparam, (intptr_t)lparam, &result) != 0) {
+                return (LRESULT)result;
+            }
+        }
+        /* Without a mission: 0x00414CD0 WM_KEYDOWN, keys 0x25..0x28
+           (0x00415A65, 0x00415A8D, 0x00415AB5, 0x00415BBD): every arrow
+           press, auto-repeat included, sets its scroll flag for 0x004CF660. */
         if (message == WM_KEYDOWN) {
             if (wparam == VK_LEFT) startup_host.key_scroll_west = 1;
             if (wparam == VK_RIGHT) startup_host.key_scroll_east = 1;
             if (wparam == VK_UP) startup_host.key_scroll_north = 1;
             if (wparam == VK_DOWN) startup_host.key_scroll_south = 1;
-        }
-        if (message == WM_KEYDOWN && wparam == VK_ESCAPE) {
-            pharaoh_windows_startup_dispatch_escape(&startup_dispatch);
-            return 0;
         }
     }
     if (message == WM_SIZE) {
