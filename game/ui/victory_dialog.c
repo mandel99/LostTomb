@@ -156,7 +156,7 @@ int32_t pharaoh_victory_count_finished_monuments(
                 d->complex->buildings[building_id].pyramid_work_phase;
             break;
         case 0xd2:
-            progress = d->players[*d->current_player].native_value_433a *
+            progress = d->players[*d->current_player].sphinx_stage *
                 100 / 16;
             break;
         case 0xd5:

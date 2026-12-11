@@ -1,6 +1,7 @@
 #ifndef PHARAOH_HEALTH_RELIGION_ADVISORS_LIVE_H
 #define PHARAOH_HEALTH_RELIGION_ADVISORS_LIVE_H
 #include "pharaoh/ui/window_draw_operations.h"
+#include "pharaoh/scenario/player_record.h"
 typedef struct PharaohHealthReligionAdvisorLive {
     const PharaohWindowDrawOperations *draw;
     PharaohWindowGlobals g;
@@ -8,7 +9,7 @@ typedef struct PharaohHealthReligionAdvisorLive {
     const volatile int32_t *service_counts; /* 0x0070573C */
     const volatile int32_t *coverage; /* 0x0078D5F0 */
     const volatile uint32_t *current_player; /* 0x00EAAC28 */
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
     volatile int32_t *text_height; /* 0x00E20774 */
     const char *suffix; /* 0x0057C048 */
     void *user;

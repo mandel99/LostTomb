@@ -1,8 +1,7 @@
 #include "pharaoh/ui/coverage_advisors_live.h"
 static int32_t add(int32_t a,int32_t b) {return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b) {return (int32_t)((uint32_t)a*(uint32_t)b);}
-static int32_t load32(const uint8_t *p) {return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
-static const uint8_t *player(const PharaohCoverageAdvisorLive *c) {return c->players+*c->current_player*0x49d8u;}
+static const PharaohScenarioPlayerRuntime *player(const PharaohCoverageAdvisorLive *c) {return &c->players[*c->current_player];}
 static void label(const PharaohCoverageAdvisorLive *c,int32_t group,int32_t entry,int32_t x,int32_t y,int32_t font) {
     pharaoh_ui_text_draw_language(c->text,c->font_by_id(c->user,font),group,entry,add(*c->left,x),add(*c->top,y),font,0,*c->origin_x,*c->origin_y);
 }
@@ -57,8 +56,8 @@ void pharaoh_advisor_education_coverage_live(const PharaohCoverageAdvisorLive *c
         label(c,0x39,i?6:4,add(280,*c->text_width),y,*c->small_font);
         centered(c,0x39,coverage_text(c->coverage[5+i],7,8,18),420,y,200);
     }
-    const uint8_t *p=player(c);
-    int32_t mode=load32(p+0x4424),a=load32(p+0x4318),b=load32(p+0x431c),entry;
+    const PharaohScenarioPlayerRuntime *p=player(c);
+    int32_t mode=p->education_demand,a=p->education_advice_first,b=p->education_advice_second,entry;
     if(mode==1) entry=19+(a!=0);
     else if(mode==2) entry=21+(b!=0);
     else if(mode==3) entry=23;
@@ -77,11 +76,11 @@ void pharaoh_advisor_entertainment_coverage_live(const PharaohCoverageAdvisorLiv
     label(c,0x3a,3,340,62,*c->normal_font);
     label(c,0x3a,4,480,62,*c->normal_font);
     inner(c,76,8);
-    static const struct {int32_t index,label,offset,factor;} rows[5]={
-        {31,47,0x4360,400},{30,48,0x4368,700},{33,49,0x4370,1200},
-        {32,50,0x4378,5000},{226,56,0x44c8,7500}};
+    static const struct {int32_t index,label,factor;} rows[5]={
+        {31,47,400},{30,48,700},{33,49,1200},{32,50,5000},{226,56,7500}};
     for(int32_t i=0;i<5;++i) {
-        int32_t value=load32(player(c)+rows[i].offset),y=80+i*24;
+        const PharaohScenarioPlayerRuntime *const shows=player(c);
+        int32_t value=i<4?shows->venue_shows[i][0]:shows->festival_square_shows,y=80+i*24;
         label(c,0x3a,rows[i].label,40,y,*c->small_font);
         number(c,c->service_counts[rows[i].index],150,y);
         number(c,value,230,y);
@@ -90,12 +89,12 @@ void pharaoh_advisor_entertainment_coverage_live(const PharaohCoverageAdvisorLiv
         label(c,0x3a,5,add(340,*c->text_width),y,*c->small_font);
         centered(c,0x3a,coverage_text(c->coverage[i],35,36,46),470,y,100);
     }
-    const uint8_t *p=player(c);
-    int32_t count=load32(p+0x430c),entry;
-    if(count<load32(p+0x4388)) entry=10;
-    else if(!count) entry=7+(load32(p+0x4384)!=0);
+    const PharaohScenarioPlayerRuntime *p=player(c);
+    int32_t count=p->houses_missing_more_entertainment,entry;
+    if(count<p->houses_missing_entertainment) entry=10;
+    else if(!count) entry=7+(p->entertainment_advice_flag!=0);
     else {
-        int32_t mode=load32(p+0x4380);
+        int32_t mode=p->entertainment_advice_mode;
         entry=mode==0?9:mode==1?11:mode==2?12:mode==3?13:14;
     }
     multiline(c,0x3a,entry,220);

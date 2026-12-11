@@ -1318,7 +1318,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
        prompt 0x0041D210 and its input 0x0041D310 over the frozen city. */
     if(entry_window==WindowCheatInput) {
         const int32_t player=*saved->view.current_player;
-        const uint32_t record=0x00ea1870u+(uint32_t)player*0x49d8u;
+        PharaohScenarioPlayerRuntime *const record=saved->view.players!=NULL&&player>=0&&
+            player<PHARAOH_SAVED_PLAYER_RECORDS?&saved->view.players[player]:NULL;
         PharaohWindowsSimulationNewGameCells game_cells={0};
         pharaoh_windows_simulation_new_game_cells(r->simulation,&game_cells);
         PharaohCheatEventOperations events;
@@ -1327,8 +1328,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .text=pharaoh_windows_custom_scenario_cheat_text(r->custom),
             .force_win=game_cells.force_win,
             .victory_cheated=&r->victory_cheated,
-            .treasury=pharaoh_saved_scene_native_address(saved,record+0x0cu,4),
-            .player_value=pharaoh_saved_scene_native_address(saved,record+0x44a0u,4),
+            .treasury=record!=NULL?&record->treasury:NULL,
+            .player_value=record!=NULL?&record->city_score_base:NULL,
             .warnings=pharaoh_windows_simulation_city_warnings(r->simulation),
             .events=events_bound?&events:NULL};
         const int32_t drawn=pharaoh_windows_cheats_frame(h,r->window,&cells);

@@ -1,6 +1,7 @@
 #ifndef PHARAOH_UI_COVERAGE_ADVISORS_LIVE_H
 #define PHARAOH_UI_COVERAGE_ADVISORS_LIVE_H
 #include "pharaoh/ui/ui_text_layout.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/ui/panel_frame.h"
 #include "pharaoh/ui/building_info_draw_live.h"
 #include "pharaoh/rendering/image_draw.h"
@@ -22,7 +23,7 @@ typedef struct PharaohCoverageAdvisorLive {
     const volatile int32_t *service_counts; /* 0x0070573C, at least 227 entries */
     const volatile int32_t *coverage; /* 0x0078D5F0, seven entries */
     const volatile uint32_t *current_player; /* 0x00EAAC28 */
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
     const char *suffix; /* 0x0057C048 */
     char *scratch_text;
     PharaohGraphicsPrimitives *graphics;

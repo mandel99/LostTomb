@@ -1,6 +1,6 @@
 #include "pharaoh/monuments/build_requirements.h"
 
-_Static_assert(offsetof(PharaohScenarioPlayerRuntime,native_value_433a)==0x433a,
+_Static_assert(offsetof(PharaohScenarioPlayerRuntime,sphinx_stage)==0x433a,
     "native signed progress WORD");
 
 static uint8_t uses_resource(const PharaohMonumentDefinition *d,int32_t resource)
@@ -37,7 +37,7 @@ uint8_t pharaoh_monument_resource_is_required(PharaohMonumentBuildRequirements *
             case 0xcf:case 0xd0:
                 incomplete=b->pyramid_work_phase!=100;goto known_state;
             case 0xd2:
-                incomplete=c->demand->players[*c->demand->current_player].native_value_433a<16;
+                incomplete=c->demand->players[*c->demand->current_player].sphinx_stage<16;
                 goto known_state;
             case 0xd5:percent=pharaoh_sun_temple_progress(c->demand->complex,id,NULL);break;
             case 0xe1:percent=pharaoh_library_progress(c->library,id,NULL);break;

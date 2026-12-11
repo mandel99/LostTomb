@@ -1955,7 +1955,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .service_counts=counts!=NULL?(const int32_t *)(const void *)counts->active:NULL,
             .coverage=pharaoh_mission_scene_venue_coverage(a->scene), /* 78D5F0 */
             .current_player=(const uint32_t *)(const void *)saved->view.current_player,
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .text_height=h->text_input.drawing.cursor_y, /* E20774 */
             .suffix=suffix_space,.user=a,.number_centered=advisor_number_centered,
             .multiline=military_multiline};
