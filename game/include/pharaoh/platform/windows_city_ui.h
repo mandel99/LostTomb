@@ -15,6 +15,9 @@ struct PharaohWindowsCityUi;
 struct PharaohMissionScene;
 struct PharaohRichTextState;
 struct PharaohCityRenderContext;
+struct PharaohPopupWindowState;
+struct PharaohMessageDialogLiveCloseContext;
+struct PharaohCityMessageQueueContext;
 typedef struct PharaohWindowsCityUiScene {
     const PharaohSavedSceneStorage *saved;
     const PharaohCityViewContext *view;
@@ -157,6 +160,12 @@ void pharaoh_windows_city_ui_draw_multiline(struct PharaohWindowsStartupHost *ho
     int32_t entry,int32_t x,int32_t y,int32_t width,int32_t font_id,uint16_t color,
     int32_t origin_x,int32_t origin_y);
 /* Overseers rows (0x0040A0E0) call this hook with the button parameter set. */
+/* The building info buttons 0x0040AA50, 0x0040AD30 and 0x004E2360: the
+   advisors' popup 0x004264D0, message dialog close 0x004C7F30, the message
+   queue and the advisor panel origin 0x00F53F0C/0x00F53F08. */
+void pharaoh_windows_city_ui_bind_info_dialogs(struct PharaohWindowsStartupHost *h,
+    struct PharaohPopupWindowState *popup,const struct PharaohMessageDialogLiveCloseContext *dialog_close,
+    const struct PharaohCityMessageQueueContext *messages,int32_t *panel_x,int32_t *panel_y);
 void pharaoh_windows_city_ui_bind_advisor_hook(struct PharaohWindowsStartupHost *host,
     void (*open_advisor)(void *user_data),void *user_data);
 /* The editor sidebar's Kingdom button 0x0040B590 enters the empire editor

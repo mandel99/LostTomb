@@ -370,7 +370,7 @@ PharaohBuildingInfoActionResult pharaoh_building_info_action_bindings_support(
         if(p->current_player)ALIAS(a->current_player,p->current_player);
         if(token==0x00406700u)return voice_support(p,token);
         if(token==0x0040aa50u||token==0x0040ad30u) {
-            NEED(a->popup);NEED(a->mouse_x);NEED(a->mouse_y);
+            NEED(a->popup);NEED(a->origin_x);NEED(a->origin_y);
             if(token==0x0040ad30u) {
                 NEED(a->native_e38da8);NEED(a->native_e38da4);NEED(a->native_f53f0c);
                 NEED(a->native_f53f08);NEED(a->input_transient);

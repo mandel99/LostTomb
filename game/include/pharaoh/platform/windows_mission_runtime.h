@@ -2,6 +2,7 @@
 #define PHARAOH_PLATFORM_WINDOWS_MISSION_RUNTIME_H
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/runtime/smacker_window_video_start.h"
 
 typedef struct PharaohWindowsMissionRuntime PharaohWindowsMissionRuntime;
 PharaohWindowsMissionRuntime *pharaoh_windows_mission_runtime_create(
@@ -16,6 +17,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
 /* The modal box 0x00538CD0 the editor's empire button runs at 640x480. */
 void pharaoh_windows_mission_runtime_bind_message_box(PharaohWindowsMissionRuntime *runtime,
     PharaohMessageBoxModalState *state,const PharaohMessageBoxModalOperations *operations);
+/* The window video and stop 0x00539170 for the message dialog close 0x004C7F30. */
+void pharaoh_windows_mission_runtime_bind_message_video(PharaohWindowsMissionRuntime *runtime,
+    PharaohSmackerWindowVideoState *video,const PharaohSmackerWindowVideoStopOperations *stop);
 /* The message dialog's video flag 0x00D3B180, or NULL without a city. */
 const int32_t *pharaoh_windows_mission_runtime_message_video(
     PharaohWindowsMissionRuntime *runtime);

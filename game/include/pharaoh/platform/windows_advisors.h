@@ -7,6 +7,8 @@
 #include "pharaoh/runtime/camera_scroll.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/scenario/mission_scene.h"
+#include "pharaoh/ui/message_dialog_live.h"
+#include "pharaoh/ui/window_state_actions.h"
 
 /* Host owner of the advisor window (window 7): open 0x0040A0E0, tab action
    0x0040B4E0, background 0x00520EA0, foreground 0x00521060 and the window 7
@@ -63,6 +65,18 @@ void pharaoh_windows_advisors_editor_popup(void *advisors, int32_t message);
    from reading the display mode. */
 void pharaoh_windows_advisors_bind_message_box(PharaohWindowsAdvisors *advisors,
     PharaohMessageBoxModalState *state, const PharaohMessageBoxModalOperations *operations);
+/* The window video state and stop 0x00539170 the message dialog close
+   0x004C7F30 uses when a video message closes. */
+void pharaoh_windows_advisors_bind_message_video(PharaohWindowsAdvisors *advisors,
+    PharaohSmackerWindowVideoState *video, const PharaohSmackerWindowVideoStopOperations *stop);
+/* The advisor panel origin 0x00F53F0C/0x00F53F08 (x, y); NULL without advisors. */
+void pharaoh_windows_advisors_panel_cells(PharaohWindowsAdvisors *advisors,
+    int32_t **x, int32_t **y);
+/* The advisors' popup state 0x00705704..0x00705718 (window 0x3F). */
+PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *advisors);
+/* 0x004C7F30 over the message dialog cells; NULL while they are unbound. */
+const PharaohMessageDialogLiveCloseContext *pharaoh_windows_advisors_dialog_close(
+    PharaohWindowsAdvisors *advisors);
 /* 0x004C7770 for windows 0x13 and 0x4A while the message video flag
    0x00D3B180 is set; returns 0 while the dialog is unbound. */
 int32_t pharaoh_windows_advisors_message_video_input(PharaohWindowsAdvisors *advisors,

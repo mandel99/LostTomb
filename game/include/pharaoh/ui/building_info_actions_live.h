@@ -49,7 +49,7 @@ typedef struct PharaohBuildingInfoActionsLiveContext {
     uint8_t *current_window, *redraw; /* 0x00E38DDA/E38DCA */
     const PharaohInfoWalkerSelectionVoiceContext *selection_voice;
     PharaohPopupWindowState *popup; /* persistent real4264D0 state */
-    const int32_t *mouse_x, *mouse_y; /* 0x00E38E34/E38E30, popup inputs */
+    const int32_t *origin_x, *origin_y; /* 0x00E38DA8/E38DA4, read by 0x004264D0 */
     const uint32_t *native_e38da8, *native_e38da4;
     uint32_t *native_f53f0c, *native_f53f08;
     PharaohInputTransientResetState *input_transient; /* actual4CF1F0 state */

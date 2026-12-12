@@ -1403,6 +1403,11 @@ void pharaoh_windows_mission_runtime_bind_message_box(PharaohWindowsMissionRunti
 {
     if(r!=NULL) pharaoh_windows_advisors_bind_message_box(r->advisors,state,operations);
 }
+void pharaoh_windows_mission_runtime_bind_message_video(PharaohWindowsMissionRuntime *r,
+    PharaohSmackerWindowVideoState *video,const PharaohSmackerWindowVideoStopOperations *stop)
+{
+    if(r!=NULL) pharaoh_windows_advisors_bind_message_video(r->advisors,video,stop);
+}
 const int32_t *pharaoh_windows_mission_runtime_message_video(PharaohWindowsMissionRuntime *r)
 {
     PharaohWindowsCityMessages *const m=r!=NULL&&r->simulation!=NULL?
@@ -1496,6 +1501,13 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         return 0;
     }
     pharaoh_windows_city_ui_bind_advisor_hook(h,pharaoh_windows_advisors_open,r->advisors);
+    {
+        int32_t *panel_x,*panel_y;
+        pharaoh_windows_advisors_panel_cells(r->advisors,&panel_x,&panel_y);
+        pharaoh_windows_city_ui_bind_info_dialogs(h,pharaoh_windows_advisors_popup(r->advisors),
+            pharaoh_windows_advisors_dialog_close(r->advisors),
+            pharaoh_windows_simulation_message_queue(r->simulation),panel_x,panel_y);
+    }
     if(h->editor_flag_605a3c==1) {
         pharaoh_windows_city_ui_bind_editor_route(h,pharaoh_windows_advisors_editor_route(r->advisors));
         pharaoh_windows_city_ui_bind_editor_popup(h,pharaoh_windows_advisors_editor_popup,r->advisors);

@@ -246,6 +246,11 @@ int32_t pharaoh_windows_city_construction_tool_bound(int32_t tool)
     }
 }
 
+/* 0x0046A280, the full shipyard repair queue: OutputDebugStringA, IAT 0x0056F0F8. */
+static void allocation_debug_output(void *data,const char *message)
+{
+    (void)data;OutputDebugStringA(message);
+}
 /* Native 488E60: redraw one farm from its record. */
 static void farm_update_image(void *data,int32_t building,uint32_t extra)
 {
@@ -391,7 +396,8 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
             (const int32_t *)(const void *)scene_undo->count,scene_undo->ids},
         .repair_queue=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_REPAIR_QUEUE,4),
         .health=&m->health,.warnings=&messages->warnings,
-        .occupancy=pharaoh_mission_scene_occupancy(scene)};
+        .occupancy=pharaoh_mission_scene_occupancy(scene),
+        .output_debug=allocation_debug_output};
     m->undo=(PharaohConstructionUndoContext){.building_undo=scene_undo,
         .current_tool=cells->tool,.saved_tool=shared->undo_tool,
         .costs=m->costs,

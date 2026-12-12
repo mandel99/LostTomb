@@ -465,6 +465,15 @@ struct PharaohWindowsCityUi {
     /* 0x004264D0 for the editor windows' messages, from the advisors. */
     void (*editor_popup)(void *owner,int32_t message);
     void *editor_popup_owner;
+    /* Building info buttons 0x0040AA50/0x0040AD30/0x004E2360: the advisors'
+       popup (0x004264D0), message dialog close (0x004C7F30), the queue and
+       the advisor panel origin 0x00F53F0C/0x00F53F08. The 0x004CF1F0 cells
+       0x00E38DFC/E38E02/E38DF6 are kept here; no host input reads them. */
+    PharaohPopupWindowState *info_popup;
+    const PharaohMessageDialogLiveCloseContext *info_dialog_close;
+    const PharaohCityMessageQueueContext *info_messages;
+    int32_t *info_panel_x,*info_panel_y;
+    PharaohInputTransientResetState info_input_transient;
     /* The event window's edit cells (0x0078A636 the value, the field and the
        phrase) its buttons and their list and keypad completions share. */
     PharaohEventEditorContext editor_event_edit;
@@ -863,6 +872,15 @@ static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWind
         .current_player=(const uint32_t *)(const void *)scene->saved->view.current_player,
         .button_parameter=(const uint32_t *)(const void *)i->button_parameter,
         .current_window=i->current_window,.redraw=i->redraw_requested,
+        .selection_voice=u->info_walker_sound!=NULL?&u->info_selection_voice:NULL, /* 0x00406700 */
+        .popup=u->info_popup,
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y, /* E38DA8/E38DA4 */
+        .native_e38da8=(const uint32_t *)(const void *)&h->graphics.ui_origin_x,
+        .native_e38da4=(const uint32_t *)(const void *)&h->graphics.ui_origin_y,
+        .native_f53f0c=(uint32_t *)(void *)u->info_panel_x,
+        .native_f53f08=(uint32_t *)(void *)u->info_panel_y,
+        .input_transient=&u->info_input_transient,
+        .dialog_close=u->info_dialog_close,.messages=u->info_messages,
         .phrase_bank=pharaoh_mission_scene_info_phrase_bank(scene->scene)};
     const PharaohBuildingInfoActionProviders p={.ui=i,.live=&u->info_borrowed,
         .actions=&u->info_action_world,.units=&u->info_units,
@@ -2402,6 +2420,19 @@ void pharaoh_windows_city_ui_bind_editor_popup(PharaohWindowsStartupHost *h,
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u!=NULL) {u->editor_popup=open;u->editor_popup_owner=owner;}
+}
+void pharaoh_windows_city_ui_bind_info_dialogs(PharaohWindowsStartupHost *h,
+    PharaohPopupWindowState *popup,const PharaohMessageDialogLiveCloseContext *dialog_close,
+    const PharaohCityMessageQueueContext *messages,int32_t *panel_x,int32_t *panel_y)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL) return;
+    u->info_popup=popup;u->info_dialog_close=dialog_close;u->info_messages=messages;
+    u->info_action_world.popup=popup;u->info_action_world.dialog_close=dialog_close;
+    u->info_action_world.messages=messages;
+    u->info_panel_x=panel_x;u->info_panel_y=panel_y;
+    u->info_action_world.native_f53f0c=(uint32_t *)(void *)panel_x;
+    u->info_action_world.native_f53f08=(uint32_t *)(void *)panel_y;
 }
 void pharaoh_windows_city_ui_bind_advisor_hook(PharaohWindowsStartupHost *h,
     void (*open_advisor)(void *user_data),void *user_data)

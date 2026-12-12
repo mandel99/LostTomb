@@ -1896,6 +1896,9 @@ static void bind_modal_box(PharaohWindowsStartupDispatch *dispatch)
         .post_close = exit_box_post_close };
     pharaoh_windows_mission_runtime_bind_message_box(dispatch->mission_runtime,
         &dispatch->modal_box, &dispatch->modal_box_operations);
+    /* The message dialog close 0x004C7F30 stops the window video 0x00539170. */
+    pharaoh_windows_mission_runtime_bind_message_video(dispatch->mission_runtime,
+        &dispatch->video, &dispatch->movie_stop);
 }
 
 static void bind_restart_hooks(PharaohWindowsStartupDispatch *dispatch)

@@ -179,6 +179,9 @@ static const uint32_t native_popup_buttons[18]={
 enum { POPUP_ACCEPT = 0x00426590, POPUP_CANCEL = 0x004265b0, POPUP_TRAILING_TRIGGER = 4 };
 /* Set while a popup opened by an advisor page owns window 0x3F. */
 static uint8_t advisor_popup_active;
+/* The popup state 0x00705704..0x00705718 the advisors draw; other owners
+   (the building info buttons) open it through 0x004264D0 directly. */
+static const PharaohPopupWindowState *shared_popup;
 /* Window 0x4F advisor buttons (pinned 5F78F0): 0 -> 5C7E48 (message help 0x004E2360),
    1..12 -> 5C7EC0 + 0x28*(i-1) (0x0040A0E0, parameter i); trailing trigger 27. */
 static const uint8_t advice_image_offsets[13]={0,0,3,3,6,9,0xc,0xf,0x12,0x15,0x18,0x1b,0x1e};
@@ -298,6 +301,11 @@ struct PharaohWindowsAdvisors {
     PharaohMessageDialogDrawLive dialog;
     PharaohMessageDialogDrawOperations dialog_ops;
     PharaohMessageDialogLiveCloseContext dialog_close;
+    /* The window video 0x00539170 stops when a video message closes. */
+    PharaohSmackerWindowVideoState *dialog_video;
+    const PharaohSmackerWindowVideoStopOperations *dialog_video_stop;
+    /* 0x00409FA0 selects text 5:124 into the secondary cell 0x00E20764. */
+    PharaohTextSelection route_secondary_text;
     int32_t dialog_x,dialog_y,dialog_padding,dialog_body_x,dialog_body_y;
     int32_t dialog_subtitle_width,dialog_line_count,dialog_visible_lines;
     int32_t dialog_body_height,dialog_body_width,dialog_scroll;
@@ -1963,6 +1971,7 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
         .animation_step=(uint32_t *)(void *)&a->open_ticks,
         .gift_notification_banks=&saved->view.players[0].resource_list_filter, /* EA623C */
         .initialize=&a->initialize,.close_dialog=NULL,.warnings=&messages->warnings};
+    shared_popup=&a->popup;
     return a;
 }
 
@@ -1981,12 +1990,18 @@ static const int32_t *editor_route_display_mode(PharaohWindowsAdvisors *a)
 {
     return a->message_box!=NULL?&a->host->settings.display_mode:&a->world_editor_zero;
 }
+void pharaoh_windows_advisors_bind_message_video(PharaohWindowsAdvisors *a,
+    PharaohSmackerWindowVideoState *video,const PharaohSmackerWindowVideoStopOperations *stop)
+{
+    if(a!=NULL) {a->dialog_video=video;a->dialog_video_stop=stop;}
+}
 void pharaoh_windows_advisors_bind_victory_cheated(PharaohWindowsAdvisors *a,uint8_t *cheated)
 {
     if(a!=NULL) a->victory_cheated=cheated; /* 0x00E38DD7 */
 }
 void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *a)
 {
+    if(a!=NULL&&shared_popup==&a->popup) shared_popup=NULL;
     free(a);
 }
 
@@ -2464,10 +2479,11 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowSalaryFromInfo||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
         w==WindowEditorEmpireMap||w==WindowEditorEmpireWarning||
         w==WindowCampaignTransition||w==WindowMissionEnd||
-        (w==WindowPopup&&advisor_popup_active);
+        (w==WindowPopup&&(advisor_popup_active||
+            (shared_popup!=NULL&&shared_popup->current_window==WindowPopup)));
 }
 /* The advisor foregrounds run with the UI redraw cell 0x00E38DC9 set (it lets
    0x00425730 draw the image buttons) and clear it at 0x004D82EF; the window
@@ -2489,14 +2505,15 @@ static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
     const PharaohPanelExtensions *const p=&a->resource_panel;
     if(h->graphics.redraw_requested!=0||a->shown==0) {
         a->shown=1;
-        pharaoh_advisor_frame_draw(&a->frame);
-        if(w==WindowSalary) pharaoh_ui_finance_rates_panel(p);
+        /* 4D71C0 case 0x4D draws only 0x00524E20, over the frozen info page. */
+        if(w!=WindowSalaryFromInfo) pharaoh_advisor_frame_draw(&a->frame);
+        if(w==WindowSalary||w==WindowSalaryFromInfo) pharaoh_ui_finance_rates_panel(p);
         else if(w==WindowDonate) pharaoh_ui_finance_amount_panel(p);
         else pharaoh_ui_finance_value_panel(p);
         h->graphics.redraw_requested=0;
     }
     ui_redraw_set(h,1);
-    if(w==WindowSalary) pharaoh_ui_finance_rates_panel(p);
+    if(w==WindowSalary||w==WindowSalaryFromInfo) pharaoh_ui_finance_rates_panel(p);
     else if(w==WindowDonate) {
         pharaoh_ui_finance_amount_buttons(p);
         pharaoh_windows_city_ui_square_draw(h,a->panel_x,a->panel_y,a->donate_arrows,2);
@@ -2504,10 +2521,12 @@ static int32_t request_dialog_frame(PharaohWindowsAdvisors *a)
     else pharaoh_ui_finance_gift_buttons(p);
     ui_redraw_set(h,0);
     if(h->game_input->mouse.right_button_released!=0) { /* E38DF8 */
-        *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
+        /* Input rows 0x2C and 0x4D: back to the advisors or the info page. */
+        *a->current_window=w==WindowSalaryFromInfo?WindowBuildingInfo:WindowAdvisors;
+        h->graphics.redraw_requested=1;
         return 1;
     }
-    if(w==WindowSalary) (void)labor_generic(a,a->salary_buttons,12);
+    if(w==WindowSalary||w==WindowSalaryFromInfo) (void)labor_generic(a,a->salary_buttons,12);
     else if(w==WindowGift) (void)labor_generic(a,a->gift_buttons,5);
     else if(labor_generic(a,a->donate_buttons,7)==0) {
         pharaoh_windows_city_ui_square_focus(h,a->panel_x,a->panel_y,a->donate_arrows,2,10);
@@ -3121,7 +3140,8 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
         .previous_window=(const uint8_t *)(const void *)&m->previous_window,
         .current_window=a->current_window,
         .message_category=(int32_t *)(void *)&m->category,
-        .redraw=a->globals.redraw_request,.video=NULL,.video_stop=NULL};
+        .redraw=a->globals.redraw_request,.video=a->dialog_video,
+        .video_stop=a->dialog_video_stop};
     return 1;
 }
 
@@ -3232,6 +3252,7 @@ static int32_t popup_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mou
     pharaoh_popup_message_handle_input(&s,&o);
     if(*a->current_window!=WindowPopup) {
         advisor_popup_active=0;a->shown=0;h->graphics.redraw_requested=1;
+        a->popup.current_window=*a->current_window;
     }
     return 1;
 }
@@ -3455,6 +3476,7 @@ static void world_map_show(PharaohWindowsAdvisors *a)
         return;
     }
     uint32_t marker_count=(uint32_t)a->world_marker_count;
+    a->route_secondary_text.catalog=h->text_selection.catalog;
     const PharaohEditorCityRouteLiveContext c={.editor_active=&h->editor_flag_605a3c,
         .custom_scenario=&h->settings.is_custom_scenario,.native_78d828=not_available,
         .display_mode=editor_route_display_mode(a),.current_window=a->current_window,
@@ -3464,7 +3486,7 @@ static void world_map_show(PharaohWindowsAdvisors *a)
         .city_map_active=&a->world_editor_active,.tutorial_flags=tutorial->flags,
         .selected_mission=tutorial->mission_id,.tutorial_rules=tutorial->rules,
         .next_window=&messages->previous_window,.primary_text=&h->text_selection,
-        .secondary_text=&h->text_selection,.warnings=warnings,.tutorial=tutorial,
+        .secondary_text=&a->route_secondary_text,.warnings=warnings,.tutorial=tutorial,
         .scroll=&a->world_scroll};
     pharaoh_editor_city_enter(&c);
     h->current_window_id=*a->current_window;
@@ -4611,6 +4633,22 @@ void pharaoh_windows_advisors_editor_popup(void *advisors,int32_t message)
 {
     if(advisors!=NULL) advisor_popup_open(advisors,(uint32_t)message,popup_no_operation,1u);
 }
+/* The panel origin 0x00F53F0C/0x00F53F08 the palace salary button 0x0040AD30 sets. */
+void pharaoh_windows_advisors_panel_cells(PharaohWindowsAdvisors *a,int32_t **x,int32_t **y)
+{
+    *x=a!=NULL?&a->panel_x:NULL;*y=a!=NULL?&a->panel_y:NULL;
+}
+/* 0x004264D0 over the advisors' popup: the building info buttons open it. */
+PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *a)
+{
+    return a!=NULL?&a->popup:NULL;
+}
+/* 0x004C7F30 over the message dialog cells, or NULL before they exist. */
+const PharaohMessageDialogLiveCloseContext *pharaoh_windows_advisors_dialog_close(
+    PharaohWindowsAdvisors *a)
+{
+    return a!=NULL&&a->current_window!=NULL&&bind_message_dialog(a)?&a->dialog_close:NULL;
+}
 const PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(PharaohWindowsAdvisors *a)
 {
     /* The advisor page cells bind_world_map reads (the cities 0x0077DE00). */
@@ -4626,7 +4664,15 @@ const PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(P
     PharaohSavedGameInitializeContext *const init=pharaoh_mission_scene_initialize(a->scene);
     PharaohMapViewPoint *const views=pharaoh_saved_scene_native_symbol(saved,
         PHARAOH_SCENE_NATIVE_EMPIRE_SLOT_VIEWS,40u*sizeof(PharaohMapViewPoint));
-    if(warnings==NULL||tutorial_counter==NULL||init->current_climate==NULL||views==NULL) return NULL;
+    /* 0x0040B590 is also the play-mode Kingdom button: its 0x00409FA0 tail
+       reads the tutorial flags 0x007027B8, mission 0x00E38EA8, rules
+       0x005794B0 and stores 20 into 0x00D3B17C. */
+    const PharaohTutorialCompletionContext *const tutorial=
+        pharaoh_windows_simulation_tutorial_completion(a->simulation);
+    PharaohWindowsCityMessages *const messages=pharaoh_windows_simulation_city_messages(a->simulation);
+    if(warnings==NULL||tutorial_counter==NULL||init->current_climate==NULL||views==NULL||
+        tutorial==NULL||messages==NULL) return NULL;
+    a->route_secondary_text.catalog=h->text_selection.catalog;
     a->empire_route_entry=(PharaohEditorCityRouteLiveContext){.editor_active=&h->editor_flag_605a3c,
         .custom_scenario=&h->settings.is_custom_scenario,.native_78d828=tutorial_counter,
         .display_mode=editor_route_display_mode(a),.current_window=a->current_window,
@@ -4637,7 +4683,12 @@ const PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(P
         .city_map_active=(uint32_t *)(void *)&e->empire_add_kind,
         .warnings=warnings,.scroll=&a->world_scroll,
         .selected_map_point=(const uint32_t *)(const void *)init->current_climate,
-        .committed_map_point=&empire_metadata(a)->environment,.map_points=views};
+        .committed_map_point=&empire_metadata(a)->environment,.map_points=views,
+        /* The 640x480 message box: 0x004CC110 (E20768) and 0x004CC160 (E20764). */
+        .primary_text=&h->text_selection,.secondary_text=&a->route_secondary_text,
+        .tutorial_flags=tutorial->flags,.selected_mission=tutorial->mission_id,
+        .tutorial_rules=tutorial->rules,.tutorial=tutorial,
+        .next_window=&messages->previous_window};
     return &a->empire_route_entry;
 }
 
@@ -4647,7 +4698,8 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
     PharaohWindowsStartupHost *const h=a->host;
     if(!pharaoh_windows_city_ui_bind_window_draw(h,&a->draw)) return 0;
     bind_draw(a);
-    if(*a->current_window==WindowSalary||*a->current_window==WindowDonate||*a->current_window==WindowGift)
+    if(*a->current_window==WindowSalary||*a->current_window==WindowSalaryFromInfo||
+       *a->current_window==WindowDonate||*a->current_window==WindowGift)
         return request_dialog_frame(a);
     if(*a->current_window==WindowMessageDialog) return message_dialog_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowBurialProvisions) return burial_dialog_frame(a);
