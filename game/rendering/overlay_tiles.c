@@ -327,7 +327,7 @@ static int service_problem(PharaohOverlayTileContext *c, int32_t *id_slot, Phara
         return 1;
     if (b->storage_link_amount >= 1)
         return 0;
-    if (type == 0x4a) {
+    if (type == BuildingShipwright) {
         uint16_t boat = (uint16_t)b->runtime_value_b4;
 
         if ((boat & 0xf000u) == 0) {
@@ -544,14 +544,14 @@ void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_
         goto map_image;
     b = bld(c, building);
     type = b->building_type;
-    if (type == 0xd1 || flagged)
+    if (type == BuildingFestivalSquare || flagged)
         goto map_image;
     footprint = c->footprints[cell(c)] & 0xfu;
-    if ((type == 0x1f || type == 0x1e || type == 0x21) && (c->terrain[cell(c)] & 0x60u) != 0) {
+    if ((type == BuildingBooth || type == BuildingBandstand || type == BuildingPavilion) && (c->terrain[cell(c)] & 0x60u) != 0) {
         draw_map_image(c, x, y, 0, 1);
         return;
     }
-    if (type == 0x48) {
+    if (type == BuildingStorageYard) {
         const int32_t *kinds = c->edge_kinds + 4;
 
         if (*c->view_orientation == 0) {
@@ -572,7 +572,7 @@ void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_
         }
         return;
     }
-    if (type == 0x49)
+    if (type == BuildingStorageRoom)
         return;
     if (type >= 0x41 && type <= 0x45) {
         if (b->runtime_value_038 == 0)

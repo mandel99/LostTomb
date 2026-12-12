@@ -63,7 +63,7 @@ static void water_building(PharaohRotatedBuildingContext *c,int32_t id,
 {
     const int32_t d=relative_direction(c,b);
     uint32_t sprite;
-    if (kind==192) sprite=(uint32_t)add(image(c,524),d);
+    if (kind==BuildingDockUp) sprite=(uint32_t)add(image(c,524),d);
     else {
         const uint8_t changed=pharaoh_map_sweep_has_passed(*c->surface->sweep_countdown,
             *c->surface->sweep_start,b->x);
@@ -79,7 +79,7 @@ static void water_building(PharaohRotatedBuildingContext *c,int32_t id,
         sprite=(uint32_t)add(image(c,group),d);
     }
     pharaoh_map_bind_water_footprint(c->water_footprint,c->surface);
-    if (kind==76 || kind==181 || kind==136)
+    if (kind==BuildingFishingWharf || kind==BuildingTransportWharf || kind==BuildingFerryLanding)
         pharaoh_map_building_tiles_add_water_size2(c->water_footprint,(int16_t)id,b->x,b->y,sprite);
     else pharaoh_map_building_tiles_add_water_size3(c->water_footprint,(int16_t)id,b->x,b->y,sprite);
 }
@@ -87,7 +87,7 @@ static void water_building(PharaohRotatedBuildingContext *c,int32_t id,
 static void venue(PharaohRotatedBuildingContext *c,int32_t id,
     PharaohBuildingTypeRecord *b,int32_t kind)
 {
-    if (kind==30) {
+    if (kind==BuildingBandstand) {
         const int32_t next=b->next_part_building_id;
         if (building(c,next)->building_type==BuildingBandstand)
             c->operations->bandstand_adjacent(c->operations->bandstand_user_data!=NULL?
@@ -147,8 +147,8 @@ void pharaoh_map_refresh_rotated_building_images(PharaohRotatedBuildingContext *
             ops->sun_temple_user_data:ops->user_data,id);break;
         case 215:square(c,id,b,image(c,497),0x48);break;
         case 218:case 219:case 220:
-            result=add(image(c,kind==218?760:kind==219?761:762),
-                kind==220?*c->surface->orientation/2:(*c->surface->orientation/2)&1);
+            result=add(image(c,kind==BuildingMortuaryTemple?760:kind==BuildingCauseway?761:762),
+                kind==BuildingValleyTemple?*c->surface->orientation/2:(*c->surface->orientation/2)&1);
             if (result!=0) square(c,id,b,result,8);
             break;
         case 222:ops->mausoleum(ops->mausoleum_user_data!=NULL?

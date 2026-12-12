@@ -10,6 +10,7 @@
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 
 static PharaohWalkerQueryRecord *walker(const PharaohInvasionLaunchContext *c, int32_t id)
@@ -151,7 +152,7 @@ static int32_t launch_by_sea(const PharaohInvasionLaunchContext *c,
             size = 0;
         }
         o->free_water_tile(o->user_data, &fx, &fy);
-        id = o->create_walker(o->user_data, 0, kind == 0x0c ? 0x65 : 0x5c, fx, fy, direction);
+        id = o->create_walker(o->user_data, 0, kind == 0x0c ? WalkerTypeEgyptianTransport : WalkerTypeEnemyTransport, fx, fy, direction);
         w = walker(c, id);
         w->ship_landing_x = (int16_t)(px);
         w->ship_landing_y = (int16_t)(py);

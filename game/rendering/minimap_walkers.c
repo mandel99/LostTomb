@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,herd_target_id_60)==0x60 &&
@@ -16,7 +17,7 @@ int32_t pharaoh_minimap_walker_land_kind(const PharaohMinimapWalkers *c,int32_t 
         const PharaohWalkerQueryRecord *w=&c->walkers[id];
         const uint8_t type=w->type;
         if(type>=11 && type<=13) return c->formations[w->herd_target_id_60].minimap_status<0;
-        if((type>=43 && type<=57) || type==99 || (type==41 && w->action_state==IndigenousNativeActionGoingToAlert)) return 2;
+        if((type>=WalkerTypeEnemyArcher && type<=WalkerTypeKingdomSoldier) || type==WalkerTypeBedouinInfantry || (type==WalkerTypeIndigenousNative && w->action_state==IndigenousNativeActionGoingToAlert)) return 2;
         if((uint8_t)WalkerTypeIsDangerousAnimal(type)!=0) return 3;
         id=w->next_walker_id_on_same_tile;
     }
@@ -32,7 +33,7 @@ int32_t pharaoh_minimap_walker_other_kind(const PharaohMinimapWalkers *c,int32_t
         if(c->walker_matches_overlay(c->user_data,id)!=0) return 1;
         if(*c->overlay==OverlayNone) {
             const uint8_t type=c->walkers[id].type;
-            if(type==22 || type==23 || type==24 || type==107 || type==106 || type==109) return 1;
+            if(type==WalkerTypeProtester || type==WalkerTypeCriminal || type==WalkerTypeTombRobber || type==WalkerTypeLocust || type==WalkerTypeFrog || type==WalkerTypeMummy) return 1;
         }
         id=c->walkers[id].next_walker_id_on_same_tile;
     }

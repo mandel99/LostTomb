@@ -1,5 +1,6 @@
 /* Entertainment venue construction ghost. */
 #include "pharaoh/rendering/venue_ghost.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 
@@ -36,10 +37,10 @@ void pharaoh_venue_ghost_draw(const PharaohVenueGhostContext *c,
     const PharaohVenueGhostOperations *o, int32_t kind)
 {
     const int32_t x0 = *c->tile_x, y0 = *c->tile_y;
-    const int32_t size = kind == 0x1f ? 2 : kind == 0x1e ? 3 : kind == 0x21 ? 4 : kind == 0xd1 ? 5 : 1;
-    const int has_stage = kind == 0x1e || kind == 0x1f || kind == 0x21;
-    const int has_booth = kind == 0x1e || kind == 0x21;
-    const int has_pavilion = kind == 0x21;
+    const int32_t size = kind == BuildingBooth ? 2 : kind == BuildingBandstand ? 3 : kind == BuildingPavilion ? 4 : kind == BuildingFestivalSquare ? 5 : 1;
+    const int has_stage = kind == BuildingBandstand || kind == BuildingBooth || kind == BuildingPavilion;
+    const int has_booth = kind == BuildingBandstand || kind == BuildingPavilion;
+    const int has_pavilion = kind == BuildingPavilion;
     int32_t pav_x = x0, pav_y = y0, booth_x = x0, booth_y = y0, stage_x = x0, stage_y = y0;
     int32_t booth_dir = 0, slot = 0;
     int blocked;

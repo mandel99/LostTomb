@@ -4,6 +4,8 @@
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
+#include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/ui/building_info_live.h"
 static int32_t add(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
 static int32_t mul16(int32_t x){return (int32_t)((uint32_t)x*16u);}
 static int16_t trade_order(const PharaohForegroundDispatchLive *c){
@@ -48,15 +50,15 @@ void pharaoh_foreground_dispatch_live(const PharaohForegroundDispatchLive *c){
         REDRAW=1;o->building_info_live_draw_foreground(u);
         if(*c->orders_shown){
             int16_t type=c->buildings[*c->building_id].building_type;
-            if(type==0x48||type==0xc1)count=o->building_order_count(u);
-            else if(type==0x46||type==0xbe){count=0;for(int i=0;i<36;i++)if(pharaoh_native_type_is_supported_005013a0(c->order_types[i]))++count;}
+            if(type==BuildingStorageYard||type==BuildingStorageYardUp)count=o->building_order_count(u);
+            else if(type==BuildingBazaar||type==BuildingBazaarUp){count=0;for(int i=0;i<36;i++)if(pharaoh_native_type_is_supported_005013a0(c->order_types[i]))++count;}
             else count=*c->order_count;
             y=count?add(mul16(add(pharaoh_int32_divide_round_up((int32_t)((uint32_t)count*4),3),7)),-8):0x1b0;
             IMG(*c->building_x,y,building_buttons,2);
         }else{
             int32_t kind=*c->building_kind;
             IMG(*c->building_x,add(add(mul16(*c->building_height),*c->building_y),-40),building_buttons,2);
-            if(kind!=5&&kind!=6&&*c->building_kind==2)o->building_info_draw_advisor_buttons(u);
+            if(kind!=BuildingInfoModeWarship&&kind!=BuildingInfoModeTransport&&*c->building_kind==BuildingInfoModeBuilding)o->building_info_draw_advisor_buttons(u);
         }break;
     case WindowCitySidebarSlide:o->city_sidebar_slide(u);break;
     case WindowDisplayOptions:o->display_options_draw(u);break;

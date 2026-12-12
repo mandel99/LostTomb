@@ -85,13 +85,13 @@ void pharaoh_info_advisor_buttons(const PharaohInfoAdvisorButtonsContext *c,
     case 0x37:case 0x51:case 0xa7:case 0xb8:out[13]=1;workers(c,out);break;
     case 0x46:case 0x4c:case 0xbe:case 0xc2:out[7]=1;workers(c,out);break;
     case 0x47:case 0x48: {
-        workers(c,out);i=0;out[type==0x47?7:6]=1;
+        workers(c,out);i=0;out[type==BuildingGranary?7:6]=1;
         PharaohScenarioEvent *event=pharaoh_scenario_request_next_active(c->events,*c->event_count,NULL);
         while(event!=NULL) {
             if(pharaoh_event_record_is_enabled_0044d4c0((const uint8_t *)(const void *)event)) {
                 if(i>=5)break;
                 const int32_t resource=event->item_runtime_value;
-                if(type==0x47?(resource>0&&resource<=8):resource<36){out[4]=1;break;}
+                if(type==BuildingGranary?(resource>0&&resource<=8):resource<36){out[4]=1;break;}
                 ++i;
             }
             event=pharaoh_scenario_request_next_active(c->events,*c->event_count,event);
@@ -110,7 +110,7 @@ void pharaoh_info_advisor_buttons(const PharaohInfoAdvisorButtonsContext *c,
         out[2]=1;workers(c,out);supply(c,out);break;
     case 0x6a:case 0x6b:case 0x6c:case 0xd8:case 0xdd: {
         workers(c,out);
-        const int32_t resource=type==0x6a?24:type==0x6b?25:type==0x6c?20:type==0xd8?26:30;
+        const int32_t resource=type==BuildingStoneQuarry?24:type==BuildingLimestoneQuarry?25:type==BuildingWoodCutter?20:type==BuildingGraniteQuarry?26:30;
         if(pharaoh_monument_resource_is_required(c->requirements,resource,1))out[14]=1;
         supply(c,out);break;
     }
@@ -151,7 +151,7 @@ void pharaoh_info_advisor_buttons(const PharaohInfoAdvisorButtonsContext *c,
     }
     type=selected(c)->building_type;if(type>=140&&type<=149)out[11]=1;
     type=selected(c)->building_type;
-    if((type>=60&&type<=69)||type==209){out[11]=1;workers(c,out);}
+    if((type>=BuildingTempleOsiris&&type<=BuildingTempleComplexBast)||type==BuildingFestivalSquare){out[11]=1;workers(c,out);}
 }
 
 /* Whole65 instruction prior RestoreActorWalkerCode C. */

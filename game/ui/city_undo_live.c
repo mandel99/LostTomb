@@ -155,8 +155,8 @@ int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *c,
 
 static uint8_t storage_kind(int16_t kind)
 {
-    return (uint8_t)(kind == 0x47 || kind == 0x48 || kind == 0x46 ||
-        kind == 0xbf || kind == 0xc1 || kind == 0xbe);
+    return (uint8_t)(kind == BuildingGranary || kind == BuildingStorageYard || kind == BuildingBazaar ||
+        kind == BuildingGranaryUp || kind == BuildingStorageYardUp || kind == BuildingBazaarUp);
 }
 
 void pharaoh_city_undo_storage_reset_links(

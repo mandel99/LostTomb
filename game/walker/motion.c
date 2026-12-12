@@ -1,6 +1,7 @@
 #include "pharaoh/walker/contact.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/projectile_path.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,previous_x)==0x18,"old coordinate X");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,previous_y)==0x1a,"old coordinate Y");
@@ -91,7 +92,7 @@ void pharaoh_walker_move_to_next_tile(const PharaohWalkerMotionContext *c,int32_
         }
     }
     kind=a->type;
-    if(kind!=77&&kind!=78&&kind!=92&&kind!=93&&kind!=100&&kind!=101){
+    if(kind!=WalkerTypeTransport&&kind!=WalkerTypeWarship&&kind!=WalkerTypeEnemyTransport&&kind!=WalkerTypeEnemyWarship&&kind!=WalkerTypeEgyptianWarship&&kind!=WalkerTypeEgyptianTransport){
         tile=(uint32_t)a->grid_offset;
         pharaoh_walker_contact_chain(c->contact,id,c->contact->grid_heads[tile]);
     }
