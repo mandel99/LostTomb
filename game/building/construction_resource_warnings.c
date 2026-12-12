@@ -1,52 +1,16 @@
 #include "pharaoh/building/construction_resource_warnings.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include "pharaoh/ui/warning_ids.h"
 
-typedef enum ResourceType {
-    ResourceNone = 0,
-    ResourceGrain = 1,
-    ResourceMeat = 2,
-    ResourceLettuce = 3,
-    ResourceChickpeas = 4,
-    ResourcePomegranates = 5,
-    ResourceFigs = 6,
-    ResourceFish = 7,
-    ResourceGamemeat = 8,
-    ResourceStraw = 9,
-    ResourceWeapons = 10,
-    ResourceClay = 11,
-    ResourceBricks = 12,
-    ResourcePottery = 13,
-    ResourceBarley = 14,
-    ResourceBeer = 15,
-    ResourceFlax = 16,
-    ResourceLinen = 17,
-    ResourceGems = 18,
-    ResourceLuxuryGoods = 19,
-    ResourceTimber = 20,
-    ResourceGold = 21,
-    ResourceReeds = 22,
-    ResourcePapyrus = 23,
-    ResourceStone = 24,
-    ResourceLimestone = 25,
-    ResourceGranite = 26,
-    ResourceUnused = 27,
-    ResourceChariots = 28,
-    ResourceCopper = 29,
-    ResourceSandstone = 30,
-    ResourceOil = 31,
-    ResourceHenna = 32,
-    ResourcePaint = 33,
-    ResourceLamps = 34,
-    ResourceMarble = 35,
-    ResourceDeben = 36,
-    ResourceTroops = 37,
-    ResourceMin = 1,
-    ResourceMax = 36,
-    ResourceMinFood = 1,
-    ResourceMaxFood = 9,
-} ResourceType;
+typedef PharaohResourceId ResourceType;
+enum {
+    ResourceMin = ResourceGrain,
+    ResourceMax = ResourceDeben,
+    ResourceMinFood = ResourceGrain,
+    ResourceMaxFood = ResourceStraw,
+};
 
 enum {
     TradeStatusImport = 1,
@@ -283,8 +247,8 @@ void pharaoh_construction_warning_cattle(const PharaohConstructionResourceWarnin
 void pharaoh_construction_warning_carpenters(const PharaohConstructionResourceWarnings *c,int32_t tool)
 {
     static const ResourceProductionWarning rule = {
-        BuildingCarpentersGuild, BuildingCarpentersGuild, ResourceTimber, ResourceTimber, ResourceNone,
-        ResourceTimber, ResourceTimber, WarningBuildingNeedsWoodFunction, WarningBuildWoodCutter,
+        BuildingCarpentersGuild, BuildingCarpentersGuild, ResourceWood, ResourceWood, ResourceNone,
+        ResourceWood, ResourceWood, WarningBuildingNeedsWoodFunction, WarningBuildWoodCutter,
         WarningInstructOverseerCommerceImport, WarningSetUpTradeRouteImport,
     };
     ConstructionWarningCheckResource(c,tool, &rule);
@@ -408,26 +372,26 @@ void pharaoh_construction_warning_zoo(const PharaohConstructionResourceWarnings 
         return;
     }
     player = (&c->supply->players[*c->supply->current_player]);
-    if (stored(player,ResourceGamemeat) > 0) {
+    if (stored(player,ResourceGameMeat) > 0) {
         return;
     }
     ShowConstructionWarning(c,WarningBuildingNeedsGameMeatFunction);
-    if (c->industry_total[ResourceGamemeat] > 0) {
+    if (c->industry_total[ResourceGameMeat] > 0) {
         return;
     }
-    gameMeatPotential = can_import_potentially(c,ResourceGamemeat);
-    if ((!pharaoh_empire_our_city_sells_resource(c->objects,ResourceGamemeat) && !gameMeatPotential) ||
-        c->industry_total[ResourceGamemeat] != 0) {
-        if (can_import_potentially(c,ResourceGamemeat) &&
-            !can_import(c,ResourceGamemeat)) {
+    gameMeatPotential = can_import_potentially(c,ResourceGameMeat);
+    if ((!pharaoh_empire_our_city_sells_resource(c->objects,ResourceGameMeat) && !gameMeatPotential) ||
+        c->industry_total[ResourceGameMeat] != 0) {
+        if (can_import_potentially(c,ResourceGameMeat) &&
+            !can_import(c,ResourceGameMeat)) {
             ShowConstructionWarning(c,WarningSetUpTradeRouteImport);
-        } else if (can_import_potentially(c,ResourceGamemeat) &&
-                   !ResourceImportEnabled(player, ResourceGamemeat)) {
+        } else if (can_import_potentially(c,ResourceGameMeat) &&
+                   !ResourceImportEnabled(player, ResourceGameMeat)) {
             ShowConstructionWarning(c,WarningInstructOverseerCommerceImport);
         }
-    } else if (!can_import_potentially(c,ResourceGamemeat)) {
+    } else if (!can_import_potentially(c,ResourceGameMeat)) {
         ShowConstructionWarning(c,WarningBuildHuntingLodge);
-    } else if (!can_import(c,ResourceGamemeat)) {
+    } else if (!can_import(c,ResourceGameMeat)) {
         ShowConstructionWarning(c,WarningBuildHuntingLodgeOrImportGameMeat);
     } else {
         /* The original checks the meat slot here, not game meat. */
@@ -612,7 +576,7 @@ void pharaoh_construction_warning_artisans(const PharaohConstructionResourceWarn
 void pharaoh_construction_warning_pyramid(const PharaohConstructionResourceWarnings *c,int32_t tool)
 {
     static const RequiredInputWarning stone = {
-        ResourceStone, ResourceStone, ResourceStone, ResourceStone,
+        ResourcePlainStone, ResourcePlainStone, ResourcePlainStone, ResourcePlainStone,
         WarningMonumentNeedsPlainStone, WarningBuildPlainStoneQuarry,
         WarningSetUpTradeRouteImportPlainStone, WarningInstructOverseerCommerceImportPlainStone,
     };

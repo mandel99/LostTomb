@@ -1,4 +1,5 @@
 #include "pharaoh/editor/select_list.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include <stddef.h>
 
@@ -71,7 +72,7 @@ enum {
     SelectUseNewMap = 2, LargestMapSize = 5,
     EmpireEditorWarningWindow = 0x47, /* right click returns to 0x15 */
     EmpireEditorFoodList = 0x48,      /* the list drawn as 0x0F */
-    FoodResourceLast = 8, FoodKindLimit = 4, ResourceMeat = 2, ResourceStraw = 9,
+    FoodResourceLast = 8, FoodKindLimit = 4,
     WarningFoodKinds = 0x45, WarningMeatNeedsStraw = 0x46,
     SoldSlotsScanned = 14, OtherCitySlotsScanned = 8,
     ChooseRefreshInterval = 20

@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_load.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/venue_images.h"
@@ -121,8 +122,6 @@ enum ConstructionNativeKind {
     ImageGroupWoodCutter = 334,
     ImageGroupWorkCamp = 346,
     ImageGroupZoo = 716,
-    ResourceGranite = 26,
-    ResourceLimestone = 25,
     TerrainBuilding = 8,
     TerrainCanal = 256,
     TerrainGatehouse = 32768,

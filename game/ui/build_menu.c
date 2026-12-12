@@ -1,4 +1,5 @@
 #include "pharaoh/ui/build_menu.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/scenario/definition_counts.h"
@@ -32,31 +33,6 @@ enum {
     BuildingMenuTemples = 96,
     BuildingMenuWaterCrossings = 52,
     BuildingMenuWaterLift = 7,
-    ResourceBarley = 14,
-    ResourceBeer = 15,
-    ResourceBricks = 12,
-    ResourceChickpeas = 4,
-    ResourceClay = 11,
-    ResourceCopper = 29,
-    ResourceFigs = 6,
-    ResourceFish = 7,
-    ResourceFlax = 16,
-    ResourceGamemeat = 8,
-    ResourceGems = 18,
-    ResourceGrain = 1,
-    ResourceGranite = 26,
-    ResourceHenna = 32,
-    ResourceLettuce = 3,
-    ResourceLimestone = 25,
-    ResourceMeat = 2,
-    ResourceOil = 31,
-    ResourcePomegranates = 5,
-    ResourcePottery = 13,
-    ResourceReeds = 22,
-    ResourceSandstone = 30,
-    ResourceStone = 24,
-    ResourceStraw = 9,
-    ResourceTimber = 20,
     ScenarioAllowedBuildingApothecary = 20,
     ScenarioAllowedBuildingArchersFort = 38,
     ScenarioAllowedBuildingBandstandAndConservatory = 12,
@@ -155,7 +131,7 @@ static bool BuildingMenuBasicAvailability(PharaohBuildMenuContext *c, int32_t ty
     case BuildingWaterSupply:
         return ScenarioAllows(c, ScenarioAllowedBuildingWaterSupply);
     case BuildingHuntingLodge:
-        return pharaoh_empire_can_produce_resource(c->supply, ResourceGamemeat) != 0;
+        return pharaoh_empire_can_produce_resource(c->supply, ResourceGameMeat) != 0;
     case BuildingGranary:
         return ScenarioAllows(c, ScenarioAllowedBuildingGranary);
     case BuildingScribalSchool:
@@ -225,7 +201,7 @@ static bool BuildingMenuBasicAvailability(PharaohBuildMenuContext *c, int32_t ty
     case BuildingShrineBast:
         return c->god_status[4] != 0;
     case BuildingCarpentersGuild:
-        return pharaoh_empire_can_produce_resource_potentially(c->supply, ResourceTimber) != 0;
+        return pharaoh_empire_can_produce_resource_potentially(c->supply, ResourceWood) != 0;
     case BuildingBricklayersGuild:
         return pharaoh_empire_can_produce_resource(c->supply, ResourceBricks) != 0 ||
                pharaoh_empire_can_produce_resource_potentially(c->supply, ResourceBricks) != 0;
@@ -250,7 +226,7 @@ static bool BuildingMenuAggregateAvailability(PharaohBuildMenuContext *c, int32_
         ResourceFlax, ResourcePomegranates, ResourceFigs, ResourceHenna,
     };
     static const int32_t rawMaterialResources[] = {
-        ResourceReeds, ResourceClay, ResourceTimber, ResourceStone,
+        ResourceReeds, ResourceClay, ResourceWood, ResourcePlainStone,
         ResourceLimestone, ResourceSandstone, ResourceCopper, ResourceGems,
     };
 
@@ -417,9 +393,9 @@ static bool BuildingMenuSpecificAvailability(PharaohBuildMenuContext *c, int32_t
     case BuildingCopperMine:
         return pharaoh_empire_can_produce_resource(c->supply, ResourceCopper) != 0;
     case BuildingWoodCutter:
-        return pharaoh_empire_can_produce_resource(c->supply, ResourceTimber) != 0;
+        return pharaoh_empire_can_produce_resource(c->supply, ResourceWood) != 0;
     case BuildingStoneQuarry:
-        return pharaoh_empire_can_produce_resource(c->supply, ResourceStone) != 0;
+        return pharaoh_empire_can_produce_resource(c->supply, ResourcePlainStone) != 0;
     case BuildingSandstoneQuarry:
         return pharaoh_empire_can_produce_resource(c->supply, ResourceSandstone) != 0;
     case BuildingLimestoneQuarry:
@@ -427,7 +403,7 @@ static bool BuildingMenuSpecificAvailability(PharaohBuildMenuContext *c, int32_t
     case BuildingGraniteQuarry:
         return pharaoh_empire_can_produce_resource(c->supply, ResourceGranite) != 0;
     case BuildingStonemasonsGuild:
-        return pharaoh_empire_can_produce_resource(c->supply, ResourceStone) != 0;
+        return pharaoh_empire_can_produce_resource(c->supply, ResourcePlainStone) != 0;
     case BuildingChariotMaker:
         return ScenarioAllows(c, ScenarioAllowedBuildingChariotMaker);
     case BuildingBrickworks:
