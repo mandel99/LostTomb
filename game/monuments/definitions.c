@@ -60,7 +60,7 @@ int32_t pharaoh_scenario_monument_slot_obelisk_type(
 {
     const PharaohMonumentDefinition *entry =
         &definitions[goal_definition_ids[slot]];
-    if (entry->kind == 2 && entry->subkind == 2)
+    if (entry->kind == MonumentKindMonument && entry->subkind == MonumentObelisk)
         return 0xcf + (entry->size != 0);
     return 0;
 }
@@ -72,8 +72,9 @@ uint8_t pharaoh_scenario_monument_slot_is_pyramid(
 {
     const PharaohMonumentDefinition *entry =
         &definitions[goal_definition_ids[slot]];
-    return (entry->kind == 1 && entry->subkind >= 1 &&
-            entry->subkind <= 5) || entry->subkind == 4;
+    return (entry->kind == MonumentKindPyramid &&
+            entry->subkind >= PyramidStyleBent &&
+            entry->subkind <= PyramidStyleMastaba) || entry->subkind == 4;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004F44E0. */
@@ -83,10 +84,10 @@ int32_t pharaoh_scenario_get_pyramid_style(
 {
     for (int32_t slot = 0; slot < 3; ++slot) {
         const int32_t id = goal_definition_ids[slot];
-        if (id != 0 && definitions[id].kind == 1)
+        if (id != 0 && definitions[id].kind == MonumentKindPyramid)
             return definitions[id].subkind;
     }
-    return 4;
+    return PyramidStylePyramid;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0053D8E0. */
@@ -96,11 +97,11 @@ int32_t pharaoh_scenario_get_extra_script_monument(
 {
     for (int32_t slot = 0; slot < 2; ++slot) {
         const int32_t id = goal_definition_ids[slot];
-        if (id != 0 && definitions[id].kind == 2 &&
-            definitions[id].subkind <= 4)
+        if (id != 0 && definitions[id].kind == MonumentKindMonument &&
+            definitions[id].subkind <= MonumentMausoleum)
             return definitions[id].subkind;
     }
-    return 1;
+    return MonumentSphinx;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0053D930. */
@@ -110,8 +111,8 @@ int32_t pharaoh_scenario_get_mausoleum_size(
 {
     for (int32_t slot = 0; slot < 2; ++slot) {
         const int32_t id = goal_definition_ids[slot];
-        if (id != 0 && definitions[id].kind == 2 &&
-            definitions[id].subkind == 4)
+        if (id != 0 && definitions[id].kind == MonumentKindMonument &&
+            definitions[id].subkind == MonumentMausoleum)
             return definitions[id].size;
     }
     return 0;

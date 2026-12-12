@@ -275,13 +275,13 @@ void pharaoh_city_build_menu_set_type(const PharaohCityBuildSelectionContext *c)
             const PharaohMonumentDefinition *definition =
                 &pharaoh_monument_definitions[
                     c->goal_definition_ids[(uint32_t)selection - 1u]];
-            if (definition->kind == 1) {
+            if (definition->kind == MonumentKindPyramid) {
                 tool = 0xb7;
                 *input->tool = tool;
                 *c->obelisk_size = definition->size;
                 goto ordinary_flags;
             }
-            if (definition->subkind == 1) {
+            if (definition->subkind == MonumentSphinx) {
                 const uint16_t saved = c->cities[
                     *c->menu->supply->current_player].sphinx_stage;
                 *input->tool = 0xd2;

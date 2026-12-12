@@ -3,6 +3,43 @@
 
 #include <stdint.h>
 
+/* PharaohMonumentDefinition.kind and .subkind, from the native table at
+   0x005D19C8 (stride 16) read against Pharaoh_Text.eng group 198, which
+   names the definitions in order: kind 1 rows 1-20 are the pyramids by
+   style (Bent, Mudbrick, Stepped, Pyramid, Mastaba, sizes in .size);
+   kind 2 rows 21-37 are the other monuments, one subkind each apart from
+   the two obelisks, the three mausoleums and the four royal burial
+   tomb sizes. */
+typedef enum PharaohMonumentKind {
+    MonumentKindPyramid = 1,
+    MonumentKindMonument = 2
+} PharaohMonumentKind;
+
+typedef enum PharaohPyramidStyle {
+    PyramidStyleBent = 1,
+    PyramidStyleMudbrick = 2,
+    PyramidStyleStepped = 3,
+    PyramidStylePyramid = 4,
+    PyramidStyleMastaba = 5
+} PharaohPyramidStyle;
+
+typedef enum PharaohMonumentSubkind {
+    MonumentSphinx = 1,
+    MonumentObelisk = 2,
+    MonumentSunTemple = 3,
+    MonumentMausoleum = 4,
+    MonumentPharosLighthouse = 5,
+    MonumentAlexandriaLibrary = 6,
+    MonumentCaesareum = 7,
+    MonumentColossi = 8,
+    MonumentTempleOfLuxor = 9,
+    MonumentSmallRoyalTomb = 10,
+    MonumentMediumRoyalTomb = 11,
+    MonumentLargeRoyalTomb = 12,
+    MonumentGrandRoyalTomb = 13,
+    MonumentAbuSimbel = 14
+} PharaohMonumentSubkind;
+
 typedef struct PharaohMonumentDefinition {
     int16_t kind;
     int16_t subkind;

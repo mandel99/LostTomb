@@ -10,6 +10,7 @@
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 #include <string.h>
+#include "pharaoh/assets/image_draw_type_ids.h"
 
 _Static_assert(offsetof(PharaohSpriteImageRecord, linked_image_offset)==0x10 &&
     offsetof(PharaohSpriteImageRecord, has_linked_variant)==0x3e,
@@ -161,7 +162,7 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
         else pharaoh_sprite_convert_compressed_555_to_565(*c->pixel_mode,*c->external_pixels,(int32_t)image->pixel_bytes);
         pharaoh_graphics_clip_sprite_horizontal(s);pharaoh_graphics_clip_sprite_vertical(s);
         if(s->vertical_clip==5)return 0;
-        if(d->draw_type==0 && image->is_compressed!=0)
+        if(d->draw_type==ImageDrawPlain && image->is_compressed!=0)
             rle(c,*c->external_pixels,mirror);
         else {
             d->source.offset=skip_bytes(s);
@@ -192,7 +193,7 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
         const uint32_t offset=((uint32_t)s->image_width*(uint32_t)d->crop_y+(uint32_t)d->crop_x)*2u;
         opaque(c,d->source.pixels+offset);return s->visible_width;
     }
-    if(d->draw_type==30) {
+    if(d->draw_type==ImageDrawIsometric) {
         if(s->image_width==58)s->image_height=30;
         else if(s->image_width==26)s->image_height=14;
         else if(s->image_width==10)s->image_height=6;
@@ -209,7 +210,7 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
     }
     pharaoh_graphics_clip_sprite_horizontal(s);pharaoh_graphics_clip_sprite_vertical(s);
     if(s->vertical_clip==5)return 0;
-    if(d->draw_type==0) {
+    if(d->draw_type==ImageDrawPlain) {
         if(image->is_compressed==0) {d->source.pixels+=skip_bytes(s);raw(c,d->source.pixels,mirror);}
         else rle(c,d->source.pixels,mirror);
         /* Native53FA40 skips tint for raw type0; compressed tint remains. */
@@ -217,7 +218,7 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
             mask(c,d->source.pixels,image->is_compressed!=0);
         return s->visible_width;
     }
-    if(d->draw_type==30) {
+    if(d->draw_type==ImageDrawIsometric) {
         if(s->image_width==26 || s->image_width==10) {
             pharaoh_actor_walking_no_operation();return s->visible_width;
         }
@@ -230,17 +231,17 @@ static int32_t image_draw_dispatch(PharaohImageDrawContext *c,int32_t image_id,i
         return s->visible_width;
     }
     const PharaohSpriteRawBlitTarget target=raw_target(c,1);
-    if(s->horizontal_clip!=0 && (d->draw_type==10 || d->draw_type==12 || d->draw_type==13 || d->draw_type==2)) {
-        if(d->draw_type==10)pharaoh_sprite_raw_blit_square16(&target,d->source.pixels);
-        else if(d->draw_type==12)pharaoh_sprite_raw_blit_square24(&target,d->source.pixels);
-        else if(d->draw_type==13)pharaoh_sprite_raw_blit_square32(&target,d->source.pixels);
+    if(s->horizontal_clip!=0 && (d->draw_type==ImageDrawSquare16 || d->draw_type==ImageDrawSquare24 || d->draw_type==ImageDrawSquare32 || d->draw_type==ImageDrawLPixel)) {
+        if(d->draw_type==ImageDrawSquare16)pharaoh_sprite_raw_blit_square16(&target,d->source.pixels);
+        else if(d->draw_type==ImageDrawSquare24)pharaoh_sprite_raw_blit_square24(&target,d->source.pixels);
+        else if(d->draw_type==ImageDrawSquare32)pharaoh_sprite_raw_blit_square32(&target,d->source.pixels);
         else {
             PharaohGraphicsPrimitives p={0};p.rgb565_pixels=(uint16_t *)(void *)c->surface_pixels;p.rgb565_pitch_bytes=c->pitch_bytes;
             pharaoh_graphics_blit_l_pixel_raw(&p,s->draw_x,s->draw_y,(const uint16_t *)(const void *)d->source.pixels);
         }
         return s->visible_width;
     }
-    if(d->draw_type==20) {
+    if(d->draw_type==ImageDrawCompressedColor) {
         const PharaohSpriteRleBlitTarget t=rle_target(c);
         if(s->horizontal_clip==1)(void)pharaoh_image_blit_compressed_color_left(&t,d->source.pixels);
         else if(s->horizontal_clip==2)(void)pharaoh_image_blit_compressed_color_right(&t,d->source.pixels);

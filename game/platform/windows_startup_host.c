@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <share.h>
+#include "pharaoh/assets/image_draw_type_ids.h"
 
 enum {
     PHARAOH_IMAGE_GROUP_PANEL_BUTTON = 284,
@@ -365,8 +366,8 @@ static void draw_sprite_pixels(void *user_data, uint32_t image_id,
     /* Native type 10 (00410FB0) copies an opaque 16x16 tile. General.sg3
        outer/inner panels use it; the normal raw path below is equivalent. */
     if (image->width <= 0 || image->height <= 0 ||
-        (image->draw_type != 0 && image->draw_type != 1 && image->draw_type != 10 && image->draw_type != 20 &&
-         (image->draw_type != 30 || image->has_isometric_top != 0)) ||
+        (image->draw_type != ImageDrawPlain && image->draw_type != 1 && image->draw_type != ImageDrawSquare16 && image->draw_type != ImageDrawCompressedColor &&
+         (image->draw_type != ImageDrawIsometric || image->has_isometric_top != 0)) ||
         image->library_index >= PHARAOH_SPRITE_LIBRARY_COUNT) {
         return;
     }
@@ -387,7 +388,7 @@ static void draw_sprite_pixels(void *user_data, uint32_t image_id,
         int32_t library_path_length;
         uint32_t external_offset;
 
-        if ((image->draw_type != 0 && image->draw_type != 1) ||
+        if ((image->draw_type != ImageDrawPlain && image->draw_type != 1) ||
             image->is_compressed != 0 || image->pixel_offset == 0 ||
             bitmap_index >= PHARAOH_SPRITE_LIBRARY_BITMAP_COUNT ||
             image->pixel_bytes > INT32_MAX) {
@@ -463,7 +464,7 @@ static void draw_sprite_pixels(void *user_data, uint32_t image_id,
                     if ((size_t)(end - cursor) < count * 2u) goto malformed_sprite;
                     uint8_t *const output = external_pixels + (size_t)line * row_bytes +
                         (size_t)column * 2u;
-                    if (image->draw_type == 20) {
+                    if (image->draw_type == ImageDrawCompressedColor) {
                         for (uint32_t pixel = 0; pixel < count; ++pixel)
                             memcpy(output + pixel * 2u, &mask_color, sizeof(mask_color));
                     } else memcpy(output, cursor, count * 2u);
@@ -530,7 +531,7 @@ static void draw_sprite_pixels(void *user_data, uint32_t image_id,
             row_bytes * (uint32_t)(source_y + row) + (uint32_t)source_x * 2u;
         uint8_t *const destination_row = destination + description.lPitch * row;
         if (destination_bits == 16 && image->is_compressed == 0 &&
-            image->draw_type != 0) {
+            image->draw_type != ImageDrawPlain) {
             memcpy(destination_row, source_row, (size_t)copy_width * 2u);
         } else {
             /* SG3 payloads remain 555 unless the library reader converted
@@ -545,7 +546,7 @@ static void draw_sprite_pixels(void *user_data, uint32_t image_id,
                 memcpy(&pixel, source_row + (size_t)column * 2u, sizeof(pixel));
                 /* Native raw keyed blits compare F81F before any conversion.
                    RLE transparency is carried by skip runs, not RGB values. */
-                if (opacity == NULL && image->draw_type == 0 && pixel == 0xf81f) continue;
+                if (opacity == NULL && image->draw_type == ImageDrawPlain && pixel == 0xf81f) continue;
                 if (destination_bits == 16) {
                     memcpy(destination_row + (size_t)column * 2u, &pixel, sizeof(pixel));
                     continue;

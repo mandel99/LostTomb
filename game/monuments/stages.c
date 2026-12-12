@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/monuments/definitions.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, monument_remaining_blocks)
     == 0xc8, "native signed remaining-block count");
@@ -179,18 +180,24 @@ uint8_t pharaoh_monument_menu_option_allowed(
     const uint16_t kind = (uint16_t)option.words[0];
     const uint16_t subtype = (uint16_t)(option.words[0] >> 16);
     if (phase == 0u) return 0;
-    if (kind == 2u &&
-        (subtype == 1u || subtype == 4u || subtype == 2u || subtype == 3u))
+    if (kind == MonumentKindMonument &&
+        (subtype == MonumentSphinx || subtype == MonumentMausoleum ||
+         subtype == MonumentObelisk || subtype == MonumentSunTemple))
         return 1;
     if (phase == 3u)
-        return kind != 1u &&
-            (subtype == 6u || subtype == 7u || subtype == 5u);
+        return kind != MonumentKindPyramid &&
+            (subtype == MonumentAlexandriaLibrary ||
+             subtype == MonumentCaesareum ||
+             subtype == MonumentPharosLighthouse);
     if (phase == 2u)
-        return kind != 1u &&
-            (subtype == 10u || subtype == 11u ||
-             subtype == 12u || subtype == 13u);
-    if (phase == 4u) return kind != 1u && subtype == 14u;
-    if (phase == 1u && kind != 1u) return 0;
+        return kind != MonumentKindPyramid &&
+            (subtype == MonumentSmallRoyalTomb ||
+             subtype == MonumentMediumRoyalTomb ||
+             subtype == MonumentLargeRoyalTomb ||
+             subtype == MonumentGrandRoyalTomb);
+    if (phase == 4u)
+        return kind != MonumentKindPyramid && subtype == MonumentAbuSimbel;
+    if (phase == 1u && kind != MonumentKindPyramid) return 0;
     return 1;
 }
 

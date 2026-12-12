@@ -3,6 +3,7 @@
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/monuments/definitions.h"
 
 /* PE tables 0052C4B4 and 0052C4DC/0052C4F0/0052C504/0052C518.
  * All four 12-byte selectors are identical. Zero selects the special branch. */
@@ -37,10 +38,10 @@ typedef struct MonumentLine {int32_t message,detail,percent,provided,needed;} Mo
 static MonumentLine monument_line(const PharaohMonumentProvisionLive *c,int slot,int row,const PharaohMonumentDefinition *def){
     MonumentLine m={0,0,100,0,0};
     const int32_t started=player(c)->monument_definition_ids[slot];
-    if(def->kind==1){
+    if(def->kind==MonumentKindPyramid){
         /* 0052C524: subkind 1,2,3,4 -> 15,5,10,0; default 20. */
         int base=20;
-        switch(def->subkind){case 1:base=15;break;case 2:base=5;break;case 3:base=10;break;case 4:base=0;break;default:break;}
+        switch(def->subkind){case PyramidStyleBent:base=15;break;case PyramidStyleMudbrick:base=5;break;case PyramidStyleStepped:base=10;break;case PyramidStylePyramid:base=0;break;default:break;}
         if(!started){m.message=base+14;m.detail=base+15;return m;}
         PharaohPyramidProgressReport report;
         pharaoh_pyramid_build_progress_report(c->pyramid,player(c)->monument_building_ids[slot],&report);
@@ -51,18 +52,18 @@ static MonumentLine monument_line(const PharaohMonumentProvisionLive *c,int slot
     int subkind=def->subkind;
     int base;
     switch(subkind){
-        case 1:base=0x27;break;case 2:base=0x2b;break;case 3:base=0x2f;break;
-        case 5:base=0x43;break;case 6:base=0x3b;break;case 7:base=0x3f;break;
-        case 10:base=0x4b;break;case 11:base=0x4f;break;case 12:base=0x53;break;
-        case 13:base=0x57;break;case 14:base=0x47;break;default:base=0x33;break;
+        case MonumentSphinx:base=0x27;break;case MonumentObelisk:base=0x2b;break;case MonumentSunTemple:base=0x2f;break;
+        case MonumentPharosLighthouse:base=0x43;break;case MonumentAlexandriaLibrary:base=0x3b;break;case MonumentCaesareum:base=0x3f;break;
+        case MonumentSmallRoyalTomb:base=0x4b;break;case MonumentMediumRoyalTomb:base=0x4f;break;case MonumentLargeRoyalTomb:base=0x53;break;
+        case MonumentGrandRoyalTomb:base=0x57;break;case MonumentAbuSimbel:base=0x47;break;default:base=0x33;break;
     }
     if(!started){
         m.message=base;m.detail=base+1;
-        if(subkind==2){
+        if(subkind==MonumentObelisk){
             int32_t type=pharaoh_scenario_monument_slot_obelisk_type(c->definitions,c->goal_definitions,slot);
             m.needed=type==BuildingSmallObelisk?10000:20000;
             m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_GRANITE];
-        }else if(subkind==3){m.needed=22000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}
+        }else if(subkind==MonumentSunTemple){m.needed=22000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}
         else if(base==0x33){m.needed=24000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}
         return m;
     }

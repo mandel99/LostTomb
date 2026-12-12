@@ -2,6 +2,7 @@
 #include "pharaoh/commerce/resource_ids.h"
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/monuments/definitions.h"
 
 enum { NameGroup = 0xB2 };
 
@@ -44,7 +45,7 @@ const char *pharaoh_monument_name(const PharaohMonumentNameContext *c, int32_t b
     const int32_t goal = c->goal_definition_ids[slot];
     if (goal < 0) return NULL;
     const PharaohMonumentDefinition *const d = &c->definitions[goal];
-    if (d->kind == 1) {
+    if (d->kind == MonumentKindPyramid) {
         const uint32_t style = (uint32_t)(*c->pyramid_style - 1);
         if (style > 4) return NULL;
         entry = style_entry[style];
