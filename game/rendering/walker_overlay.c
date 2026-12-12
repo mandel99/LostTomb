@@ -22,7 +22,7 @@ int32_t pharaoh_walker_matches_overlay(const PharaohWalkerOverlayContext *c,int3
     if(mode==OverlayHideCliffs) return 1;
     switch(mode) {
     case OverlayReligion:case OverlayFire:case OverlayDamage:case OverlayCrime:case OverlayEntertainment:case OverlayJuggler:case OverlayMusician:case OverlayDancer:case OverlaySenetPlayers:
-    case OverlayZookeepers:case OverlayEducation:case OverlayScribalSchools:case OverlayLibrary:case OverlayWaterCrossings:case OverlayPhysician:case OverlayDentist:case OverlayApothecary:case OverlayMortuary:
+    case OverlayZookeepers:case OverlayEducation:case OverlayScribalSchools:case OverlayLibrary:case OverlayWaterCrossings:case OverlayDentist:case OverlayPhysician:case OverlayApothecary:case OverlayMortuary:
     case OverlayTaxIncome:case OverlayBazaarAccess:case OverlayLabor:case OverlayNative:case OverlayProblems:case OverlayDisease:case OverlayWater:case OverlayEmptyHousing:case OverlayMalaria:case OverlayCityDefenses:case OverlayMagistrate:break;
     default:return 0;
     }
@@ -59,8 +59,8 @@ int32_t pharaoh_walker_matches_overlay(const PharaohWalkerOverlayContext *c,int3
     case OverlayEducation:return type==WalkerTypeLibrarian || type==WalkerTypeTeacher;
     case OverlayScribalSchools:case OverlayWaterCrossings:return type==WalkerTypeTeacher;
     case OverlayLibrary:return type==WalkerTypeLibrarian;
-    case OverlayPhysician:return type==WalkerTypeDentist;
-    case OverlayDentist:return type==WalkerTypePhysician;
+    case OverlayDentist:return type==WalkerTypeDentist;
+    case OverlayPhysician:return type==WalkerTypePhysician;
     case OverlayApothecary:case OverlayMalaria:return type==WalkerTypeHerbalist;
     case OverlayMortuary:return type==WalkerTypeEmbalmer;
     case OverlayTaxIncome:return type==WalkerTypeTaxCollector;

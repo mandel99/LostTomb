@@ -3,9 +3,10 @@
 
 /* The game's city overlay ids (the current overlay word). Names follow
    Pharaoh_Text.eng group 14, the overlay menu, one name per id; ids 1-3
-   and 5-7 are menu headings the tooltip rejects. The code wins where it
-   disagrees: the access columns and tooltip show the physician at 21 and
-   the dentist at 22 (text 21 "Dentist", 22 "Physician"). 32 repeats
+   and 5-7 are menu headings the tooltip rejects. Overlay 21 (text
+   "Dentist") shows the dentist walker and the house dentist access that
+   walker fills; 22 ("Physician") shows the physician walker, which also
+   gives the plague protection the disease overlay reports. 32 repeats
    "Problems": no overlay menu row or submenu (0x00409DA0 tables) selects
    it, no native code compares the overlay word with it and every overlay
    switch sends it to its default arm. */
@@ -31,8 +32,8 @@ typedef enum PharaohOverlayId {
     OverlayScribalSchools = 18,
     OverlayLibrary = 19,
     OverlayWaterCrossings = 20,
-    OverlayPhysician = 21,
-    OverlayDentist = 22,
+    OverlayDentist = 21,
+    OverlayPhysician = 22,
     OverlayApothecary = 23,
     OverlayMortuary = 24,
     OverlayTaxIncome = 25,

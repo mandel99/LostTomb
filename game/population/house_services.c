@@ -24,8 +24,8 @@ void pharaoh_house_decay_culture(const PharaohHouseCultureContext *c)
         uint8_t *const cells[] = {
             &b->house_booth_access, &b->house_bandstand_access, &b->house_pavilion_access,
             &b->house_senet_access, &b->house_zoo_access, &b->house_courthouse_access,
-            &b->house_school_access, &b->house_library_access, &b->house_physician_access,
-            &b->house_apothecary_access, &b->house_dentist_access, &b->house_water_service,
+            &b->house_school_access, &b->house_library_access, &b->house_dentist_access,
+            &b->house_apothecary_access, &b->house_physician_access, &b->house_water_service,
             &b->house_mortuary_access, &b->house_god_access[0], &b->house_god_access[1],
             &b->house_god_access[2], &b->house_god_access[3], &b->house_god_access[4] };
         for (k = 0; k < sizeof cells / sizeof cells[0]; ++k) {
@@ -66,7 +66,7 @@ void pharaoh_house_calculate_culture(const PharaohHouseCultureContext *c)
                 b->house_school_access != 0 && b->house_library_access != 0 ? 2 : 1;
         for (god = 0; god < CULTURE_GODS_COUNT; ++god)
             if (b->house_god_access[god] != 0) ++b->house_god_count;
-        if (b->house_dentist_access != 0) ++b->house_health_level;
+        if (b->house_physician_access != 0) ++b->house_health_level;
         if (b->house_mortuary_access != 0) ++b->house_health_level;
     }
 }

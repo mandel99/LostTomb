@@ -129,8 +129,10 @@ ACCESS_COLUMN(pharaoh_overlay_draw_zoo_column, house_zoo_access, STYLE_SERVICE)
 ACCESS_COLUMN(pharaoh_overlay_draw_water_column, house_water_service, STYLE_WATER)
 ACCESS_COLUMN(pharaoh_overlay_draw_school_column, house_school_access, STYLE_SERVICE)
 ACCESS_COLUMN(pharaoh_overlay_draw_library_column, house_library_access, STYLE_SERVICE)
-ACCESS_COLUMN(pharaoh_overlay_draw_physician_column, house_physician_access, STYLE_SERVICE)
-ACCESS_COLUMN(pharaoh_overlay_draw_dentist_column, house_dentist_access, STYLE_SERVICE)
+/* These two mapped names are swapped: 0x00435B80 draws the dentist access
+   (overlay 21) and 0x00435BE0 the physician access (overlay 22). */
+ACCESS_COLUMN(pharaoh_overlay_draw_physician_column, house_dentist_access, STYLE_SERVICE)
+ACCESS_COLUMN(pharaoh_overlay_draw_dentist_column, house_physician_access, STYLE_SERVICE)
 ACCESS_COLUMN(pharaoh_overlay_draw_apothecary_column, house_apothecary_access, STYLE_SERVICE)
 ACCESS_COLUMN(pharaoh_overlay_draw_mortuary_column, house_mortuary_access, STYLE_SERVICE)
 ACCESS_COLUMN(pharaoh_overlay_draw_courthouse_column, house_courthouse_access, STYLE_SERVICE)
@@ -212,10 +214,10 @@ void pharaoh_overlay_draw_building_column(const PharaohOverlayColumnContext *c, 
     case OverlayScribalSchools: pharaoh_overlay_draw_school_column(c, building, x, y); break;
     case OverlayLibrary: pharaoh_overlay_draw_library_column(c, building, x, y); break;
     case OverlayWaterCrossings: break; /* 0x0051F780 */
-    case OverlayPhysician: pharaoh_overlay_draw_physician_column(c, building, x, y); break;
+    case OverlayDentist: pharaoh_overlay_draw_physician_column(c, building, x, y); break;
     case OverlayWater: pharaoh_overlay_draw_water_column(c, building, x, y); break;
     case OverlayApothecary: pharaoh_overlay_draw_apothecary_column(c, building, x, y); break;
-    case OverlayDentist: pharaoh_overlay_draw_dentist_column(c, building, x, y); break;
+    case OverlayPhysician: pharaoh_overlay_draw_dentist_column(c, building, x, y); break;
     case OverlayMortuary: pharaoh_overlay_draw_mortuary_column(c, building, x, y); break;
     case OverlayTaxIncome: pharaoh_overlay_draw_tax_income_column(c, building, x, y); break;
     case OverlayLabor: pharaoh_overlay_coverage_column_draw(c->column, building, x, y); break;

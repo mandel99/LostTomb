@@ -109,7 +109,7 @@ static void DrawOverlayColumn(PharaohOverlayTopContext *c,int32_t building,int32
  if(mode==OverlayWaterCrossings){pharaoh_actor_walking_no_operation();return;}
  switch(mode){
  case OverlayReligion:case OverlayFire:case OverlayDamage:case OverlayCrime:case OverlayEntertainment:case OverlayJuggler:case OverlayMusician:case OverlayDancer:case OverlaySenetPlayers:case OverlayZookeepers:
- case OverlayEducation:case OverlayScribalSchools:case OverlayLibrary:case OverlayPhysician:case OverlayDentist:case OverlayApothecary:case OverlayMortuary:case OverlayTaxIncome:case OverlayBazaarAccess:
+ case OverlayEducation:case OverlayScribalSchools:case OverlayLibrary:case OverlayDentist:case OverlayPhysician:case OverlayApothecary:case OverlayMortuary:case OverlayTaxIncome:case OverlayBazaarAccess:
  case OverlayLabor:case OverlayProblems:case OverlayDisease:case OverlayInfectedHousing:case OverlayWater:case OverlayMalaria:case OverlayMagistrate:
   c->operations->draw_column(c->operations->user_data,mode,building,x,y);break;
  default:break;

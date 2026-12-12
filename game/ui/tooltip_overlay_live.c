@@ -81,9 +81,9 @@ int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
     case OverlayEducation:if(b->house_education_level<=2)entry=100+b->house_education_level;break;
     case OverlayScribalSchools:entry=level(b->house_school_access,0x13);break;
     case OverlayLibrary:entry=level(b->house_library_access,0x17);break;
-    case OverlayPhysician:entry=level(b->house_physician_access,0x1f);break;
+    case OverlayDentist:entry=level(b->house_dentist_access,0x1f);break;
     case OverlayApothecary:entry=level(b->house_apothecary_access,0x23);break;
-    case OverlayDentist:v=b->house_dentist_access;entry=v==0?0x84:v<20?0x85:v<80?0x86:0x87;break;
+    case OverlayPhysician:v=b->house_physician_access;entry=v==0?0x84:v<20?0x85:v<80?0x86:0x87;break;
     case OverlayMortuary:entry=level(b->house_mortuary_access,0x27);break;
     case OverlayTaxIncome:
         v=pharaoh_building_house_tax_income(c->buildings,id);

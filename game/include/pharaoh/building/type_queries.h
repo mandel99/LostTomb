@@ -154,14 +154,14 @@ typedef struct PharaohBuildingTypeRecord {
         struct {
         union { int32_t origin_y; uint32_t pyramid_transient_image;
             /* House access levels the service overlays and tooltips read. */
-            struct { uint8_t house_booth_access, house_bandstand_access, house_dentist_access,
+            struct { uint8_t house_booth_access, house_bandstand_access, house_physician_access,
                 house_pavilion_access; }; };
         union {
             uint8_t reserved_70[0x84 - 0x70];
             struct { uint32_t mausoleum_orientation; uint8_t mausoleum_native_74[0x10]; };
             /* House service coverage the overlays 0x00433ED0 and 0x00434400 read. */
             struct { uint8_t house_courthouse_access, house_senet_access, house_school_access,
-                    house_library_access, house_native_74, house_physician_access, /* house_dentist_access is the other health input */
+                    house_library_access, house_native_74, house_dentist_access, /* house_physician_access is the other health input */
                     house_apothecary_access;
                 uint8_t house_water_service; /* water coverage the tooltip grades at 80/16/0 */
                 uint8_t house_mortuary_access;
