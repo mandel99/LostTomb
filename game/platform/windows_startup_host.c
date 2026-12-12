@@ -2632,15 +2632,13 @@ int32_t pharaoh_windows_startup_host_load_assets(
     memcpy(host->game_data_state.fallback_path, "C:\\", 4);
     host->asset_state.map_info_file_buffer = host->map_info;
 
+    /* The sprite manager 0x00F55BB0 holds the tag and image tables. */
     host->loaded_libraries = calloc(1, sizeof(*host->loaded_libraries));
-    host->sprite_images = calloc(PHARAOH_WINDOWS_STARTUP_IMAGE_CAPACITY,
-        sizeof(*host->sprite_images));
-    host->sprite_tags = calloc(PHARAOH_WINDOWS_STARTUP_TAG_CAPACITY,
-        sizeof(*host->sprite_tags));
-    if (host->loaded_libraries == NULL || host->sprite_images == NULL ||
-        host->sprite_tags == NULL) {
+    if (host->loaded_libraries == NULL) {
         return 0;
     }
+    host->sprite_images = host->loaded_libraries->images;
+    host->sprite_tags = host->loaded_libraries->tags;
 
     host->sprite_memory_operations.allocate = allocate_sprite_memory;
     host->sprite_memory_operations.release = release_sprite_memory;

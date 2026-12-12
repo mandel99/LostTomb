@@ -8,8 +8,11 @@
   "groups": [
     {
       "addresses": ["0x0053DFF0"],
-      "new_source": "game/assets/sprite_libraries.c",
-      "new_source_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "new_source": "game/assets/sprite_library_read.c",
+      "new_source_sha256": "1ae6d6f8f0ac965f898207f261dd407beb3e345990643e85411482e2d01b41c1",
+      "source_at_original_checkpoint": "game/assets/sprite_libraries.c",
+      "source_sha256_at_original_checkpoint": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "rebound_in": "evidence/migration-batch-150.json",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
       "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
       "previous_source": "src/Unit02522.c",

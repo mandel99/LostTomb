@@ -35,8 +35,11 @@ int main(void)
     IDirectDrawSurfaceVtbl vtable = { 0 };
     IDirectDrawSurface surface = { &vtable };
     vtable.Lock = test_lock; vtable.Unlock = test_unlock;
-    host.sprite_images = read_fixture("font_images.bin", FONT_IMAGE_COUNT * 64u);
-    if (host.sprite_images == NULL) return 1;
+    /* The host image table is the manager's image array, as natively. */
+    PharaohSpriteImageRecord *font_images = read_fixture("font_images.bin", FONT_IMAGE_COUNT * 64u);
+    if (font_images == NULL) return 1;
+    memcpy(libraries.images, font_images, FONT_IMAGE_COUNT * 64u); free(font_images);
+    host.sprite_images = libraries.images; host.sprite_tags = libraries.tags;
     for (size_t i = 0; i < sizeof(font_cases)/sizeof(font_cases[0]); ++i) {
         const struct FontCase *c = &font_cases[i];
         PharaohBitmapFont font = { 0 };
@@ -92,6 +95,6 @@ int main(void)
         }
     }
     puts("PASS: 40 native/C widths, 24 native glyph cases in 16/32-bit targets, 8 font variants");
-    free(expected); free(libraries.items[0].pixels); free(host.sprite_images);
+    free(expected); free(libraries.items[0].pixels);
     return 0;
 }

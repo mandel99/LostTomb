@@ -1,0 +1,89 @@
+{
+  "batch": 150,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "sprite manager layout and source hash rebind; no function migrated",
+  "method": "PharaohSpriteLibraryResetState is now the native sprite manager 0x00F55BB0 (tags[1000], 30 library records of 0xCC3C bytes with 260-byte bitmap-name slots, images[25500], tag limits, pixel buffers and counters), with static asserts on every native offset; the host's sprite_images and sprite_tags point into it (capacity 25500). pharaoh_sprite_library_read moved to game/assets/sprite_library_read.c. Each rebound group compared equal in the Unicorn native/C check on this build. Diagnostic captures of the front menu, a city view, the kingdom map and the return to the city were pixel-identical before and after the restructure.",
+  "pixel_offset_transform": "0x0053DFF0 writes image pixel_offset and the cursor 0x00D3B5F4 as native addresses (library pixels + 4 + running byte count); the C writes offsets from library->pixels (4 + running byte count). Unicorn compares native value minus the library pixel base with the C value (spec mem_relative).",
+  "tag_order": "The native 0x0053DFF0 keeps its groups in a list ordered by group index (helpers 0x005404B0..0x00540590); groups are visited in increasing index, so every node is appended and tags follow file group order, as in the C.",
+  "source_rebinds": [
+    {
+      "record": "migration-batch-032.json",
+      "group": 0,
+      "source": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DD10"
+      ],
+      "previous_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "sha256": "01d53e3a96a284979dc037c3534c123fb3cad52426436642c198666c0c8e7578",
+      "basis": "Unicorn equal 40/40. The manager 0x00F55BB0 is bound field for field (libraries, images, tags); the SG3 reader 0x0053DFF0 is a direct stub (its own source file now) compared by its arguments; the tag-sync warning is compared as the MessageBoxA 0x0056F1DC call only (the native ostrstream helpers 0x005609DA..0x00560648 are stubbed and the constructor stub leaves the object's vbtable pointer); the CRT locale cell 0x0126648C is 0 so _strcmpi runs its ASCII path."
+    },
+    {
+      "record": "migration-batch-032.json",
+      "group": 1,
+      "source": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DD40"
+      ],
+      "previous_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "sha256": "01d53e3a96a284979dc037c3534c123fb3cad52426436642c198666c0c8e7578",
+      "basis": "Unicorn equal 34/34 (6 cases loop on both sides: a NULL name never advances the load count, as natively). The manager 0x00F55BB0 is bound field for field (libraries, images, tags); the SG3 reader 0x0053DFF0 is a direct stub (its own source file now) compared by its arguments; the tag-sync warning is compared as the MessageBoxA 0x0056F1DC call only (the native ostrstream helpers 0x005609DA..0x00560648 are stubbed and the constructor stub leaves the object's vbtable pointer); the CRT locale cell 0x0126648C is 0 so _strcmpi runs its ASCII path."
+    },
+    {
+      "record": "migration-batch-033.json",
+      "group": 0,
+      "source": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DD80"
+      ],
+      "previous_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "sha256": "01d53e3a96a284979dc037c3534c123fb3cad52426436642c198666c0c8e7578",
+      "basis": "Unicorn equal 40/40. The manager 0x00F55BB0 is bound field for field (libraries, images, tags); the SG3 reader 0x0053DFF0 is a direct stub (its own source file now) compared by its arguments; the tag-sync warning is compared as the MessageBoxA 0x0056F1DC call only (the native ostrstream helpers 0x005609DA..0x00560648 are stubbed and the constructor stub leaves the object's vbtable pointer); the CRT locale cell 0x0126648C is 0 so _strcmpi runs its ASCII path."
+    },
+    {
+      "record": "migration-batch-035.json",
+      "group": 0,
+      "source": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DD90"
+      ],
+      "previous_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "sha256": "01d53e3a96a284979dc037c3534c123fb3cad52426436642c198666c0c8e7578",
+      "basis": "Unicorn equal 40/40. The manager 0x00F55BB0 is bound field for field (libraries, images, tags); the SG3 reader 0x0053DFF0 is a direct stub (its own source file now) compared by its arguments; the tag-sync warning is compared as the MessageBoxA 0x0056F1DC call only (the native ostrstream helpers 0x005609DA..0x00560648 are stubbed and the constructor stub leaves the object's vbtable pointer); the CRT locale cell 0x0126648C is 0 so _strcmpi runs its ASCII path."
+    },
+    {
+      "record": "migration-batch-034.json",
+      "group": 0,
+      "source": "game/assets/sprite_library_read.c",
+      "moved_from": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DFF0"
+      ],
+      "previous_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "sha256": "1ae6d6f8f0ac965f898207f261dd407beb3e345990643e85411482e2d01b41c1",
+      "basis": "Unicorn equal 40/40. load_game_data 0x004CEB60 writes a 212-image SG3 header, groups, bitmap names (system.bmp first) and image records at their file offsets (spec \"parts\"); operator new 0x00561A1D hands out sequential nodes (spec \"bump\") whose list memory is native-only (ignored); the pixel loader 0x0053F660 hands out pixel base 0x300A0000. The native stores each image pixel_offset and its cursor 0x00D3B5F4 as addresses into the pixel data; the C keeps offsets from library->pixels, so those DWORDs compare as native minus the pixel base (spec \"mem_relative\"). Moved from game/assets/sprite_libraries.c to game/assets/sprite_library_read.c so the loaders can stub it."
+    }
+  ],
+  "not_rebound": [
+    {
+      "record": "migration-batch-055.json",
+      "source": "game/runtime/application_window_startup.c",
+      "addresses": [
+        "0x004CF960"
+      ],
+      "reason": "Left for later: 132 unbound items (directory, window, cursor, geometry and random-generator state embedded as C values; co_initialize and allocate_video_player callbacks)."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "tests": "pharaoh_sprite_real_data_verify passed on Pharaoh_General, Pharaoh_Terrain, Pharaoh_Unloaded and Pharaoh_Fonts; pharaoh_startup_asset_loading_test passed (its create_directory probe now takes the security-attributes argument and its status text is the native \"OK :Setup loaded DAT files.\"); tests/startup_font_native_test.c compiles with /W4 /WX against a stand-in cases header (its fixtures are not in the repository)",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare --addresses 0x0053DD10,0x0053DD40,0x0053DD80,0x0053DD90,0x0053DFF0 --scratch-unbound; run --cases 40",
+    "behavioral_tests_run": true,
+    "game_launched": true,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "c3065cb37b1dcb390aef7b7f83afb98a2d66827997c0000b661d0c436dc2a9df",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

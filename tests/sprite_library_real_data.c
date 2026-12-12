@@ -228,8 +228,9 @@ int main(int argc, char **argv)
     }
     load_context.libraries = libraries;
     load_context.reader = &reader_context;
-    load_context.images = images;
-    load_context.tags = tags;
+    /* The manager's own tables, as in the native object 0x00F55BB0. */
+    load_context.images = libraries->images;
+    load_context.tags = libraries->tags;
     load_context.show_tag_sync_warning = record_tag_warning;
     load_context.warning_user_data = &tag_warnings;
     pharaoh_sprite_libraries_reset(libraries, &pixel_context);

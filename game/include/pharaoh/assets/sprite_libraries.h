@@ -3,26 +3,33 @@
 
 #include "pharaoh/assets/sprite_pixel_loading.h"
 
+#include <stddef.h>
 #include <stdint.h>
 
 enum {
     PHARAOH_SPRITE_LIBRARY_NAME_BYTES = 260,
     PHARAOH_SPRITE_LIBRARY_COUNT = 30,
     PHARAOH_SPRITE_LIBRARY_BITMAP_COUNT = 200,
+    /* the name width of an SG3 bitmap record */
     PHARAOH_SPRITE_LIBRARY_BITMAP_NAME_BYTES = 200,
-    PHARAOH_SPRITE_IMAGE_RECORD_BYTES = 64
+    /* a library keeps each bitmap name in a path-wide slot */
+    PHARAOH_SPRITE_LIBRARY_BITMAP_SLOT_BYTES = 260,
+    PHARAOH_SPRITE_IMAGE_RECORD_BYTES = 64,
+    PHARAOH_SPRITE_MANAGER_TAG_COUNT = 1000,
+    PHARAOH_SPRITE_MANAGER_IMAGE_COUNT = 25500
 };
 
+/* One library record of the sprite manager 0x00F55BB0 (0xCC3C bytes). */
 typedef struct PharaohSpriteLibrary {
     char name[PHARAOH_SPRITE_LIBRARY_NAME_BYTES];
+    char bitmap_names[PHARAOH_SPRITE_LIBRARY_BITMAP_COUNT]
+        [PHARAOH_SPRITE_LIBRARY_BITMAP_SLOT_BYTES];
     uint8_t *pixels;
     uint32_t pixel_bytes;
     uint32_t image_count;
     uint32_t tag_count;
     uint32_t first_image;
     uint32_t first_tag;
-    char bitmap_names[PHARAOH_SPRITE_LIBRARY_BITMAP_COUNT]
-        [PHARAOH_SPRITE_LIBRARY_BITMAP_NAME_BYTES];
 } PharaohSpriteLibrary;
 
 typedef struct PharaohSpriteImageRecord {
@@ -83,9 +90,12 @@ _Static_assert(sizeof(PharaohSpriteImageRecord) ==
 _Static_assert(offsetof(PharaohSpriteImageRecord, bitmap_id) == 0x38,
                "external SG3 bitmap index retains its native record offset");
 
-/* Typed state used by the reset routine; it is not the packed native manager. */
+/* The sprite manager 0x00F55BB0 in its native layout: the tag table,
+   the library records, the image records and the load counters. */
 typedef struct PharaohSpriteLibraryResetState {
+    PharaohSpriteTagRecord tags[PHARAOH_SPRITE_MANAGER_TAG_COUNT];
     PharaohSpriteLibrary items[PHARAOH_SPRITE_LIBRARY_COUNT];
+    PharaohSpriteImageRecord images[PHARAOH_SPRITE_MANAGER_IMAGE_COUNT];
     uint32_t tag_limits[PHARAOH_SPRITE_LIBRARY_COUNT];
     uint8_t *scratch_pixel_buffer;
     uint8_t *alternate_pixel_buffer;
@@ -94,6 +104,29 @@ typedef struct PharaohSpriteLibraryResetState {
     uint32_t pixel_bytes;
     uint32_t loaded_count;
 } PharaohSpriteLibraryResetState;
+
+_Static_assert(offsetof(PharaohSpriteLibrary, bitmap_names) == 0x104,
+               "library bitmap names keep their native record offset");
+#if UINTPTR_MAX == 0xFFFFFFFFu
+_Static_assert(offsetof(PharaohSpriteLibrary, pixels) == 0xCC24 &&
+               offsetof(PharaohSpriteLibrary, pixel_bytes) == 0xCC28 &&
+               offsetof(PharaohSpriteLibrary, image_count) == 0xCC2C &&
+               offsetof(PharaohSpriteLibrary, tag_count) == 0xCC30 &&
+               offsetof(PharaohSpriteLibrary, first_image) == 0xCC34 &&
+               offsetof(PharaohSpriteLibrary, first_tag) == 0xCC38 &&
+               sizeof(PharaohSpriteLibrary) == 0xCC3C,
+               "library records retain the native 0xCC3C-byte layout");
+_Static_assert(offsetof(PharaohSpriteLibraryResetState, items) == 0x1F40 &&
+               offsetof(PharaohSpriteLibraryResetState, images) == 0x180E48 &&
+               offsetof(PharaohSpriteLibraryResetState, tag_limits) == 0x30F548 &&
+               offsetof(PharaohSpriteLibraryResetState, scratch_pixel_buffer) == 0x30F5C0 &&
+               offsetof(PharaohSpriteLibraryResetState, alternate_pixel_buffer) == 0x30F5C4 &&
+               offsetof(PharaohSpriteLibraryResetState, next_tag) == 0x30F5C8 &&
+               offsetof(PharaohSpriteLibraryResetState, next_image) == 0x30F5CC &&
+               offsetof(PharaohSpriteLibraryResetState, pixel_bytes) == 0x30F5D0 &&
+               offsetof(PharaohSpriteLibraryResetState, loaded_count) == 0x30F5D4,
+               "the sprite manager retains the native 0x00F55BB0 layout");
+#endif
 
 typedef void (*PharaohSpriteTagSyncWarningOperation)(
     void *user_data, const char *library_name, uint32_t actual_tags,

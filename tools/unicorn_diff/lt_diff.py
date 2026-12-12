@@ -1437,6 +1437,10 @@ def run(args):
             # returns a tile through 0x00D3B4E4/E0), receive "bytes" bytes each.
             nb = outs.get(na, {}).get('bytes', 4)
             for n, idx in enumerate(outs.get(na, {}).get(side, [])):
+                # "ecx": the thiscall object (an ostrstream the stubbed
+                # constructor 0x005609DA leaves with its vbtable pointer).
+                if idx == 'ecx':
+                    idx = '0x%08X' % u.reg_read(UC_X86_REG_ECX)
                 if isinstance(idx, str) or idx < len(argv):
                     try:
                         # "hex": fixed bytes instead of the pattern (a valid SYSTEMTIME).
@@ -1469,6 +1473,13 @@ def run(args):
                                 h = int.from_bytes(hashlib.blake2b(b'o%d:%d:%d' % (out_pick['seed'], na, k), digest_size=4).digest(), 'little')
                                 data = bytes.fromhex(hp[h % len(hp)])
                             u.mem_write(int(idx, 16) if isinstance(idx, str) else argv[idx], data)
+                            continue
+                        # "parts": [[offset, "hex"], ...] - separate pieces of one
+                        # buffer (an SG3 header, its groups, names and image records).
+                        if 'parts' in outs[na]:
+                            dest = int(idx, 16) if isinstance(idx, str) else argv[idx]
+                            for off, piece in outs[na]['parts']:
+                                u.mem_write(dest + off, bytes.fromhex(piece))
                             continue
                         data = (bytes.fromhex(outs[na]['hex']) if 'hex' in outs[na] else
                                 b''.join((0x10 + 0x10 * n + k).to_bytes(4, 'little')
@@ -1574,6 +1585,11 @@ def run(args):
                         del out_pick['eof']
                         return 0
                     h = int.from_bytes(hashlib.blake2b(b'%d:%d:%d' % (seed, target, k), digest_size=4).digest(), 'little')
+                    # spec "bump": {"0xCALLEE": ["0xBASE", stride]} - an allocator
+                    # stub (operator new 0x00561A1D) hands out BASE + k * stride.
+                    bump = spec.get('bump', {}).get('0x%08X' % target)
+                    if bump:
+                        return int(bump[0], 16) + k * bump[1]
                     # spec "ptr_returns": ["0xCALLEE"] - a pointer-returning callee whose
                     # weighted "returns" name fixed strings (getenv's modelled TZ values).
                     if target in ptr_ret and '0x%08X' % target not in spec.get('ptr_returns', []):
@@ -1874,6 +1890,20 @@ def run(args):
                         continue
                     if nd != cd and alias.get(cd) == nd:
                         excused.update(range(s, s + 4))
+                # spec "mem_relative": [["0xSTART", count, stride, "0xBASE"]] - DWORD
+                # fields where the native stores an address and the C an offset
+                # from BASE (a library's pixel pointer the load stub hands out):
+                # native - BASE equals the C value.
+                for start, count, stride, base in spec.get('mem_relative', []):
+                    start, base = int(start, 16), int(base, 16)
+                    for i in range(count):
+                        s = start + stride * i
+                        if not any(s <= a < s + 4 for a in diff):
+                            continue
+                        nd = int.from_bytes(nat.mem_read(s, 4), 'little')
+                        cd = int.from_bytes(cee.mem_read(s, 4), 'little')
+                        if (nd - base) & 0xFFFFFFFF == cd:
+                            excused.update(range(s, s + 4))
                 diff = [a for a in diff if a not in excused]
                 if diff:
                     problems.append('mem %d bytes, first 0x%08X native=%s c=%s; %s' % (len(diff), diff[0],

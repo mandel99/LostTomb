@@ -9,7 +9,9 @@
     {
       "addresses": ["0x0053DD10"],
       "new_source": "game/assets/sprite_libraries.c",
-      "new_source_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "new_source_sha256": "01d53e3a96a284979dc037c3534c123fb3cad52426436642c198666c0c8e7578",
+      "source_sha256_at_original_checkpoint": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "rebound_in": "evidence/migration-batch-150.json",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
       "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
       "previous_source": "src/Unit02517.c",
@@ -19,7 +21,9 @@
     {
       "addresses": ["0x0053DD40"],
       "new_source": "game/assets/sprite_libraries.c",
-      "new_source_sha256": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "new_source_sha256": "01d53e3a96a284979dc037c3534c123fb3cad52426436642c198666c0c8e7578",
+      "source_sha256_at_original_checkpoint": "f58c292992ba44e780595a0340aabfce5ac6273a2b28d3ce5fdce3bc06633938",
+      "rebound_in": "evidence/migration-batch-150.json",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
       "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
       "previous_source": "src/Unit02518.c",

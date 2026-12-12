@@ -80,9 +80,12 @@ static void startup_file_close(void *user_data, PharaohReadOnlyFile *file)
     ++probe->close_calls;
 }
 
-static void startup_create_directory(void *user_data, const char *path)
+static void startup_create_directory(void *user_data, const char *path,
+    void *security_attributes)
 {
     StartupLoadProbe *probe = (StartupLoadProbe *)user_data;
+
+    assert(security_attributes == NULL);
     assert(probe->directory_calls < 2);
     probe->directories[probe->directory_calls++] = path;
 }
@@ -128,7 +131,7 @@ static void startup_process_loading_updates(void *user_data,
 static void startup_write_status(void *user_data, const char *text)
 {
     StartupLoadProbe *probe = (StartupLoadProbe *)user_data;
-    assert(strcmp(text, "OK: Setup loaded DAT files") == 0);
+    assert(strcmp(text, "OK :Setup loaded DAT files.") == 0);
     ++probe->status_calls;
 }
 
@@ -166,6 +169,8 @@ static void initialize_startup_context(
     game_data->text_selection = selection;
     game_data->state = &load_state;
     sprite_load->libraries = &sprite_state;
+    sprite_load->images = sprite_state.images;
+    sprite_load->tags = sprite_state.tags;
 
     state->map_info_file_buffer = map_info_buffer;
     context->game_data = game_data;

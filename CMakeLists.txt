@@ -84,6 +84,7 @@ add_library(pharaoh_game STATIC
     game/assets/sprite_pixel_loading.c
     game/assets/sprite_auxiliary.c
     game/assets/sprite_libraries.c
+    game/assets/sprite_library_read.c
     game/commerce/market_selection.c
     game/commerce/market_storage_search.c
     game/commerce/storage_queries.c
