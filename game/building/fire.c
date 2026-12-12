@@ -4,13 +4,8 @@
 #include "pharaoh/walker/walker_type_ids.h"
 
 #include "pharaoh/walker/cross_country_setup.h"
-
-enum {
-    STATE_IN_USE = 1,
-    STATE_DELETED_BY_GAME = 4,
-    STATE_DELETED = 5,
-    RUBBLE = 99
-};
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static PharaohLifecycleCity *current_city(const PharaohLifecycleContext *c)
 {
@@ -43,7 +38,7 @@ static void mark_rubble(PharaohLifecycleBuilding *b)
 /* Allocate one rubble tile; image 0 selects the random rubble variant. */
 static int32_t add_rubble_tile(PharaohLifecycleContext *c, int32_t x, int32_t y, uint32_t image)
 {
-    const int32_t id = pharaoh_building_allocate(c->allocation, *c->current_player, RUBBLE, x, y, 0, 0);
+    const int32_t id = pharaoh_building_allocate(c->allocation, *c->current_player, BuildingBurningRuin, x, y, 0, 0);
     const PharaohLifecycleBuilding *b = &c->buildings[id];
     pharaoh_map_place_surface_square(c->surface, (uint16_t)id, b->x, b->y, 1, 1,
         image ? image : rubble_image(c, id), 8);
@@ -69,7 +64,7 @@ __declspec(noinline) void pharaoh_map_clear_building_rect(PharaohLifecycleContex
             if (g->building_ids[tile] != building_id) {
                 continue;
             }
-            if (building_id != 0 && c->buildings[building_id].type != RUBBLE) {
+            if (building_id != 0 && c->buildings[building_id].type != BuildingBurningRuin) {
                 g->building_types[tile] = (uint8_t)c->buildings[building_id].type;
             }
             g->grid_ae8e7c[tile] = 0;
@@ -125,7 +120,7 @@ __declspec(noinline) void pharaoh_building_complex_to_rubble(PharaohLifecycleCon
     b->distance_from_entry = 0;
     pharaoh_building_release_links(c, building_id);
     pharaoh_city_undo_gatehouse_remove(c->undo, building_id);
-    b->type = RUBBLE;
+    b->type = BuildingBurningRuin;
     b->walker_id4 = 0;
     b->ruin_timer = (uint16_t)((b->ruin_seed & 7) + 1);
     o = view_orientation_of(c, b);
@@ -202,14 +197,14 @@ __declspec(noinline) void pharaoh_building_destroy_by_fire(PharaohLifecycleConte
     }
     pharaoh_map_clear_building_tiles(c->tiles, building_id, b->x, b->y);
     if ((c->grids.terrain[b->grid_offset] & TerrainFlagWater) == 0) {
-        b->type = RUBBLE;
+        b->type = BuildingBurningRuin;
         mark_rubble(b);
         b->size = 1;
         b->fire_origin = origin;
         pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id, b->x, b->y, 1, 1,
             small_house ? *c->house_rubble_image_base : rubble_image(c, building_id), 8);
     } else {
-        b->state = STATE_DELETED;
+        b->state = BuildingStateDeletedByGame;
     }
     for (int32_t i = 1; i < area; ++i) {
         const int32_t px = c->square_offsets[i][0] + b->x;
@@ -231,7 +226,7 @@ static void destroy_chain_part(PharaohLifecycleContext *c, int32_t id, int32_t b
     PharaohLifecycleBuilding *b = &c->buildings[id];
     if (burn == 0) {
         pharaoh_map_clear_building_rect(c, id, b->x, b->y, b->size, b->size);
-        b->state = STATE_DELETED_BY_GAME;
+        b->state = BuildingStateRubble;
     } else {
         pharaoh_building_destroy_by_fire(c, id, 0);
     }
@@ -315,7 +310,7 @@ static void post_disaster(PharaohLifecycleContext *c, int32_t *cooldown, int32_t
 static int can_damage(const PharaohLifecycleContext *c, int32_t id, const PharaohLifecycleBuilding *b)
 {
     const int16_t t = b->type;
-    if (b->state != STATE_IN_USE || t == RUBBLE || b->ruin_timer != 0 || t == 0x49) {
+    if (b->state != BuildingStateInUse || t == BuildingBurningRuin || b->ruin_timer != 0 || t == 0x49) {
         return 0;
     }
     if ((t == 0x20 || t == 0xe2 || t == 0xd2 || (t >= 0x41 && t <= 0x45)) && b->monument_link != 0) {
@@ -421,7 +416,7 @@ void BuildingUpdateRisks(PharaohLifecycleContext *c)
             } else {
                 post_disaster(c, c->collapse_message_cooldown, MESSAGE_COLLAPSE, b, c->collapse_count);
             }
-            b->state = STATE_DELETED_BY_GAME;
+            b->state = BuildingStateRubble;
             *c->building_tool_pending = 0;
             if (b->type == 0xca) {
                 pharaoh_building_complex_clear_parts(c, id);
@@ -460,7 +455,7 @@ void FireManagerProcessBurningBuildings(PharaohLifecycleContext *c)
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         PharaohLifecycleBuilding *b = &c->buildings[id];
         uint16_t timer;
-        if (b->state != STATE_IN_USE || b->type != RUBBLE) {
+        if (b->state != BuildingStateInUse || b->type != BuildingBurningRuin) {
             continue;
         }
         if ((int16_t)b->ruin_timer < 0) {
@@ -469,7 +464,7 @@ void FireManagerProcessBurningBuildings(PharaohLifecycleContext *c)
         timer = (uint16_t)(b->ruin_timer + 1);
         b->ruin_timer = timer;
         if ((int16_t)timer >= 0x21) {
-            b->state = STATE_DELETED_BY_GAME;
+            b->state = BuildingStateRubble;
             *c->building_tool_pending = 0;
             pharaoh_map_clear_building_rect(c, id, b->x, b->y, b->size, b->size);
             routing = 1;

@@ -1,5 +1,6 @@
 #include "pharaoh/rendering/temple_annex_draw.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
+#include "pharaoh/building/building_state_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohTempleAnnexPart)==16 &&
@@ -70,7 +71,7 @@ void pharaoh_temple_complex_draw_annex(PharaohTempleAnnexDrawContext *c,
         int32_t pixel_x=0,pixel_y=0;
         c->project_tile(c->user_data,tile_x,tile_y,&pixel_x,&pixel_y);
         pixel_x=add_i32(pixel_x,shift_x);pixel_y=add_i32(pixel_y,shift_y);
-        if(b->state==6)*c->tint=UINT16_C(0xf863);
+        if(b->state==BuildingStateDeletedByPlayer)*c->tint=UINT16_C(0xf863);
         (void)pharaoh_image_draw(c->draw,(uint32_t)image,
             (uint32_t)pixel_x,(uint32_t)pixel_y);
         draw_top(c,image,pixel_x,pixel_y);

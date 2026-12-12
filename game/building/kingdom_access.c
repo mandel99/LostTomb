@@ -2,6 +2,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/ui/message_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,road_network_id)==0x14 &&
@@ -38,7 +39,7 @@ void pharaoh_building_remove_highest_serial(PharaohBuildingAccessContext *c)
     int32_t chosen=0,best=0;
     for (int32_t i=1;i<=count;++i) {
         const PharaohBuildingTypeRecord *const b=&c->buildings[i];
-        if ((b->state==1 || b->state==3) && b->runtime_value_016>best) {
+        if ((b->state==BuildingStateInUse || b->state==BuildingStateCreated) && b->runtime_value_016>best) {
             best=b->runtime_value_016;chosen=i;
         }
     }

@@ -5,6 +5,7 @@
 #include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/building/building_state_ids.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -921,7 +922,7 @@ static void festival_active_counts(const PharaohBuildingTypeRecord *buildings,
     for(int32_t id=1;id<=highest;id++){
         const PharaohBuildingTypeRecord *b=&buildings[id];
         int32_t kind=b->building_type;
-        if(b->state!=1&&b->state!=3)continue;
+        if(b->state!=BuildingStateInUse&&b->state!=BuildingStateCreated)continue;
         if(b->house_size){if(b->house_population&&kind<237)++counts[kind];continue;}
         if((kind>=0x41&&kind<=0x45)||(kind>=0x9c&&kind<=0xa0)){
             if(pharaoh_building_follow_link(buildings,id)==id&&b->num_workers>0&&kind<237)
@@ -1074,7 +1075,7 @@ static int lifecycle_removes_monument(const PharaohWindowsSimulation *s)
     const int32_t highest = *s->lifecycle.highest_building_id;
     for (int32_t id = 1; id <= highest; ++id) {
         const PharaohLifecycleBuilding *b = &s->lifecycle.buildings[id];
-        if (b->state != 2 && b->state != 6) continue;
+        if (b->state != BuildingStateUndo && b->state != BuildingStateDeletedByPlayer) continue;
         switch (b->type) {
         case 0xe1: case 0xe3: case 0xe4: case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
             return 1;

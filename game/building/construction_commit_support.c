@@ -1,6 +1,7 @@
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/ui/warning_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 /* Complete MapCommitResourceGate C reuse, native004E2B10. */
 void pharaoh_construction_warning_road_access(const PharaohConstructionAccessWarnings *c,
@@ -76,7 +77,7 @@ void pharaoh_map_undo_release_reservations(PharaohMapBuildingUndo *undo,
         const int32_t id = undo->ids[i];
         if (id != 0) {
             PharaohBuildingTypeRecord *b = &live[id];
-            if (b->state == 6) b->state = 1;
+            if (b->state == BuildingStateDeletedByPlayer) b->state = BuildingStateInUse;
             b->render_tint_bf = 0;
         }
     }

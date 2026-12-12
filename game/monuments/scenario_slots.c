@@ -1,6 +1,7 @@
 #include "pharaoh/monuments/scenario_slots.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/definition_counts.h"
+#include "pharaoh/building/building_state_ids.h"
 
 /* Native initialized tables0056F7D8/0056F7EC. */
 uint32_t pharaoh_pyramid_part_counts[5] = {16, 36, 64, 100, 144};
@@ -67,7 +68,7 @@ void pharaoh_monument_rebuild_player_slots(const PharaohMonumentSlotContext *c)
     for (uint32_t id = 1; (int32_t)id <= *c->highest_building; ++id) {
         const uint32_t original = id;
         const PharaohBuildingTypeRecord *b = &c->buildings[id];
-        if ((b->state != 1 && b->state != 3) || b->runtime_value_016 == -1) continue;
+        if ((b->state != BuildingStateInUse && b->state != BuildingStateCreated) || b->runtime_value_016 == -1) continue;
         int32_t result;
         switch (b->building_type) {
         case BuildingPyramid:

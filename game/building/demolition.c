@@ -7,6 +7,7 @@
 #include "pharaoh/map/venue_tiles.h"
 #include "pharaoh/map/construction_region_images.h"
 #include "pharaoh/ui/warning_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,house_size)==5 &&
@@ -43,7 +44,7 @@ static void mark_chain(const PharaohDemolitionContext *c,int32_t node,int next)
             s->buildings[node].runtime_value_038;
         if(node<=0)break;
         (void)pharaoh_map_building_undo_capture(s->undo,node);
-        s->buildings[node].state=6;
+        s->buildings[node].state=BuildingStateDeletedByPlayer;
         s->buildings[node].render_tint_bf=1;
     }
 }
@@ -115,7 +116,7 @@ void pharaoh_construction_demolish(const PharaohDemolitionContext *c,
 building:
             if(!id)goto processed;
             kind=s->buildings[id].building_type;
-            if(preserved_kind(kind)||s->buildings[id].state==6)goto next_cell;
+            if(preserved_kind(kind)||s->buildings[id].state==BuildingStateDeletedByPlayer)goto next_cell;
             if((kind==57||kind==54)&&!preview&&c->state->pair!=1)goto next_cell;
             if((uint8_t)pharaoh_building_type_is_monument(kind)&&!preview&&c->state->sensitive!=1)
                 goto reload_next;
@@ -140,10 +141,10 @@ building:
             }
             kind=s->buildings[id].building_type;
             if(kind==108||kind==195||kind==115)s->buildings[id].runtime_value_a6=0;
-            if(s->buildings[id].state!=6) {
+            if(s->buildings[id].state!=BuildingStateDeletedByPlayer) {
                 ++*c->placed_count;(void)pharaoh_map_building_undo_capture(s->undo,id);
             }
-            s->buildings[id].state=6;
+            s->buildings[id].state=BuildingStateDeletedByPlayer;
             pharaoh_sound_effect_request_play(c->sound_state,c->sound_device,2);
             s->buildings[id].render_tint_bf=1;
             mark_chain(c,id,0);mark_chain(c,id,1);cell=*s->current_tile;
@@ -174,7 +175,7 @@ next_cell:
     pharaoh_map_refresh_paved_region(s,0,0,(int32_t)width,(int32_t)height,1);
     for(int32_t index=1;index<4000;++index) {
         const uint32_t state=s->buildings[index].state;
-        if(!state||state==6)continue;
+        if(!state||state==BuildingStateDeletedByPlayer)continue;
         kind=s->buildings[index].building_type;
         if(kind!=31&&kind!=30&&kind!=33&&kind!=209)continue;
         if(kind==30) {

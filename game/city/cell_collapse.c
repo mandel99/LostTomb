@@ -6,6 +6,7 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     GRID_WIDTH = 228
@@ -125,7 +126,7 @@ void pharaoh_city_cell_collapse(PharaohCellCollapseContext *c, int32_t x, int32_
                 robbery_losses(c, id);
             if (player(c)->collapse_count >= 12)
                 player(c)->collapse_count = 12;
-            b->state = 4;
+            b->state = BuildingStateRubble;
             c->spawn_dust(c->user, b->x, b->y,
                 b->size, 1);
             c->destroy_linked_parts(c->user, id, 0);
@@ -149,7 +150,7 @@ int32_t pharaoh_city_destroy_first_of_type(PharaohCellCollapseContext *c, int32_
             continue;
         *c->routing_dirty = 0;
         grid = b->grid_offset;
-        b->state = 4;
+        b->state = BuildingStateRubble;
         c->clear_building_rect(c->user, id, b->x, b->y,
             b->size, b->size);
         c->play_sound(c->user, 0x11);

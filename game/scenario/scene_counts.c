@@ -1,6 +1,7 @@
 #include "pharaoh/scenario/scene_counts.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/scene_industry.h"
+#include "pharaoh/building/building_state_ids.h"
 #include <string.h>
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, immigrant_walker_id) == 0x2e &&
@@ -50,7 +51,7 @@ void pharaoh_city_rebuild_building_counts(PharaohSceneCounts *c)
         int32_t kind, slot, force_services = 0, linked;
         owner = *c->current_player;
         p = &c->players[owner];
-        if (b->state != 1 && b->state != 3) continue;
+        if (b->state != BuildingStateInUse && b->state != BuildingStateCreated) continue;
         kind = b->building_type;
         if (b->house_size) {
             ++total[kind];

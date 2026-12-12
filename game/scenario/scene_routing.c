@@ -1,5 +1,6 @@
 #include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 #include <string.h>
 
@@ -176,7 +177,7 @@ void pharaoh_map_routing_update_citizen_rect(PharaohSceneRouting *c,
     if (update_links != 0) {
         for (int32_t id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
             const PharaohBuildingTypeRecord *const b = &c->buildings[id];
-            if (b->building_type != BuildingFerryLanding || (b->state != 1 && b->state != 3))
+            if (b->building_type != BuildingFerryLanding || (b->state != BuildingStateInUse && b->state != BuildingStateCreated))
                 continue;
             if (b->num_workers != 0 &&
                 c->buildings[b->linked_ferry_building_id].num_workers > 0) {

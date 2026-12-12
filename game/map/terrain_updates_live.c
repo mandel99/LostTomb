@@ -2,6 +2,7 @@
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/memory_fill.h"
+#include "pharaoh/building/building_state_ids.h"
 #include <stddef.h>
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 && offsetof(PharaohBuildingTypeRecord,grid_offset)==12,"building layout");
 static int16_t read46(const PharaohBuildingTypeRecord *b){return b->damage_risk;}
@@ -52,7 +53,7 @@ void pharaoh_map_update_undo_timer(PharaohUndoTickLive *c){
     for(int32_t i=0;i<count;i++){
         if(!c->ids[i])continue;
         const PharaohBuildingTypeRecord *b=&c->buildings[c->ids[i]],*s=&c->snapshot[i];
-        if(b->state==2||b->state==4||b->state==5||b->grid_offset!=s->grid_offset||b->building_type!=s->building_type){cancel(c);return;}
+        if(b->state==BuildingStateUndo||b->state==BuildingStateRubble||b->state==BuildingStateDeletedByGame||b->grid_offset!=s->grid_offset||b->building_type!=s->building_type){cancel(c);return;}
     }
 }
 void pharaoh_map_find_short_water_span(PharaohBridgeSpanLive *c,int32_t x,int32_t y){

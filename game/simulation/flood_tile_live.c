@@ -2,6 +2,7 @@
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/tile_adjacency.h"
 #include "pharaoh/ui/city_undo_live.h"
+#include "pharaoh/building/building_state_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohFloodTilePlayer)==0x49d8, "player stride");
@@ -112,7 +113,7 @@ void pharaoh_flood_tile_update_live(PharaohFloodTileLiveContext *c,
         pharaoh_map_refresh_channel_region(c->surface,RECT(t,2),0);
         if((masked&8u)!=0 && id!=0) {
             PharaohBuildingTypeRecord *b=&c->buildings[id];
-            if(!exempt_building(b->building_type) && b->state!=6) {
+            if(!exempt_building(b->building_type) && b->state!=BuildingStateDeletedByPlayer) {
                 if((uint8_t)pharaoh_building_is_farm(c->buildings,id)==0) {
                     b->state=6; b->render_tint_bf=1;
                 } else {

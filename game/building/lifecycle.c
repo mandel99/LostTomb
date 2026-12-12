@@ -10,14 +10,9 @@
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
-    STATE_IN_USE = 1,
-    STATE_UNDO = 2,
-    STATE_CREATED = 3,
-    STATE_DELETED_BY_GAME = 4,
-    STATE_DELETED = 5,
-    STATE_RUBBLE = 6,
     TOOL_UNDO_BUILD = 9
 };
 
@@ -568,21 +563,21 @@ __declspec(noinline) void pharaoh_building_update_lifecycle(PharaohLifecycleCont
     }
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         PharaohLifecycleBuilding *b = &c->buildings[id];
-        if (b->state == STATE_CREATED) {
-            b->state = STATE_IN_USE;
+        if (b->state == BuildingStateCreated) {
+            b->state = BuildingStateInUse;
         }
-        if (b->state == STATE_IN_USE && b->house_size != 0) {
+        if (b->state == BuildingStateInUse && b->house_size != 0) {
             continue;
         }
-        if (b->state == STATE_UNDO || b->state == STATE_RUBBLE) {
+        if (b->state == BuildingStateUndo || b->state == BuildingStateDeletedByPlayer) {
             remove_building(c, id, &canals, &routing, &floods);
-        } else if (b->state == STATE_DELETED_BY_GAME) {
+        } else if (b->state == BuildingStateRubble) {
             if (b->house_size != 0) {
                 pharaoh_city_population_remove_people(c, (int32_t)*c->current_player,
                     b->house_population);
             }
             pharaoh_building_delete(c, id);
-        } else if (b->state == STATE_DELETED) {
+        } else if (b->state == BuildingStateDeletedByGame) {
             pharaoh_building_delete(c, id);
         }
     }
@@ -607,7 +602,7 @@ __declspec(noinline) void pharaoh_house_tick_evolve(PharaohLifecycleContext *c)
     for (*c->house_cursor = 1; *c->house_cursor < 4000; ++*c->house_cursor) {
         const int32_t id = *c->house_cursor;
         const PharaohLifecycleBuilding *b = &c->buildings[id];
-        if (b->state != STATE_IN_USE || b->type < BuildingHouseCrudeHut || b->type > BuildingHousePalatialEstate) {
+        if (b->state != BuildingStateInUse || b->type < BuildingHouseCrudeHut || b->type > BuildingHousePalatialEstate) {
             continue;
         }
         pharaoh_building_house_repair_map_position(c->expansion, c->grids.building_ids, id,
@@ -639,7 +634,7 @@ __declspec(noinline) void pharaoh_city_update_water_access(PharaohLifecycleConte
     }
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         PharaohLifecycleBuilding *b = &c->buildings[id];
-        if (b->state != STATE_IN_USE) {
+        if (b->state != BuildingStateInUse) {
             continue;
         }
         if (b->type == WELL) {
@@ -697,7 +692,7 @@ __declspec(noinline) void pharaoh_city_workshop_stock_rebuild(PharaohLifecycleCo
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         PharaohLifecycleBuilding *b = &c->buildings[id];
         int32_t space;
-        if (b->state != STATE_IN_USE || !is_industry_target(b->type)) {
+        if (b->state != BuildingStateInUse || !is_industry_target(b->type)) {
             continue;
         }
         b->has_road_access = 0;

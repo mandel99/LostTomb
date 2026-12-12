@@ -6,6 +6,7 @@
 #include "pharaoh/commerce/storage_queries.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/construction_region_images.h"
+#include "pharaoh/building/building_state_ids.h"
 
 /* Complete owner of native00470990, reused from ConstructionLoad56.c.
  * Building byte/word aliases below retain their native overlay locations. */
@@ -29,7 +30,6 @@ static uint32_t construction_image(PharaohConstructionLoadContext *c,int32_t gro
 {return c->surface->groups[group].first_image;}
 
 enum ConstructionNativeKind {
-    BuildingStateRubble = 4,
     ImageGroupApothecary = 337,
     ImageGroupArchitectPost = 350,
     ImageGroupArtisansGuild = 741,
