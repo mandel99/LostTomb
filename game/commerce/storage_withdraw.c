@@ -19,7 +19,7 @@ int32_t pharaoh_storage_withdraw(PharaohStorageWithdrawContext *c,
     int32_t remaining=amount;
     if(amount<=0) return 0;
     const int16_t type=c->buildings[building_id].building_type;
-    if(type!=72 && type!=193) return amount;
+    if(type!=BuildingStorageYard && type!=BuildingStorageYardUp) return amount;
     int more;
     do {
         int32_t node=building_id,chosen=0,best=401;

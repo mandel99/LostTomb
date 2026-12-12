@@ -1,5 +1,6 @@
 #include "pharaoh/population/service_provision.h"
 #include "pharaoh/population/house_economy.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohNativeHouseServiceRecord)==264,"native building stride");
@@ -36,7 +37,7 @@ static uint32_t service_cell_effect(const PharaohHouseServiceContext *c,int32_t 
         return 1;
     }
     if(effect==MISSIONARY){
-        if(id>0){h=&c->buildings[id];if(h->type==88||h->type==89)h->missionary_flag=0;}
+        if(id>0){h=&c->buildings[id];if(h->type==BuildingNativeHut||h->type==BuildingNativeMeeting)h->missionary_flag=0;}
         return 0;
     }
     if(id==0)return 0;

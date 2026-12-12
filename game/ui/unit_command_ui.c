@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==388 &&
     offsetof(PharaohWalkerQueryRecord,request_event_id)==306 &&
@@ -366,7 +367,7 @@ void pharaoh_unit_legion_target_input(const PharaohUnitCommandUiContext *c)
         const int32_t fresh_group=(int32_t)*c->active_formation_id;
         if(building!=0 && building==fresh_group){pharaoh_formation_legion_to_standard_native(c->orders,fresh_group,14);redraw(c);return;}
         int32_t tag=-1;const uint8_t kind=c->orders->walkers[actor].type;
-        if(kind!=92 && kind!=101 && kind!=93 && kind!=100)tag=c->orders->walkers[actor].formation_id_60;
+        if(kind!=WalkerTypeEnemyTransport && kind!=WalkerTypeEgyptianTransport && kind!=WalkerTypeEnemyWarship && kind!=WalkerTypeEgyptianWarship)tag=c->orders->walkers[actor].formation_id_60;
         const int32_t y=*c->cursor_y,x=*c->cursor_x;
         if(actor!=0)(void)pharaoh_formation_legion_attack_near_native(c->orders,x,y,fresh_group,(uint32_t)tag);
         else (void)pharaoh_formation_legion_move_to_native(c->orders,x,y,fresh_group,0);

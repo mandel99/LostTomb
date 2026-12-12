@@ -1,6 +1,7 @@
 #include "pharaoh/walker/projectile_create.h"
 #include "pharaoh/walker/cross_country_setup.h"
 #include "pharaoh/core/projectile_angle.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,missile_damage)==0x1c,"projectile damage");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,owner_walker_id)==0x5a,"projectile owner alias");
@@ -15,7 +16,7 @@ int32_t pharaoh_walker_projectile_create(PharaohProjectileCreateContext *c,
     if(id==0)return 0;
     pharaoh_walker_combat_sound(c->sound,owner);
     projectile=&c->walker_create->walkers[id];
-    projectile->missile_damage=kind==0x3d?60:10;
+    projectile->missile_damage=kind==WalkerTypeBolt?60:10;
     projectile->owner_walker_id=(int16_t)owner;
     projectile->destination_x=(int16_t)target_x;
     projectile->destination_y=(int16_t)target_y;

@@ -1,5 +1,6 @@
 #include "pharaoh/ui/unit_panel_live.h"
 #include "pharaoh/military/ship_status.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohNativeLegionRecord,damage_total)==0x4a &&
     offsetof(PharaohNativeLegionRecord,model_total)==0x4c &&
@@ -391,10 +392,10 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_legion(const PharaohUnitPan
         *c->layout->outer_panel->tile_y_00d3b5dc=py(c,141);
         *c->layout->outer_panel->tile_x_00d3b5e0=px(c,add32(mul32(i,85),21));
         const int16_t kind=f->strength_class;
-        const int32_t base=kind==13?*c->charioteer_button_base:
-            kind==11?*c->archer_button_base:*c->infantry_button_base;
+        const int32_t base=kind==WalkerTypeCharioteer?*c->charioteer_button_base:
+            kind==WalkerTypeArcher?*c->archer_button_base:*c->infantry_button_base;
         int reflected=0;
-        if(kind==13 && i==1)image=add32(base,f->move_order_active==0?1:6);
+        if(kind==WalkerTypeCharioteer && i==1)image=add32(base,f->move_order_active==0?1:6);
         else if(i==4 && f->deployment_blocked!=0)image=add32(base,5);
         else{
             image=add32(base,i);

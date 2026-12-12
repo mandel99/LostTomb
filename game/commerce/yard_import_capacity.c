@@ -6,6 +6,7 @@
 
 #include "pharaoh/commerce/storage_queries.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static const PharaohScenarioPlayerRuntime *player(const PharaohYardImportContext *c)
 {
@@ -18,7 +19,7 @@ int32_t pharaoh_yard_import_capacity(const PharaohYardImportContext *c, int32_t 
     const int16_t type = c->buildings[yard].building_type;
     int32_t stored = 0, part = yard, room;
 
-    if (type != 0x48 && type != 0xc1) {
+    if (type != BuildingStorageYard && type != BuildingStorageYardUp) {
         return 0;
     }
     (void)pharaoh_storageyard_resource_amount(c->buildings, yard, resource);

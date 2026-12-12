@@ -1,6 +1,7 @@
 #include "pharaoh/map/native_leaf_queries.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohNativeDockPlayer)==0x49d8,"native player stride");
@@ -109,7 +110,7 @@ int32_t pharaoh_water_find_available_building(const PharaohWaterTargetContext *c
         const volatile PharaohBuildingTypeRecord *b=&c->buildings[building];
         if(b->state!=1)continue;
         const int16_t type=b->building_type;
-        if(type!=76&&type!=181&&type!=182)continue;
+        if(type!=BuildingFishingWharf&&type!=BuildingTransportWharf&&type!=BuildingWarshipWharf)continue;
         const int16_t owner=b->runtime_value_b4;
         if(owner!=0&&owner!=id)continue;
         (void)publish_point(c,building,1,2);return building;

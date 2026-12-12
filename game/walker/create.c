@@ -89,7 +89,7 @@ int32_t pharaoh_walker_create(PharaohWalkerCreateContext *context,
             context->name_counters, walker_id);
         pharaoh_walker_attach_to_tile(context->tile_chain, walker_id);
 
-        if (type == 0x13 || type == 0x14) {
+        if (type == WalkerTypeTradeCaravan || type == WalkerTypeTradeShip) {
             pharaoh_trader_create(context->trader_records,
                 context->walkers, walker_id, context->next_trader_record);
         }

@@ -46,7 +46,7 @@ int32_t pharaoh_building_info_walker_big_image(
         }
     case WalkerTypeFestivalPriest: {
         const int32_t fallback_type = walker->counting_action_00b;
-        if (fallback_type != 0x1b)
+        if (fallback_type != WalkerTypePriest)
             return images->big_people + fallback_type;
         return priest_portrait(
             buildings, walker->building_id, fallback_type, images);

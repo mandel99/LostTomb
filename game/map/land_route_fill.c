@@ -29,7 +29,7 @@ uint32_t pharaoh_map_construction_checked_distances(
         if((flags&256u)==0){
             if((flags&8u)==0) return 0;
             const int16_t type=q->buildings[q->building_ids[tile]].building_type;
-            if(type!=90 && type!=138) return 0;
+            if(type!=BuildingWaterLift && type!=BuildingRoadblock) return 0;
         }
     }
     if(cost==2) return 0;

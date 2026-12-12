@@ -2,6 +2,7 @@
 #include "pharaoh/monuments/provision_kinds.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/events/event_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 
 /* PE tables 0052C4B4 and 0052C4DC/0052C4F0/0052C504/0052C518.
  * All four 12-byte selectors are identical. Zero selects the special branch. */
@@ -59,7 +60,7 @@ static MonumentLine monument_line(const PharaohMonumentProvisionLive *c,int slot
         m.message=base;m.detail=base+1;
         if(subkind==2){
             int32_t type=pharaoh_scenario_monument_slot_obelisk_type(c->definitions,c->goal_definitions,slot);
-            m.needed=type==0xcf?10000:20000;
+            m.needed=type==BuildingSmallObelisk?10000:20000;
             m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_GRANITE];
         }else if(subkind==3){m.needed=22000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}
         else if(base==0x33){m.needed=24000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}

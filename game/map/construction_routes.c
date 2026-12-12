@@ -138,7 +138,7 @@ uint32_t pharaoh_map_construction_distances(const PharaohConstructionRouteContex
             if(!(flags&8u)) return 0;
             const int32_t id=q->building_ids[tile];
             const int16_t type=q->buildings[id].building_type;
-            if(type!=90 && type!=138) return 0;
+            if(type!=BuildingWaterLift && type!=BuildingRoadblock) return 0;
         }
     }
     if(c->routing[tile]==2) return 0;

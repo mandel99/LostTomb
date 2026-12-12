@@ -96,7 +96,7 @@ int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryConte
                 || (b->subtype != type && b->secondary_resource_model != type) || b->road_network_id != network) {
             continue;
         }
-        if ((kind == 0xbb || kind == 0xbc || kind == 0xbd) && b->num_workers == 0) {
+        if ((kind == BuildingVillagePalaceUp || kind == BuildingTownPalaceUp || kind == BuildingCityPalace) && b->num_workers == 0) {
             continue;
         }
         if (b->secondary_resource_model != 0 && b->secondary_resource_model == type) {

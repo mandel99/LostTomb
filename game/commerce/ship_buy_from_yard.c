@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_type_ids.h"
 
 
 int32_t pharaoh_ship_buy_into_yard(const PharaohShipBuyContext *c,
@@ -14,7 +15,7 @@ int32_t pharaoh_ship_buy_into_yard(const PharaohShipBuyContext *c,
     int32_t slot, limit, loads;
     int16_t allowed;
 
-    if (type != 0x48 && type != 0xc1) {
+    if (type != BuildingStorageYard && type != BuildingStorageYardUp) {
         return 0;
     }
     slot = c->cities[city].route_id * 36 + resource;

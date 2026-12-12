@@ -10,6 +10,7 @@
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/building/building_state_ids.h"
 
 static const PharaohBuildingTypeRecord *bld(const PharaohStorageDestinationContext *c, int32_t id)
 {
@@ -145,7 +146,7 @@ int32_t pharaoh_food_delivery_destination(const PharaohFoodDestinationContext *c
     for (int32_t id = 1; id <= *s->highest_building; ++id) {
         const PharaohBuildingTypeRecord *g = bld(s, id);
         const int16_t type = g->building_type;
-        if (g->state != 1 || (type != 0x47 && type != 0xbf) || g->has_road_access == 0 || g->distance_from_entry <= 0
+        if (g->state != BuildingStateInUse || (type != BuildingGranary && type != BuildingGranaryUp) || g->has_road_access == 0 || g->distance_from_entry <= 0
                 || g->road_network_id != network) {
             continue;
         }
