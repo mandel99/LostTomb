@@ -818,54 +818,13 @@ static const PharaohEditorMapSize editor_map_sizes[6] = {
    live geometry: the size into 0x00784904 and 0x00BCA2D0, and -1 into the
    entry, exit, quake and river points, the invasion points and the
    short, fishing, wide and sea-landing point lists. */
-static void map_reset_publish(PharaohWindowsCustomScenario *c)
-{
-    const PharaohEditorMapResetState *const s = &c->map_reset;
-    PharaohSavedGameInitializeContext *const init =
-        pharaoh_mission_scene_initialize(c->inputs.scene);
-    PharaohScenarioMetadata *const m =
-        (PharaohScenarioMetadata *)(void *)c->storage->view.metadata;
-    int16_t *const words[PHARAOH_EDITOR_RESET_WORD_SLOTS] = {
-        &m->land_entry_x, &m->land_entry_y, &m->land_exit_x, &m->land_exit_y,
-        &m->quake_x, &m->quake_y, &m->river_entry_x, &m->river_entry_y,
-        &m->river_exit_x, &m->river_exit_y};
-    void *const dwords[PHARAOH_EDITOR_RESET_DWORD_SLOTS] = {
-        &m->fishing_point_x[0], &m->fishing_point_y[0], &m->fishing_point_x[2],
-        &m->fishing_point_y[2], &m->fishing_point_x[4], &m->fishing_point_y[4],
-        &m->fishing_point_x[6], &m->wide_entry_x[0], &m->fishing_point_y[6],
-        &m->wide_entry_x[1], &m->wide_entry_y[0], &m->wide_entry_x[2],
-        &m->wide_entry_y[1], &m->wide_entry_x[3], &m->wide_entry_y[2],
-        &m->sea_landing_x[0], &m->wide_entry_y[3], &m->sea_landing_x[1],
-        &m->short_entry_y[0], &m->sea_landing_y[0], &m->sea_landing_x[2],
-        &m->short_entry_y[2], &m->sea_landing_y[1], &m->short_entry_x[0],
-        &m->sea_landing_y[2], &m->short_entry_x[2]};
-    uint32_t i;
-    m->map_width = s->dimensions[0];
-    m->map_height = s->dimensions[1];
-    m->map_grid_start = s->dimensions[2];
-    m->map_grid_border = s->dimensions[3];
-    for (i = 0; i < PHARAOH_EDITOR_RESET_WORD_SLOTS; ++i)
-        *words[i] = s->word_slots[i];
-    for (i = 0; i < PHARAOH_EDITOR_RESET_WORD_PAIRS; ++i) {
-        init->invasion_x[i] = s->paired_words_low[i];
-        init->invasion_y[i] = s->paired_words_high[i];
-    }
-    for (i = 0; i < PHARAOH_EDITOR_RESET_DWORD_SLOTS; ++i)
-        memcpy(dwords[i], &s->dword_slots[i], sizeof(int32_t));
-    init->geometry->width = m->map_width;
-    init->geometry->height = m->map_height;
-    init->geometry->grid_start = m->map_grid_start;
-    init->geometry->grid_border = m->map_grid_border;
-}
 static void map_reset_rows(void *u)
 {
-    PharaohWindowsCustomScenario *const c = u;
-    map_reset_publish(c);
-    initialize_map_grid(c); /* 0x0046F7B0 */
+    initialize_map_grid(u); /* 0x0046F7B0 */
 }
-static void map_reset_setup(void *u, int32_t orientation)
+static void map_reset_setup(void *u, int32_t orientation, int32_t mode)
 {
-    calculate_lookup(u, orientation, 1); /* 0x00430530 */
+    calculate_lookup(u, orientation, mode); /* 0x00430530 */
 }
 static void map_reset_connect(void *u, int32_t left, int32_t top,
     int32_t right, int32_t bottom, int32_t first, int32_t second)
@@ -884,12 +843,17 @@ static void editor_map_reset_size(PharaohWindowsCustomScenario *c, int32_t size)
     PharaohEditorMapResetState *const s = &c->map_reset;
     *s = (PharaohEditorMapResetState){
         .sizes = editor_map_sizes,
-        .grid = {.row_left = pharaoh_mission_scene_row_x_start(c->inputs.scene),
+        .metadata = (PharaohScenarioMetadata *)(void *)c->storage->view.metadata,
+        .geometry = init->geometry,
+        .grid = {.height = &init->geometry->height,
+            .row_left = pharaoh_mission_scene_row_x_start(c->inputs.scene),
             .row_right = pharaoh_mission_scene_row_x_end(c->inputs.scene),
             .row_offsets = pharaoh_mission_scene_row_start_offset(c->inputs.scene),
             .images = pharaoh_saved_scene_native_symbol(c->storage,
                 PHARAOH_SCENE_NATIVE_IMAGE_GRID, 228u * 228u * 4u)},
-        .orientation = *init->city_view_orientation,
+        .orientation = init->city_view_orientation,
+        .camera_x = view->state->camera_x, .camera_y = view->state->camera_y,
+        .map_view_orientation = init->map_view_orientation,
         .prepare_rows = map_reset_rows, .prepare_offsets = reset_grids,
         .setup_map = map_reset_setup, .connect_map = map_reset_connect,
         .refresh_terrain = map_bounds, .refresh_regions = camera_bounds,
@@ -901,9 +865,6 @@ static void editor_map_reset_size(PharaohWindowsCustomScenario *c, int32_t size)
         return;
     }
     pharaoh_editor_map_reset(s, size);
-    *view->state->camera_x = s->camera_x;            /* 0x00BCA2BC */
-    *view->state->camera_y = s->camera_y;            /* 0x00BCA2C0 */
-    *init->map_view_orientation = s->map_view_orientation; /* 0x00BCA2E0 */
 }
 /* 0x00540A10 calls 0x004DE430 with size 3 before 0x00443EA0. */
 static void editor_map_reset(void *u) { editor_map_reset_size(u, 3); }

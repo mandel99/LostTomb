@@ -3,11 +3,9 @@
 
 #include <stdint.h>
 
-enum {
-    PHARAOH_EDITOR_RESET_WORD_SLOTS = 10,
-    PHARAOH_EDITOR_RESET_WORD_PAIRS = 16,
-    PHARAOH_EDITOR_RESET_DWORD_SLOTS = 26
-};
+#include "pharaoh/scenario/saved_game_initialize.h"
+#include "pharaoh/scenario/scenario_metadata.h"
+
 
 typedef struct PharaohEditorMapSize {
     int32_t width;
@@ -35,7 +33,7 @@ typedef struct PharaohEditorRegionMaskState {
 } PharaohEditorRegionMaskState;
 
 typedef struct PharaohEditorMapGrid {
-    int32_t height;             /* 0x00BCA2D4 */
+    const int32_t *height;      /* 0x00BCA2D4 */
     const int32_t *row_left;    /* 0x00BC9F24 */
     const int32_t *row_right;   /* 0x00BC9B94 */
     const int32_t *row_offsets; /* 0x00BC9804 */
@@ -44,19 +42,17 @@ typedef struct PharaohEditorMapGrid {
 
 typedef struct PharaohEditorMapResetState {
     const PharaohEditorMapSize *sizes;
-    int32_t dimensions[4];
-    int16_t word_slots[PHARAOH_EDITOR_RESET_WORD_SLOTS];
-    int16_t paired_words_low[PHARAOH_EDITOR_RESET_WORD_PAIRS];
-    int16_t paired_words_high[PHARAOH_EDITOR_RESET_WORD_PAIRS];
-    int32_t dword_slots[PHARAOH_EDITOR_RESET_DWORD_SLOTS];
+    PharaohScenarioMetadata *metadata;              /* 0x007848D8 */
+    PharaohSavedGameGeometry *geometry;             /* 0x00BCA2D0 */
     PharaohEditorMapGrid grid;
-    int32_t orientation;
-    int32_t camera_x;
-    int32_t camera_y;
-    int32_t map_view_orientation;
+    const int32_t *orientation;                     /* 0x00E94E04 */
+    int32_t *camera_x;                              /* 0x00BCA2BC */
+    int32_t *camera_y;                              /* 0x00BCA2C0 */
+    int32_t *map_view_orientation;                  /* 0x00BCA2E0 */
     void (*prepare_rows)(void *user_data);
     void (*prepare_offsets)(void *user_data);
-    void (*setup_map)(void *user_data, int32_t orientation);
+    void (*setup_map)(void *user_data, int32_t orientation,
+        int32_t mode); /* 0x00430530 */
     void (*connect_map)(void *user_data, int32_t left, int32_t top,
         int32_t right, int32_t bottom, int32_t first, int32_t second);
     void (*refresh_terrain)(void *user_data);

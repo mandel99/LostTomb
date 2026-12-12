@@ -55,8 +55,10 @@ void pharaoh_editor_record_pool_clear(void *records, int32_t *count)
 /* Complete C translation of Pharaoh.exe 0x0046FDA0. */
 void pharaoh_editor_map_fill_default(PharaohEditorMapGrid *grid)
 {
-    if (grid->height <= 0) return;
-    for (int32_t row = 0; row < grid->height; ++row) {
+    const int32_t height = *grid->height;
+
+    if (height <= 0) return;
+    for (int32_t row = 0; row < height; ++row) {
         const int32_t left = grid->row_left[row];
         const int32_t right = grid->row_right[row];
         if (left < right) {
@@ -74,37 +76,50 @@ void pharaoh_editor_map_reset(PharaohEditorMapResetState *state,
     int32_t size_index)
 {
     const PharaohEditorMapSize size = state->sizes[(uint32_t)size_index];
-    state->dimensions[0] = size.width;
-    state->dimensions[1] = size.height;
-    state->dimensions[2] = size.grid_width;
-    state->dimensions[3] = size.grid_height;
+    PharaohScenarioMetadata *const m = state->metadata;
+    PharaohSavedGameGeometry *const geometry = state->geometry;
+    int32_t i;
 
-    for (int32_t i = 0; i < PHARAOH_EDITOR_RESET_WORD_SLOTS; ++i) {
-        state->word_slots[i] = -1;
+    m->map_width = size.width;
+    m->map_height = size.height;
+    m->map_grid_start = size.grid_width;
+    m->map_grid_border = size.grid_height;
+    m->land_entry_x = m->land_entry_y = -1;
+    m->land_exit_x = m->land_exit_y = -1;
+    m->quake_x = m->quake_y = -1;
+    m->river_entry_x = m->river_entry_y = -1;
+    m->river_exit_x = m->river_exit_y = -1;
+    /* The native clears the invasion points as 16-bit words. */
+    for (i = 0; i < 8; ++i) {
+        m->invasion_point_x[i] = -1;
+        m->invasion_point_y[i] = -1;
     }
-    for (int32_t i = 0; i < PHARAOH_EDITOR_RESET_WORD_PAIRS; ++i) {
-        state->paired_words_low[i] = -1;
-        state->paired_words_high[i] = -1;
+    for (i = 0; i < 4; ++i) {
+        m->short_entry_x[i] = m->short_entry_y[i] = -1;
+        m->wide_entry_x[i] = m->wide_entry_y[i] = -1;
     }
-    for (int32_t i = 0; i < PHARAOH_EDITOR_RESET_DWORD_SLOTS; ++i) {
-        state->dword_slots[i] = -1;
-    }
+    for (i = 0; i < 8; ++i)
+        m->fishing_point_x[i] = m->fishing_point_y[i] = -1;
+    for (i = 0; i < 3; ++i)
+        m->sea_landing_x[i] = m->sea_landing_y[i] = -1;
+    geometry->width = m->map_width;
+    geometry->height = m->map_height;
+    geometry->grid_start = m->map_grid_start;
+    geometry->grid_border = m->map_grid_border;
 
-    state->grid.height = size.height;
     state->prepare_rows(state->user_data);
     state->prepare_offsets(state->user_data);
     pharaoh_editor_map_fill_default(&state->grid);
-    state->setup_map(state->user_data, state->orientation);
-    state->connect_map(state->user_data, 0, 0,
-        (int32_t)((uint32_t)size.width - 1u),
-        (int32_t)((uint32_t)size.height - 1u), 0, 0);
+    state->setup_map(state->user_data, *state->orientation, 1);
+    state->connect_map(state->user_data, 0, 0, geometry->width - 1,
+        geometry->height - 1, 0, 0);
     state->refresh_terrain(state->user_data);
     state->refresh_regions(state->user_data);
     state->refresh_editor(state->user_data);
     state->refresh_images(state->user_data);
     state->refresh_edges(state->user_data);
     state->refresh_final(state->user_data);
-    state->camera_x = DEFAULT_CAMERA_X;
-    state->camera_y = DEFAULT_CAMERA_Y;
-    state->map_view_orientation = 0;
+    *state->camera_x = DEFAULT_CAMERA_X;
+    *state->camera_y = DEFAULT_CAMERA_Y;
+    *state->map_view_orientation = 0;
 }

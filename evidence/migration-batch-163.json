@@ -1,0 +1,27 @@
+{
+  "batch": 163,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Editor map reset state moved to named native fields; Unicorn equal; the fill helper rechecked",
+  "method": "PharaohEditorMapResetState points at the scenario metadata 0x007848D8, the map geometry 0x00BCA2D0, the view orientation 0x00E94E04, the camera 0x00BCA2BC/C0 and the map view orientation 0x00BCA2E0; the size table 0x005E2A64 is the native one. The refresh and setup callbacks trap at their native entries and the fill helper 0x0046FDA0 runs for real on both sides over drawn row tables.",
+  "fixes": [
+    "0x004DE430: the reset writes the metadata, geometry, camera and orientation cells through named fields instead of a host copy; the lookup setup receives its mode argument 1 as the native passes it.",
+    "0x0046FDA0: the grid height is read through its native cell."
+  ],
+  "verdicts": {
+    "0x0046FDA0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004DE430": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "2f4528a5d34c0d9c1eeee87658664f8e363abfb9f9b65c043698a4bfb56077b0",
+    "library_sha256": "9bb57eae9786b4d5a3fcb6fe789ca7a5b2b053b6a8499b0b20c29fb347581724",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
