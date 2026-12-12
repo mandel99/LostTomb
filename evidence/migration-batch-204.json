@@ -24,7 +24,7 @@
     "game/walker/mummy_live.c",
     "game/walker/random_destination_live.c"
   ],
-  "left_open": "9 sites whose walker type is variable or unproven: the shipwright boat spawn (2), the guild spawn and dispatch (2), the floodplain walker (1), the hail chance (1), the fishing trade walker (1), the check-target routine 0x00497CF0 (1), the formation spawn (1), the contact class-5 test (1), the ferry fallback (1)",
+  "left_open": "14 sites whose walker type is variable or unproven (the count of 9 omitted the ballista and flotsam sites): the shipwright boat spawn (2), the guild spawn and dispatch (2), the floodplain walker (1), the hail chance (1), the fishing trade walker (1), the check-target routine 0x00497CF0 (1), the formation spawn (1), the contact class-5 test (1), the ferry fallback (1)",
   "verification": {
     "behavioral_tests_run": false,
     "game_launched": false,
