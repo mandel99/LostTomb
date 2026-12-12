@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/military/formation_ids.h"
 
 #if UINTPTR_MAX == UINT32_MAX
 _Static_assert(offsetof(PharaohScreenFade, width) == 0x08 &&
@@ -245,7 +246,7 @@ int32_t pharaoh_native_record90_has_ready_004b7590(
     const PharaohNativeLegionRecord *legion = (const PharaohNativeLegionRecord *)(const void *)records;
     int32_t index;
     for (index = 0; index < count; ++index, ++legion)
-        if (legion->state == 1 && legion->kind != 0 && legion->recruit_type > 0) return 1;
+        if (legion->state == FormationStateInUse && legion->kind != 0 && legion->recruit_type > 0) return 1;
     return 0;
 }
 
@@ -255,7 +256,7 @@ int32_t pharaoh_native_record90_active_count_004b78f0(
     const PharaohNativeLegionRecord *legion = (const PharaohNativeLegionRecord *)(const void *)records;
     int32_t index, result = 0;
     for (index = 0; index < count; ++index, ++legion)
-        if (legion->state == 1 && legion->kind != 0) ++result;
+        if (legion->state == FormationStateInUse && legion->kind != 0) ++result;
     return result;
 }
 
@@ -267,7 +268,7 @@ int32_t pharaoh_native_record90_nth_active_004b78b0(
     for (index = 1; index < count; ++index) {
         const PharaohNativeLegionRecord *record =
             (const PharaohNativeLegionRecord *)(const void *)records + index;
-        if (record->state == 1 && record->kind != 0) {
+        if (record->state == FormationStateInUse && record->kind != 0) {
             if (found == ordinal) return index;
             ++found;
         }

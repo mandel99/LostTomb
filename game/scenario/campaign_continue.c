@@ -3,6 +3,7 @@
 #include "pharaoh/runtime/platform_measure_speed.h"
 
 #include <stddef.h>
+#include "pharaoh/building/building_type_ids.h"
 
 enum {
     CAMPAIGN_CONTINUE_CITY_WINDOW = 0x01,
@@ -193,7 +194,7 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
             for (int32_t index = 1; index < state->building_count; ++index) {
                 const PharaohMissionBuildingRecord *const building =
                     &state->buildings[index];
-                if (building->type == 0xeb) {
+                if (building->type == BuildingLargeRoyalTomb) {
                     state->special_positions->type_eb_x =
                         (uint16_t)(building->x + 1u);
                     state->special_positions->type_eb_y =

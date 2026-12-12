@@ -286,7 +286,7 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
   if(*c->right_f7){*c->empire_object=0;*c->empire_marker=-1;*c->redraw=1;}
   else if(*c->empire_object!=0){
    int32_t i=add(*c->empire_object,-1);
-   if(c->empire_objects[i].kind==1){
+   if(c->empire_objects[i].kind==EmpireObjectCity){
     int32_t id=o->empire_city_id(u,i);*c->empire_city=id;
     const PharaohEmpireCityRecord *city=&c->empire_cities[id];
     if((city->kind==EmpireCityPharaohTrade||city->kind==EmpireCityEgyptianTrade||city->kind==EmpireCityForeignTrade)&&!city->is_open){

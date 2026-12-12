@@ -43,4 +43,12 @@ typedef enum PharaohInvasionNation {
     InvasionNationBedouin = 13
 } PharaohInvasionNation;
 
+/* The formation record state byte (0x00BCB9C8, 50 records). The legion
+   creation routine 0x004B6E10 takes the first record whose state is 0 and
+   sets 1. */
+typedef enum PharaohFormationState {
+    FormationStateUnused = 0,
+    FormationStateInUse = 1
+} PharaohFormationState;
+
 #endif

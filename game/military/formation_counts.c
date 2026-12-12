@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/walker/walker_state_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 _Static_assert(sizeof(PharaohFormationCountRecord)==144 &&
     offsetof(PharaohFormationCountRecord,fields.members)==8 &&
@@ -76,7 +77,7 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
     int32_t removed_count=0;
     for(int32_t id=1;id<50;++id){
         PharaohFormationCountRecord *const formation=&c->formations[id];
-        if(formation->fields.state!=1 || formation->fields.skip_69!=0) continue;
+        if(formation->fields.state!=FormationStateInUse || formation->fields.skip_69!=0) continue;
         if(formation->fields.flag_42==0){
             if(formation->fields.member_count!=0){
                 ++*c->totals[3];
@@ -105,7 +106,7 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
             }
             ++*c->totals[1];
             *c->totals[0]+=formation->fields.member_count;
-            if(formation->fields.type==13){
+            if(formation->fields.type==WalkerTypeCharioteer){
                 if(previous_ready==0 && formation->fields.ready==1)
                     (void)pharaoh_native_return_zero_0047d350();
                 *c->totals[0]+=formation->fields.member_count>>1;
@@ -116,7 +117,7 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
     for(int32_t i=0;i<7;++i) c->player_counters[reset_order[i]]=0;
     for(int32_t id=1;id<50;++id){
         PharaohFormationCountRecord *const formation=&c->formations[id];
-        if(formation->fields.state!=1) continue;
+        if(formation->fields.state!=FormationStateInUse) continue;
         if(formation->fields.flag_42==0){
             const int32_t event=formation->fields.event_id;
             for(int32_t i=0;i<removed_count;++i)

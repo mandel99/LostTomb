@@ -3,6 +3,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/economy_actions.h"
 #include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/events/event_queries.h"
 
 static int workshop_type_uses_resource_model(int32_t type)
 {
@@ -68,7 +69,7 @@ PharaohScenarioEvent *pharaoh_scenario_request_next_active(
     int32_t index = previous != NULL ? previous->id + 1 : 0;
     for (; index < count; ++index) {
         PharaohScenarioEvent *event = &events[index];
-        if (event->type == 1u && event->is_active != 0u) {
+        if (event->type == PHARAOH_EVENT_REQUEST && event->is_active != 0u) {
             event->id = (int16_t)index;
             return event;
         }
@@ -80,7 +81,7 @@ uint8_t pharaoh_event_record_is_enabled_0044d4c0(const uint8_t *record)
 {
     const PharaohScenarioEvent *const event = (const PharaohScenarioEvent *)(const void *)record;
     const int16_t state = event->state;
-    return event->type == 1 && event->is_active != 0 &&
+    return event->type == PHARAOH_EVENT_REQUEST && event->is_active != 0 &&
         (state == 0 || state == 1);
 }
 

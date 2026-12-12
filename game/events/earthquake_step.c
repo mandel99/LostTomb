@@ -2,6 +2,7 @@
 #include "pharaoh/events/earthquake_step.h"
 
 #include <string.h>
+#include "pharaoh/events/event_queries.h"
 
 /* random & 15 -> crack front and step (native compare chain). */
 static const int8_t fronts[16][3] = {
@@ -18,7 +19,7 @@ uint8_t pharaoh_earthquake_step(const PharaohEarthquakeStepState *s,
     int32_t limit, front, x, y;
     uint16_t r;
 
-    if (event->type != 3) {
+    if (event->type != PHARAOH_EVENT_EARTHQUAKE) {
         return 0;
     }
     if (event->state == 0) {

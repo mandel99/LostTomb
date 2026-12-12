@@ -1,5 +1,6 @@
 #include "pharaoh/military/construction_alert.h"
 #include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/military/formation_ids.h"
 
 static uint32_t alert_delta(int32_t a,int32_t b)
 {
@@ -11,7 +12,7 @@ void pharaoh_construction_alert_formations(
 {
     for(uint32_t index=1;index<50;++index){
         PharaohConstructionAlertFormation *formation=&c->formations[index];
-        if(formation->state!=1 || formation->native_42!=0 ||
+        if(formation->state!=FormationStateInUse || formation->native_42!=0 ||
             formation->native_69==0 || formation->native_28==0)continue;
         int32_t gx=formation->x,gy=formation->y;
         const uint32_t dx=alert_delta(x,gx);

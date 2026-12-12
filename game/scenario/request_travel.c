@@ -1,6 +1,7 @@
 #include "pharaoh/scenario/request_travel.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/events/event_queries.h"
 
 _Static_assert(sizeof(PharaohScenarioEvent)==124 &&
     offsetof(PharaohScenarioEvent,type)==2 &&
@@ -14,7 +15,7 @@ int32_t pharaoh_request_travel_months(const PharaohRequestTravelContext *c,
     const PharaohScenarioEvent *event)
 {
     int32_t index;
-    if(event->type==2){
+    if(event->type==PHARAOH_EVENT_INVASION){
         index=event->request_route.value;
         if(index<0 || index>=50) return 0;
         PharaohEmpireRouteRecord *const route=&c->routes[index];

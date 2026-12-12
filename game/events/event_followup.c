@@ -2,6 +2,7 @@
 #include "pharaoh/events/event_followup.h"
 
 #include <string.h>
+#include "pharaoh/events/event_queries.h"
 
 static void fixed_range(const PharaohScenarioValue *value, int16_t fixed, int16_t min,
     int16_t max, int16_t *low, int16_t *high)
@@ -68,7 +69,7 @@ void pharaoh_event_schedule_followup(const PharaohEventFollowupContext *c,
     }
     e->year_runtime_value = (int16_t)(*c->year - *c->start_year + years);
     if (delay == 0 && o->deferred_allows(o->user_data, e->id) == 0) {
-        if (e->type == 2) {
+        if (e->type == PHARAOH_EVENT_INVASION) {
             o->process_invasion(o->user_data, e);
         } else {
             o->process(o->user_data, e);

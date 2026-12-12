@@ -481,11 +481,11 @@ void pharaoh_formation_calculate_legion_totals(
     for (formation_id = 1; formation_id < 50; ++formation_id) {
         PharaohFormationTotalsRecord *formation = &formations[formation_id];
         int32_t member;
-        if (formation->state != 1u || formation->assignment_cursor == 0u)
+        if (formation->state != FormationStateInUse || formation->assignment_cursor == 0u)
             continue;
         ++*legion_count;
         *last_legion_id = formation_id;
-        if (formation->kind == 13) ++*kind13_count;
+        if (formation->kind == WalkerTypeCharioteer) ++*kind13_count;
         if (formation->field_5e > 0) continue;
         for (member = 0; member < 16; ++member) {
             const int32_t walker_id = formation->member_ids[member];
@@ -512,7 +512,7 @@ int32_t pharaoh_formation_allocate_group(
     int32_t formation_id;
     for (formation_id = 10; formation_id < 50; ++formation_id) {
         PharaohFormationTotalsRecord *formation = &formations[formation_id];
-        if (formation->state != 0) continue;
+        if (formation->state != FormationStateUnused) continue;
         if (formation->reserved_slot_69 != 0) {
             formation->state = 1;
             continue;
@@ -543,7 +543,7 @@ void pharaoh_formation_update_directions(
     for (formation_id = 1; formation_id < 50; ++formation_id) {
         PharaohFormationTotalsRecord *formation = &formations[formation_id];
         int32_t dx, dy;
-        if (formation->state != 1 || formation->reserved_slot_69 != 0)
+        if (formation->state != FormationStateInUse || formation->reserved_slot_69 != 0)
             continue;
         dx = formation->anchor_x < formation->previous_x
             ? formation->previous_x - formation->anchor_x
@@ -1458,7 +1458,7 @@ void pharaoh_walker_sink_all_ships(
     int32_t walker_id;
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *ship = &walkers[walker_id];
-        if (ship->state == 1 &&
+        if (ship->state == WalkerStateAlive &&
             (ship->type == WalkerTypeFishingBoat || ship->type == WalkerTypeTransport || ship->type == WalkerTypeWarship)) {
             const int32_t building_id = ship->building_id;
             ship->building_id = 0;
@@ -1508,7 +1508,7 @@ int32_t pharaoh_warship_find_enemy_at(
         const PharaohWalkerQueryRecord *candidate = &walkers[candidate_id];
         int32_t distance;
         int32_t score;
-        if (candidate->state != 1 || candidate->action_state == WalkerActionDying) continue;
+        if (candidate->state != WalkerStateAlive || candidate->action_state == WalkerActionDying) continue;
         switch (candidate->type) {
             case WalkerTypeEnemyArcher: case WalkerTypeEnemyInfantry: case WalkerTypeEnemyChariot: case WalkerTypeEgyptianInfantry: case WalkerTypeEgyptianArcher: case WalkerTypeEgyptianChariot: case WalkerTypeBedouinInfantry:
                 distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,

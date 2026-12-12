@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <string.h>
+#include "pharaoh/events/event_queries.h"
 
 /* 0x004483A0: static constructor of the global manager 0x00785D70. */
 uint8_t *pharaoh_event_manager_static_init(const PharaohEventManagerInitContext *c,
@@ -45,7 +46,7 @@ void pharaoh_events_check_earthquakes(PharaohEventScanContext *c)
     memcpy(&count, &object->table.count, sizeof count);
     for (int32_t i = 0; i < count; ++i) {
         PharaohScenarioEvent *e = &object->table.events[i];
-        if (e->type == 3 && c->earthquake_due(c->user_data, e) != 0) {
+        if (e->type == PHARAOH_EVENT_EARTHQUAKE && c->earthquake_due(c->user_data, e) != 0) {
             object->earthquake_due = 1;
             return;
         }

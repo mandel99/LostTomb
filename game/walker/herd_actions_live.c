@@ -4,6 +4,7 @@
 
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     HUNTING_LODGE = 0x73, STATE_DEAD = 2
@@ -35,7 +36,7 @@ static int begin(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord *w)
     w->frame_tick = w->frame_tick + 1;
     lodge = &c->buildings[w->hunter_building_id];
     if (lodge->building_type != HUNTING_LODGE || lodge->runtime_value_a6 == 0 ||
-        lodge->state != 1 || lodge->num_workers == 0) w->hunter_building_id = 0;
+        lodge->state != BuildingStateInUse || lodge->num_workers == 0) w->hunter_building_id = 0;
     if (w->frame_tick < w->frames_per_image) return 0;
     w->frame_tick = 0;
     w->animation_frame = (uint8_t)(w->animation_frame + 1u);

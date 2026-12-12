@@ -317,8 +317,9 @@ int32_t pharaoh_shipwright_boat_destination(
     int32_t building_type;
     int32_t id;
 
-    if (boat_type == 25u) building_type = 76;
-    else building_type = boat_type == 77u ? 181 : 182;
+    if (boat_type == WalkerTypeFishingBoat) building_type = BuildingFishingWharf;
+    else building_type = boat_type == WalkerTypeTransport ?
+        BuildingTransportWharf : BuildingWarshipWharf;
 
     for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         PharaohBuildingTypeRecord *building = &buildings[id];

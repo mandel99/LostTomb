@@ -1,5 +1,6 @@
 #include "surface_refresh_internal.h"
 #include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/building/building_type_ids.h"
 
 void pharaoh_map_refresh_paved_region(PharaohMapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32_t rightIn,int32_t bottomIn,uint32_t clear)
 {
@@ -21,7 +22,7 @@ void pharaoh_map_refresh_paved_region(PharaohMapSurfaceContext *c,int32_t leftIn
        Access=c->property_flags[cell];
        if(Access&128u){
         record=(uint32_t)(int32_t)(int16_t)c->building_ids[cell];
-        if(!record||c->buildings[record].building_type!=138u){
+        if(!record||c->buildings[record].building_type!=BuildingRoadblock){
          c->image_ids[cell]=0;c->property_flags[cell]=(uint8_t)(Access&0xf0u);
          sprite=c->edge_flags[cell];c->edge_flags[cell]=(uint8_t)(sprite|64u);
         }

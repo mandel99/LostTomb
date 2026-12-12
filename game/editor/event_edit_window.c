@@ -2,6 +2,7 @@
 #include "pharaoh/editor/event_edit_window.h"
 
 #include <stddef.h>
+#include "pharaoh/events/event_queries.h"
 
 typedef struct Frame {
     const PharaohEventEditContext *c;
@@ -88,7 +89,7 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
         return;
     }
     e = &c->events[id];
-    if (e->type == 0) {
+    if (e->type == PHARAOH_EVENT_NONE) {
         o->delete_event(o->user_data, id);
         o->close(o->user_data);
     }
@@ -139,7 +140,7 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
     }
     if (o->has_amount(o->user_data, e) != 0) {
         range_of(e->amount_value, e->amount_min, e->amount_max, &low, &high);
-        label(&f, 0x2c, 0x92 + (e->type == 3), 0x153, 0x94);
+        label(&f, 0x2c, 0x92 + (e->type == PHARAOH_EVENT_EARTHQUAKE), 0x153, 0x94);
         number(&f, low, 7);
         label(&f, 0x2c, 0x91, 0x1e8, 0x94);
         number(&f, high, 8);
@@ -165,7 +166,7 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
                 }
             }
         }
-        if (e->type == 1) {
+        if (e->type == PHARAOH_EVENT_REQUEST) {
             label(&f, 0x2c, 0xd5, 0x122, 0xa8);
         }
     }
@@ -198,7 +199,7 @@ void pharaoh_event_edit_window_draw(const PharaohEventEditContext *c,
         link(&f, 0x98, 0x118, e->on_refusal, 0x0e, 0x1b, e->reason[1]);
     }
     if (o->is_request_or_gift(o->user_data, e) != 0) {
-        link(&f, e->type == 0x17 ? 0x9a : 0x99, 0x138, e->on_too_late, 0x0f, 0x1c, e->reason[2]);
+        link(&f, e->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH ? 0x9a : 0x99, 0x138, e->on_too_late, 0x0f, 0x1c, e->reason[2]);
     }
     if (o->is_military(o->user_data, e) != 0) {
         link(&f, 0x9b, 0x158, e->on_defeat, 0x10, 0x1d, e->reason[3]);

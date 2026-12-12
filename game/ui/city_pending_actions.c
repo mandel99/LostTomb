@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/military/formation_ids.h"
 
 _Static_assert(sizeof(PharaohCityProblemFormation) == 0x90 &&
     offsetof(PharaohCityProblemFormation, x) == 0x2e &&
@@ -32,7 +33,7 @@ uint32_t pharaoh_city_problem_group_tile(const PharaohCityPendingMessageContext 
 {
     for (int32_t id = 1; id < 50; ++id) {
         const PharaohCityProblemFormation *f = &c->formations[id];
-        if (f->state == 1 && f->flag_42 == 0 && f->flag_69 == 0 &&
+        if (f->state == FormationStateInUse && f->flag_42 == 0 && f->flag_69 == 0 &&
             f->problem_key == key) {
             const uint32_t tile = (uint32_t)*c->grid_origin +
                 (uint32_t)(int32_t)f->x + (uint32_t)(int32_t)f->y * 228u;

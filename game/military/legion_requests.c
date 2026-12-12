@@ -7,6 +7,7 @@
 
 #include <stddef.h>
 #include "pharaoh/walker/walker_state_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 enum {
     PHARAOH_TRANSPORT_SHIP_WALKER_TYPE = 77,
@@ -51,7 +52,7 @@ __declspec(noinline) int32_t pharaoh_formation_request_strength(
          ++formation_id) {
         const PharaohNativeLegionRecord *formation =
             &context->formations[formation_id];
-        if (formation->state == 1 && formation->kind != 0 &&
+        if (formation->state == FormationStateInUse && formation->kind != 0 &&
             formation->empire_service != 0 && formation->member_count != 0 &&
             formation->deployment_status == request_id) {
             int32_t base = formation->strength_class == WalkerTypeCharioteer ? 200 : 100;
@@ -92,7 +93,7 @@ __declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestC
         int32_t active = 0;
         int32_t casualties;
         int32_t member;
-        if (formation->state != 1 || formation->kind == 0 ||
+        if (formation->state != FormationStateInUse || formation->kind == 0 ||
             formation->deployment_status != request_id) continue;
         for (member = 0; member < formation->member_count; ++member) {
             walker_id = formation->member_ids[member];

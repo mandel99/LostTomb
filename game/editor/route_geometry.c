@@ -1,4 +1,5 @@
 #include "pharaoh/editor/route_geometry.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 /* Complete C translation of Pharaoh.exe 0x004DD8D0. */
 int32_t pharaoh_editor_route_last_point(const PharaohEditorRoute *route)
@@ -44,7 +45,7 @@ bool pharaoh_editor_route_bind_cities(PharaohEditorRoute *route,
     }
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         const PharaohEmpireObjectRecord *city = &objects[i];
-        if (city->in_use == 0u || city->kind != 1u) {
+        if (city->in_use == 0u || city->kind != EmpireObjectCity) {
             continue;
         }
         const PharaohSpriteImageRecord *const image =

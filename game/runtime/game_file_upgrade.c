@@ -6,6 +6,7 @@
 #include <string.h>
 #include "pharaoh/building/building_state_ids.h"
 #include "pharaoh/walker/walker_state_ids.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 /* Complete C translation of Pharaoh.exe 0x004D32D0. */
 void pharaoh_game_file_upgrade_clear_walker_fields(
@@ -128,7 +129,7 @@ void pharaoh_game_file_upgrade_empire_object_states(
     for (int32_t index = 0; index < PHARAOH_UPGRADE_EMPIRE_OBJECT_RECORD_COUNT;
          ++index) {
         PharaohEmpireObjectRecord *record = &records[index].current;
-        if (record->in_use == 0 || record->kind != 1) continue;
+        if (record->in_use == 0 || record->kind != EmpireObjectCity) continue;
         switch (record->city_type) {
         case 0: case 3: case 5: record->city_type = 4; break;
         case 1: record->city_type = 0; break;

@@ -5,6 +5,7 @@
 #include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
+#include "pharaoh/events/event_queries.h"
 
 enum { REQUEST_MONEY = 0x24, REQUEST_TROOPS = 0x25 };
 
@@ -72,7 +73,7 @@ uint8_t pharaoh_request_troop_progress(const PharaohRequestStatusContext *c,
     *percent = 0;
     *route_ours = 0;
     *extra = 0;
-    if (event->type != 1 || event->is_active == 0 || event->item_runtime_value != REQUEST_TROOPS) {
+    if (event->type != PHARAOH_EVENT_REQUEST || event->is_active == 0 || event->item_runtime_value != REQUEST_TROOPS) {
         return 0;
     }
     (void)pharaoh_empire_route_find_for_city(c->objects, c->cities, c->routes,

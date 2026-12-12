@@ -3,6 +3,7 @@
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 _Static_assert(sizeof(PharaohEmpireCityRecord)==0x6a &&
     offsetof(PharaohEmpireCityRecord,kind)==2 &&
@@ -140,7 +141,7 @@ void pharaoh_empire_window_draw_city_trade_live(const PharaohEmpireCityTradeLive
         c->draw->amount(c->draw->user_data,8,0,city(c)->cost_to_open,
             add(x,60),add(y,73),*c->font_black,0);
         uint8_t route=city(c)->route_id;
-        if(route<50) text(c,c->routes[route].kind==1?6:7,
+        if(route<50) text(c,c->routes[route].kind==EmpireRouteLand?6:7,
             add(add(x,60),*c->text_width),add(y,73),false);
         return;
     }

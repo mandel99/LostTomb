@@ -193,7 +193,7 @@ static void formations_change_morale_by_kind(PharaohNativeLegionRecord *formatio
 {
     for (int32_t formation_id = 1; formation_id <= PHARAOH_NATIVE_LEGION_COUNT; ++formation_id) {
         const PharaohNativeLegionRecord *formation = &formations[formation_id];
-        if (formation->state == 1u && formation->herd_kind == 0u &&
+        if (formation->state == FormationStateInUse && formation->herd_kind == 0u &&
             (uint8_t)(formation->kind != 0u) == require_kind)
             pharaoh_formation_change_morale_native(formations, formation_id, delta);
     }
@@ -219,7 +219,7 @@ void pharaoh_formation_update_monthly_morale_deployed(PharaohNativeLegionRecord 
     for (int32_t formation_id = 1; formation_id <= PHARAOH_NATIVE_LEGION_COUNT; ++formation_id) {
         PharaohNativeLegionRecord *formation = &formations[formation_id];
         int16_t ally, enemy;
-        if (formation->state != 1u || formation->herd_kind != 0u)
+        if (formation->state != FormationStateInUse || formation->herd_kind != 0u)
             continue;
         if (formation->kind == 0u) {
             ally = 10; enemy = -10;
@@ -252,7 +252,7 @@ void pharaoh_formation_legion_update(
 {
     for (int32_t legion_id = 0; legion_id < 6; ++legion_id) {
         PharaohNativeLegionRecord *const legion = &legions[legion_id];
-        if (legion->state != 1u || legion->kind == 0u) continue;
+        if (legion->state != FormationStateInUse || legion->kind == 0u) continue;
 
         if (legion->cursed_by_seth != 0) --legion->cursed_by_seth;
         if (legion->missile_fired != 0) --legion->missile_fired;
@@ -440,7 +440,7 @@ void pharaoh_legions_set_max_walkers(PharaohNativeLegionRecord *legions)
     int32_t index;
     for (index = 0; index < PHARAOH_NATIVE_LEGION_COUNT; ++index) {
         PharaohNativeLegionRecord *legion = &legions[index];
-        if (legion->state == 1u && legion->kind != 0u)
+        if (legion->state == FormationStateInUse && legion->kind != 0u)
             legion->maximum_walkers = 16u;
     }
 }

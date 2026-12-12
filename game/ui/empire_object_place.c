@@ -167,7 +167,7 @@ void pharaoh_empire_editor_tool(const PharaohEmpireEditorButtons *b)
         const int32_t selected = *b->selected_object;
         PharaohEmpireObjectRecord *object = editor_object(b, selected);
         if (object->in_use != 0) {
-            if (object->kind == 1) {
+            if (object->kind == EmpireObjectCity) {
                 const uint16_t image = b->city_image(b->user_data, selected);
                 object->image_id = image;
                 *b->redraw_requested = 1;

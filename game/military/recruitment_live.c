@@ -17,7 +17,7 @@ int32_t pharaoh_recruiter_create_soldier_live(const PharaohRecruitmentLiveContex
     int32_t best=0,best_type=0,best_distance=10000,academy=0;
     for(int32_t i=1;i<50;i++) {
         PharaohFormationCountRecord *f=&c->formations[i];
-        if(f->fields.state!=1 || !f->fields.flag_42 || f->fields.deployment_status>=0) continue;
+        if(f->fields.state!=FormationStateInUse || !f->fields.flag_42 || f->fields.deployment_status>=0) continue;
         int32_t t=f->fields.recruit_type;
         if(t<=0 || f->fields.ship_walker_id || (t==LegionRecruitCharioteers && no_b) || (t==LegionRecruitInfantry && no_a)) continue;
         const PharaohBuildingTypeRecord *fort=&c->buildings[f->fields.building_id];

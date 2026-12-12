@@ -2,16 +2,18 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/military/transport_boats.h"
+#include "pharaoh/military/formation_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int32_t request)
 {
     PharaohNativeLegionRecord *f=c->legions->formations;PharaohWalkerQueryRecord *w=c->legions->walkers;
     for(int32_t i=1;i<50;i++){
         PharaohNativeLegionRecord *r=&f[i];
-        if(r->state!=1||!r->kind||r->deployment_status!=request)continue;
+        if(r->state!=FormationStateInUse||!r->kind||r->deployment_status!=request)continue;
         r->deployment_status=-1;
         if(!pharaoh_formation_legion_is_on_ship(r->member_ids,w)){
             unsigned n=r->member_count;
-            for(unsigned j=0;j<n;j++){int32_t id=r->member_ids[j];if(id>0&&w[id].state==1&&w[id].action_state!=WalkerActionDying)w[id].action_state=SoldierActionReturningFromKingdom;}
+            for(unsigned j=0;j<n;j++){int32_t id=r->member_ids[j];if(id>0&&w[id].state==WalkerStateAlive&&w[id].action_state!=WalkerActionDying)w[id].action_state=SoldierActionReturningFromKingdom;}
         }else{
             int32_t id=pharaoh_walker_find_legion_transport_ship(c->legions,i);
             /* The ship sails back towards the formation's position (+0x2E/+0x30). */

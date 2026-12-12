@@ -147,7 +147,7 @@ void pharaoh_debug_walker_draw(const PharaohDebugWalkerContext *s)
         sGhost005F8E6C,*text->cursor_x+8,panel_y+0x13c);
     int32_t dockers = 0;
     for (int32_t i=1; i<2000; ++i)
-        if (s->walkers[i].state == 1 && s->walkers[i].type == WalkerTypeDocker) ++dockers;
+        if (s->walkers[i].state == WalkerStateAlive && s->walkers[i].type == WalkerTypeDocker) ++dockers;
     *text->cursor_x = 0;
     walker_number(c,dockers,sDockers005F8E60,8,panel_y+0x148);
 }

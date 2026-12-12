@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/walker/walker_state_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 enum {
     EVENT_FLAG_CHAIN_ONLY = 1,
@@ -136,7 +137,7 @@ static bool invasion_referenced(const PharaohEditorEventList *list,
 {
     for (int32_t id = 1; id < EVENT_FORMATION_COUNT; ++id) {
         const PharaohArmyFormation *formation = &list->formations[id];
-        if (formation->state == 1u && formation->is_legion == 0u &&
+        if (formation->state == FormationStateInUse && formation->is_legion == 0u &&
             formation->herd_kind == 0u &&
             (int32_t)formation->invasion_id == index) return true;
     }

@@ -1,5 +1,6 @@
 #include "pharaoh/scenario/saved_routes.h"
 #include "pharaoh/core/x87_numeric.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 _Static_assert(sizeof(PharaohRouteMapObject)==98 &&
     offsetof(PharaohRouteMapObject,image)==12,"native route map object");
@@ -74,7 +75,7 @@ void pharaoh_saved_route_bind_cities(PharaohEditorRoute *r,
         const PharaohEditorRoutePoint *last=&r->points[r->point_count-1u];
         for(int32_t i=0;i<200;++i) {
             const PharaohRouteMapObject *o=&c->objects[i];
-            if(o->kind!=1 || o->in_use==0)continue;
+            if(o->kind!=EmpireObjectCity || o->in_use==0)continue;
             const int32_t image=o->image<c->image_count?o->image:0;
             const int32_t right=o->x+c->images[image].width;
             const int32_t bottom=o->y+c->images[image].height;

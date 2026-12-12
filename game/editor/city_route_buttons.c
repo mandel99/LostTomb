@@ -1,4 +1,5 @@
 #include "pharaoh/editor/city_route_buttons.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 enum {
     ROUTE_LIMIT = 20,
@@ -39,7 +40,7 @@ void pharaoh_editor_route_remove(PharaohEditorCityRouteState *state)
 void pharaoh_editor_route_toggle_kind(PharaohEditorCityRouteState *state)
 {
     PharaohEditorRoute *route = &state->routes[state->selected_route];
-    route->kind = (uint8_t)(1u + (route->kind == 1u));
+    route->kind = (uint8_t)(1u + (route->kind == EmpireRouteLand));
     state->route_edit_active = 0;
     state->redraw_requested = 1;
 }

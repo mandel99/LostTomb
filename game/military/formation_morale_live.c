@@ -14,7 +14,7 @@ void pharaoh_formation_update_morale_live(PharaohNativeLegionRecord *formations)
 {
     for (int32_t id=1;id<=49;++id) {
         PharaohNativeLegionRecord *f=&formations[id];
-        if (f->state!=1 || f->herd_kind!=0) continue;
+        if (f->state!=FormationStateInUse || f->herd_kind!=0) continue;
         if (f->kind==0) pharaoh_formation_change_morale_native(formations,id,0);
         else if (f->deployment_blocked==0) {
             if (f->recent_fight==0) {

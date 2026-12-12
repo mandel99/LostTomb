@@ -1,6 +1,7 @@
 /* City-view focus on the next legion. */
 #include "pharaoh/military/legion_focus_cycle.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 _Static_assert(sizeof(PharaohNativeLegionRecord) == 0x90, "native legion stride");
 
@@ -17,7 +18,7 @@ void pharaoh_legion_focus_next(PharaohLegionFocusCycleContext *c)
             *c->focused_legion = 1;
         }
         l = &c->legions[*c->focused_legion];
-        if (l->state == 1 && ((const uint8_t *)l)[0x69] == 0 && l->kind != 0 && found == 0) {
+        if (l->state == FormationStateInUse && ((const uint8_t *)l)[0x69] == 0 && l->kind != 0 && found == 0) {
             found = *c->focused_legion;
         }
     }

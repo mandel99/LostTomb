@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/walker/walker_state_ids.h"
+#include "pharaoh/military/formation_ids.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 _Static_assert(sizeof(PharaohNativeLegionRecord)==144 &&
     offsetof(PharaohNativeLegionRecord,deployment_blocked)==3 &&
@@ -32,11 +34,11 @@ void pharaoh_formation_legions_dispatch_to_request(
     if(event_id<0 || event_id>=*c->event_count) return;
     const int32_t route=c->events[event_id].route_runtime_value;
     if(route<0 || route>=50) return;
-    const int naval=c->routes[route].kind==2;
+    const int naval=c->routes[route].kind==EmpireRouteSea;
     PharaohLegionRequestContext *const legions=c->legions;
     for(int32_t id=1;id<50;++id){
         PharaohNativeLegionRecord *const f=&legions->formations[id];
-        if(f->state!=1 || f->kind==0 || f->empire_service==0 ||
+        if(f->state!=FormationStateInUse || f->kind==0 || f->empire_service==0 ||
             f->member_count==0 || f->deployment_status>=0) continue;
         const int on_ship=pharaoh_formation_legion_is_on_ship(f->member_ids,
             legions->walkers)!=0;

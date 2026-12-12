@@ -30,7 +30,7 @@ void pharaoh_walker_update_cycle_live(const PharaohWalkerUpdateCycleLive *c)
             pharaoh_walker_action_profile_begin(c->profile,w->type);
             c->actions[c->walkers[*c->current_walker].type](c->user);
             pharaoh_walker_action_profile_end(c->profile);
-            if (c->walkers[*c->current_walker].state==2) pharaoh_walker_delete(c->lifecycle,*c->current_walker);
+            if (c->walkers[*c->current_walker].state==WalkerStateDead) pharaoh_walker_delete(c->lifecycle,*c->current_walker);
         }
         *c->current_walker=(int32_t)((uint32_t)*c->current_walker+1u);
     } while (*c->current_walker<2000);

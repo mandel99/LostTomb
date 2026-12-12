@@ -358,7 +358,7 @@ int32_t pharaoh_empire_route_find_for_city(
 {
     int32_t ours = 0;
     while (ours < PHARAOH_EMPIRE_OBJECT_COUNT &&
-           (objects[ours].in_use == 0 || objects[ours].kind != 1 ||
+           (objects[ours].in_use == 0 || objects[ours].kind != EmpireObjectCity ||
             objects[ours].city_type != 0)) {
         ++ours;
     }
@@ -382,7 +382,7 @@ uint32_t pharaoh_empire_route_is_sea(
     const PharaohEmpireRouteRecord *routes, int32_t route_kind)
 {
     if (route_kind >= 0 && route_kind < 50)
-        return routes[route_kind].kind == 2;
+        return routes[route_kind].kind == EmpireRouteSea;
     return 0;
 }
 

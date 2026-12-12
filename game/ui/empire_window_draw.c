@@ -109,7 +109,7 @@ void pharaoh_empire_window_draw_route_info(const PharaohEmpireWindowState *s,
     }
     event = (const PharaohScenarioEvent *)(const void *)s->events + id;
     kind = event->state;
-    entry = event->type != 1 ? 0x0f : kind == 5 ? 0x10 : 0x11;
+    entry = event->type != PHARAOH_EVENT_REQUEST ? 0x0f : kind == 5 ? 0x10 : 0x11;
     o->multiline(o->user_data, 0x2f, entry, (*s->screen_width - 0xf0) / 2,
         *s->screen_height - 0x44, 0xf0, *s->font_normal, 0, *s->origin_x, *s->origin_y);
 }

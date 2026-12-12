@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "pharaoh/ui/message_ids.h"
+#include "pharaoh/events/event_queries.h"
 
 void pharaoh_invasion_warning_post(const PharaohInvasionWarningContext *c, int32_t event_id,
     uint32_t argument)
@@ -14,7 +15,7 @@ void pharaoh_invasion_warning_post(const PharaohInvasionWarningContext *c, int32
         return;
     }
     e = &c->query->events[event_id];
-    if (e->type != 2) {
+    if (e->type != PHARAOH_EVENT_INVASION) {
         return;
     }
     switch (e->item_runtime_value) {

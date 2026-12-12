@@ -2,6 +2,7 @@
 #include "pharaoh/commerce/resource_ids.h"
 
 #include <string.h>
+#include "pharaoh/events/event_queries.h"
 
 static uint32_t can_import(const PharaohEmpireSupplyContext *c, int32_t resource);
 static uint32_t can_import_potentially(const PharaohEmpireSupplyContext *c,
@@ -14,7 +15,7 @@ uint8_t pharaoh_city_resource_available_from_events(
 {
     for (uint32_t i = *c->event_count; i != 0;) {
         const PharaohScenarioEvent *e = &c->events[--i];
-        if (e->type == 23 && (e->item_value == resource ||
+        if (e->type == PHARAOH_EVENT_GIFT_FROM_PHARAOH && (e->item_value == resource ||
             e->item_min == resource || e->item_max == resource)) return 1;
     }
     const PharaohEmpireSupplyContext *s = c->supply;

@@ -3566,7 +3566,7 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
         h->graphics.redraw_requested=1;
     } else {
         const int32_t selected=*a->world_selected_object;
-        if(selected!=0&&a->world_trade.objects[selected-1].kind==1) {
+        if(selected!=0&&a->world_trade.objects[selected-1].kind==EmpireObjectCity) {
             const int32_t city=WorldMapGetCityForObject(a->world_trade.cities,selected-1);
             *a->world_selected_city_cell=city;
             const PharaohEmpireCityRecord *const r=&a->world_trade.cities[city];

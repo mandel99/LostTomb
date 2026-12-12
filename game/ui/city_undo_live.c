@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 _Static_assert(sizeof(PharaohCityUndoFormation) == 0x90 &&
     offsetof(PharaohCityUndoFormation, legion_id) == 2 &&
@@ -711,7 +712,7 @@ static void undo_fort(const PharaohCityUndoLiveContext *c, int32_t building)
     const PharaohBuildingTypeRecord *b = &c->load->surface->buildings[building];
     for (int32_t id = 1; id < 50; ++id) {
         const PharaohCityUndoFormation *formation = &c->formations[id];
-        if (formation->state == 0 || formation->is_legion != 1 ||
+        if (formation->state == FormationStateUnused || formation->is_legion != 1 ||
             formation->building_id != building) continue;
         int32_t kind;
         switch (b->subtype) {
