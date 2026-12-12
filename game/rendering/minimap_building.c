@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_building.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/overlay_metrics.h"
@@ -46,7 +47,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
         *c->tint=c->buildings[id].ruin_timer!=0?0xf863u:0;
         break;
     }
-    if(*m->overlay!=0 && *m->overlay!=51) {
+    if(*m->overlay!=OverlayNone && *m->overlay!=OverlayHideCliffs) {
         if(image>10) image=10;
         image=add(*c->overlay_image,(int32_t)((uint32_t)image*5u));
     }

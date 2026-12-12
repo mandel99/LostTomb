@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_walkers.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include <stddef.h>
 
@@ -26,9 +27,9 @@ int32_t pharaoh_minimap_walker_land_kind(const PharaohMinimapWalkers *c,int32_t 
 int32_t pharaoh_minimap_walker_other_kind(const PharaohMinimapWalkers *c,int32_t id)
 {
     while(id!=0) {
-        if(*c->overlay==51) return 0;
+        if(*c->overlay==OverlayHideCliffs) return 0;
         if(c->walker_matches_overlay(c->user_data,id)!=0) return 1;
-        if(*c->overlay==0) {
+        if(*c->overlay==OverlayNone) {
             const uint8_t type=c->walkers[id].type;
             if(type==22 || type==23 || type==24 || type==107 || type==106 || type==109) return 1;
         }

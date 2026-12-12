@@ -1,4 +1,6 @@
 #include "pharaoh/rendering/city_top.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
@@ -73,7 +75,7 @@ static void base_extras(PharaohCityTopContext *c,int32_t building,uint32_t x,uin
     if(((uint16_t)c->ground->buildings[building].building_type)==227&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw_00420d60(c->operations->user_data,x,y);
     type=((uint16_t)c->ground->buildings[building].building_type);
     if((type==229||type==234||type==236||type==235)&&(c->ground->buildings[building].complex_progress_flags)!=0&&
-       c->ground->walkers[c->ground->buildings[building].monument_worker_id].direction==8)c->operations->draw_00421920(c->operations->user_data,x,y,building);
+       c->ground->walkers[c->ground->buildings[building].monument_worker_id].direction==WalkerDirectionArrived)c->operations->draw_00421920(c->operations->user_data,x,y,building);
     if(((uint16_t)c->ground->buildings[building].building_type)==228&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw_00421060(c->operations->user_data,x,y);
 }
 static void draw_base(PharaohCityTopContext *c,uint32_t tile,uint32_t index,uint32_t alternate,uint32_t x,uint32_t y,uint32_t *extra)
@@ -232,7 +234,7 @@ void pharaoh_city_draw_top(PharaohCityTopContext *c,uint32_t actor_parameter)
                 column=(c->ground->scan->column);
                 if(S(column)>=0&&S(column)<231){
                     index=row*231u+column;tile=(c->ground->cells[index]);(c->ground->scan->tile)=tile;
-                    if(S(tile)<0x0fff0000&&(((*c->ground->overlay)!=51&&(*c->ground->alternate_overlay)==0)||
+                    if(S(tile)<0x0fff0000&&(((*c->ground->overlay)!=OverlayHideCliffs&&(*c->ground->alternate_overlay)==0)||
                        ((c->ground->terrain[tile])&0x20000002u)!=0x20000002u)&&((c->ground->property_flags[tile])&0x40)){
                         draw_base(c,tile,index,alternate,x,y,&extra);row=(c->ground->scan->row);step=(c->ground->scan->tile_x[2]);
                     }

@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/city_render.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/rendering/city_ground.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
@@ -63,11 +64,11 @@ void pharaoh_city_render(PharaohCityRenderContext *c,
     }
 
     int32_t overlay_pass = 0;
-    if (*c->overlay == 0) {
+    if (*c->overlay == OverlayNone) {
         if (*c->alternate_base == 0) ops->draw_base(pass_data(ops, PHARAOH_CITY_PASS_BASE));
         else ops->draw_overlay_base(pass_data(ops, PHARAOH_CITY_PASS_OVERLAY_BASE));
     } else {
-        overlay_pass = *c->overlay != 51 && *c->alternate_base == 0;
+        overlay_pass = *c->overlay != OverlayHideCliffs && *c->alternate_base == 0;
         ops->draw_overlay_base(pass_data(ops, PHARAOH_CITY_PASS_OVERLAY_BASE));
     }
     if (overlay_pass) {
@@ -110,8 +111,8 @@ int32_t pharaoh_city_render_bound_for_current_mode(const PharaohCityRenderContex
     } else if(!c->state||!c->clip)return 0;
     const PharaohCityRenderOperations *const o=c->operations;
     if(!o->draw_footprint||!o->draw_high_walkers||!o->draw_grid_values)return 0;
-    if(*c->overlay==0&&*c->alternate_base==0)return o->draw_base&&o->draw_top;
+    if(*c->overlay==OverlayNone&&*c->alternate_base==0)return o->draw_base&&o->draw_top;
     if(!o->draw_overlay_base)return 0;
-    if(*c->overlay!=0&&*c->overlay!=51&&*c->alternate_base==0)return o->draw_overlay_top!=0;
+    if(*c->overlay!=OverlayNone&&*c->overlay!=OverlayHideCliffs&&*c->alternate_base==0)return o->draw_overlay_top!=0;
     return o->draw_top!=0;
 }

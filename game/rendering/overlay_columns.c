@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_columns.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
@@ -194,33 +195,33 @@ void pharaoh_overlay_draw_building_column(const PharaohOverlayColumnContext *c, 
     int32_t building, int32_t x, int32_t y)
 {
     switch (overlay) {
-    case 0x08: pharaoh_overlay_draw_fire_column(c, building, x, y); break;
-    case 0x09: pharaoh_overlay_draw_damage_column(c, building, x, y); break;
-    case 0x0a: pharaoh_overlay_draw_crime_column(c, building, x, y); break;
-    case 0x2b: pharaoh_overlay_draw_malaria_column(c, building, x, y); break;
-    case 0x30: pharaoh_overlay_draw_disease_column(c, building, x, y); break;
-    case 0x0b: pharaoh_overlay_draw_entertainment_column(c, building, x, y); break;
-    case 0x11: pharaoh_overlay_draw_education_column(c, building, x, y); break;
-    case 0x0c: pharaoh_overlay_draw_booth_column(c, building, x, y); break;
-    case 0x0d: pharaoh_overlay_draw_bandstand_column(c, building, x, y); break;
-    case 0x0e: pharaoh_overlay_draw_pavilion_column(c, building, x, y); break;
-    case 0x0f: pharaoh_overlay_draw_senet_column(c, building, x, y); break;
-    case 0x10: pharaoh_overlay_draw_zoo_column(c, building, x, y); break;
-    case 0x1a: pharaoh_overlay_draw_bazaar_access_column(c, building, x, y); break;
-    case 0x04: pharaoh_overlay_draw_religion_column(c, building, x, y); break;
-    case 0x12: pharaoh_overlay_draw_school_column(c, building, x, y); break;
-    case 0x13: pharaoh_overlay_draw_library_column(c, building, x, y); break;
-    case 0x14: break; /* 0x0051F780 */
-    case 0x15: pharaoh_overlay_draw_physician_column(c, building, x, y); break;
-    case 0x2d: pharaoh_overlay_draw_water_column(c, building, x, y); break;
-    case 0x17: pharaoh_overlay_draw_apothecary_column(c, building, x, y); break;
-    case 0x16: pharaoh_overlay_draw_dentist_column(c, building, x, y); break;
-    case 0x18: pharaoh_overlay_draw_mortuary_column(c, building, x, y); break;
-    case 0x19: pharaoh_overlay_draw_tax_income_column(c, building, x, y); break;
-    case 0x1d: pharaoh_overlay_coverage_column_draw(c->column, building, x, y); break;
-    case 0x1f: c->status_top(c->user_data, building, x, y); break;
-    case 0x2c: c->house_status(c->user_data, building, x, y); break;
-    case 0x32: pharaoh_overlay_draw_courthouse_column(c, building, x, y); break;
+    case OverlayFire: pharaoh_overlay_draw_fire_column(c, building, x, y); break;
+    case OverlayDamage: pharaoh_overlay_draw_damage_column(c, building, x, y); break;
+    case OverlayCrime: pharaoh_overlay_draw_crime_column(c, building, x, y); break;
+    case OverlayDisease: pharaoh_overlay_draw_malaria_column(c, building, x, y); break;
+    case OverlayMalaria: pharaoh_overlay_draw_disease_column(c, building, x, y); break;
+    case OverlayEntertainment: pharaoh_overlay_draw_entertainment_column(c, building, x, y); break;
+    case OverlayEducation: pharaoh_overlay_draw_education_column(c, building, x, y); break;
+    case OverlayJuggler: pharaoh_overlay_draw_booth_column(c, building, x, y); break;
+    case OverlayMusician: pharaoh_overlay_draw_bandstand_column(c, building, x, y); break;
+    case OverlayDancer: pharaoh_overlay_draw_pavilion_column(c, building, x, y); break;
+    case OverlaySenetPlayers: pharaoh_overlay_draw_senet_column(c, building, x, y); break;
+    case OverlayZookeepers: pharaoh_overlay_draw_zoo_column(c, building, x, y); break;
+    case OverlayBazaarAccess: pharaoh_overlay_draw_bazaar_access_column(c, building, x, y); break;
+    case OverlayReligion: pharaoh_overlay_draw_religion_column(c, building, x, y); break;
+    case OverlayScribalSchools: pharaoh_overlay_draw_school_column(c, building, x, y); break;
+    case OverlayLibrary: pharaoh_overlay_draw_library_column(c, building, x, y); break;
+    case OverlayWaterCrossings: break; /* 0x0051F780 */
+    case OverlayPhysician: pharaoh_overlay_draw_physician_column(c, building, x, y); break;
+    case OverlayWater: pharaoh_overlay_draw_water_column(c, building, x, y); break;
+    case OverlayApothecary: pharaoh_overlay_draw_apothecary_column(c, building, x, y); break;
+    case OverlayDentist: pharaoh_overlay_draw_dentist_column(c, building, x, y); break;
+    case OverlayMortuary: pharaoh_overlay_draw_mortuary_column(c, building, x, y); break;
+    case OverlayTaxIncome: pharaoh_overlay_draw_tax_income_column(c, building, x, y); break;
+    case OverlayLabor: pharaoh_overlay_coverage_column_draw(c->column, building, x, y); break;
+    case OverlayProblems: c->status_top(c->user_data, building, x, y); break;
+    case OverlayInfectedHousing: c->house_status(c->user_data, building, x, y); break;
+    case OverlayMagistrate: pharaoh_overlay_draw_courthouse_column(c, building, x, y); break;
     default: break;
     }
 }

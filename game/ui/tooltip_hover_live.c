@@ -1,4 +1,5 @@
 #include "pharaoh/ui/tooltip_hover_live.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
@@ -69,7 +70,7 @@ int32_t pharaoh_tooltip_handle_hover_live(PharaohTooltipHoverLive *c) {
         {
             int32_t tile=*c->hover_tile, id;
             int16_t type;
-            if (!tile || (*c->overlay!=0 && *c->overlay!=0x33)) goto reset;
+            if (!tile || (*c->overlay!=OverlayNone && *c->overlay!=OverlayHideCliffs)) goto reset;
             id=c->building_grid[tile];
             if (c->terrain_grid[tile]&0x40u) goto reset;
             /* Native reads the type before testing the ID. */

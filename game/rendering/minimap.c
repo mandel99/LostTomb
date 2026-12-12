@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/ui/sidebar_content.h"
 
 static int32_t add(int32_t a,int32_t b) {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -74,7 +75,7 @@ void pharaoh_minimap_draw(PharaohMinimap *c,int32_t x,int32_t y,int32_t width,in
                 if((c->edges[c->tile]&0x40u)==0 || outside) continue;
                 if(c->draw_building(c->building_user_data!=0?c->building_user_data:c->user_data,building,sx,sy)) continue;
                 image=add(*c->special,(flags&0x10000000u)?55:60);
-            } else if((flags&0xc04000u)!=0 && *c->overlay==49) image=add(*c->overlay_image,5);
+            } else if((flags&0xc04000u)!=0 && *c->overlay==OverlayCityDefenses) image=add(*c->overlay_image,5);
             else {
                 if(outside) continue;
                 image=terrain_image(c,flags,c->random[c->tile],c->extra[c->tile]);

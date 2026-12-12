@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 
@@ -505,10 +506,10 @@ static void overlay_menu_close(const PharaohOverlayMenuSelectContext *c)
 void pharaoh_overlay_menu_select_row(const PharaohOverlayMenuSelectContext *c)
 {
     const int32_t overlay = pharaoh_overlay_menu_rows[*c->button_parameter];
-    if (overlay == 0) {
+    if (overlay == OverlayNone) {
         *c->previous_overlay = *c->overlay;
         *c->overlay = 0;
-    } else if (overlay == 4 || overlay == 0x2d || overlay == 0x1f || overlay == 0x33) {
+    } else if (overlay == OverlayReligion || overlay == OverlayWater || overlay == OverlayProblems || overlay == OverlayHideCliffs) {
         *c->previous_overlay = 0;
         *c->overlay = overlay;
     }
@@ -520,7 +521,7 @@ void pharaoh_overlay_menu_select_submenu_row(const PharaohOverlayMenuSelectConte
 {
     const int32_t overlay =
         pharaoh_overlay_menu_submenus[*c->submenu][*c->button_parameter];
-    if (overlay != 0) {
+    if (overlay != OverlayNone) {
         *c->previous_overlay = 0;
         *c->overlay = overlay;
     }

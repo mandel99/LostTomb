@@ -1,0 +1,44 @@
+{
+  "batch": 186,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: city overlay ids; no function migrated",
+  "method": "PharaohOverlayId names the current overlay word by the overlay menu text; a scripted pass named ==/!= comparisons with the overlay word (dereferenced overlay or city_overlay pointers and locals named overlay) and the case labels of switches on it.",
+  "native_evidence": {
+    "overlays": "Pharaoh_Text.eng group 14 (overlay menu, ids 0-51); the overlay column and tooltip switches confirm the order (fire 8, damage 9, crime 10, booth/bandstand/pavilion/senet/zoo access 12-16, goods 33-42 with the bazaar goods indexes, water 45 with the groundwater bits, malaria 48, courthouse 50); where the code differs from the text it wins: physician access at 21 and dentist access at 22",
+    "hide_cliffs": "51 disables the overlay pass, the overlay tooltip and the minimap overlay colours"
+  },
+  "named": [
+    "100 overlay sites in 11 files"
+  ],
+  "source_files": [
+    "game/include/pharaoh/rendering/overlay_ids.h",
+    "game/monuments/image_updates.c",
+    "game/rendering/city_render.c",
+    "game/rendering/city_top.c",
+    "game/rendering/minimap.c",
+    "game/rendering/minimap_building.c",
+    "game/rendering/minimap_walkers.c",
+    "game/rendering/overlay_columns.c",
+    "game/rendering/overlay_top.c",
+    "game/ui/city_ingame_dispatch.c",
+    "game/ui/tooltip_hover_live.c",
+    "game/ui/tooltip_overlay_live.c"
+  ],
+  "left_open": [
+    "32 repeats \"Problems\" and stays unnamed; the overlay column functions at 43 and 48 (malaria_column draws the plague risk, disease_column the malaria risk) keep their names"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "e08e2751b44ab007258f0e745472df96182750f37cf4d571986b78756f00fd9a",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; 976 of 976 members unchanged; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

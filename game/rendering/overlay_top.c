@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_top.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
@@ -117,8 +118,8 @@ static void DrawOverlayColumn(PharaohOverlayTopContext *c,int32_t building,int32
 
 static int32_t TopShownWithoutBuilding(PharaohOverlayTopContext *c,uint32_t terrain)
 {
-    return (terrain & 0x40000000u) == 0 && ((terrain & 0x80u) == 0 || (*c->top->ground->overlay) != 45) &&
-        ((terrain & 0xc04000u) == 0 || (*c->top->ground->overlay) == 49);
+    return (terrain & 0x40000000u) == 0 && ((terrain & 0x80u) == 0 || (*c->top->ground->overlay) != OverlayWater) &&
+        ((terrain & 0xc04000u) == 0 || (*c->top->ground->overlay) == OverlayCityDefenses);
 }
 
 static void DrawBuildingTop(PharaohOverlayTopContext *c,int32_t tomb, int32_t x, int32_t y)
@@ -126,17 +127,17 @@ static void DrawBuildingTop(PharaohOverlayTopContext *c,int32_t tomb, int32_t x,
     if ((c->top->ground->property_flags[c->top->ground->scan->tile] & 64) == 0) {
         return;
     }
-    if ((*c->top->ground->overlay) == 45 && !tomb) {
+    if ((*c->top->ground->overlay) == OverlayWater && !tomb) {
         c->operations->draw_water_top(c->operations->user_data,x, y);
     }
     if (DrawRaisedTombGround(c,x, y)) {
         return;
     }
-    if ((*c->top->ground->overlay) == 51 || (*c->top->ground->alternate_overlay) != 0) {
+    if ((*c->top->ground->overlay) == OverlayHideCliffs || (*c->top->ground->alternate_overlay) != 0) {
         c->operations->draw_tomb_top(c->operations->user_data,x, y);
         return;
     }
-    if ((*c->top->ground->overlay) == 30) {
+    if ((*c->top->ground->overlay) == OverlayNative) {
         return;
     }
     int32_t BuildingId = c->top->ground->building_ids[c->top->ground->scan->tile];

@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/image_updates.h"
+#include "pharaoh/rendering/overlay_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohMonumentImagePart)==52 &&
@@ -136,7 +137,7 @@ void pharaoh_royal_tomb_update_map(PharaohMonumentImageContext *c,int32_t id)
     const int32_t root=(int32_t)((uint32_t)id-(uint32_t)(int32_t)b->subtype);
     if (b->subtype==0) *c->idle=c->workers_idle(c->idle_user_data?c->idle_user_data:c->user_data,id);
     const uint32_t size=b->size;
-    if (s->buildings[root].monument_stage==1 && *c->city_overlay!=51) {
+    if (s->buildings[root].monument_stage==1 && *c->city_overlay!=OverlayHideCliffs) {
         const uint32_t base=tile_origin(c,b);
         if (b->subtype==*c->last_part) {
             const uint32_t tile=base+tile_delta(c,0,0);
