@@ -279,8 +279,8 @@ int32_t pharaoh_building_info_live_height_class(const PharaohBuildingInfoLiveIni
     PharaohBuildingInfoLiveContext *ui=c->ui;
     if(ui->window->mode==BuildingInfoModeTerrain) {
         switch(ui->window->terrain_kind) {
-        case 12:case 9:case 23:case 24:case 8:return 1;
-        case 7:return 4;
+        case TerrainInfoGardens:case TerrainInfoMudWall:case TerrainInfoBrickWall:case TerrainInfoWall:case TerrainInfoRubble:return 1;
+        case TerrainInfoIrrigationDitch:return 4;
         default:return 0;
         }
     }
@@ -312,40 +312,40 @@ int32_t pharaoh_building_info_live_height_class(const PharaohBuildingInfoLiveIni
 static int32_t terrain_kind(const PharaohBuildingInfoLiveInitContext *c,int32_t grid)
 {
     const uint32_t t=c->terrain[grid];
-    if(c->building_ids[grid]==0&&c->sprites[grid]!=0)return t&4u?11:10;
+    if(c->building_ids[grid]==0&&c->sprites[grid]!=0)return t&4u?TerrainInfoBridge:TerrainInfoEmptyLand;
     if(c->bitfields[grid]&0x80u) {
-        if(t&0x02000000u)return 22;
-        if(t&2u)return 5;
-        if(t&0x40u)return 13;
+        if(t&0x02000000u)return TerrainInfoSandDunes;
+        if(t&2u)return TerrainInfoEarthquake;
+        if(t&0x40u)return TerrainInfoPlaza;
         return -1;
     }
-    if(t&1u)return 1;
+    if(t&1u)return TerrainInfoWoodland;
     if((t&2u)&&info_building(c->ui)->building_type!=BuildingLighthouse) {
-        if(grid==*c->entry_flag)return 14;
-        if(grid==*c->exit_flag)return 15;
+        if(grid==*c->entry_flag)return TerrainInfoToCapital;
+        if(grid==*c->exit_flag)return TerrainInfoToKingdom;
         const uint32_t rocks=t&0x20300002u;
-        if(rocks==0x00100002u)return 16;
-        if(rocks==2u)return 17;
-        if(rocks==0x20000002u)return 26;
-        return 2;
+        if(rocks==0x00100002u)return TerrainInfoOreRock;
+        if(rocks==2u)return TerrainInfoNormalRock;
+        if(rocks==0x20000002u)return TerrainInfoCliffs;
+        return TerrainInfoRocks;
     }
     const uint32_t walls=t&0x00c04000u;
     const int building=(t&8u)!=0;
-    if((t&4u)&&!(t&0x10008u))return 3;
-    if(t&0x10u)return 4;
-    if(t&0x20u)return 12;
-    if((t&0x40u)&&!building)return 6;
-    if(t&0x100u)return 7;
-    if(t&0x1000u)return 8;
-    if(t&0x40000u)return 21;
-    if(t&0x02000000u)return 22;
-    if(walls==0x4000u)return 9;
-    if(walls==0x404000u)return 23;
-    if(walls==0x804000u)return 24;
-    if((t&0x10004u)==0x10000u&&!building)return 19;
-    if((t&0x800u)&&!building)return 25;
-    if((t&0x10000u)&&!building)return 20;
-    return c->ui->window->building_id==0?10:-2;
+    if((t&4u)&&!(t&0x10008u))return TerrainInfoWater;
+    if(t&0x10u)return TerrainInfoTrees;
+    if(t&0x20u)return TerrainInfoGardens;
+    if((t&0x40u)&&!building)return TerrainInfoRoad;
+    if(t&0x100u)return TerrainInfoIrrigationDitch;
+    if(t&0x1000u)return TerrainInfoRubble;
+    if(t&0x40000u)return TerrainInfoMarshland;
+    if(t&0x02000000u)return TerrainInfoSandDunes;
+    if(walls==0x4000u)return TerrainInfoMudWall;
+    if(walls==0x404000u)return TerrainInfoBrickWall;
+    if(walls==0x804000u)return TerrainInfoWall;
+    if((t&0x10004u)==0x10000u&&!building)return TerrainInfoFloodPlain;
+    if((t&0x800u)&&!building)return TerrainInfoMeadow;
+    if((t&0x10000u)&&!building)return TerrainInfoSubmergedFloodPlain;
+    return c->ui->window->building_id==0?TerrainInfoEmptyLand:-2;
 }
 static void use_building_position(PharaohBuildingInfoLiveContext *c)
 {

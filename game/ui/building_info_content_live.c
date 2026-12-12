@@ -614,14 +614,14 @@ void pharaoh_info_draw_terrain(const PharaohInfoTerrainContentContext *c)
     PharaohBuildingInfoLiveContext *u=walker_ui(a);
     PharaohBuildingInfoLiveState *w=u->window;
     const int32_t kind=w->terrain_kind;
-    w->help_id=kind==6?57:kind==7?59:(kind==9||kind==23||kind==24)?85:kind==11?58:0;
-    if(kind==12){terrain_leaf(a,0);return;}
-    if(kind==13&&w->walker_count<=0){terrain_leaf(a,2);return;}
-    if(kind==9){pharaoh_info_draw_mud_wall(a->content);return;}
-    if(kind==23){pharaoh_info_draw_brick_wall(a->content);return;}
-    if(kind==24){pharaoh_info_draw_strong_wall(a->content);return;}
-    if(kind==7){terrain_leaf(a,1);return;}
-    if(kind==8){terrain_leaf(a,3);return;}
+    w->help_id=kind==TerrainInfoRoad?57:kind==TerrainInfoIrrigationDitch?59:(kind==TerrainInfoMudWall||kind==TerrainInfoBrickWall||kind==TerrainInfoWall)?85:kind==TerrainInfoBridge?58:0;
+    if(kind==TerrainInfoGardens){terrain_leaf(a,0);return;}
+    if(kind==TerrainInfoPlaza&&w->walker_count<=0){terrain_leaf(a,2);return;}
+    if(kind==TerrainInfoMudWall){pharaoh_info_draw_mud_wall(a->content);return;}
+    if(kind==TerrainInfoBrickWall){pharaoh_info_draw_brick_wall(a->content);return;}
+    if(kind==TerrainInfoWall){pharaoh_info_draw_strong_wall(a->content);return;}
+    if(kind==TerrainInfoIrrigationDitch){terrain_leaf(a,1);return;}
+    if(kind==TerrainInfoRubble){terrain_leaf(a,3);return;}
     if(w->first_draw) {
         w->first_draw=0;
         if(w->walker_count<=0)(void)pharaoh_native_return_zero_0047d350();
@@ -634,10 +634,10 @@ void pharaoh_info_draw_terrain(const PharaohInfoTerrainContentContext *c)
     pharaoh_info_prepare_walker_pictures(a->content->previews);outer(a->content);
     if(w->walker_count==0)centered(a->content,70,w->terrain_kind+10,w->y+10,
         a->content->drawing->font_title,*u->font_title);
-    if(w->terrain_kind!=6&&w->terrain_kind!=13) {
+    if(w->terrain_kind!=TerrainInfoRoad&&w->terrain_kind!=TerrainInfoPlaza) {
         const PharaohStorageInfoDrawContext *d=a->content->drawing;
         pharaoh_info_ui_draw_multiline(d->layout,d->wrapped,d->font_black,70,
-            w->terrain_kind==3?39:w->terrain_kind+36,w->x+36,
+            w->terrain_kind==TerrainInfoWater?39:w->terrain_kind+36,w->x+36,
             w->y+w->height_blocks*16-113,(w->width_blocks-4)*16,*u->font_black,0,w->x,w->y);
     }
     pharaoh_info_draw_walker_list(a);

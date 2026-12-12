@@ -23,6 +23,40 @@ typedef enum PharaohBuildingInfoMode {
     BuildingInfoModeTransport = 6
 } PharaohBuildingInfoMode;
 
+/* PharaohBuildingInfoLiveState.terrain_kind, the terrain view's subject.
+   The terrain panel titles it with Pharaoh_Text.eng group 70 entry
+   kind + 10 and describes it with entry kind + 36 (water uses 39); the
+   tile classification of 0x004F7E50 returns these from the terrain bits. */
+typedef enum PharaohTerrainInfoKind {
+    TerrainInfoNothing = 0,
+    TerrainInfoWoodland = 1,
+    TerrainInfoRocks = 2,
+    TerrainInfoWater = 3,
+    TerrainInfoTrees = 4,
+    TerrainInfoEarthquake = 5,       /* "Cracks in the land" */
+    TerrainInfoRoad = 6,
+    TerrainInfoIrrigationDitch = 7,
+    TerrainInfoRubble = 8,
+    TerrainInfoMudWall = 9,
+    TerrainInfoEmptyLand = 10,
+    TerrainInfoBridge = 11,
+    TerrainInfoGardens = 12,
+    TerrainInfoPlaza = 13,
+    TerrainInfoToCapital = 14,
+    TerrainInfoToKingdom = 15,
+    TerrainInfoOreRock = 16,
+    TerrainInfoNormalRock = 17,
+    TerrainInfoSpecialRock = 18,
+    TerrainInfoFloodPlain = 19,
+    TerrainInfoSubmergedFloodPlain = 20,
+    TerrainInfoMarshland = 21,
+    TerrainInfoSandDunes = 22,
+    TerrainInfoBrickWall = 23,
+    TerrainInfoWall = 24,
+    TerrainInfoMeadow = 25,
+    TerrainInfoCliffs = 26
+} PharaohTerrainInfoKind;
+
 /* Actual EADCB8 state, including the shared advisor, walker and terrain views. */
 typedef struct PharaohBuildingInfoLiveState {
     int32_t storage_state,reserved_bc,orders_shown;
