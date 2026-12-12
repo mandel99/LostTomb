@@ -10,6 +10,9 @@
 #include "pharaoh/ui/city_message_queue.h"
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_custom_scenario.h"
+#include "pharaoh/platform/windows_startup_dispatch.h"
+#include "pharaoh/runtime/autosave_dispatch.h"
+#include "pharaoh/ui/player_selection.h"
 #include "pharaoh/platform/windows_cheats.h"
 #include "pharaoh/platform/windows_city_keys.h"
 #include "pharaoh/platform/windows_display_mode.h"
@@ -106,6 +109,9 @@ struct PharaohWindowsMissionRuntime {
     uint64_t simulation_reported,simulation_logged;
     int32_t simulation_ticks_per_frame; /* diagnostic override; 0 uses the native gate */
     uint32_t simulation_last_tick; /* E94DB8 */
+    /* Buffers of the autosave 0x004D5C30: the player directory and profile
+       path it builds, and 0x00700998 when no startup dispatch owns it. */
+    char autosave_directory[MAX_PATH],autosave_profile[MAX_PATH],autosave_replay_path[260];
     PharaohRouteImage *route_images;
     int32_t image_count;
     /* Saved-game write 0x004D4E20: the 181 live chunk records of the native
@@ -1217,6 +1223,51 @@ static void create_city_hosts(PharaohWindowsMissionRuntime *r)
     }
 }
 
+/* 0x004D5C30 children: the player directory 0x005169C0, the mission save
+   0x004D4E20, the profile path 0x00516A20 and its write 0x0041B8A0. */
+static char *autosave_directory(void *user)
+{
+    PharaohWindowsMissionRuntime *const r=user;
+    return pharaoh_player_directory_path(r->autosave_directory,r->host->settings.player_name);
+}
+static void autosave_write(void *user,const char *path)
+{
+    (void)pharaoh_windows_mission_runtime_save_file(user,path);
+}
+static uint32_t autosave_profile_path(void *user)
+{
+    PharaohWindowsMissionRuntime *const r=user;
+    return (uint32_t)(uintptr_t)pharaoh_player_record_path(r->autosave_profile,
+        r->host->settings.player_name);
+}
+static void autosave_save_profile(void *user,uint32_t path)
+{
+    PharaohWindowsMissionRuntime *const r=user;
+    (void)path; /* the host's profile write recomputes the same path 0x00516A20 */
+    pharaoh_windows_startup_host_save_profile(r->host);
+}
+/* Frame 0x004D6B60 runs the autosave dispatch 0x004D5C30 after each tick:
+   the first tick of a mission writes autosave.sav, or autosave_replay.sav
+   that the replay row 0x00418510 loads when 0x007027B4 is 1. */
+static void mission_autosave(PharaohWindowsMissionRuntime *r)
+{
+    const PharaohSavedSceneStorage *const s=pharaoh_mission_scene_storage(r->scene);
+    if(s==NULL||s->view.players==NULL||s->view.current_player==NULL||
+       s->view.game_is_replay==NULL) return;
+    PharaohScenarioPlayerRuntime *const p=&s->view.players[*s->view.current_player];
+    const PharaohAutosaveDispatchState state={
+        .event_54_suppress_flood=(const int32_t *)(const void *)
+            &r->host->editor_flag_605a3c,                          /* 0x00605A3C */
+        .current_player_save_state=(int32_t *)(void *)&p->city_state_word, /* 0x00EA5F8C */
+        .save_state_blocker=&r->host->settings.autosave,           /* 0x00E38EEC */
+        .replay_save_mode=s->view.game_is_replay,                  /* 0x007027B4 */
+        .replay_save_path=r->host->replay_save_path!=NULL?r->host->replay_save_path:
+            r->autosave_replay_path};                              /* 0x00700998 */
+    const PharaohAutosaveDispatchOperations operations={r,autosave_directory,
+        autosave_write,autosave_profile_path,autosave_save_profile};
+    pharaoh_autosave_dispatch(&state,&operations);
+}
+
 /* Initialize the shared city owners on the first city frame, then run the
    simulation at the native game speed. LOSTTOMB_SIMULATION=0 disables it;
    LOSTTOMB_SIMULATION_TICKS_PER_FRAME forces ticks for diagnostics. */
@@ -1236,8 +1287,10 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
     r->host->current_window_id=*r->window;
     /* A tick that changes the window (a popup, the victory dialog or video)
        ends this frame's ticks, as one native tick per frame would. */
-    for(int32_t i=0;i<ticks&&r->host->current_window_id==*r->window;++i)
+    for(int32_t i=0;i<ticks&&r->host->current_window_id==*r->window;++i) {
         pharaoh_windows_simulation_tick(r->simulation);
+        mission_autosave(r);
+    }
     if(r->host->current_window_id!=*r->window)*r->window=r->host->current_window_id;
     unbound=pharaoh_windows_simulation_unbound_tick_steps(r->simulation)^
         (pharaoh_windows_simulation_unbound_day_steps(r->simulation)<<1)^

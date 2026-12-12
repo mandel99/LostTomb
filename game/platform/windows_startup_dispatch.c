@@ -2010,6 +2010,7 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     host->mission_replay_user = dispatch;
     host->mission_replay = mission_replay_hook;
     host->mission_replay_available = mission_replay_available_hook;
+    host->replay_save_path = dispatch->file_dialog_replay_path;
     if (pharaoh_windows_smacker_open_library(&dispatch->smacker) == 0) {
         return 0;
     }

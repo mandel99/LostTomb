@@ -142,6 +142,9 @@ typedef struct PharaohWindowsStartupHost {
     void *mission_replay_user;
     void (*mission_replay)(void *user_data);
     uint8_t (*mission_replay_available)(void *user_data);
+    /* 0x00700998: the path of the last replay autosave, which the startup
+       dispatch owns (its file dialog reads it); the mission frame writes it. */
+    char *replay_save_path;
     int32_t sprite_clip_left, sprite_clip_top, sprite_clip_right, sprite_clip_bottom;
     uint8_t sprite_clip_enabled;
     uint8_t shutdown_requested;
