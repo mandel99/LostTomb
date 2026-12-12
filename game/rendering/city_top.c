@@ -4,6 +4,8 @@
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,render_warning_087)==0x87,"native warning byte");
 
@@ -21,14 +23,14 @@ static int neighbor_occludes(PharaohCityTopContext *c,uint32_t tile)
     int32_t id;
     if(S(tile)>=0x0fff0000)return 0;
     building=building_id(c,tile);
-    if(((uint16_t)c->ground->buildings[building].building_type)==183 && (c->ground->buildings[building].pyramid_work_column)!=0 &&
+    if(((uint16_t)c->ground->buildings[building].building_type)==BuildingPyramid && (c->ground->buildings[building].pyramid_work_column)!=0 &&
        ((uint32_t)c->ground->buildings[building].origin_x)!=0 && (c->ground->buildings[building].pyramid_ramp1_height)<=3)return 1;
     id=(int16_t)((uint16_t)c->ground->walker_ids[tile]);
     while(id>0){
 
         if(c->ground->walkers[id].is_ghost==0){
             switch(c->ground->walkers[id].type){
-            case 13:case 45:case 50:case 56:case 57:return 1;
+            case WalkerTypeCharioteer:case WalkerTypeEnemyChariot:case WalkerTypeEnemyChariot50:case WalkerTypeEgyptianChariot:case WalkerTypeKingdomSoldier:return 1;
             default:break;
             }
         }
@@ -60,24 +62,24 @@ static void base_extras(PharaohCityTopContext *c,int32_t building,uint32_t x,uin
 {
     uint32_t direction;
     uint16_t state,type;
-    if(((uint16_t)c->ground->buildings[building].building_type)==210){
+    if(((uint16_t)c->ground->buildings[building].building_type)==BuildingSphinx){
         direction=(*c->orientation);
         if(direction==4||direction==2){state=((uint16_t)c->ground->buildings[building].subtype);if(state==0||state==3)c->operations->draw_0041fff0(c->operations->user_data,x,y);}
         else if(direction==0||direction==6){state=((uint16_t)c->ground->buildings[building].subtype);if(state==2||state==5)c->operations->draw_0041fff0(c->operations->user_data,x,y);}
     }
     type=((uint16_t)c->ground->buildings[building].building_type);
-    if(type==207||type==208)c->operations->draw_004e5e90(c->operations->user_data,building,x,y);
-    if(((uint16_t)c->ground->buildings[building].building_type)==213&&((uint16_t)c->ground->buildings[building].subtype)==0){c->operations->draw_00542e10(c->operations->user_data,building,x,y);c->operations->draw_00420050(c->operations->user_data,x,y);}
-    if(((uint16_t)c->ground->buildings[building].building_type)==225){
+    if(type==BuildingSmallObelisk||type==BuildingLargeObelisk)c->operations->draw_004e5e90(c->operations->user_data,building,x,y);
+    if(((uint16_t)c->ground->buildings[building].building_type)==BuildingSunTemple&&((uint16_t)c->ground->buildings[building].subtype)==0){c->operations->draw_00542e10(c->operations->user_data,building,x,y);c->operations->draw_00420050(c->operations->user_data,x,y);}
+    if(((uint16_t)c->ground->buildings[building].building_type)==BuildingAlexandriaLibrary){
         direction=(*c->orientation);
         if((direction==0&&((uint16_t)c->ground->buildings[building].subtype)==6)||(direction==2&&((uint16_t)c->ground->buildings[building].subtype)==5)||
            (direction==4&&((uint16_t)c->ground->buildings[building].subtype)==7)||(direction==6&&((uint16_t)c->ground->buildings[building].subtype)==8))c->operations->draw_004206f0(c->operations->user_data,x,y);
     }
-    if(((uint16_t)c->ground->buildings[building].building_type)==227&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw_00420d60(c->operations->user_data,x,y);
+    if(((uint16_t)c->ground->buildings[building].building_type)==BuildingCaesareum&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw_00420d60(c->operations->user_data,x,y);
     type=((uint16_t)c->ground->buildings[building].building_type);
-    if((type==229||type==234||type==236||type==235)&&(c->ground->buildings[building].complex_progress_flags)!=0&&
+    if((type==BuildingSmallRoyalTomb||type==BuildingMediumRoyalTomb||type==BuildingGrandRoyalTomb||type==BuildingLargeRoyalTomb)&&(c->ground->buildings[building].complex_progress_flags)!=0&&
        c->ground->walkers[c->ground->buildings[building].monument_worker_id].direction==WalkerDirectionArrived)c->operations->draw_00421920(c->operations->user_data,x,y,building);
-    if(((uint16_t)c->ground->buildings[building].building_type)==228&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw_00421060(c->operations->user_data,x,y);
+    if(((uint16_t)c->ground->buildings[building].building_type)==BuildingLighthouse&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw_00421060(c->operations->user_data,x,y);
 }
 static void draw_base(PharaohCityTopContext *c,uint32_t tile,uint32_t index,uint32_t alternate,uint32_t x,uint32_t y,uint32_t *extra)
 {
@@ -87,8 +89,8 @@ static void draw_base(PharaohCityTopContext *c,uint32_t tile,uint32_t index,uint
     if(building!=0&&(c->ground->buildings[building].render_tint_bf)!=0)(*c->ground->tint)=0xf863;
     footprint=(c->ground->footprints[tile])&15u;image=(c->ground->images[tile]);(*c->ground->current_image)=image;
     type=((uint16_t)c->ground->buildings[building].building_type);
-    if(type==183){*extra=32;c->operations->draw_pyramid(c->operations->user_data,image,x,y,building);}
-    else if(type==230){
+    if(type==BuildingPyramid){*extra=32;c->operations->draw_pyramid(c->operations->user_data,image,x,y,building);}
+    else if(type==BuildingAbuSimbel){
         *extra=80;
         if((footprint!=0||((c->ground->terrain[tile])&0xeefed77fu)!=0||!upper_is_occluded(c,index,alternate))&&
            footprint_position(c,footprint,x,y,&px,&py))draw_top(c,image,px,py);
@@ -125,12 +127,12 @@ static void detail_animation(PharaohCityTopContext *c,uint32_t image,uint32_t fr
     int32_t actor;
     static const int32_t offsets[16]={132,-7,115,25,60,20,49,-4,152,-13,123,16,65,14,38,-12};
     switch((int16_t)((uint16_t)c->ground->buildings[building].building_type)){
-    case 71:case 191:
+    case BuildingGranary:case BuildingGranaryUp:
         base=pharaoh_sprite_group_first_image(c->animations->groups,624);pharaoh_building_draw_sprite_at_offset(c->animations,base-1u+frames,x,y,113,3);break;
-    case 72:case 193:
+    case BuildingStorageYard:case BuildingStorageYardUp:
         base=pharaoh_sprite_group_first_image(c->animations->groups,628);pharaoh_building_draw_sprite_at_offset(c->animations,base-1u+frames,x,y,22,24);
         base=pharaoh_sprite_group_first_image(c->animations->groups,351);pharaoh_image_draw(c->draw,base+17u,x-4u,y-42u);break;
-    case 90:
+    case BuildingWaterLift:
         base=pharaoh_sprite_group_first_image(c->animations->groups,547);variant=(image-base)&3u;
         switch(variant){
         case 0:group=578;px=4;py=0;break;
@@ -139,21 +141,21 @@ static void detail_animation(PharaohCityTopContext *c,uint32_t image,uint32_t fr
         default:group=581;px=15;py=6;break;
         }
         base=pharaoh_sprite_group_first_image(c->animations->groups,group);pharaoh_building_draw_sprite_at_offset(c->animations,base-1u+frames,x,y,px-8u+(c->ground->scan->tile_x[3])*2u,py+(c->ground->scan->tile_y[3]));break;
-    case 75:case 192:
+    case BuildingDock:case BuildingDockUp:
         actor=(int16_t)((uint16_t)c->ground->buildings[building].runtime_value_b4);base=pharaoh_sprite_group_first_image(c->animations->groups,546);variant=(image-base)&3u;chosen=(variant-1u)&3u;
         group=632;
         if(actor!=0&&c->ground->walkers[actor].action_state==TradeShipActionDocked){variant+=4;group=633;if(S(frames)>20)frames=20;}
         base=pharaoh_sprite_group_first_image(c->animations->groups,group);
         pharaoh_building_draw_sprite_at_offset(c->animations,base+chosen-4u+frames*4u,x,y,offsets[variant*2u],offsets[variant*2u+1u]);break;
-    case 74:pharaoh_building_draw_shipwright_animation(c->animations,image,frames,x,y,((uint16_t)c->ground->buildings[building].runtime_value_b4));break;
-    case 76:pharaoh_building_draw_fishing_wharf_animation(c->animations,image,frames,x,y,(int16_t)((uint16_t)c->ground->buildings[building].runtime_value_b4));break;
-    case 161:case 162:case 217:pharaoh_building_draw_mine_animation(c->animations,image,frames,x,y);break;
-    case 106:case 107:case 216:case 221:pharaoh_building_draw_quarry_animation(c->animations,image,frames,x,y);break;
-    case 30:pharaoh_building_draw_bandstand_animation(c->animations,image,frames,x,y);break;
-    case 34:pharaoh_building_draw_conservatory_animation(c->animations,image,frames,x,y);break;
-    case 31:pharaoh_building_draw_booth_animation(c->animations,image,frames,x,y);break;
-    case 33:pharaoh_building_draw_pavilion_animation(c->animations,image,frames,x,y);break;
-    case 35:pharaoh_building_draw_dance_school_animation(c->animations,image,frames,x,y);break;
+    case BuildingShipwright:pharaoh_building_draw_shipwright_animation(c->animations,image,frames,x,y,((uint16_t)c->ground->buildings[building].runtime_value_b4));break;
+    case BuildingFishingWharf:pharaoh_building_draw_fishing_wharf_animation(c->animations,image,frames,x,y,(int16_t)((uint16_t)c->ground->buildings[building].runtime_value_b4));break;
+    case BuildingGoldMine:case BuildingGemstoneMine:case BuildingCopperMine:pharaoh_building_draw_mine_animation(c->animations,image,frames,x,y);break;
+    case BuildingStoneQuarry:case BuildingLimestoneQuarry:case BuildingGraniteQuarry:case BuildingSandstoneQuarry:pharaoh_building_draw_quarry_animation(c->animations,image,frames,x,y);break;
+    case BuildingBandstand:pharaoh_building_draw_bandstand_animation(c->animations,image,frames,x,y);break;
+    case BuildingConservatory:pharaoh_building_draw_conservatory_animation(c->animations,image,frames,x,y);break;
+    case BuildingBooth:pharaoh_building_draw_booth_animation(c->animations,image,frames,x,y);break;
+    case BuildingPavilion:pharaoh_building_draw_pavilion_animation(c->animations,image,frames,x,y);break;
+    case BuildingDanceSchool:pharaoh_building_draw_dance_school_animation(c->animations,image,frames,x,y);break;
     default:
         if(footprint>5)break;
         record=pharaoh_sprite_image_record(c->draw->images,*c->draw->image_count,(int32_t)image);top=(uint32_t)(int32_t)(int16_t)(uint16_t)record->sprite_offset_y;
@@ -185,24 +187,24 @@ static void draw_detail(PharaohCityTopContext *c,uint32_t tile,uint32_t x,uint32
     image=(c->ground->images[tile]);index=S(image)<S((*c->draw->image_count))?image:0;
     if((uint16_t)c->draw->images[index].animation_frames==0){
         building=building_id(c,tile);edge=(c->ground->property_flags[tile]);type=((uint16_t)c->ground->buildings[building].building_type);
-        if(type==57){
+        if(type==BuildingFort){
             if(edge&0x40){
                 state=((uint16_t)c->ground->buildings[building].subtype);
-                if(state==13){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,335)+3u,x+93u,y-20u);tile=(c->ground->scan->tile);}
-                else if(state==12){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,335)+4u,x+93u,y-20u);tile=(c->ground->scan->tile);}
-                else if(state==11){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,335)+2u,x+93u,y-20u);tile=(c->ground->scan->tile);}
+                if(state==WalkerTypeCharioteer){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,335)+3u,x+93u,y-20u);tile=(c->ground->scan->tile);}
+                else if(state==WalkerTypeInfantry){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,335)+4u,x+93u,y-20u);tile=(c->ground->scan->tile);}
+                else if(state==WalkerTypeArcher){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,335)+2u,x+93u,y-20u);tile=(c->ground->scan->tile);}
             }
-        }else if(type==202){if(edge&0x40){c->operations->draw_004c0160(c->operations->user_data,building,x,y);tile=(c->ground->scan->tile);}}
-        else if(type==71||type==191){c->operations->draw_granary_stores(c->operations->user_data,building,tile,x,y);tile=(c->ground->scan->tile);}
+        }else if(type==BuildingGatehouseUp){if(edge&0x40){c->operations->draw_004c0160(c->operations->user_data,building,x,y);tile=(c->ground->scan->tile);}}
+        else if(type==BuildingGranary||type==BuildingGranaryUp){c->operations->draw_granary_stores(c->operations->user_data,building,tile,x,y);tile=(c->ground->scan->tile);}
     }else{
         if(((c->ground->property_flags[tile])&0x40)==0)return;
         building=building_id(c,tile);
         if(building!=0&&(c->ground->buildings[building].render_tint_bf)!=0)(*c->ground->tint)=0xf863;
         type=((uint16_t)c->ground->buildings[building].building_type);
-        if(type==71||type==191){c->operations->draw_granary_stores(c->operations->user_data,building,tile,x,y);tile=(c->ground->scan->tile);}
+        if(type==BuildingGranary||type==BuildingGranaryUp){c->operations->draw_granary_stores(c->operations->user_data,building,tile,x,y);tile=(c->ground->scan->tile);}
         type=((uint16_t)c->ground->buildings[building].building_type);
-        if(type==75)image=(c->ground->images[tile]);
-        if(type==72||type==193){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,351)+17u,x-4u,y-42u);tile=(c->ground->scan->tile);}
+        if(type==BuildingDock)image=(c->ground->images[tile]);
+        if(type==BuildingStorageYard||type==BuildingStorageYardUp){pharaoh_image_draw(c->draw,pharaoh_sprite_group_first_image(c->animations->groups,351)+17u,x-4u,y-42u);tile=(c->ground->scan->tile);}
         frames=c->operations->animation_offset(c->operations->user_data,image,tile);
         if(S(frames)>0){
             index=S(image)<S((*c->draw->image_count))?image:0;

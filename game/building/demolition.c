@@ -22,8 +22,8 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
 static int needs_class_confirmation(int32_t kind)
 {
     switch(kind) {
-    case 65:case 66:case 67:case 68:case 69:case 97:
-    case 156:case 157:case 158:case 159:case 160:return 1;
+    case BuildingTempleComplexOsiris:case BuildingTempleComplexRa:case BuildingTempleComplexPtah:case BuildingTempleComplexSeth:case BuildingTempleComplexBast:case 97:
+    case BuildingTempleComplexGod5:case BuildingTempleComplexGod6:case BuildingTempleComplexGod7:case BuildingTempleComplexGod8:case BuildingTempleComplexGod9:return 1;
     default:return 0;
     }
 }
@@ -31,7 +31,7 @@ static int needs_class_confirmation(int32_t kind)
 static int preserved_kind(int32_t kind)
 {
     switch(kind) {
-    case 99:case 88:case 89:case 93:case 218:case 219:case 220:case 215:return 1;
+    case BuildingBurningRuin:case BuildingNativeHut:case BuildingNativeMeeting:case BuildingNativeCrops:case BuildingMortuaryTemple:case BuildingCauseway:case BuildingValleyTemple:case BuildingPyramidEntryTile:return 1;
     default:return 0;
     }
 }
@@ -82,7 +82,7 @@ void pharaoh_construction_demolish(const PharaohDemolitionContext *c,
             if((masked&8u)||(masked&0x40000000u))goto building;
             if(id&&(flags&0x10000000u)) {
                 kind=s->buildings[id].building_type;
-                if(kind==225||kind==213)goto building;
+                if(kind==BuildingAlexandriaLibrary||kind==BuildingSunTemple)goto building;
             }
             if(masked&0x100u) {
                 const uint32_t count=*c->placed_count;
@@ -117,13 +117,13 @@ building:
             if(!id)goto processed;
             kind=s->buildings[id].building_type;
             if(preserved_kind(kind)||s->buildings[id].state==BuildingStateDeletedByPlayer)goto next_cell;
-            if((kind==57||kind==54)&&!preview&&c->state->pair!=1)goto next_cell;
+            if((kind==BuildingFort||kind==BuildingFortGround)&&!preview&&c->state->pair!=1)goto next_cell;
             if((uint8_t)pharaoh_building_type_is_monument(kind)&&!preview&&c->state->sensitive!=1)
                 goto reload_next;
             kind=s->buildings[id].building_type;
             if(needs_class_confirmation(kind)&&!preview&&c->state->classes!=1)goto reload_next;
-            if((kind==57||kind==54)&&!preview&&c->state->pair==1)*s->undo->available=0;
-            if(kind==183) {
+            if((kind==BuildingFort||kind==BuildingFortGround)&&!preview&&c->state->pair==1)*s->undo->available=0;
+            if(kind==BuildingPyramid) {
                 pharaoh_pyramid_clear_complex_temple(c->pyramid,id);
                 pharaoh_pyramid_update_auxiliary_reservation(c->pyramid,id,1);
             }
@@ -140,7 +140,7 @@ building:
                 s->buildings[id].house_population=0;
             }
             kind=s->buildings[id].building_type;
-            if(kind==108||kind==195||kind==115)s->buildings[id].runtime_value_a6=0;
+            if(kind==BuildingWoodCutter||kind==BuildingReedGatherer||kind==BuildingHuntingLodge)s->buildings[id].runtime_value_a6=0;
             if(s->buildings[id].state!=BuildingStateDeletedByPlayer) {
                 ++*c->placed_count;(void)pharaoh_map_building_undo_capture(s->undo,id);
             }
@@ -177,8 +177,8 @@ next_cell:
         const uint32_t state=s->buildings[index].state;
         if(!state||state==BuildingStateDeletedByPlayer)continue;
         kind=s->buildings[index].building_type;
-        if(kind!=31&&kind!=30&&kind!=33&&kind!=209)continue;
-        if(kind==30) {
+        if(kind!=BuildingBooth&&kind!=BuildingBandstand&&kind!=BuildingPavilion&&kind!=BuildingFestivalSquare)continue;
+        if(kind==BuildingBandstand) {
             const int32_t linked=s->buildings[index].next_part_building_id;
             if(s->buildings[linked].building_type==BuildingBandstand)
                 pharaoh_map_publish_venue_adjacent_images(s,index,

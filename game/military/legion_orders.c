@@ -4,6 +4,7 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 
@@ -44,8 +45,8 @@ enum {
 /* Buildings an invading army never chooses as its destination. */
 static int32_t is_ignored_enemy_target(int32_t type)
 {
-    return type == 80 || type == 88 || type == 89 || type == 93 || type == 72 ||
-        type == 193 || type == 57;
+    return type == BuildingMissionPost || type == BuildingNativeHut || type == BuildingNativeMeeting || type == BuildingNativeCrops || type == BuildingStorageYard ||
+        type == BuildingStorageYardUp || type == BuildingFort;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004BA690. */

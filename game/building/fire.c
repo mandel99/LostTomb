@@ -160,7 +160,7 @@ __declspec(noinline) void pharaoh_building_destroy_by_fire(PharaohLifecycleConte
     int32_t area;
     int16_t type;
 
-    if (b->type == 0xca) {
+    if (b->type == BuildingGatehouseUp) {
         pharaoh_building_complex_to_rubble(c, building_id);
         return;
     }
@@ -176,15 +176,15 @@ __declspec(noinline) void pharaoh_building_destroy_by_fire(PharaohLifecycleConte
     b->distance_from_entry = 0;
     pharaoh_building_release_links(c, building_id);
     type = b->type;
-    if (type == 0x1f || type == 0x1e || type == 0x21 || type == 0xd1) {
+    if (type == BuildingBooth || type == BuildingBandstand || type == BuildingPavilion || type == BuildingFestivalSquare) {
         const int32_t main = pharaoh_building_main_part_id(records(c), building_id);
         if (main > 0 && main == building_id) {
             pharaoh_city_undo_venue_remove(c->undo, main, c->buildings[main].type);
         }
     }
     type = b->type;
-    water_network = type == 0x4b || type == 0x4c || type == 0x4a || type == 0xb5 ||
-        type == 0xb6 || type == 0xc0;
+    water_network = type == BuildingDock || type == BuildingFishingWharf || type == BuildingShipwright || type == BuildingTransportWharf ||
+        type == BuildingWarshipWharf || type == BuildingDockUp;
     /* house_size was cleared above, so this native small-house test is always false. */
     small_house = b->house_size != 0 && b->subtype <= 1;
     switch (b->size) {
@@ -310,10 +310,10 @@ static void post_disaster(PharaohLifecycleContext *c, int32_t *cooldown, int32_t
 static int can_damage(const PharaohLifecycleContext *c, int32_t id, const PharaohLifecycleBuilding *b)
 {
     const int16_t t = b->type;
-    if (b->state != BuildingStateInUse || t == BuildingBurningRuin || b->ruin_timer != 0 || t == 0x49) {
+    if (b->state != BuildingStateInUse || t == BuildingBurningRuin || b->ruin_timer != 0 || t == BuildingStorageRoom) {
         return 0;
     }
-    if ((t == 0x20 || t == 0xe2 || t == 0xd2 || (t >= 0x41 && t <= 0x45)) && b->monument_link != 0) {
+    if ((t == BuildingSenetHouse || t == BuildingZoo || t == BuildingSphinx || (t >= BuildingTempleComplexOsiris && t <= BuildingTempleComplexBast)) && b->monument_link != 0) {
         return 0;
     }
     return pharaoh_building_follow_link(records(c), id) == id;
@@ -395,8 +395,8 @@ void BuildingUpdateRisks(PharaohLifecycleContext *c)
                     post_disaster(c, c->fire_message_cooldown, MESSAGE_FIRE, b, c->fire_count);
                 }
                 type = b->type;
-                if (type == 0x1f || type == 0x1e || type == 0x21 || type == 0xd1 ||
-                    (type > 0x40 && type < 0x46)) {
+                if (type == BuildingBooth || type == BuildingBandstand || type == BuildingPavilion || type == BuildingFestivalSquare ||
+                    (type > BuildingTempleComplexOsiris - 1 && type < BuildingTempleComplexBast + 1)) {
                     pharaoh_building_burn_complex(c, id);
                 } else {
                     b->ruin_timer = 1;
@@ -418,7 +418,7 @@ void BuildingUpdateRisks(PharaohLifecycleContext *c)
             }
             b->state = BuildingStateRubble;
             *c->building_tool_pending = 0;
-            if (b->type == 0xca) {
+            if (b->type == BuildingGatehouseUp) {
                 pharaoh_building_complex_clear_parts(c, id);
             } else {
                 pharaoh_map_clear_building_rect(c, id, b->x, b->y, b->size, b->size);
