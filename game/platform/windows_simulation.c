@@ -9331,6 +9331,12 @@ static void bind_traders(PharaohWindowsSimulation *s, const int32_t (*groups)[2]
         .walker_type_stats = (const int32_t *)(const void *)
             ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
         .buildings = v->buildings, .walkers = v->walkers};
+    /* Caravan export 0x0045D010 and import 0x0045D370: prices 0x005D2C48, the
+       route rules, withdraw 0x0045B4D0 and delivery over the cart storage cells. */
+    s->warehouse.prices = s->trade_prices;
+    s->warehouse.trade_rules = &s->trade_checks;
+    s->warehouse.withdraw = &s->cart.stock;
+    s->warehouse.deliver = &s->cart.storage;
     walker_actions[19] = trade_caravan_action;
     walker_actions[58] = native_trader_action;
     bind_dock_pusher(s, groups, storages);

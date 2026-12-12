@@ -185,6 +185,7 @@ struct PharaohWindowsCityConstruction {
     PharaohHousingConstructionContext housing;
     PharaohConstructionAlertContext alert;
     PharaohConstructionCommitContext commit;
+    PharaohTempleComplexSiteContext temple_site; /* 0x004C3730 */
     PharaohConstructionConnectionContext connection;
     PharaohConstructionPreviewContext preview;
     PharaohEditorTerrainContext editor;
@@ -574,6 +575,12 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         load->dock_count=(uint32_t *)(void *)shared->dock_count;
         load->ferry_state=cells->ferry_state;load->first_ferry=cells->ferry_first_building;
     }
+    /* Temple complex site 0x004C3730 for the commit of tools 65-69: view 0x00BCA2E0
+       and the placement rotation 0x00BC9714. */
+    m->temple_site=(PharaohTempleComplexSiteContext){.map=&m->map_view,
+        .walker_ids=v->walker_ids,.entry_points=&m->entry_points,
+        .orientation=surface->orientation,
+        .construction_orientation=(const int32_t *)(const void *)shared->rotation};
     m->commit=(PharaohConstructionCommitContext){.allocation=&m->allocation,.creation=load,
         .water_orientation=&m->water_orientation,
         .cities=(PharaohConstructionCommitCity *)(void *)v->players,
@@ -594,6 +601,11 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .access=&m->access_warnings,.military=&m->military_warnings,.demolition=&m->demolition,
         .routes=&m->routes,.walls=&m->walls,.paint=&m->paint,.bridge=&m->bridge,
         .entertainment=&m->entertainment,.footprint=&m->footprint,.dock=shared->dock_access,
+        .temple_site=&m->temple_site,
+        /* Pyramid 183: 0x004ECEC0 over the preview tables bound with the ghost and the
+           size selector 0x005E6970 (bytes at 0x00473E8F). */
+        .pyramid_preview=&m->pyramid_preview,
+        .pyramid_tool=pharaoh_mission_scene_pyramid_size_selector(scene),
         .gatehouse_parts=pharaoh_temple_image_tables.gate_parts,
         .monument_site=&monuments->site,.mausoleum=&monuments->mausoleum_projection,.sun_parts=pharaoh_sun_temple_parts, /* 0x00601DD8 */
         .sun_progress=pharaoh_mission_scene_complex_progress(scene),
@@ -631,6 +643,9 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
     m->preview=(PharaohConstructionPreviewContext){.commit=&m->commit,
         .connection=&m->connection,
         .cities=(const PharaohConstructionPreviewCity *)(const void *)v->players,
+        /* Ferry 136 in 0x0046FEF0: landing 0x00486CF0 and route 0x00486A30,
+           the queries the ferry ghost refreshes each frame. */
+        .ferry_route=&m->ferry_route,.ferry_landings=&m->ferry_landings,
         .ferry_link_accepted=&m->ferry_link_accepted};
     m->editor=(PharaohEditorTerrainContext){.surface=surface,
         .view=pharaoh_mission_scene_view(scene),.elevation=v->elevation_grid,

@@ -1,0 +1,39 @@
+{
+  "batch": 176,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Host wiring: unbound context members bound to existing C owners; no function migrated",
+  "method": "Null-member scans over the host contexts (designated, positional and per-instance initialisers, bind helpers followed) classified each row; the real gaps were confirmed against the native call sites with Capstone over the pinned EXE.",
+  "named": [],
+  "source_rebinds": [
+    "Construction commit 0x004728A0: temple_site (new host member) for tools 65-69, 0x00473C58 calls 0x004C3730, which reads 0x00BC9714 and 0x00BCA2E0 (surface orientation, shared rotation, map view, walker ids, entry points).",
+    "Construction commit 0x004728A0: pyramid_preview and pyramid_tool for tool 183, 0x00473E8F pushes [0x005E6970] into 0x004ECEC0 (pyramid size selector; the preview tables bound with the ghost).",
+    "Construction preview 0x0046FEF0: ferry_landings and ferry_route for tool 136, calls 0x00486CF0 at 0x00470385 and 0x00486A30 at 0x0047047D (the ferry ghost queries).",
+    "Caravan trade 0x0045D010/0x0045D370: warehouse prices (0x005D2C48 cells), trade_rules (route limits context), withdraw and deliver (cart storage contexts)."
+  ],
+  "verdicts": {
+    "0x0045D010": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0045D370": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0046FEF0": "equal {\"cases\": 200, \"equal\": 73, \"both_fault\": 127, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004728A0": "equal {\"cases\": 200, \"equal\": 58, \"both_fault\": 142, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "9520f52c3af9849c317db8169d1efe2863de2bbc28304a1311bdb24a00cdba72",
+    "library_sha256": "f8474dc50b60c8cbec5d81ea4f50e9164d0a422df21a624587bb3e9e57af8944",
+    "executable_sha256": "0e389639d039a434e01d9d4a6fec212a3521df80c6a9d3ffc2a7aa35cf8f58b7",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "unicorn_runs": [
+    {
+      "run": "prepare --scratch-unbound, the four owners whose contexts gained members",
+      "result": "4 equal: 0x0045D010 200/200, 0x0045D370 200/200, 0x0046FEF0 73/73 (127 both fault), 0x004728A0 58/58 (142 both fault)"
+    }
+  ],
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "pharaoh_game.lib unchanged (host files link into LostTomb.exe)"
+  }
+}
