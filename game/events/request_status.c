@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include "pharaoh/events/event_queries.h"
+#include "pharaoh/events/event_actions.h"
 
 enum { REQUEST_MONEY = 0x24, REQUEST_TROOPS = 0x25 };
 
@@ -83,9 +84,10 @@ uint8_t pharaoh_request_troop_progress(const PharaohRequestStatusContext *c,
     if (months < 1) {
         months = 1;
     }
-    if (event->state == 5) {
+    if (event->state == PHARAOH_REQUEST_RECEIVED) {
         *percent = 100 - event->months_left * 100 / months;
-    } else if (event->state >= 6 && event->state <= 7) {
+    } else if (event->state >= PHARAOH_REQUEST_TROOPS_RETURN &&
+        event->state <= PHARAOH_REQUEST_TROOPS_RETURN_TOO_LATE) {
         *percent = event->months_left * 100 / months;
     } else {
         return 0;

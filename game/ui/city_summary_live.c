@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <limits.h>
 #include <string.h>
+#include "pharaoh/events/event_actions.h"
 _Static_assert(offsetof(PharaohScenarioEvent,item_runtime_value)==4 && offsetof(PharaohScenarioEvent,state)==0x30,"native event fields");
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -81,7 +82,7 @@ void pharaoh_city_summary_draw_live(const PharaohCitySummaryLive*c){
     msg(c,9,e,f);if(v!=-1){num(c,9,v,c->number_suffix,f);label(c,9,0x3d,0xa4,f,dx(c));}
     int active=0,waiting=0,arrived=0;
     for(PharaohScenarioEvent*t=pharaoh_scenario_request_next_active(c->events,*c->event_count,0);t;t=pharaoh_scenario_request_next_active(c->events,*c->event_count,t)){
-        if(t->item_runtime_value==0x25){if(pharaoh_event_record_is_enabled_0044d4c0((const uint8_t*)t))active=1;if(t->state==5)waiting=1;if(t->state==6||t->state==7)arrived=1;}}
+        if(t->item_runtime_value==0x25){if(pharaoh_event_record_is_enabled_0044d4c0((const uint8_t*)t))active=1;if(t->state==PHARAOH_REQUEST_RECEIVED)waiting=1;if(t->state==PHARAOH_REQUEST_TROOPS_RETURN||t->state==PHARAOH_REQUEST_TROOPS_RETURN_TOO_LATE)arrived=1;}}
     heading(c,10);f=font(c,GOOD);
     if(player(c)->kingdom_soldiers_present){e=0xae;f=font(c,BAD);}else if(player(c)->enemy_presence_ticks){e=0xad;f=font(c,BAD);}else if(pharaoh_message_invasion_running(c->messages)){e=0xac;f=font(c,BAD);}else if(arrived||waiting)e=0xb0;else if(active)e=0xaf;else e=player(c)->soldiers>=0?0xab:0xaa;
     label(c,10,0x3d,e,f,dx(c));

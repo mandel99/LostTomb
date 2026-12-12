@@ -42,14 +42,15 @@ void pharaoh_gift_event_process(const PharaohGiftEventState *s,
     const uint16_t faction = e->sender_faction != 0;
     int32_t linked, reason;
 
-    if (e->state == 9) {
+    if (e->state == GiftStateFinished) {
         return;
     }
     memset(&payload, 0, sizeof payload);
     payload.caller_phrases[1] = e->sender_faction == 0 ? 0x109 : 0x108;
     payload.caller_message_kind = (uint16_t)o->announcement_text(o->user_data, e);
     o->build_payload(o->user_data, e, &payload);
-    if (e->state != 6 && e->state != 7 && e->state != 8) {
+    if (e->state != GiftStateAccepted && e->state != GiftStateRefused &&
+        e->state != GiftStateTooLate) {
         const int32_t amount = e->amount_runtime_value;
         int32_t room;
         if (e->is_active == 0) {
@@ -81,12 +82,12 @@ void pharaoh_gift_event_process(const PharaohGiftEventState *s,
             room_phrase(e, &payload, room, amount, 0x115, 0x113);
             *s->event_popup = 1;
             o->post(o->user_data, 0x84, e->id, &payload);
-            e->state = payload.unused_phrase_b != 0 ? 5 : 8;
+            e->state = payload.unused_phrase_b != 0 ? 5 : GiftStateTooLate;
         }
         return;
     }
     *s->event_popup = 1;
-    if (e->state == 6) {
+    if (e->state == GiftStateAccepted) {
         payload.unused_phrase_a = (uint16_t)e->amount_runtime_value;
         if (e->item_runtime_value == 0x24) {
             PharaohScenarioPlayerRuntime *p =
@@ -102,7 +103,7 @@ void pharaoh_gift_event_process(const PharaohGiftEventState *s,
         }
         linked = e->on_completed;
         reason = 0;
-    } else if (e->state == 7) {
+    } else if (e->state == GiftStateRefused) {
         payload.caller_phrases[0] = (uint16_t)(0x11d - faction);
         linked = e->on_refusal;
         reason = 1;
@@ -115,7 +116,7 @@ void pharaoh_gift_event_process(const PharaohGiftEventState *s,
     if (o->link_distinct(o->user_data, e, linked) != 0) {
         o->schedule_followup(o->user_data, e, linked, (int16_t)o->reason_phrase(o->user_data, e, reason));
     }
-    e->state = 9;
+    e->state = GiftStateFinished;
     e->is_active = 0;
     e->flags |= 4u;
 }

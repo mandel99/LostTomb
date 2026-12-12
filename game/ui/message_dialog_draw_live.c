@@ -2,6 +2,7 @@
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/ui/message_ids.h"
+#include "pharaoh/events/event_actions.h"
 _Static_assert(sizeof(PharaohMenuMessageRecord)==48,"message stride");
 _Static_assert(sizeof(PharaohScenarioEvent)==124,"event stride");
 _Static_assert(sizeof(PharaohEmpireCityRecord)==106,"city stride");
@@ -33,7 +34,7 @@ static void request_detail(const PharaohMessageDialogDrawLive *c){
     /* Native plural offset is initially zero, and set by the second selector. */
     int32_t plural=special(r)||((r==28||r==10)&&quantity>1)?54:0;
     text(c,23,a(r,plural),a(a(*c->body_x,*c->text_width),20),a(a(*c->body_y,*c->text_height),86));
-    if(event->type==PHARAOH_EVENT_REQUEST&&event->state<2){
+    if(event->type==PHARAOH_EVENT_REQUEST&&event->state<PHARAOH_REQUEST_DISPATCHED){
         *c->text_width=0;
         o->amount(o->user,8,4,reward,a(*c->body_x,220),a(a(*c->body_y,*c->text_height),86),*c->font_b,0);
         text(c,12,2,a(a(*c->body_x,*c->text_width),220),a(a(*c->body_y,*c->text_height),86));

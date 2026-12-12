@@ -5,6 +5,18 @@
 
 #include "pharaoh/events/event_queries.h"
 
+/* Gift event states set or read by the gift process 0x0044E890: in 6 it
+   pays the gift into the treasury or storage and links on_completed, in 7
+   it links on_refusal, in 8 (set after the last unanswered notice) it
+   links on_too_late; each then sets 9, after which it does nothing. The
+   notice stages 1 to 5 stay numeric. */
+typedef enum PharaohGiftState {
+    GiftStateAccepted = 6,
+    GiftStateRefused = 7,
+    GiftStateTooLate = 8,
+    GiftStateFinished = 9
+} PharaohGiftState;
+
 typedef struct PharaohGiftEventOperations {
     void *user_data;
     int32_t (*announcement_text)(void *, PharaohScenarioEvent *event);          /* 0x0044F660 */

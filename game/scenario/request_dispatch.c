@@ -1,5 +1,6 @@
 #include "pharaoh/scenario/request_dispatch.h"
 #include <stddef.h>
+#include "pharaoh/events/event_actions.h"
 
 _Static_assert(offsetof(PharaohScenarioEvent,item)==4 &&
     offsetof(PharaohScenarioEvent,amount)==12 &&
@@ -28,7 +29,7 @@ void pharaoh_scenario_request_dispatch(const PharaohRequestDispatchContext *c,
         *c->treasury-=(uint32_t)amount;
         *c->request_expenses+=(uint32_t)amount;
     }else if(item==37){
-        event->state=5;
+        event->state=PHARAOH_REQUEST_RECEIVED;
         event->months_left=(int16_t)pharaoh_request_travel_months(c->travel,event);
         pharaoh_formation_legions_dispatch_to_request(c->military,event->id);
         if(event->months_left<=0) event->months_left=12;
