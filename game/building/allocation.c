@@ -59,7 +59,7 @@ next:
   b->house_malaria_risk=0;b->house_plague_risk=0;pharaoh_house_update_health(c->health,(int32_t)id,1);
  }else b->native_e4=0;
  type=b->building_type;
- if((type>=140&&type<=149)||type==202)b->reserved_aa[0]=(uint8_t)(*c->rotation);
+ if((type>=BuildingShrineOsiris&&type<=BuildingShrineGod9)||type==BuildingGatehouseUp)b->reserved_aa[0]=(uint8_t)(*c->rotation);
  else if(type>=41&&type<=43){
   value=(*c->rotation);Angle=(uint32_t)((int32_t)value%4);quarter=(uint32_t)((int32_t)(value+4u)/4);
   if((int32_t)quarter>=4)quarter=0;
@@ -69,24 +69,24 @@ next:
  type=b->building_type;
  /* This switch preserves every branch's ordered BYTE/WORD writes. */
  switch(type){
- case 0x66:b->resource_id=1;break;case 0x67:b->resource_id=3;break;case 0x68:b->resource_id=5;break;
- case 0x65:b->resource_id=16;break;case 0xe0:b->resource_id=32;break;case 0x69:b->resource_id=4;break;case 0x64:b->resource_id=14;break;
- case 0xc2:b->resource_id=2;b->subtype=13;break;case 0xc4:b->resource_id=6;break;case 0xc3:b->resource_id=22;break;
- case 0x6a:b->resource_id=24;break;case 0xdd:b->resource_id=30;break;case 0x6b:b->resource_id=25;break;case 0xd8:b->resource_id=26;break;
- case 0xa1:b->resource_id=21;break;case 0xd9:b->resource_id=29;break;case 0xa2:b->resource_id=18;break;case 0x6c:b->resource_id=20;break;
- case 0x6d:b->resource_id=11;break;case 0x6e:b->resource_id=15;b->subtype=9;break;case 0x6f:b->resource_id=17;b->subtype=1;break;
- case 0xcb:b->resource_id=23;b->subtype=11;break;case 0xcc:b->resource_id=12;b->subtype=5;b->secondary_resource_model=13;break;
- case 0xe8:b->resource_id=34;b->subtype=23;b->secondary_resource_model=24;break;case 0xe9:b->resource_id=33;b->subtype=20;break;
- case 0xcd:b->resource_id=28;b->subtype=4;break;case 0x70:b->resource_id=10;b->subtype=17;break;
- case 0x71:b->resource_id=19;b->subtype=10;break;case 0x72:b->resource_id=13;b->subtype=5;break;
- case 0xb1:b->resource_id=0;b->subtype=4;break;case 0xe7:b->resource_id=0;b->subtype=25;b->secondary_resource_model=5;break;
- case 0xb2:case 0xb3:b->resource_id=0;b->subtype=0;break;case 0x5f:b->resource_id=0;b->subtype=8;b->secondary_resource_model=14;break;
- case 0x4a:b->resource_id=0;b->subtype=4;pharaoh_building_repair_queue_add(c->surface->buildings,(int32_t)id,c->repair_queue,c->output_debug,c->debug_user_data);break;
- case 0xbb:case 0xbc:case 0xbd:b->resource_id=0;b->subtype=15;break;case 0x35:case 0x33:b->resource_id=0;b->subtype=12;break;
- case 0x2f:b->resource_id=0;b->subtype=16;break;case 0x20:b->resource_id=0;b->subtype=19;break;
- default:b->resource_id=0;if(type==0xe2){b->subtype=22;b->secondary_resource_model=13;}break;
+ case BuildingGrainFarm:b->resource_id=1;break;case BuildingLettuceFarm:b->resource_id=3;break;case BuildingPomegranatesFarm:b->resource_id=5;break;
+ case BuildingFlaxFarm:b->resource_id=16;break;case BuildingHennaFarm:b->resource_id=32;break;case BuildingChickpeasFarm:b->resource_id=4;break;case BuildingBarleyFarm:b->resource_id=14;break;
+ case BuildingCattleRanch:b->resource_id=2;b->subtype=13;break;case BuildingFigFarm:b->resource_id=6;break;case BuildingReedGatherer:b->resource_id=22;break;
+ case BuildingStoneQuarry:b->resource_id=24;break;case BuildingSandstoneQuarry:b->resource_id=30;break;case BuildingLimestoneQuarry:b->resource_id=25;break;case BuildingGraniteQuarry:b->resource_id=26;break;
+ case BuildingGoldMine:b->resource_id=21;break;case BuildingCopperMine:b->resource_id=29;break;case BuildingGemstoneMine:b->resource_id=18;break;case BuildingWoodCutter:b->resource_id=20;break;
+ case BuildingClayPit:b->resource_id=11;break;case BuildingBrewery:b->resource_id=15;b->subtype=9;break;case BuildingWeaver:b->resource_id=17;b->subtype=1;break;
+ case BuildingPapyrusMaker:b->resource_id=23;b->subtype=11;break;case BuildingBrickworks:b->resource_id=12;b->subtype=5;b->secondary_resource_model=13;break;
+ case BuildingLampMaker:b->resource_id=34;b->subtype=23;b->secondary_resource_model=24;break;case BuildingPaintMaker:b->resource_id=33;b->subtype=20;break;
+ case BuildingChariotMaker:b->resource_id=28;b->subtype=4;break;case BuildingWeaponsmith:b->resource_id=10;b->subtype=17;break;
+ case BuildingJeweler:b->resource_id=19;b->subtype=10;break;case BuildingPotter:b->resource_id=13;b->subtype=5;break;
+ case BuildingCarpentersGuild:b->resource_id=0;b->subtype=4;break;case BuildingArtisansGuild:b->resource_id=0;b->subtype=25;b->secondary_resource_model=5;break;
+ case BuildingBricklayersGuild:case BuildingStonemasonsGuild:b->resource_id=0;b->subtype=0;break;case BuildingRecruiter:b->resource_id=0;b->subtype=8;b->secondary_resource_model=14;break;
+ case BuildingShipwright:b->resource_id=0;b->subtype=4;pharaoh_building_repair_queue_add(c->surface->buildings,(int32_t)id,c->repair_queue,c->output_debug,c->debug_user_data);break;
+ case BuildingVillagePalaceUp:case BuildingTownPalaceUp:case BuildingCityPalace:b->resource_id=0;b->subtype=15;break;case BuildingLibrary:case BuildingScribalSchool:b->resource_id=0;b->subtype=12;break;
+ case BuildingMortuary:b->resource_id=0;b->subtype=16;break;case BuildingSenetHouse:b->resource_id=0;b->subtype=19;break;
+ default:b->resource_id=0;if(type==BuildingZoo){b->subtype=22;b->secondary_resource_model=13;}break;
  }
- type=b->building_type;if(type==0x47||type==0xbf)b->allocation_native_56=3200;
+ type=b->building_type;if(type==BuildingGranary||type==BuildingGranaryUp)b->allocation_native_56=3200;
  cell=(c->surface->map->origin)+(uint32_t)y*228u+(uint32_t)x;b->x=(uint16_t)x;b->y=(uint16_t)y;b->grid_offset=cell;
  value=(c->surface->random[cell])&127u;b->reserved_45[8]=(uint8_t)value;b->reserved_33[1]=(uint8_t)(value&6u);b->reserved_45[7]=(c->definitions[kind].native_04);
  b->render_native_c0=(uint8_t)pharaoh_map_pattern_has_water(c->surface->map->terrain,c->surface->map->origin,x,y,c->water_patterns,b->size);
@@ -94,11 +94,11 @@ next:
   value=(*c->ferry_state);if(!value)(*c->first_ferry)=id;
   else if(value==1||value==2){value=(*c->first_ferry);b->linked_ferry_building_id=value;c->surface->buildings[value].linked_ferry_building_id=id;}
  }
- type=b->building_type;if(type==31||type==30||type==33){
+ type=b->building_type;if(type==BuildingBooth||type==BuildingBandstand||type==BuildingPavilion){
   b->bazaar_pottery_supply=0;b->bazaar_jewelry_supply=0;b->bazaar_linen_supply=0;b->bazaar_beer_supply=0;b->runtime_value_a7=0;b->runtime_value_a8=0;b->temple_upgrade=0;
  }
  type=b->building_type;
- if(type==115||type==108||type==177||type==178||type==179||type==231||type==195||floodplain_farm(c,(int32_t)id)||b->building_type==BuildingWorkCamp)b->runtime_value_a6=0;
+ if(type==BuildingHuntingLodge||type==BuildingWoodCutter||type==BuildingCarpentersGuild||type==BuildingBricklayersGuild||type==BuildingStonemasonsGuild||type==BuildingArtisansGuild||type==BuildingReedGatherer||floodplain_farm(c,(int32_t)id)||b->building_type==BuildingWorkCamp)b->runtime_value_a6=0;
  if((int32_t)(*c->highest_id)<=(int32_t)id)(*c->highest_id)=id;
  return (int32_t)id;
 failure:pharaoh_city_warning_post(c->warnings,WarningDataLimitReachedSeeReadme);return 0;

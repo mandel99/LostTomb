@@ -277,20 +277,20 @@ void pharaoh_mausoleum_reposition_part(PharaohMausoleumImageContext *c,int32_t i
     if(worker!=0){
         PharaohWalkerQueryRecord *w=&c->walkers[worker];
         const uint8_t type=w->type,state=w->action_state;
-        if(((type==79 || type==81) && state==9) || (type==85 && state==27)){
+        if(((type==WalkerTypeCarpenter || type==WalkerTypeStoneMason) && state==CarpenterActionGoingToSite) || (type==WalkerTypeLaborer && state==LaborerActionReturningToMausoleum)){
             w->destination_x=b->road_access_x;w->destination_y=(int16_t)y;
             w->destination_grid_offset=b->grid_offset;
             goto retarget;
         }
-        if((type==79 && state==10) || (type==85 && state==28) ||
-                (type==81 && (state==10 || state==11))){
+        if((type==WalkerTypeCarpenter && state==CarpenterActionWorking) || (type==WalkerTypeLaborer && state==LaborerActionWorkingMausoleum) ||
+                (type==WalkerTypeStoneMason && (state==StonemasonActionWaiting || state==StonemasonActionWorking))){
             c->unlink_tile(c->movement_user_data!=NULL?
                 c->movement_user_data:c->user_data,worker);
             w->x=b->x;w->y=b->y;const int32_t tile=b->grid_offset;
-            w->grid_offset=tile;if(type==81)w->destination_grid_offset=tile;
+            w->grid_offset=tile;if(type==WalkerTypeStoneMason)w->destination_grid_offset=tile;
             c->link_tile(c->movement_user_data!=NULL?
                 c->movement_user_data:c->user_data,worker);
-            if(type==81 && w->action_state==StonemasonActionWaiting){
+            if(type==WalkerTypeStoneMason && w->action_state==StonemasonActionWaiting){
                 const int32_t related=c->walkers[*c->current_walker_id].leading_walker_id;
                 if(related!=0){
                     w=&c->walkers[related];

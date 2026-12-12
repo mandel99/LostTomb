@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerMovementRecord)==sizeof(PharaohWalkerQueryRecord),"same native stride");
 _Static_assert(offsetof(PharaohWalkerMovementRecord,movement_x)+8==offsetof(PharaohWalkerQueryRecord,cross_country_x),"shifted movement view");
@@ -119,7 +120,7 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
     total=(uint8_t)(t->damage+(uint8_t)damage);t->damage=total;
     if((int32_t)total<=limit){pharaoh_walker_combat_sound(c->sound,id);return;}
     if(!(uint8_t)WalkerTypeIsDangerousAnimal(t->type)&&
-       !(uint8_t)WalkerTypeIsHerdAnimal(t->type)&&t->type!=23&&
+       !(uint8_t)WalkerTypeIsHerdAnimal(t->type)&&t->type!=WalkerTypeCriminal&&
        (uint32_t)a->owner==(uint32_t)*c->current_player){
         bonus=(int32_t)af->strength+1;if(bonus>=100)bonus=100;af->strength=(int16_t)bonus;
     }

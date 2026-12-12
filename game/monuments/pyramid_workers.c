@@ -267,8 +267,9 @@ static uint8_t pyramid_laborer_on_way(const PharaohWalkerQueryRecord *walker)
 {
     uint8_t state = walker->action_state;
     if (state == 6u || state == 7u) state = walker->action_state_before_6_7;
-    return (uint8_t)(state == 18u || state == 19u || state == 20u ||
-        state == 29u || state == 17u || state == 30u);
+    return (uint8_t)(state == LaborerActionWaitingForMason || state == LaborerActionOnPyramidRamp ||
+        state == LaborerActionTravellingOnPyramid || state == LaborerActionResting ||
+        state == LaborerActionHaulingToPyramid || state == LaborerActionWaitingForTeam);
 }
 
 /* 0x004F29E0 */

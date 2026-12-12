@@ -112,16 +112,16 @@ static PharaohBuildingAccessPositionFunction position_finder(
     const PharaohBuildingAccessOperations *ops,int32_t kind)
 {
     switch (kind) {
-    case 213:return ops->sun_temple_position;
-    case 225:return ops->library_position;
-    case 230:return ops->entrance_position;
-    case 227:return ops->caesareum_position;
-    case 228:return ops->lighthouse_position;
-    case 222:return ops->mausoleum_position;
-    case 229:return ops->small_tomb_position;
-    case 234:return ops->medium_tomb_position;
-    case 235:return ops->large_tomb_position;
-    case 236:return ops->grand_tomb_position;
+    case BuildingSunTemple:return ops->sun_temple_position;
+    case BuildingAlexandriaLibrary:return ops->library_position;
+    case BuildingAbuSimbel:return ops->entrance_position;
+    case BuildingCaesareum:return ops->caesareum_position;
+    case BuildingLighthouse:return ops->lighthouse_position;
+    case BuildingMausoleum:return ops->mausoleum_position;
+    case BuildingSmallRoyalTomb:return ops->small_tomb_position;
+    case BuildingMediumRoyalTomb:return ops->medium_tomb_position;
+    case BuildingLargeRoyalTomb:return ops->large_tomb_position;
+    case BuildingGrandRoyalTomb:return ops->grand_tomb_position;
     default:return NULL;
     }
 }
@@ -177,7 +177,7 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
         if (b->house_size!=0) {update_house(c,b,&pending);continue;}
         const int32_t kind=b->building_type;
         PharaohRoadAccessMap map=access_map(c);
-        if (kind==72 || kind==193) {
+        if (kind==BuildingStorageYard || kind==BuildingStorageYardUp) {
             if (!player(c)->access_anchor_building_id)
                 player(c)->access_anchor_building_id=id;
             b->distance_from_entry=0;
@@ -186,7 +186,7 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
             continue;
         }
         b->distance_from_entry=0;
-        if (kind==210) {
+        if (kind==BuildingSphinx) {
             /* Possible original bug:487D00 returns a zero-based tile, but the
              * common publication path still reads result-1. Retain it. */
             const uint32_t result=(uint32_t)pharaoh_map_sphinx_access_tile(
@@ -196,23 +196,23 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
             const PharaohBuildingAccessPositionFunction find=position_finder(ops,kind);
             if (find!=NULL) {
                 if (find(ops->user_data,id,map.result_x,map.result_y)) {
-                    if (kind==213 || kind==222) {
+                    if (kind==BuildingSunTemple || kind==BuildingMausoleum) {
                         const int16_t x=(int16_t)*map.result_x;
                         const int16_t y=(int16_t)*map.result_y;
                         b->road_access_x=x;b->road_access_y=y;
-                    } else publish_position(c,b,kind==225 || kind==229 ||
-                        kind==234 || kind==235 || kind==236);
+                    } else publish_position(c,b,kind==BuildingAlexandriaLibrary || kind==BuildingSmallRoyalTomb ||
+                        kind==BuildingMediumRoyalTomb || kind==BuildingLargeRoyalTomb || kind==BuildingGrandRoyalTomb);
                 }
-            } else if ((kind>=65 && kind<=69) || (kind>=156 && kind<=160)) {
+            } else if ((kind>=BuildingTempleComplexOsiris && kind<=BuildingTempleComplexBast) || (kind>=BuildingTempleComplexGod5 && kind<=BuildingTempleComplexGod9)) {
                 const uint32_t result=pharaoh_building_find_wide_access(&map,b->x,b->y,3);
                 if (result) publish_neighbor(c,b,result,0);
-            } else if (kind==73) {
+            } else if (kind==BuildingStorageRoom) {
                 const int32_t linked=pharaoh_building_follow_link(c->buildings,id);
                 const PharaohBuildingTypeRecord *const other=&c->buildings[linked];
                 b->road_network_id=other->road_network_id;
                 b->distance_from_entry=other->distance_from_entry;
                 b->road_access_x=other->road_access_x;b->road_access_y=other->road_access_y;
-            } else if (kind==183) {
+            } else if (kind==BuildingPyramid) {
                 uint32_t tile;
                 if (pharaoh_building_special_entry(c->pyramid,id,&tile,
                         map.result_x,map.result_y)) publish_neighbor(c,b,tile+1u,1);

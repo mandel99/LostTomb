@@ -242,7 +242,7 @@ static void shipwright(PharaohWalkerGenerationLive *c,int32_t id){
     if(!mode){
         int32_t type;
         if(c->boat_order_pop(c->user,id,&type))b->runtime_value_b4=(int16_t)(type|0x2000);
-        else if(c->boat_needed(c->user,&type)&&((type!=0x4d&&type!=0x4e)||b->loads_stored_render>=100))b->runtime_value_b4=(int16_t)(type|0x1000);
+        else if(c->boat_needed(c->user,&type)&&((type!=WalkerTypeTransport&&type!=WalkerTypeWarship)||b->loads_stored_render>=100))b->runtime_value_b4=(int16_t)(type|0x1000);
         return;
     }
     if(mode!=0x1000&&mode!=0x2000){b->runtime_value_b4=0;return;}
@@ -251,7 +251,7 @@ static void shipwright(PharaohWalkerGenerationLive *c,int32_t id){
     if(mode==0x1000){
         int32_t dest=c->boat_destination(c->user,(uint32_t)type);
         if(!dest){b->runtime_value_b4=0;b->farm_progress=0;return;}
-        if(b->loads_stored_render<100&&!*c->free_boats&&type!=0x19){
+        if(b->loads_stored_render<100&&!*c->free_boats&&type!=WalkerTypeFishingBoat){
             int32_t wanted;rate=0;
             if(c->boat_needed(c->user,&wanted)&&wanted==0x19){b->runtime_value_b4=0;b->farm_progress=0;}
         }
@@ -261,8 +261,8 @@ static void shipwright(PharaohWalkerGenerationLive *c,int32_t id){
         if(!c->water_next(c->user,b->x,b->y,b->size))return;
         int32_t w=spawn(c,b,type,0,false);
         PharaohWalkerQueryRecord *v=&c->walkers[w];v->action_state=8;
-        if(type==0x19){v->transport_state_124=0;v->hit_points=*c->fishing_boat_work;v->maximum_hit_points=*c->fishing_boat_work;}
-        else {b->loads_stored_render=(int16_t)((uint16_t)b->loads_stored_render-100u);if(type==0x4d)c->boat_init_transport(c->user,w);else c->boat_init_combat(c->user,w);}
+        if(type==WalkerTypeFishingBoat){v->transport_state_124=0;v->hit_points=*c->fishing_boat_work;v->maximum_hit_points=*c->fishing_boat_work;}
+        else {b->loads_stored_render=(int16_t)((uint16_t)b->loads_stored_render-100u);if(type==WalkerTypeTransport)c->boat_init_transport(c->user,w);else c->boat_init_combat(c->user,w);}
         v->building_id=(int16_t)dest;c->buildings[dest].shipwright_boat_id=(int16_t)w;b->runtime_value_b4=0;
     }else{
         PharaohWalkerQueryRecord *v=&c->walkers[type];
@@ -443,7 +443,7 @@ static void storage_dispatch(PharaohWalkerGenerationLive *c,int32_t id,bool gran
     int32_t w=storage_cart(c,b);PharaohWalkerQueryRecord *v=&c->walkers[w];
     v->action_state=WarehousemanActionIdle;v->resource_id=0;v->carrier_stock_index=(uint8_t)resource;v->destination_payload_074=0;*slot=(int16_t)w;v->building_id=(int16_t)id;
 }
-static bool guild_type(int type){return type==0xb1||type==0xb2||type==0xb3||type==0xe7;}
+static bool guild_type(int type){return type==BuildingCarpentersGuild||type==BuildingBricklayersGuild||type==BuildingStonemasonsGuild||type==BuildingArtisansGuild;}
 /* 00462180..0046235F: two scans, before the active-building pass. */
 static void prelude(PharaohWalkerGenerationLive *c){
     *c->special_spawned=0;*c->reset_player_flag=0;if(*c->soldiers_available>0)--*c->soldiers_available;

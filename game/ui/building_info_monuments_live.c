@@ -265,7 +265,7 @@ __declspec(noinline) uint8_t pharaoh_info_monuments_guild_serves(const PharaohIn
 __declspec(noinline) uint8_t pharaoh_info_monuments_needs_resource(const PharaohInfoMonumentsLiveContext *c,int32_t id,int32_t resource)
 {
     const int32_t type=ui(c)->buildings[id].building_type;
-    if(type==183) {
+    if(type==BuildingPyramid) {
         PharaohPyramidProgressReport report;pharaoh_pyramid_build_progress_report(c->pyramid,id,&report);
         switch(*c->pyramid->style) {
         case 1:case 4:return resource==ResourceLimestone?report.casingRemaining>0:resource==ResourcePlainStone&&report.mainRemaining>0;
@@ -275,8 +275,8 @@ __declspec(noinline) uint8_t pharaoh_info_monuments_needs_resource(const Pharaoh
         default:return 0;
         }
     }
-    if(type==213&&resource==ResourceSandstone){int32_t report[14];(void)pharaoh_sun_temple_progress(c->complex,id,report);return report[11]!=0;}
-    if(type==222&&resource==ResourceSandstone){int32_t report[12];(void)pharaoh_mausoleum_progress(c->complex,id,report);return report[7]!=0;}
+    if(type==BuildingSunTemple&&resource==ResourceSandstone){int32_t report[14];(void)pharaoh_sun_temple_progress(c->complex,id,report);return report[11]!=0;}
+    if(type==BuildingMausoleum&&resource==ResourceSandstone){int32_t report[12];(void)pharaoh_mausoleum_progress(c->complex,id,report);return report[7]!=0;}
     return 0;
 }
 /* Whole4F56D0. Its historical 'can build next/available' name obscured that
@@ -408,14 +408,14 @@ static uint8_t mon_object_worker(void *object,int32_t id)
 static int32_t mon_tomb_idle_query(const PharaohInfoMonumentsLiveContext *c,int32_t main)
 {
     const int32_t type=building(c)->building_type;
-    if(type!=229&&type!=234&&type!=235&&type!=236)return 0;
+    if(type!=BuildingSmallRoyalTomb&&type!=BuildingMediumRoyalTomb&&type!=BuildingLargeRoyalTomb&&type!=BuildingGrandRoyalTomb)return 0;
     PharaohInfoTombObjectView object={c,type};
     return pharaoh_royal_tomb_is_idle(&object,ui(c)->buildings,main,mon_object_chambers,mon_object_worker);
 }
 static int32_t mon_tomb_goals_query(const PharaohInfoMonumentsLiveContext *c)
 {
     const int32_t type=building(c)->building_type;
-    return (type==229||type==234||type==235||type==236)&&
+    return (type==BuildingSmallRoyalTomb||type==BuildingMediumRoyalTomb||type==BuildingLargeRoyalTomb||type==BuildingGrandRoyalTomb)&&
         pharaoh_monument_resources_complete_thunk(c->victory_stored,c->victory_required)!=0;
 }
 

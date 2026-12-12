@@ -44,14 +44,14 @@ static int32_t RowStartX(PharaohOverlayTopContext *c,int32_t odd)
 static int32_t IsTomb(PharaohOverlayTopContext *c,int32_t type)
 {
     (void)c;
-    return type == 229 || type == 234 || type == 235 || type == 236 ||
-        type == 230;
+    return type == BuildingSmallRoyalTomb || type == BuildingMediumRoyalTomb || type == BuildingLargeRoyalTomb || type == BuildingGrandRoyalTomb ||
+        type == BuildingAbuSimbel;
 }
 
 static int32_t IsVenue(PharaohOverlayTopContext *c,int32_t type)
 {
     (void)c;
-    return type == 33 || type == 30 || type == 31;
+    return type == BuildingPavilion || type == BuildingBandstand || type == BuildingBooth;
 }
 
 static int32_t DrawRaisedTombGround(PharaohOverlayTopContext *c,int32_t x, int32_t y)
@@ -106,11 +106,11 @@ static void DrawWalkers(PharaohOverlayTopContext *c,int32_t oddRow, int32_t y)
 static void DrawOverlayColumn(PharaohOverlayTopContext *c,int32_t building,int32_t x,int32_t y)
 {
  const uint32_t mode=*c->top->ground->overlay;
- if(mode==20){pharaoh_actor_walking_no_operation();return;}
+ if(mode==OverlayWaterCrossings){pharaoh_actor_walking_no_operation();return;}
  switch(mode){
- case 4:case 8:case 9:case 10:case 11:case 12:case 13:case 14:case 15:case 16:
- case 17:case 18:case 19:case 21:case 22:case 23:case 24:case 25:case 26:
- case 29:case 31:case 43:case 44:case 45:case 48:case 50:
+ case OverlayReligion:case OverlayFire:case OverlayDamage:case OverlayCrime:case OverlayEntertainment:case OverlayJuggler:case OverlayMusician:case OverlayDancer:case OverlaySenetPlayers:case OverlayZookeepers:
+ case OverlayEducation:case OverlayScribalSchools:case OverlayLibrary:case OverlayPhysician:case OverlayDentist:case OverlayApothecary:case OverlayMortuary:case OverlayTaxIncome:case OverlayBazaarAccess:
+ case OverlayLabor:case OverlayProblems:case OverlayDisease:case OverlayInfectedHousing:case OverlayWater:case OverlayMalaria:case OverlayMagistrate:
   c->operations->draw_column(c->operations->user_data,mode,building,x,y);break;
  default:break;
  }
@@ -174,9 +174,9 @@ static int32_t DrawOwnOverlayTile(PharaohOverlayTopContext *c,int32_t x,int32_t 
  const uint32_t mode=*c->top->ground->overlay;
  static const int32_t resource[10]={1,3,6,2,4,5,13,19,17,15};
  static const int32_t slot[10]={0,2,5,1,3,4,9,11,10,8};
- if(mode==27){c->operations->draw_desirability_top(c->operations->user_data,x,y);DrawRaisedTombGround(c,x,y);return 1;}
- if(mode==28){c->operations->draw_fertility_top(c->operations->user_data,x,y);return 1;}
- if(mode>=33 && mode<=42){c->operations->draw_resource(c->operations->user_data,x,y,resource[mode-33],slot[mode-33]);return 1;}
+ if(mode==OverlayDesirability){c->operations->draw_desirability_top(c->operations->user_data,x,y);DrawRaisedTombGround(c,x,y);return 1;}
+ if(mode==OverlayFertility){c->operations->draw_fertility_top(c->operations->user_data,x,y);return 1;}
+ if(mode>=OverlayGrain && mode<=OverlayBeer){c->operations->draw_resource(c->operations->user_data,x,y,resource[mode-OverlayGrain],slot[mode-OverlayGrain]);return 1;}
  return 0;
 }
 
@@ -245,7 +245,7 @@ static void DrawAnimations(PharaohOverlayTopContext *c,int32_t oddRow, int32_t y
         }
         uint8_t edge = c->top->ground->property_flags[c->top->ground->scan->tile];
         int32_t type = (&c->top->ground->buildings[BuildingId])->building_type;
-        if (type == 72 || type == 193) {
+        if (type == BuildingStorageYard || type == BuildingStorageYardUp) {
             draw_storage_roof(c,pharaoh_sprite_group_first_image(c->top->animations->groups,351) + 17, x, y);
         }
         if ((edge & 64) != 0) {
