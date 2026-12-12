@@ -176,10 +176,10 @@ void pharaoh_city_labor_assign_buildings(const PharaohCityLaborContext *c,
             if(pharaoh_building_resource_is_permitted(c->buildings,id,c->resource_flags)!=0) goto next_first;
         }else if(group==2){
             const int32_t type=b->building_type;
-            if((type==30 || type==31 || type==33) && building_flag_38(b)!=0) goto next_first;
+            if((type==BuildingBandstand || type==BuildingBooth || type==BuildingPavilion) && building_flag_38(b)!=0) goto next_first;
         }else if(group==8){
             const int32_t type=b->building_type;
-            if((type==112 || type==205) && pharaoh_building_resource_is_permitted(c->buildings,id,c->resource_flags)!=0)
+            if((type==BuildingWeaponsmith || type==BuildingChariotMaker) && pharaoh_building_resource_is_permitted(c->buildings,id,c->resource_flags)!=0)
                 goto next_first;
         }
         int16_t share=b->labor_share;

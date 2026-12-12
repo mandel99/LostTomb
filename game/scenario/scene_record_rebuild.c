@@ -92,7 +92,7 @@ void pharaoh_building_destination_counters_rebuild(
         const int32_t kind = building->building_type;
         if (building->state == 1u &&
             (building_destination_kind_counted(kind) ||
-             kind == 0x47 || kind == 0x5f)) {
+             kind == BuildingGranary || kind == BuildingRecruiter)) {
             building->destination_walker_count = 0;
             building->destination_payload_total = 0;
         }
@@ -109,12 +109,12 @@ void pharaoh_building_destination_counters_rebuild(
         if (building_destination_kind_counted(kind)) {
             /* Possible native bug/dead branch: the outer native whitelist
              * excludes0x5F, although the reset pass includes it. Retained. */
-            if (kind == 0x5f) {
+            if (kind == BuildingRecruiter) {
                 if (walker->counting_action_00b == 0x1c)
                     ++destination->destination_payload_total;
                 else if (walker->counting_action_00b == 0x0a)
                     ++destination->destination_walker_count;
-            } else if (kind == 0xcc) {
+            } else if (kind == BuildingBrickworks) {
                 if (walker->counting_action_00b == 9u)
                     ++destination->destination_payload_total;
                 else if (walker->counting_action_00b == 11u)
@@ -122,7 +122,7 @@ void pharaoh_building_destination_counters_rebuild(
             } else {
                 ++destination->destination_walker_count;
             }
-        } else if (kind == 0x47) {
+        } else if (kind == BuildingGranary) {
             ++destination->destination_walker_count;
             destination->destination_payload_total = (int16_t)(
                 (uint16_t)destination->destination_payload_total +

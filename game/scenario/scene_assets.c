@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/scene_assets.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
 
@@ -26,8 +27,8 @@ __declspec(noinline) void pharaoh_scene_load_obelisk_library(const PharaohSceneM
 {
     const int32_t kind = pharaoh_scenario_monument_slot_obelisk_type(
         pharaoh_monument_definitions, c->goal_definition_ids, slot);
-    if (kind == 207) load(c, "Obelisk3x3a", slot + 5);
-    else if (kind == 208) load(c, "Obelisk5x5a", slot + 5);
+    if (kind == BuildingSmallObelisk) load(c, "Obelisk3x3a", slot + 5);
+    else if (kind == BuildingLargeObelisk) load(c, "Obelisk5x5a", slot + 5);
 }
 
 void pharaoh_scene_load_obelisk_libraries(const PharaohSceneMonumentAssets *c)

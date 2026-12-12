@@ -23,9 +23,9 @@ static int32_t venue_tile(const PharaohEntertainerDestinationContext *c,
 static uint8_t show_days(const PharaohBuildingTypeRecord *b, uint8_t type,
     int first_pass)
 {
-    if (type == 0x0f || (first_pass && (type == 0x12 || type == 0x69))) return b->runtime_value_a7;
-    if (type == 0x10) return b->runtime_value_a8;
-    if (type == 0x11) return b->venue_show_days_a9;
+    if (type == WalkerTypeJuggler || (first_pass && (type == WalkerTypeSenetPlayer || type == WalkerTypeZookeeper))) return b->runtime_value_a7;
+    if (type == WalkerTypeMusician) return b->runtime_value_a8;
+    if (type == WalkerTypeDancer) return b->venue_show_days_a9;
     return 0;
 }
 /* 0x00467450 */

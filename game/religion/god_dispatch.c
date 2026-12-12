@@ -8,6 +8,7 @@
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/ui/message_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -207,11 +208,11 @@ void MonumentHurryWork(PharaohGodEffectContext *c, int32_t months)
             if (w->state == 0) {
                 continue;
             }
-            if (type == 0x55) {
+            if (type == WalkerTypeLaborer) {
                 if (w->pyramid_part < id) {
                     continue;
                 }
-            } else if (type != 0x51 && type != 0x4f && type != 0x50 && type != 0x60) {
+            } else if (type != WalkerTypeStoneMason && type != WalkerTypeCarpenter && type != WalkerTypeBricklayer && type != WalkerTypeSledPuller) {
                 continue;
             }
             if (w->pyramid_part < part_count(c, b->pyramid_variant) + id) {

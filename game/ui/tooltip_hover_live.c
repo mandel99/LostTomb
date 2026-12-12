@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 const int32_t pharaoh_tooltip_building_button_text[55]={
@@ -75,7 +76,7 @@ int32_t pharaoh_tooltip_handle_hover_live(PharaohTooltipHoverLive *c) {
             if (c->terrain_grid[tile]&0x40u) goto reset;
             /* Native reads the type before testing the ID. */
             type=c->buildings[id].building_type;
-            if (type==0xd1 || id<=0 || (type!=0x55 && type!=0xbb && type!=0xbc && type!=0xbd)) goto reset;
+            if (type==BuildingFestivalSquare || id<=0 || (type!=BuildingTownPalace && type!=BuildingVillagePalaceUp && type!=BuildingTownPalaceUp && type!=BuildingCityPalace)) goto reset;
             *c->panel_aux=*c->anchor_aux;
             *c->panel_kind=2; *c->redraw=2; *c->text_id=1; *c->panel_window=1;
             *c->panel_x=*c->anchor_x; *c->panel_y=*c->anchor_y;

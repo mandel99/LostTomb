@@ -1,6 +1,7 @@
 #include "pharaoh/ui/debug_info.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/message_actions.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 static void center(const PharaohDebugInfoText *c, const char *text,
@@ -448,13 +449,13 @@ static void building_drawhouseinfo(const PharaohDebugBuildingContext *s, const P
 static void building_drawbuildingstock(const PharaohDebugBuildingContext *s, const PharaohDebugBuilding *b, int32_t y)
 {
     const PharaohDebugInfoText *const c = s->text;
-    if (b->type == 90) {
+    if (b->type == BuildingWaterLift) {
         *c->ui->drawing->cursor_x = 0;
         building_label(s, "aqua links", DebugColumnLeft, y, DebugColorValue);
         for (int32_t i = 0; i < (int32_t) (sizeof(b->data.waterLift.aqueductLinks) / sizeof(b->data.waterLift.aqueductLinks[0])); i++) {
             building_num(s, b->data.waterLift.aqueductLinks[i], " ", *c->ui->drawing->cursor_x + 8, y, DebugColorValue);
         }
-    } else if (b->type == 71 || b->type == 191) {
+    } else if (b->type == BuildingGranary || b->type == BuildingGranaryUp) {
         *c->ui->drawing->cursor_x = 0;
         building_label(s, "food", DebugColumnLeft, y, DebugColorValue);
         for (int32_t i = 0; i < 7; i++) {
@@ -572,7 +573,7 @@ void pharaoh_debug_building_draw(const PharaohDebugBuildingContext *s)
     building_num(s, (*s->selected_grid), " = over ptr", DebugColumnLeft, y + 204, DebugColorLabel);
     if (isHouse) {
         building_drawgoods(s, b->data.house.inventory, y + 220);
-    } else if (b->type == 70 || b->type == 190) {
+    } else if (b->type == BuildingBazaar || b->type == BuildingBazaarUp) {
         building_drawgoods(s, b->data.market.inventory, y + 220);
     }
 }

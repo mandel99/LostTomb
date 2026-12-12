@@ -156,7 +156,7 @@ void pharaoh_city_draw_ground(PharaohCityGroundContext *c)
 
 static int SpecialBuilding(uint16_t type)
 {
-    return type==229||type==234||type==235||type==236||type==230;
+    return type==BuildingSmallRoyalTomb||type==BuildingMediumRoyalTomb||type==BuildingLargeRoyalTomb||type==BuildingGrandRoyalTomb||type==BuildingAbuSimbel;
 }
 static void draw_overlay_tile(PharaohCityGroundContext *c,uint32_t tile,uint32_t x,uint32_t y)
 {

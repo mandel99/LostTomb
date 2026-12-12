@@ -28,10 +28,10 @@ static uint8_t monument_worker_active(PharaohBuildingTypeRecord *buildings,
     if (action == 6u || action == 7u)
         action = walkers[walker_id].action_state_before_6_7;
     type = walkers[walker_id].type;
-    if (type == 79u) return action == 9u || action == 10u;
-    if (type == 81u) return action == 9u || action == 11u || action == 10u;
-    if (type == 85u)
-        return action == 15u || action == 16u ||
+    if (type == WalkerTypeCarpenter) return action == CarpenterActionGoingToSite || action == CarpenterActionWorking;
+    if (type == WalkerTypeStoneMason) return action == StonemasonActionGoingToSite || action == StonemasonActionWorking || action == StonemasonActionWaiting;
+    if (type == WalkerTypeLaborer)
+        return action == LaborerActionGoingToStorage || action == LaborerActionAtStorage ||
             action == mason_action_1 ||
             (mason_action_2 != 0u && action == mason_action_2) ||
             (mason_action_3 != 0u && action == mason_action_3);
@@ -221,7 +221,7 @@ int32_t pharaoh_royal_tomb_progress(PharaohBaseMonumentProgress *c,
             uint8_t type;
             if (!worker) break;
             type=c->walkers[worker].type;
-            if (type==81) ++q;else if (type==85) ++u;else if (type==108) ++l;
+            if (type==WalkerTypeStoneMason) ++q;else if (type==WalkerTypeLaborer) ++u;else if (type==WalkerTypeTombArtisan) ++l;
         }
     }
     if (output) {

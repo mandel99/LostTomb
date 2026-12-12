@@ -4,6 +4,7 @@
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -33,12 +34,12 @@ _Static_assert(PHARAOH_WALKER_RECORD_COUNT==2000 &&
 static int eligible(const PharaohWalkerQueryRecord *walker)
 {
     uint32_t kind=walker->type;
-    if((kind>=11 && kind<=13)||(kind>=43 && kind<=53)||kind==57) return 1;
+    if((kind>=WalkerTypeArcher && kind<=WalkerTypeCharioteer)||(kind>=WalkerTypeEnemyArcher && kind<=WalkerTypeEnemy53)||kind==WalkerTypeKingdomSoldier) return 1;
     if((uint8_t)WalkerTypeIsHerdAnimal((int32_t)kind)!=0) return 1;
     if((uint8_t)WalkerTypeIsDangerousAnimal(walker->type)!=0)
         return 1;
     kind=walker->type;
-    return kind==99 || kind==54 || kind==55 || kind==56;
+    return kind==WalkerTypeBedouinInfantry || kind==WalkerTypeEgyptianInfantry || kind==WalkerTypeEgyptianArcher || kind==WalkerTypeEgyptianChariot;
 }
 
 void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)

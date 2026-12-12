@@ -1,6 +1,7 @@
 #include "pharaoh/runtime/game_file_upgrade.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
 
@@ -149,7 +150,7 @@ void pharaoh_game_file_upgrade_building_orientation(
         uint32_t value;
         if (record->state != 1) continue;
         type = record->building_type;
-        if (type != 0x29 && type != 0x2a && type != 0x2b) continue;
+        if (type != BuildingSmallStatue && type != BuildingMediumStatue && type != BuildingLargeStatue) continue;
         value = record->statue_orientation;
         if ((value & 0x40u) != 0u) {
             persistent_flag = 1;
@@ -169,7 +170,7 @@ void pharaoh_game_file_rebuild_ship_walker_ids(
     for (int32_t formation = 0; formation < 50; ++formation) {
         const int32_t walker_id = formations[formation].ship_walker_id;
         const uint8_t type = walkers[walker_id].type;
-        if (type != 0x4d && type != 0x5c && type != 0x65)
+        if (type != WalkerTypeTransport && type != WalkerTypeEnemyTransport && type != WalkerTypeEgyptianTransport)
             formations[formation].ship_walker_id = 0;
     }
     for (int32_t walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;

@@ -1,6 +1,7 @@
 #include "pharaoh/scenario/saved_walker_names.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 static int32_t normal_name_group(uint8_t type)
 {
@@ -46,7 +47,7 @@ void pharaoh_saved_walker_names_repair(PharaohWalkerQueryRecord walkers[2000],
     for (int32_t id = 1; id < 2000; ++id) {
         PharaohWalkerQueryRecord *const walker = &walkers[id];
         uint8_t type = walker->type;
-        if (type == 91) {
+        if (type == WalkerTypeFestivalPriest) {
             uint8_t replacement;
             switch (buildings[walker->building_id].building_type) {
             case BuildingBandstand: case BuildingConservatory: replacement = 16; break;
@@ -62,12 +63,12 @@ void pharaoh_saved_walker_names_repair(PharaohWalkerQueryRecord walkers[2000],
             type = replacement;
         }
         int32_t group;
-        if (type == 27) {
+        if (type == WalkerTypePriest) {
             const int32_t god = pharaoh_building_group_index(
                 buildings, walker->building_id);
             if ((uint32_t)god >= 5u) continue;
             group = 266 + god;
-        } else if (type == 43 || type == 44 || type == 45) {
+        } else if (type == WalkerTypeEnemyArcher || type == WalkerTypeEnemyInfantry || type == WalkerTypeEnemyChariot) {
             const uint8_t enemy = formations[walker->herd_target_id_60].enemy_type;
             group = enemy < 12 ? enemies[enemy] : -1;
         } else {
