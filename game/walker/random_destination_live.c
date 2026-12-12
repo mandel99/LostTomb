@@ -1,4 +1,5 @@
 #include "pharaoh/walker/random_destination_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
@@ -99,7 +100,7 @@ void pharaoh_locust_event_start_live(const PharaohLocustEventContext *c) {
             int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,WalkerTypeLocust,x,y,0);
             b->immigrant_walker_id=(int16_t)id;
             PharaohWalkerQueryRecord *w=&c->walkers[id];
-            w->action_state=8;w->related_building_id_5c=(int16_t)i;
+            w->action_state=LocustActionApproach;w->related_building_id_5c=(int16_t)i;
             advance_random_pair(&c->random);
             w->wait_ticks=(int16_t)(c->random.values->random_1_15_bit%300);
             w->reserved_062[2]=0;w->terrain_usage=11;

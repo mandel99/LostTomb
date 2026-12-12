@@ -1,4 +1,5 @@
 #include "pharaoh/military/herd_initialize_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 static void push_random(const PharaohRandomGeneratorContext *r)
 {
@@ -58,7 +59,7 @@ static void initialize_group(const PharaohHerdInitializeLive *c,int mode,int poi
         PharaohWalkerQueryRecord *w=&c->walkers[walker_id];
         const int32_t pool_index=*c->random->pool_index;
         c->random->pool[pool_index]=c->random->values->random_1_7_bit;
-        w->action_state=24;
+        w->action_state=AnimalActionHidden;
         w->formation_id_60=(int16_t)id;
         if (!mode) w->wait_ticks=0;
         *c->random->pool_index=pool_index+1;

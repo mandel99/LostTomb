@@ -1,11 +1,11 @@
 #include "pharaoh/walker/festival_priest_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,festival_wait_ticks)==0x164 && offsetof(PharaohWalkerQueryRecord,counting_action_00b)==0x0b &&
     offsetof(PharaohBuildingTypeRecord,building_type)==0x10,"festival priest fields");
 
-enum { PriestCreated = 8, PriestGoingToSquare = 9, PriestMoving = 10, PriestDancing = 11,
-    PriestFrames = 12, PriestDanceTicks = 10, WalkerStateDead = 2 };
+enum { PriestFrames = 12, PriestDanceTicks = 10, WalkerStateDead = 2 };
 
 static void priest_image_group(const PharaohFestivalPriestLive *c, int32_t home, int32_t *group, uint8_t *appearance)
 {
@@ -43,14 +43,14 @@ void pharaoh_walker_festival_priest_action_live(const PharaohFestivalPriestLive 
     home = w->building_id;
     if (++w->animation_frame >= PriestFrames) w->animation_frame = 0;
     switch (w->action_state) {
-    case PriestCreated:
+    case FestivalPriestActionCreated:
         w->terrain_usage = 1;
         w->festival_wait_ticks = PriestDanceTicks;
         w->destination_x = (int16_t)(*c->festival_x + 2);
         w->destination_y = (int16_t)(*c->festival_y + 2);
-        w->action_state = PriestMoving;
+        w->action_state = FestivalPriestActionMoving;
         break;
-    case PriestGoingToSquare: {
+    case FestivalPriestActionGoingToSquare: {
         int32_t x, y;
         w->terrain_usage = 0;
         if (*c->festival_x == -1 || *c->festival_y == -1) {
@@ -65,31 +65,31 @@ void pharaoh_walker_festival_priest_action_live(const PharaohFestivalPriestLive 
         } while (x == w->x && y == w->y);
         w->destination_x = (int16_t)x;
         w->destination_y = (int16_t)y;
-        w->action_state = PriestMoving;
+        w->action_state = FestivalPriestActionMoving;
         break;
     }
-    case PriestMoving:
+    case FestivalPriestActionMoving:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
         if (w->direction == WalkerDirectionArrived) {
             w->direction = w->previous_direction;
-            w->action_state = PriestDancing;
+            w->action_state = FestivalPriestActionDancing;
         } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerStateDead;
         } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
             w = &c->walkers[*c->current_walker];
             w->direction = w->previous_direction;
-            w->action_state = PriestDancing;
+            w->action_state = FestivalPriestActionDancing;
             w->festival_wait_ticks = 0;
         }
         break;
-    case PriestDancing:
+    case FestivalPriestActionDancing:
         if (--w->festival_wait_ticks <= 0) w->state = WalkerStateDead;
-        else w->action_state = PriestGoingToSquare;
+        else w->action_state = FestivalPriestActionGoingToSquare;
         break;
     default:
-        w->action_state = PriestGoingToSquare;
+        w->action_state = FestivalPriestActionGoingToSquare;
         w->terrain_usage = 1;
         break;
     }

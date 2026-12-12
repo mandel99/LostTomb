@@ -139,9 +139,9 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
     int eligible=0;
     if(own_class<=0||own_class>=8)return;
     const uint8_t own_state=a->action_state;
-    if(own_state==19){pharaoh_walker_contact_damage(c,id,candidate);return;}
+    if(own_state==SoldierActionCharging){pharaoh_walker_contact_damage(c,id,candidate);return;}
     t=&c->walkers[candidate];
-    if(t->action_state==19||own_state==5)return;
+    if(t->action_state==SoldierActionCharging||own_state==WalkerActionFighting)return;
     while(candidate>0){
         if(candidate==id)candidate=a->next_walker_id_on_same_tile;
         else{

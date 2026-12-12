@@ -1,0 +1,41 @@
+{
+  "batch": 204,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: festival priest, locust and mummy action states and the remaining soldier, animal and combat values; no function migrated",
+  "method": "The local action constants of the festival priest, locust and mummy routines move to walker_action_ids.h as enums. The celebrant, locust and mummy spawns, the herd spawn, the formation sentry drawing, the ranged combat target and the charge contact use them and the existing soldier and animal enums.",
+  "native_evidence": {
+    "festival_priest": "0x004ACEB0: 8 created, 9 to the square, 10 moving, 11 dancing",
+    "locust": "0x004B03B0: 8 approach, 9 travel, 10 eat, 11 leave",
+    "mummy": "0x004B0EC0: 9 roams; 4 and 5 are the shared dying and fighting states",
+    "soldier_values": "the formation sentry runs the soldier tick (12 deployed); the combat target and contact test the soldier attacking (21) and charging (19) states"
+  },
+  "named": 13,
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/military/herd_initialize_live.c",
+    "game/religion/effect_spawn_live.c",
+    "game/religion/god_dispatch.c",
+    "game/walker/combat_target_live.c",
+    "game/walker/contact.c",
+    "game/walker/festival_priest_live.c",
+    "game/walker/locust_live.c",
+    "game/walker/marker_walkers_live.c",
+    "game/walker/mummy_live.c",
+    "game/walker/random_destination_live.c"
+  ],
+  "left_open": "9 sites whose walker type is variable or unproven: the shipwright boat spawn (2), the guild spawn and dispatch (2), the floodplain walker (1), the hail chance (1), the fishing trade walker (1), the check-target routine 0x00497CF0 (1), the formation spawn (1), the contact class-5 test (1), the ferry fallback (1)",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "1c941ade42f7f28c5825439894488d81619e431ae7cecd0fc0f912cfe3dcbe98",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

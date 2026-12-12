@@ -1,5 +1,6 @@
 /* God effect dispatcher 0x004C47A0, festivals and the pyramid hurry blessing. */
 #include "pharaoh/religion/god_effects.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
@@ -84,7 +85,7 @@ void UniqueBuildingSpawnCelebrant(PharaohGodEffectContext *c, int32_t building_i
         c->road_access->result_x, c->road_access->result_y, 0);
     b->celebrant_walker_id = (int16_t)walker_id;
     w = &c->walkers[walker_id];
-    w->action_state = 8;
+    w->action_state = FestivalPriestActionCreated;
     w->home_building = (int16_t)building_id;
     w->wait_ticks = 0;
     switch (b->type) {

@@ -1,4 +1,5 @@
 #include "pharaoh/walker/marker_walkers_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/map/terrain_flags.h"
@@ -153,7 +154,7 @@ void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLiv
     if (w->direction == 11) w->image_id = base + (w->combat_delay - 12) / 2 * 8 + d;
     if (w->action_state == WalkerActionFighting) {
         w->image_id = w->combat_delay < 12 ? base + d : base + (w->combat_delay - 12) / 2 * 8 + d;
-    } else if (w->action_state == 12) {
+    } else if (w->action_state == SoldierActionDeployed) {
         w->image_id = group(c->image_groups, 106) + d; /* 0x00F55F04 */
     } else if (w->action_state == WalkerActionDying) {
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + base + 0x98;

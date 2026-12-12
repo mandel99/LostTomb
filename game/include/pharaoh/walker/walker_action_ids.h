@@ -343,4 +343,25 @@ typedef enum PharaohLawWalkerAction {
     LawWalkerActionChasing = 14           /* the closest enemy within 30 tiles */
 } PharaohLawWalkerAction;
 
+/* Festival priest (celebrant) action states, routine 0x004ACEB0. */
+typedef enum PharaohFestivalPriestAction {
+    FestivalPriestActionCreated = 8,
+    FestivalPriestActionGoingToSquare = 9,
+    FestivalPriestActionMoving = 10,
+    FestivalPriestActionDancing = 11
+} PharaohFestivalPriestAction;
+
+/* Locust swarm action states, routine 0x004B03B0. */
+typedef enum PharaohLocustAction {
+    LocustActionApproach = 8,
+    LocustActionTravel = 9,
+    LocustActionEat = 10,
+    LocustActionLeave = 11
+} PharaohLocustAction;
+
+/* Mummy action states, routine 0x004B0EC0. */
+typedef enum PharaohMummyAction {
+    MummyActionRoaming = 9
+} PharaohMummyAction;
+
 #endif

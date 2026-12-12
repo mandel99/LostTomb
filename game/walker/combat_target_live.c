@@ -1,4 +1,5 @@
 #include "pharaoh/walker/combat_target_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,transport_state_130)==0x130,"target priority byte");
@@ -28,7 +29,7 @@ int32_t pharaoh_walker_combat_target_live(const PharaohCombatTargetContext *c,in
         int32_t dx=abs_diff(x,w->x),dy=abs_diff(y,w->y);
         *c->distance_dx=dx;*c->distance_dy=dy;
         int32_t d=dx>dy?dx:dy;
-        if(p>priority && d<*c->distance_limit && (source->action_state==21 || pharaoh_walker_projectile_path_clear(c->projectile,x,y,w->x,w->y))) {
+        if(p>priority && d<*c->distance_limit && (source->action_state==SoldierActionAttacking || pharaoh_walker_projectile_path_clear(c->projectile,x,y,w->x,w->y))) {
             best=i;priority=p;*c->distance_limit=d;
         }
     }
