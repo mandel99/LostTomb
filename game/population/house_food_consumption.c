@@ -1,5 +1,6 @@
 /* Monthly house food consumption. */
 #include "pharaoh/population/house_food_consumption.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -34,10 +35,10 @@ static int32_t inventory_index(int32_t resource)
         return resource - 1;
     }
     switch (resource) {
-    case 0x0d: return 9;
-    case 0x0f: return 8;
-    case 0x11: return 10;
-    case 0x13: return 11;
+    case ResourcePottery: return 9;
+    case ResourceBeer: return 8;
+    case ResourceLinen: return 10;
+    case ResourceLuxuryGoods: return 11;
     default: return -1;
     }
 }

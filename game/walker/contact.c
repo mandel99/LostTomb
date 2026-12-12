@@ -1,4 +1,6 @@
 #include "pharaoh/walker/contact.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -88,7 +90,7 @@ void pharaoh_walker_contact_damage(const PharaohWalkerContactContext *c,int32_t 
             }
         }
     }
-    t->action_state=4;t->wait_ticks=0;
+    t->action_state=WalkerActionDying;t->wait_ticks=0;
     pharaoh_walker_kind_sound(c,target_id);
     pharaoh_formation_contact_loss(c,target_group);
 }
@@ -105,7 +107,7 @@ static void begin_pair(int32_t id,int32_t target_id,
     uint16_t target_x,target_y;
     uint8_t direction,state,queue;
     int32_t x,y,tx,ty;
-    a->action_state_before_6_7=a->action_state;a->action_state=5;
+    a->action_state_before_6_7=a->action_state;a->action_state=WalkerActionFighting;
     a->combat_value_090=(int16_t)target_id;a->combat_value_08c=(int16_t)target_id;
     a->combat_flag_08b=1;a->combat_delay=12;
     target_x=(uint16_t)t->x;
@@ -119,7 +121,7 @@ static void begin_pair(int32_t id,int32_t target_id,
     if((int8_t)direction>=8)a->direction=0;
     state=t->action_state;
     if(state!=5){
-        t->action_state_before_6_7=state;t->action_state=5;t->combat_delay=0;
+        t->action_state_before_6_7=state;t->action_state=WalkerActionFighting;t->combat_delay=0;
         direction=(uint8_t)(a->direction+4u);t->direction=direction;
         if((int8_t)direction>=8)t->direction=(uint8_t)(direction-8u);
     }
@@ -145,7 +147,7 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
             t=&c->walkers[candidate];
             if(!contact_kind_skipped(t->type)){
                 const int32_t target_class=c->properties[t->type].category;
-                if(t->state!=1||t->action_state==4)eligible=0;
+                if(t->state!=1||t->action_state==WalkerActionDying)eligible=0;
                 else switch(own_class){
                 case 2:if(target_class==5){if(t->action_state==11)eligible=1;}else if(target_class==4||target_class==3||target_class==7)eligible=1;break;
                 case 3:if(target_class==1||target_class==2||target_class==4||target_class==7)eligible=1;break;
@@ -155,12 +157,12 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
                 default:break;
                 }
                 const uint8_t own_kind=a->type;
-                if(own_kind==WalkerTypeCriminal&&t->type==WalkerTypeDeliveryMan&&t->resource_id==21){
+                if(own_kind==WalkerTypeCriminal&&t->type==WalkerTypeDeliveryMan&&t->resource_id==ResourceGold){
                     a->action_state=10;a->wait_ticks=0;t->state=2;
                     PharaohWalkerContactPlayerRecord *p=&c->players[*c->current_player];
                     p->counter_ea5c88+=1u;return;
                 }
-                if(own_kind==WalkerTypeDeliveryMan&&a->resource_id==21&&t->type==WalkerTypeCriminal){t->action_state=10;t->wait_ticks=0;a->state=2;return;}
+                if(own_kind==WalkerTypeDeliveryMan&&a->resource_id==ResourceGold&&t->type==WalkerTypeCriminal){t->action_state=10;t->wait_ticks=0;a->state=2;return;}
                 if(own_kind==WalkerTypeHerbalist&&t->type==WalkerTypePlaguedCitizen){t->state=2;return;}
                 if(own_kind==WalkerTypePlaguedCitizen&&t->type==WalkerTypeHerbalist){a->state=2;return;}
                 PharaohWalkerContactPlayerRecord *p=&c->players[*c->current_player];
@@ -174,7 +176,7 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
                     }
                 }
                 if(eligible){
-                    if(t->action_state!=5||t->combat_flag_08b<2){begin_pair(id,candidate,a,t);return;}
+                    if(t->action_state!=WalkerActionFighting||t->combat_flag_08b<2){begin_pair(id,candidate,a,t);return;}
                     eligible=0;
                 }
             }
@@ -189,7 +191,7 @@ void pharaoh_walker_scan_neighbor_contacts(const PharaohWalkerContactContext *c,
     PharaohWalkerQueryRecord *a=&c->walkers[id];
     const uint32_t tile=(uint32_t)a->grid_offset;
     for(uint32_t i=0;i<8;++i){
-        if(a->action_state==5)break;
+        if(a->action_state==WalkerActionFighting)break;
         const int32_t delta=c->adjacent_grid_offsets[i];
         if(contact_kind_skipped(a->type))continue;
         pharaoh_walker_contact_chain(c,id,c->grid_heads[tile+(uint32_t)delta]);

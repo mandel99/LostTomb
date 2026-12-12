@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/export_keep.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/economy_actions.h"
 
@@ -46,10 +47,10 @@ int32_t pharaoh_city_resource_cap_amount(uint32_t resource, int32_t value)
     int32_t limit;
     if (value < 0) return 0;
     switch (resource) {
-    case 10: case 28:
+    case ResourceWeapons: case ResourceChariots:
         limit = 10000;
         break;
-    case 12: case 24: case 25: case 26: case 30:
+    case ResourceBricks: case ResourcePlainStone: case ResourceLimestone: case ResourceGranite: case ResourceSandstone:
         limit = 30000;
         break;
     default:
@@ -86,28 +87,28 @@ uint8_t pharaoh_event_record_is_enabled_0044d4c0(const uint8_t *record)
 static uint32_t planned_cost(int32_t kind, int32_t resource)
 {
     switch (kind) {
-    case 1:case 13:return resource==24?4800u:resource==25?19200u:0u;
-    case 2:case 14:return resource==24?21600u:resource==25?43200u:0u;
-    case 3:return resource==12?4800u:resource==25?19200u:0u;
-    case 4:return resource==12?21600u:resource==25?43200u:0u;
-    case 5:return resource==12?67200u:resource==25?76800u:0u;
-    case 6:return resource==12?144000u:resource==25?120000u:0u;
-    case 7:return resource==12?264000u:resource==25?160000u:0u;
-    case 8:return resource==24?4800u:0u;
-    case 9:return resource==24?21600u:0u;
-    case 10:return resource==24?67200u:0u;
-    case 11:return resource==24?144000u:0u;
-    case 12:return resource==24?264000u:0u;
-    case 15:return resource==24?67200u:resource==25?76800u:0u;
-    case 16:return resource==24?144000u:resource==25?120000u:0u;
-    case 17:return resource==24?264000u:resource==25?160000u:0u;
-    case 18:return resource==12?10800u:0u;
-    case 19:return resource==12?24000u:0u;
-    case 20:return resource==12?42000u:0u;
-    case 22:return resource==26?10000u:0u;
-    case 23:return resource==26?20000u:0u;
-    case 24:return resource==30?38000u:0u;
-    case 25:case 26:case 27:return resource==30?49600u:0u;
+    case 1:case 13:return resource==ResourcePlainStone?4800u:resource==ResourceLimestone?19200u:0u;
+    case 2:case 14:return resource==ResourcePlainStone?21600u:resource==ResourceLimestone?43200u:0u;
+    case 3:return resource==ResourceBricks?4800u:resource==ResourceLimestone?19200u:0u;
+    case 4:return resource==ResourceBricks?21600u:resource==ResourceLimestone?43200u:0u;
+    case 5:return resource==ResourceBricks?67200u:resource==ResourceLimestone?76800u:0u;
+    case 6:return resource==ResourceBricks?144000u:resource==ResourceLimestone?120000u:0u;
+    case 7:return resource==ResourceBricks?264000u:resource==ResourceLimestone?160000u:0u;
+    case 8:return resource==ResourcePlainStone?4800u:0u;
+    case 9:return resource==ResourcePlainStone?21600u:0u;
+    case 10:return resource==ResourcePlainStone?67200u:0u;
+    case 11:return resource==ResourcePlainStone?144000u:0u;
+    case 12:return resource==ResourcePlainStone?264000u:0u;
+    case 15:return resource==ResourcePlainStone?67200u:resource==ResourceLimestone?76800u:0u;
+    case 16:return resource==ResourcePlainStone?144000u:resource==ResourceLimestone?120000u:0u;
+    case 17:return resource==ResourcePlainStone?264000u:resource==ResourceLimestone?160000u:0u;
+    case 18:return resource==ResourceBricks?10800u:0u;
+    case 19:return resource==ResourceBricks?24000u:0u;
+    case 20:return resource==ResourceBricks?42000u:0u;
+    case 22:return resource==ResourceGranite?10000u:0u;
+    case 23:return resource==ResourceGranite?20000u:0u;
+    case 24:return resource==ResourceSandstone?38000u:0u;
+    case 25:case 26:case 27:return resource==ResourceSandstone?49600u:0u;
     default:return 0;
     }
 }
@@ -125,11 +126,11 @@ int32_t pharaoh_monument_resources_needed(PharaohMonumentResourceDemand *c,
             if (b->building_type==BuildingMausoleum) {
                 int32_t out[12];
                 (void)pharaoh_mausoleum_progress(c->complex,id,out);
-                if (resource==30) total+=(uint32_t)out[7];
+                if (resource==ResourceSandstone) total+=(uint32_t)out[7];
             } else if (b->building_type==BuildingSunTemple) {
                 int32_t out[14];
                 (void)pharaoh_sun_temple_progress(c->complex,id,out);
-                if (resource==30) total+=(uint32_t)out[11];
+                if (resource==ResourceSandstone) total+=(uint32_t)out[11];
             } else if (b->building_type==BuildingPyramid) {
                 PharaohPyramidProgressReport out;
                 uint32_t first,second;
@@ -138,19 +139,19 @@ int32_t pharaoh_monument_resources_needed(PharaohMonumentResourceDemand *c,
                 second=(uint32_t)out.casingRemaining;
                 switch (*c->pyramid->style) {
                 case 1:case 4:
-                    if (resource==25) {if ((int32_t)second>0) total+=second*400u;}
-                    else if (resource==24 && (int32_t)first>0) total+=first*400u;
+                    if (resource==ResourceLimestone) {if ((int32_t)second>0) total+=second*400u;}
+                    else if (resource==ResourcePlainStone && (int32_t)first>0) total+=first*400u;
                     break;
                 case 2:
-                    if (resource==25) {if ((int32_t)second>0) total+=second*400u;}
-                    else if (resource==12 && (int32_t)first>0) total+=first*400u;
+                    if (resource==ResourceLimestone) {if ((int32_t)second>0) total+=second*400u;}
+                    else if (resource==ResourceBricks && (int32_t)first>0) total+=first*400u;
                     break;
                 case 3:
-                    if (resource==24 && ((int32_t)first>0 || (int32_t)second>0))
+                    if (resource==ResourcePlainStone && ((int32_t)first>0 || (int32_t)second>0))
                         total+=(first+second)*400u;
                     break;
                 case 5:
-                    if (resource==12 && ((int32_t)first>0 || (int32_t)second>0))
+                    if (resource==ResourceBricks && ((int32_t)first>0 || (int32_t)second>0))
                         total+=(first+second)*400u;
                     break;
                 }
@@ -190,11 +191,11 @@ void pharaoh_empire_update_export_keep(PharaohExportKeepContext *c)
         }
         if (j==6) {
             switch (resource) {
-            case 9:case 11:case 14:case 16:case 18:case 20:case 22:case 29:case 32:
+            case ResourceStraw:case ResourceClay:case ResourceBarley:case ResourceFlax:case ResourceGems:case ResourceWood:case ResourceReeds:case ResourceCopper:case ResourceHenna:
                 base=((uint32_t)pharaoh_building_count_workshops_using_resource(
                     c->monuments->complex->buildings,*c->highest_building,resource)+1u)*200u;
                 break;
-            case 12:case 24:case 25:case 26:case 30:
+            case ResourceBricks:case ResourcePlainStone:case ResourceLimestone:case ResourceGranite:case ResourceSandstone:
                 base=(uint32_t)pharaoh_monument_resources_needed(c->monuments,(int32_t)resource)+500u;
                 break;
             }

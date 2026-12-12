@@ -1,4 +1,5 @@
 #include "pharaoh/walker/warehouseman_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/commerce/industry_delivery.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/scenario/player_record.h"
@@ -207,13 +208,13 @@ void pharaoh_walker_warehouseman_unload_live(const PharaohWarehousemanLive *c, i
 
 static int heavy_cart(int32_t resource)
 {
-    return resource == 12 || resource == 24 || resource == 25 || resource == 26 || resource == 30 ||
-        resource == 35;
+    return resource == ResourceBricks || resource == ResourcePlainStone || resource == ResourceLimestone || resource == ResourceGranite || resource == ResourceSandstone ||
+        resource == ResourceMarble;
 }
 
 static int32_t pickup_amount(int32_t resource)
 {
-    return heavy_cart(resource) || resource == 10 || resource == 28 ? 100 : 400;
+    return heavy_cart(resource) || resource == ResourceWeapons || resource == ResourceChariots ? 100 : 400;
 }
 
 static void route_end(const PharaohWarehousemanLive *c, PharaohWalkerQueryRecord *w)
@@ -285,7 +286,7 @@ static void granary_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t
     PharaohWalkerQueryRecord *w = current(c);
     int32_t found;
 
-    if (w->resource_id == 0) {
+    if (w->resource_id == ResourceNone) {
         found = c->getting_source(c->user_data, home);
         if (found != 0) {
             head_to(c, found, ToGranarySource);
@@ -331,7 +332,7 @@ static int yard_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t net
     int32_t found, first = 0, second = 0, first_percent = 100, second_percent = 100;
     int32_t first_source = 0, second_source = 0, resource;
 
-    if (w->resource_id == 0) {
+    if (w->resource_id == ResourceNone) {
         c->gathering_rank(c->user_data, home, &second, &first, &second_percent, &first_percent,
             &first_source, &second_source);
         resource = bld(c, home)->storage_walker_id_b6 == *c->current_walker && first != 0 ? first : second;
@@ -439,7 +440,7 @@ static void image(const PharaohWarehousemanLive *c)
     if (w->cart_image_id != 0) {
         int32_t index = dir;
         w->cart_image_id += dir;
-        if (heavy_cart(w->resource_id) || (w->resource_id == 0 && heavy_cart(w->carrier_stock_index))) {
+        if (heavy_cart(w->resource_id) || (w->resource_id == ResourceNone && heavy_cart(w->carrier_stock_index))) {
             index += 4;
             if (index >= 8) index -= 8;
         }

@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/warehouse_trade.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include "pharaoh/commerce/storage_queries.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -128,7 +129,7 @@ int32_t pharaoh_storage_trade_export(PharaohWarehouseTradeContext *context,
             resource = room->subtype;
         }
     }
-    if (resource == 0) {
+    if (resource == ResourceNone) {
         return 0;
     }
     context->withdraw->withdrawn = context->cities[0].storage_space;

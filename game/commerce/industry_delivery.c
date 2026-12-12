@@ -1,5 +1,6 @@
 /* Raw material deliveries to workshops and monuments. */
 #include "pharaoh/commerce/industry_delivery.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/percentage_scale.h"
@@ -148,7 +149,7 @@ int32_t pharaoh_industry_monument_destination(const PharaohIndustryDeliveryConte
     selected = (int32_t)delivery_player(c)->monument_site_building_id;
     b = delivery_building(c, selected);
     type = pharaoh_industry_material_type(resource);
-    if (resource != 10 && resource != 28) {
+    if (resource != ResourceWeapons && resource != ResourceChariots) {
         return 0;
     }
     if (player_stop(c, resource) != 0 || *c->workshop_count <= 0) {

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/empire_hit_testing.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/runtime/mouse_update.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/memory_strings.h"
@@ -85,13 +86,13 @@ int32_t pharaoh_empire_trade_tooltip_resource(
     if (city->is_open == 0u) {
         resource = empire_tooltip_row_resource(
             view, object, base_x + 100, y + 28, 0);
-        if (resource != 0) {
+        if (resource != ResourceNone) {
             *bought = 0;
             return resource;
         }
         resource = empire_tooltip_row_resource(
             view, object, base_x + 100, y + 50, 1);
-        if (resource != 0) {
+        if (resource != ResourceNone) {
             *bought = 1;
             return resource;
         }
@@ -99,13 +100,13 @@ int32_t pharaoh_empire_trade_tooltip_resource(
     }
     y += 15;
     resource = empire_tooltip_column_resource(view, object, base_x, y, 0);
-    if (resource != 0) {
+    if (resource != ResourceNone) {
         *bought = 0;
         return resource;
     }
     resource = empire_tooltip_column_resource(
         view, object, base_x + 280, y, 1);
-    if (resource != 0) {
+    if (resource != ResourceNone) {
         *bought = 1;
         return resource;
     }
@@ -147,7 +148,7 @@ int32_t pharaoh_editor_trade_prices_tooltip_resource(
         if (type == 0u) {
             resource = trade_price_tooltip_resource(
                 view, object, our_city_sold_rows, 0);
-            if (resource != 0) {
+            if (resource != ResourceNone) {
                 *bought = 1;
                 return resource;
             }
@@ -155,12 +156,12 @@ int32_t pharaoh_editor_trade_prices_tooltip_resource(
         return 0;
     }
     resource = trade_price_tooltip_resource(view, object, trade_rows, 0);
-    if (resource != 0) {
+    if (resource != ResourceNone) {
         *bought = 0;
         return resource;
     }
     resource = trade_price_tooltip_resource(view, object, trade_rows + 8, 1);
-    if (resource != 0) {
+    if (resource != ResourceNone) {
         *bought = 1;
         return resource;
     }

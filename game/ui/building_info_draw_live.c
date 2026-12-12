@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_draw_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -242,7 +243,7 @@ static int32_t inventory_index(int32_t resource)
 {
     if(resource>=1&&resource<=8)return resource-1;
     switch(resource) {
-    case 15:return 8;case 13:return 9;case 17:return 10;case 19:return 11;
+    case ResourceBeer:return 8;case ResourcePottery:return 9;case ResourceLinen:return 10;case ResourceLuxuryGoods:return 11;
     default:return -1;
     }
 }
@@ -266,7 +267,7 @@ static void bazaar_stock(const PharaohStorageInfoDrawContext *c)
     if(*c->ui->food_count<1||total==0)description(c,97,4,c->ui->window->y+45);
     for(int32_t i=0;i<*c->ui->food_count;++i) {
         const int32_t resource=c->ui->foods[i];
-        if(resource==0)continue;
+        if(resource==ResourceNone)continue;
         const int32_t x=c->ui->window->x+32+i*110,y=c->ui->window->y+84;
         resource_image(c,resource,x,y);
         number(c,c->font_black,*c->ui->font_black,market_inventory(building(c),resource),'@',x+32,y);
@@ -313,7 +314,7 @@ static void granary_stock(const PharaohStorageInfoDrawContext *c)
     amount(c,building(c)->granary_resource_stored[0],16,*c->ui->text_width+c->ui->window->x+220,y,c->font_black,*c->ui->font_black);
     for(int32_t i=0;i<*c->ui->food_count;++i) {
         const int32_t resource=c->ui->foods[i];
-        if(resource==0)continue;
+        if(resource==ResourceNone)continue;
         const int32_t x=c->ui->window->x+(i<2?34:240);
         y=c->ui->window->y+(i%2==0?68:92);
         resource_image(c,resource,x,y);*c->ui->text_width=0;
@@ -358,9 +359,9 @@ void pharaoh_info_draw_granary(const PharaohStorageInfoDrawContext *c)
 }
 
 static int counted_blocks(int32_t resource)
-{ return resource==24||resource==25||resource==26||resource==30||resource==35; }
+{ return resource==ResourcePlainStone||resource==ResourceLimestone||resource==ResourceGranite||resource==ResourceSandstone||resource==ResourceMarble; }
 static int counted_units(int32_t resource)
-{ return counted_blocks(resource)||resource==28||resource==10||resource==36; }
+{ return counted_blocks(resource)||resource==ResourceChariots||resource==ResourceWeapons||resource==ResourceDeben; }
 static void storage_good(const PharaohStorageInfoDrawContext *c,int32_t resource,int32_t row,int32_t parts_used)
 {
     int32_t amount_stored=pharaoh_storageyard_resource_amount(c->ui->buildings,c->ui->window->building_id,resource);
@@ -378,7 +379,7 @@ static void storage_good(const PharaohStorageInfoDrawContext *c,int32_t resource
     const int32_t name_x=*c->ui->text_width+x+24;
     if(counted_blocks(resource)) {
         text(c,font,font_id,99,amount_stored==1?23:24,name_x,text_y);text_y=y+22;
-    } else if((resource==28||resource==10)&&amount_stored!=1)name+=54;
+    } else if((resource==ResourceChariots||resource==ResourceWeapons)&&amount_stored!=1)name+=54;
     text(c,font,font_id,23,name,name_x,text_y);
 }
 /* Whole501FD0. Its normal-panel list clamp is+DC; order scroll remains+E0. */

@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -421,31 +422,31 @@ static int32_t workshop_type_accepts_input(int32_t type)
 static int16_t workshop_resource_model(int32_t resource)
 {
     switch (resource) {
-    case 2: return 0x15;
-    case 8: return 0x16;
-    case 9: return 0x0d;
-    case 10: return 8;
-    case 11: return 5;
-    case 12: return 7;
-    case 13: return 0x18;
-    case 14: return 9;
-    case 15: return 0x13;
-    case 16: return 1;
-    case 17: return 0x10;
-    case 18: return 10;
-    case 20: return 4;
-    case 21: return 0x0f;
-    case 22: return 0x0b;
-    case 23: return 0x0c;
-    case 24: return 3;
-    case 25: return 6;
-    case 28: return 0x0e;
-    case 29: return 0x11;
-    case 30: return 0x12;
-    case 31: return 0x17;
-    case 32: return 0x14;
-    case 33: return 0x19;
-    case 34: return 0x1a;
+    case ResourceMeat: return 0x15;
+    case ResourceGameMeat: return 0x16;
+    case ResourceStraw: return 0x0d;
+    case ResourceWeapons: return 8;
+    case ResourceClay: return 5;
+    case ResourceBricks: return 7;
+    case ResourcePottery: return 0x18;
+    case ResourceBarley: return 9;
+    case ResourceBeer: return 0x13;
+    case ResourceFlax: return 1;
+    case ResourceLinen: return 0x10;
+    case ResourceGems: return 10;
+    case ResourceWood: return 4;
+    case ResourceGold: return 0x0f;
+    case ResourceReeds: return 0x0b;
+    case ResourcePapyrus: return 0x0c;
+    case ResourcePlainStone: return 3;
+    case ResourceLimestone: return 6;
+    case ResourceChariots: return 0x0e;
+    case ResourceCopper: return 0x11;
+    case ResourceSandstone: return 0x12;
+    case ResourceOil: return 0x17;
+    case ResourceHenna: return 0x14;
+    case ResourcePaint: return 0x19;
+    case ResourceLamps: return 0x1a;
     default: return -1;
     }
 }
@@ -488,7 +489,7 @@ int32_t pharaoh_building_workshop_add_input(
     if (building_id <= 0) return 0;
     building = &buildings[building_id];
     if (!workshop_type_accepts_input(building->building_type)) return 0;
-    if (resource == 0x15) {
+    if (resource == ResourceGold) {
         if (!pharaoh_building_stores_treasury_funds(buildings, building_id))
             return 0;
         *state->treasury += amount;
@@ -569,7 +570,7 @@ bool pharaoh_farm_has_water_access(
 /* Complete C translation of Pharaoh.exe 0x00451BC0. */
 int32_t pharaoh_quarry_image_group(int32_t resource)
 {
-    return resource == 25 ? 0x1b7 : 0x133;
+    return resource == ResourceLimestone ? 0x1b7 : 0x133;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00474380. The result is AL: every
@@ -1176,9 +1177,9 @@ void pharaoh_game_tick_update_tomb_material_requests(
 static int32_t market_food_slot(int32_t resource)
 {
     switch (resource) {
-    case 1: return 0; case 2: return 1; case 3: return 2; case 4: return 3;
-    case 5: return 4; case 6: return 5; case 7: return 6; case 8: return 7;
-    case 15: return 8; case 13: return 9; case 17: return 10; case 19: return 11;
+    case ResourceGrain: return 0; case ResourceMeat: return 1; case ResourceLettuce: return 2; case ResourceChickpeas: return 3;
+    case ResourcePomegranates: return 4; case ResourceFigs: return 5; case ResourceFish: return 6; case ResourceGameMeat: return 7;
+    case ResourceBeer: return 8; case ResourcePottery: return 9; case ResourceLinen: return 10; case ResourceLuxuryGoods: return 11;
     default: return -1;
     }
 }

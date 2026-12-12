@@ -1,4 +1,5 @@
 #include "pharaoh/ui/resource_settings_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/scenario/player_record.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -62,7 +63,7 @@ void pharaoh_resource_settings_draw_live(const PharaohResourceSettingsLive*c){
     case 3:imp=0x2b;exp=export_label(c,&exp_on);break;
     default:exp=0x2c;imp=import_label(c,&imp_on);break;
     }
-    int32_t i=*c->resource==9?1:*c->resource;
+    int32_t i=*c->resource==ResourceStraw?1:*c->resource;
     industry(c,i);
     int32_t r=*c->resource, stock=(int32_t)player(c)->resources_stored[r];
     *c->g.text_width=0;

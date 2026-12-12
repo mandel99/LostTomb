@@ -1,4 +1,5 @@
 #include "pharaoh/walker/sled_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,monument_from_position)==0x4c && offsetof(PharaohWalkerQueryRecord,monument_to_position)==0x50 &&
     offsetof(PharaohWalkerQueryRecord,monument_action_120)==0x120 && offsetof(PharaohWalkerQueryRecord,resource_id)==0x0b,"sled fields");
@@ -24,13 +25,13 @@ static int32_t sled_image_group(const PharaohWalkerQueryRecord *w)
 {
     int32_t moving = w->monument_action_120 != 0 && w->monument_from_position < w->monument_to_position;
     switch (w->resource_id) {
-    case 24: return moving ? 0xd5 : 0xce;
-    case 25: return moving ? 0xd6 : 0xcf;
-    case 26: return moving ? 0xd7 : 0xd0;
-    case 29: return moving ? 0xda : 0x2ae;
-    case 30: return moving ? 0xd9 : 0xd2;
-    case 34: return moving ? 0xda : 0x2ba;
-    case 35: return moving ? 0xd8 : 0xd1;
+    case ResourcePlainStone: return moving ? 0xd5 : 0xce;
+    case ResourceLimestone: return moving ? 0xd6 : 0xcf;
+    case ResourceGranite: return moving ? 0xd7 : 0xd0;
+    case ResourceCopper: return moving ? 0xda : 0x2ae;
+    case ResourceSandstone: return moving ? 0xd9 : 0xd2;
+    case ResourceLamps: return moving ? 0xda : 0x2ba;
+    case ResourceMarble: return moving ? 0xd8 : 0xd1;
     default: return moving ? 0xda : 0xd3;
     }
 }

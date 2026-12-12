@@ -1,5 +1,6 @@
 /* Burial provisions dialog (window 0x4C) of the monuments overseer. */
 #include "pharaoh/monuments/burial_goods.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include <string.h>
 
@@ -50,12 +51,12 @@ void MonumentsOverseerBurialGoodsOpen(const MonumentsOverseerBurialGoodsContext 
 {
     const int32_t resource =
         MonumentsOverseerBurialGoodsResourceAt(c->required, c->button_parameter + 1);
-    if (resource == 0) return;
+    if (resource == ResourceNone) return;
     const int32_t delivered = c->delivered[resource];
     const int32_t remaining = c->required[resource] - delivered;
     int32_t unit = 100;
     switch (resource) {
-    case 10: case 24: case 25: case 26: case 28: case 30: case 35: case 36:
+    case ResourceWeapons: case ResourcePlainStone: case ResourceLimestone: case ResourceGranite: case ResourceChariots: case ResourceSandstone: case ResourceMarble: case ResourceDeben:
         unit = 1;
         break;
     default:

@@ -1,5 +1,6 @@
 /* Storage yard destination for cart pushers. */
 #include "pharaoh/commerce/storage_delivery_destination.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
@@ -62,7 +63,7 @@ int32_t pharaoh_storage_delivery_destination(const PharaohStorageDestinationCont
     const PharaohBuildingTypeRecord *r;
 
     *c->candidate_count = 0;
-    if (resource == 0x15) {
+    if (resource == ResourceGold) {
         return 0;
     }
     for (int32_t id = 1; id <= *c->highest_building; ++id) {

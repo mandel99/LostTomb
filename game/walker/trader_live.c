@@ -1,4 +1,5 @@
 #include "pharaoh/walker/trader_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5e &&
@@ -128,7 +129,7 @@ static void caravan_trade(const PharaohTraderWalkerLive *c, int32_t id)
             resource = c->trade_export(c->user_data, w->owner, w->entertainment_building_id,
                 w->reserved_06e[0]);
         }
-        if (resource != 0) {
+        if (resource != ResourceNone) {
             count_traded(c, current(c)->reserved_06e[0], resource);
             c->record_bought(c->user_data, id, resource);
             ++current(c)->reserved_06e[1];
@@ -143,7 +144,7 @@ static void caravan_trade(const PharaohTraderWalkerLive *c, int32_t id)
             resource = c->trade_import(c->user_data, w->owner, w->entertainment_building_id,
                 w->reserved_06e[0]);
         }
-        if (resource != 0) {
+        if (resource != ResourceNone) {
             count_traded(c, current(c)->reserved_06e[0], resource);
             c->record_sold(c->user_data, id, resource);
             ++current(c)->destination_payload_074;
@@ -627,8 +628,8 @@ static PharaohWalkerQueryRecord *pusher(const PharaohDockPusherLive *c)
 
 static int dock_heavy_cart(uint8_t resource)
 {
-    return resource == 12 || resource == 24 || resource == 25 || resource == 26 ||
-        resource == 30 || resource == 35;
+    return resource == ResourceBricks || resource == ResourcePlainStone || resource == ResourceLimestone || resource == ResourceGranite ||
+        resource == ResourceSandstone || resource == ResourceMarble;
 }
 
 static int32_t pusher_ship_city(const PharaohDockPusherLive *c, int32_t ship)

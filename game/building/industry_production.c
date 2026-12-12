@@ -1,5 +1,6 @@
 /* Industry production progress. */
 #include "pharaoh/building/industry_production.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/model_types.h"
@@ -35,7 +36,7 @@ void pharaoh_industry_production_update(const PharaohIndustryProductionContext *
         const int16_t type = b->building_type;
         int32_t god;
 
-        if (b->state != 1 || b->resource_id == 0) {
+        if (b->state != 1 || b->resource_id == ResourceNone) {
             if (type == BuildingCarpentersGuild && b->state != 0 && b->num_workers > 0
                     && (b->subtype == 0 || b->storage_link_amount > 0)) {
                 b->industry_progress = (int16_t)(b->industry_progress + b->num_workers);

@@ -1,4 +1,6 @@
 #include "pharaoh/walker/marker_walkers_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/scenario/player_record.h"
 
@@ -138,7 +140,7 @@ void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLiv
     w->cross_country_setup.reserved_059 = 1;
     c->soldier_tick(c->user_data);
     w = &c->walkers[*c->current_walker];
-    if (w->action_state == 5) d = (int8_t)w->reserved_013;
+    if (w->action_state == WalkerActionFighting) d = (int8_t)w->reserved_013;
     else if ((int8_t)w->direction >= 8) d = (int8_t)w->previous_direction;
     else d = (int8_t)w->direction;
     d -= *c->orientation;
@@ -149,11 +151,11 @@ void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLiv
     }
     base = group(c->image_groups, 257); /* 0x00F563BC, tower sentry */
     if (w->direction == 11) w->image_id = base + (w->combat_delay - 12) / 2 * 8 + d;
-    if (w->action_state == 5) {
+    if (w->action_state == WalkerActionFighting) {
         w->image_id = w->combat_delay < 12 ? base + d : base + (w->combat_delay - 12) / 2 * 8 + d;
     } else if (w->action_state == 12) {
         w->image_id = group(c->image_groups, 106) + d; /* 0x00F55F04 */
-    } else if (w->action_state == 4) {
+    } else if (w->action_state == WalkerActionDying) {
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + base + 0x98;
     } else {
         w->image_id = base + w->animation_frame * 8 + 0x30 + d;
@@ -195,7 +197,7 @@ void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c)
                 *c->current_player)->river_boat_pending_cargo;
             w->action_state = BoatSailing;
             w->wait_ticks = 0;
-            if (*pending != 0 && w->resource_id == 0) {
+            if (*pending != 0 && w->resource_id == ResourceNone) {
                 w->reserved_066[0] = 1;
                 *pending = 0;
             }
@@ -210,7 +212,7 @@ void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c)
             w = &c->walkers[*c->current_walker];
             w->is_ghost = 0;
             w->high_layer_077 = 0;
-            if (w->direction == 8 || w->direction == 9 || w->direction == 10) w->action_state = BoatArrived;
+            if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->action_state = BoatArrived;
         } else {
             w->reserved_003 = 0;
         }
@@ -233,18 +235,18 @@ void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c)
         w->action_state = BoatWaiting;
     }
     switch (w->resource_id) {
-    case 0:
+    case ResourceNone:
         if (++w->animation_frame >= 12) w->animation_frame = 0;
         w->image_id = c->sail_frames[w->animation_frame] +
             group(c->image_groups, w->reserved_066[0] ? FlagshipSailGroup : SailGroup);
         break;
-    case 1:
-    case 2:
+    case ResourceGrain:
+    case ResourceMeat:
         if (++w->animation_frame >= 24) w->animation_frame = 0;
         w->image_id = c->row_frames[w->animation_frame] +
-            group(c->image_groups, w->resource_id == 1 ? RowGroup : BargeGroup);
+            group(c->image_groups, w->resource_id == ResourceGrain ? RowGroup : BargeGroup);
         break;
-    case 3: {
+    case ResourceLettuce: {
         int32_t frame;
         if (++w->animation_frame >= 24) w->animation_frame = 0;
         frame = c->raft_frames[w->animation_frame];

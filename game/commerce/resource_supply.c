@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/resource_supply.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include <string.h>
 
@@ -17,7 +18,7 @@ uint8_t pharaoh_city_resource_available_from_events(
             e->item_min == resource || e->item_max == resource)) return 1;
     }
     const PharaohEmpireSupplyContext *s = c->supply;
-    if (resource == 12) {
+    if (resource == ResourceBricks) {
         if ((pharaoh_empire_can_produce_resource(s, 11) ||
              pharaoh_empire_can_produce_resource_potentially(s, 11)) &&
             pharaoh_city_resource_available_from_events(c, 9)) return 1;
@@ -30,7 +31,7 @@ uint8_t pharaoh_city_resource_available_from_events(
         if (!pharaoh_city_resource_available_from_events(c, 11)) return 0;
         return pharaoh_city_resource_available_from_events(c, 9);
     }
-    if (resource == 34) {
+    if (resource == ResourceLamps) {
         if (!pharaoh_empire_can_produce_resource(s, 11) &&
             !pharaoh_empire_can_produce_resource_potentially(s, 11) &&
             !pharaoh_city_resource_available_from_events(c, 11) &&
@@ -38,14 +39,14 @@ uint8_t pharaoh_city_resource_available_from_events(
         return can_import_potentially(s, 31) != 0;
     }
     switch (resource) {
-    case 10: if (s->allowed_buildings[41] == 0) return 0; resource = 29; break;
-    case 13: resource = 11; break;
-    case 15: resource = 14; break;
-    case 17: resource = 16; break;
-    case 19: resource = 18; break;
-    case 23: resource = 22; break;
-    case 28: if (s->allowed_buildings[42] == 0) return 0; resource = 20; break;
-    case 33: resource = 32; break;
+    case ResourceWeapons: if (s->allowed_buildings[41] == 0) return 0; resource = 29; break;
+    case ResourcePottery: resource = 11; break;
+    case ResourceBeer: resource = 14; break;
+    case ResourceLinen: resource = 16; break;
+    case ResourceLuxuryGoods: resource = 18; break;
+    case ResourcePapyrus: resource = 22; break;
+    case ResourceChariots: if (s->allowed_buildings[42] == 0) return 0; resource = 20; break;
+    case ResourcePaint: resource = 32; break;
     default: return 0;
     }
     return pharaoh_city_resource_available_from_events(c, resource);
@@ -113,31 +114,31 @@ static uint32_t can_import_potentially(const PharaohEmpireSupplyContext *c,
  * Recipe remapping, recursive call order and final own-city scans retained. */
 uint32_t pharaoh_empire_can_produce_resource(const PharaohEmpireSupplyContext *c, int32_t resource)
 {
-    if(resource==15){resource=14;if(can_import_potentially(c, 14))return 1;}
-    else if(resource==17){resource=16;if(can_import_potentially(c, 16))return 1;}
-    else if(resource==33){resource=32;if(can_import_potentially(c, 32))return 1;}
-    else if(resource==34){
+    if(resource==ResourceBeer){resource=14;if(can_import_potentially(c, 14))return 1;}
+    else if(resource==ResourceLinen){resource=16;if(can_import_potentially(c, 16))return 1;}
+    else if(resource==ResourcePaint){resource=32;if(can_import_potentially(c, 32))return 1;}
+    else if(resource==ResourceLamps){
         if((pharaoh_empire_can_produce_resource(c, 13)||pharaoh_empire_can_produce_resource_potentially(c, 13))&&can_import(c, 31))return 1;
         if(can_import_potentially(c, 13)&&can_import(c, 31))return 1;
     }
-    else if(resource==19){resource=18;if(can_import_potentially(c, 18))return 1;}
-    else if(resource==13){resource=11;if(can_import_potentially(c, 11))return 1;}
-    else if(resource==10){
+    else if(resource==ResourceLuxuryGoods){resource=18;if(can_import_potentially(c, 18))return 1;}
+    else if(resource==ResourcePottery){resource=11;if(can_import_potentially(c, 11))return 1;}
+    else if(resource==ResourceWeapons){
         resource=29;if(!c->allowed_buildings[41])return 0;
         if(can_import_potentially(c, 29))return 1;
     }
-    else if(resource==28){
+    else if(resource==ResourceChariots){
         resource=20;if(!c->allowed_buildings[42])return 0;
         if(can_import_potentially(c, 20))return 1;
     }
-    else if(resource==12){
+    else if(resource==ResourceBricks){
         if((pharaoh_empire_can_produce_resource(c, 11)||pharaoh_empire_can_produce_resource_potentially(c, 11))&&pharaoh_empire_can_produce_resource(c, 1))return 1;
         if((pharaoh_empire_can_produce_resource(c, 11)||pharaoh_empire_can_produce_resource_potentially(c, 11))&&can_import_potentially(c, 9))return 1;
         if(pharaoh_empire_can_produce_resource(c, 1)&&can_import_potentially(c, 11))return 1;
         if(can_import_potentially(c, 9)&&can_import_potentially(c, 11))return 1;
     }
-    else if(resource==23){resource=22;if(can_import_potentially(c, 22))return 1;}
-    else if(resource==9){if(pharaoh_empire_can_produce_resource(c, 1))return 1;}
+    else if(resource==ResourcePapyrus){resource=22;if(can_import_potentially(c, 22))return 1;}
+    else if(resource==ResourceStraw){if(pharaoh_empire_can_produce_resource(c, 1))return 1;}
     for(int32_t i=0;i<PHARAOH_EMPIRE_CITY_COUNT;++i){
         const PharaohEmpireCityRecord *city=&c->cities[i];
         if(city->in_use&&city->kind==0&&city->sells[resource]==1)return 1;
@@ -147,20 +148,20 @@ uint32_t pharaoh_empire_can_produce_resource(const PharaohEmpireSupplyContext *c
 
 uint32_t pharaoh_empire_can_produce_resource_potentially(const PharaohEmpireSupplyContext *c, int32_t resource)
 {
-    if(resource==15){resource=14;if(can_import_potentially(c, 14))return 1;}
-    else if(resource==17){resource=16;if(can_import_potentially(c, 16))return 1;}
-    else if(resource==33){resource=32;if(can_import_potentially(c, 32))return 1;}
-    else if(resource==19){resource=18;if(can_import_potentially(c, 18))return 1;}
-    else if(resource==13){resource=11;if(can_import_potentially(c, 11))return 1;}
-    else if(resource==10){resource=29;if(can_import_potentially(c, 29))return 1;}
-    else if(resource==28){resource=20;if(can_import_potentially(c, 20))return 1;}
-    else if(resource==12){
+    if(resource==ResourceBeer){resource=14;if(can_import_potentially(c, 14))return 1;}
+    else if(resource==ResourceLinen){resource=16;if(can_import_potentially(c, 16))return 1;}
+    else if(resource==ResourcePaint){resource=32;if(can_import_potentially(c, 32))return 1;}
+    else if(resource==ResourceLuxuryGoods){resource=18;if(can_import_potentially(c, 18))return 1;}
+    else if(resource==ResourcePottery){resource=11;if(can_import_potentially(c, 11))return 1;}
+    else if(resource==ResourceWeapons){resource=29;if(can_import_potentially(c, 29))return 1;}
+    else if(resource==ResourceChariots){resource=20;if(can_import_potentially(c, 20))return 1;}
+    else if(resource==ResourceBricks){
         if((pharaoh_empire_can_produce_resource(c, 1)||pharaoh_empire_can_produce_resource_potentially(c, 9))&&
            (pharaoh_empire_can_produce_resource(c, 11)||pharaoh_empire_can_produce_resource_potentially(c, 11)))return 1;
     }
-    else if(resource==34){if(pharaoh_empire_can_produce_resource(c, 13)&&can_import_potentially(c, 31))return 1;}
+    else if(resource==ResourceLamps){if(pharaoh_empire_can_produce_resource(c, 13)&&can_import_potentially(c, 31))return 1;}
     else{
-        if(resource==23)resource=22;
+        if(resource==ResourcePapyrus)resource=22;
         if(can_import_potentially(c, resource))return 1;
     }
     for(int32_t i=0;i<PHARAOH_EMPIRE_CITY_COUNT;++i){

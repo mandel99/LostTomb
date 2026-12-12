@@ -1,4 +1,5 @@
 #include "pharaoh/religion/bast_blessing.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include "pharaoh/core/static_objects.h"
 
@@ -22,18 +23,18 @@ _Static_assert(offsetof(PharaohBastHouseModel, pottery) == 0x2c,
 static int32_t bazaar_slot(int32_t resource)
 {
     switch (resource) {
-    case 1: return 0;
-    case 2: return 1;
-    case 3: return 2;
-    case 4: return 3;
-    case 5: return 4;
-    case 6: return 5;
-    case 7: return 6;
-    case 8: return 7;
-    case 13: return 9;
-    case 15: return 8;
-    case 17: return 10;
-    case 19: return 11;
+    case ResourceGrain: return 0;
+    case ResourceMeat: return 1;
+    case ResourceLettuce: return 2;
+    case ResourceChickpeas: return 3;
+    case ResourcePomegranates: return 4;
+    case ResourceFigs: return 5;
+    case ResourceFish: return 6;
+    case ResourceGameMeat: return 7;
+    case ResourcePottery: return 9;
+    case ResourceBeer: return 8;
+    case ResourceLinen: return 10;
+    case ResourceLuxuryGoods: return 11;
     default: return -1;
     }
 }
@@ -102,7 +103,7 @@ void pharaoh_bast_major_blessing(PharaohBastBlessingState *state)
                 }
 
                 if (resource >= 1 && resource <= 8) {
-                    amount = resource == 1 ? 800 : 600;
+                    amount = resource == ResourceGrain ? 800 : 600;
                 } else {
                     amount = 400;
                 }

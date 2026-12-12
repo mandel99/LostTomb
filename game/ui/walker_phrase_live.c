@@ -1,4 +1,6 @@
 #include "pharaoh/ui/walker_phrase_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/core/static_objects.h"
@@ -204,7 +206,7 @@ uint32_t pharaoh_walker_phrase_trade_can_export(const PharaohWalkerPhraseContext
 {
     const volatile PharaohWalkerPhrasePlayer *const p=&c->players[owner];
     if(trade_state(p,resource)!=2 && trade_state(p,resource)!=4)return 0;
-    if(resource==27 || resource<0 || resource>=36)return 0;
+    if(resource==ResourceUnused27 || resource<0 || resource>=36)return 0;
     const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
     const int32_t quota=adjusted_quota(c,c->route_limits[table]);
     if(trader!=0){
@@ -223,7 +225,7 @@ uint32_t pharaoh_walker_phrase_trade_can_import(const PharaohWalkerPhraseContext
     if(player(c)->native_ea187c<=-5000)return 0;
     const volatile PharaohWalkerPhrasePlayer *const p=&c->players[owner];
     if(trade_state(p,resource)!=1 && trade_state(p,resource)!=3)return 0;
-    if(resource==27 || resource<0 || resource>=36)return 0;
+    if(resource==ResourceUnused27 || resource<0 || resource>=36)return 0;
     if(c->traders[trader].imports[resource]==0)return 0;
     const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
     const int32_t quota=adjusted_quota(c,c->route_limits[table]);
@@ -496,7 +498,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         amount=Amount(w);return commit(c,w,(uint32_t)amount>=600u?11u:10u);
     case WalkerTypeConstable:{
         cycle_counter(w,4,0);
-        if(w->action_state==5){
+        if(w->action_state==WalkerActionFighting){
             const uint8_t first=c->walkers[w->target_walker_id].type;
             if(first==23){value=13;*c->shared_result=value;Group(w)=13;break;}
             const uint8_t second=c->walkers[w->target_id_084].type;

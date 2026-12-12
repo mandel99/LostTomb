@@ -1,4 +1,5 @@
 #include "pharaoh/ui/message_window_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/runtime/settings_ini.h"
 _Static_assert(sizeof(PharaohMessageDefinitionLive)==80,"message stride");
 _Static_assert(sizeof(PharaohMessageEventLive)==48,"event stride");
@@ -31,10 +32,10 @@ void pharaoh_message_window_draw_live(const PharaohMessageWindowLive *c){
     m=&c->definitions[*c->id];if(m->category==2&&m->subtype==2){
         int32_t request=*c->argument;const PharaohMessageRequestLive *r=request>=0&&request<*c->request_count?&c->requests[request]:0;
         const PharaohMessageEventLive *e=&c->events[*c->event_index];int32_t resource=e->resource,amount=e->amount,duration=e->duration;
-        if(!raw_special(resource)&&resource!=28&&resource!=10&&resource!=36)amount*=100;
+        if(!raw_special(resource)&&resource!=ResourceChariots&&resource!=ResourceWeapons&&resource!=ResourceDeben)amount*=100;
         c->number(u,amount,'@',c->suffix,*c->x+8,*c->y+384,*c->heading_font,0);
-        d->sprite(d->user_data,*c->resource_base+(resource==36?21:resource),*c->x+70,*c->y+379);
-        int plural=raw_special(resource)||((resource==28||resource==10)&&amount>1);
+        d->sprite(d->user_data,*c->resource_base+(resource==ResourceDeben?21:resource),*c->x+70,*c->y+379);
+        int plural=raw_special(resource)||((resource==ResourceChariots||resource==ResourceWeapons)&&amount>1);
         c->selection(u,23,resource+(plural?54:0),*c->x+100,*c->y+384,*c->heading_font,0);
         if(r->status<2){*c->text_width=0;c->amount(u,8,4,duration,*c->x+250,*c->y+384,*c->heading_font,0);c->selection(u,12,2,*c->x+250+*c->text_width,*c->y+384,*c->heading_font,0);}
     }

@@ -1,9 +1,10 @@
 #include "pharaoh/ui/resource_quantity_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/storage_queries.h"
 void pharaoh_ui_resource_quantity_text(PharaohResourceQuantityLive *c,int32_t id,int32_t resource,int32_t index,int32_t *length){
     int32_t entry;
-    switch(resource){case 1:entry=0;break;case 2:entry=6;break;case 3:entry=4;break;case 6:entry=2;break;case 13:entry=8;break;case 17:entry=12;break;case 19:entry=10;break;default:entry=14;break;}
+    switch(resource){case ResourceGrain:entry=0;break;case ResourceMeat:entry=6;break;case ResourceLettuce:entry=4;break;case ResourceFigs:entry=2;break;case ResourcePottery:entry=8;break;case ResourceLinen:entry=12;break;case ResourceLuxuryGoods:entry=10;break;default:entry=14;break;}
     const PharaohBuildingTypeRecord *b=&c->buildings[id];int32_t amount;
     switch(b->building_type){
         case BuildingBazaar:case BuildingBazaarUp:amount=b->stock_slots[index];break;

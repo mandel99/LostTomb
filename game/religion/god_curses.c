@@ -1,5 +1,7 @@
 /* God curses and plagues under the god effect dispatcher 0x004C47A0. */
 #include "pharaoh/religion/god_effects.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/commerce/resource_ids.h"
 
 #include "pharaoh/commerce/storage_queries.h"
 #include "pharaoh/core/crt_qsort.h"
@@ -109,7 +111,7 @@ int32_t pharaoh_seth_storage_curse(PharaohGodEffectContext *c)
                 resource = luxuries[i];
             }
         }
-        if (resource != 0) {
+        if (resource != ResourceNone) {
             const int32_t missing = slot_capacity(c, best_yard, resource) - lowest;
             pharaoh_city_undo_storage_deliver(c->storage_deliver, *c->current_player, best_yard,
                 resource, missing < 0 ? 0 : missing);
@@ -237,7 +239,7 @@ void pharaoh_hailstorm(PharaohGodEffectContext *c)
             chance = WalkerTypeIsBoat(type) != 0 ? 0x32 : 0x4b;
         }
         if ((int32_t)roll <= chance) {
-            w->action_state = 4;
+            w->action_state = WalkerActionDying;
         }
     }
     play_ambient(c, "audio\\ambient\\hailstorm.mp3");

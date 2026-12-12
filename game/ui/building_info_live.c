@@ -1,4 +1,6 @@
 #include "pharaoh/ui/building_info_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
@@ -189,7 +191,7 @@ void pharaoh_building_info_live_draw_bazaar_orders_foreground(PharaohBuildingInf
     int32_t row=1,y=78;
     for(int32_t i=0;i<*c->resource_count;++i) {
         const int32_t resource=c->resources[i];
-        if(resource==0||!pharaoh_native_type_is_supported_005013a0((uint32_t)resource))continue;
+        if(resource==ResourceNone||!pharaoh_native_type_is_supported_005013a0((uint32_t)resource))continue;
         resource_image(c,resource,c->window->x+32,y);
         resource_image(c,resource,c->window->x+408,y);
         label(c,23,resource,c->window->x+72,y+4,*c->font_white);
@@ -260,7 +262,7 @@ void pharaoh_building_info_live_draw_storage_orders_foreground(PharaohBuildingIn
     int32_t index=first-1,y=83;
     for(int32_t row=0;row<visible_rows(c);++row,y+=20) {
         const int32_t resource=c->resources[index];
-        if(resource==0)continue;
+        if(resource==ResourceNone)continue;
         row_name(c,resource,25,60,y);row_focus(c,row,230,y);
         order_state(c,s,resource,240,y,29);order_buttons(c,s,resource,row,y);
         ++first;++index;if(*c->resource_count<first)break;
@@ -415,7 +417,7 @@ static void building_details(const PharaohBuildingInfoLiveInitContext *c)
 static int selectable_walker(const PharaohBuildingInfoLiveContext *c,
     const PharaohWalkerQueryRecord *w)
 {
-    if(w->state==2||w->action_state==4)return 0;
+    if(w->state==2||w->action_state==WalkerActionDying)return 0;
     switch(w->type) {
     case WalkerTypeNone:case WalkerTypeExplosion:case WalkerTypeMapFlag:case WalkerTypeFlotsam:case WalkerTypeArrow:case WalkerTypeJavelin:case WalkerTypeBolt:case WalkerTypeBallista:case WalkerTypeCreature:
     case WalkerTypeSeagulls:case WalkerTypeSpear:case WalkerTypeChariotRacer:case WalkerTypeHunterSpear:return 0;

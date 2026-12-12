@@ -1,4 +1,5 @@
 #include "pharaoh/population/house_economy.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohHouseEconomyRecord)==264,"native building stride");
@@ -264,8 +265,8 @@ int32_t pharaoh_building_recruiter_add_input(volatile PharaohHouseEconomyRecord 
     volatile PharaohHouseEconomyRecord *b=&buildings[building];
     const int16_t type=b->type;
     const int32_t limit=industry_input_capacity(type);
-    volatile int16_t *at=resource==10?&b->primary_input:&b->secondary_input;
-    volatile int16_t *orders=resource==10?&b->primary_orders:&b->secondary_orders;
+    volatile int16_t *at=resource==ResourceWeapons?&b->primary_input:&b->secondary_input;
+    volatile int16_t *orders=resource==ResourceWeapons?&b->primary_orders:&b->secondary_orders;
     const int32_t stock=*at;if(stock>=limit)return 0;
     if((int32_t)((uint32_t)stock+(uint32_t)amount)>limit)
         amount=(int32_t)((uint32_t)amount+(uint32_t)stock-(uint32_t)limit);

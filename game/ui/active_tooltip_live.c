@@ -1,4 +1,5 @@
 #include "pharaoh/ui/active_tooltip_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/ui/window_ids.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static void rich_draw(const PharaohActiveTooltipLive *c,int32_t dy,int32_t calc){
@@ -19,7 +20,7 @@ void pharaoh_tooltip_draw_active_live(const PharaohActiveTooltipLive *c){
     case 0x4e:bought=1;resource=pharaoh_briefing_trade_tooltip_resource(c->briefing,*c->origin_x,*c->origin_y,*d->mouse_x,*d->mouse_y);break;
     default:break;
     }
-    if(resource){if(resource==0x13)resource=bought?0x26:c->resource_text[c->hit_objects[index].reserved_18[1]].text;
+    if(resource){if(resource==ResourceLuxuryGoods)resource=bought?0x26:c->resource_text[c->hit_objects[index].reserved_18[1]].text;
         pharaoh_text_select(d->text_selection,0x17,resource);}
     else pharaoh_text_select(d->text_selection,0x44,*c->text_id);
     rich_draw(c,5,1);

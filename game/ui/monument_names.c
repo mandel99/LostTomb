@@ -1,4 +1,5 @@
 #include "pharaoh/ui/monument_names.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
 
@@ -60,13 +61,13 @@ const char *pharaoh_monument_resource_name(const PharaohMonumentNameContext *c,
 {
     int32_t entry;
     switch (resource) {
-    case 12: entry = 0x5E; break; /* bricks */
-    case 24: entry = 0x5A; break;
-    case 25: entry = 0x5B; break;
-    case 26: entry = 0x5C; break; /* granite */
-    case 29: entry = 0x60; break; /* copper */
-    case 30: entry = 0x5D; break;
-    case 35: entry = 0x5F; break;
+    case ResourceBricks: entry = 0x5E; break; /* bricks */
+    case ResourcePlainStone: entry = 0x5A; break;
+    case ResourceLimestone: entry = 0x5B; break;
+    case ResourceGranite: entry = 0x5C; break; /* granite */
+    case ResourceCopper: entry = 0x60; break; /* copper */
+    case ResourceSandstone: entry = 0x5D; break;
+    case ResourceMarble: entry = 0x5F; break;
     default: return NULL;
     }
     return select_name(c, entry);

@@ -1,8 +1,9 @@
 #include "pharaoh/walker/cart_image_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 static int special_resource(uint8_t resource)
 {
-    switch(resource){case 0x0c:case 0x18:case 0x19:case 0x1a:case 0x1e:case 0x23:return 1;default:return 0;}
+    switch(resource){case ResourceBricks:case ResourcePlainStone:case ResourceLimestone:case ResourceGranite:case ResourceSandstone:case ResourceMarble:return 1;default:return 0;}
 }
 /* 0x0048B4A0 */
 void pharaoh_walker_cart_image_live(const PharaohCartImageContext *c,int32_t walker_id)
@@ -21,5 +22,5 @@ void pharaoh_walker_cart_image_live(const PharaohCartImageContext *c,int32_t wal
     w->cart_image_id=(int32_t)((uint32_t)c->groups[group].base_image+(uint32_t)offset);
     return;
 empty:
-    w->cart_image_id=(special_resource(resource) || (resource==0 && special_resource(w->carrier_stock_index)))?*c->special_image:*c->default_image;
+    w->cart_image_id=(special_resource(resource) || (resource==ResourceNone && special_resource(w->carrier_stock_index)))?*c->special_image:*c->default_image;
 }

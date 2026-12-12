@@ -1,0 +1,67 @@
+{
+  "batch": 187,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: resource ids; no function migrated",
+  "method": "PharaohResourceId names the resource ids by the resource text; a scripted pass named ==/!= comparisons with resource and resource_id values (locals and fields) and the case labels of switches on them.",
+  "native_evidence": {
+    "resources": "Pharaoh_Text.eng group 23 (ids 0-37: 27 \"Unused12\", 36 deben, 37 troops); the existing C enumerators of construction_load, construction_resource_warnings, select_list and build_menu carry the same values (Timber/Stone are text Wood/Plain stone)"
+  },
+  "named": [
+    "336 resource sites in 35 files"
+  ],
+  "source_files": [
+    "game/building/industry_production.c",
+    "game/building/type_queries.c",
+    "game/commerce/export_keep.c",
+    "game/commerce/industry_delivery.c",
+    "game/commerce/market_selection.c",
+    "game/commerce/resource_availability.c",
+    "game/commerce/resource_supply.c",
+    "game/commerce/storage_delivery_destination.c",
+    "game/commerce/warehouse_trade.c",
+    "game/include/pharaoh/commerce/resource_ids.h",
+    "game/monuments/burial_goods.c",
+    "game/population/house_economy.c",
+    "game/population/house_food_consumption.c",
+    "game/religion/bast_blessing.c",
+    "game/religion/god_curses.c",
+    "game/ui/active_tooltip_live.c",
+    "game/ui/building_info_content_live.c",
+    "game/ui/building_info_draw_live.c",
+    "game/ui/building_info_industry_live.c",
+    "game/ui/building_info_init_support.c",
+    "game/ui/building_info_live.c",
+    "game/ui/building_info_monuments_live.c",
+    "game/ui/empire_hit_testing.c",
+    "game/ui/message_window_live.c",
+    "game/ui/monument_names.c",
+    "game/ui/resource_quantity_live.c",
+    "game/ui/resource_settings_live.c",
+    "game/ui/walker_phrase_live.c",
+    "game/ui/window_state_actions.c",
+    "game/walker/cart_image_live.c",
+    "game/walker/cart_pusher_live.c",
+    "game/walker/contact.c",
+    "game/walker/marker_walkers_live.c",
+    "game/walker/sled_live.c",
+    "game/walker/trader_live.c",
+    "game/walker/warehouseman_live.c"
+  ],
+  "left_open": [
+    "the four local Resource enums stay (same values); resource values assigned or passed as arguments stay raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "e08e2751b44ab007258f0e745472df96182750f37cf4d571986b78756f00fd9a",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; 976 of 976 members unchanged; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

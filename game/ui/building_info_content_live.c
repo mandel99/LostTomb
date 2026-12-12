@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_content_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
@@ -346,9 +347,9 @@ static void walker_phrase(const PharaohInfoWalkerContentContext *c,
     }
 }
 static int32_t resource_is_stone(int32_t resource)
-{ return resource==24||resource==25||resource==26||resource==30||resource==35; }
+{ return resource==ResourcePlainStone||resource==ResourceLimestone||resource==ResourceGranite||resource==ResourceSandstone||resource==ResourceMarble; }
 static int32_t resource_is_unit(int32_t resource)
-{ return resource_is_stone(resource)||resource==28||resource==10||resource==36; }
+{ return resource_is_stone(resource)||resource==ResourceChariots||resource==ResourceWeapons||resource==ResourceDeben; }
 static int32_t docker_idle(const PharaohWalkerQueryRecord *f)
 { return f->type==WalkerTypeDocker&&f->action_state==8; }
 static int32_t carrier_returning(const PharaohWalkerQueryRecord *f)
@@ -391,7 +392,7 @@ static void carrier_info(const PharaohInfoWalkerContentContext *c,
     walker_text(c,41,u->buildings[f->building_id].building_type,u->window->x+92,u->window->y+139,0);
     walker_text(c,64,4,u->window->x+92+*u->text_width,u->window->y+139,0);
     *u->text_width=0;
-    if(!docker_idle(f)&&f->destination_payload_074!=0&&f->resource_id!=0)
+    if(!docker_idle(f)&&f->destination_payload_074!=0&&f->resource_id!=ResourceNone)
         walker_image((void *)c,*u->resource_images+f->resource_id,u->window->x+92,u->window->y+150);
     const uint32_t bits=f->destination_payload_074;
     int32_t amount=bits<=INT16_MAX?(int32_t)bits:(int32_t)bits-65536;
@@ -661,7 +662,7 @@ static int32_t house_inventory_index(int32_t resource)
 {
     if(resource>=1&&resource<=8)return resource-1;
     switch(resource) {
-    case 13:return 9;case 15:return 8;case 17:return 10;case 19:return 11;
+    case ResourcePottery:return 9;case ResourceBeer:return 8;case ResourceLinen:return 10;case ResourceLuxuryGoods:return 11;
     default:return -1;
     }
 }

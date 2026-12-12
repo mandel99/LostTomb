@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_init_support.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include <string.h>
@@ -53,8 +54,8 @@ static void workers(const PharaohInfoAdvisorButtonsContext *c,volatile uint32_t 
 static int material(uint32_t resource)
 {
     switch(resource) {
-    case 1:case 8:case 10:case 13:case 15:case 17:case 18:case 19:
-    case 20:case 23:case 24:case 25:case 26:case 28:case 30:return 1;
+    case ResourceGrain:case ResourceGameMeat:case ResourceWeapons:case ResourcePottery:case ResourceBeer:case ResourceLinen:case ResourceGems:case ResourceLuxuryGoods:
+    case ResourceWood:case ResourcePapyrus:case ResourcePlainStone:case ResourceLimestone:case ResourceGranite:case ResourceChariots:case ResourceSandstone:return 1;
     default:return 0;
     }
 }

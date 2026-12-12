@@ -1,4 +1,6 @@
 #include "pharaoh/walker/cart_pusher_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
@@ -24,7 +26,7 @@ static PharaohWalkerQueryRecord *current(const PharaohCartPusherLive *c)
 static int cart_reversed(uint8_t resource)
 {
     switch (resource) {
-    case 0x0c: case 0x18: case 0x19: case 0x1a: case 0x1e: case 0x23: return 1;
+    case ResourceBricks: case ResourcePlainStone: case ResourceLimestone: case ResourceGranite: case ResourceSandstone: case ResourceMarble: return 1;
     default: return 0;
     }
 }
@@ -58,9 +60,9 @@ static void push_cart(const PharaohCartPusherLive *c, int32_t speed, uint8_t arr
     c->cart_image(c->user_data, *c->current_walker);
     c->move_ticks(c->user_data, *c->current_walker, speed);
     w = current(c);
-    if (w->direction == 8) w->action_state = arrived;
-    else if (w->direction == 9) route_ended(c);
-    else if (w->direction == 10) {
+    if (w->direction == WalkerDirectionArrived) w->action_state = arrived;
+    else if (w->direction == WalkerDirectionReroute) route_ended(c);
+    else if (w->direction == WalkerDirectionLost) {
         if (blocked_action != 0) {
             w->action_state = blocked_action;
             w->wait_ticks = 0;
@@ -141,10 +143,10 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
     w->terrain_usage = 1;
     network = c->road_networks[grid];
     switch (w->action_state) {
-    case 5:
+    case WalkerActionFighting:
         c->melee(c->user_data, *c->current_walker);
         break;
-    case 4:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
     case 8:
@@ -211,12 +213,12 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         c->cart_image(c->user_data, *c->current_walker);
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             w->action_state = 8;
             w->state = WalkerDead;
-        } else if (w->direction == 9) {
+        } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerDead;
         }
         break;
@@ -248,7 +250,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         direction += 8;
         *c->image_direction = direction;
     }
-    if (w->action_state == 4) {
+    if (w->action_state == WalkerActionDying) {
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[GroupDeath][0];
         w->cart_image_id = 0;
     } else if (w->action_state != 6) {
@@ -256,7 +258,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
     }
     if (w->cart_image_id != 0) {
         w->cart_image_id += direction;
-        if (cart_reversed(w->resource_id) || (w->resource_id == 0 && cart_reversed(w->reserved_07a))) {
+        if (cart_reversed(w->resource_id) || (w->resource_id == ResourceNone && cart_reversed(w->reserved_07a))) {
             direction += 4;
             if (direction >= 8) direction -= 8;
         }

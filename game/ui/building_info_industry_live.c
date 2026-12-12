@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_industry_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/population/food_supply_query.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/static_objects.h"
@@ -51,7 +52,7 @@ static void title(const PharaohInfoIndustryLiveContext *c,int32_t help,int32_t g
     PharaohBuildingInfoLiveState *w=ui(c)->window;w->help_id=help;
     if(w->first_draw){(void)pharaoh_native_return_zero_0047d350();w->first_draw=0;}
     pharaoh_panel_frame_draw_native(draw(c)->layout->outer_panel,w->x,w->y,w->width_blocks,w->height_blocks);
-    if(resource!=0)image(c,add32(*ui(c)->resource_images,resource),w->x+10,w->y+10);
+    if(resource!=ResourceNone)image(c,add32(*ui(c)->resource_images,resource),w->x+10,w->y+10);
     pharaoh_ui_text_draw_centered_language(draw(c)->text,draw(c)->font_title,group,0,w->x,w->y+10,
         w->width_blocks*16,*ui(c)->font_title,0,w->x,w->y);
 }

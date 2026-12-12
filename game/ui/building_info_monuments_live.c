@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_monuments_live.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -267,15 +268,15 @@ __declspec(noinline) uint8_t pharaoh_info_monuments_needs_resource(const Pharaoh
     if(type==183) {
         PharaohPyramidProgressReport report;pharaoh_pyramid_build_progress_report(c->pyramid,id,&report);
         switch(*c->pyramid->style) {
-        case 1:case 4:return resource==25?report.casingRemaining>0:resource==24&&report.mainRemaining>0;
-        case 2:return resource==25?report.casingRemaining>0:resource==12&&report.mainRemaining>0;
-        case 3:return resource==24&&(report.mainRemaining>0||report.casingRemaining>0);
-        case 5:return resource==12&&(report.mainRemaining>0||report.casingRemaining>0);
+        case 1:case 4:return resource==ResourceLimestone?report.casingRemaining>0:resource==ResourcePlainStone&&report.mainRemaining>0;
+        case 2:return resource==ResourceLimestone?report.casingRemaining>0:resource==ResourceBricks&&report.mainRemaining>0;
+        case 3:return resource==ResourcePlainStone&&(report.mainRemaining>0||report.casingRemaining>0);
+        case 5:return resource==ResourceBricks&&(report.mainRemaining>0||report.casingRemaining>0);
         default:return 0;
         }
     }
-    if(type==213&&resource==30){int32_t report[14];(void)pharaoh_sun_temple_progress(c->complex,id,report);return report[11]!=0;}
-    if(type==222&&resource==30){int32_t report[12];(void)pharaoh_mausoleum_progress(c->complex,id,report);return report[7]!=0;}
+    if(type==213&&resource==ResourceSandstone){int32_t report[14];(void)pharaoh_sun_temple_progress(c->complex,id,report);return report[11]!=0;}
+    if(type==222&&resource==ResourceSandstone){int32_t report[12];(void)pharaoh_mausoleum_progress(c->complex,id,report);return report[7]!=0;}
     return 0;
 }
 /* Whole4F56D0. Its historical 'can build next/available' name obscured that
@@ -285,8 +286,8 @@ __declspec(noinline) uint8_t pharaoh_info_monuments_pyramid_material_blocked(con
 {
     for(int32_t k=0;k<3;++k) {
         const int32_t resource=c->definitions[definition].resources[k];
-        if(resource==0||resource==20||!pharaoh_info_monuments_needs_resource(c,id,resource))continue;
-        if(resource_unavailable(c,resource,resource==25?report->materialCasing:report->materialMain))return 1;
+        if(resource==ResourceNone||resource==ResourceWood||!pharaoh_info_monuments_needs_resource(c,id,resource))continue;
+        if(resource_unavailable(c,resource,resource==ResourceLimestone?report->materialCasing:report->materialMain))return 1;
     }
     return 0;
 }
@@ -1152,17 +1153,17 @@ static int32_t monument_material_shortage_text(const PharaohInfoMonumentsLiveCon
     (void)c;
     int32_t stockpiled = monument_player(c)->stockpiled[resource] != 0;
     switch (resource) {
-        case 24:
+        case ResourcePlainStone:
             return stockpiled ? MonumentTextStoneStockpiled : MonumentTextNeedsStone;
-        case 25:
+        case ResourceLimestone:
             return stockpiled ? MonumentTextLimestoneStockpiled : MonumentTextNeedsLimestone;
-        case 12:
+        case ResourceBricks:
             return stockpiled ? MonumentTextBricksStockpiled : MonumentTextNeedsBricks;
-        case 30:
+        case ResourceSandstone:
             return stockpiled ? MonumentTextSandstoneStockpiled : MonumentTextNeedsSandstone;
-        case 35:
+        case ResourceMarble:
             return stockpiled ? MonumentTextMarbleStockpiled : MonumentTextNeedsMarble;
-        case 26:
+        case ResourceGranite:
             return stockpiled ? MonumentTextGraniteStockpiled : MonumentTextNeedsGranite;
         default:
             return stockpiled ? MonumentTextCopperStockpiled : MonumentTextNeedsCopper;

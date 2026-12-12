@@ -1,4 +1,5 @@
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/monuments/progress_reports.h"
@@ -729,7 +730,7 @@ void pharaoh_festival_back(const PharaohFestivalDialogContext *c)
 #define RESOURCE_SETTING(f) (((PharaohScenarioPlayerRuntime *)(void *)c->player)->f[c->resource])
 void pharaoh_resource_settings_toggle_industry(const PharaohResourceSettingsActionContext *c)
 {
-    const int32_t i = c->resource == 9 ? 1 : c->resource;
+    const int32_t i = c->resource == ResourceStraw ? 1 : c->resource;
     if (c->industry_total[i] > 0) RESOURCE_SETTING(resource_permissions) = (int16_t)(RESOURCE_SETTING(resource_permissions) == 0);
 }
 static void trade_amount_from_keep(const PharaohResourceSettingsActionContext *c)
