@@ -28,10 +28,9 @@ void pharaoh_status_log_append(PharaohStatusLogAppendState *state,
             STATUS_LOG_SEEK_FROM_END);
     }
 
-    if (byte_count != 0) {
-        (void)operations->write_file(operations->user_data, descriptor,
-            bytes, byte_count);
-    }
+    /* The native writes even an empty buffer (0x004CE8BB). */
+    (void)operations->write_file(operations->user_data, descriptor,
+        bytes, byte_count);
     (void)operations->flush_file(operations->user_data, descriptor);
     (void)operations->close_file(operations->user_data, descriptor);
     state->status_file_initialized = 1;

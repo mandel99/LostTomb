@@ -1917,6 +1917,8 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->player_selection.player_name = dispatch->host->settings.player_name;
     dispatch->player_selection.selected_profile = 0;
     dispatch->player_selection.redraw = &dispatch->host->graphics.redraw_requested;
+    dispatch->player_selection.record_path = dispatch->player_record_path;
+    dispatch->player_selection.directory_path = dispatch->player_directory_path;
     pharaoh_file_list_initialize(&dispatch->custom_map_files);
     dispatch->custom_map_selection.files = &dispatch->custom_map_files;
     dispatch->custom_map_selection.mission_ids =

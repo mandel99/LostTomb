@@ -231,14 +231,15 @@ void pharaoh_player_selection_confirm_delete(
 
     if (accepted == 1u) {
         PharaohFileList saves;
-        char directory[260];
-        char profile[260];
+        char *const directory = state->directory_path;
+        char *const profile = state->record_path;
         char pattern[260];
         char path[260];
 
-        if (state->player_name[0] != '\0' &&
-            pharaoh_player_profile_paths(state->player_name,
-                directory, sizeof(directory), profile, sizeof(profile))) {
+        /* The native deletes for any name, an empty one included. */
+        if (pharaoh_player_profile_paths(state->player_name,
+                directory, PHARAOH_PLAYER_PATH_BYTES,
+                profile, PHARAOH_PLAYER_PATH_BYTES)) {
             int32_t written;
 
             (void)operations->delete_file(operations->user_data, profile);
@@ -254,12 +255,14 @@ void pharaoh_player_selection_confirm_delete(
                 if (written >= 0 && written < (int32_t)sizeof(path))
                     (void)operations->delete_file(operations->user_data, path);
             }
-            pharaoh_file_list_destroy(&saves);
+            /* The native removes the directory before destroying the list. */
             (void)operations->remove_directory(operations->user_data,
                 directory);
+            pharaoh_file_list_destroy(&saves);
         }
     }
     operations->reload_profiles(operations->user_data, previous);
+    *state->redraw = 1;
 }
 
 void pharaoh_player_selection_draw(

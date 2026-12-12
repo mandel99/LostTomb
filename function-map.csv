@@ -2251,22 +2251,22 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004CE3C0,pharaoh_file_append_extension,game/runtime/file_extension_operations.c,game/include/pharaoh/runtime/file_extension_operations.h,translated,,equal,40/40,2026-12-07,
 0x004CE3F0,pharaoh_file_exists_with_media_fallback,game/runtime/file_exists_media_fallback.c,game/include/pharaoh/runtime/file_exists_media_fallback.h,translated,,equal,30/30,2026-12-08,scratch-unbound 9
 0x004CE450,pharaoh_file_exists,game/runtime/file_exists.c,game/include/pharaoh/runtime/file_exists.h,translated,,equal,200/200,2026-12-10,scratch-unbound 5
-0x004CE480,pharaoh_file_read_part,game/runtime/file_read_part.c,game/include/pharaoh/runtime/file_read_part.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 19; DIFF with scratch: fault native=Invalid memory read at 0x0056685F addr 0xF300E804 c=None
+0x004CE480,pharaoh_file_read_part,game/runtime/file_read_part.c,game/include/pharaoh/runtime/file_read_part.h,translated,,equal,200/200,2026-12-12,scratch-unbound 4
 0x004CE6E0,pharaoh_status_log_format,game/runtime/status_log_format.c,game/include/pharaoh/runtime/status_log_format.h,translated,,equal,30/30,2026-12-08,
-0x004CE860,pharaoh_status_log_append,game/runtime/status_log_append.c,game/include/pharaoh/runtime/status_log_append.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 5; DIFF with scratch: fault native=Invalid memory read at 0x0056685F addr 0xF9000104 c=None
+0x004CE860,pharaoh_status_log_append,game/runtime/status_log_append.c,game/include/pharaoh/runtime/status_log_append.h,translated,,equal,200/200,2026-12-12,
 0x004CE8E0,pharaoh_status_log_refresh_timestamp_text,game/runtime/status_log_timestamp.c,game/include/pharaoh/runtime/status_log_timestamp.h,translated,,equal,40/40,2026-12-12,"CRT time 0x005627A4 and localtime 0x00562644 are stubbed on the native side and GetLocalTime on the C side with paired clocks (spec ""pick_as""); the native asctime 0x0056256E runs for real into its static buffer 0x012663CC (ignored) and both write 0x00E36F10"
 0x004CE920,pharaoh_file_write_part,game/runtime/file_positioned_writing.c,game/include/pharaoh/runtime/file_positioned_writing.h,translated,,equal,30/30,2026-12-07,
 0x004CE980,pharaoh_file_append,game/runtime/file_positioned_writing.c,game/include/pharaoh/runtime/file_positioned_writing.h,translated,,equal,30/30,2026-12-07,
 0x004CE9E0,pharaoh_file_load_retry_prompt,game/runtime/text_catalog.c,game/include/pharaoh/runtime/text_loading.h,translated,,equal,30/30,2026-12-08,
-0x004CEA30,pharaoh_game_data_file_size_from_offset,game/runtime/game_data_loading.c,game/include/pharaoh/runtime/game_data_loading.h,translated,,skipped,,2026-12-07,"unbound: PharaohFileReadOperations.PharaohReadOnlyFile *(*open)(void *user_data, const ..."
-0x004CEB10,pharaoh_load_raw_file,game/runtime/file_loading.c,game/include/pharaoh/runtime/file_loading.h,translated,,skipped,,2026-12-07,unbound: [operations] PharaohFileReadOperations.PharaohReadOnlyFile *(*open)(void *user...
-0x004CEB60,pharaoh_load_game_data,game/runtime/game_data_loading.c,game/include/pharaoh/runtime/game_data_loading.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 6; DIFF with scratch: fault native=Invalid memory fetch at 0x00174596 addr 0x00174596 c=None
+0x004CEA30,pharaoh_game_data_file_size_from_offset,game/runtime/game_data_loading.c,game/include/pharaoh/runtime/game_data_loading.h,translated,,equal,200/200,2026-12-12,
+0x004CEB10,pharaoh_load_raw_file,game/runtime/file_loading.c,game/include/pharaoh/runtime/file_loading.h,translated,,equal,200/200,2026-12-12,
+0x004CEB60,pharaoh_load_game_data,game/runtime/game_data_loading.c,game/include/pharaoh/runtime/game_data_loading.h,translated,,equal,200/200,2026-12-12,
 0x004CEC40,pharaoh_load_text_catalogs,game/runtime/text_loading.c,game/include/pharaoh/runtime/text_loading.h,translated,,equal,40/40,2026-12-07,
 0x004CED50,pharaoh_file_size,game/runtime/file_size.c,game/include/pharaoh/runtime/file_size.h,translated,,equal,30/30,2026-12-07,
 0x004CED90,pharaoh_file_write_all,game/runtime/file_writing.c,game/include/pharaoh/runtime/file_writing.h,translated,,equal,30/30,2026-12-07,
 0x004CEDE0,pharaoh_copy14_tail_u32,game/core/memory_strings.c,game/include/pharaoh/core/memory_strings.h,translated,,equal,60/60,2026-12-06,
 0x004CEE00,pharaoh_bitmap_reverse_rows,game/rendering/bitmap_rows_live.c,game/include/pharaoh/rendering/bitmap_rows_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-10,
-0x004CEED0,pharaoh_screenshot_write_bitmap,game/runtime/media_file_live.c,game/include/pharaoh/runtime/media_file_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,no-coverage,0/0 (40 both fault),2026-12-10,
+0x004CEED0,pharaoh_screenshot_write_bitmap,game/runtime/media_file_live.c,game/include/pharaoh/runtime/media_file_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x004CF090,pharaoh_unit_panel_grey_rect,game/ui/unit_panel_live.c,game/include/pharaoh/ui/unit_panel_live.h,complete-C-algorithm,,equal,14/14 (16 both fault),2026-12-07,scratch-unbound 346
 0x004CF1C0,pharaoh_video_clear_display_buffer,game/ui/menu_screens.c,game/include/pharaoh/ui/menu_screens.h,translated,,equal,60/60,2026-12-08,
 0x004CF1F0,pharaoh_input_transient_reset,game/runtime/input_transient_reset.c,game/include/pharaoh/runtime/input_transient_reset.h,translated,,equal,20/20,2026-12-07,
@@ -2936,7 +2936,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00516C10,pharaoh_family_begin_new,game/ui/family_menu_actions.c,game/include/pharaoh/ui/family_menu_actions.h,translated,,equal,40/40,2026-12-08,scratch-unbound 2
 0x00516C60,pharaoh_family_request_delete,game/ui/family_menu_actions.c,game/include/pharaoh/ui/family_menu_actions.h,translated,,equal,40/40,2026-12-08,scratch-unbound 2
 0x00516C80,accept_new_family,game/platform/windows_startup_dispatch.c,,translated,,,,,
-0x00516DD0,pharaoh_player_selection_confirm_delete,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,skipped,0/30,2026-12-07,scratch-unbound 7; DIFF with scratch: fault native=Invalid memory fetch at 0x001742AC addr 0x001742AC c=None
+0x00516DD0,pharaoh_player_selection_confirm_delete,game/ui/player_selection.c,game/include/pharaoh/ui/player_selection.h,translated,,equal,200/200,2026-12-12,
 0x00516F90,pharaoh_map_routing_update_citizen_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,56/56 (4 both fault),2026-12-06,
 0x00517370,pharaoh_map_routing_initialize_citizen,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,35/35 (25 both fault),2026-12-06,
 0x005173A0,pharaoh_map_routing_update_land_noncitizen_rect,game/scenario/scene_routing.c,game/include/pharaoh/scenario/scene_routing.h,translated,,equal,40/40,2026-12-07,

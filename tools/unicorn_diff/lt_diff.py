@@ -1444,6 +1444,11 @@ def run(args):
             continue
         addr = int(rec['address'], 16)
         ret_imm, uses_ecx, uses_edx = native_abi(md, exe[0], exe[4], starts, addr)
+        # spec "stack_args": the native takes every argument on the stack; an
+        # "or ecx, esi" after a failed open (ESI = -1, 0x004CE4B9) only reads ECX
+        # syntactically, so it is not a register argument.
+        if SPEC.get(rec['address'], {}).get('stack_args'):
+            uses_ecx = uses_edx = False
         traps = {t['native']: t for t in rec['traps'] if t['native'] is not None}
         for t in rec['traps']:
             for na in t.get('steps') or []:

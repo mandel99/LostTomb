@@ -14,7 +14,7 @@ typedef struct PharaohScreenshotLive {
     uint32_t (*open_shared)(const char *,uint32_t,uint32_t,uint32_t); /* 568EC2 */
     int32_t (*write_bytes)(uint32_t,const void *,uint32_t); /* 5664D5 */
 } PharaohScreenshotLive;
-int32_t pharaoh_screenshot_write_bitmap(const PharaohScreenshotLive *,const char *); /* 004CEED0 */
+int32_t pharaoh_screenshot_write_bitmap(const PharaohScreenshotLive *context,const char *path); /* 004CEED0 */
 typedef struct PharaohMissionSpeechLive {
     const int32_t *enabled; /* 0x00F55B88 */
     const uint8_t *speech_enabled; /* 0x00E38E65 */

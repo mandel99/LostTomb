@@ -8,7 +8,8 @@
 
 enum {
     PHARAOH_PLAYER_SELECTION_VISIBLE_ROWS = 12,
-    PHARAOH_PLAYER_NAME_CAPACITY = 32
+    PHARAOH_PLAYER_NAME_CAPACITY = 32,
+    PHARAOH_PLAYER_PATH_BYTES = 260
 };
 
 typedef struct PharaohPlayerSelectionState {
@@ -21,6 +22,9 @@ typedef struct PharaohPlayerSelectionState {
     int32_t first_visible_profile; /* 0x00EADFC8 */
     int32_t selected_name_choice;
     uint8_t *redraw; /* 0x00E38DCA */
+    /* The static path buffers the native helpers return. */
+    char *record_path; /* 0x00EADDA0, 0x00516A20's buffer */
+    char *directory_path; /* 0x00EADEA4, 0x005169C0's buffer */
 } PharaohPlayerSelectionState;
 
 typedef struct PharaohPlayerSelectionDrawOperations {

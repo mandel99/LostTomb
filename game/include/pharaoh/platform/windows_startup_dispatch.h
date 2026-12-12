@@ -39,6 +39,8 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohMessageBoxState exit_message_box;
     PharaohFileList player_profile_files;
     PharaohPlayerSelectionState player_selection;
+    char player_record_path[PHARAOH_PLAYER_PATH_BYTES];
+    char player_directory_path[PHARAOH_PLAYER_PATH_BYTES];
     PharaohTextInputState player_name_text_input;
     int32_t player_selection_return_window;
     char ui_feedback_countdown;

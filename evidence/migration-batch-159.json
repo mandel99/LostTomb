@@ -1,0 +1,33 @@
+{
+  "batch": 159,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 7 open rows (player profile delete, raw and game data file loads, partial file read, status log append, screenshot bitmap); all equal; no function migrated",
+  "method": "File operations bind to the native CRT entries (_open 0x00568EAB, _lseek 0x005662E3, _read 0x005660ED, _write 0x005664D5, _close 0x005647EB, fopen/fread/fclose); the retry prompt 0x004CE9E0 is a stubbed callee; _open descriptors are modelled values (-1 or a small descriptor). String arguments compare by content. 0x004CE480 sets the new spec option stack_args: an `or ecx, esi` after a failed open only reads ECX syntactically. The screenshot writer stubs malloc/_open/_close/free and runs the native and C memory copy for real; its bitmap buffer is compared byte for byte.",
+  "fixes": [
+    "0x00516DD0: deletes the profile for any name, an empty one included, as the native does; removes the directory before destroying the save list; requests a redraw; writes the record and directory paths into the native static buffers 0x00EADDA0 and 0x00EADEA4, now named context fields.",
+    "0x004CE860: writes the buffer even when it is empty, as the native does (0x004CE8BB).",
+    "0x004CEED0: the header names the context and path parameters."
+  ],
+  "verdicts": {
+    "0x004CE480": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CE860": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CEA30": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CEB10": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CEB60": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CEED0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00516DD0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "a239bac89b86ace8d9cf241bb0c0f441ca9debf055194129bcd64c3956be8343",
+    "library_sha256": "6d5b19f736715c17bddb0ee7e8beb93574a52189923d8c2e9c3dcbec95d96916",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
