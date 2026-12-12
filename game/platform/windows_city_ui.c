@@ -1581,7 +1581,9 @@ int32_t pharaoh_windows_city_ui_ingame_dispatch(PharaohWindowsStartupHost *h,
             .timer=&u->small_buttons,.editor_tools=&u->editor_tools,
             .editor_route=u->editor_route,
             .rotation=pharaoh_windows_simulation_city_rotation(
-                (PharaohWindowsSimulation *)simulation)};
+                (PharaohWindowsSimulation *)simulation),
+            /* Sidebar undo button 0x00406010. */
+            .undo=pharaoh_windows_simulation_undo_live((PharaohWindowsSimulation *)simulation)};
         u->editor_tools=(PharaohEditorCityToolsContext){
             .construction=u->build_selection.construction,.menu=u->build_menu,
             .button_parameter=(uint32_t *)(void *)&h->button_parameter,

@@ -126,6 +126,11 @@ const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
 /* The undo context whose temple complex creation 0x004C3420 the loader uses. */
 struct PharaohCityUndoLiveContext *pharaoh_windows_simulation_undo_live(
     PharaohWindowsSimulation *simulation);
+/* Sidebar undo 0x00406010 -> 0x00485230: state, grids, maintenance,
+   pyramid and capture members from the construction owner; NULL unbinds
+   them. The remaining members are the simulation cells. */
+void pharaoh_windows_simulation_bind_undo_backups(PharaohWindowsSimulation *simulation,
+    const struct PharaohCityUndoLiveContext *backups);
 
 /* Fills every member of the 0x0040A160 context from the live simulation; returns 0 if a member has no owner. */
 /* Native 0x004E9890 and 0x004550E0 for the entertainment advisor page. */

@@ -5684,6 +5684,7 @@ void pharaoh_windows_simulation_bind_farm_draw(PharaohWindowsSimulation *s,
     const PharaohFarmTileDrawContext *draw)
 {
     if (s != NULL) s->farm_growth.draw = draw;
+    if (s != NULL) s->undo_live.farms = draw;
 }
 
 int32_t pharaoh_windows_simulation_bind_messages(PharaohWindowsSimulation *s,
@@ -5932,6 +5933,31 @@ PharaohWindowsCityMessages *pharaoh_windows_simulation_city_messages(
 PharaohCityUndoLiveContext *pharaoh_windows_simulation_undo_live(PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL && simulation->undo_live.load != NULL ? &simulation->undo_live : NULL;
+}
+
+void pharaoh_windows_simulation_bind_undo_backups(PharaohWindowsSimulation *s,
+    const PharaohCityUndoLiveContext *backups)
+{
+    if (s == NULL) return;
+    PharaohCityUndoLiveContext *const u = &s->undo_live;
+    PharaohMissionRecordsState *const records = pharaoh_mission_scene_mission_records(s->scene);
+    u->state = backups != NULL ? backups->state : NULL;
+    u->maps = backups != NULL ? backups->maps : NULL;
+    u->maintenance = backups != NULL ? backups->maintenance : NULL;
+    u->pyramid = backups != NULL ? backups->pyramid : NULL;
+    u->capture = backups != NULL ? backups->capture : NULL;
+    u->storage = &s->cart.storage;                  /* 0x0045AFE0 */
+    u->farms = s->farm_growth.draw;                 /* 0x00488E60 */
+    u->mausoleum = &pharaoh_mission_scene_monument_images(s->scene)->mausoleum; /* 0x004E0C80 */
+    u->formations = native(s, PHARAOH_SCENE_NATIVE_FORMATIONS,
+        50u * (uint32_t)sizeof(PharaohCityUndoFormation)); /* 0x00BCB9C8 */
+    u->finished_legions = records == NULL ? NULL : /* 0x006FDCBC */
+        (const PharaohConstructionSavedLegion *)(const void *)records->finished.legions;
+    u->started_legions = records == NULL ? NULL : /* 0x006FDCE4 */
+        (PharaohConstructionSavedLegion *)(void *)records->started.legions;
+    u->ferry = &s->ferry;
+    /* Treasury and yearly construction cost of player records 0x00EA1870. */
+    s->undo_commit.cities = (PharaohConstructionCommitCity *)(void *)s->saved->view.players;
 }
 
 const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(

@@ -127,6 +127,11 @@ struct PharaohWindowsCityConstruction {
     PharaohBridgePlacementContext bridge;
     PharaohBridgeRemovalContext bridge_removal;
     PharaohPyramidDemolitionContext pyramid_demolition;
+    /* Sidebar undo 0x00485230: the backups 0x00484F60 records here. */
+    PharaohCityUndoState undo_state;
+    PharaohCityUndoMaps undo_maps;
+    PharaohCityUndoMaintenanceContext undo_maintenance;
+    PharaohCityUndoLiveContext undo_backups;
     PharaohDemolitionState demolition_state;
     PharaohPopupWindowState popup;
     PharaohSoundEffectRequestState sound;
@@ -693,6 +698,29 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
             pharaoh_windows_diagnostic_log(line);
         }
     }
+    /* Undo 0x00485230 restores the cells 0x00484F60 saved: the same
+       state, grids and records as m->undo, in its own member order. */
+    m->undo_state=(PharaohCityUndoState){
+        .ready=(const uint32_t *)(const void *)shared->undo_ready,
+        .available=scene_undo->available,.cost=shared->undo_cursor,
+        .count=scene_undo->count,.saved_tool=shared->undo_tool,
+        .resources=m->costs,.building_ids=scene_undo->ids,
+        .building_backup=scene_undo->backup};
+    m->undo_maps=(PharaohCityUndoMaps){.terrain=v->terrain,.images=v->images,
+        .canals=v->canal_water,.bitfields=v->properties,
+        .sprites=saved->destinations[14],.edges=v->edges,
+        .saved_terrain=m->saved_terrain,.saved_images=m->saved_images,
+        .saved_canals=m->saved_bytes[0],.saved_bitfields=m->saved_bytes[1],
+        .saved_sprites=m->saved_bytes[3],.saved_edges=m->saved_bytes[2]};
+    /* 0x0046B320, 0x0046F030 and 0x0046A320 after the restore. */
+    m->undo_maintenance=(PharaohCityUndoMaintenanceContext){
+        .support=pharaoh_mission_scene_construction_support(scene),
+        .allocation=&m->allocation,
+        .highest_building_id=(const int32_t *)(const void *)m->allocation.highest_id};
+    m->undo_backups=(PharaohCityUndoLiveContext){.state=&m->undo_state,
+        .maps=&m->undo_maps,.maintenance=&m->undo_maintenance,
+        .pyramid=&m->pyramid_demolition,.capture=scene_undo};
+    pharaoh_windows_simulation_bind_undo_backups(simulation,&m->undo_backups);
     return m;
 }
 
@@ -719,6 +747,7 @@ PharaohWindowsUnitSelectionCells pharaoh_windows_city_construction_unit_selectio
 void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *m)
 {
     if(m==NULL) return;
+    if(m->simulation!=NULL) pharaoh_windows_simulation_bind_undo_backups(m->simulation,NULL);
     free(m->saved_images);free(m->saved_terrain);
     for(int32_t i=0;i<4;++i) free(m->saved_bytes[i]);
     free(m);
