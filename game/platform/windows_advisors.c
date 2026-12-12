@@ -3030,7 +3030,7 @@ static int32_t bind_message_dialog(PharaohWindowsAdvisors *a)
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     if(m==NULL||queue==NULL||records==NULL||records->messages==NULL||
         records->shown_index==NULL||saved==NULL||image_height==NULL||
-        *h->text_catalog.media_text==NULL) return 0;
+        *h->text_catalog.media_text==NULL||a->globals.fonts==NULL) return 0;
     a->dialog_ops=(PharaohMessageDialogDrawOperations){.user=a,
         .format=dialog_format,.city=dialog_city,.sidebar=dialog_sidebar,
         .panel=dialog_panel,.centered=dialog_centered,.raw=dialog_raw,
@@ -4647,7 +4647,12 @@ PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *
 const PharaohMessageDialogLiveCloseContext *pharaoh_windows_advisors_dialog_close(
     PharaohWindowsAdvisors *a)
 {
-    return a!=NULL&&a->current_window!=NULL&&bind_message_dialog(a)?&a->dialog_close:NULL;
+    if(a==NULL||a->current_window==NULL) return NULL;
+    /* Mission start asks for the close cells before the first advisor frame
+       has bound the window globals the dialog binding reads (fonts). */
+    if(a->globals.fonts==NULL&&pharaoh_windows_city_ui_bind_window_draw(a->host,&a->draw))
+        bind_draw(a);
+    return bind_message_dialog(a)?&a->dialog_close:NULL;
 }
 const PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(PharaohWindowsAdvisors *a)
 {
