@@ -196,24 +196,24 @@ typedef struct PharaohLifecycleCity {
     uint8_t reserved_268c[0x58];
     int32_t homeless_removed;
     uint8_t reserved_26e8[0xa0];
-    int16_t festival_x;
-    int16_t festival_y;
-    int32_t festival_grid;
+    int16_t palace_x;
+    int16_t palace_y;
+    int32_t palace_grid_offset;
     uint8_t reserved_2790[0x14d4];
     int32_t workshop_stock[27];
     uint8_t reserved_3cd0[0x34];
     int32_t workshop_space[27];
     uint8_t reserved_3d70[0x5ca];
-    int16_t temple_complex_433a;
+    int16_t sphinx_stage;
     uint8_t reserved_433c[0xd8];
     int32_t fire_risk_total_4414;
     int32_t damage_risk_total_4418;
     uint8_t reserved_441c[0x5c];
-    int16_t palace_x;
+    int16_t temple_complex_enabled;
     uint8_t reserved_447a[0xc];
-    int16_t festival_square_4486;
+    int16_t palace_placed;
     uint8_t reserved_4488[0x2];
-    int16_t palace_y;
+    int16_t temple_complex_upgrades;
     uint8_t reserved_448c[0x18];
     int16_t mansion_x;
     int16_t mansion_y;
@@ -235,10 +235,10 @@ typedef struct PharaohLifecycleCity {
     int32_t monument_state[3];
     int32_t monument_ids[3];
     uint8_t reserved_4748[0x58];
-    int32_t obelisk_a;
-    int32_t obelisk_b;
+    int32_t festival_square_x;
+    int32_t festival_square_y;
     uint8_t reserved_47a8[0x6c];
-    int16_t obelisk_flag;
+    int16_t festival_square_placed;
     uint8_t reserved_4816[0x16a];
     int32_t priests_out;
     uint8_t reserved_4984[0x18];
@@ -246,23 +246,23 @@ typedef struct PharaohLifecycleCity {
     int32_t boats_out;
     uint8_t reserved_49a4[0x2c];
     int32_t shipyard_id;
-    int32_t temple_complex_saved;
+    int32_t sphinx_stage_before_delete;
 } PharaohLifecycleCity;
 _Static_assert(sizeof(PharaohLifecycleCity) == 0x49d8 &&
     offsetof(PharaohLifecycleCity, population) == 0x24 &&
     offsetof(PharaohLifecycleCity, people_at_age) == 0x25c4 &&
     offsetof(PharaohLifecycleCity, homeless_removed) == 0x26e4 &&
-    offsetof(PharaohLifecycleCity, festival_x) == 0x2788 &&
-    offsetof(PharaohLifecycleCity, festival_y) == 0x278a &&
-    offsetof(PharaohLifecycleCity, festival_grid) == 0x278c &&
+    offsetof(PharaohLifecycleCity, palace_x) == 0x2788 &&
+    offsetof(PharaohLifecycleCity, palace_y) == 0x278a &&
+    offsetof(PharaohLifecycleCity, palace_grid_offset) == 0x278c &&
     offsetof(PharaohLifecycleCity, workshop_stock) == 0x3c64 &&
     offsetof(PharaohLifecycleCity, workshop_space) == 0x3d04 &&
-    offsetof(PharaohLifecycleCity, temple_complex_433a) == 0x433a &&
+    offsetof(PharaohLifecycleCity, sphinx_stage) == 0x433a &&
     offsetof(PharaohLifecycleCity, fire_risk_total_4414) == 0x4414 &&
     offsetof(PharaohLifecycleCity, damage_risk_total_4418) == 0x4418 &&
-    offsetof(PharaohLifecycleCity, palace_x) == 0x4478 &&
-    offsetof(PharaohLifecycleCity, festival_square_4486) == 0x4486 &&
-    offsetof(PharaohLifecycleCity, palace_y) == 0x448a &&
+    offsetof(PharaohLifecycleCity, temple_complex_enabled) == 0x4478 &&
+    offsetof(PharaohLifecycleCity, palace_placed) == 0x4486 &&
+    offsetof(PharaohLifecycleCity, temple_complex_upgrades) == 0x448a &&
     offsetof(PharaohLifecycleCity, mansion_x) == 0x44a4 &&
     offsetof(PharaohLifecycleCity, mansion_y) == 0x44a6 &&
     offsetof(PharaohLifecycleCity, mansion_grid) == 0x44a8 &&
@@ -276,14 +276,14 @@ _Static_assert(sizeof(PharaohLifecycleCity) == 0x49d8 &&
     offsetof(PharaohLifecycleCity, palace_id) == 0x472c &&
     offsetof(PharaohLifecycleCity, monument_state) == 0x4730 &&
     offsetof(PharaohLifecycleCity, monument_ids) == 0x473c &&
-    offsetof(PharaohLifecycleCity, obelisk_a) == 0x47a0 &&
-    offsetof(PharaohLifecycleCity, obelisk_b) == 0x47a4 &&
-    offsetof(PharaohLifecycleCity, obelisk_flag) == 0x4814 &&
+    offsetof(PharaohLifecycleCity, festival_square_x) == 0x47a0 &&
+    offsetof(PharaohLifecycleCity, festival_square_y) == 0x47a4 &&
+    offsetof(PharaohLifecycleCity, festival_square_placed) == 0x4814 &&
     offsetof(PharaohLifecycleCity, priests_out) == 0x4980 &&
     offsetof(PharaohLifecycleCity, dock_id) == 0x499c &&
     offsetof(PharaohLifecycleCity, boats_out) == 0x49a0 &&
     offsetof(PharaohLifecycleCity, shipyard_id) == 0x49d0 &&
-    offsetof(PharaohLifecycleCity, temple_complex_saved) == 0x49d4,
+    offsetof(PharaohLifecycleCity, sphinx_stage_before_delete) == 0x49d4,
     "native PharaohLifecycleCity layout");
 
 typedef struct PharaohLifecycleRoute { /* 0x0077DE00, stride 0x6A */

@@ -425,18 +425,18 @@ __declspec(noinline) void pharaoh_building_release_links(PharaohLifecycleContext
         --*c->dock_count;
         return;
     case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
-        if (b->grid_offset == city->festival_grid) {
-            city->festival_grid = 0; city->festival_x = 0; city->festival_y = 0;
-            city->festival_square_4486 = 0;
+        if (b->grid_offset == city->palace_grid_offset) {
+            city->palace_grid_offset = 0; city->palace_x = 0; city->palace_y = 0;
+            city->palace_placed = 0;
         }
         return;
     case BuildingFestivalSquare:
-        city->obelisk_a = -1; city->obelisk_b = -1; city->obelisk_flag = 0;
+        city->festival_square_x = -1; city->festival_square_y = -1; city->festival_square_placed = 0;
         *c->obelisk_state = 0;
         return;
     case BuildingSphinx:
-        city->temple_complex_saved = city->temple_complex_433a;
-        city->temple_complex_433a = 0;
+        city->sphinx_stage_before_delete = city->sphinx_stage;
+        city->sphinx_stage = 0;
         /* fall through */
     case BuildingPyramid: case BuildingSunTemple: case BuildingMausoleum: case BuildingAlexandriaLibrary: case BuildingCaesareum:
         pharaoh_monument_unlink(c, building_id);
@@ -453,8 +453,8 @@ __declspec(noinline) void pharaoh_building_release_links(PharaohLifecycleContext
             return;
         }
         if (type >= BuildingTempleComplexOsiris && type <= BuildingTempleComplexBast) {
-            city->palace_x = 0;
-            city->palace_y = 0;
+            city->temple_complex_enabled = 0;
+            city->temple_complex_upgrades = 0;
             pharaoh_monument_area_clear(c,
                 pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings,
                     building_id));
