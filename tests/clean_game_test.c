@@ -21,44 +21,41 @@ typedef struct FrameProbe {
     bool front_lost;
     bool back_lost;
     bool restore_ok;
-    bool quit;
     unsigned int front_checks;
     unsigned int back_checks;
     unsigned int restore_calls;
     unsigned int pause_calls;
-    unsigned int quit_checks;
     unsigned int dispatch_calls;
 } FrameProbe;
 
-static bool probe_surface_lost(void *context, PharaohDisplaySurface surface)
+/* The DirectDraw DDERR_SURFACELOST result the gate compares against. */
+#define PROBE_SURFACE_LOST ((int32_t)0x887601C2u)
+
+static FrameProbe *frame_probe;
+static int probe_front_surface;
+static int probe_back_surface;
+
+static int32_t probe_surface_lost(void *surface)
 {
-    FrameProbe *probe = context;
-    if (surface == PHARAOH_DISPLAY_SURFACE_FRONT) {
-        ++probe->front_checks;
-        return probe->front_lost;
+    if (surface == &probe_front_surface) {
+        ++frame_probe->front_checks;
+        return frame_probe->front_lost ? PROBE_SURFACE_LOST : 0;
     }
-    ++probe->back_checks;
-    return probe->back_lost;
+    ++frame_probe->back_checks;
+    return frame_probe->back_lost ? PROBE_SURFACE_LOST : 0;
 }
 
-static bool probe_restore(void *context)
+static int32_t probe_restore(void *context)
 {
     FrameProbe *probe = context;
     ++probe->restore_calls;
-    return probe->restore_ok;
+    return probe->restore_ok ? 1 : 0;
 }
 
 static void probe_pause(void *context)
 {
     FrameProbe *probe = context;
     ++probe->pause_calls;
-}
-
-static bool probe_quit(void *context)
-{
-    FrameProbe *probe = context;
-    ++probe->quit_checks;
-    return probe->quit;
 }
 
 static void probe_dispatch(void *context)
@@ -70,11 +67,11 @@ static void probe_dispatch(void *context)
 static PharaohFrameGateHooks probe_hooks(FrameProbe *probe)
 {
     PharaohFrameGateHooks hooks;
+    frame_probe = probe;
     hooks.context = probe;
     hooks.surface_is_lost = probe_surface_lost;
     hooks.restore_surfaces = probe_restore;
     hooks.pause_game = probe_pause;
-    hooks.quit_requested = probe_quit;
     hooks.dispatch_frame = probe_dispatch;
     return hooks;
 }
@@ -135,14 +132,16 @@ static void test_frame_gate(void)
         const bool surface_lost = observed_front_loss || (check_back && back_lost);
         const bool restore_failed = surface_lost && !restore_ok;
         const bool expected_result = !restore_failed && !quit;
-        const PharaohFrameGateState state = {have_front, have_back};
+        void *const front = have_front ? (void *)&probe_front_surface : NULL;
+        void *const back = have_back ? (void *)&probe_back_surface : NULL;
+        const uint8_t quit_flag = quit ? 1u : 0u;
+        const PharaohFrameGateState state = {&front, &back, &quit_flag};
         FrameProbe probe = {0};
         PharaohFrameGateHooks hooks;
 
         probe.front_lost = front_lost;
         probe.back_lost = back_lost;
         probe.restore_ok = restore_ok;
-        probe.quit = quit;
         hooks = probe_hooks(&probe);
 
         assert(pharaoh_frame_gate_run(&state, &hooks) == expected_result);
@@ -150,22 +149,21 @@ static void test_frame_gate(void)
         assert(probe.back_checks == (check_back ? 1u : 0u));
         assert(probe.restore_calls == (surface_lost ? 1u : 0u));
         assert(probe.pause_calls == (restore_failed ? 1u : 0u));
-        assert(probe.quit_checks == (restore_failed ? 0u : 1u));
         assert(probe.dispatch_calls == (expected_result ? 1u : 0u));
     }
 }
 
 static void test_view_invalidation(void)
 {
-    PharaohViewState state = {false, PHARAOH_REDRAW_NONE};
+    PharaohViewState state = {0, PHARAOH_REDRAW_NONE};
     pharaoh_view_invalidate_if_editing(&state);
     assert(state.redraw_request == PHARAOH_REDRAW_NONE);
 
-    state.redraw_request = (PharaohRedrawRequest)7;
+    state.redraw_request = (uint8_t)7;
     pharaoh_view_invalidate_if_editing(&state);
-    assert(state.redraw_request == (PharaohRedrawRequest)7);
+    assert(state.redraw_request == (uint8_t)7);
 
-    state.layout_edit_active = true;
+    state.layout_edit_active = 1;
     pharaoh_view_invalidate_if_editing(&state);
     assert(state.redraw_request == PHARAOH_REDRAW_ALL);
 }
@@ -386,9 +384,12 @@ static int cohort100_probe(void)
             PharaohEditorMonumentOperations ops = {0};
             CohortMonumentProbe probe = {0};
             int32_t items[8] = {0};
+            int16_t definition_ids[3] = {0};
+            uint8_t animation_set = (uint8_t)p[3];
             state.button_parameter = (int32_t)p[1];
             state.display_mode = (int32_t)p[2];
-            state.animation_set = (uint8_t)p[3];
+            state.animation_set = &animation_set;
+            state.monument_definition_ids = definition_ids;
             state.definition_count = 8; state.definitions = definitions;
             for (uint32_t i = 0; i < 3; ++i)
                 state.monument_definition_ids[i] = (int16_t)((p[6] + i) & 7u);
