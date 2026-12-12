@@ -1,0 +1,45 @@
+{
+  "batch": 210,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: image draw types, monument kinds/styles/subkinds, gift and troop request states; no function migrated",
+  "method": "Same scan as batch 209 (windows_city_ui.c skipped). New enums PharaohImageDrawType (assets/image_draw_type_ids.h), PharaohMonumentKind, PharaohPyramidStyle and PharaohMonumentSubkind (monuments/definitions.h) and PharaohGiftState (events/gift_event.h); troop request tests use the existing PharaohRequestState as event_actions.c does. Switch cases and assignments in the touched functions were named with them.",
+  "native_evidence": {
+    "image_draw_type": "0x0053E590 dispatches 0 to the plain keyed or run-length path, clipped 10/12/13 to the raw 16/24/32 square blits (0x00410FB0 and neighbours), clipped 2 to the three-pixel L blit 0x00410F70, 20 to the compressed colour blit 0x00410B10 and 30 to the terrain diamond 0x00427A20 or footprints; type 1 has no own path and stays numeric",
+    "monument_definitions": "Pharaoh.exe table 0x005D19C8 (16-byte rows) against Pharaoh_Text.eng group 198: rows 1-20 kind 1 with subkind 1 Bent, 2 Mudbrick, 3 Stepped, 4 Pyramid, 5 Mastaba; rows 21-37 kind 2 with subkind 1 Sphinx, 2 Obelisk (2 rows), 3 Sun Temple, 4 Mausoleum (3 rows), 5 Pharos Lighthouse, 6 Alexandria's Library, 7 Caesareum, 8 Colossi, 9 Temple of Luxor, 10-13 small to grand Royal Burial Tomb, 14 Abu Simbel. 0x0040CB40 filters the monument menu by these subkinds per period",
+    "gift_state": "0x0044E890: state 6 pays the gift and links on_completed, 7 links on_refusal, 8 (set after the last unanswered notice) links on_too_late; all then set 9, where the routine returns at once. Notice stages 1-5 stay numeric",
+    "request_state": "the troop dispatch sets 5 and event_actions.c already names 5/6/7 RECEIVED/TROOPS_RETURN/TROOPS_RETURN_TOO_LATE"
+  },
+  "named": 55,
+  "source_files": [
+    "game/events/gift_event.c",
+    "game/events/request_status.c",
+    "game/include/pharaoh/assets/image_draw_type_ids.h",
+    "game/include/pharaoh/events/gift_event.h",
+    "game/include/pharaoh/monuments/definitions.h",
+    "game/monuments/definitions.c",
+    "game/monuments/stages.c",
+    "game/platform/windows_startup_host.c",
+    "game/rendering/image_draw.c",
+    "game/scenario/request_dispatch.c",
+    "game/ui/city_ingame_dispatch.c",
+    "game/ui/city_summary_live.c",
+    "game/ui/message_dialog_draw_live.c",
+    "game/ui/monument_names.c",
+    "game/ui/monument_provision_live.c"
+  ],
+  "left_open": "437 scanned equality sites stay numeric, 171 of them against non-zero literals. Most are single-global flags and modes whose same field name covers different globals (scenario_mode at 0x00E38EBC, 0x00784B60, 0x00784CB0, 0x00784B94; campaign_mode at 0x006FDC98, 0x00704DB0, 0x00E38EBC), local window ids 4 and 0x12, draw type 1, gift notice stages 1-5, the slot_is_pyramid subkind 4 test that matches any kind, construction ghost sub types, legion record kinds and the walker state 4 written to sunk ships. game/assets/sprite_library_read.c keeps draw type 30 numeric because migration-batch-034.json binds its hash.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "b6e20c45ab33a42860e718e913eebc574e68839a84034f9d2d87c025bd733063",
+    "executable_sha256": "5030d6b27960f046e14e80f1bc154399dc0632ee76857ac49186b036719e3007",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX in the main tree after each edit group; COFF comparison of all 1028 objects without debug sections against the batch 209 baseline",
+    "result": "0 warnings; every object equal; pharaoh_game.lib byte-identical to batches 208/209, so no Unicorn rerun. The executable hash includes foreign uncommitted edits of windows_city_ui.c."
+  }
+}

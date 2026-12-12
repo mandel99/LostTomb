@@ -7,7 +7,6 @@
 
 #include <stddef.h>
 #include <string.h>
-#include "pharaoh/assets/image_draw_type_ids.h"
 
 enum {
     PHARAOH_SG3_GROUP_COUNT = 300,
@@ -147,7 +146,7 @@ uint8_t pharaoh_sprite_library_read(
             }
 
             uint8_t *pixel_data = library->pixels + image->pixel_offset;
-            if (image->draw_type == ImageDrawIsometric) {
+            if (image->draw_type == 30) {
                 if (image->has_isometric_top == 0) {
                     pharaoh_sprite_convert_raw_555_to_565(
                         context->pixels->pixel_mode, pixel_data,
