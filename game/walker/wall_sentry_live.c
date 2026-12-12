@@ -1,12 +1,12 @@
 #include "pharaoh/walker/wall_sentry_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,use_cross_country)==0x0c && offsetof(PharaohWalkerQueryRecord,attack_timer)==0x6b &&
     offsetof(PharaohWalkerQueryRecord,current_height)==0x78 && offsetof(PharaohWalkerQueryRecord,cross_country_terrain_timer)==0x40 &&
     offsetof(PharaohWalkerQueryRecord,max_roam_length)==0x42 && offsetof(PharaohWalkerQueryRecord,grid_offset)==0x20 &&
     offsetof(PharaohBuildingTypeRecord,walker_id)==0x2a, "wall sentry layout");
 
-enum { WalkerDead = 2, BuildingInUse = 1, Corpse = 4, Melee = 5, Hidden = 6, Ferry = 7, Patrol = 8,
-    Walk = 9, Shoot = 10, Return = 11, Climb = 12, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
+enum { WalkerDead = 2, BuildingInUse = 1, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     Javelin = 60, WallTerrain = 0x4000, GatehouseTerrain = 0x8000,
     WalkGroup = 93, CorpseGroup = 94, ShootGroup = 95 /* 0x00F55E9C, 0x00F55EA4, 0x00F55EAC */ };
 
@@ -17,14 +17,14 @@ static PharaohWalkerQueryRecord *current(const PharaohWallSentryLive *c)
 
 static int on_tower(uint8_t state)
 {
-    return state == Climb || state == Ferry || state == Hidden;
+    return state == WallSentryActionClimbing || state == WalkerActionWaitingForFerry || state == WalkerActionOnFerry;
 }
 
 static void return_home(const PharaohWallSentryLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
 
-    w->action_state = Return;
+    w->action_state = WallSentryActionReturning;
     w->destination_x = w->source_x;
     w->destination_y = w->source_y;
     c->detach_slot(c->user_data, *c->current_walker);
@@ -48,7 +48,7 @@ static void climb(const PharaohWallSentryLive *c, const PharaohBuildingTypeRecor
         w->y = w->source_y = tower->y;
         w->grid_offset = *c->grid_origin + w->x + w->y * 228;
         c->attach_to_tile(c->user_data, *c->current_walker);
-        current(c)->action_state = Patrol;
+        current(c)->action_state = WallSentryActionPatrolling;
         c->detach_slot(c->user_data, *c->current_walker);
     }
 }
@@ -80,9 +80,9 @@ static void image(const PharaohWallSentryLive *c, PharaohWalkerQueryRecord *w)
 
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
-    if (w->action_state == Corpse)
+    if (w->action_state == WalkerActionDying)
         w->image_id = c->image_groups[CorpseGroup][0] + c->corpse_offsets[w->wait_ticks / 2];
-    else if (w->action_state == Shoot)
+    else if (w->action_state == WallSentryActionShooting)
         w->image_id = c->image_groups[ShootGroup][0] + c->shot_offsets[w->attack_timer >> 1] * 8 + dir;
     else
         w->image_id = c->image_groups[WalkGroup][0] + w->animation_frame * 8 + dir;
@@ -108,48 +108,48 @@ void pharaoh_walker_wall_sentry_action_live(const PharaohWallSentryLive *c)
     id = *c->current_walker;
     w = &c->walkers[id];
     switch (w->action_state) {
-    case Melee:
+    case WalkerActionFighting:
         c->play_sound(c->user_data, id, 9, 2);
         c->melee(c->user_data, *c->current_walker);
         break;
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case Patrol:
+    case WallSentryActionPatrolling:
         w->animation_frame = 0;
         if (++w->wait_ticks <= 40) break;
         w->wait_ticks = 0;
         if (c->find_roam_tile(c->user_data, id) == 0) break;
         w = current(c);
-        w->action_state = Walk;
+        w->action_state = WallSentryActionWalking;
         w->destination_x = (int16_t)*c->result_x;
         w->destination_y = (int16_t)*c->result_y;
         c->detach_slot(c->user_data, *c->current_walker);
         break;
-    case Climb:
+    case WallSentryActionClimbing:
         climb(c, tower, speed);
         break;
-    case Walk:
+    case WallSentryActionWalking:
         c->move(c->user_data, id, speed);
         w = current(c);
-        if (w->direction == RouteFinished || w->direction == RouteLost) w->action_state = Patrol;
+        if (w->direction == RouteFinished || w->direction == RouteLost) w->action_state = WallSentryActionPatrolling;
         else if (w->direction == RouteReached) return_home(c);
         break;
-    case Return:
+    case WallSentryActionReturning:
         c->move(c->user_data, id, speed);
         w = current(c);
         if (w->direction == RouteFinished || w->direction == RouteLost) w->state = WalkerDead;
-        else if (w->direction == RouteReached) w->action_state = Patrol;
+        else if (w->direction == RouteReached) w->action_state = WallSentryActionPatrolling;
         break;
-    case Shoot:
+    case WallSentryActionShooting:
         shoot(c);
         break;
-    case Hidden:
+    case WalkerActionOnFerry:
         w->terrain_usage = 10;
         w->image_id = 0;
         w->cart_image_id = 0;
         break;
-    case Ferry:
+    case WalkerActionWaitingForFerry:
         w->terrain_usage = 10;
         w->animation_frame = 0;
         if (++w->wait_ticks <= 100) break;
@@ -158,7 +158,7 @@ void pharaoh_walker_wall_sentry_action_live(const PharaohWallSentryLive *c)
         current(c)->state = WalkerDead;
         break;
     default:
-        w->action_state = Patrol;
+        w->action_state = WallSentryActionPatrolling;
         break;
     }
     w = current(c);

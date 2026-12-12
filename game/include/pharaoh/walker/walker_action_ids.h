@@ -3,7 +3,7 @@
 
 #include "pharaoh/walker/walker_motion_ids.h"
 
-/* Per-type walker action states of the trade and enemy walkers. The shared states
+/* Per-type walker action states (trade, enemy, sentry and later families). The shared states
    and the ship and soldier families are in walker_motion_ids.h. */
 
 /* Trade caravan leader (WalkerTypeTradeCaravan) action states, routine
@@ -59,5 +59,23 @@ typedef enum PharaohEnemyAction {
     EnemyActionIdle = 13,
     EnemyActionHolding = 14
 } PharaohEnemyAction;
+
+/* Wall sentry (WalkerTypeSentry) action states, routine 0x00497450. */
+typedef enum PharaohWallSentryAction {
+    WallSentryActionPatrolling = 8,  /* every 40 ticks picks a wall tile to walk to */
+    WallSentryActionWalking = 9,     /* then returns (11) */
+    WallSentryActionShooting = 10,   /* throws javelins, then 8 */
+    WallSentryActionReturning = 11,  /* to its source tile, then 8 */
+    WallSentryActionClimbing = 12    /* from its tower onto the walls */
+} PharaohWallSentryAction;
+
+/* Indigenous native (WalkerTypeIndigenousNative) action states, routine
+   0x00497010. */
+typedef enum PharaohIndigenousNativeAction {
+    IndigenousNativeActionGoingToPost = 8,   /* to a free tile at its post building; then 9 */
+    IndigenousNativeActionReturning = 9,     /* to its source tile, removed on arrival */
+    IndigenousNativeActionAtRest = 10,
+    IndigenousNativeActionGoingToAlert = 11  /* while the natives are restless, to the alert point */
+} PharaohIndigenousNativeAction;
 
 #endif

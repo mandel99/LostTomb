@@ -1,4 +1,5 @@
 #include "pharaoh/walker/tower_sentry_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord,type)==0x0A &&
@@ -17,8 +18,7 @@ enum {
     BlockedTerrain = 0x10004, BuildingInUse = 1,
     WalkerStateDead = 2, RoamLength = 800, AnimationFrames = 12, Directions = 8,
     TerrainUsageAny = 0, TerrainUsageWalls = 2, SecurityBreachTicks = 10,
-    ActionDying = 4, ActionFighting = 5, ActionGoingToPost = 8, ActionReturning = 9,
-    ActionAtRest = 10, ActionGoingToAlert = 11, DirectionArrived = 8,
+    DirectionArrived = 8,
     DirectionReroute = 9, DirectionLost = 10, DirectionFighting = 11,
     FightImages = 0xC0, DeathImages = 0xF0, AlertImages = 0x60
 };
@@ -48,13 +48,13 @@ void pharaoh_walker_tower_sentry_action_live(const PharaohTowerSentryLive *c)
     w->animation_frame = (uint8_t)(w->animation_frame + 1);
     if (w->animation_frame >= AnimationFrames) w->animation_frame = 0;
     switch (w->action_state) {
-    case ActionFighting:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case ActionDying:
+    case WalkerActionDying:
         c->wait(c->user_data, id);
         break;
-    case ActionGoingToAlert: {
+    case IndigenousNativeActionGoingToAlert: {
         PharaohScenarioPlayerRuntime *player =
             (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
         w->terrain_usage = TerrainUsageWalls;
@@ -62,10 +62,10 @@ void pharaoh_walker_tower_sentry_action_live(const PharaohTowerSentryLive *c)
         ++player->attacking_natives;
         c->move(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
-        if (lost_or_arrived((int8_t)w->direction)) w->action_state = ActionAtRest;
+        if (lost_or_arrived((int8_t)w->direction)) w->action_state = IndigenousNativeActionAtRest;
         break;
     }
-    case ActionAtRest:
+    case IndigenousNativeActionAtRest:
         w->animation_frame = 0;
         w->wait_ticks = (int16_t)(w->wait_ticks + 1);
         if (w->wait_ticks > (id & 3) + 10) {
@@ -73,42 +73,42 @@ void pharaoh_walker_tower_sentry_action_live(const PharaohTowerSentryLive *c)
             const PharaohScenarioPlayerRuntime *player = (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
             w->wait_ticks = 0;
             if (player->natives_restless != 0) {
-                w->action_state = ActionGoingToAlert;
+                w->action_state = IndigenousNativeActionGoingToAlert;
                 w->destination_x = c->alert_point[0];
                 w->destination_y = c->alert_point[1];
                 w->criminal_target_id = c->alert_point[2];
             } else if (c->find_free_tile(c->user_data, c->buildings[post].x,
                            c->buildings[post].y, c->buildings[post].size) != 0) {
                 w = &c->walkers[*c->current_walker];
-                w->action_state = ActionGoingToPost;
+                w->action_state = IndigenousNativeActionGoingToPost;
                 w->destination_x = (int16_t)*c->free_tile_x;
                 w->destination_y = (int16_t)*c->free_tile_y;
             }
             c->detach(c->user_data, *c->current_walker);
         }
         break;
-    case ActionGoingToPost:
+    case IndigenousNativeActionGoingToPost:
         c->move(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
         if (w->direction == DirectionReroute || w->direction == DirectionLost) {
             w->state = WalkerStateDead;
         } else if (w->direction == DirectionArrived) {
-            w->action_state = ActionReturning;
+            w->action_state = IndigenousNativeActionReturning;
             w->destination_x = w->source_x;
             w->destination_y = w->source_y;
         }
         break;
-    case ActionReturning:
+    case IndigenousNativeActionReturning:
         c->move(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
         if (lost_or_arrived((int8_t)w->direction)) w->state = WalkerStateDead;
         break;
     default:
-        w->action_state = ActionAtRest;
+        w->action_state = IndigenousNativeActionAtRest;
         break;
     }
     w = &c->walkers[*c->current_walker];
-    if (w->action_state == ActionFighting || w->direction == DirectionFighting)
+    if (w->action_state == WalkerActionFighting || w->direction == DirectionFighting)
         direction = (int8_t)w->reserved_013;
     else if ((int8_t)w->direction >= Directions)
         direction = (int8_t)w->previous_direction;
@@ -117,14 +117,14 @@ void pharaoh_walker_tower_sentry_action_live(const PharaohTowerSentryLive *c)
     direction -= *c->orientation;
     if (direction < 0) direction += Directions;
     *c->image_direction = direction;
-    if (w->action_state == ActionFighting) {
+    if (w->action_state == WalkerActionFighting) {
         image = direction + FightImages;
         if (w->combat_delay >= AnimationFrames) image += (w->combat_delay - AnimationFrames) / 2 * 8;
-    } else if (w->action_state == ActionDying) {
+    } else if (w->action_state == WalkerActionDying) {
         image = c->corpse_offsets[w->wait_ticks / 2] + DeathImages;
     } else if (w->direction == DirectionFighting) {
         image = direction + (w->animation_frame >> 1) * 8 + FightImages;
-    } else if (w->action_state == ActionGoingToAlert) {
+    } else if (w->action_state == IndigenousNativeActionGoingToAlert) {
         image = direction + w->animation_frame * 8 + AlertImages;
     } else {
         image = direction + w->animation_frame * 8;

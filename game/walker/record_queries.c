@@ -146,7 +146,7 @@ int32_t pharaoh_constable_find_closest_enemy(
             continue;
         if (count >= 100)
             break;
-        if (walker->type == WalkerTypeIndigenousNative && walker->action_state == 0x0b) {
+        if (walker->type == WalkerTypeIndigenousNative && walker->action_state == IndigenousNativeActionGoingToAlert) {
             multiplier = 1;
         } else if ((walker->type >= WalkerTypeEnemyArcher && walker->type <= WalkerTypeKingdomSoldier) ||
                    walker->type == WalkerTypeBedouinInfantry) {
@@ -906,7 +906,7 @@ int32_t pharaoh_walker_find_combat_target_on_tile(
         if (candidate->action_state != WalkerActionDying) {
             const uint8_t type = candidate->type;
             if ((type >= 0x2b && type <= 0x39) ||
-                (type == 0x29 && candidate->action_state == 11) ||
+                (type == 0x29 && candidate->action_state == IndigenousNativeActionGoingToAlert) ||
                 type == 0x52 || type == 0x53 || type == 0x68 ||
                 type == 0x66 || type == 0x67 || type == 0x54 ||
                 type == 0x6d || type == 99 || type == 100 ||

@@ -1,0 +1,37 @@
+{
+  "batch": 194,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: wall sentry and indigenous native action states; no function migrated",
+  "method": "walker_action_ids.h gains the action enums of the wall sentry and the indigenous native routines, from their switches; their local constants and two native checks of record_queries.c use them.",
+  "native_evidence": {
+    "wall_sentry": "0x00497450 (type 42): 8 waits 40 ticks and picks a wall tile (9), 9 walks there then returns (11), 10 throws javelins then 8, 11 walks to its source then 8, 12 climbs from its tower; 6/7 shared ferry states",
+    "indigenous_native": "0x00497010 (type 41, walker_actions[41]): 10 rests and then goes to the alert point (11) while natives are restless or to a free tile at its post (8); 8 then returns (9); 9 removed on arrival; the threat count and the target filter of record_queries.c test 11"
+  },
+  "named": [
+    "2 enums with 9 constants added",
+    "local constants in 2 owners replaced; 2 raw sites named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/walker/record_queries.c",
+    "game/walker/tower_sentry_live.c",
+    "game/walker/wall_sentry_live.c"
+  ],
+  "left_open": [
+    "service walkers, animals, builders and fishing_live.c follow in later records"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}
