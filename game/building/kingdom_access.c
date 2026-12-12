@@ -52,7 +52,7 @@ void pharaoh_building_remove_highest_serial(PharaohBuildingAccessContext *c)
     if (b->building_type==BuildingGatehouseUp) ops->remove_special(ops->user_data,chosen);
     else ops->remove_footprint(ops->user_data,chosen,b->x,b->y,b->size,b->size);
     const int32_t kind=b->building_type;
-    if (kind==31 || kind==30 || kind==33 || kind==209)
+    if (kind==BuildingBooth || kind==BuildingBandstand || kind==BuildingPavilion || kind==BuildingFestivalSquare)
         ops->clear_farm_tiles(ops->user_data,chosen,kind);
     ops->explosion_cloud(ops->user_data,b->x,b->y,b->size,1);
     ops->clear_parts(ops->user_data,chosen,0);

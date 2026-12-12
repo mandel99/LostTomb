@@ -69,18 +69,18 @@ static int retain_building(PharaohMapSurfaceContext *c,int32_t tile)
     const int32_t id=c->building_ids[tile];
     const PharaohBuildingTypeRecord *b=&c->buildings[id];
     const int32_t type=(int16_t)b->building_type;
-    if(type==0xb7){
+    if(type==BuildingPyramid){
         const int32_t stage=pharaoh_pyramid_effective_tile_stage(c->buildings,
             c->building_ids,(uint32_t)tile,*c->pyramid_style,c->pyramid_regular,c->pyramid_style_five);
         return stage>=11 || (stage>=3 && pharaoh_pyramid_set_construction_tile_image(c,id,(uint32_t)tile,stage,0));
     }
-    if(type==0xd5 || type==0xe3 || type==0xe5 || type==0xea ||
-        type==0xeb || type==0xec || type==0xe4){
+    if(type==BuildingSunTemple || type==BuildingCaesareum || type==BuildingSmallRoyalTomb || type==BuildingMediumRoyalTomb ||
+        type==BuildingLargeRoyalTomb || type==BuildingGrandRoyalTomb || type==BuildingLighthouse){
         if(b->monument_stage)return 1;
         return c->buildings[id-b->subtype].monument_stage!=0;
     }
-    if(type==0xe6)return c->buildings[id-b->subtype].abu_simbel_stage>0;
-    if(type==0xe1){
+    if(type==BuildingAbuSimbel)return c->buildings[id-b->subtype].abu_simbel_stage>0;
+    if(type==BuildingAlexandriaLibrary){
         const int32_t first=id-b->subtype;int32_t minimum=21;
         for(int32_t i=0;i<25;++i){
             const int32_t stage=c->buildings[first+i].monument_stage;

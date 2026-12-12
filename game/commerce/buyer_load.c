@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/buyer_load.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,buyer_amounts)==0xbc &&
@@ -19,7 +20,7 @@ static uint8_t category_for(int32_t resource)
 static int is_granary(const PharaohBuyerLoadContext *c,int32_t source)
 {
     int16_t type=c->buildings[source].building_type;
-    return type==0x47 || type==0xbf;
+    return type==BuildingGranary || type==BuildingGranaryUp;
 }
 static int is_stockpiled(const PharaohBuyerLoadContext *c,int32_t resource)
 {

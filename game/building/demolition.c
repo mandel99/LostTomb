@@ -252,7 +252,7 @@ void pharaoh_construction_request_demolition(const PharaohDemolitionContext *c,
             const uint32_t marker=c->bridge->pieces[cell],water=s->map->terrain[cell]&4u;
             if(id) {
                 const int32_t kind=s->buildings[id].building_type;
-                if(kind==57||kind==54)pair=1;
+                if(kind==BuildingFort||kind==BuildingFortGround)pair=1;
             }
             if(marker&&water&&!id)line=1;
             if((uint8_t)pharaoh_building_type_is_monument(s->buildings[id].building_type))sensitive=1;

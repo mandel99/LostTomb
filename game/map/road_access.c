@@ -1,4 +1,5 @@
 #include "pharaoh/map/road_access.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/player_record.h"
 
 /* Reused complete prior game/Map/RoadAccess.c algorithms. */
@@ -16,7 +17,7 @@ static int32_t usable(const PharaohRoadAccessContext *c,
     const uint32_t terrain = c->terrain[tile];
     if (terrain & 8u) {
         const int32_t kind = c->buildings[c->building_ids[tile]].building_type;
-        if (kind == 0x8a || kind == 0x88) return 0;
+        if (kind == BuildingRoadblock || kind == BuildingFerryLanding) return 0;
     }
     return (terrain & 0x40u) != 0 && !(reject_water && (terrain & 4u));
 }

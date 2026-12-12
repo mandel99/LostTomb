@@ -77,11 +77,11 @@ static uint8_t noncitizen_routing_value(uint32_t flags,
     if ((flags & 0x400u) != 0) return 2;
     if ((flags & 8u) != 0) {
         const int32_t type = buildings[building_ids[tile]].building_type;
-        if (type == 0x48) return 1;
-        if (type == 0xca) return 4;
+        if (type == BuildingStorageYard) return 1;
+        if (type == BuildingGatehouseUp) return 4;
         if (noncitizen_blocked_building_type(type)) return 0xffu;
-        if (type == 0x39) return 5;
-        if (type == 0x36) return 0;
+        if (type == BuildingFort) return 5;
+        if (type == BuildingFortGround) return 0;
         return 1;
     }
     if ((flags & 0x100u) != 0) return 0;

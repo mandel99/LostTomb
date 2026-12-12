@@ -50,7 +50,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
         image=add(*c->overlay_image,(int32_t)((uint32_t)image*5u));
     }
     const int32_t type=c->buildings[id].building_type;
-    if((type==31 || type==30 || type==33 || type==209) && (m->terrain[m->tile]&0x40u)!=0)
+    if((type==BuildingBooth || type==BuildingBandstand || type==BuildingPavilion || type==BuildingFestivalSquare) && (m->terrain[m->tile]&0x40u)!=0)
         image=*c->building_image;
     const uint32_t footprint=c->footprints[m->tile]&15u;
     if(footprint==0) cell(m,image,x,y);

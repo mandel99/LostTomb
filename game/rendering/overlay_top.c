@@ -157,7 +157,7 @@ static void DrawBuildingTop(PharaohOverlayTopContext *c,int32_t tomb, int32_t x,
     if (c->operations->shows_building(c->operations->user_data,BuildingId) == 0) {
         int32_t type = b->building_type;
         if (!IsVenue(c,type) || (c->top->ground->terrain[c->top->ground->scan->tile] & VenueTopTerrain) == 0) {
-            if (type != 209) {
+            if (type != BuildingFestivalSquare) {
                 DrawOverlayColumn(c,BuildingId, x, y);
             }
             return;

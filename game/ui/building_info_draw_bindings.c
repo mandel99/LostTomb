@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_draw_bindings.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 /* Binder metadata from the already reconstructed4F8E60 catalogue. This does
@@ -838,11 +839,11 @@ enum PharaohBuildingInfoDrawSupport pharaoh_building_info_draw_foreground_suppor
     if(u->window->mode==1&&(!u->phrase_counts||!u->focus_secondary))return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     if(u->window->mode!=2)return PHARAOH_INFO_DRAW_READY;
     const int32_t type=u->buildings[u->window->building_id].building_type;
-    if(type==77||type==78)
+    if(type==BuildingPersonalMansion||type==BuildingFamilyMansion)
         return b->operations.mansion_foreground?services_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     /* Actual504630 is square-button input as well as focus. Its40A260 tax
      * action remains unbound; retain an explicit gap before any stores. */
-    if(type==187||type==188||type==189||type==86||type==87)
+    if(type==BuildingVillagePalaceUp||type==BuildingTownPalaceUp||type==BuildingCityPalace||type==BuildingTaxCollector||type==BuildingTaxCollectorUp)
         return PHARAOH_INFO_DRAW_UNSUPPORTED_TYPE;
     if(storage_type(type)&&(!u->focus_primary||!u->display_mode||!u->resource_count||!u->food_count))
         return PHARAOH_INFO_DRAW_MISSING_CONTEXT;

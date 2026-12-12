@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/building_animation_offset.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static int32_t image_index(const PharaohBuildingAnimationOffsetContext *c,
     int32_t image)
@@ -67,16 +68,16 @@ int32_t pharaoh_building_animation_offset(
     if(c->is_floodplain_farm(c->user_data,building_id)!=0)
         return workers>0?advance_sprite(c,image,tile,sprite):0;
     int32_t type=b->building_type;
-    if(type==232) {
+    if(type==BuildingLampMaker) {
         return workers>0&&b->loads_stored>0&&b->secondary_input_stock>0?
             advance_sprite(c,image,tile,sprite):0;
     }
-    if(type==92) {
+    if(type==BuildingWell) {
         const int32_t water=c->houses_water_in_radius(c->user_data,
             building_id,2);
         return water==1||water==2?0:1;
     }
-    if(type==180||type==90)
+    if(type==BuildingWaterSupply||type==BuildingWaterLift)
         return workers>0&&b->farm_water_access!=0?
             advance_sprite(c,image,tile,sprite):0;
     const int32_t palace=c->is_palace(c->user_data,building_id);
@@ -84,29 +85,29 @@ int32_t pharaoh_building_animation_offset(
         if(c->cheat_allow_all!=0)
             return workers_then_advance(c,workers,image,tile,sprite);
         int32_t allow_empty=0;
-        if(type==74) {
+        if(type==BuildingShipwright) {
             const uint16_t order=(uint16_t)b->runtime_value_b4;
             if((order&0xf000u)==0x1000u&&(order&0x0fffu)==25u)
                 allow_empty=1;
         }
         if(b->loads_stored<=0&&allow_empty==0)return 0;
-        if((type==204||type==226)&&b->secondary_input_stock<=0)return 0;
+        if((type==BuildingBrickworks||type==BuildingZoo)&&b->secondary_input_stock<=0)return 0;
         return workers_then_advance(c,workers,image,tile,sprite);
     }
     if(listed_worker_type(type))
         return workers_then_advance(c,workers,image,tile,sprite);
-    if(type==32||(type==226&&palace!=0))
+    if(type==BuildingSenetHouse||(type==BuildingZoo&&palace!=0))
         return workers_then_advance(c,workers,image,tile,sprite);
-    if(type==31||type==30||type==33) {
+    if(type==BuildingBooth||type==BuildingBandstand||type==BuildingPavilion) {
         building_id=c->main_building(c->user_data,building_id);
         b=&c->buildings[building_id];
         if(b->num_workers<=0)return 0;
-        const uint8_t show=type==31?b->runtime_value_a7:
-            type==30?b->runtime_value_a8:b->temple_upgrade;
+        const uint8_t show=type==BuildingBooth?b->runtime_value_a7:
+            type==BuildingBandstand?b->runtime_value_a8:b->temple_upgrade;
         return show!=0?advance_sprite(c,image,tile,sprite):0;
     }
-    if(type==210)return advance_sprite(c,image,tile,sprite);
-    if(type==228)return b->monument_stage==9?
+    if(type==BuildingSphinx)return advance_sprite(c,image,tile,sprite);
+    if(type==BuildingLighthouse)return b->monument_stage==9?
         advance_sprite(c,image,tile,sprite):0;
     if(workers>0||c->models[type].laborers==0)
         return advance_sprite(c,image,tile,sprite);

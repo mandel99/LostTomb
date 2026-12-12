@@ -30,7 +30,7 @@ uint32_t pharaoh_map_adjacent_road_count(const PharaohConstructionRouteQueries *
         if(flags[i]&8u){
             const int32_t id=c->building_ids[tile+(uint32_t)delta[i]];
             const int16_t type=c->buildings[id].building_type;
-            if(type==138 || type==136) c->road_flags[i*2]=1;
+            if(type==BuildingRoadblock || type==BuildingFerryLanding) c->road_flags[i*2]=1;
         }
     }
     return (c->road_flags[0]!=0)+(c->road_flags[2]!=0)+

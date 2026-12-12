@@ -1,4 +1,5 @@
 #include "pharaoh/walker/service_choices_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/runtime/native_leaf_queries.h"
 #include "pharaoh/monuments/royal_tomb_queries.h"
@@ -47,16 +48,16 @@ int32_t pharaoh_walker_robber_target_live(const PharaohRobberTargetContext *c,in
         if(!b->state) continue;
         int16_t type=b->building_type;
         int32_t slot=*c->count;
-        if(type==0xde && (b->runtime_value_016==-1 || any)) {
+        if(type==BuildingMausoleum && (b->runtime_value_016==-1 || any)) {
             c->building_targets[slot]=id; pharaoh_mausoleum_entry_tile(c->buildings,id,&x,&y);
-        } else if(type==0xb7 && any) {
+        } else if(type==BuildingPyramid && any) {
             c->building_targets[slot]=id; pharaoh_pyramid_entry_road_coordinates(c->pyramid,id,&x,&y);
         } else if(b->subtype==0 && (b->runtime_value_016==-1 || any)) {
             switch(type) {
-            case 0xe5: c->building_targets[slot]=id; (void)pharaoh_small_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
-            case 0xea: c->building_targets[slot]=id; (void)pharaoh_medium_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
-            case 0xeb: c->building_targets[slot]=id; (void)pharaoh_large_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
-            case 0xec: c->building_targets[slot]=id; (void)pharaoh_grand_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
+            case BuildingSmallRoyalTomb: c->building_targets[slot]=id; (void)pharaoh_small_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
+            case BuildingMediumRoyalTomb: c->building_targets[slot]=id; (void)pharaoh_medium_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
+            case BuildingLargeRoyalTomb: c->building_targets[slot]=id; (void)pharaoh_large_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
+            case BuildingGrandRoyalTomb: c->building_targets[slot]=id; (void)pharaoh_grand_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
             default: continue;
             }
         } else continue;

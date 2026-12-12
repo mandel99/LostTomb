@@ -246,7 +246,7 @@ void pharaoh_info_house_find_worst_desirability(const PharaohInfoWorstDesirabili
                     if(distance>1)value=add32(value,mul32(distance-1,(uint32_t)change));
                     if(value<*c->worst_desirability_score) {
                         *c->worst_desirability_score=value;
-                        *c->worst_desirability_building=type==54?
+                        *c->worst_desirability_building=type==BuildingFortGround?
                             pharaoh_building_follow_link(c->ui->buildings,id):id;
                     }
                 }

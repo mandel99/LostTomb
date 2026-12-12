@@ -1,0 +1,61 @@
+{
+  "batch": 180,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: building type ids replace raw literals in building type comparisons and switch cases; no function migrated",
+  "method": "A scripted pass named each numeric literal compared with a building_type field, with a local or parameter initialized from one and never reassigned, or used as a case label of a switch on one, by the PharaohBuildingTypeId enumerator of the same value (building_type_ids.h); the walker generation helpers that take the building type (stocked patrol, gatherers) were named by hand. Walker type fields and values without an enumerator stay raw.",
+  "named": [
+    "337 building type literals in 22 files"
+  ],
+  "source_files": [
+    "game/building/demolition.c",
+    "game/building/industry_production.c",
+    "game/building/kingdom_access.c",
+    "game/building/walker_generation_live.c",
+    "game/commerce/buyer_load.c",
+    "game/commerce/storage_gathering_rank.c",
+    "game/map/construction_routes.c",
+    "game/map/entry_exit_flags.c",
+    "game/map/farm_tiles.c",
+    "game/map/road_access.c",
+    "game/map/surface_tiles.c",
+    "game/monuments/placement_preview_live.c",
+    "game/population/criminals.c",
+    "game/rendering/building_animation_offset.c",
+    "game/rendering/minimap_building.c",
+    "game/rendering/overlay_top.c",
+    "game/runtime/city_sound.c",
+    "game/scenario/scene_routing.c",
+    "game/ui/building_info_content_live.c",
+    "game/ui/building_info_draw_bindings.c",
+    "game/walker/service_choices_live.c",
+    "game/walker/terrain_check_live.c"
+  ],
+  "left_raw": [
+    "building types 48, 52, 56 (type_queries.c), 0x87 (city_sound.c) and 0x38 (terrain_check_live.c): no enumerator",
+    "0x58/0x59 in walker_generation_live.c: the enumerators name native settlement buildings while the C helper sets the water image; left for a separate check",
+    "walker, figure and terrain type literals: no enum yet"
+  ],
+  "verdicts": {
+    "0x00462180": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0}"
+  },
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "9520f52c3af9849c317db8169d1efe2863de2bbc28304a1311bdb24a00cdba72",
+    "library_sha256": "c201d70638ce52fdbab6ec43d7e0701a949d83aba9650221d9291e6a3ca12c5e",
+    "executable_sha256": "ed2c66994cf2e11bf38badd1e29c8d7883474fd70c915ffae13032fff34ca85a",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "unicorn_runs": [
+    {
+      "run": "prepare/run 0x00462180 against the renamed library",
+      "result": "equal 200/200"
+    }
+  ],
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug and checksum sections",
+    "result": "0 warnings; 975 of 976 members unchanged; walker_generation_live.obj changed only its .rdata constant order (119 to 117 bytes), its code and relocations are unchanged"
+  }
+}

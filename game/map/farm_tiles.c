@@ -1,4 +1,5 @@
 #include "pharaoh/map/farm_tiles.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static int32_t add_i32(int32_t a, int32_t b)
 { return (int32_t)((uint32_t)a + (uint32_t)b); }
@@ -167,12 +168,12 @@ void pharaoh_map_draw_farm(const PharaohFarmTileDrawContext *c,
     const int32_t type = building->building_type;
     int32_t crop;
 
-    if (type == 195) {
+    if (type == BuildingReedGatherer) {
         pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id,
             x, y, 2, 2, (uint32_t)c->reed_gatherer_image_first, 8);
         return;
     }
-    if (type == 194) {
+    if (type == BuildingCattleRanch) {
         pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id,
             x, y, 3, 3, (uint32_t)c->cattle_ranch_image_first, 8);
         return;

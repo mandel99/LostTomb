@@ -27,8 +27,8 @@ void pharaoh_walker_check_next_terrain_live(const PharaohTerrainCheckLive*c,int3
     if(masked&0xc000u){w->direction=9;return;}
     if(!(masked&8)){if((masked&4)||(masked&0x1000u))w->direction=9;return;}
     if(c->terrain[tile]&0x10000000u)return;
-    int16_t type=b->building_type;if(type==0x38||(type==0x36&&w->terrain_usage!=0)||(type==0xb7&&w->terrain_usage==7)||type==0xd1)return;
-    if(type!=0x88||*c->mode){w->direction=9;return;}
+    int16_t type=b->building_type;if(type==0x38||(type==BuildingFortGround&&w->terrain_usage!=0)||(type==BuildingPyramid&&w->terrain_usage==7)||type==BuildingFestivalSquare)return;
+    if(type!=BuildingFerryLanding||*c->mode){w->direction=9;return;}
     uint8_t wt=w->type;if(wt==0||wt>108){w->direction=9;return;}uint8_t branch=ferry_kind[wt-1];if(branch==0)return;if(branch==2){w->direction=9;return;}
     int32_t opposite=b->linked_ferry_building_id;uint8_t q=b->ferry_queue_id;int32_t result=c->find_ferry(c->user,id,bid);
     if(result==1){int32_t full=c->queue_full(c->user,q);

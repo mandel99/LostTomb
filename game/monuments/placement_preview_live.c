@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/placement_preview_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
@@ -125,7 +126,7 @@ void pharaoh_temple_upgrade_draw_preview_live(const PharaohTempleUpgradePreviewL
     int32_t anchor=*c->anchor;
     int32_t id=pharaoh_building_follow_link(s->buildings,s->building_ids[anchor]);
     int32_t type=s->buildings[id].building_type;
-    if(type<0x41||type>0x45)bad=true;
+    if(type<BuildingTempleComplexOsiris||type>BuildingTempleComplexBast)bad=true;
     if((int16_t)temple_player(s)->temple_complex_upgrades<2)bad=true; /* native MOVSX */
     if(pharaoh_temple_upgrade_present(s->buildings,temple_player(s)->temple_complex_building_id,tool==0xd3?1u:2u))bad=true;
     if(temple_player(s)->treasury<=-5000)bad=true;

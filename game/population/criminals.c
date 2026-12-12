@@ -1,5 +1,6 @@
 /* House criminal and tomb robber spawning (Pharaoh.exe 0x00469B90..0x00469E40). */
 #include "pharaoh/population/criminals.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
@@ -110,7 +111,7 @@ uint8_t pharaoh_criminals_robbers_have_target(PharaohCriminalContext *c)
         for (id = 1; id <= *c->highest_building; ++id) {
             const PharaohBuildingTypeRecord *b = building(c, id);
             const int16_t type = b->building_type;
-            if ((type == 0xde || type == 0xe5 || type == 0xea || type == 0xeb || type == 0xec) &&
+            if ((type == BuildingMausoleum || type == BuildingSmallRoyalTomb || type == BuildingMediumRoyalTomb || type == BuildingLargeRoyalTomb || type == BuildingGrandRoyalTomb) &&
                 b->runtime_value_016 == -1)
                 return 1;
         }

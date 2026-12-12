@@ -1,5 +1,6 @@
 /* Storage resources to fetch first. */
 #include "pharaoh/commerce/storage_gathering_rank.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -19,7 +20,7 @@ void pharaoh_storage_gathering_rank(const PharaohStorageGatheringContext *c,
         (c->storage_policies - offsetof(PharaohBuildingStorageRecord, resource_state)) + b->storage_id;
     const int32_t saved_x = *c->road_x, saved_y = *c->road_y;
     const int16_t type = b->building_type;
-    const int granary = type == 0x47 || type == 0xbf;
+    const int granary = type == BuildingGranary || type == BuildingGranaryUp;
     const int32_t count = granary ? *c->granary_count : *c->yard_count;
     const int32_t *list = granary ? c->granary_resources : c->yard_resources;
     int32_t values[36], percent = 100;
@@ -37,7 +38,7 @@ void pharaoh_storage_gathering_rank(const PharaohStorageGatheringContext *c,
         }
         gather = 1;
         capacity = storage->get_amount[r];
-        if (type == 0x48) {
+        if (type == BuildingStorageYard) {
             if (o->storage_amount(o->user_data, building, r) >= capacity) {
                 percent = 100;
             } else if (r > 0) {

@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static int32_t marker_facing(const PharaohMapSurfaceContext *c,int32_t x,int32_t y)
 {
@@ -54,7 +55,7 @@ void pharaoh_map_adjacent_add_gatehouse_flags(PharaohMapSurfaceContext *c)
         if(!(c->map->terrain[neighbor]&0x8000u))continue;
         const PharaohBuildingTypeRecord *b=&c->buildings[c->building_ids[neighbor]];
         const uint16_t type=b->building_type;
-        if((type==0x3a || type==0xaa || type==0xab || type==0xc8 || type==0xc9 || type==0xca) &&
+        if((type==BuildingMudGatehouse || type==BuildingBrickGatehouse || type==BuildingGatehouse || type==BuildingMudGatehouseUp || type==BuildingBrickGatehouseUp || type==BuildingGatehouseUp) &&
             (uint16_t)b->subtype==(side&1u?2u:1u))c->adjacent[side*2u]=1;
     }
 }

@@ -1,5 +1,6 @@
 /* Industry production progress. */
 #include "pharaoh/building/industry_production.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
@@ -35,7 +36,7 @@ void pharaoh_industry_production_update(const PharaohIndustryProductionContext *
         int32_t god;
 
         if (b->state != 1 || b->resource_id == 0) {
-            if (type == 0xb1 && b->state != 0 && b->num_workers > 0
+            if (type == BuildingCarpentersGuild && b->state != 0 && b->num_workers > 0
                     && (b->subtype == 0 || b->storage_link_amount > 0)) {
                 b->industry_progress = (int16_t)(b->industry_progress + b->num_workers);
                 if (b->industry_progress > 400) {
@@ -57,7 +58,7 @@ void pharaoh_industry_production_update(const PharaohIndustryProductionContext *
         if (b->num_workers <= 0 || (b->subtype != 0 && b->storage_link_amount < 100)) {
             continue;
         }
-        if (b->secondary_resource_model != 0 && b->secondary_input_stock < (type != 0xcc ? 100 : 25)) {
+        if (b->secondary_resource_model != 0 && b->secondary_input_stock < (type != BuildingBrickworks ? 100 : 25)) {
             continue;
         }
         if (b->industry_curse_days != 0) {
@@ -71,13 +72,13 @@ void pharaoh_industry_production_update(const PharaohIndustryProductionContext *
             b->industry_progress = (int16_t)(b->industry_progress + b->num_workers);
         }
         switch (type) {
-        case 0x4a: case 0x6d: case 0x6f: case 0x71: case 0xa1: case 0xa2: case 0xd9:
+        case BuildingShipwright: case BuildingClayPit: case BuildingWeaver: case BuildingJeweler: case BuildingGoldMine: case BuildingGemstoneMine: case BuildingCopperMine:
             if (festival_group2(c, o, &god)) {
                 b->industry_progress = (int16_t)(b->industry_progress + b->num_workers / 2);
             }
             break;
-        case 0x6a: case 0x6b: case 0xb1: case 0xb2: case 0xb3: case 0xcc: case 0xd8: case 0xdd:
-        case 0xe7:
+        case BuildingStoneQuarry: case BuildingLimestoneQuarry: case BuildingCarpentersGuild: case BuildingBricklayersGuild: case BuildingStonemasonsGuild: case BuildingBrickworks: case BuildingGraniteQuarry: case BuildingSandstoneQuarry:
+        case BuildingArtisansGuild:
             if (festival_group2(c, o, &god) && o->temple_upgrade_present(o->user_data, god, 1) != 0) {
                 b->industry_progress = (int16_t)(b->industry_progress + b->num_workers / 2);
             }

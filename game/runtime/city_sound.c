@@ -165,34 +165,34 @@ void pharaoh_sound_city_play(int32_t records[70][32], int32_t current_tick,
 int32_t pharaoh_sound_city_building_ambient_category(int32_t building_type)
 {
     switch (building_type) {
-        case 0x06: case 0x0a: case 0x0b: case 0x0c: case 0x0d:
-        case 0x0e: case 0x0f: case 0x10: case 0x11: case 0x12:
-        case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
-        case 0x18: case 0x19: case 0x1a: case 0x1b: case 0x1c:
-        case 0x1d: case 0x1e: case 0x1f: case 0x20: case 0x21:
-        case 0x22: case 0x23: case 0x24: case 0x25: case 0x26:
-        case 0x27: case 0x28: case 0x29: case 0x2a: case 0x2b:
-        case 0x2c: case 0x2d: case 0x2f: case 0x31: case 0x33:
-        case 0x35: case 0x37: case 0x3a: case 0x3b: case 0x46:
-        case 0x4d: case 0x4e: case 0x4f: case 0x51: case 0x5a:
-        case 0x5c: case 0x5e: case 0x5f: case 0x87: case 0x8c:
-        case 0x8d: case 0x8e: case 0x8f: case 0x90: case 0x91:
-        case 0x97: case 0x98: case 0x99: case 0x9a: case 0x9b:
-        case 0x9c: case 0x9d: case 0x9e: case 0x9f: case 0xa0:
-        case 0xa7: case 0xa8: case 0xa9: case 0xaa: case 0xab:
-        case 0xac: case 0xad: case 0xb8: case 0xce: case 0xe2:
+        case BuildingMudWall: case BuildingHouseCrudeHut: case BuildingHouseSturdyHut: case BuildingHouseMeagerShanty: case BuildingHouseCommonShanty:
+        case BuildingHouseRoughCottage: case BuildingHouseOrdinaryCottage: case BuildingHouseModestHomestead: case BuildingHouseSpaciousHomestead: case BuildingHouseModestApartment:
+        case BuildingHouseSpaciousApartment: case BuildingHouseCommonResidence: case BuildingHouseSpaciousResidence: case BuildingHouseElegantResidence: case BuildingHouseFancyResidence:
+        case BuildingHouseCommonManor: case BuildingHouseSpaciousManor: case BuildingHouseElegantManor: case BuildingHouseStatelyManor: case BuildingHouseModestEstate:
+        case BuildingHousePalatialEstate: case BuildingBandstand: case BuildingBooth: case BuildingSenetHouse: case BuildingPavilion:
+        case BuildingConservatory: case BuildingDanceSchool: case BuildingJugglerSchool: case BuildingBullfightSchool: case BuildingPlaza:
+        case BuildingGardens: case BuildingFortCharioteers: case BuildingSmallStatue: case BuildingMediumStatue: case BuildingLargeStatue:
+        case BuildingFortArchers: case BuildingFortInfantry: case BuildingMortuary: case BuildingDentist: case BuildingScribalSchool:
+        case BuildingLibrary: case BuildingPoliceStation: case BuildingMudGatehouse: case BuildingMudTower: case BuildingBazaar:
+        case BuildingPersonalMansion: case BuildingFamilyMansion: case BuildingDynastyMansion: case BuildingArchitectPost: case BuildingWaterLift:
+        case BuildingWell: case BuildingMilitaryAcademy: case BuildingRecruiter: case 0x87: case BuildingShrineOsiris:
+        case BuildingShrineRa: case BuildingShrinePtah: case BuildingShrineSeth: case BuildingShrineBast: case BuildingShrineGod5:
+        case BuildingTempleGod5: case BuildingTempleGod6: case BuildingTempleGod7: case BuildingTempleGod8: case BuildingTempleGod9:
+        case BuildingTempleComplexGod5: case BuildingTempleComplexGod6: case BuildingTempleComplexGod7: case BuildingTempleComplexGod8: case BuildingTempleComplexGod9:
+        case BuildingFirehouse: case BuildingBrickWall: case BuildingWall: case BuildingBrickGatehouse: case BuildingGatehouse:
+        case BuildingBrickTower: case BuildingTower: case BuildingCourthouse: case BuildingPhysician: case BuildingZoo:
             return 1;
-        case 0x47: case 0x48: case 0x49: case 0x4a: case 0x4b:
-        case 0x4c: case 0x6a: case 0x6b: case 0x6c: case 0x6d:
-        case 0x6e: case 0x6f: case 0x70: case 0x71: case 0x72:
-        case 0x73: case 0x88: case 0xa1: case 0xa2: case 0xb1:
-        case 0xb2: case 0xb3: case 0xb5: case 0xb6: case 0xcc:
-        case 0xcd: case 0xd9: case 0xdd: case 0xe7:
+        case BuildingGranary: case BuildingStorageYard: case BuildingStorageRoom: case BuildingShipwright: case BuildingDock:
+        case BuildingFishingWharf: case BuildingStoneQuarry: case BuildingLimestoneQuarry: case BuildingWoodCutter: case BuildingClayPit:
+        case BuildingBrewery: case BuildingWeaver: case BuildingWeaponsmith: case BuildingJeweler: case BuildingPotter:
+        case BuildingHuntingLodge: case BuildingFerryLanding: case BuildingGoldMine: case BuildingGemstoneMine: case BuildingCarpentersGuild:
+        case BuildingBricklayersGuild: case BuildingStonemasonsGuild: case BuildingTransportWharf: case BuildingWarshipWharf: case BuildingBrickworks:
+        case BuildingChariotMaker: case BuildingCopperMine: case BuildingSandstoneQuarry: case BuildingArtisansGuild:
             return 2;
-        case 0x56: case 0x57: case 0x65: case 0x66:
-        case 0x67: case 0x68: case 0xe0:
+        case BuildingTaxCollector: case BuildingTaxCollectorUp: case BuildingFlaxFarm: case BuildingGrainFarm:
+        case BuildingLettuceFarm: case BuildingPomegranatesFarm: case BuildingHennaFarm:
             return 3;
-        case 0xb7: case 0xd2:
+        case BuildingPyramid: case BuildingSphinx:
             return 4;
         default:
             return 0;
