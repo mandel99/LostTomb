@@ -104,7 +104,8 @@ typedef struct PharaohVictoryScreenState {
     int32_t large_font;
     int32_t white_font;
     int32_t black_font;
-    int32_t *text_width;
+    int32_t *text_width; /* 0x00E20778 */
+    int32_t *text_height; /* 0x00E20774, the defeat text resets it */
     int32_t *panel_x;
     int32_t *panel_y;
     int32_t *view_x;

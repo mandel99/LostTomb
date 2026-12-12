@@ -3915,7 +3915,7 @@ static int32_t mission_end_frame(PharaohWindowsAdvisors *a)
         .player_name=h->settings.player_name,.previous_high_score_name=a->previous_family,
         .mission_high_score_name=best,.large_font=a->globals.fonts[10],  /* F56FB4 */
         .white_font=a->globals.fonts[4],.black_font=a->globals.fonts[0], /* F56F9C, F56F8C */
-        .text_width=a->globals.text_width,.panel_x=&a->victory_panel_x,
+        .text_width=a->globals.text_width,.text_height=h->text_input.drawing.cursor_y,.panel_x=&a->victory_panel_x,
         .panel_y=&a->victory_panel_y,.view_x=&a->view_x,.view_y=&a->view_y,
         .view_width=&a->view_width,.view_height=&a->view_height};
     const PharaohVictoryScreenOperations ops={a,victory_defeat_options,mission_end_score,

@@ -299,7 +299,7 @@ static void draw_defeat(PharaohVictoryScreenState *state,
     operations->draw_language_centered(operations->user_data,
         VICTORY_TEXT_GROUP, title, *state->panel_x, *state->panel_y + 16,
         544, state->large_font, 0);
-    *state->text_width = 0;
+    *state->text_height = 0;
     operations->draw_language_multiline(operations->user_data,
         VICTORY_TEXT_GROUP, body, *state->panel_x + 25,
         *state->panel_y + 48, 512, state->black_font, 0);

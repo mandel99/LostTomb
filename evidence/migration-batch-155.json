@@ -1,0 +1,28 @@
+{
+  "batch": 155,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for the victory screen draw; one native deviation fixed; library hash refreshed after the offset round 02eaea3e; no function migrated",
+  "method": "The victory screen state binds the native origin, screen, outcome, date, high-score, font, text and panel cells; operations trap onto the native text, number, panel, score and monument entries; text selection publishes its pointer through 0x00E20768; rating and difficulty are shim reads of the current player record.",
+  "fixes": [
+    "0x004194C0: the defeat text resets the bitmap text cursor y 0x00E20774 (text_height), as the native does, instead of the text width 0x00E20778."
+  ],
+  "verdicts": {
+    "0x004194C0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    "game/include/pharaoh/ui/victory_dialog.h: text_height (0x00E20774) added to PharaohVictoryScreenState",
+    "game/platform/windows_advisors.c: the victory screen binds text_height to the host text cursor y"
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "903123565ef4ef9d8a307ff5d756d36ef96b59d5403e26b8a53deb04e4c03a2b",
+    "library_sha256": "7af8a32b12bee9a94cd4e4e5aa65eafc1ccf0aaedb25d503cd13abb2fc81b5bc",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
