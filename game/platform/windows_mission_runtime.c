@@ -235,6 +235,7 @@ struct PharaohWindowsMissionRuntime {
     int32_t sound_suppressed,building_sound_ids[256];
     int32_t selected_walker_x,selected_walker_y;
     uint8_t skip_walker_draw;
+    int32_t walker_image_direction;
     /* Native6DE515,605B3D and78D5EC have pinned zero initial values. */
     uint8_t alternate_overlay,walker_layer_cycle_enabled;
     uint32_t walker_layer_cycle_counter;
@@ -1818,7 +1819,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .tile_half_width=&view->state->viewport->tile_half_width,
             .tile_half_height=&view->state->viewport->tile_half_height,
             .selected_x=&r->selected_walker_x,.selected_y=&r->selected_walker_y,
-            .skip_draw=&r->skip_walker_draw,.operations=&r->walker_operations};
+            .skip_draw=&r->skip_walker_draw,
+            .image_direction=&r->walker_image_direction,
+            .operations=&r->walker_operations};
         r->pyramid_draw=(PharaohPyramidDrawContext){
             .buildings=saved->view.buildings,.building_ids=saved->view.building_ids,
             .walker_ids=saved->view.walker_ids,.random=saved->view.random,

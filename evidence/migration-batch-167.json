@@ -1,0 +1,82 @@
+{
+  "batch": 167,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for the walker draw, the build popup foreground and the three Smacker movie entries through native-cell context bindings; two native-shape fixes; no function migrated",
+  "method": "Context members point at the native cells named in the header comments; DirectDraw surface cells hold fake objects whose Lock, Restore and Unlock slots are ret-N stand-ins; SMACKW32 calls are IAT stubs; status texts compare by content. A spec mutation was detected for every row, including C-side binding swaps.",
+  "fixes": [
+    "0x00438E50: the image direction is stored in its shared cell 0x00E94E00 (0x00438ECE, 0x00438ED8).",
+    "0x00538FA0: the surface objects 0x00E39178/0x00E39174 are locked, restored and unlocked directly, the lock description is the native cell 0x00F540A8, and pitch, pixels, height and frame position are read from the description and the movie header.",
+    "0x00538E30/0x00538FA0: the status reports pass the native texts 0x005F9014, 0x005F8FFC, 0x005F902C, 0x005F8FE4 and 0x00576364."
+  ],
+  "verdicts": {
+    "0x00438E50": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00520000": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00538DC0": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00538E30": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00538FA0": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    {
+      "record": "migration-batch-076.json",
+      "group": 0,
+      "source": "game/runtime/smacker_window_video_start.c",
+      "addresses": [
+        "0x00538DC0"
+      ],
+      "previous_sha256": "9dc4f8d7e0a6e16c163de851b12e7087a3042c9d9489a6e9815a710da11b7c6b",
+      "sha256": "70be53cc1bb73868f54ad455b38f3d15b7b47c7b3cbab4e8dd3146cbbc8948bd"
+    },
+    {
+      "record": "migration-batch-076.json",
+      "group": 1,
+      "source": "game/runtime/smacker_window_video_start.c",
+      "addresses": [
+        "0x00539220"
+      ],
+      "previous_sha256": "9dc4f8d7e0a6e16c163de851b12e7087a3042c9d9489a6e9815a710da11b7c6b",
+      "sha256": "70be53cc1bb73868f54ad455b38f3d15b7b47c7b3cbab4e8dd3146cbbc8948bd"
+    },
+    {
+      "record": "migration-batch-076.json",
+      "group": 2,
+      "source": "game/runtime/smacker_window_video_start.c",
+      "addresses": [
+        "0x00539170"
+      ],
+      "previous_sha256": "9dc4f8d7e0a6e16c163de851b12e7087a3042c9d9489a6e9815a710da11b7c6b",
+      "sha256": "70be53cc1bb73868f54ad455b38f3d15b7b47c7b3cbab4e8dd3146cbbc8948bd"
+    },
+    {
+      "record": "migration-batch-077.json",
+      "group": 0,
+      "source": "game/runtime/smacker_window_video_start.c",
+      "addresses": [
+        "0x00538E30"
+      ],
+      "previous_sha256": "9dc4f8d7e0a6e16c163de851b12e7087a3042c9d9489a6e9815a710da11b7c6b",
+      "sha256": "70be53cc1bb73868f54ad455b38f3d15b7b47c7b3cbab4e8dd3146cbbc8948bd"
+    },
+    {
+      "record": "migration-batch-078.json",
+      "group": 0,
+      "source": "game/runtime/smacker_window_video_start.c",
+      "addresses": [
+        "0x00538FA0"
+      ],
+      "previous_sha256": "9dc4f8d7e0a6e16c163de851b12e7087a3042c9d9489a6e9815a710da11b7c6b",
+      "sha256": "70be53cc1bb73868f54ad455b38f3d15b7b47c7b3cbab4e8dd3146cbbc8948bd"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "d4767c893456d6c6bccd0e17a1a6da80ee8e4665402288eb163a69e8f5ec52b7",
+    "library_sha256": "4825222fe80fa55658f107a9346e1eca9eedb14d0c885d19e07eb488359fc3b6",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

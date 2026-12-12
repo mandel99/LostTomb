@@ -22,6 +22,7 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohWindowsSmacker smacker;
     PharaohSmackerMovieOpenOperations movie_open;
     PharaohSmackerVideoDrawOperations movie_draw;
+    PharaohSmackerSurfaceDescription movie_lock_description;
     PharaohSmackerWindowVideoStopOperations movie_stop;
     PharaohSmackerWindowVideoState video;
     PharaohGraphicsRefreshState refresh;

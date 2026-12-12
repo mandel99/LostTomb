@@ -7,8 +7,31 @@
 
 enum { PHARAOH_SMACKER_PATH_CAPACITY = 64 };
 
-typedef struct PharaohSmackerVideoDrawOperations
-    PharaohSmackerVideoDrawOperations;
+/* The DirectDraw lock description the native keeps at 0x00F540A8
+   (DDSURFACEDESC, 108 bytes). */
+typedef struct PharaohSmackerSurfaceDescription {
+    uint32_t size_bytes;
+    uint32_t flags;
+    uint32_t height;
+    uint32_t width;
+    int32_t pitch;
+    uint32_t back_buffer_count;
+    uint32_t refresh_rate;
+    uint32_t alpha_bit_depth;
+    uint32_t reserved_20;
+    void *surface_pixels;
+    uint8_t color_keys_and_format[0x6c - 0x28];
+} PharaohSmackerSurfaceDescription;
+
+/* The leading fields of the movie handle that SmackOpen returns. */
+typedef struct PharaohSmackerMovieHeader {
+    uint32_t version;
+    uint32_t width;
+    uint32_t height;
+    uint32_t frames;
+    uint8_t reserved_10[0x374 - 0x10];
+    uint32_t frame_number; /* the frame being decoded */
+} PharaohSmackerMovieHeader;
 
 typedef struct PharaohSmackerWindowVideoState {
     int32_t video_system_state; /* 0x00F54118 */
@@ -28,71 +51,61 @@ typedef struct PharaohSmackerWindowVideoState {
     uint8_t *redraw_requested; /* 0x00E38DCA */
     PharaohGraphicsRefreshState *graphics_refresh_state;
     const PharaohGraphicsRefreshOperations *graphics_refresh_operations;
+    void *const *front_surface; /* 0x00E39178, the primary surface */
+    void *const *back_surface; /* 0x00E39174, the back buffer */
+    PharaohSmackerSurfaceDescription *lock_description; /* 0x00F540A8 */
 } PharaohSmackerWindowVideoState;
+
+/* DirectDraw surface methods take the surface object as their first
+   argument, as the native vtable calls do. */
+typedef struct PharaohSmackerVideoDrawOperations {
+    void *user_data;
+    int32_t (*wait_for_movie)(void *user_data,
+        void *movie); /* SmackWait, IAT 0x0056F320 */
+    int32_t (*lock_surface)(void *user_data, void *surface, void *rect,
+        PharaohSmackerSurfaceDescription *description, uint32_t flags,
+        void *event); /* IDirectDrawSurface::Lock, vtable slot 25 */
+    int32_t (*restore_surface)(void *user_data,
+        void *surface); /* IDirectDrawSurface::Restore, vtable slot 27 */
+    int32_t (*convert_surface_error)(void *user_data,
+        int32_t result); /* 0x00427510 */
+    void (*report_status)(void *user_data, const char *message,
+        const char *detail, int32_t value); /* 0x004CE6E0 */
+    void (*smack_to_buffer)(void *user_data, void *movie, int32_t x,
+        int32_t y, int32_t destination_pitch, uint32_t movie_height,
+        void *surface_pixels,
+        uint32_t surface_buffer_mode); /* SmackToBuffer, IAT 0x0056F31C */
+    void (*smack_do_frame)(void *user_data,
+        void *movie); /* SmackDoFrame, IAT 0x0056F330 */
+    int32_t (*unlock_surface)(void *user_data, void *surface,
+        void *surface_pixels); /* IDirectDrawSurface::Unlock, vtable slot 32 */
+    void (*smack_next_frame)(void *user_data,
+        void *movie); /* SmackNextFrame, IAT 0x0056F334 */
+    void (*close_movie)(void *user_data,
+        void *movie); /* SmackClose, IAT 0x0056F32C */
+    void (*close_media_resources)(void *user_data); /* 0x004CE2D0 */
+    int32_t (*available_memory)(void *user_data); /* 0x004CFF20 */
+} PharaohSmackerVideoDrawOperations;
 
 typedef struct PharaohSmackerMovieOpenOperations {
     void *user_data;
-    void (*bind_sound_to_miles)(void *user_data, void *audio_driver);
-    void (*report_movie_start)(void *user_data, const char *filename);
+    void (*bind_sound_to_miles)(void *user_data,
+        void *audio_driver); /* SmackSoundUseMSS, IAT 0x0056F324 */
+    void (*report_status)(void *user_data, const char *message,
+        const char *detail, int32_t value); /* 0x004CE6E0 */
     void (*make_game_media_path)(void *user_data, const char *filename,
-        char *path, uint32_t path_capacity);
-    int32_t (*probe_media_path)(void *user_data, const char *path);
+        char *path, uint32_t path_capacity); /* 0x004CBEA0 */
+    int32_t (*probe_media_path)(void *user_data,
+        const char *path); /* 0x004CE450 */
     void (*resolve_media_path)(void *user_data, char *path,
-        uint32_t path_capacity);
+        uint32_t path_capacity); /* 0x004CE100 */
     void *(*open_movie)(void *user_data, const char *path,
-        uint32_t sound_flags, uint32_t first_frame);
-    void (*close_media_resources)(void *user_data);
-    void (*report_movie_open_failure)(void *user_data, const char *path);
-    int32_t (*available_memory)(void *user_data);
-    void (*report_memory_after_open_failure)(void *user_data, int32_t value);
+        uint32_t sound_flags,
+        uint32_t first_frame); /* SmackOpen, IAT 0x0056F328 */
+    void (*close_media_resources)(void *user_data); /* 0x004CE2D0 */
+    int32_t (*available_memory)(void *user_data); /* 0x004CFF20 */
     const PharaohSmackerVideoDrawOperations *video_draw_operations;
 } PharaohSmackerMovieOpenOperations;
-
-typedef struct PharaohSmackerSurfaceDescription {
-    uint32_t size_bytes;
-    uint32_t native_words[26];
-} PharaohSmackerSurfaceDescription;
-
-typedef struct PharaohSmackerLockedSurface {
-    int32_t destination_pitch;
-    void *surface_pixels;
-    uint32_t movie_height;
-} PharaohSmackerLockedSurface;
-
-typedef struct PharaohSmackerFramePosition {
-    uint32_t frame_count;
-    uint32_t frame_index;
-} PharaohSmackerFramePosition;
-
-enum PharaohSmackerSurface {
-    PHARAOH_SMACKER_MAIN_SURFACE,
-    PHARAOH_SMACKER_FRONT_SURFACE
-};
-
-struct PharaohSmackerVideoDrawOperations {
-    void *user_data;
-    int32_t (*wait_for_movie)(void *user_data, void *movie);
-    int32_t (*lock_surface)(void *user_data, int32_t surface,
-        PharaohSmackerSurfaceDescription *description,
-        PharaohSmackerLockedSurface *locked_surface);
-    int32_t (*wait_for_surface_recovery)(void *user_data, int32_t surface);
-    int32_t (*convert_surface_error)(void *user_data, int32_t result);
-    void (*report_surface_lock_failure)(void *user_data, int32_t value);
-    void (*smack_to_buffer)(void *user_data, void *movie, int32_t x,
-        int32_t y, int32_t destination_pitch, uint32_t movie_height,
-        void *surface_pixels, uint32_t surface_buffer_mode);
-    void (*smack_do_frame)(void *user_data, void *movie);
-    void (*unlock_surface)(void *user_data, int32_t surface,
-        void *surface_pixels);
-    PharaohSmackerFramePosition (*get_frame_position)(void *user_data,
-        void *movie);
-    void (*smack_next_frame)(void *user_data, void *movie);
-    void (*close_movie)(void *user_data, void *movie);
-    void (*close_media_resources)(void *user_data);
-    void (*report_natural_end)(void *user_data, const char *path);
-    int32_t (*available_memory)(void *user_data);
-    void (*report_memory_after_natural_end)(void *user_data, int32_t value);
-};
 
 typedef struct PharaohSmackerWindowVideoStopOperations {
     void *user_data;

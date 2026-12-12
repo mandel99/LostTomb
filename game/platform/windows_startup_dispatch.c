@@ -2078,6 +2078,9 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->high_scores.score_suffix = " ";
     dispatch->video.graphics_refresh_state = &dispatch->refresh;
     dispatch->video.graphics_refresh_operations = &dispatch->refresh_operations;
+    dispatch->video.front_surface = &host->graphics.primary_surface;
+    dispatch->video.back_surface = &host->graphics.back_buffer_surface;
+    dispatch->video.lock_description = &dispatch->movie_lock_description;
     dispatch->video.display_surface_format =
         host->graphics.surface_context.pixel_format == 1 ? 0x565u : 0x555u;
     dispatch->video.audio_driver = NULL;

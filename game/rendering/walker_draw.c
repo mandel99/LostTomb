@@ -41,7 +41,10 @@ void pharaoh_city_draw_walker(PharaohWalkerDrawContext *c,int32_t id,int32_t x,i
  const PharaohWalkerQueryRecord *f=&c->walkers[id];int32_t cart=f->cart_image_id,px=PixelX;
  int32_t py=tall(f->type)?TallBaseY+(f->is_on_road?RoadRaiseY:0):BaseY;
  int32_t direction=(int8_t)f->direction;if(direction>=DirectionCount){direction=(int8_t)f->previous_direction;if(direction>=DirectionCount)direction=0;}
- direction-=(int32_t)*c->orientation;if(direction<0)direction+=DirectionCount;
+ /* The native keeps the image direction in its shared cell 0x00E94E00
+    (0x00438ECE, 0x00438ED8), which the walker image code reads. */
+ direction-=(int32_t)*c->orientation;*c->image_direction=direction;
+ if(direction<0){direction+=DirectionCount;*c->image_direction=direction;}
  if(*c->skip_draw==1)return;
  if(!f->use_cross_country){
   if(f->pyramid_walk_mode<1){int32_t step=direction*ProgressSteps+f->progress_on_tile;px+=progress_x[step];py+=progress_y[step]-f->current_height;}

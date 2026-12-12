@@ -20,15 +20,18 @@ typedef struct PharaohWalkerDrawOperations {
 } PharaohWalkerDrawOperations;
 
 typedef struct PharaohWalkerDrawContext {
-    const PharaohWalkerQueryRecord *walkers;
-    const PharaohFormationDrawRecord *formations;
-    const PharaohSpriteGroupRecord *groups;
+    const PharaohWalkerQueryRecord *walkers;        /* 0x00BCD5F8 */
+    const PharaohFormationDrawRecord *formations;   /* 0x00BCB9C8 */
+    const PharaohSpriteGroupRecord *groups;         /* 0x00F55BB0 */
     PharaohImageDrawContext *draw;
     const PharaohWalkerOverlayContext *overlay;
-    const uint32_t *orientation;
-    const int32_t *tile_half_width,*tile_half_height;
-    int32_t *selected_x,*selected_y;
-    const uint8_t *skip_draw;
+    const uint32_t *orientation;                    /* 0x00BCA2E0 */
+    const int32_t *tile_half_width;                 /* 0x0070E45C */
+    const int32_t *tile_half_height;                /* 0x0070E44C */
+    int32_t *selected_x;                            /* 0x0070E3E4 */
+    int32_t *selected_y;                            /* 0x0070E3E0 */
+    const uint8_t *skip_draw;                       /* 0x00978D78 */
+    int32_t *image_direction;                       /* 0x00E94E00 */
     const PharaohWalkerDrawOperations *operations;
 } PharaohWalkerDrawContext;
 
