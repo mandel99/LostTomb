@@ -2822,7 +2822,7 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
         pharaoh_windows_startup_host_rich_text_operations(h,u->text_metrics,&rich_ops);
         const PharaohTooltipGoodsDrawing drawing={.graphics=target(u),
             .text_selection=&h->text_selection,
-            .display_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
+            .pixel_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
             .mouse_x=&m->logical_x,.mouse_y=&m->logical_y,.box_x=&u->tip_box_x,
             .box_y=&u->tip_box_y,.box_width=&u->tip_box_width,.box_height=&u->tip_box_height,
             .draw_color=&u->tip_color,

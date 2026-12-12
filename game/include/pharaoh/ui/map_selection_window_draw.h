@@ -38,7 +38,7 @@ typedef struct PharaohMapSelectionDrawContext {
     uint8_t *flag_df8, *flag_e04, *flag_dc9;           /* 0x00E38DF8/0x00E38E04/0x00E38DC9 */
     const uint32_t *editor_active;                     /* 0x00605A3C */
     const int32_t *map_list;                           /* 0x00704DB0 */
-    const int32_t *info_state;                         /* 0x00704DAC, 3 scenario loaded */
+    const int32_t *map_info;                           /* 0x00704DAC, PharaohMapSelectionInfo */
     const int32_t *selected_file;                      /* 0x00704DBC */
     const int32_t *editor_background, *custom_background, *campaign_background; /* 0x00F55C2C/0x00F55CB4/0x00F55CBC */
     const int16_t *scenario_image;                     /* 0x00784B5E */

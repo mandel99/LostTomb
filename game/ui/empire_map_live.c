@@ -1,4 +1,5 @@
 #include "pharaoh/ui/empire_map_live.h"
+#include "pharaoh/assets/sprite_pixel_conversion.h"
 #include "pharaoh/editor/empire_editor_tool_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/commerce/empire_queries.h"
@@ -44,7 +45,7 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
     sprite(c,*c->background,*c->inset_x,*c->inset_y);
     *c->clip_right=sub(*c->display_width,*c->inset_x);*c->clip_left=*c->inset_x;
     *c->clip_top=*c->inset_y;*c->clip_bottom=sub(*c->display_height,*c->inset_bottom);
-    uint16_t name_color=*c->color_mode==2?0x81c4:0x40e4,shadow=*c->color_mode==2?0xab0a:0x558a;
+    uint16_t name_color=*c->pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?0x81c4:0x40e4,shadow=*c->pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?0xab0a:0x558a;
     for(int32_t i=0;i<200;i++){
         PharaohEmpireObjectRecord *o=&c->objects[i];if(!o->in_use)break;if(o->kind>=4)continue;
         int32_t x=word(o,4),y=word(o,6),id=o->image_id;

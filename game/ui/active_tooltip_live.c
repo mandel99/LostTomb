@@ -11,7 +11,7 @@ void pharaoh_tooltip_draw_active_live(const PharaohActiveTooltipLive *c){
     switch(*c->kind){case 1:pharaoh_tooltip_draw_composed_text_box(c->composed);return;case 2:pharaoh_tooltip_draw_senate(c->senate);return;case 3:pharaoh_tooltip_draw_luxury_goods(c->luxury);return;case 4:pharaoh_tooltip_draw_walker_goods(c->walker);return;default:break;}
     c->rich->link_font=*c->small_font;c->rich->normal_font=*c->small_font;
     *d->box_width=200;c->rich->scroll_position=0;c->rich->viewport_lines=30;
-    *d->draw_color=*d->display_mode==2?0x3922:0x1c82;
+    *d->draw_color=*d->pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?0x3922:0x1c82;
     c->rich->color=*d->draw_color;
     int32_t resource=0,index=0;uint8_t bought=0;
     switch(*c->window){
@@ -37,8 +37,8 @@ void pharaoh_tooltip_draw_active_live(const PharaohActiveTooltipLive *c){
     else if(window==WindowLaborPriority){y=add(my,above?40:-72);*d->box_y=y;x=(int32_t)((uint32_t)mx-(uint32_t)(w/2)-10u);*d->box_x=x;}
     else y=add(my,above?40:-62);
     if(window!=WindowLaborPriority)*d->box_y=y;
-    int32_t mode=*d->display_mode,fill=mode==2?0xbb88:0x5dc8;
-    pharaoh_graphics_draw_rect(d->graphics,x,y,add(w,20),h,mode==2?0x58a0:0x2c40);
+    int32_t mode=*d->pixel_mode,fill=mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?0xbb88:0x5dc8;
+    pharaoh_graphics_draw_rect(d->graphics,x,y,add(w,20),h,mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565?0x58a0:0x2c40);
     pharaoh_graphics_fill_rect(d->graphics,add(*d->box_x,1),add(*d->box_y,1),add(*d->box_width,18),add(*d->box_height,-2),fill);
     rich_draw(c,7,0);
 }

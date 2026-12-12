@@ -33,7 +33,6 @@ enum {
     TOOLTIP_SENATE_VALUE_X = 140,
     TOOLTIP_SENATE_TEXT_GROUP = 68,
     TOOLTIP_NUMBER_PREFIX_NONE = 0x40,
-    DISPLAY_MODE_RGB565 = 2,
     TOOLTIP_FILL_RGB565 = 0xbb88,
     TOOLTIP_FRAME_RGB565 = 0x58a0,
     TOOLTIP_SHADOW_RGB565 = 0x3922,
@@ -52,7 +51,7 @@ static int32_t add32(int32_t left, int32_t right)
 static void box_colors(const PharaohTooltipGoodsDrawing *drawing,
     int32_t *frame, int32_t *fill)
 {
-    if (*drawing->display_mode == DISPLAY_MODE_RGB565) {
+    if (*drawing->pixel_mode == PHARAOH_SPRITE_PIXEL_MODE_RGB565) {
         *frame = TOOLTIP_FRAME_RGB565;
         *fill = TOOLTIP_FILL_RGB565;
     } else {
@@ -144,9 +143,9 @@ void pharaoh_tooltip_draw_senate(
         context->empty_suffix, context->empty_suffix,
         context->empty_suffix, context->percent_suffix
     };
-    const int32_t shadow = *drawing->display_mode == DISPLAY_MODE_RGB565 ?
+    const int32_t shadow = *drawing->pixel_mode == PHARAOH_SPRITE_PIXEL_MODE_RGB565 ?
         TOOLTIP_SHADOW_RGB565 : TOOLTIP_SHADOW_RGB555;
-    const int32_t color = *drawing->display_mode == DISPLAY_MODE_RGB565 ?
+    const int32_t color = *drawing->pixel_mode == PHARAOH_SPRITE_PIXEL_MODE_RGB565 ?
         TOOLTIP_TEXT_RGB565 : TOOLTIP_TEXT_RGB555;
     int32_t row;
     int32_t y = 0;

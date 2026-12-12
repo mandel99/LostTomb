@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_mission_status.h"
+#include "pharaoh/assets/sprite_pixel_conversion.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
 #include <stddef.h>
@@ -57,7 +58,7 @@ void pharaoh_city_draw_mission_status(const PharaohCityMissionStatusContext *c)
     int32_t font = *c->small_font_id;
     if (*c->royal_tomb_tool != 0 || player(c)->countdown_active != 0) {
         const int32_t entry = *c->royal_tomb_tool != 0 ? 6 : 5;
-        const uint16_t color = *c->pixel_mode == 2 ?
+        const uint16_t color = *c->pixel_mode == PHARAOH_SPRITE_PIXEL_MODE_RGB565 ?
             UINT16_C(0xff3a) : UINT16_C(0x7f9a);
         *drawing->cursor_x = 0;
         label(c, *c->small_font_id, 6, entry, 8, 47, 0);

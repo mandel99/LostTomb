@@ -3408,7 +3408,7 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
         .draw_scroll_y=&a->image_state->crop_y,.clip_left=&a->image_clip->clip_x_min,
         .clip_top=&a->image_clip->clip_y_min,.clip_right=&a->image_clip->clip_x_max,
         .clip_bottom=&a->image_clip->clip_y_max,.background=WORLD_GROUP(0x00f56db4u),
-        .color_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
+        .pixel_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
         .font=WORLD_GROUP(0x00f56f84u),
         .image_count=(const int32_t *)(const void *)&h->loaded_libraries->next_image,
         .banner=WORLD_GROUP(0x00f56b0cu),.dots=WORLD_GROUP(0x00f568c4u),

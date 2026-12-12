@@ -2,6 +2,7 @@
 #define PHARAOH_UI_TOOLTIP_GOODS_H
 
 #include "pharaoh/commerce/luxury_goods.h"
+#include "pharaoh/assets/sprite_pixel_conversion.h"
 #include "pharaoh/rendering/primitives.h"
 #include "pharaoh/runtime/text_loading.h"
 #include "pharaoh/ui/bitmap_font.h"
@@ -18,7 +19,7 @@ typedef struct PharaohTooltipGoodsDrawing {
     const uint8_t *glyph_map;
     uint32_t *current_glyph;
     const int32_t *font_id;      /* 0x00F56F84 */
-    const int32_t *display_mode; /* 0x00E92DFC */
+    const int32_t *pixel_mode; /* 0x00E92DFC */
     const int32_t *mouse_x;      /* 0x00E38E34 */
     const int32_t *mouse_y;      /* 0x00E38E30 */
     int32_t *box_x;              /* 0x00D3A6D8 */

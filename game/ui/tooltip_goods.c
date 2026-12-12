@@ -16,7 +16,6 @@ enum {
     TOOLTIP_LUXURY_TEXT_FIRST = 39,
     TOOLTIP_WALKER_TEXT_GROUP = 48,
     TOOLTIP_WALKER_GRAIN_TEXT_GROUP = 49,
-    DISPLAY_MODE_RGB565 = 2,
     SMALL_FILL_RGB565 = 0xbb88,
     SMALL_FRAME_RGB565 = 0x58a0,
     SMALL_TEXT_RGB565 = 0x3922,
@@ -47,7 +46,7 @@ static void draw_small_box(const PharaohTooltipGoodsDrawing *drawing,
         add32(*drawing->mouse_y, TOOLTIP_BELOW) :
         add32(*drawing->mouse_y, -TOOLTIP_ABOVE);
 
-    if (*drawing->display_mode == DISPLAY_MODE_RGB565) {
+    if (*drawing->pixel_mode == PHARAOH_SPRITE_PIXEL_MODE_RGB565) {
         *drawing->draw_color = SMALL_TEXT_RGB565;
         fill = SMALL_FILL_RGB565;
         frame = SMALL_FRAME_RGB565;

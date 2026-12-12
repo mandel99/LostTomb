@@ -175,7 +175,7 @@ void pharaoh_map_selection_window_draw(const PharaohMapSelectionDrawContext *c,
     o->draw_centered(o->user_data, c->map_name, x0 + 0x14f, y0 + 0x41, 0x104, *c->color_normal, 0);
     o->draw_centered(o->user_data, c->description, x0 + 0x14f, y0 + 0x55, 0x104, *c->color_highlight, 0);
     o->draw_year(o->user_data, 1, *c->start_year, x0 + 0x19a, y0 + 0x69, *c->color_normal, 0);
-    if (*c->info_state == 3) {
+    if (*c->map_info == MapSelectionInfoObjectives) {
         draw_scenario_facts(c, o);
     } else if (mission_record(c)->score == 0) {
         o->draw_wrapped(o->user_data, 0x131, 0, x0 + 0x159, y0 + 0x7d, 0x104, *c->color_normal, 0);
@@ -194,7 +194,7 @@ void pharaoh_map_selection_window_draw(const PharaohMapSelectionDrawContext *c,
         } else if (campaign) {
             o->draw_catalog(o->user_data, 0x2c, 0xd9, x0 + 0x17c, y0 + 0x1be, color, 0);
             o->draw_catalog(o->user_data, 0x2c, 0xd7, x0 + 0x1cc, y0 + 0x1be, color, 0);
-            o->draw_catalog_centered(o->user_data, 0x2c, (*c->info_state != 3) + 0xdc,
+            o->draw_catalog_centered(o->user_data, 0x2c, (*c->map_info != MapSelectionInfoObjectives) + 0xdc,
                 *c->origin_x + 0x162, *c->origin_y + 0x19e, 0xfa, *c->color_normal, 0);
             return;
         } else {

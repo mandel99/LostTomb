@@ -28,7 +28,7 @@ typedef struct PharaohEmpireMapLive {
     int32_t *clip_right; /* 0x00D3B558 */
     int32_t *clip_bottom; /* 0x00D3B550 */
     const int32_t *background; /* 0x00F56DB4 */
-    const int32_t *color_mode; /* 0x00E92DFC */
+    const int32_t *pixel_mode; /* 0x00E92DFC */
     const int32_t *font; /* 0x00F56F84 */
     const int32_t *image_count; /* 0x0126517C */
     const int32_t *banner; /* 0x00F56B0C */

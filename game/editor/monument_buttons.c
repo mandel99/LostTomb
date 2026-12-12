@@ -1,9 +1,8 @@
 #include "pharaoh/editor/monument_buttons.h"
+#include "pharaoh/runtime/display_mode_ids.h"
 
 enum {
     SCREEN_EDITOR_MONUMENTS = 0x4b,
-    DISPLAY_MODE_640_X_480 = 1,
-    DISPLAY_MODE_800_X_600 = 2,
     MONUMENT_KIND_PYRAMID_FAMILY = 1,
     MONUMENT_KIND_OTHER = 2,
     MONUMENT_SUBKIND_SPHINX = 1,
@@ -16,10 +15,10 @@ enum {
 
 static void list_position(int32_t display_mode, int32_t *x, int32_t *y)
 {
-    if (display_mode == DISPLAY_MODE_640_X_480) {
+    if (display_mode == DisplayMode640x480) {
         *x = 110;
         *y = 140;
-    } else if (display_mode == DISPLAY_MODE_800_X_600) {
+    } else if (display_mode == DisplayMode800x600) {
         *x = 190;
         *y = 200;
     } else {

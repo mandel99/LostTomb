@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/runtime/display_mode_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -208,9 +209,9 @@ int32_t pharaoh_storage_image_level(int32_t amount)
 /* Complete C translation of Pharaoh.exe 0x00502780. */
 int32_t pharaoh_storage_orders_visible_rows(int32_t display_mode)
 {
-    if (display_mode == 1) return 15;
-    if (display_mode == 2) return 21;
-    if (display_mode == 3) return 24;
+    if (display_mode == DisplayMode640x480) return 15;
+    if (display_mode == DisplayMode800x600) return 21;
+    if (display_mode == DisplayMode1024x768) return 24;
     return 10;
 }
 

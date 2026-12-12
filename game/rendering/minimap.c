@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap.h"
+#include "pharaoh/assets/sprite_pixel_conversion.h"
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/ui/sidebar_content.h"
 
@@ -34,7 +35,7 @@ void pharaoh_minimap_draw(PharaohMinimap *c,int32_t x,int32_t y,int32_t width,in
 {
     uint32_t background,highlight;
     const uint8_t climate=*c->color_variant;
-    if(*c->pixel_mode==2) {
+    if(*c->pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565) {
         background=0xf000f000u;highlight=climate==1?0x7800u:climate==0?0x181fu:0x80fu;
     } else {
         background=0x78007800u;highlight=climate==0?0x3c00u:climate==1?0xc1fu:0x41fu;

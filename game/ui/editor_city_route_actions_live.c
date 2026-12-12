@@ -1,4 +1,5 @@
 #include "pharaoh/ui/editor_city_route_actions_live.h"
+#include "pharaoh/runtime/display_mode_ids.h"
 #include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
@@ -32,7 +33,7 @@ void pharaoh_editor_city_enter(const PharaohEditorCityRouteLiveContext *c)
     *c->native_5d2e88=-1;
     *c->native_f53fdc=0;
     if(editor==1u) {
-        if(*c->display_mode==1) {
+        if(*c->display_mode==DisplayMode640x480) {
             pharaoh_text_select(c->primary_text,5,123);
             pharaoh_text_select_secondary(c->secondary_text,5,124);
             (void)pharaoh_message_box_show(c->message_box,

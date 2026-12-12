@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/settings_load.h"
+#include "pharaoh/runtime/display_mode_ids.h"
 
 #include "pharaoh/runtime/file_loading.h"
 
@@ -38,21 +39,21 @@ int32_t pharaoh_settings_load(const PharaohSettingsLoadContext *context)
     settings->sound_music_volume = 80;
     settings->sound_speech_volume = 100;
     settings->sound_city_volume = 100;
-    settings->display_mode = 1;
+    settings->display_mode = DisplayMode640x480;
 
     (void)pharaoh_settings_read_ini(&ini_context);
     if (settings->ram < PHARAOH_SETTINGS_MINIMUM_RAM_FOR_DEFAULT_SPEED) {
         settings->game_speed = 100;
         settings->scroll_speed = 100;
-        settings->display_mode = 1;
+        settings->display_mode = DisplayMode640x480;
     }
 
     const int32_t screen_width = GetSystemMetrics(
         PHARAOH_SCREEN_METRIC_PRIMARY_WIDTH);
     if (screen_width < PHARAOH_SETTINGS_SCREEN_WIDTH_LOW) {
-        settings->display_mode = 1;
+        settings->display_mode = DisplayMode640x480;
     } else if (screen_width < PHARAOH_SETTINGS_SCREEN_WIDTH_MEDIUM) {
-        settings->display_mode = 2;
+        settings->display_mode = DisplayMode800x600;
     }
     settings->display_mode_start = settings->display_mode;
 

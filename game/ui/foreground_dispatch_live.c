@@ -1,4 +1,5 @@
 #include "pharaoh/ui/foreground_dispatch_live.h"
+#include "pharaoh/runtime/display_mode_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
@@ -130,7 +131,7 @@ void pharaoh_foreground_dispatch_live(const PharaohForegroundDispatchLive *c){
         if(o->handle_button_mouse(u,add(X,352),add(Y,246),c->name_button,1))return;
         if(*c->right_released){*c->right_released=0;o->front_menu_open_player_selection(u);return;}break;
     case WindowNameList:
-        if(*c->display_mode==1){x=110;y=30;}else if(*c->display_mode==2){x=190;y=90;}else{x=302;y=174;}
+        if(*c->display_mode==DisplayMode640x480){x=110;y=30;}else if(*c->display_mode==DisplayMode800x600){x=190;y=90;}else{x=302;y=174;}
         focus=o->get_button_focus(u,x,y,c->name_list_buttons,43,X,Y);focus=o->layout_buttons(u,x,y,c->name_list_buttons,43,focus);*c->g->focus=focus;
         if(o->handle_button_mouse(u,x,y,c->name_list_buttons,43))return;o->name_list_draw(u);break;
     case WindowLegionCommand:case WindowFortLegionCommand:case WindowTransportCommand:case WindowWarshipCommand:o->city_render_current_view(u);o->sidebar_draw_minimap(u,0);o->city_draw_mission_status(u);break;
