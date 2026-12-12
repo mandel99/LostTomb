@@ -154,5 +154,6 @@
   "0x00446A30": "a sea launch with an event index outside the table calls null_event_fault where the native reads BYTE +0x36 of the null event record; both sides stop there",
   "0x0043E810": "draw_pair 0x0040FC10 compares the colour pair; the native passes the pixel position through 0x00D3B5E0/0x00D3B5DC, which the C stores as the bound pixel_x/pixel_y cells",
   "0x004E6400": "stack_pattern: the native entry frame holds address-derived residue words; base_stack_tail/house_stack_tail carry the same words",
-  "0x004E5210": "stack_pattern: the native entry frame holds address-derived residue words; base_stack_tail carries the same words"
+  "0x004E5210": "stack_pattern: the native entry frame holds address-derived residue words; base_stack_tail carries the same words",
+  "0x00540A10": "The native forwards its own path argument to 0x004DE820; the C initialize_custom_scenario step takes the path through its host user_data, so that argument is not compared. Event count and the record-140 sentinel index are kept in the native range; random records loop 0x0044BB90 forever on both sides."
 }

@@ -1,0 +1,25 @@
+{
+  "batch": 154,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 3 open rows (scenario start mission, new game setup, front menu draw); no behaviour change; no function migrated",
+  "method": "Spec-only bindings: the start-mission context onto the settings record 0x00E38E58, player records 0x00EA1870, tutorial rules 0x005794B0 and flag tables, with the four final steps and the campaign-load, map and setup callees stubbed; new game setup onto the victory, player and editor cells with its 17 reset steps stubbed and its same-unit children run real; the front menu with the C rect and label tables as the native built-in constants.",
+  "fixes": [],
+  "verdicts": {
+    "0x004180C0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005405B0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00540A10": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "1dbe569fc1a54bbc0b780c4919bc5f0ec80791c872aa6d00e4f6485dc2b6ad9c",
+    "library_sha256": "c587b69d6a86021768fa973f8405ad4cac6e19188041ea16e80faef30824ba4b",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
