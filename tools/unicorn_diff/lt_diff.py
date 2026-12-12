@@ -420,10 +420,14 @@ class Generator:
         # record) keeps its own binding too.
         if not tm:
             return True
+        # (a void or scalar pointer, such as a window handle, is no record)
+        if tm.group(1) == 'void' or SCALAR.match(tm.group(1)):
+            return True
         if tm.group(1) not in self.h.structs:
             return False
         body = self.h.structs[tm.group(1)][0]
-        return any(not re.search(r'\b%s\b' % re.escape(k.split('.')[0]), body) for k in value)
+        # an element path "cursors[3]" names the array member
+        return any(not re.search(r'\b%s\b' % re.escape(k.split('.')[0].split('[')[0]), body) for k in value)
 
     def fields(self, struct_name, body, depth):
         inits = []
@@ -1686,6 +1690,10 @@ def run(args):
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         stub_write(u, a, lambda sw: int(sw['native'], 16))
                         value = model(a)
+                        # spec "returns_this": ["0xCALLEE"] - a stubbed constructor returns
+                        # its object (0x004133D0 hands the video player back in EAX).
+                        if '0x%08X' % a in spec.get('returns_this', []):
+                            value = u.reg_read(UC_X86_REG_ECX)
                         u.reg_write(UC_X86_REG_EAX, value); u.reg_write(UC_X86_REG_EDX_, 0)
                         ret_global(u, a, value)
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
@@ -1745,7 +1753,10 @@ def run(args):
                     # tests the classification register left by its caller).
                     if spec.get('eax_arg') and stack_vals:
                         uc.reg_write(UC_X86_REG_EAX, stack_vals.pop(0))
-                    stack_vals = [0] * spec.get('native_pad', 0) + stack_vals
+                    # A list gives the slots' values instead: the module handle
+                    # 0x004CF960 takes on its stack and the C finds in its request.
+                    pad = spec.get('native_pad', 0)
+                    stack_vals = ([int(x, 16) for x in pad] if isinstance(pad, list) else [0] * pad) + stack_vals
                     # spec "native_gap": [index, count] - native stack slots the function
                     # never reads in the middle of its list (0x00440850 takes preview, two
                     # unused words, then x and y).

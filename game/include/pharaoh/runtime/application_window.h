@@ -89,6 +89,7 @@ typedef struct PharaohApplicationWindowState {
     void *window;
     void *cursors[PHARAOH_APPLICATION_WINDOW_CURSOR_COUNT];
     void *current_cursor; /* Cached selected handle from native 0x004CF460. */
+    void *instance; /* module handle kept for the window (native cell E39144) */
 } PharaohApplicationWindowState;
 
 typedef struct PharaohApplicationWindowOperations {

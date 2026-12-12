@@ -246,6 +246,6 @@ pharaoh_application_startup_prepare_load(
     report_startup_status(context->operations,
         PHARAOH_APPLICATION_STARTUP_REPORT_MESSAGE_LOOP_READY, 1);
     format_startup_rectangle(context->runtime->startup_status_rectangle);
-    play_startup_intro(context->intro, context->window_state->video_player);
+    play_startup_intro(context->intro, *context->window_state->video_player);
     return startup_result(PHARAOH_APPLICATION_STARTUP_PREPARED, 1);
 }

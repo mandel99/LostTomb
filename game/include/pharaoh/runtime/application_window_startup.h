@@ -7,6 +7,8 @@
 #include "pharaoh/runtime/video_player.h"
 #include "pharaoh/runtime/random_generator.h"
 
+#include <stddef.h>
+
 enum {
     PHARAOH_APPLICATION_WINDOW_RESET_FLAG_COUNT = 4,
     PHARAOH_APPLICATION_WINDOW_RESET_WORD_COUNT = 4,
@@ -23,14 +25,43 @@ typedef struct PharaohApplicationWindowResetState {
     int32_t pre_window_words[PHARAOH_APPLICATION_WINDOW_RESET_WORD_COUNT];
 } PharaohApplicationWindowResetState;
 
-typedef struct PharaohApplicationWindowStartupState {
+/* The host's storage of the values the window startup initializes. */
+typedef struct PharaohApplicationWindowStartupStorage {
     PharaohApplicationDirectoryState directory;
     PharaohApplicationWindowState window;
     PharaohInitialWindowGeometry geometry;
     PharaohApplicationRandomGeneratorState random_generator;
     PharaohApplicationWindowResetState reset_state;
     PharaohVideoPlayer *video_player;
+} PharaohApplicationWindowStartupStorage;
+
+/* The cells 0x004CF960 writes, each aimed at the host's storage. */
+typedef struct PharaohApplicationWindowStartupState {
+    PharaohApplicationDirectoryState *directory; /* path 0x00E36B94 */
+    /* window handle E39140, module handle E39144, cursors E39090..E390D8 */
+    PharaohApplicationWindowState *window;
+    PharaohInitialWindowGeometry *geometry; /* C-only copy [scratch] */
+    PharaohApplicationRandomGeneratorState *random_generator; /* 0x00D3B364 */
+    /* flags D3B494..D3B497, status E38E4C, words D3B518/D3B508/D3B510/E38E14 */
+    PharaohApplicationWindowResetState *reset_state;
+    PharaohVideoPlayer **video_player; /* 0x006FDC54 */
 } PharaohApplicationWindowStartupState;
+
+/* The native seeds 0x00D3B37C..0x00D3B384 lie at the end of the generator
+   values 0x00D3B364. */
+_Static_assert(offsetof(PharaohApplicationRandomGeneratorState, seed_3) == 0x18,
+    "native seed 3 cell");
+_Static_assert(offsetof(PharaohApplicationRandomGeneratorState, seed_2) == 0x1C,
+    "native seed 2 cell");
+_Static_assert(offsetof(PharaohApplicationRandomGeneratorState, seed_1) == 0x20,
+    "native seed 1 cell");
+_Static_assert(sizeof(((PharaohApplicationWindowResetState *)0)->pre_window_flags) == 4,
+    "native flag bytes 0x00D3B494..0x00D3B497");
+
+/* Aims each cell of state at storage. */
+void pharaoh_application_window_startup_bind(
+    PharaohApplicationWindowStartupState *state,
+    PharaohApplicationWindowStartupStorage *storage);
 
 typedef struct PharaohApplicationWindowStartupRequest {
     void *instance;

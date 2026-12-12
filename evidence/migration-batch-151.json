@@ -1,0 +1,33 @@
+{
+  "batch": 151,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "window startup cells and source hash rebind; no function migrated",
+  "method": "PharaohApplicationWindowStartupState now holds pointer fields to the cells 0x004CF960 writes (directory, window and cursors, geometry copy, random generator values, reset flags and words, video player); the host keeps the values in PharaohApplicationWindowStartupStorage and pharaoh_application_window_startup_bind aims the cells at it. The window state also keeps the module handle the native stores at E39144, and the C selects the title text (group 9, entry 0) as the native does before FindWindowA. Front-menu diagnostic captures before and after the change are identical.",
+  "source_rebinds": [
+    {
+      "record": "migration-batch-055.json",
+      "group": 0,
+      "source": "game/runtime/application_window_startup.c",
+      "addresses": [
+        "0x004CF960"
+      ],
+      "previous_sha256": "3596b4dcd40ebbe4c88981b0f60e03f03704eacd7944c8cbcf6abd9aee89f164",
+      "sha256": "374da2529ecb92382f5ebb3a372882b2201fb33ad943400515fe80bdbda8f175",
+      "basis": "Unicorn equal 40/40 (and 200/200). The startup cells are pointer fields: the directory path 0x00E36B94, the random generator values 0x00D3B364 and the video player cell 0x006FDC54 bind by address; the window handle, module handle and 19 cursors and the reset flags/words load from and store to their native cells (spec \"fields\" records); the graphics geometry, rectangle, desktop metrics, surfaces and mode byte are bound to their native cells. Window, COM and allocation callbacks trap the native import slots (GetSystemMetrics, FindWindowA, IsIconic, OpenIcon, SetForegroundWindow, SendMessageA, LoadIconA, GetStockObject, RegisterClassA, LoadCursorA, CreateWindowExA, UpdateWindow, SetFocus, CoInitialize) and operator new 0x00561A1D, which both sides call. _getcwd 0x005623FC, the text selection 0x004CC110, the video player constructor 0x004133D0 (returning its object) and the session start 0x004D0220 are stubbed and compared by argument. Window class and title strings and the WNDCLASS/CreateWindowEx records are compared by call order only: the native captions the window with text group 9 entry 0, the clean host with its own identity title."
+    }
+  ],
+  "title_difference": "The native passes the selected text (group 9, entry 0) as the window title to FindWindowA and CreateWindowExA; the clean host passes its identity title. Both select the text; the title strings are not compared.",
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "tests": "pharaoh_application_window_startup_test passed (its find_window probe now expects the clean identity title); pharaoh_startup_asset_loading_test passed",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare --addresses 0x004CF960; run --cases 40 and 200; 0x004CF460 rechecked 150/150",
+    "behavioral_tests_run": true,
+    "game_launched": true,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "9ccaf57d2d2a764fc6e78b0569505ef2e353deb6805e159d39c0e471181f4070",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

@@ -8,7 +8,9 @@
         "0x004CF960"
       ],
       "new_source": "game/runtime/application_window_startup.c",
-      "new_source_sha256": "3596b4dcd40ebbe4c88981b0f60e03f03704eacd7944c8cbcf6abd9aee89f164",
+      "new_source_sha256": "374da2529ecb92382f5ebb3a372882b2201fb33ad943400515fe80bdbda8f175",
+      "source_sha256_at_original_checkpoint": "3596b4dcd40ebbe4c88981b0f60e03f03704eacd7944c8cbcf6abd9aee89f164",
+      "rebound_in": "evidence/migration-batch-151.json",
       "new_header": "game/include/pharaoh/runtime/application_window_startup.h",
       "new_header_sha256": "a3ff6137085ecf4c0aa73eb909a91c1abbb6f0d4c29940425a4aafa0ee806535",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

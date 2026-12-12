@@ -2618,7 +2618,9 @@ int32_t pharaoh_windows_startup_host_open_window(
     request.settings_display_mode = host->settings.display_mode;
     request.window_title_selection = &host->text_selection;
     request.window_procedure = window_procedure;
-    return pharaoh_application_window_initialize(&host->window_startup,
+    pharaoh_application_window_startup_bind(&host->window_startup_cells,
+        &host->window_startup);
+    return pharaoh_application_window_initialize(&host->window_startup_cells,
         &host->graphics, &request, &host->window_startup_operations);
 }
 

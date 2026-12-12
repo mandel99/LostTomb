@@ -126,6 +126,7 @@ int32_t pharaoh_application_window_create(
     }
 
     load_native_cursors(state, request, operations);
+    state->instance = request->instance;
 
     int32_t window_height = operations->get_system_metric(
         operations->user_data, PHARAOH_APPLICATION_WINDOW_METRIC_HEIGHT);

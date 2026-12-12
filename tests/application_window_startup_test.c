@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/application_window_startup.h"
+#include "pharaoh/application_identity.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -93,7 +94,7 @@ static void *find_window(void *user_data, const char *class_name,
     StartupTestState *state = (StartupTestState *)user_data;
     record_event(state, STARTUP_TEST_FIND_WINDOW);
     CHECK(strcmp(class_name, "WinSJBClass") == 0);
-    CHECK(strcmp(window_title, "Main menu") == 0);
+    CHECK(strcmp(window_title, PHARAOH_CLEAN_WINDOW_TITLE_ANSI) == 0);
     return state->existing_window;
 }
 
@@ -207,7 +208,8 @@ static void test_order_and_duplicate_instance_early_return(void)
     };
     PharaohTextSelection selection = { &catalog, NULL };
     PharaohGraphicsStartupState graphics = { 0 };
-    PharaohApplicationWindowStartupState startup = { 0 };
+    PharaohApplicationWindowStartupStorage startup = { 0 };
+    PharaohApplicationWindowStartupState startup_cells;
     PharaohApplicationWindowStartupRequest request = {
         &fake, 2, &selection, dummy_window_procedure
     };
@@ -249,6 +251,7 @@ static void test_order_and_duplicate_instance_early_return(void)
     operations.co_initialize = co_initialize;
     operations.allocate_video_player = allocate_video_player;
 
+    pharaoh_application_window_startup_bind(&startup_cells, &startup);
     memset(startup.reset_state.pre_window_flags, 0xff,
         sizeof(startup.reset_state.pre_window_flags));
     startup.reset_state.pre_window_status = UINT8_C(0xff);
@@ -257,7 +260,7 @@ static void test_order_and_duplicate_instance_early_return(void)
         startup.reset_state.pre_window_words[index] = -1;
     }
 
-    CHECK(pharaoh_application_window_initialize(&startup, &graphics,
+    CHECK(pharaoh_application_window_initialize(&startup_cells, &graphics,
         &request, &operations) == 0);
     CHECK(strcmp(startup.directory.path, fake.current_directory) == 0);
     CHECK(startup.directory.runtime_errno == 0);

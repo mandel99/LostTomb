@@ -61,7 +61,8 @@ typedef struct PharaohWindowsStartupHost {
     PharaohApplicationDirectoryOperations directory_operations;
     PharaohApplicationWindowOperations window_operations;
     PharaohApplicationWindowStartupOperations window_startup_operations;
-    PharaohApplicationWindowStartupState window_startup;
+    PharaohApplicationWindowStartupStorage window_startup;
+    PharaohApplicationWindowStartupState window_startup_cells; /* into window_startup */
     /* Actual shared D3B364..384 values live in window_startup above. */
     PharaohRandomGeneratorContext game_random_generator;
     uint32_t game_random_pool[PHARAOH_RANDOM_POOL_LENGTH];
