@@ -1,16 +1,12 @@
 /* Herd animal walker actions. */
 #include "pharaoh/walker/herd_actions_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/scenario/player_record.h"
 
 enum {
-    HUNTING_LODGE = 0x73, STATE_DEAD = 2,
-    ACTION_CORPSE = 4, ACTION_MELEE = 5, ACTION_CHOOSE = 8, ACTION_MOVE_A = 9,
-    ACTION_MOVE_B = 10, ACTION_DYING = 12, ACTION_ALERT_A = 14, ACTION_ALERT_B = 15,
-    ACTION_FLEE_A = 16, ACTION_FLEE_B = 17, ACTION_GRAZE_A = 18, ACTION_GRAZE_B = 19,
-    ACTION_HIDDEN = 24
+    HUNTING_LODGE = 0x73, STATE_DEAD = 2
 };
 
 typedef struct HerdImages {
@@ -56,7 +52,7 @@ static void wait_from_random(const PharaohHerdAnimalContext *c, PharaohWalkerQue
 static void choose_grazing(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord *w)
 {
     pharaoh_random_generator_advance(&c->random);
-    w->action_state = (uint8_t)((~c->random.values->random_1_15_bit & 1u) | ACTION_GRAZE_A);
+    w->action_state = (uint8_t)((~c->random.values->random_1_15_bit & 1u) | AnimalActionResting);
     w->frame_tick = 0;
     w->frames_per_image = 8;
     wait_from_random(c, w);
@@ -67,7 +63,7 @@ static void arrived(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord 
     w->direction = w->previous_direction;
     pharaoh_random_generator_advance(&c->random);
     w->action_state = (c->random.values->random_1_15_bit & 1u) != 0 ?
-        ACTION_GRAZE_A : ACTION_GRAZE_B;
+        AnimalActionResting : HerdAnimalActionGrazingAlt;
     wait_from_random(c, w);
 }
 
@@ -90,14 +86,14 @@ static int leave_for_herd(const PharaohHerdAnimalContext *c, int16_t herd)
     }
     w->destination_x = (int16_t)(x + c->candidate->offsets[spot][0]);
     w->destination_y = (int16_t)(y + c->candidate->offsets[spot][1]);
-    w->action_state = ACTION_MOVE_B;
+    w->action_state = AnimalActionMovingAlt;
     return 1;
 }
 
 static void stop_lost(PharaohWalkerQueryRecord *w)
 {
     w->direction = w->previous_direction;
-    w->action_state = ACTION_CHOOSE;
+    w->action_state = AnimalActionIdle;
     w->wait_ticks = (int16_t)(w->animal_rest_units * 5);
     w->frame_tick = 0;
 }
@@ -122,19 +118,19 @@ static int common_action(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRe
     int due, uint32_t speed, int16_t herd, int ostrich)
 {
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         w->frames_per_image = 7;
         c->melee(c->user, *c->current_walker);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         w->frames_per_image = 8;
         pharaoh_walker_wait_tick(c->walkers, *c->current_walker);
         break;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         choose_grazing(c, w);
         return 1;
-    case ACTION_MOVE_A:
-    case ACTION_MOVE_B:
+    case AnimalActionMoving:
+    case AnimalActionMovingAlt:
         w->frames_per_image = 12;
         move(c, speed);
         w = current(c);
@@ -149,48 +145,48 @@ static int common_action(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRe
         }
         if (due) react(c);
         break;
-    case ACTION_DYING:
+    case AnimalActionKilled:
         if (w->wait_ticks == 0) c->die_sound(c->user, *c->current_walker);
         w = current(c);
         w->wait_ticks = (int16_t)(w->wait_ticks + 1);
-        if (w->wait_ticks > 500) w->action_state = ACTION_CORPSE;
+        if (w->wait_ticks > 500) w->action_state = WalkerActionDying;
         break;
-    case ACTION_ALERT_A:
-    case ACTION_ALERT_B:
+    case AnimalActionAlert:
+    case AnimalActionAlertAlt:
         w->frames_per_image = 1;
         react(c);
         break;
-    case ACTION_GRAZE_A:
+    case AnimalActionResting:
         w->frames_per_image = 8;
         w->wait_ticks = (int16_t)(w->wait_ticks - 1);
         if (w->wait_ticks < 0) w->wait_ticks = 0;
         if (w->wait_ticks <= 0 && due && leave_for_herd(c, herd)) return 1;
         if (due) react(c);
         break;
-    case ACTION_GRAZE_B:
+    case HerdAnimalActionGrazingAlt:
         w->frames_per_image = 8;
         w->wait_ticks = (int16_t)(w->wait_ticks - 1);
         if (w->wait_ticks <= 0) {
             if (due) {
-                w->action_state = ACTION_GRAZE_A;
+                w->action_state = AnimalActionResting;
                 return 1;
             }
         } else if (due) {
             react(c);
         }
         break;
-    case ACTION_HIDDEN:
+    case AnimalActionHidden:
         w->wait_ticks = (int16_t)(w->wait_ticks - 1);
         if (w->wait_ticks <= 0) {
             w->frame_tick = 0;
             w->frames_per_image = 8;
-            w->action_state = ACTION_CHOOSE;
+            w->action_state = AnimalActionIdle;
         }
         w->image_id = 0;
         if (!ostrich) w->is_ghost = 1;
         return 1;
     default:
-        w->action_state = ACTION_CHOOSE;
+        w->action_state = AnimalActionIdle;
         break;
     }
     return 0;
@@ -209,7 +205,7 @@ static int flee(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord *w, 
         if (ostrich) {
             w = current(c);
             w->direction = w->previous_direction;
-            w->action_state = ACTION_ALERT_A;
+            w->action_state = AnimalActionAlert;
         }
         return 0;
     }
@@ -219,7 +215,7 @@ static int flee(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord *w, 
     }
     if (w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) {
         w->direction = w->previous_direction;
-        w->action_state = ACTION_ALERT_A;
+        w->action_state = AnimalActionAlert;
         w->frame_tick = 0;
         return 1;
     }
@@ -232,7 +228,7 @@ static void update(const PharaohHerdAnimalContext *c, const HerdImages *images, 
     const uint32_t speed = (uint32_t)c->properties[w->type].speed;
     const int16_t herd = w->herd_target_id_60;
     const int due = begin(c, w);
-    const int fleeing = w->action_state == ACTION_FLEE_A || w->action_state == ACTION_FLEE_B;
+    const int fleeing = w->action_state == AnimalActionFleeing || w->action_state == AnimalActionFleeingAlt;
     int32_t direction, group;
 
     if (fleeing ? flee(c, w, speed, ostrich) : common_action(c, w, due, speed, herd, ostrich)) return;
@@ -249,28 +245,28 @@ static void update(const PharaohHerdAnimalContext *c, const HerdImages *images, 
         if (w->frame_tick < 0) w->frame_tick = 0;
     }
     switch (w->action_state) {
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         w->image_id = c->image_groups[images->death][0] + 7;
         return;
-    case ACTION_DYING:
+    case AnimalActionKilled:
         w->image_id = c->image_groups[images->death][0] + (w->wait_ticks < 8 ? w->wait_ticks : 7);
         return;
-    case ACTION_ALERT_A:
-    case ACTION_ALERT_B:
+    case AnimalActionAlert:
+    case AnimalActionAlertAlt:
         w->image_id = c->image_groups[ostrich ? images->graze_b : images->walk][0] + direction;
         return;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         if (!ostrich) {
             w->image_id = c->image_groups[images->walk][0] + direction;
             return;
         }
         group = images->graze_a;
         break;
-    case ACTION_GRAZE_A: group = images->graze_a; break;
-    case ACTION_GRAZE_B: group = images->graze_b; break;
-    case ACTION_MELEE: group = images->attack; break;
-    case ACTION_FLEE_A:
-    case ACTION_FLEE_B: group = images->run; break;
+    case AnimalActionResting: group = images->graze_a; break;
+    case HerdAnimalActionGrazingAlt: group = images->graze_b; break;
+    case WalkerActionFighting: group = images->attack; break;
+    case AnimalActionFleeing:
+    case AnimalActionFleeingAlt: group = images->run; break;
     default: group = images->walk; break;
     }
     w->image_id = c->image_groups[group][0] + w->frame_tick * 8 + direction;

@@ -1,5 +1,5 @@
 #include "pharaoh/walker/target_herd_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,wait_ticks_next_target)==0x80,"target timer");
 _Static_assert(offsetof(PharaohWalkerTypeProperties,missile_range)==0x18,"property offset");
@@ -32,15 +32,15 @@ static int32_t herd(const PharaohHerdActionLive *c,PharaohWalkerQueryRecord *w,i
 }
 uint8_t pharaoh_walker_herd_action_live(const PharaohHerdActionLive *c,int32_t id){
     PharaohWalkerQueryRecord *w=&c->walkers[id];
-    if(!(uint8_t)WalkerTypeIsHerdAnimal(w->type)||!w->state||w->action_state==12||w->action_state==WalkerActionDying)return 0;
-    if(w->action_state==16||w->action_state==17)return 1;
+    if(!(uint8_t)WalkerTypeIsHerdAnimal(w->type)||!w->state||w->action_state==AnimalActionKilled||w->action_state==WalkerActionDying)return 0;
+    if(w->action_state==AnimalActionFleeing||w->action_state==AnimalActionFleeingAlt)return 1;
     pharaoh_crt_random_seed(c->crt_random,c->milliseconds(c->user));
     int32_t other=approach(c,w,id,1,16);
     PharaohRandomGeneratorValues *v=c->random.values;
     if(other){
         pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);
-        if(w->action_state!=14&&w->action_state!=15){w->action_state=15;w->reserved_092[0]=0;return 1;}
-        w->action_state=16;
+        if(w->action_state!=AnimalActionAlert&&w->action_state!=AnimalActionAlertAlt){w->action_state=AnimalActionAlertAlt;w->reserved_092[0]=0;return 1;}
+        w->action_state=AnimalActionFleeing;
         record_random(&c->random,v->random_1_7_bit);
         uint32_t a=lfsr31(v->seed_1),b=lfsr31(v->seed_2);
         int16_t target_x=(int16_t)((uint16_t)c->walkers[other].destination_x+(a&3u)-2u);
@@ -56,9 +56,9 @@ uint8_t pharaoh_walker_herd_action_live(const PharaohHerdActionLive *c,int32_t i
         v->random_1_7_bit=a&127u;v->random_2_7_bit=b&127u;
         return 1;
     }
-    if(w->action_state!=14){
-        if(approach(c,w,id,3,14)){w->action_state=15;w->reserved_092[0]=0;return 1;}
-        if(herd(c,w,id,6)){w->action_state=14;w->reserved_092[0]=0;return 1;}
+    if(w->action_state!=AnimalActionAlert){
+        if(approach(c,w,id,3,AnimalActionAlert)){w->action_state=AnimalActionAlertAlt;w->reserved_092[0]=0;return 1;}
+        if(herd(c,w,id,6)){w->action_state=AnimalActionAlert;w->reserved_092[0]=0;return 1;}
         return 0;
     }
     other=herd(c,w,id,2);
@@ -69,12 +69,12 @@ uint8_t pharaoh_walker_herd_action_live(const PharaohHerdActionLive *c,int32_t i
         v->random_1_15_bit=a&32767u;v->random_1_7_bit=a&127u;v->random_2_7_bit=b&127u;v->random_2_3_bit=b&7u;
         int16_t x,y;
         if(!(a&3u)&&c->find_meeting_tile(c->user,w->x,w->y,c->walkers[other].x,c->walkers[other].y,&x,&y)){
-            w->destination_x=x;w->destination_y=y;w->action_state=16;return 1;
+            w->destination_x=x;w->destination_y=y;w->action_state=AnimalActionFleeing;return 1;
         }
     }
-    if(w->action_state==14||w->action_state==15){
+    if(w->action_state==AnimalActionAlert||w->action_state==AnimalActionAlertAlt){
         w->reserved_092[0]=(uint8_t)(w->reserved_092[0]+1u);
-        if(w->reserved_092[0]>20){pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);w->action_state=8;}
+        if(w->reserved_092[0]>20){pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);w->action_state=AnimalActionIdle;}
     }
     return 0;
 }

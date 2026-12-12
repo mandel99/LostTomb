@@ -1,0 +1,40 @@
+{
+  "batch": 198,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: animal action states; no function migrated",
+  "method": "The bird, herd and predator routines number their states alike, so walker_action_ids.h gets one PharaohAnimalAction for the shared values and small herd and predator enums for 19 and the predator-only states. The local constants of bird_live.c, herd_actions_live.c and predator_live.c (18 was Rest, GRAZE_A and REST; 19 GRAZE_B and MOVE_C) become these names, and the herd reaction query uses them.",
+  "native_evidence": {
+    "shared": "0x0049B750, 0x0049BD40, 0x0049C750 and 0x0049D0F0..0x004A1130 run one handler for 9/10, 14/15, 16/17; 8 picks a destination; 12 plays the death animation and becomes 4 after 500 ticks; 18 runs the bird graze handler, the herd graze_a image and the predator rest; 24 hidden",
+    "herd": "19 shows the herd graze_b image",
+    "predator": "13 hunt move, 19 moves like 9/10, 20 hunts, 21 follows, 23 wanders, 25 chases, 26 yawns",
+    "herd_reaction": "the herd reaction query searches animal types 70, 68, 69 in state 14 (ring search filter) and sets 14, 15, 16 and 8"
+  },
+  "named": [
+    "3 enums with 18 constants added",
+    "local constants of 3 owners replaced (about 170 uses); 11 raw sites named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/walker/bird_live.c",
+    "game/walker/herd_actions_live.c",
+    "game/walker/predator_live.c",
+    "game/walker/target_herd_live.c"
+  ],
+  "left_open": [
+    "target_herd_live.c check_target sets 10 for missile walkers of unconfirmed type; service walkers follow"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

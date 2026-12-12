@@ -1,12 +1,10 @@
 #include "pharaoh/walker/bird_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/scenario/player_record.h"
 #include <string.h>
 
 enum { WalkerDead = 2, HuntingLodge = 115, BuildingInUse = 1,
-    Corpse = 4, Melee = 5, Graze = 8, MoveA = 9, MoveB = 10, Dying = 12,
-    ReactA = 14, ReactB = 15, FleeA = 16, FleeB = 17, Rest = 18, Hidden = 24,
     FlyGroup = 153, DeathGroup = 154 /* 0x00F5607C, 0x00F56084 */ };
 
 static PharaohWalkerQueryRecord *current(const PharaohBirdLive *c)
@@ -33,7 +31,7 @@ static void graze(const PharaohBirdLive *c, PharaohWalkerQueryRecord *w, int32_t
     if (spot >= 0 && spot < 16) {
         w->destination_x = (int16_t)(c->spot_offsets[spot][0] + x);
         w->destination_y = (int16_t)(c->spot_offsets[spot][1] + y);
-        w->action_state = MoveB;
+        w->action_state = AnimalActionMovingAlt;
     } else {
         w->wait_ticks = 100;
     }
@@ -51,7 +49,7 @@ static void fly(const PharaohBirdLive *c, int32_t speed)
     } else if (w->direction == WalkerDirectionArrived) {
         pharaoh_random_generator_advance(&c->random);
         w->direction = w->previous_direction;
-        w->action_state = Rest;
+        w->action_state = AnimalActionResting;
         w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % 150u + 150u);
     }
 }
@@ -65,7 +63,7 @@ static void flee(const PharaohBirdLive *c, int32_t speed)
         c->detach_slot(c->user_data, *c->current_walker);
     } else if (w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) {
         w->direction = w->previous_direction;
-        w->action_state = ReactA;
+        w->action_state = AnimalActionAlert;
     }
 }
 
@@ -96,30 +94,30 @@ void pharaoh_walker_bird_action_live(const PharaohBirdLive *c)
     herd = w->herd_target_id_60;
     if (++w->animation_frame >= 50) w->animation_frame = 0;
     switch (w->action_state) {
-    case Corpse: c->corpse_tick(c->user_data, *c->current_walker); break;
-    case Melee: c->melee(c->user_data, *c->current_walker); break;
-    case Graze:
-    case Rest: graze(c, w, herd); break;
-    case MoveA:
-    case MoveB: fly(c, speed); break;
-    case Dying:
+    case WalkerActionDying: c->corpse_tick(c->user_data, *c->current_walker); break;
+    case WalkerActionFighting: c->melee(c->user_data, *c->current_walker); break;
+    case AnimalActionIdle:
+    case AnimalActionResting: graze(c, w, herd); break;
+    case AnimalActionMoving:
+    case AnimalActionMovingAlt: fly(c, speed); break;
+    case AnimalActionKilled:
         if (w->wait_ticks == 0) c->die(c->user_data, *c->current_walker);
         w = current(c);
-        if (++w->wait_ticks > 500) w->action_state = Corpse;
+        if (++w->wait_ticks > 500) w->action_state = WalkerActionDying;
         break;
-    case ReactA:
-    case ReactB: c->react(c->user_data, *c->current_walker); break;
-    case FleeA:
-    case FleeB: flee(c, speed); break;
-    case Hidden:
+    case AnimalActionAlert:
+    case AnimalActionAlertAlt: c->react(c->user_data, *c->current_walker); break;
+    case AnimalActionFleeing:
+    case AnimalActionFleeingAlt: flee(c, speed); break;
+    case AnimalActionHidden:
         if (--w->wait_ticks <= 0) {
             *frame_tick(w) = 0;
             *frame_limit(w) = 8;
-            w->action_state = Graze;
+            w->action_state = AnimalActionIdle;
         }
         w->image_id = 0;
         return;
-    default: w->action_state = Graze; break;
+    default: w->action_state = AnimalActionIdle; break;
     }
     w = current(c);
     direction = (int8_t)w->direction - *c->orientation;
@@ -128,7 +126,7 @@ void pharaoh_walker_bird_action_live(const PharaohBirdLive *c)
         direction += 8;
         *c->image_direction = direction;
     }
-    if (w->action_state == Corpse || w->action_state == Dying)
+    if (w->action_state == WalkerActionDying || w->action_state == AnimalActionKilled)
         w->image_id = w->wait_ticks >= 25 ? 0 : c->image_groups[DeathGroup][0] + w->wait_ticks;
     else
         w->image_id = c->image_groups[FlyGroup][0] + w->animation_frame / 2;

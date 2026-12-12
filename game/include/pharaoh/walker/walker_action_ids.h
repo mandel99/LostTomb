@@ -165,4 +165,37 @@ typedef enum PharaohSledAction {
     SledActionFollowing = 8
 } PharaohSledAction;
 
+/* Animal action states shared by the bird (0x0049B750), herd (ostrich
+   0x0049BD40, antelope 0x0049C750) and predator routines (crocodile
+   0x0049D0F0 through asp 0x004A1130): each pair runs one handler. */
+typedef enum PharaohAnimalAction {
+    AnimalActionIdle = 8,         /* picks its next destination */
+    AnimalActionMoving = 9,
+    AnimalActionMovingAlt = 10,
+    AnimalActionKilled = 12,      /* death animation; the corpse state 4 follows */
+    AnimalActionAlert = 14,
+    AnimalActionAlertAlt = 15,
+    AnimalActionFleeing = 16,
+    AnimalActionFleeingAlt = 17,
+    AnimalActionResting = 18,     /* grazing for birds and herds */
+    AnimalActionHidden = 24
+} PharaohAnimalAction;
+
+/* Herd animal second grazing state. */
+typedef enum PharaohHerdAnimalAction {
+    HerdAnimalActionGrazingAlt = 19
+} PharaohHerdAnimalAction;
+
+/* Predator-only action states (crocodile, hyena, hippo, scorpion, lion,
+   asp). */
+typedef enum PharaohPredatorAction {
+    PredatorActionHuntMoving = 13,
+    PredatorActionMovingAlt2 = 19,
+    PredatorActionHunting = 20,
+    PredatorActionFollowing = 21,
+    PredatorActionWandering = 23,
+    PredatorActionChasing = 25,
+    PredatorActionYawning = 26
+} PharaohPredatorAction;
+
 #endif

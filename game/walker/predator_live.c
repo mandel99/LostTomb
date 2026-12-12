@@ -1,5 +1,6 @@
 /* Predator walker actions. */
 #include "pharaoh/walker/predator_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/scenario/player_record.h"
@@ -9,10 +10,6 @@
 enum {
     MAP_WIDTH = 228,
     STATE_DEAD = 2, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
-    ACTION_CORPSE = 4, ACTION_MELEE = 5, ACTION_CHOOSE = 8, ACTION_MOVE_A = 9,
-    ACTION_MOVE_B = 10, ACTION_DYING = 12, ACTION_HUNT_MOVE = 13, ACTION_REST = 18,
-    ACTION_MOVE_C = 19, ACTION_HUNT = 20, ACTION_FOLLOW = 21, ACTION_WANDER = 23,
-    ACTION_HIDDEN = 24,
     /* crocodile, type 82: image groups 0x00F55DA4..0x00F55DC4 and 0x00F56E14 */
     CROC_WALK = 62, CROC_DEATH = 63, CROC_ATTACK = 64, CROC_SWIM = 65, CROC_SWIM_IDLE = 66,
     CROC_DEATH_WATER = 588,
@@ -23,8 +20,7 @@ enum {
     HIPPO_SWIM_IDLE = 604, HIPPO_IDLE = 605, HIPPO_SIDE_SHOW = 606,
     /* asp 102 0x00F5704C.., lion 103 0x00F57074.., scorpion 104 0x00F5709C.. */
     ASP_WALK = 659, LION_WALK = 664, LION_ATTACK = 665, LION_DEATH = 666, LION_REST = 667,
-    LION_SIT = 668, SCORPION_WALK = 669,
-    ACTION_CHASE = 25, ACTION_YAWN = 26
+    LION_SIT = 668, SCORPION_WALK = 669
 };
 
 static PharaohWalkerQueryRecord *current(const PharaohPredatorLive *c)
@@ -76,7 +72,7 @@ static int leave_for_spot(const PharaohPredatorLive *c, const int32_t (*offsets)
     w = current(c);
     w->destination_x = (int16_t)(offsets[spot][0] + x);
     w->destination_y = (int16_t)(offsets[spot][1] + y);
-    w->action_state = ACTION_MOVE_A;
+    w->action_state = AnimalActionMoving;
     return 1;
 }
 
@@ -98,7 +94,7 @@ static int follow_leader(const PharaohPredatorLive *c, int16_t leader)
 static void start_wandering(PharaohWalkerQueryRecord *w)
 {
     w->direction = w->previous_direction;
-    w->action_state = ACTION_WANDER;
+    w->action_state = PredatorActionWandering;
     w->wait_ticks = (int16_t)(w->animal_rest_units * 5);
 }
 
@@ -110,23 +106,23 @@ static void crocodile_image(const PharaohPredatorLive *c, int surrounded)
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
     switch (w->action_state) {
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         if (surrounded)
             w->image_id = c->image_groups[CROC_DEATH_WATER][0] +
                 (w->wait_ticks >= 23 ? 22 : w->wait_ticks);
         else
             w->image_id = c->image_groups[CROC_DEATH][0] + (w->wait_ticks >= 8 ? 7 : w->wait_ticks);
         break;
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         w->image_id = c->image_groups[CROC_ATTACK][0] + frame * 8 + dir;
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_MOVE_C: case ACTION_FOLLOW:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionMovingAlt2: case PredatorActionFollowing:
         w->image_id = c->image_groups[surrounded ? CROC_SWIM : CROC_WALK][0] + frame * 8 + dir;
         break;
-    case ACTION_WANDER:
+    case PredatorActionWandering:
         w->image_id = c->image_groups[CROC_WALK][0] + frame * 8 + dir;
         break;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         w->image_id = c->image_groups[CROC_WALK][0] + dir;
         break;
     default:
@@ -161,27 +157,27 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
     herd = w->formation_id_60;
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         c->sound(c->user_data, id, 7, 2);
         current(c)->frames_per_image = 7;
         c->melee(c->user_data, *c->current_walker);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         w->frames_per_image = 8;
         c->corpse_tick(c->user_data, id);
         break;
-    case ACTION_HIDDEN:
+    case AnimalActionHidden:
         if (--w->wait_ticks <= 0) {
             w->frame_tick = 0;
             w->frames_per_image = 8;
-            w->action_state = ACTION_CHOOSE;
+            w->action_state = AnimalActionIdle;
         }
         w->image_id = 0;
         return;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         c->choose_action(c->user_data, id);
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_MOVE_C:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionMovingAlt2:
         move(c, speed_for(speed, surrounded));
         w = current(c);
         if (w->direction == RouteFinished) {
@@ -191,24 +187,24 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
             c->choose_action(c->user_data, *c->current_walker);
         }
         break;
-    case ACTION_REST:
+    case AnimalActionResting:
         if (--w->wait_ticks <= 0 && !leave_for_spot(c, c->spot_offsets, herd, 0))
             current(c)->wait_ticks = 100;
         if (completed) c->hunt(c->user_data, *c->current_walker);
         break;
-    case ACTION_HUNT:
+    case PredatorActionHunting:
         c->hunt(c->user_data, id);
         break;
-    case ACTION_WANDER:
+    case PredatorActionWandering:
         if (leave_for_spot(c, c->spot_offsets, herd, 0)) break;
         if (leave_for_spot(c, c->spot_offsets, herd, 1)) break;
         current(c)->state = STATE_DEAD;
         return;
-    case ACTION_FOLLOW:
+    case PredatorActionFollowing:
         leader = w->entertainment_building_id;
         if (--w->wait_ticks <= 0) {
             w->attack_timer = 0;
-            w->action_state = ACTION_WANDER;
+            w->action_state = PredatorActionWandering;
             break;
         }
         (void)follow_leader(c, leader);
@@ -218,20 +214,20 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
         else if (w->direction == RouteLost) start_wandering(w);
         else if (w->direction == RouteReached && !follow_leader(c, leader)) start_wandering(current(c));
         break;
-    case ACTION_HUNT_MOVE:
+    case PredatorActionHuntMoving:
         move(c, speed_for(speed, surrounded));
         c->hunt(c->user_data, *c->current_walker);
         w = current(c);
         if (w->direction == RouteFinished) detach(c);
         else if (w->direction == RouteLost || w->direction == RouteReached) start_wandering(w);
         break;
-    case ACTION_DYING:
+    case AnimalActionKilled:
         if (w->wait_ticks == 0) c->die_sound(c->user_data, id);
         w = current(c);
-        if (++w->wait_ticks > 500) w->action_state = ACTION_CORPSE;
+        if (++w->wait_ticks > 500) w->action_state = WalkerActionDying;
         break;
     default:
-        w->action_state = ACTION_CHOOSE;
+        w->action_state = AnimalActionIdle;
         break;
     }
     crocodile_image(c, surrounded);
@@ -258,10 +254,10 @@ static void stalker_rest(const PharaohPredatorLive *c, PharaohWalkerQueryRecord 
 {
     pharaoh_random_generator_advance(&c->random);
     if ((c->random.values->random_1_15_bit & 1u) != 0) {
-        w->action_state = ACTION_REST;
+        w->action_state = AnimalActionResting;
         if (lion_cycles) w->frames_per_image = 10;
     } else {
-        w->action_state = ACTION_MOVE_C;
+        w->action_state = PredatorActionMovingAlt2;
         if (lion_cycles) w->frames_per_image = 4;
     }
     pharaoh_random_generator_advance(&c->random);
@@ -294,25 +290,25 @@ static void hyena_image(const PharaohPredatorLive *c)
     PharaohWalkerQueryRecord *w = current(c);
     const int32_t dir = image_direction(c, w), frame = w->frame_tick;
     switch (w->action_state) {
-    case ACTION_CORPSE: case ACTION_DYING:
+    case WalkerActionDying: case AnimalActionKilled:
         w->image_id = c->image_groups[HYENA_DEATH][0] + (w->wait_ticks >= 6 ? 5 : w->wait_ticks);
         break;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         w->image_id = c->image_groups[HYENA_WALK][0] + dir;
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_HUNT_MOVE: case ACTION_FOLLOW:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionHuntMoving: case PredatorActionFollowing:
         w->image_id = c->image_groups[HYENA_WALK][0] + frame * 8 + dir;
         break;
-    case ACTION_REST:
+    case AnimalActionResting:
         w->image_id = c->image_groups[HYENA_REST][0] + frame * 8 + dir;
         break;
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         w->image_id = c->image_groups[HYENA_ATTACK][0] + frame * 8 + dir;
         break;
-    case ACTION_HUNT:
+    case PredatorActionHunting:
         w->image_id = c->image_groups[HYENA_HOWL][0] + dir;
         break;
-    case ACTION_MOVE_C:
+    case PredatorActionMovingAlt2:
         w->image_id = c->image_groups[HYENA_HOWL][0] + frame * 8 + dir;
         break;
     default:
@@ -326,22 +322,22 @@ static void small_stalker_image(const PharaohPredatorLive *c, int32_t walk, int 
     PharaohWalkerQueryRecord *w = current(c);
     const int32_t dir = image_direction(c, w), frame = w->frame_tick;
     switch (w->action_state) {
-    case ACTION_CORPSE: case ACTION_DYING:
+    case WalkerActionDying: case AnimalActionKilled:
         w->image_id = c->image_groups[walk + 3][0] + (w->wait_ticks >= 6 ? 5 : w->wait_ticks);
         break;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         if (choose_walks) w->image_id = c->image_groups[walk][0] + frame * 8 + dir;
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_HUNT_MOVE: case ACTION_FOLLOW:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionHuntMoving: case PredatorActionFollowing:
         w->image_id = c->image_groups[walk][0] + frame * 8 + dir;
         break;
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         w->image_id = c->image_groups[walk + 1][0] + frame * 8 + dir;
         break;
-    case ACTION_HUNT:
+    case PredatorActionHunting:
         w->image_id = c->image_groups[walk + 4][0] + dir;
         break;
-    case ACTION_REST: case ACTION_MOVE_C:
+    case AnimalActionResting: case PredatorActionMovingAlt2:
         w->image_id = c->image_groups[walk + 4][0] + frame * 8 + dir;
         break;
     default:
@@ -364,24 +360,24 @@ static void lion_image(const PharaohPredatorLive *c)
     PharaohWalkerQueryRecord *w = current(c);
     const int32_t dir = image_direction(c, w), frame = w->frame_tick;
     switch (w->action_state) {
-    case ACTION_CORPSE: case ACTION_DYING:
+    case WalkerActionDying: case AnimalActionKilled:
         w->image_id = c->image_groups[LION_DEATH][0] +
             (w->wait_ticks >= 6 ? 5 : w->wait_ticks) * 8 + dir;
         break;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         w->image_id = c->image_groups[LION_WALK][0] + dir;
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_HUNT_MOVE: case ACTION_FOLLOW:
-    case ACTION_WANDER:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionHuntMoving: case PredatorActionFollowing:
+    case PredatorActionWandering:
         w->image_id = c->image_groups[LION_WALK][0] + frame * 8 + dir;
         break;
-    case ACTION_REST:
+    case AnimalActionResting:
         w->image_id = c->image_groups[LION_REST][0] + frame * 8 + dir;
         break;
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         w->image_id = c->image_groups[LION_ATTACK][0] + frame * 8 + dir;
         break;
-    case ACTION_MOVE_C: case ACTION_HUNT:
+    case PredatorActionMovingAlt2: case PredatorActionHunting:
         w->image_id = c->image_groups[LION_SIT][0] + frame / 2 * 8 + dir;
         break;
     default:
@@ -421,33 +417,33 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
     herd = w->formation_id_60;
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         w->frames_per_image = p->melee_cycle;
         c->sound(c->user_data, id, p->melee_sound, 2);
         c->melee(c->user_data, *c->current_walker);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         w->frames_per_image = 6;
         c->corpse_tick(c->user_data, id);
         break;
-    case ACTION_HIDDEN:
+    case AnimalActionHidden:
         if (--w->wait_ticks <= 0) {
             w->frame_tick = 0;
             w->frames_per_image = 8;
-            w->action_state = ACTION_CHOOSE;
+            w->action_state = AnimalActionIdle;
         }
         w->image_id = 0;
         return;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         w->frames_per_image = p->choose_cycle;
         w->direction = w->previous_direction;
         stalker_rest(c, w, p->choose_mod, p->choose_add, 0);
         break;
-    case ACTION_MOVE_C:
+    case PredatorActionMovingAlt2:
         w->frames_per_image = p->sit_cycle;
-        if (--w->wait_ticks <= 0) w->action_state = ACTION_CHOOSE;
+        if (--w->wait_ticks <= 0) w->action_state = AnimalActionIdle;
         break;
-    case ACTION_REST:
+    case AnimalActionResting:
         w->frames_per_image = p->rest_cycle;
         if (--w->wait_ticks <= 0) {
             if (leave_for_spot(c, c->far_offsets, herd, 0)) {
@@ -458,18 +454,18 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         }
         c->hunt(c->user_data, *c->current_walker);
         break;
-    case ACTION_WANDER:
+    case PredatorActionWandering:
         w->frames_per_image = p->wander_cycle;
         if (!leave_for_spot(c, c->far_offsets, herd, 0)) {
-            current(c)->action_state = ACTION_REST;
+            current(c)->action_state = AnimalActionResting;
             stalker_failed_trip(c, p);
         }
         break;
-    case ACTION_HUNT:
+    case PredatorActionHunting:
         w->frames_per_image = p->howl_cycle;
         c->hunt(c->user_data, id);
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B:
+    case AnimalActionMoving: case AnimalActionMovingAlt:
         if (p->move_cycle != 0) w->frames_per_image = p->move_cycle;
         move(c, speed);
         w = current(c);
@@ -477,7 +473,7 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
             detach(c);
         } else if (w->direction == RouteLost) {
             w->direction = w->previous_direction;
-            w->action_state = ACTION_CHOOSE;
+            w->action_state = AnimalActionIdle;
             w->wait_ticks = (int16_t)(w->animal_rest_units * 5);
         } else if (w->direction == RouteReached) {
             w->direction = w->previous_direction;
@@ -485,13 +481,13 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
             if (p->frame_reset) w->frame_tick = 0;
         }
         break;
-    case ACTION_FOLLOW:
+    case PredatorActionFollowing:
         w->frames_per_image = p->chase_cycle;
         leader = w->entertainment_building_id;
         if (--w->wait_ticks <= 0 && completed) {
             w->wait_ticks = 0;
             w->attack_timer = 0;
-            w->action_state = ACTION_WANDER;
+            w->action_state = PredatorActionWandering;
             break;
         }
         if (completed) (void)follow_leader(c, leader);
@@ -500,7 +496,7 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         if (w->direction == RouteFinished) detach(c);
         else if (w->direction == RouteReached || w->direction == RouteLost) start_wandering(w);
         break;
-    case ACTION_HUNT_MOVE:
+    case PredatorActionHuntMoving:
         w->frames_per_image = p->chase_cycle;
         move(c, speed * 2);
         w = current(c);
@@ -508,15 +504,15 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         else if (w->direction == RouteReached || w->direction == RouteLost) start_wandering(w);
         if (completed) c->hunt(c->user_data, *c->current_walker);
         break;
-    case ACTION_DYING:
+    case AnimalActionKilled:
         w->frames_per_image = 6;
         if (w->wait_ticks == 0) c->die_sound(c->user_data, id);
         w = current(c);
-        if (++w->wait_ticks > 500) w->action_state = ACTION_CORPSE;
+        if (++w->wait_ticks > 500) w->action_state = WalkerActionDying;
         break;
     default:
         w->frames_per_image = p->default_cycle;
-        w->action_state = ACTION_CHOOSE;
+        w->action_state = AnimalActionIdle;
         break;
     }
     p->image(c);
@@ -547,7 +543,7 @@ void pharaoh_walker_scorpion_action_live(const PharaohPredatorLive *c) /* 0x0049
 static int leader_active(const PharaohPredatorLive *c, int16_t leader)
 {
     const PharaohWalkerQueryRecord *l = &c->walkers[leader];
-    return leader != 0 && l->action_state != ACTION_CORPSE && l->state == 1;
+    return leader != 0 && l->action_state != WalkerActionDying && l->state == 1;
 }
 
 static int leader_moved(const PharaohPredatorLive *c, int16_t leader)
@@ -573,7 +569,7 @@ static void hippo_image(const PharaohPredatorLive *c, int surrounded)
     const int32_t frame = w->frame_tick;
     int32_t dir;
     if (*c->side_show) {
-        if (w->action_state != ACTION_CORPSE && w->action_state != ACTION_DYING) {
+        if (w->action_state != WalkerActionDying && w->action_state != AnimalActionKilled) {
             w->frames_per_image = 14;
             w->image_id = w->frame_tick + c->image_groups[HIPPO_SIDE_SHOW][0] + 5;
         } else {
@@ -587,23 +583,23 @@ static void hippo_image(const PharaohPredatorLive *c, int surrounded)
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
     switch (w->action_state) {
-    case ACTION_CORPSE: case ACTION_DYING:
+    case WalkerActionDying: case AnimalActionKilled:
         if (surrounded)
             w->image_id = c->image_groups[CROC_DEATH_WATER][0] +
                 (w->wait_ticks >= 23 ? 22 : w->wait_ticks);
         else
             w->image_id = c->image_groups[HIPPO_DEATH][0] + (w->wait_ticks >= 8 ? 7 : w->wait_ticks);
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_MOVE_C: case ACTION_FOLLOW:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionMovingAlt2: case PredatorActionFollowing:
         w->image_id = c->image_groups[surrounded ? HIPPO_SWIM : HIPPO_WALK][0] + frame * 8 + dir;
         break;
-    case ACTION_CHASE:
+    case PredatorActionChasing:
         w->image_id = c->image_groups[surrounded ? HIPPO_SWIM : HIPPO_RUN][0] + frame * 8 + dir;
         break;
-    case ACTION_CHOOSE: case ACTION_WANDER:
+    case AnimalActionIdle: case PredatorActionWandering:
         w->image_id = c->image_groups[surrounded ? HIPPO_SWIM_IDLE : HIPPO_WALK][0] + dir;
         break;
-    case ACTION_YAWN:
+    case PredatorActionYawning:
         if (surrounded) w->image_id = c->image_groups[HIPPO_DIVE][0] + frame * 8 + dir;
         else w->image_id = c->image_groups[HIPPO_WALK][0] + dir;
         break;
@@ -638,34 +634,34 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
     *animals = (int16_t)count;
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         c->sound(c->user_data, id, 6, 2);
         c->melee(c->user_data, *c->current_walker);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         if (w->wait_ticks == 0) c->die_sound(c->user_data, id);
         current(c)->frames_per_image = 8;
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
-    case ACTION_HIDDEN:
+    case AnimalActionHidden:
         if (--w->wait_ticks <= 0) {
             w->frame_tick = 0;
             w->frames_per_image = 8;
-            w->action_state = ACTION_CHOOSE;
+            w->action_state = AnimalActionIdle;
         }
         w->image_id = 0;
         return;
-    case ACTION_YAWN:
+    case PredatorActionYawning:
         if (w->frame_tick == w->frames_per_image >> 1) {
             if (--w->wait_ticks > 0) w->frame_tick = (w->frames_per_image >> 1) - 1;
         } else if (completed) {
             c->fallback(c->user_data, id);
         }
         break;
-    case ACTION_CHOOSE:
+    case AnimalActionIdle:
         c->fallback(c->user_data, id);
         break;
-    case ACTION_MOVE_A: case ACTION_MOVE_B: case ACTION_MOVE_C:
+    case AnimalActionMoving: case AnimalActionMovingAlt: case PredatorActionMovingAlt2:
         move(c, speed_for(speed, surrounded));
         w = current(c);
         if (w->direction == RouteFinished) {
@@ -675,7 +671,7 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
             c->fallback(c->user_data, *c->current_walker);
         }
         break;
-    case ACTION_REST:
+    case AnimalActionResting:
         if (--w->wait_ticks <= 0) {
             if (leave_for_spot(c, c->spot_offsets, herd, 0)) {
                 c->hunt(c->user_data, *c->current_walker);
@@ -685,19 +681,19 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
         }
         c->hunt(c->user_data, *c->current_walker);
         break;
-    case ACTION_HUNT:
+    case PredatorActionHunting:
         c->hunt(c->user_data, id);
         break;
-    case ACTION_WANDER:
+    case PredatorActionWandering:
         if (leave_for_spot(c, c->spot_offsets, herd, 0)) break;
         if (leave_for_spot(c, c->spot_offsets, herd, 1)) break;
         current(c)->state = STATE_DEAD;
         return;
-    case ACTION_CHASE:
+    case PredatorActionChasing:
         leader = w->entertainment_building_id;
         if (--w->wait_ticks <= 0) {
             w->attack_timer = 0;
-            w->action_state = ACTION_WANDER;
+            w->action_state = PredatorActionWandering;
             break;
         }
         if (leader_active(c, leader)) {
@@ -713,7 +709,7 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
         } else if (w->direction == RouteLost) {
             w->direction = w->previous_direction;
             w->attack_timer = 0;
-            w->action_state = ACTION_WANDER;
+            w->action_state = PredatorActionWandering;
         } else if (w->direction == RouteReached) {
             if (leader != 0 && leader_moved(c, leader) && leader_active(c, leader)) {
                 copy_leader(c, leader);
@@ -723,11 +719,11 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
             }
         }
         break;
-    case ACTION_FOLLOW:
+    case PredatorActionFollowing:
         leader = w->entertainment_building_id;
         if (--w->wait_ticks <= 0) {
             w->attack_timer = 0;
-            w->action_state = ACTION_WANDER;
+            w->action_state = PredatorActionWandering;
             break;
         }
         if (completed && leader != 0 && leader_moved(c, leader)) copy_leader(c, leader);
@@ -740,20 +736,20 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
             else start_wandering(w);
         }
         break;
-    case ACTION_HUNT_MOVE:
+    case PredatorActionHuntMoving:
         move(c, speed_for(speed, surrounded));
         c->hunt(c->user_data, *c->current_walker);
         w = current(c);
         if (w->direction == RouteFinished) detach(c);
         else if (w->direction == RouteLost || w->direction == RouteReached) start_wandering(w);
         break;
-    case ACTION_DYING:
+    case AnimalActionKilled:
         if (w->wait_ticks == 0) c->die_sound(c->user_data, id);
         w = current(c);
-        if (++w->wait_ticks > 500) w->action_state = ACTION_CORPSE;
+        if (++w->wait_ticks > 500) w->action_state = WalkerActionDying;
         break;
     default:
-        w->action_state = ACTION_CHOOSE;
+        w->action_state = AnimalActionIdle;
         break;
     }
     hippo_image(c, surrounded);
