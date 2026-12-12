@@ -1,0 +1,23 @@
+{
+  "batch": 160,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for the settings ini reader; equal; no function migrated",
+  "method": "operator new 0x00561A1D, _free_base 0x00561BDC, the status log 0x004CE6E0 and fopen/fread/fclose bind the context callbacks; free 0x00561A2B runs for real and reaches the same _free_base stub. fread writes one of seven ini texts per case (keys present, absent, malformed, empty); the key search, byte search and atoi run for real on both sides; the RAM, CPU and CheckCD fields of the settings record 0x00E38E58 are compared.",
+  "fixes": [],
+  "verdicts": {
+    "0x00414A90": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "2ea29ab556f161d016a6ce64e53d2786ffcafe43c7fe0e0400c910fb7af06e1b",
+    "library_sha256": "6d5b19f736715c17bddb0ee7e8beb93574a52189923d8c2e9c3dcbec95d96916",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
