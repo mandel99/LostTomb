@@ -22,7 +22,9 @@
         "0x004CE8E0"
       ],
       "new_source": "game/runtime/status_log_timestamp.c",
-      "new_source_sha256": "f7fcd657b1129203aafd30618e346d178ed7fd7aefb66255f1d16a0ece214caa",
+      "new_source_sha256": "1478b74389da26ab5de446374fa1598217ebb3553fe797f423c6ccca827259a5",
+      "source_sha256_at_original_checkpoint": "f7fcd657b1129203aafd30618e346d178ed7fd7aefb66255f1d16a0ece214caa",
+      "rebound_in": "evidence/migration-batch-149.json",
       "new_header": "game/include/pharaoh/runtime/status_log_timestamp.h",
       "new_header_sha256": "d45b30d5b80c33f9ac6d8baf8119ac60679a33c9369339ad0c8f8e1233a4424e",
       "native_evidence_file": "native-status-log-timestamp-123.txt",

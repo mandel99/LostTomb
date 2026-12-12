@@ -1,0 +1,76 @@
+{
+  "batch": 149,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "deterministic library build and source hash rebind; no function migrated",
+  "method": "CMakeLists.txt now compiles pharaoh_game with /Brepro /experimental:deterministic and a /pathmap of the checkout root, and archives it with /Brepro, so the library bytes no longer depend on the build time or the checkout path (two builds in different directories gave the same SHA-256). Each group rebound here compared equal in the Unicorn native/C check on this build; its original hash stays in source_sha256_at_original_checkpoint.",
+  "source_rebinds": [
+    {
+      "record": "migration-batch-045.json",
+      "group": 1,
+      "source": "game/runtime/tax_sentiment_model.c",
+      "addresses": [
+        "0x00541160"
+      ],
+      "previous_sha256": "24d3b201134e31f73e5162c60776809db2ddace73d1cd016495abfeefe3de0d9",
+      "sha256": "218c95e499472cf562baaba5085921e34b90244a50366fac9cd74ead0147f91b",
+      "basis": "Unicorn equal 40/40. The load_file stub writes one of three model texts with exactly 26 rows (spec \"out\" hex_pick) and file_size returns 1400-2048 bytes; on any other row count the native overruns its 0x5C-byte prompt buffer (original bug, documented in migration-batch-045.json)."
+    },
+    {
+      "record": "migration-batch-099.json",
+      "group": 0,
+      "source": "game/runtime/graphics_surface_context.c",
+      "addresses": [
+        "0x004D0480"
+      ],
+      "previous_sha256": "4bb7cf7c23db74e62bbf7243c79663d927d3163f6a6779a325a1025cec05d4e4",
+      "sha256": "1db2eca62e16524379b79688fbb4b1f633707b4d1bb4d09db1840e20aaf9d8dd",
+      "basis": "Unicorn equal 40/40. IDirectDrawSurface::Lock (vtable slot 0x64) and Unlock (slot 0x80) are stand-ins on fake surfaces; each Lock writes a paired native DDSURFACEDESC and C lock result (spec \"c_hex_scripts\") covering RGB565, RGB555 and unsupported masks and failed locks. The C output_surface_debug stands for sprintf 0x00561A36 plus OutputDebugStringA; the call order is compared, its arguments are not."
+    },
+    {
+      "record": "migration-batch-123.json",
+      "group": 0,
+      "source": "game/runtime/status_log_timestamp.c",
+      "addresses": [
+        "0x004CE8E0"
+      ],
+      "previous_sha256": "f7fcd657b1129203aafd30618e346d178ed7fd7aefb66255f1d16a0ece214caa",
+      "sha256": "1478b74389da26ab5de446374fa1598217ebb3553fe797f423c6ccca827259a5",
+      "basis": "Unicorn equal 40/40. Native CRT time 0x005627A4 and localtime 0x00562644 are stubbed (spec \"native_stub\") and the C GetLocalTime import is stubbed; each case writes one of six paired clocks as a struct tm and a SYSTEMTIME (spec \"pick_as\"). The native asctime 0x0056256E runs for real; both sides write the same 26 bytes at 0x00E36F10."
+    }
+  ],
+  "not_rebound": [
+    {
+      "record": "migration-batch-032.json, 033, 034, 035 (two groups in 032)",
+      "source": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DD10",
+        "0x0053DD40",
+        "0x0053DD80",
+        "0x0053DD90",
+        "0x0053DFF0"
+      ],
+      "reason": "No Unicorn coverage yet. The native methods run on the packed sprite manager 0x00F55BB0 (tags at +0, 30 library records of 0xCC3C bytes at +0x1F40, images at +0x180E48, tag limits and counters at +0x30F548..+0x30F5D4); PharaohSpriteLibraryResetState and PharaohSpriteLibrary use another layout (embedded items, 200-byte bitmap names), so the C writes cannot be bound to the native cells without restructuring the state as the native manager. 0x0053DFF0 also builds a sorted group list with operator new 0x00561A1D/free 0x00561A2B and list helpers 0x005404B0-0x00540590 (real CRT heap) and reads a 0xD8928-byte SG3 image that a stub would have to supply."
+    },
+    {
+      "record": "migration-batch-055.json",
+      "source": "game/runtime/application_window_startup.c",
+      "addresses": [
+        "0x004CF960"
+      ],
+      "reason": "No Unicorn coverage yet: 132 unbound items (directory, window, cursor, geometry and random-generator state embedded as C values, and the co_initialize/allocate_video_player callbacks the native makes as CoInitialize 0x0056F310 and operator new). Binding needs those state members turned into native-cell pointers."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "reproducible_library": "two clean builds in two checkout directories produced the same pharaoh_game.lib SHA-256",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare --addresses 0x00541160,0x004CE8E0,0x004D0480 --scratch-unbound; run --only <same> --cases 40",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "90201f81de90ea36c7ab53de072d46751137a908f9ffb1b86c07d17fc1b1c2dc",
+    "cmake_sha256": "6804e72f2e049109a6bf557b958cbd12a181570c0c10b6f8a358162730de6040",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

@@ -24,7 +24,10 @@
         "0x00541160"
       ],
       "new_source": "game/runtime/tax_sentiment_model.c",
-      "new_source_sha256": "24d3b201134e31f73e5162c60776809db2ddace73d1cd016495abfeefe3de0d9",
+      "new_source_sha256": "218c95e499472cf562baaba5085921e34b90244a50366fac9cd74ead0147f91b",
+      "source_sha256_at_original_checkpoint": "24d3b201134e31f73e5162c60776809db2ddace73d1cd016495abfeefe3de0d9",
+      "rebound_in": "evidence/migration-batch-149.json",
+      "native_original_bug": "On a row-count mismatch 0x00541160 formats the 0x005DA204 Yes/No prompt (about 110 bytes with the 68-byte count text) into a 0x5C-byte stack buffer, overwrites its return address with the text \"nue?\" and crashes. The C bounds the prompt. The Unicorn check therefore loads model texts of exactly the 26 rows the native expects, the only row count where it does not overflow.",
       "new_header": "game/include/pharaoh/runtime/tax_sentiment_model.h",
       "new_header_sha256": "e316db42fc5f6ca7134378744b9702ea0afd24d23ae838d29de012bb25cc7f27",
       "previous_source": "runtime/ModelLoading.c",

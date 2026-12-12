@@ -1008,7 +1008,14 @@ target_include_directories(pharaoh_game
 )
 
 if(MSVC)
-    target_compile_options(pharaoh_game PRIVATE /W4 /WX)
+    # /Brepro on the compiler and the archiver drops timestamps, and the
+    # deterministic path map writes the checkout root as "." into each object
+    # and archive member name, so the same sources give the same
+    # pharaoh_game.lib bytes in any checkout (migration records bind its hash).
+    file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}" pharaoh_source_root)
+    target_compile_options(pharaoh_game PRIVATE /W4 /WX /Brepro
+        /experimental:deterministic "/pathmap:${pharaoh_source_root}=.")
+    set_property(TARGET pharaoh_game APPEND PROPERTY STATIC_LIBRARY_OPTIONS /Brepro)
 else()
     target_compile_options(pharaoh_game PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()

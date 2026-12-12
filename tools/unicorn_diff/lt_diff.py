@@ -1448,10 +1448,18 @@ def run(args):
                         # lines in order); with "eof" a used-up list makes the
                         # call return 0 (end of file) instead.
                         hs = outs[na].get('hex_scripts')
+                        # "c_hex_scripts": the C side's own list, entry for entry (the
+                        # C lock result that stands for the native DDSURFACEDESC).
+                        if side == 'c' and 'c_hex_scripts' in outs[na]:
+                            hs = outs[na]['c_hex_scripts']
                         if hp or hs:
                             k = out_pick.get((side, na), 0); out_pick[(side, na)] = k + 1
                             if hs:
-                                h = int.from_bytes(hashlib.blake2b(b's%d:%d' % (out_pick['seed'], na), digest_size=4).digest(), 'little')
+                                # "pick_as": "0xCALLEE" draws the script with another
+                                # callee's key, so paired lists (the native struct tm
+                                # and the C SYSTEMTIME of one clock) stay in step.
+                                pk = int(outs[na].get('pick_as', '0x%08X' % na), 16)
+                                h = int.from_bytes(hashlib.blake2b(b's%d:%d' % (out_pick['seed'], pk), digest_size=4).digest(), 'little')
                                 script = hs[h % len(hs)]
                                 if outs[na].get('eof') and k >= len(script):
                                     out_pick['eof'] = na
