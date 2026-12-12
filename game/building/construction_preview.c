@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_preview.h"
+#include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/rendering/sprite_raw_blit.h"
 
 static int32_t area_query(const PharaohConstructionPreviewContext *c,
@@ -106,14 +107,14 @@ PharaohPercentageScaleStatus pharaoh_construction_preview(
         cell=(uint32_t)s->map->origin+(uint32_t)y2*228u+(uint32_t)x2;
         if(!pharaoh_map_is_ferry_landing_at_offset(c->ferry_landings,(int32_t)cell))break;
         stage=*allocation->ferry_state;
-        if(stage==0) {
+        if(stage==FerryLinkNone) {
             *c->ferry_link_accepted=0;
             if(buildings[s->building_ids[cell]].linked_ferry_building_id<0) {
-                *allocation->ferry_state=2;*c->ferry_link_accepted=1;
+                *allocation->ferry_state=FerryLinkExistingFirst;*c->ferry_link_accepted=1;
                 *allocation->first_ferry=(uint32_t)(int32_t)s->building_ids[
                     (uint32_t)s->map->origin+(uint32_t)y2*228u+(uint32_t)x2];
             }
-        } else if(stage==1) {
+        } else if(stage==FerryLinkFirstPlaced) {
             const int32_t id=s->building_ids[cell];
             source=*allocation->first_ferry;*c->ferry_link_accepted=0;
             if(buildings[id].linked_ferry_building_id<0) {
@@ -126,7 +127,7 @@ PharaohPercentageScaleStatus pharaoh_construction_preview(
                     source_x,source_y,source_size,(int32_t)target_orientation,
                     (int32_t)source_orientation,0,&count)) {
                     value=(uint32_t)(int32_t)s->building_ids[cell];source=*allocation->first_ferry;
-                    *allocation->ferry_state=3;*c->ferry_link_accepted=1;
+                    *allocation->ferry_state=FerryLinkSecondLinked;*c->ferry_link_accepted=1;
                     buildings[value].linked_ferry_building_id=(int32_t)source;
                     buildings[source].linked_ferry_building_id=(int32_t)value;
                     /* Native486020 ignores the pushed value; reads BC9800. */

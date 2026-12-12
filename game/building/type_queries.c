@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/map/terrain_flags.h"
@@ -656,7 +657,7 @@ void pharaoh_construction_ferry_cancel(int32_t *construction_state,
     PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
     *construction_state = 0;
-    buildings[building_id].state = 6;
+    buildings[building_id].state = BuildingStateDeletedByPlayer;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00405BA0. */
@@ -673,12 +674,12 @@ bool pharaoh_construction_cancel(PharaohConstructionCancelState *state,
     state->field_6059e0 = 0;
     state->monument_selections = 0;
     state->field_6059d8 = 0;
-    if (state->ferry_state == 1) {
+    if (state->ferry_state == FerryLinkFirstPlaced) {
         pharaoh_construction_ferry_cancel(&state->ferry_state, buildings,
             state->ferry_first_building);
     }
-    if (state->ferry_state == 2) {
-        state->ferry_state = 0;
+    if (state->ferry_state == FerryLinkExistingFirst) {
+        state->ferry_state = FerryLinkNone;
     }
     state->redraw_requested = 1;
     return changed;

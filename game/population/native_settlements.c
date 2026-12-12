@@ -1,5 +1,6 @@
 /* Native settlements from map images (Pharaoh.exe 0x0046D480). */
 #include "pharaoh/population/native_settlements.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 
 #include "pharaoh/building/type_queries.h"
@@ -20,7 +21,7 @@ static void convert_tile(PharaohNativeSettlementContext *c, int32_t offset, int3
     int32_t variant = c->tile_variant[offset] & 1, type, id;
     int32_t *image = &c->images[offset];
     PharaohBuildingTypeRecord *b;
-    if (*c->map_editor_mode == 1)
+    if (*c->map_editor_mode == EditorModeMapEditor)
         variant = 0;
     if (*image == *c->hut_image) {
         type = HUT;

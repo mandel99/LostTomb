@@ -211,6 +211,6 @@ void pharaoh_ferry_check_passengers(
             path_id = 50;
             break;
         }
-        if (path_id == 50) walker->state = 2;
+        if (path_id == 50) walker->state = WalkerStateDead;
     }
 }

@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_commit_support.h"
+#include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/ui/warning_ids.h"
 #include "pharaoh/building/building_state_ids.h"
@@ -59,8 +60,8 @@ void pharaoh_construction_ferry_landing_placed(uint32_t *ferry_state,
     const int32_t *building,PharaohCityWarningContext *warnings,PharaohMapBuildingUndo *undo)
 {
     uint32_t mode=*ferry_state;
-    if(!mode){*ferry_state=1;pharaoh_city_warning_post(warnings,WarningPlaceOtherFerryLanding);}
-    else{*ferry_state=0;if(mode==3)(void)pharaoh_map_building_undo_capture(undo,*building);}
+    if(mode==FerryLinkNone){*ferry_state=FerryLinkFirstPlaced;pharaoh_city_warning_post(warnings,WarningPlaceOtherFerryLanding);}
+    else{*ferry_state=FerryLinkNone;if(mode==FerryLinkSecondLinked)(void)pharaoh_map_building_undo_capture(undo,*building);}
 }
 
 /* Complete native00485080, reused from BuildingReservation.c. The count is

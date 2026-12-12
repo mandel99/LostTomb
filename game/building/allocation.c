@@ -1,4 +1,5 @@
 #include "pharaoh/building/allocation.h"
+#include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/scenario/scene_industry.h"
@@ -91,8 +92,8 @@ next:
  value=(c->surface->random[cell])&127u;b->reserved_45[8]=(uint8_t)value;b->reserved_33[1]=(uint8_t)(value&6u);b->reserved_45[7]=(c->definitions[kind].native_04);
  b->render_native_c0=(uint8_t)pharaoh_map_pattern_has_water(c->surface->map->terrain,c->surface->map->origin,x,y,c->water_patterns,b->size);
  if(b->building_type==BuildingFerryLanding){
-  value=(*c->ferry_state);if(!value)(*c->first_ferry)=id;
-  else if(value==1||value==2){value=(*c->first_ferry);b->linked_ferry_building_id=value;c->surface->buildings[value].linked_ferry_building_id=id;}
+  value=(*c->ferry_state);if(value==FerryLinkNone)(*c->first_ferry)=id;
+  else if(value==FerryLinkFirstPlaced||value==FerryLinkExistingFirst){value=(*c->first_ferry);b->linked_ferry_building_id=value;c->surface->buildings[value].linked_ferry_building_id=id;}
  }
  type=b->building_type;if(type==BuildingBooth||type==BuildingBandstand||type==BuildingPavilion){
   b->bazaar_pottery_supply=0;b->bazaar_jewelry_supply=0;b->bazaar_linen_supply=0;b->bazaar_beer_supply=0;b->runtime_value_a7=0;b->runtime_value_a8=0;b->temple_upgrade=0;

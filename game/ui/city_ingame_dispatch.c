@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
@@ -173,10 +174,11 @@ void pharaoh_city_build_menu_set_type(const PharaohCityBuildSelectionContext *c)
     PharaohConstructionRequirements *r = c->requirements;
     int32_t category, selection, tool;
 
-    if (*input->ferry_state == 1)
+    if (*input->ferry_state == FerryLinkFirstPlaced)
         pharaoh_construction_ferry_cancel(input->ferry_state,
             input->buildings, *input->ferry_first_building);
-    if (*input->ferry_state == 2) *input->ferry_state = 0;
+    if (*input->ferry_state == FerryLinkExistingFirst)
+        *input->ferry_state = FerryLinkNone;
     category = *c->menu->selected_category;
     r->floodplain_count = 0;
     r->road = 0;

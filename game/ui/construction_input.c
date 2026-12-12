@@ -1,4 +1,5 @@
 #include "pharaoh/ui/construction_input.h"
+#include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/ui/window_ids.h"
 
 void pharaoh_construction_begin(const PharaohConstructionInputContext *c)
@@ -31,9 +32,9 @@ uint32_t pharaoh_construction_cancel_live(const PharaohConstructionInputContext 
     const int32_t ferry=*c->ferry_state;
     *c->current_window=WindowCity;*c->tool=0;*c->drag_started=0;
     *c->start_x=0;*c->end_x=0;*c->start_y=0;*c->end_y=0;
-    if(ferry==1)
+    if(ferry==FerryLinkFirstPlaced)
         pharaoh_construction_ferry_cancel(c->ferry_state,c->buildings,*c->ferry_first_building);
-    if(*c->ferry_state==2) *c->ferry_state=0;
+    if(*c->ferry_state==FerryLinkExistingFirst) *c->ferry_state=FerryLinkNone;
     *c->redraw=1;
     return changed;
 }
