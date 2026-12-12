@@ -4,7 +4,9 @@
   "groups": [
     {
       "new_source": "game/runtime/application_settings_shutdown.c",
-      "new_source_sha256": "c322b09e57407ff497a3de6ad93f84cec4f5a2fcef06bcfee18d6b44943f0a9a",
+      "new_source_sha256": "41708c37d37a5a79af9802ea3eeaf887d1868c40d915b3583cb7b30cba950ceb",
+      "source_sha256_at_original_checkpoint": "c322b09e57407ff497a3de6ad93f84cec4f5a2fcef06bcfee18d6b44943f0a9a",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/application_settings_shutdown.h",
       "new_header_sha256": "6f767217565e47673953d8dc4ce925fab098111139ec139de31316860724bedc",
       "addresses": ["0x00414750"],

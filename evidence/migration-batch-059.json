@@ -31,7 +31,9 @@
         "0x004DEE10"
       ],
       "new_source": "game/monuments/mausoleum_projection.c",
-      "new_source_sha256": "c54023828335f5e85112835c8e506b7fa72188bc7725a22f1f8691f6b2c5dbf0",
+      "new_source_sha256": "5445f455c32d25893cc9d4b29410c0af9930988a42808cfc9025ad64d2c4cf6d",
+      "source_sha256_at_original_checkpoint": "c54023828335f5e85112835c8e506b7fa72188bc7725a22f1f8691f6b2c5dbf0",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/monuments/mausoleum_projection.h",
       "new_header_sha256": "2542cf501e6c5e18aeae92c8935852e4268a9365b60f87ed552739e5bcbd56cb",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

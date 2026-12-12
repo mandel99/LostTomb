@@ -5,7 +5,9 @@
     {
       "addresses": ["0x005672C8"],
       "new_source": "game/runtime/crt_error_translation.c",
-      "new_source_sha256": "5fe04b35218decd8af5b31e58020682c03d609cb2481d16c5fa9fc668e283556",
+      "new_source_sha256": "c1def1e2ad656031b7cb100229efaa87cefe92a130ac53a9f693dd0386b1412b",
+      "source_sha256_at_original_checkpoint": "5fe04b35218decd8af5b31e58020682c03d609cb2481d16c5fa9fc668e283556",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/crt_error_translation.h",
       "new_header_sha256": "1eeed76a160bb28b2534270a4727593735c2c3cd6aa5b54fd3e360c267e2b012",
       "native_evidence_file": "crt-error-translation-113.json",

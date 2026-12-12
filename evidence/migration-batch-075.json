@@ -5,7 +5,9 @@
     {
       "addresses": ["0x004D66F0"],
       "new_source": "game/ui/menu_button_layout_init.c",
-      "new_source_sha256": "b729cee7f14a2aa073453f9d8d12778b72709de6af2864a85e6ed4f5edcd2147",
+      "new_source_sha256": "5ee5ddf68eba6ebb41566ba594171b3d74b0853e1ddf8b156d461a323978dbe1",
+      "source_sha256_at_original_checkpoint": "b729cee7f14a2aa073453f9d8d12778b72709de6af2864a85e6ed4f5edcd2147",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/menu_button_layout_init.h",
       "new_header_sha256": "6b52be5f2409784cff71a986ee297e2afaa749d9ec1b7e408f431733d1dd90d8",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
@@ -17,7 +19,9 @@
     {
       "addresses": ["0x004D6740"],
       "new_source": "game/ui/button_layout.c",
-      "new_source_sha256": "9ab3372f00d01f9ee91a1efba6703f0ef624cfa8fabfb616c82b0d8e32230e72",
+      "new_source_sha256": "43a3cbbb32eae358fe5c8bb3df8c628ef2d3d830778509bd8ea5490ab5549719",
+      "source_sha256_at_original_checkpoint": "9ab3372f00d01f9ee91a1efba6703f0ef624cfa8fabfb616c82b0d8e32230e72",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/button_layout.h",
       "new_header_sha256": "d98bb1d7fc52c0f88fe402f6e1ac12c93b8446e5c662ac04296508ff5a94e447",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

@@ -21,7 +21,9 @@
         "0x0055F449"
       ],
       "new_source": "game/runtime/digital_sound_stream.c",
-      "new_source_sha256": "6d215b3fdc6d39c5e9cc8a3826fec65752522f34453b1d834bfa8bf8375f3838",
+      "new_source_sha256": "acb82a9489e8f0d34e217cb6dc026a04d0c0e4f857bab4518108aa346ffede3e",
+      "source_sha256_at_original_checkpoint": "6d215b3fdc6d39c5e9cc8a3826fec65752522f34453b1d834bfa8bf8375f3838",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/digital_sound_stream.h",
       "new_header_sha256": "9f2e88f0725e7c040aec2f1a4b0c4ba1037bff43d14c56c92da305b6af26b373",
       "native_evidence_file": "native-digital-sound-stream-134.txt",

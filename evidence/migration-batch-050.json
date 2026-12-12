@@ -6,7 +6,9 @@
     {
       "addresses": ["0x0046F8D0"],
       "new_source": "game/map/map_ring.c",
-      "new_source_sha256": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "new_source_sha256": "c8d25a6377ff1326c989df616461e65289056ad2b996c5c6ff23156c89f2029f",
+      "source_sha256_at_original_checkpoint": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/map_ring.h",
       "new_header_sha256": "09ee5b3ec2c263cb4e0e3553bc6bb2f99b7c97b17bdf9df5981260ae5afd74a4",
       "types_header": "game/include/pharaoh/map/ring_types.h",
@@ -17,7 +19,9 @@
     {
       "addresses": ["0x00481F20"],
       "new_source": "game/map/map_ring.c",
-      "new_source_sha256": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "new_source_sha256": "c8d25a6377ff1326c989df616461e65289056ad2b996c5c6ff23156c89f2029f",
+      "source_sha256_at_original_checkpoint": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/map_ring.h",
       "new_header_sha256": "09ee5b3ec2c263cb4e0e3553bc6bb2f99b7c97b17bdf9df5981260ae5afd74a4",
       "types_header": "game/include/pharaoh/map/ring_types.h",

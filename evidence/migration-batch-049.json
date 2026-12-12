@@ -6,7 +6,9 @@
     {
       "addresses": ["0x004E2AB0"],
       "new_source": "game/runtime/city_warning_clear.c",
-      "new_source_sha256": "0c9f7d353ab1a55dae0e87f0d1925988e9f26af12fe34d85bf52cdeb4084c7b3",
+      "new_source_sha256": "076654744882e90ed95fa42fe2f2686dcfb5d556c879220d03440559f5127c88",
+      "source_sha256_at_original_checkpoint": "0c9f7d353ab1a55dae0e87f0d1925988e9f26af12fe34d85bf52cdeb4084c7b3",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/city_warning_clear.h",
       "new_header_sha256": "08cb36bb9d09552ed4736313e15dcc635fcbf7d0e09f5149a7c3052d4aedb2ab",
       "types_header": "game/include/pharaoh/city/warning_types.h",

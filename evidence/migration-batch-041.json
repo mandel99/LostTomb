@@ -8,7 +8,9 @@
         "0x004180C0"
       ],
       "new_source": "game/ui/main_menu.c",
-      "new_source_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "new_source_sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "source_sha256_at_original_checkpoint": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/main_menu.h",
       "new_header_sha256": "a01e135f8a19c5d6d39214ea17094cc93e343464548502e5f93bf32ee664f7a0",
       "previous_source": "src/Unit00219.c",
@@ -19,7 +21,9 @@
         "0x004CB5A0"
       ],
       "new_source": "game/ui/main_menu.c",
-      "new_source_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "new_source_sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "source_sha256_at_original_checkpoint": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/main_menu.h",
       "new_header_sha256": "a01e135f8a19c5d6d39214ea17094cc93e343464548502e5f93bf32ee664f7a0",
       "previous_source": "src/Unit01653.c",
@@ -30,7 +34,9 @@
         "0x004CD1A0"
       ],
       "new_source": "game/ui/main_menu.c",
-      "new_source_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "new_source_sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "source_sha256_at_original_checkpoint": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/main_menu.h",
       "new_header_sha256": "a01e135f8a19c5d6d39214ea17094cc93e343464548502e5f93bf32ee664f7a0",
       "previous_source": "src/Unit01706.c",
@@ -41,7 +47,9 @@
         "0x004CD240"
       ],
       "new_source": "game/ui/main_menu.c",
-      "new_source_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "new_source_sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "source_sha256_at_original_checkpoint": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/main_menu.h",
       "new_header_sha256": "a01e135f8a19c5d6d39214ea17094cc93e343464548502e5f93bf32ee664f7a0",
       "previous_source": "src/Unit01708.c",

@@ -5,7 +5,9 @@
     {
       "addresses": ["0x004D5D70"],
       "new_source": "game/ui/window_layout_key.c",
-      "new_source_sha256": "5ccc1788ae59969984e4c320084a73016d831e1ea68c4599ad530a9141f5101c",
+      "new_source_sha256": "cc77ac24b42380e4857c5f3c6d4acb474191e1c8d31badd11c8e2c00878b0da4",
+      "source_sha256_at_original_checkpoint": "5ccc1788ae59969984e4c320084a73016d831e1ea68c4599ad530a9141f5101c",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/window_layout_key.h",
       "new_header_sha256": "ae1209235af2ba6035083455239c3366442851e234cf43054d2e42c14f280052",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

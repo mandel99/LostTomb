@@ -8,7 +8,9 @@
         "0x004CC0E0"
       ],
       "new_source": "game/runtime/model_text.c",
-      "new_source_sha256": "5d00b0ae606bc3ab9f56b4630f0442990a68071a939cb7e0449637006fa16ac2",
+      "new_source_sha256": "30ede258fc5007bebbfc462ab791f29d1a8914af9c9ee8ee93d5fa9a9d9eb87a",
+      "source_sha256_at_original_checkpoint": "5d00b0ae606bc3ab9f56b4630f0442990a68071a939cb7e0449637006fa16ac2",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/model_text.h",
       "new_header_sha256": "523b66394255bf4db0982924e044079f84a63eb09fad1bbea4b6c8aa81a1b512",
       "previous_source": "src/Unit01671.c",

@@ -10,7 +10,9 @@
         "0x004D0220"
       ],
       "new_source": "game/runtime/graphics_startup.c",
-      "new_source_sha256": "f3ff3084427e5a5f9a54ee070c3a48247821f09a7fb9fab007c33200e1ed6f75",
+      "new_source_sha256": "612086f32a0ac76a5138e65150fe48f0a1607a9190d7529bcaee883c71a06c2c",
+      "source_sha256_at_original_checkpoint": "f3ff3084427e5a5f9a54ee070c3a48247821f09a7fb9fab007c33200e1ed6f75",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/graphics_startup.h",
       "new_header_sha256": "83b16053788b4a081f85db273c4d03b4110548dc3c1018d9dc95bcf268e02de8",
       "native_evidence_ids": [

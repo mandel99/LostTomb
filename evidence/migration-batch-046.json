@@ -8,7 +8,9 @@
         "0x00540C90"
       ],
       "new_source": "game/runtime/building_model_loading.c",
-      "new_source_sha256": "a0b57ba75c3875527ee3ce3e11ae981f2fcb0725a5a98b53837fcc0cf042ab18",
+      "new_source_sha256": "9e1cf23bdc0adc004c163b7d3c6ad456e70019cda9f7fdf52c613ea6f03040f0",
+      "source_sha256_at_original_checkpoint": "a0b57ba75c3875527ee3ce3e11ae981f2fcb0725a5a98b53837fcc0cf042ab18",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/building_model_loading.h",
       "new_header_sha256": "d0d05f203c7b71b479fcb46eb51cd226b6c8450891adb17195fd65ea8a6b6ae0",
       "data_types_header": "game/include/pharaoh/building/model_types.h",

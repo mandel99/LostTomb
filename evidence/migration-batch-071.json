@@ -5,7 +5,9 @@
     {
       "addresses": ["0x004CF210"],
       "new_source": "game/runtime/mouse_update.c",
-      "new_source_sha256": "4a9e357d1526e0e446f641c0e8fe3e7fce7779e888a98db770069d6c6a6d54db",
+      "new_source_sha256": "3fc236c1d75a39f22920939e16f7ade0b743eaf27fc8f9be499b1feac1f3dece",
+      "source_sha256_at_original_checkpoint": "4a9e357d1526e0e446f641c0e8fe3e7fce7779e888a98db770069d6c6a6d54db",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/mouse_update.h",
       "new_header_sha256": "318cf5869a82da303f843fdf6fe83112653406929bdaf5291118eb949d58fbb8",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

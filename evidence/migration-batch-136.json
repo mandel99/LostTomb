@@ -16,7 +16,9 @@
     {
       "addresses": ["0x004CFFE0"],
       "new_source": "game/runtime/graphics_frame_restore.c",
-      "new_source_sha256": "50a41b59429927bcd08c28ed64e8170038962fe8bc72f54938087e8a52ad7f80",
+      "new_source_sha256": "af0d9eb51a2e00ac5b3b067f57ebf16e8958450263496a9cbfc8c4a2d88d747f",
+      "source_sha256_at_original_checkpoint": "50a41b59429927bcd08c28ed64e8170038962fe8bc72f54938087e8a52ad7f80",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/graphics_frame_restore.h",
       "new_header_sha256": "64ab5fd5760ceacbcac8afe7f5bfd92908e5ea49ca68145e41be77ff45e8cb43",
       "native_evidence_file": "native-frame-surface-restore-136.txt",

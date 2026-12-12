@@ -1,0 +1,697 @@
+{
+  "batch": 148,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "source hash rebind; no function migrated",
+  "method": "Older records bound new_source_sha256 to the source at their checkpoint; later commits changed those files. Each rebound group keeps its original hash in source_sha256_at_original_checkpoint and points here through rebound_in. A group was rebound only when every function it covers compared equal in the Unicorn native/C check on this commit's build, or when the covered function's body is byte-identical to the one at the original checkpoint (the file changed elsewhere).",
+  "source_rebinds": [
+    {
+      "record": "migration-batch-036.json",
+      "group": 0,
+      "source": "game/runtime/startup_asset_loading.c",
+      "addresses": [
+        "0x00414420"
+      ],
+      "previous_sha256": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "sha256": "60f9e0ec78ed0a21ba0f648acc5479605db5edc5333e2345b0f1146a62b08cd1",
+      "basis": "0x00414420 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-036.json",
+      "group": 1,
+      "source": "game/runtime/startup_asset_loading.c",
+      "addresses": [
+        "0x00520AF0"
+      ],
+      "previous_sha256": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "sha256": "60f9e0ec78ed0a21ba0f648acc5479605db5edc5333e2345b0f1146a62b08cd1",
+      "basis": "0x00520AF0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-036.json",
+      "group": 2,
+      "source": "game/runtime/startup_asset_loading.c",
+      "addresses": [
+        "0x00520B20"
+      ],
+      "previous_sha256": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "sha256": "60f9e0ec78ed0a21ba0f648acc5479605db5edc5333e2345b0f1146a62b08cd1",
+      "basis": "0x00520B20 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-037.json",
+      "group": 0,
+      "source": "game/runtime/graphics_startup.c",
+      "addresses": [
+        "0x004D0220"
+      ],
+      "previous_sha256": "f3ff3084427e5a5f9a54ee070c3a48247821f09a7fb9fab007c33200e1ed6f75",
+      "sha256": "612086f32a0ac76a5138e65150fe48f0a1607a9190d7529bcaee883c71a06c2c",
+      "basis": "0x004D0220 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-041.json",
+      "group": 0,
+      "source": "game/ui/main_menu.c",
+      "addresses": [
+        "0x004180C0"
+      ],
+      "previous_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "basis": "0x004180C0 Unicorn no-coverage (both sides fault on every harness case); body byte-identical to the original checkpoint (commit 4e6032a0), the file changed elsewhere"
+    },
+    {
+      "record": "migration-batch-041.json",
+      "group": 1,
+      "source": "game/ui/main_menu.c",
+      "addresses": [
+        "0x004CB5A0"
+      ],
+      "previous_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "basis": "0x004CB5A0 Unicorn equal 30/30 (prepare --scratch-unbound, as its recorded verdict)"
+    },
+    {
+      "record": "migration-batch-041.json",
+      "group": 2,
+      "source": "game/ui/main_menu.c",
+      "addresses": [
+        "0x004CD1A0"
+      ],
+      "previous_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "basis": "0x004CD1A0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-041.json",
+      "group": 3,
+      "source": "game/ui/main_menu.c",
+      "addresses": [
+        "0x004CD240"
+      ],
+      "previous_sha256": "df62f72fa9974fbba24ba4241705de65fe0c50894a17f7aadb32c8123d3e923b",
+      "sha256": "5035aa419ec10d51bdc0b9a29377ff4a5daad80d5a8165094627a26466b773f2",
+      "basis": "0x004CD240 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-042.json",
+      "group": 0,
+      "source": "game/ui/menu_screens.c",
+      "addresses": [
+        "0x004CB4D0"
+      ],
+      "previous_sha256": "8bc84dd79fcdcb513f8e6bf890e7dd5774318d8b86ab03c884c40434a1ea07df",
+      "sha256": "3291e26d6c136336e878db8e1c923eaf21b760954de52596708795e4929b7da9",
+      "basis": "0x004CB4D0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-042.json",
+      "group": 1,
+      "source": "game/ui/menu_screens.c",
+      "addresses": [
+        "0x00520E00"
+      ],
+      "previous_sha256": "8bc84dd79fcdcb513f8e6bf890e7dd5774318d8b86ab03c884c40434a1ea07df",
+      "sha256": "3291e26d6c136336e878db8e1c923eaf21b760954de52596708795e4929b7da9",
+      "basis": "0x00520E00 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-043.json",
+      "group": 0,
+      "source": "game/scenario/campaign_availability.c",
+      "addresses": [
+        "0x0041BA20"
+      ],
+      "previous_sha256": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "basis": "0x0041BA20 Unicorn equal 34/40"
+    },
+    {
+      "record": "migration-batch-043.json",
+      "group": 1,
+      "source": "game/scenario/campaign_availability.c",
+      "addresses": [
+        "0x0041BA80"
+      ],
+      "previous_sha256": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "basis": "0x0041BA80 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-043.json",
+      "group": 2,
+      "source": "game/scenario/campaign_availability.c",
+      "addresses": [
+        "0x0041BAB0"
+      ],
+      "previous_sha256": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "basis": "0x0041BAB0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-044.json",
+      "group": 0,
+      "source": "game/runtime/trade_recommendations.c",
+      "addresses": [
+        "0x00541310"
+      ],
+      "previous_sha256": "d8a863a2947866f517f3ca98cf39c851ab6c65194d52fc1d934b247ebee779e8",
+      "sha256": "59c0c259ce38bdc56df6b391777f338acd24d00673b3e3fbddab405e2ba38e1a",
+      "basis": "0x00541310 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-045.json",
+      "group": 0,
+      "source": "game/runtime/model_text.c",
+      "addresses": [
+        "0x004CC0E0"
+      ],
+      "previous_sha256": "5d00b0ae606bc3ab9f56b4630f0442990a68071a939cb7e0449637006fa16ac2",
+      "sha256": "30ede258fc5007bebbfc462ab791f29d1a8914af9c9ee8ee93d5fa9a9d9eb87a",
+      "basis": "0x004CC0E0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-046.json",
+      "group": 0,
+      "source": "game/runtime/building_model_loading.c",
+      "addresses": [
+        "0x00540C90"
+      ],
+      "previous_sha256": "a0b57ba75c3875527ee3ce3e11ae981f2fcb0725a5a98b53837fcc0cf042ab18",
+      "sha256": "9e1cf23bdc0adc004c163b7d3c6ad456e70019cda9f7fdf52c613ea6f03040f0",
+      "basis": "0x00540C90 Unicorn equal 24/40"
+    },
+    {
+      "record": "migration-batch-047.json",
+      "group": 0,
+      "source": "game/runtime/figure_model_loading.c",
+      "addresses": [
+        "0x00540ED0"
+      ],
+      "previous_sha256": "f807b746c1f509a48e8dbeead968b7000254e04212cc7a63427251cdbc5505db",
+      "sha256": "a95d4d8d3ced520e508e62a6cdd906e640c2ab0c0b340c5217748a826e6bcfbd",
+      "basis": "0x00540ED0 Unicorn equal 27/40"
+    },
+    {
+      "record": "migration-batch-048.json",
+      "group": 0,
+      "source": "game/runtime/text_input_state.c",
+      "addresses": [
+        "0x004CC560"
+      ],
+      "previous_sha256": "0ce616e07d5b15cbb7e981041467140d2f7366a44cc105007666ae9ba656d5bf",
+      "sha256": "1f557afc184ddd7a210cadab07e7b47b736f5d8a106cb4a81ddea834ccdebe39",
+      "basis": "0x004CC560 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-048.json",
+      "group": 1,
+      "source": "game/runtime/game_state_initialization.c",
+      "addresses": [
+        "0x00540B50"
+      ],
+      "previous_sha256": "d8739dde956300ad2169163b719062ebf684fdda29d2b42a6b4eba289cb1d0dd",
+      "sha256": "e1fe7a6c2db3a57e597785ed558eb207ce7620f019124d6ee7b886475d655612",
+      "basis": "0x00540B50 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-049.json",
+      "group": 0,
+      "source": "game/runtime/city_warning_clear.c",
+      "addresses": [
+        "0x004E2AB0"
+      ],
+      "previous_sha256": "0c9f7d353ab1a55dae0e87f0d1925988e9f26af12fe34d85bf52cdeb4084c7b3",
+      "sha256": "076654744882e90ed95fa42fe2f2686dcfb5d556c879220d03440559f5127c88",
+      "basis": "0x004E2AB0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-050.json",
+      "group": 0,
+      "source": "game/map/map_ring.c",
+      "addresses": [
+        "0x0046F8D0"
+      ],
+      "previous_sha256": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "sha256": "c8d25a6377ff1326c989df616461e65289056ad2b996c5c6ff23156c89f2029f",
+      "basis": "0x0046F8D0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-050.json",
+      "group": 1,
+      "source": "game/map/map_ring.c",
+      "addresses": [
+        "0x00481F20"
+      ],
+      "previous_sha256": "b642787dd9bd367303765fbfbdb0206da71b85f43de029443196448dff998981",
+      "sha256": "c8d25a6377ff1326c989df616461e65289056ad2b996c5c6ff23156c89f2029f",
+      "basis": "0x00481F20 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-051.json",
+      "group": 0,
+      "source": "game/scenario/campaign_file.c",
+      "addresses": [
+        "0x0041AC00"
+      ],
+      "previous_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "basis": "0x0041AC00 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-051.json",
+      "group": 1,
+      "source": "game/scenario/campaign_file.c",
+      "addresses": [
+        "0x0041AC50"
+      ],
+      "previous_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "basis": "0x0041AC50 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-051.json",
+      "group": 2,
+      "source": "game/scenario/campaign_file.c",
+      "addresses": [
+        "0x0041AC90"
+      ],
+      "previous_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "basis": "0x0041AC90 Unicorn equal 38/40"
+    },
+    {
+      "record": "migration-batch-051.json",
+      "group": 3,
+      "source": "game/scenario/campaign_file.c",
+      "addresses": [
+        "0x0041AD20"
+      ],
+      "previous_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "basis": "0x0041AD20 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-052.json",
+      "group": 0,
+      "source": "game/scenario/campaign_file.c",
+      "addresses": [
+        "0x0041AD50",
+        "0x0041ADC0",
+        "0x0041ADF0",
+        "0x0041AE40"
+      ],
+      "previous_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "basis": "0x0041AD50 Unicorn equal 40/40; 0x0041ADC0 Unicorn equal 40/40; 0x0041ADF0 Unicorn equal 40/40; 0x0041AE40 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-056.json",
+      "group": 0,
+      "source": "game/runtime/event_reason_phrases.c",
+      "addresses": [
+        "0x0044EFA0"
+      ],
+      "previous_sha256": "d5d66aed54a390df03821da23849f498b97cdec461d2d6434373671ed85f4598",
+      "sha256": "95f1e1fe8300bebc804a82f3bb1ed911b1be9a1d66b3e265c90ce3aa3a7c8dd8",
+      "basis": "0x0044EFA0 Unicorn equal 24/40"
+    },
+    {
+      "record": "migration-batch-058.json",
+      "group": 0,
+      "source": "game/runtime/music_manager.c",
+      "addresses": [
+        "0x00539A40"
+      ],
+      "previous_sha256": "b88a5bc543a748113176e1f900d34d5422ec5857a57fdc07f518ac280ed59157",
+      "sha256": "1b0cf2a234c9a8a374ddcc8028613a4e4cf6fafa58225a132e656f450fd17c1c",
+      "basis": "0x00539A40 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-059.json",
+      "group": 1,
+      "source": "game/monuments/mausoleum_projection.c",
+      "addresses": [
+        "0x004DED50",
+        "0x004DEE10"
+      ],
+      "previous_sha256": "c54023828335f5e85112835c8e506b7fa72188bc7725a22f1f8691f6b2c5dbf0",
+      "sha256": "5445f455c32d25893cc9d4b29410c0af9930988a42808cfc9025ad64d2c4cf6d",
+      "basis": "0x004DED50 Unicorn equal 40/40; 0x004DEE10 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-060.json",
+      "group": 0,
+      "source": "game/runtime/sound_file_table.c",
+      "addresses": [
+        "0x0055DBC0",
+        "0x0055DBF8",
+        "0x0055DC18",
+        "0x0055DC63",
+        "0x00560280",
+        "0x005602B0"
+      ],
+      "previous_sha256": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+      "sha256": "3c59e7664b571540e96e487a56b75bfeca1dc63b864191e9b1acddf374bc285f",
+      "basis": "0x0055DBC0 Unicorn equal 40/40; 0x0055DBF8 Unicorn equal 40/40; 0x0055DC18 Unicorn equal 40/40; 0x0055DC63 Unicorn equal 40/40; 0x00560280 Unicorn equal 40/40; 0x005602B0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-062.json",
+      "group": 0,
+      "source": "game/runtime/sound_initialization.c",
+      "addresses": [
+        "0x005394F0"
+      ],
+      "previous_sha256": "e414da23c0b976b297f7366b1751c4d09eb59efb01a1e3dd279468d9b9aecf9a",
+      "sha256": "2b746d5ab03fe3ee786730c015836732d7e445d6e19c1ed9dd719cbdaa9fd9ab",
+      "basis": "0x005394F0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-063.json",
+      "group": 0,
+      "source": "game/runtime/sound_effect_files.c",
+      "addresses": [
+        "0x0053AF70"
+      ],
+      "previous_sha256": "1c5cf4a2cea17860adb69e63c9277b70749440564d6c95682a6473d54c69a2e1",
+      "sha256": "d2d14e9bf8e9b399a403bd4a13862e821cefeb27286a429028c7f8ce21f3fa13",
+      "basis": "0x0053AF70 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-065.json",
+      "group": 0,
+      "source": "game/runtime/sound_file_table.c",
+      "addresses": [
+        "0x0055DD3F"
+      ],
+      "previous_sha256": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+      "sha256": "3c59e7664b571540e96e487a56b75bfeca1dc63b864191e9b1acddf374bc285f",
+      "basis": "0x0055DD3F Unicorn equal 30/40"
+    },
+    {
+      "record": "migration-batch-068.json",
+      "group": 0,
+      "source": "game/runtime/game_tick_gate.c",
+      "addresses": [
+        "0x004DDCB0"
+      ],
+      "previous_sha256": "d0e6ba91766a4268b963941aba0ec516d48dd0571276f0bd2e0e56f15329c68f",
+      "sha256": "3c6a89115f3f245e00bd939b4b3fa5a44fc9eea85414a5f92a93ee735c99ccbf",
+      "basis": "0x004DDCB0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-071.json",
+      "group": 0,
+      "source": "game/runtime/mouse_update.c",
+      "addresses": [
+        "0x004CF210"
+      ],
+      "previous_sha256": "4a9e357d1526e0e446f641c0e8fe3e7fce7779e888a98db770069d6c6a6d54db",
+      "sha256": "3fc236c1d75a39f22920939e16f7ade0b743eaf27fc8f9be499b1feac1f3dece",
+      "basis": "0x004CF210 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-072.json",
+      "group": 0,
+      "source": "game/ui/generic_button_focus.c",
+      "addresses": [
+        "0x00426450"
+      ],
+      "previous_sha256": "9fa4510bb870d54c13fbb8c570ce022161cf7124f90a62af910a99c7a4a94b8c",
+      "sha256": "90dadbdbdc726ab1f48d7c795bbf3c5c22dc2c29c06c7a5ecb54106a2ff141a4",
+      "basis": "0x00426450 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-074.json",
+      "group": 0,
+      "source": "game/ui/window_layout_key.c",
+      "addresses": [
+        "0x004D5D70"
+      ],
+      "previous_sha256": "5ccc1788ae59969984e4c320084a73016d831e1ea68c4599ad530a9141f5101c",
+      "sha256": "cc77ac24b42380e4857c5f3c6d4acb474191e1c8d31badd11c8e2c00878b0da4",
+      "basis": "0x004D5D70 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-075.json",
+      "group": 0,
+      "source": "game/ui/menu_button_layout_init.c",
+      "addresses": [
+        "0x004D66F0"
+      ],
+      "previous_sha256": "b729cee7f14a2aa073453f9d8d12778b72709de6af2864a85e6ed4f5edcd2147",
+      "sha256": "5ee5ddf68eba6ebb41566ba594171b3d74b0853e1ddf8b156d461a323978dbe1",
+      "basis": "0x004D66F0 Unicorn equal 2/40"
+    },
+    {
+      "record": "migration-batch-075.json",
+      "group": 1,
+      "source": "game/ui/button_layout.c",
+      "addresses": [
+        "0x004D6740"
+      ],
+      "previous_sha256": "9ab3372f00d01f9ee91a1efba6703f0ef624cfa8fabfb616c82b0d8e32230e72",
+      "sha256": "43a3cbbb32eae358fe5c8bb3df8c628ef2d3d830778509bd8ea5490ab5549719",
+      "basis": "0x004D6740 Unicorn equal 32/40"
+    },
+    {
+      "record": "migration-batch-101.json",
+      "group": 0,
+      "source": "game/runtime/application_settings_shutdown.c",
+      "addresses": [
+        "0x00414750"
+      ],
+      "previous_sha256": "c322b09e57407ff497a3de6ad93f84cec4f5a2fcef06bcfee18d6b44943f0a9a",
+      "sha256": "41708c37d37a5a79af9802ea3eeaf887d1868c40d915b3583cb7b30cba950ceb",
+      "basis": "0x00414750 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-111.json",
+      "group": 0,
+      "source": "game/core/memory_fill.c",
+      "addresses": [
+        "0x0040F8F0"
+      ],
+      "previous_sha256": "bc1d790fa3750050dcf88037d02b5d83ae958114a5e691521275640a3dc6a9d8",
+      "sha256": "a6d722f0fea530c2e33b12df17b9ce2290abb340761210860fe1bac3aa38a312",
+      "basis": "0x0040F8F0 Unicorn equal 35/40"
+    },
+    {
+      "record": "migration-batch-113.json",
+      "group": 0,
+      "source": "game/runtime/crt_error_translation.c",
+      "addresses": [
+        "0x005672C8"
+      ],
+      "previous_sha256": "5fe04b35218decd8af5b31e58020682c03d609cb2481d16c5fa9fc668e283556",
+      "sha256": "c1def1e2ad656031b7cb100229efaa87cefe92a130ac53a9f693dd0386b1412b",
+      "basis": "0x005672C8 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-114.json",
+      "group": 0,
+      "source": "game/runtime/current_directory.c",
+      "addresses": [
+        "0x0056B2DD"
+      ],
+      "previous_sha256": "aebc3accaf7cb1477971d7ee0384811f8d45866282c25b5822075e7cf82f12ca",
+      "sha256": "4f91c0a9e99e3e8d25677ae61f6ae7fab29ee347fa24b632d3d93193f1725d30",
+      "basis": "0x0056B2DD Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-115.json",
+      "group": 0,
+      "source": "game/runtime/file_directory_reset.c",
+      "addresses": [
+        "0x004CE2D0"
+      ],
+      "previous_sha256": "8859a0293fe02dd83f95d370c8bc5482bb1fd588e1877d25ab2222fdd6458cc3",
+      "sha256": "d27229ffcb6b8e6bebe89833a01496c458021e85f01e0998632586c6363e8841",
+      "basis": "0x004CE2D0 Unicorn equal 20/40"
+    },
+    {
+      "record": "migration-batch-126.json",
+      "group": 0,
+      "source": "game/runtime/city_view.c",
+      "addresses": [
+        "0x004303A0",
+        "0x00430480",
+        "0x00430530",
+        "0x00430CA0",
+        "0x00430CB0",
+        "0x0047E830",
+        "0x004DDEA0",
+        "0x004DDEB0",
+        "0x004DDEC0",
+        "0x004DDF20",
+        "0x004DDF70",
+        "0x004DDF90",
+        "0x004DE080"
+      ],
+      "previous_sha256": "05d313df92d38a6c37643a06ebaa98da8865f8495d07ea34b1c3d29b331f6a8c",
+      "sha256": "66c2cf1aaf07eaa76e76a2acb8fda02dfd2bc90bdb3a25137f427342d95b16ad",
+      "basis": "0x004303A0 Unicorn equal 40/40; 0x00430480 Unicorn equal 40/40; 0x00430530 Unicorn equal 40/40; 0x00430CA0 Unicorn equal 40/40; 0x00430CB0 Unicorn equal 40/40; 0x0047E830 Unicorn equal 40/40; 0x004DDEA0 Unicorn equal 40/40; 0x004DDEB0 Unicorn equal 40/40; 0x004DDEC0 Unicorn equal 40/40; 0x004DDF20 Unicorn equal 40/40; 0x004DDF70 Unicorn equal 40/40; 0x004DDF90 Unicorn equal 40/40; 0x004DE080 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-127.json",
+      "group": 0,
+      "source": "game/runtime/graphics_screen_resize.c",
+      "addresses": [
+        "0x00414BD0"
+      ],
+      "previous_sha256": "971c736d77d8ab030c0f38b89de1f35054202acd7e5c1e2341fe9441a4032b7b",
+      "sha256": "9a36416c804521ccbf0a233b684256a355685c9e0a80d5be9a3edc01dcf6c174",
+      "basis": "0x00414BD0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-131.json",
+      "group": 0,
+      "source": "game/runtime/smack_video_shutdown.c",
+      "addresses": [
+        "0x005391E0"
+      ],
+      "previous_sha256": "4d2a2d2c55e4cd6b192b5a51f725aa4b4a7346bc21f1bb551d3186e0ad649f1f",
+      "sha256": "c55a0f38c6e43b3d752be1a4fca5a2e49fd9243fd33125482b0f69812687b962",
+      "basis": "0x005391E0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-133.json",
+      "group": 0,
+      "source": "game/runtime/digital_sound_stream.c",
+      "addresses": [
+        "0x0055F561"
+      ],
+      "previous_sha256": "6d215b3fdc6d39c5e9cc8a3826fec65752522f34453b1d834bfa8bf8375f3838",
+      "sha256": "acb82a9489e8f0d34e217cb6dc026a04d0c0e4f857bab4518108aa346ffede3e",
+      "basis": "0x0055F561 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-134.json",
+      "group": 0,
+      "source": "game/runtime/digital_sound_stream.c",
+      "addresses": [
+        "0x0055F5A1",
+        "0x0055F5F4",
+        "0x0055F639",
+        "0x0055F449"
+      ],
+      "previous_sha256": "6d215b3fdc6d39c5e9cc8a3826fec65752522f34453b1d834bfa8bf8375f3838",
+      "sha256": "acb82a9489e8f0d34e217cb6dc026a04d0c0e4f857bab4518108aa346ffede3e",
+      "basis": "0x0055F5A1 Unicorn equal 40/40; 0x0055F5F4 Unicorn equal 40/40; 0x0055F639 Unicorn equal 40/40; 0x0055F449 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-135.json",
+      "group": 0,
+      "source": "game/runtime/video_blit.c",
+      "addresses": [
+        "0x00413470"
+      ],
+      "previous_sha256": "104f3a36de08203eb6f7e6df4dfad7c0d76db05ec30273533bd3d1d5e4492111",
+      "sha256": "e0df2b4e7a73fe6f3c357e4b4bcd7befdf8801e18a897f6f7bdddd135af88a29",
+      "basis": "0x00413470 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-136.json",
+      "group": 0,
+      "source": "game/runtime/graphics_frame_restore.c",
+      "addresses": [
+        "0x004CFFE0"
+      ],
+      "previous_sha256": "50a41b59429927bcd08c28ed64e8170038962fe8bc72f54938087e8a52ad7f80",
+      "sha256": "af0d9eb51a2e00ac5b3b067f57ebf16e8958450263496a9cbfc8c4a2d88d747f",
+      "basis": "0x004CFFE0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-137.json",
+      "group": 1,
+      "source": "game/runtime/sound_stream_fade.c",
+      "addresses": [
+        "0x0053B6F0"
+      ],
+      "previous_sha256": "7e1d294dad43b663d0f718d3f31e05f18368fc2f1f18fa8ae2ccac329aea00b9",
+      "sha256": "5b638db530df6bc6f48309de16458e8d37f4666ab3772bcfbc06fe97c7905a0e",
+      "basis": "0x0053B6F0 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-138.json",
+      "group": 1,
+      "source": "game/runtime/random_generator.c",
+      "addresses": [
+        "0x004CDD60"
+      ],
+      "previous_sha256": "e53e267f1335038b38cb90a3cf01895e1c16b36f1359ecfb3a291f6bc46e544c",
+      "sha256": "aa449577a11ae31617e7f187cd0a9bd0b4d0681c7180829387a3ff3553ecdeda",
+      "basis": "0x004CDD60 Unicorn equal 40/40"
+    },
+    {
+      "record": "migration-batch-147.json",
+      "group": 0,
+      "source": "game/rendering/sprite_raw_blit.c",
+      "addresses": [
+        "0x0040FB60",
+        "0x0040FFD0",
+        "0x00410090"
+      ],
+      "previous_sha256": "4a051007f99fd2f6e2ea2f46f892d7cf8b8731f79a53a48c1c00f4578fe62445",
+      "sha256": "29b09e39d7d2281bef3ad6184558de845b3cd9ee88e3181fc1e1d0ee36bc108f",
+      "basis": "0x0040FB60 Unicorn equal 40/40; 0x0040FFD0 Unicorn equal 40/40; 0x00410090 Unicorn equal 40/40"
+    }
+  ],
+  "not_rebound": [
+    {
+      "record": "migration-batch-032.json, 033, 034, 035 (two groups in 032)",
+      "source": "game/assets/sprite_libraries.c",
+      "addresses": [
+        "0x0053DD10",
+        "0x0053DD40",
+        "0x0053DD80",
+        "0x0053DD90",
+        "0x0053DFF0"
+      ],
+      "reason": "Asset file owned by a concurrent agent; Unicorn skipped (unbound PharaohSpriteLibraryLoadContext images/pixel_cursor)."
+    },
+    {
+      "record": "migration-batch-045.json",
+      "source": "game/runtime/tax_sentiment_model.c",
+      "addresses": [
+        "0x00541160"
+      ],
+      "reason": "Unicorn DIFF 25/40: the native overflows a 0x5C-byte stack buffer when the row count differs (known original bug); its body changed since the checkpoint."
+    },
+    {
+      "record": "migration-batch-055.json",
+      "source": "game/runtime/application_window_startup.c",
+      "addresses": [
+        "0x004CF960"
+      ],
+      "reason": "Unicorn skipped (unbound PharaohApplicationWindowStartupOperations); no committed blob has the recorded hash, so the body cannot be compared."
+    },
+    {
+      "record": "migration-batch-099.json",
+      "source": "game/runtime/graphics_surface_context.c",
+      "addresses": [
+        "0x004D0480"
+      ],
+      "reason": "Unicorn skipped (unbound PharaohGraphicsStartupOperations); body changed since the checkpoint."
+    },
+    {
+      "record": "migration-batch-123.json",
+      "source": "game/runtime/status_log_timestamp.c",
+      "addresses": [
+        "0x004CE8E0"
+      ],
+      "reason": "Unicorn no-coverage (native CRT time/localtime/asctime need TLS and heap); body changed since the checkpoint."
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare --addresses <rebound set>; run --only <rebound set> (40 cases, seed 20261201)",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "58bfb69f28dcc1cae244a87d3b93385a358dbe73d7202930c4dfe924adcf589e",
+    "cmake_sha256": "c544fc2b8be7cfd1d0dd27c5c642fe71678c07b5a9a688a7c4231ed9572e034d",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

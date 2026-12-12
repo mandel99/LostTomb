@@ -8,7 +8,9 @@
         "0x004CC560"
       ],
       "new_source": "game/runtime/text_input_state.c",
-      "new_source_sha256": "0ce616e07d5b15cbb7e981041467140d2f7366a44cc105007666ae9ba656d5bf",
+      "new_source_sha256": "1f557afc184ddd7a210cadab07e7b47b736f5d8a106cb4a81ddea834ccdebe39",
+      "source_sha256_at_original_checkpoint": "0ce616e07d5b15cbb7e981041467140d2f7366a44cc105007666ae9ba656d5bf",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/text_input_state.h",
       "new_header_sha256": "93f5fad5a65b7987a33755da5865fe1c883e26bbc7dc9550f5af5b99aac5f92e",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
@@ -19,7 +21,9 @@
         "0x00540B50"
       ],
       "new_source": "game/runtime/game_state_initialization.c",
-      "new_source_sha256": "d8739dde956300ad2169163b719062ebf684fdda29d2b42a6b4eba289cb1d0dd",
+      "new_source_sha256": "e1fe7a6c2db3a57e597785ed558eb207ce7620f019124d6ee7b886475d655612",
+      "source_sha256_at_original_checkpoint": "d8739dde956300ad2169163b719062ebf684fdda29d2b42a6b4eba289cb1d0dd",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/game_state_initialization.h",
       "new_header_sha256": "17266d96069f3f8c785e5670104e54b332f2e1a38e1a768cc8bd38cc3191d93a",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

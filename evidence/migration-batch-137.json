@@ -26,7 +26,9 @@
     {
       "addresses": ["0x0053B6F0"],
       "new_source": "game/runtime/sound_stream_fade.c",
-      "new_source_sha256": "7e1d294dad43b663d0f718d3f31e05f18368fc2f1f18fa8ae2ccac329aea00b9",
+      "new_source_sha256": "5b638db530df6bc6f48309de16458e8d37f4666ab3772bcfbc06fe97c7905a0e",
+      "source_sha256_at_original_checkpoint": "7e1d294dad43b663d0f718d3f31e05f18368fc2f1f18fa8ae2ccac329aea00b9",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/sound_stream_fade.h",
       "new_header_sha256": "c57a57c3b7645781c3d25db1f5278198033ec3f2f24cc16ac299893b5d91a5e1",
       "native_evidence_file": "native-frame-dependencies-137.txt",

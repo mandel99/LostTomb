@@ -8,7 +8,9 @@
         "0x00540ED0"
       ],
       "new_source": "game/runtime/figure_model_loading.c",
-      "new_source_sha256": "f807b746c1f509a48e8dbeead968b7000254e04212cc7a63427251cdbc5505db",
+      "new_source_sha256": "a95d4d8d3ced520e508e62a6cdd906e640c2ab0c0b340c5217748a826e6bcfbd",
+      "source_sha256_at_original_checkpoint": "f807b746c1f509a48e8dbeead968b7000254e04212cc7a63427251cdbc5505db",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/figure_model_loading.h",
       "new_header_sha256": "47003c8dae355e882191596f558d4355286bc0d6ed7f45a9c03244f9443205f6",
       "types_header": "game/include/pharaoh/walker/model_types.h",

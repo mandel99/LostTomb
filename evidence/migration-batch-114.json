@@ -5,7 +5,9 @@
     {
       "addresses": ["0x0056B2DD"],
       "new_source": "game/runtime/current_directory.c",
-      "new_source_sha256": "aebc3accaf7cb1477971d7ee0384811f8d45866282c25b5822075e7cf82f12ca",
+      "new_source_sha256": "4f91c0a9e99e3e8d25677ae61f6ae7fab29ee347fa24b632d3d93193f1725d30",
+      "source_sha256_at_original_checkpoint": "aebc3accaf7cb1477971d7ee0384811f8d45866282c25b5822075e7cf82f12ca",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/current_directory.h",
       "new_header_sha256": "31bcd48be522c81cd5389f2c88dc25bc5ca6519423216470c50345e36ebaf16e",
       "native_evidence_file": "current-directory-114.json",

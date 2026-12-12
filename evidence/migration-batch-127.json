@@ -20,7 +20,9 @@
     {
       "addresses": ["0x00414BD0"],
       "new_source": "game/runtime/graphics_screen_resize.c",
-      "new_source_sha256": "971c736d77d8ab030c0f38b89de1f35054202acd7e5c1e2341fe9441a4032b7b",
+      "new_source_sha256": "9a36416c804521ccbf0a233b684256a355685c9e0a80d5be9a3edc01dcf6c174",
+      "source_sha256_at_original_checkpoint": "971c736d77d8ab030c0f38b89de1f35054202acd7e5c1e2341fe9441a4032b7b",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/graphics_screen_resize.h",
       "new_header_sha256": "03c05579963cac920ddbd5f7edfa09f43b87cd43a189b44f9253bdc7a6e83274",
       "native_evidence_file": "native-graphics-screen-resize-127.txt",

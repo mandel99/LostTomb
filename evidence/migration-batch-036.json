@@ -9,7 +9,9 @@
     {
       "addresses": ["0x00414420"],
       "new_source": "game/runtime/startup_asset_loading.c",
-      "new_source_sha256": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "new_source_sha256": "60f9e0ec78ed0a21ba0f648acc5479605db5edc5333e2345b0f1146a62b08cd1",
+      "source_sha256_at_original_checkpoint": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/startup_asset_loading.h",
       "new_header_sha256": "38296bbda90842063beab304f174a8fe7a3068c8d81d33669977fafdca87af02",
       "previous_source": "src/Unit00179.c",
@@ -21,7 +23,9 @@
     {
       "addresses": ["0x00520AF0"],
       "new_source": "game/runtime/startup_asset_loading.c",
-      "new_source_sha256": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "new_source_sha256": "60f9e0ec78ed0a21ba0f648acc5479605db5edc5333e2345b0f1146a62b08cd1",
+      "source_sha256_at_original_checkpoint": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "rebound_in": "evidence/migration-batch-148.json",
       "previous_source": "src/Unit02359.c",
       "previous_source_sha256": "74809d3300405e8432d6f7527c5d49e77a4df129093accc188fd719fe4ac6dd0",
       "previous_source_notes": "Previous owner was a generated address bridge; used only as a call-contract cross-check.",
@@ -31,7 +35,9 @@
     {
       "addresses": ["0x00520B20"],
       "new_source": "game/runtime/startup_asset_loading.c",
-      "new_source_sha256": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "new_source_sha256": "60f9e0ec78ed0a21ba0f648acc5479605db5edc5333e2345b0f1146a62b08cd1",
+      "source_sha256_at_original_checkpoint": "5d9d74d558a5dba4f61babafc7209176b52006ed84062759895a6d2af505c3c2",
+      "rebound_in": "evidence/migration-batch-148.json",
       "previous_source": "src/Unit02360.c",
       "previous_source_sha256": "5a290f37b11f818c142299df405cb293c0ce9181374afb8635fbf0772b326898",
       "previous_source_notes": "Previous owner was a generated address bridge; used only as a call-contract cross-check.",

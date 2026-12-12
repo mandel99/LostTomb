@@ -26,7 +26,9 @@
     {
       "addresses": ["0x004CDD60"],
       "new_source": "game/runtime/random_generator.c",
-      "new_source_sha256": "e53e267f1335038b38cb90a3cf01895e1c16b36f1359ecfb3a291f6bc46e544c",
+      "new_source_sha256": "aa449577a11ae31617e7f187cd0a9bd0b4d0681c7180829387a3ff3553ecdeda",
+      "source_sha256_at_original_checkpoint": "e53e267f1335038b38cb90a3cf01895e1c16b36f1359ecfb3a291f6bc46e544c",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/random_generator.h",
       "new_header_sha256": "dd666f8524b75f870785aee31f49e47544f435cbd08094f915ec8ff7245d3495",
       "native_evidence_file": "native-frame-time-random-138.txt",

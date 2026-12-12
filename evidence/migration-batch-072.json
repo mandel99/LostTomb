@@ -5,7 +5,9 @@
     {
       "addresses": ["0x00426450"],
       "new_source": "game/ui/generic_button_focus.c",
-      "new_source_sha256": "9fa4510bb870d54c13fbb8c570ce022161cf7124f90a62af910a99c7a4a94b8c",
+      "new_source_sha256": "90dadbdbdc726ab1f48d7c795bbf3c5c22dc2c29c06c7a5ecb54106a2ff141a4",
+      "source_sha256_at_original_checkpoint": "9fa4510bb870d54c13fbb8c570ce022161cf7124f90a62af910a99c7a4a94b8c",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/ui/generic_button_focus.h",
       "new_header_sha256": "d4f55bf3ec9fdc0472dcefd48447c2d2faf19d2d344ff1f278f5ded007c5d5a6",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

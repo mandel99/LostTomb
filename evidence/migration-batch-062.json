@@ -7,7 +7,8 @@
         "0x005394F0"
       ],
       "new_source": "game/runtime/sound_initialization.c",
-      "new_source_sha256": "e414da23c0b976b297f7366b1751c4d09eb59efb01a1e3dd279468d9b9aecf9a",
+      "new_source_sha256": "2b746d5ab03fe3ee786730c015836732d7e445d6e19c1ed9dd719cbdaa9fd9ab",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/sound_initialization.h",
       "new_header_sha256": "3db48a476c7de219407cab9a8f370ba128c18aa5937d12a575c9c8859c5f7904",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

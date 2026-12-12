@@ -8,7 +8,9 @@
         "0x0041AC00"
       ],
       "new_source": "game/scenario/campaign_file.c",
-      "new_source_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "new_source_sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "source_sha256_at_original_checkpoint": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_file.h",
       "new_header_sha256": "17ff044914823911335fb8c3dac473214418652f12d25c040094e9a6f072daa2",
       "shared_types_header": "game/include/pharaoh/scenario/campaign_start.h",
@@ -21,7 +23,9 @@
         "0x0041AC50"
       ],
       "new_source": "game/scenario/campaign_file.c",
-      "new_source_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "new_source_sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "source_sha256_at_original_checkpoint": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_file.h",
       "new_header_sha256": "17ff044914823911335fb8c3dac473214418652f12d25c040094e9a6f072daa2",
       "shared_types_header": "game/include/pharaoh/scenario/campaign_start.h",
@@ -34,7 +38,9 @@
         "0x0041AC90"
       ],
       "new_source": "game/scenario/campaign_file.c",
-      "new_source_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "new_source_sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "source_sha256_at_original_checkpoint": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_file.h",
       "new_header_sha256": "17ff044914823911335fb8c3dac473214418652f12d25c040094e9a6f072daa2",
       "shared_types_header": "game/include/pharaoh/scenario/campaign_start.h",
@@ -47,7 +53,9 @@
         "0x0041AD20"
       ],
       "new_source": "game/scenario/campaign_file.c",
-      "new_source_sha256": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "new_source_sha256": "ef35b6b5a1e884d58e1e4adbd0f652249ff2d81fb1d30c109e6f83b29a5673c9",
+      "source_sha256_at_original_checkpoint": "3843aa163544f41082e310572560e125aa2e30e177abef61148d6915bb3d540e",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_file.h",
       "new_header_sha256": "17ff044914823911335fb8c3dac473214418652f12d25c040094e9a6f072daa2",
       "shared_types_header": "game/include/pharaoh/scenario/campaign_start.h",

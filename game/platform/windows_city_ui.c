@@ -166,7 +166,8 @@ static const PharaohCityBuildPopupSize build_popup_sizes[BUILD_POPUP_SIZE_COUNT]
     {162,19},{162,19},{162,19},{162,19},{162,19},{162,19}};
 
 /* Money suffix for the popup cost text: the native call passes the address
-   0x0057C048 itself (evidence pseudocode, FUN_004cce00 calls). Its bytes are one space. */
+   0x0057C048 itself (evidence pseudocode: the calls of pharaoh_bitmap_text_draw_number_native
+   0x004CCE00). Its bytes are one space. */
 static const char build_popup_money_postfix[]=" ";
 
 /* Build popup item rectangles: Pharaoh.exe 0x005C28A8, 30 rows of 28 bytes (first four words). */
@@ -409,7 +410,7 @@ struct PharaohWindowsCityUi {
        1024 -> 1ED,27D,375. Other widths leave them unchanged. Kept in native
        memory order from F53DBC, as 0x00406250 reads the block. */
     int32_t top_info_edges[3];
-    uint32_t rotate_selected_mode; /* native 705698, written by FUN_00425840 */
+    uint32_t rotate_selected_mode; /* native 705698, written by pharaoh_city_rotate_button_input 0x00425840 */
     PharaohCityRotateInputContext rotate_input;
     const PharaohMenuDropdownRow *menu_current_item; /* native 705720 */
     uint32_t menu_keep_open; /* native 70571C */

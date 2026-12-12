@@ -8,7 +8,9 @@
         "0x0041BA20"
       ],
       "new_source": "game/scenario/campaign_availability.c",
-      "new_source_sha256": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "new_source_sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "source_sha256_at_original_checkpoint": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_start.h",
       "new_header_sha256": "b8f193f4c7aee3f9cc891d800a53e8c425caca590b5bdadf9fc8a15272b8f3f0",
       "previous_source": "src/Unit00256.c",
@@ -21,7 +23,9 @@
         "0x0041BA80"
       ],
       "new_source": "game/scenario/campaign_availability.c",
-      "new_source_sha256": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "new_source_sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "source_sha256_at_original_checkpoint": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_start.h",
       "new_header_sha256": "b8f193f4c7aee3f9cc891d800a53e8c425caca590b5bdadf9fc8a15272b8f3f0",
       "previous_source": "src/Unit00257.c",
@@ -34,7 +38,9 @@
         "0x0041BAB0"
       ],
       "new_source": "game/scenario/campaign_availability.c",
-      "new_source_sha256": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "new_source_sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "source_sha256_at_original_checkpoint": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_start.h",
       "new_header_sha256": "b8f193f4c7aee3f9cc891d800a53e8c425caca590b5bdadf9fc8a15272b8f3f0",
       "previous_source": "src/Unit00258.c",

@@ -7,7 +7,9 @@
         "0x004DDCB0"
       ],
       "new_source": "game/runtime/game_tick_gate.c",
-      "new_source_sha256": "d0e6ba91766a4268b963941aba0ec516d48dd0571276f0bd2e0e56f15329c68f",
+      "new_source_sha256": "3c6a89115f3f245e00bd939b4b3fa5a44fc9eea85414a5f92a93ee735c99ccbf",
+      "source_sha256_at_original_checkpoint": "d0e6ba91766a4268b963941aba0ec516d48dd0571276f0bd2e0e56f15329c68f",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/game_tick_gate.h",
       "new_header_sha256": "101d026982432c665aa2d049656a0cb2c759cc332f61c0e5792beb0a7f7c295f",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

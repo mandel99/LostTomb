@@ -7,7 +7,9 @@
         "0x0055DD3F"
       ],
       "new_source": "game/runtime/sound_file_table.c",
-      "new_source_sha256": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+      "new_source_sha256": "3c59e7664b571540e96e487a56b75bfeca1dc63b864191e9b1acddf374bc285f",
+      "source_sha256_at_original_checkpoint": "043940c02f0da9b230a44a35f424dba98f2d64711d6ff64d4a9ff6781803298c",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/sound_file_table.h",
       "new_header_sha256": "60b1c1f528fb18fc594a708b24d6c53dc922beaa3d3e8cd96776ff54a01f8cad",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

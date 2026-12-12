@@ -34,7 +34,9 @@
         "0x004DE080"
       ],
       "new_source": "game/runtime/city_view.c",
-      "new_source_sha256": "05d313df92d38a6c37643a06ebaa98da8865f8495d07ea34b1c3d29b331f6a8c",
+      "new_source_sha256": "66c2cf1aaf07eaa76e76a2acb8fda02dfd2bc90bdb3a25137f427342d95b16ad",
+      "source_sha256_at_original_checkpoint": "05d313df92d38a6c37643a06ebaa98da8865f8495d07ea34b1c3d29b331f6a8c",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/city_view.h",
       "new_header_sha256": "61b2d09bfcb0c953fbfa882b9a5bb00b376c821583937aebac2853e183edf0e0",
       "native_evidence_file": "native-city-view-startup-126.txt",

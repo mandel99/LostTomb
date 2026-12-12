@@ -8,7 +8,9 @@
         "0x00539A40"
       ],
       "new_source": "game/runtime/music_manager.c",
-      "new_source_sha256": "b88a5bc543a748113176e1f900d34d5422ec5857a57fdc07f518ac280ed59157",
+      "new_source_sha256": "1b0cf2a234c9a8a374ddcc8028613a4e4cf6fafa58225a132e656f450fd17c1c",
+      "source_sha256_at_original_checkpoint": "b88a5bc543a748113176e1f900d34d5422ec5857a57fdc07f518ac280ed59157",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/music_manager.h",
       "new_header_sha256": "fda10df1bf2c4caba7b974339c3c8b321bdc75379bf53e8cd5713cc83440e81e",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",

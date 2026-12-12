@@ -8,7 +8,9 @@
         "0x00541310"
       ],
       "new_source": "game/runtime/trade_recommendations.c",
-      "new_source_sha256": "d8a863a2947866f517f3ca98cf39c851ab6c65194d52fc1d934b247ebee779e8",
+      "new_source_sha256": "59c0c259ce38bdc56df6b391777f338acd24d00673b3e3fbddab405e2ba38e1a",
+      "source_sha256_at_original_checkpoint": "d8a863a2947866f517f3ca98cf39c851ab6c65194d52fc1d934b247ebee779e8",
+      "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/runtime/trade_recommendations.h",
       "new_header_sha256": "789e200a25e8ffa4e1ae1d5ba0e39d9100faa7eddbc581fbc59523867ca6ef30",
       "previous_source": "runtime/ModelLoading.c",
