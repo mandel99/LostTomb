@@ -70,7 +70,7 @@ typedef struct PharaohMonumentBuilding {
     uint8_t completion_shown;
     uint8_t built_parts[16];
     int32_t tomb_stage;
-    int32_t tomb_remaining_work[4];
+    int32_t tomb_remaining_work[3];
     int32_t tomb_worker_id;
     int32_t tomb_chamber_kind;
     int32_t tomb_neighbour_offsets[6];
@@ -109,7 +109,12 @@ typedef struct PharaohMonumentStageBuilding {
         };
         struct { uint8_t built_parts_native_60; uint8_t built_parts[12]; };
     };
-    int32_t tomb_remaining_work[4];        /* +0x84, stages 1..4 */
+    /* +0x84, stages 1..3: the tomb work tables from 0x005BE508 list only
+       stages 1..3, the readers (0x004223F0, work ticks from 0x004233F0)
+       index it after matching such a stage, and the constructors and the
+       preview defaults write three words. +0x90 is the part view. */
+    int32_t tomb_remaining_work[3];
+    uint8_t reserved_90[4];
     uint8_t reserved_94[4];
     int32_t tomb_stock;                    /* +0x98 */
     uint8_t reserved_9c;

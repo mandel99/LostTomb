@@ -636,10 +636,10 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004212F0,pharaoh_royal_tomb_reset_work_spots,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,equal,40/40,2026-12-07,
 0x004216D0,pharaoh_royal_tomb_animate_work_spots,game/rendering/monument_spot_animation.c,game/include/pharaoh/rendering/monument_spot_animation.h,translated,,equal,40/40,2026-12-07,
 0x00421920,pharaoh_royal_tomb_draw_work_spots,game/rendering/monument_spot_draw.c,game/include/pharaoh/rendering/monument_spot_draw.h,translated,,equal,291/291 (9 both fault),2026-12-12,"the draw context indexes the royal tomb bindings 0x005BE508 by spot table times three, as the native switch 0x00422370 does (the scene data's 25-group order drew other chambers' spots); spots randomized at 0x005C1710"
-0x004223F0,pharaoh_royal_tomb_part_check_stage_done,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,40/40,2026-12-08,
+0x004223F0,pharaoh_royal_tomb_part_check_stage_done,game/monuments/stages.c,game/include/pharaoh/monuments/stages.h,translated,,equal,200/200,2026-12-12,
 0x00422A90,pharaoh_royal_tomb_part_find_spot,game/monuments/laborer_jobs.c,game/include/pharaoh/monuments/laborer_jobs.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,40/40,2026-12-07,
-0x004233F0,pharaoh_royal_tomb_work_table_00_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
-0x00423530,pharaoh_royal_tomb_work_table_01_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
+0x004233F0,pharaoh_royal_tomb_work_table_00_tick,game/monuments/stages.c,,translated,,equal,200/200,2026-12-12,
+0x00423530,pharaoh_royal_tomb_work_table_01_tick,game/monuments/stages.c,,translated,,equal,200/200,2026-12-12,
 0x00423670,pharaoh_royal_tomb_work_table_02_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
 0x004237B0,pharaoh_royal_tomb_work_table_12_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,
 0x004238F0,pharaoh_royal_tomb_work_table_13_tick,game/monuments/stages.c,,translated,,equal,40/40,2026-12-08,

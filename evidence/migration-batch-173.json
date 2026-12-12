@@ -1,0 +1,24 @@
+{
+  "batch": 173,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Raw byte offsets replaced by named fields; no function migrated",
+  "method": "Each field was named from its native readers and writers in the pinned EXE. Unicorn reran every mapped function whose C changed.",
+  "named": [
+    "Building tomb_remaining_work at +0x84 has three words: the tomb work tables from 0x005BE508 list stages 1..3 only, 0x004223F0 and the work ticks from 0x004233F0 index it only after matching such a stage, and the constructors and preview defaults write three words; +0x90 is the part view."
+  ],
+  "verdicts": {
+    "0x004223F0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004233F0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00423530": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "e4acdf996b9a971f4e02c44b460b4034a878f99d455d65139103e51cc242b926",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
