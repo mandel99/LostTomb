@@ -1,6 +1,6 @@
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/scenario/player_record.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 enum {
     /* Walker direction results of a move. */
@@ -8,7 +8,6 @@ enum {
     /* Secondary actions (walker +0x15C). */
     ShipModeTransportSailing = 9, ShipModeFollowing = 9, ShipModeWarshipSailing = 11,
     ShipModeWaiting = 16, ShipModePatrol = 22,
-    InvaderActionMarching = 9,
     WalkerStateAlive = 1,
     ShipMoveModeAnchored = 2,
     RamCooldownTicks = 15, DockedRamReduction = 20,
@@ -130,7 +129,7 @@ __declspec(noinline) void pharaoh_enemy_transport_unload(const PharaohNavalConte
                 const int32_t id = c->create_walker(c->user_data, 0, types[group], x, y, 0);
                 PharaohNavalWalker *w = &c->walkers[id];
                 w->invader_flag_00d = 0;
-                w->action_state = InvaderActionMarching;
+                w->action_state = EnemyActionRegrouping;
                 w->wait_ticks = (int16_t)((soldier + created * InvasionSoldierWaitSlots + 1) * InvasionSoldierWaitStep);
                 w->formation_id = (int16_t)formation_id;
                 c->name_walker(c->user_data, id);

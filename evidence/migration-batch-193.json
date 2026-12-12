@@ -1,0 +1,39 @@
+{
+  "batch": 193,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: enemy soldier action states; no function migrated",
+  "method": "PharaohEnemyAction names the values of the shared enemy soldier tick from its switch; the invasion spawn, landing and enemy formation code that set them use the names, and the invasion ship spawns use the invader ship enums.",
+  "native_evidence": {
+    "enemy_soldier": "0x004991A0: 3 walks to its source tile and is removed on arrival; 9 waits at the formation, every 50 ticks switches to 12 while the formation fought recently, else to 11 when a route exists, and runs the ranged tick (the archer routines 0x00497DC0.. draw their volley in 9); 10 refreshes its tile; 11 walks to the formation destination, back to 9 on arrival or route end; 12 chases the nearest unassigned soldier, back to 9 without a target or fight; 13 does nothing; 14 clears its wait; any other value becomes 9",
+    "spawns": "invasion_launch creates warships (type 93) and transports (type 92 or 101) in 8 and the landed soldiers in 9; the transport landing 0x004AD4C0 and the enemy reset 0x004BA040 set 9"
+  },
+  "named": [
+    "1 enum with 7 constants added in walker_action_ids.h",
+    "local enemy constants in 3 owners replaced; 22 raw sites named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/military/enemy_queries.c",
+    "game/military/invasion_launch.c",
+    "game/military/naval_behavior.c",
+    "game/walker/enemy_soldier_live.c",
+    "game/walker/soldier_tick_live.c"
+  ],
+  "left_open": [
+    "service walkers, animals, builders, sentries and other families keep local or raw action values; contact.c, unit_panel_live.c and walker_phrase_live.c sites of mixed walker types stay raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

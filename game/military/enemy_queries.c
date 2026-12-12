@@ -1,5 +1,6 @@
 #include "pharaoh/military/enemy_queries.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
@@ -8,7 +9,7 @@
 enum {
     GridStride = 228,
     WalkerStateAlive = 1, WalkerActionCorpse = 4, WalkerActionAttack = 5,
-    EnemyActionInitial = 9, FormationMaximumWalkers = 16, MaximumLegions = 6,
+    FormationMaximumWalkers = 16, MaximumLegions = 6,
     StrengthRings = 6, MaximumStrengthRadius = 7, SoldiersPerRing = 3,
     ProtectionBonus = 2,
     EnemyTypeFirst = 43, EnemyTypeLast = 53,
@@ -58,7 +59,7 @@ void pharaoh_reset_enemy_walkers(const PharaohEnemyQueryContext *c, int32_t form
         if (id > 0) {
             PharaohWalkerQueryRecord *w = &c->walkers[id];
             if (w->action_state != WalkerActionAttack && w->action_state != WalkerActionCorpse) {
-                w->action_state = EnemyActionInitial;
+                w->action_state = EnemyActionRegrouping;
                 w->wait_ticks = 0;
             }
         }

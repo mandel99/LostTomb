@@ -3,7 +3,7 @@
 
 #include "pharaoh/walker/walker_motion_ids.h"
 
-/* Per-type walker action states of the trade walkers. The shared states
+/* Per-type walker action states of the trade and enemy walkers. The shared states
    and the ship and soldier families are in walker_motion_ids.h. */
 
 /* Trade caravan leader (WalkerTypeTradeCaravan) action states, routine
@@ -45,5 +45,19 @@ typedef enum PharaohDockerAction {
     DockerActionUnloadingAtYard = 15,
     DockerActionLoadingAtYard = 16
 } PharaohDockerAction;
+
+/* Enemy soldier action states (WalkerTypeEnemyArcher through
+   WalkerTypeEnemy53 and the other formation invaders), from the shared
+   soldier tick 0x004991A0; other values fall back to 9. */
+typedef enum PharaohEnemyAction {
+    EnemyActionRetreating = 3,   /* walks to its source tile, removed on arrival */
+    EnemyActionRegrouping = 9,   /* at the formation; every 50 ticks attacks (12) or marches (11);
+                                    archers fire their volleys here */
+    EnemyActionStanding = 10,
+    EnemyActionMarching = 11,    /* to its formation destination; then 9 */
+    EnemyActionAttacking = 12,   /* chases the nearest soldier while the formation fights */
+    EnemyActionIdle = 13,
+    EnemyActionHolding = 14
+} PharaohEnemyAction;
 
 #endif

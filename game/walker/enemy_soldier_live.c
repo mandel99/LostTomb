@@ -1,13 +1,13 @@
 #include "pharaoh/walker/enemy_soldier_live.h"
 #include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohNativeLegionRecord,missile_fired)==0x5c &&
     offsetof(PharaohWalkerQueryRecord,cart_offset_x)==0x6c &&
     offsetof(PharaohWalkerQueryRecord,cart_image_id)==0x180 &&
     offsetof(PharaohWalkerQueryRecord,wait_ticks)==0x36,"enemy soldier fields");
 
-enum { SoldierFrames = 12, SoldierCorpse = 4, SoldierAttack = 5, SoldierVolley = 9,
-    SoldierFightFacing = 11, CartGroup = 152 };
+enum { SoldierFrames = 12, SoldierFightFacing = 11, CartGroup = 152 };
 /* Image runs inside the one-sheet enemy groups: eight directions per frame,
    twelve walking frames, then the fighting frames and the corpse frames. */
 enum { SheetFightImages = 12 * 8, SheetCorpseImages = 18 * 8,
@@ -51,7 +51,7 @@ static PharaohWalkerQueryRecord *soldier_tick(const PharaohEnemySoldierLive *c)
 
 static int32_t soldier_facing(const PharaohWalkerQueryRecord *w)
 {
-    if (w->action_state == SoldierAttack) return (int8_t)w->reserved_013;
+    if (w->action_state == WalkerActionFighting) return (int8_t)w->reserved_013;
     if ((int8_t)w->direction >= 8) return (int8_t)w->previous_direction;
     return (int8_t)w->direction;
 }
@@ -60,7 +60,7 @@ static int32_t soldier_facing(const PharaohWalkerQueryRecord *w)
 static int32_t volley_facing(const PharaohEnemySoldierLive *c, const PharaohWalkerQueryRecord *w,
     int32_t formation)
 {
-    if (w->action_state != SoldierAttack && c->formations[formation].missile_fired)
+    if (w->action_state != WalkerActionFighting && c->formations[formation].missile_fired)
         return (int8_t)w->direction;
     return soldier_facing(w);
 }
@@ -99,11 +99,11 @@ static int32_t fight_image(uint8_t frame, int32_t direction, int32_t fight)
 static void soldier_image(const PharaohEnemySoldierLive *c, PharaohWalkerQueryRecord *w,
     int32_t direction, SoldierImages images, int volley)
 {
-    if (w->action_state == SoldierAttack)
+    if (w->action_state == WalkerActionFighting)
         w->image_id = fight_image(w->combat_delay, direction, images.fight);
-    else if (volley && w->action_state == SoldierVolley)
+    else if (volley && w->action_state == EnemyActionRegrouping)
         w->image_id = direction + c->missile_offsets[w->combat_delay >> 1] * 8 + images.fight;
-    else if (w->action_state == SoldierCorpse)
+    else if (w->action_state == WalkerActionDying)
         w->image_id = images.death + c->corpse_offsets[w->wait_ticks / 2];
     else if (w->direction == SoldierFightFacing)
         w->image_id = images.fight + (w->animation_frame >> 1) * 8 + direction;
@@ -157,7 +157,7 @@ void pharaoh_walker_kingdom_infantry_action_live(const PharaohEnemySoldierLive *
     int32_t direction;
     if (w == NULL) return;
     w = soldier_tick(c);
-    if (w->action_state == SoldierAttack) {
+    if (w->action_state == WalkerActionFighting) {
         c->play_sound(c->user_data, *c->current_walker, 12, 2);
         w = &c->walkers[*c->current_walker];
         direction = (int8_t)w->reserved_013;
@@ -176,7 +176,7 @@ void pharaoh_walker_kingdom_archer_action_live(const PharaohEnemySoldierLive *c)
     w = soldier_tick(c);
     id = *c->current_walker;
     direction = publish_direction(c, soldier_facing(w));
-    if (w->action_state == SoldierAttack) {
+    if (w->action_state == WalkerActionFighting) {
         c->play_sound(c->user_data, id, 11, 2);
         w = &c->walkers[*c->current_walker];
         w->image_id = fight_image(w->combat_delay, *c->image_direction, c->image_groups[651][0]);
@@ -193,7 +193,7 @@ void pharaoh_walker_kingdom_chariot_action_live(const PharaohEnemySoldierLive *c
     w = soldier_tick(c);
     id = *c->current_walker;
     direction = publish_direction(c, soldier_facing(w));
-    if (w->action_state == SoldierAttack) {
+    if (w->action_state == WalkerActionFighting) {
         c->play_sound(c->user_data, id, 13, 2);
         w = &c->walkers[*c->current_walker];
         direction = *c->image_direction;
@@ -210,11 +210,11 @@ static void sheet_archer_image(const PharaohEnemySoldierLive *c, PharaohWalkerQu
 {
     if (w->direction == SoldierFightFacing)
         w->image_id = direction + w->animation_frame * 8 + sheet;
-    else if (w->action_state == SoldierAttack)
+    else if (w->action_state == WalkerActionFighting)
         w->image_id = direction + sheet;
-    else if (w->action_state == SoldierVolley)
+    else if (w->action_state == EnemyActionRegrouping)
         w->image_id = direction + c->missile_offsets[w->combat_delay >> 1] * 8 + SheetFightImages + sheet;
-    else if (w->action_state == SoldierCorpse)
+    else if (w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + SheetCorpseImages;
     else
         w->image_id = direction + w->animation_frame * 8 + sheet;
@@ -242,7 +242,7 @@ void pharaoh_walker_enemy47_action_live(const PharaohEnemySoldierLive *c)
     w = soldier_tick(c);
     direction = publish_direction(c, soldier_facing(w));
     sheet = c->image_groups[257][0];
-    if (w->direction != SoldierFightFacing && w->action_state == SoldierCorpse)
+    if (w->direction != SoldierFightFacing && w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + ShortSheetCorpseImages;
     else
         w->image_id = direction + w->animation_frame * 8 + sheet;
@@ -256,9 +256,9 @@ void pharaoh_walker_enemy48_action_live(const PharaohEnemySoldierLive *c)
     w = soldier_tick(c);
     direction = publish_direction(c, soldier_facing(w));
     sheet = c->image_groups[266][0];
-    if (w->direction == SoldierFightFacing || w->action_state == SoldierAttack)
+    if (w->direction == SoldierFightFacing || w->action_state == WalkerActionFighting)
         w->image_id = direction + (w->animation_frame >> 1) * 8 + SheetFightImages + sheet;
-    else if (w->action_state == SoldierCorpse)
+    else if (w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + SheetCorpseImages;
     else
         w->image_id = direction + w->animation_frame * 8 + sheet;

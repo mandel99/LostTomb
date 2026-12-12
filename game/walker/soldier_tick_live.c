@@ -1,5 +1,5 @@
 #include "pharaoh/walker/soldier_tick_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -102,8 +102,8 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
     switch(w->action_state) {
     case WalkerActionFighting: pharaoh_walker_melee_tick(c->melee,id); return;
     case WalkerActionDying: pharaoh_walker_wait_tick(c->walkers,id); return;
-    case 14: w->wait_ticks=0; return;
-    case 9:
+    case EnemyActionHolding: w->wait_ticks=0; return;
+    case EnemyActionRegrouping:
         pharaoh_walker_refresh_tile_ordinal(c->tile_chain,id);
         id=*c->current_walker;
         c->walkers[id].animation_frame=0;
@@ -121,25 +121,25 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
             w=&c->walkers[id];
             int16_t recent=f->recent_fight;
             w->is_ghost=0;
-            if(recent) w->action_state=12;
+            if(recent) w->action_state=EnemyActionAttacking;
             else {
                 formation_destination(w,f);
                 uint8_t d=route_direction(w);
                 id=*c->current_walker;
-                if(d<8) c->walkers[id].action_state=11;
+                if(d<8) c->walkers[id].action_state=EnemyActionMarching;
             }
         }
         ranged_tick(c,f,id);
         return;
-    case 3:
+    case EnemyActionRetreating:
         w->destination_x=w->source_x;
         w->destination_y=w->source_y;
         c->move(c->user,id,speed);
         w=current(c);
         if(w->direction>=8 && w->direction<=10) w->state=2;
         return;
-    case 10: pharaoh_walker_refresh_tile_ordinal(c->tile_chain,id); return;
-    case 11:
+    case EnemyActionStanding: pharaoh_walker_refresh_tile_ordinal(c->tile_chain,id); return;
+    case EnemyActionMarching:
         w->wait_ticks=word((int32_t)w->wait_ticks-1);
         if(w->wait_ticks<=0) {
             w->wait_ticks=50;
@@ -148,7 +148,7 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
                 formation_destination(w,f);
                 uint8_t d=route_direction(w);
                 id=*c->current_walker; w=&c->walkers[id];
-                if(d==8) {w->action_state=9; return;}
+                if(d==8) {w->action_state=EnemyActionRegrouping; return;}
                 w->entertainment_building_id=f->destination_building_id;
                 detach(c,id);
                 id=*c->current_walker;
@@ -156,10 +156,10 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         }
         c->move(c->user,id,speed);
         w=current(c);
-        if(w->direction>=8 && w->direction<=10) w->action_state=9;
+        if(w->direction>=8 && w->direction<=10) w->action_state=EnemyActionRegrouping;
         return;
-    case 12: {
-        if(!f->recent_fight) w->action_state=9;
+    case EnemyActionAttacking: {
+        if(!f->recent_fight) w->action_state=EnemyActionRegrouping;
         if(w->type!=WalkerTypeEnemyArcher46 && w->type!=WalkerTypeEnemy47) {
             uint8_t *timer=(w->type==WalkerTypeEnemyArcher52 || w->type==WalkerTypeEnemy48) ? &player->sound_timer_b : &player->sound_timer_a;
             --*timer;
@@ -186,7 +186,7 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
                 detach(c,id);
             }
             if(target<=0) {
-                w=current(c); w->action_state=9; w->wait_ticks=50;
+                w=current(c); w->action_state=EnemyActionRegrouping; w->wait_ticks=50;
                 return;
             }
             id=*c->current_walker;
@@ -194,7 +194,7 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         c->move(c->user,id,speed);
         id=*c->current_walker; w=&c->walkers[id];
         if(w->direction==WalkerDirectionReroute || w->direction==WalkerDirectionLost) {
-            w->action_state=9; w->target_walker_id=0;
+            w->action_state=EnemyActionRegrouping; w->target_walker_id=0;
         } else if(w->direction==WalkerDirectionArrived) {
             target=w->target_walker_id;
             w->destination_x=c->walkers[target].x;
@@ -203,7 +203,7 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         }
         return;
     }
-    case 13: return;
-    default: w->action_state=9; return;
+    case EnemyActionIdle: return;
+    default: w->action_state=EnemyActionRegrouping; return;
     }
 }

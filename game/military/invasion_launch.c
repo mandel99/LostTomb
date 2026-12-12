@@ -1,6 +1,7 @@
 /* Invasion troop and boat spawning. */
 #include "pharaoh/military/invasion_launch.h"
 #include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -121,7 +122,7 @@ static int32_t launch_by_sea(const PharaohInvasionLaunchContext *c,
         }
         w = walker(c, id);
         w->reserved_00d = 0;
-        w->action_state = 8;
+        w->action_state = InvaderWarshipActionWaiting;
         w->wait_ticks = (int16_t)(i * 25 + 10);
         o->name_walker(o->user_data, id);
         w->is_ghost = 1;
@@ -155,7 +156,7 @@ static int32_t launch_by_sea(const PharaohInvasionLaunchContext *c,
         w->ship_landing_x = (int16_t)(px);
         w->ship_landing_y = (int16_t)(py);
         w->reserved_00d = 0;
-        w->action_state = 8;
+        w->action_state = InvaderTransportActionWaiting;
         w->wait_ticks = (int16_t)(boat * 40 + 10);
         o->name_walker(o->user_data, id);
         w->is_ghost = 1;
@@ -278,7 +279,7 @@ int32_t pharaoh_invasion_launch(const PharaohInvasionLaunchContext *c,
                 const int32_t id = o->create_walker(o->user_data, 0, type, x, y, direction);
                 PharaohWalkerQueryRecord *w = walker(c, id);
                 w->reserved_00d = 0;
-                w->action_state = 9;
+                w->action_state = EnemyActionRegrouping;
                 w->wait_ticks = (int16_t)((j + spawned * 20 + 1) * 10);
                 w->formation_id_60 = (int16_t)(formation);
                 o->name_walker(o->user_data, id);
