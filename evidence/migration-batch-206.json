@@ -1,0 +1,42 @@
+{
+  "batch": 206,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Host wiring fixes for six reported defects; no function migrated",
+  "method": "Each defect was traced to the native routine with the pinned executable (disassembly and existing REA evidence), the host wiring was corrected, and each fix was checked in a diagnostic launch of a separately named copy through LOSTTOMB_DIAGNOSTIC_* hooks, with Save, Maps and Pharaoh2.emp backed up and compared afterwards.",
+  "native_evidence": {
+    "map_rotation": "0x00409EB0 writes the corner rotation 0x00E94E04 and the bridge turn 0x00BC96C8; the leaf readers 0x0047D6E0, 0x0047D720 and 0x0047FB70 read the edges 0x00B67D1C, properties 0x00B285CC and damage grid 0x00ADC36C",
+    "replay_mission": "frame 0x004D6B60 calls the autosave 0x004D5C30 after each tick (0x004D6C43); with 0x007027B4 == 1 and player state 0 it writes autosave_replay.sav, which the replay row 0x00418510 loads",
+    "help_buttons": "0x00511C50 opens help through 0x004C5BF0 with the window byte 0x00E38DDA; 0x004E2360 calls 0x004C7F30 then 0x004C5BF0(10,0,0); 0x0040AAC0 calls 0x004C5BF0(0x1D,1,0) and sets 0x00E38DCA",
+    "overlay_submenu_arrow": "the overlay menu reads the image of sprite tag 0x00F5690C = 0x00F55BB4 + 427 * 8",
+    "mission_end_backdrop": "0x0041AA20 sets window 4 and 0x0041A850 draws backdrop group 18 (0x00F55C44); 0x004D71C0 draws only 0x004194C0 for window 0x33 over that back buffer",
+    "warning_positions": "0x00540B50 runs 0x004E2AB0: x = (screen width - 180) / 2, y from 0x005E44A8 {300, 30 + 25 i}, in_use 0"
+  },
+  "named": 0,
+  "source_files": [
+    "game/scenario/mission_scene.c",
+    "game/platform/windows_simulation.c",
+    "game/include/pharaoh/platform/windows_startup_host.h",
+    "game/platform/windows_startup_dispatch.c",
+    "game/platform/windows_mission_runtime.c",
+    "game/platform/windows_city_ui.c",
+    "game/platform/windows_advisors.c",
+    "game/platform/windows_startup_host.c",
+    "game/platform/windows_city_messages.c"
+  ],
+  "left_open": "The advice help 0x004E2360 and festival help 0x0040AAC0 paths and a won mission's score screen were not reached in a launch (the backdrop was checked with a lost mission, which uses the same window 0x33 path); the replay save was checked after forcing the player save state to 0 once, because the diagnostic mission start skips the briefing button that clears it.",
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": true,
+    "unicorn": "0x00409EB0 (--scratch-unbound), 0x0047D6E0, 0x0047D720, 0x0047FB70, 0x004D5C30, 0x00511C50, 0x004E2360, 0x0040AAC0 and 0x004E2AB0 equal",
+    "function_map_sha256": "8d09c5b4231c41e93dad7de99646fad3902ca3b11435fd21d0f26979ef03655f",
+    "library_sha256": "0bb4e368da732eb475726870fac07a30ad85d9613ff1a527ed8d340de8ba6d1d",
+    "executable_sha256": "2ffe3afdb4152a6ddae81a8d252830a9e594294dd467d702824b9e71f5a50eb3",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX of the working tree, which also holds a parallel naming change",
+    "result": "0 warnings"
+  }
+}

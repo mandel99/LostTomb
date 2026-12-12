@@ -250,7 +250,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0040AC80,pharaoh_festival_select_size,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,200/200,2026-12-11,
 0x0040ACE0,pharaoh_ratings_advisor_select,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,200/200,2026-12-11,
 0x0040AD00,pharaoh_request_open_donate,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,200/200,2026-12-11,
-0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
+0x0040AAC0,pharaoh_small_button_show_message_29,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,100/100,2026-12-12,
 0x0040AAE0,pharaoh_small_button_select_secondary_window,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,translated,,equal,40/40,2026-12-08,
 0x0040AD30,pharaoh_building_info_actions_modal_40ad30,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,200/200,2026-12-12,scratch-unbound 51
 0x0040AD90,pharaoh_request_open_gift,game/ui/window_state_actions.c,game/include/pharaoh/ui/window_state_actions.h,translated,,equal,200/200,2026-12-11,
@@ -1506,8 +1506,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047D360,pharaoh_construction_mark_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,60/60,2026-12-06,
 0x0047D4D0,pharaoh_construction_mark_current_footprint,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,26/26 (34 both fault),2026-12-06,
 0x0047D530,pharaoh_construction_footprint_is_free,game/map/construction_footprint.c,game/include/pharaoh/map/construction_footprint.h,translated,,equal,58/58 (2 both fault),2026-12-06,
-0x0047D6E0,pharaoh_city_rotation_rebuild,game/runtime/city_rotation.c,game/include/pharaoh/runtime/city_rotation.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,equal,30/30,2026-12-08,scratch-unbound 13
-0x0047D720,pharaoh_map_update_orientation_corners,game/map/native_leaf_flags.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,18/18 (42 both fault),2026-12-06,
+0x0047D6E0,pharaoh_city_rotation_rebuild,game/runtime/city_rotation.c,game/include/pharaoh/runtime/city_rotation.h,complete-C,Strict MSVC Win32 Release group compilation and real canonical-library link; Native/C r...,equal,100/100,2026-12-12,scratch-unbound 13
+0x0047D720,pharaoh_map_update_orientation_corners,game/map/native_leaf_flags.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,32/32 (68 both fault),2026-12-12,
 0x0047D870,pharaoh_map_update_entry_exit_flags,game/map/entry_exit_flags.c,game/include/pharaoh/map/surface_tiles.h,translated,,equal,22/22 (178 both fault),2026-12-11,
 0x0047DB00,pharaoh_map_adjacent_terrain_any,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,equal,34/34 (26 both fault),2026-12-07,
 0x0047DBC0,pharaoh_map_adjacent_terrain_all,game/map/tile_adjacency.c,game/include/pharaoh/map/tile_adjacency.h,translated,,equal,40/40 (20 both fault),2026-12-07,
@@ -1538,7 +1538,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0047F530,pharaoh_map_place_bridge,game/map/bridge_placement.c,game/include/pharaoh/map/bridge_placement.h,translated,,equal,42/42 (18 both fault),2026-12-05,
 0x0047F810,pharaoh_map_bridge_mark_or_remove,game/map/bridge_removal.c,game/include/pharaoh/map/bridge_removal.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
 0x0047F9B0,pharaoh_map_bridge_count_occupants,game/map/bridge_removal.c,game/include/pharaoh/map/bridge_removal.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-05,
-0x0047FB70,pharaoh_map_rotate_bridge_sprites,game/map/native_leaf_flags.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,21/21 (39 both fault),2026-12-06,
+0x0047FB70,pharaoh_map_rotate_bridge_sprites,game/map/native_leaf_flags.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,32/32 (68 both fault),2026-12-12,
 0x0047FC40,pharaoh_map_mark_well_access,game/map/native_leaf_flags.c,game/include/pharaoh/map/native_leaf_queries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,178/178 (22 both fault),2026-12-12,
 0x0047FD30,pharaoh_map_houses_water_in_radius,game/map/house_water.c,game/include/pharaoh/map/house_water.h,translated,,equal,53/53 (7 both fault),2026-12-06,
 0x0047FE60,pharaoh_map_road_exists_within_distance,game/map/building_access_queries.c,game/include/pharaoh/map/building_access_queries.h,translated,,equal,55/55 (5 both fault),2026-12-07,
@@ -2347,7 +2347,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D5980,pharaoh_map_load_reset_live,game/scenario/map_load_reset_live.c,game/include/pharaoh/scenario/map_load_reset_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 6
 0x004D5AD0,pharaoh_repair_granary_records,game/commerce/granary_repair.c,game/include/pharaoh/commerce/granary_repair.h,translated,,equal,60/60,2026-12-06,
 0x004D5BC0,pharaoh_city_find_type_d1_anchor,game/scenario/scene_record_rebuild.c,game/include/pharaoh/building/type_queries.h,translated,,equal,40/40,2026-12-07,
-0x004D5C30,pharaoh_autosave_dispatch,game/runtime/autosave_dispatch.c,game/include/pharaoh/runtime/autosave_dispatch.h,translated,,equal,25/25 (5 both fault),2026-12-08,
+0x004D5C30,pharaoh_autosave_dispatch,game/runtime/autosave_dispatch.c,game/include/pharaoh/runtime/autosave_dispatch.h,translated,,equal,89/89 (11 both fault),2026-12-12,
 0x004D5D70,pharaoh_ui_layout_window_key,game/ui/window_layout_key.c,game/include/pharaoh/ui/window_layout_key.h,translated,,equal,60/60,2026-12-06,
 0x004D5D90,pharaoh_ui_layout_initialize,game/ui/window_layout.c,game/include/pharaoh/ui/window_layout.h,translated,,equal,30/30,2026-12-12,
 0x004D5DD0,pharaoh_ui_layout_init_column_widths,game/ui/window_layout_key.c,game/include/pharaoh/ui/window_layout_key.h,translated,,equal,30/30,2026-12-08,"the group width query 0x004D5F80 runs for real under this caller: its text selection 0x004CC110 and width 0x004CBF30 callees are not stubbed one level down, so both sides fault on the random text catalog; 0x004D5F80 itself is equal"
@@ -2444,13 +2444,13 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E21D0,pharaoh_city_message_list_open_row,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C,,equal,32/32 (8 both fault),2026-12-07,
 0x004E2290,pharaoh_city_message_list_delete_read,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C,,equal,3/3,2026-12-07,
 0x004E2300,pharaoh_city_message_list_delete_row,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C,,equal,3/3,2026-12-07,
-0x004E2360,pharaoh_building_info_actions_show_message_help,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,200/200,2026-12-12,scratch-unbound 53
+0x004E2360,pharaoh_building_info_actions_show_message_help,game/ui/building_info_actions_live.c,game/include/pharaoh/ui/building_info_actions_live.h,complete-C-algorithm,,equal,100/100,2026-12-12,scratch-unbound 53
 0x004E2380,pharaoh_message_dialog_go_to,game/ui/dialog_controls_live.c,game/include/pharaoh/ui/dialog_controls_live.h,translated,,equal,100/100,2026-12-10,
 0x004E23E0,pharaoh_city_problem_locate,game/ui/city_pending_actions.c,game/include/pharaoh/ui/city_pending_actions.h,complete-C-algorithm,,equal,33/33 (27 both fault),2026-12-07,
 0x004E2530,pharaoh_briefing_select_tutorial_hint,game/ui/briefing_hint.c,game/include/pharaoh/ui/briefing_hint.h,translated,,equal,30/30,2026-12-08,scratch-unbound 1
 0x004E2720,pharaoh_warning_draw_live,game/ui/warning_draw_live.c,game/include/pharaoh/ui/warning_draw_live.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 1
 0x004E2970,pharaoh_city_warning_post,game/runtime/city_warning.c,game/include/pharaoh/runtime/city_warning.h,translated,,equal,55/55 (5 both fault),2026-12-06,
-0x004E2AB0,pharaoh_city_warning_clear_all,game/runtime/city_warning_clear.c,game/include/pharaoh/runtime/city_warning_clear.h,translated,,equal,60/60,2026-12-06,
+0x004E2AB0,pharaoh_city_warning_clear_all,game/runtime/city_warning_clear.c,game/include/pharaoh/runtime/city_warning_clear.h,translated,,equal,100/100,2026-12-12,
 0x004E2B10,pharaoh_construction_warning_road_access,game/building/construction_commit_support.c,game/include/pharaoh/building/construction_commit_support.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,"PharaohConstructionAccessWarnings nests the warning, road access and map contexts; not bound yet (native reads 0x00605A3C, calls 0x00480180)"
 0x004E2D30,pharaoh_construction_warning_workers,game/building/construction_basic_warnings.c,game/include/pharaoh/building/construction_basic_warnings.h,translated,finite_Ghidra_pcode_native_C_compared,equal,182/182 (18 both fault),2026-12-12,
 0x004E2D80,pharaoh_warning_unemployment,game/building/construction_warnings.c,game/include/pharaoh/building/construction_warnings.h,complete-C,pinned-Ghidra-static-and-Release; joint dynamic cohort pending,equal,60/60,2026-12-07,scratch-unbound 15
@@ -2902,7 +2902,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00510DC0,pharaoh_monument_name,game/ui/monument_names.c,game/include/pharaoh/ui/monument_names.h,complete-C,,equal,200/200,2026-12-10,
 0x00510F90,pharaoh_monument_resource_name,game/ui/monument_names.c,game/include/pharaoh/ui/monument_names.h,complete-C,,equal,200/200,2026-12-10,
 0x00511040,pharaoh_info_monuments_draw_pyramid,game/ui/building_info_monuments_live.c,game/include/pharaoh/ui/building_info_monuments_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 287
-0x00511C50,pharaoh_small_button_show_selected_message,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,40/40,2026-12-08,
+0x00511C50,pharaoh_small_button_show_selected_message,game/ui/small_button_callbacks.c,game/include/pharaoh/ui/small_button_callbacks.h,complete-C-algorithm,,equal,100/100,2026-12-12,
 0x00511C80,pharaoh_info_monuments_draw_sphinx,game/ui/building_info_monuments_live.c,game/include/pharaoh/ui/building_info_monuments_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 287
 0x00512140,pharaoh_info_monuments_draw_obelisk,game/ui/building_info_monuments_live.c,game/include/pharaoh/ui/building_info_monuments_live.h,complete-C-algorithm,,equal,40/40,2026-12-08,scratch-unbound 287
 0x005124A0,pharaoh_info_monuments_draw_sun_temple,game/ui/building_info_monuments_live.c,game/include/pharaoh/ui/building_info_monuments_live.h,complete-C-algorithm,,equal,39/39 (1 both fault),2026-12-08,scratch-unbound 287
