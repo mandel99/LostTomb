@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/empire_images.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 #include <stddef.h>
 
@@ -15,12 +16,12 @@ void pharaoh_empire_refresh_object_images(const PharaohEmpireImagesContext *c)
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         PharaohEmpireObjectRecord *const object = &c->objects[i];
         if (object->in_use == 0) continue;
-        if (object->kind == 1) {
+        if (object->kind == EmpireObjectCity) {
             const int32_t image = pharaoh_empire_object_city_image(
                 c->objects, i, *c->scenario_rank, c->catalog);
             limit = *c->default_image_limit;
             object->image_id = (uint16_t)image;
-        } else if (object->kind == 0) {
+        } else if (object->kind == EmpireObjectOrnament) {
             const uint16_t image = (uint16_t)(object->image_offset +
                 (uint16_t)*c->default_image_base);
             object->image_id = image;
@@ -34,7 +35,7 @@ void pharaoh_empire_refresh_city_image_dimensions(const PharaohEmpireImagesConte
 {
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         PharaohEmpireObjectRecord *const object = &c->objects[i];
-        if (object->in_use == 0 || object->kind != 1) continue;
+        if (object->in_use == 0 || object->kind != EmpireObjectCity) continue;
         const int32_t image = pharaoh_empire_object_city_image(
             c->objects, i, *c->scenario_rank, c->catalog);
         const int32_t count = *c->image_count;

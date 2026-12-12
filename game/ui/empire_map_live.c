@@ -1,5 +1,6 @@
 #include "pharaoh/ui/empire_map_live.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/commerce/empire_queries.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
@@ -46,15 +47,15 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
     for(int32_t i=0;i<200;i++){
         PharaohEmpireObjectRecord *o=&c->objects[i];if(!o->in_use)break;if(o->kind>=4)continue;
         int32_t x=word(o,4),y=word(o,6),id=o->image_id;
-        if(o->kind==2){centered(c,o->name_id,sx(c,x),sy(c,y),0);centered(c,o->name_id,sub(sx(c,x),1),sub(sy(c,y),1),shadow);continue;}
-        if(o->kind==3){if(*c->window==WindowWorldMap)continue;
+        if(o->kind==EmpireObjectLabel){centered(c,o->name_id,sx(c,x),sy(c,y),0);centered(c,o->name_id,sub(sx(c,x),1),sub(sy(c,y),1),shadow);continue;}
+        if(o->kind==EmpireObjectInvasionPoint){if(*c->window==WindowWorldMap)continue;
             number(c,o->invasion_path_id,sub(sx(c,x),8),sub(sy(c,y),10),0);
             number(c,o->invasion_path_id,sub(sx(c,x),9),sub(sy(c,y),9),0xffff);
             number(c,o->invasion_years,add(sx(c,x),16),sub(sy(c,y),10),0);
             number(c,o->invasion_years,add(sx(c,x),15),sub(sy(c,y),9),0xf800);
         }
         sprite(c,id,sx(c,x),sy(c,y));
-        if(o->kind!=1||!id)continue;
+        if(o->kind!=EmpireObjectCity||!id)continue;
         c->city_route_probe(u,i);
         int32_t width=c->text_measure(u,*c->editor_names?0x15:0xc3,o->name_id,*c->font);
         int32_t lx,ly;uint8_t anchor=((const uint8_t *)o)[0x13];
@@ -63,7 +64,7 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
         else if(anchor==2){lx=add(sx(c,x),img(c,id)->width);ly=add(sy(c,y),img(c,id)->height/2);}
         else{lx=add(sx(c,x),sub(img(c,id)->width,width)/2);ly=add(add(sy(c,y),img(c,id)->height),5);}
         c->draw->text(u,*c->editor_names?0x15:0xc3,o->name_id,lx,ly,*c->font,name_color,*c->g->origin_x,*c->g->origin_y);
-        if(o->city_type==1||o->city_type==3||o->city_type==5){
+        if(o->city_type==EmpireCityPharaohTrade||o->city_type==EmpireCityEgyptianTrade||o->city_type==EmpireCityForeignTrade){
             int32_t base=*c->banner,bx=add(sx(c,x),img(c,id)->width/2),by=add(sy(c,y),img(c,id)->height);
             uint8_t frame=c->next_frame(u,base,((uint8_t *)o)[2]);((uint8_t *)o)[2]=frame;
             int32_t bid=add(base,frame);sprite(c,bid,bx,sub(by,img(c,bid)->height));
@@ -72,14 +73,14 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
     if(*c->window==WindowEditorEmpireMap){
         PharaohEmpireObjectRecord *o=&c->objects[*c->selected_object];
         int32_t x=word(o,*c->expanded?0x14:4),y=word(o,*c->expanded?0x16:6);
-        if(o->in_use){int32_t w=o->kind==2?90:add(img(c,o->image_id)->width,8),h=o->kind==2?20:add(img(c,o->image_id)->height,8);c->dashed_rect(u,sub(sx(c,x),4),sub(sy(c,y),4),w,h);}
+        if(o->in_use){int32_t w=o->kind==EmpireObjectLabel?90:add(img(c,o->image_id)->width,8),h=o->kind==EmpireObjectLabel?20:add(img(c,o->image_id)->height,8);c->dashed_rect(u,sub(sx(c,x),4),sub(sy(c,y),4),w,h);}
     }
     if(*c->window==WindowEditorEmpireMap){
         for(int32_t i=0;i<50;i++){
             PharaohEmpireRouteRecord *r=&c->routes[i];if(r->point_count<2)r->in_use=0;if(!r->in_use)continue;
             if(i==*c->selected_route&&(*c->editor_mode==14||*c->editor_mode==15)){
                 if(r->path_length>0&&r->path){draw_path(c,r);for(int32_t j=0;j<r->point_count;j++)sprite(c,add(*c->dots,2),sx(c,word(r->points,6u*j)),sy(c,word(r->points,6u*j+2)));}
-                tick(c->route_animation);int32_t x,y;path_position(c,r,*c->route_animation,0,&x,&y);sprite(c,r->kind==2?*c->ship:*c->land,x,y);
+                tick(c->route_animation);int32_t x,y;path_position(c,r,*c->route_animation,0,&x,&y);sprite(c,r->kind==EmpireRouteSea?*c->ship:*c->land,x,y);
             }else draw_path(c,r);
         }
     }else{
@@ -93,7 +94,7 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
         if(remaining>months||months<=0)continue;
         int32_t percent=sub(100,mul(remaining,100)/months);if(percent>100)percent=0;
         int32_t offset=sub(*c->animation,50)/4;if(offset<0)offset=0;
-        int32_t x,y;path_position(c,r,percent,offset,&x,&y);event_marker(c,e,r->kind==2?*c->ship:*c->land,x,y);
+        int32_t x,y;path_position(c,r,percent,offset,&x,&y);event_marker(c,e,r->kind==EmpireRouteSea?*c->ship:*c->land,x,y);
     }
     for(PharaohScenarioEvent *e=c->next_request(u,0);e;e=c->next_request(u,e)){
         int32_t route,percent,aux;uint8_t flag;

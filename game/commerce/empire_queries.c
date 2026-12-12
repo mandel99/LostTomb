@@ -51,7 +51,7 @@ static uint32_t empire_can_trade_resource(
     for (city_id = 0; city_id < PHARAOH_EMPIRE_CITY_COUNT; ++city_id) {
         const PharaohEmpireCityRecord *city = &cities[city_id];
         if (city->in_use != 0u &&
-            (city->kind == 1u || city->kind == 3u || city->kind == 5u) &&
+            (city->kind == EmpireCityPharaohTrade || city->kind == EmpireCityEgyptianTrade || city->kind == EmpireCityForeignTrade) &&
             (!require_open || city->is_open != 0u) &&
             (importing ? city->sells[resource_kind] :
                 city->buys[resource_kind]) == 1u &&
@@ -131,9 +131,9 @@ uint32_t pharaoh_empire_trade_city_sells_resource(
 {
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         const PharaohEmpireObjectRecord *const object = &objects[i];
-        if (object->in_use != 0 && object->kind == 1 &&
-            (object->city_type == 1 || object->city_type == 3 ||
-             object->city_type == 5) &&
+        if (object->in_use != 0 && object->kind == EmpireObjectCity &&
+            (object->city_type == EmpireCityPharaohTrade || object->city_type == EmpireCityEgyptianTrade ||
+             object->city_type == EmpireCityForeignTrade) &&
             pharaoh_empire_object_city_sells_resource(
                 objects, i, resource_kind) != 0) {
             return 1;
@@ -148,7 +148,7 @@ uint32_t pharaoh_empire_any_city_sells_resource(
 {
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         const PharaohEmpireObjectRecord *const object = &objects[i];
-        if (object->in_use != 0 && object->kind == 1 &&
+        if (object->in_use != 0 && object->kind == EmpireObjectCity &&
             pharaoh_empire_object_city_sells_resource(
                 objects, i, resource_kind) != 0) {
             return 1;
@@ -193,8 +193,8 @@ uint32_t pharaoh_empire_our_city_sells_resource(
 {
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         const PharaohEmpireObjectRecord *const object = &objects[i];
-        if (object->in_use != 0 && object->kind == 1 &&
-            object->city_type == 0 &&
+        if (object->in_use != 0 && object->kind == EmpireObjectCity &&
+            object->city_type == EmpireCityOurs &&
             pharaoh_empire_object_city_sells_resource(
                 objects, i, resource_kind) != 0) {
             return 1;
@@ -209,7 +209,7 @@ uint32_t pharaoh_empire_any_city_buys_resource(
 {
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         const PharaohEmpireObjectRecord *const object = &objects[i];
-        if (object->in_use != 0 && object->kind == 1 &&
+        if (object->in_use != 0 && object->kind == EmpireObjectCity &&
             pharaoh_empire_object_city_buys_resource(
                 objects, i, resource_kind) != 0) {
             return 1;
@@ -273,15 +273,15 @@ void pharaoh_empire_editor_objects_start(
         PharaohEmpireObjectRecord *const object = &objects[i];
         if (object->in_use == 0) continue;
         if (object->city_type_countdown != 0) --object->city_type_countdown;
-        if (object->kind == 1 && object->city_type == 0) ++city_count;
+        if (object->kind == EmpireObjectCity && object->city_type == EmpireCityOurs) ++city_count;
     }
     *selected_scenario_flag = city_count < 0 ? 0 : 1;
     if (city_count != 1) {
         for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
             PharaohEmpireObjectRecord *const object = &objects[i];
-            if (object->in_use != 0 && object->kind == 1 &&
-                object->city_type == 0 && object->city_type_countdown == 0) {
-                object->city_type = 4;
+            if (object->in_use != 0 && object->kind == EmpireObjectCity &&
+                object->city_type == EmpireCityOurs && object->city_type_countdown == 0) {
+                object->city_type = EmpireCityEgyptian;
             }
         }
     }
@@ -296,18 +296,18 @@ void pharaoh_empire_editor_update_city_kinds(
         PharaohEmpireObjectRecord *const object = &objects[i];
         if (object->in_use == 0) continue;
         if (object->city_type_countdown != 0) --object->city_type_countdown;
-        if (object->kind == 1 &&
-            (object->city_type == 1 || object->city_type == 2)) {
+        if (object->kind == EmpireObjectCity &&
+            (object->city_type == EmpireCityPharaohTrade || object->city_type == EmpireCityPharaoh)) {
             ++city_count;
         }
     }
     if (city_count != 1) {
         for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
             PharaohEmpireObjectRecord *const object = &objects[i];
-            if (object->in_use != 0 && object->kind == 1 &&
-                (object->city_type == 1 || object->city_type == 2) &&
+            if (object->in_use != 0 && object->kind == EmpireObjectCity &&
+                (object->city_type == EmpireCityPharaohTrade || object->city_type == EmpireCityPharaoh) &&
                 object->city_type_countdown == 0) {
-                object->city_type = object->city_type == 1 ? 3 : 4;
+                object->city_type = object->city_type == EmpireCityPharaohTrade ? EmpireCityEgyptianTrade : EmpireCityEgyptian;
             }
         }
     }
@@ -321,10 +321,10 @@ int32_t pharaoh_empire_count_food_kinds(
     for (int32_t i = 0; i < PHARAOH_EMPIRE_OBJECT_COUNT; ++i) {
         const PharaohEmpireObjectRecord *const object = &objects[i];
         int32_t slots;
-        if (object->in_use == 0 || object->kind != 1) continue;
-        if (object->city_type == 0) {
+        if (object->in_use == 0 || object->kind != EmpireObjectCity) continue;
+        if (object->city_type == EmpireCityOurs) {
             slots = 8;
-        } else if (object->city_type > 6 || object->route_id == 0) {
+        } else if (object->city_type > EmpireCityForeign || object->route_id == 0) {
             continue;
         } else {
             slots = PHARAOH_EMPIRE_CITY_SOLD_RESOURCE_SLOTS;
@@ -402,7 +402,7 @@ uint8_t pharaoh_empire_object_trade_amount(
 {
     const PharaohEmpireObjectRecord *const object = &objects[object_index];
     const uint8_t amount = object->trade_amounts[resource_kind];
-    if (object->kind == 1 && object->city_type != 0 && amount < 41)
+    if (object->kind == EmpireObjectCity && object->city_type != EmpireCityOurs && amount < 41)
         return amount;
     return 0;
 }

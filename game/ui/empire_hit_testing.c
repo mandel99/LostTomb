@@ -3,6 +3,7 @@
 #include "pharaoh/runtime/mouse_update.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/memory_strings.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 #include <stddef.h>
 
@@ -81,7 +82,7 @@ int32_t pharaoh_empire_trade_tooltip_resource(
     const int32_t base_x = (view->screen_width - 500) / 2;
     int32_t y;
     int32_t resource;
-    if (city->kind != 1u && city->kind != 3u && city->kind != 5u) return 0;
+    if (city->kind != EmpireCityPharaohTrade && city->kind != EmpireCityEgyptianTrade && city->kind != EmpireCityForeignTrade) return 0;
     y = view->screen_height - 108;
     if (city->is_open == 0u) {
         resource = empire_tooltip_row_resource(

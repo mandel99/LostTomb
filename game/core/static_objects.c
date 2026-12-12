@@ -2,6 +2,7 @@
 
 #include "pharaoh/military/legion_orders.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -33,7 +34,7 @@ void pharaoh_empire_route_construct(PharaohEmpireRoute *route)
     route->step = 5;
     route->first_object = -1;
     route->last_object = -1;
-    route->kind = 1;
+    route->kind = EmpireRouteLand;
 }
 
 void pharaoh_screen_fade_initialize(PharaohScreenFade *fade)

@@ -5,6 +5,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/ui/terrain_panels.h"
+#include "pharaoh/commerce/empire_queries.h"
 #include <stddef.h>
 
 static int32_t signed_bits(uint32_t x)
@@ -275,7 +276,7 @@ __declspec(noinline) int32_t pharaoh_info_house_trade_goods(const PharaohInfoHou
     } else if(*c->luxury_industry_count<1)counts[0]=1;
     for(int32_t id=1;id<61;++id) {
         const PharaohEmpireCityRecord *city=&c->supply->cities[id];
-        if(city->in_use&&(city->kind==1||city->kind==3||city->kind==5)&&city->sells[19]&&trade_limit(c,id)) {
+        if(city->in_use&&(city->kind==EmpireCityPharaohTrade||city->kind==EmpireCityEgyptianTrade||city->kind==EmpireCityForeignTrade)&&city->sells[19]&&trade_limit(c,id)) {
             const int32_t slot=c->cultures[city->name_id].luxury_name-38;
             counts[slot]=add32(counts[slot],1);
         }

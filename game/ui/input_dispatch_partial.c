@@ -1,6 +1,7 @@
 #include "pharaoh/ui/input_dispatch_partial.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/commerce/empire_queries.h"
 #include <math.h>
 #include <stddef.h>
 /* All integer coordinates wrap at 32 bits. No original absolute addresses
@@ -288,7 +289,7 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
    if(c->empire_objects[i].kind==1){
     int32_t id=o->empire_city_id(u,i);*c->empire_city=id;
     const PharaohEmpireCityRecord *city=&c->empire_cities[id];
-    if((city->kind==1||city->kind==3||city->kind==5)&&!city->is_open){
+    if((city->kind==EmpireCityPharaohTrade||city->kind==EmpireCityEgyptianTrade||city->kind==EmpireCityForeignTrade)&&!city->is_open){
      PharaohGenericButton *t=c->generic[w];
      int32_t hit=o->focus(u,add(*c->width,-500)/2,add(*c->height,-105),t,1,*c->origin_x,*c->origin_y);
      *c->focus_secondary=o->layout(u,add(*c->width,-500)/2,add(*c->height,-105),t,1,hit);

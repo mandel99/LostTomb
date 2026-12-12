@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/our_city_resource.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 /* Complete PascalCase migration of Pharaoh.exe 0x00443820. The remapped
    resource intentionally remains selected for all subsequent records. */
@@ -10,7 +11,7 @@ uint32_t pharaoh_empire_our_city_can_get_resource(
     uint32_t remapped;
     for(i=0;i<PHARAOH_EMPIRE_OBJECT_COUNT;++i){
         const PharaohEmpireObjectRecord *object=&objects[i];
-        if(object->in_use!=0u&&object->kind==1u&&object->city_type==0u){
+        if(object->in_use!=0u&&object->kind==EmpireObjectCity&&object->city_type==EmpireCityOurs){
             remapped=1;
             switch(resource_kind){
             case 15:resource_kind=14;break;

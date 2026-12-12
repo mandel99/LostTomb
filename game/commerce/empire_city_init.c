@@ -1,6 +1,7 @@
 #include "pharaoh/commerce/empire_city_init.h"
 
 #include "pharaoh/core/memory_fill.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 /* Complete typed translation of Pharaoh.exe 0x00444720. */
 void pharaoh_empire_objects_init_cities(
@@ -19,7 +20,7 @@ void pharaoh_empire_objects_init_cities(
         PharaohEmpireCityRecord *city;
         int32_t resource;
 
-        if (object->in_use == 0 || object->kind != 1) continue;
+        if (object->in_use == 0 || object->kind != EmpireObjectCity) continue;
         if (city_index >= PHARAOH_EMPIRE_CITY_COUNT) return;
 
         city = &context->cities[city_index++];
@@ -39,8 +40,8 @@ void pharaoh_empire_objects_init_cities(
 
             city->sells[resource] = 0;
             city->buys[resource] = 0;
-            if (city->kind == 0 || city->kind == 1 || city->kind == 3 ||
-                city->kind == 5) {
+            if (city->kind == EmpireCityOurs || city->kind == EmpireCityPharaohTrade || city->kind == EmpireCityEgyptianTrade ||
+                city->kind == EmpireCityForeignTrade) {
                 /* 0x004447DD/0x004447F4 test EAX and store 1. */
                 if (pharaoh_empire_object_city_sells_resource(
                         context->objects, object_index,

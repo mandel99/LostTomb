@@ -16,6 +16,41 @@ enum {
     PHARAOH_EMPIRE_ROUTE_POINT_COUNT = 50
 };
 
+/* PharaohEmpireObjectRecord.kind. The image refresh gives a city (1) its
+   city image and an ornament (0) its own image offset; the map draw writes
+   a label (2) as its name text and, in the editor only, an invasion
+   point (3) as its path number, and skips kinds from 4 up. */
+typedef enum PharaohEmpireObjectKind {
+    EmpireObjectOrnament = 0,
+    EmpireObjectCity = 1,
+    EmpireObjectLabel = 2,
+    EmpireObjectInvasionPoint = 3
+} PharaohEmpireObjectKind;
+
+/* The empire city type (PharaohEmpireObjectRecord.city_type, copied to the
+   city record's kind). The empire editor names them in order "Our city",
+   "Pharaoh Trade City", "Pharaoh City", "Egyptian Trade City",
+   "Egyptian City", "Foreign Trade City" and "Foreign City"; the trade
+   code accepts 1, 3 and 5, the editor keeps one city of type 0 (others
+   become 4) and one of 1 or 2 (others become 3 or 4), and the food count
+   skips types above 6. */
+typedef enum PharaohEmpireCityType {
+    EmpireCityOurs = 0,
+    EmpireCityPharaohTrade = 1,
+    EmpireCityPharaoh = 2,
+    EmpireCityEgyptianTrade = 3,
+    EmpireCityEgyptian = 4,
+    EmpireCityForeignTrade = 5,
+    EmpireCityForeign = 6
+} PharaohEmpireCityType;
+
+/* PharaohEmpireRouteRecord.kind: the map moves a ship sprite along a sea
+   route (2) and a land sprite along any other. */
+typedef enum PharaohEmpireRouteKind {
+    EmpireRouteLand = 1,
+    EmpireRouteSea = 2
+} PharaohEmpireRouteKind;
+
 typedef struct PharaohEmpireObjectRecord {
     uint8_t kind;
     uint8_t in_use;

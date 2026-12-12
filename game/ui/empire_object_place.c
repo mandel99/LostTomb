@@ -73,7 +73,7 @@ void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
     record = image < *c->image_count ? image : 0;
     w = image_record(c->image_records, record)->width;
     h = image_record(c->image_records, record)->height;
-    if (r->kind == 2) {
+    if (r->kind == EmpireRouteSea) {
         w = 90;
         h = 20;
     }

@@ -3570,7 +3570,7 @@ static int32_t world_map_frame(PharaohWindowsAdvisors *a,const PharaohCameraScro
             const int32_t city=WorldMapGetCityForObject(a->world_trade.cities,selected-1);
             *a->world_selected_city_cell=city;
             const PharaohEmpireCityRecord *const r=&a->world_trade.cities[city];
-            if((r->kind==1||r->kind==3||r->kind==5)&&r->is_open==0) {
+            if((r->kind==EmpireCityPharaohTrade||r->kind==EmpireCityEgyptianTrade||r->kind==EmpireCityForeignTrade)&&r->is_open==0) {
                 /* 0x005C3DA0 at ((w-500)/2,h-105): open the trade route (0x00409490). */
                 const int32_t ox=(w-500)/2,oy=hh-105;
                 a->world_route_focus=pharaoh_windows_city_ui_generic_focus(h,ox,oy,

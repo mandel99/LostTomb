@@ -4,6 +4,7 @@
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/x87_numeric.h"
 #include "pharaoh/simulation/industry_queries.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 264 &&
     sizeof(PharaohBuildingModelRecord) == 40 &&
@@ -218,7 +219,7 @@ PharaohFoodSupplyQueryResult pharaoh_city_food_supply_query(
     for (uint32_t i = 0; i < PHARAOH_EMPIRE_CITY_COUNT; ++i) {
         const PharaohEmpireCityRecord *city = &c->cities[i];
         if (city->in_use == 0 ||
-            (city->kind != 1 && city->kind != 3 && city->kind != 5) ||
+            (city->kind != EmpireCityPharaohTrade && city->kind != EmpireCityEgyptianTrade && city->kind != EmpireCityForeignTrade) ||
             city->is_open == 0) continue;
         for (uint32_t resource = 1; resource <= 8; ++resource) {
             const uint16_t permission = c->players[player].trade_permissions[resource];
