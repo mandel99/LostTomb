@@ -2661,7 +2661,7 @@ int32_t pharaoh_windows_startup_host_load_assets(
     }
     host->sprite_reader.game_data = &host->game_data;
     host->sprite_reader.pixels = &host->sprite_pixels;
-    host->sprite_reader.pixel_cursor = &host->loaded_libraries->pixel_bytes;
+    host->sprite_reader.pixel_cursor = &host->sprite_pixel_cursor;
     host->sprite_libraries.libraries = host->loaded_libraries;
     host->sprite_libraries.reader = &host->sprite_reader;
     host->sprite_libraries.images = host->sprite_images;

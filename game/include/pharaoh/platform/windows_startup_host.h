@@ -99,6 +99,9 @@ typedef struct PharaohWindowsStartupHost {
     PharaohSpriteLibraryResetState *loaded_libraries;
     PharaohSpriteImageRecord *sprite_images;
     PharaohSpriteTagRecord *sprite_tags;
+    /* The read cursor 0x00D3B5F4 that 0x0053DFF0 advances over a
+       library's pixel data; the libraries' pixel total is separate. */
+    uint32_t sprite_pixel_cursor;
     uint8_t map_info[PHARAOH_MAP_INFO_SETTINGS_BYTES];
     PharaohWindowsBink bink;
     PharaohWindowsSound sound;
