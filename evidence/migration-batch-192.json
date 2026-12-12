@@ -1,0 +1,41 @@
+{
+  "batch": 192,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: trade walker action states; no function migrated",
+  "method": "walker_action_ids.h names the action values of the trade caravan, trade ship, native trader and docker routines, from their switches and the helpers that set them; the local constants of trader_live.c and the caravan donkey (whose 6 and 7 are the shared ferry states) become these names. Three invader ship sites of record_queries.c use the ship enums. The enums live in their own header: adding them to walker_motion_ids.h reordered the constant tables in the .rdata of walker_generation_live.obj (code unchanged), and the record keeps the library byte-identical.",
+  "native_evidence": {
+    "trade_caravan": "0x00491420: 8 hidden wait, after 20 ticks a storage yard (9) or leaving (11); 9 walks to the yard, 10 on arrival; 10 trades; 11 leaves; 6/7 shared ferry states (the caravan donkeys 0x004923A0 compare their leader with 6 and 7)",
+    "trade_ship": "0x00491A90: 8 waits 20 ticks, then claims a dock (9) or a waiting point (11); 9 sails to the dock, 10 docked; 11 sails to the waiting point, 12 there retries every 40 ticks; 13 leaves; trader_spawn sets 8",
+    "native_trader": "0x0049A150: 8 to the yard, 11 trades, 9 returns, 10 searches",
+    "docker": "0x00494F70: 8 idle (building info and the dock-leave check 0x00495A40 test it) through 16 load at the yard, as its verified local names"
+  },
+  "named": [
+    "4 enums with 23 constants added in walker_action_ids.h",
+    "local trader constants in 2 owners replaced; 9 raw sites named"
+  ],
+  "source_files": [
+    "game/commerce/trader_spawn.c",
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/ui/building_info_content_live.c",
+    "game/walker/caravan_donkey_live.c",
+    "game/walker/record_queries.c",
+    "game/walker/trader_live.c"
+  ],
+  "left_open": [
+    "service walkers, animals, enemies, builders and other families keep local or raw action values"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

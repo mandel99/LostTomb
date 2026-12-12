@@ -1,5 +1,6 @@
 #include "pharaoh/walker/trader_live.h"
 #include "pharaoh/commerce/resource_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5e &&
@@ -11,14 +12,12 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5
     offsetof(PharaohBuildingTypeRecord,road_access_x)==0x26 &&
     offsetof(PharaohBuildingTypeRecord,num_workers)==0x40, "trader layout");
 
-enum { WalkerDead = 2, BuildingInUse = 1, Corpse = 4, Melee = 5, Hidden = 6, Ferry = 7,
+enum { WalkerDead = 2, BuildingInUse = 1,
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     TraderStride = 106, TraderRoute = 4,
     /* caravan, type 19 */
-    CaravanWait = 8, CaravanToYard = 9, CaravanTrade = 10, CaravanLeave = 11,
     CaravanGroup = 597, CaravanCorpseGroup = 598, /* 0x00F56E5C, 0x00F56E64 */
     /* native trader, type 58 */
-    NativeToYard = 8, NativeReturn = 9, NativeSearch = 10, NativeTrade = 11,
     NativeGroup = 82, NativeCorpseGroup = 83, NativeCartGroup = 53 /* 0x00F55E44, 0x00F55E4C, 0x00F55D5C */ };
 
 static PharaohWalkerQueryRecord *current(const PharaohTraderWalkerLive *c)
@@ -72,12 +71,12 @@ static void caravan_wait(const PharaohTraderWalkerLive *c, int32_t id)
         w = current(c);
         if (yard != 0) {
             w->entertainment_building_id = (int16_t)yard;
-            w->action_state = CaravanToYard;
+            w->action_state = TradeCaravanActionToYard;
             w->wait_ticks = 0;
             w->destination_x = c->buildings[yard].road_access_x;
             w->destination_y = c->buildings[yard].road_access_y;
         } else {
-            w->action_state = CaravanLeave;
+            w->action_state = TradeCaravanActionLeaving;
             w->wait_ticks = 0;
             leave_city(c, w);
         }
@@ -95,7 +94,7 @@ static void caravan_to_yard(const PharaohTraderWalkerLive *c, int32_t id, int32_
     c->move(c->user_data, id, speed);
     w = current(c);
     if (w->direction == RouteReached) {
-        w->action_state = CaravanTrade;
+        w->action_state = TradeCaravanActionTrading;
     } else if (w->direction == RouteFinished) {
         c->detach_slot(c->user_data, id);
     } else if (w->direction == RouteLost) {
@@ -111,7 +110,7 @@ static void caravan_to_yard(const PharaohTraderWalkerLive *c, int32_t id, int32_
     if (yard->state != BuildingInUse || yard->num_workers == 0) {
         c->detach_slot(c->user_data, id);
         w = current(c);
-        w->action_state = CaravanWait;
+        w->action_state = TradeCaravanActionWaiting;
         w->wait_ticks = 20;
     }
 }
@@ -157,9 +156,9 @@ static void caravan_trade(const PharaohTraderWalkerLive *c, int32_t id)
             yard = c->yard_search(c->user_data, id, w->x, w->y, w->reserved_06e[0], -1);
             w = current(c);
             if (yard != 0) {
-                go_to_found_yard(c, w, yard, CaravanToYard);
+                go_to_found_yard(c, w, yard, TradeCaravanActionToYard);
             } else {
-                w->action_state = CaravanLeave;
+                w->action_state = TradeCaravanActionLeaving;
                 w->wait_ticks = 0;
                 leave_city(c, w);
             }
@@ -180,26 +179,26 @@ void pharaoh_walker_trade_caravan_action_live(const PharaohTraderWalkerLive *c) 
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     w->cart_image_id = 0;
     switch (w->action_state) {
-    case Melee:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case CaravanWait:
+    case TradeCaravanActionWaiting:
         caravan_wait(c, id);
         break;
-    case CaravanToYard:
+    case TradeCaravanActionToYard:
         caravan_to_yard(c, id, speed);
         break;
-    case CaravanTrade:
+    case TradeCaravanActionTrading:
         caravan_trade(c, id);
         break;
-    case CaravanLeave:
+    case TradeCaravanActionLeaving:
         c->move(c->user_data, id, speed);
         w = current(c);
         if (w->direction == RouteReached) {
-            w->action_state = CaravanWait;
+            w->action_state = TradeCaravanActionWaiting;
             w->state = WalkerDead;
         } else if (w->direction == RouteFinished) {
             c->detach_slot(c->user_data, id);
@@ -207,24 +206,24 @@ void pharaoh_walker_trade_caravan_action_live(const PharaohTraderWalkerLive *c) 
             w->state = WalkerDead;
         }
         break;
-    case Ferry:
+    case WalkerActionWaitingForFerry:
         w->animation_frame = 0;
         w->image_id = c->image_groups[CaravanGroup][0] + *c->image_direction + 1;
         if (++w->wait_ticks > 100) {
             w->wait_ticks = 0;
-            if (c->queued_for_ferry(c->user_data, id) == 0) current(c)->action_state = CaravanWait;
+            if (c->queued_for_ferry(c->user_data, id) == 0) current(c)->action_state = TradeCaravanActionWaiting;
         }
         break;
-    case Hidden:
+    case WalkerActionOnFerry:
         w->image_id = 0;
         break;
     default:
-        w->action_state = CaravanWait;
+        w->action_state = TradeCaravanActionWaiting;
         break;
     }
     w = current(c);
     dir = image_direction(c, w);
-    if (w->action_state == Corpse) {
+    if (w->action_state == WalkerActionDying) {
         w->image_id = c->image_groups[CaravanCorpseGroup][0] + c->corpse_offsets[w->wait_ticks / 2];
         return;
     }
@@ -241,7 +240,7 @@ static void native_search(const PharaohTraderWalkerLive *c, int32_t id)
         w->wait_ticks = 0;
         yard = c->yard_search(c->user_data, id, w->x, w->y, 0, -1);
         w = current(c);
-        if (yard != 0) go_to_found_yard(c, w, yard, NativeToYard);
+        if (yard != 0) go_to_found_yard(c, w, yard, NativeTraderActionToYard);
         else w->state = WalkerDead;
     }
     w->animation_frame = 0;
@@ -266,9 +265,9 @@ static void native_trade(const PharaohTraderWalkerLive *c, int32_t id)
             yard = c->yard_search(c->user_data, id, w->x, w->y, 0, -1);
             w = current(c);
             if (yard != 0) {
-                go_to_found_yard(c, w, yard, NativeToYard);
+                go_to_found_yard(c, w, yard, NativeTraderActionToYard);
             } else {
-                w->action_state = NativeReturn;
+                w->action_state = NativeTraderActionReturning;
                 w->wait_ticks = 0;
                 w->destination_x = w->source_x;
                 w->destination_y = w->source_y;
@@ -290,20 +289,20 @@ void pharaoh_walker_native_trader_action_live(const PharaohTraderWalkerLive *c) 
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     w->cart_image_id = 0;
     switch (w->action_state) {
-    case Melee:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case NativeSearch:
+    case NativeTraderActionSearching:
         native_search(c, id);
         break;
-    case NativeToYard:
+    case NativeTraderActionToYard:
         c->move(c->user_data, id, speed);
         w = current(c);
         if (w->direction == RouteReached) {
-            w->action_state = NativeTrade;
+            w->action_state = NativeTraderActionTrading;
         } else if (w->direction == RouteFinished) {
             c->detach_slot(c->user_data, id);
         } else if (w->direction == RouteLost) {
@@ -313,10 +312,10 @@ void pharaoh_walker_native_trader_action_live(const PharaohTraderWalkerLive *c) 
         w = current(c);
         if (c->buildings[w->entertainment_building_id].state != BuildingInUse) w->state = WalkerDead;
         break;
-    case NativeTrade:
+    case NativeTraderActionTrading:
         native_trade(c, id);
         break;
-    case NativeReturn:
+    case NativeTraderActionReturning:
         c->move(c->user_data, id, speed);
         w = current(c);
         if (w->direction == RouteReached) w->state = WalkerDead;
@@ -324,12 +323,12 @@ void pharaoh_walker_native_trader_action_live(const PharaohTraderWalkerLive *c) 
         else if (w->direction == RouteLost) w->state = WalkerDead;
         break;
     default:
-        w->action_state = NativeSearch;
+        w->action_state = NativeTraderActionSearching;
         break;
     }
     w = current(c);
     dir = image_direction(c, w);
-    if (w->action_state == Corpse) {
+    if (w->action_state == WalkerActionDying) {
         w->image_id = c->image_groups[NativeCorpseGroup][0] + c->corpse_offsets[w->wait_ticks / 2];
         w->cart_image_id = 0;
     } else {
@@ -353,8 +352,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,dock_wait_ticks)==0x7b &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_a7)==0xa7 &&
     offsetof(PharaohBuildingTypeRecord,farm_progress)==0x54, "trade ship layout");
 
-enum { ShipWait = 8, ShipToDock = 9, ShipDocked = 10, ShipToWaiting = 11, ShipWaiting = 12,
-    ShipLeave = 13, BlockedShipMessage = 0x72, DockSlots = 10,
+enum { BlockedShipMessage = 0x72, DockSlots = 10,
     ShipMoveGroup = 162, ShipCorpseGroup = 163, ShipIdleGroup = 164,       /* 0x00F560C4..D4 */
     ShipSweptMoveGroup = 708, ShipSweptCorpseGroup = 709, ShipSweptIdleGroup = 710, /* 0x00F571D4..E4 */
     ShipSunkGroup = 588 /* 0x00F56E14 */ };
@@ -372,7 +370,7 @@ static void ship_to_result(const PharaohTradeShipLive *c, PharaohWalkerQueryReco
 
 static void ship_exit(const PharaohTradeShipLive *c, PharaohWalkerQueryRecord *w)
 {
-    w->action_state = ShipLeave;
+    w->action_state = TradeShipActionLeaving;
     w->wait_ticks = 0;
     w->destination_x = *c->river_exit_x;
     w->destination_y = *c->river_exit_y;
@@ -388,7 +386,7 @@ static int ship_claim_dock(const PharaohTradeShipLive *c, int32_t id)
     c->water_next_to(c->user_data, c->buildings[dock].x, c->buildings[dock].y, c->buildings[dock].size);
     w = ship(c);
     w->entertainment_building_id = (int16_t)dock;
-    w->action_state = ShipToDock;
+    w->action_state = TradeShipActionToDock;
     ship_to_result(c, w);
     return 1;
 }
@@ -402,7 +400,7 @@ static int ship_requeue(const PharaohTradeShipLive *c, int32_t id, int32_t dock)
     (void)id;
     w->reserved_07a = slot;
     if (slot < DockSlots) {
-        w->action_state = ShipWait;
+        w->action_state = TradeShipActionWaiting;
         w->wait_ticks = 0;
         return 0;
     }
@@ -419,7 +417,7 @@ static void ship_wait(const PharaohTradeShipLive *c, int32_t id)
         if (!ship_claim_dock(c, id)) {
             if (c->waiting_position(c->user_data, id) != 0) {
                 w = ship(c);
-                w->action_state = ShipToWaiting;
+                w->action_state = TradeShipActionToWaitingPoint;
                 ship_to_result(c, w);
             } else {
                 ship_exit(c, ship(c));
@@ -439,7 +437,7 @@ static void ship_waiting(const PharaohTradeShipLive *c, int32_t id)
             w = ship(c);
             if (c->walker_heads[w->grid_offset] != id && c->waiting_position(c->user_data, id) != 0) {
                 w = ship(c);
-                w->action_state = ShipToWaiting;
+                w->action_state = TradeShipActionToWaitingPoint;
                 ship_to_result(c, w);
             }
         }
@@ -470,7 +468,7 @@ static void ship_to_dock(const PharaohTradeShipLive *c, int32_t id, int32_t spee
     ship_moved(c, id, speed);
     w = ship(c);
     if (w->direction == RouteReached) {
-        w->action_state = ShipDocked;
+        w->action_state = TradeShipActionDocked;
     } else if (w->direction == RouteFinished) {
         c->detach_slot(c->user_data, id);
     } else if (w->direction == RouteLost) {
@@ -496,7 +494,7 @@ static void ship_docked(const PharaohTradeShipLive *c, int32_t id)
         w->reserved_07a = slot;
         w->dock_wait_ticks = 0;
         if (slot < DockSlots) {
-            w->action_state = ShipWait;
+            w->action_state = TradeShipActionWaiting;
             w->wait_ticks = 0;
         } else {
             ship_exit(c, w);
@@ -540,44 +538,44 @@ void pharaoh_walker_trade_ship_action_live(const PharaohTradeShipLive *c) /* 0x0
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     w->cart_image_id = 0;
     switch (w->action_state) {
-    case Melee:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case ShipWait:
+    case TradeShipActionWaiting:
         moving = 0;
         ship_wait(c, id);
         break;
-    case ShipToWaiting:
+    case TradeShipActionToWaitingPoint:
         ship_moved(c, id, speed);
-        if (ship(c)->direction == RouteReached) ship(c)->action_state = ShipWaiting;
+        if (ship(c)->direction == RouteReached) ship(c)->action_state = TradeShipActionAtWaitingPoint;
         else ship_route_end(c, id);
         break;
-    case ShipWaiting:
+    case TradeShipActionAtWaitingPoint:
         moving = 0;
         ship_waiting(c, id);
         break;
-    case ShipToDock:
+    case TradeShipActionToDock:
         ship_to_dock(c, id, speed);
         break;
-    case ShipDocked:
+    case TradeShipActionDocked:
         moving = 0;
         ship_docked(c, id);
         break;
-    case ShipLeave:
+    case TradeShipActionLeaving:
         ship_moved(c, id, speed);
         w = ship(c);
         if (w->direction == RouteReached) {
-            w->action_state = ShipWait;
+            w->action_state = TradeShipActionWaiting;
             w->state = WalkerDead;
         } else {
             ship_route_end(c, id);
         }
         break;
     default:
-        w->action_state = ShipWait;
+        w->action_state = TradeShipActionWaiting;
         moving = 0;
         break;
     }
@@ -586,7 +584,7 @@ void pharaoh_walker_trade_ship_action_live(const PharaohTradeShipLive *c) /* 0x0
     dir -= *c->orientation;
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir + 8;
-    if (w->action_state == Corpse) {
+    if (w->action_state == WalkerActionDying) {
         if (w->wait_ticks < 33) {
             swept = (uint8_t)c->sweep_passed(c->user_data, w->x, w->y) != 0;
             w = ship(c);
@@ -615,9 +613,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,dock_walker_ids)==0xae &&
     offsetof(PharaohBuildingTypeRecord,building_type)==0x10 &&
     offsetof(PharaohWalkerQueryRecord,building_id)==0x5a, "dock pusher layout");
 
-enum { DockIdle = 8, DockWaitUnload = 9, DockWaitLoad = 10, DockToImportYard = 11,
-    DockToExportYard = 12, DockToShip = 13, DockReturn = 14, DockUnloadAtYard = 15,
-    DockLoadAtYard = 16, TradeShip = 20, ShipLeaving = 13, Dock = 0x4b, DockUpgraded = 0x4c,
+enum { TradeShip = 20, Dock = 0x4b, DockUpgraded = 0x4c,
     DockRiver = 0xc0, StorageYardType = 0x48, StorageYardSpaceType = 0xc1, Navigable = 0x40,
     DockGroup = 165, DockCorpseGroup = 166 /* 0x00F560DC, 0x00F560E4 */ };
 
@@ -639,7 +635,7 @@ static int32_t pusher_ship_city(const PharaohDockPusherLive *c, int32_t ship)
 
 static void pusher_return(PharaohWalkerQueryRecord *w)
 {
-    w->action_state = DockReturn;
+    w->action_state = DockerActionReturning;
     w->wait_ticks = 0;
     w->destination_x = w->source_x;
     w->destination_y = w->source_y;
@@ -671,7 +667,7 @@ static void pusher_wait_unload(const PharaohDockPusherLive *c, int32_t id, Phara
         ++w->wait_ticks;
         dock->runtime_value_a7 = 120;
         if (w->wait_ticks < 80) return;
-        w->action_state = DockToImportYard;
+        w->action_state = DockerActionToImportYard;
         w->wait_ticks = 0;
         c->cart_image(c->user_data, id);
         dock->farm_progress = 0;
@@ -682,8 +678,8 @@ static void pusher_wait_unload(const PharaohDockPusherLive *c, int32_t id, Phara
             const PharaohWalkerQueryRecord *o;
             if (other == 0) continue;
             o = &c->walkers[other];
-            if (o->state == BuildingInUse && (o->action_state == DockWaitUnload ||
-                    o->action_state == DockWaitLoad) && dock->farm_progress == other) found = 1;
+            if (o->state == BuildingInUse && (o->action_state == DockerActionWaitingToUnload ||
+                    o->action_state == DockerActionWaitingToLoad) && dock->farm_progress == other) found = 1;
         }
         if (found != 1) dock->farm_progress = 0;
     }
@@ -702,7 +698,7 @@ static void pusher_wait_load(const PharaohDockPusherLive *c, int32_t id, Pharaoh
     if (dock->farm_progress == id) {
         dock->runtime_value_a7 = 120;
         if (++w->wait_ticks >= 80) {
-            w->action_state = DockIdle;
+            w->action_state = DockerActionIdle;
             w->wait_ticks = 0;
             w->image_id = 0;
             w->cart_image_id = 0;
@@ -710,7 +706,7 @@ static void pusher_wait_load(const PharaohDockPusherLive *c, int32_t id, Pharaoh
         }
     }
     if (++w->wait_ticks >= 20) {
-        w->action_state = DockIdle;
+        w->action_state = DockerActionIdle;
         w->wait_ticks = 0;
     }
     w->animation_frame = 0;
@@ -756,7 +752,7 @@ static void pusher_load_at_yard(const PharaohDockPusherLive *c, int32_t id, int3
         w->wait_ticks = 0;
         if (c->sell_from_yard(c->user_data, w->entertainment_building_id, w->resource_id, city,
                 ship) != 0) {
-            pusher(c)->action_state = DockToShip;
+            pusher(c)->action_state = DockerActionToShip;
         } else {
             c->export_destination(c->user_data, dock_id);
         }
@@ -782,18 +778,18 @@ void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c) /* 0
     if (dock->runtime_value_a7 != 0) --dock->runtime_value_a7;
     if (dock->runtime_value_b4 != 0) {
         const PharaohWalkerQueryRecord *ship = &c->walkers[dock->runtime_value_b4];
-        if (ship->state != BuildingInUse || ship->type != TradeShip || ship->action_state == ShipLeaving)
+        if (ship->state != BuildingInUse || ship->type != TradeShip || ship->action_state == TradeShipActionLeaving)
             dock->runtime_value_b4 = 0;
     }
     w->terrain_usage = 1;
     switch (w->action_state) {
-    case Melee:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case DockIdle:
+    case DockerActionIdle:
         w->resource_id = 0;
         w->cart_image_id = 0;
         if (c->import_destination(c->user_data, dock_id) == 0)
@@ -802,33 +798,33 @@ void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c) /* 0
         w->animation_frame = 0;
         if ((c->terrain[w->grid_offset] & Navigable) == 0) w->state = WalkerDead;
         break;
-    case DockWaitUnload:
+    case DockerActionWaitingToUnload:
         pusher_wait_unload(c, id, dock);
         break;
-    case DockWaitLoad:
+    case DockerActionWaitingToLoad:
         pusher_wait_load(c, id, dock);
         break;
-    case DockToImportYard:
+    case DockerActionToImportYard:
         pusher_moved(c, id, speed);
         w = pusher(c);
-        if (w->direction == RouteReached) w->action_state = DockUnloadAtYard;
+        if (w->direction == RouteReached) w->action_state = DockerActionUnloadingAtYard;
         else if (w->direction == RouteFinished) c->detach_slot(c->user_data, id);
         else if (w->direction == RouteLost) w->state = WalkerDead;
         pusher_target_check(c);
         break;
-    case DockToExportYard:
+    case DockerActionToExportYard:
         pusher_moved(c, id, speed);
         w = pusher(c);
-        if (w->direction == RouteReached) w->action_state = DockLoadAtYard;
+        if (w->direction == RouteReached) w->action_state = DockerActionLoadingAtYard;
         else if (w->direction == RouteFinished) c->detach_slot(c->user_data, id);
         else if (w->direction == RouteLost) w->state = WalkerDead;
         pusher_target_check(c);
         break;
-    case DockToShip:
+    case DockerActionToShip:
         pusher_moved(c, id, speed);
         w = pusher(c);
         if (w->direction == RouteReached) {
-            w->action_state = DockWaitLoad;
+            w->action_state = DockerActionWaitingToLoad;
             w->wait_ticks = 0;
         } else if (w->direction == RouteFinished) {
             c->detach_slot(c->user_data, id);
@@ -837,35 +833,35 @@ void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c) /* 0
         }
         pusher_target_check(c);
         break;
-    case DockUnloadAtYard:
+    case DockerActionUnloadingAtYard:
         pusher_unload_at_yard(c, id, dock_id, dock);
         break;
-    case DockLoadAtYard:
+    case DockerActionLoadingAtYard:
         pusher_load_at_yard(c, id, dock_id, dock);
         break;
-    case DockReturn:
+    case DockerActionReturning:
         pusher_moved(c, id, speed);
         w = pusher(c);
-        if (w->direction == RouteReached) w->action_state = DockIdle;
+        if (w->direction == RouteReached) w->action_state = DockerActionIdle;
         else if (w->direction == RouteFinished) c->detach_slot(c->user_data, id);
         else if (w->direction == RouteLost) w->state = WalkerDead;
         break;
-    case Ferry:
+    case WalkerActionWaitingForFerry:
         w->image_id = c->image_groups[DockGroup][0] + *c->image_direction + 1;
         w->animation_frame = 0;
         c->cart_image(c->user_data, id);
         w = pusher(c);
         if (++w->wait_ticks > 100) {
             w->wait_ticks = 0;
-            if (c->queued_for_ferry(c->user_data, id) == 0) pusher(c)->action_state = DockIdle;
+            if (c->queued_for_ferry(c->user_data, id) == 0) pusher(c)->action_state = DockerActionIdle;
         }
         break;
-    case Hidden:
+    case WalkerActionOnFerry:
         w->image_id = 0;
         if (w->cart_image_id != 0) w->cart_image_id = 0;
         break;
     default:
-        w->action_state = DockIdle;
+        w->action_state = DockerActionIdle;
         break;
     }
     w = pusher(c);
@@ -873,10 +869,10 @@ void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c) /* 0
     dir -= *c->orientation;
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
-    if (w->action_state == Corpse) {
+    if (w->action_state == WalkerActionDying) {
         w->image_id = c->image_groups[DockCorpseGroup][0] + c->corpse_offsets[w->wait_ticks / 2];
         w->cart_image_id = 0;
-    } else if (w->action_state != Hidden) {
+    } else if (w->action_state != WalkerActionOnFerry) {
         w->image_id = c->image_groups[DockGroup][0] + w->animation_frame * 8 + dir;
     }
     if (w->cart_image_id == 0) {

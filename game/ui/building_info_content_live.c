@@ -1,6 +1,7 @@
 #include "pharaoh/ui/building_info_content_live.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/ui/terrain_panels.h"
@@ -351,7 +352,7 @@ static int32_t resource_is_stone(int32_t resource)
 static int32_t resource_is_unit(int32_t resource)
 { return resource_is_stone(resource)||resource==ResourceChariots||resource==ResourceWeapons||resource==ResourceDeben; }
 static int32_t docker_idle(const PharaohWalkerQueryRecord *f)
-{ return f->type==WalkerTypeDocker&&f->action_state==8; }
+{ return f->type==WalkerTypeDocker&&f->action_state==DockerActionIdle; }
 static int32_t carrier_returning(const PharaohWalkerQueryRecord *f)
 {
     const int32_t a=f->action_state;

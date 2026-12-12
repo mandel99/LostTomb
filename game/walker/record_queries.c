@@ -1,5 +1,5 @@
 #include "pharaoh/walker/record_queries.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
@@ -1006,7 +1006,7 @@ int32_t pharaoh_trade_ship_can_leave_dock(
     for (slot = 0; slot < 3; ++slot) {
         const int32_t queued_id = dock->dock_walker_ids[slot];
         if (queued_id != 0 && walkers[queued_id].state == 1 &&
-            walkers[queued_id].action_state != 8)
+            walkers[queued_id].action_state != DockerActionIdle)
             return 0;
     }
     ++ship->dock_wait_ticks;
@@ -1226,13 +1226,13 @@ void pharaoh_enemy_transport_wait(
             walker->ship_landing_x, walker->ship_landing_y, &x, &y);
         walker->destination_x = (int16_t)x;
         walker->destination_y = (int16_t)y;
-        walker->action_state = 13;
+        walker->action_state = InvaderTransportActionLanding;
         pharaoh_walker_detach_slot_link(walkers, slot_walkers, walker_id);
         return;
     }
     walker->destination_x = river_exit_x;
     walker->destination_y = river_exit_y;
-    walker->action_state = 17;
+    walker->action_state = InvaderTransportActionLeaving;
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004AE1F0. */
@@ -1249,7 +1249,7 @@ void pharaoh_enemy_warship_wait(
     walker->source_y = walker->y;
     walker->destination_x = river_entry_x;
     walker->destination_y = river_entry_y;
-    walker->action_state = 17;
+    walker->action_state = InvaderWarshipActionPatrolling;
     pharaoh_walker_detach_slot_link(walkers, slot_walkers, walker_id);
 }
 

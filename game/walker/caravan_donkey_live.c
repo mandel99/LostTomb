@@ -1,13 +1,13 @@
 #include "pharaoh/walker/caravan_donkey_live.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,is_ghost)==0x65 &&
     offsetof(PharaohWalkerQueryRecord,leading_walker_id)==0x68 &&
     offsetof(PharaohWalkerQueryRecord,cart_image_id)==0x180, "caravan donkey walker fields");
 
 enum { TerrainUsagePreferRoads = 3, AnimationFrames = 12, WalkerStateAlive = 1,
-    WalkerStateDead = 2, ActionDying = 4, CaravanTrading = 6, CaravanWaiting = 7,
-    Directions = 8 };
+    WalkerStateDead = 2, Directions = 8 };
 
 void pharaoh_walker_caravan_donkey_action_live(const PharaohCaravanDonkeyLive *c)
 {
@@ -27,12 +27,12 @@ void pharaoh_walker_caravan_donkey_action_live(const PharaohCaravanDonkeyLive *c
         w->state = WalkerStateDead;
     } else {
         const PharaohWalkerQueryRecord *l = &c->walkers[leader];
-        if (l->action_state == ActionDying || l->state != WalkerStateAlive ||
+        if (l->action_state == WalkerActionDying || l->state != WalkerStateAlive ||
             (l->type != WalkerTypeTradeCaravan && l->type != WalkerTypeCaravanDonkey)) {
             w->state = WalkerStateDead;
         } else {
             caravan_action = c->walkers[caravan].action_state;
-            if (caravan_action != CaravanTrading && caravan_action != CaravanWaiting) {
+            if (caravan_action != WalkerActionOnFerry && caravan_action != WalkerActionWaitingForFerry) {
                 c->follow(c->user_data, id, w->leading_walker_id, 1);
                 id = *c->current_walker;
             }
@@ -47,11 +47,11 @@ void pharaoh_walker_caravan_donkey_action_live(const PharaohCaravanDonkeyLive *c
     if (direction < 0) direction += Directions;
     *c->image_direction = direction;
     caravan_action = c->walkers[caravan].action_state;
-    if (caravan_action == CaravanTrading) {
+    if (caravan_action == WalkerActionOnFerry) {
         w->image_id = 0;
         return;
     }
-    if (caravan_action == CaravanWaiting) w->animation_frame = 0;
+    if (caravan_action == WalkerActionWaitingForFerry) w->animation_frame = 0;
     if (w->state == WalkerStateDead)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + *c->corpse_image;
     else

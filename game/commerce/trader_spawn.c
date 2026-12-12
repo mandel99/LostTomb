@@ -2,6 +2,7 @@
 #include "pharaoh/commerce/trader_spawn.h"
 
 #include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/walker/record_queries.h"
 
@@ -101,7 +102,7 @@ void pharaoh_trader_spawn_update(const PharaohTraderSpawnContext *c,
             w->ship_import_balance = 0x0c;
             w->trade_loads_held = 0;
             w->trade_city_id = (uint8_t)city;
-            w->action_state = 8;
+            w->action_state = TradeShipActionWaiting;
             w->wait_ticks = 10;
             e->trader_walkers[slot] = (int16_t)actor;
             w->carrier_stock_index = 0;
@@ -116,15 +117,15 @@ void pharaoh_trader_spawn_update(const PharaohTraderSpawnContext *c,
             int32_t follower, last;
             e->trader_walkers[slot] = (int16_t)first;
             walker(c, first)->trade_city_id = (uint8_t)city;
-            walker(c, first)->action_state = 8;
+            walker(c, first)->action_state = TradeCaravanActionWaiting;
             walker(c, first)->wait_ticks = 10;
             follower = o->create_walker(o->user_data, (uint8_t)*c->current_player, 0x15,
                 player(c)->kingdom_entry_x, player(c)->kingdom_entry_y, 0);
-            walker(c, follower)->action_state = 8;
+            walker(c, follower)->action_state = TradeCaravanActionWaiting; /* the donkeys do not switch on it */
             walker(c, follower)->leading_walker_id = (int16_t)first;
             last = o->create_walker(o->user_data, (uint8_t)*c->current_player, 0x15,
                 player(c)->kingdom_entry_x, player(c)->kingdom_entry_y, 0);
-            walker(c, last)->action_state = 8;
+            walker(c, last)->action_state = TradeCaravanActionWaiting;
             walker(c, last)->leading_walker_id = (int16_t)follower;
             return;
         }
