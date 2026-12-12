@@ -43,14 +43,14 @@ void pharaoh_walker_hunter_spear_tick(const PharaohWalkerChainCallbackContext *c
     prey=&walkers[target];
     if(target&&prey->action_state!=AnimalActionKilled&&prey->action_state!=WalkerActionDying){
         prey->action_state=AnimalActionKilled;prey->wait_ticks=0;a=&walkers[*c->current_walker_id];
-        owner=&walkers[a->owner_walker_id];owner->hunter_prey_id=(int16_t)target;owner->action_state=11;
+        owner=&walkers[a->owner_walker_id];owner->hunter_prey_id=(int16_t)target;owner->action_state=HunterActionToCarcass;
         owner->destination_x=prey->x;owner->destination_y=prey->y;
         /* Native event24 is ignored by the genuine47D350 zero-return body. */
         (void)pharaoh_native_return_zero_0047d350();
         id=*c->current_walker_id;walkers[id].state=2;
     }else{
         id=*c->current_walker_id;
-        if(arrived){a=&walkers[id];owner=&walkers[a->owner_walker_id];owner->action_state=8;a->state=2;}
+        if(arrived){a=&walkers[id];owner=&walkers[a->owner_walker_id];owner->action_state=HunterActionSearching;a->state=2;}
     }
     a=&walkers[id];direction=(int32_t)((uint32_t)(int32_t)(int8_t)a->direction-(*c->orientation<<2));
     *c->relative_direction=direction;

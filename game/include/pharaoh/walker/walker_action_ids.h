@@ -254,4 +254,37 @@ typedef enum PharaohCartPusherAction {
     CartPusherActionAtRecruiter = 17
 } PharaohCartPusherAction;
 
+/* Hunter action states, routine 0x004A2430. */
+typedef enum PharaohHunterAction {
+    HunterActionSearching = 8,            /* for the nearest prey */
+    HunterActionChasing = 9,
+    HunterActionPacking = 10,             /* the shot carcass */
+    HunterActionToCarcass = 11,
+    HunterActionReturning = 12,           /* home with the meat */
+    HunterActionGoingHome = 13,
+    HunterActionResting = 14,
+    HunterActionShooting = 15
+} PharaohHunterAction;
+
+/* Wood cutter action states, routine 0x004A3070. */
+typedef enum PharaohLumberjackAction {
+    LumberjackActionHidden = 6,
+    LumberjackActionResting = 7,
+    LumberjackActionLookingForTree = 8,
+    LumberjackActionGoingToTree = 9,
+    LumberjackActionCutting = 10,
+    LumberjackActionReturningHome = 11
+} PharaohLumberjackAction;
+
+/* Reed gatherer action states, routine 0x004AC9F0; the same values as the
+   wood cutter. */
+typedef enum PharaohReedGathererAction {
+    ReedGathererActionHidden = 6,
+    ReedGathererActionResting = 7,
+    ReedGathererActionLookingForReeds = 8,
+    ReedGathererActionGoingToReeds = 9,
+    ReedGathererActionGathering = 10,
+    ReedGathererActionReturningHome = 11
+} PharaohReedGathererAction;
+
 #endif

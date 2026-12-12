@@ -1,0 +1,36 @@
+{
+  "batch": 202,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: hunter, wood cutter and reed gatherer action states; no function migrated",
+  "method": "The local action constants of the hunter, wood cutter and reed gatherer routines move to walker_action_ids.h as enums; their dying, fighting and ferry values use the shared states. The hunter's chain callback, the gatherer and hunter spawns, two cart pusher spawns of the gatherers and two phrases use them.",
+  "native_evidence": {
+    "hunter": "0x004A2430: 8 searches, 9 chases, 15 shoots, 11 walks to the carcass, 10 packs it, 12 returns with it, 13 goes home, 14 rests; 6 and 7 are the shared ferry states",
+    "wood_cutter": "0x004A3070: 6 hidden, 7 rests, 8 looks for a tree, 9 walks to it, 10 cuts, 11 returns home",
+    "reed_gatherer": "0x004AC9F0: the same values for reeds"
+  },
+  "named": 43,
+  "source_files": [
+    "game/building/walker_generation_live.c",
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/ui/walker_phrase_live.c",
+    "game/walker/chain_callbacks.c",
+    "game/walker/hunter_live.c",
+    "game/walker/lumberjack_live.c",
+    "game/walker/reed_gatherer_live.c"
+  ],
+  "left_open": "bazaar buyer, warehouseman, criminal, migrant, law walker and other routine-owned values",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "1c941ade42f7f28c5825439894488d81619e431ae7cecd0fc0f912cfe3dcbe98",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

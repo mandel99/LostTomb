@@ -367,7 +367,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         cycle_counter(w,kind==WalkerTypeHomeless?2:4,0);value=Counter(w);Group(w)=13;*c->shared_result=value;break;
     case WalkerTypeTombRobber:cycle_counter(w,2,0);value=Counter(w);Group(w)=14;*c->shared_result=value;break;
     case WalkerTypePlaguedCitizen:Group(w)=8;return commit(c,w,0);
-    case WalkerTypeHunter:return commit(c,w,w->action_state==12);
+    case WalkerTypeHunter:return commit(c,w,w->action_state==HunterActionReturning);
     case WalkerTypeFishingBoat:
         state=w->action_state;
         if(state==8 || state==12)return commit(c,w,2);
@@ -387,7 +387,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         if(p->native_ea4474>5)return commit(c,w,11);
         goto existing;
     }
-    case WalkerTypeLumberjack:case WalkerTypeReedGatherer:value=w->action_state==11;Group(w)=6;*c->shared_result=value;break;
+    case WalkerTypeLumberjack:case WalkerTypeReedGatherer:value=w->action_state==LumberjackActionReturningHome;Group(w)=6;*c->shared_result=value;break;
     case WalkerTypeBricklayer:value=w->action_state!=BricklayerActionGoingToSite;Group(w)=14;*c->shared_result=value;break;
     case WalkerTypeCarpenter:case WalkerTypeStoneMason:case WalkerTypeTombArtisan:value=w->action_state!=CarpenterActionGoingToSite;Group(w)=14;*c->shared_result=value;break;
     case WalkerTypeBazaarBuyer:

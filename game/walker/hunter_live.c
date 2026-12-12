@@ -1,11 +1,10 @@
 #include "pharaoh/walker/hunter_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,hunter_building_id)==0x138 && offsetof(PharaohWalkerQueryRecord,action_state_before_6_7)==0x10 &&
     offsetof(PharaohBuildingTypeRecord,storage_link_amount)==0x3c, "hunter fields");
 
-enum { Corpse = 4, Fighting = 5, FerryGhost = 6, FerryWait = 7, Searching = 8, Chasing = 9, Packing = 10,
-    ToCarcass = 11, Returning = 12, GoingHome = 13, Resting = 14, Shooting = 15,
-    HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
+enum { HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
     ShootDistance = 2, ShootTicks = 300, SoundTick = 9, ArrowProjectile = 0x4a, RetryTicks = 20,
     PackTicks = 18, FerryWaitTicks = 100, CarcassAmount = 100, HunterTerrainUsage = 3,
     Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
@@ -39,10 +38,10 @@ static void hunter_chase(const PharaohHunterLive *c, int32_t prey)
     w->destination_y = p->y;
     w->hunter_prey_id = (int16_t)prey;
     c->remove_route(c->user_data, id);
-    if (p->action_state == Returning) return;
+    if (p->action_state == HunterActionReturning) return;
     w = hunter(c);
     p->hunter_building_id = w->building_id;
-    w->action_state = Chasing;
+    w->action_state = HunterActionChasing;
 }
 
 static void hunter_close_in(const PharaohHunterLive *c, int32_t prey)
@@ -53,7 +52,7 @@ static void hunter_close_in(const PharaohHunterLive *c, int32_t prey)
     w = hunter(c);
     w->destination_x = p->x;
     w->destination_y = p->y;
-    if (p->action_state == Returning) return;
+    if (p->action_state == HunterActionReturning) return;
     p->hunter_building_id = w->building_id;
     dx = w->x > p->x ? w->x - p->x : w->x < p->x ? p->x - w->x : 0;
     *c->distance_x = dx;
@@ -63,7 +62,7 @@ static void hunter_close_in(const PharaohHunterLive *c, int32_t prey)
     w->destination_x = p->x;
     w->destination_y = p->y;
     w->direction = (uint8_t)c->target_direction(c->user_data, w->x, w->y, p->x, p->y);
-    w->action_state = Shooting;
+    w->action_state = HunterActionShooting;
     w->wait_ticks = 0;
 }
 
@@ -82,19 +81,19 @@ static void hunter_image(const PharaohHunterLive *c, int32_t shot_frame)
     if (direction < 0) *c->image_direction = direction + 8;
 #define GROUP(n) c->image_groups[g[n] * 2]
     switch (w->action_state) {
-    case Corpse: w->image_id = GROUP(GroupDeath) + c->corpse_offsets[w->wait_ticks / 2]; return;
-    case Fighting:
-        w->image_id = GROUP(w->action_state_before_6_7 == Returning ? GroupCarryFight : GroupFight) +
+    case WalkerActionDying: w->image_id = GROUP(GroupDeath) + c->corpse_offsets[w->wait_ticks / 2]; return;
+    case WalkerActionFighting:
+        w->image_id = GROUP(w->action_state_before_6_7 == HunterActionReturning ? GroupCarryFight : GroupFight) +
             w->animation_frame * 8 + *c->image_direction;
         return;
-    case FerryGhost: return;
-    case FerryWait:
-        w->image_id = GROUP(w->action_state_before_6_7 == Returning ? GroupCarry : GroupWalk) + *c->image_direction;
+    case WalkerActionOnFerry: return;
+    case WalkerActionWaitingForFerry:
+        w->image_id = GROUP(w->action_state_before_6_7 == HunterActionReturning ? GroupCarry : GroupWalk) + *c->image_direction;
         return;
-    case Packing: w->image_id = GROUP(GroupPack) + w->wait_ticks * 8 + *c->image_direction; return;
-    case Returning: w->image_id = GROUP(GroupCarry) + w->animation_frame * 8 + *c->image_direction; return;
-    case Resting: w->image_id = 0; return;
-    case Shooting: w->image_id = GROUP(GroupShoot) + shot_frame * 8 + *c->image_direction; return;
+    case HunterActionPacking: w->image_id = GROUP(GroupPack) + w->wait_ticks * 8 + *c->image_direction; return;
+    case HunterActionReturning: w->image_id = GROUP(GroupCarry) + w->animation_frame * 8 + *c->image_direction; return;
+    case HunterActionResting: w->image_id = 0; return;
+    case HunterActionShooting: w->image_id = GROUP(GroupShoot) + shot_frame * 8 + *c->image_direction; return;
     default: w->image_id = GROUP(GroupWalk) + w->animation_frame * 8 + *c->image_direction; return;
     }
 #undef GROUP
@@ -117,16 +116,16 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
         wrapped = 1;
     }
     switch (w->action_state) {
-    case Fighting: c->melee(c->user_data, id); break;
-    case Corpse: c->corpse_tick(c->user_data, id); break;
-    case Resting:
+    case WalkerActionFighting: c->melee(c->user_data, id); break;
+    case WalkerActionDying: c->corpse_tick(c->user_data, id); break;
+    case HunterActionResting:
         w->is_ghost = 1;
         if (--w->wait_ticks <= 0) {
-            w->action_state = Searching;
+            w->action_state = HunterActionSearching;
             w->animation_frame = 0;
         }
         break;
-    case Searching:
+    case HunterActionSearching:
         --w->wait_ticks;
         w->direction = w->previous_direction;
         if (w->wait_ticks > 0) break;
@@ -136,7 +135,7 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
             break;
         }
         w = hunter(c);
-        hunter_go_home(c, w, GoingHome);
+        hunter_go_home(c, w, HunterActionGoingHome);
         if (w->destination_x == w->x && w->destination_y == w->y) {
             w->is_ghost = 1;
             w->state = WalkerStateDead;
@@ -144,13 +143,13 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
         }
         c->remove_route(c->user_data, *c->current_walker);
         break;
-    case Chasing:
+    case HunterActionChasing:
         c->move_ticks(c->user_data, id, speed);
         w = hunter(c);
         if (w->direction == Blocked) {
             c->remove_route(c->user_data, *c->current_walker);
             w = hunter(c);
-            w->action_state = Searching;
+            w->action_state = HunterActionSearching;
             w->wait_ticks = RetryTicks;
         } else if (w->direction == Lost) {
             w->state = WalkerStateDead;
@@ -160,11 +159,11 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
                 hunter_close_in(c, prey);
             } else {
                 w = hunter(c);
-                if (w->direction == Arrived) hunter_go_home(c, w, GoingHome);
+                if (w->direction == Arrived) hunter_go_home(c, w, HunterActionGoingHome);
             }
         }
         break;
-    case Shooting:
+    case HunterActionShooting:
         shot_frame = w->wait_ticks;
         if (w->wait_ticks == SoundTick) {
             if (*c->palette == 0) c->play_sound(c->user_data, *c->current_walker, 0x10, 2);
@@ -176,39 +175,39 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
         }
         if (shot_frame >= ShotFrames) shot_frame = 0;
         w = hunter(c);
-        if (++w->wait_ticks > ShootTicks) w->action_state = Searching;
+        if (++w->wait_ticks > ShootTicks) w->action_state = HunterActionSearching;
         break;
-    case ToCarcass:
+    case HunterActionToCarcass:
         c->move_ticks(c->user_data, id, speed);
         w = hunter(c);
         if (w->direction == Arrived) {
             PharaohWalkerQueryRecord *p = &c->walkers[w->hunter_prey_id];
             if (w->hunter_prey_id != 0 && p->grid_offset == w->grid_offset && p->state != 0 &&
-                p->action_state == Returning) {
+                p->action_state == HunterActionReturning) {
                 p->state = WalkerStateDead;
-                w->action_state = Packing;
+                w->action_state = HunterActionPacking;
                 w->wait_ticks = 0;
             } else {
-                w->action_state = Searching;
+                w->action_state = HunterActionSearching;
                 w->wait_ticks = RetryTicks;
             }
         } else if (w->direction == Blocked) {
             c->remove_route(c->user_data, *c->current_walker);
             w = hunter(c);
-            w->action_state = Searching;
+            w->action_state = HunterActionSearching;
             w->wait_ticks = 0;
         } else if (w->direction == Lost) {
             w->state = WalkerStateDead;
         }
         break;
-    case Packing:
+    case HunterActionPacking:
         limit = *c->palette ? PackTicks : 0;
         if (++w->wait_ticks > limit) {
-            hunter_go_home(c, w, Returning);
+            hunter_go_home(c, w, HunterActionReturning);
             c->remove_route(c->user_data, *c->current_walker);
         }
         break;
-    case Returning:
+    case HunterActionReturning:
         c->move_ticks(c->user_data, id, speed);
         w = hunter(c);
         if (w->direction == Arrived) {
@@ -218,7 +217,7 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
             hunter_route_end(c, w);
         }
         break;
-    case GoingHome:
+    case HunterActionGoingHome:
         c->move_ticks(c->user_data, id, speed);
         if (wrapped) {
             w = hunter(c);
@@ -235,16 +234,16 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
             hunter_route_end(c, w);
         }
         break;
-    case FerryWait:
+    case WalkerActionWaitingForFerry:
         w->animation_frame = 0;
         if (++w->wait_ticks > FerryWaitTicks) {
             w->wait_ticks = 0;
             if (!(uint8_t)c->queued_for_ferry(c->user_data, *c->current_walker))
-                hunter(c)->action_state = Searching;
+                hunter(c)->action_state = HunterActionSearching;
         }
         break;
-    case FerryGhost: w->is_ghost = 1; break;
-    default: w->action_state = Searching; break;
+    case WalkerActionOnFerry: w->is_ghost = 1; break;
+    default: w->action_state = HunterActionSearching; break;
     }
     hunter_image(c, shot_frame);
 }

@@ -1,8 +1,8 @@
 #include "pharaoh/walker/reed_gatherer_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 
-enum { Corpse = 4, Fighting = 5, Ghost = 6, Resting = 7, LookingForReeds = 8, GoingToReeds = 9,
-    Gathering = 10, ReturningHome = 11, GatherTicks = 300, RestTicks = 100, SearchDelay = 10, ReedsFull = 0xff,
+enum { GatherTicks = 300, RestTicks = 100, SearchDelay = 10, ReedsFull = 0xff,
     WalkerStateAlive = 1, WalkerStateDead = 2, MapWidth = 228 };
 
 void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
@@ -18,25 +18,25 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
         return;
     }
     switch (w->action_state) {
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case Fighting:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case Ghost:
+    case ReedGathererActionHidden:
         w->is_ghost = 1;
         break;
-    case Resting:
+    case ReedGathererActionResting:
         w->image_id = *c->walk_image + *c->image_direction;
         w->animation_frame = 0;
         if (++w->wait_ticks > RestTicks) {
             w->wait_ticks = 0;
             if (!c->keep_resting(c->user_data, id))
-                c->walkers[*c->current_walker].action_state = LookingForReeds;
+                c->walkers[*c->current_walker].action_state = ReedGathererActionLookingForReeds;
         }
         break;
-    case LookingForReeds:
+    case ReedGathererActionLookingForReeds:
         if (++w->wait_ticks > SearchDelay) {
             if (*c->gathering_blocked ||
                 !c->find_reeds(c->user_data, w->x, w->y, 0xff, 0x40000)) {
@@ -46,24 +46,24 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
                 return;
             }
             w = &c->walkers[*c->current_walker];
-            w->action_state = GoingToReeds;
+            w->action_state = ReedGathererActionGoingToReeds;
             w->destination_x = (int16_t)*c->result_x;
             w->destination_y = (int16_t)*c->result_y;
         }
         w->animation_frame = 0;
         break;
-    case GoingToReeds:
+    case ReedGathererActionGoingToReeds:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
         if (w->direction == WalkerDirectionArrived) {
             int32_t g = w->grid_offset, other;
             if (c->reed_growth[g] >= ReedsFull &&
-                ((other = c->walker_grid[g]) == 0 || c->walkers[other].action_state != Gathering)) {
-                w->action_state = Gathering;
+                ((other = c->walker_grid[g]) == 0 || c->walkers[other].action_state != ReedGathererActionGathering)) {
+                w->action_state = ReedGathererActionGathering;
                 w->wait_ticks = 0;
                 w->direction = w->previous_direction;
             } else {
-                w->action_state = LookingForReeds;
+                w->action_state = ReedGathererActionLookingForReeds;
                 w->wait_ticks = 0;
             }
         } else if (w->direction == WalkerDirectionLost) {
@@ -74,19 +74,19 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
             w->direction = w->previous_direction;
         }
         break;
-    case Gathering:
+    case ReedGathererActionGathering:
         if (++w->wait_ticks > GatherTicks) {
             int32_t g = *c->grid_base + w->x + w->y * MapWidth;
             home = w->building_id;
             c->reed_growth[g] = 0;
             c->update_reed_image(c->user_data, g);
             w = &c->walkers[*c->current_walker];
-            w->action_state = ReturningHome;
+            w->action_state = ReedGathererActionReturningHome;
             w->destination_x = c->buildings[home].road_access_x;
             w->destination_y = c->buildings[home].road_access_y;
         }
         break;
-    case ReturningHome:
+    case ReedGathererActionReturningHome:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
         if (w->direction == WalkerDirectionArrived) {
@@ -101,20 +101,20 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
         }
         break;
     default:
-        w->action_state = LookingForReeds;
+        w->action_state = ReedGathererActionLookingForReeds;
         break;
     }
     w = &c->walkers[*c->current_walker];
-    if (++w->animation_frame >= (w->action_state == Gathering ? 15 : 12)) w->animation_frame = 0;
+    if (++w->animation_frame >= (w->action_state == ReedGathererActionGathering ? 15 : 12)) w->animation_frame = 0;
     direction = (int8_t)w->direction - *c->orientation;
     *c->image_direction = direction;
     if (direction < 0) { direction += 8; *c->image_direction = direction; }
     switch (w->action_state) {
-    case Gathering: w->image_id = *c->work_image + w->animation_frame * 8 + direction; break;
-    case LookingForReeds: w->image_id = *c->walk_image + direction; break;
-    case ReturningHome: w->image_id = *c->carry_image + w->animation_frame * 8 + direction; break;
-    case Corpse: w->image_id = *c->death_image + (w->wait_ticks >= 8 ? 7 : w->wait_ticks); break;
-    case Fighting: w->image_id = *c->walk_image + direction; break;
+    case ReedGathererActionGathering: w->image_id = *c->work_image + w->animation_frame * 8 + direction; break;
+    case ReedGathererActionLookingForReeds: w->image_id = *c->walk_image + direction; break;
+    case ReedGathererActionReturningHome: w->image_id = *c->carry_image + w->animation_frame * 8 + direction; break;
+    case WalkerActionDying: w->image_id = *c->death_image + (w->wait_ticks >= 8 ? 7 : w->wait_ticks); break;
+    case WalkerActionFighting: w->image_id = *c->walk_image + direction; break;
     default: w->image_id = *c->walk_image + w->animation_frame * 8 + direction; break;
     }
 }

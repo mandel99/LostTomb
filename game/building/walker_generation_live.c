@@ -219,7 +219,7 @@ static void gatherers(PharaohWalkerGenerationLive *c,int32_t id,int t){
         int32_t w=spawn(c,b,WalkerTypeDeliveryMan,4,false);b->walker_id=(int16_t)w;
         b->loads_stored_render=(int16_t)((uint16_t)b->loads_stored_render-100u);
         if(first)b->resource_id=0x14;
-        c->walkers[w].action_state=8;c->walkers[w].resource_id=first?0x14:0x16;
+        c->walkers[w].action_state=CartPusherActionWaiting;c->walkers[w].resource_id=first?0x14:0x16;
         c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;c->walkers[w].destination_payload_074=100;
     }
     int32_t space=500-b->loads_stored_render,cost=first?25:50;
@@ -229,7 +229,7 @@ static void gatherers(PharaohWalkerGenerationLive *c,int32_t id,int t){
     if(first){if(b->runtime_value_a6>=want||!*c->gatherer_enabled_4b)return;b->walker_spawn_delay=0;}
     else{uint8_t enabled=*c->gatherer_enabled_5a;b->walker_spawn_delay=0;if(!enabled)return;}
     while(b->runtime_value_a6<want){
-        int32_t w=spawn(c,b,type,0,false);c->walkers[w].action_state=8;c->walkers[w].building_id=(int16_t)id;
+        int32_t w=spawn(c,b,type,0,false);c->walkers[w].action_state=LumberjackActionLookingForTree;c->walkers[w].building_id=(int16_t)id;
         int16_t wait=gatherer_wait(c->random);++b->runtime_value_a6;c->walkers[w].wait_ticks=wait;
     }
 }
@@ -300,7 +300,7 @@ static void stock_gatherers(PharaohWalkerGenerationLive *c,int32_t id){
         int32_t w=spawn(c,b,WalkerTypeDeliveryMan,4,false);
         player(c)->imports_accumulator+=100u;
         b->walker_id=(int16_t)w;PharaohWalkerQueryRecord *v=&c->walkers[w];
-        v->action_state=8;v->resource_id=8;v->building_id=(int16_t)id;v->wait_ticks=30;v->destination_payload_074=100;
+        v->action_state=CartPusherActionWaiting;v->resource_id=8;v->building_id=(int16_t)id;v->wait_ticks=30;v->destination_payload_074=100;
         if(temple_bonus(c,0,2))v->destination_payload_074=(uint16_t)(v->destination_payload_074*2u);
         b->loads_stored_render=(int16_t)((uint16_t)b->loads_stored_render-100u);b->resource_id=8;
     }
@@ -310,7 +310,7 @@ static void stock_gatherers(PharaohWalkerGenerationLive *c,int32_t id){
     b->walker_spawn_delay=0;
     while(b->runtime_value_a6<want){
         int32_t w=spawn(c,b,WalkerTypeHunter,0,false);PharaohWalkerQueryRecord *v=&c->walkers[w];
-        v->action_state=14;v->building_id=(int16_t)id;
+        v->action_state=HunterActionResting;v->building_id=(int16_t)id;
         (void)gatherer_wait(c->random);v->wait_ticks=(int16_t)(c->random->values->random_1_15_bit&31u);++b->runtime_value_a6;
     }
 }
