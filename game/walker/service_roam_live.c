@@ -1,4 +1,5 @@
 #include "pharaoh/walker/service_roam_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,reserved_046)==0x46,"roam flags");
 static int32_t next_counter(int32_t n) {return (int32_t)((uint32_t)n+1u);}
@@ -12,8 +13,8 @@ void pharaoh_walker_service_roam_live(const PharaohServiceRoamContext *c,int32_t
     if(!w->reserved_046[0]) {
         *c->movement_scratch=1;
         pharaoh_walker_speed_schedule_live(c->speed,*c->current_walker,(uint32_t)c->properties[w->type].speed);
-        if(w->direction==8) {w->reserved_046[0]=1;w->roam_length=0;}
-        else if(w->direction==9 || w->direction==10) w->reserved_046[0]=1;
+        if(w->direction==WalkerDirectionArrived) {w->reserved_046[0]=1;w->roam_length=0;}
+        else if(w->direction==WalkerDirectionReroute || w->direction==WalkerDirectionLost) w->reserved_046[0]=1;
         if(!w->reserved_046[0]) return;
         w->reserved_046[3]=100;w->direction=w->previous_direction;
     }

@@ -1,4 +1,5 @@
 #include "pharaoh/map/native_leaf_queries.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 
@@ -187,7 +188,7 @@ uint32_t pharaoh_map_no_fighting_enemy(const PharaohWaterTargetContext *c,int32_
 {
     int32_t id=c->walker_heads[tile];if(id<=0)return 1;
     do{
-        if(c->walkers[id].reserved_00d==0&&c->walkers[id].action_state==5)return 0;
+        if(c->walkers[id].reserved_00d==0&&c->walkers[id].action_state==WalkerActionFighting)return 0;
         id=c->walkers[id].next_walker_id_on_same_tile;
     }while(id!=0);
     return 1;
@@ -197,7 +198,7 @@ uint32_t pharaoh_map_no_fighting_friendly(const PharaohWaterTargetContext *c,int
 {
     int32_t id=c->walker_heads[tile];if(id<=0)return 1;
     do{
-        if(c->walkers[id].reserved_00d==1&&c->walkers[id].action_state==5)return 0;
+        if(c->walkers[id].reserved_00d==1&&c->walkers[id].action_state==WalkerActionFighting)return 0;
         const int32_t next=c->walkers[id].next_walker_id_on_same_tile;
         if(id==next)return 1;id=next;
     }while(id!=0);

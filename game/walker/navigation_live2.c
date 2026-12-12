@@ -1,4 +1,5 @@
 #include "pharaoh/walker/navigation_live2.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -31,7 +32,7 @@ int32_t pharaoh_walker_find_nearest_enemy_candidate(PharaohWalkerNavigationLive2
     *c->best_distance=10000;
     for(int32_t i=1;i<2000;i++){
         PharaohWalkerQueryRecord *w=&c->walkers[i];
-        if(w->state!=1||w->action_state==4)continue;
+        if(w->state!=1||w->action_state==WalkerActionDying)continue;
         uint8_t t=w->type;
         if(!((t>=0x2b&&t<=0x39)||t==99||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==WalkerTypeIndigenousNative&&w->action_state==0xb))continue;
         int32_t dx=delta(x,w->x),dy=delta(y,w->y);*c->distance_x=dx;*c->distance_y=dy;
@@ -47,7 +48,7 @@ int32_t pharaoh_walker_find_nearest_enemy_candidate(PharaohWalkerNavigationLive2
 static int32_t tick(PharaohWalkerQueryRecord *w){int32_t n=(int32_t)((uint32_t)get32(bytes(w)+0x138)+1u);put32(bytes(w)+0x138,n);return n;}
 void pharaoh_walker_update_boat_speed(PharaohWalkerNavigationLive2 *c,int32_t id,int32_t timed){
     PharaohWalkerQueryRecord *w=&c->walkers[id];
-    if(w->x==w->destination_x&&w->y==w->destination_y&&w->direction==8)return;
+    if(w->x==w->destination_x&&w->y==w->destination_y&&w->direction==WalkerDirectionArrived)return;
     switch(w->transport_state_154){
     case 0:{
         if(timed){

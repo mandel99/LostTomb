@@ -1,4 +1,5 @@
 #include "pharaoh/walker/hunter_target_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/building/type_queries.h"
 _Static_assert(sizeof(PharaohHunterRule)==48,"rule stride");
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==388,"walker stride");
@@ -8,7 +9,7 @@ uint32_t pharaoh_walker_hunter_target_live(PharaohHunterTargetContext *c,int32_t
     PharaohWalkerQueryRecord *w=&c->walkers[id];
     uint32_t upper=((uint32_t)w->type-0x52u)&~255u;
     if(!(uint8_t)WalkerTypeIsDangerousAnimal(w->type))return upper;
-    if(!w->state||w->action_state==12||w->action_state==4||w->action_state==5||w->action_state==21)return upper;
+    if(!w->state||w->action_state==12||w->action_state==WalkerActionDying||w->action_state==WalkerActionFighting||w->action_state==21)return upper;
     uint8_t tick=(uint8_t)(w->reserved_06b+1u);w->reserved_06b=tick;
     int32_t rule=(int32_t)*c->difficulty+(int32_t)(*c->mode&255u)*2;
     if((int32_t)tick<c->rules[rule].delay)return ((uint32_t)rule*48u)&~255u;

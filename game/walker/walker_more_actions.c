@@ -1,4 +1,5 @@
 #include "pharaoh/walker/walker_more_actions.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 #define ADD(a,b) ((int32_t)((uint32_t)(a)+(uint32_t)(b)))
@@ -27,7 +28,7 @@ int32_t pharaoh_walker_dispatch_to_fire(const PharaohWalkerFireDispatchContext *
 {
     if(*c->burning_count<=0) return 0;
     PharaohWalkerQueryRecord *w=&c->walkers[id];
-    switch(w->action_state) { case 4:case 5:case 8:case 9:case 12:case 13:case 14:case 15: return 0; default:break; }
+    switch(w->action_state) { case WalkerActionDying:case WalkerActionFighting:case 8:case 9:case 12:case 13:case 14:case 15: return 0; default:break; }
     w->reserved_06b=(uint8_t)(w->reserved_06b+1u);
     if(w->reserved_06b<20) return 0;
     int32_t target=pharaoh_building_maintenance_get_closest_burning_ruin(c->buildings,c->burning_ids,*c->burning_list_count,w->x,w->y,c->search);

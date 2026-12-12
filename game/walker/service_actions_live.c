@@ -1,5 +1,6 @@
 /* Service walkers that roam around their own building. */
 #include "pharaoh/walker/service_actions_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 #include <stddef.h>
 
@@ -56,7 +57,7 @@ void pharaoh_walker_service_action(const PharaohServiceActionContext *c)
     direction = (int32_t)(int8_t)w->direction - *c->view_orientation;
     if (direction < 0) direction += 8;
     *c->image_direction = direction;
-    if (w->action_state == 4) {
+    if (w->action_state == WalkerActionDying) {
         w->image_id = c->image_groups[s->corpse_group][0] +
             corpse_offsets[(w->wait_ticks / 2) & 63];
     } else {

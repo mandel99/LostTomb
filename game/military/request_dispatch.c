@@ -1,4 +1,5 @@
 #include "pharaoh/military/request_dispatch.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 #include <string.h>
@@ -57,7 +58,7 @@ void pharaoh_formation_legions_dispatch_to_request(
                     (size_t)id*144+8+(size_t)i*2,sizeof(walker));
                 if(walker<=0) continue;
                 PharaohWalkerQueryRecord *const w=&legions->walkers[walker];
-                if(w->state!=1 || w->action_state==4) continue;
+                if(w->state!=1 || w->action_state==WalkerActionDying) continue;
                 w->action_state=15;
                 pharaoh_walker_detach_slot_link(legions->walkers,
                     c->slot_walkers,walker);

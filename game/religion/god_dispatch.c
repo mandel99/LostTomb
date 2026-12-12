@@ -1,5 +1,6 @@
 /* God effect dispatcher 0x004C47A0, festivals and the pyramid hurry blessing. */
 #include "pharaoh/religion/god_effects.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/integer_clamp.h"
@@ -213,7 +214,7 @@ void MonumentHurryWork(PharaohGodEffectContext *c, int32_t months)
                 continue;
             }
             if (w->pyramid_part < part_count(c, b->pyramid_variant) + id) {
-                w->action_state = 4;
+                w->action_state = WalkerActionDying;
                 pharaoh_walker_detach_from_tile(c->tile_chain, walker_id);
             }
         }

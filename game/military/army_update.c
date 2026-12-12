@@ -1,6 +1,7 @@
 /* Army tick: invading formations and herds (0x004B7790, 0x004B8CF0,
  * 0x004B92E0). */
 #include "pharaoh/military/army_update.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 #include <stdbool.h>
 
@@ -372,7 +373,7 @@ static void update_herd(const PharaohArmyUpdateContext *c, PharaohArmyFormation 
         if (walker_id <= 0) continue;
         w = &c->walkers[walker_id];
         switch (w->action_state) {
-        case 5: case 4: case 12: case 14: case 16: case 17: break;
+        case WalkerActionFighting: case WalkerActionDying: case 12: case 14: case 16: case 17: break;
         default:
             w->action_state = ACTION_HERD_MOVE;
             w->wait_ticks = 0;

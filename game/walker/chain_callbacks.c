@@ -1,4 +1,5 @@
 #include "pharaoh/walker/chain_callbacks.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 
@@ -67,7 +68,7 @@ void pharaoh_walker_carrier_tick(const PharaohWalkerChainCallbackContext *c)
     id=*c->current_walker_id;a=&walkers[id];a->is_ghost=0;a->terrain_usage=1;
     next_frame(a,12);a->cart_image_id=0;
     PharaohWalkerQueryRecord *p=&walkers[previous];
-    if(previous<=0||p->action_state==4)a->state=2;
+    if(previous<=0||p->action_state==WalkerActionDying)a->state=2;
     else if(p->state!=1){
         a->state=2;
         int16_t *stock=&c->buildings[home].granary_food_56[a->carrier_stock_index];
@@ -83,7 +84,7 @@ void pharaoh_walker_carrier_tick(const PharaohWalkerChainCallbackContext *c)
     int32_t direction=(int8_t)a->direction<8?(int8_t)a->direction:(int8_t)a->previous_direction;
     direction=(int32_t)((uint32_t)direction-*c->orientation);*c->relative_direction=direction;
     if(direction<0){direction=(int32_t)((uint32_t)direction+8u);*c->relative_direction=direction;}
-    if(a->action_state==4){
+    if(a->action_state==WalkerActionDying){
         const int32_t frame=a->wait_ticks/2;
         a->image_id=(int32_t)(*c->carrier_sprite+96u+c->corpse_frames[frame]);
     }else a->image_id=(int32_t)(*c->carrier_sprite+(uint32_t)a->animation_frame*8u+(uint32_t)direction);

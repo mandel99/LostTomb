@@ -1,4 +1,5 @@
 #include "pharaoh/military/native_orders.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/static_objects.h"
@@ -418,7 +419,7 @@ void pharaoh_legion_return_button_native(const PharaohNativeLegionOrderContext *
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->member_ids[i];if(id==0)break;
             volatile PharaohWalkerQueryRecord *const w=&c->walkers[id];
-            if(w->action_state==4 || f->months_very_low_morale!=0)continue;
+            if(w->action_state==WalkerActionDying || f->months_very_low_morale!=0)continue;
             const uint8_t mode=f->months_low_morale;if(mode>1)continue;
             if(mode==1){
                 pharaoh_formation_change_morale_native(c->formations,(int32_t)formation_id,10);

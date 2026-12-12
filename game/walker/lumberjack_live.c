@@ -1,4 +1,5 @@
 #include "pharaoh/walker/lumberjack_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,road_access_x)==0x26 && offsetof(PharaohBuildingTypeRecord,storage_link_amount)==0x3c,
     "lumberjack building fields");
@@ -71,9 +72,9 @@ void pharaoh_walker_lumberjack_action_live(const PharaohLumberjackLive *c)
     case GoingToTree:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
-        if (w->direction == 8) lumberjack_arrive_at_tree(c, w);
-        else if (w->direction == 10) { w->action_state = Corpse; w->wait_ticks = 0; }
-        else if (w->direction == 9) c->remove_route(c->user_data, *c->current_walker);
+        if (w->direction == WalkerDirectionArrived) lumberjack_arrive_at_tree(c, w);
+        else if (w->direction == WalkerDirectionLost) { w->action_state = Corpse; w->wait_ticks = 0; }
+        else if (w->direction == WalkerDirectionReroute) c->remove_route(c->user_data, *c->current_walker);
         break;
     case Cutting:
         if (++w->wait_ticks > CutTicks) {
@@ -89,13 +90,13 @@ void pharaoh_walker_lumberjack_action_live(const PharaohLumberjackLive *c)
     case ReturningHome:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             w->state = WalkerStateDead;
             w->direction = w->previous_direction;
             c->buildings[w->building_id].storage_link_amount += 25;
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             w->action_state = Corpse;
-        } else if (w->direction == 9) {
+        } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
         }
         break;

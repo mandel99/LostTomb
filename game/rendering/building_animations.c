@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/building_animations.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 
@@ -52,7 +53,7 @@ void pharaoh_building_draw_shipwright_animation(const PharaohBuildingAnimationCo
         else if(id==77)group=WorldGroupShipwrightTransportAnimation;
     }else if(kind==WorldHolderWalkerId){
         const PharaohWalkerQueryRecord *walker=&c->walkers[id];
-        if(walker->state!=1||walker->action_state==4)return;
+        if(walker->state!=1||walker->action_state==WalkerActionDying)return;
         if(walker->type==WalkerTypeTransport)group=WorldGroupShipwrightTransportAnimation;
     }
     place=&places[(int32_t)((uint32_t)image-(uint32_t)pharaoh_sprite_group_first_image(c->groups,523))];

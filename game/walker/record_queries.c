@@ -1,4 +1,5 @@
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
@@ -59,8 +60,8 @@ void pharaoh_walker_update_service_roaming(
         context->operations->move_ticks(
             context->operations->user_data, walker_id, speed);
         walker = &context->walkers[*context->current_walker_id];
-        if (walker->direction == 8 || walker->direction == 9 ||
-            walker->direction == 10) {
+        if (walker->direction == WalkerDirectionArrived || walker->direction == WalkerDirectionReroute ||
+            walker->direction == WalkerDirectionLost) {
             walker->state = 2;
         }
         return;
@@ -109,7 +110,7 @@ uint32_t pharaoh_walker_update_water_carrier(
         *walker_image_direction = direction;
     }
 
-    if (walker->action_state == 4) {
+    if (walker->action_state == WalkerActionDying) {
         const int32_t frame = corpse_frame_offsets[walker->wait_ticks / 2];
         walker->image_id = corpse_image_base + frame;
         return (uint32_t)corpse_image_base;
@@ -199,8 +200,8 @@ int32_t pharaoh_constable_try_engage_enemy(
     if (security_breach_duration < 1 && enemy_formation_count < 1)
         return 0;
     switch (walker->action_state) {
-    case 4:
-    case 5:
+    case WalkerActionDying:
+    case WalkerActionFighting:
     case 8:
     case 9:
     case 12:
@@ -703,7 +704,7 @@ int32_t pharaoh_herd_animals_count_active_for_building(
         if (walker->state != 0 &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herd_target_id_60 == building_id &&
-            walker->action_state != 4u && walker->action_state != 12u) {
+            walker->action_state != WalkerActionDying && walker->action_state != 12u) {
             ++count;
         }
     }
@@ -901,7 +902,7 @@ int32_t pharaoh_walker_find_combat_target_on_tile(
     int32_t candidate_id = walker_id_grid[walkers[walker_id].grid_offset];
     while (candidate_id > 0) {
         const PharaohWalkerQueryRecord *candidate = &walkers[candidate_id];
-        if (candidate->action_state != 4) {
+        if (candidate->action_state != WalkerActionDying) {
             const uint8_t type = candidate->type;
             if ((type >= 0x2b && type <= 0x39) ||
                 (type == 0x29 && candidate->action_state == 11) ||
@@ -925,7 +926,7 @@ int32_t pharaoh_walker_find_projectile_victim_on_tile(
     while (candidate_id > 0) {
         const PharaohWalkerQueryRecord *candidate = &walkers[candidate_id];
         const uint8_t type = candidate->type;
-        if (candidate->action_state != 4 && type != 0 && type != 6 &&
+        if (candidate->action_state != WalkerActionDying && type != 0 && type != 6 &&
             type != 14 && type != 36 && type != 37 &&
             (type < 41 || type > 76) && type < 79)
             return candidate_id;
@@ -947,7 +948,7 @@ int32_t pharaoh_walker_find_nearest_unassigned_soldier(
         uint32_t distance;
         const int32_t walker_x = walker->x;
         const int32_t walker_y = walker->y;
-        if (walker->state != 1 || walker->action_state == 4 ||
+        if (walker->state != 1 || walker->action_state == WalkerActionDying ||
             walker->target_id_084 != 0 || walker->type < WalkerTypeArcher ||
             walker->type > WalkerTypeCharioteer) continue;
         *distance_dx = walker_x < x
@@ -968,7 +969,7 @@ int32_t pharaoh_walker_find_nearest_unassigned_soldier(
         for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;
              ++walker_id) {
             const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-            if (walker->state == 1 && walker->action_state != 4 &&
+            if (walker->state == 1 && walker->action_state != WalkerActionDying &&
                 walker->type >= WalkerTypeArcher && walker->type <= WalkerTypeCharioteer)
                 return walker_id;
         }
@@ -1079,7 +1080,7 @@ void pharaoh_walker_kill_tower_sentries_at(
         uint32_t distance;
         int32_t walker_x, walker_y;
         if (walker->state != 1 || walker->type != WalkerTypeSentry ||
-            walker->action_state == 4) continue;
+            walker->action_state == WalkerActionDying) continue;
         walker_x = walker->x;
         walker_y = walker->y;
         if (x < walker_x) *distance_dx = (uint32_t)walker_x - (uint32_t)x;
@@ -1261,7 +1262,7 @@ void pharaoh_enemy_warship_move(
     ship_move(user_data, walker_id, 0);
     *moving = 1;
     walker->is_ghost = 0;
-    if (walker->direction == 9 || walker->direction == 10) {
+    if (walker->direction == WalkerDirectionReroute || walker->direction == WalkerDirectionLost) {
         pharaoh_walker_detach_slot_link(walkers, slot_walkers, walker_id);
     }
 }
@@ -1275,12 +1276,12 @@ void pharaoh_enemy_warship_leave(
     PharaohWalkerQueryRecord *const current = &walkers[current_walker_id];
     ship_move(user_data, walker_id, 0);
     *moving = 1;
-    if (current->direction == 9) {
+    if (current->direction == WalkerDirectionReroute) {
         pharaoh_walker_detach_slot_link(
             walkers, slot_walkers, current_walker_id);
         return;
     }
-    if (current->direction == 10 || current->direction == 8) {
+    if (current->direction == WalkerDirectionLost || current->direction == WalkerDirectionArrived) {
         current->state = 2;
     }
 }
@@ -1320,7 +1321,7 @@ void pharaoh_protestor_action(PharaohWalkerQueryRecord *walkers,
     ++walker->animation_frame;
     if (walker->animation_frame >= 64u) walker->animation_frame = 0;
     walker->cart_image_id = 0;
-    if (walker->action_state == 4u)
+    if (walker->action_state == WalkerActionDying)
         pharaoh_walker_wait_tick(walkers, walker_id);
     walker = &walkers[walker_id];
     walker->wait_ticks = (int16_t)((uint16_t)walker->wait_ticks + 1u);
@@ -1328,7 +1329,7 @@ void pharaoh_protestor_action(PharaohWalkerQueryRecord *walkers,
         walker->state = 2;
         walker->animation_frame = 0;
     }
-    if (walker->action_state == 4u) {
+    if (walker->action_state == WalkerActionDying) {
         walker->image_id = corpse_image_base +
             corpse_frame_offsets[walker->wait_ticks / 2];
     } else {
@@ -1416,7 +1417,7 @@ void pharaoh_walker_save_type_78_sources(PharaohWalkerQueryRecord *walkers)
     int32_t id;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         PharaohWalkerQueryRecord *w = &walkers[id];
-        if (w->type == WalkerTypeWarship && w->state == 1 && w->action_state != 4) {
+        if (w->type == WalkerTypeWarship && w->state == 1 && w->action_state != WalkerActionDying) {
             w->saved_source_x = w->x;
             w->saved_source_y = w->y;
         }
@@ -1503,7 +1504,7 @@ int32_t pharaoh_warship_find_enemy_at(
         const PharaohWalkerQueryRecord *candidate = &walkers[candidate_id];
         int32_t distance;
         int32_t score;
-        if (candidate->state != 1 || candidate->action_state == 4) continue;
+        if (candidate->state != 1 || candidate->action_state == WalkerActionDying) continue;
         switch (candidate->type) {
             case WalkerTypeEnemyArcher: case WalkerTypeEnemyInfantry: case WalkerTypeEnemyChariot: case WalkerTypeEgyptianInfantry: case WalkerTypeEgyptianArcher: case WalkerTypeEgyptianChariot: case WalkerTypeBedouinInfantry:
                 distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,

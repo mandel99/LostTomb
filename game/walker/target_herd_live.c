@@ -1,11 +1,12 @@
 #include "pharaoh/walker/target_herd_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,wait_ticks_next_target)==0x80,"target timer");
 _Static_assert(offsetof(PharaohWalkerTypeProperties,missile_range)==0x18,"property offset");
 int32_t pharaoh_walker_check_target_live(const PharaohWalkerTargetLive *c,int32_t id){
     if(*c->enabled<=0)return 0;
     PharaohWalkerQueryRecord *w=&c->walkers[id];
-    if(w->action_state==5||w->action_state==4||w->cross_country_terrain_timer)return 0;
+    if(w->action_state==WalkerActionFighting||w->action_state==WalkerActionDying||w->cross_country_terrain_timer)return 0;
     w->wait_ticks_next_target=(uint8_t)(w->wait_ticks_next_target+1u);
     if(w->wait_ticks_next_target<40)return 0;
     w->wait_ticks_next_target=0;
@@ -31,7 +32,7 @@ static int32_t herd(const PharaohHerdActionLive *c,PharaohWalkerQueryRecord *w,i
 }
 uint8_t pharaoh_walker_herd_action_live(const PharaohHerdActionLive *c,int32_t id){
     PharaohWalkerQueryRecord *w=&c->walkers[id];
-    if(!(uint8_t)WalkerTypeIsHerdAnimal(w->type)||!w->state||w->action_state==12||w->action_state==4)return 0;
+    if(!(uint8_t)WalkerTypeIsHerdAnimal(w->type)||!w->state||w->action_state==12||w->action_state==WalkerActionDying)return 0;
     if(w->action_state==16||w->action_state==17)return 1;
     pharaoh_crt_random_seed(c->crt_random,c->milliseconds(c->user));
     int32_t other=approach(c,w,id,1,16);

@@ -1,4 +1,5 @@
 #include "pharaoh/walker/law_walkers_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,walker_id)==0x2a && offsetof(PharaohWalkerQueryRecord,target_walker_id)==0x82,
     "law walker fields");
@@ -22,7 +23,7 @@ static void constable_cross_to_destination(const PharaohConstableLive *c, int32_
 /* Native returns to the shared image tail for directions 9 and 10 by killing the walker. */
 static int32_t constable_blocked(PharaohWalkerQueryRecord *w)
 {
-    if (w->direction == 9 || w->direction == 10) {
+    if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
         w->state = WalkerStateDead;
         return 1;
     }
@@ -107,7 +108,7 @@ static void law_walker_action(const PharaohConstableLive *c, const int32_t *walk
         id = *c->current_walker;
         w = &c->walkers[id];
         if (constable_blocked(w)) break;
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             w->action_state = EnterExit;
             w->destination_x = b->x;
             w->destination_y = b->y;
@@ -134,7 +135,7 @@ static void law_walker_action(const PharaohConstableLive *c, const int32_t *walk
         id = *c->current_walker;
         w = &c->walkers[id];
         if (constable_blocked(w)) break;
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             const PharaohWalkerQueryRecord *t = &c->walkers[w->target_walker_id];
             w->destination_x = t->x;
             w->destination_y = t->y;

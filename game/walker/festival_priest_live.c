@@ -1,4 +1,5 @@
 #include "pharaoh/walker/festival_priest_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,festival_wait_ticks)==0x164 && offsetof(PharaohWalkerQueryRecord,counting_action_00b)==0x0b &&
     offsetof(PharaohBuildingTypeRecord,building_type)==0x10,"festival priest fields");
@@ -70,12 +71,12 @@ void pharaoh_walker_festival_priest_action_live(const PharaohFestivalPriestLive 
     case PriestMoving:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             w->direction = w->previous_direction;
             w->action_state = PriestDancing;
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerStateDead;
-        } else if (w->direction == 9) {
+        } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
             w = &c->walkers[*c->current_walker];
             w->direction = w->previous_direction;

@@ -1,5 +1,6 @@
 /* Walker actions of immigrants, emigrants and the homeless. */
 #include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
@@ -206,15 +207,15 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
     case ACTION_WALK:
         w->is_ghost = 0;
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
-        if (w->direction == 9) {
+        if (w->direction == WalkerDirectionReroute) {
             w->action_state = ACTION_START;
             w->wait_ticks = 1;
             pharaoh_walker_detach_slot_link(c->walkers, c->slot_walkers, id);
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             b->immigrant_walker_id = 0;
             b->distance_from_entry = 0;
             w->state = STATE_DEAD;
-        } else if (w->direction == 8) {
+        } else if (w->direction == WalkerDirectionArrived) {
             w->action_state = ACTION_ENTER;
             w->destination_x = b->x;
             w->destination_y = b->y;
@@ -304,7 +305,7 @@ void pharaoh_walker_emigrant_action(const PharaohMigrantActionContext *c)
         w->use_cross_country = 0;
         w->is_ghost = 0;
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
-        if (w->direction == 8 || w->direction == 9 || w->direction == 10) w->state = STATE_DEAD;
+        if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = STATE_DEAD;
         break;
     default:
         w->action_state = ACTION_START;
@@ -407,10 +408,10 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
         w->is_ghost = 0;
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
         house = w->related_building_id_5c;
-        if (w->direction == 9 || w->direction == 10) {
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
             w->state = STATE_DEAD;
             c->buildings[house].immigrant_walker_id = 0;
-        } else if (w->direction == 8) {
+        } else if (w->direction == WalkerDirectionArrived) {
             w->action_state = ACTION_ENTER;
             w->destination_x = c->buildings[house].x;
             w->destination_y = c->buildings[house].y;
@@ -420,8 +421,8 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
         break;
     case ACTION_LEAVE:
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
-        if (w->direction == 8 || w->direction == 10) w->state = STATE_DEAD;
-        else if (w->direction == 9)
+        if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionLost) w->state = STATE_DEAD;
+        else if (w->direction == WalkerDirectionReroute)
             pharaoh_walker_detach_slot_link(c->walkers, c->slot_walkers, id);
         w->wait_ticks = (int16_t)(w->wait_ticks + 1);
         if (w->wait_ticks > 30) {

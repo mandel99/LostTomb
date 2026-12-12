@@ -1,4 +1,5 @@
 #include "pharaoh/military/boat_dock_states.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 /* Complete hot-C translation of native 0x004A4950. */
 void pharaoh_boat_move_to_dock(PharaohBoatDockContext *context,
@@ -7,14 +8,14 @@ void pharaoh_boat_move_to_dock(PharaohBoatDockContext *context,
     PharaohWalkerQueryRecord *boat = &context->walkers[walker_id];
     const int32_t building_id = boat->building_id;
     if (boat->x == boat->destination_x && boat->y == boat->destination_y)
-        boat->direction = 8;
+        boat->direction = WalkerDirectionArrived;
     else
         context->move_ticks(context->user_data, walker_id,
             context->properties[boat->type].speed);
 
-    if (boat->direction == 9 || boat->direction == 10) {
+    if (boat->direction == WalkerDirectionReroute || boat->direction == WalkerDirectionLost) {
         context->remove_route(context->user_data, walker_id);
-    } else if (boat->direction == 8) {
+    } else if (boat->direction == WalkerDirectionArrived) {
         *moving = 0;
         if (boat->action_state != 20 && boat->action_state != 11 &&
             context->is_docked(context->user_data, walker_id)) {
@@ -48,7 +49,7 @@ void pharaoh_boat_evade(PharaohBoatDockContext *context,
     PharaohWalkerQueryRecord *boat = &context->walkers[walker_id];
     if (boat->transport_order_15c == 9) {
         pharaoh_boat_move_to_dock(context, walker_id, moving);
-        if (boat->direction == 8) {
+        if (boat->direction == WalkerDirectionArrived) {
             boat->transport_order_15c = 16;
             *moving = 0;
         }

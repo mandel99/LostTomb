@@ -1,4 +1,5 @@
 #include "pharaoh/military/legion_requests.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/military/transport_boats.h"
@@ -94,7 +95,7 @@ __declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestC
         for (member = 0; member < formation->member_count; ++member) {
             walker_id = formation->member_ids[member];
             if (walker_id > 0 && context->walkers[walker_id].state == 1 &&
-                context->walkers[walker_id].action_state != 4) ++active;
+                context->walkers[walker_id].action_state != WalkerActionDying) ++active;
         }
         casualties = pharaoh_adjust_by_percentage(active, percentage);
         if (active <= casualties) {
@@ -113,7 +114,7 @@ __declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestC
         for (member = 0; member < formation->member_count; ++member) {
             walker_id = formation->member_ids[member];
             if (walker_id > 0 && context->walkers[walker_id].state == 1 &&
-                context->walkers[walker_id].action_state != 4 &&
+                context->walkers[walker_id].action_state != WalkerActionDying &&
                 casualties != 0) {
                 --casualties;
                 context->walkers[walker_id].state = 2;

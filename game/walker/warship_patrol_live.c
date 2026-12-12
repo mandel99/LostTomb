@@ -1,4 +1,5 @@
 #include "pharaoh/walker/warship_patrol_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord, reserved_06a) == 0x6a, "missile animation and tick offsets");
 _Static_assert(offsetof(PharaohWalkerQueryRecord, saved_source_x) == 0x14c, "patrol coordinates");
@@ -71,7 +72,7 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
         w->reserved_06a[0] = shoot;
         fire_and_advance(c, id, w, target);
         c->move_to_attack(c->user_data, id, moving);
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             w->transport_order_15c = 0x10;
             pharaoh_walker_detach_slot_link(c->walkers, c->slot_walkers, id);
         }
@@ -105,7 +106,7 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
                 }
                 fire_and_advance(c, id, w, target);
                 c->move_to_attack(c->user_data, id, moving);
-                if (w->direction != 8) return;
+                if (w->direction != WalkerDirectionArrived) return;
             }
         }
         resume_patrol(c, id, w);
@@ -131,5 +132,5 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
         return;
     }
     c->move_ship(c->user_data, id, 0);
-    if (w->direction == 8) *moving = 0;
+    if (w->direction == WalkerDirectionArrived) *moving = 0;
 }

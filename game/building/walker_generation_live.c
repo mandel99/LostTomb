@@ -1,4 +1,5 @@
 #include "pharaoh/building/walker_generation_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -452,7 +453,7 @@ static void prelude(PharaohWalkerGenerationLive *c){
         int type=w->type==WalkerTypeCarpenter?0xb1:w->type==WalkerTypeBricklayer?0xb2:w->type==WalkerTypeStoneMason?0xb3:w->type==WalkerTypeTombArtisan?0xe7:0;
         int id=w->building_id;if(!type||id<=0||id>top)continue;
         PharaohBuildingTypeRecord *b=&c->buildings[id];++b->runtime_value_a6;
-        if(b->building_type==type&&b->runtime_value_a6>4){w->action_state=4;w->monument_action_120=0;w->is_ghost=1;}
+        if(b->building_type==type&&b->runtime_value_a6>4){w->action_state=WalkerActionDying;w->monument_action_120=0;w->is_ghost=1;}
     }
     (void)c->time_get_time(c->user);(void)c->time_get_time(c->user);
 }

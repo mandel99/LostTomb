@@ -1,4 +1,5 @@
 #include "pharaoh/walker/entertainer_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 enum { WalkerDead = 2, CartGroup = 116 /* 0x00F55F54 */ };
 
@@ -72,12 +73,12 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
     if (++w->animation_frame >= 12) w->animation_frame = 0;
 
     switch (w->action_state) {
-    case 5:
+    case WalkerActionFighting:
         c->melee(c->user_data, *c->current_walker);
         w = current(c);
         if (++w->animation_frame >= 32) w->animation_frame = 0;
         break;
-    case 4:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
     case 8:
@@ -102,12 +103,12 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
         if (++w->roam_length >= 0xc80) w->state = WalkerDead;
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             c->update_show_days(c->user_data, *c->current_walker);
             set_dead(c);
-        } else if (w->direction == 9) {
+        } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerDead;
         }
         break;
@@ -128,7 +129,7 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
     case 13:
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
-        if (w->direction == 9 || w->direction == 10 || w->direction == 8) w->state = WalkerDead;
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) w->state = WalkerDead;
         break;
     case 6:
         w->is_ghost = 1;
@@ -155,7 +156,7 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
         *c->image_direction = direction;
     }
     image_groups(w->type, &walk, &death);
-    if (w->action_state == 4)
+    if (w->action_state == WalkerActionDying)
         w->image_id = c->image_groups[death][0] + (w->wait_ticks >= 8 ? 7 : w->wait_ticks);
     else
         w->image_id = c->image_groups[walk][0] + w->animation_frame * 8 + direction;

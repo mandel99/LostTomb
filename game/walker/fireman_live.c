@@ -1,4 +1,5 @@
 #include "pharaoh/walker/fireman_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <string.h>
 
 enum { WalkerDead = 2, BuildingInUse = 1, BurningRuin = 99, MaxRoam = 640,
@@ -125,16 +126,16 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
     case Returning:
         c->move(c->user_data, *c->current_walker, speed);
         w = current(c);
-        if (w->direction == 9 || w->direction == 10) w->state = WalkerDead;
-        else if (w->direction == 8) leave_for(c, w, home->x, home->y);
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerDead;
+        else if (w->direction == WalkerDirectionArrived) leave_for(c, w, home->x, home->y);
         break;
     case ToFire:
         w->terrain_usage = 0;
         c->move(c->user_data, *c->current_walker, speed);
         w = current(c);
-        if (w->direction == 9 || w->direction == 10) {
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
             w->state = WalkerDead;
-        } else if (w->direction == 8) {
+        } else if (w->direction == WalkerDirectionArrived) {
             w->action_state = Dousing;
             c->detach_slot(c->user_data, *c->current_walker);
             w = current(c);

@@ -1,5 +1,6 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/ui/window_ids.h"
@@ -3418,7 +3419,7 @@ static void roam_move(void *data, int32_t walker, uint32_t speed)
 static void service_roam(void *data)
 {
     PharaohWindowsSimulation *s = data;
-    if (s->saved->view.walkers[*s->walker_cycle.current_walker].action_state == 5) {
+    if (s->saved->view.walkers[*s->walker_cycle.current_walker].action_state == WalkerActionFighting) {
         walker_melee(s, *s->walker_cycle.current_walker);
         return;
     }

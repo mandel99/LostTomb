@@ -1,4 +1,5 @@
 #include "pharaoh/walker/soldier_tick_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -99,8 +100,8 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
     w->ship_landing_x=word(c->layout[base+w->reserved_062[0]].x);
     w->ship_landing_y=word(c->layout[base+w->reserved_062[0]].y);
     switch(w->action_state) {
-    case 5: pharaoh_walker_melee_tick(c->melee,id); return;
-    case 4: pharaoh_walker_wait_tick(c->walkers,id); return;
+    case WalkerActionFighting: pharaoh_walker_melee_tick(c->melee,id); return;
+    case WalkerActionDying: pharaoh_walker_wait_tick(c->walkers,id); return;
     case 14: w->wait_ticks=0; return;
     case 9:
         pharaoh_walker_refresh_tile_ordinal(c->tile_chain,id);
@@ -171,8 +172,8 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         w=&c->walkers[id];
         int32_t target=w->target_walker_id;
         if(c->walkers[target].state!=1) {w->target_walker_id=0; target=0;}
-        if(c->walkers[target].action_state==4 || target<=0) {
-            if(c->walkers[target].action_state==4) w->target_walker_id=0;
+        if(c->walkers[target].action_state==WalkerActionDying || target<=0) {
+            if(c->walkers[target].action_state==WalkerActionDying) w->target_walker_id=0;
             target=pharaoh_walker_find_nearest_unassigned_soldier(c->walkers,w->x,w->y,c->best_distance,c->distance_dx,c->distance_dy);
             if(target!=0) {
                 id=*c->current_walker; w=&c->walkers[id];
@@ -192,9 +193,9 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         }
         c->move(c->user,id,speed);
         id=*c->current_walker; w=&c->walkers[id];
-        if(w->direction==9 || w->direction==10) {
+        if(w->direction==WalkerDirectionReroute || w->direction==WalkerDirectionLost) {
             w->action_state=9; w->target_walker_id=0;
-        } else if(w->direction==8) {
+        } else if(w->direction==WalkerDirectionArrived) {
             target=w->target_walker_id;
             w->destination_x=c->walkers[target].x;
             w->destination_y=c->walkers[target].y;

@@ -3,6 +3,7 @@
    formation, player and figure model fields, so that every branch keeps the
    original order of loads, stores and calls. */
 #include "pharaoh/walker/soldier_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -374,7 +375,7 @@ void pharaoh_walker_soldier_action_live(const PharaohSoldierLive *c) /* 0x0048E9
   w->cart_image_id = 0;
   formation = &formations[sVar10];
   if (formation->state != '\x01') {
-    w->action_state = 4;
+    w->action_state = WalkerActionDying;
   }
   bVar17 = w->type;
   iVar13 = c->figure_models[(uint)bVar17].speed;

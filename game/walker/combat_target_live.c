@@ -1,4 +1,5 @@
 #include "pharaoh/walker/combat_target_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,transport_state_130)==0x130,"target priority byte");
 static int32_t abs_diff(int32_t a,int32_t b) {return a>b?a-b:b-a;}
@@ -9,7 +10,7 @@ int32_t pharaoh_walker_combat_target_live(const PharaohCombatTargetContext *c,in
     *c->distance_limit=limit;
     for(int32_t i=1;i<2000;i++) {
         const PharaohWalkerQueryRecord *w=&c->walkers[i];
-        if(w->state!=1 || w->action_state==4) continue;
+        if(w->state!=1 || w->action_state==WalkerActionDying) continue;
         uint8_t t=w->type;
         if(t!=0x5c && t!=0x65 && t!=0x5d && t!=0x64) {
             int32_t target=c->formations[formation].target_formation_id;

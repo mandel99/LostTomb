@@ -1,4 +1,5 @@
 #include "pharaoh/walker/follow_and_attack_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 /* 004B23C0 */
 void pharaoh_walker_follow_closely_live(const PharaohFollowerLive *c,int32_t id,int32_t leader,int32_t amount,int32_t delay){
@@ -80,5 +81,5 @@ void pharaoh_enemy_warship_attack_live(const PharaohEnemyWarshipAttackLive *c,in
         ++w->reserved_06a[0];if(w->reserved_06a[0]>100)w->reserved_06a[0]=0;}
     if(ground_troop(c->walkers[w->target_walker_id].type)){if(in_range)*moving=0;}else c->ram_live(id,moving);
     w->wait_ticks=(int16_t)((uint16_t)w->wait_ticks+1u);
-    if(w->direction==8||w->wait_ticks>=50){w->wait_ticks=0;w->transport_order_15c=0x10;pharaoh_walker_detach_slot_link(c->walkers,c->route_owners,id);}
+    if(w->direction==WalkerDirectionArrived||w->wait_ticks>=50){w->wait_ticks=0;w->transport_order_15c=0x10;pharaoh_walker_detach_slot_link(c->walkers,c->route_owners,id);}
 }

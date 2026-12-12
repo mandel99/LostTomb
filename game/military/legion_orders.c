@@ -1,4 +1,5 @@
 #include "pharaoh/military/legion_orders.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/record_queries.h"
@@ -265,7 +266,7 @@ void pharaoh_formation_legion_update(
         }
         for (int32_t member = 0; member < PHARAOH_LEGION_WALKER_COUNT;
              ++member) {
-            if (walkers[legion->member_ids[member]].action_state == 5u)
+            if (walkers[legion->member_ids[member]].action_state == WalkerActionFighting)
                 legion->recent_fight = 6;
         }
 
@@ -279,8 +280,8 @@ void pharaoh_formation_legion_update(
             for (int32_t member = 0; member < PHARAOH_LEGION_WALKER_COUNT;
                  ++member) {
                 const int32_t walker_id = legion->member_ids[member];
-                if (walker_id > 0 && walkers[walker_id].action_state != 5u &&
-                    walkers[walker_id].action_state != 4u) {
+                if (walker_id > 0 && walkers[walker_id].action_state != WalkerActionFighting &&
+                    walkers[walker_id].action_state != WalkerActionDying) {
                     walkers[walker_id].action_state = 14;
                 }
             }

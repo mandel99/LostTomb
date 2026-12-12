@@ -1,5 +1,6 @@
 /* Herd animal walker actions. */
 #include "pharaoh/walker/herd_actions_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/scenario/player_record.h"
@@ -137,13 +138,13 @@ static int common_action(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRe
         w->frames_per_image = 12;
         move(c, speed);
         w = current(c);
-        if (w->direction == 9) {
+        if (w->direction == WalkerDirectionReroute) {
             remove_route(c);
             if (ostrich) current(c)->direction = current(c)->previous_direction;
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             stop_lost(w);
             return 1;
-        } else if (w->direction == 8) {
+        } else if (w->direction == WalkerDirectionArrived) {
             arrived(c, w);
         }
         if (due) react(c);
@@ -203,7 +204,7 @@ static int flee(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord *w, 
     if (w->frame_tick >= 12) w->frame_tick = 0;
     move(c, speed * 2u);
     w = current(c);
-    if (w->direction == 9) {
+    if (w->direction == WalkerDirectionReroute) {
         remove_route(c);
         if (ostrich) {
             w = current(c);
@@ -212,11 +213,11 @@ static int flee(const PharaohHerdAnimalContext *c, PharaohWalkerQueryRecord *w, 
         }
         return 0;
     }
-    if (w->direction == 10 && ostrich) {
+    if (w->direction == WalkerDirectionLost && ostrich) {
         w->state = STATE_DEAD;
         return 1;
     }
-    if (w->direction == 10 || w->direction == 8) {
+    if (w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) {
         w->direction = w->previous_direction;
         w->action_state = ACTION_ALERT_A;
         w->frame_tick = 0;

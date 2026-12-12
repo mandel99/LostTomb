@@ -1,4 +1,5 @@
 #include "pharaoh/walker/cross_country_roamers_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 enum { BuildingInUse = 1, WalkerDead = 2 };
 
@@ -41,10 +42,10 @@ static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const R
     if (++w->animation_frame >= 12) w->animation_frame = 0;
 
     switch (w->action_state) {
-    case 5:
+    case WalkerActionFighting:
         c->melee(c->user_data, *c->current_walker);
         break;
-    case 4:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
     case 8:
@@ -89,8 +90,8 @@ static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const R
     case 11:
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
-        if (w->direction == 9 || w->direction == 10) w->state = WalkerDead;
-        else if (w->direction == 8) head_for(c, home->x, home->y);
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerDead;
+        else if (w->direction == WalkerDirectionArrived) head_for(c, home->x, home->y);
         break;
     default:
         w->action_state = 8;
@@ -105,7 +106,7 @@ static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const R
         direction += 8;
         *c->image_direction = direction;
     }
-    if (w->action_state == 4)
+    if (w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[k->walk_group + 1][0];
     else
         w->image_id = c->image_groups[k->walk_group][0] + w->animation_frame * 8 + direction;

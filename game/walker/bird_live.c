@@ -1,4 +1,5 @@
 #include "pharaoh/walker/bird_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/scenario/player_record.h"
 #include <string.h>
@@ -43,11 +44,11 @@ static void fly(const PharaohBirdLive *c, int32_t speed)
     PharaohWalkerQueryRecord *w;
     c->move(c->user_data, *c->current_walker, speed);
     w = current(c);
-    if (w->direction == 9) {
+    if (w->direction == WalkerDirectionReroute) {
         c->detach_slot(c->user_data, *c->current_walker);
-    } else if (w->direction == 10) {
+    } else if (w->direction == WalkerDirectionLost) {
         w->state = WalkerDead;
-    } else if (w->direction == 8) {
+    } else if (w->direction == WalkerDirectionArrived) {
         pharaoh_random_generator_advance(&c->random);
         w->direction = w->previous_direction;
         w->action_state = Rest;
@@ -60,9 +61,9 @@ static void flee(const PharaohBirdLive *c, int32_t speed)
     PharaohWalkerQueryRecord *w;
     c->move(c->user_data, *c->current_walker, speed * 2);
     w = current(c);
-    if (w->direction == 9) {
+    if (w->direction == WalkerDirectionReroute) {
         c->detach_slot(c->user_data, *c->current_walker);
-    } else if (w->direction == 10 || w->direction == 8) {
+    } else if (w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) {
         w->direction = w->previous_direction;
         w->action_state = ReactA;
     }

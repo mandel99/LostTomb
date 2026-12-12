@@ -1,4 +1,5 @@
 #include "pharaoh/walker/combat_target_scan_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord) == 0x184, "walker stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord, transport_state_130) == 0x130, "priority flag");
@@ -28,7 +29,7 @@ int32_t pharaoh_walker_combat_target_at(const PharaohCombatTargetScanContext *c,
         const PharaohWalkerQueryRecord *w = &c->walkers[id];
         int32_t priority, tx, ty, dx, dy, distance;
         uint8_t type;
-        if (w->state != 1 || pharaoh_walker_group_status_nonnegative(c->walkers,c->formations,id) != 0 || w->action_state == 4) continue;
+        if (w->state != 1 || pharaoh_walker_group_status_nonnegative(c->walkers,c->formations,id) != 0 || w->action_state == WalkerActionDying) continue;
         type = w->type;
         /* Native jump table at 0x004BD1F4 / 0x004BD208. */
         switch (type) {

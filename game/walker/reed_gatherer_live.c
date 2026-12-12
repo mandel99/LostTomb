@@ -1,4 +1,5 @@
 #include "pharaoh/walker/reed_gatherer_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 enum { Corpse = 4, Fighting = 5, Ghost = 6, Resting = 7, LookingForReeds = 8, GoingToReeds = 9,
     Gathering = 10, ReturningHome = 11, GatherTicks = 300, RestTicks = 100, SearchDelay = 10, ReedsFull = 0xff,
@@ -54,7 +55,7 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
     case GoingToReeds:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             int32_t g = w->grid_offset, other;
             if (c->reed_growth[g] >= ReedsFull &&
                 ((other = c->walker_grid[g]) == 0 || c->walkers[other].action_state != Gathering)) {
@@ -65,9 +66,9 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
                 w->action_state = LookingForReeds;
                 w->wait_ticks = 0;
             }
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerStateDead;
-        } else if (w->direction == 9) {
+        } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
             w = &c->walkers[*c->current_walker];
             w->direction = w->previous_direction;
@@ -88,12 +89,12 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
     case ReturningHome:
         c->move_ticks(c->user_data, id, speed);
         w = &c->walkers[*c->current_walker];
-        if (w->direction == 8) {
+        if (w->direction == WalkerDirectionArrived) {
             w->state = WalkerStateDead;
             c->buildings[w->building_id].storage_link_amount += 50;
-        } else if (w->direction == 10) {
+        } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerStateDead;
-        } else if (w->direction == 9) {
+        } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
             w = &c->walkers[*c->current_walker];
             w->direction = w->previous_direction;

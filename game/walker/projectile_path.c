@@ -1,4 +1,5 @@
 #include "pharaoh/walker/projectile_path.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/cross_country_setup.h"
 
@@ -108,6 +109,6 @@ uint32_t pharaoh_walker_linked_target_valid(const PharaohWalkerQueryRecord *walk
     const int32_t target_id=walker->target_walker_id;
     if(target_id<=0)return 0;
     const PharaohWalkerQueryRecord *target=&walkers[target_id];
-    if(target->state!=1||target->action_state==4)return 0;
+    if(target->state!=1||target->action_state==WalkerActionDying)return 0;
     return target->created_sequence==walker->target_walker_created_sequence;
 }

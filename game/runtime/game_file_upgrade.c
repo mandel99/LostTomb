@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/game_file_upgrade.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 
 #include <string.h>
@@ -175,7 +176,7 @@ void pharaoh_game_file_rebuild_ship_walker_ids(
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         if (walker->type == WalkerTypeTransport && walker->state == 1 &&
-            walker->action_state != 4 && walker->transport_state_130 != 0) {
+            walker->action_state != WalkerActionDying && walker->transport_state_130 != 0) {
             formations[walker->ship_formation_id_092].ship_walker_id = walker_id;
         }
     }

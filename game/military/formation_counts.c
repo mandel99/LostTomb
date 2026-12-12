@@ -1,4 +1,5 @@
 #include "pharaoh/military/formation_counts.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/military/transport_boats.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/memory_fill.h"
@@ -52,7 +53,7 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
     }
     for(int32_t id=1;id<PHARAOH_WALKER_RECORD_COUNT;++id){
         PharaohWalkerQueryRecord *const walker=&c->walkers[id];
-        if(walker->state!=1 || walker->action_state==4 || !eligible(walker))
+        if(walker->state!=1 || walker->action_state==WalkerActionDying || !eligible(walker))
             continue;
         PharaohFormationCountRecord *const formation=
             &c->formations[walker->formation_id_60];
@@ -97,7 +98,7 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
                 int16_t walker;
                 memcpy(&walker,(const uint8_t *)c->formations+
                     (size_t)id*144+8+(size_t)i*2,sizeof(walker));
-                if(walker!=0 && c->walkers[walker].direction!=8)
+                if(walker!=0 && c->walkers[walker].direction!=WalkerDirectionArrived)
                     formation->fields.ready=0;
             }
             ++*c->totals[1];
