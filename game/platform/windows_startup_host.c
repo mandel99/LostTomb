@@ -12,6 +12,8 @@
 #include "pharaoh/ui/bitmap_font.h"
 #include "pharaoh/rendering/image_draw.h"
 #include "pharaoh/ui/panel_frame.h"
+#include "pharaoh/ui/fullscreen_images.h"
+#include "pharaoh/ui/notice_screen.h"
 #include "pharaoh/ui/menu_button_frame.h"
 #include "pharaoh/ui/load_save_dialog.h"
 #include "pharaoh/ui/file_menu_draw_live.h"
@@ -1219,6 +1221,89 @@ void pharaoh_windows_startup_host_draw_display_confirmation(
         focused_button == 1);
     draw_menu_language(host, ButtonGroup, ButtonEntry, origin_x + 240,
         origin_y + 187, 160, BodyFont, 0);
+    host->graphics.redraw_requested = 0;
+}
+
+/* The backgrounds 0x004D71C0 draws for the windows 0x37..0x3A: the
+   full-screen pictures 0x00417E80/0x00417EB0/0x00417EE0 (sprite tags 6, 5
+   and 4 at the UI origin over a cleared screen) and the notice 0x00417F10
+   (tag 9 at the screen corner, a 28x10 panel at the UI origin + (96,160),
+   text 62:8 centred in the title font and 62:9 wrapped in the body font).
+   The fonts arrive as tags 640 and 635: the native cells 0x00F56FB4 and
+   0x00F56F8C hold their first images, which the host resolves per tag. */
+enum { EndNoticeTitleFont = 640, EndNoticeBodyFont = 635, EndNoticeBackgroundTag = 9,
+       EndPicture1Tag = 6, EndPicture2Tag = 5, EndPicture3Tag = 4 };
+static PharaohRichTextState end_notice_metrics;
+
+static void end_picture_clear(void *data) /* 0x004CF1C0 */
+{
+    PharaohWindowsStartupHost *const host = data;
+    (void)host->graphics_operations.fill_surface(host,
+        host->graphics.back_buffer_surface, DDBLT_COLORFILL | DDBLT_WAIT, 0);
+}
+
+static void end_notice_centered(void *data, int32_t group, int32_t entry,
+    int32_t x, int32_t y, int32_t width, int32_t font_tag, uint16_t color)
+{
+    draw_menu_language(data, group, entry, x, y, width, font_tag, color);
+}
+
+static void end_notice_wrapped(void *data, int32_t group, int32_t entry,
+    int32_t x, int32_t y, int32_t width, int32_t font_tag, uint16_t color)
+{
+    PharaohWindowsStartupHost *const host = data;
+    const PharaohBitmapFont *const font = native_font_view(host, font_tag);
+    if (font == NULL || font->first_image == 0) return;
+    end_notice_metrics.images = host->sprite_images;
+    end_notice_metrics.image_count = host->loaded_libraries->next_image;
+    const PharaohBitmapWrappedNativeContext drawing = {
+        font, &host->text_input.drawing, &end_notice_metrics,
+        (uint8_t *)(void *)(host->bitmap_text_buffers + 256 + 100),
+        &end_notice_metrics.maximum_line_width
+    };
+    const PharaohBitmapTextCatalogWrappedNativeContext catalog = {
+        &host->text_selection, &drawing, &host->text_selection.current
+    };
+    pharaoh_bitmap_text_draw_catalog_wrapped_native(&catalog, group, entry,
+        x, y, width, (int32_t)font->first_image, color);
+}
+
+static const int32_t *sprite_tag_image(const PharaohWindowsStartupHost *host,
+    uint32_t tag)
+{
+    return (const int32_t *)(const void *)&host->sprite_tags[tag].image_index;
+}
+
+void pharaoh_windows_startup_host_draw_end_picture(
+    PharaohWindowsStartupHost *host, uint8_t window_id)
+{
+    if (window_id == WindowEndNotice) {
+        int32_t panel_x, panel_y, view_x, view_y, view_width, view_height;
+        const int32_t title_font = EndNoticeTitleFont, body_font = EndNoticeBodyFont;
+        const PharaohNoticeScreenState state = {
+            &host->graphics.ui_origin_x, &host->graphics.ui_origin_y,
+            &host->graphics.render_width, &host->graphics.render_height,
+            &panel_x, &panel_y, &view_x, &view_y, &view_width, &view_height,
+            sprite_tag_image(host, EndNoticeBackgroundTag), &title_font, &body_font
+        };
+        const PharaohNoticeScreenOperations operations = {
+            host, draw_menu_image, high_score_draw_panel,
+            end_notice_centered, end_notice_wrapped
+        };
+        pharaoh_notice_screen_draw(&state, &operations);
+    } else {
+        const PharaohFullscreenImageState state = {
+            &host->graphics.ui_origin_x, &host->graphics.ui_origin_y,
+            sprite_tag_image(host, EndPicture1Tag), sprite_tag_image(host, EndPicture2Tag),
+            sprite_tag_image(host, EndPicture3Tag)
+        };
+        const PharaohFullscreenImageOperations operations = {
+            host, end_picture_clear, draw_menu_image
+        };
+        if (window_id == WindowEndPicture1) pharaoh_fullscreen_image_e4_draw(&state, &operations);
+        else if (window_id == WindowEndPicture2) pharaoh_fullscreen_image_dc_draw(&state, &operations);
+        else pharaoh_fullscreen_image_d4_draw(&state, &operations);
+    }
     host->graphics.redraw_requested = 0;
 }
 

@@ -316,6 +316,10 @@ const PharaohRandomGeneratorContext *pharaoh_windows_startup_host_game_random(
 void pharaoh_windows_startup_host_draw_boot_background(
     PharaohWindowsStartupHost *host, uint8_t window_id);
 
+/* The full-screen pictures and the notice of the windows 0x37..0x3A
+   (0x00417E80/0x00417EB0/0x00417EE0/0x00417F10). */
+void pharaoh_windows_startup_host_draw_end_picture(
+    PharaohWindowsStartupHost *host, uint8_t window_id);
 void pharaoh_windows_startup_host_draw_boot_foreground(
     PharaohWindowsStartupHost *host, int32_t focused_button);
 void pharaoh_windows_startup_host_draw_player_selection(

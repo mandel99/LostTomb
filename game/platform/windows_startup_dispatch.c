@@ -2243,6 +2243,33 @@ static void intermezzo_frame(PharaohWindowsStartupDispatch *dispatch)
     }
 }
 
+/* The windows 0x37..0x3A of 0x004D8310: a right release (0x00E38DF8) or a
+   left press (0x00E38E03) turns the first picture to the second, makes the
+   second and the third quit (0x00D3B43D, which the main loop 0x00414377
+   turns into WM_CLOSE) and returns the notice to the front menu. No native
+   code enters these windows; their backgrounds draw while a redraw is due
+   and the foreground 0x004D75D0 draws nothing for them. */
+static void end_picture_frame(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohWindowsStartupHost *const host = dispatch->host;
+    const PharaohMouseUpdateState *const mouse = &dispatch->game_input.mouse;
+    uint8_t *const window = &dispatch->refresh.current_window_id;
+    if (host->graphics.redraw_requested != 0)
+        pharaoh_windows_startup_host_draw_end_picture(host, *window);
+    if (mouse->right_button_released != 0 || mouse->left_button_pressed != 0) {
+        if (*window == WindowEndPicture1) *window = WindowEndPicture2;
+        else if (*window == WindowEndNotice) *window = WindowFrontMenu;
+        else (void)PostMessageA((HWND)host->window_startup.window.window, WM_CLOSE, 0, 0);
+        host->graphics.redraw_requested = 1;
+    }
+    host->current_window_id = *window;
+    dispatch->left_pressed_this_frame = 0;
+    dispatch->input.mouse_left_went_up = 0;
+    dispatch->input.mouse_right_went_up = 0;
+    pharaoh_graphics_refresh_screen(&dispatch->refresh,
+        &dispatch->refresh_operations, 0);
+}
+
 static void bind_campaign_hooks(PharaohWindowsStartupDispatch *dispatch)
 {
     const PharaohWindowsMissionCampaignHooks hooks = {
@@ -2320,6 +2347,11 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
         dispatch->input.mouse_right_went_up = 0;
         pharaoh_graphics_refresh_screen(&dispatch->refresh,
             &dispatch->refresh_operations, 0);
+        return;
+    }
+    if (dispatch->refresh.current_window_id >= WindowEndPicture1 &&
+        dispatch->refresh.current_window_id <= WindowEndNotice) {
+        end_picture_frame(dispatch);
         return;
     }
     /* Windows 3 (menu dropdown), 6 (build panel), 8 (overlay menu), 7 (advisors), 0x11 (message

@@ -150,6 +150,7 @@ static void select_frame_cursor(const PharaohWindowsStartupDispatch *dispatch)
      tool N         construction tool cell (city only)
      key VK         WM_KEYDOWN + WM_KEYUP of that virtual key
      char TEXT      WM_CHAR for each character of TEXT
+     window N       open window N with a redraw
      wait N         N frames before the next command
      capture PATH   frame capture (BMP)
      state PATH     JSON: window, tool, frames
@@ -252,6 +253,12 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
             pharaoh_windows_cheats_open(&startup_host,
                 &dispatch->refresh.current_window_id);
         }
+    } else if (strcmp(line, "window") == 0) {
+        /* "window N": open window N with a redraw (diagnostics only; the
+           end pictures 0x37..0x3A have no native entry). */
+        dispatch->refresh.current_window_id = (uint8_t)strtoul(arg, NULL, 0);
+        startup_host.current_window_id = dispatch->refresh.current_window_id;
+        startup_host.graphics.redraw_requested = 1;
     } else if (strcmp(line, "wait") == 0) {
         control_wait = (uint32_t)strtoul(arg, NULL, 0);
     } else if (strcmp(line, "capture") == 0) {

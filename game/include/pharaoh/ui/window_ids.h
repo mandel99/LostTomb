@@ -52,6 +52,13 @@ typedef enum PharaohWindowId {
     WindowMissionChoice = 0x34,
     WindowMissionBriefing = 0x35,
     WindowNameInput = 0x36,
+    /* 0x37..0x3A: the demo's three closing advertisement pictures and
+       its notice (text 62:9, "unused (demo message)"); no native code
+       enters them. */
+    WindowEndPicture1 = 0x37,
+    WindowEndPicture2 = 0x38,
+    WindowEndPicture3 = 0x39,
+    WindowEndNotice = 0x3a,
     WindowMissionBriefingAlt = 0x3b,    /* drawn as 0x35; no direct native write */
     WindowLogoScreen = 0x3c,            /* boot background: the logo image group */
     WindowMapSelection = 0x3d,
