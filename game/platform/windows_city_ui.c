@@ -4699,9 +4699,17 @@ static void editor_panel_run(struct PharaohWindowsCityUi *u,int32_t action)
     case PanelPharaohNumeral: editor_panel_choice(u,pharaoh_editor_open_category_choice); break;
     case PanelKeypadDigit: case PanelKeypadConfirm: case PanelKeypadCancel:
         editor_panel_keypad(u,action); break;
-    case PanelTradeAmount: editor_trade_amount_cycle(u); break;
-    case PanelTradePrice: case PanelTradePricesReset: editor_trade_price_run(u,action); break;
-    default: if(action>=PanelEventType&&action<PanelActionCount) editor_event_button(u,action); break;
+    /* These owners read the pressed row's parameters 0x00D3B198/0x00D3B19C,
+       which the button dispatch stores before its callback. */
+    case PanelTradeAmount: (void)editor_panel_select(u); editor_trade_amount_cycle(u); break;
+    case PanelTradePrice: case PanelTradePricesReset:
+        (void)editor_panel_select(u); editor_trade_price_run(u,action); break;
+    default:
+        if(action>=PanelEventType&&action<PanelActionCount) {
+            (void)editor_panel_select(u);
+            editor_event_button(u,action);
+        }
+        break;
     }
 }
 /* One left action per table row kind; 0x004261D0 published the row's
