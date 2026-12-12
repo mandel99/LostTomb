@@ -1,4 +1,5 @@
 #include "pharaoh/ui/campaign_menu.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 
 enum { CAMPAIGN_MENU_WINDOW = 0x17 };
 
@@ -16,7 +17,7 @@ int32_t pharaoh_campaign_menu_image_button_count(
     uint32_t campaign_mode, uint32_t selected_period,
     uint32_t latest_period)
 {
-    if (campaign_mode == 0) return selected_period == latest_period;
+    if (campaign_mode == CampaignMenuFamily) return selected_period == latest_period;
     return ((int8_t)pharaoh_campaign_menu_period_lock_mask(selected_period)
         != 0) ? 0 : 2;
 }
@@ -35,11 +36,11 @@ int32_t pharaoh_campaign_menu_open_individual_missions(
     const PharaohCampaignMenuOperations *operations)
 {
     if (*state->current_window_id != CAMPAIGN_MENU_WINDOW ||
-        *state->campaign_mode != 1) return 0;
-    *state->map_changed = 1;
+        *state->campaign_mode != CampaignMenuExploreHistory) return 0;
+    *state->map_list = MapSelectionListCampaignMissions;
     *state->returns_to_front_menu = 0;
     *state->selection_flag = 0;
-    *state->map_mode = 2;
+    *state->map_mode = MapSelectionInfoPriorResults;
     operations->show_individual_missions(operations->user_data);
     *state->redraw_requested = 1;
     return 1;
@@ -51,7 +52,7 @@ int32_t pharaoh_campaign_menu_open_campaigns(
 {
     if (*state->current_window_id == CAMPAIGN_MENU_WINDOW) return 0;
     *state->current_window_id = CAMPAIGN_MENU_WINDOW;
-    *state->campaign_mode = 1;
+    *state->campaign_mode = CampaignMenuExploreHistory;
     *state->redraw_requested = 1;
     return 1;
 }
@@ -77,7 +78,7 @@ void pharaoh_campaign_menu_start_selected(
     const uint32_t period = *state->selected_period;
     const uint32_t mode = *state->campaign_mode;
 
-    if (mode == 0 && period != *state->latest_period) return;
+    if (mode == CampaignMenuFamily && period != *state->latest_period) return;
 
     *state->mission_id = 0;
     *state->returns_to_front_menu = 0;
@@ -105,12 +106,12 @@ void pharaoh_campaign_menu_start_selected(
 /* Complete C translation of Pharaoh.exe 0x00418140. */
 int32_t pharaoh_campaign_briefing_message_id(
     const PharaohCampaignIndex *index, const PharaohSettingsFile *settings,
-    uint32_t campaign_mode)
+    uint32_t is_custom_scenario)
 {
     const int32_t link = settings->campaign_link;
     int32_t message;
 
-    if (campaign_mode == 0 && link >= 0 && link < index->count) {
+    if (is_custom_scenario == 0 && link >= 0 && link < index->count) {
         message = index->records[link].link.intro_id;
         if (settings->classical_names == 0) return message;
         if (message > 438) return message + 15;
@@ -131,7 +132,7 @@ void pharaoh_campaign_begin_briefing(
     context->briefing->scroll_position = 0;
     context->briefing->scroll_drag = 0;
     context->briefing->message_id = pharaoh_campaign_briefing_message_id(
-        context->index, context->settings, context->campaign_mode);
+        context->index, context->settings, context->is_custom_scenario);
 }
 
 void pharaoh_campaign_menu_draw_background(PharaohImageDrawContext *drawing,
@@ -194,7 +195,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
     *context->layout_height_00d3b570 = *context->screen_height_00e38dac;
     *context->menu_redraw_flag_00e38dc9 = 1;
 
-    title_y = origin_y + (mode == 0 ? 0x3c : 0x38);
+    title_y = origin_y + (mode == CampaignMenuFamily ? 0x3c : 0x38);
     if (selected_period < 5) {
         title_image = *context->title_image_base_00f55c94 +
             (int32_t)selected_period;
@@ -211,7 +212,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
         origin_x + 0x4e, title_y);
 
     pharaoh_text_select(context->text_selection, 0x125,
-        mode == 0 ? 5 : 6);
+        mode == CampaignMenuFamily ? 5 : 6);
     *context->current_text_00e20768 = context->text_selection->current;
     const uint32_t saved_text_format = *context->text_format_mode_00784f0c;
     *context->text_format_mode_00784f0c = 0;
@@ -229,7 +230,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
             origin_y + 0x3c, 0x11b, *context->font_id_00f56fbc, 0);
 
         int32_t description_entry;
-        if (mode == 0) {
+        if (mode == CampaignMenuFamily) {
             description_entry = selected_period < latest_period ? 1 :
                 (selected_period != latest_period) + 2;
         } else {
@@ -253,7 +254,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
         const int32_t focused = *context->selected_row_007056c8 == row + 1;
         int32_t available;
 
-        if (mode == 0) {
+        if (mode == CampaignMenuFamily) {
             available = (uint32_t)row != latest_period;
         } else {
             const int32_t row_period = record->period_id;
@@ -275,7 +276,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
             row, &record->rect, font_id, 0, 0, 6);
     }
 
-    if (mode == 0 || mode == 1) {
+    if (mode == CampaignMenuFamily || mode == CampaignMenuExploreHistory) {
         pharaoh_bitmap_text_draw_catalog_wrapped_native(&wrapped_footer,
             0x126, 0x29, origin_x + 0x1e, origin_y + 0x10a,
             0x90, *context->font_id_00f56f8c, 0);
@@ -284,7 +285,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
             0x90, *context->font_id_00f56f8c, 0);
     }
 
-    if (mode == 1) {
+    if (mode == CampaignMenuExploreHistory) {
         for (int32_t button = 0; button < 2; ++button) {
             const PharaohMenuRect *const rect =
                 &context->geometry_0057be78[button + 9].rect;
@@ -299,7 +300,7 @@ void pharaoh_campaign_menu_draw(const PharaohCampaignMenuDrawContext *context)
     }
 
     if (selected_unavailable) {
-        if (mode == 0) {
+        if (mode == CampaignMenuFamily) {
             pharaoh_bitmap_text_draw_selection_native(
                 context->font_00f56f8c, context->text_draw_state,
                 context->text_selection, 0x126, 0x24,

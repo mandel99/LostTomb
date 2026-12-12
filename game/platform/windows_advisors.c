@@ -3415,7 +3415,7 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
         .ship=WORLD_GROUP(0x00f569b4u),.land=WORLD_GROUP(0x00f569acu),
         .window=a->current_window,.editor_names=&h->settings.classical_names,
         .expanded=&a->world_editor_zero,.selected_object=&a->world_editor_zero,
-        .selected_route=&a->world_editor_route,.editor_mode=&a->world_editor_zero,
+        .selected_route=&a->world_editor_route,.empire_tool=&a->world_editor_zero,
         .objects=objects,.routes=(PharaohEmpireRouteRecord *)(void *)routes,
         .cities=a->request.cities,.images=h->sprite_images,.markers=a->world_markers,
         .marker_count=&a->world_marker_count,.suffix=world_object_suffix,
@@ -4268,7 +4268,7 @@ static PharaohEditorCityRouteState empire_route_state(PharaohWindowsAdvisors *a)
     PharaohEditorCityRouteState s={.routes=(PharaohEditorRoute *)(void *)a->world_map.routes,
         .cities=a->world_map.objects,.selected_route=e->empire_route,.selected_city=e->empire_object,
         .cursor_y=*a->globals.screen_height,.route_edit_active=e->empire_route_dirty,
-        .editor_mode=e->empire_tool,.button_parameter=(uint32_t)h->button_parameter,
+        .empire_tool=e->empire_tool,.button_parameter=(uint32_t)h->button_parameter,
         .current_building_kind=e->empire_add_kind,.selected_image=e->empire_image,
         .current_screen=*a->current_window,.redraw_requested=h->graphics.redraw_requested,
         .user_data=a};
@@ -4280,7 +4280,7 @@ static void empire_route_publish(PharaohWindowsAdvisors *a,const PharaohEditorCi
     PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
     PharaohWindowsStartupHost *const h=a->host;
     e->empire_route=s->selected_route;e->empire_object=s->selected_city;
-    e->empire_route_dirty=s->route_edit_active;e->empire_tool=s->editor_mode;
+    e->empire_route_dirty=s->route_edit_active;e->empire_tool=s->empire_tool;
     h->button_parameter=(int32_t)s->button_parameter;e->empire_add_kind=s->current_building_kind;
     e->empire_image=s->selected_image;*a->current_window=s->current_screen;
     h->graphics.redraw_requested=s->redraw_requested;
@@ -4513,7 +4513,7 @@ static int32_t bind_empire_editor(PharaohWindowsAdvisors *a,const PharaohCameraS
     if(!a->empire_tables_bound) empire_bind_tables(a);
     const int32_t *const expanded=&empire_metadata(a)->empire_expanded;
     a->world_map.expanded=expanded;a->world_map.selected_object=&e->empire_object;
-    a->world_map.selected_route=&e->empire_route;a->world_map.editor_mode=&e->empire_tool;
+    a->world_map.selected_route=&e->empire_route;a->world_map.empire_tool=&e->empire_tool;
     a->world_hit.expanded_layout=expanded;
     a->empire_page.empire=&a->world_state;a->empire_page.empire_ops=&a->world_ops;
     a->empire_page.draw_empire_controls=empire_background_labels;
@@ -4621,7 +4621,7 @@ void pharaoh_windows_advisors_empire_nudge(PharaohWindowsAdvisors *a,int32_t dir
         &((PharaohEmpireHitObject *)(void *)a->world_map.objects)[e->empire_object];
     PharaohEmpireObjectPosition p={o->in_use,o->x,o->y,o->expanded_x,o->expanded_y};
     PharaohEmpireObjectNudgeState s={.current_window=*a->current_window,
-        .editor_mode=(uint8_t)e->empire_tool,
+        .empire_tool=(uint8_t)e->empire_tool,
         .expanded_layout=(uint8_t)(empire_metadata(a)->empire_expanded!=0),
         .selected_object=0,.objects=&p,.route_dragging=e->empire_route_dirty};
     pharaoh_editor_empire_nudge_object(&s,direction,(int16_t)step);

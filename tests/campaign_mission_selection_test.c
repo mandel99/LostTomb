@@ -26,8 +26,8 @@ int main(void)
     selection.files = &files.list;
     selection.mission_ids = files.mission_ids;
     selection.campaign = &campaign;
-    selection.campaign_mode = 1;
-    index.use_builtin = &selection.campaign_mode;
+    selection.map_list = 1;
+    index.use_builtin = &selection.map_list;
     index.builtin_count = &campaign.mission_name_count;
     selection.file_index = &index;
     memcpy(campaign.mission_names[0], "First mission", sizeof("First mission"));

@@ -329,7 +329,7 @@ static int cohort100_probe(void)
             PharaohEditorCityRouteState state = {0};
             state.routes = routes;
             state.selected_route = (int32_t)p[1];
-            state.editor_mode = (int32_t)p[4];
+            state.empire_tool = (int32_t)p[4];
             state.current_screen = (uint8_t)p[5];
             state.redraw_requested = (uint8_t)p[6];
             if (p[1] >= 1 && p[1] < 20) {
@@ -340,14 +340,14 @@ static int cohort100_probe(void)
             pharaoh_editor_route_selection_completed(&state);
             const PharaohEditorRoute *route = &routes[state.selected_route];
             printf("[%u,%u,%u,%u,%u,%u,%u,%u]\n", (unsigned)p[0],
-                (unsigned)state.selected_route, (unsigned)state.editor_mode,
+                (unsigned)state.selected_route, (unsigned)state.empire_tool,
                 (unsigned)state.current_screen, (unsigned)state.redraw_requested,
                 (unsigned)route->point_count, (unsigned)route->enabled,
                 (unsigned)route->sample_count);
         } else if (p[0] == 3) {
             PharaohEditorCityRouteState state = {0};
             state.button_parameter = p[1];
-            state.editor_mode = (int32_t)p[2];
+            state.empire_tool = (int32_t)p[2];
             for (uint32_t i = 0; i < 5; ++i)
                 state.mode_images[i] = (int32_t)(p[3] + i * 256u);
             state.current_building_kind = (int32_t)p[4];
@@ -358,7 +358,7 @@ static int cohort100_probe(void)
             printf("[3,%u,%u,%u,%u,%u,0,0]\n",
                 (unsigned)state.current_building_kind,
                 (unsigned)state.selected_image, (unsigned)state.route_edit_active,
-                (unsigned)state.redraw_requested, (unsigned)state.editor_mode);
+                (unsigned)state.redraw_requested, (unsigned)state.empire_tool);
         } else if (p[0] == 4) {
             PharaohEditorCityRouteState state = {0};
             CohortPermissionProbe probe = {0};

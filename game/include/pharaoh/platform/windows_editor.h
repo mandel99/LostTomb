@@ -2,6 +2,7 @@
 #define PHARAOH_PLATFORM_WINDOWS_EDITOR_H
 
 #include <stdint.h>
+#include "pharaoh/editor/empire_editor_tool_ids.h"
 #include "pharaoh/editor/select_list.h"
 #include "pharaoh/editor/popup_actions.h"
 #include "pharaoh/ui/generic_button_input.h"
@@ -40,11 +41,6 @@ typedef struct PharaohWindowsEditorCells {
     uint32_t empire_trade_resources[16];
 } PharaohWindowsEditorCells;
 
-/* The empire editor's tools (0x00775928) as the tool buttons 0x005C3268 set them. */
-typedef enum PharaohEmpireEditorTool {
-    EmpireEditorToolObjects = 1, EmpireEditorToolObjectSelected = 2,
-    EmpireEditorToolNone = 4, EmpireEditorToolNewRoute = 14, EmpireEditorToolRoutes = 15
-} PharaohEmpireEditorTool;
 
 PharaohWindowsEditorCells *pharaoh_windows_editor_cells(void);
 

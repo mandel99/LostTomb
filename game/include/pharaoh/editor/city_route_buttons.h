@@ -18,7 +18,7 @@ typedef struct PharaohEditorCityRouteState {
     int32_t selected_city; /* 0x0077591C */
     int32_t cursor_y; /* 0x00E38DAC */
     int32_t route_edit_active; /* 0x005D2A2C */
-    int32_t editor_mode; /* 0x00775928 */
+    int32_t empire_tool; /* 0x00775928, PharaohEmpireEditorTool */
     uint32_t button_parameter; /* 0x00D3B198 */
     int32_t current_building_kind; /* 0x00775920 */
     int32_t selected_image; /* 0x00775924 */

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/front_menu_action.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 
 #include <stddef.h>
 
@@ -41,7 +42,7 @@ void pharaoh_front_menu_dispatch_action(void *user_data)
         *state->map_selection_returns_to_front_menu = 1;
         *state->save_selection_mode = 0;
         *state->continue_campaign_pending = 0;
-        *state->map_selection_campaign_mode = 0;
+        *state->map_selection_campaign_mode = MapSelectionListCustomMaps;
         *state->map_selection_mode = 3;
         operations->open_custom_map_selection(operations->user_data);
         break;

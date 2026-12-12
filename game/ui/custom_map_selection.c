@@ -1,4 +1,5 @@
 #include "pharaoh/ui/custom_map_selection.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -47,7 +48,7 @@ __declspec(noinline) void pharaoh_map_selection_load(
     (void)pharaoh_file_list_load_or_index(state->file_index, state->files,
         pattern, 0);
     state->file_count = state->files->count;
-    if (state->campaign_mode != 0) {
+    if (state->map_list != MapSelectionListCustomMaps) {
         return;
     }
     for (int32_t index = 0; index < state->file_count; ++index) {
@@ -87,25 +88,26 @@ int32_t pharaoh_map_selection_entry_kind(
     const PharaohCustomMapSelectionState *state, int32_t index)
 {
     if (index < 0 || index >= state->files->count) return 3;
-    return state->campaign_mode != 0;
+    return state->map_list != MapSelectionListCustomMaps;
 }
 
 const char *pharaoh_map_selection_entry_name(
     const PharaohCustomMapSelectionState *state, int32_t index)
 {
     if (index < 0 || index >= state->files->count) return NULL;
-    if (state->campaign_mode == 0) {
+    if (state->map_list == MapSelectionListCustomMaps) {
         return state->files->strings + state->files->offsets[index];
     }
     return state->campaign->mission_names[state->mission_ids[index]];
 }
 
 int32_t pharaoh_map_selection_difficulty_buttons_visible(
-    int32_t returns_to_front_menu, int32_t campaign_mode,
+    int32_t returns_to_front_menu, int32_t map_list,
     int32_t map_mode)
 {
     return returns_to_front_menu != 1 &&
-        (campaign_mode != 1 || map_mode != 2);
+        (map_list != MapSelectionListCampaignMissions ||
+            map_mode != MapSelectionInfoPriorResults);
 }
 
 int32_t pharaoh_map_selection_image_button_count(
@@ -115,17 +117,18 @@ int32_t pharaoh_map_selection_image_button_count(
         state, state->selected_file) != 2);
 }
 
-int32_t pharaoh_map_selection_generic_button_count(int32_t campaign_mode)
+int32_t pharaoh_map_selection_generic_button_count(int32_t map_list)
 {
-    return campaign_mode == 1 ? 17 : 15;
+    return map_list == MapSelectionListCampaignMissions ? 17 : 15;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0041E100. */
 const PharaohNativeImageButton *pharaoh_map_selection_row_buttons(
     const PharaohMapSelectionNativeButtonLayout *layout,
-    int32_t campaign_mode)
+    int32_t map_list)
 {
-    return campaign_mode == 1 ? layout->campaign_image_buttons :
+    return map_list == MapSelectionListCampaignMissions ?
+        layout->campaign_image_buttons :
         layout->custom_image_buttons;
 }
 
@@ -146,9 +149,10 @@ const PharaohNativeImageButton *pharaoh_map_selection_image_buttons(
 /* Complete C translation of Pharaoh.exe 0x0041E190. */
 const PharaohNativeGenericButton *pharaoh_map_selection_buttons(
     const PharaohMapSelectionNativeButtonLayout *layout,
-    int32_t campaign_mode)
+    int32_t map_list)
 {
-    return campaign_mode == 1 ? layout->campaign_list_buttons :
+    return map_list == MapSelectionListCampaignMissions ?
+        layout->campaign_list_buttons :
         layout->custom_list_buttons;
 }
 
@@ -237,7 +241,8 @@ void pharaoh_map_selection_toggle_mode(uint32_t *map_mode,
     uint8_t *redraw_requested)
 {
     *redraw_requested = 1;
-    *map_mode = (*map_mode != 3u) + 2u;
+    *map_mode = (*map_mode != MapSelectionInfoObjectives) +
+        MapSelectionInfoPriorResults;
 }
 
 void pharaoh_map_selection_adjust_difficulty(
@@ -301,7 +306,7 @@ void pharaoh_map_selection_scroll_button(
     const PharaohMapSelectionScrollCells *cells)
 {
     const int32_t count = *cells->file_count;
-    const int32_t rows = *cells->campaign_mode == 1 ?
+    const int32_t rows = *cells->map_list == MapSelectionListCampaignMissions ?
         MAP_SELECTION_CAMPAIGN_ROWS : MAP_SELECTION_CUSTOM_ROWS;
     const uint32_t direction = *cells->button_parameter;
     if (count <= rows) return;
@@ -341,7 +346,7 @@ void pharaoh_map_selection_draw_scroll_thumb(
     const PharaohMapSelectionThumbContext *context)
 {
     enum { THUMB_IMAGE = 0x27, THUMB_X = 0x121, THUMB_INSET = 0x19 };
-    const int32_t rows = *context->campaign_mode == 1 ? 13 : 15;
+    const int32_t rows = *context->map_list == MapSelectionListCampaignMissions ? 13 : 15;
     const int32_t remaining = *context->file_count - rows;
     const int32_t first = *context->first_visible_file;
     int32_t percent;
@@ -349,7 +354,7 @@ void pharaoh_map_selection_draw_scroll_thumb(
     if (first < 1) percent = 0;
     else if (first + rows >= *context->file_count) percent = 100;
     else percent = pharaoh_scale_value_to_percent(first, remaining).value;
-    const int32_t track_top = *context->campaign_mode == 1 ? 0xFC : 0xDC;
+    const int32_t track_top = *context->map_list == MapSelectionListCampaignMissions ? 0xFC : 0xDC;
     const int32_t position = pharaoh_adjust_by_percentage(
         rows * 16 - 0x4c, percent);
     context->draw_image(context->user_data,

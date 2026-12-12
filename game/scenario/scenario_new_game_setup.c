@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/scenario_new_game_setup.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/core/memory_fill.h"
@@ -172,7 +173,7 @@ void pharaoh_scenario_new_game_setup(
         context->reset_steps_after_walker_names[index](context->user_data);
     pharaoh_scenario_runtime_state_reset(context->runtime_reset);
 
-    if (*context->editor_mode == 1) {
+    if (*context->editor_mode == EditorModeMapEditor) {
         *context->current_climate = 0;
         for (index = 0; index < 2; ++index)
             context->editor_steps_before_city_init[index](context->user_data);

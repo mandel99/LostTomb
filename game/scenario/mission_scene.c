@@ -572,7 +572,7 @@ static void configure(PharaohMissionScene *r)
         &r->base_progress[0],&r->base_progress[1],&r->base_progress[2],&r->base_progress[3]};
     r->menu=(PharaohBuildMenuContext){.supply=&r->supply,.monuments=&r->requirements,.settings=in->settings,
         .tutorial_rules=p->menu_tables->tutorial_rules,.tutorial_flags=tutorial_flags(r),
-        .campaign_mode=&in->settings->is_custom_scenario,.cheat_allow_all=&r->cheat_allow_all,.editor_active=(const int32_t *)(const void *)&r->editor_active,
+        .is_custom_scenario=&in->settings->is_custom_scenario,.cheat_allow_all=&r->cheat_allow_all,.editor_active=(const int32_t *)(const void *)&r->editor_active,
         .final_mission_id=p->menu_tables->final_mission_id,.types=p->menu_tables->types,.enabled=r->menu_enabled,.selected_category=&r->selected_category,
         .sidebar_buttons={r->sidebar[0],r->sidebar[1]}};
     memcpy(r->sidebar[0],p->menu_tables->sidebar_buttons[0],sizeof(r->sidebar[0]));

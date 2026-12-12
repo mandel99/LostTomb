@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/scenario_load_map.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 
 static void copy_and_append(char *destination, const char *first,
     const char *second)
@@ -51,7 +52,7 @@ void pharaoh_scenario_load_map(PharaohScenarioLoadMapContext *context)
     context->calculate_lookup(context->user_data,
         (int32_t)*context->orientation, 1);
 
-    if (*context->editor_mode == 1) {
+    if (*context->editor_mode == EditorModeMapEditor) {
         context->editor_prepare(context->user_data);
         if (context->editor_bounds[0] != -1 &&
             context->editor_bounds[1] != -1 &&

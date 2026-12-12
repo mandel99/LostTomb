@@ -1,4 +1,5 @@
 #include "pharaoh/ui/input_dispatch_partial.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/commerce/empire_queries.h"
@@ -66,10 +67,10 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
  case WindowCampaignTransition:*c->transition_reset=0;o->prepare_campaign_transition(u);pharaoh_timed_window_transition_start(c->timed_start,2,WindowMissionEnd,1000);break;
  case WindowMissionWon:{int n=(*c->campaign_option>=2||*c->campaign_block!=0||*c->campaign_extra!=0)?3:1;
   (void)generic(c,c->generic[w],n,0,c->campaign_x,c->campaign_y,0,0);break;}
- case 0x12:if(*c->editor_mode!=1&&!*c->sidebar_mode)(void)o->buttons(u,*c->sidebar_x,24,c->sidebar_button,1);break;
+ case 0x12:if(*c->editor_mode!=EditorModeMapEditor&&!*c->sidebar_mode)(void)o->buttons(u,*c->sidebar_x,24,c->sidebar_button,1);break;
  case WindowCityBuildMenu:
   if(*c->right_f8){go(c,1);break;}if(pharaoh_city_build_menu_handle_input(c->build_menu))break;
-  if(*c->editor_mode==1&&o->image_buttons(u,*c->sidebar_x,30,c->editor_images,*c->editor_variant?2:15)){*c->mouse_handled=1;break;}
+  if(*c->editor_mode==EditorModeMapEditor&&o->image_buttons(u,*c->sidebar_x,30,c->editor_images,*c->editor_variant?2:15)){*c->mouse_handled=1;break;}
   if(!*c->sidebar_mode){if(o->buttons(u,*c->sidebar_x,30,c->sidebar_button,1))break;if(o->image_buttons(u,*c->sidebar_x,30,c->sidebar_images,16))*c->mouse_handled=1;}
   else if(*c->sidebar_mode==1&&o->image_buttons(u,*c->collapsed_x,24,c->collapsed_images,12))*c->mouse_handled=1;
   break;
@@ -77,7 +78,7 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
  case WindowVideo:if(*c->video_message_active)o->message_input(u);else{if(*c->right_f8)pharaoh_smacker_window_video_stop(c->smacker,c->smacker_stop);if(*c->left_04)pharaoh_smacker_window_video_stop(c->smacker,c->smacker_stop);}break;
  case WindowVideoPlayer:if(*c->video_message_active)o->message_input(u);else if(*c->bink_active&&(*c->right_f8||*c->left_04))o->bink_end(u);break;
  case WindowBuildingInfo:o->building_info(u);break;
- case WindowCityTopMenu:if(!o->menu_bar(u,*c->editor_mode==1?c->menu_editor:c->menu_normal,4)&&*c->right_f8)o->menu_bar_close(u);break;
+ case WindowCityTopMenu:if(!o->menu_bar(u,*c->editor_mode==EditorModeMapEditor?c->menu_editor:c->menu_normal,4)&&*c->right_f8)o->menu_bar_close(u);break;
  case WindowMessageList:o->special_input(u);break;
  case WindowCitySidebarSlide:pharaoh_camera_scroll_apply(c->camera,pharaoh_camera_scroll_direction(c->camera_input));break;
  case WindowDifficultyOptions:if(*c->right_f8){
@@ -154,12 +155,12 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
   o->city_cursor(u);if(*c->left_03){if(w==0x1e)o->city_order_1e(u);else if(w==0x49)o->city_order_49(u);else if(w==0x1f)o->city_order_1f(u);else o->city_order_20(u);}break;
  case WindowCity:{
   *c->city_input_reset=0;
-  const PharaohMenuBarFocusRecord *menu=*c->editor_mode==1?c->menu_editor:c->menu_normal;
+  const PharaohMenuBarFocusRecord *menu=*c->editor_mode==EditorModeMapEditor?c->menu_editor:c->menu_normal;
   *c->hover_header=o->top_menu_focus(u,menu,4);
   if(o->top_menu_select(u,menu,4))break;
   if(*c->editor_mode==0)o->tutorial_update(u);
   pharaoh_camera_scroll_apply(c->camera,pharaoh_camera_scroll_direction(c->camera_input));
-  if(*c->editor_mode==1){
+  if(*c->editor_mode==EditorModeMapEditor){
    if(*c->editor_variant>0){
     int32_t hit=o->focus(u,add(*c->origin_x,12),add(*c->origin_y,40),c->editor_dialog,8,*c->origin_x,*c->origin_y);
     *c->focus_id=o->layout(u,add(*c->origin_x,12),add(*c->origin_y,40),c->editor_dialog,8,hit);

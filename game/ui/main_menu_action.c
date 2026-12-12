@@ -1,4 +1,5 @@
 #include "pharaoh/ui/main_menu_open.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 
 enum {
     MAIN_MENU_ACTION_CONTINUE = 0,
@@ -30,7 +31,7 @@ void pharaoh_main_menu_action_continue(
     } else {
         *state->main_menu_field_7027ac = 0;
         *state->main_menu_field_7027b0 = 0;
-        *state->campaign_mode_6fdc98 = 0;
+        *state->campaign_mode_6fdc98 = CampaignMenuFamily;
         *state->current_window_id = MAIN_MENU_WINDOW_CAMPAIGN;
     }
     *state->redraw_requested = 1;
@@ -49,7 +50,7 @@ void pharaoh_main_menu_action_campaign(
         return;
     if (state->window_state->campaign_period_open != 0) {
         *state->current_window_id = MAIN_MENU_WINDOW_CAMPAIGN;
-        *state->campaign_mode_6fdc98 = 1;
+        *state->campaign_mode_6fdc98 = CampaignMenuExploreHistory;
     } else {
         *state->selection_flag_605a3c = 0;
         *state->selection_flag_6de515 = 0;

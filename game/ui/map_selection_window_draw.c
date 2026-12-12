@@ -1,5 +1,6 @@
 /* Map and mission selection window. */
 #include "pharaoh/ui/map_selection_window_draw.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 
 #include "pharaoh/scenario/campaign_file.h"
 
@@ -137,7 +138,7 @@ void pharaoh_map_selection_window_draw(const PharaohMapSelectionDrawContext *c,
     const PharaohMapSelectionDrawOperations *o)
 {
     const int32_t x0 = *c->origin_x, y0 = *c->origin_y;
-    const int campaign = *c->campaign_mode == 1;
+    const int campaign = *c->map_list == MapSelectionListCampaignMissions;
     int32_t image, color, x, entry;
 
     *c->view_x = (0x400 - *c->screen_width) / 2;
@@ -150,7 +151,7 @@ void pharaoh_map_selection_window_draw(const PharaohMapSelectionDrawContext *c,
         if (*c->editor_active == 1) {
             o->draw_image(o->user_data, *c->editor_background, 0, 0);
         } else {
-            o->draw_image(o->user_data, *c->campaign_mode == 0 ? *c->custom_background
+            o->draw_image(o->user_data, *c->map_list == MapSelectionListCustomMaps ? *c->custom_background
                 : *c->campaign_background, *c->origin_x - 0xc0, *c->origin_y - 0x90);
         }
     }

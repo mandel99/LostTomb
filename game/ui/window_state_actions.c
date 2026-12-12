@@ -1,4 +1,5 @@
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
@@ -104,7 +105,7 @@ void pharaoh_settings_change_game_speed(uint32_t button_parameter,
     uint32_t editor_mode, int32_t *game_speed,
     uint8_t *redraw_requested)
 {
-    if (editor_mode == 1u) return;
+    if (editor_mode == EditorModeMapEditor) return;
     if (button_parameter == 1u) *game_speed -= 10;
     else if (button_parameter == 0u) *game_speed += 10;
     if (*game_speed < 10) *game_speed = 10;

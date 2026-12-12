@@ -1,4 +1,5 @@
 #include "pharaoh/editor/city_route_buttons.h"
+#include "pharaoh/editor/empire_editor_tool_ids.h"
 #include "pharaoh/commerce/empire_queries.h"
 
 enum {
@@ -6,7 +7,6 @@ enum {
     ROUTE_FIRST_EDITABLE = 1,
     ROUTE_INPUT_X = 453,
     ROUTE_INPUT_Y_OFFSET = 314,
-    ROUTE_EDITOR_MODE = 14,
     PERMISSION_STATE_MAX = 3
 };
 
@@ -60,7 +60,7 @@ void pharaoh_editor_route_selection_completed(
     if (route->enabled == 0u) {
         route->point_count = 0;
         route->sample_count = 0;
-        state->editor_mode = ROUTE_EDITOR_MODE;
+        state->empire_tool = EmpireEditorToolNewRoute;
     }
 }
 

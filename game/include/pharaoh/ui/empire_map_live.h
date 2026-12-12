@@ -40,7 +40,7 @@ typedef struct PharaohEmpireMapLive {
     const int32_t *expanded; /* 0x00784CB4 */
     const int32_t *selected_object; /* 0x0077591C */
     const int32_t *selected_route; /* 0x005D2A30 */
-    const int32_t *editor_mode; /* 0x00775928 */
+    const int32_t *empire_tool; /* 0x00775928, PharaohEmpireEditorTool */
     PharaohEmpireObjectRecord *objects; /* 0x0077F748, 200 */
     PharaohEmpireRouteRecord *routes; /* 0x00776FB0, 50 */
     const PharaohEmpireCityRecord *cities; /* 0x0077DE00 */

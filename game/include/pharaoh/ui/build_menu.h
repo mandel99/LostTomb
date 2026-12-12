@@ -27,7 +27,7 @@ typedef struct PharaohBuildMenuContext {
     const int16_t *goal_text_ids;                /* 0x00784DE0, metadata +0x508 */
     const PharaohTutorialRule *tutorial_rules;   /* 0x005794B0, 26 native entries */
     const uint8_t *tutorial_flags;               /* 0x007027B8 */
-    const int32_t *campaign_mode;                /* 0x00E38EBC */
+    const int32_t *is_custom_scenario;           /* 0x00E38EBC */
     const int32_t *cheat_allow_all;              /* 0x00605A0C */
     const int32_t *editor_active;                /* 0x00605A3C */
     int32_t final_mission_id;                    /* 0x0057961C */

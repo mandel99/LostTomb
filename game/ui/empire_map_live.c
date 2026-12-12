@@ -1,4 +1,5 @@
 #include "pharaoh/ui/empire_map_live.h"
+#include "pharaoh/editor/empire_editor_tool_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/commerce/empire_queries.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -78,7 +79,7 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
     if(*c->window==WindowEditorEmpireMap){
         for(int32_t i=0;i<50;i++){
             PharaohEmpireRouteRecord *r=&c->routes[i];if(r->point_count<2)r->in_use=0;if(!r->in_use)continue;
-            if(i==*c->selected_route&&(*c->editor_mode==14||*c->editor_mode==15)){
+            if(i==*c->selected_route&&(*c->empire_tool==EmpireEditorToolNewRoute||*c->empire_tool==EmpireEditorToolRoutes)){
                 if(r->path_length>0&&r->path){draw_path(c,r);for(int32_t j=0;j<r->point_count;j++)sprite(c,add(*c->dots,2),sx(c,word(r->points,6u*j)),sy(c,word(r->points,6u*j+2)));}
                 tick(c->route_animation);int32_t x,y;path_position(c,r,*c->route_animation,0,&x,&y);sprite(c,r->kind==EmpireRouteSea?*c->ship:*c->land,x,y);
             }else draw_path(c,r);

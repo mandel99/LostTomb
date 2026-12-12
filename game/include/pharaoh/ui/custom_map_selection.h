@@ -42,7 +42,7 @@ typedef struct PharaohCustomMapSelectionState {
     int32_t selected_file; /* 0x00704DBC */
     int32_t first_visible_file; /* 0x00704DB8 */
     int32_t visible_rows;
-    int32_t campaign_mode; /* 0x00704DB0 */
+    int32_t map_list; /* 0x00704DB0, PharaohMapSelectionList */
     /* The stored extension the custom map path appends. */
     PharaohFilePathState *file_paths; /* 0x00E38AEC */
     /* The selected campaign mission, a signed byte natively. */
@@ -119,21 +119,21 @@ const char *pharaoh_map_selection_entry_name(
 /* Complete typed C translations of native 0x0041E140, 0x0041E170 and
    0x0041F210. */
 int32_t pharaoh_map_selection_difficulty_buttons_visible(
-    int32_t returns_to_front_menu, int32_t campaign_mode,
+    int32_t returns_to_front_menu, int32_t map_list,
     int32_t map_mode);
 int32_t pharaoh_map_selection_image_button_count(
     const PharaohCustomMapSelectionState *state);
-int32_t pharaoh_map_selection_generic_button_count(int32_t campaign_mode);
+int32_t pharaoh_map_selection_generic_button_count(int32_t map_list);
 const PharaohNativeImageButton *pharaoh_map_selection_row_buttons(
     const PharaohMapSelectionNativeButtonLayout *layout,
-    int32_t campaign_mode);
+    int32_t map_list);
 const PharaohNativeGenericButton *pharaoh_map_selection_toggle_buttons(
     const PharaohMapSelectionNativeButtonLayout *layout);
 const PharaohNativeImageButton *pharaoh_map_selection_image_buttons(
     const PharaohMapSelectionNativeButtonLayout *layout);
 const PharaohNativeGenericButton *pharaoh_map_selection_buttons(
     const PharaohMapSelectionNativeButtonLayout *layout,
-    int32_t campaign_mode);
+    int32_t map_list);
 
 /* Complete typed C translation of native 0x0041F670. */
 void pharaoh_map_selection_activate(
@@ -177,7 +177,7 @@ int32_t pharaoh_custom_map_selection_scroll(
 typedef struct PharaohMapSelectionScrollCells {
     const int32_t *file_count; /* 0x00704DB4 */
     /* 1 lists the campaign missions in 13 rows, otherwise 15 rows. */
-    const int32_t *campaign_mode; /* 0x00704DB0 */
+    const int32_t *map_list; /* 0x00704DB0 */
     int32_t *first_visible_file; /* 0x00704DB8 */
     /* 0 scrolls up, 1 scrolls down; any other value only redraws. */
     const uint32_t *button_parameter; /* 0x00D3B198 */
@@ -197,7 +197,7 @@ int32_t pharaoh_map_selection_scroll_thumb_offset(
 typedef struct PharaohMapSelectionThumbContext {
     const int32_t *file_count; /* 0x00704DB4 */
     /* 1 lists the campaign missions in 13 rows, otherwise 15 rows. */
-    const int32_t *campaign_mode; /* 0x00704DB0 */
+    const int32_t *map_list; /* 0x00704DB0 */
     const int32_t *first_visible_file; /* 0x00704DB8 */
     const int32_t *origin_x; /* 0x00E38DA8 */
     const int32_t *origin_y; /* 0x00E38DA4 */

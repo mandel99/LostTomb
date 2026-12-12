@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/campaign_continue.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 
@@ -213,8 +214,8 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
     if (state->scenario_mode != 0) {
         *state->selection_flag = 0;
         *state->selection_byte = 0;
-        *state->map_campaign_mode = 0;
-        *state->map_mode = 3;
+        *state->map_campaign_mode = MapSelectionListCustomMaps;
+        *state->map_mode = MapSelectionInfoObjectives;
         operations->show_map_selection(operations->user_data);
         goto done;
     }
@@ -239,7 +240,7 @@ void pharaoh_mission_advance(PharaohMissionAdvanceState *state,
                 (state->screen_height - 286) / 2);
         } else if (chapter < 9) {
             *state->selected_period = (uint32_t)chapter;
-            *state->campaign_menu_mode = 0;
+            *state->campaign_menu_mode = CampaignMenuFamily;
             *state->current_window_id = WindowCampaignMenu;
             goto done;
         }

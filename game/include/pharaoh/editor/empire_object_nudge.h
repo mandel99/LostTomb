@@ -13,7 +13,7 @@ typedef struct PharaohEmpireObjectPosition {
 
 typedef struct PharaohEmpireObjectNudgeState {
     uint8_t current_window;
-    uint8_t editor_mode;
+    uint8_t empire_tool; /* 0x00775928, PharaohEmpireEditorTool */
     uint8_t expanded_layout;
     int32_t selected_object;
     PharaohEmpireObjectPosition *objects;

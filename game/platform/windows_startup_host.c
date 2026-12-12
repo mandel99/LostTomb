@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/map_selection_rating.h"
 #include "pharaoh/platform/windows_application_window.h"
@@ -1414,7 +1415,7 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                     origin_y + 105, 636, 0);
             }
         }
-        if (map_mode == 3) {
+        if (map_mode == MapSelectionInfoObjectives) {
             PharaohMapSelectionRatingInput rating_input;
             int32_t event_count;
             int32_t rating;
@@ -1642,7 +1643,8 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                 origin_x + 380, origin_y + 446, 635, 0);
             (void)high_score_draw_language(host, 44, 0xd7,
                 origin_x + 460, origin_y + 446, 635, 0);
-            draw_menu_language(host, 44, map_mode != 3 ? 0xdd : 0xdc,
+            draw_menu_language(host, 44, map_mode != MapSelectionInfoObjectives ?
+                0xdd : 0xdc,
                 origin_x + 354, origin_y + 414, 250, 636, 0);
         } else {
             (void)high_score_draw_language(host, 44, 0x88,
@@ -1732,7 +1734,7 @@ void pharaoh_windows_startup_host_draw_campaign_menu(
     high_score_draw_wrapped_text(host, host->text_selection.current,
         origin_x + 30, origin_y + 366, 144, 635, 0);
 
-    if (campaign_mode == 1) {
+    if (campaign_mode == CampaignMenuExploreHistory) {
         main_menu_draw_border(host, 0, origin_x + 32, origin_y + 208,
             160, 25, focused_button == 10);
         draw_menu_language(host, 294, 0x26, origin_x + 36,

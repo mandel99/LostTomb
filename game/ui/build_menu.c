@@ -288,7 +288,7 @@ static bool BuildingMenuAggregateAvailability(PharaohBuildMenuContext *c, int32_
 
 static bool BuildingMenuBrickworksAvailable(PharaohBuildMenuContext *c)
 {
-    if (*c->campaign_mode == 0 && c->settings->mission_id < 7) {
+    if (*c->is_custom_scenario == 0 && c->settings->mission_id < 7) {
         return false;
     }
 
@@ -429,7 +429,7 @@ static bool BuildingMenuSpecificAvailability(PharaohBuildMenuContext *c, int32_t
         return true;
     case BuildingJeweler:
         return pharaoh_empire_can_produce_resource_potentially(c->supply, ResourceGems) != 0 &&
-               (c->settings->mission_id != 5 || *c->campaign_mode != 0);
+               (c->settings->mission_id != 5 || *c->is_custom_scenario != 0);
     default:
         return current;
     }
@@ -439,7 +439,7 @@ static bool TutorialOverridesBuilding(PharaohBuildMenuContext *c, int32_t type, 
 {
     int32_t tutorialIndex;
 
-    if (c->settings->mission_id > TutorialLastMission || *c->campaign_mode != 0) {
+    if (c->settings->mission_id > TutorialLastMission || *c->is_custom_scenario != 0) {
         return available;
     }
 
@@ -481,7 +481,7 @@ void pharaoh_build_menu_update(PharaohBuildMenuContext *c)
                 available = true;
             }
             available = BuildingMenuSpecificAvailability(c, type, available);
-            if (*c->campaign_mode == 0 && c->settings->mission_id == 0 && type == BuildingPoliceStation) {
+            if (*c->is_custom_scenario == 0 && c->settings->mission_id == 0 && type == BuildingPoliceStation) {
                 available = false;
             }
             available = TutorialOverridesBuilding(c, type, available);

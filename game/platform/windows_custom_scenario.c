@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_custom_scenario.h"
+#include "pharaoh/ui/menu_mode_ids.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1351,7 +1352,7 @@ int32_t pharaoh_windows_custom_scenario_setup(PharaohWindowsCustomScenario *c)
     /* The editor arm (0x004DE430, 0x00443EA0, 0x00444720, 0x00444B10,
        0x004BB090) runs when the front menu's Mission Editor row 0x00418051
        set 0x00605A3C. */
-    if (*c->inputs.editor_mode == 1 && !bind_reserved_walkers(c)) {
+    if (*c->inputs.editor_mode == EditorModeMapEditor && !bind_reserved_walkers(c)) {
         if (c->editor_setup_reported == 0) {
             c->editor_setup_reported = 1;
             pharaoh_windows_diagnostic_log(

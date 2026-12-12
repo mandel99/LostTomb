@@ -18,8 +18,8 @@ typedef struct PharaohCampaignMenuState {
     uint8_t *redraw_requested; /* 0x00E38DCA */
     uint32_t *selected_period; /* 0x007027AC */
     uint32_t *latest_period; /* 0x007027B0 */
-    uint32_t *campaign_mode; /* 0x006FDC98 */
-    uint32_t *map_changed; /* 0x00704DB0 */
+    uint32_t *campaign_mode; /* 0x006FDC98, PharaohCampaignMenuMode */
+    uint32_t *map_list; /* 0x00704DB0 */
     uint32_t *returns_to_front_menu; /* 0x00605A3C */
     uint8_t *selection_flag; /* 0x006DE515 */
     uint32_t *map_mode; /* 0x00704DAC */
@@ -105,7 +105,7 @@ typedef struct PharaohCampaignMenuOperations {
 typedef struct PharaohCampaignBriefingContext {
     const PharaohCampaignIndex *index;            /* 0x006FDD08 */
     const PharaohSettingsFile *settings;          /* 0x00E38E58 */
-    uint32_t campaign_mode;                       /* 0x00E38EBC */
+    uint32_t is_custom_scenario;                  /* 0x00E38EBC */
     PharaohTimedWindowTransitionStartContext transition;
     PharaohBriefingState *briefing;
 } PharaohCampaignBriefingContext;
