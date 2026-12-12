@@ -1755,7 +1755,7 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             .library=saved->monument_data.library,.abu_simbel=saved->monument_data.abu_simbel,
             .caesareum=saved->monument_data.caesareum,
             .lighthouse=saved->monument_data.lighthouse,
-            .royal_tomb=saved->monument_data.royal_groups,
+            .royal_tomb=saved->monument_data.royal_tomb,
             .buildings=saved->view.buildings,
             .royal_tomb_spot_table=top_royal_tomb_table,
             .operations=&r->monument_spot_operations,

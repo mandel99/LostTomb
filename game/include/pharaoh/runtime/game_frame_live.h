@@ -44,22 +44,22 @@ typedef struct PharaohGameFrameOperationsLive {
     void *user_data;
     uint32_t (*time_get_time)(void *); /* timeGetTime, IAT 0x0056F22C */
     int32_t (*peek_message)(void *,PharaohFrameMessageLive *,uint32_t hwnd,
-                            uint32_t first,uint32_t last,uint32_t remove); /* PeekMessageA */
+                            uint32_t first,uint32_t last,uint32_t remove); /* PeekMessageA, IAT 0x0056F184 */
     void (*mouse_update)(void *); /* 004CF210 */
     void (*background)(void *,int32_t); /* 004D71C0 */
     void (*invalidate_view)(void *); /* 004D6070 */
     void (*render_dispatch)(void *); /* 004D75D0 */
     void (*input_dispatch)(void *); /* 004D8310 */
     void (*reset_input)(void *); /* 004CF1F0 */
-    void (*update_004c8750)(void *);
-    void (*update_004c9750)(void *);
+    void (*update_004c8750)(void *); /* 004C8750 */
+    void (*update_004c9750)(void *); /* 004C9750 */
     void (*topbar)(void *,int32_t); /* 0051F0A0 */
     void (*sidebar)(void *,int32_t); /* 0051F680 */
-    void (*update_004e2720)(void *);
+    void (*update_004e2720)(void *); /* 004E2720 */
     void (*pending_prepare)(void *); /* 004CABD0 */
     void (*city_mouse_select)(void *); /* 00405F80 */
     void (*pending_commit)(void *); /* 004CA930 */
-    void (*update_00536620)(void *);
+    void (*update_00536620)(void *); /* 00536620 */
     void (*close_capture)(void *); /* 00416BC0 */
     void (*refresh)(void *,int32_t); /* 004D0280 */
     void (*city_sound)(void *); /* 0041D560 */
@@ -96,7 +96,7 @@ typedef struct PharaohGameFrameLive {
     const int32_t *music_blocked; /* 0x00F55B94 */
     const int32_t *battle_enabled; /* 0x00F55B88 */
     const uint8_t *sound_enabled; /* 0x00E38E64 */
-    const int32_t *locusts,*event_78d7a0,*event_78d7a8;
+    const int32_t *locusts,*event_78d7a0,*event_78d7a8; /* 0x0078D79C, 0x0078D7A0, 0x0078D7A8 */
     const int32_t *ambient_fade; /* 0x00E38DCC */
     const char *battle_music_path; /* 0x005E1DE0 */
     PharaohAnimationFrameState *animation;

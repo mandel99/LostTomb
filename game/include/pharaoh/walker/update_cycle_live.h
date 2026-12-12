@@ -3,6 +3,8 @@
 #include "pharaoh/walker/contact.h"
 #include "pharaoh/building/lifecycle.h"
 #include "pharaoh/runtime/walker_action_profile.h"
+/* One walker action of the native type-indexed table. */
+typedef void (*PharaohWalkerUpdateAction)(void *user);
 typedef struct PharaohWalkerUpdateCycleLive {
     uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
     const int32_t *current_player; /* 0x00EAAC28 */
@@ -12,7 +14,7 @@ typedef struct PharaohWalkerUpdateCycleLive {
     PharaohWalkerActionProfileState *profile;
     PharaohLifecycleContext *lifecycle;
     void *user;
-    void (*const *actions)(void *user); /* 0x005DC28C, native type-indexed dispatch */
+    const PharaohWalkerUpdateAction *actions; /* 0x005DC28C, native type-indexed dispatch */
 } PharaohWalkerUpdateCycleLive;
 void pharaoh_walker_update_cycle_live(const PharaohWalkerUpdateCycleLive *); /* 0x00489B70 */
 

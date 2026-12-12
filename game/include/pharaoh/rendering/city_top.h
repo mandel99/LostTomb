@@ -29,9 +29,9 @@ typedef struct PharaohCityTopContext {
  PharaohCityGroundContext *ground;
  PharaohImageDrawContext *draw;
  const PharaohBuildingAnimationContext *animations;
- const uint8_t *sprites;
- const uint32_t *orientation;
- uint16_t *pass_sequence;
+ const uint8_t *sprites; /* 0x00ADC36C, per tile */
+ const uint32_t *orientation; /* 0x00BCA2E0 */
+ uint16_t *pass_sequence; /* 0x00775688 */
  const PharaohCityTopOperations *operations;
 } PharaohCityTopContext;
 void pharaoh_city_draw_top(PharaohCityTopContext *,uint32_t actor_parameter);

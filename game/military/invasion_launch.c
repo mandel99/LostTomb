@@ -102,8 +102,12 @@ static int32_t launch_by_sea(const PharaohInvasionLaunchContext *c,
     direction = entry_direction(c, x, y);
     tile = *c->map_grid_start + y * 0xe4 + x;
     /* The native reads BYTE +0x36 through a null record for an invalid
-       event index (an access fault); no boats are sent here instead. */
-    boats = event == 0x8c ? size / 4 : e != NULL ? e->invasion_ship_count : 0;
+       event index: an access fault. */
+    if (event != 0x8c && e == NULL) {
+        o->null_event_fault(o->user_data);
+        return 0;
+    }
+    boats = event == 0x8c ? size / 4 : e->invasion_ship_count;
     for (int32_t i = 0; i < boats; ++i) {
         int32_t id;
         PharaohWalkerQueryRecord *w;

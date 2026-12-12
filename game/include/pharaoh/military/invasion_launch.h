@@ -15,6 +15,9 @@ typedef struct PharaohInvasionLaunchOperations {
     void (*collapse_cell)(void *, int32_t x, int32_t y, int32_t tile);        /* 0x00469140 */
     int32_t (*allocate_formation)(void *, int32_t type, int32_t rank, int32_t direction,
         int32_t x, int32_t y);                                                /* 0x004B6FF0 */
+    /* A sea launch for an event index outside the table reads BYTE +0x36 of
+       the null event record: the native access fault. Must not return. */
+    void (*null_event_fault)(void *);
 } PharaohInvasionLaunchOperations;
 
 typedef struct PharaohInvasionLaunchContext {

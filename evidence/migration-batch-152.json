@@ -1,0 +1,38 @@
+{
+  "batch": 152,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 11 open rows; three behaviour fixes; no function migrated",
+  "method": "Contexts gained native cell bindings (walker action table 0x005DC28C, frame-loop callbacks and event cells, city top sprite/orientation/pass cells, minimap cells, Floods receiver in ECX, lighthouse receiver fields and virtual slot +18). lt_diff.py gained spec stack_pattern: the native entry frame holds address-derived words that the placement constructors copy from uninitialized locals; their stack tails carry the same words. Each checked row was also mutated once and reported DIFF.",
+  "fixes": [
+    "0x00436B60: the per-tile sprite overlay uses sprite group 560 (native cell 0x00F56D34), not 559.",
+    "0x00421920: royal tomb work spots index the 75 bindings 0x005BE508 by spot table times three, as the native switch 0x00422370 does; the scene data's 25-group order drew other chambers' spots.",
+    "0x00446A30: a sea launch for an event index outside the table now calls null_event_fault where the native reads BYTE +0x36 of the null event record (an access fault), instead of sending no boats."
+  ],
+  "verdicts": {
+    "0x00421920": "equal {\"cases\": 300, \"equal\": 291, \"both_fault\": 9, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00436B60": "equal {\"cases\": 30, \"equal\": 16, \"both_fault\": 14, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0043E810": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00446A30": "equal {\"cases\": 200, \"equal\": 86, \"both_fault\": 114, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004561E0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00489B70": "equal {\"cases\": 40, \"equal\": 40, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004BE770": "equal {\"cases\": 600, \"equal\": 600, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D6B60": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E5210": "equal {\"cases\": 30, \"equal\": 30, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E6400": "equal {\"cases\": 30, \"equal\": 30, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E6840": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": true,
+    "diagnostic": "LostTomb loaded Save/Khensthoth/My Egyptian City.sav (Pop 344); the Granaries and Chief overseer panels opened; game files unchanged",
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "a5cfb88c1f77abf5db8da3f343953bd1336522f3af911e554123a0ca997cae5d",
+    "library_sha256": "bd54196d7c45cd612580428368daf13e3c0c46ab55370c0b525096ebb1d33c08",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

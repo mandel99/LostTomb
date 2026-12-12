@@ -7232,6 +7232,13 @@ static int collapse_context(PharaohWindowsSimulation *s, PharaohCellCollapseCont
     return 1;
 }
 
+/* The native read of BYTE +0x36 through the null event record. */
+static void invasion_null_event_fault(void *data)
+{
+    (void)data;
+    (void)*(volatile const uint8_t *)(uintptr_t)0x36u;
+}
+
 static int32_t invasion_create(void *data, uint8_t owner, int32_t type, int32_t x, int32_t y,
     int32_t direction) /* 0x004B4800 */
 { return herd_create(data, owner, type, x, y, (int8_t)direction); }
@@ -7300,7 +7307,8 @@ static int invasion_bind(PharaohWindowsSimulation *s, PharaohInvasionLaunchConte
     *o = (PharaohInvasionLaunchOperations){.user_data = s, .create_walker = invasion_create,
         .free_water_tile = invasion_free_water, .name_walker = invasion_name,
         .init_combat = invasion_combat, .init_transport = invasion_transport,
-        .collapse_cell = invasion_collapse, .allocate_formation = herd_allocate};
+        .collapse_cell = invasion_collapse, .allocate_formation = herd_allocate,
+        .null_event_fault = invasion_null_event_fault};
     return c->invasion_counter != NULL && c->point_x != NULL && c->point_y != NULL &&
         c->sea_points != NULL && c->entry_x != NULL && c->entry_y != NULL &&
         c->exit_x != NULL && c->exit_y != NULL && c->map_width != NULL &&

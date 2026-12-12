@@ -18,7 +18,8 @@ typedef struct PharaohMonumentSpotGroupDrawContext {
     const PharaohMonumentWorkSpotBinding *abu_simbel; /* 0x005A8140 */
     const PharaohMonumentWorkSpotBinding *caesareum;  /* 0x005AD210 */
     const PharaohMonumentWorkSpotBinding *lighthouse; /* 0x005B0058 */
-    const PharaohMonumentWorkSpotGroup *royal_tomb;
+    /* Three bindings per royal tomb spot table, in table order. */
+    const PharaohMonumentWorkSpotBinding *royal_tomb; /* 0x005BE508 */
     const PharaohBuildingTypeRecord *buildings;       /* 0x007999D8 */
     int32_t (*royal_tomb_spot_table)(void *user_data,int32_t chamber_kind);
     const PharaohMonumentSpotDrawOperations *operations;

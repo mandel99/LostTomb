@@ -61,7 +61,7 @@ void pharaoh_royal_tomb_draw_work_spots(PharaohMonumentSpotGroupDrawContext *c,
         b->royal_tomb_chamber_kind);
     if(table<0)return;
     const PharaohMonumentWorkSpotBinding *const bindings=
-        c->royal_tomb[table].bindings;
+        &c->royal_tomb[table*3];
     for(int32_t i=0;i<3;++i) {
         int32_t stage,dx,dy,image;
         memcpy(&stage,bindings[i].reserved_00,sizeof(stage));

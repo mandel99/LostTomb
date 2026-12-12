@@ -177,7 +177,7 @@ static void draw_detail(PharaohCityTopContext *c,uint32_t tile,uint32_t x,uint32
     uint16_t type,state;
     uint8_t edge;
     if(((c->ground->terrain[tile])&0x44u)==0x44u&&(c->sprites[tile])!=0){
-        pharaoh_image_draw(c->draw,(uint32_t)(c->sprites[tile])-1u+pharaoh_sprite_group_first_image(c->animations->groups,559),x,y-(c->ground->scan->tile_y[2]));return;
+        pharaoh_image_draw(c->draw,(uint32_t)(c->sprites[tile])-1u+pharaoh_sprite_group_first_image(c->animations->groups,560),x,y-(c->ground->scan->tile_y[2]));return;
     }
     image=(c->ground->images[tile]);index=S(image)<S((*c->draw->image_count))?image:0;
     if((uint16_t)c->draw->images[index].animation_frames==0){

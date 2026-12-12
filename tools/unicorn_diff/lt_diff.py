@@ -1837,6 +1837,12 @@ def run(args):
                 # find in ST0 (0x00567517's C pops it with its own FSTP).
                 if spec.get('st0') == 'random':
                     entry = st0_trampoline(uc, STACK, st0_bits & 0xffffffff, st0_bits >> 32, entry)
+                # spec "stack_pattern": the native stack below the entry holds the
+                # word 0x5A000000 | (address & 0xFFFFF) in every case: the residue an
+                # uninitialized native local copies, which the C takes as context fields.
+                if which == 'native' and spec.get('stack_pattern'):
+                    uc.mem_write(STACK + 0xfe000, b''.join(struct.pack('<I', 0x5A000000 | ((STACK + 0xfe000 + 4 * i) & 0xFFFFF))
+                                                           for i in range(0x400)))
                 sp = STACK + 0xff000
                 # spec "jmp_entry": N native slots that lie below the return address,
                 # for a tail reached by JMP with its own data at [ESP] (0x0056760B).
