@@ -2300,7 +2300,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D0C10,pharaoh_walker_upgrade_record_v6a,game/scenario/saved_scene_reader.c,game/include/pharaoh/scenario/saved_scene_reader.h,translated,,equal,200/200,2026-12-12,
 0x004D0C60,pharaoh_event_manager_upgrade_record,game/scenario/saved_scene_reader.c,game/include/pharaoh/scenario/saved_scene_reader.h,translated,,equal,200/200,2026-12-12,
 0x004D0D40,pharaoh_city_message_upgrade_record,game/scenario/saved_scene_reader.c,game/include/pharaoh/scenario/saved_scene_reader.h,translated,,equal,200/200,2026-12-12,
-0x004D0DE0,pharaoh_walker_upgrade_record_v66,game/scenario/saved_scene_reader.c,game/include/pharaoh/scenario/saved_scene_reader.h,translated,,equal,100/100,2026-12-10,
+0x004D0DE0,pharaoh_walker_upgrade_record_v66,game/scenario/saved_scene_reader.c,game/include/pharaoh/scenario/saved_scene_reader.h,translated,,equal,200/200,2026-12-12,
 0x004D0E10,pharaoh_chunk_read_migrate,game/runtime/chunk_io.c,game/include/pharaoh/runtime/chunk_io.h,translated,,equal,170/170 (30 both fault),2026-12-08,
 0x004D1340,pharaoh_saved_game_schema_start,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,equal,20/20,2026-12-07,
 0x004D1350,pharaoh_saved_game_schema_finish,game/scenario/mission_schema.c,game/include/pharaoh/scenario/mission_schema.h,translated,,equal,20/20,2026-12-07,

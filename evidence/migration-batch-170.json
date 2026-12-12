@@ -1,0 +1,22 @@
+{
+  "batch": 170,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Raw byte offsets replaced by named fields; no function migrated",
+  "method": "Each field was named from its native readers and writers in the pinned EXE. Unicorn reran every mapped function whose C changed.",
+  "named": [
+    "Walker upgrade 0x004D0DE0 clears the pre-0x66 head up to offsetof(PharaohLegacyWalkerHeadV6C, target_walker_id), where the 0x6A target fields begin."
+  ],
+  "verdicts": {
+    "0x004D0DE0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "5c0964134d68783d2360e58227edecaa922428cf6745a74cb63da79036b0569f",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

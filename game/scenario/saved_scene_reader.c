@@ -314,6 +314,8 @@ void pharaoh_walker_upgrade_record_v6a(void *record, int32_t existed)
 
 void pharaoh_walker_upgrade_record_v66(void *record, int32_t existed)
 {
-    if ((uint8_t)existed == 0) memset(record, 0, 0x80);
+    /* A pre-0x66 walker head ends where the 0x6A target fields begin. */
+    if ((uint8_t)existed == 0)
+        memset(record, 0, offsetof(PharaohLegacyWalkerHeadV6C, target_walker_id));
     pharaoh_walker_upgrade_record_v6a(record, existed);
 }
