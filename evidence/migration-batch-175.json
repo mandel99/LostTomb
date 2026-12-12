@@ -1,0 +1,137 @@
+{
+  "batch": 175,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Raw byte offsets replaced by named fields; no function migrated",
+  "method": "Each field was named from its native readers and writers in the pinned EXE. Unicorn reran every mapped function whose C changed.",
+  "named": [
+    "Royal tomb sizes by the SG3 each loads (0x004F46D5..0x004F474B, library slots 25/27/28/29, tag ranges from the loader limits): small TombThut (Thutmose, groups 791..811), medium TombTut (Tutankhamun, 828..850), large TombSeti (Seti, 851..879), grand TombRam (Ramses, 880..914); mission byte 0x00E38EA8 selects the *Fin variants.",
+    "PharaohRoyalTombChamberKind names chamber_kind 0..29 after the bitmap of each kind group in the four files (hallwaysbmp, room1..room4_5, thutmose, tombground, Entrance(All), tutankamen, seti, ramses, tombcliff, hallwaysbmp2); closed_image is the tombground variant drawn from group 805 while a part is unstarted.",
+    "PharaohAbuSimbelPartKind names the Abu Simbel part kinds after AbuSimbel.sg3 (library 26, groups 812..827) as 0x00401800 draws them: abu-cliffs 0..6, midcut_back 7, midcut_front 8, stairs 9, 2statue 10..11.",
+    "Monument building kinds use the BuildingX names of building_type_ids.h."
+  ],
+  "verdicts": {
+    "0x00401030": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00401420": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004015A0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00401800": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00402380": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0040D280": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0040D870": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0040DA90": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0040F070": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413C80": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413C90": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413CC0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413CD0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413D00": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413D10": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413D40": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413D50": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413D80": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413D90": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413DC0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413DD0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413E00": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413E10": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413E40": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00413E50": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00416C20": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00416F90": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00417180": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004178E0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E6E10": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005430E0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00545760": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00545C30": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00547AD0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005480E0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0054F490": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0054FBA0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0054FEF0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00555EA0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00556480": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005567D0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00558C00": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00559130": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "f8474dc50b60c8cbec5d81ea4f50e9164d0a422df21a624587bb3e9e57af8944",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "unicorn_runs": [
+    {
+      "run": "joint, 43 functions, before the spec fix",
+      "result": "40 equal; DIFF 0/200 for 0x00401030, 0x0040D280, 0x00416C20 (native parts zero, C seeded; calls native 0x004E5210 + 0x004E5120/0x004E5140 per part, C 0x004E5210 only)"
+    },
+    {
+      "run": "solo, the three constructors",
+      "result": "200/200 equal each"
+    },
+    {
+      "cause": "Harness, not C: a native direct callee is stubbed only when its C owner is exported by the prepared DLL. The preview constructors in the joint set export the C rect initializer, so the joint run stubbed 0x004E5120/0x004E5140 for the three constructors, whose C inlines them (seed_parts). Solo runs export no such owner and ran them for real."
+    },
+    {
+      "fix": "tools/unicorn_diff/spec.json \"real\": [\"0x004E5120\", \"0x004E5140\"] for 0x00401030, 0x0040D280 and 0x00416C20 (the documented field for inlined native leaf callees)."
+    },
+    {
+      "run": "joint, 43 functions, after the spec fix",
+      "result": "43 equal, 0 different"
+    }
+  ],
+  "static_checks": {
+    "method": "Capstone over the pinned EXE: the four pushed arguments of every 0x004E5120 call (register constants tracked), the 0x004E5140 destination, and the [ESI] vtable and [ESI+4] mode stores, compared with the C seed tables and stores.",
+    "result": {
+      "0x401030": {
+        "parts": [
+          16,
+          16
+        ],
+        "equal": 16,
+        "diff": [],
+        "dest_ok": "parts[k] at +0x4C + 0x34*k (part 0 via EDI = ESI+0x4C)",
+        "vtable": [
+          "0x56f438"
+        ],
+        "mode": [
+          "0"
+        ]
+      },
+      "0x40d280": {
+        "parts": [
+          25,
+          25
+        ],
+        "equal": 25,
+        "diff": [],
+        "dest_ok": "parts[k] at +0x4C + 0x34*k (part 0 via EDI = ESI+0x4C)",
+        "vtable": [
+          "0x56f48c"
+        ],
+        "mode": [
+          "2"
+        ]
+      },
+      "0x416c20": {
+        "parts": [
+          9,
+          9
+        ],
+        "equal": 9,
+        "diff": [],
+        "dest_ok": "parts[k] at +0x4C + 0x34*k (part 0 via EDI = ESI+0x4C)",
+        "vtable": [
+          "0x56f4dc"
+        ],
+        "mode": [
+          "2"
+        ]
+      }
+    }
+  }
+}

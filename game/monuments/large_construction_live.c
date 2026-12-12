@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/large_construction_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108,"building stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,royal_tomb_view)==0x90,"view offset");
@@ -27,10 +28,10 @@ static void construct_parts(PharaohLargeConstructionContext *c,const PharaohRoya
     b->grid_offset=(int32_t)((uint32_t)*c->map_origin+228u*((uint32_t)y+dy)+dx+(uint32_t)x);
     b->subtype=part_index(p);b->size=part_size(p);b->runtime_value_038=0;
     initialize_progress(b,slot,1);
-    /* The e5/ec variants store flags before the closed image. */
-    if(kind==0xe5||kind==0xec)b->complex_progress_flags=1;
+    /* The small and grand variants store flags before the closed image. */
+    if(kind==BuildingSmallRoyalTomb||kind==BuildingGrandRoyalTomb)b->complex_progress_flags=1;
     b->royal_tomb_closed_image=a->closed_image[0];
-    if(kind!=0xe5&&kind!=0xec)b->complex_progress_flags=1;
+    if(kind!=BuildingSmallRoyalTomb&&kind!=BuildingGrandRoyalTomb)b->complex_progress_flags=1;
     b->royal_tomb_view=a->view[0];b->royal_tomb_chamber_kind=a->chamber_kind[0];
     b->royal_tomb_completed_image=a->completed_image[0];b->royal_tomb_stock=0;
     copy_part_words(b,a,0);
@@ -46,13 +47,13 @@ static void construct_parts(PharaohLargeConstructionContext *c,const PharaohRoya
         b=&c->buildings[child];b->runtime_value_038=(int16_t)prev;
         c->buildings[prev].next_part_building_id=(int16_t)child;b->next_part_building_id=0;
         b->subtype=part_index(g);b->size=part_size(g);initialize_progress(b,slot,0);
-        if(kind==0xea)b->royal_tomb_closed_image=a->closed_image[i];
+        if(kind==BuildingMediumRoyalTomb)b->royal_tomb_closed_image=a->closed_image[i];
         b->royal_tomb_view=a->view[i];b->complex_progress_flags=0;
-        if(kind==0xec)b->royal_tomb_closed_image=a->closed_image[i];
+        if(kind==BuildingGrandRoyalTomb)b->royal_tomb_closed_image=a->closed_image[i];
         b->royal_tomb_chamber_kind=a->chamber_kind[i];
-        if(kind==0xeb)b->royal_tomb_closed_image=a->closed_image[i];
+        if(kind==BuildingLargeRoyalTomb)b->royal_tomb_closed_image=a->closed_image[i];
         b->royal_tomb_completed_image=a->completed_image[i];b->royal_tomb_stock=0;
-        if(kind==0xe5)b->royal_tomb_closed_image=a->closed_image[i];
+        if(kind==BuildingSmallRoyalTomb)b->royal_tomb_closed_image=a->closed_image[i];
         copy_part_words(b,a,i);
         pharaoh_map_building_undo_capture(c->undo,child);prev=child;
     }
@@ -61,14 +62,14 @@ static void construct_parts(PharaohLargeConstructionContext *c,const PharaohRoya
 }
 /* One entry per royal tomb size; the part count comes from the object layout. */
 void pharaoh_monument_construct_e5(PharaohLargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
-    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohSmallRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,0xe5);
+    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohSmallRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,BuildingSmallRoyalTomb);
 }
 void pharaoh_monument_construct_ec(PharaohLargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
-    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohGrandRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,0xec);
+    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohGrandRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,BuildingGrandRoyalTomb);
 }
 void pharaoh_monument_construct_eb(PharaohLargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
-    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohLargeRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,0xeb);
+    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohLargeRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,BuildingLargeRoyalTomb);
 }
 void pharaoh_monument_construct_ea(PharaohLargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
-    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohMediumRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,0xea);
+    const PharaohRoyalTombArrays a=PHARAOH_ROYAL_TOMB_ARRAYS((PharaohMediumRoyalTombObject *)r);construct_parts(c,&a,x,y,id,skip,BuildingMediumRoyalTomb);
 }

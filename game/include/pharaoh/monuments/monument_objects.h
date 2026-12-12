@@ -20,6 +20,18 @@ typedef struct PharaohMonumentObjectHeader {
     uint32_t asset_names[3];               /* +40 */
 } PharaohMonumentObjectHeader;
 
+/* Abu Simbel part kinds: the fourth seed word of the parts 0x00401030
+   builds. 0x00401800 loads AbuSimbel.sg3 into library 26 (groups
+   812..827) and draws each kind from these bitmaps of it. */
+enum PharaohAbuSimbelPartKind {
+    PHARAOH_ABU_SIMBEL_CLIFF_FIRST = 0,    /* 0..6: abu-cliffs, groups 818..825 by view */
+    PHARAOH_ABU_SIMBEL_CLIFF_LAST = 6,
+    PHARAOH_ABU_SIMBEL_MIDCUT_BACK = 7,    /* midcut_back (815); backing (814) from behind */
+    PHARAOH_ABU_SIMBEL_MIDCUT_FRONT = 8,   /* midcut_front (816) */
+    PHARAOH_ABU_SIMBEL_STAIRS = 9,         /* stairs (817) */
+    PHARAOH_ABU_SIMBEL_STATUES_FIRST = 10, /* 2statue (813); backing (812) from behind */
+    PHARAOH_ABU_SIMBEL_STATUES_SECOND = 11
+};
 typedef struct PharaohAbuSimbelObject {
     PharaohMonumentObjectHeader header;
     PharaohProjectionRecord parts[16];     /* +4C */
@@ -42,6 +54,48 @@ typedef struct PharaohRoyalTombObjectHead {
     int32_t shaft_part;                    /* +50, index of the last (shaft) part */
     uint32_t idle;                         /* +54 */
 } PharaohRoyalTombObjectHead;
+/* Royal tomb part kinds (chamber_kind). 0x004F46D5..0x004F474B load each
+   size's SG3 into a fixed library: small TombThut (25, groups 791..811),
+   medium TombTut (27, 828..850), large TombSeti (28, 851..879) and grand
+   TombRam (29, 880..914). The mission byte 0x00E38EA8 selects TombThutFin
+   for 0x27..0x29, TombTutFin for 0x28..0x29 and TombSetiFin for 0x29.
+   The query images 00545760, 00558C00, 00555EA0 and 0054F490 draw each
+   kind from these bitmaps of that file. */
+enum PharaohRoyalTombChamberKind {
+    PHARAOH_TOMB_CHAMBER_HALLWAY_1 = 0,      /* 0..2: hallwaysbmp */
+    PHARAOH_TOMB_CHAMBER_HALLWAY_2 = 1,
+    PHARAOH_TOMB_CHAMBER_HALLWAY_3 = 2,
+    PHARAOH_TOMB_CHAMBER_ROOM1_1 = 3,        /* 3..5: room1a_1b_1c */
+    PHARAOH_TOMB_CHAMBER_ROOM1_2 = 4,
+    PHARAOH_TOMB_CHAMBER_ROOM1_3 = 5,
+    PHARAOH_TOMB_CHAMBER_ROOM2_1 = 6,        /* 6..8: room2a_2b_2c */
+    PHARAOH_TOMB_CHAMBER_ROOM2_2 = 7,
+    PHARAOH_TOMB_CHAMBER_ROOM2_3 = 8,
+    PHARAOH_TOMB_CHAMBER_ROOM3_1 = 9,        /* 9..11: room3a_3b_3c */
+    PHARAOH_TOMB_CHAMBER_ROOM3_2 = 10,
+    PHARAOH_TOMB_CHAMBER_ROOM3_3 = 11,
+    PHARAOH_TOMB_CHAMBER_ROOM4_5_1 = 12,     /* 12..14: room4a_5a_5b */
+    PHARAOH_TOMB_CHAMBER_ROOM4_5_2 = 13,
+    PHARAOH_TOMB_CHAMBER_ROOM4_5_3 = 14,
+    PHARAOH_TOMB_CHAMBER_THUTMOSE_1 = 15,    /* 15..16: thutmose */
+    PHARAOH_TOMB_CHAMBER_THUTMOSE_2 = 16,
+    PHARAOH_TOMB_CHAMBER_GROUND = 17,        /* tombground */
+    PHARAOH_TOMB_CHAMBER_ENTRANCE = 18,      /* Entrance(All) */
+    PHARAOH_TOMB_CHAMBER_TUTANKHAMUN_1 = 19, /* 19..21: tutankamen */
+    PHARAOH_TOMB_CHAMBER_TUTANKHAMUN_2 = 20,
+    PHARAOH_TOMB_CHAMBER_TUTANKHAMUN_3 = 21,
+    PHARAOH_TOMB_CHAMBER_SETI_1 = 22,        /* 22..23: seti */
+    PHARAOH_TOMB_CHAMBER_SETI_2 = 23,
+    PHARAOH_TOMB_CHAMBER_RAMSES_1 = 24,      /* 24..26: ramses */
+    PHARAOH_TOMB_CHAMBER_RAMSES_2 = 25,
+    PHARAOH_TOMB_CHAMBER_RAMSES_3 = 26,
+    PHARAOH_TOMB_CHAMBER_CLIFF_1 = 27,       /* 27..28: tombcliff */
+    PHARAOH_TOMB_CHAMBER_CLIFF_2 = 28,
+    PHARAOH_TOMB_CHAMBER_HALLWAY_END = 29    /* hallwaysbmp2 */
+};
+/* completed_image: nonzero lets a finished part show its completed phase.
+   closed_image: the tombground variant (0..4) the query images draw from
+   TombThut group 805 while the part is unstarted. */
 #define PHARAOH_ROYAL_TOMB_OBJECT(Name, Parts) typedef struct Name { \
     PharaohRoyalTombObjectHead head; \
     uint32_t view[Parts]; \
@@ -52,10 +106,10 @@ typedef struct PharaohRoyalTombObjectHead {
     uint8_t closed_image[Parts]; \
     PharaohProjectionRecord parts[Parts]; \
 } Name
-PHARAOH_ROYAL_TOMB_OBJECT(PharaohSmallRoyalTombObject, 0xa7);  /* vtable 0x00570160, building 0xE5 */
-PHARAOH_ROYAL_TOMB_OBJECT(PharaohMediumRoyalTombObject, 0x9e); /* vtable 0x00570268, building 0xEA */
-PHARAOH_ROYAL_TOMB_OBJECT(PharaohLargeRoyalTombObject, 0x1b5); /* vtable 0x00570228, building 0xEB */
-PHARAOH_ROYAL_TOMB_OBJECT(PharaohGrandRoyalTombObject, 0x201); /* vtable 0x005701E8, building 0xEC */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohSmallRoyalTombObject, 0xa7);  /* Thutmose, TombThut; vtable 0x00570160, BuildingSmallRoyalTomb */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohMediumRoyalTombObject, 0x9e); /* Tutankhamun, TombTut; vtable 0x00570268, BuildingMediumRoyalTomb */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohLargeRoyalTombObject, 0x1b5); /* Seti, TombSeti; vtable 0x00570228, BuildingLargeRoyalTomb */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohGrandRoyalTombObject, 0x201); /* Ramses, TombRam; vtable 0x005701E8, BuildingGrandRoyalTomb */
 _Static_assert(sizeof(PharaohRoyalTombObjectHead) == 0x58 &&
     offsetof(PharaohRoyalTombObjectHead, material_request) == 0x4c &&
     offsetof(PharaohRoyalTombObjectHead, shaft_part) == 0x50 &&

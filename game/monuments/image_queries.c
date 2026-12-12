@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/image_queries.h"
+#include "pharaoh/monuments/monument_objects.h"
 
 static uint32_t group(const PharaohMonumentQueryContext *c,int32_t id)
 {return c->surface->groups[id].first_image;}
@@ -15,7 +16,7 @@ uint32_t pharaoh_abu_simbel_query_image(PharaohMonumentQueryContext *c,
     const int side=view==0 || view==3;
     *flags=0;
     load(c,"AbuSimbel",26);
-    if (kind>=0 && kind<=6) {
+    if (kind>=PHARAOH_ABU_SIMBEL_CLIFF_FIRST && kind<=PHARAOH_ABU_SIMBEL_CLIFF_LAST) {
         static const uint16_t groups[7][4]={
             {822,824,825,823},{824,825,823,822},{823,822,824,825},
             {819,818,821,820},{820,819,818,821},{818,821,820,819},{821,820,819,818}
@@ -23,11 +24,11 @@ uint32_t pharaoh_abu_simbel_query_image(PharaohMonumentQueryContext *c,
         return view<4?group(c,groups[kind][view]):0;
     }
     switch (kind) {
-    case 7:return side?group(c,815)+(view&1)+(uint32_t)b->monument_stage*2u:
+    case PHARAOH_ABU_SIMBEL_MIDCUT_BACK:return side?group(c,815)+(view&1)+(uint32_t)b->monument_stage*2u:
         group(c,814)+((~view)&1);
-    case 8:return group(c,816)+(view&1)+(side?(uint32_t)b->monument_stage*2u:14u);
-    case 9:return group(c,817)+(view&1)+(b->monument_stage>0?(uint32_t)b->monument_stage*2u:0u);
-    case 10:case 11:return side?group(c,813)+(view&1)+(uint32_t)b->monument_stage*2u:
+    case PHARAOH_ABU_SIMBEL_MIDCUT_FRONT:return group(c,816)+(view&1)+(side?(uint32_t)b->monument_stage*2u:14u);
+    case PHARAOH_ABU_SIMBEL_STAIRS:return group(c,817)+(view&1)+(b->monument_stage>0?(uint32_t)b->monument_stage*2u:0u);
+    case PHARAOH_ABU_SIMBEL_STATUES_FIRST:case PHARAOH_ABU_SIMBEL_STATUES_SECOND:return side?group(c,813)+(view&1)+(uint32_t)b->monument_stage*2u:
         group(c,812)+((~view)&1);
     default:return 0;
     }

@@ -1,5 +1,6 @@
 #include "pharaoh/monuments/royal_tomb_images.h"
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/monuments/monument_objects.h"
 #include <stddef.h>
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,royal_tomb_progress)==0x60 &&
@@ -11,6 +12,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,royal_tomb_progress)==0x60 &&
  * Receiver construction remains separate; no address macros or IL boundary. */
 enum TombSpriteGroup {
     TombSpriteNone = -1,
+    TombGroundGroup = 805, /* TombThut tombground: unstarted parts of every size */
     TombSmallKind0WorkingGroup = 791,
     TombSmallKind0IdleGroup = 792,
     TombSmallKind1WorkingGroup = 793,
@@ -240,9 +242,10 @@ static uint32_t query(PharaohRoyalTombImageContext *c,
     stage=(uint32_t)b->royal_tomb_progress;
     if (!stage) {
         shape=(uint32_t)b->royal_tomb_chamber_kind;
-        if (shape!=18 && shape!=27 && shape!=28) {
+        if (shape!=PHARAOH_TOMB_CHAMBER_ENTRANCE && shape!=PHARAOH_TOMB_CHAMBER_CLIFF_1 &&
+                shape!=PHARAOH_TOMB_CHAMBER_CLIFF_2) {
             *flags=1;
-            return (uint32_t)b->royal_tomb_closed_image+c->surface->groups[805].first_image;
+            return (uint32_t)b->royal_tomb_closed_image+c->surface->groups[TombGroundGroup].first_image;
         }
     }
     relative=b->royal_tomb_view-(uint32_t)(*c->surface->orientation/2);
@@ -259,7 +262,7 @@ static uint32_t query(PharaohRoyalTombImageContext *c,
     if ((uint16_t)b->runtime_value_016==UINT16_MAX && b->royal_tomb_completed_image) phase_delta+=4u;
 select_image:
     shape=(uint32_t)b->royal_tomb_chamber_kind;
-    if (shape>29) return 0;
+    if (shape>PHARAOH_TOMB_CHAMBER_HALLWAY_END) return 0;
     rule=&rules[shapes[kind][shape]];
     group=rule->cold;phase=rule->coldPhase;orientation=rule->coldOrientation;
     if (rule->hot!=TombSpriteNone && *c->idle) {

@@ -1,24 +1,28 @@
 #include "pharaoh/monuments/monument_objects.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
 
 enum {
     GRID_STRIDE = 0xe4,
-    ABU_SIMBEL_PART = 0xe6,
-    LIBRARY_PART = 0xe1,
-    CAESAREUM_PART = 0xe3
+    ABU_SIMBEL_PART = BuildingAbuSimbel,
+    LIBRARY_PART = BuildingAlexandriaLibrary,
+    CAESAREUM_PART = BuildingCaesareum
 };
 
 typedef struct PartSeed {
     int8_t dx, dy, size, kind;
 } PartSeed;
 
+/* Parts 0..10 are cliff pieces (cliff kinds 0..6), 11 the back of the
+   middle cut, 12 its front, 13 the stairs and 14..15 the statue pairs. */
 static const PartSeed abu_simbel_seeds[16] = {
     {1, 7, 3, 5}, {1, -11, 3, 6}, {-5, 4, 3, 0}, {-5, 1, 3, 0}, {-5, -2, 3, 0},
     {-5, -5, 3, 0}, {-5, -8, 3, 0}, {-2, 7, 3, 1}, {-2, -11, 3, 2}, {-5, 7, 3, 3},
-    {-5, -11, 3, 4}, {-2, -2, 3, 7}, {1, -2, 3, 8}, {4, -2, 3, 9}, {-2, 1, 6, 10},
-    {-2, -8, 6, 11}
+    {-5, -11, 3, 4}, {-2, -2, 3, PHARAOH_ABU_SIMBEL_MIDCUT_BACK},
+    {1, -2, 3, PHARAOH_ABU_SIMBEL_MIDCUT_FRONT}, {4, -2, 3, PHARAOH_ABU_SIMBEL_STAIRS},
+    {-2, 1, 6, PHARAOH_ABU_SIMBEL_STATUES_FIRST}, {-2, -8, 6, PHARAOH_ABU_SIMBEL_STATUES_SECOND}
 };
 
 static const PartSeed library_seeds[25] = {

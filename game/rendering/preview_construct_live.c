@@ -25,7 +25,7 @@ typedef struct PreviewDefaults {
     const PreviewFieldDefault *before_random, *after_random;
     uint32_t before_count, after_count;
     /* Parts random_first.. get a cleared view and completed image, chamber
-       kind 17, a random closed image, no neighbours and no remaining work. */
+       kind ground, a random ground variant, no neighbours and no remaining work. */
     uint32_t random_first, random_count;
     uint8_t zero_after_random;
 } PreviewDefaults;
@@ -101,7 +101,7 @@ static void preview_body(void *frame)
     for(uint32_t i=0;i<d->random_count;i++) {
         const uint32_t part=d->random_first+i;
         a->view[part]=0;
-        a->chamber_kind[part]=17;
+        a->chamber_kind[part]=PHARAOH_TOMB_CHAMBER_GROUND;
         if(!d->zero_after_random) a->completed_image[part]=0;
         a->closed_image[part]=(uint8_t)(pharaoh_crt_random_next(c->random)%5u);
         if(d->zero_after_random) a->completed_image[part]=0;

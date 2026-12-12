@@ -1,5 +1,6 @@
 #include "pharaoh/monuments/stages.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/monuments/monument_objects.h"
 #include "pharaoh/rendering/monument_scene_data.h"
 
 #include <stddef.h>
@@ -93,7 +94,7 @@ enum {
     WALKER_LABORER = 85, ACTION_LABORER_IDLE = 8,
     KEPT_FROM_EARLIER_MISSION = 0xFFFF, SPOTS_PER_TABLE = 3,
     TOMB_NEIGHBOURS = 6, TOMB_OPENS_NEIGHBOURS = 3, TOMB_DONE = 4,
-    TOMB_CHAMBER_SEALING = 17, TOMB_STOCK_FULL = 400,
+    TOMB_STOCK_FULL = 400,
     PROGRESS_COMPLETE = 100, SMALL_TOMB_PARTS = 167,
     MEDIUM_TOMB_PARTS = 158, LARGE_TOMB_PARTS = 437,
     GRAND_TOMB_PARTS = 513, TYPE_SMALL_TOMB = 229,
@@ -764,7 +765,7 @@ void pharaoh_royal_tomb_set_completed(PharaohMonumentStageContext *c,
     c->buildings[main].tomb_completed = 1;
     for (id = main; id < end; ++id) {
         PharaohMonumentStageBuilding *b = &c->buildings[id];
-        if (b->tomb_chamber_kind != TOMB_CHAMBER_SEALING) b->tomb_stage = TOMB_DONE;
+        if (b->tomb_chamber_kind != PHARAOH_TOMB_CHAMBER_GROUND) b->tomb_stage = TOMB_DONE;
         b->created_sequence = KEPT_FROM_EARLIER_MISSION;
         b->tomb_completion_shown = 1;
     }
@@ -988,7 +989,7 @@ int32_t pharaoh_library_find_building_for_walker(
     (void)x;
     (void)y;
     return monument_find_building_for_walker(
-        object, buildings, 0xe1, walker_id, check_work);
+        object, buildings, BuildingAlexandriaLibrary, walker_id, check_work);
 }
 
 int32_t pharaoh_caesareum_find_building_for_walker(
@@ -1000,7 +1001,7 @@ int32_t pharaoh_caesareum_find_building_for_walker(
     (void)x;
     (void)y;
     return monument_find_building_for_walker(
-        object, buildings, 0xe3, walker_id, check_work);
+        object, buildings, BuildingCaesareum, walker_id, check_work);
 }
 
 int32_t pharaoh_lighthouse_find_building_for_walker(
@@ -1012,7 +1013,7 @@ int32_t pharaoh_lighthouse_find_building_for_walker(
     (void)x;
     (void)y;
     return monument_find_building_for_walker(
-        object, buildings, 0xe4, walker_id, check_work);
+        object, buildings, BuildingLighthouse, walker_id, check_work);
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004E5790. */
