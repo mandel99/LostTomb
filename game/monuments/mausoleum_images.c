@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/mausoleum_images.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 
@@ -289,11 +290,11 @@ void pharaoh_mausoleum_reposition_part(PharaohMausoleumImageContext *c,int32_t i
             w->grid_offset=tile;if(type==81)w->destination_grid_offset=tile;
             c->link_tile(c->movement_user_data!=NULL?
                 c->movement_user_data:c->user_data,worker);
-            if(type==81 && w->action_state==10){
+            if(type==81 && w->action_state==StonemasonActionWaiting){
                 const int32_t related=c->walkers[*c->current_walker_id].leading_walker_id;
                 if(related!=0){
                     w=&c->walkers[related];
-                    if(w->type==WalkerTypeLaborer && w->action_state==26){
+                    if(w->type==WalkerTypeLaborer && w->action_state==LaborerActionHaulingToMausoleum){
                         worker=related;w->destination_x=b->road_access_x;
                         w->destination_y=b->road_access_y;
                         w->destination_grid_offset=b->grid_offset;

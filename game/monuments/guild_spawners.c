@@ -1,5 +1,6 @@
 /* Monument guild walker spawners (Pharaoh.exe 0x004612C0..0x00461720). */
 #include "pharaoh/monuments/guild_spawners.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
@@ -75,7 +76,7 @@ static void dispatch(PharaohGuildSpawnContext *c, PharaohBuildingTypeRecord *b, 
 static void make_ghost(PharaohGuildSpawnContext *c, int32_t w)
 {
     walker(c, w)->is_ghost = 1;
-    walker(c, w)->action_state = 4;
+    walker(c, w)->action_state = WalkerActionDying;
 }
 
 void pharaoh_guild_spawn_monument_worker(PharaohGuildSpawnContext *c, int32_t building_id)

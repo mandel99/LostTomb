@@ -1,5 +1,6 @@
 /* Abu Simbel and royal-tomb laborer checks and tomb artisan task finders. */
 #include "pharaoh/monuments/monument_laborer_checks.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
@@ -58,9 +59,9 @@ uint8_t pharaoh_abu_simbel_check_worker_assignment(PharaohMonumentLaborerContext
     }
     if (w->type == WALKER_TYPE_4F) {
         if (mode != 0) {
-            w->action_state = 10;
+            w->action_state = CarpenterActionWorking;
         } else {
-            w->action_state = 9;
+            w->action_state = CarpenterActionGoingToSite;
             send_to(w, root);
         }
         w->entertainment_building_id = (int16_t)root_id;  /* walker +0x5E */
@@ -68,7 +69,7 @@ uint8_t pharaoh_abu_simbel_check_worker_assignment(PharaohMonumentLaborerContext
         w->wait_ticks = 0;
     } else if (w->type == WALKER_TYPE_51) {
         root->monument_worker_id = walker_id;
-        w->action_state = 9;
+        w->action_state = StonemasonActionGoingToSite;
         w->entertainment_building_id = (int16_t)root_id;
         send_to(w, root);
     }
@@ -157,7 +158,7 @@ uint8_t pharaoh_royal_tomb_check_work_for_walker(PharaohMonumentLaborerContext *
             return 1;
         }
         if (w->type == WALKER_TYPE_51 || w->type == WALKER_TYPE_6C) {
-            w->action_state = 9;
+            w->action_state = StonemasonActionGoingToSite; /* TombArtisanActionGoingToTomb */
         }
         set_tomb_points(root, tomb_points(root) - SPOT_COST);
         c->buildings[spot].monument_worker_id = walker_id;
@@ -303,7 +304,7 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
             return 0;
         }
         q = &c->walkers[carrier];
-        if (q->type != WALKER_TYPE_51 || q->action_state != 10) {
+        if (q->type != WALKER_TYPE_51 || q->action_state != StonemasonActionWaiting) {
             return 0;
         }
         lead = q->leading_walker_id;
@@ -520,9 +521,9 @@ uint8_t pharaoh_sun_temple_check_work_for_walker(PharaohMonumentLaborerContext *
             return 1;
         }
         if (w->type == WALKER_TYPE_4F) {
-            w->action_state = 10;
+            w->action_state = CarpenterActionWorking;
         } else if (w->type == WALKER_TYPE_51) {
-            w->action_state = 11;
+            w->action_state = StonemasonActionWorking;
         }
         sun_send(b, w, walker_id, w->action_state, 1);
         return 1;

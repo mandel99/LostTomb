@@ -1,6 +1,7 @@
 /* Laborer monument job finders (pyramid ramps, obelisks). */
 #include "pharaoh/monuments/laborer_job_finders.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include "pharaoh/monuments/pyramid_work_queries.h"
 
@@ -91,7 +92,7 @@ uint8_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t 
     PharaohBuildingTypeRecord *const buildings = c->summary->buildings;
     uint8_t active;
     if (mason_id == 0) {
-        laborer->action_state = 8;
+        laborer->action_state = LaborerActionIdle;
         return 0;
     }
     const int32_t part_id = c->summary->tile_building_ids[
@@ -120,10 +121,10 @@ uint8_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t 
     case BuildingMausoleum:
         if (pharaoh_mausoleum_monument_worker_active(
                 buildings, c->walkers, part_id) != 0) return 1;
-        laborer->action_state = 8;
+        laborer->action_state = LaborerActionIdle;
         return 0;
     default:
-        laborer->action_state = 8;
+        laborer->action_state = LaborerActionIdle;
         return 0;
     }
     if (active != 0) return 1;
@@ -134,6 +135,6 @@ uint8_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t 
         c->walkers[new_mason].leading_walker_id = (int16_t)walker_id;
         return 1;
     }
-    if (part->monument_remaining_blocks == 0) laborer->action_state = 8;
+    if (part->monument_remaining_blocks == 0) laborer->action_state = LaborerActionIdle;
     return 0;
 }

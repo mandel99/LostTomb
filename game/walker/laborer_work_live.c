@@ -1,4 +1,5 @@
 #include "pharaoh/walker/laborer_work_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 &&
@@ -83,7 +84,7 @@ static void assign(const PharaohLaborerWorkLive *c,int32_t walker,int32_t buildi
         int16_t x=(int16_t)*c->result_x;
         b->runtime_value_b4=(int16_t)walker;
         int32_t current=*c->current_walker;
-        w->entertainment_building_id=(int16_t)building;w->action_state=10;
+        w->entertainment_building_id=(int16_t)building;w->action_state=LaborerActionGoingToFarm;
         w->destination_x=x;
         /* Native writes Y through the global current walker, not the argument. */
         c->walkers[current].destination_y=(int16_t)*c->result_y;w->roam_length=0;
@@ -92,7 +93,7 @@ static void assign(const PharaohLaborerWorkLive *c,int32_t walker,int32_t buildi
     if(b->building_type==BuildingPyramid) {
         if(b->pyramid_work_phase>1) {
             w->entertainment_building_id=(int16_t)building;w->leading_walker_id=0;
-            w->action_state=17;w->wait_ticks=0;
+            w->action_state=LaborerActionHaulingToPyramid;w->wait_ticks=0;
             (void)o->pyramid_target(u,walker,building);return;
         }
         PharaohWalkerQueryRecord *m=&c->walkers[mason];
@@ -104,7 +105,7 @@ static void assign(const PharaohLaborerWorkLive *c,int32_t walker,int32_t buildi
         if(!storage){w->state=2;return;}
         w->carrier_stock_index=(uint8_t)resource;w->destination_payload_074=0;
         w->entertainment_building_id=(int16_t)storage;w->leading_walker_id=(int16_t)building;
-        int16_t x=(int16_t)*c->result_x;w->action_state=15;w->wait_ticks=0;
+        int16_t x=(int16_t)*c->result_x;w->action_state=LaborerActionGoingToStorage;w->wait_ticks=0;
         w->destination_x=x;w->destination_y=(int16_t)*c->result_y;w->roam_length=0;
         o->detach_slot(u,walker);m->leading_walker_id=(int16_t)walker;return;
     }

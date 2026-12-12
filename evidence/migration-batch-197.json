@@ -1,0 +1,49 @@
+{
+  "batch": 197,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: laborer, tomb artisan and sled action states, monument builder sites; no function migrated",
+  "method": "walker_action_ids.h gains the laborer, tomb artisan and sled enums from their routines; the local constants of laborer_live.c and tomb_artisan_live.c become these names (the work and ramp 'phase' arguments are the done states; the laborer's mason constants are stonemason and bricklayer states). The monument assignment, pyramid piece, stage, image and job finder code use the builder enums.",
+  "native_evidence": {
+    "laborer": "0x004A98B0: 8 leaves the camp, 9 crosses country and looks for work, 10 farm, 11 and 14 become 8, 12 roams, 13 walks home and dies, 15/16 storage, 17-22 pyramid hauling, ramp and levels, 23-25 sun temple, 26-28 mausoleum, 29 rests, 30 waits for its team, 31-33 library, 34-36 caesareum, lighthouse and tomb hauling; the ramp helper 0x004F04D0 gets failed 8 and ready 19",
+    "tomb_artisan": "0x004B0760: 8 looks for a tomb job, 9 goes to the tomb, 12 works, 13 returns and is removed; the tomb work helper gets 13",
+    "sled": "0x004AB980 and 0x004AF2C0 follow in 8 while their laborer leader is in one of the hauling states 17-20, 23, 26, 29-31, 34, 35 (36 for the sled) or the ferry states, or their sled puller leader is in 8",
+    "monument_sites": "0x004F2230 sets stonemason 12/11, the pairing sets bricklayer 12 and stonemason 11, the piece check tests 10/11 and 11/12; the Abu Simbel and sun temple assignments set carpenter 9/10 and stonemason 9/11 (artisans 9); the stage query tests bricklayer 11 and stonemason 14"
+  },
+  "named": [
+    "3 enums with 34 constants added",
+    "local constants of 4 routines replaced (about 125 uses); 45 raw sites in 11 files named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/monuments/base_progress.c",
+    "game/monuments/guild_spawners.c",
+    "game/monuments/laborer_job_finders.c",
+    "game/monuments/mausoleum_images.c",
+    "game/monuments/monument_laborer_checks.c",
+    "game/monuments/pyramid_workers.c",
+    "game/monuments/stages.c",
+    "game/walker/laborer_live.c",
+    "game/walker/laborer_work_live.c",
+    "game/walker/record_queries.c",
+    "game/walker/sled_live.c",
+    "game/walker/sled_puller_live.c",
+    "game/walker/tomb_artisan_live.c"
+  ],
+  "left_open": [
+    "guild_spawners.c 8/9 (mixed builder types; bricklayer 9 differs) and the sled's own checks of its reference walker (6, 0x1d) stay raw; service walkers and animals follow"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

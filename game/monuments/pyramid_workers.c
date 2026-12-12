@@ -1,5 +1,6 @@
 /* Pyramid walker work ticks. */
 #include "pharaoh/monuments/pyramid_workers.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
@@ -258,8 +259,8 @@ void pharaoh_pyramid_worker_select_piece(
 
 static uint8_t pyramid_waiting_mason(const PharaohWalkerQueryRecord *walker)
 {
-    return (uint8_t)((walker->type == WalkerTypeStoneMason && walker->action_state == 10u) ||
-        (walker->type == WalkerTypeBricklayer && walker->action_state == 11u));
+    return (uint8_t)((walker->type == WalkerTypeStoneMason && walker->action_state == StonemasonActionWaiting) ||
+        (walker->type == WalkerTypeBricklayer && walker->action_state == BricklayerActionWaiting));
 }
 
 static uint8_t pyramid_laborer_on_way(const PharaohWalkerQueryRecord *walker)
@@ -336,8 +337,8 @@ static uint8_t pyramid_piece_available(
     const int32_t owner = c->motion->buildings[building_id].pyramid_worker_id_64;
     if (owner <= 0) return 1;
     const PharaohWalkerQueryRecord *const walker = &c->motion->walkers[owner];
-    if (walker->type == WalkerTypeStoneMason && walker->action_state == 11u) return 0;
-    if (walker->type == WalkerTypeBricklayer && walker->action_state == 12u) return 0;
+    if (walker->type == WalkerTypeStoneMason && walker->action_state == StonemasonActionWorking) return 0;
+    if (walker->type == WalkerTypeBricklayer && walker->action_state == BricklayerActionWorking) return 0;
     return 1;
 }
 
@@ -348,7 +349,7 @@ void pharaoh_pyramid_stonemason_arrive_part(
     PharaohWalkerQueryRecord *const walker = &c->motion->walkers[walker_id];
     PharaohPyramidSummaryContext *const summary = c->summary;
     if (walker->monument_action_120 < 1) {
-        walker->action_state = 12;
+        walker->action_state = StonemasonActionGoingHome;
         return;
     }
     if (pharaoh_monument_worker_advance_travel(c->motion, walker_id, 1) != 1) return;
@@ -362,7 +363,7 @@ void pharaoh_pyramid_stonemason_arrive_part(
     for (int32_t i = 0; i < *summary->frontier_count; ++i) {
         const int32_t piece = summary->frontier_parts[i];
         if (piece == original && pyramid_piece_available(c, piece) != 0) {
-            walker->action_state = 11;
+            walker->action_state = StonemasonActionWorking;
             walker->wait_ticks = 0;
             summary->buildings[piece].pyramid_worker_id_64 = (int16_t)walker_id;
             return;
@@ -385,7 +386,7 @@ void pharaoh_pyramid_stonemason_arrive_part(
         current = pharaoh_pyramid_next_work_piece(
             summary->buildings, current, c->work_segments);
         if (current == original) {
-            walker->action_state = 12;
+            walker->action_state = StonemasonActionGoingHome;
             walker->monument_action_120 = 0;
             return;
         }
@@ -410,8 +411,8 @@ void pharaoh_pyramid_laborer_deliver_block(
         *summary->frontier_count);
     if (mason_id > 0) {
         PharaohWalkerQueryRecord *const mason = &walkers[mason_id];
-        if (mason->type == WalkerTypeBricklayer) mason->action_state = 12;
-        else if (mason->type == WalkerTypeStoneMason) mason->action_state = 11;
+        if (mason->type == WalkerTypeBricklayer) mason->action_state = BricklayerActionWorking;
+        else if (mason->type == WalkerTypeStoneMason) mason->action_state = StonemasonActionWorking;
         mason->wait_ticks = 0;
     }
 }
@@ -946,7 +947,7 @@ void pharaoh_pyramid_walker_walk_on_ramp(
     if (mode != 0 || w->type != WalkerTypeStoneMason || buildings[first_part].pyramid_work_phase != 1) {
         goto ready;
     }
-    w->action_state = 0x10;
+    w->action_state = StonemasonActionArrivingAtPiece;
     pharaoh_monument_worker_begin_travel(m, walker_id,
         pharaoh_pyramid_next_work_piece(buildings, w->monument_to_building, c->work_segments),
         (uint16_t)w->monument_to_position, 0);

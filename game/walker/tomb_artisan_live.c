@@ -1,13 +1,13 @@
 #include "pharaoh/walker/tomb_artisan_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/core/native_field_view.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,runtime_value_a6)==0xa6 &&
     offsetof(PharaohWalkerQueryRecord,destination_grid_offset)==0x28 && offsetof(PharaohWalkerQueryRecord,max_roam_length)==0x42,
     "tomb artisan fields");
 
-enum { Corpse = 4, Fighting = 5, FerryGhost = 6, FerryWait = 7, Roaming = 8, GoingToTomb = 9,
-    Working = 12, Returning = 13, ArtisanFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
-    TaskWaitBase = 30, TaskWaitSpread = 30, FerryWaitTicks = 100, WorkPhase = 13,
+enum { ArtisanFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
+    TaskWaitBase = 30, TaskWaitSpread = 30, FerryWaitTicks = 100,
     GuildType = 0xe7, SmallTombType = 0xe5, MediumTombType = 0xea, LargeTombType = 0xeb, GrandTombType = 0xec,
     RoamTerrainUsage = 1, WalkTerrainUsage = 3, TombTerrainUsage = 7, HomeRoadRadius = 2,
     Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
@@ -40,12 +40,12 @@ static void artisan_roam(const PharaohTombArtisanLive *c, PharaohWalkerQueryReco
     }
     home = &c->buildings[w->building_id];
     if (!c->road_within(c->user_data, home->x, home->y, home->size, HomeRoadRadius)) {
-        w->action_state = Corpse;
+        w->action_state = WalkerActionDying;
         c->roam_ticks(c->user_data, *c->current_walker, 1);
         return;
     }
     w = artisan(c);
-    w->action_state = Returning;
+    w->action_state = TombArtisanActionReturning;
     w->destination_x = (int16_t)*c->result_x;
     w->destination_y = (int16_t)*c->result_y;
     c->remove_route(c->user_data, *c->current_walker);
@@ -65,14 +65,14 @@ static void artisan_look_for_task(const PharaohTombArtisanLive *c, PharaohWalker
     if (w->wait_ticks > (int32_t)(c->random.values->random_1_15_bit % TaskWaitSpread) + TaskWaitBase) {
         if (c->find_paint_task(c->user_data, w->x, w->y, id) ||
             (w = artisan(c), c->find_lamp_task(c->user_data, w->x, w->y, *c->current_walker))) {
-            artisan(c)->action_state = GoingToTomb;
+            artisan(c)->action_state = TombArtisanActionGoingToTomb;
             c->remove_route(c->user_data, *c->current_walker);
             artisan(c)->roam_length = 0;
         }
         w = artisan(c);
         w->wait_ticks = 0;
     }
-    if (w->action_state == Roaming) artisan_roam(c, w);
+    if (w->action_state == TombArtisanActionRoaming) artisan_roam(c, w);
     else w->animation_frame = 0;
 }
 
@@ -86,13 +86,13 @@ static void artisan_go_to_tomb(const PharaohTombArtisanLive *c, PharaohWalkerQue
     w = artisan(c);
     if (w->direction == Arrived) {
         if (is_royal_tomb(c, tile)) {
-            w->action_state = Working;
+            w->action_state = TombArtisanActionWorking;
             w->wait_ticks = 0;
         } else {
-            w->action_state = Returning;
+            w->action_state = TombArtisanActionReturning;
         }
     } else if (w->direction == Lost) {
-        w->action_state = Roaming;
+        w->action_state = TombArtisanActionRoaming;
         w->wait_ticks = 0;
     } else if (w->direction == Blocked) {
         c->remove_route(c->user_data, *c->current_walker);
@@ -106,7 +106,7 @@ static void artisan_work(const PharaohTombArtisanLive *c, PharaohWalkerQueryReco
     const PharaohBuildingTypeRecord *home;
     w->is_ghost = 0;
     if (tile == 0) {
-        w->action_state = Roaming;
+        w->action_state = TombArtisanActionRoaming;
         w->wait_ticks = 0;
         return;
     }
@@ -116,12 +116,12 @@ static void artisan_work(const PharaohTombArtisanLive *c, PharaohWalkerQueryReco
         return;
     }
     switch (c->buildings[tile].building_type) {
-    case SmallTombType: c->work_tick(c->user_data, c->small_tomb, tile, *c->current_walker, WorkPhase); break;
+    case SmallTombType: c->work_tick(c->user_data, c->small_tomb, tile, *c->current_walker, TombArtisanActionReturning); break;
     case MediumTombType: case GrandTombType:
-        c->work_tick(c->user_data, c->medium_tomb, tile, *c->current_walker, WorkPhase); break;
-    case LargeTombType: c->work_tick(c->user_data, c->large_tomb, tile, *c->current_walker, WorkPhase); break;
+        c->work_tick(c->user_data, c->medium_tomb, tile, *c->current_walker, TombArtisanActionReturning); break;
+    case LargeTombType: c->work_tick(c->user_data, c->large_tomb, tile, *c->current_walker, TombArtisanActionReturning); break;
     default:
-        w->action_state = Returning;
+        w->action_state = TombArtisanActionReturning;
         w->destination_x = home->road_access_x;
         w->destination_y = home->road_access_y;
         break;
@@ -144,7 +144,7 @@ void pharaoh_walker_tomb_artisan_action_live(const PharaohTombArtisanLive *c)
         return;
     }
     switch (w->action_state) {
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         w = artisan(c);
         if (w->state == WalkerStateDead) {
@@ -152,22 +152,22 @@ void pharaoh_walker_tomb_artisan_action_live(const PharaohTombArtisanLive *c)
             c->buildings[w->building_id].guild_active_task = 0;
         }
         break;
-    case Fighting:
+    case WalkerActionFighting:
         w->is_ghost = 0;
         c->melee(c->user_data, id);
         break;
-    case FerryGhost: w->image_id = 0; break;
-    case FerryWait:
+    case WalkerActionOnFerry: w->image_id = 0; break;
+    case WalkerActionWaitingForFerry:
         w->animation_frame = 0;
         if (++w->wait_ticks > FerryWaitTicks) {
             w->wait_ticks = 0;
-            if (!(uint8_t)c->queued_for_ferry(c->user_data, id)) artisan(c)->action_state = Roaming;
+            if (!(uint8_t)c->queued_for_ferry(c->user_data, id)) artisan(c)->action_state = TombArtisanActionRoaming;
         }
         break;
-    case Roaming: artisan_look_for_task(c, w); break;
-    case GoingToTomb: artisan_go_to_tomb(c, w, speed); break;
-    case Working: artisan_work(c, w); break;
-    case Returning:
+    case TombArtisanActionRoaming: artisan_look_for_task(c, w); break;
+    case TombArtisanActionGoingToTomb: artisan_go_to_tomb(c, w, speed); break;
+    case TombArtisanActionWorking: artisan_work(c, w); break;
+    case TombArtisanActionReturning:
         w->is_ghost = 0;
         w->terrain_usage = TombTerrainUsage;
         c->move_ticks(c->user_data, id, speed);
@@ -190,9 +190,9 @@ void pharaoh_walker_tomb_artisan_action_live(const PharaohTombArtisanLive *c)
         direction += 8;
         *c->image_direction = direction;
     }
-    if (w->action_state == Corpse)
+    if (w->action_state == WalkerActionDying)
         w->image_id = *c->death_image + c->corpse_offsets[w->wait_ticks / 2];
-    else if (w->action_state == Working)
+    else if (w->action_state == TombArtisanActionWorking)
         w->image_id = *c->work_image + (w->animation_frame >> 1) * 8 + direction;
     else
         w->image_id = *c->walk_image + w->animation_frame * 8 + direction;

@@ -1,24 +1,30 @@
 #include "pharaoh/walker/sled_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,monument_from_position)==0x4c && offsetof(PharaohWalkerQueryRecord,monument_to_position)==0x50 &&
     offsetof(PharaohWalkerQueryRecord,monument_action_120)==0x120 && offsetof(PharaohWalkerQueryRecord,resource_id)==0x0b,"sled fields");
 
-enum { SledFollowing = 8, LeaderSled = 0x55, LeaderOverseer = 0x60, SledWaiting = 6, SledUnloading = 0x1d,
+enum { LeaderSled = 0x55, LeaderOverseer = 0x60, SledWaiting = 6, SledUnloading = 0x1d,
     WalkerStateDead = 2 };
 
 static int32_t sled_leader_keeps_sled(const PharaohWalkerQueryRecord *leader)
 {
     if (leader->type == LeaderSled) {
         switch (leader->action_state) {
-        case 0x11: case 0x1e: case 0x12: case 0x13: case 0x14: case 0x17: case 0x22: case 0x23:
-        case 0x1f: case 0x1a: case 0x1d: case 0x24: case 7: case 6:
+        case LaborerActionHaulingToPyramid: case LaborerActionWaitingForTeam:
+        case LaborerActionWaitingForMason: case LaborerActionOnPyramidRamp:
+        case LaborerActionTravellingOnPyramid: case LaborerActionHaulingToSunTemple:
+        case LaborerActionHaulingToCaesareum: case LaborerActionHaulingToLighthouse:
+        case LaborerActionHaulingToLibrary: case LaborerActionHaulingToMausoleum:
+        case LaborerActionResting: case LaborerActionHaulingToTomb:
+        case WalkerActionWaitingForFerry: case WalkerActionOnFerry:
             return 1;
         default:
             return 0;
         }
     }
-    return leader->type == LeaderOverseer && leader->action_state == SledFollowing;
+    return leader->type == LeaderOverseer && leader->action_state == SledActionFollowing;
 }
 
 static int32_t sled_image_group(const PharaohWalkerQueryRecord *w)
@@ -43,7 +49,7 @@ void pharaoh_walker_sled_action_live(const PharaohSledLive *c)
     sled = c->sled_of_puller(c->user_data, *c->current_walker, &position);
     id = *c->current_walker;
     w = &c->walkers[id];
-    if (w->action_state == SledFollowing) {
+    if (w->action_state == SledActionFollowing) {
         int32_t leader;
         w->is_ghost = 0;
         w->use_cross_country = 0;

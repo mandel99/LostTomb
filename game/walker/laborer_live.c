@@ -1,4 +1,5 @@
 #include "pharaoh/walker/laborer_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/runtime/format_unbounded.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,laborer_site_id)==0x5e && offsetof(PharaohWalkerQueryRecord,laborer_cycle)==0x6b &&
@@ -8,19 +9,12 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,laborer_site_id)==0x5e && offse
     offsetof(PharaohBuildingTypeRecord,pyramid_work_phase)==0x55 && offsetof(PharaohBuildingTypeRecord,royal_tomb_stock)==0x98 &&
     offsetof(PharaohBuildingTypeRecord,monument_remaining_blocks)==0xc8, "laborer fields");
 
-enum { Corpse = 4, Fighting = 5, FerryGhost = 6, FerryWait = 7, Idle = 8, LeavingCamp = 9, GoingToFarm = 10,
-    Retire = 11, Roaming = 12, ReturningHome = 13, Retire2 = 14, GoingToStorage = 15, AtStorage = 16,
-    HaulingToPyramid = 17, WaitingForMason = 18, OnPyramidRamp = 19, TravellingOnPyramid = 20,
-    CrossingToLevel = 21, WaitingOnLevel = 22, HaulingToSunTemple = 23, ReturningToSunTemple = 24,
-    WorkingSunTemple = 25, HaulingToMausoleum = 26, ReturningToMausoleum = 27, WorkingMausoleum = 28,
-    Resting = 29, WaitingForTeam = 30, HaulingToLibrary = 31, ReturningToLibrary = 32, WorkingLibrary = 33,
-    HaulingToCaesareum = 34, HaulingToLighthouse = 35, HaulingToTomb = 36,
+enum {
     LaborerFrames = 12, FightFrames = 0x20, CycleLength = 0x78, MaxRoam = 0x200, MaxCountryRoam = 0xc80,
     FerryWaitTicks = 100, TeamWaitStep = 30, TeamWaitLimit = 120, HaulRetargetTicks = 30, RestTicks = 42,
     StoragePauseTicks = 4, WorkSearchTries = 4, TeamSize = 5, LoadAmount = 400,
     RoyalTombGoods = 34, SledType = 0x56, SledPullerType = 0x60, MasonType = 0x51, BricklayerType = 0x50,
-    MasonWaiting = 10, MasonReceiving = 11, BricklayerReceiving = 12, HaulingWaitPhase = 8,
-    RampMode = 2, RampPhase = 8, RampDoneState = 19, WorkStep = 8,
+    HaulingWaitPhase = 8, RampMode = 2,
     PyramidType = 0xb7, SunTempleType = 0xd5, MausoleumType = 0xde, LibraryType = 0xe1, CaesareumType = 0xe3,
     LighthouseType = 0xe4, SmallTombType = 0xe5, MediumTombType = 0xea, LargeTombType = 0xeb, GrandTombType = 0xec,
     ArrivedDirection = 8, BlockedDirection = 9, LostDirection = 10, PulledActionBefore = 17,
@@ -95,7 +89,7 @@ static void withdraw_load(const PharaohLaborerLive *c, int32_t site)
 static void give_up_load(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w)
 {
     w->resource_id = 0;
-    w->action_state = Idle;
+    w->action_state = LaborerActionIdle;
     c->detach_slot(c->user_data, *c->current_walker);
     laborer(c)->animation_frame = 0;
 }
@@ -105,7 +99,7 @@ static void spawn_sled(const PharaohLaborerLive *c, int32_t player, int32_t lead
     PharaohWalkerQueryRecord *w = laborer(c), *sled;
     int32_t id = c->create(c->user_data, player, SledType, w->x, w->y, 0);
     sled = &c->walkers[id];
-    sled->action_state = Idle;
+    sled->action_state = LaborerActionIdle;
     sled->resource_id = laborer(c)->carrier_stock_index;
     sled->leading_walker_id = (int16_t)leader;
     sled->building_id = 0;
@@ -125,7 +119,7 @@ static int32_t spawn_team(const PharaohLaborerLive *c, int32_t player)
         PharaohWalkerQueryRecord *w = laborer(c), *puller;
         int32_t id = c->create(c->user_data, player, SledPullerType, w->x, w->y, 0);
         puller = &c->walkers[id];
-        puller->action_state = Idle;
+        puller->action_state = LaborerActionIdle;
         puller->leading_walker_id = (int16_t)leader;
         puller->building_id = 0;
         puller->wait_ticks = 0;
@@ -157,7 +151,7 @@ static void load_pyramid_sled(const PharaohLaborerLive *c, int32_t id, int32_t t
     PharaohWalkerQueryRecord *w = laborer(c);
     int32_t player = c->buildings[tile].player, leader;
     uint8_t at_target = 0;
-    w->action_state = WaitingForTeam;
+    w->action_state = LaborerActionWaitingForTeam;
     w->wait_ticks = 0;
     w->laborer_site_id = (int16_t)tile;
     c->set_layout_target(c->user_data, id, tile);
@@ -169,14 +163,14 @@ static void load_pyramid_sled(const PharaohLaborerLive *c, int32_t id, int32_t t
         w = laborer(c);
         if (w->slot_link_id <= 0) {
             c->storage_return(c->user_data, *c->current_player, site, w->carrier_stock_index, LoadAmount);
-            laborer(c)->action_state = Idle;
+            laborer(c)->action_state = LaborerActionIdle;
             return;
         }
     }
     leader = spawn_team(c, player);
     spawn_sled(c, player, leader, 0);
     if (at_target) {
-        laborer(c)->action_state = WaitingForMason;
+        laborer(c)->action_state = LaborerActionWaitingForMason;
         c->pair_with_mason(c->user_data, *c->current_walker);
         c->reset_travel(c->user_data, *c->current_walker);
     }
@@ -214,7 +208,7 @@ static void laborer_at_storage(const PharaohLaborerLive *c, PharaohWalkerQueryRe
         c->detach_slot(c->user_data, *c->current_walker);
         w = laborer(c);
         target = &c->buildings[w->related_building_id_5c];
-        w->action_state = HaulingToTomb;
+        w->action_state = LaborerActionHaulingToTomb;
         w->laborer_site_id = w->related_building_id_5c;
         w->destination_x = target->road_access_x;
         w->destination_y = target->road_access_y;
@@ -255,13 +249,13 @@ static void laborer_at_storage(const PharaohLaborerLive *c, PharaohWalkerQueryRe
     target = &c->buildings[tile];
     switch (target->building_type) {
     case PyramidType: load_pyramid_sled(c, *c->current_walker, tile, site); return;
-    case SunTempleType: action = HaulingToSunTemple; break;
-    case CaesareumType: action = HaulingToCaesareum; break;
-    case LighthouseType: action = HaulingToLighthouse; break;
-    case LibraryType: action = HaulingToLibrary; break;
-    case MausoleumType: action = HaulingToMausoleum; break;
+    case SunTempleType: action = LaborerActionHaulingToSunTemple; break;
+    case CaesareumType: action = LaborerActionHaulingToCaesareum; break;
+    case LighthouseType: action = LaborerActionHaulingToLighthouse; break;
+    case LibraryType: action = LaborerActionHaulingToLibrary; break;
+    case MausoleumType: action = LaborerActionHaulingToMausoleum; break;
     default:
-        w->action_state = Idle;
+        w->action_state = LaborerActionIdle;
         finish_team(c);
         return;
     }
@@ -284,16 +278,16 @@ static void haul_failed(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w
         c->detach_slot(c->user_data, *c->current_walker);
         return;
     }
-    if (w->direction == LostDirection) w->action_state = Idle;
+    if (w->direction == LostDirection) w->action_state = LaborerActionIdle;
 }
 
 static void hand_block_to_mason(PharaohWalkerQueryRecord *w, PharaohWalkerQueryRecord *mason)
 {
-    if (mason->type == MasonType && mason->action_state == MasonWaiting) {
-        mason->action_state = MasonReceiving;
+    if (mason->type == MasonType && mason->action_state == StonemasonActionWaiting) {
+        mason->action_state = StonemasonActionWorking;
         mason->wait_ticks = 0;
     }
-    w->action_state = Resting;
+    w->action_state = LaborerActionResting;
     w->wait_ticks = 0;
 }
 
@@ -301,14 +295,14 @@ static void hand_block_to_mason(PharaohWalkerQueryRecord *w, PharaohWalkerQueryR
 static void hand_counted_block(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w, int32_t *pending, const int32_t *mode)
 {
     PharaohWalkerQueryRecord *mason = &c->walkers[w->leading_walker_id];
-    if (mason->type == MasonType && mason->action_state == MasonWaiting) {
+    if (mason->type == MasonType && mason->action_state == StonemasonActionWaiting) {
         if (++*pending >= *mode) {
             *pending = 0;
-            mason->action_state = MasonReceiving;
+            mason->action_state = StonemasonActionWorking;
             mason->wait_ticks = 0;
         }
     }
-    w->action_state = Resting;
+    w->action_state = LaborerActionResting;
     w->wait_ticks = 0;
 }
 
@@ -329,7 +323,7 @@ static void return_to_work(const PharaohLaborerLive *c, PharaohWalkerQueryRecord
         w->action_state = work;
         w->wait_ticks = 0;
     } else if (w->direction == BlockedDirection || w->direction == LostDirection) {
-        w->action_state = Idle;
+        w->action_state = LaborerActionIdle;
     }
 }
 
@@ -341,12 +335,12 @@ static void work_site(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w, 
     w->is_ghost = 0;
     tile = tile_at(c, w->destination_grid_offset);
     if (tile == 0) {
-        w->action_state = Idle;
+        w->action_state = LaborerActionIdle;
         return;
     }
-    work(c->user_data, tile, *c->current_walker, WorkStep);
+    work(c->user_data, tile, *c->current_walker, LaborerActionIdle);
     w = laborer(c);
-    if (w->action_state != Idle) return;
+    if (w->action_state != LaborerActionIdle) return;
     if (++w->transport_state_154 >= WorkSearchTries) {
         w->transport_state_154 = 0;
         return;
@@ -364,17 +358,17 @@ static void haul_to_pyramid(const PharaohLaborerLive *c, PharaohWalkerQueryRecor
         tile = tile_at(c, w->destination_grid_offset);
         if (tile != 0 && c->buildings[tile].building_type == PyramidType && c->buildings[tile].pyramid_work_phase > 1 &&
             !c->level_tile(c->user_data, tile - c->buildings[tile].subtype, &ignored_x, &ignored_y, 1))
-            laborer(c)->action_state = Idle;
+            laborer(c)->action_state = LaborerActionIdle;
     }
     w = laborer(c);
     if (w->direction == ArrivedDirection) {
         tile = tile_at(c, w->destination_grid_offset);
         if (tile == 0 || c->buildings[tile].building_type != PyramidType) {
-            w->action_state = Idle;
+            w->action_state = LaborerActionIdle;
         } else if (c->buildings[tile].pyramid_work_phase > 1) {
-            laborer(c)->action_state = c->retarget(c->user_data, *c->current_walker) ? CrossingToLevel : Idle;
+            laborer(c)->action_state = c->retarget(c->user_data, *c->current_walker) ? LaborerActionCrossingToLevel : LaborerActionIdle;
         } else {
-            w->action_state = WaitingForMason;
+            w->action_state = LaborerActionWaitingForMason;
             c->pair_with_mason(c->user_data, *c->current_walker);
             c->reset_travel(c->user_data, *c->current_walker);
         }
@@ -393,13 +387,13 @@ static void wait_for_team(const PharaohLaborerLive *c, int32_t speed)
     if (w->slot_link_id <= 0) {
         int16_t ticks = ++w->wait_ticks;
         if (ticks % TeamWaitStep == 0) {
-            if (ticks >= TeamWaitLimit) w->action_state = Idle;
+            if (ticks >= TeamWaitLimit) w->action_state = LaborerActionIdle;
             else c->route_to_destination(c->user_data, *c->current_walker);
         }
     }
     if (!c->route_has_gap(c->user_data, *c->current_walker)) return;
     w = laborer(c);
-    w->action_state = HaulingToPyramid;
+    w->action_state = LaborerActionHaulingToPyramid;
     haul_to_pyramid(c, w, speed);
 }
 
@@ -422,13 +416,13 @@ static void wait_for_mason(const PharaohLaborerLive *c, PharaohWalkerQueryRecord
         } else {
             if (c->buildings[level].monument_remaining_blocks != 0) return;
             id = *c->current_walker;
-            c->walkers[id].action_state = Idle;
+            c->walkers[id].action_state = LaborerActionIdle;
             c->walkers[id].pyramid_walk_mode = 0;
         }
     }
-    c->walk_on_ramp(c->user_data, id, RampMode, RampPhase, RampDoneState);
+    c->walk_on_ramp(c->user_data, id, RampMode, LaborerActionIdle, LaborerActionOnPyramidRamp);
     w = laborer(c);
-    if (w->action_state == Idle) w->pyramid_walk_mode = 0;
+    if (w->action_state == LaborerActionIdle) w->pyramid_walk_mode = 0;
 }
 
 static void board_pyramid(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w, int32_t id)
@@ -438,9 +432,9 @@ static void board_pyramid(const PharaohLaborerLive *c, PharaohWalkerQueryRecord 
     tile = tile_at(c, c->walkers[w->leading_walker_id].grid_offset);
     if (c->buildings[tile].building_type == PyramidType) {
         c->begin_travel(c->user_data, id, tile, w->monument_to_position, 0);
-        laborer(c)->action_state = TravellingOnPyramid;
+        laborer(c)->action_state = LaborerActionTravellingOnPyramid;
     } else {
-        w->action_state = Idle;
+        w->action_state = LaborerActionIdle;
         w->pyramid_walk_mode = 0;
     }
 }
@@ -451,17 +445,17 @@ static void travel_on_pyramid(const PharaohLaborerLive *c, PharaohWalkerQueryRec
     if (c->advance_travel(c->user_data, id, 1)) {
         int32_t partner = laborer(c)->leading_walker_id;
         PharaohWalkerQueryRecord *mason = &c->walkers[partner];
-        if (mason->type == MasonType && mason->action_state == MasonWaiting) {
-            mason->action_state = MasonReceiving;
+        if (mason->type == MasonType && mason->action_state == StonemasonActionWaiting) {
+            mason->action_state = StonemasonActionWorking;
             mason->wait_ticks = 0;
             c->deliver_block(c->user_data, partner);
-        } else if (mason->type == BricklayerType && mason->action_state == MasonReceiving) {
-            mason->action_state = BricklayerReceiving;
+        } else if (mason->type == BricklayerType && mason->action_state == BricklayerActionWaiting) {
+            mason->action_state = BricklayerActionWorking;
             mason->wait_ticks = 0;
             c->deliver_block(c->user_data, partner);
         }
         w = laborer(c);
-        w->action_state = Resting;
+        w->action_state = LaborerActionResting;
         w->wait_ticks = 0;
         return;
     }
@@ -473,15 +467,15 @@ static void wait_on_level(const PharaohLaborerLive *c, int32_t id)
     PharaohWalkerQueryRecord *w;
     if (c->level_wait(c->user_data, id)) return;
     if (c->processing_blocked(c->user_data)) {
-        laborer(c)->action_state = Idle;
+        laborer(c)->action_state = LaborerActionIdle;
         return;
     }
     w = laborer(c);
     if (++w->transport_state_154 >= WorkSearchTries) {
-        w->action_state = Idle;
+        w->action_state = LaborerActionIdle;
         return;
     }
-    laborer(c)->action_state = c->retarget(c->user_data, *c->current_walker) ? CrossingToLevel : Idle;
+    laborer(c)->action_state = c->retarget(c->user_data, *c->current_walker) ? LaborerActionCrossingToLevel : LaborerActionIdle;
 }
 
 static void haul_to_tomb(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w, int32_t speed)
@@ -520,7 +514,7 @@ static void go_to_storage(const PharaohLaborerLive *c, PharaohWalkerQueryRecord 
     c->move_ticks(c->user_data, id, speed);
     w = laborer(c);
     if (w->direction == ArrivedDirection) {
-        w->action_state = AtStorage;
+        w->action_state = LaborerActionAtStorage;
     } else if (w->direction == BlockedDirection) {
         c->detach_slot(c->user_data, *c->current_walker);
         w = laborer(c);
@@ -541,13 +535,13 @@ static void leave_camp(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w,
     w->leading_walker_id = 0;
     if (--w->wait_ticks > 0) return;
     if (!c->road_within(c->user_data, home->x, home->y, home->size, HomeRoadRadius)) {
-        laborer(c)->action_state = Corpse;
+        laborer(c)->action_state = WalkerActionDying;
         return;
     }
     if (*c->pyramid_countdown >= 1) return;
     id = *c->current_walker;
     w = &c->walkers[id];
-    w->action_state = LeavingCamp;
+    w->action_state = LaborerActionLeavingCamp;
     w->destination_x = (int16_t)*c->result_x;
     w->destination_y = (int16_t)*c->result_y;
     c->cross_country_setup(c->user_data, id, w->cross_country_x, w->cross_country_y,
@@ -583,7 +577,7 @@ static void roam(const PharaohLaborerLive *c, PharaohWalkerQueryRecord *w, int32
         }
         id = *c->current_walker;
         w = &c->walkers[id];
-        w->action_state = ReturningHome;
+        w->action_state = LaborerActionReturningHome;
         w->destination_x = (int16_t)*c->result_x;
         w->destination_y = (int16_t)*c->result_y;
     }
@@ -607,62 +601,62 @@ void pharaoh_walker_laborer_action_live(const PharaohLaborerLive *c)
         return;
     }
     switch (w->action_state) {
-    case Corpse:
+    case WalkerActionDying:
         release_tomb(c, w->laborer_site_id);
         c->corpse_tick(c->user_data, id);
         break;
-    case Fighting:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         w = laborer(c);
         if (++w->animation_frame >= FightFrames) w->animation_frame = 0;
         break;
-    case FerryGhost: w->image_id = 0; break;
-    case FerryWait:
+    case WalkerActionOnFerry: w->image_id = 0; break;
+    case WalkerActionWaitingForFerry:
         w->animation_frame = 0;
         if (++w->wait_ticks > FerryWaitTicks) {
             w->wait_ticks = 0;
-            if (!c->queued_for_ferry(c->user_data, id)) laborer(c)->action_state = Idle;
+            if (!c->queued_for_ferry(c->user_data, id)) laborer(c)->action_state = LaborerActionIdle;
         }
         break;
-    case Idle: leave_camp(c, w, id, home); break;
-    case LeavingCamp:
+    case LaborerActionIdle: leave_camp(c, w, id, home); break;
+    case LaborerActionLeavingCamp:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (c->cross_country_advance(c->user_data, id, 1) == 1) c->find_work(c->user_data, *c->current_walker);
         laborer(c)->is_ghost = 1;
         break;
-    case GoingToFarm: go_to_farm(c, w, id, speed); break;
-    case Retire: case Retire2: w->action_state = Idle; break;
-    case Roaming: roam(c, w, id, home); break;
-    case ReturningHome:
+    case LaborerActionGoingToFarm: go_to_farm(c, w, id, speed); break;
+    case LaborerActionBackToIdle: case LaborerActionBackToIdleAlt: w->action_state = LaborerActionIdle; break;
+    case LaborerActionRoaming: roam(c, w, id, home); break;
+    case LaborerActionReturningHome:
         c->move_ticks(c->user_data, id, speed);
         w = laborer(c);
         if (w->direction == ArrivedDirection || w->direction == BlockedDirection || w->direction == LostDirection)
             w->state = WalkerStateDead;
         break;
-    case GoingToStorage: go_to_storage(c, w, id, speed); break;
-    case AtStorage: laborer_at_storage(c, w, id, home); break;
-    case HaulingToPyramid: haul_to_pyramid(c, w, speed); break;
-    case WaitingForMason: wait_for_mason(c, w, id); break;
-    case OnPyramidRamp: board_pyramid(c, w, id); break;
-    case TravellingOnPyramid: travel_on_pyramid(c, w, id); break;
-    case CrossingToLevel:
+    case LaborerActionGoingToStorage: go_to_storage(c, w, id, speed); break;
+    case LaborerActionAtStorage: laborer_at_storage(c, w, id, home); break;
+    case LaborerActionHaulingToPyramid: haul_to_pyramid(c, w, speed); break;
+    case LaborerActionWaitingForMason: wait_for_mason(c, w, id); break;
+    case LaborerActionOnPyramidRamp: board_pyramid(c, w, id); break;
+    case LaborerActionTravellingOnPyramid: travel_on_pyramid(c, w, id); break;
+    case LaborerActionCrossingToLevel:
         w->use_cross_country = 1;
         w->is_ghost = 0;
         if (c->cross_country_advance(c->user_data, id, 1) == 1) {
             w = laborer(c);
-            w->action_state = WaitingOnLevel;
+            w->action_state = LaborerActionWaitingOnLevel;
             w->wait_ticks = 0;
         }
         break;
-    case WaitingOnLevel: wait_on_level(c, id); break;
-    case HaulingToSunTemple:
+    case LaborerActionWaitingOnLevel: wait_on_level(c, id); break;
+    case LaborerActionHaulingToSunTemple:
         move_on_site(c, w, speed);
         w = laborer(c);
         if (w->direction == ArrivedDirection) hand_block_to_mason(w, &c->walkers[w->leading_walker_id]);
         else haul_failed(c, w);
         break;
-    case HaulingToMausoleum:
+    case LaborerActionHaulingToMausoleum:
         move_on_site(c, w, speed);
         w = laborer(c);
         if (w->direction == ArrivedDirection) {
@@ -671,39 +665,39 @@ void pharaoh_walker_laborer_action_live(const PharaohLaborerLive *c)
             c->detach_slot(c->user_data, *c->current_walker);
             laborer(c)->roam_length = 0;
         } else if (w->direction == LostDirection) {
-            w->action_state = Idle;
+            w->action_state = LaborerActionIdle;
         }
         break;
-    case ReturningToSunTemple: return_to_work(c, w, speed, WorkingSunTemple); break;
-    case WorkingSunTemple: work_site(c, w, c->sun_temple_work, c->sun_temple_find); break;
-    case ReturningToMausoleum: return_to_work(c, w, speed, WorkingMausoleum); break;
-    case WorkingMausoleum: work_site(c, w, c->mausoleum_work, c->mausoleum_find); break;
-    case Resting:
+    case LaborerActionReturningToSunTemple: return_to_work(c, w, speed, LaborerActionWorkingSunTemple); break;
+    case LaborerActionWorkingSunTemple: work_site(c, w, c->sun_temple_work, c->sun_temple_find); break;
+    case LaborerActionReturningToMausoleum: return_to_work(c, w, speed, LaborerActionWorkingMausoleum); break;
+    case LaborerActionWorkingMausoleum: work_site(c, w, c->mausoleum_work, c->mausoleum_find); break;
+    case LaborerActionResting:
         if (++w->wait_ticks > RestTicks) {
-            w->action_state = Idle;
+            w->action_state = LaborerActionIdle;
             w->pyramid_walk_mode = 0;
             w->wait_ticks = 0;
             w->is_ghost = 1;
         }
         break;
-    case WaitingForTeam: wait_for_team(c, speed); break;
-    case HaulingToLibrary: haul_counted(c, w, speed, c->library_pending, c->library_mode); break;
-    case ReturningToLibrary:
+    case LaborerActionWaitingForTeam: wait_for_team(c, speed); break;
+    case LaborerActionHaulingToLibrary: haul_counted(c, w, speed, c->library_pending, c->library_mode); break;
+    case LaborerActionReturningToLibrary:
         move_on_site(c, w, speed);
         w = laborer(c);
         if (w->direction == ArrivedDirection) {
-            w->action_state = WorkingLibrary;
+            w->action_state = LaborerActionWorkingLibrary;
             w->wait_ticks = 0;
         } else {
             haul_failed(c, w);
         }
         break;
-    case WorkingLibrary: work_site(c, w, c->library_work, c->library_find); break;
-    case HaulingToCaesareum: haul_counted(c, w, speed, c->caesareum_pending, c->caesareum_mode); break;
-    case HaulingToLighthouse: haul_counted(c, w, speed, c->lighthouse_pending, c->lighthouse_mode); break;
-    case HaulingToTomb: haul_to_tomb(c, w, speed); break;
+    case LaborerActionWorkingLibrary: work_site(c, w, c->library_work, c->library_find); break;
+    case LaborerActionHaulingToCaesareum: haul_counted(c, w, speed, c->caesareum_pending, c->caesareum_mode); break;
+    case LaborerActionHaulingToLighthouse: haul_counted(c, w, speed, c->lighthouse_pending, c->lighthouse_mode); break;
+    case LaborerActionHaulingToTomb: haul_to_tomb(c, w, speed); break;
     default:
-        w->action_state = Idle;
+        w->action_state = LaborerActionIdle;
         break;
     }
     w = laborer(c);
@@ -715,21 +709,21 @@ void pharaoh_walker_laborer_action_live(const PharaohLaborerLive *c)
         *c->image_direction = direction;
     }
     switch (w->action_state) {
-    case Corpse:
+    case WalkerActionDying:
         w->image_id = *c->death_image + c->corpse_offsets[w->wait_ticks / 2];
         return;
-    case FerryWait:
+    case WalkerActionWaitingForFerry:
         w->image_id = (w->action_state_before_6_7 == PulledActionBefore ? *c->haul_image : *c->walk_image) +
             w->animation_frame * 8 + direction;
         return;
-    case HaulingToPyramid: case WaitingForTeam:
+    case LaborerActionHaulingToPyramid: case LaborerActionWaitingForTeam:
         w->image_id = (w->leading_walker_id != 0 ? *c->haul_image : *c->walk_image) + w->animation_frame * 8 + direction;
         return;
-    case OnPyramidRamp: case TravellingOnPyramid: case HaulingToSunTemple: case HaulingToMausoleum:
-    case HaulingToLibrary: case HaulingToCaesareum: case HaulingToLighthouse: case HaulingToTomb:
+    case LaborerActionOnPyramidRamp: case LaborerActionTravellingOnPyramid: case LaborerActionHaulingToSunTemple: case LaborerActionHaulingToMausoleum:
+    case LaborerActionHaulingToLibrary: case LaborerActionHaulingToCaesareum: case LaborerActionHaulingToLighthouse: case LaborerActionHaulingToTomb:
         w->image_id = *c->haul_image + w->animation_frame * 8 + direction;
         return;
-    case WaitingOnLevel: case WorkingSunTemple: case WorkingMausoleum: case WorkingLibrary:
+    case LaborerActionWaitingOnLevel: case LaborerActionWorkingSunTemple: case LaborerActionWorkingMausoleum: case LaborerActionWorkingLibrary:
         w->image_id = *c->work_image + (w->animation_frame >> 1) * 8 + direction;
         return;
     default:

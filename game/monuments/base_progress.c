@@ -1,5 +1,6 @@
 #include "pharaoh/monuments/base_progress.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/core/x87_numeric.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,abu_simbel_stage)==0x54 &&
@@ -104,7 +105,7 @@ static int count_worker(PharaohBaseMonumentProgress *c,int32_t root,
         if (!worker) return 0;
         w=&c->walkers[worker];
         if (w->type==WalkerTypeCarpenter) *o=1;
-        else if (w->type==WalkerTypeStoneMason) {*q=1;if (w->action_state==10) *q10=1;}
+        else if (w->type==WalkerTypeStoneMason) {*q=1;if (w->action_state==StonemasonActionWaiting) *q10=1;}
         else if (w->type==WalkerTypeLaborer) *u=1;
     }
     return 1;

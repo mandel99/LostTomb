@@ -116,4 +116,53 @@ typedef enum PharaohStonemasonAction {
     StonemasonActionArrivingAtPiece = 16
 } PharaohStonemasonAction;
 
+/* Laborer (WalkerTypeLaborer) action states, routine 0x004A98B0. The
+   monument work helpers take 8 as the state when done. */
+typedef enum PharaohLaborerAction {
+    LaborerActionIdle = 8,                 /* leaves its work camp */
+    LaborerActionLeavingCamp = 9,          /* cross country, then looks for work */
+    LaborerActionGoingToFarm = 10,
+    LaborerActionBackToIdle = 11,          /* becomes 8 */
+    LaborerActionRoaming = 12,
+    LaborerActionReturningHome = 13,       /* removed on arrival */
+    LaborerActionBackToIdleAlt = 14,       /* becomes 8 */
+    LaborerActionGoingToStorage = 15,
+    LaborerActionAtStorage = 16,
+    LaborerActionHaulingToPyramid = 17,
+    LaborerActionWaitingForMason = 18,
+    LaborerActionOnPyramidRamp = 19,
+    LaborerActionTravellingOnPyramid = 20,
+    LaborerActionCrossingToLevel = 21,
+    LaborerActionWaitingOnLevel = 22,
+    LaborerActionHaulingToSunTemple = 23,
+    LaborerActionReturningToSunTemple = 24,
+    LaborerActionWorkingSunTemple = 25,
+    LaborerActionHaulingToMausoleum = 26,
+    LaborerActionReturningToMausoleum = 27,
+    LaborerActionWorkingMausoleum = 28,
+    LaborerActionResting = 29,
+    LaborerActionWaitingForTeam = 30,
+    LaborerActionHaulingToLibrary = 31,
+    LaborerActionReturningToLibrary = 32,
+    LaborerActionWorkingLibrary = 33,
+    LaborerActionHaulingToCaesareum = 34,
+    LaborerActionHaulingToLighthouse = 35,
+    LaborerActionHaulingToTomb = 36
+} PharaohLaborerAction;
+
+/* Tomb artisan (WalkerTypeTombArtisan) action states, routine 0x004B0760.
+   The tomb work helper takes 13 as the state when done. */
+typedef enum PharaohTombArtisanAction {
+    TombArtisanActionRoaming = 8,        /* looks for a tomb job */
+    TombArtisanActionGoingToTomb = 9,
+    TombArtisanActionWorking = 12,
+    TombArtisanActionReturning = 13      /* removed on arrival */
+} PharaohTombArtisanAction;
+
+/* Sled (WalkerTypeSled, 0x004AB980) and sled puller (WalkerTypeSledPuller,
+   0x004AF2C0): both follow their leader in 8. */
+typedef enum PharaohSledAction {
+    SledActionFollowing = 8
+} PharaohSledAction;
+
 #endif

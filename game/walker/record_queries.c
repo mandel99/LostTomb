@@ -636,7 +636,7 @@ uint8_t pharaoh_monument_worker_route_has_gap(
         linked_id = other->leading_walker_id;
         if (linked_id == 0) continue;
         other = &walkers[linked_id];
-        if (other->type != WalkerTypeLaborer || other->action_state != 17u ||
+        if (other->type != WalkerTypeLaborer || other->action_state != LaborerActionHaulingToPyramid ||
             other->slot_link_id <= 0) continue;
         delta = (other->route_length - other->route_progress) - remaining;
         if (delta < 0) delta = -delta;
